@@ -10,12 +10,12 @@ import json
 import time
 import uuid
 
+import jwt
 import pytest
 import pytest_asyncio
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException
-from jose import jwk, jwt
 
 from app.modules.users import oidc
 
@@ -32,8 +32,7 @@ DISCOVERY = {
 def _key_pair(kid: str):
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
-    pub = key.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
-    public_jwk = jwk.construct(pub, "RS256").to_dict()
+    public_jwk = jwt.algorithms.RSAAlgorithm.to_jwk(key.public_key(), as_dict=True)
     public_jwk.update({"kid": kid, "use": "sig", "alg": "RS256"})
     return pem, public_jwk
 
@@ -113,6 +112,22 @@ async def test_foreign_signature_is_rejected(provider):
     foreign_pem, _ = _key_pair("k1")
     with pytest.raises(HTTPException):
         await _verify(_token(pem=foreign_pem))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("key", "alg"), [(PUBLIC_JWK["n"], "HS256"), (None, "none")])
+async def test_a_token_cannot_choose_a_shared_secret_or_no_signature(provider, key, alg):
+    claims = {"iss": ISSUER, "aud": CLIENT_ID, "sub": "x", "exp": int(time.time()) + 300, "nonce": "n-1"}
+    with pytest.raises(HTTPException) as exc:
+        await _verify(jwt.encode(claims, key, algorithm=alg, headers={"kid": "k1"}))
+    assert exc.value.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_a_published_key_of_another_type_is_not_used(provider):
+    provider[:] = [{"kty": "oct", "kid": "k1", "k": "c2VjcmV0"}]
+    with pytest.raises(HTTPException):
+        await _verify(_token())
 
 
 @pytest.mark.asyncio

@@ -44,7 +44,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from jose import JWTError
+from jwt import PyJWTError
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -244,7 +244,7 @@ class PortalLinkService:
 
         try:
             payload = decode_jwt(token, self.settings)
-        except JWTError:
+        except PyJWTError:
             raise PortalTokenError() from None
 
         # Scope claim is the single gate that separates portal tokens
@@ -275,7 +275,7 @@ class PortalLinkService:
         if row.revoked_at is not None:
             raise PortalTokenError()
 
-        # Expiry: trust the JWT exp claim (already verified by jose)
+        # Expiry: trust the JWT exp claim (already verified by decode_jwt)
         # AND cross-check the row's expires_at in case the row was
         # back-dated via direct DB edits during incident response.
         now = datetime.now(UTC)

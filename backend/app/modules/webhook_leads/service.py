@@ -120,11 +120,11 @@ def verify_jwt(token: str | None, secret: str) -> bool:
     if not token:
         return False
     try:
-        from jose import JWTError, jwt
+        import jwt
 
         jwt.decode(token, secret, algorithms=["HS256"])
         return True
-    except (JWTError, Exception):  # noqa: BLE001
+    except Exception:  # noqa: BLE001
         return False
 
 
