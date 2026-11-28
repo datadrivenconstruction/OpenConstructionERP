@@ -104,6 +104,16 @@ our infrastructure; run them where you are.
 A remote run that went green somewhere else is not evidence about the tree in front of
 you. The check you run before you push is the one that counts.
 
+## Test policy
+
+New functionality comes with tests. A bug fix comes with a test that fails before the fix
+and passes after it, so the bug cannot return unnoticed. Backend tests live under
+`backend/tests/`, frontend tests next to the feature they cover. A change without a test
+needs a sentence in the pull request or commit saying why none is possible.
+
+Security problems are not reported through issues or pull requests. See
+[SECURITY.md](SECURITY.md) for how to report one and for the supported versions.
+
 ## Module Development
 
 Each module lives in `backend/app/modules/` as a directory carrying a `manifest.py`.

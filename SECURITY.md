@@ -153,6 +153,18 @@ sha256sum -c SHA256SUMS --ignore-missing
 The first command proves the checksum list is ours, the second that
 your download matches it. Both have to pass.
 
+### How releases are built
+
+Releases are built by the GitHub Actions workflows in `.github/workflows/` from a
+tagged commit, never from a developer machine. Every action is pinned to a full commit
+SHA, the Python backend installs from `backend/requirements-desktop.lock`, the frontend
+from `frontend/package-lock.json` (`npm ci`), and the desktop shell from
+`desktop/src-tauri/Cargo.lock`. Python and Node versions are fixed in the workflows.
+The Rust toolchain follows the stable channel at build time, so a rebuild months later
+can differ in compiler output; the checksums in `SHA256SUMS` are the reference. The
+`Dependency audit` workflow scans all three lock files weekly. The SBOM and licence
+inventory attached to each release list what went into the build.
+
 ## Regulatory Reporting
 
 Where required by EU Regulation 2024/2847 (Cyber Resilience Act,
