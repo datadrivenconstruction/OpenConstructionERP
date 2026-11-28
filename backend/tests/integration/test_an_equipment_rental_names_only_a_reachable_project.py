@@ -214,3 +214,92 @@ async def test_the_unfiltered_rental_list_shows_only_reachable_projects(http_cli
     assert as_admin.status_code == 200, as_admin.text
     admin_ids = {r["id"] for r in as_admin.json()}
     assert {a["rental_id"], b["rental_id"]} <= admin_ids
+
+
+# ── Row-addressed routes: the rental's own project is the boundary ─────────
+
+
+async def _a_rental_as_admin_sees_it(client: AsyncClient, a: dict) -> dict:
+    listed = await client.get(f"{EQUIPMENT}/rentals/", params={"project_id": a["project_id"]}, headers=a["headers"])
+    assert listed.status_code == 200, listed.text
+    return next(r for r in listed.json() if r["id"] == a["rental_id"])
+
+
+@pytest.mark.asyncio
+async def test_b_cannot_rewrite_the_rate_of_a_rental(http_client, two_tenants):
+    a, b = two_tenants["a"], two_tenants["b"]
+    resp = await http_client.patch(
+        f"{EQUIPMENT}/rentals/{a['rental_id']}", json={"internal_rate_per_day": "1.00"}, headers=b["headers"]
+    )
+    assert resp.status_code == 404, resp.text
+    row = await _a_rental_as_admin_sees_it(http_client, a)
+    assert float(row["internal_rate_per_day"]) == 450.0
+
+
+@pytest.mark.asyncio
+async def test_b_cannot_close_a_rental_through_patch(http_client, two_tenants):
+    a, b = two_tenants["a"], two_tenants["b"]
+    resp = await http_client.patch(
+        f"{EQUIPMENT}/rentals/{a['rental_id']}", json={"status": "returned"}, headers=b["headers"]
+    )
+    assert resp.status_code == 404, resp.text
+    row = await _a_rental_as_admin_sees_it(http_client, a)
+    assert row["status"] != "returned"
+
+
+@pytest.mark.asyncio
+async def test_b_cannot_return_a_rental(http_client, two_tenants):
+    a, b = two_tenants["a"], two_tenants["b"]
+    resp = await http_client.post(
+        f"{EQUIPMENT}/rentals/{a['rental_id']}/return", params={"end_date": "2027-06-02"}, headers=b["headers"]
+    )
+    assert resp.status_code == 404, resp.text
+    row = await _a_rental_as_admin_sees_it(http_client, a)
+    assert row["status"] != "returned"
+    assert row["end_date"] in (None, "")
+
+
+@pytest.mark.asyncio
+async def test_b_cannot_delete_a_rental(http_client, two_tenants):
+    a, b = two_tenants["a"], two_tenants["b"]
+    resp = await http_client.delete(f"{EQUIPMENT}/rentals/{a['rental_id']}", headers=b["headers"])
+    assert resp.status_code == 404, resp.text
+    await _a_rental_as_admin_sees_it(http_client, a)
+
+
+@pytest.mark.asyncio
+async def test_a_viewer_cannot_touch_a_rental(http_client, two_tenants):
+    a = two_tenants["a"]
+    viewer = await _register_login_and_promote(http_client, tenant="v", role="viewer")
+    patched = await http_client.patch(
+        f"{EQUIPMENT}/rentals/{a['rental_id']}", json={"internal_rate_per_day": "1.00"}, headers=viewer
+    )
+    returned = await http_client.post(f"{EQUIPMENT}/rentals/{a['rental_id']}/return", headers=viewer)
+    deleted = await http_client.delete(f"{EQUIPMENT}/rentals/{a['rental_id']}", headers=viewer)
+    assert {patched.status_code, returned.status_code, deleted.status_code} <= {403, 404}
+    await _a_rental_as_admin_sees_it(http_client, a)
+
+
+@pytest.mark.asyncio
+async def test_an_unknown_rental_is_404_on_every_row_route(http_client, two_tenants):
+    b = two_tenants["b"]
+    ghost = uuid.uuid4()
+    assert (await http_client.patch(f"{EQUIPMENT}/rentals/{ghost}", json={}, headers=b["headers"])).status_code == 404
+    assert (await http_client.post(f"{EQUIPMENT}/rentals/{ghost}/return", headers=b["headers"])).status_code == 404
+    assert (await http_client.delete(f"{EQUIPMENT}/rentals/{ghost}", headers=b["headers"])).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_b_still_updates_returns_and_deletes_its_own_rental(http_client, two_tenants):
+    b = two_tenants["b"]
+    patched = await http_client.patch(
+        f"{EQUIPMENT}/rentals/{b['rental_id']}", json={"internal_rate_per_day": "500.00"}, headers=b["headers"]
+    )
+    assert patched.status_code == 200, patched.text
+    returned = await http_client.post(
+        f"{EQUIPMENT}/rentals/{b['rental_id']}/return", params={"end_date": "2027-06-05"}, headers=b["headers"]
+    )
+    assert returned.status_code == 200, returned.text
+    assert returned.json()["status"] == "returned"
+    deleted = await http_client.delete(f"{EQUIPMENT}/rentals/{b['rental_id']}", headers=b["headers"])
+    assert deleted.status_code == 204, deleted.text
