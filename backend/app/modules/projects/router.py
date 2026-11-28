@@ -23,7 +23,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.background import BackgroundTask
 
 from app.core.content_disposition import attachment_disposition
-from app.dependencies import CurrentUserId, CurrentUserPayload, RequireRole, SessionDep, SettingsDep
+from app.dependencies import (
+    CurrentUserId,
+    CurrentUserPayload,
+    RequirePermission,
+    RequireRole,
+    SessionDep,
+    SettingsDep,
+)
 from app.modules.finance.variance import expected_outturn
 from app.modules.projects import profile_service
 from app.modules.projects.bundle_export import (
@@ -3220,6 +3227,10 @@ async def post_import_bundle(
       bundled table, then insert the bundle verbatim. Destructive - the
       UI must confirm.
     """
+    # An import creates or rewrites a whole project, so it needs the same role
+    # as creating or editing one; a viewer may not import.
+    await RequirePermission("projects.create" if mode == "new_project" else "projects.update")(payload)
+
     # merge_into_existing / replace_existing write into (and replace_existing
     # WIPES) an existing project, so the caller must own it (or be admin).
     # Without this any authenticated user could pass another user's project

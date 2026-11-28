@@ -38,7 +38,7 @@ from app.core.rate_limiter import (
     share_link_limiter,
     upload_limiter,
 )
-from app.core.storage import is_within_safe_root, safe_data_roots
+from app.core.storage import is_within_project_scope, is_within_safe_root, safe_data_roots
 from app.core.validation.messages import translate
 from app.dependencies import (
     CurrentUserId,
@@ -717,6 +717,7 @@ def _resolve_photo_blob(
     stored_path: str | None,
     active_base: Path,
     sub_parts: tuple[str, ...],
+    project_id: object | None = None,
 ) -> Path | None:
     """Resolve a photo blob to an existing file, re-homing across data dirs.
 
@@ -742,7 +743,12 @@ def _resolve_photo_blob(
     # 1) Stored path as written - the common case for unchanged installs.
     try:
         primary = stored.resolve()
-        if primary.is_file() and not primary.is_symlink() and is_within_safe_root(primary, extra_roots=[active_base]):
+        if (
+            primary.is_file()
+            and not primary.is_symlink()
+            and is_within_safe_root(primary, extra_roots=[active_base])
+            and (project_id is None or is_within_project_scope(primary, project_id, extra_roots=[active_base]))
+        ):
             return primary
     except OSError:
         pass
@@ -774,6 +780,8 @@ def _resolve_photo_blob(
             candidate.relative_to(base)
         except (OSError, ValueError):
             continue
+        if project_id is not None and not is_within_project_scope(candidate, project_id, extra_roots=[base]):
+            continue
         if candidate.is_file() and not candidate.is_symlink():
             return candidate
     return None
@@ -802,7 +810,7 @@ async def serve_photo_file(
     # previously uploaded photos silently 404 while new ones work. The helper
     # enforces safe-root containment and rejects symlinks, so this stays as
     # locked down as the previous explicit checks.
-    file_path = _resolve_photo_blob(photo.file_path, photo_base, ("photos",))
+    file_path = _resolve_photo_blob(photo.file_path, photo_base, ("photos",), photo.project_id)
     if file_path is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -860,7 +868,9 @@ async def serve_photo_thumbnail(
 
     # Re-home the thumbnail against the current data dir (same stale-absolute
     # path problem as the full-file route). Thumbs live under photos/thumbs.
-    thumb_path = _resolve_photo_blob(getattr(photo, "thumbnail_path", None), thumb_base, ("photos", "thumbs"))
+    thumb_path = _resolve_photo_blob(
+        getattr(photo, "thumbnail_path", None), thumb_base, ("photos", "thumbs"), photo.project_id
+    )
     if thumb_path is not None:
         return FileResponse(
             path=str(thumb_path),
@@ -869,7 +879,7 @@ async def serve_photo_thumbnail(
         )
 
     # Fallback: serve the full file so the gallery never breaks, re-homed too.
-    file_path = _resolve_photo_blob(photo.file_path, photo_base, ("photos",))
+    file_path = _resolve_photo_blob(photo.file_path, photo_base, ("photos",), photo.project_id)
     if file_path is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -1777,9 +1787,13 @@ async def serve_share_link_file(
 
     # Accept UPLOAD_BASE plus the platform-wide safe data roots, so a file
     # uploaded under an earlier release's data dir still resolves (mirrors the
-    # authenticated download route). is_within_safe_root preserves the
-    # case-fold + symlink-escape protection of relative_to.
-    if not is_within_safe_root(file_path, extra_roots=[upload_base]):
+    # authenticated download route), but only a blob of this document's own
+    # project. is_within_safe_root preserves the case-fold + symlink-escape
+    # protection of relative_to.
+    if not (
+        is_within_safe_root(file_path, extra_roots=[upload_base])
+        and is_within_project_scope(file_path, doc.project_id, extra_roots=[upload_base, upload_base.parent])
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="File not found on disk",
@@ -1946,6 +1960,12 @@ async def download_document(
     # accept UPLOAD_BASE plus the platform-wide safe data roots. ``relative_to``
     # (not ``str.startswith``) defeats Windows case-fold and symlink escapes.
     contained = is_within_safe_root(file_path, extra_roots=[upload_base])
+    # Inside a platform root is not enough: the data root also holds every other
+    # project's files and platform state. The blob must belong to this document's
+    # own project (or a shared, server-named store such as dwg_uploads).
+    contained = contained and is_within_project_scope(
+        file_path, doc.project_id, extra_roots=[upload_base, upload_base.parent]
+    )
 
     if not contained:
         # The stored absolute path resolves outside every directory the
@@ -1964,7 +1984,7 @@ async def download_document(
             )
         else:
             logger.warning(
-                "Document %s file_path %s resolves outside the platform data roots",
+                "Document %s file_path %s resolves outside its project's storage",
                 doc.id,
                 doc.file_path,
             )
