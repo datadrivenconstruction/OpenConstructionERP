@@ -31,7 +31,10 @@ from app.core.storage import is_within_safe_root, resolve_data_dir
 from app.modules.projects import bundle_import
 from app.modules.projects.file_manager_service import resolve_storage_locations
 
-ARC = "attachments/dwg/11111111-1111-1111-1111-111111111111/plan.dwg"
+DRAWING_ID = "11111111-1111-1111-1111-111111111111"
+ARC = f"attachments/dwg/{DRAWING_ID}/plan.dwg"
+# dwg_uploads is shared by every project, so the stored name carries the drawing id.
+STORED = f"{DRAWING_ID}_plan.dwg"
 PROJECT_ID = "22222222-2222-2222-2222-222222222222"
 
 
@@ -59,7 +62,7 @@ def test_an_imported_drawing_lands_in_the_same_place_from_two_foreign_directorie
         f"an imported drawing lands in two different places depending on the working directory: "
         f"{from_first} from {first}, {from_second} from {second}"
     )
-    assert Path(from_first) == resolve_data_dir() / "dwg_uploads" / "plan.dwg"
+    assert Path(from_first) == resolve_data_dir() / "dwg_uploads" / STORED
 
 
 def test_an_imported_drawing_lands_where_the_download_route_may_serve_it(
@@ -94,7 +97,7 @@ def test_an_imported_drawing_follows_a_data_dir_the_operator_declared(
     target = bundle_import._target_path_for_attachment(ARC, PROJECT_ID, {})
 
     assert target is not None
-    assert Path(target) == declared / "dwg_uploads" / "plan.dwg"
+    assert Path(target) == declared / "dwg_uploads" / STORED
 
 
 def test_the_row_written_to_the_database_records_the_data_dir(
@@ -105,17 +108,17 @@ def test_the_row_written_to_the_database_records_the_data_dir(
 
     monkeypatch.chdir(first)
     from_first = bundle_import._rewrite_paths_for_target(
-        "dwg_drawings", [{"file_path": "/srv/source-host/data/dwg_uploads/plan.dwg"}], PROJECT_ID, {}
+        "dwg_drawings", [{"id": DRAWING_ID, "file_path": "/srv/source-host/data/dwg_uploads/plan.dwg"}], PROJECT_ID, {}
     )[0]["file_path"]
     monkeypatch.chdir(second)
     from_second = bundle_import._rewrite_paths_for_target(
-        "dwg_drawings", [{"file_path": "/srv/source-host/data/dwg_uploads/plan.dwg"}], PROJECT_ID, {}
+        "dwg_drawings", [{"id": DRAWING_ID, "file_path": "/srv/source-host/data/dwg_uploads/plan.dwg"}], PROJECT_ID, {}
     )[0]["file_path"]
 
     assert from_first == from_second, (
         f"the database would record two different locations for the same import: {from_first} / {from_second}"
     )
-    assert Path(from_first) == resolve_data_dir() / "dwg_uploads" / "plan.dwg"
+    assert Path(from_first) == resolve_data_dir() / "dwg_uploads" / STORED
 
 
 def test_the_file_manager_reports_the_root_the_drawings_are_actually_in(

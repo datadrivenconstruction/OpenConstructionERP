@@ -134,7 +134,7 @@ def resolve_photo_file(photo: ProjectPhoto) -> Path | None:
         from app.modules.documents.router import _resolve_photo_blob
         from app.modules.documents.service import PHOTO_BASE
 
-        return _resolve_photo_blob(raw, Path(PHOTO_BASE), ("photos",))
+        return _resolve_photo_blob(raw, Path(PHOTO_BASE), ("photos",), photo.project_id)
     from app.core.storage import find_existing_upload
 
     return find_existing_upload(raw)
@@ -146,7 +146,7 @@ def resolve_thumb_file(photo: ProjectPhoto) -> Path | None:
     from app.modules.documents.router import _resolve_photo_blob
     from app.modules.documents.service import PHOTO_THUMB_BASE
 
-    return _resolve_photo_blob(photo.thumbnail_path, Path(PHOTO_THUMB_BASE), ("photos", "thumbs"))
+    return _resolve_photo_blob(photo.thumbnail_path, Path(PHOTO_THUMB_BASE), ("photos", "thumbs"), photo.project_id)
 
 
 def is_remote(photo: ProjectPhoto) -> bool:
