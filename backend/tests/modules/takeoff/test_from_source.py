@@ -217,3 +217,52 @@ async def test_a_second_failed_parse_leaves_the_row_as_it_was(monkeypatch, tmp_p
     assert second is first
     assert second.pages == 0
     assert second.metadata_["parse_degraded"] is True
+
+
+@pytest.mark.asyncio
+async def test_deleting_the_takeoff_copy_keeps_the_project_drawing(_stub_parse, tmp_path):
+    """The from-source row borrows the Project Files blob; deleting the row must not unlink it."""
+    blob = tmp_path / "project-files" / "plan.pdf"
+    blob.parent.mkdir()
+    blob.write_bytes(b"%PDF-1.4\nbody")
+    svc = _make_service()
+    deleted: list[object] = []
+
+    async def _delete(doc_id):
+        deleted.append(doc_id)
+
+    svc.repo.delete = _delete
+    doc = await svc.get_or_create_takeoff_from_source(
+        source_document_id=str(uuid.uuid4()),
+        source_project_id=str(uuid.uuid4()),
+        source_file_path=str(blob),
+        filename="plan.pdf",
+        content=blob.read_bytes(),
+        size_bytes=blob.stat().st_size,
+        owner_id=str(uuid.uuid4()),
+    )
+
+    await svc.delete_document(str(doc.id))
+
+    assert deleted == [doc.id]
+    assert blob.exists()
+
+
+@pytest.mark.asyncio
+async def test_deleting_a_direct_upload_removes_its_own_file(_stub_parse, tmp_path):
+    svc = _make_service()
+
+    async def _delete(_doc_id):
+        return None
+
+    svc.repo.delete = _delete
+    content = b"%PDF-1.4\nbody"
+    doc = await svc.upload_document(
+        filename="own.pdf", content=content, size_bytes=len(content), owner_id=str(uuid.uuid4()), project_id=None
+    )
+    own = takeoff_service.Path(doc.file_path)
+    assert own.exists()
+
+    await svc.delete_document(str(doc.id))
+
+    assert not own.exists()
