@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
+## [20.5.1] - 2026-11-28
+
+Security fixes for project access and file paths, dependency updates past known advisories, and safer Excel imports.
+
+### Security
+
+- Equipment rental update, return and delete check access to the rental's project; a user outside the project gets 404.
+- A project bundle import can no longer name a document path outside its own project, and document, photo and share link downloads serve files only from the document's own project folder; importing needs the project create or update permission.
+- Auth tokens are verified with PyJWT instead of the unmaintained python-jose, with explicit algorithm lists for local and single sign-on tokens.
+- Minimum versions raised past known advisories for Pillow, pypdf, starlette, python-multipart, urllib3, cryptography and others; the desktop lock is refreshed.
+- The demo read-only SQL scan and the KYC document type check are tightened.
+
+### Added
+
+- Bidders can send insurance certificates through their tender link; a certificate counts for the gates only after review and shows as awaiting review until then.
+
+### Fixed
+
+- Excel BOQ import: a number cell that would lose digits (1O0, 12-15) is a row error instead of a silent value; a quantity written in words still imports as zero with a warning.
+- Survey CSV import strips the byte order mark Excel writes, so the first header cell reads correctly.
+
 ## [20.5.0] - 2026-11-27
 
 Budgets split by cost type, orders and invoices tied to the budget line and the commitment they spend, and every role sees what it cannot do and why.

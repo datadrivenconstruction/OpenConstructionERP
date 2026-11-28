@@ -67,6 +67,13 @@ const UNRELEASED: ChangelogEntry | null = null;
 // carry the long form and are left alone as the record of what shipped.
 const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '20.5.1',
+    date: '2026-11-28',
+    tag: 'FIX',
+    summary:
+      'Security fixes: equipment rentals check project access, imported documents stay inside their project, and dependencies are updated past known advisories. Bidders can send insurance certificates, and Excel imports flag numbers that would lose digits.',
+  },
+  {
     version: '20.5.0',
     date: '2026-11-27',
     tag: 'NEW',
