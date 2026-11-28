@@ -87,10 +87,12 @@ dependencies = [
     # enough for us: 0.116.0 accepts starlette 0.40. The 422 status constant
     # is HTTP_422_UNPROCESSABLE_CONTENT, which starlette only has from 0.48.0,
     # and on an older one every handler that raises it fails with an
-    # AttributeError at request time, not at import.
-    "starlette>=0.48.0,<2",
+    # AttributeError at request time, not at import. 1.3.1 is the first release
+    # past the known advisories, so an upgrade cannot keep an affected one.
+    "starlette>=1.3.1,<2",
     "uvicorn[standard]>=0.32.0,<1",
-    "python-multipart>=0.0.27,<1",
+    # Upload parsing; 0.0.31 is the first release past the known advisories.
+    "python-multipart>=0.0.31,<1",
     "sqlalchemy[asyncio]>=2.0.36,<2.1",
     # Embedded PostgreSQL 16 is the runtime database: a real in-process cluster
     # with no Docker, plus the async/sync drivers it speaks through. PostgreSQL
@@ -106,9 +108,13 @@ dependencies = [
     "psycopg2-binary>=2.9.10,<3",
     "alembic>=1.14.0,<2",
     "pydantic>=2.10.0,<3",
-    "pydantic-settings>=2.6.0,<3",
+    # 2.14.2 is the first release past the known advisory.
+    "pydantic-settings>=2.14.2,<3",
     "email-validator>=2.1.0,<3",
     "python-jose[cryptography]>=3.3.0,<4",
+    # Arrives through qdrant-client and the lance client; floored here so an
+    # upgrade in place cannot keep a release with known advisories.
+    "urllib3>=2.8.0,<3",
     "bcrypt>=4.0.0,<6",
     "openpyxl>=3.1.0,<4",
     # Excel 97-2003 (.xls) for the BOQ import. openpyxl reads OOXML only, and
@@ -141,7 +147,12 @@ dependencies = [
     # pypdf was imported but never declared, so a clean install only had it by
     # accident (transitively present in some environments, absent in others) -
     # which silently degraded the PDF stamp to the JSON sidecar fallback.
-    "pypdf>=4.0.0,<7",
+    # 6.21.4 is the first release past the known advisories (it parses uploads).
+    "pypdf>=6.21.4,<7",
+    # Image decoding for uploads, thumbnails and photo EXIF. It arrives with
+    # reportlab and pdfplumber, but neither floors it past the known advisories
+    # that 13.0.0 fixes, so the floor lives here.
+    "Pillow>=13.0.0,<14",
     # PDF takeoff works out of the box. pypdfium2 (Apache-2.0 / BSD-3-Clause,
     # already required by pdfplumber) is the one PDF reader behind
     # app/core/pdf_reader.py: page count, text, rendering and the vector
@@ -301,7 +312,8 @@ semantic-clients = [
 # the 3 GB server resolve that one, and they must keep resolving it without torch.
 semantic-encoder = [
     "openconstructionerp[semantic-clients]",
-    "sentence-transformers>=3.3.0,<7",
+    # 5.6.0 is the first release past the known advisory.
+    "sentence-transformers>=5.6.0,<7",
 ]
 # Semantic search: Qdrant vector DB + sentence-transformers embeddings.
 # Used by the cost-database semantic-match endpoints and the RAG layer.
@@ -341,7 +353,7 @@ ai = [
 # text off the page on top of the geometry the base install already detects.
 cv = [
     "paddleocr>=2.9.0,<4",
-    "Pillow>=12.1.1,<13",
+    "Pillow>=13.0.0,<14",
 ]
 # E57 reader for the Point Cloud module (app/modules/pointcloud). The open
 # LAS/LAZ/COPC family is decoded out of the box (laspy + lazrs are base deps),
@@ -373,7 +385,7 @@ all = [
 ]
 # Development tools
 dev = [
-    "pytest>=8.3.0",
+    "pytest>=9.0.3",
     "pytest-asyncio>=0.24.0",
     "pytest-cov>=6.0.0",
     "pytest-xdist>=3.5.0",
@@ -399,7 +411,7 @@ dev = [
     # XSD validation oracle for the GAEB DA XML 3.3 exporter conformance suite
     # (tests/unit/test_gaeb_export_xsd.py validates exported X83/X84 against the
     # official GAEB schema). Test-only; the runtime XML path uses defusedxml.
-    "lxml>=5.0.0",
+    "lxml>=6.1.0",
     # Pinned exactly: the CI "ruff format --check" gate compares against the
     # formatter's output, which can shift between ruff releases. A floating
     # spec let CI pick a newer ruff than contributors ran locally, so formatted
