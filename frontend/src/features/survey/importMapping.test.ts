@@ -80,7 +80,7 @@ describe('survey import mapping', () => {
   });
 
   it('drops the byte order mark a spreadsheet export puts before the first cell', () => {
-    const rows = sampleRows('﻿Point,N,E\nCP1,1,2\n', ',');
+    const rows = sampleRows('\uFEFFPoint,N,E\nCP1,1,2\n', ',');
     expect(rows[0]).toEqual(['Point', 'N', 'E']);
   });
 
