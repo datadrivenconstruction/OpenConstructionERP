@@ -19,13 +19,35 @@ from __future__ import annotations
 import hashlib
 from typing import Any
 
-from jose import ExpiredSignatureError, JWTError, jwt
-from jose.exceptions import JWTClaimsError
+import jwt
+from jwt import ExpiredSignatureError, InvalidTokenError, PyJWTError
+from jwt.exceptions import InvalidJTIError, InvalidSubjectError
 
 from app.config import Settings
 
 _KID_DOMAIN = b"oe-jwt-kid:v1:"
 _KID_HEX_LENGTH = 16
+# The ring holds shared secrets, so only HMAC algorithms make sense; pinning
+# them keeps a token header from steering verification to another family.
+_HMAC_ALGORITHMS = frozenset({"HS256", "HS384", "HS512"})
+# The signature matched, so the claims are the problem and no other key can fix them.
+_CLAIMS_ERRORS: tuple[type[InvalidTokenError], ...] = (
+    ExpiredSignatureError,
+    jwt.ImmatureSignatureError,
+    jwt.InvalidAudienceError,
+    jwt.InvalidIssuerError,
+    jwt.InvalidIssuedAtError,
+    InvalidSubjectError,
+    InvalidJTIError,
+    jwt.MissingRequiredClaimError,
+)
+
+
+def _algorithm(settings: Settings) -> str:
+    algorithm = settings.jwt_algorithm
+    if algorithm not in _HMAC_ALGORITHMS:
+        raise InvalidTokenError(f"Unsupported JWT algorithm: {algorithm}")
+    return algorithm
 
 
 def key_id_for_secret(secret: str) -> str:
@@ -70,7 +92,7 @@ def encode_jwt(payload: dict[str, Any], settings: Settings) -> str:
     return jwt.encode(
         payload,
         settings.jwt_secret,
-        algorithm=settings.jwt_algorithm,
+        algorithm=_algorithm(settings),
         headers={"kid": key_id_for_secret(settings.jwt_secret)},
     )
 
@@ -79,28 +101,26 @@ def decode_jwt(token: str, settings: Settings) -> dict[str, Any]:
     """Verify ``token`` against the key ring and return its claims.
 
     Raises:
-        JWTError: the token is malformed, expired, carries an unknown ``kid``
-            or verifies against none of the configured keys.
+        jwt.PyJWTError: the token is malformed, expired, carries an unknown
+            ``kid`` or verifies against none of the configured keys.
     """
     header = jwt.get_unverified_header(token)
     kid = header.get("kid")
-    algorithms = [settings.jwt_algorithm]
+    algorithms = [_algorithm(settings)]
     keys = verification_keys(settings)
 
     if kid is not None:
         for key_id, secret in keys:
             if key_id == kid:
                 return jwt.decode(token, secret, algorithms=algorithms)
-        raise JWTError("Unknown signing key id")
+        raise InvalidTokenError("Unknown signing key id")
 
-    last_error: JWTError | None = None
+    last_error: PyJWTError | None = None
     for _key_id, secret in keys:
         try:
             return jwt.decode(token, secret, algorithms=algorithms)
-        except (ExpiredSignatureError, JWTClaimsError):
-            # The signature matched this key, so the claims are the problem
-            # and no other key can fix them.
+        except _CLAIMS_ERRORS:
             raise
-        except JWTError as exc:
+        except PyJWTError as exc:
             last_error = exc
-    raise last_error or JWTError("No signing key configured")
+    raise last_error or InvalidTokenError("No signing key configured")

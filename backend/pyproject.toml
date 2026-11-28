@@ -111,7 +111,13 @@ dependencies = [
     # 2.14.2 is the first release past the known advisory.
     "pydantic-settings>=2.14.2,<3",
     "email-validator>=2.1.0,<3",
-    "python-jose[cryptography]>=3.3.0,<4",
+    # Token signing and verification (app/core/jwt_keys.py, OIDC ID tokens).
+    # PyJWT replaced python-jose, which is unmaintained and carries an advisory
+    # with no fixed release; 2.15.0 is the first PyJWT past its own advisories.
+    "PyJWT>=2.15.0,<3",
+    # Declared directly since python-jose no longer brings it: Fernet at-rest
+    # secrets, RS/ES token keys, e-invoice signing. 50.0.0 clears the advisories.
+    "cryptography>=50.0.0",
     # Arrives through qdrant-client and the lance client; floored here so an
     # upgrade in place cannot keep a release with known advisories.
     "urllib3>=2.8.0,<3",
