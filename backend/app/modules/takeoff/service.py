@@ -2031,9 +2031,13 @@ class TakeoffService:
         }
 
     async def delete_document(self, doc_id: str) -> None:
-        """Delete a takeoff document and its stored PDF file."""
+        """Delete a takeoff document and the PDF file it owns.
+
+        A document opened from Project Files borrows that document's file, so
+        only the takeoff row goes; unlinking the file deleted the user's drawing.
+        """
         doc = await self.repo.get_by_id(uuid.UUID(doc_id))
-        if doc is not None and doc.file_path:
+        if doc is not None and doc.file_path and not doc.source_document_id:
             try:
                 file_path = Path(doc.file_path)
                 if file_path.exists():
