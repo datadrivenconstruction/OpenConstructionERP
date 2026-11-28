@@ -309053,7 +309053,7 @@
             {
               "name": "insurance_status",
               "type": "str | None",
-              "description": "compliant / expiring / non_compliant from the insurance register; shown to bid evaluators"
+              "description": "compliant / expiring / awaiting_review / non_compliant from the insurance register; shown to bid evaluators"
             }
           ]
         },
@@ -310362,7 +310362,7 @@
             {
               "name": "status",
               "type": "str",
-              "description": "compliant / expiring / non_compliant"
+              "description": "compliant / expiring / awaiting_review / non_compliant"
             },
             {
               "name": "payment_blocked",
@@ -310991,6 +310991,7 @@
         "notifications",
         "projects",
         "tax_withholding",
+        "tendering",
         "variations"
       ]
     },
@@ -349511,6 +349512,7 @@
       "notifications",
       "projects",
       "tax_withholding",
+      "tendering",
       "users",
       "variations"
     ],
