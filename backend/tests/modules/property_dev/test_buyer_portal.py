@@ -595,7 +595,8 @@ async def test_kyc_only_allowlisted_doc_types_accepted(
     assert ok.status_code == 201, ok.text
 
     # Random + path-tricks both rejected.
-    for bad_type in ("../../etc/passwd", "ssn", "x"):
+    # ``passport%0A``: a ``$`` anchor alone would let the trailing newline into the stored name.
+    for bad_type in ("../../etc/passwd", "ssn", "x", "passport%0A"):
         bad = await client.post(
             f"/api/v1/property-dev/portal/buyer/{token}/upload-kyc/?document_type={bad_type}",
             files={"file": ("p.pdf", pdf, "application/pdf")},
