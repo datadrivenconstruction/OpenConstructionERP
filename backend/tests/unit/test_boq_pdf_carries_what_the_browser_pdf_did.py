@@ -158,7 +158,7 @@ def test_the_lines_of_a_section_add_up_to_its_subtotal() -> None:
     )
 
     lines = sum(_money(_row(rows, o)[5]) for o in ("01.001", "01.002"))
-    subtotal = next(row[5] for row in rows if row[2].startswith("Subtotal"))
+    subtotal = next(row[5] for row in rows if row[1].startswith("Subtotal"))
     assert lines == _money(subtotal) == Decimal("1400")
     assert not any("1,000.00" in cell for row in rows for cell in row)
 
@@ -169,7 +169,7 @@ def test_ungrouped_lines_are_summed_in_the_base_currency_too() -> None:
     bill.direct_cost = Decimal("900")
 
     rows = _rows(_build_boq_table(bill, "EUR", _build_styles(), country_code="IE", base_currency="EUR", fx_rates=FX))
-    subtotal = next(row[5] for row in rows if row[2].startswith("Subtotal"))
+    subtotal = next(row[5] for row in rows if row[1].startswith("Subtotal"))
     assert subtotal == "900.00"
 
     summary = "\n".join(

@@ -1011,6 +1011,9 @@ def _build_cover_page(
     return elements
 
 
+_TOTAL_ROW_KINDS = frozenset({"subtotal", "total_line", "markup", "grand_total", "vat"})
+
+
 def _build_boq_table(
     boq_data: Any,
     currency: str,
@@ -1315,9 +1318,16 @@ def _build_boq_table(
     row_idx += 1
 
     # Build the table
-    table = Table(
-        table_data, colWidths=drop_columns(table_data, list(table_widths), hidden_columns or []), repeatRows=1
-    )
+    widths = drop_columns(table_data, list(table_widths), hidden_columns or [])
+    # A total's caption sits in the narrow unit cell and broke mid-word ("Subto tal");
+    # it moves to the description cell, which then spans up to the rate column.
+    caption_span = len(widths) - 2
+    if caption_span > 1:
+        for ri, row_type in row_styles:
+            row = table_data[ri]
+            if row_type in _TOTAL_ROW_KINDS and row[1] == "" and row[2] != "":
+                row[1], row[2] = row[2], ""
+    table = Table(table_data, colWidths=widths, repeatRows=1)
 
     # Base table style
     style_commands: list[Any] = [
@@ -1339,6 +1349,8 @@ def _build_boq_table(
 
     # Per-row styling
     for ri, row_type in row_styles:
+        if row_type in _TOTAL_ROW_KINDS and caption_span > 1:
+            style_commands.append(("SPAN", (1, ri), (caption_span, ri)))
         if row_type == "section":
             style_commands.append(("BACKGROUND", (0, ri), (-1, ri), colors.HexColor("#e8e8ee")))
             style_commands.append(("LINEBELOW", (0, ri), (-1, ri), 0.5, colors.HexColor("#cccccc")))
