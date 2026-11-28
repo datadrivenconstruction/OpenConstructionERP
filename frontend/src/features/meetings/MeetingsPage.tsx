@@ -1841,7 +1841,7 @@ const MeetingRow = React.memo(function MeetingRow({
           )}
 
           {/* Tracked actions with carry-over across a recurring series */}
-          <ActionRegisterPanel meetingId={meeting.id} seriesId={meeting.series_id ?? null} />
+          <ActionRegisterPanel meetingId={meeting.id} projectId={meeting.project_id} seriesId={meeting.series_id ?? null} />
 
           {/* Minutes from audio: consent, record or upload, transcript, AI proposals */}
           <MeetingRecordingPanel

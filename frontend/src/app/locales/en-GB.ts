@@ -3508,6 +3508,10 @@ const resource = {
     "bid_portal.files.insurance": "Upload insurance certificate",
     "bid_portal.files.insurance_valid_until": "Insurance valid until",
     "bid_portal.files.kind_insurance": "Insurance certificate",
+    "meetings.action_open_task": "Task",
+    "meetings.action_task_hint": "Pick the owner from the project team. Each action goes onto the project's task list and the owner's tasks.",
+    "qms.responsible_pick": "Responsible (optional)",
+    "equipment.workorder.pick_technician": "Pick a technician",
   }
 } as { translation: Record<string, string> };
 

@@ -10,9 +10,11 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowUpRight, ListChecks, Loader2, Plus, Trash2 } from 'lucide-react';
 import { Badge, Button } from '@/shared/ui';
+import { AssigneePicker, type AssigneeValue } from '@/features/contacts/AssigneePicker';
 import { useToastStore } from '@/stores/useToastStore';
 import {
   ACTION_STATUSES,
@@ -28,7 +30,28 @@ import { SeriesActionRegisterDialog } from './SeriesActionRegisterDialog';
 
 interface ActionRegisterPanelProps {
   meetingId: string;
+  /** Lists this project's team first in the owner picker. */
+  projectId?: string;
   seriesId: string | null;
+}
+
+const NO_OWNER: AssigneeValue = { name: '', userId: '', contactId: '' };
+
+function ownerOf(action: ActionRegisterItem): AssigneeValue {
+  return {
+    name: action.owner_name ?? '',
+    userId: action.owner_id ?? '',
+    contactId: action.owner_contact_id ?? '',
+  };
+}
+
+/** The owner fields an action write carries: a pick links the person, typing keeps a name. */
+function ownerPayload(owner: AssigneeValue) {
+  return {
+    owner_id: owner.userId || null,
+    owner_contact_id: owner.contactId || null,
+    owner_name: owner.name.trim() || null,
+  };
 }
 
 const inputCls =
@@ -48,31 +71,33 @@ function statusLabel(t: ReturnType<typeof useTranslation>['t'], status: ActionSt
 function ActionRow({
   action,
   closingMeetingId,
+  projectId,
   onPatch,
   onDelete,
   busy,
 }: {
   action: ActionRegisterItem;
   closingMeetingId: string;
+  projectId?: string;
   onPatch: (id: string, payload: Parameters<typeof updateMeetingAction>[1]) => void;
   onDelete: (id: string) => void;
   busy: boolean;
 }) {
   const { t } = useTranslation();
-  const [owner, setOwner] = useState(action.owner_name ?? '');
+  const [owner, setOwner] = useState<AssigneeValue>(() => ownerOf(action));
   const [due, setDue] = useState(action.due_date ?? '');
 
   // Re-sync local fields when the server row changes (e.g. after a refetch).
   useEffect(() => {
-    setOwner(action.owner_name ?? '');
+    setOwner(ownerOf(action));
     setDue(action.due_date ?? '');
-  }, [action.owner_name, action.due_date]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [action.owner_name, action.owner_id, action.owner_contact_id, action.due_date]);
 
-  const commitOwner = () => {
-    const next = owner.trim();
-    if (next !== (action.owner_name ?? '')) {
-      onPatch(action.id, { owner_name: next || null });
-    }
+  const commitOwner = (next: AssigneeValue) => {
+    const cur = ownerOf(action);
+    if (next.name.trim() === cur.name && next.userId === cur.userId && next.contactId === cur.contactId) return;
+    onPatch(action.id, ownerPayload(next));
   };
   const commitDue = () => {
     if (due !== (action.due_date ?? '')) {
@@ -100,6 +125,17 @@ function ActionRow({
               {action.origin_meeting_number ? ` · ${action.origin_meeting_number}` : ''}
             </Badge>
           )}
+          {action.task_id && (
+            <Link
+              to={`/tasks?id=${action.task_id}`}
+              onClick={(e) => e.stopPropagation()}
+              className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-2xs font-medium text-oe-blue hover:bg-oe-blue-subtle"
+              data-testid="meeting-action-task-link"
+            >
+              <ListChecks size={12} />
+              {t('meetings.action_open_task', { defaultValue: 'Task' })}
+            </Link>
+          )}
           {action.overdue && (
             <Badge variant="error" size="sm">
               <AlertTriangle size={12} className="mr-0.5" />
@@ -109,15 +145,22 @@ function ActionRow({
         </div>
       </div>
 
-      <input
-        value={owner}
-        onChange={(e) => setOwner(e.target.value)}
-        onBlur={commitOwner}
-        placeholder={t('meetings.action_owner', { defaultValue: 'Owner' })}
-        aria-label={t('meetings.action_owner', { defaultValue: 'Owner' })}
-        className={inputCls + ' w-28'}
-        disabled={busy}
-      />
+      <div className="w-44">
+        <AssigneePicker
+          value={owner}
+          onChange={(next) => {
+            setOwner(next);
+            if (next.userId || next.contactId || !next.name) commitOwner(next);
+          }}
+          onCommitText={(name) => commitOwner({ name, userId: '', contactId: '' })}
+          projectId={projectId}
+          inputClassName={inputCls + ' w-full'}
+          placeholder={t('meetings.action_owner', { defaultValue: 'Owner' })}
+          ariaLabel={t('meetings.action_owner', { defaultValue: 'Owner' })}
+          testIdPrefix={`meeting-action-owner-${action.id}`}
+          disabled={busy}
+        />
+      </div>
       <input
         type="date"
         value={due}
@@ -159,14 +202,14 @@ function ActionRow({
   );
 }
 
-export function ActionRegisterPanel({ meetingId, seriesId }: ActionRegisterPanelProps) {
+export function ActionRegisterPanel({ meetingId, projectId, seriesId }: ActionRegisterPanelProps) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
   const [showSeries, setShowSeries] = useState(false);
 
   const [desc, setDesc] = useState('');
-  const [owner, setOwner] = useState('');
+  const [owner, setOwner] = useState<AssigneeValue>(NO_OWNER);
   const [due, setDue] = useState('');
 
   const actionsQ = useQuery<MeetingActions>({
@@ -184,15 +227,17 @@ export function ActionRegisterPanel({ meetingId, seriesId }: ActionRegisterPanel
     mutationFn: () =>
       addMeetingAction(meetingId, {
         description: desc.trim(),
-        owner_name: owner.trim() || null,
+        ...ownerPayload(owner),
         due_date: due || null,
         status: 'open',
       }),
     onSuccess: () => {
       setDesc('');
-      setOwner('');
+      setOwner(NO_OWNER);
       setDue('');
       invalidate();
+      // The action is also a task on the project board and in the owner's list.
+      void qc.invalidateQueries({ queryKey: ['tasks'] });
     },
     onError: (e: Error) =>
       addToast({
@@ -205,7 +250,10 @@ export function ActionRegisterPanel({ meetingId, seriesId }: ActionRegisterPanel
   const patchMut = useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: Parameters<typeof updateMeetingAction>[1] }) =>
       updateMeetingAction(id, payload),
-    onSuccess: () => invalidate(),
+    onSuccess: () => {
+      invalidate();
+      void qc.invalidateQueries({ queryKey: ['tasks'] });
+    },
     onError: (e: Error) =>
       addToast({
         type: 'error',
@@ -216,7 +264,10 @@ export function ActionRegisterPanel({ meetingId, seriesId }: ActionRegisterPanel
 
   const deleteMut = useMutation({
     mutationFn: (id: string) => deleteMeetingAction(id),
-    onSuccess: () => invalidate(),
+    onSuccess: () => {
+      invalidate();
+      void qc.invalidateQueries({ queryKey: ['tasks'] });
+    },
     onError: (e: Error) =>
       addToast({
         type: 'error',
@@ -228,7 +279,7 @@ export function ActionRegisterPanel({ meetingId, seriesId }: ActionRegisterPanel
   const busy = patchMut.isPending || deleteMut.isPending;
   const brought = actionsQ.data?.brought_forward ?? [];
   const own = actionsQ.data?.own ?? [];
-  const canAdd = desc.trim().length > 0 && owner.trim().length > 0 && due.length === 10;
+  const canAdd = desc.trim().length > 0 && owner.name.trim().length > 0 && due.length === 10;
 
   const handlePatch = (id: string, payload: Parameters<typeof updateMeetingAction>[1]) =>
     patchMut.mutate({ id, payload });
@@ -284,6 +335,7 @@ export function ActionRegisterPanel({ meetingId, seriesId }: ActionRegisterPanel
                   key={a.id}
                   action={a}
                   closingMeetingId={meetingId}
+                  projectId={projectId}
                   onPatch={handlePatch}
                   onDelete={(id) => deleteMut.mutate(id)}
                   busy={busy}
@@ -311,6 +363,7 @@ export function ActionRegisterPanel({ meetingId, seriesId }: ActionRegisterPanel
                   key={a.id}
                   action={a}
                   closingMeetingId={meetingId}
+                  projectId={projectId}
                   onPatch={handlePatch}
                   onDelete={(id) => deleteMut.mutate(id)}
                   busy={busy}
@@ -333,13 +386,17 @@ export function ActionRegisterPanel({ meetingId, seriesId }: ActionRegisterPanel
                 if (e.key === 'Enter' && canAdd && !addMut.isPending) addMut.mutate();
               }}
             />
-            <input
-              value={owner}
-              onChange={(e) => setOwner(e.target.value)}
-              placeholder={t('meetings.action_owner', { defaultValue: 'Owner' })}
-              aria-label={t('meetings.action_owner', { defaultValue: 'Owner' })}
-              className={inputCls + ' w-28'}
-            />
+            <div className="w-48">
+              <AssigneePicker
+                value={owner}
+                onChange={setOwner}
+                projectId={projectId}
+                inputClassName={inputCls + ' w-full'}
+                placeholder={t('meetings.action_owner', { defaultValue: 'Owner' })}
+                ariaLabel={t('meetings.action_owner', { defaultValue: 'Owner' })}
+                testIdPrefix="meeting-action-owner-new"
+              />
+            </div>
             <input
               type="date"
               value={due}
@@ -366,8 +423,9 @@ export function ActionRegisterPanel({ meetingId, seriesId }: ActionRegisterPanel
             </Button>
           </div>
           <p className="text-2xs text-content-tertiary">
-            {t('meetings.action_owner_due_hint', {
-              defaultValue: 'An action item needs an owner and a due date so it can be followed up.',
+            {t('meetings.action_task_hint', {
+              defaultValue:
+                "Pick the owner from the project team. Each action goes onto the project's task list and the owner's tasks.",
             })}
           </p>
         </div>

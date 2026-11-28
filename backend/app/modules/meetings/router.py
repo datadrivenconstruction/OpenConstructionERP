@@ -1575,7 +1575,7 @@ async def update_meeting_action(
     """
     row = await service.get_action(action_id)
     await verify_project_access(row.project_id, str(user_id), session)
-    action = await service.update_action(row, data)
+    action = await service.update_action(row, data, user_id=str(user_id) if user_id else None)
     return _action_to_response(action)
 
 
@@ -1590,7 +1590,7 @@ async def delete_meeting_action(
     """Delete a tracked action item."""
     row = await service.get_action(action_id)
     await verify_project_access(row.project_id, str(user_id), session)
-    await service.delete_action(row)
+    await service.delete_action(row, user_id=str(user_id) if user_id else None)
 
 
 @router.get(
