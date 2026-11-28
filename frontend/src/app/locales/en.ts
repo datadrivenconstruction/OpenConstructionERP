@@ -37934,6 +37934,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "Insurance compliant",
   "subcontractors.insurance.status.expiring": "Insurance expiring",
   "subcontractors.insurance.status.non_compliant": "Insurance non-compliant",
+  "subcontractors.insurance.status.awaiting_review": "Insurance awaiting review",
   "subcontractors.insurance.bucket.valid": "Valid",
   "subcontractors.insurance.bucket.due_30": "Due in 30 days",
   "subcontractors.insurance.bucket.due_14": "Due in 14 days",

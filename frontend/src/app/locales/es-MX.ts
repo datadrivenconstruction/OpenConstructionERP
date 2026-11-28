@@ -42673,6 +42673,7 @@ const resource = {
   "subcontractors.cert_review.open": "Abrir archivo",
   "subcontractors.cert_review.verify": "Marcar como verificado",
   "subcontractors.cert_review.unverify": "Retirar verificación",
+  "subcontractors.insurance.status.awaiting_review": "Seguro pendiente de revisión",
     "pointcloud.cap_upcoming": "Aún no construido",
     "pointcloud.design.title": "Escaneo frente a proyecto",
     "pointcloud.design.subtitle": "Altura de cada punto del escaneo sobre o bajo la superficie de proyecto, comparada con la tolerancia de un perfil de replanteo.",

@@ -263,6 +263,7 @@ const resource = {
     "subcontractors.cert_review.open": "Open file",
     "subcontractors.cert_review.verify": "Mark as verified",
     "subcontractors.cert_review.unverify": "Withdraw verification",
+    "subcontractors.insurance.status.awaiting_review": "Insurance awaiting review",
     "notifications.permits.condition_assigned.title": "A permit condition was assigned to you",
     "notifications.permits.condition_assigned.body": "Permit condition {{number}} is now yours to resolve.",
     "notifications.permits.condition_breach.title": "A permit condition was breached",

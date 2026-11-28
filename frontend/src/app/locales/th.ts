@@ -44792,6 +44792,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "ประกันภัยถูกต้อง",
   "subcontractors.insurance.status.expiring": "ประกันภัยใกล้หมดอายุ",
   "subcontractors.insurance.status.non_compliant": "ประกันภัยไม่เป็นไปตามเงื่อนไข",
+  "subcontractors.insurance.status.awaiting_review": "ประกันภัยรอการตรวจสอบ",
   "subcontractors.insurance.bucket.valid": "ยังมีผล",
   "subcontractors.insurance.bucket.due_30": "หมดอายุใน 30 วัน",
   "subcontractors.insurance.bucket.due_14": "หมดอายุใน 14 วัน",

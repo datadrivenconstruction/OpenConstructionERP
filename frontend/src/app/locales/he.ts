@@ -44020,6 +44020,7 @@ const resource = {
     "subcontractors.insurance.status.compliant": "ביטוח תקין",
     "subcontractors.insurance.status.expiring": "הביטוח עומד לפוג",
     "subcontractors.insurance.status.non_compliant": "ביטוח לא תקין",
+    "subcontractors.insurance.status.awaiting_review": "הביטוח ממתין לבדיקה",
     "subcontractors.insurance.bucket.valid": "בתוקף",
     "subcontractors.insurance.bucket.due_30": "פג תוקף בעוד 30 יום",
     "subcontractors.insurance.bucket.due_14": "פג תוקף בעוד 14 יום",

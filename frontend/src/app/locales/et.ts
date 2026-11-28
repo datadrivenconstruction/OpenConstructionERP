@@ -44726,6 +44726,7 @@ const resource = {
     "subcontractors.insurance.status.compliant": "Kindlustus korras",
     "subcontractors.insurance.status.expiring": "Kindlustus aegub peagi",
     "subcontractors.insurance.status.non_compliant": "Kindlustus ei vasta nõuetele",
+    "subcontractors.insurance.status.awaiting_review": "Kindlustus ootab ülevaatust",
     "subcontractors.insurance.bucket.valid": "Kehtiv",
     "subcontractors.insurance.bucket.due_30": "Aegub 30 päeva pärast",
     "subcontractors.insurance.bucket.due_14": "Aegub 14 päeva pärast",

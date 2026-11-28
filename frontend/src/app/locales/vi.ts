@@ -44851,6 +44851,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "Bảo hiểm đạt yêu cầu",
   "subcontractors.insurance.status.expiring": "Bảo hiểm sắp hết hạn",
   "subcontractors.insurance.status.non_compliant": "Bảo hiểm không đạt yêu cầu",
+  "subcontractors.insurance.status.awaiting_review": "Bảo hiểm đang chờ xem xét",
   "subcontractors.insurance.bucket.valid": "Còn hiệu lực",
   "subcontractors.insurance.bucket.due_30": "Hết hạn sau 30 ngày",
   "subcontractors.insurance.bucket.due_14": "Hết hạn sau 14 ngày",

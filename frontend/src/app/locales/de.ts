@@ -45070,6 +45070,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "Versicherung in Ordnung",
   "subcontractors.insurance.status.expiring": "Versicherung läuft bald ab",
   "subcontractors.insurance.status.non_compliant": "Versicherung nicht in Ordnung",
+  "subcontractors.insurance.status.awaiting_review": "Versicherung wartet auf Prüfung",
   "subcontractors.insurance.bucket.valid": "Gültig",
   "subcontractors.insurance.bucket.due_30": "Fällig in 30 Tagen",
   "subcontractors.insurance.bucket.due_14": "Fällig in 14 Tagen",

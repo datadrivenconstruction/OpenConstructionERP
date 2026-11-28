@@ -124,6 +124,8 @@ def lapsed_mandatory_reasons(certificates: Sequence[Any], as_at: date) -> list[s
 
 def certificate_payload(cert: Any, as_at: date) -> dict[str, Any]:
     """One certificate as the rule payload and the dashboard read it."""
+    from app.modules.subcontractors.service import counts_for_compliance  # noqa: PLC0415
+
     return {
         "id": str(cert.id),
         "subcontractor_id": str(cert.subcontractor_id),
@@ -138,15 +140,20 @@ def certificate_payload(cert: Any, as_at: date) -> dict[str, Any]:
         "issued_by": cert.issued_by,
         "bucket": alert_bucket(cert.valid_until, as_at, revoked=bool(cert.revoked)),
         "days_to_expiry": (cert.valid_until - as_at).days if cert.valid_until else None,
+        "awaiting_review": not counts_for_compliance(cert),
     }
 
 
 def overall_status(certs: Sequence[dict[str, Any]], blocked: bool) -> str:
-    """``non_compliant`` when payment is blocked, ``expiring`` when any cert is due, else ``compliant``."""
+    """``non_compliant`` when blocked, ``expiring`` when a counting cert is due, ``awaiting_review`` when
+    a bidder upload is unverified, else ``compliant``."""
     if blocked:
         return "non_compliant"
-    if any(c["bucket"].startswith("due_") or c["bucket"] in ("expired", "revoked") for c in certs):
+    counting = [c for c in certs if not c.get("awaiting_review")]
+    if any(c["bucket"].startswith("due_") or c["bucket"] in ("expired", "revoked") for c in counting):
         return "expiring"
+    if len(counting) != len(certs):
+        return "awaiting_review"
     return "compliant"
 
 
@@ -334,7 +341,7 @@ class InsuranceComplianceService:
             if sub_ids
             else {}
         )
-        counts = {"compliant": 0, "expiring": 0, "non_compliant": 0}
+        counts = {"compliant": 0, "expiring": 0, "awaiting_review": 0, "non_compliant": 0}
         buckets = {"valid": 0, "due_30": 0, "due_14": 0, "due_0": 0, "expired": 0, "revoked": 0}
         rows: list[dict[str, Any]] = []
         for sid in sub_ids:

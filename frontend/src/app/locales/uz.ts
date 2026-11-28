@@ -45005,6 +45005,7 @@ const resource = {
     "subcontractors.insurance.status.compliant": "Sugʻurta muvofiq",
     "subcontractors.insurance.status.expiring": "Sugʻurta tez orada tugaydi",
     "subcontractors.insurance.status.non_compliant": "Sugʻurta nomuvofiq",
+    "subcontractors.insurance.status.awaiting_review": "Sugʻurta koʻrib chiqilishini kutmoqda",
     "subcontractors.insurance.bucket.valid": "Amal qiladi",
     "subcontractors.insurance.bucket.due_30": "30 kundan keyin tugaydi",
     "subcontractors.insurance.bucket.due_14": "14 kundan keyin tugaydi",

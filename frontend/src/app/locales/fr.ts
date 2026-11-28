@@ -45150,6 +45150,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "Assurance conforme",
   "subcontractors.insurance.status.expiring": "Assurance bientôt échue",
   "subcontractors.insurance.status.non_compliant": "Assurance non conforme",
+  "subcontractors.insurance.status.awaiting_review": "Assurance en attente de vérification",
   "subcontractors.insurance.bucket.valid": "Valide",
   "subcontractors.insurance.bucket.due_30": "Échéance sous 30 jours",
   "subcontractors.insurance.bucket.due_14": "Échéance sous 14 jours",

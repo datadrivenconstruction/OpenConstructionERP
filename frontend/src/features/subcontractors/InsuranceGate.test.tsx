@@ -128,6 +128,16 @@ describe('insurance status', () => {
     expect(screen.getByTestId('insurance-status-badge').getAttribute('data-status')).toBe('expiring');
   });
 
+  it('labels an unverified bidder upload as awaiting review, not compliant', async () => {
+    vi.mocked(api.getAwardEligibility).mockResolvedValue({
+      subcontractor_id: 's1', awardable: true, reasons: [], insurance_status: 'awaiting_review',
+    });
+    wrap(<AwardEligibilityBanner subcontractorId="s1" prequalStatus="approved" isBlocked={false} />);
+    const badge = await screen.findByTestId('insurance-status-badge');
+    expect(badge.getAttribute('data-status')).toBe('awaiting_review');
+    expect(badge.textContent).toBe('Insurance awaiting review');
+  });
+
   it('shows the insurance verdict as a badge in the award banner', async () => {
     vi.mocked(api.getAwardEligibility).mockResolvedValue({
       subcontractor_id: 's1', awardable: true, reasons: [], insurance_status: 'non_compliant',

@@ -44953,6 +44953,7 @@ const resource = {
     "subcontractors.insurance.status.compliant": "保險合規",
     "subcontractors.insurance.status.expiring": "保險即將到期",
     "subcontractors.insurance.status.non_compliant": "保險不合規",
+    "subcontractors.insurance.status.awaiting_review": "保險待審核",
     "subcontractors.insurance.bucket.valid": "有效",
     "subcontractors.insurance.bucket.due_30": "30 天內到期",
     "subcontractors.insurance.bucket.due_14": "14 天內到期",

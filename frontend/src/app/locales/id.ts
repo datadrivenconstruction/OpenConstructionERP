@@ -44649,6 +44649,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "Asuransi sesuai",
   "subcontractors.insurance.status.expiring": "Asuransi segera berakhir",
   "subcontractors.insurance.status.non_compliant": "Asuransi tidak sesuai",
+  "subcontractors.insurance.status.awaiting_review": "Asuransi menunggu peninjauan",
   "subcontractors.insurance.bucket.valid": "Berlaku",
   "subcontractors.insurance.bucket.due_30": "Berakhir dalam 30 hari",
   "subcontractors.insurance.bucket.due_14": "Berakhir dalam 14 hari",

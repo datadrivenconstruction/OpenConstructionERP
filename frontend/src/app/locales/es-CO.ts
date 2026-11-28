@@ -42769,6 +42769,7 @@ const resource = {
   "subcontractors.cert_review.open": "Abrir archivo",
   "subcontractors.cert_review.verify": "Marcar como verificado",
   "subcontractors.cert_review.unverify": "Retirar verificación",
+  "subcontractors.insurance.status.awaiting_review": "Seguro pendiente de revisión",
     "variations.insights.ds_requests": "Solicitudes de modificación",
     "variations.insights.f_title": "Solicitud",
     "variations.insights.f_type": "Tipo",

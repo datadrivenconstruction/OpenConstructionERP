@@ -1028,7 +1028,7 @@ class PaymentBlockResult(BaseModel):
     details: list[ComplianceDetail] = Field(default_factory=list)
     insurance_status: str | None = Field(
         default=None,
-        description="compliant / expiring / non_compliant from the insurance register; shown to bid evaluators",
+        description="compliant / expiring / awaiting_review / non_compliant from the insurance register; shown to bid evaluators",
     )
 
 
@@ -1580,7 +1580,7 @@ class SubcontractorInsuranceStatus(BaseModel):
 
     subcontractor_id: UUID
     as_of: date
-    status: str = Field(description="compliant / expiring / non_compliant")
+    status: str = Field(description="compliant / expiring / awaiting_review / non_compliant")
     payment_blocked: bool
     reasons: list[str] = Field(default_factory=list)
     certificates: list[InsuranceCertificateView] = Field(default_factory=list)

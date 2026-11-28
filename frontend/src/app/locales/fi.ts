@@ -44822,6 +44822,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "Vakuutus kunnossa",
   "subcontractors.insurance.status.expiring": "Vakuutus erääntyy pian",
   "subcontractors.insurance.status.non_compliant": "Vakuutus ei kunnossa",
+  "subcontractors.insurance.status.awaiting_review": "Vakuutus odottaa tarkistusta",
   "subcontractors.insurance.bucket.valid": "Voimassa",
   "subcontractors.insurance.bucket.due_30": "Erääntyy 30 päivässä",
   "subcontractors.insurance.bucket.due_14": "Erääntyy 14 päivässä",

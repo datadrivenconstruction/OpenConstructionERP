@@ -44696,6 +44696,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "보험 적합",
   "subcontractors.insurance.status.expiring": "보험 만료 임박",
   "subcontractors.insurance.status.non_compliant": "보험 부적합",
+  "subcontractors.insurance.status.awaiting_review": "보험 검토 대기 중",
   "subcontractors.insurance.bucket.valid": "유효",
   "subcontractors.insurance.bucket.due_30": "30일 후 만료",
   "subcontractors.insurance.bucket.due_14": "14일 후 만료",

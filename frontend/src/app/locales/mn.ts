@@ -44672,6 +44672,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "Даатгал нийцсэн",
   "subcontractors.insurance.status.expiring": "Даатгал удахгүй дуусна",
   "subcontractors.insurance.status.non_compliant": "Даатгал нийцээгүй",
+  "subcontractors.insurance.status.awaiting_review": "Даатгал хяналт хүлээж байна",
   "subcontractors.insurance.bucket.valid": "Хүчинтэй",
   "subcontractors.insurance.bucket.due_30": "30 хоногийн дараа дуусна",
   "subcontractors.insurance.bucket.due_14": "14 хоногийн дараа дуусна",

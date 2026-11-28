@@ -44963,6 +44963,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "Forsikring i orden",
   "subcontractors.insurance.status.expiring": "Forsikring utløper snart",
   "subcontractors.insurance.status.non_compliant": "Forsikring ikke i orden",
+  "subcontractors.insurance.status.awaiting_review": "Forsikring venter på gjennomgang",
   "subcontractors.insurance.bucket.valid": "Gyldig",
   "subcontractors.insurance.bucket.due_30": "Utløper om 30 dager",
   "subcontractors.insurance.bucket.due_14": "Utløper om 14 dager",

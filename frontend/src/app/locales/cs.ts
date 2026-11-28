@@ -45487,6 +45487,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "Pojištění v pořádku",
   "subcontractors.insurance.status.expiring": "Pojištění brzy vyprší",
   "subcontractors.insurance.status.non_compliant": "Pojištění nevyhovuje",
+  "subcontractors.insurance.status.awaiting_review": "Pojištění čeká na kontrolu",
   "subcontractors.insurance.bucket.valid": "Platné",
   "subcontractors.insurance.bucket.due_30": "Vyprší za 30 dní",
   "subcontractors.insurance.bucket.due_14": "Vyprší za 14 dní",

@@ -43705,6 +43705,7 @@ const resource = {
     "subcontractors.insurance.status.compliant": "Ασφάλιση σε ισχύ",
     "subcontractors.insurance.status.expiring": "Η ασφάλιση λήγει σύντομα",
     "subcontractors.insurance.status.non_compliant": "Ασφάλιση μη συμμορφούμενη",
+    "subcontractors.insurance.status.awaiting_review": "Ασφάλιση σε αναμονή ελέγχου",
     "subcontractors.insurance.bucket.valid": "Σε ισχύ",
     "subcontractors.insurance.bucket.due_30": "Λήγει σε 30 ημέρες",
     "subcontractors.insurance.bucket.due_14": "Λήγει σε 14 ημέρες",

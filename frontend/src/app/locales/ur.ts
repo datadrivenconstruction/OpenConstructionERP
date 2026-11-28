@@ -43824,6 +43824,7 @@ const resource = {
     "subcontractors.insurance.status.compliant": "انشورنس درست",
     "subcontractors.insurance.status.expiring": "انشورنس جلد ختم ہونے والی",
     "subcontractors.insurance.status.non_compliant": "انشورنس غیر موافق",
+    "subcontractors.insurance.status.awaiting_review": "انشورنس جائزے کی منتظر ہے",
     "subcontractors.insurance.bucket.valid": "درست",
     "subcontractors.insurance.bucket.due_30": "30 دن میں ختم",
     "subcontractors.insurance.bucket.due_14": "14 دن میں ختم",

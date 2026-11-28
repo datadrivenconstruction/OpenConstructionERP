@@ -43717,6 +43717,7 @@ const resource = {
     "subcontractors.insurance.status.compliant": "বিমা সম্মত",
     "subcontractors.insurance.status.expiring": "বিমার মেয়াদ শীঘ্রই শেষ হবে",
     "subcontractors.insurance.status.non_compliant": "বিমা অসম্মত",
+    "subcontractors.insurance.status.awaiting_review": "বীমা পর্যালোচনার অপেক্ষায়",
     "subcontractors.insurance.bucket.valid": "বৈধ",
     "subcontractors.insurance.bucket.due_30": "৩০ দিনে মেয়াদ শেষ",
     "subcontractors.insurance.bucket.due_14": "১৪ দিনে মেয়াদ শেষ",

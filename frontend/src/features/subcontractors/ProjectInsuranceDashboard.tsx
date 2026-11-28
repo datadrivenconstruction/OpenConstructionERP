@@ -19,7 +19,7 @@ import {
 import { describeComplianceReasons } from './complianceReasons';
 import { InsuranceBucketBadge, InsuranceStatusBadge } from './InsuranceStatusPanel';
 
-const STATUSES: InsuranceStatus[] = ['compliant', 'expiring', 'non_compliant'];
+const STATUSES: InsuranceStatus[] = ['compliant', 'expiring', 'awaiting_review', 'non_compliant'];
 const BUCKETS: InsuranceBucket[] = ['valid', 'due_30', 'due_14', 'due_0', 'expired', 'revoked'];
 
 export function ProjectInsuranceView({ data }: { data: DashboardData }) {

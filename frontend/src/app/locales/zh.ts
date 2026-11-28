@@ -44741,6 +44741,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "保险合规",
   "subcontractors.insurance.status.expiring": "保险即将到期",
   "subcontractors.insurance.status.non_compliant": "保险不合规",
+  "subcontractors.insurance.status.awaiting_review": "保险待审核",
   "subcontractors.insurance.bucket.valid": "有效",
   "subcontractors.insurance.bucket.due_30": "30 天内到期",
   "subcontractors.insurance.bucket.due_14": "14 天内到期",

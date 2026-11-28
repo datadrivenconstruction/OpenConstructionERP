@@ -45796,6 +45796,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "التأمين مطابق",
   "subcontractors.insurance.status.expiring": "التأمين قارب على الانتهاء",
   "subcontractors.insurance.status.non_compliant": "التأمين غير مطابق",
+  "subcontractors.insurance.status.awaiting_review": "التأمين بانتظار المراجعة",
   "subcontractors.insurance.bucket.valid": "ساري",
   "subcontractors.insurance.bucket.due_30": "ينتهي خلال 30 يومًا",
   "subcontractors.insurance.bucket.due_14": "ينتهي خلال 14 يومًا",

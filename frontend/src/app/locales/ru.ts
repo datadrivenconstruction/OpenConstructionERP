@@ -45532,6 +45532,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "Страхование в порядке",
   "subcontractors.insurance.status.expiring": "Страхование скоро истекает",
   "subcontractors.insurance.status.non_compliant": "Страхование не в порядке",
+  "subcontractors.insurance.status.awaiting_review": "Страховка ожидает проверки",
   "subcontractors.insurance.bucket.valid": "Действует",
   "subcontractors.insurance.bucket.due_30": "Истекает через 30 дней",
   "subcontractors.insurance.bucket.due_14": "Истекает через 14 дней",

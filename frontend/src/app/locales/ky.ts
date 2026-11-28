@@ -39750,6 +39750,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "Камсыздандыруу шайкеш",
   "subcontractors.insurance.status.expiring": "Камсыздандыруу жакында бүтөт",
   "subcontractors.insurance.status.non_compliant": "Камсыздандыруу шайкеш эмес",
+  "subcontractors.insurance.status.awaiting_review": "Камсыздандыруу текшерүүнү күтүүдө",
   "subcontractors.insurance.bucket.valid": "Жарактуу",
   "subcontractors.insurance.bucket.due_30": "30 күндөн кийин бүтөт",
   "subcontractors.insurance.bucket.due_14": "14 күндөн кийин бүтөт",

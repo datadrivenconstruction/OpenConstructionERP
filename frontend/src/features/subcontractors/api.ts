@@ -951,7 +951,7 @@ export function updatePaymentApplicationLineQuantities(
 
 /* ── Insurance compliance ──────────────────────────────────────────────── */
 
-export type InsuranceStatus = 'compliant' | 'expiring' | 'non_compliant';
+export type InsuranceStatus = 'compliant' | 'expiring' | 'awaiting_review' | 'non_compliant';
 export type InsuranceBucket = 'valid' | 'due_30' | 'due_14' | 'due_0' | 'expired' | 'revoked';
 
 export interface InsuranceCertificateView {

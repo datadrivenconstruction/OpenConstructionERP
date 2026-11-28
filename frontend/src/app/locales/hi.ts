@@ -44917,6 +44917,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "बीमा अनुपालन में",
   "subcontractors.insurance.status.expiring": "बीमा जल्द समाप्त होने वाला",
   "subcontractors.insurance.status.non_compliant": "बीमा अनुपालन में नहीं",
+  "subcontractors.insurance.status.awaiting_review": "बीमा समीक्षा की प्रतीक्षा में",
   "subcontractors.insurance.bucket.valid": "मान्य",
   "subcontractors.insurance.bucket.due_30": "30 दिन में समाप्त",
   "subcontractors.insurance.bucket.due_14": "14 दिन में समाप्त",

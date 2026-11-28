@@ -44696,6 +44696,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "保険に適合",
   "subcontractors.insurance.status.expiring": "保険の期限切れ間近",
   "subcontractors.insurance.status.non_compliant": "保険に不適合",
+  "subcontractors.insurance.status.awaiting_review": "保険は確認待ち",
   "subcontractors.insurance.bucket.valid": "有効",
   "subcontractors.insurance.bucket.due_30": "30日以内に期限切れ",
   "subcontractors.insurance.bucket.due_14": "14日以内に期限切れ",

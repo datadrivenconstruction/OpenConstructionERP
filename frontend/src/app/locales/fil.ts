@@ -43717,6 +43717,7 @@ const resource = {
     "subcontractors.insurance.status.compliant": "Sumusunod ang insurance",
     "subcontractors.insurance.status.expiring": "Malapit nang mag-expire ang insurance",
     "subcontractors.insurance.status.non_compliant": "Hindi sumusunod ang insurance",
+    "subcontractors.insurance.status.awaiting_review": "Naghihintay ng pagsusuri ang insurance",
     "subcontractors.insurance.bucket.valid": "Balido",
     "subcontractors.insurance.bucket.due_30": "Mag-e-expire sa loob ng 30 araw",
     "subcontractors.insurance.bucket.due_14": "Mag-e-expire sa loob ng 14 na araw",

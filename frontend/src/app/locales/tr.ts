@@ -45382,6 +45382,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "Sigorta uygun",
   "subcontractors.insurance.status.expiring": "Sigorta yakında bitiyor",
   "subcontractors.insurance.status.non_compliant": "Sigorta uygun değil",
+  "subcontractors.insurance.status.awaiting_review": "Sigorta incelemeyi bekliyor",
   "subcontractors.insurance.bucket.valid": "Geçerli",
   "subcontractors.insurance.bucket.due_30": "30 gün içinde bitiyor",
   "subcontractors.insurance.bucket.due_14": "14 gün içinde bitiyor",

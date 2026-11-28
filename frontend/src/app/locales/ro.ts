@@ -45299,6 +45299,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "Asigurare conformă",
   "subcontractors.insurance.status.expiring": "Asigurare în curs de expirare",
   "subcontractors.insurance.status.non_compliant": "Asigurare neconformă",
+  "subcontractors.insurance.status.awaiting_review": "Asigurare în așteptarea verificării",
   "subcontractors.insurance.bucket.valid": "Valabil",
   "subcontractors.insurance.bucket.due_30": "Expiră în 30 de zile",
   "subcontractors.insurance.bucket.due_14": "Expiră în 14 zile",

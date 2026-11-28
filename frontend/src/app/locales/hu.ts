@@ -44759,6 +44759,7 @@ const resource = {
     "subcontractors.insurance.status.compliant": "Biztosítás megfelelő",
     "subcontractors.insurance.status.expiring": "Biztosítás hamarosan lejár",
     "subcontractors.insurance.status.non_compliant": "Biztosítás nem megfelelő",
+    "subcontractors.insurance.status.awaiting_review": "A biztosítás ellenőrzésre vár",
     "subcontractors.insurance.bucket.valid": "Érvényes",
     "subcontractors.insurance.bucket.due_30": "30 napon belül lejár",
     "subcontractors.insurance.bucket.due_14": "14 napon belül lejár",

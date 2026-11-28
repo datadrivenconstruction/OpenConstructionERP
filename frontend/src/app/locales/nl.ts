@@ -45024,6 +45024,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "Verzekering in orde",
   "subcontractors.insurance.status.expiring": "Verzekering verloopt binnenkort",
   "subcontractors.insurance.status.non_compliant": "Verzekering niet in orde",
+  "subcontractors.insurance.status.awaiting_review": "Verzekering wacht op beoordeling",
   "subcontractors.insurance.bucket.valid": "Geldig",
   "subcontractors.insurance.bucket.due_30": "Verloopt over 30 dagen",
   "subcontractors.insurance.bucket.due_14": "Verloopt over 14 dagen",

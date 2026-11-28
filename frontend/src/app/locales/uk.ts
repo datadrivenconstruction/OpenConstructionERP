@@ -45732,6 +45732,7 @@ const resource = {
     "subcontractors.insurance.status.compliant": "Страхування в порядку",
     "subcontractors.insurance.status.expiring": "Страхування скоро спливає",
     "subcontractors.insurance.status.non_compliant": "Страхування не в порядку",
+    "subcontractors.insurance.status.awaiting_review": "Страхування очікує перевірки",
     "subcontractors.insurance.bucket.valid": "Дійсний",
     "subcontractors.insurance.bucket.due_30": "Спливає за 30 днів",
     "subcontractors.insurance.bucket.due_14": "Спливає за 14 днів",

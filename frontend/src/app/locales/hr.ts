@@ -45153,6 +45153,7 @@ const resource = {
   "subcontractors.insurance.status.compliant": "Osiguranje u redu",
   "subcontractors.insurance.status.expiring": "Osiguranje uskoro istječe",
   "subcontractors.insurance.status.non_compliant": "Osiguranje nije u redu",
+  "subcontractors.insurance.status.awaiting_review": "Osiguranje čeka pregled",
   "subcontractors.insurance.bucket.valid": "Valjana",
   "subcontractors.insurance.bucket.due_30": "Istječe za 30 dana",
   "subcontractors.insurance.bucket.due_14": "Istječe za 14 dana",

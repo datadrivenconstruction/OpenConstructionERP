@@ -43764,6 +43764,7 @@ const resource = {
     "subcontractors.insurance.status.compliant": "بیمه منطبق",
     "subcontractors.insurance.status.expiring": "بیمه در آستانه انقضا",
     "subcontractors.insurance.status.non_compliant": "بیمه نامنطبق",
+    "subcontractors.insurance.status.awaiting_review": "بیمه در انتظار بررسی",
     "subcontractors.insurance.bucket.valid": "معتبر",
     "subcontractors.insurance.bucket.due_30": "انقضا تا ۳۰ روز دیگر",
     "subcontractors.insurance.bucket.due_14": "انقضا تا ۱۴ روز دیگر",
