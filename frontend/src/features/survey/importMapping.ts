@@ -31,7 +31,7 @@ export interface Guess<T> {
 
 function dataLines(text: string): string[] {
   return text
-    .replace(/^/, '')
+    .replace(/^﻿/, '')
     .split(/\r?\n/)
     .filter((l) => l.trim() !== '' && !l.trimStart().startsWith('#'));
 }
@@ -182,6 +182,11 @@ export function sampleRows(text: string, delimiter: string, count = 5): string[]
   return dataLines(text)
     .slice(0, count)
     .map((l) => splitLine(l, delimiter));
+}
+
+/** A control-point file by its name: one that starts with "cp", or names "control" anywhere. */
+export function looksLikeControlFile(fileName: string): boolean {
+  return /^cp/i.test(fileName) || /control/i.test(fileName);
 }
 
 /** A delimiter as a person reads it. */

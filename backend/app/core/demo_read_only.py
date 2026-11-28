@@ -391,7 +391,9 @@ async def demo_read_only_guard(connection: HTTPConnection) -> AsyncGenerator[Non
 # ── Layer 2: the database tripwire ──────────────────────────────────────────
 
 #: Leading keyword of a statement, past any leading whitespace or comment.
-_LEADING = re.compile(r"\A(?:\s|--[^\n]*\n|/\*.*?\*/)*([A-Za-z_]+)", re.DOTALL)
+#: A block comment ends at its first ``*/`` with exactly one way to match, so a
+#: run of ``/**/`` cannot make the scan backtrack exponentially.
+_LEADING = re.compile(r"\A(?:\s|--[^\n]*\n|/\*[^*]*\*+(?:[^/*][^*]*\*+)*/)*([A-Za-z_]+)")
 
 #: Statement kinds that move rows or change the schema. Deliberately not a
 #: catch-all: ``SET``/``SHOW``/``BEGIN``/``COMMIT``/``SAVEPOINT``/``DISCARD``/

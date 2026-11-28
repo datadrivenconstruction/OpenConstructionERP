@@ -8,6 +8,7 @@ import {
   fileFormatFor,
   selfDescribing,
   guessPreset,
+  looksLikeControlFile,
   mappingProblems,
   parseNumber,
   presetOf,
@@ -76,5 +77,17 @@ describe('survey import mapping', () => {
     expect(fileFormatFor('surface.xml', '<LandXML>')).toBe('landxml');
     expect(selfDescribing('gsi')).toBe(true);
     expect(selfDescribing('csv')).toBe(false);
+  });
+
+  it('drops the byte order mark a spreadsheet export puts before the first cell', () => {
+    const rows = sampleRows('﻿Point,N,E\nCP1,1,2\n', ',');
+    expect(rows[0]).toEqual(['Point', 'N', 'E']);
+  });
+
+  it('recognises control-point files by name', () => {
+    expect(looksLikeControlFile('CP_2026.csv')).toBe(true);
+    expect(looksLikeControlFile('site_control_points.csv')).toBe(true);
+    expect(looksLikeControlFile('topo_day1.csv')).toBe(false);
+    expect(looksLikeControlFile('scp.csv')).toBe(false);
   });
 });

@@ -33,6 +33,7 @@ import {
   fileFormatFor,
   selfDescribing,
   guessPreset,
+  looksLikeControlFile,
   looksLikeHeader,
   mappingProblems,
   presetOf,
@@ -112,7 +113,7 @@ export function SurveyImportDialog({ open, projectId, projectEpsg, onClose }: Pr
     const g = guessPreset(sample);
     setPreset(g);
     setColumns(columnsForPreset(g.value, Math.max(0, ...sample.map((r) => r.length))));
-    if (/^cp|control/i.test(file.name)) setKind('control');
+    if (looksLikeControlFile(file.name)) setKind('control');
     setSourceEpsg(fileFormatFor(file.name) === 'geojson' ? '' : projectEpsg != null ? String(projectEpsg) : '');
   };
 

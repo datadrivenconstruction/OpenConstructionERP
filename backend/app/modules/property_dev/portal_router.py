@@ -939,7 +939,7 @@ async def upload_kyc_document(
     """
     import re
 
-    if not re.match(_KYC_DOC_TYPE_PATTERN, document_type):
+    if not re.fullmatch(_KYC_DOC_TYPE_PATTERN, document_type):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Unsupported document_type",
