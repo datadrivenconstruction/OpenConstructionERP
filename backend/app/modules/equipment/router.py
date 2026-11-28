@@ -68,6 +68,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import (
     CurrentUserId,
@@ -76,6 +77,7 @@ from app.dependencies import (
     accessible_project_ids,
     verify_project_access,
 )
+from app.modules.equipment.models import EquipmentRental
 from app.modules.equipment.schemas import (
     DamageReportCreate,
     DamageReportResponse,
@@ -686,13 +688,34 @@ async def create_rental(
     return EquipmentRentalResponse.model_validate(rental)
 
 
+async def _reachable_rental(
+    rental_id: uuid.UUID,
+    user_id: str,
+    session: AsyncSession,
+    service: EquipmentService,
+) -> EquipmentRental:
+    """Load a rental the caller may act on: 404 when missing or on a project they cannot open."""
+    rental = await service.rental_repo.get_by_id(rental_id)
+    if rental is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Rental not found",
+        )
+    # The rental bills its project, so its project is the boundary, as on create.
+    await verify_project_access(rental.project_id, user_id, session)
+    return rental
+
+
 @router.post("/rentals/{rental_id}/return", response_model=EquipmentRentalResponse)
 async def return_rental(
     rental_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
     end_date: str | None = Query(default=None),
     _perm: None = Depends(RequirePermission("equipment.assign")),
     service: EquipmentService = Depends(_get_service),
 ) -> EquipmentRentalResponse:
+    await _reachable_rental(rental_id, user_id, session, service)
     rental = await service.return_rental(rental_id, end_date=end_date)
     return EquipmentRentalResponse.model_validate(rental)
 
@@ -701,15 +724,12 @@ async def return_rental(
 async def update_rental(
     rental_id: uuid.UUID,
     data: EquipmentRentalUpdate,
+    user_id: CurrentUserId,
+    session: SessionDep,
     _perm: None = Depends(RequirePermission("equipment.assign")),
     service: EquipmentService = Depends(_get_service),
 ) -> EquipmentRentalResponse:
-    rental = await service.rental_repo.get_by_id(rental_id)
-    if rental is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Rental not found",
-        )
+    rental = await _reachable_rental(rental_id, user_id, session, service)
     fields = data.model_dump(exclude_unset=True)
     if fields:
         await service.rental_repo.update_fields(rental_id, **fields)
@@ -720,9 +740,12 @@ async def update_rental(
 @router.delete("/rentals/{rental_id}", status_code=204)
 async def delete_rental(
     rental_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
     _perm: None = Depends(RequirePermission("equipment.delete")),
     service: EquipmentService = Depends(_get_service),
 ) -> None:
+    await _reachable_rental(rental_id, user_id, session, service)
     await service.rental_repo.delete(rental_id)
 
 
