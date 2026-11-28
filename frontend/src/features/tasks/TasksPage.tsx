@@ -65,7 +65,7 @@ import { initialFilter } from '@/shared/lib/defaultFilters';
 import { VoiceEntry, getField } from '@/features/voice';
 import { InsightsPanel, InsightsToggleButton, useModuleInsights } from '@/features/insights';
 import { buildTasksInsights } from './tasksInsights';
-import { BUILTIN_STATUSES, canMoveStatus, statusOptionsFor } from './statusTransitions';
+import { BUILTIN_STATUSES, canMoveStatus, statusOptionsFor, withTaskStatus } from './statusTransitions';
 
 /* ── Constants ─────────────────────────────────────────────────────────── */
 
@@ -1250,13 +1250,12 @@ export function TasksPage() {
       updateTask(id, { status: status as TaskStatus }),
     onMutate: async ({ id, status }) => {
       await qc.cancelQueries({ queryKey: ['tasks'] });
-      const snapshots = qc.getQueriesData<Task[]>({ queryKey: ['tasks'] });
-      for (const [key, list] of snapshots) {
-        if (!list) continue;
-        qc.setQueryData<Task[]>(
-          key,
-          list.map((t) => (t.id === id ? { ...t, status: status as TaskStatus } : t)),
-        );
+      // The board caches a page ({ items, total }), other screens may cache a
+      // bare list under the same prefix; patch whichever shape is there.
+      const snapshots = qc.getQueriesData<unknown>({ queryKey: ['tasks'] });
+      for (const [key, cached] of snapshots) {
+        const next = withTaskStatus(cached, id, status as TaskStatus);
+        if (next !== cached) qc.setQueryData(key, next);
       }
       return { snapshots };
     },

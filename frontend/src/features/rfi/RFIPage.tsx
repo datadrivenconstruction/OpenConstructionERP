@@ -2143,9 +2143,11 @@ export function RFIPage() {
     onSuccess: (newRfi) => {
       // Optimistically add the new RFI to the cache so it appears immediately,
       // then also invalidate to ensure eventual consistency with the server.
-      qc.setQueryData<RFI[]>(
-        ['rfis', projectId, statusFilter],
-        (old) => (old ? [newRfi, ...old] : [newRfi]),
+      // The list is cached as a page under ['rfis', projectId, ...filters].
+      qc.setQueriesData<Page<RFI>>({ queryKey: ['rfis', projectId] }, (old) =>
+        old && Array.isArray(old.items) && !old.items.some((r) => r.id === newRfi.id)
+          ? { ...old, items: [newRfi, ...old.items], total: old.total + 1 }
+          : old,
       );
       invalidateAll();
       setShowCreateModal(false);

@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus, publish_after_commit
 from app.core.json_merge import merge_metadata
-from app.modules.meetings import logic
+from app.modules.meetings import action_tasks, logic
 from app.modules.meetings.models import Meeting, MeetingActionItem, MeetingAttendance, MeetingMinutes
 from app.modules.meetings.repository import MeetingRepository
 from app.modules.meetings.schemas import (
@@ -478,74 +478,94 @@ class MeetingService:
         created_action_items: list[dict] = []
         failed_action_items: list[dict] = []
 
-        if open_actions:
-            from app.modules.tasks.models import Task
+        # Every open action becomes a register row with its own task, so the
+        # board, My Tasks and the register share one record per action and an
+        # action already followed up by a task never gets a second one.
+        await self._seed_actions_from_legacy(meeting)
+        rows = list(
+            (
+                await self.session.execute(
+                    select(MeetingActionItem).where(MeetingActionItem.origin_meeting_id == meeting.id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        known = {r.description.strip().lower() for r in rows}
+        for ai in open_actions:
+            desc = str(ai.get("description") or "").strip()
+            if desc and desc.lower() not in known:
+                row = MeetingActionItem(
+                    project_id=meeting.project_id,
+                    series_id=meeting.series_id,
+                    origin_meeting_id=meeting.id,
+                    description=desc[:1000],
+                    owner_id=ai.get("owner_id"),
+                    owner_name=(ai.get("owner_name") or ai.get("owner") or None),
+                    due_date=str(ai.get("due_date")) if logic.is_iso_date(ai.get("due_date")) else None,
+                    status="open",
+                    created_by=meeting.created_by,
+                    metadata_={"seeded_from": "legacy_action_items"},
+                )
+                self.session.add(row)
+                rows.append(row)
+                known.add(desc.lower())
+        await self.session.flush()
 
-            for ai in open_actions:
-                try:
-                    task = Task(
-                        project_id=meeting.project_id,
-                        task_type="task",
-                        title=ai.get("description", "Action item from meeting")[:500],
-                        description=(f"Auto-created from meeting {meeting.meeting_number}: {meeting.title}"),
-                        responsible_id=ai.get("owner_id"),
-                        due_date=ai.get("due_date"),
-                        meeting_id=str(meeting.id),
-                        status="open",
-                        priority="normal",
-                        is_private=False,
-                        created_by=user_id,
-                        metadata_={"source": "meeting_action_item"},
-                    )
-                    self.session.add(task)
-                    await self.session.flush()
-                    created_action_items.append({**ai, "task_id": str(task.id)})
-                except Exception as exc:  # noqa: BLE001 - per-item isolation
-                    logger.warning(
-                        "Failed to create task from meeting %s action item: %s",
-                        meeting.meeting_number,
-                        exc,
-                    )
-                    failed_action_items.append({**ai, "error": str(exc)})
+        live = [r for r in rows if logic.action_is_live(r.status) and action_tasks.linked_task_id(r) is None]
+        for row in live:
+            item = {"description": row.description, "owner_id": row.owner_id, "due_date": row.due_date}
+            try:
+                async with self.session.begin_nested():
+                    task_id = await action_tasks.create_task_for_action(self.session, row, meeting, user_id=user_id)
+                created_action_items.append({**item, "action_item_id": str(row.id), "task_id": str(task_id)})
+            except Exception as exc:  # noqa: BLE001 - per-item isolation
+                logger.warning(
+                    "Failed to create task from meeting %s action item: %s",
+                    meeting.meeting_number,
+                    exc,
+                )
+                failed_action_items.append({**item, "error": str(exc)})
 
+        if live:
             logger.info(
                 "Meeting %s: %d/%d tasks created from action items (%d failed)",
                 meeting.meeting_number,
                 len(created_action_items),
-                len(open_actions),
+                len(live),
                 len(failed_action_items),
             )
 
-            # Only publish the event if at least one task actually
-            # made it into the DB.  An empty creation set means
-            # downstream subscribers (notifications, vector index)
-            # have nothing to consume - publishing would be a lie.
-            #
-            # Idempotency note: ``complete_meeting`` is guarded above
-            # against re-completion ("Meeting is already completed"),
-            # so this event fires at most once per meeting in the
-            # happy path.  We still hand subscribers a stable
-            # ``event_key`` (``meeting:complete:<id>``) so they can
-            # dedupe defensively if the bus ever gains
-            # at-least-once delivery semantics - the publish itself
-            # is a fire-and-forget detached task and a transient
-            # bus retry would otherwise create duplicate
-            # notifications on the task owner's inbox.
-            if created_action_items:
-                event_bus.publish_detached(
-                    "meeting.action_items_created",
-                    {
-                        "meeting_id": str(meeting.id),
-                        "project_id": str(meeting.project_id),
-                        "meeting_number": meeting.meeting_number,
-                        "action_items": created_action_items,
-                        "failed_action_items": failed_action_items,
-                        "created_count": len(created_action_items),
-                        "failed_count": len(failed_action_items),
-                        "event_key": f"meeting:complete:{meeting.id}",
-                    },
-                    source_module="meetings",
-                )
+        # Only publish the event if at least one task actually
+        # made it into the DB.  An empty creation set means
+        # downstream subscribers (notifications, vector index)
+        # have nothing to consume - publishing would be a lie.
+        #
+        # Idempotency note: ``complete_meeting`` is guarded above
+        # against re-completion ("Meeting is already completed"),
+        # so this event fires at most once per meeting in the
+        # happy path.  We still hand subscribers a stable
+        # ``event_key`` (``meeting:complete:<id>``) so they can
+        # dedupe defensively if the bus ever gains
+        # at-least-once delivery semantics - the publish itself
+        # is a fire-and-forget detached task and a transient
+        # bus retry would otherwise create duplicate
+        # notifications on the task owner's inbox.
+        if created_action_items:
+            event_bus.publish_detached(
+                "meeting.action_items_created",
+                {
+                    "meeting_id": str(meeting.id),
+                    "project_id": str(meeting.project_id),
+                    "meeting_number": meeting.meeting_number,
+                    "action_items": created_action_items,
+                    "failed_action_items": failed_action_items,
+                    "created_count": len(created_action_items),
+                    "failed_count": len(failed_action_items),
+                    "event_key": f"meeting:complete:{meeting.id}",
+                },
+                source_module="meetings",
+            )
 
         # Stash the per-item breakdown on the returned meeting so the
         # router can surface it in the response payload.  Setting it
@@ -909,6 +929,8 @@ class MeetingService:
             "description": row.description,
             "owner_id": row.owner_id,
             "owner_name": row.owner_name,
+            "owner_contact_id": (row.metadata_ or {}).get("owner_contact_id"),
+            "task_id": (row.metadata_ or {}).get("task_id"),
             "due_date": row.due_date,
             "status": row.status,
             "closed_in_meeting_id": (str(row.closed_in_meeting_id) if row.closed_in_meeting_id else None),
@@ -1015,10 +1037,11 @@ class MeetingService:
             due_date=data.due_date,
             status=data.status,
             created_by=user_id,
-            metadata_={},
+            metadata_={"owner_contact_id": str(data.owner_contact_id)} if data.owner_contact_id else {},
         )
         self.session.add(row)
         await self.session.flush()
+        await action_tasks.create_task_for_action(self.session, row, meeting, user_id=user_id)
         await self.session.refresh(row)
         logger.info("Action item added to meeting %s (status=%s)", meeting.id, row.status)
         return await self.serialize_single_action(row, reference_date=reference_date)
@@ -1029,6 +1052,7 @@ class MeetingService:
         data: ActionRegisterItemUpdate,
         *,
         reference_date: str | None = None,
+        user_id: str | None = None,
     ) -> dict[str, Any]:
         """Update a tracked action, closing it for the whole series if resolved.
 
@@ -1038,6 +1062,11 @@ class MeetingService:
         """
         fields = data.model_dump(exclude_unset=True)
         closing_meeting_id = fields.pop("closing_meeting_id", None)
+        changed = set(fields)
+        # A new owner replaces the contact pick too, unless it is the contact itself.
+        if "owner_contact_id" in fields or changed & {"owner_id", "owner_name"}:
+            contact_id = fields.pop("owner_contact_id", None)
+            row.metadata_ = merge_metadata(row.metadata_, {"owner_contact_id": str(contact_id) if contact_id else None})
 
         new_owner_id = fields.get("owner_id", row.owner_id)
         new_owner_name = fields.get("owner_name", row.owner_name)
@@ -1065,12 +1094,21 @@ class MeetingService:
             row.closed_in_meeting_id = None
 
         await self.session.flush()
+        if action_tasks.linked_task_id(row) is None:
+            # An action from before tasks were linked gets its task on its first edit.
+            meeting = await self.session.get(Meeting, row.origin_meeting_id)
+            if meeting is not None:
+                await action_tasks.create_task_for_action(self.session, row, meeting, user_id=user_id)
+        else:
+            await action_tasks.sync_task_from_action(self.session, row, changed, user_id=user_id)
+        await self.session.flush()
         await self.session.refresh(row)
         logger.info("Action item %s updated (status=%s)", row.id, row.status)
         return await self.serialize_single_action(row, reference_date=reference_date)
 
-    async def delete_action(self, row: MeetingActionItem) -> None:
-        """Delete a tracked action item."""
+    async def delete_action(self, row: MeetingActionItem, *, user_id: str | None = None) -> None:
+        """Delete a tracked action item and its still-open task."""
+        await action_tasks.drop_task_for_action(self.session, row, user_id=user_id)
         await self.session.delete(row)
         await self.session.flush()
         logger.info("Action item %s deleted", row.id)

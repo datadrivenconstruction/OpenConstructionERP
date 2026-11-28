@@ -8,6 +8,7 @@ Scope:
 
 from __future__ import annotations
 
+import contextlib
 import uuid
 from datetime import UTC, datetime
 from types import SimpleNamespace
@@ -54,7 +55,14 @@ class _StubSession:
     async def execute(self, stmt: Any) -> SimpleNamespace:
         # Serves both the task scrub (an UPDATE) and the minutes lookup the
         # delete makes first, which finds no minutes here.
-        return SimpleNamespace(rowcount=0, scalar_one_or_none=lambda: None)
+        return SimpleNamespace(
+            rowcount=0,
+            scalar_one_or_none=lambda: None,
+            scalars=lambda: SimpleNamespace(all=lambda: []),
+        )
+
+    def begin_nested(self) -> Any:
+        return contextlib.nullcontext()
 
 
 class _StubMeetingRepo:
@@ -299,6 +307,13 @@ async def test_complete_meeting_event_carries_stable_event_key(
         published.append((topic, data, source_module))
 
     monkeypatch.setattr(_events.event_bus, "publish_detached", _capture)
+
+    async def _fake_task(*_args: Any, **_kwargs: Any) -> uuid.UUID:
+        return uuid.uuid4()
+
+    from app.modules.meetings import action_tasks
+
+    monkeypatch.setattr(action_tasks, "create_task_for_action", _fake_task)
 
     service = _make_service()
     pid = uuid.uuid4()

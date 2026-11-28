@@ -333,6 +333,8 @@ class ActionRegisterItemCreate(BaseModel):
     description: str = Field(..., min_length=1, max_length=1000)
     owner_id: str | None = Field(default=None, max_length=36)
     owner_name: str | None = Field(default=None, max_length=200)
+    # A contact picked as owner; its platform user, if any, owns the linked task.
+    owner_contact_id: UUID | None = None
     due_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$", max_length=20)
     status: str = Field(default="open", pattern=_ACTION_STATUS_PATTERN)
 
@@ -349,6 +351,7 @@ class ActionRegisterItemUpdate(BaseModel):
     description: str | None = Field(default=None, min_length=1, max_length=1000)
     owner_id: str | None = Field(default=None, max_length=36)
     owner_name: str | None = Field(default=None, max_length=200)
+    owner_contact_id: UUID | None = None
     due_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$", max_length=20)
     status: str | None = Field(default=None, pattern=_ACTION_STATUS_PATTERN)
     closing_meeting_id: UUID | None = None
@@ -366,6 +369,9 @@ class ActionRegisterItemResponse(BaseModel):
     description: str
     owner_id: str | None = None
     owner_name: str | None = None
+    owner_contact_id: str | None = None
+    # The project task that follows this action up, if one was created.
+    task_id: str | None = None
     due_date: str | None = None
     status: str = "open"
     overdue: bool = False

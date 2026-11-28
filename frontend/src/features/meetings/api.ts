@@ -512,6 +512,9 @@ export interface ActionRegisterItem {
   description: string;
   owner_id: string | null;
   owner_name: string | null;
+  owner_contact_id?: string | null;
+  /** The project task that follows this action up. */
+  task_id?: string | null;
   due_date: string | null;
   status: ActionStatus;
   overdue: boolean;
@@ -543,6 +546,7 @@ export interface CreateActionPayload {
   description: string;
   owner_id?: string | null;
   owner_name?: string | null;
+  owner_contact_id?: string | null;
   due_date?: string | null;
   status?: ActionStatus;
 }
@@ -551,6 +555,7 @@ export interface UpdateActionPayload {
   description?: string;
   owner_id?: string | null;
   owner_name?: string | null;
+  owner_contact_id?: string | null;
   due_date?: string | null;
   status?: ActionStatus;
   closing_meeting_id?: string | null;

@@ -34,3 +34,31 @@ export function statusOptionsFor(current: string): TaskStatus[] {
   if (!BUILTIN_STATUSES.includes(cur)) return [...BUILTIN_STATUSES];
   return Array.from(new Set([cur, ...STATUS_TRANSITIONS[cur]]));
 }
+
+/**
+ * A cached task query with one task's status changed, or the same value when
+ * nothing matched. Handles the paged shape (`{ items }`) and a bare list.
+ */
+export function withTaskStatus<T>(cached: T, id: string, status: TaskStatus): T {
+  const patch = (list: unknown[]) => {
+    let hit = false;
+    const next = list.map((row) => {
+      if (row && typeof row === 'object' && (row as { id?: unknown }).id === id) {
+        hit = true;
+        return { ...(row as object), status };
+      }
+      return row;
+    });
+    return hit ? next : list;
+  };
+  if (Array.isArray(cached)) {
+    const next = patch(cached);
+    return (next === cached ? cached : next) as T;
+  }
+  if (cached && typeof cached === 'object' && Array.isArray((cached as { items?: unknown }).items)) {
+    const items = (cached as { items: unknown[] }).items;
+    const next = patch(items);
+    return (next === items ? cached : { ...(cached as object), items: next }) as T;
+  }
+  return cached;
+}
