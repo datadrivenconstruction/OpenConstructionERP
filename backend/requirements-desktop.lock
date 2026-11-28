@@ -8,7 +8,7 @@ annotated-doc==0.0.4
     #   typer
 annotated-types==0.7.0
     # via pydantic
-anyio==4.13.0
+anyio==4.14.2
     # via
     #   httpx
     #   starlette
@@ -19,7 +19,7 @@ asyncpg==0.31.0
     # via openconstructionerp (pyproject.toml)
 bcrypt==5.0.0
     # via openconstructionerp (pyproject.toml)
-certifi==2026.5.20
+certifi==2026.11.20
     # via
     #   httpcore
     #   httpx
@@ -40,20 +40,18 @@ colorama==0.4.6 ; sys_platform == 'win32'
     #   tqdm
     #   typer
     #   uvicorn
-cryptography==48.0.0
+cryptography==50.0.2
     # via
+    #   openconstructionerp (pyproject.toml)
     #   pdfminer-six
-    #   python-jose
 defusedxml==0.7.1
     # via openconstructionerp (pyproject.toml)
 deprecation==2.1.0
     # via lancedb
-dnspython==2.8.0
+dnspython==2.9.2
     # via email-validator
 duckdb==1.5.3
     # via openconstructionerp (pyproject.toml)
-ecdsa==0.19.2
-    # via python-jose
 email-validator==2.3.0
     # via openconstructionerp (pyproject.toml)
 et-xmlfile==2.0.0
@@ -64,7 +62,7 @@ fastapi==0.136.3
     # via openconstructionerp (pyproject.toml)
 fasteners==0.20
     # via pixeltable-pgserver
-filelock==3.32.3
+filelock==4.3.2
     # via
     #   huggingface-hub
     #   torch
@@ -175,8 +173,9 @@ pdfminer-six==20251230
     # via pdfplumber
 pdfplumber==0.11.9
     # via openconstructionerp (pyproject.toml)
-pillow==12.2.0
+pillow==13.0.0
     # via
+    #   openconstructionerp (pyproject.toml)
     #   pdfplumber
     #   reportlab
 pixeltable-pgserver==0.5.1
@@ -195,10 +194,6 @@ pyarrow==24.0.0
     # via
     #   openconstructionerp (pyproject.toml)
     #   lancedb
-pyasn1==0.6.3
-    # via
-    #   python-jose
-    #   rsa
 pycollada==0.9.3
     # via openconstructionerp (pyproject.toml)
 pycparser==3.0 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
@@ -213,13 +208,15 @@ pydantic==2.13.4
     #   qdrant-client
 pydantic-core==2.46.4
     # via pydantic
-pydantic-settings==2.14.1
+pydantic-settings==2.16.3
     # via openconstructionerp (pyproject.toml)
 pygments==2.21.0
     # via rich
+pyjwt==2.15.1
+    # via openconstructionerp (pyproject.toml)
 pyparsing==3.3.2
     # via ezdxf
-pypdf==6.14.2
+pypdf==6.21.4
     # via openconstructionerp (pyproject.toml)
 pypdfium2==5.9.0
     # via
@@ -241,8 +238,6 @@ python-dotenv==1.2.2
     # via
     #   pydantic-settings
     #   uvicorn
-python-jose==3.5.0
-    # via openconstructionerp (pyproject.toml)
 python-multipart==0.0.32
     # via openconstructionerp (pyproject.toml)
 pytz==2026.2
@@ -265,8 +260,6 @@ reportlab==4.5.1
     # via openconstructionerp (pyproject.toml)
 rich==15.0.0
     # via typer
-rsa==4.9.1
-    # via python-jose
 safetensors==0.8.0
     # via transformers
 scikit-learn==1.9.0
@@ -277,22 +270,22 @@ scipy==1.18.0
     #   sentence-transformers
 sentence-transformers==5.7.0
     # via openconstructionerp (pyproject.toml)
-setuptools==84.0.0
+setuptools==84.2.1
     # via torch
 shellingham==1.5.4
     # via typer
 simpleeval==1.0.7
     # via openconstructionerp (pyproject.toml)
 six==1.17.0
-    # via
-    #   ecdsa
-    #   python-dateutil
+    # via python-dateutil
 sqlalchemy==2.0.50
     # via
     #   openconstructionerp (pyproject.toml)
     #   alembic
-starlette==1.2.1
-    # via fastapi
+starlette==1.10.0
+    # via
+    #   openconstructionerp (pyproject.toml)
+    #   fastapi
 structlog==26.1.0
     # via openconstructionerp (pyproject.toml)
 sympy==1.14.0
@@ -331,6 +324,7 @@ typing-extensions==4.15.0
     #   pixeltable-pgserver
     #   pydantic
     #   pydantic-core
+    #   pydantic-settings
     #   sentence-transformers
     #   sqlalchemy
     #   starlette
@@ -345,8 +339,9 @@ tzdata==2026.2
     # via pandas
 uharfbuzz==0.56.0
     # via openconstructionerp (pyproject.toml)
-urllib3==2.7.0
+urllib3==2.8.0
     # via
+    #   openconstructionerp (pyproject.toml)
     #   lance-namespace-urllib3-client
     #   qdrant-client
 uvicorn==0.49.0
