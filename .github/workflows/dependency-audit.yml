@@ -1,0 +1,67 @@
+name: Dependency audit
+
+# Known-vulnerability scan of the three lock files the shipped artefacts are
+# built from. Fails on any finding that is not listed, with a reason, in
+# .github/audit-ignore/ (Python, npm) or desktop/src-tauri/.cargo/audit.toml (Rust).
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: pip-audit (backend lock)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Audit backend/requirements-desktop.lock
+        run: |
+          pip install pip-audit==2.9.0
+          args=()
+          while read -r id _; do
+            case "$id" in ""|\#*) continue ;; esac
+            args+=(--ignore-vuln "$id")
+          done < .github/audit-ignore/pip-audit.txt
+          pip-audit -r backend/requirements-desktop.lock --no-deps --disable-pip "${args[@]}"
+
+  rust:
+    name: cargo audit (desktop)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-audit
+      - name: Audit desktop/src-tauri/Cargo.lock
+        working-directory: desktop/src-tauri
+        run: cargo audit --deny warnings
+
+  npm:
+    name: npm audit (frontend, production)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: Audit frontend/package-lock.json
+        working-directory: frontend
+        run: |
+          npm audit --omit=dev --audit-level=high --json > "$RUNNER_TEMP/npm-audit.json" || true
+          python3 ../scripts/check_npm_audit.py "$RUNNER_TEMP/npm-audit.json" ../.github/audit-ignore/npm-audit.txt

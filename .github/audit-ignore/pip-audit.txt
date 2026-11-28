@@ -1,0 +1,3 @@
+# Accepted Python advisories for backend/requirements-desktop.lock.
+# One id per line (PYSEC-... or GHSA-...), then the reason and the date it must be revisited.
+# An entry without a reason is not accepted in review.

@@ -1,0 +1,4 @@
+# Accepted Rust advisories. Every id needs a comment: why it cannot be fixed now
+# and when it is revisited. An entry without a reason is not accepted in review.
+[advisories]
+ignore = []

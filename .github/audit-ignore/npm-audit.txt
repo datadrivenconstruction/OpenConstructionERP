@@ -1,0 +1,3 @@
+# Accepted npm advisories for frontend (production dependencies only).
+# One GHSA id per line, then the reason and the date it must be revisited.
+# An entry without a reason is not accepted in review.
