@@ -291,6 +291,18 @@ def is_price_placeholder(value: Any) -> bool:
     return not any(ch.isalnum() for ch in text) or text in _PRICE_PLACEHOLDERS
 
 
+def is_malformed_cell(field: str, value: Any) -> bool:
+    """True when an unreadable quantity or rate cell must fail its row rather than import at 0.
+
+    A quantity written in words ("sok", "zwölf") stays on the bill at 0 with a warning so the
+    estimator can fill it in; a quantity holding digits that do not read ("1O0", "12-15") is a
+    typo whose real value is unknown. A rate fails unless it is a bill placeholder.
+    """
+    if field == "quantity":
+        return any(ch.isdigit() for ch in str(value))
+    return not is_price_placeholder(value)
+
+
 def parse_numeric_cell(
     value: Any, *, dot_thousands: bool = False, comma_thousands: bool = False
 ) -> tuple[float | None, str | None]:

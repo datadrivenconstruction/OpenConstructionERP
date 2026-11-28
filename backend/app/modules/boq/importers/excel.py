@@ -44,7 +44,7 @@ from app.modules.boq.importers._encoding import (
     decode_text_bytes,
     dot_groups_thousands,
     fold_width,
-    is_price_placeholder,
+    is_malformed_cell,
     parse_numeric_cell,
     safe_float,
     wide_bom_codec,
@@ -2598,7 +2598,7 @@ def _rows_to_positions(
                         ("quantity", q_err, quantity_raw),
                         ("unit_rate", r_err, unit_rate_raw),
                     )
-                    if err is not None and not is_price_placeholder(raw)
+                    if err is not None and is_malformed_cell(field, raw)
                 ),
                 None,
             )

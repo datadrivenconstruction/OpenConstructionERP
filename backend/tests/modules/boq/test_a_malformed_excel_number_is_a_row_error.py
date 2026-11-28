@@ -1,8 +1,9 @@
-"""A quantity or rate cell holding text is a row error, unless the text is a bill placeholder.
+"""An unreadable number is a row error; a word where a quantity belongs is not.
 
 "PM", "Inclus" or "-" in a price column is how bills mark a line priced elsewhere: the line
-imports at 0 with a warning. "abc" or "12x" is a typo, and importing it as 0 would hide it
-inside a total nobody checks, so the row is reported and skipped.
+imports at 0 with a warning. A quantity written in words ("sok") also imports at 0 with a
+warning, so the line stays on the bill to be filled in. Digits that do not read ("1O0",
+"12-15") are a typo whose real value is unknown, so that row is reported and skipped.
 """
 
 from __future__ import annotations
@@ -71,10 +72,17 @@ async def test_the_importer_keeps_a_placeholder_line_at_zero() -> None:
     assert result.positions[0].unit_rate == 0
 
 
-async def test_a_malformed_quantity_is_named_as_the_quantity() -> None:
-    result = await ExcelImporter.parse(_csv([["1", "Excavation", "m3", "abc", "8"]]))
+async def test_a_garbled_quantity_is_named_as_the_quantity() -> None:
+    result = await ExcelImporter.parse(_csv([["1", "Excavation", "m3", "1O0", "8"]]))
     assert result.positions == []
     assert [e["column"] for e in result.errors] == ["quantity"]
+
+
+async def test_a_quantity_in_words_keeps_its_line_at_zero_with_a_warning() -> None:
+    result = await ExcelImporter.parse(_csv([["1", "Excavation", "m3", "abc", "8"]]))
+    assert result.errors == []
+    assert [p.quantity for p in result.positions] == [0]
+    assert any("abc" in w["message"] for w in result.warnings)
 
 
 def _row(quantity: str, unit_rate: str) -> dict[str, str]:
@@ -82,10 +90,16 @@ def _row(quantity: str, unit_rate: str) -> dict[str, str]:
 
 
 def test_the_round_trip_route_reports_the_same_row_error() -> None:
-    prepared, errors, *_ = _prepare_rows([_row("abc", "8")], {}, "bill.xlsx")
+    prepared, errors, *_ = _prepare_rows([_row("12-15", "8")], {}, "bill.xlsx")
     assert prepared == []
     assert [e["column"] for e in errors] == ["quantity"]
-    assert errors[0]["data"]["quantity"] == "abc"
+    assert errors[0]["data"]["quantity"] == "12-15"
+
+
+def test_the_round_trip_route_keeps_a_quantity_in_words() -> None:
+    prepared, errors, *_ = _prepare_rows([_row("abc", "8")], {}, "bill.xlsx")
+    assert errors == []
+    assert len(prepared) == 1
 
 
 def test_the_round_trip_route_keeps_a_placeholder_line() -> None:

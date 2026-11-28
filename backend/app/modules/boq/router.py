@@ -124,7 +124,7 @@ from app.modules.boq.exchange_fidelity_router import exchange_fidelity_router
 from app.modules.boq.exchange_fidelity_service import with_exchange_fidelity
 from app.modules.boq.exchange_formats import ExchangeCatalogue, build_catalogue
 from app.modules.boq.gaeb_exchange_router import gaeb_exchange_router
-from app.modules.boq.importers._encoding import is_price_placeholder, parse_numeric_cell
+from app.modules.boq.importers._encoding import is_malformed_cell, parse_numeric_cell
 from app.modules.boq.importers.excel import (
     _parse_csv,
     _parse_rows_from_csv,
@@ -7893,7 +7893,7 @@ def _prepare_rows(
                         ("quantity", q_err, quantity_raw),
                         ("unit_rate", r_err, unit_rate_raw),
                     )
-                    if err is not None and not is_price_placeholder(raw)
+                    if err is not None and is_malformed_cell(field, raw)
                 ),
                 None,
             )

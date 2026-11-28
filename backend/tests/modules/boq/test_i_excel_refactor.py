@@ -147,10 +147,10 @@ class TestExcelImporterRegression:
         buf = io.StringIO()
         w = csv.writer(buf)
         w.writerow(["Pos", "Description", "Unit", "Quantity", "Unit Rate"])
-        w.writerow(["1", "Item A", "m", "not-a-number", "5.0"])
+        w.writerow(["1", "Item A", "m", "1O0", "5.0"])
         w.writerow(["2", "Item B", "m", "10.0", "5.0"])
         result = await ExcelImporter.parse(buf.getvalue().encode("utf-8"))
-        # The malformed row goes into errors, the clean row is imported.
+        # Digits that do not read are a row error; the clean row is imported.
         assert len(result.positions) == 1
         assert len(result.errors) == 1
         assert result.errors[0]["row"] == 2
