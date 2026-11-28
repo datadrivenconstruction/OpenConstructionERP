@@ -35,6 +35,15 @@ class _FakeRepo:
             self.by_source[(doc.source_document_id, str(doc.project_id))] = doc
         return doc
 
+    async def update_fields(self, doc_id, **fields):
+        for doc in self.created:
+            if doc.id == doc_id:
+                for name, value in fields.items():
+                    setattr(doc, name, value)
+
+    async def get_by_id(self, doc_id):
+        return next((d for d in self.created if d.id == doc_id), None)
+
 
 def _make_service() -> takeoff_service.TakeoffService:
     svc = object.__new__(takeoff_service.TakeoffService)
@@ -146,3 +155,65 @@ async def test_created_row_carries_source_and_is_indexable(_stub_parse):
 
     found = await svc.repo.get_by_source_document_id(src_id, project_id=uuid.UUID(project_id))
     assert found is doc
+
+
+def _open(svc, src_id, project_id, owner_id):
+    content = b"%PDF-1.4\nbody"
+    return svc.get_or_create_takeoff_from_source(
+        source_document_id=src_id,
+        source_project_id=project_id,
+        source_file_path="/srv/uploads/plan.pdf",
+        filename="plan.pdf",
+        content=content,
+        size_bytes=len(content),
+        owner_id=owner_id,
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_degraded_first_parse_is_retried_on_the_next_open(monkeypatch, tmp_path):
+    """A parse that timed out once must not leave the drawing at zero pages for good."""
+    monkeypatch.setattr(takeoff_service, "_takeoff_documents_dir", lambda: tmp_path / "td")
+    results = [
+        None,
+        (2, [{"page": 1, "text": "A", "has_text": True}, {"page": 2, "text": "", "has_text": False}], False, None),
+    ]
+
+    async def _parse(*_a, **_k):
+        return results.pop(0)
+
+    monkeypatch.setattr(takeoff_service, "_parse_pdf_isolated", _parse)
+    svc = _make_service()
+    ids = (str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4()))
+
+    first = await _open(svc, *ids)
+    assert first.pages == 0
+    assert first.metadata_["parse_degraded"] is True
+
+    second = await _open(svc, *ids)
+    # The same row, so measurements filed against it stay attached.
+    assert second is first
+    assert len(svc.repo.created) == 1
+    assert second.pages == 2
+    assert second.status == "uploaded"
+    assert "parse_degraded" not in second.metadata_
+    assert second.metadata_["pages_without_text_list"] == [2]
+
+
+@pytest.mark.asyncio
+async def test_a_second_failed_parse_leaves_the_row_as_it_was(monkeypatch, tmp_path):
+    monkeypatch.setattr(takeoff_service, "_takeoff_documents_dir", lambda: tmp_path / "td")
+
+    async def _parse(*_a, **_k):
+        return None
+
+    monkeypatch.setattr(takeoff_service, "_parse_pdf_isolated", _parse)
+    svc = _make_service()
+    ids = (str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4()))
+
+    first = await _open(svc, *ids)
+    second = await _open(svc, *ids)
+
+    assert second is first
+    assert second.pages == 0
+    assert second.metadata_["parse_degraded"] is True

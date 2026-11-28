@@ -1809,6 +1809,8 @@ class TakeoffService:
         project_uuid = uuid.UUID(source_project_id)
         existing = await self.repo.get_by_source_document_id(source_document_id, project_id=project_uuid)
         if existing is not None:
+            if (existing.metadata_ or {}).get("parse_degraded"):
+                return await self._reparse_degraded(existing)
             return existing
         try:
             return await self.upload_document(
@@ -1833,6 +1835,41 @@ class TakeoffService:
             if existing is not None:
                 return existing
             raise
+
+    async def _reparse_degraded(self, doc: TakeoffDocument) -> TakeoffDocument:
+        """Parse a document again whose first parse timed out or crashed.
+
+        Without this a from-source open reused the empty row forever: zero pages,
+        every page request refused, and no way for the user to retry. The row is
+        updated in place so measurements already filed against it stay attached.
+        A second failure leaves the row as it was.
+        """
+        parsed = await _parse_pdf_isolated(Path(str(doc.file_path)), filename=doc.filename)
+        if parsed is None or not parsed[0]:
+            return doc
+        page_count, page_data, parse_truncated, _reader_error = parsed
+        full_text = "\n\n".join(p["text"] for p in page_data if p.get("text"))
+        pages_without_text = [
+            int(p.get("page", idx + 1))
+            for idx, p in enumerate(page_data)
+            if not (p.get("has_text") if "has_text" in p else bool(str(p.get("text", "")).strip()))
+        ]
+        metadata = {k: v for k, v in (doc.metadata_ or {}).items() if k != "parse_degraded"}
+        metadata["pages_without_text"] = len(pages_without_text)
+        metadata["pages_without_text_list"] = pages_without_text
+        if parse_truncated:
+            metadata["parse_truncated"] = True
+            metadata["parse_page_limit"] = _parse_max_pages()
+        await self.repo.update_fields(
+            doc.id,
+            pages=page_count,
+            page_data=page_data,
+            extracted_text=full_text,
+            status="needs_ocr" if page_data and not full_text.strip() else "uploaded",
+            metadata_=metadata,
+        )
+        logger.info("takeoff: re-parsed degraded document %s (%d pages)", doc.id, page_count)
+        return await self.repo.get_by_id(doc.id) or doc
 
     async def get_document(self, doc_id: str) -> TakeoffDocument | None:
         return await self.repo.get_by_id(uuid.UUID(doc_id))
