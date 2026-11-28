@@ -31,6 +31,7 @@ import { deletePhoneLog, finalizePhoneLog, transcribeRecording } from './api';
 import { readProtocol, readTranscription } from './protocol';
 import { RecordingPlayer } from './RecordingPlayer';
 import type { PhoneDirection, PhoneLog, ProtocolActionItem } from './types';
+import { AssigneePicker } from '@/features/contacts/AssigneePicker';
 
 const INPUT_CLASS =
   'oe-input';
@@ -496,12 +497,17 @@ export function RecordingProtocolCard({ projectId }: { projectId: string }) {
                   placeholder={t('phonelog.rec.action_task', { defaultValue: 'Task' })}
                   className={`${INPUT_CLASS} flex-1`}
                 />
-                <input
-                  value={item.owner}
-                  onChange={(e) => updateActionItem(index, 'owner', e.target.value)}
-                  placeholder={t('phonelog.rec.action_owner', { defaultValue: 'Owner' })}
-                  className={`${INPUT_CLASS} sm:w-40`}
-                />
+                <div className="sm:w-48">
+                  <AssigneePicker
+                    value={{ name: item.owner, userId: '', contactId: '' }}
+                    onChange={(next) => updateActionItem(index, 'owner', next.name)}
+                    projectId={projectId}
+                    inputClassName={`${INPUT_CLASS} w-full`}
+                    placeholder={t('phonelog.rec.action_owner', { defaultValue: 'Owner' })}
+                    ariaLabel={t('phonelog.rec.action_owner', { defaultValue: 'Owner' })}
+                    testIdPrefix={`phonelog-action-owner-${index}`}
+                  />
+                </div>
                 <input
                   value={item.due ?? ''}
                   onChange={(e) => updateActionItem(index, 'due', e.target.value)}

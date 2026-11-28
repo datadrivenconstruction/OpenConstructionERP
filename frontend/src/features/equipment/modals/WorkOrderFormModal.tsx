@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { X, Plus, Save, Loader2 } from 'lucide-react';
 import clsx from 'clsx';
 import { Button } from '@/shared/ui';
+import { ProjectPeopleSelect } from '@/shared/ui/ProjectPeopleSelect';
 import { useToastStore } from '@/stores/useToastStore';
 import { getErrorMessage } from '@/shared/lib/api';
 import { parseDecimalInput } from '@/shared/lib/parseDecimal';
@@ -305,12 +306,13 @@ export function WorkOrderFormModal({
                     defaultValue: 'Assigned to (technician)',
                   })}
                 </label>
-                <input
+                {/* Equipment belongs to no project, so the whole workspace is offered. */}
+                <ProjectPeopleSelect
+                  projectId=""
                   value={technicianId}
-                  onChange={(e) => setTechnicianId(e.target.value)}
-                  className={inputCls}
-                  placeholder={t('equipment.workorder.assigned_to_ph', {
-                    defaultValue: 'Technician id or name',
+                  onChange={(userId) => setTechnicianId(userId)}
+                  placeholder={t('equipment.workorder.pick_technician', {
+                    defaultValue: 'Pick a technician',
                   })}
                 />
               </div>

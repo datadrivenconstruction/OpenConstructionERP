@@ -72,6 +72,7 @@ import {
 } from 'lucide-react';
 import { Card } from '@/shared/ui/Card';
 import { Button } from '@/shared/ui/Button';
+import { AssigneePicker } from '@/features/contacts/AssigneePicker';
 import { Badge } from '@/shared/ui/Badge';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { MiniGeometryPreview } from '@/shared/ui/MiniGeometryPreview';
@@ -6059,23 +6060,26 @@ function ClashDetailPanel({
             </Button>
           </div>
 
-          {/* Assignee — free text (no user-picker dependency). */}
+          {/* Assignee: the project team is offered first; a typed role or name is still kept. */}
           <div>
             <label className="flex items-center gap-1.5 text-xs font-medium text-content-secondary">
               <User className="h-3.5 w-3.5" />
               {t('clash.assignee', { defaultValue: 'Assignee' })}
             </label>
             <div className="mt-1 flex items-center gap-2">
-              <input
-                type="text"
-                value={assignee}
-                maxLength={255}
-                placeholder={t('clash.assignee_ph', {
-                  defaultValue: 'e.g. MEP coordinator',
-                })}
-                onChange={(e) => setAssignee(e.target.value)}
-                className="oe-input min-w-0 flex-1"
-              />
+              <div className="min-w-0 flex-1">
+                <AssigneePicker
+                  value={{ name: assignee, userId: '', contactId: '' }}
+                  onChange={(next) => setAssignee(next.name.slice(0, 255))}
+                  projectId={projectId}
+                  inputClassName="oe-input w-full"
+                  placeholder={t('clash.assignee_ph', {
+                    defaultValue: 'e.g. MEP coordinator',
+                  })}
+                  ariaLabel={t('clash.assignee', { defaultValue: 'Assignee' })}
+                  testIdPrefix="clash-assignee"
+                />
+              </div>
               <Button
                 variant="secondary"
                 size="sm"
