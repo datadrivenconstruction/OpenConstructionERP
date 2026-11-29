@@ -838,7 +838,9 @@ export function getColumnDefs(context: BOQColumnContext): ColDef[] {
       suppressNavigable: true,
       suppressHeaderMenuButton: true,
       cellRenderer: 'bimQtyPickerCellRenderer',
-      cellClass: 'p-0',
+      // `!p-0`: the quartz cell padding (a theme rule) outranks a plain `p-0`
+      // and would leave the 28px column 0px for its buttons.
+      cellClass: '!p-0',
     },
     {
       headerName: t('boq.quantity', { defaultValue: 'Qty' }),
