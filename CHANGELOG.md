@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
+## [20.6.0] - 2026-11-29
+
+Redesigned DWG, BIM and PDF takeoff screens, the full cost database shown with its resource variants, and bill sections that feed their lines from model elements.
+
+### Added
+
+- A bill section can be linked to model elements, and each line under it takes its quantity from those elements with its own formula, for example concrete, rebar and formwork from the same columns. A value the model lacks can be set per line, and elements left out are named in a warning on the line and its section; quantities still change only through refresh and apply.
+- The cost database imports and shows hours per trade, crew per day, mass, MasterFormat code, price date, machine class, operator grade and the work description of each position, and the resource table shows every resource variant with its price range.
+- Cost databases loaded before variant support get their variants and new fields filled in when the region is loaded again, without changing any price.
+- A bill can be marked as tax included in prices; the PDF says so and validation warns when a tax markup is added on top.
+- Meeting actions follow up as tasks, and responsible people are picked from the project team in quality, equipment, clash and phone log records.
+
+### Changed
+
+- DWG takeoff, BIM and PDF takeoff have a one-row header, grouped tools, a status line and redesigned start screens for uploading or opening project files.
+
+### Fixed
+
+- Lengths from converted CAD models are stored in metres instead of millimetres.
+- Formula quantity links read model properties beyond the first 30, so preview and apply agree.
+- Linking model elements to a section no longer gives the section a quantity, and the model column beside Qty shows its buttons again.
+- Quantity links are kept when a bill is duplicated, branched or restored from a snapshot.
+- Machine operators in the cost database are typed as labour, and a unit price that cannot be matched is left empty instead of shown wrong.
+- PDF takeoff: a degraded parse is retried when the drawing is opened again, deleting a takeoff copy keeps the project drawing, and every project member sees the project documents.
+- A bill without markups no longer prints its prices as direct cost, and exported total captions print in full.
+- The vector and all install extras install again.
+
 ## [20.5.1] - 2026-11-28
 
 Security fixes for project access and file paths, dependency updates past known advisories, and safer Excel imports.

@@ -67,6 +67,13 @@ const UNRELEASED: ChangelogEntry | null = null;
 // carry the long form and are left alone as the record of what shipped.
 const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '20.6.0',
+    date: '2026-11-29',
+    tag: 'NEW',
+    summary:
+      'DWG, BIM and PDF takeoff are redesigned with one-row headers and new start screens, and the cost database shows every resource variant with hours, crews and price dates. Lines under a model-linked section take their quantities from its elements, each with its own formula.',
+  },
+  {
     version: '20.5.1',
     date: '2026-11-28',
     tag: 'FIX',
