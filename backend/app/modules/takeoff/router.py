@@ -3968,9 +3968,9 @@ async def list_documents(
 
     Audit B5 - when filtered by ``project_id`` we additionally verify
     project access so the caller cannot enumerate another tenant's
-    documents by guessing the project UUID. When unfiltered the
-    underlying ``service.list_documents`` already scopes by
-    ``user_id`` so per-tenant isolation holds.
+    documents by guessing the project UUID; every project member then
+    sees all documents of that project. When unfiltered the
+    underlying ``service.list_documents`` scopes by ``user_id``.
     """
     if project_id:
         try:

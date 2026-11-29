@@ -1,0 +1,75 @@
+"""Takeoff document list: a project listing is shared by every project member."""
+
+from __future__ import annotations
+
+import uuid
+
+import pytest
+from fastapi import HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+
+from app.modules.takeoff import router as takeoff_router
+from app.modules.takeoff.models import TakeoffDocument
+from app.modules.takeoff.service import TakeoffService
+
+PROJECT = uuid.uuid4()
+OTHER_PROJECT = uuid.uuid4()
+USER_A = uuid.uuid4()
+USER_B = uuid.uuid4()
+OUTSIDER = uuid.uuid4()
+
+
+@pytest.fixture
+async def session():
+    engine = create_async_engine("sqlite+aiosqlite://")
+    async with engine.begin() as conn:
+        await conn.run_sync(lambda c: TakeoffDocument.__table__.create(c, checkfirst=True))
+    async with AsyncSession(engine, expire_on_commit=False) as s:
+        for owner, project, name in (
+            (USER_A, PROJECT, "a-in-project.pdf"),
+            (USER_B, PROJECT, "b-in-project.pdf"),
+            (USER_A, OTHER_PROJECT, "a-elsewhere.pdf"),
+        ):
+            s.add(TakeoffDocument(filename=name, project_id=project, owner_id=owner, pages=1, size_bytes=1))
+        await s.commit()
+        yield s
+    await engine.dispose()
+
+
+def _members_only(monkeypatch):
+    async def _verify(project_id, user_id, _session):
+        if str(project_id) == str(PROJECT) and user_id in {str(USER_A), str(USER_B)}:
+            return
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    monkeypatch.setattr(takeoff_router, "verify_project_access", _verify)
+
+
+async def _names(session, user, project_id):
+    rows = await takeoff_router.list_documents(
+        user_id=str(user), project_id=project_id, service=TakeoffService(session), session=session
+    )
+    return sorted(r["filename"] for r in rows)
+
+
+@pytest.mark.asyncio
+async def test_member_sees_documents_created_by_another_member(session, monkeypatch):
+    _members_only(monkeypatch)
+    expected = ["a-in-project.pdf", "b-in-project.pdf"]
+    assert await _names(session, USER_B, str(PROJECT)) == expected
+    assert await _names(session, USER_A, str(PROJECT)) == expected
+
+
+@pytest.mark.asyncio
+async def test_non_member_gets_404_and_sees_nothing(session, monkeypatch):
+    _members_only(monkeypatch)
+    with pytest.raises(HTTPException) as exc:
+        await _names(session, OUTSIDER, str(PROJECT))
+    assert exc.value.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_listing_without_project_stays_scoped_to_creator(session, monkeypatch):
+    _members_only(monkeypatch)
+    assert await _names(session, USER_A, None) == ["a-elsewhere.pdf", "a-in-project.pdf"]
+    assert await _names(session, USER_B, None) == ["b-in-project.pdf"]
