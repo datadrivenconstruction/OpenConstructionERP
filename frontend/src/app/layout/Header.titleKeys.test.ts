@@ -73,7 +73,6 @@ const SPLIT_BASELINE: Record<string, [string, string]> = {
   '/plan-room': ['nav.plan_room', 'plan_room.title'],
   '/assemblies': ['nav.assemblies', 'assemblies.title'],
   '/assemblies/library': ['nav.assembly_library', 'assemblies.library.title'],
-  '/dwg-takeoff': ['nav.dwg_takeoff', 'dwg_takeoff.hero_title'],
   '/schedule': ['nav.schedule', 'schedule.title'],
   '/5d': ['nav.5d_cost_model', 'costmodel.title'],
   '/tenders/edit/tendering': ['nav.tendering', 'tendering.title'],

@@ -41,13 +41,13 @@ export function TextDisplayControl({ value, onChange, lineWeights = true, onLine
   const percent = Math.round(scale * 100);
   const isDefault = visible && scale === DEFAULT_TEXT_DISPLAY.scale;
 
-  const btn = 'flex h-7 w-7 items-center justify-center rounded-md transition-colors';
-  const enabled = 'text-content-primary hover:bg-surface-secondary';
+  const btn = 'flex h-7 w-7 items-center justify-center rounded-sm transition-colors';
+  const enabled = 'text-content-secondary hover:bg-surface-primary hover:text-content-primary';
   const disabled = 'text-content-quaternary cursor-not-allowed';
 
   return (
     <div
-      className="flex items-center gap-1 rounded-lg border border-white/60 bg-white/85 dark:bg-white/90 backdrop-blur-md px-1.5 py-1 shadow-xl shadow-black/30 ring-1 ring-black/5"
+      className="flex shrink-0 items-center gap-0.5 rounded-lg bg-surface-secondary p-0.5"
       data-testid="dwg-text-display"
     >
       <button
@@ -61,17 +61,17 @@ export function TextDisplayControl({ value, onChange, lineWeights = true, onLine
         }
         aria-pressed={!visible}
         className={clsx(
-          'flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors',
-          visible ? 'text-content-secondary hover:bg-surface-secondary' : 'bg-semantic-success/20 text-semantic-success',
+          'flex h-7 items-center gap-1 rounded-sm px-2 text-xs font-medium transition-colors',
+          visible ? 'text-content-secondary hover:bg-surface-primary hover:text-content-primary' : 'bg-surface-primary text-oe-blue shadow-sm',
         )}
       >
         {visible ? <Eye size={14} /> : <EyeOff size={14} />}
-        <span className="font-semibold">
+        <span className="hidden xl:inline">
           {t('dwg_takeoff.text_toggle_label', { defaultValue: 'Text' })}
         </span>
       </button>
 
-      <div className="mx-1 h-5 w-px bg-border" />
+      <div className="mx-0.5 h-4 w-px bg-border-light" />
 
       <button
         type="button"
@@ -88,7 +88,7 @@ export function TextDisplayControl({ value, onChange, lineWeights = true, onLine
       <span
         data-testid="dwg-text-size"
         className={clsx(
-          'w-10 text-center text-2xs font-semibold tabular-nums',
+          'w-9 text-center text-2xs font-medium tabular-nums',
           visible ? 'text-content-secondary' : 'text-content-quaternary',
         )}
       >
@@ -127,7 +127,7 @@ export function TextDisplayControl({ value, onChange, lineWeights = true, onLine
 
       {onLineWeightsChange && (
         <>
-          <div className="mx-1 h-5 w-px bg-border" />
+          <div className="mx-0.5 h-4 w-px bg-border-light" />
           <button
             type="button"
             onClick={() => onLineWeightsChange(!lineWeights)}
@@ -139,12 +139,12 @@ export function TextDisplayControl({ value, onChange, lineWeights = true, onLine
             }
             aria-pressed={lineWeights}
             className={clsx(
-              'flex h-7 items-center gap-1 rounded-md px-2 text-xs transition-colors',
-              lineWeights ? 'bg-semantic-success/20 text-semantic-success' : 'text-content-secondary hover:bg-surface-secondary',
+              'flex h-7 items-center gap-1 rounded-sm px-2 text-xs font-medium transition-colors',
+              lineWeights ? 'bg-surface-primary text-oe-blue shadow-sm' : 'text-content-secondary hover:bg-surface-primary hover:text-content-primary',
             )}
           >
             <PenLine size={14} />
-            <span className="font-semibold">
+            <span className="hidden xl:inline">
               {t('dwg_takeoff.lineweights_label', { defaultValue: 'Line weights' })}
             </span>
           </button>
