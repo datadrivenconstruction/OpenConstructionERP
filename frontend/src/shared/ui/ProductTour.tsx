@@ -420,10 +420,10 @@ export const ACCOMMODATION_TOUR_STEPS: ProductTourStep[] = [
  */
 export const BIM_TOUR_STEPS: ProductTourStep[] = [
   {
-    selector: '[data-testid="bim-filmstrip-toggle"]',
+    selector: '[data-testid="bim-model-strip"]',
     titleKey: 'tour.bim.step.1.title',
     bodyKey: 'tour.bim.step.1.body',
-    preferredPosition: 'top',
+    preferredPosition: 'bottom',
   },
   {
     selector: '[data-testid="bim-active-model-name"]',

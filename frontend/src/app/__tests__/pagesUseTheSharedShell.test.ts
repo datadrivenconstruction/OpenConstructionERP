@@ -16,7 +16,6 @@ import { describe, expect, it } from 'vitest';
 const FEATURES = resolve(__dirname, '../../features');
 
 const ALLOWED: Record<string, string> = {
-  'bim/BIMPage.tsx': 'full-bleed 3D viewer (-mx-4 sm:-mx-7)',
   'cad-explorer/CadDataExplorerPage.tsx': 'full-bleed CAD data grid and viewer',
   'dwg-takeoff/DwgTakeoffPage.tsx': 'full-bleed drawing canvas',
   'pipelines/PipelinesPage.tsx': 'full-bleed node canvas editor',
