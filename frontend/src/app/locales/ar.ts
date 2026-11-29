@@ -61324,6 +61324,8 @@ const resource = {
     "design.workspace.imported_tip": "المراجعة {{number}} نموذج مستورد لا يفتحه محرر المتصفح. يبدأ المحرر فارغًا، وما ترسمه يُحفظ كمسودتك.",
     "design.workspace.imported_tip_link": "اعرضه في المراجعات",
     "design.workspace.keys_hint": "يستخدم المحرر مفتاح Tab لأدواته. اضغط F6 للانتقال إلى اللوحة الجانبية، وShift+F6 إلى رأس الصفحة، وEsc لمسح التحديد.",
+    "design.workspace.side_hide": "إخفاء لوحة التفاصيل",
+    "design.workspace.side_show": "إظهار لوحة التفاصيل",
     "design.panel.snapshot.title": "المشروع بالأرقام",
     "design.panel.snapshot.estimate": "إجمالي التقدير",
     "design.panel.snapshot.lines": "بنود التقدير",

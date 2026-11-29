@@ -52048,6 +52048,8 @@ const resource = {
     "design.workspace.imported_tip": "Revision {{number}} is an imported model, which the browser editor does not open. The editor starts empty; what you draw is saved as your draft.",
     "design.workspace.imported_tip_link": "See it in Revisions",
     "design.workspace.keys_hint": "The editor uses Tab for its tools. Press F6 to move to the side panel, Shift+F6 to the page header, Esc to clear the selection.",
+    "design.workspace.side_hide": "Hide details panel",
+    "design.workspace.side_show": "Show details panel",
     "design.overview.nav": "Overview",
     "design.overview.title": "Project from modules",
     "design.overview.subtitle": "What the design feeds in the other modules, how far each one is and the next step. Each row opens the module that holds it.",

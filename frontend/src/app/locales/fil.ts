@@ -58236,6 +58236,8 @@ const resource = {
     "design.workspace.imported_tip": "Ang rebisyon {{number}} ay isang na-import na modelo na hindi binubuksan ng browser editor. Nagsisimulang walang laman ang editor; ang iginuhit mo ay sine-save bilang iyong draft.",
     "design.workspace.imported_tip_link": "Tingnan sa Mga Rebisyon",
     "design.workspace.keys_hint": "Ginagamit ng editor ang Tab para sa mga tool nito. Ang F6 ay lilipat sa side panel, Shift+F6 sa header ng pahina, at Esc para alisin ang pinili.",
+    "design.workspace.side_hide": "Itago ang panel ng detalye",
+    "design.workspace.side_show": "Ipakita ang panel ng detalye",
     "design.panel.snapshot.title": "Proyekto sa mga numero",
     "design.panel.snapshot.estimate": "Kabuuang estimate",
     "design.panel.snapshot.lines": "Mga linya ng estimate",

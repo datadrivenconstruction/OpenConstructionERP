@@ -60704,6 +60704,8 @@ const resource = {
     "design.workspace.imported_tip": "Revision {{number}} ist ein importiertes Modell, das der Browser-Editor nicht öffnet. Der Editor startet leer; was Sie zeichnen, wird als Ihr Entwurf gespeichert.",
     "design.workspace.imported_tip_link": "In Revisionen ansehen",
     "design.workspace.keys_hint": "Der Editor nutzt Tab für seine Werkzeuge. F6 springt zum Seitenbereich, Umschalt+F6 zur Kopfzeile, Esc hebt die Auswahl auf.",
+    "design.workspace.side_hide": "Detailbereich ausblenden",
+    "design.workspace.side_show": "Detailbereich einblenden",
     "design.panel.snapshot.title": "Projekt in Zahlen",
     "design.panel.snapshot.estimate": "Kostenschätzung gesamt",
     "design.panel.snapshot.lines": "Positionen der Schätzung",

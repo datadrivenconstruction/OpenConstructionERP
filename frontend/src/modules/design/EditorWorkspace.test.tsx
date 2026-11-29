@@ -85,15 +85,18 @@ vi.mock('@/shared/ui', async () => {
   type ReactNodeT = import('react').ReactNode;
   return {
     EmptyState: ({ title }: { title: string }) => <p>{title}</p>,
+    PageHeader: ({ srTitle, subtitle, actions }: { srTitle?: string; subtitle?: ReactNodeT; actions?: ReactNodeT }) => (
+      <div><h1>{srTitle}</h1><div>{subtitle}</div><div>{actions}</div></div>
+    ),
     Card: ({ children }: { children: ReactNodeT }) => <section>{children}</section>,
     CardHeader: ({ title }: { title: string }) => <header>{title}</header>,
-    Button: ({ children, disabled, onClick, ...rest }: { children: ReactNodeT; disabled?: boolean; onClick?: () => void; 'data-testid'?: string }) => (
-      <button type="button" disabled={disabled} onClick={onClick} data-testid={rest['data-testid']}>{children}</button>
+    Button: ({ children, disabled, onClick, ...rest }: { children?: ReactNodeT; disabled?: boolean; onClick?: () => void; 'data-testid'?: string; 'aria-label'?: string }) => (
+      <button type="button" disabled={disabled} onClick={onClick} data-testid={rest['data-testid']} aria-label={rest['aria-label']}>{children}</button>
     ),
   };
 });
 
-import EditorWorkspacePage from './EditorWorkspace';
+import EditorWorkspacePage, { LEGACY_MODE_KEY, MODE_KEY, readEditorMode, writeEditorMode } from './EditorWorkspace';
 
 async function mount() {
   const inst = i18n.createInstance();
@@ -292,5 +295,33 @@ describe('editor workspace (browser editor over the bridge)', () => {
     expect((await screen.findByTestId('revision-created')).textContent).toContain('Revision 3 created');
     expect(api.makeRevision).toHaveBeenCalledWith('p1');
     await waitFor(() => expect(toHost.filter((m) => (m as { type: string }).type === 'open')).toHaveLength(2)); // the editor reopens
+  });
+
+  it('the canvas can take the full width: the details panel folds away and the choice is kept', async () => {
+    api.payload = { kind: 'editor', version: '0.4.0', entryUrl: '/editor/index.html', assets: [], bundle: {} };
+    const user = await mount();
+    expect(await screen.findByTestId('workspace-side')).toBeTruthy();
+    expect(screen.getByTestId('editor-mode').querySelector('[aria-pressed="true"]')?.textContent).toBe(EN['design.workspace.mode_full']!);
+    await user.click(screen.getByLabelText(EN['design.workspace.side_hide']!));
+    expect(screen.queryByTestId('workspace-side')).toBeNull();
+    expect(localStorage.getItem('oe_design_editor_side_open')).toBe('0');
+    await user.click(screen.getByLabelText(EN['design.workspace.side_show']!));
+    expect(screen.getByTestId('workspace-side')).toBeTruthy();
+  });
+});
+
+describe('editor mode: the full editor is the default once for everybody', () => {
+  it('drops a quick choice stored before full became the default', () => {
+    localStorage.setItem(LEGACY_MODE_KEY, 'quick');
+    expect(readEditorMode()).toBe('full');
+    expect(localStorage.getItem(LEGACY_MODE_KEY)).toBeNull();
+  });
+
+  it('a later choice still wins', () => {
+    writeEditorMode('quick');
+    expect(localStorage.getItem(MODE_KEY)).toBe('quick');
+    expect(readEditorMode()).toBe('quick');
+    writeEditorMode('full');
+    expect(readEditorMode()).toBe('full');
   });
 });

@@ -58548,6 +58548,8 @@ const resource = {
     "design.workspace.imported_tip": "সংশোধন {{number}} একটি আমদানি করা মডেল, যা ব্রাউজার এডিটর খোলে না। এডিটর খালি শুরু হয়; আপনি যা আঁকেন তা আপনার খসড়া হিসেবে সংরক্ষিত হয়।",
     "design.workspace.imported_tip_link": "সংশোধনে দেখুন",
     "design.workspace.keys_hint": "এডিটর তার টুলের জন্য Tab ব্যবহার করে। F6 পাশের প্যানেলে, Shift+F6 পৃষ্ঠার হেডারে নিয়ে যায়, Esc নির্বাচন মুছে দেয়।",
+    "design.workspace.side_hide": "বিবরণ প্যানেল লুকান",
+    "design.workspace.side_show": "বিবরণ প্যানেল দেখান",
     "design.panel.snapshot.title": "প্রকল্প এক নজরে",
     "design.panel.snapshot.estimate": "মোট প্রাক্কলন",
     "design.panel.snapshot.lines": "প্রাক্কলনের সারি",

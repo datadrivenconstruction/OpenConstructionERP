@@ -58602,6 +58602,8 @@ const resource = {
     "design.workspace.imported_tip": "Revizia {{number}} este un model importat, pe care editorul din browser nu îl deschide. Editorul pornește gol; ce desenați se salvează ca ciornă.",
     "design.workspace.imported_tip_link": "Vedeți în Revizii",
     "design.workspace.keys_hint": "Editorul folosește Tab pentru instrumentele sale. F6 mută la panoul lateral, Shift+F6 la antetul paginii, Esc șterge selecția.",
+    "design.workspace.side_hide": "Ascunde panoul de detalii",
+    "design.workspace.side_show": "Afișează panoul de detalii",
     "design.panel.snapshot.title": "Proiectul în cifre",
     "design.panel.snapshot.estimate": "Total deviz",
     "design.panel.snapshot.lines": "Linii de deviz",

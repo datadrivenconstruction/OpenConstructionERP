@@ -58893,6 +58893,8 @@ const resource = {
     "design.workspace.imported_tip": "Revision {{number}} är en importerad modell som webbläsarens redigerare inte öppnar. Redigeraren startar tom; det du ritar sparas som ditt utkast.",
     "design.workspace.imported_tip_link": "Visa i Revisioner",
     "design.workspace.keys_hint": "Redigeraren använder Tab för sina verktyg. F6 flyttar till sidopanelen, Skift+F6 till sidhuvudet, Esc rensar markeringen.",
+    "design.workspace.side_hide": "Dölj detaljpanelen",
+    "design.workspace.side_show": "Visa detaljpanelen",
     "design.panel.snapshot.title": "Projektet i siffror",
     "design.panel.snapshot.estimate": "Kalkyl totalt",
     "design.panel.snapshot.lines": "Kalkylrader",

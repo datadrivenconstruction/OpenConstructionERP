@@ -60975,6 +60975,8 @@ const resource = {
     "design.workspace.imported_tip": "La revisión {{number}} es un modelo importado que el editor del navegador no abre. El editor empieza vacío; lo que dibuje se guarda como su borrador.",
     "design.workspace.imported_tip_link": "Ver en Revisiones",
     "design.workspace.keys_hint": "El editor usa Tab para sus herramientas. F6 pasa al panel lateral, Mayús+F6 al encabezado de la página, Esc borra la selección.",
+    "design.workspace.side_hide": "Ocultar el panel de detalles",
+    "design.workspace.side_show": "Mostrar el panel de detalles",
     "design.overview.nav": "Resumen",
     "design.overview.title": "Proyecto a partir de módulos",
     "design.overview.subtitle": "Qué alimenta el diseño en los demás módulos, hasta dónde llega cada uno y el siguiente paso. Cada fila abre el módulo correspondiente.",

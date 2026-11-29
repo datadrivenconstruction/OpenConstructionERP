@@ -58034,6 +58034,8 @@ const resource = {
     "design.workspace.imported_tip": "การแก้ไขครั้งที่ {{number}} เป็นโมเดลที่นำเข้า ซึ่งตัวแก้ไขในเบราว์เซอร์ไม่เปิด ตัวแก้ไขจะเริ่มว่างเปล่า สิ่งที่คุณวาดจะถูกบันทึกเป็นฉบับร่างของคุณ",
     "design.workspace.imported_tip_link": "ดูในการแก้ไข",
     "design.workspace.keys_hint": "ตัวแก้ไขใช้ปุ่ม Tab กับเครื่องมือของตน กด F6 เพื่อไปที่แผงด้านข้าง Shift+F6 ไปที่ส่วนหัวของหน้า และ Esc เพื่อล้างการเลือก",
+    "design.workspace.side_hide": "ซ่อนแผงรายละเอียด",
+    "design.workspace.side_show": "แสดงแผงรายละเอียด",
     "design.panel.snapshot.title": "โครงการในตัวเลข",
     "design.panel.snapshot.estimate": "ประมาณราคารวม",
     "design.panel.snapshot.lines": "รายการในประมาณราคา",

@@ -58033,6 +58033,8 @@ const resource = {
     "design.workspace.imported_tip": "Revisi {{number}} adalah model impor yang tidak dibuka oleh editor browser. Editor dimulai kosong; apa yang Anda gambar disimpan sebagai draf Anda.",
     "design.workspace.imported_tip_link": "Lihat di Revisi",
     "design.workspace.keys_hint": "Editor memakai Tab untuk alatnya. F6 pindah ke panel samping, Shift+F6 ke kepala halaman, Esc menghapus pilihan.",
+    "design.workspace.side_hide": "Sembunyikan panel detail",
+    "design.workspace.side_show": "Tampilkan panel detail",
     "design.panel.snapshot.title": "Proyek dalam angka",
     "design.panel.snapshot.estimate": "Total estimasi",
     "design.panel.snapshot.lines": "Baris estimasi",

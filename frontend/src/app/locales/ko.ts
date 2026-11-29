@@ -58650,6 +58650,8 @@ const resource = {
     "design.workspace.imported_tip": "리비전 {{number}}은(는) 가져온 모델이라 브라우저 편집기에서 열리지 않습니다. 편집기는 빈 상태로 시작하며, 그린 내용은 초안으로 저장됩니다.",
     "design.workspace.imported_tip_link": "리비전에서 보기",
     "design.workspace.keys_hint": "편집기는 Tab을 자체 도구에 사용합니다. F6은 측면 패널로, Shift+F6은 페이지 머리글로 이동하고 Esc는 선택을 해제합니다.",
+    "design.workspace.side_hide": "세부 정보 패널 숨기기",
+    "design.workspace.side_show": "세부 정보 패널 표시",
     "design.panel.snapshot.title": "수치로 보는 프로젝트",
     "design.panel.snapshot.estimate": "견적 합계",
     "design.panel.snapshot.lines": "견적 항목 수",

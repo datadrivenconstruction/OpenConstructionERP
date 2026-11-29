@@ -58238,6 +58238,8 @@ const resource = {
     "design.workspace.imported_tip": "بازبینی {{number}} یک مدل واردشده است که ویرایشگر مرورگر آن را باز نمی‌کند. ویرایشگر خالی شروع می‌شود؛ آنچه می‌کشید به‌عنوان پیش‌نویس شما ذخیره می‌شود.",
     "design.workspace.imported_tip_link": "در بازبینی‌ها ببینید",
     "design.workspace.keys_hint": "ویرایشگر از Tab برای ابزارهای خود استفاده می‌کند. F6 به پنل کناری، Shift+F6 به سرصفحه می‌رود و Esc انتخاب را پاک می‌کند.",
+    "design.workspace.side_hide": "پنهان کردن پنل جزئیات",
+    "design.workspace.side_show": "نمایش پنل جزئیات",
     "design.panel.snapshot.title": "پروژه در ارقام",
     "design.panel.snapshot.estimate": "جمع کل برآورد",
     "design.panel.snapshot.lines": "ردیف‌های برآورد",

@@ -59159,6 +59159,8 @@ const resource = {
     "design.workspace.imported_tip": "Revizyon {{number}} içe aktarılmış bir modeldir; tarayıcı düzenleyicisi onu açmaz. Düzenleyici boş başlar; çizdikleriniz taslağınız olarak kaydedilir.",
     "design.workspace.imported_tip_link": "Revizyonlarda görün",
     "design.workspace.keys_hint": "Düzenleyici Tab tuşunu kendi araçları için kullanır. F6 yan panele, Shift+F6 sayfa başlığına geçirir, Esc seçimi temizler.",
+    "design.workspace.side_hide": "Ayrıntılar panelini gizle",
+    "design.workspace.side_show": "Ayrıntılar panelini göster",
     "design.panel.snapshot.title": "Proje rakamlarla",
     "design.panel.snapshot.estimate": "Toplam tahmini maliyet",
     "design.panel.snapshot.lines": "Tahmin satırları",

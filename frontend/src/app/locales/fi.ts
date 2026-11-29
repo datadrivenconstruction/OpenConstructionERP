@@ -58282,6 +58282,8 @@ const resource = {
     "design.workspace.imported_tip": "Revisio {{number}} on tuotu malli, jota selaineditori ei avaa. Editori alkaa tyhjänä; piirtämäsi tallentuu luonnoksenasi.",
     "design.workspace.imported_tip_link": "Näytä revisioissa",
     "design.workspace.keys_hint": "Editori käyttää sarkainta työkaluihinsa. F6 siirtää sivupaneeliin, Vaihto+F6 sivun otsikkoon, Esc tyhjentää valinnan.",
+    "design.workspace.side_hide": "Piilota tietopaneeli",
+    "design.workspace.side_show": "Näytä tietopaneeli",
     "design.panel.snapshot.title": "Projekti lukuina",
     "design.panel.snapshot.estimate": "Kustannusarvio yhteensä",
     "design.panel.snapshot.lines": "Kustannusarvion nimikkeet",

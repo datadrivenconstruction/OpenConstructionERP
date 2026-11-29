@@ -58612,6 +58612,8 @@ const resource = {
     "design.workspace.imported_tip": "Revizija {{number}} je uvezeni model koji uređivač u pregledniku ne otvara. Uređivač počinje prazan; ono što nacrtate sprema se kao vaš nacrt.",
     "design.workspace.imported_tip_link": "Pogledajte u Revizijama",
     "design.workspace.keys_hint": "Uređivač koristi Tab za svoje alate. F6 prelazi na bočnu ploču, Shift+F6 na zaglavlje stranice, Esc poništava odabir.",
+    "design.workspace.side_hide": "Sakrij ploču s pojedinostima",
+    "design.workspace.side_show": "Prikaži ploču s pojedinostima",
     "design.panel.snapshot.title": "Projekt u brojkama",
     "design.panel.snapshot.estimate": "Procjena ukupno",
     "design.panel.snapshot.lines": "Stavke procjene",

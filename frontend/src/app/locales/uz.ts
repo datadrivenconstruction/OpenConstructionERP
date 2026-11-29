@@ -59210,6 +59210,8 @@ const resource = {
     "design.workspace.imported_tip": "{{number}}-reviziya import qilingan model, brauzer muharriri uni ochmaydi. Muharrir boʻsh boshlanadi; chizganingiz qoralamangiz sifatida saqlanadi.",
     "design.workspace.imported_tip_link": "Reviziyalarda koʻrish",
     "design.workspace.keys_hint": "Muharrir Tab tugmasini oʻz asboblari uchun ishlatadi. F6 yon panelga, Shift+F6 sahifa sarlavhasiga oʻtkazadi, Esc tanlovni tozalaydi.",
+    "design.workspace.side_hide": "Tafsilotlar panelini yashirish",
+    "design.workspace.side_show": "Tafsilotlar panelini ko'rsatish",
     "design.panel.snapshot.title": "Loyiha raqamlarda",
     "design.panel.snapshot.estimate": "Smetaning umumiy summasi",
     "design.panel.snapshot.lines": "Smeta qatorlari",

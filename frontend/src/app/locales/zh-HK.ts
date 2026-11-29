@@ -60387,6 +60387,8 @@ const resource = {
     "design.workspace.imported_tip": "修訂版 {{number}} 是匯入的模型，瀏覽器編輯器無法開啟。編輯器由空白開始；您繪製的內容會儲存為草稿。",
     "design.workspace.imported_tip_link": "在修訂版中查看",
     "design.workspace.keys_hint": "編輯器將 Tab 用於自身工具。按 F6 移到側邊面板，Shift+F6 移到頁面標題，Esc 清除選擇。",
+    "design.workspace.side_hide": "隱藏詳情面板",
+    "design.workspace.side_show": "顯示詳情面板",
     "design.panel.snapshot.title": "項目概覽",
     "design.panel.snapshot.estimate": "估算總額",
     "design.panel.snapshot.lines": "估算行數",
