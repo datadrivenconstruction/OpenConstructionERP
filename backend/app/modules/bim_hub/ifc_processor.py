@@ -823,6 +823,30 @@ def _ifc_quantity_set_values(lc_row: dict[str, Any], ifc_class: str = "") -> dic
     return _merge_quantity_sets([(n, v) for n, v in sets if v], ifc_class)
 
 
+#: Linear quantity columns the DDC converters write in millimetres (RVT, IFC and DWG
+#: exports alike); areas and volumes of RVT/IFC rows are already m2 / m3.
+_CONVERTER_LINEAR_KEYS = frozenset(
+    {"Length", "Width", "Height", "Thickness", "Perimeter", "Cut Length", "Unconnected Height"}
+)
+_CONVERTER_AREA_KEYS = frozenset({"Area", "Gross Area", "Floor Area", "Surface Area"})
+
+
+def normalise_converter_quantities(quantities: dict[str, float], *, drawing: bool = False) -> dict[str, float]:
+    """Return ``quantities`` in SI: linear values mm -> m; drawing areas mm2 -> m2.
+
+    The stored model, the summaries and the BOQ link all read these keys as metres,
+    so the unit is fixed once, here, when the converter row is ingested.
+    """
+    out: dict[str, float] = {}
+    for key, value in quantities.items():
+        if key in _CONVERTER_LINEAR_KEYS:
+            value /= 1000.0
+        elif drawing and key in _CONVERTER_AREA_KEYS:
+            value /= 1_000_000.0
+        out[key] = value
+    return out
+
+
 def _excel_elements_to_bim_result(
     raw_elements: list[dict[str, Any]],
     output_dir: Path,
@@ -1204,6 +1228,7 @@ def _excel_elements_to_bim_result(
                     quantities[dest_key] = fval
             except (ValueError, TypeError):
                 pass
+        quantities = normalise_converter_quantities(quantities, drawing=bool(dwg_classname))
 
         for dest_key, value in _ifc_quantity_set_values(lc_row, str(category)).items():
             quantities.setdefault(dest_key, value)
