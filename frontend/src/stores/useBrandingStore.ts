@@ -52,6 +52,19 @@ function sanitizeOptions(raw: unknown): BrandingOptions {
 }
 
 /**
+ * The logo to draw for the resolved theme: the dark variant in dark mode when
+ * the workspace has one, otherwise the main logo. Every surface that shows the
+ * workspace logo (sidebar, sign-in, portal) picks through this one rule.
+ */
+export function logoForTheme(
+  logoDataUrl: string | null,
+  logoDarkDataUrl: string | null,
+  isDark: boolean,
+): string | null {
+  return isDark && logoDarkDataUrl ? logoDarkDataUrl : logoDataUrl;
+}
+
+/**
  * The quick edit button beside the sidebar logo goes off once a logo first
  * appears, so the menu shows a clean brand; Settings > General switches it
  * back on, and a later replacement leaves that choice alone.

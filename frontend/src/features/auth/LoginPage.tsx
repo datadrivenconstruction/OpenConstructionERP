@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { Button, Input, Logo, LogoWithText, CountryFlag } from '@/shared/ui';
 import { readRememberChoice, saveRememberChoice, useAuthStore } from '@/stores/useAuthStore';
-import { useBrandingStore } from '@/stores/useBrandingStore';
+import { logoForTheme, useBrandingStore } from '@/stores/useBrandingStore';
 import { BrandingEditorModal } from '@/app/layout/CustomBranding';
 import { extractErrorMessageFromBody } from '@/shared/lib/api';
 import { isTauri } from '@/shared/lib/desktop';
@@ -84,8 +84,11 @@ export function LoginPage() {
   // White-label brand (same localStorage store the in-app sidebar editor
   // writes to). When a tenant has set a logo / company name we show it
   // on the login card instead of the default OpenConstructionERP wordmark.
-  const { mode: brandMode, logoDataUrl: brandLogo, companyName: brandName } =
+  const { mode: brandMode, logoDataUrl: lightBrandLogo, companyName: brandName } =
     useBrandingStore();
+  const darkBrandLogo = useBrandingStore((s) => s.options.logoDarkDataUrl);
+  const isDarkTheme = useThemeStore((s) => s.resolved) === 'dark';
+  const brandLogo = logoForTheme(lightBrandLogo, darkBrandLogo, isDarkTheme);
   const showLogoEdit = useBrandingStore((s) => s.options.showLogoEdit);
   const brandCustomised = brandMode === 'logo' || brandMode === 'text';
   // Pull the workspace brand from the server so an invited user sees it on this

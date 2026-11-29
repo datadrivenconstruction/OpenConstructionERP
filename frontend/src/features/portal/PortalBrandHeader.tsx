@@ -9,12 +9,14 @@
 
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useBrandingStore } from '@/stores/useBrandingStore';
+import { logoForTheme, useBrandingStore } from '@/stores/useBrandingStore';
+import { useThemeStore } from '@/stores/useThemeStore';
 
 export function PortalBrandHeader() {
   const { t } = useTranslation();
   const mode = useBrandingStore((s) => s.mode);
-  const logoDataUrl = useBrandingStore((s) => s.logoDataUrl);
+  const isDark = useThemeStore((s) => s.resolved) === 'dark';
+  const logoDataUrl = useBrandingStore((s) => logoForTheme(s.logoDataUrl, s.options.logoDarkDataUrl, isDark));
   const companyName = useBrandingStore((s) => s.companyName.trim());
 
   useEffect(() => {

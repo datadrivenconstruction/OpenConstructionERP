@@ -59,7 +59,9 @@ describe('workspace rows', () => {
       const [path, query] = row.to.split('?');
       if (!query) continue;
       if (NAV_ITEM_BY_ROUTE.has(row.to)) {
-        wrong.push(`${workspace}: ${row.to} is a menu row already, list it without a label`);
+        if (row.labelKey || row.defaultLabel || row.icon) {
+          wrong.push(`${workspace}: ${row.to} is a menu row already, list it without a label`);
+        }
         continue;
       }
       if (!row.labelKey || !row.defaultLabel || !row.icon) {
@@ -143,6 +145,30 @@ describe('the general contractor workspace', () => {
     ]);
   });
 
+});
+
+describe('the design-build workspace', () => {
+  it('follows the job from the measured drawing to the money, in this order', () => {
+    const workspace = workspaceFor('design_build');
+    expect(workspace).not.toBeNull();
+    expect(resolveWorkspace(workspace!).map((item) => item.to)).toEqual([
+      '/',
+      '/inbox',
+      '/projects',
+      '/takeoff?tab=measurements',
+      '/boq',
+      '/costs',
+      '/assemblies',
+      '/files',
+      '/schedule',
+      '/procurement',
+      '/changeorders',
+      '/contracts',
+      '/finance?tab=payments',
+      '/contacts',
+      '/reports',
+    ]);
+  });
 });
 
 describe('resolving a row', () => {
