@@ -47,7 +47,7 @@ class _FakeRepo:
 
 def _make_service() -> takeoff_service.TakeoffService:
     svc = object.__new__(takeoff_service.TakeoffService)
-    svc.session = MagicMock()
+    svc.session = MagicMock(in_transaction=MagicMock(return_value=False))
     svc.measurement_repo = MagicMock()
     svc.repo = _FakeRepo()
     return svc

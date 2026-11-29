@@ -1510,6 +1510,15 @@ class TakeoffService:
         self.measurement_repo = MeasurementRepository(session)
         self.plan_read_repo = AiTakeoffRunRepository(session)
 
+    async def _release_connection(self) -> None:
+        """Commit the open transaction so no DB connection is held while a slow parse runs.
+
+        A parse can take minutes; a connection checked out for that long gets
+        closed by the server or pool, and the INSERT afterwards fails.
+        """
+        if self.session.in_transaction():
+            await self.session.commit()
+
     async def upload_document(
         self,
         *,
@@ -1616,6 +1625,7 @@ class TakeoffService:
         parse_degraded = False
         parse_truncated = False
         parse_reader_error: str | None = None
+        await self._release_connection()
         parsed = await _parse_pdf_isolated(file_path, filename=filename)
         if parsed is None:
             # The isolated parser could not complete (timeout / crash / OOM /
@@ -1844,7 +1854,9 @@ class TakeoffService:
         updated in place so measurements already filed against it stay attached.
         A second failure leaves the row as it was.
         """
-        parsed = await _parse_pdf_isolated(Path(str(doc.file_path)), filename=doc.filename)
+        doc_id, file_path, filename = doc.id, Path(str(doc.file_path)), doc.filename
+        await self._release_connection()
+        parsed = await _parse_pdf_isolated(file_path, filename=filename)
         if parsed is None or not parsed[0]:
             return doc
         page_count, page_data, parse_truncated, _reader_error = parsed
@@ -1861,15 +1873,15 @@ class TakeoffService:
             metadata["parse_truncated"] = True
             metadata["parse_page_limit"] = _parse_max_pages()
         await self.repo.update_fields(
-            doc.id,
+            doc_id,
             pages=page_count,
             page_data=page_data,
             extracted_text=full_text,
             status="needs_ocr" if page_data and not full_text.strip() else "uploaded",
             metadata_=metadata,
         )
-        logger.info("takeoff: re-parsed degraded document %s (%d pages)", doc.id, page_count)
-        return await self.repo.get_by_id(doc.id) or doc
+        logger.info("takeoff: re-parsed degraded document %s (%d pages)", doc_id, page_count)
+        return await self.repo.get_by_id(doc_id) or doc
 
     async def get_document(self, doc_id: str) -> TakeoffDocument | None:
         return await self.repo.get_by_id(uuid.UUID(doc_id))

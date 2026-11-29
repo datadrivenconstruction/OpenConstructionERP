@@ -99,7 +99,7 @@ def _make_service() -> object:
     from app.modules.takeoff.service import TakeoffService
 
     svc = object.__new__(TakeoffService)
-    svc.session = MagicMock()
+    svc.session = MagicMock(in_transaction=MagicMock(return_value=False))
     svc.repo = MagicMock()
     svc.measurement_repo = MagicMock()
     return svc
@@ -131,7 +131,7 @@ async def test_extract_tables_confidence_always_in_range() -> None:
     svc = object.__new__(TakeoffService)
     from unittest.mock import MagicMock
 
-    svc.session = MagicMock()
+    svc.session = MagicMock(in_transaction=MagicMock(return_value=False))
     svc.repo = _RepoStub(_DocStub(page_data))
     svc.measurement_repo = MagicMock()
 
@@ -163,7 +163,7 @@ async def test_extract_tables_high_quality_row_has_high_confidence() -> None:
     svc = object.__new__(TakeoffService)
     from unittest.mock import MagicMock
 
-    svc.session = MagicMock()
+    svc.session = MagicMock(in_transaction=MagicMock(return_value=False))
     svc.repo = _RepoStub(_DocStub(page_data))
     svc.measurement_repo = MagicMock()
 
@@ -192,7 +192,7 @@ async def test_extract_tables_no_description_lowers_confidence() -> None:
     svc = object.__new__(TakeoffService)
     from unittest.mock import MagicMock
 
-    svc.session = MagicMock()
+    svc.session = MagicMock(in_transaction=MagicMock(return_value=False))
     svc.repo = _RepoStub(_DocStub(page_data))
     svc.measurement_repo = MagicMock()
 

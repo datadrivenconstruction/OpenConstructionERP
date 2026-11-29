@@ -52,7 +52,7 @@ def _make_tiny_pdf(path, *, texts: list[str] | None = None) -> None:
 def _make_service():
     """A ``TakeoffService`` with a mocked session and an echo repository."""
     svc = object.__new__(service.TakeoffService)
-    svc.session = MagicMock()
+    svc.session = MagicMock(in_transaction=MagicMock(return_value=False))
     svc.measurement_repo = MagicMock()
 
     class _Repo:
