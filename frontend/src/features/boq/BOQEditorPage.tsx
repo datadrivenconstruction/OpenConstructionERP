@@ -452,6 +452,18 @@ export function BOQEditorPage() {
    *  Enabled to mirror the panel's own mount guard (``boqId && hasPositions``)
    *  so a BOQ with no positions issues no extra request.
    */
+  // Issue #592: quantity links and their health, behind the section chips and
+  // warning triangles. Only fetched when some row is linked to model elements.
+  const hasModelRows = (boq?.positions ?? []).some(
+    (p) => Array.isArray(p.cad_element_ids) && p.cad_element_ids.length > 0,
+  );
+  const { data: boqQuantityLinks } = useQuery({
+    queryKey: ['boq-quantity-links', boqId],
+    queryFn: () => boqApi.listBoqQuantityLinks(boqId!),
+    enabled: !!boqId && hasModelRows,
+    staleTime: 30_000,
+  });
+
   const { data: costBreakdown } = useQuery({
     queryKey: ['boq-cost-breakdown', boqId],
     queryFn: () => boqApi.getCostBreakdown(boqId!),
@@ -627,6 +639,7 @@ export function BOQEditorPage() {
     queryClient.invalidateQueries({ queryKey: ['boq-resource-summary', boqId] });
     queryClient.invalidateQueries({ queryKey: ['boq-markups', boqId] });
     queryClient.invalidateQueries({ queryKey: ['boq-activity', boqId] });
+    queryClient.invalidateQueries({ queryKey: ['boq-quantity-links', boqId] });
   }, [queryClient, boqId]);
 
   /**
@@ -5965,6 +5978,7 @@ export function BOQEditorPage() {
           onUnlinkPosition={handleUnlinkPosition}
           onModelLink={handleModelLink}
           onLinkFromModel={boq.is_locked || !offerModelEntryPoints ? undefined : handleLinkFromModel}
+          quantityLinks={boqQuantityLinks}
           onSuggestRate={handleSuggestRate}
           onClassify={handleClassify}
           onCheckAnomalies={handleCheckAnomalies}

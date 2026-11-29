@@ -71,6 +71,8 @@ export interface BIMQuantityPickerProps {
    * units, so values pass straight through when absent.
    */
   displayQuantity?: DisplayQuantityApi;
+  /** Issue #592: offered under the header, e.g. "take the elements of section 02". */
+  extraAction?: { label: string; onClick: () => void };
 }
 
 /* ── Extract all numeric values from a BIM element ─────────────────── */
@@ -167,6 +169,7 @@ export function BIMQuantityPicker({
   onSelectQuantity,
   onClose,
   displayQuantity,
+  extraAction,
 }: BIMQuantityPickerProps) {
   const { t } = useTranslation();
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -279,6 +282,21 @@ export function BIMQuantityPicker({
           <X size={12} />
         </button>
       </div>
+
+      {extraAction && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            extraAction.onClick();
+          }}
+          className="w-full px-3 py-1.5 text-left text-2xs font-medium text-oe-blue bg-oe-blue-subtle/60
+                     hover:bg-oe-blue-subtle border-b border-border-light dark:border-border-dark transition-colors"
+          data-testid="bim-qty-extra-action"
+        >
+          {extraAction.label}
+        </button>
+      )}
 
       {/* Body */}
       <div className="max-h-72 overflow-y-auto">
