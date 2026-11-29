@@ -57,6 +57,7 @@ import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import type { CostItemMetadata, CertaintyBadge as CertaintyBadgeData, CostCatalog } from './api';
 import { buildBoqPositionDraft, massEffectiveUnitRate, type FullCostItem } from './addToBoqHelpers';
 import { componentDisplayNumbers } from './costComponentDisplay';
+import { CostResourceTable } from './CostResourceTable';
 import { fetchUsageCounts, fetchUsageStats, fetchCostCatalogs } from './api';
 import type { AppliedRateStats } from './api';
 import { CatalogsSection } from './CatalogsSection';
@@ -95,6 +96,9 @@ interface CostComponent {
   /** Frequently absent — derive as quantity × unit_rate when missing. */
   cost?: number | string;
   type: 'material' | 'labor' | 'equipment' | 'operator' | 'electricity' | 'other';
+  /** Abstract-resource price options (full detail payload only). */
+  available_variants?: import('./api').CostVariant[] | null;
+  available_variant_stats?: import('./api').VariantStats | null;
 }
 
 interface CostItem {
@@ -3350,6 +3354,13 @@ function CostVariantDetail({
 
   const canCollapse = sorted.length > COLLAPSED_LIMIT;
   const [expanded, setExpanded] = useState(false);
+  // A zero or missing per-unit price means "unknown", not free: drop the
+  // column when no variant carries one, otherwise print a dash.
+  const perUnitOf = (v: import('./api').CostVariant) => {
+    const n = Number(v.price_per_unit);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+  const hasPerUnit = sorted.some((v) => perUnitOf(v) !== null);
 
   // Visible slice — top N, but always keep the median row in view by
   // splicing it in if the natural top-N would have hidden it.
@@ -3440,9 +3451,11 @@ function CostVariantDetail({
               <th className="text-right">
                 {t('costs.rate', { defaultValue: 'Rate' })}
               </th>
-              <th className="text-right">
-                {t('costs.variant_per_unit', { defaultValue: 'Per unit' })}
-              </th>
+              {hasPerUnit && (
+                <th className="text-right">
+                  {t('costs.variant_per_unit', { defaultValue: 'Per unit' })}
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -3464,12 +3477,14 @@ function CostVariantDetail({
                       )}
                     </div>
                   </td>
-                  <td className="text-right tabular-nums font-semibold">
+                  <td className="whitespace-nowrap text-right tabular-nums font-semibold">
                     {fmt(v.price)}
                   </td>
-                  <td className="text-right tabular-nums text-content-secondary">
-                    {v.price_per_unit != null ? fmt(v.price_per_unit) : '—'}
-                  </td>
+                  {hasPerUnit && (
+                    <td className="whitespace-nowrap text-right tabular-nums text-content-secondary">
+                      {perUnitOf(v) !== null ? fmt(perUnitOf(v)!) : '—'}
+                    </td>
+                  )}
                 </tr>
               );
             })}
@@ -3571,6 +3586,23 @@ function CostItemRow({
     staleTime: 5 * 60_000,
   });
   const detail: CostItem = fullItem ?? item;
+
+  // The costs table can be wider than its horizontal scroller (narrow
+  // screens, open category tree). Pin the detail panel to the visible width
+  // so its right-hand figures never sit off-screen.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [panelWidth, setPanelWidth] = useState<number | null>(null);
+  useEffect(() => {
+    if (!isExpanded) return undefined;
+    const scroller = panelRef.current?.closest('.overflow-x-auto') as HTMLElement | null;
+    if (!scroller) return undefined;
+    const update = () => setPanelWidth(scroller.clientWidth);
+    update();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(update);
+    ro.observe(scroller);
+    return () => ro.disconnect();
+  }, [isExpanded]);
 
   const meta = detail.metadata_ ?? {};
   // Cost-summary numbers for the breakdown cards. CWICR rows carry these in
@@ -3792,7 +3824,11 @@ function CostItemRow({
       {isExpanded && isExpandable && (
         <tr>
           <td colSpan={7} className="p-0">
-            <div className="bg-surface-secondary/30 border-t border-b border-border-light px-6 py-4 animate-fade-in">
+            <div
+              ref={panelRef}
+              style={panelWidth ? { width: panelWidth } : undefined}
+              className="sticky left-0 bg-surface-secondary/30 border-t border-b border-border-light px-3 py-4 sm:px-6 animate-fade-in"
+            >
               {/* Breadcrumb — wraps instead of overflowing */}
               {breadcrumb && (
                 <div className="mb-3 flex flex-wrap items-center gap-x-1 gap-y-0.5">
@@ -3844,7 +3880,7 @@ function CostItemRow({
                 </div>
                 <div className="rounded-lg bg-surface-primary border border-border-light p-3">
                   <div className="flex items-center gap-1.5 mb-1">
-                    <Hammer size={12} className="text-blue-500" />
+                    <Hammer size={12} className="text-oe-blue" />
                     <span className="oe-overline">
                       {t('costs.component_equipment', { defaultValue: 'Equipment' })}
                     </span>
@@ -3900,7 +3936,7 @@ function CostItemRow({
                     )}
                     {equipmentCost > 0 && (
                       <div
-                        className="h-full bg-blue-400"
+                        className="h-full bg-oe-blue"
                         style={{ width: `${pct(equipmentCost)}%` }}
                         title={`${t('costs.component_equipment', { defaultValue: 'Equipment' })}: ${money(equipmentCost)}`}
                       />
@@ -3922,7 +3958,7 @@ function CostItemRow({
                     )}
                     {equipmentCost > 0 && (
                       <span className="flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-blue-400" />
+                        <span className="h-2 w-2 rounded-full bg-oe-blue" />
                         {t('costs.component_equipment', { defaultValue: 'Equipment' })} {fmtPercent(pct(equipmentCost), 0)}
                       </span>
                     )}
@@ -3937,74 +3973,7 @@ function CostItemRow({
               )}
 
               {/* Resource table */}
-              <div className="rounded-lg border border-border-light overflow-hidden">
-                <table className="oe-table-compact w-full table-fixed">
-                  <thead>
-                    <tr className="bg-surface-tertiary">
-                      <th className="truncate">
-                        {t('costs.resource', { defaultValue: 'Resource' })}
-                      </th>
-                      <th className="w-16">
-                        {t('costs.type', { defaultValue: 'Type' })}
-                      </th>
-                      <th className="w-16">
-                        {t('boq.unit', { defaultValue: 'Unit' })}
-                      </th>
-                      <th className="text-right w-20">
-                        {t('costs.qty', { defaultValue: 'Qty' })}
-                      </th>
-                      <th className="text-right w-24">
-                        {t('costs.unit_rate', { defaultValue: 'Unit Rate' })}
-                      </th>
-                      <th className="text-right w-24">
-                        {t('costs.cost', { defaultValue: 'Cost' })}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detail.components.map((comp, i) => {
-                      const TYPE_COLOR_MAP: Record<string, string> = {
-                        labor: 'text-semantic-warning bg-semantic-warning-bg',
-                        material: 'text-semantic-success bg-semantic-success-bg',
-                        equipment: 'text-blue-600 bg-blue-50',
-                        operator: 'text-violet-600 bg-violet-50',
-                        electricity: 'text-cyan-600 bg-cyan-50',
-                        other: 'text-content-secondary bg-surface-secondary',
-                      };
-                      // Component numbers arrive as Decimal-strings and `cost`
-                      // is often absent; coerce + derive so `.toFixed` never
-                      // runs on a string (that TypeError crashed the row) and
-                      // the Cost column shows a real figure, not a dash.
-                      const { qty, unitRate, lineCost } = componentDisplayNumbers(comp);
-                      const compType = comp.type || 'other';
-                      const typeColor = TYPE_COLOR_MAP[compType] || 'text-content-secondary bg-surface-secondary';
-                      const typeLabel = t(`costs.component_${compType}`, { defaultValue: compType.charAt(0).toUpperCase() + compType.slice(1) });
-                      return (
-                        <tr key={`${comp.name}-${compType}-${i}`} className="hover:bg-surface-secondary/30">
-                          <td className="truncate" title={comp.name}>{comp.name}</td>
-                          <td>
-                            <span className={`inline-block text-2xs font-medium px-1.5 py-0.5 rounded ${typeColor}`}>
-                              {typeLabel}
-                            </span>
-                          </td>
-                          <td className="text-content-tertiary">
-                            {comp.unit_localized || comp.unit || '—'}
-                          </td>
-                          <td className="text-right tabular-nums text-content-secondary">
-                            {qty > 0 ? fmtFixed(qty, 2) : '—'}
-                          </td>
-                          <td className="text-right tabular-nums text-content-secondary">
-                            {unitRate > 0 ? money(unitRate) : '—'}
-                          </td>
-                          <td className="text-right tabular-nums font-medium">
-                            {lineCost > 0 ? money(lineCost) : '—'}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              <CostResourceTable components={detail.components} money={money} t={t} />
               </>
               )}
 
@@ -4266,7 +4235,7 @@ function ComparePanel({
                   <tr>
                     <td className="pr-4 text-content-tertiary font-medium">
                       <div className="flex items-center gap-1">
-                        <Hammer size={12} className="text-blue-500" />
+                        <Hammer size={12} className="text-oe-blue" />
                         {t('costs.equipment', { defaultValue: 'Equipment' })}
                       </div>
                     </td>
