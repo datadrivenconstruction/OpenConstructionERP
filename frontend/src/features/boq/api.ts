@@ -1541,6 +1541,11 @@ export interface QuantityLink {
   aggregation: string;
   projection_mode?: 'field' | 'formula';
   formula?: string | null;
+  /** Issue #592: own elements, or those of the nearest BIM-linked section above. */
+  element_source?: QuantityElementSource;
+  /** Imposed formula variables, decimal strings; they win over the model. */
+  variable_overrides?: Record<string, string>;
+  health?: QuantityLinkHealth | null;
   status: string;
   source_model_version: string | null;
   last_applied_quantity: string | null;
@@ -1550,9 +1555,26 @@ export interface QuantityLink {
   updated_at: string;
 }
 
+export type QuantityElementSource = 'own' | 'inherit';
+
+/** What the last compute of a link found (Issue #592). */
+export interface QuantityLinkHealth {
+  kept: number;
+  left_out: number;
+  missing_variables: string[];
+  ancestor_position_id: string | null;
+  ancestor_has_elements: boolean;
+  checked_at: string | null;
+}
+
 export interface CreateQuantityLinkData {
-  model_id: string;
-  element_stable_ids: string[];
+  /** Omitted for an 'inherit' link: the section's elements are used. */
+  model_id?: string;
+  element_stable_ids?: string[];
+  element_source?: QuantityElementSource;
+  variable_overrides?: Record<string, string>;
+  /** Inherit only: drop the line's own element and quantity links. */
+  replace_own?: boolean;
   /** Required in 'field' mode, ignored in 'formula' mode. */
   quantity_field?: string;
   target_field?: 'quantity';
@@ -1579,6 +1601,9 @@ export interface QuantityLinkRefreshRow {
   contributing_elements: string[];
   missing_element_ids: string[];
   message: string;
+  element_source?: QuantityElementSource;
+  inherited_from_position_id?: string | null;
+  missing_variables?: string[];
 }
 
 export interface QuantityLinkRefreshResponse {
@@ -2492,6 +2517,16 @@ export const boqApi = {
     apiDelete<void>(
       `/v1/boq/positions/${positionId}/quantity-links/${linkId}`,
     ),
+  /** Replace the imposed variables of a link (Issue #592). */
+  updateQuantityLink: (
+    positionId: string,
+    linkId: string,
+    data: { variable_overrides: Record<string, string>; formula?: string; aggregation?: QuantityAggregation },
+  ) =>
+    apiPatch<QuantityLink>(`/v1/boq/positions/${positionId}/quantity-links/${linkId}`, data),
+  /** Every link of a bill with its last health, for the grid warnings. */
+  listBoqQuantityLinks: (boqId: string) =>
+    apiGet<QuantityLink[]>(`/v1/boq/boqs/${boqId}/quantity-links/`),
   /** Re-pull every link against the latest model version (read-only;
    *  flags stale rows and returns old→new→delta review payload). */
   refreshQuantityLinks: (boqId: string) =>

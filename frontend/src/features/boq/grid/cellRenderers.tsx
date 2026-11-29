@@ -6,6 +6,9 @@ import { useNavigate } from 'react-router-dom';
 import type { ICellRendererParams, Column, GridApi } from 'ag-grid-community';
 import type { Position } from '../api';
 import { LinkedFormulaPanel } from './LinkedFormulaPanel';
+import { InheritQuantityPopover, SectionBimChip, SectionElementsPopover, WarningTriangle, warningText } from './OuvragePanels';
+import { elementIdsOf, findBimAncestor, type LinkWarning } from './formula/ouvrage';
+import type { QuantityLink } from '../api';
 import {
   ChevronDown,
   ChevronRight,
@@ -217,6 +220,8 @@ export function SectionFullWidthRenderer(params: ICellRendererParams) {
   // kept in step with the grid's selection (select-all included).
   const node = params.node;
   const [selected, setSelected] = useState<boolean>(() => Boolean(node?.isSelected?.()));
+  // Issue #592: anchor of the section's model-elements panel.
+  const [bimAnchor, setBimAnchor] = useState<DOMRect | null>(null);
   useEffect(() => {
     if (!node?.addEventListener) return undefined;
     setSelected(Boolean(node.isSelected()));
@@ -423,6 +428,33 @@ export function SectionFullWidthRenderer(params: ICellRendererParams) {
           defaultValue_other: '{{count}} items',
         })}
       </span>
+
+      {(() => {
+        const sectionElementIds = elementIdsOf(data);
+        const sectionModelId = resolveRowModelId(data.cad_model_id as string | null | undefined, ctx.bimModelId);
+        if (sectionElementIds.length === 0 || !sectionModelId) return null;
+        return (
+          <>
+            <SectionBimChip
+              count={sectionElementIds.length}
+              warnings={ctx.quantityLinkWarnings?.sections.get(data.id) ?? 0}
+              onOpen={setBimAnchor}
+            />
+            {bimAnchor && (
+              <SectionElementsPopover
+                anchorRect={bimAnchor}
+                boqId={ctx.boqId}
+                sectionId={data.id}
+                modelId={sectionModelId}
+                elementIds={sectionElementIds}
+                readOnly={readOnly}
+                onAddFromModel={ctx.onLinkFromModel ? () => ctx.onLinkFromModel!(data.id) : undefined}
+                onClose={() => setBimAnchor(null)}
+              />
+            )}
+          </>
+        );
+      })()}
 
       <div className="flex-1" />
 
@@ -819,6 +851,12 @@ export type FullGridContext = ActionsContext & ResourceGridContext & SectionGrou
   /** Open the project's BIM model to pick elements for a position that has
    *  no model links yet. Absent on a locked bill. */
   onLinkFromModel?: (positionId: string) => void;
+  /** Issue #592: id of the bill, for the quantity-link writes of the ouvrage panels. */
+  boqId?: string;
+  /** Issue #592: quantity links of the bill by position id. */
+  quantityLinksByPosition?: Map<string, QuantityLink[]>;
+  /** Issue #592: line warnings by position id; per section the count of warning lines below. */
+  quantityLinkWarnings?: { lines: Map<string, LinkWarning>; sections: Map<string, number> };
   /** Delete a section with all its child positions. */
   onDeleteSection?: (sectionId: string) => void;
   /** Set instead of ``onDeleteSection`` when the caller's role may edit the
@@ -6191,6 +6229,8 @@ export function BimQtyPickerCellRenderer(params: ICellRendererParams) {
   const [showPicker, setShowPicker] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null);
+  // Issue #592: the formula panel over the elements of the section above.
+  const [inheritAnchor, setInheritAnchor] = useState<DOMRect | null>(null);
 
   const handleOpen = useCallback(() => {
     if (btnRef.current) {
@@ -6201,6 +6241,75 @@ export function BimQtyPickerCellRenderer(params: ICellRendererParams) {
 
   // A locked bill takes no writes: no picker and no linking.
   if (ctx?.readOnly) return null;
+
+  const ancestor = ctx?.positions ? findBimAncestor(ctx.positions, data.id as string) : null;
+  const ancestorModelId = ancestor
+    ? resolveRowModelId(ancestor.cad_model_id as string | null | undefined, ctx?.bimModelId)
+    : null;
+  const ownLinks = ctx?.quantityLinksByPosition?.get(data.id as string) ?? [];
+  const inheritLink = ownLinks.find((l) => l.element_source === 'inherit') ?? null;
+  const lineWarning = ctx?.quantityLinkWarnings?.lines.get(data.id as string) ?? null;
+  const sectionForPanel =
+    ancestor && ancestorModelId
+      ? {
+          id: ancestor.id,
+          ordinal: ancestor.ordinal,
+          description: ancestor.description,
+          cad_element_ids: elementIdsOf(ancestor),
+          cad_model_id: ancestorModelId,
+        }
+      : null;
+  const inheritPopover = sectionForPanel && inheritAnchor && (
+    <InheritQuantityPopover
+      anchorRect={inheritAnchor}
+      positionId={data.id}
+      boqId={ctx?.boqId}
+      section={sectionForPanel}
+      currentQuantity={typeof data.quantity === 'number' ? data.quantity : 0}
+      existing={inheritLink}
+      replaceOwn={!inheritLink && (hasBimLink || cadElementIds.length > 0 || ownLinks.length > 0)}
+      onClose={() => setInheritAnchor(null)}
+    />
+  );
+
+  // Under a BIM-linked section, a line without elements of its own takes its
+  // quantity from the section: one click opens the formula panel over them.
+  if (sectionForPanel && (inheritLink || (!hasBimLink && cadElementIds.length === 0))) {
+    const label = inheritLink
+      ? t('boq.ouvrage_edit_inherit', {
+          defaultValue: 'Quantity from the elements of {{section}}: edit the formula',
+          section: sectionForPanel.ordinal || sectionForPanel.description || '',
+        })
+      : t('boq.ouvrage_take_from_section_of', {
+          defaultValue: 'Take the quantity from the elements of {{section}}',
+          section: sectionForPanel.ordinal || sectionForPanel.description || '',
+        });
+    const title = lineWarning ? `${label}. ${warningText(t, lineWarning)}` : label;
+    return (
+      <div className="relative flex items-center justify-center h-full w-full">
+        <button
+          type="button"
+          onClick={(e) => setInheritAnchor(e.currentTarget.getBoundingClientRect())}
+          data-testid="boq-take-from-section"
+          className={`h-6 w-6 flex items-center justify-center rounded transition-colors cursor-pointer ${
+            inheritLink
+              ? 'text-semantic-success hover:bg-semantic-success-bg'
+              : 'text-content-quaternary opacity-60 hover:opacity-100 hover:text-oe-blue hover:bg-oe-blue/10'
+          }`}
+          title={title}
+          aria-label={title}
+        >
+          <Boxes size={14} />
+        </button>
+        {lineWarning && (
+          <span className="pointer-events-none absolute right-0 top-0">
+            <WarningTriangle title={warningText(t, lineWarning)} testId="boq-line-quantity-warning" />
+          </span>
+        )}
+        {inheritPopover}
+      </div>
+    );
+  }
 
   // No links yet: offer to pick elements in the project's model for this
   // position, the way in that used to exist only from the BIM side. Faint
@@ -6227,19 +6336,38 @@ export function BimQtyPickerCellRenderer(params: ICellRendererParams) {
     );
   }
 
+  const ownUnderSectionTitle = sectionForPanel
+    ? t('boq.ouvrage_own_under_section', {
+        defaultValue: 'This line has model elements of its own, under a section that has elements too',
+      })
+    : null;
   return (
-    <div className="flex items-center justify-center h-full w-full">
+    <div className="relative flex items-center justify-center h-full w-full">
       <button
         ref={btnRef}
         onClick={handleOpen}
         className="h-6 w-6 flex items-center justify-center rounded
                    text-semantic-success hover:text-semantic-success hover:bg-semantic-success-bg
                    dark:hover:bg-emerald-950/30 transition-colors cursor-pointer"
-        title={t('boq.pick_qty_from_bim', { defaultValue: 'Pick quantity from BIM' })}
+        title={ownUnderSectionTitle
+          ? `${t('boq.pick_qty_from_bim', { defaultValue: 'Pick quantity from BIM' })}. ${ownUnderSectionTitle}`
+          : t('boq.pick_qty_from_bim', { defaultValue: 'Pick quantity from BIM' })}
         aria-label={t('boq.pick_qty_from_bim', { defaultValue: 'Pick quantity from BIM' })}
       >
         <Ruler size={14} />
       </button>
+      {ownUnderSectionTitle && (
+        <span
+          className="pointer-events-none absolute right-0.5 top-1 h-1.5 w-1.5 rounded-full bg-oe-blue"
+          data-testid="boq-own-under-section-dot"
+        />
+      )}
+      {lineWarning && (
+        <span className="pointer-events-none absolute right-0 bottom-0">
+          <WarningTriangle title={warningText(t, lineWarning)} testId="boq-line-quantity-warning" />
+        </span>
+      )}
+      {inheritPopover}
       {showPicker && bimModelId && anchorRect && (
         <BIMQuantityPicker
           positionId={data.id}
@@ -6258,6 +6386,16 @@ export function BimQtyPickerCellRenderer(params: ICellRendererParams) {
             setShowPicker(false);
           }}
           onClose={() => setShowPicker(false)}
+          extraAction={sectionForPanel ? {
+            label: t('boq.ouvrage_take_elements_of', {
+              defaultValue: 'Take the elements of {{section}} instead',
+              section: sectionForPanel.ordinal || sectionForPanel.description || '',
+            }),
+            onClick: () => {
+              setShowPicker(false);
+              setInheritAnchor(anchorRect);
+            },
+          } : undefined}
         />
       )}
     </div>

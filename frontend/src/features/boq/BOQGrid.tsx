@@ -65,10 +65,12 @@ import {
   type UpdatePositionData,
   type CostAutocompleteItem,
   type ResourceCodeMatch,
+  type QuantityLink,
   isSection,
   getPositionDepth,
   DEFAULT_MAX_NESTING_DEPTH,
 } from './api';
+import { warningsByPosition } from './grid/formula/ouvrage';
 import {
   acquireLock as acquireCollabLock,
   releaseLock as releaseCollabLock,
@@ -603,6 +605,8 @@ export interface BOQGridProps {
   /** Open the project's BIM model to pick elements for a position that has no
    *  model links yet (needs `bimModelId`). Omitted on a locked bill. */
   onLinkFromModel?: (positionId: string) => void;
+  /** Issue #592: every quantity link of the bill with its health. */
+  quantityLinks?: QuantityLink[];
   /* AI features */
   onSuggestRate?: (positionId: string) => void;
   onClassify?: (positionId: string) => void;
@@ -780,6 +784,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
   onUnlinkPosition,
   onModelLink,
   onLinkFromModel,
+  quantityLinks,
   onSuggestRate,
   onClassify,
   // onCheckAnomalies is consumed by BOQToolbar, not directly by the grid
@@ -1462,6 +1467,24 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
   }, [boqVariables]);
 
   /* ── Context for column formatters + section group + resources + actions */
+  // Issue #592: quantity links of the bill and their health, for the section
+  // chips and warning triangles (fetched by the editor page).
+  const gridBoqId = positions[0]?.boq_id;
+  const boqQuantityLinks = quantityLinks;
+  const quantityLinksByPosition = useMemo(() => {
+    const out = new Map<string, QuantityLink[]>();
+    for (const link of boqQuantityLinks ?? []) {
+      const list = out.get(link.position_id) ?? [];
+      list.push(link);
+      out.set(link.position_id, list);
+    }
+    return out;
+  }, [boqQuantityLinks]);
+  const quantityLinkWarnings = useMemo(
+    () => warningsByPosition(positions, boqQuantityLinks ?? []),
+    [positions, boqQuantityLinks],
+  );
+
   const gridContext = useMemo(
     () => ({
       currencySymbol,
@@ -1533,6 +1556,9 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
       onUpdatePosition: readOnly ? undefined : onUpdatePosition,
       onHighlightBIMElements,
       onLinkFromModel: readOnly ? undefined : onLinkFromModel,
+      boqId: gridBoqId,
+      quantityLinksByPosition,
+      quantityLinkWarnings,
       // Undefined, not a no-op, when there is nothing to call: the section
       // renderer draws its delete control only when this is set.
       onDeleteSection: canDelete && !readOnly ? onDeleteSection : undefined,
@@ -1585,7 +1611,8 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
      onDuplicatePosition, showContextMenu, anomalyMap, onApplyAnomalySuggestion, bimModelId,
      onUpdatePosition, onHighlightBIMElements, onLinkFromModel, onDeleteSection, onReorderSections, onFormulaApplied,
      positions, boqVariablesMap, customColumns, showResourceSplit, showResourceSplitPill, showCostAllocation, costAllocations, onOpenCostAllocation, drawingRefs, onOpenDrawingRef, onCompareDrawingRef, onOpenDrawingRefs, renderInlineCopilot, displayQuantity,
-     sectionTotalBasis, variationTraces, variationUntracedBadge, readOnly, canDelete, addToast, projectId, unitsSystem],
+     sectionTotalBasis, variationTraces, variationUntracedBadge, readOnly, canDelete, addToast, projectId, unitsSystem,
+     gridBoqId, quantityLinksByPosition, quantityLinkWarnings],
   );
 
   /* ── Column defs (standard + custom) ─────────────────────────────── */

@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQueryClient } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { AlertTriangle, Loader2 } from 'lucide-react';
 import { boqApi, type QuantityAggregation } from '../api';
 import { fmtList, getIntlLocale } from '@/shared/lib/formatters';
 import {
@@ -12,6 +12,40 @@ import {
   previewFormula,
   type FormulaElementInput,
 } from './formula/linkedFormula';
+import {
+  buildInheritLinkPayload,
+  parseImposedValue,
+  previewWithOverrides,
+  variableCoverage,
+} from './formula/ouvrage';
+
+/**
+ * Refresh everything a model-driven quantity write moves: the bill, the
+ * editor's Total card (cost breakdown and markups), the resource summary and
+ * the quantity-link health behind the grid warnings.
+ */
+export async function invalidateAfterQuantityWrite(qc: QueryClient, boqId: string): Promise<void> {
+  await Promise.all([
+    qc.invalidateQueries({ queryKey: ['boq'] }),
+    qc.invalidateQueries({ queryKey: ['boq-cost-breakdown', boqId] }),
+    qc.invalidateQueries({ queryKey: ['boq-markups', boqId] }),
+    qc.invalidateQueries({ queryKey: ['boq-resource-summary', boqId] }),
+    qc.invalidateQueries({ queryKey: ['boq-activity', boqId] }),
+    qc.invalidateQueries({ queryKey: ['boq-quantity-links', boqId] }),
+  ]);
+}
+
+/** Issue #592: the panel takes the quantity from the elements of the section above. */
+export interface InheritMode {
+  sectionLabel: string;
+  /** The line has model elements or links of its own; confirming removes them. */
+  replaceOwn?: boolean;
+  /** Editing an existing inherit link: its formula and imposed values are replaced. */
+  linkId?: string;
+  initialFormula?: string;
+  initialAggregation?: QuantityAggregation;
+  initialOverrides?: Record<string, string>;
+}
 
 const AGGREGATIONS: QuantityAggregation[] = ['sum', 'max', 'min', 'count'];
 
@@ -26,6 +60,7 @@ interface Props {
   /** Writes the quantity once and records the formula on the position metadata. */
   onSetQuantity: (value: number, formula: string, aggregation: QuantityAggregation) => void;
   onLinked?: () => void;
+  inherit?: InheritMode;
 }
 
 const fmt = (n: number) =>
@@ -40,18 +75,36 @@ export function LinkedFormulaPanel({
   currentQuantity,
   onSetQuantity,
   onLinked,
+  inherit,
 }: Props) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [formula, setFormula] = useState('');
-  const [agg, setAgg] = useState<QuantityAggregation>('sum');
+  const [formula, setFormula] = useState(inherit?.initialFormula ?? '');
+  const [agg, setAgg] = useState<QuantityAggregation>(inherit?.initialAggregation ?? 'sum');
   const [pending, setPending] = useState<'set' | 'link' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Imposed values as typed, so "2," can be on its way to "2,5".
+  const [imposedText, setImposedText] = useState<Record<string, string>>(() => ({ ...(inherit?.initialOverrides ?? {}) }));
+  const overrides = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const [name, text] of Object.entries(imposedText)) {
+      const v = parseImposedValue(text);
+      if (v !== null) out[name] = v;
+    }
+    return out;
+  }, [imposedText]);
 
   const chips = useMemo(() => collectFormulaVars(elements), [elements]);
-  const preview = useMemo(() => previewFormula(formula, agg, elements), [formula, agg, elements]);
+  const preview = useMemo(
+    () => (inherit ? previewWithOverrides(formula, agg, elements, overrides) : previewFormula(formula, agg, elements)),
+    [formula, agg, elements, overrides, inherit],
+  );
+  const coverage = useMemo(
+    () => (inherit ? variableCoverage(formula, elements, overrides) : []),
+    [inherit, formula, elements, overrides],
+  );
   const canWrite = preview.total !== null && !preview.error && formula.trim() !== '';
 
   const insertChip = (name: string) => {
@@ -77,12 +130,25 @@ export function LinkedFormulaPanel({
     if (!boqId) return;
     setBusy(true);
     try {
-      const link = await boqApi.createQuantityLink(
-        positionId,
-        buildFormulaLinkPayload(modelId, elementStableIds, formula, agg),
-      );
-      await boqApi.applyQuantityLinks(boqId, [link.id]);
-      await qc.invalidateQueries({ queryKey: ['boq'] });
+      let linkId: string;
+      if (inherit?.linkId) {
+        await boqApi.updateQuantityLink(positionId, inherit.linkId, {
+          variable_overrides: overrides,
+          formula: formula.trim(),
+          aggregation: agg,
+        });
+        linkId = inherit.linkId;
+      } else {
+        const link = await boqApi.createQuantityLink(
+          positionId,
+          inherit
+            ? buildInheritLinkPayload(formula, agg, overrides, !!inherit.replaceOwn)
+            : buildFormulaLinkPayload(modelId, elementStableIds, formula, agg),
+        );
+        linkId = link.id;
+      }
+      await boqApi.applyQuantityLinks(boqId, [linkId]);
+      await invalidateAfterQuantityWrite(qc, boqId);
       setPending(null);
       onLinked?.();
     } catch (e) {
@@ -94,6 +160,26 @@ export function LinkedFormulaPanel({
 
   return (
     <div className="flex flex-col gap-2 p-3 text-2xs" data-testid="linked-formula-panel">
+      {inherit && (
+        <div className="text-content-secondary" data-testid="formula-inherit-source">
+          {t('boq.ouvrage_source', {
+            defaultValue: 'Quantity from the {{n}} element(s) of {{section}}',
+            n: elements.length,
+            section: inherit.sectionLabel,
+          })}
+        </div>
+      )}
+      {inherit?.replaceOwn && (
+        <div
+          className="flex items-start gap-1 rounded border border-semantic-warning/30 bg-semantic-warning-bg p-1.5 text-semantic-warning"
+          data-testid="formula-replace-own"
+        >
+          <AlertTriangle size={12} className="mt-px shrink-0" />
+          {t('boq.ouvrage_replace_own_warning', {
+            defaultValue: "This line's own model elements and quantity links are removed when you confirm.",
+          })}
+        </div>
+      )}
       <label className="text-content-secondary">
         {t('boq.formula_per_element', { defaultValue: 'Formula per element' })}
         <input
@@ -127,6 +213,47 @@ export function LinkedFormulaPanel({
           </button>
         ))}
       </div>
+      {coverage.length > 0 && (
+        <ul className="flex flex-col gap-1" data-testid="formula-coverage">
+          {coverage.map((c) => (
+            <li key={c.name} className="flex items-center gap-2">
+              <span className="w-24 truncate font-mono" title={c.name}>{c.name}</span>
+              <span
+                className={`w-28 shrink-0 ${
+                  c.imposed !== null
+                    ? 'text-content-tertiary line-through'
+                    : c.fromModel < c.total
+                      ? 'text-semantic-warning'
+                      : 'text-content-tertiary'
+                }`}
+              >
+                {t('boq.ouvrage_var_from_model', {
+                  defaultValue: 'from the model {{n}}/{{total}}',
+                  n: c.fromModel,
+                  total: c.total,
+                })}
+              </span>
+              <input
+                value={imposedText[c.name] ?? ''}
+                onChange={(e) => {
+                  setImposedText({ ...imposedText, [c.name]: e.target.value });
+                  setPending(null);
+                }}
+                inputMode="decimal"
+                placeholder={t('boq.ouvrage_impose_placeholder', { defaultValue: 'or impose' })}
+                aria-label={t('boq.ouvrage_impose_value', {
+                  defaultValue: 'Impose a value for {{name}} on every element',
+                  name: c.name,
+                })}
+                className={`oe-input-sm w-20 font-mono ${
+                  (imposedText[c.name] ?? '').trim() !== '' && c.imposed === null ? 'border-semantic-error' : ''
+                }`}
+                data-testid={`formula-impose-${c.name}`}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
       <label className="flex items-center gap-2 text-content-secondary">
         {t('boq.formula_aggregation', { defaultValue: 'Combine elements' })}
         <select
@@ -195,11 +322,18 @@ export function LinkedFormulaPanel({
                 from: fmt(currentQuantity),
                 to: fmt(preview.total),
               })
-            : t('boq.formula_confirm_link', {
-                defaultValue:
-                  'A live link to the model is created and applied: quantity becomes {{to}} and updates when the model changes.',
-                to: fmt(preview.total),
-              })}
+            : inherit
+              ? t('boq.ouvrage_confirm_link', {
+                  defaultValue:
+                    'The line takes its quantity from {{section}}: it becomes {{to}} now, and model changes come to the review before they reach the bill.',
+                  section: inherit.sectionLabel,
+                  to: fmt(preview.total),
+                })
+              : t('boq.formula_confirm_link', {
+                  defaultValue:
+                    'A live link to the model is created and applied: quantity becomes {{to}} and updates when the model changes.',
+                  to: fmt(preview.total),
+                })}
           <div className="mt-1 flex gap-2">
             <button
               type="button"
@@ -220,15 +354,17 @@ export function LinkedFormulaPanel({
       {error && <div className="text-semantic-error">{error}</div>}
 
       <div className="flex gap-2">
-        <button
-          type="button"
-          disabled={!canWrite}
-          onClick={() => setPending('set')}
-          className="flex-1 rounded bg-semantic-success px-2 py-1 text-white disabled:opacity-40"
-          data-testid="formula-set"
-        >
-          {t('boq.bim_qty_use_as_quantity', { defaultValue: 'Set as quantity' })}
-        </button>
+        {!inherit && (
+          <button
+            type="button"
+            disabled={!canWrite}
+            onClick={() => setPending('set')}
+            className="flex-1 rounded bg-semantic-success px-2 py-1 text-white disabled:opacity-40"
+            data-testid="formula-set"
+          >
+            {t('boq.bim_qty_use_as_quantity', { defaultValue: 'Set as quantity' })}
+          </button>
+        )}
         <button
           type="button"
           disabled={!canWrite || !boqId}
@@ -236,7 +372,9 @@ export function LinkedFormulaPanel({
           className="flex-1 rounded border border-semantic-success/60 px-2 py-1 text-semantic-success disabled:opacity-40"
           data-testid="formula-link"
         >
-          {t('boq.formula_link_to_model', { defaultValue: 'Link to model' })}
+          {inherit
+            ? t('boq.ouvrage_link_to_section', { defaultValue: 'Take from section' })
+            : t('boq.formula_link_to_model', { defaultValue: 'Link to model' })}
         </button>
       </div>
     </div>
