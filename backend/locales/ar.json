@@ -1477,6 +1477,7 @@
         "status_archived": "مؤرشف",
         "subject": "جدول الكميات",
         "tax_vat": "ضريبة القيمة المضافة",
+        "tax_included_in_prices": "{tax} مشمولة في الأسعار",
         "client": "العميل",
         "client_address": "عنوان العميل",
         "project_number": "رقم المشروع",

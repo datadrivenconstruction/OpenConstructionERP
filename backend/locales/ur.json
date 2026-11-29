@@ -1477,6 +1477,7 @@
         "status_archived": "محفوظ شدہ",
         "subject": "مقداروں کا بل",
         "tax_vat": "VAT",
+        "tax_included_in_prices": "{tax} قیمتوں میں شامل ہے",
         "client": "گاہک",
         "client_address": "گاہک کا پتہ",
         "project_number": "منصوبے کا نمبر",

@@ -1470,6 +1470,7 @@
         "status_archived": "Arkiveret",
         "subject": "Mængdefortegnelse",
         "tax_vat": "Moms",
+        "tax_included_in_prices": "{tax} inkluderet i priserne",
         "client": "Kunde",
         "client_address": "Kundens adresse",
         "project_number": "Projektnummer",

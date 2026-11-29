@@ -88,6 +88,10 @@
       "fail": "”{markup}” on {category}-rivinä {percentage} %, mikä ylittää tai alittaa uskottavan välin 0–{ceiling} %",
       "suggestion": "Tarkista desimaalierotin. Rivi hinnoitellaan joka tapauksessa täsmälleen syötetyn arvon mukaan"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "Kustannuslaskelmaan on merkitty vero sisältyväksi hintoihin, mutta siinä on myös aktiivinen verolisä «{markup}», joten vero lasketaan kahdesti",
+      "suggestion": "Poista asetus «Vero sisältyy hintoihin» tai poista verolisä käytöstä"
+    },
     "cumulative_base_is_settled": {
       "fail": "”{markup}” kohdistuu pohjaan ”{apply_to}”, mutta sitä ei edellä mitään, joten se lasketaan vain välittömistä kustannuksista",
       "suggestion": "Siirrä se niiden rivien jälkeen, joiden päälle se lasketaan, tai kohdista se välittömiin kustannuksiin"

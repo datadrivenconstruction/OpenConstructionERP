@@ -1470,6 +1470,7 @@
         "status_archived": "Archiválva",
         "subject": "Költségvetés",
         "tax_vat": "ÁFA",
+        "tax_included_in_prices": "{tax} az árakban foglaltatik",
         "client": "Megrendelő",
         "client_address": "A megrendelő címe",
         "project_number": "Projektszám",

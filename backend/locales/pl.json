@@ -1470,6 +1470,7 @@
         "status_archived": "Zarchiwizowany",
         "subject": "Przedmiar robót",
         "tax_vat": "VAT",
+        "tax_included_in_prices": "{tax} wliczony w ceny",
         "client": "Klient",
         "client_address": "Adres klienta",
         "project_number": "Numer projektu",

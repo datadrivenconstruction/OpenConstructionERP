@@ -1477,6 +1477,7 @@
         "status_archived": "بایگانی‌شده",
         "subject": "صورت مقادیر",
         "tax_vat": "VAT",
+        "tax_included_in_prices": "{tax} در قیمت‌ها لحاظ شده است",
         "client": "کارفرما",
         "client_address": "نشانی کارفرما",
         "project_number": "شماره پروژه",

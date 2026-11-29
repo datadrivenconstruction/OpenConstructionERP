@@ -88,6 +88,10 @@
       "fail": "\"{markup}\", {category} kalemi olarak %{percentage}; 0 ile %{ceiling} arasındaki makul aralığın dışında",
       "suggestion": "Ondalık ayıracı kontrol edin. Her durumda kalem, girildiği değer üzerinden fiyatlandırılır"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "Metraj cetveli vergi fiyatlara dahil olarak işaretlenmiş, ancak etkin vergi eklentisi “{markup}” da içeriyor; bu nedenle vergi iki kez sayılıyor",
+      "suggestion": "“Vergi fiyatlara dahil” ayarını kaldırın veya vergi eklentisini devre dışı bırakın"
+    },
     "cumulative_base_is_settled": {
       "fail": "\"{markup}\", \"{apply_to}\" üzerine uygulanıyor ancak öncesinde kalem yok; bu yüzden yalnızca doğrudan maliyet üzerinden hesaplanıyor",
       "suggestion": "Üzerine hesaplanması gereken kalemlerden sonraya taşıyın veya doğrudan maliyete uygulayın"

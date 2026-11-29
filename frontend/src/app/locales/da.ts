@@ -62907,6 +62907,8 @@ const resource = {
     "boq.position_cost.confirm_replace": "Bekræft erstatning",
     "boq.position_cost.replaced": "Ressourcen er erstattet",
     "boq.position_cost.err_unit_mismatch": "Dette match er prissat i en anden enhed end ressourcelinjen, så mængden kan ikke overføres.",
+    "boq.tax_included_in_prices": "Afgift inkluderet i priserne",
+    "boq.tax_included_in_prices_hint": "Enhedspriserne indeholder allerede salgsafgift eller moms. Den udskrevne mængdefortegnelse viser så «inkluderet» i stedet for en 0 %-afgiftslinje.",
     "guide.cost_control.title": "Omkostningsstyring",
     "guide.cost_control.intro": "Omkostningsstyring svarer på ét spørgsmål: hvad kommer projektet til at koste til sidst, og hvorfor. Den læser budget, kalkulation, kontrakter, ændringer, opmålt arbejde og fakturaer, som allerede ligger i deres egne moduler, så intet skrives ind to gange.",
     "guide.cost_control.methods.title": "Fire måder at læse prognosen på",

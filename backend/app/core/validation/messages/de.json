@@ -88,6 +88,10 @@
       "fail": "\"{markup}\" liegt mit {percentage}% als Position der Art \"{category}\" außerhalb des plausiblen Bereichs von 0 bis {ceiling}%",
       "suggestion": "Das Komma prüfen. Die Position wird in jedem Fall genau wie eingegeben berechnet"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "Das Leistungsverzeichnis ist als „Steuer in den Preisen enthalten“ markiert, enthält aber zusätzlich den aktiven Steueraufschlag „{markup}“, sodass die Steuer doppelt gezählt wird",
+      "suggestion": "Entweder die Einstellung „Steuer in den Preisen enthalten“ zurücksetzen oder den Steueraufschlag deaktivieren"
+    },
     "cumulative_base_is_settled": {
       "fail": "\"{markup}\" bezieht sich auf \"{apply_to}\", steht aber an erster Stelle und rechnet damit allein auf die Einzelkosten",
       "suggestion": "Die Position hinter die Zuschläge stellen, auf die sie aufschlagen soll, oder sie auf die Einzelkosten beziehen"

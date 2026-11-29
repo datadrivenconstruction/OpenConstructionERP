@@ -88,6 +88,10 @@
       "fail": "\"{markup}\" {category} turidagi satr sifatida {percentage}%; bu 0 dan {ceiling}% gacha boʻlgan asosli oraliqdan tashqarida",
       "suggestion": "Oʻnli kasr ajratgichini tekshiring. Har qanday holatda satr aynan kiritilgan qiymat boʻyicha baholanadi"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "Smeta soliq narxlarga kiritilgan deb belgilangan, lekin unda faol soliq ustamasi «{markup}» ham bor, shuning uchun soliq ikki marta hisoblanadi",
+      "suggestion": "«Soliq narxlarga kiritilgan» sozlamasini olib tashlang yoki soliq ustamasini o'chiring"
+    },
     "cumulative_base_is_settled": {
       "fail": "\"{markup}\" \"{apply_to}\" bazasiga qoʻllanadi, lekin undan oldin hech qanday satr yoʻq, shu sababli faqat bevosita xarajatlardan hisoblanadi",
       "suggestion": "Uni hisoblash bazasiga kirishi kerak boʻlgan satrlardan keyin joylashtiring yoki bevosita xarajatlarga qoʻllang"

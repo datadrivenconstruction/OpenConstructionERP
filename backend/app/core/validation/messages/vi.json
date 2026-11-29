@@ -88,6 +88,10 @@
       "fail": "\"{markup}\" có tỷ lệ {percentage}% thuộc loại {category}, nằm ngoài khoảng hợp lý từ 0 đến {ceiling}%",
       "suggestion": "Kiểm tra dấu thập phân. Trong mọi trường hợp, dòng này được tính đúng theo giá trị đã nhập"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "Bảng dự toán được đánh dấu là thuế đã bao gồm trong giá, nhưng cũng có khoản phụ thu thuế đang hoạt động «{markup}», nên thuế bị tính hai lần",
+      "suggestion": "Hãy bỏ cài đặt «Thuế đã bao gồm trong giá» hoặc vô hiệu hóa khoản phụ thu thuế"
+    },
     "cumulative_base_is_settled": {
       "fail": "\"{markup}\" áp dụng cho \"{apply_to}\" nhưng không có dòng nào đứng trước, nên chỉ được tính trên chi phí trực tiếp",
       "suggestion": "Chuyển dòng này xuống sau các dòng cần tính cộng dồn hoặc áp dụng cho chi phí trực tiếp"

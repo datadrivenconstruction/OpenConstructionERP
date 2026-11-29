@@ -88,6 +88,10 @@
       "fail": "\"{markup}\" sebesar {percentage}% sebagai baris {category}, di luar rentang wajar 0 hingga {ceiling}%",
       "suggestion": "Periksa tanda desimal. Baris tetap dihargai persis sesuai nilai yang dimasukkan"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "RAB ditandai pajak termasuk dalam harga, tetapi juga memuat markup pajak aktif «{markup}», sehingga pajak dihitung dua kali",
+      "suggestion": "Hapus pengaturan «Pajak termasuk dalam harga» atau nonaktifkan markup pajak"
+    },
     "cumulative_base_is_settled": {
       "fail": "\"{markup}\" diterapkan pada \"{apply_to}\", tetapi tidak ada baris sebelumnya, sehingga hanya dihitung dari biaya langsung",
       "suggestion": "Pindahkan ke setelah baris yang harus menjadi dasarnya, atau terapkan pada biaya langsung"

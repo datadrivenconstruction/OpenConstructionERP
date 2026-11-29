@@ -1470,6 +1470,7 @@
         "status_archived": "Архивирана",
         "subject": "Количествена сметка",
         "tax_vat": "ДДС",
+        "tax_included_in_prices": "{tax} е включен в цените",
         "client": "Клиент",
         "client_address": "Адрес на клиента",
         "project_number": "Номер на проекта",

@@ -1422,6 +1422,7 @@
         "status_archived": "আর্কাইভকৃত",
         "subject": "পরিমাণ বিবরণী",
         "tax_vat": "ভ্যাট",
+        "tax_included_in_prices": "দামের মধ্যে {tax} অন্তর্ভুক্ত",
         "client": "ক্লায়েন্ট",
         "client_address": "ক্লায়েন্টের ঠিকানা",
         "project_number": "প্রকল্প নম্বর",

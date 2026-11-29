@@ -1470,6 +1470,7 @@
         "status_archived": "Archiviato",
         "subject": "Computo metrico estimativo",
         "tax_vat": "IVA",
+        "tax_included_in_prices": "{tax} inclusa nei prezzi",
         "client": "Cliente",
         "client_address": "Indirizzo del cliente",
         "project_number": "Numero di progetto",

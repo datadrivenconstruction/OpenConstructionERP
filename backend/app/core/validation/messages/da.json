@@ -88,6 +88,10 @@
       "fail": "\"{markup}\" er {percentage}% som linje i kategorien {category}, uden for det rimelige interval fra 0 til {ceiling}%",
       "suggestion": "Kontrollér decimaltegnet. Linjen prissættes under alle omstændigheder præcis som indtastet"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "Mængdefortegnelsen er markeret med afgift inkluderet i priserne, men har også det aktive afgiftstillæg «{markup}», så afgiften regnes med to gange",
+      "suggestion": "Enten fjern indstillingen «Afgift inkluderet i priserne», eller deaktiver afgiftstillægget"
+    },
     "cumulative_base_is_settled": {
       "fail": "\"{markup}\" anvendes på \"{apply_to}\", men ingen linjer står før den, så den beregnes kun på de direkte omkostninger",
       "suggestion": "Flyt den efter de linjer, der skal indgå i beregningsgrundlaget, eller beregn den på de direkte omkostninger"

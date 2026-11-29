@@ -363,6 +363,44 @@ class MarkupCumulativeBaseIsSettled(ValidationRule):
         return results
 
 
+class TaxIncludedAndTaxMarkup(ValidationRule):
+    """A bill that says tax is in its prices must not also add a tax markup."""
+
+    rule_id = "boq.markup.tax_included_and_tax_markup"
+    name = "Tax included in prices excludes a tax markup"
+    standard = "universal"
+    severity = Severity.WARNING
+    category = RuleCategory.CONSISTENCY
+    description = (
+        "The bill declares its unit prices already contain the consumption tax and also carries "
+        "an active tax markup, so the tax is counted twice."
+    )
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        """One finding naming the first active tax markup when the flag is set."""
+        data = context.data if isinstance(context.data, dict) else {}
+        if data.get("tax_included_in_prices") is not True:
+            return []
+        taxes = [m for m in _active(_get_markups(context)) if m.get("category") == "tax"]
+        if not taxes:
+            return []
+        locale = _locale(context)
+        markup = str(taxes[0].get("name") or "")
+        return [
+            RuleResult(
+                rule_id=self.rule_id,
+                rule_name=self.name,
+                severity=self.severity,
+                category=self.category,
+                passed=False,
+                message=translate("boq_markup.tax_included_and_tax_markup.fail", locale, markup=markup),
+                element_ref=_ref(taxes[0]),
+                suggestion=translate("boq_markup.tax_included_and_tax_markup.suggestion", locale),
+                details={"markup": markup},
+            )
+        ]
+
+
 class EmbeddedExportRoundingGap(ValidationRule):
     """A sale-rate export whose cent rounding drifts from the editor total."""
 
@@ -857,6 +895,7 @@ _BOQ_MARKUP_RULES: tuple[ValidationRule, ...] = (
     MarkupPercentageWithinBand(),
     MarkupCumulativeBaseIsSettled(),
     TenderAdjustmentIsPlausible(),
+    TaxIncludedAndTaxMarkup(),
 )
 
 

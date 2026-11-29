@@ -88,6 +88,10 @@
       "fail": "A(z) „{markup}” {category} típusú tétel értéke {percentage}%, ami kívül esik a 0–{ceiling}% közötti észszerű tartományon",
       "suggestion": "Ellenőrizze a tizedesjelet. A tétel ára minden esetben pontosan a megadott érték alapján számítódik"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "A költségvetés adóval az árakban megjelölést kapott, de az aktív adófelár is szerepel rajta: „{markup}“, ezért az adó kétszer számít",
+      "suggestion": "Törölje az „Adó az árakban foglalva“ beállítást, vagy kapcsolja ki az adófelárat"
+    },
     "cumulative_base_is_settled": {
       "fail": "A(z) „{markup}” alapja „{apply_to}”, de nem előzi meg más tétel, ezért csak a közvetlen költségre számítódik",
       "suggestion": "Helyezze azok után a tételek után, amelyekkel növelt alapra kell számítani, vagy alkalmazza a közvetlen költségre"

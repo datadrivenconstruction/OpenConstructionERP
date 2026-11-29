@@ -1470,6 +1470,7 @@
         "status_archived": "Arhivat",
         "subject": "Devizul de cantități",
         "tax_vat": "TVA",
+        "tax_included_in_prices": "{tax} inclus în prețuri",
         "client": "Client",
         "client_address": "Adresa clientului",
         "project_number": "Număr proiect",

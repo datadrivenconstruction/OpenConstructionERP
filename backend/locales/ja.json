@@ -1470,6 +1470,7 @@
         "status_archived": "保管済み",
         "subject": "数量内訳書",
         "tax_vat": "消費税",
+        "tax_included_in_prices": "価格に{tax}を含む",
         "client": "発注者",
         "client_address": "発注者の住所",
         "project_number": "プロジェクト番号",

@@ -88,6 +88,10 @@
       "fail": "\"{markup}\" is {percentage}% as a {category} line, outside the plausible band of 0 to {ceiling}%",
       "suggestion": "Check the decimal point. The line is priced exactly as entered either way"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "The bill is marked as tax included in prices, but it also carries the active tax markup \"{markup}\", so tax is counted twice",
+      "suggestion": "Either clear the \"Tax included in prices\" setting or deactivate the tax markup"
+    },
     "cumulative_base_is_settled": {
       "fail": "\"{markup}\" applies to \"{apply_to}\" but nothing precedes it, so it computes on the direct cost alone",
       "suggestion": "Move it after the lines it should compound onto, or apply it to the direct cost"

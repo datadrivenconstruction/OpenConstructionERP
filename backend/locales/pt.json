@@ -1470,6 +1470,7 @@
         "status_archived": "Arquivado",
         "subject": "Orçamento",
         "tax_vat": "IVA",
+        "tax_included_in_prices": "{tax} incluído nos preços",
         "client": "Cliente",
         "client_address": "Morada do cliente",
         "project_number": "Número do projeto",

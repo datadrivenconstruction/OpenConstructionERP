@@ -1470,6 +1470,7 @@
         "status_archived": "Arhivirano",
         "subject": "Troškovnik",
         "tax_vat": "PDV",
+        "tax_included_in_prices": "{tax} uključen u cijene",
         "client": "Naručitelj",
         "client_address": "Adresa naručitelja",
         "project_number": "Broj projekta",

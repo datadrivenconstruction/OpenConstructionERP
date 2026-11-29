@@ -88,6 +88,10 @@
       "fail": "« {markup} » vaut {percentage}% dans la catégorie {category}, hors de la plage plausible de 0 à {ceiling}%",
       "suggestion": "Vérifiez le séparateur décimal. Dans tous les cas, le calcul utilise exactement la valeur saisie"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "Le devis est marqué avec taxe incluse dans les prix, mais il porte aussi la majoration de taxe active « {markup} », de sorte que la taxe est comptée deux fois",
+      "suggestion": "Désactivez le paramètre « Taxe incluse dans les prix » ou la majoration de taxe"
+    },
     "cumulative_base_is_settled": {
       "fail": "« {markup} » s'applique à « {apply_to} », mais aucune ligne ne la précède ; le calcul porte donc uniquement sur le coût direct",
       "suggestion": "Placez-la après les lignes sur lesquelles elle doit se cumuler, ou appliquez-la au coût direct"

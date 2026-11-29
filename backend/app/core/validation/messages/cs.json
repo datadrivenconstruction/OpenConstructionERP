@@ -88,6 +88,10 @@
       "fail": "\"{markup}\" má jako řádek kategorie {category} hodnotu {percentage}%, mimo přiměřené rozpětí 0 až {ceiling}%",
       "suggestion": "Zkontrolujte desetinnou čárku. Řádek se v každém případě oceňuje přesně podle zadání"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "Rozpočet je označen jako s daní zahrnutou v cenách, ale obsahuje i aktivní daňový příplatek „{markup}“, takže se daň počítá dvakrát",
+      "suggestion": "Buď zrušte nastavení „Daň zahrnuta v cenách“, nebo deaktivujte daňový příplatek"
+    },
     "cumulative_base_is_settled": {
       "fail": "\"{markup}\" se vztahuje na \"{apply_to}\", ale žádný řádek mu nepředchází, takže se počítá pouze z přímých nákladů",
       "suggestion": "Přesuňte jej za řádky, které mají vstoupit do jeho základu, nebo jej počítejte z přímých nákladů"

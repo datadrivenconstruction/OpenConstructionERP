@@ -65815,6 +65815,8 @@ const resource = {
     "boq.position_cost.confirm_replace": "Confirmar substituição",
     "boq.position_cost.replaced": "Recurso substituído",
     "boq.position_cost.err_unit_mismatch": "Esta correspondência está precificada numa unidade diferente da linha de recurso, por isso a quantidade não pode ser transportada.",
+    "boq.tax_included_in_prices": "Imposto incluído nos preços",
+    "boq.tax_included_in_prices_hint": "Os preços unitários já contêm imposto sobre vendas ou IVA. O orçamento impresso mostra então «incluído» em vez de uma linha de imposto de 0 %.",
     "guide.cost_control.title": "Controlo de custos",
     "guide.cost_control.intro": "O controlo de custos responde a uma pergunta: quanto vai custar o projeto no fim e porquê. Lê o orçamento, a estimativa, os contratos, as alterações, o trabalho medido e as faturas que já vivem nos seus módulos, por isso nada é escrito duas vezes.",
     "guide.cost_control.methods.title": "Quatro formas de ler a previsão",

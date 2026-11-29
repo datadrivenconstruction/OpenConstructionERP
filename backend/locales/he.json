@@ -1477,6 +1477,7 @@
         "status_archived": "בארכיון",
         "subject": "כתב כמויות",
         "tax_vat": "מע\"מ",
+        "tax_included_in_prices": "{tax} כלול במחירים",
         "client": "לקוח",
         "client_address": "כתובת הלקוח",
         "project_number": "מספר פרויקט",
