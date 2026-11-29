@@ -79,6 +79,16 @@
     "note": "cost classification standard, cited by its published designation in all 29 locales including ru",
     "reason_category": "standard_code"
   },
+  "costs.fact_masterformat": {
+    "en_value": "MasterFormat",
+    "note": "cost classification standard, cited by its published designation in every locale including ru",
+    "reason_category": "standard_code"
+  },
+  "dwg_takeoff.status_version": {
+    "en_value": "v{{version}}",
+    "note": "drawing revision label, the letter v plus a number placeholder, identical in every locale including ru",
+    "reason_category": "template_placeholder"
+  },
   "assemblies.std_nrm": {
     "en_value": "NRM",
     "note": "cost classification standard (New Rules of Measurement), cited by its published designation in all 29 locales including ru",
