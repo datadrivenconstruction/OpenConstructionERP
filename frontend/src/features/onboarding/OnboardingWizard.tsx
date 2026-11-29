@@ -1276,12 +1276,13 @@ function StepWelcome({
         })}
       />
 
-      {/* Language grid: flag + native name. */}
+      {/* Language grid: flag + native name on one line, no card frame; the
+          pick is a tint and a check, so 40+ languages fit without scrolling. */}
       <div className="mt-6 w-full">
         <p className="oe-overline mb-2 text-center">
           {t('onboarding.welcome_pick_language', { defaultValue: 'Pick your language' })}
         </p>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-1 gap-y-0.5" data-testid="onboarding-language-grid">
           {sortLanguagesByName(SUPPORTED_LANGUAGES).map((lang) => {
             const isSelected = selected === lang.code;
             return (
@@ -1291,18 +1292,23 @@ function StepWelcome({
                 aria-pressed={isSelected}
                 aria-busy={loadingLang === lang.code}
                 className={clsx(
-                  'relative flex items-center gap-2.5 px-3 py-2 text-start active:scale-[0.98]',
-                  choiceCard(isSelected),
+                  'relative flex items-center gap-2 rounded-lg px-2 py-1.5 text-start transition-colors duration-150 ease-oe',
+                  isSelected ? 'bg-oe-blue-subtle' : 'hover:bg-surface-secondary',
                 )}
               >
-                <CountryFlag code={lang.country} size={20} className="shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium text-content-primary truncate">
+                <CountryFlag code={lang.country} size={18} className="shrink-0" />
+                <div className="min-w-0 flex-1 flex items-baseline gap-1.5">
+                  <span
+                    className={clsx(
+                      'text-sm truncate',
+                      isSelected ? 'font-semibold text-oe-blue' : 'font-medium text-content-primary',
+                    )}
+                  >
                     {lang.name}
-                  </div>
-                  <div className="text-2xs text-content-tertiary uppercase tracking-wide">
+                  </span>
+                  <span className="text-2xs text-content-quaternary uppercase tracking-wide">
                     {lang.code}
-                  </div>
+                  </span>
                 </div>
                 {isSelected && loadingLang === lang.code ? (
                   <Loader2 size={14} className="text-oe-blue shrink-0 animate-spin" aria-hidden />

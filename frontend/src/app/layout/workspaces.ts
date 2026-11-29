@@ -308,11 +308,39 @@ const SITE_RECORDS: Workspace = {
   ],
 };
 
+// A design-build firm prices its own design before it builds it, so the menu
+// follows the job from the drawing to the money: the job, the measured drawing,
+// the estimate and the prices and assemblies it is built from, the files, then
+// the programme, the buying, the changes the owner asks for, the owner contract
+// and what was paid, and the reports. Short enough to need no headings.
+const DESIGN_BUILD: Workspace = {
+  labelKey: 'onboarding.company_design_build',
+  defaultLabel: 'Design-Build Contractor',
+  presetKey: 'design_build',
+  rows: [
+    ...WORKSPACE_BASICS,
+    { to: '/projects' },
+    { to: '/takeoff?tab=measurements' },
+    { to: '/boq' },
+    { to: '/costs' },
+    { to: '/assemblies' },
+    { to: '/files' },
+    { to: '/schedule' },
+    { to: '/procurement' },
+    { to: '/changeorders' },
+    { to: '/contracts' },
+    { to: '/finance?tab=payments', labelKey: 'finance.payments', defaultLabel: 'Payments', icon: Banknote },
+    { to: '/contacts' },
+    { to: '/reports' },
+  ],
+};
+
 /** Every workspace, keyed by company preset key. */
 export const PRESET_WORKSPACES: Readonly<Record<string, Workspace>> = {
   general_contractor: GENERAL_CONTRACTOR,
   mep_contractor: MEP_CONTRACTOR,
   site_records: SITE_RECORDS,
+  design_build: DESIGN_BUILD,
 };
 
 /** The profile whose menu a user sees: their own choice, and until they have
