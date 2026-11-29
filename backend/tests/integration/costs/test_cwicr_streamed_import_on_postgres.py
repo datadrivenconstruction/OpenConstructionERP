@@ -18,6 +18,7 @@ the same prefix, and a rerun must complete it to the rows of a clean import.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -27,7 +28,7 @@ import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
-from app.modules.costs import router
+from app.modules.costs import cwicr_variants, router
 from tests._cwicr_import_cases import write_hard_case_parquet
 from tests._cwicr_whole_frame_import import whole_frame_import
 from tests._pg import isolated_database_url
@@ -71,7 +72,16 @@ def _stored(sync_url: str, region: str) -> list[tuple]:
             ).all()
     finally:
         engine.dispose()
-    return [tuple(row) for row in rows]
+    # JSON columns parsed: an upgraded oracle row may hold its keys in another order.
+    return [tuple(json.loads(v) if i in (6, 7, 8, 9, 11) else v for i, v in enumerate(row)) for row in rows]
+
+
+def _oracle(parquet: str, region: str, sync_url: str) -> dict[str, Any]:
+    """The frozen whole-frame import, brought up to the current data revision by the backfill."""
+    try:
+        return whole_frame_import(parquet, region, sync_url)
+    finally:
+        cwicr_variants.backfill_region_variants(sync_url, region, parquet, apply=True)
 
 
 def _cut_off_on(call: int, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -94,7 +104,7 @@ def test_the_streamed_import_stores_the_rows_the_whole_frame_stored(
     monkeypatch.setattr(router, "_INSERT_FLUSH_ROWS", 4)
     monkeypatch.setattr(router, "_PARQUET_READ_ROWS", 3)
 
-    expected = whole_frame_import(parquet, WHOLE, sync_url)
+    expected = _oracle(parquet, WHOLE, sync_url)
     result = router._process_and_insert_cwicr(parquet, STREAM, sync_url)
 
     whole, streamed = _stored(sync_url, WHOLE), _stored(sync_url, STREAM)
@@ -119,7 +129,7 @@ def test_a_flush_sent_as_many_copies_stores_what_one_copy_stored(
     monkeypatch.setattr(router, "_INSERT_FLUSH_ROWS", 50)
     monkeypatch.setattr(router, "_PARQUET_READ_ROWS", 3)
 
-    expected = whole_frame_import(parquet, WHOLE, sync_url)
+    expected = _oracle(parquet, WHOLE, sync_url)
     monkeypatch.setattr(router, "_COPY_CHUNK_CHARS", 1)
     # COPYs per inserter call.
     copies: list[int] = []
@@ -152,7 +162,7 @@ def test_an_import_cut_off_leaves_the_same_rows_and_a_rerun_completes_them(
     # whose rows are retried in halves, so the cut lands after that isolation.
     _cut_off_on(7, monkeypatch)
     with pytest.raises(psycopg2.OperationalError):
-        whole_frame_import(parquet, WHOLE, sync_url)
+        _oracle(parquet, WHOLE, sync_url)
     _cut_off_on(7, monkeypatch)
     with pytest.raises(psycopg2.OperationalError):
         router._process_and_insert_cwicr(parquet, STREAM, sync_url)
@@ -162,7 +172,7 @@ def test_an_import_cut_off_leaves_the_same_rows_and_a_rerun_completes_them(
 
     monkeypatch.setattr(router, "_pg_bulk_insert_cost_rows", real)
     resumed = router._process_and_insert_cwicr(parquet, STREAM, sync_url)
-    whole_frame_import(parquet, CLEAN, sync_url)
+    _oracle(parquet, CLEAN, sync_url)
 
     clean = _stored(sync_url, CLEAN)
     assert 0 < len(left) < len(clean)

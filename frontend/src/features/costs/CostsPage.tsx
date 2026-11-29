@@ -58,6 +58,7 @@ import type { CostItemMetadata, CertaintyBadge as CertaintyBadgeData, CostCatalo
 import { buildBoqPositionDraft, massEffectiveUnitRate, type FullCostItem } from './addToBoqHelpers';
 import { componentDisplayNumbers } from './costComponentDisplay';
 import { CostResourceTable } from './CostResourceTable';
+import { CostItemFactStrip, LaborHoursSplit, ScopeOfWork, scopeSteps } from './CostItemFacts';
 import { fetchUsageCounts, fetchUsageStats, fetchCostCatalogs } from './api';
 import type { AppliedRateStats } from './api';
 import { CatalogsSection } from './CatalogsSection';
@@ -99,6 +100,10 @@ interface CostComponent {
   /** Abstract-resource price options (full detail payload only). */
   available_variants?: import('./api').CostVariant[] | null;
   available_variant_stats?: import('./api').VariantStats | null;
+  /** Machine class of an equipment line (CWICR). */
+  machine_class?: string;
+  /** Grade of an operator line (CWICR). */
+  grade?: string;
 }
 
 interface CostItem {
@@ -131,6 +136,8 @@ interface CostItem {
   /** Mass-rate basis: 't' (rate per tonne), 'kg' (per kg), or '' (priced
    *  per unit). When set, ``rate`` is the per-tonne/per-kg figure. */
   mass_basis?: string;
+  /** ISO date the rate's price level refers to (detail payload). */
+  price_as_of?: string | null;
 }
 
 /** Sources whose rows the user owns and may edit / delete inline. Regional
@@ -3404,6 +3411,11 @@ function CostVariantDetail({
           </span>
         )}
       </div>
+      {stats.common_start && (
+        <div className="mb-1.5 truncate text-xs font-medium text-content-secondary" title={stats.common_start}>
+          {stats.common_start}
+        </div>
+      )}
 
       {/* Compact stat chip strip — replaces the old KvList block */}
       <div className="mb-2 flex flex-wrap items-center gap-x-1 gap-y-1 text-2xs tabular-nums text-content-secondary">
@@ -3452,8 +3464,10 @@ function CostVariantDetail({
                 {t('costs.rate', { defaultValue: 'Rate' })}
               </th>
               {hasPerUnit && (
-                <th className="text-right">
-                  {t('costs.variant_per_unit', { defaultValue: 'Per unit' })}
+                <th className="whitespace-nowrap text-right">
+                  {stats.per_unit
+                    ? t('costs.per_unit', { defaultValue: 'per {{unit}}', unit: stats.per_unit })
+                    : t('costs.variant_per_unit', { defaultValue: 'Per unit' })}
                 </th>
               )}
             </tr>
@@ -3507,6 +3521,14 @@ function CostVariantDetail({
                 })}
           </button>
         </div>
+      )}
+      {stats.scale != null && stats.scale > 0 && (
+        <p className="mt-1.5 text-2xs text-content-tertiary">
+          {t('costs.variant_scale_note', {
+            defaultValue: 'The base lists these prices on another price level; they are shown multiplied by {{factor}} to match its rates.',
+            factor: fmtFixed(stats.scale, 3),
+          })}
+        </p>
       )}
     </div>
   );
@@ -3635,7 +3657,8 @@ function CostItemRow({
   const variantStats = meta.variant_stats;
   const variantCount = variantStats?.count ?? 0;
   const hasVariants = variantCount >= 2;
-  const isExpandable = hasComponents || hasVariants;
+  const steps = scopeSteps(meta);
+  const isExpandable = hasComponents || hasVariants || steps.length > 0;
 
   // Classify components by type
   const materials = (detail.components ?? []).filter((c) => c.type === 'material');
@@ -3843,6 +3866,8 @@ function CostItemRow({
                 </div>
               )}
 
+              <CostItemFactStrip meta={meta} classification={detail.classification ?? cls} priceAsOf={detail.price_as_of} t={t} />
+
               {/* Variant detail — abstract-resource price options behind this rate */}
               {hasVariants && variantStats && (
                 <CostVariantDetail
@@ -3877,6 +3902,7 @@ function CostItemRow({
                       {t('costs.workers_per_unit', { defaultValue: '{{count}} workers/unit', count: workers })}
                     </div>
                   )}
+                  <LaborHoursSplit meta={meta} t={t} />
                 </div>
                 <div className="rounded-lg bg-surface-primary border border-border-light p-3">
                   <div className="flex items-center gap-1.5 mb-1">
@@ -3977,12 +4003,18 @@ function CostItemRow({
               </>
               )}
 
+              {steps.length > 0 && (
+                <div className={hasComponents ? 'mt-4' : ''}>
+                  <ScopeOfWork steps={steps} t={t} />
+                </div>
+              )}
+
               {/* All Properties */}
               <details className="mt-4">
                 <summary className="text-2xs font-medium text-content-tertiary cursor-pointer hover:text-content-secondary transition-colors select-none">
                   {t('costs.all_properties_n_fields', {
                     defaultValue: 'All properties ({{count}} fields)',
-                    count: Object.keys(cls).length + Object.keys(meta).length + 5,
+                    count: Object.keys(cls).length + Object.values(meta).filter((v) => v !== null && typeof v !== 'object').length + 5,
                   })}
                 </summary>
                 <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1.5 text-2xs">
@@ -4003,7 +4035,7 @@ function CostItemRow({
                   ))}
 
                   {/* Metadata (cost breakdown) */}
-                  {Object.entries(meta).map(([k, v]) => (
+                  {Object.entries(meta).filter(([, v]) => v !== null && typeof v !== 'object').map(([k, v]) => (
                     <div key={k} className="flex justify-between">
                       <span className="text-content-quaternary">{k.replace(/_/g, ' ')}</span>
                       <span className="text-content-secondary tabular-nums">

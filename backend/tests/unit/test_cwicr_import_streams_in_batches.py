@@ -46,6 +46,7 @@ from tests._cwicr_import_cases import (
     write_orphan_scattered_parquet,
     write_synthetic_parquet,
 )
+from tests._cwicr_upgrade import canonical, upgrade_recorded_rows
 from tests._cwicr_whole_frame_import import whole_frame_import
 
 REGION = "ZZ_STREAM_TEST"
@@ -61,6 +62,9 @@ class _Recorder:
         self.calls = 0
         self.fail_on_call = fail_on_call
         self.keep = keep
+        # Set for the oracle: its rows are brought up to the current data
+        # revision with the backfill's row update (see tests/_cwicr_upgrade.py).
+        self.upgrade_from: Path | None = None
 
     def __call__(self, _url: str, rows: list[tuple]) -> int:
         self.calls += 1
@@ -72,7 +76,11 @@ class _Recorder:
         # The caller clears the list it passed, so copy what matters now.
         self.flushes.append(len(rows))
         if self.keep:
-            self.rows.extend(tuple(row[1:]) for row in rows)
+            kept = [tuple(row[1:]) for row in rows]
+            if self.upgrade_from is not None:
+                self.rows.extend(upgrade_recorded_rows(kept, self.upgrade_from))
+            else:
+                self.rows.extend(canonical(row) for row in kept)
         return len(rows)
 
 
@@ -86,6 +94,8 @@ def _run(
     recorder: _Recorder | None = None,
 ) -> tuple[dict[str, Any], _Recorder]:
     recorder = recorder or _Recorder()
+    if fn is whole_frame_import:
+        recorder.upgrade_from = parquet
     monkeypatch.setattr(router, "_pg_bulk_insert_cost_rows", recorder)
     monkeypatch.setattr(router, "_INSERT_FLUSH_ROWS", flush)
     monkeypatch.setattr(router, "_PARQUET_READ_ROWS", read_rows)

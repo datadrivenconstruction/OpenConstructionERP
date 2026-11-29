@@ -21,6 +21,7 @@ import sqlalchemy as sa
 from app.modules.costs import cwicr_variants, router
 from app.modules.costs.models import CostItem
 from tests._cwicr_import_cases import _head, _resource, hard_case_rows, write_hard_case_parquet
+from tests._cwicr_upgrade import upgrade_recorded_rows
 from tests._cwicr_whole_frame_import import whole_frame_import
 
 REGION = "ZZ_VARIANTS"
@@ -72,9 +73,10 @@ def _import(fn: Any, parquet: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str
     monkeypatch.setattr(router, "_pg_bulk_insert_cost_rows", recorder)
     monkeypatch.setattr(router, "_PARQUET_READ_ROWS", 3)
     fn(str(parquet), REGION, "postgresql+psycopg2://unused/unused")
+    rows = upgrade_recorded_rows(recorder.rows, parquet) if fn is whole_frame_import else recorder.rows
     # Row tuple: code, description, unit, rate, currency, source, classification,
     # "[]", components, "{}", 1, region, metadata.
-    return {r[0]: {"rate": r[3], "components": json.loads(r[8]), "metadata": json.loads(r[12])} for r in recorder.rows}
+    return {r[0]: {"rate": r[3], "components": json.loads(r[8]), "metadata": json.loads(r[12])} for r in rows}
 
 
 def _stripped(row: dict[str, Any]) -> dict[str, Any]:
@@ -82,13 +84,14 @@ def _stripped(row: dict[str, Any]) -> dict[str, Any]:
     old = copy.deepcopy(row)
     old["metadata"].pop("variants", None)
     old["metadata"].pop("variant_stats", None)
+    old["metadata"].pop("cwicr_rev", None)
     for comp in old["components"]:
         comp.pop("available_variants", None)
         comp.pop("available_variant_stats", None)
     return old
 
 
-def test_the_shared_builders_give_what_the_inline_import_stored(parquet: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_an_old_import_plus_the_backfill_is_a_fresh_import(parquet: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     old = _import(whole_frame_import, parquet, monkeypatch)
     new = _import(router._process_and_insert_cwicr, parquet, monkeypatch)
     assert new == old
@@ -102,17 +105,18 @@ def test_the_shared_builders_give_what_the_inline_import_stored(parquet: Path, m
 def test_a_backfill_rebuilds_what_a_fresh_import_stores(parquet: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     fresh = _import(router._process_and_insert_cwicr, parquet, monkeypatch)
     index = cwicr_variants.build_variant_index(parquet)
+    facts = cwicr_variants.build_fact_index(parquet)
     checked = 0
     for code, row in fresh.items():
         old = _stripped(row)
-        meta, comps, what = cwicr_variants.plan_row_update(code, old["metadata"], old["components"], index)
+        plan = cwicr_variants.plan_row_update(code, old["metadata"], old["components"], index, facts.get(code))
         rebuilt = copy.deepcopy(old)
-        if meta is not None:
-            rebuilt["metadata"] = meta
-        if comps is not None:
-            rebuilt["components"] = comps
+        if plan.metadata is not None:
+            rebuilt["metadata"] = plan.metadata
+        if plan.components is not None:
+            rebuilt["components"] = plan.components
         assert rebuilt == row, code
-        checked += bool(what)
+        checked += bool(plan.what)
     assert checked >= 2  # A and V
 
 

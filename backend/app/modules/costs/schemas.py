@@ -297,6 +297,8 @@ class CostItemResponse(BaseModel):
     catalog_id: UUID | None = None
     is_active: bool
     metadata: dict[str, Any] = Field(alias="metadata_")
+    # The day the rate's price level refers to (a CWICR base's conversion date).
+    price_as_of: date | None = None
     created_at: datetime
     updated_at: datetime
 

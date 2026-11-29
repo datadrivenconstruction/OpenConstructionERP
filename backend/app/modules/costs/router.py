@@ -64,7 +64,16 @@ from app.dependencies import (
     verify_project_access,
 )
 from app.modules.costs import base_registry, base_state
-from app.modules.costs.cwicr_variants import build_component_variant_catalogs, build_position_variants
+from app.modules.costs.cwicr_variants import (
+    CWICR_DATA_REV,
+    FACT_COLUMNS,
+    OPERATOR_CODE_RE,
+    build_component_variant_catalogs,
+    build_position_variants,
+    position_facts,
+    resource_attributes,
+    stamp_resource_attributes,
+)
 from app.modules.costs.from_position import CostItemFromPositionRequest, CostItemRefreshRequest
 from app.modules.costs.intelligence import (
     CostCertaintyService,
@@ -5861,13 +5870,46 @@ async def region_priced_in_other_currency(db_id: str, session: AsyncSession) -> 
     return (await session.execute(stmt)).scalar_one_or_none()
 
 
+async def _stamp_cwicr_price_date(db_id: str, parquet: Path, session: AsyncSession) -> int:
+    """Set ``price_as_of`` from the base's ``conversion_date`` where a row has none.
+
+    One date per base, so it lives in the existing date column rather than in
+    every row's metadata. Fail-soft: returns the rows dated, 0 on any error.
+    """
+    import asyncio
+
+    from sqlalchemy import update
+
+    from app.modules.costs import cwicr_variants
+
+    try:
+        price_date = await asyncio.to_thread(cwicr_variants.parquet_price_date, parquet)
+        if price_date is None:
+            return 0
+        done = await session.execute(
+            update(CostItem)
+            .where(CostItem.region == db_id, CostItem.source == "cwicr", CostItem.price_as_of.is_(None))
+            .values(price_as_of=price_date)
+        )
+        await session.commit()
+        return max(done.rowcount or 0, 0)
+    except Exception:
+        logger.exception("Price date stamp failed for %s (non-fatal)", db_id)
+        try:
+            await session.rollback()
+        except Exception:  # noqa: BLE001 - the rollback is best effort
+            logger.debug("rollback after the failed price date stamp also failed", exc_info=True)
+        return 0
+
+
 async def _backfill_variants_on_reload(db_id: str, session: AsyncSession) -> dict[str, Any]:
-    """Give a region imported before variant support its resource variants.
+    """Bring a region imported by an older version up to what an import stores now.
 
     Loading a region again used to change nothing (``ON CONFLICT DO NOTHING``),
-    so a catalog without variants stayed without them. A region that already
-    holds variants is left alone without reading the parquet. Never raises: the
-    region is loaded either way.
+    so a catalog without variants, position facts or resource attributes stayed
+    without them. A region with any row at the current data revision is left
+    alone without reading the parquet. Never raises: the region is loaded
+    either way.
     """
     import asyncio
     import os as _os
@@ -5878,21 +5920,21 @@ async def _backfill_variants_on_reload(db_id: str, session: AsyncSession) -> dic
     from app.modules.costs import cwicr_variants
 
     try:
-        has_variants = (
+        is_current = (
             await session.execute(
                 select(func.count()).select_from(
                     select(CostItem.id)
                     .where(
                         CostItem.region == db_id,
                         CostItem.source == "cwicr",
-                        CostItem.metadata_.cast(String).like('%"variants"%'),
+                        CostItem.metadata_.cast(String).like(f'%"cwicr_rev": {cwicr_variants.CWICR_DATA_REV}%'),
                     )
                     .limit(1)
                     .subquery()
                 )
             )
         ).scalar_one()
-        if has_variants:
+        if is_current:
             return {}
         # The parquet read below runs for a while on its own connection.
         await session.commit()
@@ -6214,6 +6256,8 @@ async def _load_cwicr_region_now(
     duration = round(time.monotonic() - start, 1)
     result_data["duration_seconds"] = duration
     result_data["source_file"] = cwicr_path.name
+    if result_data.get("imported", 0) > 0:
+        result_data["price_dates"] = await _stamp_cwicr_price_date(db_id, cwicr_path, session)
     logger.info(
         "CWICR %s: %d imported, %d skipped in %.1fs",
         db_id,
@@ -6773,6 +6817,8 @@ _CWICR_NEEDED_COLUMNS = frozenset(
         "price_abstract_resource_variable_parts_per_unit",
         "price_abstract_resource_est_price_all_values_per_unit",
         "price_abstract_resource_common_start",
+        # Position facts and resource attributes (see cwicr_variants.FACT_COLUMNS)
+        *FACT_COLUMNS,
     }
 )
 
@@ -7247,13 +7293,16 @@ def _cwicr_resource_types(res_df: pd.DataFrame, labor_units: set[str]) -> pd.Ser
     is_abstract = _flag("is_abstract") | (row_type == "Abstract resource")
     labor_unit = res_df["_unit"].str.lower().isin(labor_units)
     is_labor = _flag("is_labor") | res_df["_code"].astype(str).str.match(_CWICR_LABOR_CODE_RE)
+    operator_code = res_df["_code"].astype(str).str.match(OPERATOR_CODE_RE.pattern)
 
     ctype = pd.Series("other", index=res_df.index, dtype=object)
     ctype = ctype.mask(is_abstract, "material")
     ctype = ctype.mask(is_mat & ~labor_unit, "material")
     ctype = ctype.mask(is_mat & labor_unit, "labor")
     ctype = ctype.mask(is_mach, "equipment")
-    ctype = ctype.mask(is_mach & (row_type == "Machinist"), "operator")
+    # The operator of a machine: the German row_type word, or in any language
+    # the operator code shape on a machine row.
+    ctype = ctype.mask(is_mach & ((row_type == "Machinist") | operator_code), "operator")
     ctype = ctype.mask(is_mach & (row_type == "Electricity"), "electricity")
     # Explicit labour marks win over material/abstract: a labour line is never
     # a material, whatever the source flagged. Machines stay equipment.
@@ -7321,6 +7370,7 @@ def _import_cwicr_codes(df: pd.DataFrame, db_id: str, tally: _CwicrImportTally) 
         "price_abstract_resource_group_per_unit",
         "price_abstract_resource_variable_parts_per_unit",
         "price_abstract_resource_est_price_all_values_per_unit",
+        "price_abstract_resource_common_start",
     )
     for col in _ABSTRACT_COLS:
         if col in df.columns:
@@ -7378,6 +7428,10 @@ def _import_cwicr_codes(df: pd.DataFrame, db_id: str, tally: _CwicrImportTally) 
     # onto the matching component below.
     abstract_variants_by_pair = build_component_variant_catalogs(df)
     tally.variant_catalogs += len(abstract_variants_by_pair)
+    # Labour hours by trade, people per day, mass, MasterFormat; machine class
+    # and operator grade per resource line.
+    facts_by_code, classification_by_code = position_facts(df)
+    attributes_by_pair = resource_attributes(df)
 
     # ── Scope-of-work index ──
     # ``work_composition_text`` carries the ordered steps describing HOW a
@@ -7516,6 +7570,7 @@ def _import_cwicr_codes(df: pd.DataFrame, db_id: str, tally: _CwicrImportTally) 
                 if v_data is not None:
                     comp["available_variants"] = v_data["variants"]
                     comp["available_variant_stats"] = v_data["variant_stats"]
+                stamp_resource_attributes(comp, attributes_by_pair.get((rc, cd)))
                 comps.append(comp)
 
     # The raw rows are no longer needed; only ``grouped`` and the per-code
@@ -7548,6 +7603,7 @@ def _import_cwicr_codes(df: pd.DataFrame, db_id: str, tally: _CwicrImportTally) 
         cat = _safe_str(row.get("category_type", ""))
         if cat:
             classification["category"] = cat
+        classification.update(classification_by_code.get(str(rate_code), {}))
 
         metadata: dict[str, Any] = {}
         for mkey, col in [
@@ -7571,6 +7627,8 @@ def _import_cwicr_codes(df: pd.DataFrame, db_id: str, tally: _CwicrImportTally) 
         built_variants = build_position_variants(row)
         if built_variants is not None:
             metadata["variants"], metadata["variant_stats"] = built_variants
+        metadata.update(facts_by_code.get(str(rate_code), {}))
+        metadata["cwicr_rev"] = CWICR_DATA_REV
 
         # Get full resource components for this rate_code
         components = resources_by_code.get(code, [])

@@ -1,4 +1,4 @@
-"""Add resource variants to a CWICR region imported before variant support.
+"""Bring an imported CWICR region up to the current data revision.
 
 Usage (from ``backend/``)::
 
@@ -6,9 +6,10 @@ Usage (from ``backend/``)::
     python -m app.scripts.backfill_cwicr_variants --region DE_BERLIN --apply   # write
 
 Reads the region's parquet (local copy, cache, or download, like the importer) and
-adds the keys a row lacks: ``metadata.variants`` / ``metadata.variant_stats`` and
-``available_variants`` / ``available_variant_stats`` on matching components. Rows
-that already have them, other fields, and non-CWICR rows are never touched.
+adds what a row lacks: variants and their statistics on positions and components,
+position facts (labour hours by trade, crew, mass, MasterFormat), machine class and
+operator grade on resources, and ``price_as_of`` from the parquet's conversion date.
+Present values, other fields and non-CWICR rows are never touched.
 """
 
 from __future__ import annotations
@@ -48,8 +49,8 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"{args.region}: {result['rows_changed']} rows {'changed' if args.apply else 'would change'} "
         f"of {result['rows_scanned']} scanned; positions filled {result['positions_filled']}, "
-        f"components stamped {result['components_stamped']}"
-        + ("" if args.apply else " (dry run, pass --apply to write)")
+        f"components stamped {result['components_stamped']}, facts filled {result['facts_filled']}, "
+        f"price dates {result['price_dates']}" + ("" if args.apply else " (dry run, pass --apply to write)")
     )
     return 0
 
