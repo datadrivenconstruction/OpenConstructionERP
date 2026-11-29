@@ -340,3 +340,21 @@ describe('needsPrice', () => {
     expect(needsPrice({ unit: 'm2', unit_rate: 42, metadata: {} })).toBe(false);
   });
 });
+
+/* ── Issue #592 bug 1: the 28px model column beside Qty keeps its width ── */
+describe('_bim_qty column', () => {
+  it('overrides the theme cell padding so the ruler and cube buttons have room', () => {
+    const ctx: BOQColumnContext = {
+      currencySymbol: '€',
+      currencyCode: 'EUR',
+      locale: 'de-DE',
+      fmt: new Intl.NumberFormat('de-DE'),
+      t: (key: string, opts?: Record<string, string>) => (opts?.defaultValue as string) ?? key,
+    };
+    const col = getColumnDefs(ctx).find((c) => c.colId === '_bim_qty');
+    expect(col?.width).toBe(28);
+    // A plain `p-0` loses to `.ag-theme-quartz .ag-cell` padding; only the
+    // important variant wins.
+    expect(String(col?.cellClass).split(/\s+/)).toContain('!p-0');
+  });
+});
