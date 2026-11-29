@@ -537,7 +537,7 @@ function EditorCanvas({ projectId, payload, locale, mode, rights, starting, onLi
         <Link className="text-oe-blue-text underline" to="/design/revisions">{tr(t, 'design.workspace.imported_tip_link')}</Link>
       </p>
     )}
-    <div className={`grid min-h-0 flex-1 grid-cols-1 overflow-auto lg:overflow-hidden ${sideOpen ? 'lg:grid-cols-[minmax(0,1fr)_320px]' : 'lg:grid-cols-[minmax(0,1fr)_40px]'}`}>
+    <div className={`grid min-h-0 flex-1 grid-cols-1 overflow-auto lg:overflow-hidden ${sideOpen ? 'lg:grid-cols-[minmax(0,1fr)_288px] 2xl:grid-cols-[minmax(0,1fr)_320px]' : 'lg:grid-cols-[minmax(0,1fr)_40px]'}`}>
       {/* the editor keeps Tab for its own tools: F6 leaves it for the side panel, Shift+F6 for the page header */}
       <div className="relative min-h-[60dvh] min-w-0 overflow-hidden focus-within:outline focus-within:outline-1 focus-within:-outline-offset-1 focus-within:outline-oe-blue/50 lg:min-h-0"
         onKeyDownCapture={(e) => {
