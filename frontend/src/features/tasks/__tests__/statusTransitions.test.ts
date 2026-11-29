@@ -29,7 +29,7 @@ describe('withTaskStatus', () => {
     const page = { items: [a, b], total: 2 };
     const next = withTaskStatus(page, 'a', 'open');
     expect(next).toEqual({ items: [{ id: 'a', status: 'open' }, b], total: 2 });
-    expect(page.items[0].status).toBe('draft');
+    expect(page.items[0]?.status).toBe('draft');
   });
 
   it('patches a bare list', () => {
