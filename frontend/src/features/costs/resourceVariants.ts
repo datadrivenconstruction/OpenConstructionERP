@@ -30,6 +30,8 @@ export interface ResourceVariantSummary {
    *  index) when no variant matches it; null when there is no rate. */
   rateInsertIndex: number | null;
   commonStart: string;
+  /** Factor the source's list was put on the base's price level with, or null. */
+  scale: number | null;
 }
 
 function samePrice(a: number, b: number): boolean {
@@ -82,6 +84,7 @@ export function summarizeResourceVariants(
     rateVariantIndex,
     rateInsertIndex,
     commonStart: (stats?.common_start || '').trim(),
+    scale: positive(stats?.scale),
   };
 }
 

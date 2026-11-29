@@ -55,3 +55,18 @@ describe('summarizeResourceVariants', () => {
     expect(visibleVariantWindow(summarizeResourceVariants({ available_variants: many.slice(0, 5) }, 11)!, 8)).toEqual([0, 5]);
   });
 });
+
+describe('variant price scale', () => {
+  // US base: the list sits 0.703 away from its own statistics, so the backend
+  // rescales it and records the factor; the summary carries it for the note.
+  it('passes a positive scale through and drops a missing one', () => {
+    const variants = [v(0, 'A', 7.03), v(1, 'B', 14.06), v(2, 'C', 28.12)];
+    const scaled = summarizeResourceVariants(
+      { available_variants: variants, available_variant_stats: stats({ scale: 0.703 }) },
+      14.06,
+    )!;
+    expect(scaled.scale).toBe(0.703);
+    const plain = summarizeResourceVariants({ available_variants: variants, available_variant_stats: stats() }, 14.06)!;
+    expect(plain.scale).toBeNull();
+  });
+});

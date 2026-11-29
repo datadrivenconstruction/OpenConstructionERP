@@ -23,6 +23,10 @@ export interface CostResourceRow {
   cost?: number | string;
   available_variants?: CostVariant[] | null;
   available_variant_stats?: VariantStats | null;
+  /** Machine class of an equipment line, e.g. "Excavators". */
+  machine_class?: string;
+  /** Grade of an operator line. */
+  grade?: string;
 }
 
 type TFn = ReturnType<typeof import('react-i18next').useTranslation>['t'];
@@ -38,6 +42,13 @@ const TYPE_DOT: Record<string, string> = {
 };
 
 const COLLAPSED_LIMIT = 8;
+
+/** The line under a resource name: machine class or operator grade. */
+function resourceDetail(t: TFn, comp: CostResourceRow): string {
+  if (comp.machine_class) return comp.machine_class;
+  if (comp.grade) return t('costs.resource_grade', { defaultValue: 'Grade {{grade}}', grade: comp.grade });
+  return '';
+}
 
 function typeLabel(t: TFn, type: string): string {
   return t(`costs.component_${type}`, { defaultValue: type.charAt(0).toUpperCase() + type.slice(1) });
@@ -167,6 +178,14 @@ function VariantList({
         </span>
         <span>{t('costs.resource_variant_default_hint', { defaultValue: 'An estimate takes the mean until you pick a variant' })}</span>
       </div>
+      {summary.scale !== null && (
+        <p className="text-2xs text-content-tertiary">
+          {t('costs.variant_scale_note', {
+            defaultValue: 'The base lists these prices on another price level; they are shown multiplied by {{factor}} to match its rates.',
+            factor: fmtFixed(summary.scale, 3),
+          })}
+        </p>
+      )}
       <ul className="divide-y divide-border-light overflow-hidden rounded-lg border border-border-light bg-surface-primary">
         {items}
       </ul>
@@ -213,6 +232,7 @@ export function CostResourceTable({
       type: comp.type || 'other',
       unit: comp.unit_localized || comp.unit || '',
       variants: summarizeResourceVariants(comp, nums.unitRate),
+      detailLine: resourceDetail(t, comp),
     };
   });
 
@@ -232,11 +252,12 @@ export function CostResourceTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ comp, i, qty, unitRate, lineCost, type, unit, variants }) => (
+          {rows.map(({ comp, i, qty, unitRate, lineCost, type, unit, variants, detailLine }) => (
             <Fragment key={`${comp.name}-${type}-${i}`}>
               <tr className="align-top">
                 <td className="max-w-0">
                   <div className="truncate text-content-primary" title={comp.name}>{comp.name}</div>
+                  {detailLine && <div className="truncate text-2xs text-content-tertiary" title={detailLine}>{detailLine}</div>}
                   {variants && (
                     <div className="mt-1">
                       <VariantChip summary={variants} open={open.has(i)} onToggle={() => toggle(i)} money={money} t={t} />
@@ -244,7 +265,10 @@ export function CostResourceTable({
                   )}
                 </td>
                 <td><TypeTag type={type} t={t} /></td>
-                <td className="whitespace-nowrap text-right tabular-nums text-content-secondary">
+                <td
+                  className="whitespace-nowrap text-right tabular-nums text-content-secondary"
+                  title={qty > 0 || !variants ? undefined : t('costs.resource_qty_not_in_base', { defaultValue: 'The base gives no quantity for this resource' })}
+                >
                   {qty > 0 ? fmtFixed(qty, 2) : '—'}
                   {qty > 0 && unit && <span className="ml-1 text-content-tertiary">{unit}</span>}
                 </td>
@@ -271,7 +295,7 @@ export function CostResourceTable({
 
       {/* Phones: stacked, name on top, the figures on one line below. */}
       <ul className="divide-y divide-border-light sm:hidden">
-        {rows.map(({ comp, i, qty, unitRate, lineCost, type, unit, variants }) => (
+        {rows.map(({ comp, i, qty, unitRate, lineCost, type, unit, variants, detailLine }) => (
           <li key={`${comp.name}-${type}-${i}`} className="space-y-1 px-3 py-2">
             <div className="flex items-start gap-3">
               <span className="min-w-0 flex-1 truncate text-sm text-content-primary" title={comp.name}>{comp.name}</span>
@@ -281,6 +305,7 @@ export function CostResourceTable({
             </div>
             <div className="flex items-center gap-2 text-xs text-content-tertiary">
               <TypeTag type={type} t={t} />
+              {detailLine && <span className="min-w-0 max-w-[40%] truncate">{detailLine}</span>}
               <span className="min-w-0 truncate whitespace-nowrap tabular-nums">
                 {qty > 0
                   ? `${fmtFixed(qty, 2)}${unit ? ` ${unit}` : ''}${unitRate > 0 ? ` × ${money(unitRate)}` : ''}`

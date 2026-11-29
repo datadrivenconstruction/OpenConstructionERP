@@ -481,7 +481,8 @@ export function VariantPicker({
             >
               {delta.text}
             </span>
-            {v.price_per_unit != null && (
+            {/* Zero means the source has no per-unit price, never a free variant. */}
+            {v.price_per_unit != null && v.price_per_unit > 0 && (
               <span className="text-2xs text-content-tertiary tabular-nums">
                 {t('costs.variant_per_unit', { defaultValue: 'Per unit' })}
                 {': '}
