@@ -255,6 +255,10 @@
       "fail_import": "Importação de {format}: item {ordinal}, {field} não chegou intacto (arquivo: {original}, planilha: {written})",
       "fail_export": "Exportação para {format}: item {ordinal}, {field} não saiu intacto (planilha: {original}, arquivo: {written})",
       "suggestion": "Abra o relatório de intercâmbio deste arquivo, corrija a linha ou a origem e repita o intercâmbio"
+    },
+    "linked_occurrences_agree": {
+      "fail": "As ocorrências vinculadas {ordinals} têm preço ou unidade diferentes.",
+      "suggestion": "Abra Linhas recorrentes e vincule novamente as ocorrências a partir da linha correta."
     }
   },
   "din276": {

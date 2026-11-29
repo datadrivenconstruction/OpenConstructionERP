@@ -103,9 +103,12 @@ export function skippedBoqListProjectIds(
  *  - `instance` — a linked copy that follows the master's definition
  *                 (description/unit/unit_rate/classification/subtree) but
  *                 keeps its OWN ordinal and OWN editable quantity.
+ *  - `peer`     — an occurrence of a recurring line (issue #593). Peers
+ *                 share the definition with no master: an edit of any of
+ *                 them reaches the others, each keeps its own quantity.
  *  - `null`     — a plain standalone position (not part of any link group).
  */
-export type LinkRole = 'master' | 'instance' | null;
+export type LinkRole = 'master' | 'instance' | 'peer' | null;
 
 export interface Position {
   id: string;
@@ -184,6 +187,8 @@ export interface LinkPropagationMeta {
   /** Issue #133 — count of linked RESOURCE instances a master resource
    *  definition edit was fanned out to (separate from position links). */
   resource_propagated_to?: number;
+  /** Issue #593 — other occurrences of a linked recurring line the edit reached. */
+  peer_propagated_to?: number;
   /** Linked lines (positions or resources) that live in LOCKED bills and so
    *  kept the old definition. Absent when nothing was skipped. */
   locked_skipped?: number;
@@ -211,7 +216,16 @@ export interface PositionLinksResponse {
   master_id: string | null;
   total_count: number;
   instance_count: number;
+  /** Issue #593 — occurrences linked without a master. */
+  peer_count?: number;
   members: PositionLinkMember[];
+}
+
+/** Result of `POST /v1/boq/boqs/{id}/positions/link-peers/` (issue #593). */
+export interface PeerLinkResult {
+  link_group_id: string | null;
+  linked: number;
+  member_count: number;
 }
 
 /**
@@ -2230,6 +2244,14 @@ export const boqApi = {
    *  Returns the updated PositionResponse. */
   unlinkPosition: (posId: string) =>
     apiPost<Position>(`/v1/boq/positions/${posId}/unlink/`, {}),
+
+  /** Issue #593 — link occurrences of a recurring line: `ids` take the
+   *  definition of `sourceId` and keep their own quantity. */
+  linkPeers: (boqId: string, ids: string[], sourceId: string) =>
+    apiPost<PeerLinkResult>(`/v1/boq/boqs/${boqId}/positions/link-peers/`, {
+      ids,
+      source_id: sourceId,
+    }),
 
   /* ── Resource code reuse (Issue #133) ─────────────────────────────── */
   /** Project-wide lookup: is this resource code already in use? Returns

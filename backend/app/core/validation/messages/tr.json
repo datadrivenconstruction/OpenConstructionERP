@@ -255,6 +255,10 @@
       "fail_import": "{format} içe aktarma: poz {ordinal}, {field} bozulmadan ulaşmadı (dosya: {original}, metraj: {written})",
       "fail_export": "{format} dışa aktarma: poz {ordinal}, {field} bozulmadan çıkmadı (metraj: {original}, dosya: {written})",
       "suggestion": "Bu dosyanın aktarım raporunu açın, satırı veya kaynağı düzeltin ve aktarımı yineleyin"
+    },
+    "linked_occurrences_agree": {
+      "fail": "Bağlı tekrarların {ordinals} fiyatı veya birimi farklı.",
+      "suggestion": "Tekrarlanan satırları açın ve tekrarları doğru olandan yeniden bağlayın."
     }
   },
   "din276": {

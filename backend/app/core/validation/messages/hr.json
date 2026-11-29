@@ -255,6 +255,10 @@
       "fail_import": "Uvoz iz {format}: pozicija {ordinal}, {field} nije stigla neoštećena (datoteka: {original}, troškovnik: {written})",
       "fail_export": "Izvoz u {format}: pozicija {ordinal}, {field} nije izašla neoštećena (troškovnik: {original}, datoteka: {written})",
       "suggestion": "Otvorite izvješće o razmjeni ove datoteke, ispravite redak ili izvor i ponovite razmjenu"
+    },
+    "linked_occurrences_agree": {
+      "fail": "Povezana pojavljivanja {ordinals} imaju različitu cijenu ili jedinicu.",
+      "suggestion": "Otvorite ponavljajuće stavke i ponovno povežite pojavljivanja od ispravne."
     }
   },
   "din276": {

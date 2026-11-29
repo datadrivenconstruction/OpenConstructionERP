@@ -255,6 +255,10 @@
       "fail_import": "Impor dari {format}: pos {ordinal}, {field} tidak tiba utuh (berkas: {original}, daftar kuantitas: {written})",
       "fail_export": "Ekspor ke {format}: pos {ordinal}, {field} tidak keluar utuh (daftar kuantitas: {original}, berkas: {written})",
       "suggestion": "Buka laporan pertukaran berkas ini, perbaiki barisnya atau sumbernya, lalu ulangi pertukaran"
+    },
+    "linked_occurrences_agree": {
+      "fail": "Kemunculan tertaut {ordinals} memiliki harga atau satuan yang berbeda.",
+      "suggestion": "Buka baris berulang dan tautkan kembali kemunculan dari baris yang benar."
     }
   },
   "din276": {

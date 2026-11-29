@@ -255,6 +255,10 @@
       "fail_import": "{format} dan import: pozitsiya {ordinal}, {field} butun yetib kelmadi (fayl: {original}, vedomost: {written})",
       "fail_export": "{format} ga eksport: pozitsiya {ordinal}, {field} butun chiqmadi (vedomost: {original}, fayl: {written})",
       "suggestion": "Ushbu faylning almashinuv hisobotini oching, qator yoki manbani tuzating va almashinuvni takrorlang"
+    },
+    "linked_occurrences_agree": {
+      "fail": "Bogʻlangan takrorlar {ordinals} narxi yoki oʻlchov birligi har xil.",
+      "suggestion": "Takrorlanuvchi qatorlarni oching va takrorlarni toʻgʻri qatordan qayta bogʻlang."
     }
   },
   "din276": {

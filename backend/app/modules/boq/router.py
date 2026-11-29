@@ -202,6 +202,8 @@ from app.modules.boq.schemas import (
     MarkupListResponse,
     MarkupResponse,
     MarkupUpdate,
+    PeerLinkRequest,
+    PeerLinkResponse,
     PositionCO2Detail,
     PositionComposition,
     PositionCreate,
@@ -646,10 +648,12 @@ async def _position_to_response_with_links(
     they don't pay a per-row link query.
     """
     resp = _position_to_response(position)
-    if getattr(position, "link_role", None) == "master":
+    if getattr(position, "link_role", None) in ("master", "peer"):
         try:
             links = await service.list_links(position.id)  # type: ignore[attr-defined]
-            resp.linked_instance_count = links.instance_count
+            resp.linked_instance_count = (
+                links.instance_count if position.link_role == "master" else max(0, links.peer_count - 1)  # type: ignore[attr-defined]
+            )
         except Exception:  # noqa: BLE001 - count is advisory, never break
             _log.debug("linked_instance_count enrichment failed", exc_info=True)
     # Issue #127: merge the transient propagation/unlink outcome (set by
@@ -2543,6 +2547,31 @@ async def bulk_update_positions(
 
 
 @router.post(
+    "/boqs/{boq_id}/positions/link-peers/",
+    response_model=PeerLinkResponse,
+    summary="Link the occurrences of a recurring line",
+    description=(
+        "Links lines of one bill as occurrences of the same work. The lines take the description, unit, "
+        "rate, classification and resources of source_id and keep their own quantity; afterwards an edit "
+        "of any of them reaches the others. A source that is already linked takes the lines into its group."
+    ),
+    dependencies=[Depends(RequirePermission("boq.update"))],
+)
+async def link_peer_lines(
+    boq_id: uuid.UUID,
+    data: PeerLinkRequest,
+    user_id: CurrentUserId,
+    payload: CurrentUserPayload,
+    session: SessionDep,
+    service: BOQService = Depends(_get_service),
+) -> PeerLinkResponse:
+    """Link occurrences (issue #593); see :meth:`BOQService.link_peer_lines`."""
+    await _verify_boq_owner(session, boq_id, user_id, payload)
+    result = await service.link_peer_lines(boq_id, data.ids, data.source_id, actor_id=user_id)
+    return PeerLinkResponse(**result)
+
+
+@router.post(
     "/boqs/{boq_id}/positions/restructure/",
     response_model=RestructureResult,
     summary="Rebuild sections from one level per row",
@@ -4313,6 +4342,8 @@ async def _run_import_validation(
                 # Carry metadata so GAEB rules can read the imported OZ-Maske,
                 # phase and Provis flags right after a GAEB import.
                 "metadata": getattr(pos, "metadata_", None) or getattr(pos, "metadata", None) or {},
+                "link_role": getattr(pos, "link_role", None),
+                "link_group_id": (str(pos.link_group_id) if getattr(pos, "link_group_id", None) else None),
             }
             for pos in boq_data.positions
         ]
@@ -4518,6 +4549,8 @@ async def validate_boq(
             # imported OZ-Maske, phase and Provis flags (a Bedarfsposition may
             # legitimately be unpriced) instead of re-deriving them.
             "metadata": getattr(pos, "metadata_", None) or getattr(pos, "metadata", None) or {},
+            "link_role": getattr(pos, "link_role", None),
+            "link_group_id": (str(pos.link_group_id) if getattr(pos, "link_group_id", None) else None),
         }
         for pos in boq_data.positions
     ]

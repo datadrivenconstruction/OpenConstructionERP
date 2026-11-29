@@ -255,6 +255,10 @@
       "fail_import": "{format} からのインポート: 項目 {ordinal}、{field} が正しく届きませんでした (ファイル: {original}、内訳書: {written})",
       "fail_export": "{format} へのエクスポート: 項目 {ordinal}、{field} が正しく出力されませんでした (内訳書: {original}、ファイル: {written})",
       "suggestion": "このファイルの交換レポートを開き、行または元データを修正して、交換をやり直してください"
+    },
+    "linked_occurrences_agree": {
+      "fail": "リンクされた繰り返し行 {ordinals} の単価または単位が異なります。",
+      "suggestion": "繰り返し行を開き、正しい行から繰り返し行を再リンクしてください。"
     }
   },
   "din276": {

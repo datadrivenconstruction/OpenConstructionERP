@@ -255,6 +255,10 @@
       "fail_import": "Import uit {format}: post {ordinal}, {field} is niet intact aangekomen (bestand: {original}, bestek: {written})",
       "fail_export": "Export naar {format}: post {ordinal}, {field} is niet intact vertrokken (bestek: {original}, bestand: {written})",
       "suggestion": "Open het uitwisselingsrapport van dit bestand, corrigeer de regel of de bron en herhaal de uitwisseling"
+    },
+    "linked_occurrences_agree": {
+      "fail": "De gekoppelde herhalingen {ordinals} hebben een andere prijs of eenheid.",
+      "suggestion": "Open Terugkerende regels en koppel de herhalingen opnieuw vanaf de juiste regel."
     }
   },
   "din276": {

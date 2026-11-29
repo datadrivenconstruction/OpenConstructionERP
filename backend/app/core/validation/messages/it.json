@@ -255,6 +255,10 @@
       "fail_import": "Importazione da {format}: voce {ordinal}, {field} non è arrivato intatto (file: {original}, computo: {written})",
       "fail_export": "Esportazione in {format}: voce {ordinal}, {field} non è uscito intatto (computo: {original}, file: {written})",
       "suggestion": "Apri il report di scambio di questo file, correggi la riga o l'origine e ripeti lo scambio"
+    },
+    "linked_occurrences_agree": {
+      "fail": "Le occorrenze collegate {ordinals} hanno prezzo o unità diversi.",
+      "suggestion": "Apri Righe ricorrenti e ricollega le occorrenze partendo da quella corretta."
     }
   },
   "din276": {

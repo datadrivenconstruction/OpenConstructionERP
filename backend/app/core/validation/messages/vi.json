@@ -255,6 +255,10 @@
       "fail_import": "Nhập từ {format}: hạng mục {ordinal}, {field} đến không nguyên vẹn (tệp: {original}, bảng tiên lượng: {written})",
       "fail_export": "Xuất sang {format}: hạng mục {ordinal}, {field} đi ra không nguyên vẹn (bảng tiên lượng: {original}, tệp: {written})",
       "suggestion": "Mở báo cáo trao đổi của tệp này, sửa dòng hoặc nguồn rồi lặp lại việc trao đổi"
+    },
+    "linked_occurrences_agree": {
+      "fail": "Các lần xuất hiện được liên kết {ordinals} có đơn giá hoặc đơn vị khác nhau.",
+      "suggestion": "Mở các dòng lặp lại và liên kết lại từ dòng đúng."
     }
   },
   "din276": {

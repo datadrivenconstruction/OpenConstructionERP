@@ -215,4 +215,69 @@ describe('RecurringLinesPanel', () => {
     setup(bill, { open: false });
     expect(screen.queryByLabelText('Recurring lines')).toBeNull();
   });
+  describe('linking the occurrences (#593)', () => {
+    const peer = (id: string, ordinal: string, group: string | null, extra: Partial<Position> = {}) =>
+      pos(id, ordinal, 'Enduit', 'm2', { link_role: group ? 'peer' : null, link_group_id: group, ...extra } as Partial<Position>);
+
+    it('links the others to the line the estimator picked', async () => {
+      const spy = vi.spyOn(boqApi, 'linkPeers').mockResolvedValue({ link_group_id: 'g', linked: 2, member_count: 3 });
+      const p = setup([peer('x', '1.1', null), peer('y', '2.1', null), peer('z', '3.1', null)]);
+      fireEvent.click(screen.getByText(/Enduit/));
+      fireEvent.click(screen.getByText(/^2\.1 ·/));
+      expect(screen.getByText(/rate and resources of line 2\.1/)).toBeTruthy();
+      fireEvent.click(screen.getByText('Link the occurrences'));
+      await waitFor(() => expect(p.onDone).toHaveBeenCalled());
+      expect(spy).toHaveBeenCalledWith('b1', ['x', 'z'], 'y');
+      expect(vi.mocked(p.onDone as (m: string) => void).mock.calls[0]![0]).toContain('Linked 2 occurrence(s) to line 2.1');
+    });
+
+    it('shows linked chips and the group status, and reconnects a detached line from the group', async () => {
+      const spy = vi.spyOn(boqApi, 'linkPeers').mockResolvedValue({ link_group_id: 'g', linked: 1, member_count: 3 });
+      const p = setup([peer('x', '1.1', 'g'), peer('y', '2.1', 'g'), peer('z', '3.1', null)]);
+      fireEvent.click(screen.getByText(/Enduit/));
+      const chips = screen.getAllByTestId('recurring-occurrence');
+      expect(chips.map((c) => c.getAttribute('data-linked'))).toEqual(['true', 'true', 'false']);
+      expect(screen.getByText(/2 of 3 occurrences are linked/)).toBeTruthy();
+      expect(screen.queryByText('Link the occurrences')).toBeNull();
+      fireEvent.click(screen.getByText('Reconnect the detached lines (1)'));
+      await waitFor(() => expect(p.onDone).toHaveBeenCalled());
+      expect(spy).toHaveBeenCalledWith('b1', ['z'], 'x');
+    });
+
+    it('detaches one linked line through unlink', async () => {
+      const spy = vi.spyOn(boqApi, 'unlinkPosition').mockResolvedValue({} as never);
+      const p = setup([peer('x', '1.1', 'g'), peer('y', '2.1', 'g')]);
+      fireEvent.click(screen.getByText(/Enduit/));
+      fireEvent.click(screen.getByLabelText('Detach line 2.1'));
+      await waitFor(() => expect(p.onDone).toHaveBeenCalled());
+      expect(spy).toHaveBeenCalledWith('y');
+      expect(vi.mocked(p.onDone as (m: string) => void).mock.calls[0]![0]).toContain('Line 2.1 detached');
+    });
+
+    it('a line under a shared code is shown as blocked and is not sent', async () => {
+      const spy = vi.spyOn(boqApi, 'linkPeers').mockResolvedValue({ link_group_id: 'g', linked: 1, member_count: 2 });
+      setup([
+        peer('x', '1.1', null),
+        peer('y', '2.1', null),
+        peer('m', '3.1', 'code', { link_role: 'instance' } as Partial<Position>),
+      ]);
+      fireEvent.click(screen.getByText(/Enduit/));
+      expect(screen.getByText(/1 occurrence\(s\) follow a shared code/)).toBeTruthy();
+      fireEvent.click(screen.getByText('Link the occurrences'));
+      await waitFor(() => expect(spy).toHaveBeenCalledWith('b1', ['y'], 'x'));
+    });
+
+    it('a failed link is reported and a locked bill offers no link or detach', async () => {
+      vi.spyOn(boqApi, 'linkPeers').mockRejectedValue(new Error('Units differ'));
+      const p = setup([peer('x', '1.1', null), peer('y', '2.1', null)]);
+      fireEvent.click(screen.getByText(/Enduit/));
+      fireEvent.click(screen.getByText('Link the occurrences'));
+      await waitFor(() => expect(p.onError).toHaveBeenCalledWith('Units differ'));
+      cleanup();
+      setup([peer('x', '1.1', 'g'), peer('y', '2.1', 'g'), peer('z', '3.1', null)], { readOnly: true });
+      fireEvent.click(screen.getByText(/Enduit/));
+      expect(screen.queryByText(/Reconnect/)).toBeNull();
+      expect(screen.queryByLabelText(/Detach line/)).toBeNull();
+    });
+  });
 });
