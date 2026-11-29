@@ -189,7 +189,7 @@ async def run_measure(session: AsyncSession, stmt: Any) -> dict[str, Any]:
         async with session.begin_nested():
             row = (await session.execute(stmt)).one()
     except Exception as exc:
-        logger.info("dataflow: path measure unavailable: %s", type(exc).__name__)
+        logger.info("dataflow: path measure unavailable: %s: %s", type(exc).__name__, str(exc).splitlines()[:1])
         return {"state": "unknown"}
     count, value, latest = row[0], row[1], row[2]
     return {"count": int(count or 0), "value": _num(value), "latest_at": _iso(latest), "state": "ok"}

@@ -841,16 +841,26 @@ def backfill_region_variants(
     try:
         facts = build_fact_index(parquet_path)
         remaining = dict.fromkeys(facts.codes())
+        seen_variant_codes: set[str] = set()
         for index in iter_variant_indexes(parquet_path, chunk_size):
             result["variant_catalogs"] += len(index.components)
             result["position_catalogs"] += len(index.positions)
             chunk = index.codes()
+            seen_variant_codes.update(chunk)
             _apply_chunk(chunk, index, facts)
             for code in chunk:
                 remaining.pop(code, None)
         rest = list(remaining)
         for start in range(0, len(rest), 500):
             _apply_chunk(rest[start : start + 500], _VariantIndex(), facts)
+        # Parquet rows with neither variants nor facts still get the revision stamp an import writes.
+        import pyarrow.parquet as pq
+
+        seen = set(facts.codes()) | seen_variant_codes
+        described = pq.read_table(parquet_path, columns=["rate_code"]).column("rate_code").to_pylist()
+        bare = sorted({safe_str(code)[:100] for code in described} - seen - {""})
+        for start in range(0, len(bare), 500):
+            _apply_chunk(bare[start : start + 500], _VariantIndex(), facts)
         if facts.price_date is not None:
             where = sa.and_(c.region == region, c.source == "cwicr", c.price_as_of.is_(None))
             with engine.begin() as conn:

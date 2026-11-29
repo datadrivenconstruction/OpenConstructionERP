@@ -255,7 +255,7 @@ async def test_loading_an_old_region_again_adds_its_variants(
     engine: sa.Engine, parquet: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     for i in range(11):
-        _put(engine, f"F{i}")
+        _put(engine, f"X{i}")
     _put(engine, "A", components=_old_components())
 
     async def _find(_db_id: str) -> Path:
