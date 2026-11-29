@@ -794,6 +794,67 @@ class NoDuplicateOrdinals(ValidationRule):
         return results
 
 
+class LinkedOccurrencesAgree(ValidationRule):
+    """Linked occurrences of one line (issue #593) carry one unit and one rate.
+
+    An edit of any occurrence reaches the others, so a group whose lines
+    disagree was written past that path (an import, a locked bill unlocked
+    later, a direct database edit) and prices the same work twice.
+    """
+
+    rule_id = "boq_quality.linked_occurrences_agree"
+    name = "Linked Occurrences Agree"
+    standard = "boq_quality"
+    severity = Severity.WARNING
+    category = RuleCategory.CONSISTENCY
+    description = "Lines linked as occurrences of the same work share one unit and one unit rate"
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        locale = _get_locale(context)
+        groups: dict[str, list[dict[str, Any]]] = {}
+        for pos in _get_positions(context):
+            if pos.get("link_role") == "peer" and pos.get("link_group_id"):
+                groups.setdefault(str(pos["link_group_id"]), []).append(pos)
+
+        results: list[RuleResult] = []
+        for members in groups.values():
+            if len(members) < 2:
+                continue
+            units = {str(m.get("unit") or "").strip().casefold() for m in members}
+            rates: set[Decimal] = set()
+            for m in members:
+                try:
+                    rates.add(Decimal(str(m.get("unit_rate") or 0)).quantize(Decimal("0.01")))
+                except (InvalidOperation, ValueError):
+                    rates.add(Decimal("-1"))
+            passed = len(units) == 1 and len(rates) == 1
+            ordinals = ", ".join(str(m.get("ordinal") or "?") for m in members)
+            results.append(
+                RuleResult(
+                    rule_id=self.rule_id,
+                    rule_name=self.name,
+                    severity=self.severity,
+                    category=self.category,
+                    passed=passed,
+                    message=(
+                        _ok(locale)
+                        if passed
+                        else translate(
+                            "boq_quality.linked_occurrences_agree.fail",
+                            locale=locale,
+                            ordinals=ordinals,
+                        )
+                    ),
+                    element_ref=members[0].get("id"),
+                    details={} if passed else {"position_ids": [m.get("id") for m in members]},
+                    suggestion=(
+                        None if passed else translate("boq_quality.linked_occurrences_agree.suggestion", locale=locale)
+                    ),
+                )
+            )
+        return results
+
+
 class UnitRateInRange(ValidationRule):
     rule_id = "boq_quality.unit_rate_in_range"
     name = "Unit Rate Anomaly Detection"
@@ -13155,6 +13216,7 @@ def register_builtin_rules() -> None:
         (PositionHasUnitRate(), None),
         (PositionHasDescription(), None),
         (NoDuplicateOrdinals(), None),
+        (LinkedOccurrencesAgree(), None),
         (UnitRateInRange(), None),
         (NegativeValues(), None),
         (UnrealisticRate(), None),

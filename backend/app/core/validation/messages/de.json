@@ -255,6 +255,10 @@
       "fail_import": "Import aus {format}: Position {ordinal}, {field} kam nicht unversehrt an (Datei: {original}, LV: {written})",
       "fail_export": "Export nach {format}: Position {ordinal}, {field} wurde nicht unversehrt ausgegeben (LV: {original}, Datei: {written})",
       "suggestion": "Öffnen Sie den Austauschbericht dieser Datei, korrigieren Sie die Zeile oder die Quelle und wiederholen Sie den Austausch"
+    },
+    "linked_occurrences_agree": {
+      "fail": "Die verknüpften Vorkommen {ordinals} haben unterschiedliche Preise oder Einheiten.",
+      "suggestion": "Öffnen Sie Wiederkehrende Positionen und verknüpfen Sie die Vorkommen erneut, ausgehend von der richtigen Position."
     }
   },
   "din276": {

@@ -255,6 +255,10 @@
       "fail_import": "Import fra {format}: post {ordinal}, {field} kom ikke fram uskadd (fil: {original}, mengdebeskrivelse: {written})",
       "fail_export": "Eksport til {format}: post {ordinal}, {field} gikk ikke ut uskadd (mengdebeskrivelse: {original}, fil: {written})",
       "suggestion": "Åpne utvekslingsrapporten for denne filen, rett opp linjen eller kilden og gjenta utvekslingen"
+    },
+    "linked_occurrences_agree": {
+      "fail": "De koblede forekomstene {ordinals} har ulik pris eller enhet.",
+      "suggestion": "Åpne gjentatte linjer og koble forekomstene på nytt fra den riktige."
     }
   },
   "din276": {

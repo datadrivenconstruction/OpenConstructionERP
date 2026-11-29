@@ -255,6 +255,10 @@
       "fail_import": "Import innen: {format}: {ordinal}. tétel, a(z) {field} nem érkezett meg sértetlenül (fájl: {original}, kiírás: {written})",
       "fail_export": "Export ide: {format}: {ordinal}. tétel, a(z) {field} nem távozott sértetlenül (kiírás: {original}, fájl: {written})",
       "suggestion": "Nyissa meg a fájl adatcsere-jelentését, javítsa a sort vagy a forrást, és ismételje meg az adatcserét"
+    },
+    "linked_occurrences_agree": {
+      "fail": "A(z) {ordinals} összekapcsolt előfordulások ára vagy mértékegysége eltér.",
+      "suggestion": "Nyissa meg az ismétlődő tételeket, és kapcsolja össze újra az előfordulásokat a helyesből kiindulva."
     }
   },
   "din276": {

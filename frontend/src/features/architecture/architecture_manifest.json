@@ -29375,6 +29375,7 @@
         "pdf_details.py",
         "pdf_details_router.py",
         "pdf_export.py",
+        "peer_lines.py",
         "permissions.py",
         "price_alignment.py",
         "price_list_carry.py",
@@ -30643,6 +30644,13 @@
           "handler": "bulk_update_positions",
           "response_model": "BulkUpdateResult",
           "request_schema": "BulkPositionUpdate"
+        },
+        {
+          "method": "POST",
+          "path": "/boqs/{boq_id}/positions/link-peers/",
+          "handler": "link_peer_lines",
+          "response_model": "PeerLinkResponse",
+          "request_schema": "PeerLinkRequest"
         },
         {
           "method": "POST",
@@ -32755,8 +32763,54 @@
               "default": "0"
             },
             {
+              "name": "peer_count",
+              "type": "int",
+              "default": "0"
+            },
+            {
               "name": "members",
               "type": "list[LinkedPositionInfo]"
+            }
+          ]
+        },
+        {
+          "class_name": "PeerLinkRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Body of ``POST /boqs/{boq_id}/positions/link-peers/`` (issue #593).\n\n``ids`` take the definition of ``source_id`` and keep their own quantity.\nWhen the source is already linked, the lines join its group.",
+          "fields": [
+            {
+              "name": "ids",
+              "type": "list[UUID]"
+            },
+            {
+              "name": "source_id",
+              "type": "UUID"
+            }
+          ]
+        },
+        {
+          "class_name": "PeerLinkResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Outcome of linking occurrences: the group, how many joined, its size.",
+          "fields": [
+            {
+              "name": "link_group_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "linked",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "member_count",
+              "type": "int",
+              "default": "0"
             }
           ]
         },
@@ -349846,9 +349900,9 @@
     "total_models": 992,
     "total_columns": 11615,
     "total_relationships": 264,
-    "total_routes": 5629,
-    "total_schemas": 5264,
-    "total_python_files": 4065,
+    "total_routes": 5630,
+    "total_schemas": 5266,
+    "total_python_files": 4066,
     "frontend_features": 254,
     "frontend_ts_files": 4619,
     "frontend_backend_mapped": 224

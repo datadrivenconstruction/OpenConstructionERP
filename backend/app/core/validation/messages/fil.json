@@ -255,6 +255,10 @@
       "fail_import": "Import mula sa {format}: item {ordinal}, ang {field} ay hindi dumating nang buo (file: {original}, bill: {written})",
       "fail_export": "Export sa {format}: item {ordinal}, ang {field} ay hindi naisulat nang buo (bill: {original}, file: {written})",
       "suggestion": "Buksan ang ulat ng palitan ng file na ito, ayusin ang hilera o ang pinagmulan, at ulitin ang palitan"
+    },
+    "linked_occurrences_agree": {
+      "fail": "Magkaiba ang presyo o yunit ng mga naka-ugnay na pag-ulit {ordinals}.",
+      "suggestion": "Buksan ang mga umuulit na linya at iugnay muli ang mga pag-ulit mula sa tamang linya."
     }
   },
   "din276": {

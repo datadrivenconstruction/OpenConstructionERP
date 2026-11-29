@@ -102,25 +102,54 @@ export interface RecurringLine {
   rates: number[];
   /** The occurrences carry more than one unit rate. */
   drifting: boolean;
+  /** Issue #593: the peer group most of the occurrences are linked in, if any. */
+  groupId: string | null;
+  /** Occurrences in that group. */
+  linkedIds: string[];
+  /** Occurrences that could join it (not linked, or detached). */
+  detachedIds: string[];
+  /** Occurrences that follow a shared code or another group and cannot be linked here. */
+  blockedIds: string[];
 }
 
+type RecurringRow = Pick<Position, 'id' | 'description' | 'unit' | 'quantity' | 'unit_rate'> &
+  Partial<Pick<Position, 'link_role' | 'link_group_id'>>;
+
 /** Lines that recur across the bill (same description and unit), most frequent first. */
-export function recurringLines(positions: ReadonlyArray<Pick<Position, 'id' | 'description' | 'unit' | 'quantity' | 'unit_rate'>>): RecurringLine[] {
-  const groups = new Map<string, RecurringLine>();
+export function recurringLines(positions: ReadonlyArray<RecurringRow>): RecurringLine[] {
+  const groups = new Map<string, RecurringLine & { rows: RecurringRow[] }>();
   for (const p of positions) {
     if (isHeader(p)) continue;
     const description = (p.description ?? '').trim().replace(/\s+/g, ' ');
     if (!description) continue;
     const unit = (p.unit ?? '').trim();
     const key = `${description.toLowerCase()}\u0000${unit.toLowerCase()}`;
-    const g = groups.get(key) ?? { key, description, unit, ids: [], rates: [], drifting: false };
+    const g = groups.get(key) ?? {
+      key, description, unit, ids: [], rates: [], drifting: false,
+      groupId: null, linkedIds: [], detachedIds: [], blockedIds: [], rows: [],
+    };
     g.ids.push(p.id);
     g.rates.push(Number(p.unit_rate) || 0);
+    g.rows.push(p);
     groups.set(key, g);
   }
   const out = [...groups.values()].filter((g) => g.ids.length > 1);
-  for (const g of out) g.drifting = new Set(g.rates.map((r) => Math.round(r * 10000))).size > 1;
-  return out.sort((a, b) => b.ids.length - a.ids.length || compareNames(a.description, b.description));
+  for (const g of out) {
+    g.drifting = new Set(g.rates.map((r) => Math.round(r * 10000))).size > 1;
+    const sizes = new Map<string, number>();
+    for (const r of g.rows) {
+      if (r.link_role === 'peer' && r.link_group_id) sizes.set(r.link_group_id, (sizes.get(r.link_group_id) ?? 0) + 1);
+    }
+    g.groupId = [...sizes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+    for (const r of g.rows) {
+      if (g.groupId && r.link_group_id === g.groupId) g.linkedIds.push(r.id);
+      else if (r.link_group_id && (r.link_role === 'master' || r.link_role === 'instance' || r.link_role === 'peer')) g.blockedIds.push(r.id);
+      else g.detachedIds.push(r.id);
+    }
+  }
+  return out
+    .map(({ rows: _rows, ...line }) => line)
+    .sort((a, b) => b.ids.length - a.ids.length || compareNames(a.description, b.description));
 }
 
 /**

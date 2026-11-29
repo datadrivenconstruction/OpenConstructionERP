@@ -255,6 +255,10 @@
       "fail_import": "从 {format} 导入：清单项 {ordinal}，{field} 未完整到达（文件：{original}，清单：{written}）",
       "fail_export": "导出至 {format}：清单项 {ordinal}，{field} 未完整输出（清单：{original}，文件：{written}）",
       "suggestion": "打开此文件的交换报告，更正该行或来源，然后重复交换"
+    },
+    "linked_occurrences_agree": {
+      "fail": "已关联的重复项 {ordinals} 单价或单位不一致。",
+      "suggestion": "打开重复清单项，从正确的那一行重新关联。"
     }
   },
   "din276": {

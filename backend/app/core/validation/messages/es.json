@@ -255,6 +255,10 @@
       "fail_import": "Importación desde {format}: la partida {ordinal}, {field} no llegó intacta (archivo: {original}, presupuesto: {written})",
       "fail_export": "Exportación a {format}: la partida {ordinal}, {field} no salió intacta (presupuesto: {original}, archivo: {written})",
       "suggestion": "Abra el informe de intercambio de este archivo, corrija la línea o el origen y repita el intercambio"
+    },
+    "linked_occurrences_agree": {
+      "fail": "Las apariciones vinculadas {ordinals} tienen distinto precio o unidad.",
+      "suggestion": "Abra Líneas repetidas y vuelva a vincular las apariciones desde la línea correcta."
     }
   },
   "din276": {

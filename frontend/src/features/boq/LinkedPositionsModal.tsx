@@ -134,12 +134,18 @@ export function LinkedPositionsModal({
           ) : (
             <>
               <p className="mb-3 text-xs text-content-tertiary">
-                {t('boq.linked_positions_count', {
-                  defaultValue:
-                    '{{total}} positions share this code ({{instances}} linked instance(s)). The master is the definition of record; editing it propagates to every instance in this project.',
-                  total: data.total_count,
-                  instances: data.instance_count,
-                })}
+                {(data.peer_count ?? 0) > 0
+                  ? t('boq.linked_peers_count', {
+                      defaultValue:
+                        '{{total}} occurrences of this line are linked. An edit of any of them reaches the others; each keeps its own quantity.',
+                      total: data.total_count,
+                    })
+                  : t('boq.linked_positions_count', {
+                      defaultValue:
+                        '{{total}} positions share this code ({{instances}} linked instance(s)). The master is the definition of record; editing it propagates to every instance in this project.',
+                      total: data.total_count,
+                      instances: data.instance_count,
+                    })}
               </p>
               <ul className="divide-y divide-border-light/60 rounded-lg border border-border-light overflow-hidden">
                 {data.members.map((m) => (
@@ -162,9 +168,11 @@ export function LinkedPositionsModal({
                           ? t('boq.link_role_master', {
                               defaultValue: 'Master (definition of record)',
                             })
-                          : t('boq.link_role_instance', {
-                              defaultValue: 'Linked instance',
-                            })
+                          : m.link_role === 'peer'
+                            ? t('boq.link_role_peer', { defaultValue: 'Linked occurrence' })
+                            : t('boq.link_role_instance', {
+                                defaultValue: 'Linked instance',
+                              })
                       }
                     >
                       {m.is_master ? (

@@ -255,6 +255,10 @@
       "fail_import": "{format}에서 가져오기: 항목 {ordinal}, {field}이(가) 온전히 도착하지 않았습니다 (파일: {original}, 내역서: {written})",
       "fail_export": "{format}(으)로 내보내기: 항목 {ordinal}, {field}이(가) 온전히 나가지 않았습니다 (내역서: {original}, 파일: {written})",
       "suggestion": "이 파일의 교환 보고서를 열고, 행 또는 원본을 수정한 다음 교환을 다시 실행하세요"
+    },
+    "linked_occurrences_agree": {
+      "fail": "연결된 반복 항목 {ordinals}의 단가 또는 단위가 다릅니다.",
+      "suggestion": "반복 항목을 열고 올바른 항목에서 다시 연결하세요."
     }
   },
   "din276": {

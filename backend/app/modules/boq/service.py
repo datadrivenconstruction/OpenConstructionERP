@@ -17,6 +17,7 @@ Stateless service layer. Handles:
 - Activity log queries
 """
 
+import copy
 import logging
 import math
 import re
@@ -313,6 +314,16 @@ from app.modules.boq.models import (
     Position,
     QuantityLink,
 )
+from app.modules.boq.peer_lines import (
+    MAX_PEER_LINK_IDS,
+    PEER,
+    PEER_FIELDS,
+    PEER_META_KEYS,
+    changed_meta_keys,
+    peer_metadata,
+    same_rate,
+    same_unit,
+)
 from app.modules.boq.price_list_carry import PRICE_LIST_KEY, carry_from_link, linked_cost_item_id
 from app.modules.boq.repository import (
     ActivityLogRepository,
@@ -324,6 +335,7 @@ from app.modules.boq.repository import (
 from app.modules.boq.resource_basis import (
     BASIS_KEY,
     PER_POSITION,
+    ROW_POSITION_QUANTITY_KEY,
     apply_resource_basis,
     resource_basis,
     rows_at_position_quantities,
@@ -2804,7 +2816,7 @@ class BOQService:
         # matching instance children (group id alone can't - every node in
         # the subtree shares it). Standalone copies (no group) get no marker.
         _root_meta = _copy_definition_metadata(source.metadata_)
-        if link_group_id is not None:
+        if link_group_id is not None and link_role != PEER:
             _root_meta["_link_src"] = str(source.id)
 
         # Issue #457: a clone of a norm-priced line was priced from that norm.
@@ -4437,6 +4449,14 @@ class BOQService:
         _link_role_before = getattr(position, "link_role", None)
         _link_group_before = getattr(position, "link_group_id", None)
         _ref_code_before = getattr(position, "reference_code", None)
+        # Issue #593: a peer sends the other lines what the write changed, so
+        # the definition before the write is kept as plain values.
+        _peer_before: dict[str, Any] | None = None
+        if _link_role_before == PEER and _link_group_before is not None:
+            _peer_before = {f: copy.deepcopy(getattr(position, f, None)) for f in PEER_FIELDS}
+            _peer_before["metadata_"] = copy.deepcopy(
+                position.metadata_ if isinstance(position.metadata_, dict) else {}
+            )
 
         fields = data.model_dump(exclude_unset=True)
 
@@ -4722,6 +4742,23 @@ class BOQService:
                     "resources": [dict(r) if isinstance(r, dict) else r for r in _stored_rows],
                 }
                 fields["metadata_"] = meta
+        # Issue #593: a peer shares its norms with the group, so a new quantity
+        # rescales its whole-line resource quantities and keeps the group's
+        # price, unless the same request changed the resources themselves.
+        _peer_keep_rate = False
+        if (
+            _peer_before is not None
+            and _basis == PER_POSITION
+            and triggered_by_qty
+            and isinstance(meta, dict)
+            and isinstance(meta.get("resources"), list)
+            and meta["resources"] == _stored_meta_basis.get("resources")
+        ):
+            meta["resources"] = [
+                {k: v for k, v in r.items() if k != ROW_POSITION_QUANTITY_KEY} if isinstance(r, dict) else r
+                for r in meta["resources"]
+            ]
+            _peer_keep_rate = "unit_rate" not in fields
         if (
             isinstance(meta, dict)
             and (_basis == PER_POSITION or _basis_switched)
@@ -4792,6 +4829,10 @@ class BOQService:
                 # Rows entered for the whole position divide by the position
                 # quantity instead (issue #555, ``_derived_unit_rate_str``).
                 new_unit_rate = _derived_unit_rate_str(resources, meta, new_quantity, _fx_map, _fx_base_ccy or "")
+                if _peer_keep_rate:
+                    # The norms did not change, so the rate is the group's;
+                    # re-deriving it through whole-line quantities only adds rounding.
+                    new_unit_rate = position.unit_rate
                 fields["unit_rate"] = new_unit_rate
 
         # OC-21: when the user directly patches unit_rate WITHOUT changing
@@ -5441,6 +5482,30 @@ class BOQService:
                     position_id,
                 )
 
+        # ── Issue #593: a peer edit reaches the other lines of its group ──
+        # Only what this write changed travels: the definition columns whose
+        # stored value moved and the definition metadata keys that differ.
+        _peer_propagated = 0
+        if _peer_before is not None and fields:
+            _peer_cols = {
+                f
+                for f in PEER_FIELDS
+                if not (
+                    same_rate(getattr(position, f, None), _peer_before[f])
+                    if f == "unit_rate"
+                    else getattr(position, f, None) == _peer_before[f]
+                )
+            }
+            _peer_keys = changed_meta_keys(_peer_before["metadata_"], position.metadata_)
+            # No catch-all here: a group left half rewritten would price the
+            # same work twice in one bill, so a failure fails the edit.
+            if _peer_cols or _peer_keys:
+                _peer_propagated = await self._propagate_to_peers(
+                    position, group_id=_link_group_before, columns=_peer_cols, meta_keys=_peer_keys
+                )
+                if _peer_propagated:
+                    await self.session.refresh(position)
+
         # ── BUG-AUDIT01: build the field-level diff payload ──────────────
         # ``_audit_before`` snapshotted attributes BEFORE the UPDATE; we
         # snapshot again now to compose ``{"field": {"old": ..., "new": ...}}``
@@ -5572,12 +5637,13 @@ class BOQService:
         # locked bill is reported even when nothing else was written, so the
         # editor never reads silence as "every bill took the change".
         _skip_info = _locked_skips.as_info()
-        if _propagated_count or _did_unlink_instance or _resource_propagated or _skip_info:
+        if _propagated_count or _did_unlink_instance or _resource_propagated or _skip_info or _peer_propagated:
             try:
                 position._link_propagation_info = {  # type: ignore[attr-defined]
                     "propagated_to": _propagated_count,
                     "unlinked": _did_unlink_instance,
                     "resource_propagated_to": _resource_propagated,
+                    "peer_propagated_to": _peer_propagated,
                     **_skip_info,
                 }
             except Exception:  # noqa: BLE001 - purely cosmetic
@@ -5669,7 +5735,11 @@ class BOQService:
                     fields["quantity"] = float(_quantize_money(_to_decimal(fields["quantity"], default=Decimal("0"))))
                 if fields.get("unit_rate") is not None:
                     fields["unit_rate"] = _quantize_money(_to_decimal(fields["unit_rate"], default=Decimal("0")))
-                data = PositionUpdate(**fields, version=edit.version)
+                # Every version was checked above; a row whose version moved since
+                # was rewritten by an earlier edit of this batch (a linked
+                # occurrence, issue #593), not by another writer.
+                _version = edit.version if int(loaded[edit.id].version or 0) == edit.version else None
+                data = PositionUpdate(**fields, version=_version)
                 updated.append(await self.update_position(edit.id, data, actor_id=actor_id))
 
         log_id: uuid.UUID | None = None
@@ -5756,8 +5826,20 @@ class BOQService:
             if getattr(row, "link_role", None) == "master" and row.link_group_id is not None
         }
 
+        # Issue #593: an edit of one occurrence already reached its linked
+        # occurrences, so a definition change is applied once per peer group
+        # (a rate factor applied per line would compound). Quantities stay per line.
+        _definition_style = payload.quantity_factor is None and not (
+            payload.updates is not None and not ({*PEER_FIELDS, "metadata"} & set(payload.updates))
+        )
+        _peer_groups_done: set[uuid.UUID] = set()
+
         # Materialise the per-row PositionUpdate payload.
         for pid, row in positions.items():
+            _peer_group = row.link_group_id if getattr(row, "link_role", None) == PEER else None
+            if _definition_style and _peer_group is not None and _peer_group in _peer_groups_done:
+                updated += 1
+                continue
             try:
                 if payload.set_rate is not None:
                     if (
@@ -5816,6 +5898,8 @@ class BOQService:
                     update_data = PositionUpdate(quantity=float(_quantize_money(new_q)))
                 await self.update_position(pid, update_data, actor_id=actor_id)
                 updated += 1
+                if _peer_group is not None:
+                    _peer_groups_done.add(_peer_group)
             except HTTPException:
                 failed_ids.append(pid)
             except ValueError:
@@ -6316,6 +6400,9 @@ class BOQService:
                 )
 
         await self.position_repo.delete(position_id)
+        # Issue #593: an occurrence group left with one line is dissolved.
+        await self.session.flush()
+        await self._dissolve_lone_peer_groups_in_bill(uuid.UUID(boq_id))
 
         # Clean up Activity references to deleted positions so the schedule
         # module doesn't retain dead IDs in Activity.boq_position_ids JSON arrays.
@@ -7482,8 +7569,14 @@ class BOQService:
         # flush/bulk_create that may expire the ORM objects (MissingGreenlet fix).
         captured_positions: list[dict] = []
         new_positions: list[Position] = []
+        # Issue #593: linked occurrences live in one bill, so the copy gets
+        # groups of its own with the same members.
+        peer_groups: dict[uuid.UUID, uuid.UUID] = {}
         for pos in positions:
             pos_id = pos.id
+            pos_peer_group: uuid.UUID | None = None
+            if getattr(pos, "link_role", None) == PEER and pos.link_group_id is not None:
+                pos_peer_group = peer_groups.setdefault(pos.link_group_id, uuid.uuid4())
             pos_parent_id = pos.parent_id
             pos_ordinal = pos.ordinal
             pos_description = pos.description
@@ -7535,6 +7628,8 @@ class BOQService:
                 norm_work_key=pos_norm_work_key,
                 validation_status="pending",
                 reference_code=pos_reference_code,
+                link_group_id=pos_peer_group,
+                link_role=PEER if pos_peer_group is not None else None,
                 metadata_=pos_metadata,
                 sort_order=pos_sort_order,
             )
@@ -7781,14 +7876,20 @@ class BOQService:
             _dup_ordinal = _base_ordinal
         _project_id = await self.position_repo.project_id_for_boq(source.boq_id)
         _fresh_code = await self._resolve_create_reference_code(_project_id, None)
+        # Issue #593: a copy of a linked occurrence is one more occurrence of
+        # the same work, so it joins the group (a peer has no sub-lines).
+        _peer_group = None
+        if getattr(source, "link_role", None) == PEER and source.link_group_id is not None:
+            if not await self.position_repo.list_children(position_id):
+                _peer_group = source.link_group_id
         new_position = await self._clone_subtree(
             source,
             boq_id=source.boq_id,
             new_parent_id=source.parent_id,
             ordinal=_dup_ordinal,
             quantity=source.quantity,
-            link_group_id=None,
-            link_role=None,
+            link_group_id=_peer_group,
+            link_role=PEER if _peer_group is not None else None,
             reference_code=_fresh_code,
         )
 
@@ -7810,6 +7911,212 @@ class BOQService:
             source.boq_id,
         )
         return new_position
+
+    # ── Issue #593: linked occurrences of a recurring line ────────────────
+
+    async def _propagate_to_peers(
+        self,
+        source: Position,
+        *,
+        group_id: uuid.UUID,
+        columns: set[str] | frozenset[str],
+        meta_keys: set[str] | frozenset[str],
+        target_ids: set[uuid.UUID] | None = None,
+    ) -> int:
+        """Send ``columns`` and ``meta_keys`` of ``source`` to the other peers of its group.
+
+        Each target keeps its quantity and recomputes its own total; see
+        :mod:`app.modules.boq.peer_lines` for what travels. A target that
+        already holds the values is not written.
+
+        Returns:
+            The number of lines rewritten.
+        """
+        src = {f: copy.deepcopy(getattr(source, f, None)) for f in PEER_FIELDS}
+        src_meta = copy.deepcopy(source.metadata_ if isinstance(source.metadata_, dict) else {})
+        src_id, src_boq_id = source.id, source.boq_id
+        group = await self.position_repo.list_link_group(group_id)
+        snap = [
+            {
+                "id": g.id,
+                "role": g.link_role,
+                "boq_id": g.boq_id,
+                "ordinal": g.ordinal,
+                "quantity": g.quantity,
+                "unit_rate": g.unit_rate,
+                "version": int(g.version or 0),
+                "values": {f: getattr(g, f, None) for f in PEER_FIELDS},
+                "meta": copy.deepcopy(g.metadata_) if isinstance(g.metadata_, dict) else {},
+            }
+            for g in group
+        ]
+        count = 0
+        for s in snap:
+            if s["id"] == src_id or s["role"] != PEER or s["boq_id"] != src_boq_id:
+                continue
+            if target_ids is not None and s["id"] not in target_ids:
+                continue
+            upd: dict[str, Any] = {}
+            for f in columns:
+                same = same_rate(s["values"][f], src[f]) if f == "unit_rate" else s["values"][f] == src[f]
+                if not same:
+                    upd[f] = copy.deepcopy(src[f])
+            if meta_keys:
+                new_meta = peer_metadata(s["meta"], src_meta, meta_keys, s["quantity"])
+                if new_meta != s["meta"]:
+                    upd["metadata_"] = new_meta
+            if not upd:
+                continue
+            upd["total"] = _compute_total(s["quantity"], upd.get("unit_rate", s["unit_rate"]))
+            upd["version"] = s["version"] + 1
+            await self.position_repo.update_fields(s["id"], **upd)
+            count += 1
+            await _safe_publish(
+                "boq.position.updated",
+                {
+                    "position_id": str(s["id"]),
+                    "boq_id": str(s["boq_id"]),
+                    "ordinal": s["ordinal"],
+                    "changes": {"propagated_from": str(src_id)},
+                    "kind": "peer_propagation",
+                },
+                source_module="oe_boq",
+                session=self.session,
+            )
+        if count:
+            await self.session.flush()
+        return count
+
+    async def link_peer_lines(
+        self,
+        boq_id: uuid.UUID,
+        ids: Sequence[uuid.UUID],
+        source_id: uuid.UUID,
+        *,
+        actor_id: uuid.UUID | None = None,
+    ) -> dict[str, Any]:
+        """Link lines of one bill as occurrences of the same work.
+
+        The lines take the definition of ``source_id`` (description, unit,
+        rate, classification, resources, cost item) and keep their own
+        quantity, model elements, measurements and reference code. When the
+        source already belongs to a peer group the lines join it, which is how
+        a detached occurrence is reconnected.
+
+        Raises:
+            HTTPException 404: a line is not in this bill.
+            HTTPException 409: the bill is locked, or a line belongs to a
+                master/instance group or to another peer group.
+            HTTPException 422: a section, a line with sub-lines, a unit other
+                than the source's, or more than ``MAX_PEER_LINK_IDS`` lines.
+        """
+        await self._ensure_boq_writable(boq_id)
+        wanted = list(dict.fromkeys([source_id, *ids]))
+        if len(wanted) > MAX_PEER_LINK_IDS:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=f"At most {MAX_PEER_LINK_IDS} lines can be linked at once.",
+            )
+        rows = {r.id: r for r in await self.position_repo.list_by_ids(wanted)}
+        for pid in wanted:
+            row = rows.get(pid)
+            if row is None or row.boq_id != boq_id:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Position {pid} not found in BOQ {boq_id}",
+                )
+        source = rows[source_id]
+        source_group = source.link_group_id if source.link_role == PEER else None
+        parents = set(
+            (await self.session.execute(select(Position.parent_id).where(Position.parent_id.in_(wanted)).distinct()))
+            .scalars()
+            .all()
+        )
+        for pid in wanted:
+            row = rows[pid]
+            if _is_section(row) or pid in parents:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=f"Line {row.ordinal} is a section or has sub-lines; only single lines can be linked.",
+                )
+            if row.link_role in ("master", "instance") and row.link_group_id is not None:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"Line {row.ordinal} follows a shared code; unlink it before linking it here.",
+                )
+            if row.link_role == PEER and row.link_group_id is not None and row.link_group_id != source_group:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"Line {row.ordinal} is already linked to other lines; unlink it first.",
+                )
+            if not same_unit(row.unit, source.unit):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=f"Line {row.ordinal} is measured in '{row.unit}', not '{source.unit}'.",
+                )
+        joining = {
+            pid
+            for pid in wanted
+            if pid != source_id and (source_group is None or rows[pid].link_group_id != source_group)
+        }
+        if not joining:
+            return {"link_group_id": source_group, "linked": 0, "member_count": 0}
+        group_id = source_group or uuid.uuid4()
+        if source_group is None:
+            await self.position_repo.update_fields(
+                source_id, link_group_id=group_id, link_role=PEER, version=int(source.version or 0) + 1
+            )
+        for pid in joining:
+            await self.position_repo.update_fields(
+                pid, link_group_id=group_id, link_role=PEER, version=int(rows[pid].version or 0) + 1
+            )
+        await self.session.flush()
+        source = await self.position_repo.get_by_id(source_id) or source
+        await self._propagate_to_peers(
+            source,
+            group_id=group_id,
+            columns=set(PEER_FIELDS),
+            meta_keys=PEER_META_KEYS,
+            target_ids=joining,
+        )
+        member_count = len(await self.position_repo.list_link_group(group_id))
+        if actor_id is not None:
+            try:
+                await self.log_activity(
+                    user_id=actor_id,
+                    action="position.peers_linked",
+                    target_type="position",
+                    description=f"Linked {len(joining)} occurrence(s) to line {source.ordinal}",
+                    project_id=await self.position_repo.project_id_for_boq(boq_id),
+                    boq_id=boq_id,
+                    target_id=source_id,
+                    changes={"ids": sorted(str(i) for i in joining)},
+                    metadata_={"link_group_id": str(group_id)},
+                )
+            except Exception:  # noqa: BLE001 - best-effort
+                logger.debug("Activity-log for peer link failed", exc_info=True)
+        return {"link_group_id": group_id, "linked": len(joining), "member_count": member_count}
+
+    async def _dissolve_lone_peer_groups(self, group_ids: set[uuid.UUID]) -> None:
+        """A peer group left with one line is no group: clear that line's link."""
+        for gid in group_ids:
+            members = [m for m in await self.position_repo.list_link_group(gid) if m.link_role == PEER]
+            if len(members) == 1:
+                await self.position_repo.update_fields(members[0].id, link_group_id=None, link_role=None)
+
+    async def _dissolve_lone_peer_groups_in_bill(self, boq_id: uuid.UUID) -> None:
+        """Clear the link of every peer left alone in its group in one bill (after a delete)."""
+        from sqlalchemy import func
+
+        stmt = (
+            select(Position.link_group_id)
+            .where(Position.boq_id == boq_id, Position.link_role == PEER, Position.link_group_id.is_not(None))
+            .group_by(Position.link_group_id)
+            .having(func.count(Position.id) == 1)
+        )
+        lone = {gid for gid in (await self.session.execute(stmt)).scalars().all() if gid is not None}
+        if lone:
+            await self._dissolve_lone_peer_groups(lone)
 
     # ── Issue #127: explicit link management ──────────────────────────────
 
@@ -7877,6 +8184,8 @@ class BOQService:
             link_role=None,
             version=_pos_version + 1,
         )
+        if role == PEER:
+            await self._dissolve_lone_peer_groups({group_id})
         await self.session.flush()
         # Re-fetch the position so the return value + router serialization
         # (``_position_to_response``) report the unlinked state written above.
@@ -7987,6 +8296,7 @@ class BOQService:
 
         members = [_info(p) for p in members_src]
         instance_count = sum(1 for p in members_src if getattr(p, "link_role", None) == "instance")
+        peer_count = sum(1 for p in members_src if getattr(p, "link_role", None) == PEER)
         return PositionLinksResponse(
             reference_code=ref_code,
             link_group_id=group_id,
@@ -7994,6 +8304,7 @@ class BOQService:
             master_id=master_id,
             total_count=len(members_src),
             instance_count=instance_count,
+            peer_count=peer_count,
             members=members,
         )
 
@@ -8247,6 +8558,10 @@ class BOQService:
                             delta = d
                             break
                     if not delta:
+                        continue
+                    # A line that already holds the new values (a linked
+                    # occurrence the peer pass just rewrote) is not counted again.
+                    if all(_same_resource_value(f, r.get(f), v) for f, v in delta.items()):
                         continue
                     for f, v in delta.items():
                         r[f] = v
@@ -9699,6 +10014,13 @@ class BOQService:
                     # line come back with it on restore.
                     "cad_element_ids": list(p.cad_element_ids or []),
                     "cad_model_id": getattr(p, "cad_model_id", None),
+                    # Issue #593: linked occurrences come back linked. Only peer
+                    # groups: they live in this bill, a shared code does not.
+                    "peer_group": (
+                        str(p.link_group_id)
+                        if getattr(p, "link_role", None) == PEER and p.link_group_id is not None
+                        else None
+                    ),
                 }
             )
             grand_total += _to_decimal(p.total)
@@ -9962,6 +10284,7 @@ class BOQService:
         # position's OLD id to the freshly created row so the parent links can
         # be re-threaded in a second pass below.
         old_to_new: dict[str, Position] = {}
+        restored_peer_groups: dict[str, uuid.UUID] = {}
         for pdata in data.get("positions", []):
             # Issue #457. Derived from the snapshot's metadata rather than
             # added to what ``create_snapshot`` captures, which recovers the
@@ -9985,6 +10308,9 @@ class BOQService:
                 cad_element_ids=list(pdata.get("cad_element_ids") or []),
                 cad_model_id=pdata.get("cad_model_id"),
             )
+            if pdata.get("peer_group"):
+                pos.link_group_id = restored_peer_groups.setdefault(str(pdata["peer_group"]), uuid.uuid4())
+                pos.link_role = PEER
             self.session.add(pos)
             old_id = pdata.get("id")
             if old_id:

@@ -255,6 +255,10 @@
       "fail_import": "Import din {format}: poziția {ordinal}, {field} nu a ajuns intact (fișier: {original}, deviz: {written})",
       "fail_export": "Export în {format}: poziția {ordinal}, {field} nu a plecat intact (deviz: {original}, fișier: {written})",
       "suggestion": "Deschideți raportul de schimb al acestui fișier, corectați linia sau sursa și repetați schimbul"
+    },
+    "linked_occurrences_agree": {
+      "fail": "Aparițiile legate {ordinals} au prețuri sau unități diferite.",
+      "suggestion": "Deschideți liniile recurente și legați din nou aparițiile pornind de la cea corectă."
     }
   },
   "din276": {

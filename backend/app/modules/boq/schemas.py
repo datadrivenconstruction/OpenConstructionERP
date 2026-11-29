@@ -1201,7 +1201,8 @@ class PositionResponse(BaseModel):
     link_role: str | None = None
     link_group_id: UUID | None = None
     # Only populated for masters: how many OTHER positions reuse this code
-    # (linked instances) project-wide. None for instances / standalone.
+    # (linked instances) project-wide; for a peer (#593), how many other
+    # occurrences it is linked to. None for instances / standalone.
     linked_instance_count: int | None = None
 
     # ── Issue #457: the production norm this line was priced from ────────
@@ -1642,7 +1643,28 @@ class PositionLinksResponse(BaseModel):
     master_id: UUID | None = None
     total_count: int = 0
     instance_count: int = 0
+    # Issue #593: lines linked as occurrences of the same work (no master).
+    peer_count: int = 0
     members: list[LinkedPositionInfo] = Field(default_factory=list)
+
+
+class PeerLinkRequest(BaseModel):
+    """Body of ``POST /boqs/{boq_id}/positions/link-peers/`` (issue #593).
+
+    ``ids`` take the definition of ``source_id`` and keep their own quantity.
+    When the source is already linked, the lines join its group.
+    """
+
+    ids: list[UUID] = Field(..., min_length=1, max_length=500)
+    source_id: UUID
+
+
+class PeerLinkResponse(BaseModel):
+    """Outcome of linking occurrences: the group, how many joined, its size."""
+
+    link_group_id: UUID | None = None
+    linked: int = 0
+    member_count: int = 0
 
 
 # ── Activity log schemas ─────────────────────────────────────────────────────

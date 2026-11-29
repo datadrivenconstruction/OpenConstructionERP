@@ -1729,14 +1729,20 @@ export function OrdinalCellRenderer(params: ICellRendererParams) {
   // "instance" follows the master's definition but keeps its own ordinal &
   // quantity. Distinct styling + a tooltip showing the shared code and how
   // many positions share it.
-  const linkRole = data.link_role as 'master' | 'instance' | null | undefined;
+  const linkRole = data.link_role as 'master' | 'instance' | 'peer' | null | undefined;
   const refCode = (data.reference_code as string | null | undefined) ?? '';
   const linkedCount =
     typeof data.linked_instance_count === 'number'
       ? data.linked_instance_count
       : 0;
   const linkTooltip =
-    linkRole === 'master'
+    linkRole === 'peer'
+      ? t('boq.link_badge_peer', {
+          defaultValue:
+            'Linked occurrence - shares its rate and resources with {{count}} other line(s); an edit here reaches them',
+          count: linkedCount,
+        })
+      : linkRole === 'master'
       ? t('boq.link_badge_master', {
           defaultValue: 'Master of code {{code}} - {{count}} linked',
           code: refCode || (value as string),
@@ -1777,18 +1783,21 @@ export function OrdinalCellRenderer(params: ICellRendererParams) {
 
   return (
     <div className="flex items-center justify-end gap-1 overflow-hidden w-full">
-      {(linkRole === 'master' || linkRole === 'instance') && (
+      {(linkRole === 'master' || linkRole === 'instance' || linkRole === 'peer') && (
         <span
           className={`inline-flex h-4 shrink-0 items-center gap-0.5 rounded px-1 text-2xs font-semibold ${
             linkRole === 'master'
               ? 'bg-semantic-warning/15 text-semantic-warning'
-              : 'bg-oe-blue/10 text-oe-blue'
+              : linkRole === 'peer'
+                ? 'bg-oe-blue/15 text-oe-blue'
+                : 'bg-oe-blue/10 text-oe-blue'
           } cursor-help`}
           title={linkTooltip}
           aria-label={linkTooltip}
+          data-testid={linkRole === 'peer' ? 'boq-peer-link-badge' : undefined}
         >
           <Link2 size={9} />
-          {linkRole === 'master' && linkedCount > 0 ? linkedCount : null}
+          {(linkRole === 'master' || linkRole === 'peer') && linkedCount > 0 ? linkedCount : null}
         </span>
       )}
       <span className="text-xs font-mono truncate min-w-0">{value}</span>

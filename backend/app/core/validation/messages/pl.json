@@ -255,6 +255,10 @@
       "fail_import": "Import z {format}: pozycja {ordinal}, pole {field} nie dotarło w całości (plik: {original}, przedmiar: {written})",
       "fail_export": "Eksport do {format}: pozycja {ordinal}, pole {field} nie wyszło w całości (przedmiar: {original}, plik: {written})",
       "suggestion": "Otwórz raport wymiany tego pliku, popraw wiersz lub źródło i powtórz wymianę"
+    },
+    "linked_occurrences_agree": {
+      "fail": "Połączone wystąpienia {ordinals} mają różną cenę lub jednostkę.",
+      "suggestion": "Otwórz powtarzające się pozycje i połącz wystąpienia ponownie od właściwej."
     }
   },
   "din276": {

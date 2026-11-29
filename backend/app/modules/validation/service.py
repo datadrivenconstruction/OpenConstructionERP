@@ -799,6 +799,8 @@ class ValidationModuleService:
                     # position or reported the data missing. Both readings were
                     # about the loader and neither was about the bill.
                     "metadata": pmeta,
+                    "link_role": pos.link_role,
+                    "link_group_id": str(pos.link_group_id) if pos.link_group_id else None,
                 }
             )
         return positions_data

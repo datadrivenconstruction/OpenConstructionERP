@@ -87,4 +87,21 @@ describe('recurringLines', () => {
       ['Coffrage', ['4', '5'], false],
     ]);
   });
+
+  it('splits occurrences into the dominant peer group, detached and blocked lines (#593)', () => {
+    const row = (id: string, link_role: 'peer' | 'master' | 'instance' | null, link_group_id: string | null) => ({
+      id, description: 'Enduit', unit: 'm2', quantity: 1, unit_rate: 20, link_role, link_group_id,
+    });
+    const [line] = recurringLines([
+      row('1', 'peer', 'small'),
+      row('2', 'peer', 'big'),
+      row('3', 'peer', 'big'),
+      row('4', null, null),
+      row('5', 'instance', 'code'),
+    ]);
+    expect(line!.groupId).toBe('big');
+    expect(line!.linkedIds).toEqual(['2', '3']);
+    expect(line!.detachedIds).toEqual(['4']);
+    expect(line!.blockedIds).toEqual(['1', '5']);
+  });
 });

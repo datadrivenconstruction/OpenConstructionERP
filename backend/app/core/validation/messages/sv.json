@@ -255,6 +255,10 @@
       "fail_import": "Import från {format}: post {ordinal}, {field} kom inte fram intakt (fil: {original}, kalkyl: {written})",
       "fail_export": "Export till {format}: post {ordinal}, {field} lämnade inte kalkylen intakt (kalkyl: {original}, fil: {written})",
       "suggestion": "Öppna utbytesrapporten för den här filen, rätta raden eller källan och upprepa utbytet"
+    },
+    "linked_occurrences_agree": {
+      "fail": "De länkade förekomsterna {ordinals} har olika pris eller enhet.",
+      "suggestion": "Öppna återkommande rader och länka förekomsterna igen från den rätta."
     }
   },
   "din276": {

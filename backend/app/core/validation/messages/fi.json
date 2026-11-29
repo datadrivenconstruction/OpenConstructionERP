@@ -255,6 +255,10 @@
       "fail_import": "Tuonti muodosta {format}: nimike {ordinal}, kenttä {field} ei saapunut ehjänä (tiedosto: {original}, määräluettelo: {written})",
       "fail_export": "Vienti muotoon {format}: nimike {ordinal}, kenttä {field} ei tullut ulos ehjänä (määräluettelo: {original}, tiedosto: {written})",
       "suggestion": "Avaa tämän tiedoston vaihtoraportti, korjaa rivi tai lähde ja toista vaihto"
+    },
+    "linked_occurrences_agree": {
+      "fail": "Linkitetyillä esiintymillä {ordinals} on eri hinta tai yksikkö.",
+      "suggestion": "Avaa toistuvat rivit ja linkitä esiintymät uudelleen oikeasta rivistä."
     }
   },
   "din276": {

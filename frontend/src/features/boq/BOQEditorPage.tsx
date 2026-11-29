@@ -840,6 +840,7 @@ export function BOQEditorPage() {
             propagated_to?: number;
             unlinked?: boolean;
             resource_propagated_to?: number;
+            peer_propagated_to?: number;
             locked_skipped?: number;
             locked_boqs?: { id: string; name: string }[];
           }
@@ -860,6 +861,20 @@ export function BOQEditorPage() {
             defaultValue:
               'Updated {{count}} linked position(s) across this project.',
             count: prop.propagated_to,
+          }),
+        });
+      }
+
+      // (a1) Issue #593 — an edit of a linked occurrence reached the other
+      // occurrences of the same line in this bill; repaint them.
+      if (prop && typeof prop.peer_propagated_to === 'number' && prop.peer_propagated_to > 0) {
+        queryClient.invalidateQueries({ queryKey: ['boq', boqId] });
+        addToast({
+          type: 'info',
+          title: t('boq.peer_propagated_title', { defaultValue: 'Linked occurrences updated' }),
+          message: t('boq.peer_propagated_msg', {
+            defaultValue: 'The change also reached {{count}} linked occurrence(s) of this line. Their quantities stay as they were.',
+            count: prop.peer_propagated_to,
           }),
         });
       }
@@ -3396,12 +3411,23 @@ export function BOQEditorPage() {
 
   const unlinkMutation = useMutation({
     mutationFn: (positionId: string) => boqApi.unlinkPosition(positionId),
-    onSuccess: (updated) => {
+    onSuccess: (updated, positionId) => {
       // Unlink may promote another instance to master and detaches this row
       // value-preserving — repaint the whole BOQ so every member's badge,
       // role and counts are correct.
       invalidateAll();
       setLinksModalFor(null);
+      if (boq?.positions.find((p) => p.id === positionId)?.link_role === 'peer') {
+        addToast({
+          type: 'success',
+          title: t('boq.unlink_done_title', { defaultValue: 'Position unlinked' }),
+          message: t('boq.recurring_detached', {
+            defaultValue: 'Line {{ordinal}} detached. It keeps its values and no longer follows the others.',
+            ordinal: updated.ordinal,
+          }),
+        });
+        return;
+      }
       addToast({
         type: 'success',
         title: t('boq.unlink_done_title', {

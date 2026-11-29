@@ -2212,6 +2212,17 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
     };
 
     for (const root of sortSiblings(childrenOf.get(null) ?? [])) emit(root, 0);
+    // Issue #593: a linked occurrence's badge counts the other lines of its group.
+    const peerSizes = new Map<string, number>();
+    for (const p of positions) {
+      if (p.link_role === 'peer' && p.link_group_id) peerSizes.set(p.link_group_id, (peerSizes.get(p.link_group_id) ?? 0) + 1);
+    }
+    if (peerSizes.size > 0) {
+      for (const r of rows) {
+        const row = r as GridRow & Partial<Position>;
+        if (row.link_role === 'peer' && row.link_group_id) row.linked_instance_count = (peerSizes.get(row.link_group_id) ?? 1) - 1;
+      }
+    }
     return rows;
   }, [positions, collapsedSections, insertResourceRows, currencyCode, fxRates, aiCopilotPositionId]);
 
@@ -3645,7 +3656,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
                     onClick={() => { onReuseCode(d.parent_id as string | undefined); closeContextMenu(); }}
                   />
                 )}
-                {(d.link_role === 'master' || d.link_role === 'instance') && (
+                {(d.link_role === 'master' || d.link_role === 'instance' || d.link_role === 'peer') && (
                   <>
                     {onShowLinks && (
                       <CtxItem icon={<Link2 size={14}/>}
@@ -3655,7 +3666,9 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
                     )}
                     {onUnlinkPosition && !readOnly && (
                       <CtxItem icon={<Link2Off size={14}/>}
-                        label={t('boq.unlink_this', { defaultValue: 'Unlink this position' })}
+                        label={d.link_role === 'peer'
+                          ? t('boq.unlink_peer', { defaultValue: 'Detach from the linked occurrences' })
+                          : t('boq.unlink_this', { defaultValue: 'Unlink this position' })}
                         onClick={() => { onUnlinkPosition(d.id as string); closeContextMenu(); }}
                       />
                     )}

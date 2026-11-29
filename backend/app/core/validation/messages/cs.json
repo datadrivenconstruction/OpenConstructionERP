@@ -255,6 +255,10 @@
       "fail_import": "Import z {format}: položka {ordinal}, pole {field} nedorazilo nepoškozené (soubor: {original}, výkaz: {written})",
       "fail_export": "Export do {format}: položka {ordinal}, pole {field} nebylo vypsáno nepoškozené (výkaz: {original}, soubor: {written})",
       "suggestion": "Otevřete zprávu o výměně dat tohoto souboru, opravte řádek nebo zdroj a výměnu zopakujte"
+    },
+    "linked_occurrences_agree": {
+      "fail": "Propojené výskyty {ordinals} mají rozdílnou cenu nebo jednotku.",
+      "suggestion": "Otevřete opakující se položky a propojte výskyty znovu od té správné."
     }
   },
   "din276": {

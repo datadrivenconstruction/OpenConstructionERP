@@ -255,6 +255,10 @@
       "fail_import": "ייבוא מ-{format}: סעיף {ordinal}, השדה {field} לא הגיע שלם (קובץ: {original}, כתב כמויות: {written})",
       "fail_export": "ייצוא ל-{format}: סעיף {ordinal}, השדה {field} לא נכתב שלם (כתב כמויות: {original}, קובץ: {written})",
       "suggestion": "פתחו את דוח ההחלפה של קובץ זה, תקנו את השורה או את המקור וחזרו על ההחלפה"
+    },
+    "linked_occurrences_agree": {
+      "fail": "למופעים המקושרים {ordinals} יש מחיר או יחידה שונים.",
+      "suggestion": "פתחו את השורות החוזרות וקשרו מחדש את המופעים מהשורה הנכונה."
     }
   },
   "din276": {

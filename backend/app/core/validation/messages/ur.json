@@ -255,6 +255,10 @@
       "fail_import": "{format} سے امپورٹ: آئٹم {ordinal}، {field} صحیح سلامت نہیں پہنچا (فائل: {original}، بل: {written})",
       "fail_export": "{format} میں ایکسپورٹ: آئٹم {ordinal}، {field} صحیح سلامت نہیں نکلا (بل: {original}، فائل: {written})",
       "suggestion": "اس فائل کی تبادلہ رپورٹ کھولیں، سطر یا ماخذ درست کریں اور تبادلہ دوبارہ کریں"
+    },
+    "linked_occurrences_agree": {
+      "fail": "جڑے ہوئے تکرار {ordinals} کی قیمت یا اکائی مختلف ہے۔",
+      "suggestion": "تکرار والی لائنیں کھولیں اور درست لائن سے تکرار دوبارہ جوڑیں۔"
     }
   },
   "din276": {

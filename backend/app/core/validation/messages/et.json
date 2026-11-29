@@ -255,6 +255,10 @@
       "fail_import": "Import vormingust {format}: positsioon {ordinal}, väli {field} ei jõudnud kohale tervena (fail: {original}, mahutabel: {written})",
       "fail_export": "Eksport vormingusse {format}: positsioon {ordinal}, väli {field} ei jõudnud väljundisse tervena (mahutabel: {original}, fail: {written})",
       "suggestion": "Ava selle faili vahetusaruanne, paranda rida või allikas ja korda vahetust"
+    },
+    "linked_occurrences_agree": {
+      "fail": "Lingitud esinemistel {ordinals} on erinev hind või ühik.",
+      "suggestion": "Avage korduvad read ja linkige esinemised uuesti õigest reast."
     }
   },
   "din276": {

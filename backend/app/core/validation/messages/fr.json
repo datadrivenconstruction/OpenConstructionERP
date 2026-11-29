@@ -255,6 +255,10 @@
       "fail_import": "Import depuis {format} : le poste {ordinal}, {field} n'est pas arrivé intact (fichier : {original}, métré : {written})",
       "fail_export": "Export vers {format} : le poste {ordinal}, {field} n'est pas parti intact (métré : {original}, fichier : {written})",
       "suggestion": "Ouvrez le rapport d'échange de ce fichier, corrigez la ligne ou la source, puis recommencez l'échange"
+    },
+    "linked_occurrences_agree": {
+      "fail": "Les occurrences liées {ordinals} n'ont pas le même prix ou la même unité.",
+      "suggestion": "Ouvrez Lignes récurrentes et liez à nouveau les occurrences à partir de la bonne ligne."
     }
   },
   "din276": {
