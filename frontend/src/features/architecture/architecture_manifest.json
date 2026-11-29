@@ -31228,6 +31228,11 @@
               "default": "None"
             },
             {
+              "name": "tax_included_in_prices",
+              "type": "bool | None",
+              "description": "The unit prices already contain the consumption tax; the printed bill says so instead of a 0% tax line."
+            },
+            {
               "name": "estimate_type",
               "type": "str | None"
             },
@@ -84799,6 +84804,7 @@
         "base_state.py",
         "buildup.py",
         "cwicr_v3_catalogue.py",
+        "cwicr_variants.py",
         "data_paths.py",
         "events.py",
         "from_position.py",
@@ -346252,10 +346258,10 @@
     },
     {
       "name": "costs",
-      "ts_files": 54,
+      "ts_files": 58,
       "css_files": 0,
-      "test_files": 24,
-      "total_files": 54
+      "test_files": 26,
+      "total_files": 58
     },
     {
       "name": "credentials",
@@ -349709,9 +349715,9 @@
     "total_relationships": 264,
     "total_routes": 5627,
     "total_schemas": 5262,
-    "total_python_files": 4064,
+    "total_python_files": 4065,
     "frontend_features": 254,
-    "frontend_ts_files": 4610,
+    "frontend_ts_files": 4614,
     "frontend_backend_mapped": 224
   },
   "frontend_backend_mapping": {
