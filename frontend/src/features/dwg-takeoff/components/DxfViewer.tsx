@@ -1282,7 +1282,7 @@ export function DxfViewer({
         ref={coordReadoutRef}
         style={{ display: 'none' }}
         className="absolute bottom-3 left-3 h-7 px-2.5 rounded-lg bg-white/10 backdrop-blur-sm
-                   text-white/40 text-[10px] font-mono flex items-center whitespace-pre
+                   text-white/60 text-2xs font-mono flex items-center whitespace-pre
                    border border-white/10 select-none pointer-events-none"
       />
       {/* Bottom-right overlay: zoom level + Fit button */}
@@ -1299,7 +1299,7 @@ export function DxfViewer({
               never blank between mount and the first frame. */}
           <span
             ref={zoomReadoutRef}
-            className="h-8 px-2.5 rounded-lg bg-white/10 backdrop-blur-sm text-white/50 text-[11px]
+            className="h-8 px-2.5 rounded-lg bg-white/10 backdrop-blur-sm text-white/60 text-2xs
                        font-mono flex items-center border border-white/10 select-none"
           >
             {Math.round(vpRef.current.scale * 100)}%
@@ -1308,7 +1308,7 @@ export function DxfViewer({
             onClick={handleFitAll}
             className="h-8 px-2.5 rounded-lg
                        bg-white/10 hover:bg-white/20 backdrop-blur-sm
-                       text-white/70 hover:text-white text-xs font-medium
+                       text-white/80 hover:text-white text-xs font-medium
                        flex items-center gap-1.5 transition-colors
                        border border-white/10"
             title={t('dwg_takeoff.fit_all', { defaultValue: 'Fit to drawing bounds' })}
