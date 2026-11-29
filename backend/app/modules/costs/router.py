@@ -64,6 +64,7 @@ from app.dependencies import (
     verify_project_access,
 )
 from app.modules.costs import base_registry, base_state
+from app.modules.costs.cwicr_variants import build_component_variant_catalogs, build_position_variants
 from app.modules.costs.from_position import CostItemFromPositionRequest, CostItemRefreshRequest
 from app.modules.costs.intelligence import (
     CostCertaintyService,
@@ -5860,6 +5861,58 @@ async def region_priced_in_other_currency(db_id: str, session: AsyncSession) -> 
     return (await session.execute(stmt)).scalar_one_or_none()
 
 
+async def _backfill_variants_on_reload(db_id: str, session: AsyncSession) -> dict[str, Any]:
+    """Give a region imported before variant support its resource variants.
+
+    Loading a region again used to change nothing (``ON CONFLICT DO NOTHING``),
+    so a catalog without variants stayed without them. A region that already
+    holds variants is left alone without reading the parquet. Never raises: the
+    region is loaded either way.
+    """
+    import asyncio
+    import os as _os
+
+    from sqlalchemy import String, func, select
+
+    from app.config import get_settings
+    from app.modules.costs import cwicr_variants
+
+    try:
+        has_variants = (
+            await session.execute(
+                select(func.count()).select_from(
+                    select(CostItem.id)
+                    .where(
+                        CostItem.region == db_id,
+                        CostItem.source == "cwicr",
+                        CostItem.metadata_.cast(String).like('%"variants"%'),
+                    )
+                    .limit(1)
+                    .subquery()
+                )
+            )
+        ).scalar_one()
+        if has_variants:
+            return {}
+        # The parquet read below runs for a while on its own connection.
+        await session.commit()
+        parquet = await _find_cwicr_file(db_id)
+        if not parquet or parquet.suffix != ".parquet":
+            return {}
+        target = _os.environ.get("DATABASE_SYNC_URL") or get_settings().database_sync_url
+        result = await asyncio.to_thread(cwicr_variants.backfill_region_variants, target, db_id, parquet, apply=True)
+    except Exception:
+        logger.exception("Variant backfill failed for %s (non-fatal)", db_id)
+        try:
+            await session.rollback()
+        except Exception:  # noqa: BLE001 - the rollback is best effort
+            logger.debug("rollback after the failed variant backfill also failed", exc_info=True)
+        return {"variant_backfill_error": "backfill_failed"}
+    if result["rows_changed"]:
+        _invalidate_cost_cache()
+    return {"variant_backfill": result}
+
+
 async def _retry_home_language(db_id: str, session: AsyncSession) -> dict[str, Any]:
     """Try the switch to the base's own language again when the last one did not land.
 
@@ -6071,6 +6124,7 @@ async def _load_cwicr_region_now(
                     except Exception:  # noqa: BLE001 - the rollback is best effort
                         logger.debug("rollback after the failed price seed also failed", exc_info=True)
                     already_loaded["resource_prices_error"] = "seed_failed"
+        already_loaded.update(await _backfill_variants_on_reload(db_id, session))
         if retry_home_language:
             already_loaded.update(await _retry_home_language(db_id, session))
         return {
@@ -7290,11 +7344,6 @@ def _import_cwicr_codes(df: pd.DataFrame, db_id: str, tally: _CwicrImportTally) 
             return ""
         return str(v).strip()
 
-    def _split_bul(value: object) -> list[str]:
-        if value is None or (isinstance(value, float) and pd.isna(value)):
-            return []
-        return [p.strip() for p in str(value).split("\u2022") if p.strip()]
-
     # 4. Pre-build resource components per rate_code using vectorized pandas
     # Filter out empty rows, then group resources by rate_code
     _LABOR_UNITS = {"hrs", "h", "person-hour", "person-hours", "man-hours"}
@@ -7325,107 +7374,9 @@ def _import_cwicr_codes(df: pd.DataFrame, db_id: str, tally: _CwicrImportTally) 
     available_res_cols = [c for c in res_cols if c in df.columns]
 
     # ── Per-component variants index (from Abstract resource rows) ──
-    # Each rate_code can have several "Абстрактный ресурс" / "Abstract
-    # resource" rows - one per variable component (e.g. formwork type +
-    # board type + crane type). Each row carries its own
-    # ``price_abstract_resource_variable_parts`` list. We index by
-    # (rate_code, resource_code) so we can stamp the variant catalog onto
-    # the matching component below - replacing the previous "first row
-    # wins, dump on the cost item" behaviour that lost 2 of 3 variant
-    # slots on KANE_RINE_KAKARI_KARI and similar rates.
-    def _strip_unit_prefix(tok: str) -> str:
-        # First per-unit token can be prefixed with a unit marker
-        # (e.g. ``м3=20688.85``) - strip it so we can parse the number.
-        if "=" in tok:
-            return tok.split("=", 1)[1].strip()
-        return tok
-
-    abstract_variants_by_pair: dict[tuple[str, str], dict[str, Any]] = {}
-    if "price_abstract_resource_variable_parts" in df.columns and "resource_code" in df.columns:
-        abs_mask = df["price_abstract_resource_variable_parts"].fillna("").astype(str).str.len() > 0
-        # Narrow to just the columns this loop reads before iterating. Without
-        # it, ``df[abs_mask].iterrows()`` materializes a Series across all ~85
-        # parquet columns per row; selecting the dozen columns actually used
-        # mirrors the scope-of-work index below and trims the per-row overhead.
-        # Same row set, same values - only the unused columns are dropped.
-        _abs_cols = [
-            c
-            for c in (
-                "rate_code",
-                "resource_code",
-                "price_abstract_resource_variable_parts",
-                "price_abstract_resource_est_price_all_values",
-                "price_abstract_resource_est_price_all_values_per_unit",
-                "price_abstract_resource_common_start",
-                "price_abstract_resource_est_price_min",
-                "price_abstract_resource_est_price_max",
-                "price_abstract_resource_est_price_mean",
-                "price_abstract_resource_est_price_median",
-                "price_abstract_resource_unit",
-                "price_abstract_resource_group_per_unit",
-            )
-            if c in df.columns
-        ]
-        for _, r in df.loc[abs_mask, _abs_cols].iterrows():
-            rc = _safe_str(r.get("rate_code", ""))
-            rescode = _safe_str(r.get("resource_code", ""))
-            if not rc or not rescode:
-                continue
-            labels = _split_bul(r.get("price_abstract_resource_variable_parts"))
-            values = _split_bul(r.get("price_abstract_resource_est_price_all_values"))
-            pu_vals_raw = _split_bul(r.get("price_abstract_resource_est_price_all_values_per_unit"))
-            pu_vals = [_strip_unit_prefix(t) for t in pu_vals_raw]
-            if not labels or len(labels) < 2:
-                continue
-            # Many rate rows (e.g. KANE_RINE_KAKARI_KARI's three variant
-            # slots) have an empty ``..._all_values`` column and only the
-            # ``_per_unit`` series populated. Fall back to per-unit so we
-            # still build the variant catalog instead of dropping it.
-            if len(values) != len(labels) and len(pu_vals) == len(labels):
-                values = pu_vals
-            if len(values) != len(labels):
-                continue
-            # ``common_start`` is the shared abstract-resource base name
-            # (e.g. "Beton, Sortenliste C") that prefixes every variant's
-            # variable_part. Read it BEFORE building variants so each row's
-            # ``full_label`` = ``common_start + label`` - what the BOQ
-            # resource row + Resource Summary display after a pick. The
-            # picker still renders ``label`` (variable part only) in its
-            # accordion rows because ``stats.common_start`` shows the base
-            # once as a header; the BOQ side has no header and needs the
-            # full composed name on each entry.
-            common_start = _safe_str(r.get("price_abstract_resource_common_start"))[:240]
-            variants_l: list[dict] = []
-            for i, (lbl, val) in enumerate(zip(labels, values, strict=False)):
-                v = _safe_float(val)
-                if v <= 0:
-                    continue
-                variable_part = lbl[:200]
-                full_label = (f"{common_start} {variable_part}".strip() if common_start else variable_part)[:400]
-                variants_l.append(
-                    {
-                        "index": i,
-                        "label": variable_part,
-                        "full_label": full_label,
-                        "price": round(v, 2),
-                        "price_per_unit": round(_safe_float(pu_vals[i]), 4) if i < len(pu_vals) else None,
-                    }
-                )
-            if not variants_l:
-                continue
-            abstract_variants_by_pair[(rc, rescode)] = {
-                "variants": variants_l,
-                "variant_stats": {
-                    "min": round(_safe_float(r.get("price_abstract_resource_est_price_min")), 2),
-                    "max": round(_safe_float(r.get("price_abstract_resource_est_price_max")), 2),
-                    "mean": round(_safe_float(r.get("price_abstract_resource_est_price_mean")), 2),
-                    "median": round(_safe_float(r.get("price_abstract_resource_est_price_median")), 2),
-                    "unit": _safe_str(r.get("price_abstract_resource_unit"))[:20],
-                    "group": _safe_str(r.get("price_abstract_resource_group_per_unit"))[:120],
-                    "count": len(variants_l),
-                    "common_start": common_start,
-                },
-            }
+    # Indexed by (rate_code, resource_code) so the variant catalog is stamped
+    # onto the matching component below.
+    abstract_variants_by_pair = build_component_variant_catalogs(df)
     tally.variant_catalogs += len(abstract_variants_by_pair)
 
     # ── Scope-of-work index ──
@@ -7617,56 +7568,9 @@ def _import_cwicr_codes(df: pd.DataFrame, db_id: str, tally: _CwicrImportTally) 
         if steps:
             metadata["scope_of_work"] = steps
 
-        labels = _split_bul(row.get("price_abstract_resource_variable_parts"))
-        values = _split_bul(row.get("price_abstract_resource_est_price_all_values"))
-        pu_vals_raw = _split_bul(row.get("price_abstract_resource_est_price_all_values_per_unit"))
-        pu_vals = [_strip_unit_prefix(t) for t in pu_vals_raw]
-        # Some rate rows have an empty ``..._all_values`` series and only
-        # the per-unit one is populated - fall back so the legacy picker
-        # still gets a catalog instead of dropping it on import.
-        if labels and len(values) != len(labels) and len(pu_vals) == len(labels):
-            values = pu_vals
-        # ``common_start`` is the shared base name for the abstract resource
-        # (e.g. "Ready-mix concrete"); each ``variable_parts[i]`` is the
-        # distinguishing tail (e.g. "C25/30 delivered"). The picker renders
-        # ``common_start`` once as a header and the rows show only the
-        # variable tails. ``full_label`` = ``common_start + variable_part``
-        # is what the BOQ resource row displays after a pick - replacing
-        # the position's default description so the user sees the actual
-        # concrete material chosen.
-        common_start = _safe_str(row.get("price_abstract_resource_common_start"))[:240]
-        # position_count is a single per-rate_code total in the parquet, not per-variant.
-        total_position_count = int(_safe_float(row.get("price_abstract_resource_position_count")))
-        if labels and len(labels) > 1 and len(values) == len(labels):
-            variants = []
-            for i, (lbl, val) in enumerate(zip(labels, values, strict=False)):
-                v = _safe_float(val)
-                if v <= 0:
-                    continue
-                variable_part = lbl[:200]
-                full_label = (f"{common_start} {variable_part}".strip() if common_start else variable_part)[:400]
-                variants.append(
-                    {
-                        "index": i,
-                        "label": variable_part,
-                        "full_label": full_label,
-                        "price": round(v, 2),
-                        "price_per_unit": round(_safe_float(pu_vals[i]), 4) if i < len(pu_vals) else None,
-                    }
-                )
-            if variants:
-                metadata["variants"] = variants
-                metadata["variant_stats"] = {
-                    "min": round(_safe_float(row.get("price_abstract_resource_est_price_min")), 2),
-                    "max": round(_safe_float(row.get("price_abstract_resource_est_price_max")), 2),
-                    "mean": round(_safe_float(row.get("price_abstract_resource_est_price_mean")), 2),
-                    "median": round(_safe_float(row.get("price_abstract_resource_est_price_median")), 2),
-                    "unit": _safe_str(row.get("price_abstract_resource_unit"))[:20],
-                    "group": _safe_str(row.get("price_abstract_resource_group_per_unit"))[:120],
-                    "count": len(variants),
-                    "position_count": total_position_count,
-                    "common_start": common_start,
-                }
+        built_variants = build_position_variants(row)
+        if built_variants is not None:
+            metadata["variants"], metadata["variant_stats"] = built_variants
 
         # Get full resource components for this rate_code
         components = resources_by_code.get(code, [])
