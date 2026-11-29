@@ -103,6 +103,9 @@ CANNOT_TRUNCATE: frozenset[str] = frozenset(
         # The entries behind a position's cumulative quantity, shown beside that
         # total; a partial list would not add up to the figure it explains.
         "measurement_book/router.py::list_entries",
+        # Every quantity link of one bill with its health: the grid marks each line
+        # and section that left elements out, so a missing link hides a warning.
+        "boq/router.py::list_boq_quantity_links",
         # The saved-view picker of one scope. The user chooses among every view
         # they may use, so a short answer would hide a view that exists.
         "list_views/router.py::list_views",
