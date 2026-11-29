@@ -707,6 +707,19 @@ class QuantityLink(Base):
     # The arithmetic expression evaluated per element in 'formula' mode
     # (e.g. ``area_m2 * 0.5``). NULL in 'field' mode.
     formula: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # ── Issue #592: lines of a BIM-linked section ("ouvrage") ────────────
+    # 'own' reads ``element_stable_ids``; 'inherit' reads the elements of the
+    # nearest ancestor section linked to the model, at compute time, so an
+    # element linked to the section later reaches every line on refresh.
+    element_source: Mapped[str] = mapped_column(String(16), nullable=False, default="own", server_default="own")
+    # Formula variables imposed by the estimator ({"height": "3"}); they win
+    # over the element's own value on every element. Decimal strings.
+    variable_overrides: Mapped[dict] = mapped_column(  # type: ignore[assignment]
+        JSON,
+        nullable=False,
+        default=dict,
+        server_default="{}",
+    )
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="active", server_default="active")
     source_model_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
     last_applied_quantity: Mapped[str | None] = mapped_column(String(50), nullable=True)

@@ -3022,5 +3022,15 @@
       "fail": "Perintah perubahan {code} menyentuh komitmen sebanyak: {count} dan belum dialokasikan",
       "suggestion": "Alokasikan perintah perubahan ini: masukkan jumlah untuk tiap pesanan atau subkontrak"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "Item {ordinal}: {left_out} dari {total} elemen bagian di atasnya tidak memiliki {variables}, sehingga tidak dihitung dalam kuantitasnya",
+      "suggestion": "Tambahkan properti ke elemen model, atau tetapkan nilai untuk variabel dalam rumus item"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "Item {ordinal} mengambil kuantitasnya dari bagian di atasnya, tetapi tidak ada lagi bagian di atasnya yang terhubung ke elemen model",
+      "suggestion": "Hubungkan kembali bagian ke elemen model, atau berikan item elemennya sendiri atau kuantitas manual"
+    }
   }
 }

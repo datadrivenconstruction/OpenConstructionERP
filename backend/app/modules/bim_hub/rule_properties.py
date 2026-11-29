@@ -144,3 +144,61 @@ def with_properties(element: Any, extra: dict[str, str]) -> RuleSubject:
         properties={**(getattr(element, "properties", None) or {}), **extra},
         quantities=dict(getattr(element, "quantities", None) or {}),
     )
+
+
+def _columns_for_variables(names: Iterable[str], variables: Iterable[str]) -> dict[str, list[str]]:
+    """Sidecar columns per formula variable: every column whose name normalises to it."""
+    from app.modules.boq.quantity_formula import normalize_var_name
+
+    wanted = set(variables)
+    out: dict[str, list[str]] = {}
+    for name in names:
+        if name in dataframe_store._ID_COLUMNS:
+            continue
+        var = normalize_var_name(name)
+        if var in wanted:
+            out.setdefault(var, []).append(name)
+    return out
+
+
+async def fill_formula_variables(
+    session: AsyncSession,
+    wants: Sequence[tuple[Any, list[str]]],
+) -> list[dict[str, str]]:
+    """Sidecar cells for the formula variables each element row lacks.
+
+    A quantity-link formula names a variable by its normalised name
+    (``type_bp_volume``) while the sidecar column keeps the model's spelling
+    (``[Type] BP Volume``), so each variable is first mapped to the columns
+    whose names normalise to it, then read like a rule property. Returns
+    ``{column: value}`` per element, aligned with *wants*; ``{}`` where the
+    element has no ``model_id`` or the model no sidecar.
+    """
+    from app.modules.bim_hub.models import BIMModel
+
+    out: list[dict[str, str]] = [{} for _ in wants]
+    by_model: dict[uuid.UUID, list[int]] = {}
+    for i, (element, variables) in enumerate(wants):
+        model_id = getattr(element, "model_id", None)
+        if model_id is not None and variables:
+            by_model.setdefault(model_id, []).append(i)
+    if not by_model:
+        return out
+    rows = await session.execute(select(BIMModel.id, BIMModel.project_id).where(BIMModel.id.in_(list(by_model))))
+    projects = {row[0]: row[1] for row in rows}
+    for model_id, indices in by_model.items():
+        project_id = projects.get(model_id)
+        if project_id is None:
+            continue
+        schema = await asyncio.to_thread(dataframe_store.read_schema, str(project_id), str(model_id))
+        names = [str(col.get("name")) for col in schema if col.get("name")]
+        if not names:
+            continue
+        by_var = _columns_for_variables(names, (v for i in indices for v in wants[i][1]))
+        element_wants = [
+            (wants[i][0], list(dict.fromkeys(c for v in wants[i][1] for c in by_var.get(v, [])))) for i in indices
+        ]
+        found = await asyncio.to_thread(read_missing_properties, str(project_id), str(model_id), element_wants)
+        for i, values in zip(indices, found, strict=True):
+            out[i] = values
+    return out

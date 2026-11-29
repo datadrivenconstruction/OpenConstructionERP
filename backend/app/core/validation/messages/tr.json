@@ -3022,5 +3022,15 @@
       "fail": "{code} değişiklik emri şu kadar taahhüdü etkiliyor: {count} ve dağıtılmadı",
       "suggestion": "Bu değişiklik emrini dağıtın: her sipariş veya taşeron için tutarı girin"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "Kalem {ordinal}: üst bölümün {total} öğesinden {left_out} tanesinde {variables} yok, bu nedenle miktarına dahil edilmiyor",
+      "suggestion": "Özelliği model öğelerine ekleyin veya kalemin formülünde değişken için bir değer belirleyin"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "Kalem {ordinal} miktarını üst bölümden alıyor, ancak üstündeki hiçbir bölüm artık model öğelerine bağlı değil",
+      "suggestion": "Bölümü yeniden model öğelerine bağlayın veya kaleme kendi öğelerini ya da elle girilmiş bir miktar verin"
+    }
   }
 }

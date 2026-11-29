@@ -2757,8 +2757,15 @@ class QuantityLinkCreate(BaseModel):
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    model_id: UUID
-    element_stable_ids: list[str] = Field(..., min_length=1)
+    # Issue #592: an 'inherit' link names no model or elements of its own; it
+    # reads those of the nearest BIM-linked ancestor section at compute time.
+    model_id: UUID | None = None
+    element_stable_ids: list[str] = Field(default_factory=list)
+    element_source: Literal["own", "inherit"] = "own"
+    variable_overrides: dict[str, str] = Field(default_factory=dict)
+    # Inherit only: drop the line's own element links and quantity links in
+    # the same transaction instead of answering 409.
+    replace_own: bool = False
     # Issue #347: quantity_field is required in 'field' mode and ignored in
     # 'formula' mode, so it is optional here and cross-checked below.
     quantity_field: str | None = Field(default=None, max_length=64)
@@ -2780,9 +2787,13 @@ class QuantityLinkCreate(BaseModel):
             if s and s not in seen:
                 seen.add(s)
                 out.append(s)
-        if not out:
-            raise ValueError("element_stable_ids must contain at least one id")
         return out
+
+    @field_validator("variable_overrides", mode="before")
+    @classmethod
+    def _check_overrides(cls, v: object) -> dict[str, str]:
+        """Imposed values: formula identifiers mapped to exact decimal strings."""
+        return normalize_variable_overrides(v)
 
     @model_validator(mode="after")
     def _check_projection(self) -> "QuantityLinkCreate":
@@ -2795,6 +2806,14 @@ class QuantityLinkCreate(BaseModel):
         """
         from app.modules.boq.quantity_formula import FormulaError, validate_formula
 
+        if self.element_source == "own":
+            if self.model_id is None:
+                raise ValueError("model_id is required when element_source is 'own'")
+            if not self.element_stable_ids:
+                raise ValueError("element_stable_ids must contain at least one id")
+        else:
+            # The elements come from the ancestor section; any sent are ignored.
+            self.element_stable_ids = []
         if self.projection_mode == "formula":
             if not (self.formula or "").strip():
                 raise ValueError("formula is required when projection_mode is 'formula'")
@@ -2810,6 +2829,87 @@ class QuantityLinkCreate(BaseModel):
             # A field-mode link never carries a formula.
             self.formula = None
         return self
+
+
+def normalize_variable_overrides(v: object) -> dict[str, str]:
+    """Validate imposed formula variables: identifier keys, finite decimal values.
+
+    Values are kept as decimal strings so an imposed ``0.1`` stays exact.
+    Raises ``ValueError`` (a 422 through pydantic) on a bad name or value.
+    """
+    from decimal import Decimal, InvalidOperation
+
+    from app.modules.boq.quantity_formula import normalize_var_name
+
+    if v is None:
+        return {}
+    if not isinstance(v, dict):
+        raise ValueError("variable_overrides must be an object")
+    if len(v) > 50:
+        raise ValueError("at most 50 imposed variables")
+    out: dict[str, str] = {}
+    for raw_key, raw_value in v.items():
+        key = str(raw_key).strip()
+        if not key or normalize_var_name(key) != key:
+            raise ValueError(f"invalid variable name: {raw_key!r}")
+        if isinstance(raw_value, bool) or raw_value is None:
+            raise ValueError(f"invalid value for {key}")
+        try:
+            number = Decimal(str(raw_value).strip())
+        except (InvalidOperation, ValueError) as exc:
+            raise ValueError(f"invalid value for {key}") from exc
+        if not number.is_finite():
+            raise ValueError(f"invalid value for {key}")
+        out[key] = str(number)
+    return out
+
+
+class QuantityLinkUpdate(BaseModel):
+    """Replace the imposed variables of a link (Issue #592), optionally its formula."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    variable_overrides: dict[str, str] = Field(default_factory=dict)
+    formula: str | None = Field(default=None, max_length=512)
+    aggregation: QuantityAggregation | None = None
+
+    @field_validator("variable_overrides", mode="before")
+    @classmethod
+    def _check_overrides(cls, v: object) -> dict[str, str]:
+        return normalize_variable_overrides(v)
+
+    @field_validator("formula")
+    @classmethod
+    def _check_formula(cls, v: str | None) -> str | None:
+        from app.modules.boq.quantity_formula import FormulaError, validate_formula
+
+        if v is None:
+            return None
+        if not v.strip():
+            raise ValueError("formula must not be empty")
+        try:
+            validate_formula(v)
+        except FormulaError as exc:
+            raise ValueError(f"invalid formula: {exc}") from exc
+        return v
+
+
+class QuantityLinkHealth(BaseModel):
+    """What the last compute of a link found (Issue #592).
+
+    ``kept`` elements fed the quantity, ``left_out`` did not (vanished from the
+    model, or lacking a variable the formula needs, listed in
+    ``missing_variables``). For an inherit link ``ancestor_position_id`` is the
+    section it read from; ``ancestor_has_elements`` is False when no ancestor
+    is linked to the model any more.
+    """
+
+    kept: int = 0
+    left_out: int = 0
+    missing_variables: list[str] = Field(default_factory=list)
+    ancestor_position_id: UUID | None = None
+    ancestor_has_elements: bool = True
+    checked_at: str | None = None
 
 
 class QuantityLinkResponse(BaseModel):
@@ -2829,6 +2929,11 @@ class QuantityLinkResponse(BaseModel):
     # 'field' for legacy rows (server_default); ``formula`` is None in that mode.
     projection_mode: str = "field"
     formula: str | None = None
+    # Issue #592: own elements or the ancestor section's; imposed variables;
+    # the health of the last compute (from ``metadata["health"]``).
+    element_source: str = "own"
+    variable_overrides: dict[str, str] = Field(default_factory=dict)
+    health: QuantityLinkHealth | None = None
     status: str
     source_model_version: str | None = None
     last_applied_quantity: str | None = None
@@ -2842,6 +2947,28 @@ class QuantityLinkResponse(BaseModel):
     def _default_projection_mode(cls, v: object) -> str:
         """Coerce a NULL projection_mode (legacy rows) to 'field'."""
         return str(v) if v else "field"
+
+    @field_validator("element_source", mode="before")
+    @classmethod
+    def _default_element_source(cls, v: object) -> str:
+        return str(v) if v else "own"
+
+    @field_validator("variable_overrides", mode="before")
+    @classmethod
+    def _default_overrides(cls, v: object) -> dict[str, str]:
+        return {str(k): str(val) for k, val in v.items()} if isinstance(v, dict) else {}
+
+    @model_validator(mode="before")
+    @classmethod
+    def _health_from_metadata(cls, data: object) -> object:
+        """Lift ``metadata_["health"]`` off an ORM row into ``health``."""
+        if isinstance(data, dict):
+            return data
+        meta = getattr(data, "metadata_", None)
+        health = meta.get("health") if isinstance(meta, dict) else None
+        fields = {name: getattr(data, name, None) for name in cls.model_fields if name != "health"}
+        fields["health"] = health if isinstance(health, dict) else None
+        return fields
 
 
 class QuantityLinkRefreshRow(BaseModel):
@@ -2869,6 +2996,10 @@ class QuantityLinkRefreshRow(BaseModel):
     contributing_elements: list[str]
     missing_element_ids: list[str]
     message: str = ""
+    # Issue #592
+    element_source: str = "own"
+    inherited_from_position_id: UUID | None = None
+    missing_variables: list[str] = Field(default_factory=list)
 
 
 class QuantityLinkRefreshResponse(BaseModel):

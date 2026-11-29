@@ -48,6 +48,8 @@ Endpoints:
     GET    /positions/{id}/quantity-links     - List model→position quantity links
     POST   /positions/{id}/quantity-links     - Bind a position quantity to BIM elements
     DELETE /positions/{id}/quantity-links/{lid} - Delete a quantity link
+    PATCH  /positions/{id}/quantity-links/{lid} - Replace imposed variables of a link
+    GET    /boqs/{id}/quantity-links          - Every link of a bill with its health
     POST   /boqs/{id}/quantity-links/refresh  - Re-pull bound quantities (review only)
     POST   /boqs/{id}/quantity-links/apply    - Apply re-pulled quantities (confirm)
     GET    /boqs/{id}/compare/{other_id}      - Line-level compare of two BOQs
@@ -216,6 +218,7 @@ from app.modules.boq.schemas import (
     QuantityLinkCreate,
     QuantityLinkRefreshResponse,
     QuantityLinkResponse,
+    QuantityLinkUpdate,
     RateMatch,
     ResourceCodeLookupResponse,
     ResourcePositionRef,
@@ -3434,17 +3437,75 @@ async def create_quantity_link(
             detail=translate("errors.position_not_found", locale=get_locale()),
         )
     await _verify_boq_owner(session, existing.boq_id, user_id, payload)
+    if data.element_source == "inherit" and data.replace_own:
+        # Replacing the line's own links removes BIM element links, which
+        # takes the same permission as removing them on the BIM side.
+        await RequirePermission("bim.delete")(payload)
     link = await service.create_quantity_link(position_id, data, created_by=user_id)
+    if data.element_source == "inherit":
+        description = "Quantity taken from the model elements of the section above"
+    else:
+        description = (
+            f"Bound {data.quantity_field or data.formula} → quantity from "
+            f"{len(data.element_stable_ids)} model element(s)"
+        )
     await _log_activity(
         service,
         user_id=user_id,
         action="quantity_link_created",
         target_type="position",
-        description=(f"Bound {data.quantity_field} → quantity from {len(data.element_stable_ids)} model element(s)"),
+        description=description,
         boq_id=existing.boq_id,
         target_id=position_id,
     )
     return link
+
+
+@router.patch(
+    "/positions/{position_id}/quantity-links/{link_id}",
+    response_model=QuantityLinkResponse,
+    summary="Replace the imposed variables of a quantity link",
+    dependencies=[Depends(RequirePermission("boq.update"))],
+)
+async def update_quantity_link(
+    position_id: uuid.UUID,
+    link_id: uuid.UUID,
+    data: QuantityLinkUpdate,
+    user_id: CurrentUserId,
+    payload: CurrentUserPayload,
+    session: SessionDep,
+    service: BOQService = Depends(_get_service),
+) -> QuantityLinkResponse:
+    """Change the rule only; the quantity moves on the next refresh and apply."""
+    existing = await service.position_repo.get_by_id(position_id)
+    if existing is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=translate("errors.position_not_found", locale=get_locale()),
+        )
+    await _verify_boq_owner(session, existing.boq_id, user_id, payload)
+    link = await service.quantity_link_repo.get_by_id(link_id)
+    if link is None or link.position_id != position_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Quantity link not found")
+    return await service.update_quantity_link(link_id, data)
+
+
+@router.get(
+    "/boqs/{boq_id}/quantity-links/",
+    response_model=list[QuantityLinkResponse],
+    summary="List every quantity link of a bill with its health",
+    dependencies=[Depends(RequirePermission("boq.read"))],
+)
+async def list_boq_quantity_links(
+    boq_id: uuid.UUID,
+    user_id: CurrentUserId,
+    payload: CurrentUserPayload,
+    session: SessionDep,
+    service: BOQService = Depends(_get_service),
+) -> list[QuantityLinkResponse]:
+    """All links of the bill, so the grid can mark lines whose quantity left elements out."""
+    await _verify_boq_owner(session, boq_id, user_id, payload)
+    return await service.list_boq_quantity_links(boq_id)
 
 
 @router.delete(
@@ -4550,6 +4611,7 @@ async def validate_boq(
                         "tax_included_in_prices": boq_data.tax_included_in_prices,
                         **markup_context,
                         "drawing_refs": await _drawing_refs_for_rules(session, boq_id, boq_data.project_id),
+                        "quantity_links": await service.quantity_link_rule_block(boq_id),
                     },
                 ),
             ),

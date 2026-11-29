@@ -3022,5 +3022,15 @@
       "fail": "Ang change order {code} ay sumasaklaw sa ganitong dami ng komitment: {count} at hindi pa nahahati",
       "suggestion": "Hatiin ang change order na ito: ilagay ang halaga para sa bawat order o subkontrata"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "Item {ordinal}: {left_out} sa {total} elemento ng seksyon sa itaas ang walang {variables}, kaya hindi sila isinama sa dami nito",
+      "suggestion": "Idagdag ang property sa mga elemento ng model, o magtakda ng halaga para sa variable sa formula ng item"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "Kinukuha ng item {ordinal} ang dami nito mula sa seksyon sa itaas, pero wala nang seksyon sa itaas nito na naka-link sa mga elemento ng model",
+      "suggestion": "I-link muli ang seksyon sa mga elemento ng model, o bigyan ang item ng sarili nitong mga elemento o manu-manong dami"
+    }
   }
 }

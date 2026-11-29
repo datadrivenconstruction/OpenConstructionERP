@@ -3022,5 +3022,15 @@
       "fail": "Modificarea {code} privește {count} angajamente și nu este repartizată",
       "suggestion": "Repartizați această modificare: introduceți suma pentru fiecare comandă sau subantrepriză"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "Poziția {ordinal}: {left_out} din {total} elemente ale secțiunii de deasupra nu au {variables}, deci sunt excluse din cantitatea ei",
+      "suggestion": "Adăugați proprietatea elementelor modelului sau impuneți o valoare pentru variabilă în formula poziției"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "Poziția {ordinal} își ia cantitatea din secțiunea de deasupra, dar nicio secțiune de deasupra nu mai este legată de elemente ale modelului",
+      "suggestion": "Legați din nou secțiunea de elemente ale modelului sau dați poziției elemente proprii ori o cantitate manuală"
+    }
   }
 }

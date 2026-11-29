@@ -3022,5 +3022,15 @@
       "fail": "Izmjena {code} zahvaća obveza: {count} i nije raspodijeljena",
       "suggestion": "Raspodijelite ovu izmjenu: unesite iznos za svaku narudžbu ili podizvođenje"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "Stavka {ordinal}: {left_out} od {total} elemenata nadređenog odjeljka nema {variables}, pa su izostavljeni iz njezine količine",
+      "suggestion": "Dodajte svojstvo elementima modela ili zadajte vrijednost varijable u formuli stavke"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "Stavka {ordinal} preuzima količinu iz nadređenog odjeljka, ali nijedan odjeljak iznad nje više nije povezan s elementima modela",
+      "suggestion": "Ponovno povežite odjeljak s elementima modela ili stavci dodijelite vlastite elemente ili ručnu količinu"
+    }
   }
 }

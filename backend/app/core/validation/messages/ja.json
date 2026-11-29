@@ -3022,5 +3022,15 @@
       "fail": "変更指示 {code} は複数のコミットメントに関係し（{count}）、配分されていません",
       "suggestion": "この変更指示を配分してください：各発注または下請の金額を入力します"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "明細 {ordinal}: 上位セクションの要素 {total} 件のうち {left_out} 件に {variables} がないため、数量から除外されています",
+      "suggestion": "モデル要素にプロパティを追加するか、明細の式で変数に値を指定してください"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "明細 {ordinal} は上位セクションから数量を取得していますが、上位のどのセクションもモデル要素にリンクされていません",
+      "suggestion": "セクションをモデル要素に再度リンクするか、明細に独自の要素または手入力の数量を設定してください"
+    }
   }
 }

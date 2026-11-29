@@ -367,6 +367,7 @@ from app.modules.boq.schemas import (
     QuantityLinkRefreshResponse,
     QuantityLinkRefreshRow,
     QuantityLinkResponse,
+    QuantityLinkUpdate,
     ResourceCodeLookupResponse,
     ResourceCodeMatch,
     RestructureRequest,
@@ -587,6 +588,41 @@ def _is_section(position: Position) -> bool:
     """
     unit = (position.unit or "").strip().lower()
     return unit in SECTION_UNITS and _to_decimal(position.quantity) == 0 and _to_decimal(position.unit_rate) == 0
+
+
+@dataclass
+class _LinkComputation:
+    """One evaluation of a quantity-link rule against one model."""
+
+    quantity: Decimal
+    contributing: list[str]
+    missing: list[str]
+    # Variables the left-out elements lacked (Issue #592), never a silent zero.
+    missing_variables: list[str]
+    values: list[Decimal]
+
+
+def _as_uuid(value: Any) -> uuid.UUID | None:
+    """A UUID out of a UUID or its string; None for anything else."""
+    if value is None or isinstance(value, uuid.UUID):
+        return value
+    try:
+        return uuid.UUID(str(value))
+    except (ValueError, TypeError):
+        return None
+
+
+def _decimal_overrides(raw: Mapping[str, Any] | None) -> dict[str, Decimal]:
+    """Imposed formula variables as exact Decimals; unreadable entries are ignored."""
+    out: dict[str, Decimal] = {}
+    for key, value in (raw or {}).items():
+        try:
+            number = Decimal(str(value).strip())
+        except (InvalidOperation, ValueError, TypeError):
+            continue
+        if number.is_finite():
+            out[str(key)] = number
+    return out
 
 
 def is_empty_position(position: Any) -> bool:
@@ -7516,6 +7552,15 @@ class BOQService:
             if cap["parent_id"] is not None and cap["parent_id"] in old_to_new:
                 await self.position_repo.update_fields(new_id, parent_id=old_to_new[cap["parent_id"]])
 
+        # Issue #592: the live model quantity links follow their positions, so
+        # a revision or branch keeps re-pulling from the model like its source.
+        source_links = [self._link_snapshot(link) for link in await self.quantity_link_repo.list_for_boq(boq_id)]
+        await self._copy_quantity_links(
+            source_links,
+            boq_id=new_boq_id,
+            position_map={str(old): new for old, new in old_to_new.items()},
+        )
+
         # Carry each position's cost vector (its cost line, or its split over
         # several) onto the copy. Cost control is a module of its own: without
         # it there is nothing to carry, and a failure here must not cost the
@@ -9650,6 +9695,10 @@ class BOQService:
                     "metadata": p.metadata_,
                     "sort_order": p.sort_order,
                     "reference_code": p.reference_code,
+                    # Issue #592: the model elements and quantity links of a
+                    # line come back with it on restore.
+                    "cad_element_ids": list(p.cad_element_ids or []),
+                    "cad_model_id": getattr(p, "cad_model_id", None),
                 }
             )
             grand_total += _to_decimal(p.total)
@@ -9677,6 +9726,10 @@ class BOQService:
             "positions": positions_data,
             "markups": markups_data,
             "position_count": pos_count,
+            "quantity_links": [
+                self._serialisable_link(self._link_snapshot(link))
+                for link in await self.quantity_link_repo.list_for_boq(boq_id)
+            ],
         }
 
         auto_name = name or f"Snapshot ({pos_count} positions)"
@@ -9892,6 +9945,11 @@ class BOQService:
             .all()
         ]
 
+        # Issue #592: the quantity links die with their positions (CASCADE).
+        # A snapshot that recorded its links brings those back; an older one
+        # gets back the current links of the positions it still names.
+        current_links = [self._link_snapshot(link) for link in await self.quantity_link_repo.list_for_boq(boq_id)]
+
         # Delete current positions AND markups
         await self.session.execute(sa_delete(Position).where(Position.boq_id == boq_id))
         await self.session.execute(sa_delete(BOQMarkup).where(BOQMarkup.boq_id == boq_id))
@@ -9924,6 +9982,8 @@ class BOQService:
                 metadata_=pdata.get("metadata", {}),
                 sort_order=pdata.get("sort_order", 0),
                 reference_code=pdata.get("reference_code"),
+                cad_element_ids=list(pdata.get("cad_element_ids") or []),
+                cad_model_id=pdata.get("cad_model_id"),
             )
             self.session.add(pos)
             old_id = pdata.get("id")
@@ -9944,6 +10004,15 @@ class BOQService:
             if old_id and old_parent and old_id in old_to_new and old_parent in old_to_new:
                 old_to_new[old_id].parent_id = old_to_new[old_parent].id
         await self.session.flush()
+
+        links_to_restore = data.get("quantity_links")
+        if not isinstance(links_to_restore, list):
+            links_to_restore = current_links
+        await self._copy_quantity_links(
+            [link for link in links_to_restore if isinstance(link, dict)],
+            boq_id=boq_id,
+            position_map={old: pos.id for old, pos in old_to_new.items()},
+        )
 
         # Recreate markups from snapshot
         for mdata in data.get("markups", []):
@@ -10027,7 +10096,24 @@ class BOQService:
             current_id = successor[0]
         return current_id, version
 
-    async def _compute_link_quantity(
+    async def _fill_formula_variables(self, wants: list[tuple[Any, list[str]]]) -> list[dict[str, str]]:
+        """Sidecar values for the formula variables each element row lacks.
+
+        The import keeps at most 30 properties per element row; the Parquet
+        sidecar keeps every column. The sidecar is a second source, never a
+        reason for a refresh to fail, so any error reads as "nothing found".
+        """
+        if not wants:
+            return []
+        try:
+            from app.modules.bim_hub.rule_properties import fill_formula_variables
+
+            return await fill_formula_variables(self.session, wants)
+        except Exception:  # noqa: BLE001 - see docstring
+            logger.warning("quantity link: sidecar lookup for formula variables failed", exc_info=True)
+            return [{} for _ in wants]
+
+    async def _compute_link_detail(
         self,
         *,
         model_id: uuid.UUID,
@@ -10036,50 +10122,71 @@ class BOQService:
         aggregation: str,
         projection_mode: str = "field",
         formula: str | None = None,
-    ) -> tuple[Decimal, list[str], list[str]]:
+        variable_overrides: Mapping[str, Any] | None = None,
+    ) -> _LinkComputation:
         """Evaluate a link's extraction rule against current model elements.
 
-        Reads the canonical ``quantities`` map off every bound element in
-        the target model, projects ``quantity_field`` out of each, and
-        aggregates. Elements that no longer exist (model revised away) or
-        that lack the requested field are reported as ``missing`` so the
-        caller can surface a precise review message.
+        Reads the canonical ``quantities`` map off every bound element in the
+        target model and projects ``quantity_field`` out of each ('field'
+        mode), or evaluates ``formula`` per element ('formula' mode, Issue
+        #347). A formula variable is read from the element row first, then
+        from the model's Parquet sidecar (the row keeps at most 30 properties),
+        and an imposed value in ``variable_overrides`` wins over both. Elements
+        that no longer exist or lack what the rule reads are reported as
+        ``missing``, with the variable names they lacked, never as zero.
 
         Takes plain primitives (NOT the ORM ``QuantityLink``) so callers can
         snapshot a link's scalar fields up front and keep evaluating against
         that snapshot while the surrounding loop rewrites links, instead of
         reading an attribute back and raising MissingGreenlet under the async
         session - the same pattern ``duplicate_boq`` uses.
-
-        Args:
-            model_id: The model to read elements from (callers pass the
-                resolved *latest* version).
-            stable_ids: Bound element ``stable_id``s, in order.
-            quantity_field: Canonical quantity key to project per element.
-            aggregation: One of sum / max / min / count / first.
-
-        Returns:
-            ``(aggregated_quantity, contributing_stable_ids, missing_ids)``.
         """
         from app.modules.bim_hub.repository import BIMElementRepository
         from app.modules.boq.quantity_formula import (
             FormulaError,
+            UnknownVariableError,
             build_element_vars,
             evaluate_formula,
+            list_formula_vars,
         )
 
-        # Issue #347: 'formula' mode evaluates ``formula`` per element against
-        # that element's variables; 'field' mode reads ``quantity_field``.
         use_formula = projection_mode == "formula" and bool((formula or "").strip())
+        overrides = _decimal_overrides(variable_overrides)
+        needed: list[str] = []
+        if use_formula:
+            try:
+                needed = list_formula_vars(formula or "")
+            except FormulaError:
+                needed = []
 
         ids = list(stable_ids or [])
         elem_repo = BIMElementRepository(self.session)
         elements = await elem_repo.list_by_stable_ids(model_id, ids)
         by_sid = {e.stable_id: e for e in elements}
 
+        # Variables the row lacks, looked up in the sidecar in one read.
+        extras: dict[str, dict[str, str]] = {}
+        if use_formula and aggregation != "count" and needed:
+            wants: list[tuple[str, Any, list[str]]] = []
+            for sid in ids:
+                elem = by_sid.get(sid)
+                if elem is None:
+                    continue
+                row_vars = build_element_vars(
+                    elem.quantities if isinstance(elem.quantities, dict) else {},
+                    elem.properties if isinstance(elem.properties, dict) else {},
+                )
+                lacking = [v for v in needed if v not in row_vars and v not in overrides]
+                if lacking:
+                    wants.append((sid, elem, lacking))
+            if wants:
+                found = await self._fill_formula_variables([(e, lacking) for _sid, e, lacking in wants])
+                extras = {sid: values for (sid, _e, _l), values in zip(wants, found, strict=False) if values}
+
         values: list[Decimal] = []
         contributing: list[str] = []
         missing: list[str] = []
+        missing_vars: list[str] = []
         for sid in ids:
             elem = by_sid.get(sid)
             if elem is None:
@@ -10093,31 +10200,228 @@ class BOQService:
             quantities = elem.quantities if isinstance(elem.quantities, dict) else {}
             if use_formula:
                 properties = elem.properties if isinstance(elem.properties, dict) else {}
-                element_vars = build_element_vars(quantities, properties)
+                # Row first, then the sidecar, then the imposed values.
+                element_vars = build_element_vars(quantities, {**extras.get(sid, {}), **properties})
+                element_vars.update(overrides)
                 try:
                     values.append(evaluate_formula(formula or "", element_vars))
+                except UnknownVariableError:
+                    missing.append(sid)
+                    for var in needed:
+                        if var not in element_vars and var not in missing_vars:
+                            missing_vars.append(var)
+                    continue
                 except FormulaError:
-                    # The formula references a variable this element lacks, or
-                    # hit a math error (e.g. division by zero). Surface it as a
-                    # missing contribution rather than a silent zero.
+                    # A math error (e.g. division by zero) on this element.
                     missing.append(sid)
                     continue
                 contributing.append(sid)
                 continue
             if quantity_field not in quantities:
                 missing.append(sid)
+                if quantity_field and quantity_field not in missing_vars:
+                    missing_vars.append(quantity_field)
                 continue
-            raw = quantities.get(quantity_field)
-            values.append(_to_decimal(raw))
+            values.append(_to_decimal(quantities.get(quantity_field)))
             contributing.append(sid)
 
         if aggregation == "count":
-            # ``count`` is the number of RESOLVED elements (the classic
-            # "number of doors" takeoff) - independent of any field value.
             aggregated = Decimal(len(contributing))
         else:
             aggregated = self._aggregate_quantities(values, aggregation)
-        return aggregated, contributing, missing
+        return _LinkComputation(aggregated, contributing, missing, missing_vars, values)
+
+    async def _compute_link_quantity(
+        self,
+        *,
+        model_id: uuid.UUID,
+        stable_ids: list[str],
+        quantity_field: str,
+        aggregation: str,
+        projection_mode: str = "field",
+        formula: str | None = None,
+        variable_overrides: Mapping[str, Any] | None = None,
+    ) -> tuple[Decimal, list[str], list[str]]:
+        """``(aggregated_quantity, contributing_stable_ids, missing_ids)`` of a rule.
+
+        See :meth:`_compute_link_detail`, which also names the variables the
+        left-out elements lacked.
+        """
+        detail = await self._compute_link_detail(
+            model_id=model_id,
+            stable_ids=stable_ids,
+            quantity_field=quantity_field,
+            aggregation=aggregation,
+            projection_mode=projection_mode,
+            formula=formula,
+            variable_overrides=variable_overrides,
+        )
+        return detail.quantity, detail.contributing, detail.missing
+
+    async def _position_model_elements(
+        self, position_id: uuid.UUID, cad_element_ids: Iterable[Any] | None
+    ) -> dict[uuid.UUID, list[str]]:
+        """The model elements a position is linked to, as ``{model_id: [stable_id]}``.
+
+        Reads the element links of the BIM side and the ids on the position
+        itself (a copied bill carries ``cad_element_ids`` but not the links),
+        in that order, without duplicates.
+        """
+        from app.modules.bim_hub.models import BIMElement, BOQElementLink
+
+        rows = list(
+            (
+                await self.session.execute(
+                    select(BIMElement.model_id, BIMElement.stable_id)
+                    .join(BOQElementLink, BOQElementLink.bim_element_id == BIMElement.id)
+                    .where(BOQElementLink.boq_position_id == position_id)
+                    .order_by(BOQElementLink.created_at)
+                )
+            ).all()
+        )
+        element_ids: list[uuid.UUID] = []
+        for raw in cad_element_ids or []:
+            try:
+                element_ids.append(uuid.UUID(str(raw)))
+            except (ValueError, TypeError):
+                continue
+        if element_ids:
+            rows.extend(
+                (
+                    await self.session.execute(
+                        select(BIMElement.model_id, BIMElement.stable_id).where(BIMElement.id.in_(element_ids))
+                    )
+                ).all()
+            )
+        out: dict[uuid.UUID, list[str]] = {}
+        for model_id, stable_id in rows:
+            bucket = out.setdefault(model_id, [])
+            if stable_id and stable_id not in bucket:
+                bucket.append(stable_id)
+        return {m: sids for m, sids in out.items() if sids}
+
+    async def _inherit_source(self, position_id: uuid.UUID) -> tuple[uuid.UUID | None, dict[uuid.UUID, list[str]]]:
+        """The nearest ancestor linked to model elements, and its elements.
+
+        Walks ``parent_id`` upwards; an ancestor with no elements (a plain
+        sub-section) is transparent. Returns ``(None, {})`` when no ancestor
+        is linked.
+        """
+        position = await self.position_repo.get_by_id(position_id)
+        parent_id = position.parent_id if position is not None else None
+        seen: set[uuid.UUID] = {position_id}
+        while parent_id is not None and parent_id not in seen and len(seen) < 64:
+            seen.add(parent_id)
+            ancestor = await self.position_repo.get_by_id(parent_id)
+            if ancestor is None:
+                break
+            ancestor_id = ancestor.id
+            next_parent = ancestor.parent_id
+            elements = await self._position_model_elements(ancestor_id, list(ancestor.cad_element_ids or []))
+            if elements:
+                return ancestor_id, elements
+            parent_id = next_parent
+        return None, {}
+
+    @staticmethod
+    def _link_snapshot(link: QuantityLink) -> dict[str, Any]:
+        """Plain copy of a link's fields, safe to read after the row is rewritten."""
+        return {
+            "id": link.id,
+            "position_id": link.position_id,
+            "boq_id": link.boq_id,
+            "model_id": link.model_id,
+            "element_stable_ids": list(link.element_stable_ids or []),
+            "quantity_field": link.quantity_field,
+            "target_field": link.target_field,
+            "aggregation": link.aggregation,
+            "projection_mode": getattr(link, "projection_mode", None) or "field",
+            "formula": getattr(link, "formula", None),
+            "element_source": getattr(link, "element_source", None) or "own",
+            "variable_overrides": dict(getattr(link, "variable_overrides", None) or {}),
+            "status": link.status,
+            "source_model_version": link.source_model_version,
+            "last_applied_quantity": link.last_applied_quantity,
+            "last_pulled_at": link.last_pulled_at,
+            "last_applied_at": link.last_applied_at,
+            "created_by": link.created_by,
+            "applied_by": link.applied_by,
+            "metadata": dict(link.metadata_ or {}),
+        }
+
+    async def _evaluate_link(self, snap: Mapping[str, Any]) -> dict[str, Any]:
+        """Compute one link against the latest model versions, with its health.
+
+        An 'own' link reads its own elements; an 'inherit' link (Issue #592)
+        reads those of the nearest BIM-linked ancestor, now, so an element
+        linked to the section later reaches the line on the next refresh.
+        """
+        inherit = snap.get("element_source") == "inherit"
+        ancestor_id: uuid.UUID | None = None
+        if inherit:
+            ancestor_id, by_model = await self._inherit_source(snap["position_id"])
+        else:
+            by_model = {snap["model_id"]: list(snap["element_stable_ids"])}
+
+        quantity = Decimal("0")
+        contributing: list[str] = []
+        missing: list[str] = []
+        missing_vars: list[str] = []
+        values: list[Decimal] = []
+        stable_ids: list[str] = []
+        latest_model_id: uuid.UUID = snap["model_id"]
+        latest_version = ""
+        for index, (model_id, sids) in enumerate(by_model.items()):
+            resolved_id, version = await self._resolve_latest_model_id(model_id)
+            if index == 0:
+                latest_model_id, latest_version = resolved_id, version
+            detail = await self._compute_link_detail(
+                model_id=resolved_id,
+                stable_ids=sids,
+                quantity_field=snap["quantity_field"],
+                aggregation=snap["aggregation"],
+                projection_mode=snap.get("projection_mode") or "field",
+                formula=snap.get("formula"),
+                variable_overrides=snap.get("variable_overrides"),
+            )
+            stable_ids.extend(sids)
+            contributing.extend(detail.contributing)
+            missing.extend(detail.missing)
+            values.extend(detail.values)
+            missing_vars.extend(v for v in detail.missing_variables if v not in missing_vars)
+            if len(by_model) == 1:
+                quantity = detail.quantity
+        if len(by_model) > 1:
+            if snap["aggregation"] == "count":
+                quantity = Decimal(len(contributing))
+            else:
+                quantity = self._aggregate_quantities(values, snap["aggregation"])
+
+        health = {
+            "kept": len(contributing),
+            "left_out": len(missing),
+            "missing_variables": missing_vars,
+            "ancestor_position_id": str(ancestor_id) if ancestor_id else None,
+            "ancestor_has_elements": (not inherit) or bool(by_model),
+            "checked_at": datetime.now(UTC).isoformat(),
+        }
+        return {
+            "quantity": quantity,
+            "contributing": contributing,
+            "missing": missing,
+            "missing_variables": missing_vars,
+            "stable_ids": stable_ids,
+            "latest_model_id": latest_model_id,
+            "latest_version": latest_version,
+            "ancestor_id": ancestor_id,
+            "health": health,
+        }
+
+    async def _store_link_health(self, snap: Mapping[str, Any], health: dict[str, Any], **fields: Any) -> None:
+        """Persist the health of a compute in ``metadata["health"]`` (plus any fields)."""
+        meta = dict(snap.get("metadata") or {})
+        meta["health"] = health
+        await self.quantity_link_repo.update_fields(snap["id"], metadata_=meta, **fields)
 
     async def create_quantity_link(
         self,
@@ -10133,9 +10437,19 @@ class BOQService:
         position and model exist and live in the same project so a link
         can never cross a tenancy boundary.
 
+        An ``inherit`` link (Issue #592) names no elements: it reads those of
+        the nearest ancestor section linked to the model. A line that still
+        has elements or links of its own would then have two sources for one
+        quantity, so it is refused unless ``replace_own`` is set, in which case
+        the own element links, ``cad_element_ids`` and quantity links are
+        removed in the same transaction.
+
         Raises:
             HTTPException 404: position or model not found.
-            HTTPException 400: model belongs to a different project.
+            HTTPException 400: model belongs to a different project, or an
+                inherit link on a section or below no BIM-linked section.
+            HTTPException 409: inherit link on a line with own elements or
+                links and ``replace_own`` not set.
         """
         position = await self.position_repo.get_by_id(position_id)
         if position is None:
@@ -10143,14 +10457,43 @@ class BOQService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=translate("errors.position_not_found", locale=get_locale()),
             )
-        boq = await self.get_boq(position.boq_id)
+        position_boq_id = position.boq_id
+        position_is_section = _is_section(position)
+        position_cad_ids = list(position.cad_element_ids or [])
+        boq = await self.get_boq(position_boq_id)
+        boq_project_id = boq.project_id
 
         from app.modules.bim_hub.models import BIMModel
 
-        model = (await self.session.execute(select(BIMModel).where(BIMModel.id == data.model_id))).scalar_one_or_none()
+        model_id = data.model_id
+        if data.element_source == "inherit":
+            if position_is_section:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="A section has no quantity of its own; link the lines under it",
+                )
+            _ancestor_id, by_model = await self._inherit_source(position_id)
+            if not by_model:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="No section above this position is linked to model elements",
+                )
+            model_id = next(iter(by_model))
+            own_links = await self.quantity_link_repo.list_for_position(position_id)
+            own_link_ids = [link.id for link in own_links]
+            own_elements = await self._position_model_elements(position_id, position_cad_ids)
+            if own_link_ids or own_elements or position_cad_ids:
+                if not data.replace_own:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="This position has model elements or quantity links of its own",
+                    )
+                await self._drop_own_model_links(position_id, own_link_ids)
+
+        model = (await self.session.execute(select(BIMModel).where(BIMModel.id == model_id))).scalar_one_or_none()
         if model is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="BIM model not found")
-        if model.project_id != boq.project_id:
+        if model.project_id != boq_project_id:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Model belongs to a different project than the BOQ",
@@ -10158,8 +10501,8 @@ class BOQService:
 
         link = QuantityLink(
             position_id=position_id,
-            boq_id=position.boq_id,
-            model_id=data.model_id,
+            boq_id=position_boq_id,
+            model_id=model_id,
             element_stable_ids=list(data.element_stable_ids),
             # Issue #347: formula-mode links leave quantity_field empty (the
             # schema validator normalises None -> "") since the column is NOT NULL.
@@ -10168,27 +10511,166 @@ class BOQService:
             aggregation=data.aggregation,
             projection_mode=data.projection_mode,
             formula=data.formula,
+            element_source=data.element_source,
+            variable_overrides=dict(data.variable_overrides),
             status="active",
             source_model_version=str(model.version) if model.version else None,
             created_by=created_by,
             metadata_={},
         )
         link = await self.quantity_link_repo.create(link)
+        snap = self._link_snapshot(link)
+        await self._refresh_link_health(snap)
         await _safe_publish(
             "boq.quantity_link.created",
             {
-                "link_id": str(link.id),
+                "link_id": str(snap["id"]),
                 "position_id": str(position_id),
-                "model_id": str(data.model_id),
+                "model_id": str(model_id),
+                "element_source": data.element_source,
             },
             session=self.session,
         )
-        return QuantityLinkResponse.model_validate(link)
+        refreshed = await self.quantity_link_repo.get_by_id(snap["id"])
+        return QuantityLinkResponse.model_validate(refreshed)
+
+    async def _refresh_link_health(self, snap: Mapping[str, Any]) -> None:
+        """Compute a link now and store its health; a failure never blocks the caller."""
+        try:
+            async with self.session.begin_nested():
+                result = await self._evaluate_link(snap)
+                await self._store_link_health(snap, result["health"])
+        except Exception:  # noqa: BLE001 - health is advisory, the link itself stands
+            logger.warning("quantity link %s: health check failed", snap.get("id"), exc_info=True)
+
+    async def _drop_own_model_links(self, position_id: uuid.UUID, link_ids: list[uuid.UUID]) -> None:
+        """Remove a line's own element links, model ids and quantity links (replace_own)."""
+        from sqlalchemy import delete as sa_delete
+
+        from app.modules.bim_hub.models import BOQElementLink
+
+        await self.session.execute(sa_delete(BOQElementLink).where(BOQElementLink.boq_position_id == position_id))
+        for link_id in link_ids:
+            await self.quantity_link_repo.delete(link_id)
+        await self.position_repo.update_fields(position_id, cad_element_ids=[], cad_model_id=None)
+
+    async def update_quantity_link(self, link_id: uuid.UUID, data: QuantityLinkUpdate) -> QuantityLinkResponse:
+        """Replace the imposed variables of a link (and optionally its formula).
+
+        Changing the rule never changes the position quantity: the next
+        refresh shows the new figure for review, and apply writes it.
+
+        Raises:
+            HTTPException 404: link not found.
+        """
+        link = await self.quantity_link_repo.get_by_id(link_id)
+        if link is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Quantity link not found")
+        fields: dict[str, Any] = {"variable_overrides": dict(data.variable_overrides)}
+        if data.formula is not None:
+            fields["formula"] = data.formula
+            fields["projection_mode"] = "formula"
+            fields["quantity_field"] = ""
+        if data.aggregation is not None:
+            fields["aggregation"] = data.aggregation
+        snap = self._link_snapshot(link)
+        await self.quantity_link_repo.update_fields(link_id, **fields)
+        snap.update(fields)
+        await self._refresh_link_health(snap)
+        refreshed = await self.quantity_link_repo.get_by_id(link_id)
+        return QuantityLinkResponse.model_validate(refreshed)
 
     async def list_quantity_links(self, position_id: uuid.UUID) -> list[QuantityLinkResponse]:
         """List every quantity link bound to a single position."""
         links = await self.quantity_link_repo.list_for_position(position_id)
         return [QuantityLinkResponse.model_validate(link) for link in links]
+
+    async def list_boq_quantity_links(self, boq_id: uuid.UUID) -> list[QuantityLinkResponse]:
+        """Every quantity link of a bill with its last health, for the grid warnings."""
+        await self.get_boq(boq_id)  # 404 guard
+        links = await self.quantity_link_repo.list_for_boq(boq_id)
+        return [QuantityLinkResponse.model_validate(link) for link in links]
+
+    async def quantity_link_rule_block(self, boq_id: uuid.UUID) -> list[dict[str, Any]]:
+        """Inherit links in the shape the ``boq.quantity_link.*`` rules read.
+
+        The ancestor is resolved now (cheap, database only); the missing
+        variables are those the last compute recorded.
+        """
+        out: list[dict[str, Any]] = []
+        for link in await self.quantity_link_repo.list_for_boq(boq_id):
+            snap = self._link_snapshot(link)
+            if snap["element_source"] != "inherit":
+                continue
+            ancestor_id, by_model = await self._inherit_source(snap["position_id"])
+            health = snap["metadata"].get("health") if isinstance(snap["metadata"].get("health"), dict) else {}
+            out.append(
+                {
+                    "link_id": str(snap["id"]),
+                    "position_id": str(snap["position_id"]),
+                    "ancestor_position_id": str(ancestor_id) if ancestor_id else None,
+                    "ancestor_has_elements": bool(by_model),
+                    "missing_variables": list(health.get("missing_variables") or []),
+                    "left_out": int(health.get("left_out") or 0),
+                    "kept": int(health.get("kept") or 0),
+                }
+            )
+        return out
+
+    async def _copy_quantity_links(
+        self,
+        links: list[dict[str, Any]],
+        *,
+        boq_id: uuid.UUID,
+        position_map: Mapping[str, uuid.UUID],
+    ) -> int:
+        """Recreate link snapshots on remapped positions; links of unmapped positions are dropped."""
+        created = 0
+        for snap in links:
+            new_position_id = position_map.get(str(snap.get("position_id")))
+            if new_position_id is None:
+                continue
+            try:
+                model_id = uuid.UUID(str(snap.get("model_id")))
+            except (ValueError, TypeError):
+                continue
+            self.session.add(
+                QuantityLink(
+                    position_id=new_position_id,
+                    boq_id=boq_id,
+                    model_id=model_id,
+                    element_stable_ids=list(snap.get("element_stable_ids") or []),
+                    quantity_field=snap.get("quantity_field") or "",
+                    target_field=snap.get("target_field") or "quantity",
+                    aggregation=snap.get("aggregation") or "sum",
+                    projection_mode=snap.get("projection_mode") or "field",
+                    formula=snap.get("formula"),
+                    element_source=snap.get("element_source") or "own",
+                    variable_overrides=dict(snap.get("variable_overrides") or {}),
+                    status=snap.get("status") or "active",
+                    source_model_version=snap.get("source_model_version"),
+                    last_applied_quantity=snap.get("last_applied_quantity"),
+                    last_pulled_at=snap.get("last_pulled_at"),
+                    last_applied_at=snap.get("last_applied_at"),
+                    created_by=_as_uuid(snap.get("created_by")),
+                    applied_by=_as_uuid(snap.get("applied_by")),
+                    metadata_=dict(snap.get("metadata") or {}),
+                )
+            )
+            created += 1
+        if created:
+            await self.session.flush()
+        return created
+
+    @staticmethod
+    def _serialisable_link(snap: Mapping[str, Any]) -> dict[str, Any]:
+        """A link snapshot as JSON for ``BOQSnapshot.snapshot_data``."""
+        out: dict[str, Any] = {}
+        for key, value in snap.items():
+            if key in {"id", "boq_id"}:
+                continue
+            out[key] = str(value) if isinstance(value, uuid.UUID) else value
+        return out
 
     async def delete_quantity_link(self, link_id: uuid.UUID) -> None:
         """Delete a quantity link. Idempotent - 404s an unknown id.
@@ -10210,7 +10692,7 @@ class BOQService:
         differs are flipped to ``stale`` (persisted) and surfaced in the
         review payload. NOTHING is written to the position here - applying
         the pull is an explicit, human-confirmed second step (the architecture guide
-        §7).
+        §7). The health of each compute is stored on the link.
 
         Returns:
             A review payload: per link the old/new/delta + the elements
@@ -10221,23 +10703,8 @@ class BOQService:
 
         # Snapshot every link's scalar fields BEFORE the loop so each iteration
         # reviews the link as it was when the run started and never reloads one
-        # a previous ``update_fields`` touched, which raises MissingGreenlet -
-        # the same pattern ``duplicate_boq`` uses.
-        snapshots = [
-            {
-                "id": link.id,
-                "position_id": link.position_id,
-                "model_id": link.model_id,
-                "element_stable_ids": list(link.element_stable_ids or []),
-                "quantity_field": link.quantity_field,
-                "target_field": link.target_field,
-                "aggregation": link.aggregation,
-                "projection_mode": getattr(link, "projection_mode", None) or "field",
-                "formula": getattr(link, "formula", None),
-                "source_model_version": link.source_model_version,
-            }
-            for link in links
-        ]
+        # a previous ``update_fields`` touched, which raises MissingGreenlet.
+        snapshots = [self._link_snapshot(link) for link in links]
 
         rows: list[QuantityLinkRefreshRow] = []
         stale_count = 0
@@ -10251,22 +10718,24 @@ class BOQService:
                 # belt-and-braces for any orphan).
                 await self.quantity_link_repo.delete(snap["id"])
                 continue
+            pos_ordinal = position.ordinal
+            pos_description = position.description
+            pos_unit = position.unit
+            pos_quantity = position.quantity
 
-            latest_model_id, latest_version = await self._resolve_latest_model_id(snap["model_id"])
-            new_qty, contributing, missing = await self._compute_link_quantity(
-                model_id=latest_model_id,
-                stable_ids=snap["element_stable_ids"],
-                quantity_field=snap["quantity_field"],
-                aggregation=snap["aggregation"],
-                projection_mode=snap.get("projection_mode") or "field",
-                formula=snap.get("formula"),
-            )
-            old_qty = _to_decimal(position.quantity)
-            new_qty_q = _to_decimal(_quantize_money_str(new_qty))
+            result = await self._evaluate_link(snap)
+            contributing = result["contributing"]
+            missing = result["missing"]
+            old_qty = _to_decimal(pos_quantity)
+            new_qty_q = _to_decimal(_quantize_money_str(result["quantity"]))
             delta = new_qty_q - old_qty
             changed = delta != 0
 
-            if not contributing and missing:
+            if not result["health"]["ancestor_has_elements"]:
+                new_status = "broken"
+                message = "No section above this position is linked to model elements"
+                changed = False
+            elif not contributing and missing:
                 new_status = "broken"
                 message = "No bound elements resolve in the latest model version"
             elif changed:
@@ -10276,16 +10745,13 @@ class BOQService:
                 new_status = "active"
                 message = ""
 
-            pos_ordinal = position.ordinal
-            pos_description = position.description
-            pos_unit = position.unit
-
-            # Persist status + provenance of this probe (never the value).
-            await self.quantity_link_repo.update_fields(
-                snap["id"],
+            # Persist status, health and provenance of this probe (never the value).
+            await self._store_link_health(
+                snap,
+                result["health"],
                 status=new_status,
                 last_pulled_at=now_iso,
-                source_model_version=(latest_version or snap["source_model_version"]),
+                source_model_version=(result["latest_version"] or snap["source_model_version"]),
             )
             if new_status == "stale":
                 stale_count += 1
@@ -10308,6 +10774,9 @@ class BOQService:
                     contributing_elements=contributing,
                     missing_element_ids=missing,
                     message=message,
+                    element_source=snap["element_source"],
+                    inherited_from_position_id=result["ancestor_id"],
+                    missing_variables=result["missing_variables"],
                 )
             )
 
@@ -10342,32 +10811,16 @@ class BOQService:
         await self._ensure_not_locked(boq_id)
         # Snapshot link scalar fields up front so each iteration works from the
         # pre-run values rather than reloading a link the per-iteration
-        # ``update_fields`` rewrote, which raises MissingGreenlet (same pattern
-        # ``duplicate_boq`` uses).
+        # ``update_fields`` rewrote, which raises MissingGreenlet.
         snap_by_id: dict[uuid.UUID, dict] = {
-            link.id: {
-                "id": link.id,
-                "position_id": link.position_id,
-                "model_id": link.model_id,
-                "element_stable_ids": list(link.element_stable_ids or []),
-                "quantity_field": link.quantity_field,
-                "aggregation": link.aggregation,
-                "projection_mode": getattr(link, "projection_mode", None) or "field",
-                "formula": getattr(link, "formula", None),
-                "source_model_version": link.source_model_version,
-            }
-            for link in await self.quantity_link_repo.list_for_boq(boq_id)
+            link.id: self._link_snapshot(link) for link in await self.quantity_link_repo.list_for_boq(boq_id)
         }
 
         # v4.2.2 Round 2 Wave C: snapshot every bound position's scalar
         # state in ONE bulk query up front so the per-link loop doesn't
-        # fan out into N ``get_by_id`` round-trips. We copy the scalar
-        # fields the loop actually reads into plain dicts (mirrors the
-        # link snapshot pattern above), then look up by id without ever
-        # touching the ORM, so a position mutated by an earlier iteration
-        # is re-read deliberately rather than read half-updated. The
-        # common case (each link binds a distinct position, none mutated
-        # twice) costs ONE bulk query total instead of N round-trips.
+        # fan out into N ``get_by_id`` round-trips. A position mutated by an
+        # earlier iteration is re-read deliberately rather than read
+        # half-updated.
         position_ids_to_load: list[uuid.UUID] = []
         seen_position_ids: set[uuid.UUID] = set()
         for link_id in link_ids:
@@ -10389,9 +10842,6 @@ class BOQService:
             }
             for p in await self.position_repo.list_by_ids(position_ids_to_load)
         }
-        # Tracks positions this batch already mutated - a later
-        # iteration that touches the same position must re-read from DB
-        # (the snapshot's ``quantity`` / ``metadata_`` are stale).
         mutated_position_ids: set[uuid.UUID] = set()
 
         results: list[QuantityLinkApplyResultRow] = []
@@ -10417,17 +10867,10 @@ class BOQService:
                 continue
 
             position_id = snap["position_id"]
-            # Use the cached scalar snapshot unless this position was
-            # already mutated in this batch (then its snapshot is stale)
-            # or was never in the bulk fetch (concurrent delete race).
             position: Any
             if position_id in mutated_position_ids or position_id not in pos_snap_by_id:
                 position = await self.position_repo.get_by_id(position_id)
             else:
-                # SimpleNamespace gives ``position.ordinal`` / ``.quantity``
-                # / ``.unit_rate`` / ``.metadata_`` attribute access that's
-                # drop-in compatible with the ORM ``Position`` reads the
-                # downstream code performs - no lazy loads possible.
                 position = SimpleNamespace(**pos_snap_by_id[position_id])
             if position is None:
                 skipped += 1
@@ -10444,18 +10887,14 @@ class BOQService:
                 )
                 continue
 
-            latest_model_id, latest_version = await self._resolve_latest_model_id(snap["model_id"])
-            new_qty, contributing, missing = await self._compute_link_quantity(
-                model_id=latest_model_id,
-                stable_ids=snap["element_stable_ids"],
-                quantity_field=snap["quantity_field"],
-                aggregation=snap["aggregation"],
-                projection_mode=snap.get("projection_mode") or "field",
-                formula=snap.get("formula"),
-            )
+            result = await self._evaluate_link(snap)
+            new_qty = result["quantity"]
+            contributing = result["contributing"]
+            missing = result["missing"]
             pos_ordinal = position.ordinal
-            if not contributing and missing:
+            if not result["health"]["ancestor_has_elements"] or (not contributing and missing):
                 skipped += 1
+                await self._store_link_health(snap, result["health"])
                 results.append(
                     QuantityLinkApplyResultRow(
                         link_id=link_id,
@@ -10480,15 +10919,19 @@ class BOQService:
             provenance = {
                 "link_id": str(snap["id"]),
                 "model_id": str(snap["model_id"]),
-                "resolved_model_id": str(latest_model_id),
-                "model_version": latest_version,
+                "resolved_model_id": str(result["latest_model_id"]),
+                "model_version": result["latest_version"],
                 "quantity_field": snap["quantity_field"],
                 "aggregation": snap["aggregation"],
                 "projection_mode": snap.get("projection_mode") or "field",
                 "formula": snap.get("formula"),
-                "element_stable_ids": list(snap["element_stable_ids"]),
+                "element_source": snap["element_source"],
+                "inherited_from_position_id": str(result["ancestor_id"]) if result["ancestor_id"] else None,
+                "variable_overrides": dict(snap.get("variable_overrides") or {}),
+                "element_stable_ids": list(result["stable_ids"]),
                 "contributing_elements": contributing,
                 "missing_element_ids": missing,
+                "missing_variables": result["missing_variables"],
                 "old_quantity": old_qty_str,
                 "new_quantity": new_qty_str,
                 "applied_at": now_iso,
@@ -10504,16 +10947,15 @@ class BOQService:
                 total=new_total,
                 metadata_=meta,
             )
-            # This position now differs from the up-front snapshot; any later
-            # iteration that touches it must re-read from DB.
             mutated_position_ids.add(snap["position_id"])
-            await self.quantity_link_repo.update_fields(
-                snap["id"],
+            await self._store_link_health(
+                snap,
+                result["health"],
                 status="active",
                 last_applied_quantity=new_qty_str,
                 last_applied_at=now_iso,
                 applied_by=applied_by,
-                source_model_version=(latest_version or snap["source_model_version"]),
+                source_model_version=(result["latest_version"] or snap["source_model_version"]),
             )
             applied += 1
             results.append(

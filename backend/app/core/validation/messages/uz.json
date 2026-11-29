@@ -3022,5 +3022,15 @@
       "fail": "{code} oʻzgarishi majburiyatlarga tegishli: {count} va taqsimlanmagan",
       "suggestion": "Bu oʻzgarishni taqsimlang: har bir buyurtma yoki subpudrat uchun summani kiriting"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "{ordinal}-pozitsiya: yuqori bo'limning {total} ta elementidan {left_out} tasida {variables} yo'q, shuning uchun ular miqdorga kiritilmaydi",
+      "suggestion": "Xususiyatni model elementlariga qo'shing yoki pozitsiya formulasida o'zgaruvchi uchun qiymat belgilang"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "{ordinal}-pozitsiya miqdorini yuqori bo'limdan oladi, lekin uning ustidagi hech bir bo'lim endi model elementlariga bog'lanmagan",
+      "suggestion": "Bo'limni model elementlariga qayta bog'lang yoki pozitsiyaga o'z elementlarini yoki qo'lda kiritilgan miqdorni bering"
+    }
   }
 }

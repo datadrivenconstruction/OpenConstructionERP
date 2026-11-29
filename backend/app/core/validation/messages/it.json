@@ -3022,5 +3022,15 @@
       "fail": "La variante {code} riguarda {count} impegni e non è ripartita",
       "suggestion": "Ripartisci questa variante: inserisci l'importo per ogni ordine o subappalto"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "Voce {ordinal}: a {left_out} elementi su {total} della sezione superiore manca {variables}, quindi sono esclusi dalla sua quantità",
+      "suggestion": "Aggiungi la proprietà agli elementi del modello o imponi un valore per la variabile nella formula della voce"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "La voce {ordinal} prende la quantità dalla sezione superiore, ma nessuna sezione sopra di essa è più collegata a elementi del modello",
+      "suggestion": "Collega di nuovo la sezione a elementi del modello, oppure assegna alla voce elementi propri o una quantità manuale"
+    }
   }
 }
