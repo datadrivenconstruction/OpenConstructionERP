@@ -85855,6 +85855,11 @@
               "type": "dict[str, Any]"
             },
             {
+              "name": "price_as_of",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
               "name": "created_at",
               "type": "datetime"
             },
@@ -346258,10 +346263,10 @@
     },
     {
       "name": "costs",
-      "ts_files": 58,
+      "ts_files": 60,
       "css_files": 0,
-      "test_files": 26,
-      "total_files": 58
+      "test_files": 27,
+      "total_files": 60
     },
     {
       "name": "credentials",
@@ -349717,7 +349722,7 @@
     "total_schemas": 5262,
     "total_python_files": 4065,
     "frontend_features": 254,
-    "frontend_ts_files": 4614,
+    "frontend_ts_files": 4616,
     "frontend_backend_mapped": 224
   },
   "frontend_backend_mapping": {
