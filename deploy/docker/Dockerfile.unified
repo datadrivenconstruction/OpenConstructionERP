@@ -44,8 +44,8 @@
 # [server] brings Celery and boto3. [semantic-clients] brings qdrant-client and
 # lancedb, the two vector stores the CWICR matching path opens, and no encoder.
 # The encoder stays out of both images on purpose: [semantic] would add torch,
-# which belongs to the desktop build alone. [vector] is not usable here either,
-# because it carries fastembed, an ONNX encoder nothing in the tree imports.
+# which belongs to the desktop build alone. [vector] adds only lancedb, which
+# [semantic-clients] already brings.
 #
 # A stage that installs a different set defeats the point of this argument. Add
 # extras here, not in a RUN line.

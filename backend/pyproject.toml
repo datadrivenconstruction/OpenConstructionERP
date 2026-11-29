@@ -238,7 +238,6 @@ server = [
 # pyarrow is now in base deps (was here before v1.3.13).
 vector = [
     "lancedb>=0.17.0,<0.40",
-    "fastembed>=0.4.0,<0.9",
 ]
 # The vector-store client, without any embedding model. qdrant-client talks to
 # the CWICR match store (app/modules/costs/qdrant_adapter.py) and was reachable
@@ -269,9 +268,9 @@ vector = [
 #   path on a stock install would reach.
 # * fastembed - an ONNX encoder nothing in the tree imports. core/vector.py's
 #   get_embedder() only ever tries sentence-transformers, so fastembed is
-#   weight with no reachable caller. It stays in [vector] with no reader,
-#   which is why [vector] cannot simply be installed wholesale by a deploy
-#   that only wants the store.
+#   weight with no reachable caller. It also caps pillow below 13 while the
+#   base needs 13, which made [vector] and [all] uninstallable, so it is gone
+#   from [vector] too.
 #
 # lancedb was in this list too, then removed on measurement: 157 MB on Linux and
 # 196 MB on Windows, against 21 MB for qdrant-client. Three things have changed
