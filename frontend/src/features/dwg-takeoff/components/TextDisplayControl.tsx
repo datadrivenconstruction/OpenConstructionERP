@@ -66,7 +66,7 @@ export function TextDisplayControl({ value, onChange, lineWeights = true, onLine
         )}
       >
         {visible ? <Eye size={14} /> : <EyeOff size={14} />}
-        <span className="hidden xl:inline">
+        <span className="hidden 2xl:inline">
           {t('dwg_takeoff.text_toggle_label', { defaultValue: 'Text' })}
         </span>
       </button>
@@ -144,7 +144,7 @@ export function TextDisplayControl({ value, onChange, lineWeights = true, onLine
             )}
           >
             <PenLine size={14} />
-            <span className="hidden xl:inline">
+            <span className="hidden 2xl:inline">
               {t('dwg_takeoff.lineweights_label', { defaultValue: 'Line weights' })}
             </span>
           </button>
