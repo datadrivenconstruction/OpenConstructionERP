@@ -31,9 +31,13 @@ class TakeoffRepository:
         offset: int = 0,
         limit: int = 50,
     ) -> list[TakeoffDocument]:
-        stmt = select(TakeoffDocument).where(TakeoffDocument.owner_id == owner_id)
+        # A project listing is shared by every project member (the caller has
+        # already passed the project access check); only the cross-project
+        # listing is scoped to the creator.
         if project_id:
-            stmt = stmt.where(TakeoffDocument.project_id == project_id)
+            stmt = select(TakeoffDocument).where(TakeoffDocument.project_id == project_id)
+        else:
+            stmt = select(TakeoffDocument).where(TakeoffDocument.owner_id == owner_id)
         stmt = stmt.order_by(TakeoffDocument.created_at.desc()).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
