@@ -227,7 +227,8 @@ async def test_the_x86_is_refused_once_a_quantity_changed(client, staff):
         files={"file": ("offer.X84", _gaeb("84", ITEMS, PRICES), "application/xml")},
     )
     assert sent.status_code == 200, sent.text
-    line = next(p for p in await _positions(pkg["boq_id"]) if p.unit)
+    # An imported line by its text: the first row with a unit may be a blank one the bill does not count.
+    line = next(p for p in await _positions(pkg["boq_id"]) if p.description == ITEMS[0][3])
     async with async_session_factory() as session:
         await session.execute(update(Position).where(Position.id == line.id).values(quantity="999"))
         await session.commit()

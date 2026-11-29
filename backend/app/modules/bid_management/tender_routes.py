@@ -15,16 +15,36 @@ only, because its links already sit in bidders' mailboxes.
 
 from __future__ import annotations
 
+import copy
+
 from fastapi import APIRouter
+from starlette.routing import BaseRoute
 
 MAIN_CONTRACT_PREFIX = "/main-contract"
 RFQ_PREFIX = "/rfq"
 
 
+def _current(route: BaseRoute) -> BaseRoute:
+    clone = copy.copy(route)
+    if hasattr(clone, "deprecated"):
+        clone.deprecated = False
+    return clone
+
+
 def _without_portal(source: APIRouter) -> APIRouter:
+    """A router with the bidder portal routes left out, nested includes too."""
     staged = APIRouter()
-    staged.include_router(source)
-    staged.routes[:] = [r for r in staged.routes if "/bid-portal/" not in getattr(r, "path", "")]
+    for route in source.routes:
+        # Newer FastAPI keeps an included router as one lazy entry instead of flattening it.
+        included = getattr(route, "original_router", None)
+        if included is not None:
+            ctx = route.include_context
+            staged.include_router(
+                _without_portal(included), prefix=ctx.prefix, tags=ctx.tags, dependencies=ctx.dependencies
+            )
+        elif "/bid-portal/" not in getattr(route, "path", ""):
+            # A copy: the old mounts keep their deprecated flag, the canonical ones must not carry it.
+            staged.routes.append(_current(route))
     return staged
 
 
