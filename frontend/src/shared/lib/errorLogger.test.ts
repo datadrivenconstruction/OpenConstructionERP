@@ -142,6 +142,17 @@ describe('errorLogger recording whitelist', () => {
     expect(getErrorLog().length).toBeGreaterThanOrEqual(1);
   });
 
+  it('drops the design brief 404 (project has no brief yet)', () => {
+    logApiError('/v1/design/projects/fea13735-4b0b-47c8-a123-e0cb64423738/brief', 404, 'No brief');
+    expect(getErrorLog()).toHaveLength(0);
+  });
+
+  it('does NOT suppress a 404 under the design brief or a 500 on it', () => {
+    logApiError('/v1/design/projects/fea13735-4b0b-47c8-a123-e0cb64423738/brief/confirm', 404, 'Not Found');
+    logApiError('/v1/design/projects/fea13735-4b0b-47c8-a123-e0cb64423738/brief', 500, 'oops');
+    expect(getErrorLog()).toHaveLength(2);
+  });
+
   it('does NOT suppress a 500 on /v1/fx/policies/{uuid}/ (real failure)', () => {
     logApiError('/v1/fx/policies/f1a95000-0001-4a00-8b00-000000000001/', 500, 'oops');
     expect(getErrorLog().length).toBeGreaterThanOrEqual(1);
