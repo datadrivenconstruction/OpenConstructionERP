@@ -157,6 +157,8 @@ async def test_restore_snapshot_scrubs_old_position_refs() -> None:
     service._ensure_boq_writable = writable  # type: ignore[method-assign]
     scrub = AsyncMock()
     service._scrub_activity_position_refs = scrub  # type: ignore[method-assign]
+    # The bill's quantity links are read through their repository, not this execute sequence.
+    service.quantity_link_repo = SimpleNamespace(list_for_boq=AsyncMock(return_value=[]))  # type: ignore[assignment]
     # restore_snapshot ends by reloading the BOQ for serialization - stub it.
     service.get_boq_with_positions = AsyncMock(return_value=SimpleNamespace(id=boq_id))
 

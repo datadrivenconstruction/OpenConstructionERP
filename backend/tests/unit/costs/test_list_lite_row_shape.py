@@ -44,6 +44,7 @@ _LITE_ROW_FIELDS = frozenset(
         "classification",
         "components",
         "components_count",
+        "price_as_of",
         "tags",
         "region",
         "mass_per_unit",
