@@ -29,6 +29,7 @@ from app.modules.bid_management.tender_rules import (
     register_tender_validation_rules,
     resolve_rule_id,
 )
+from tests.modules.bid_management._route_view import flat_routes, route_class_name
 
 
 @pytest.mark.parametrize(
@@ -159,8 +160,8 @@ def test_old_routers_use_the_adapter_route_class() -> None:
     from app.modules.rfq_bidding.router import router as rfq_router
     from app.modules.tendering.router import router as tender_router
 
-    tender_classes = {type(r).__name__ for r in tender_router.routes}
-    rfq_classes = {type(r).__name__ for r in rfq_router.routes}
+    tender_classes = {route_class_name(r) for r in flat_routes(tender_router.routes)}
+    rfq_classes = {route_class_name(r) for r in flat_routes(rfq_router.routes)}
     assert tender_classes == {"LegacyTenderingRoute"}
     assert rfq_classes == {"LegacyRFQRoute"}
 
@@ -185,7 +186,7 @@ def test_every_old_route_but_the_portal_moves_under_the_tenders_api() -> None:
     app.include_router(bm_router, prefix="/api/v1/bid-management")
     app.include_router(tender_router, prefix="/api/v1/tendering")
     app.include_router(rfq_router, prefix="/api/v1/rfq-bidding")
-    routes = [r for r in app.routes if hasattr(r, "methods")]
+    routes = flat_routes(app.routes)
     old = [r for r in routes if r.path.startswith(("/api/v1/tendering/", "/api/v1/rfq-bidding/"))]
     moved = {(legacy_adapter.successor_path(r.path), frozenset(r.methods)) for r in old if "/bid-portal/" not in r.path}
     canonical = {

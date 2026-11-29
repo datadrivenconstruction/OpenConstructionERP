@@ -88,7 +88,7 @@ async def test_viewer_cannot_draw_a_zone(client: AsyncClient, viewer: dict, head
 
 
 async def test_boundary_point_register_shares_corners_between_parcels(
-    client: AsyncClient, header: dict, project_id: str
+    client: AsyncClient, header: dict, project_id: str, neutral_markets: None
 ) -> None:
     await _demo(client, header, project_id)
     r = await client.get(f"{BASE}/projects/{project_id}/boundary-points", headers=header)
@@ -102,7 +102,9 @@ async def test_boundary_point_register_shares_corners_between_parcels(
     assert body["unmarked"] == 4 and body["conflicts"] == 0
 
 
-async def test_profile_offers_the_neutral_mark_list(client: AsyncClient, header: dict, project_id: str) -> None:
+async def test_profile_offers_the_neutral_mark_list(
+    client: AsyncClient, header: dict, project_id: str, neutral_markets: None
+) -> None:
     r = await client.get(f"{BASE}/projects/{project_id}/profile", headers=header)
     body = r.json()
     assert body["id_pattern"] == ""

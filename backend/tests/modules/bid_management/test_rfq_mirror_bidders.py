@@ -16,6 +16,7 @@ from sqlalchemy import select, update
 
 from app.modules.bid_management import legacy_mirror
 from app.modules.bid_management.legacy_copy import copy_all, refresh_stale_rfq_mirrors, stale_rfq_mirrors
+from tests.modules.bid_management._route_view import flat_routes
 
 pytestmark = pytest.mark.asyncio
 
@@ -157,7 +158,6 @@ async def test_a_tendering_package_counts_before_and_after_its_copy(session) -> 
 
 async def test_canonical_tender_routes_are_current_and_old_ones_deprecated() -> None:
     from fastapi import FastAPI
-    from fastapi.routing import APIRoute
 
     from app.modules.bid_management.router import router
     from app.modules.tendering.router import router as tendering_router
@@ -165,6 +165,6 @@ async def test_canonical_tender_routes_are_current_and_old_ones_deprecated() -> 
     app = FastAPI()
     app.include_router(router, prefix="/api/v1/bid-management")
     app.include_router(tendering_router, prefix="/api/v1/tendering")
-    by_path = {(r.path, tuple(sorted(r.methods))): r.deprecated for r in app.routes if isinstance(r, APIRoute)}
-    assert by_path[("/api/v1/bid-management/tenders/main-contract/packages/", ("POST",))] is False
+    by_path = {(r.path, tuple(sorted(r.methods))): r.deprecated for r in flat_routes(app.routes)}
+    assert not by_path[("/api/v1/bid-management/tenders/main-contract/packages/", ("POST",))]
     assert by_path[("/api/v1/tendering/packages/", ("POST",))] is True
