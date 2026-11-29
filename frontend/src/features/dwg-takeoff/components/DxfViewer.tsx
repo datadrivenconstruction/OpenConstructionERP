@@ -1281,7 +1281,7 @@ export function DxfViewer({
       <div
         ref={coordReadoutRef}
         style={{ display: 'none' }}
-        className="absolute bottom-3 left-3 h-7 px-2.5 rounded-lg bg-white/10 backdrop-blur-sm
+        className="absolute bottom-3 left-3 h-7 px-2.5 rounded-lg bg-black/50
                    text-white/60 text-2xs font-mono flex items-center whitespace-pre
                    border border-white/10 select-none pointer-events-none"
       />
@@ -1299,7 +1299,7 @@ export function DxfViewer({
               never blank between mount and the first frame. */}
           <span
             ref={zoomReadoutRef}
-            className="h-8 px-2.5 rounded-lg bg-white/10 backdrop-blur-sm text-white/60 text-2xs
+            className="h-8 px-2.5 rounded-lg bg-black/50 text-white/60 text-2xs
                        font-mono flex items-center border border-white/10 select-none"
           >
             {Math.round(vpRef.current.scale * 100)}%
@@ -1307,7 +1307,7 @@ export function DxfViewer({
           <button
             onClick={handleFitAll}
             className="h-8 px-2.5 rounded-lg
-                       bg-white/10 hover:bg-white/20 backdrop-blur-sm
+                       bg-black/50 hover:bg-black/70
                        text-white/80 hover:text-white text-xs font-medium
                        flex items-center gap-1.5 transition-colors
                        border border-white/10"

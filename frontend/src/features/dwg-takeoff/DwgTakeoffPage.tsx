@@ -3312,47 +3312,6 @@ export function DwgTakeoffPage() {
               >
                 {t('dwg_takeoff.upload_drawing', { defaultValue: 'Upload drawing' })}
               </Button>
-              {selectedDrawingId && (
-                <Button
-                  variant="secondary"
-                  icon={<GitCompare size={16} />}
-                  onClick={() => setShowCompare(true)}
-                  title={t('dwg_compare.compare_revisions', {
-                    defaultValue: 'Compare revisions with cost delta',
-                  })}
-                  data-testid="dwg-compare-button"
-                >
-                  {t('dwg_compare.compare_short', { defaultValue: 'Compare' })}
-                </Button>
-              )}
-              {selectedDrawingId && (
-                <Button
-                  variant="secondary"
-                  icon={<FileStack size={16} />}
-                  loading={revisionUploadMutation.isPending}
-                  onClick={() => revisionInputRef.current?.click()}
-                  title={t('dwg_takeoff.upload_revision_title', {
-                    defaultValue: 'Upload a new revision of this drawing (adds a version)',
-                  })}
-                  data-testid="dwg-upload-revision"
-                >
-                  {t('dwg_takeoff.upload_revision_short', { defaultValue: 'New revision' })}
-                </Button>
-              )}
-              {selectedDrawingId && (
-                <Button
-                  variant="secondary"
-                  icon={<FileDown size={16} />}
-                  onClick={handleDownloadCanvasPdf}
-                  disabled={!isViewerReady}
-                  title={t('dwg_takeoff.download_pdf', {
-                    defaultValue: 'Download current viewport as PDF',
-                  })}
-                  data-testid="dwg-download-pdf"
-                >
-                  {t('dwg_takeoff.download_pdf_short', { defaultValue: 'PDF' })}
-                </Button>
-              )}
               <ModuleGuideButton content={dwgTakeoffGuide} />
             </>
           }
@@ -3438,7 +3397,7 @@ export function DwgTakeoffPage() {
             )}
           >
             <Target size={16} />
-            <span>{t('dwg_takeoff.snap_label', { defaultValue: 'Snap' })}</span>
+            <span className="hidden xl:inline">{t('dwg_takeoff.snap_label', { defaultValue: 'Snap' })}</span>
             <ChevronDown size={14} className="text-content-tertiary" />
           </button>
           {/* Text display: reached mid-measurement with a tool still active, so
@@ -3465,7 +3424,45 @@ export function DwgTakeoffPage() {
             data-testid="dwg-find-toggle"
           >
             <Search size={16} />
-            <span>{t('dwg_takeoff.find_text', { defaultValue: 'Find' })}</span>
+            <span className="hidden 2xl:inline">{t('dwg_takeoff.find_text', { defaultValue: 'Find' })}</span>
+          </button>
+          <div className="mx-0.5 h-5 w-px shrink-0 bg-border-light" />
+          <button
+            type="button"
+            onClick={() => setShowCompare(true)}
+            title={t('dwg_compare.compare_revisions', {
+              defaultValue: 'Compare revisions with cost delta',
+            })}
+            className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-content-secondary transition-colors hover:bg-surface-secondary hover:text-content-primary disabled:pointer-events-none disabled:opacity-40"
+            data-testid="dwg-compare-button"
+          >
+            <GitCompare size={16} />
+            <span className="hidden 2xl:inline">{t('dwg_compare.compare_short', { defaultValue: 'Compare' })}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => revisionInputRef.current?.click()}
+            disabled={revisionUploadMutation.isPending}
+            title={t('dwg_takeoff.upload_revision_title', {
+              defaultValue: 'Upload a new revision of this drawing (adds a version)',
+            })}
+            className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-content-secondary transition-colors hover:bg-surface-secondary hover:text-content-primary disabled:pointer-events-none disabled:opacity-40"
+            data-testid="dwg-upload-revision"
+          >
+            {revisionUploadMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <FileStack size={16} />}
+            <span className="hidden 2xl:inline">{t('dwg_takeoff.upload_revision_short', { defaultValue: 'New revision' })}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleDownloadCanvasPdf}
+            title={t('dwg_takeoff.download_pdf', {
+              defaultValue: 'Download current viewport as PDF',
+            })}
+            className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-content-secondary transition-colors hover:bg-surface-secondary hover:text-content-primary disabled:pointer-events-none disabled:opacity-40"
+            data-testid="dwg-download-pdf"
+          >
+            <FileDown size={16} />
+            <span className="hidden 2xl:inline">{t('dwg_takeoff.download_pdf_short', { defaultValue: 'PDF' })}</span>
           </button>
         </div>
       )}
@@ -4938,7 +4935,7 @@ export function DwgTakeoffPage() {
       {/* Status bar: what is open and how it is being measured. */}
       {isViewerReady && (
         <div
-          className="flex h-8 shrink-0 items-center gap-3 border-t border-border-light bg-surface-secondary ps-3 pe-2 text-2xs text-content-tertiary"
+          className="flex h-8 shrink-0 items-center gap-3 border-t border-border-light bg-surface-secondary ps-3 pe-14 text-2xs text-content-tertiary"
           aria-label={t('dwg_takeoff.status_bar', { defaultValue: 'Drawing status' })}
           data-testid="dwg-status-bar"
         >
