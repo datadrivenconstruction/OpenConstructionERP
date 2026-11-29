@@ -6,10 +6,14 @@ import uuid
 
 import pytest
 from fastapi import HTTPException
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
+from app.database import Base, engine as app_engine
+from app.modules.projects.models import Project
 from app.modules.takeoff import router as takeoff_router
 from app.modules.takeoff.models import TakeoffDocument
+from app.modules.users.models import User
 from app.modules.takeoff.service import TakeoffService
 
 PROJECT = uuid.uuid4()
@@ -21,10 +25,18 @@ OUTSIDER = uuid.uuid4()
 
 @pytest.fixture
 async def session():
-    engine = create_async_engine("sqlite+aiosqlite://")
+    # Real PostgreSQL of the suite, with real user/project rows for the FKs.
+    engine = create_async_engine(app_engine.url)
+    tables = [User.__table__, Project.__table__, TakeoffDocument.__table__]
     async with engine.begin() as conn:
-        await conn.run_sync(lambda c: TakeoffDocument.__table__.create(c, checkfirst=True))
+        await conn.run_sync(lambda c: Base.metadata.create_all(c, tables=tables, checkfirst=True))
     async with AsyncSession(engine, expire_on_commit=False) as s:
+        for uid in (USER_A, USER_B):
+            s.add(User(id=uid, email=f"{uid.hex}@takeoff-list.test", hashed_password="x"))
+        await s.flush()
+        for pid in (PROJECT, OTHER_PROJECT):
+            s.add(Project(id=pid, name=f"takeoff-list-{pid.hex[:6]}", owner_id=USER_A))
+        await s.flush()
         for owner, project, name in (
             (USER_A, PROJECT, "a-in-project.pdf"),
             (USER_B, PROJECT, "b-in-project.pdf"),
@@ -32,7 +44,13 @@ async def session():
         ):
             s.add(TakeoffDocument(filename=name, project_id=project, owner_id=owner, pages=1, size_bytes=1))
         await s.commit()
-        yield s
+        try:
+            yield s
+        finally:
+            await s.rollback()
+            await s.execute(delete(Project).where(Project.id.in_([PROJECT, OTHER_PROJECT])))
+            await s.execute(delete(User).where(User.id.in_([USER_A, USER_B])))
+            await s.commit()
     await engine.dispose()
 
 

@@ -1,8 +1,9 @@
 """The DB connection must not be held while the PDF parse subprocess runs.
 
 A long parse (minutes) with a checked-out connection ended in "connection is
-closed" on the INSERT afterwards. Uses a real AsyncSession so the transaction
-state is the real one.
+closed" on the INSERT afterwards. The session is a small stand-in that models
+the one thing under test: a transaction opens on use and only commit/rollback
+close it.
 """
 
 from __future__ import annotations
@@ -11,8 +12,6 @@ import uuid
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.modules.takeoff import service as takeoff_service
 
@@ -36,12 +35,31 @@ class _Repo:
         return self.doc
 
 
+class _Session:
+    """Tracks transaction state like AsyncSession: use opens it, commit/rollback end it."""
+
+    def __init__(self):
+        self._open = False
+
+    def in_transaction(self):
+        return self._open
+
+    async def execute(self, *_a, **_k):
+        self._open = True
+
+    async def flush(self, *_a, **_k):
+        self._open = True
+
+    async def commit(self):
+        self._open = False
+
+    async def rollback(self):
+        self._open = False
+
+
 @pytest.fixture
-async def session():
-    engine = create_async_engine("sqlite+aiosqlite://")
-    async with AsyncSession(engine, expire_on_commit=False) as s:
-        yield s
-    await engine.dispose()
+def session():
+    return _Session()
 
 
 def _service(session, repo):
@@ -64,7 +82,7 @@ async def test_upload_document_holds_no_transaction_during_parse(session, monkey
     monkeypatch.setattr(takeoff_service, "_takeoff_documents_dir", lambda: tmp_path)
     seen: list[bool] = []
     _spy_parse(monkeypatch, session, seen)
-    await session.execute(text("select 1"))  # an earlier read opens the transaction
+    await session.execute()  # an earlier read opens the transaction
     assert session.in_transaction()
 
     svc = _service(session, _Repo())
@@ -85,7 +103,7 @@ async def test_reparse_degraded_holds_no_transaction_during_parse(session, monke
     doc = SimpleNamespace(
         id=uuid.uuid4(), file_path=str(tmp_path / "x.pdf"), filename="x.pdf", metadata_={"parse_degraded": True}
     )
-    await session.execute(text("select 1"))
+    await session.execute()
 
     svc = _service(session, _Repo(doc))
     await svc._reparse_degraded(doc)
