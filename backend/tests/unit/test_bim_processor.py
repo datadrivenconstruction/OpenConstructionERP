@@ -207,7 +207,7 @@ class TestExcelElementsToBIMResult:
         assert result["element_count"] == 1
 
     def test_extracts_quantities(self, temp_dir):
-        """Length/area/volume/width/height should be parsed as floats."""
+        """Converter lengths arrive in mm and are stored in metres; areas are already m2."""
         raw = [
             {
                 "id": 1,
@@ -221,9 +221,9 @@ class TestExcelElementsToBIMResult:
         ]
         result = _excel_elements_to_bim_result(raw, temp_dir)
         elem = result["elements"][0]
-        assert elem["quantities"]["Length"] == 5000.0
-        assert elem["quantities"]["Height"] == 2700.0
-        assert elem["quantities"]["Width"] == 200.0
+        assert elem["quantities"]["Length"] == pytest.approx(5.0)
+        assert elem["quantities"]["Height"] == pytest.approx(2.7)
+        assert elem["quantities"]["Width"] == pytest.approx(0.2)
         assert elem["quantities"]["Area"] == 13.5
 
     def test_uniqueid_used_as_stable_id(self, temp_dir):
