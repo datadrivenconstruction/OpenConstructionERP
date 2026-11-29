@@ -186928,12 +186928,14 @@
       "module_category": "core",
       "files": [
         "__init__.py",
+        "action_tasks.py",
         "audio_logic.py",
         "audio_repository.py",
         "audio_router.py",
         "audio_schemas.py",
         "audio_service.py",
         "data_paths.py",
+        "events.py",
         "ics.py",
         "intl.py",
         "logic.py",
@@ -188402,6 +188404,11 @@
               "type": "str | None"
             },
             {
+              "name": "owner_contact_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
               "name": "due_date",
               "type": "str | None"
             },
@@ -188429,6 +188436,11 @@
             {
               "name": "owner_name",
               "type": "str | None"
+            },
+            {
+              "name": "owner_contact_id",
+              "type": "UUID | None",
+              "default": "None"
             },
             {
               "name": "due_date",
@@ -188490,6 +188502,16 @@
             },
             {
               "name": "owner_name",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "owner_contact_id",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "task_id",
               "type": "str | None",
               "default": "None"
             },
@@ -349687,7 +349709,7 @@
     "total_relationships": 264,
     "total_routes": 5627,
     "total_schemas": 5262,
-    "total_python_files": 4062,
+    "total_python_files": 4064,
     "frontend_features": 254,
     "frontend_ts_files": 4610,
     "frontend_backend_mapped": 224
