@@ -50,6 +50,7 @@ async def test_a_member_of_one_project_is_kept_out_of_the_bundle_and_sees_only_t
     from sqlalchemy import update
 
     from app.database import async_session_factory
+    from app.modules.legal_entities.models import LegalEntity
     from app.modules.projects.models import Project
 
     _, buyer = await register_user(client, "admin", "ob")
@@ -61,6 +62,16 @@ async def test_a_member_of_one_project_is_kept_out_of_the_bundle_and_sees_only_t
         ids.append(made.json()["id"])
     pa, pb = ids
     async with async_session_factory() as session:
+        # Other tests leave legal entities in the shared database, which makes the
+        # "every project has a legal entity" rule apply; give both projects one.
+        entity = LegalEntity(code=f"OB{uuid.uuid4().hex[:4]}", name="Own", country_code="DE", functional_currency="EUR")
+        session.add(entity)
+        await session.flush()
+        await session.execute(
+            update(Project)
+            .where(Project.id.in_([uuid.UUID(pa), uuid.UUID(pb)]))
+            .values(legal_entity_id=entity.id, country_code="DE")
+        )
         await session.execute(update(Project).where(Project.id == uuid.UUID(pa)).values(owner_id=uuid.UUID(member_id)))
         await session.commit()
 

@@ -319,7 +319,7 @@ async def test_the_legacy_gaeb_route_returns_and_stores_the_import_report(sessio
 async def test_the_legacy_excel_route_reports_what_it_rejected_and_what_the_bill_cannot_carry(session) -> None:
     owner = await _user(session)
     boq, _pos = await _bill(session, owner)
-    sheet = "Pos,Description,Unit,Quantity,Unit Rate\n02.0010,Screed,m2,12,9.5\n02.0020,Paint,m2,abc,3\n"
+    sheet = "Pos,Description,Unit,Quantity,Unit Rate\n02.0010,Screed,m2,12,9.5\n02.0020,Paint,m2,-4,3\n"
     result = await import_boq_excel(
         boq.id, Response(), str(owner.id), ROLE, session, _upload("bill.csv", sheet.encode()), BOQService(session)
     )

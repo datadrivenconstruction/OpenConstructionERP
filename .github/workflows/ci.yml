@@ -258,6 +258,83 @@ jobs:
           fi
           echo "All backend shards passed."
 
+  backend-modules:
+    name: Backend module tests (shard ${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    # tests/modules holds ~770 files and was gated only through the Tenant
+    # Isolation lane's selectors, so a module test outside them could be red on
+    # main unseen. This job runs the whole tree, split across four shards that
+    # each get their own throwaway PostgreSQL service. Setup mirrors the
+    # sharded Backend CI job above.
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: oe
+          POSTGRES_PASSWORD: oe
+          POSTGRES_DB: openconstructionerp_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U oe -d openconstructionerp_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Create empty frontend dist (hatchling force-include)
+        run: |
+          mkdir -p ../frontend/dist
+          touch ../frontend/dist/.gitkeep
+
+      - name: Install dependencies
+        id: install
+        run: pip install -e ".[dev]"
+
+      - name: Run module tests with pytest
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          DATABASE_URL: postgresql+asyncpg://oe:oe@localhost:5432/openconstructionerp_test
+          DATABASE_SYNC_URL: postgresql+psycopg2://oe:oe@localhost:5432/openconstructionerp_test
+        run: >-
+          pytest tests/modules -q -ra --durations=25
+          --timeout=300 --timeout-method=signal
+          --splits 4 --group ${{ matrix.shard }}
+
+  backend-modules-gate:
+    name: Backend module tests
+    # Single status check for the module shards, same shape as Backend CI above.
+    needs: [backend-modules]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all module shards to pass
+        run: |
+          if [ "${{ needs.backend-modules.result }}" != "success" ]; then
+            echo "Module shards did not all pass: ${{ needs.backend-modules.result }}"
+            exit 1
+          fi
+          echo "All module shards passed."
+
   tenant-isolation:
     name: Tenant Isolation / IDOR
     # Cross-tenant + IDOR (Insecure Direct Object Reference) regressions are the
