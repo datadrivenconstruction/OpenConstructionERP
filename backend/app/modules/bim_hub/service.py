@@ -3080,6 +3080,13 @@ class BIMHubService:
         pos = await self.session.get(Position, position_id)
         if pos is None:
             return
+        # A section linked to elements (Issue #592) stays a section: a quantity
+        # written here would turn it into a priced line. Its lines take their
+        # quantities from its elements through inherit quantity links.
+        from app.modules.boq.service import _is_section
+
+        if _is_section(pos):
+            return
 
         rows = (
             await self.session.execute(
