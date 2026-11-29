@@ -12,7 +12,6 @@ import {
   FileText,
   Sparkles,
   Table2,
-  Eye,
   Plus,
   CheckCircle2,
   AlertTriangle,
@@ -24,15 +23,16 @@ import {
   Box,
   Link2,
   ArrowRight,
-  Layers,
   Pin,
   PinOff,
   GitCompare,
   BrainCircuit,
   FolderOpen,
+  RotateCw,
+  Scan,
 } from 'lucide-react';
 
-import { Button, Card, Badge, Input, Skeleton, DismissibleInfo, IntroRichText, Breadcrumb, ModuleGuideButton, ProjectFilePicker, type PickedProjectFile } from '@/shared/ui';
+import { Button, Card, Badge, Input, Skeleton, DismissibleInfo, IntroRichText, Breadcrumb, ModuleGuideButton, ProjectFilePicker, TabBar, tabIds, ErrorState, EmptyState, type PickedProjectFile } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { PDF_TAKEOFF_FORMATS } from '@/shared/lib/projectFileFormats';
 import type { FileKind } from '@/features/file-manager/types';
@@ -105,6 +105,8 @@ interface UploadedDocument {
   extractingTables: boolean;
   uploadError?: string;
   uploading?: boolean;
+  /** Server-side status; `needs_ocr` marks a scanned set with no text layer. */
+  status?: string;
 }
 
 interface QuickMeasurement {
@@ -213,13 +215,7 @@ function SelectDropdown({
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={clsx(
-          'h-9 w-full rounded-lg border border-border bg-surface-primary px-3 text-sm',
-          'transition-all duration-normal ease-oe',
-          'focus:outline-none focus:ring-2 focus:ring-oe-blue/30 focus:border-oe-blue',
-          'hover:border-content-tertiary',
-          !value ? 'text-content-tertiary' : 'text-content-primary',
-        )}
+        className={clsx('oe-select w-full', !value ? 'text-content-tertiary' : 'text-content-primary')}
       >
         <option value="">{placeholder}</option>
         {options.map((opt) => (
@@ -299,62 +295,65 @@ function DropZone({
   );
 
   return (
-    <div className="rounded-2xl bg-surface-primary border border-border-light shadow-lg shadow-black/5 dark:shadow-black/20 p-6">
-      <div
-        role="button"
-        tabIndex={0}
-        aria-label={t('takeoff.upload_aria', { defaultValue: 'Upload PDF takeoff file' })}
-        onClick={handleClick}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') handleClick();
-        }}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
+    <div
+      role="button"
+      tabIndex={0}
+      aria-label={t('takeoff.upload_aria', { defaultValue: 'Upload PDF takeoff file' })}
+      onClick={handleClick}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleClick();
+        }
+      }}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      data-testid="takeoff-dropzone"
+      data-dragover={isDragOver || undefined}
+      className={clsx(
+        'group flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed px-5 py-6 text-center transition-colors',
+        'sm:flex-row sm:text-start',
+        disabled && 'pointer-events-none opacity-40',
+        isDragOver
+          ? 'border-oe-blue bg-oe-blue-subtle'
+          : 'border-border bg-surface-primary hover:border-oe-blue/60 hover:bg-surface-secondary/60',
+      )}
+    >
+      <span
         className={clsx(
-          'relative flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-6 py-10',
-          'transition-all duration-normal ease-oe cursor-pointer min-h-[200px]',
-          'focus:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue focus-visible:ring-offset-2',
-          disabled && 'opacity-40 pointer-events-none',
-          isDragOver
-            ? 'border-oe-blue bg-oe-blue/5 scale-[1.01]'
-            : 'border-border-medium hover:border-oe-blue hover:bg-blue-50/50 dark:hover:bg-blue-950/20',
+          'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors',
+          isDragOver ? 'bg-oe-blue text-content-inverse' : 'bg-oe-blue-subtle text-oe-blue-text',
         )}
+        aria-hidden
       >
-        <div
-          className={clsx(
-            'flex h-14 w-14 items-center justify-center rounded-xl border transition-colors duration-fast',
-            isDragOver
-              ? 'bg-oe-blue/10 border-oe-blue/30 text-oe-blue'
-              : 'bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/30 dark:to-blue-900/20 border-blue-200/50 dark:border-blue-800/30 text-oe-blue',
-          )}
-        >
-          <FileUp size={26} strokeWidth={1.5} />
-        </div>
-        <p className="text-sm font-semibold text-content-primary">
-          {t('takeoff.drop_file_here', 'Drop your PDF here')}
-        </p>
-        <p className="text-2xs text-content-quaternary">
-          {t('takeoff.file_limit', 'PDF')}
-        </p>
-        <div className="flex items-center gap-2 mt-1">
-          <span className="text-2xs font-mono px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 border border-blue-200/50 dark:border-blue-800/30">.pdf</span>
-        </div>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="application/pdf,.pdf"
-          multiple
-          onChange={handleFileChange}
-          className="hidden"
-          aria-label={t('takeoff.upload_pdf', 'Upload PDF')}
-        />
-      </div>
-      <p className="text-2xs text-content-tertiary mt-3">
-        {t('takeoff.formats_detailed', {
-          defaultValue: 'PDF construction drawings \u2014 vector floor plans, sections and scans. AI will extract walls, slabs, doors, and other elements with quantities.',
-        })}
-      </p>
+        <FileUp size={20} strokeWidth={1.75} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-semibold text-content-primary">
+          {isDragOver
+            ? t('takeoff.drop_release', { defaultValue: 'Release to upload' })
+            : t('takeoff.drop_file_here', 'Drop your PDF here')}
+        </span>
+        <span className="mt-0.5 block text-sm text-content-tertiary">
+          {t('takeoff.drop_hint', {
+            defaultValue: 'Vector plans, sections and scans. Several files at once are fine.',
+          })}
+        </span>
+      </span>
+      <span className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-surface-primary px-3 text-sm font-medium text-content-primary transition-colors group-hover:border-oe-blue/60">
+        <Upload size={16} aria-hidden />
+        {t('takeoff.browse_files', { defaultValue: 'Browse files' })}
+      </span>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/pdf,.pdf"
+        multiple
+        onChange={handleFileChange}
+        className="hidden"
+        aria-label={t('takeoff.upload_pdf', 'Upload PDF')}
+      />
     </div>
   );
 }
@@ -392,9 +391,11 @@ function ElementRow({
 
 function DocumentCard({
   doc,
+  active,
   onAnalyze,
   onExtractTables,
   onRemove,
+  onRetry,
   onToggleElement,
   onSelectAll,
   onDeselectAll,
@@ -404,9 +405,11 @@ function DocumentCard({
   aiConnected,
 }: {
   doc: UploadedDocument;
+  active: boolean;
   onAnalyze: (id: string) => void;
   onExtractTables: (id: string) => void;
   onRemove: (id: string) => void;
+  onRetry?: (id: string) => void;
   onToggleElement: (docId: string, elementId: string) => void;
   onSelectAll: (docId: string) => void;
   onDeselectAll: (docId: string) => void;
@@ -425,197 +428,214 @@ function DocumentCard({
 
   const hasError = !!doc.uploadError;
   const isUploading = !!doc.uploading;
+  const needsOcr = doc.status === 'needs_ocr';
+  const busy = doc.analyzing || doc.extractingTables;
+  const ready = !isUploading && !hasError;
 
   return (
-    <Card className={clsx('overflow-hidden', hasError && 'border-semantic-error/40')}>
-      {/* Document header */}
-      <div className="flex items-start gap-3">
-        <div className={clsx(
-          'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg',
-          hasError
-            ? 'bg-semantic-error-bg text-semantic-error'
-            : isUploading
-              ? 'bg-oe-blue-subtle text-oe-blue-text'
-              : doc.analysis
-                ? 'bg-semantic-success-bg text-semantic-success'
-                : 'bg-surface-secondary text-content-tertiary',
-        )}>
-          {isUploading ? (
-            <Loader2 size={20} strokeWidth={1.5} className="animate-spin" />
-          ) : (
-            <FileText size={20} strokeWidth={1.5} />
+    <li
+      className={clsx(
+        'rounded-xl border bg-surface-primary transition-colors',
+        hasError
+          ? 'border-semantic-error/30'
+          : active
+            ? 'border-oe-blue/50'
+            : 'border-border-light',
+      )}
+      data-testid="takeoff-document-row"
+      data-state={hasError ? 'error' : isUploading ? 'uploading' : busy ? 'busy' : 'ready'}
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
+        <span
+          className={clsx(
+            'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+            hasError
+              ? 'bg-semantic-error-bg text-semantic-error'
+              : isUploading || busy
+                ? 'bg-oe-blue-subtle text-oe-blue-text'
+                : doc.analysis
+                  ? 'bg-semantic-success-bg text-semantic-success'
+                  : 'bg-surface-secondary text-content-tertiary',
           )}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h3 className="oe-card-title truncate">
+          aria-hidden
+        >
+          {isUploading || busy ? (
+            <Loader2 size={16} className="animate-spin" />
+          ) : hasError ? (
+            <AlertTriangle size={16} />
+          ) : (
+            <FileText size={16} />
+          )}
+        </span>
+        <div className="min-w-0 flex-1 basis-40">
+          <div className="flex min-w-0 items-center gap-2">
+            <h3 className="truncate text-sm font-medium text-content-primary" title={doc.filename}>
               {doc.filename}
             </h3>
-            {hasError && (
-              <Badge variant="error" size="sm">
-                {t('takeoff.upload_failed', 'Upload failed')}
+            {needsOcr && ready && (
+              <Badge variant="warning" size="sm">
+                {t('takeoff.needs_ocr_badge', { defaultValue: 'Scanned' })}
               </Badge>
             )}
-            {isUploading && (
-              <Badge variant="blue" size="sm">
-                {t('takeoff.uploading', 'Uploading...')}
+            {doc.analysis && (
+              <Badge variant="success" size="sm">
+                {t('takeoff.found_elements', '{{count}} elements found').replace(
+                  '{{count}}',
+                  String(doc.analysis.summary.total_elements),
+                )}
               </Badge>
             )}
-            <button
-              onClick={() => onRemove(doc.id)}
-              className="shrink-0 rounded-md p-1 text-content-tertiary hover:text-semantic-error hover:bg-semantic-error-bg transition-colors duration-fast"
-              title={t('common.delete', 'Delete')}
-            >
-              <X size={14} />
-            </button>
           </div>
-          <p className="mt-0.5 text-xs text-content-tertiary">
-            {doc.pages > 0 ? `${doc.pages} ${t('takeoff.pages', 'pages')} \u2022 ` : ''}
-            {formatFileSize(doc.size_bytes)}{' '}
-            &bull; {t('takeoff.uploaded', 'Uploaded')}{' '}
-            {formatTimeAgo(doc.uploaded_at, t)}
+          <p
+            className={clsx(
+              'mt-0.5 truncate text-xs tabular-nums',
+              hasError ? 'text-semantic-error' : 'text-content-tertiary',
+            )}
+            role={hasError || isUploading ? 'status' : undefined}
+          >
+            {hasError
+              ? `${t('takeoff.upload_failed', 'Upload failed')}: ${doc.uploadError}`
+              : isUploading
+                ? t('takeoff.uploading_reading', { defaultValue: 'Uploading and reading pages...' })
+                : doc.analyzing
+                  ? t('takeoff.analyzing_document', 'Analyzing document with AI...')
+                  : doc.extractingTables
+                    ? t('takeoff.extracting', 'Extracting...')
+                    : [
+                        doc.pages > 0 ? `${doc.pages} ${t('takeoff.pages_short', { defaultValue: 'p' })}` : null,
+                        doc.size_bytes > 0 ? formatFileSize(doc.size_bytes) : null,
+                        formatTimeAgo(doc.uploaded_at, t),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
           </p>
-          {hasError && (
-            <p className="mt-1 text-xs text-semantic-error">
-              {doc.uploadError}
-            </p>
+        </div>
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          {hasError && onRetry && (
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<RotateCw size={14} />}
+              onClick={() => onRetry(doc.id)}
+              data-testid="takeoff-retry-upload"
+            >
+              {t('common.retry', { defaultValue: 'Retry' })}
+            </Button>
           )}
+          {ready && (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<Sparkles size={14} />}
+                disabled={busy}
+                onClick={() => onAnalyze(doc.id)}
+                aria-label={t('takeoff.analyze_with_ai', 'Analyze with AI')}
+                title={
+                  aiConnected
+                    ? t('takeoff.analyze_with_ai', 'Analyze with AI')
+                    : t('takeoff.ai_not_connected_hint', { defaultValue: 'Analyze with AI needs an AI provider connected.' })
+                }
+              >
+                <span className="hidden xl:inline">{t('takeoff.analyze_with_ai', 'Analyze with AI')}</span>
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<Table2 size={14} />}
+                disabled={busy}
+                onClick={() => onExtractTables(doc.id)}
+                aria-label={t('takeoff.extract_tables', 'Extract Tables')}
+                title={t('takeoff.extract_tables', 'Extract Tables')}
+              >
+                <span className="hidden xl:inline">{t('takeoff.extract_tables', 'Extract Tables')}</span>
+              </Button>
+              <Button
+                variant={active ? 'primary' : 'secondary'}
+                size="sm"
+                icon={<Ruler size={14} />}
+                aria-label={t('takeoff.view_aria', {
+                  defaultValue: 'View {{name}}',
+                  name: doc.filename,
+                })}
+                onClick={() => onView(doc.id)}
+              >
+                {t('takeoff.measure', { defaultValue: 'Measure' })}
+              </Button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => onRemove(doc.id)}
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-content-tertiary transition-colors hover:bg-semantic-error-bg hover:text-semantic-error"
+            title={t('common.delete', 'Delete')}
+            aria-label={t('common.delete', 'Delete')}
+          >
+            <X size={14} />
+          </button>
         </div>
       </div>
 
-      {/* Action buttons */}
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Button
-          variant="primary"
-          size="sm"
-          icon={
-            doc.analyzing ? (
-              <Loader2 size={14} className="animate-spin" />
-            ) : (
-              <Sparkles size={14} />
-            )
-          }
-          disabled={doc.analyzing || doc.extractingTables || isUploading || hasError}
-          onClick={() => onAnalyze(doc.id)}
-        >
-          {doc.analyzing
-            ? t('takeoff.analyzing', 'Analyzing...')
-            : t('takeoff.analyze_with_ai', 'Analyze with AI')}
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          icon={
-            doc.extractingTables ? (
-              <Loader2 size={14} className="animate-spin" />
-            ) : (
-              <Table2 size={14} />
-            )
-          }
-          disabled={doc.analyzing || doc.extractingTables || isUploading || hasError}
-          onClick={() => onExtractTables(doc.id)}
-        >
-          {doc.extractingTables
-            ? t('takeoff.extracting', 'Extracting...')
-            : t('takeoff.extract_tables', 'Extract Tables')}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={<Eye size={14} />}
-          disabled={isUploading || hasError}
-          aria-label={t('takeoff.view_aria', {
-            defaultValue: 'View {{name}}',
-            name: doc.filename,
-          })}
-          onClick={() => onView(doc.id)}
-        >
-          {t('takeoff.view', 'View')}
-        </Button>
-      </div>
+      {/* Upload and AI calls report no byte count, so the bar is indeterminate:
+          it says "working", never a made-up percentage. */}
+      {(isUploading || busy) && (
+        <div className="mx-3 mb-2.5 h-1 overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
+          <div className="h-full w-1/3 animate-pulse rounded-full bg-oe-blue" />
+        </div>
+      )}
 
-      {/* AI-not-connected hint — the Analyze / Extract Tables buttons call an
-          LLM provider, so guide the user to settings when none is connected.
-          Suppressed once an analysis already exists. */}
-      {!aiConnected && !doc.analysis && !hasError && (
-        <p className="mt-2.5 flex flex-wrap items-center gap-1 text-xs text-content-tertiary">
-          <BrainCircuit size={14} className="shrink-0 text-oe-blue" />
-          {t('takeoff.ai_not_connected_hint', {
-            defaultValue: 'Analyze with AI needs an AI provider connected.',
+      {needsOcr && ready && !doc.analysis && (
+        <p className="mx-3 mb-2.5 flex items-start gap-1.5 rounded-lg bg-semantic-warning-bg px-2.5 py-1.5 text-xs text-semantic-warning">
+          <Scan size={14} className="mt-px shrink-0" aria-hidden />
+          {t('takeoff.needs_ocr_hint', {
+            defaultValue: 'No text layer found. You can still measure by hand; text search and AI reading need OCR first.',
           })}
-          <Link
-            to="/settings?tab=ai"
-            className="font-semibold text-oe-blue hover:underline"
-          >
-            {t('takeoff.ai_setup.connect_cta', { defaultValue: 'Connect an AI provider' })}
-          </Link>
         </p>
       )}
 
       {/* Analysis results */}
       {doc.analysis && (
-        <div className="mt-4 border-t border-border-light pt-4 animate-fade-in">
+        <div className="border-t border-border-light px-3 py-2.5 animate-fade-in">
           <button
+            type="button"
             onClick={() => setExpanded((prev) => !prev)}
             className="flex w-full items-center gap-2 text-left"
+            aria-expanded={expanded}
           >
             <span className="text-content-tertiary">
               {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
             </span>
-            <CheckCircle2 size={16} className="text-semantic-success" />
+            <CheckCircle2 size={14} className="text-semantic-success" />
             <span className="text-sm font-medium text-content-primary">
               {t('takeoff.ai_analysis_results', 'AI Analysis Results')}
             </span>
-            <Badge variant="blue" size="sm">
-              {t('takeoff.found_elements', '{{count}} elements found').replace(
-                '{{count}}',
-                String(doc.analysis.summary.total_elements),
-              )}
-            </Badge>
+            <span className="ml-auto text-xs tabular-nums text-content-tertiary">
+              {selectedCount}/{totalCount} {t('takeoff.selected', 'selected')}
+            </span>
           </button>
 
           {expanded && (
-            <div className="mt-3 space-y-3 animate-fade-in">
-              {/* Category summary */}
-              <div className="rounded-lg bg-surface-secondary/50 px-4 py-3 space-y-1.5">
-                <p className="text-xs font-medium text-content-secondary uppercase tracking-wider">
-                  {t('takeoff.summary', 'Summary')}
-                </p>
+            <div className="mt-2 space-y-2 animate-fade-in">
+              <div className="flex flex-wrap gap-1.5">
                 {Object.entries(doc.analysis.summary.categories).map(([cat, info]) => (
-                  <div key={cat} className="flex items-center gap-2 text-sm">
-                    <span className="text-content-tertiary">&bull;</span>
-                    <span className="text-content-secondary">
-                      {info.count} {cat}
-                    </span>
-                    <span className="text-content-tertiary">
+                  <span key={cat} className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2 py-0.5 text-xs text-content-secondary">
+                    <span className="font-medium text-content-primary">{info.count}</span> {cat}
+                    <span className="tabular-nums text-content-tertiary">
                       ({t('takeoff.total_quantity', 'total')}: {info.total_quantity} {info.unit})
                     </span>
-                  </div>
+                  </span>
                 ))}
               </div>
-
-              {/* Element list */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between px-3 py-1">
-                  <span className="text-xs text-content-tertiary">
-                    {selectedCount}/{totalCount} {t('takeoff.selected', 'selected')}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => onSelectAll(doc.id)}
-                      className="text-xs text-oe-blue hover:underline"
-                    >
-                      {t('takeoff.select_all', 'Select all')}
-                    </button>
-                    <span className="text-content-tertiary">|</span>
-                    <button
-                      onClick={() => onDeselectAll(doc.id)}
-                      className="text-xs text-content-tertiary hover:text-content-secondary hover:underline"
-                    >
-                      {t('takeoff.deselect_all', 'Deselect all')}
-                    </button>
-                  </div>
-                </div>
+              <div className="flex items-center justify-end gap-2 px-1">
+                <button type="button" onClick={() => onSelectAll(doc.id)} className="text-xs font-medium text-oe-blue-text hover:underline">
+                  {t('takeoff.select_all', 'Select all')}
+                </button>
+                <span className="text-content-quaternary" aria-hidden>|</span>
+                <button type="button" onClick={() => onDeselectAll(doc.id)} className="text-xs text-content-tertiary hover:text-content-secondary hover:underline">
+                  {t('takeoff.deselect_all', 'Deselect all')}
+                </button>
+              </div>
+              <div className="max-h-64 overflow-y-auto">
                 {doc.analysis.elements.map((el) => (
                   <ElementRow
                     key={el.id}
@@ -624,56 +644,40 @@ function DocumentCard({
                   />
                 ))}
               </div>
-
-              {/* Add to BOQ button */}
-              <div className="pt-3 border-t border-border-light mt-2 space-y-2">
-                <div className="flex items-center gap-3">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    icon={<Plus size={14} />}
-                    disabled={selectedCount === 0}
-                    onClick={() => onAddToBOQ(doc.id)}
-                  >
-                    {t('takeoff.add_selected_to_boq', 'Add {{count}} to BOQ').replace(
-                      '{{count}}',
-                      String(selectedCount),
-                    )}
-                  </Button>
-                </div>
+              <div className="flex flex-wrap items-center gap-2 border-t border-border-light pt-2.5">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  icon={<Plus size={14} />}
+                  disabled={selectedCount === 0}
+                  onClick={() => onAddToBOQ(doc.id)}
+                >
+                  {t('takeoff.add_selected_to_boq', 'Add {{count}} to BOQ').replace(
+                    '{{count}}',
+                    String(selectedCount),
+                  )}
+                </Button>
                 {!boqSelected && (
-                  <div className="flex items-center gap-2 rounded-lg bg-semantic-warning-bg border border-semantic-warning/30 px-3 py-2">
-                    <AlertTriangle size={14} className="text-semantic-warning shrink-0" />
-                    <span className="text-xs text-semantic-warning font-medium">
-                      {t('takeoff.select_boq_warning', 'Select a project & BOQ above to add items')}
-                    </span>
-                  </div>
+                  <span className="flex items-center gap-1.5 text-xs font-medium text-semantic-warning">
+                    <AlertTriangle size={14} className="shrink-0" />
+                    {t('takeoff.select_boq_warning', 'Select a project & BOQ above to add items')}
+                  </span>
                 )}
-              </div>
-
-              {/* Next steps */}
-              <div className="pt-3 border-t border-border-light mt-2">
-                <p className="text-2xs font-semibold text-content-tertiary uppercase tracking-wider mb-2">
-                  {t('takeoff.next_steps', 'Next Steps')}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <a
-                    href="/bim"
-                    className="flex items-center gap-1.5 rounded-lg border border-border-light px-3 py-1.5 text-xs text-content-secondary transition-colors hover:bg-oe-blue-subtle hover:text-oe-blue-text hover:border-oe-blue/30"
-                  >
-                    <Box size={14} />
-                    {t('takeoff.open_in_bim', 'Open in BIM Viewer')}
-                    <ArrowRight size={12} className="text-content-quaternary" />
-                  </a>
-                  <a
-                    href="/boq"
-                    className="flex items-center gap-1.5 rounded-lg border border-border-light px-3 py-1.5 text-xs text-content-secondary transition-colors hover:bg-oe-blue-subtle hover:text-oe-blue-text hover:border-oe-blue/30"
-                  >
-                    <Link2 size={14} />
-                    {t('takeoff.link_to_boq', 'Link to BOQ')}
-                    <ArrowRight size={12} className="text-content-quaternary" />
-                  </a>
-                </div>
+                <span className="flex-1" />
+                <a
+                  href="/bim"
+                  className="inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs text-content-secondary transition-colors hover:bg-surface-secondary hover:text-content-primary"
+                >
+                  <Box size={14} />
+                  {t('takeoff.open_in_bim', 'Open in BIM Viewer')}
+                </a>
+                <a
+                  href="/boq"
+                  className="inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs text-content-secondary transition-colors hover:bg-surface-secondary hover:text-content-primary"
+                >
+                  <Link2 size={14} />
+                  {t('takeoff.link_to_boq', 'Link to BOQ')}
+                </a>
               </div>
             </div>
           )}
@@ -682,21 +686,12 @@ function DocumentCard({
 
       {/* Analyzing skeleton */}
       {doc.analyzing && !doc.analysis && (
-        <div className="mt-4 border-t border-border-light pt-4 space-y-3">
-          <div className="flex items-center gap-2">
-            <Loader2 size={16} className="animate-spin text-oe-blue" />
-            <span className="text-sm text-content-secondary">
-              {t('takeoff.analyzing_document', 'Analyzing document with AI...')}
-            </span>
-          </div>
-          <div className="space-y-2">
-            <Skeleton height={16} className="w-3/4" rounded="md" />
-            <Skeleton height={16} className="w-1/2" rounded="md" />
-            <Skeleton height={16} className="w-2/3" rounded="md" />
-          </div>
+        <div className="space-y-2 border-t border-border-light px-3 py-2.5">
+          <Skeleton height={14} className="w-3/4" rounded="md" />
+          <Skeleton height={14} className="w-1/2" rounded="md" />
         </div>
       )}
-    </Card>
+    </li>
   );
 }
 
@@ -731,54 +726,52 @@ function QuickMeasurementForm({
   );
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-      <div className="flex-1">
-        <Input
-          label={t('takeoff.description', 'Description')}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder={t('takeoff.description_placeholder', 'e.g., External wall area')}
-          disabled={disabled}
-        />
-      </div>
-      <div className="w-32">
-        <Input
-          label={t('takeoff.value', 'Value')}
-          type="number"
-          step="any"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="0.00"
-          disabled={disabled}
-        />
-      </div>
-      <div className="w-28">
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor={unitSelectId}
-            className="oe-label"
-          >
-            {t('takeoff.unit', 'Unit')}
-          </label>
-          <select
-            id={unitSelectId}
-            aria-label={t('a11y.takeoff.unit_select', { defaultValue: 'Unit' })}
-            value={unit}
-            onChange={(e) => setUnit(e.target.value)}
+    <div className="space-y-2">
+      <Input
+        label={t('takeoff.description', 'Description')}
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+        onKeyDown={handleKeyDown}
+        placeholder={t('takeoff.description_placeholder', 'e.g., External wall area')}
+        disabled={disabled}
+      />
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <Input
+            label={t('takeoff.value', 'Value')}
+            type="number"
+            step="any"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="0.00"
             disabled={disabled}
-            className={clsx('oe-select', disabled && 'opacity-40 cursor-not-allowed')}
-          >
-            {UNIT_OPTIONS.map((u) => (
-              <option key={u} value={u}>
-                {u}
-              </option>
-            ))}
-          </select>
+          />
         </div>
-      </div>
-      <div className="shrink-0">
+        <div className="w-24 shrink-0">
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor={unitSelectId}
+              className="oe-label"
+            >
+              {t('takeoff.unit', 'Unit')}
+            </label>
+            <select
+              id={unitSelectId}
+              aria-label={t('a11y.takeoff.unit_select', { defaultValue: 'Unit' })}
+              value={unit}
+              onChange={(e) => setUnit(e.target.value)}
+              disabled={disabled}
+              className={clsx('oe-select', disabled && 'opacity-40 cursor-not-allowed')}
+            >
+              {UNIT_OPTIONS.map((u) => (
+                <option key={u} value={u}>
+                  {u}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
         <Button
           variant="primary"
           size="md"
@@ -818,14 +811,16 @@ function writePinned(ids: Set<string>): void {
   }
 }
 
-/** Bottom panel showing uploaded takeoff PDFs — light-themed, styled like BIM model filmstrip. */
-function TakeoffDocFilmstrip({
+/** Document switcher for the measuring toolbar: the open drawing's name, and a
+ *  popover listing every takeoff PDF of the project (pin, sort, delete, upload). */
+function TakeoffDocSwitcher({
   documents,
   activeDocId,
   isLoading,
   onSelectDoc,
   onDeleteDoc,
   onUploadNew,
+  onOpenProjectFiles,
 }: {
   documents: UploadedDocument[];
   activeDocId: string | null;
@@ -833,11 +828,33 @@ function TakeoffDocFilmstrip({
   onSelectDoc: (id: string) => void;
   onDeleteDoc: (id: string) => void;
   onUploadNew: () => void;
+  onOpenProjectFiles?: () => void;
 }) {
   const { t } = useTranslation();
-  const [expanded, setExpanded] = useState(true);
+  const [open, setOpen] = useState(false);
   const [sortBy, setSortBy] = useState<FilmstripSort>('recent');
   const [pinned, setPinned] = useState<Set<string>>(() => readPinned());
+  const rootRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [open]);
 
   const togglePin = useCallback((id: string) => {
     setPinned((prev) => {
@@ -866,215 +883,180 @@ function TakeoffDocFilmstrip({
     return arr;
   }, [documents, sortBy, pinned]);
 
+  const active = documents.find((d) => d.id === activeDocId) ?? null;
+
   return (
-    <div className="shrink-0 bg-surface-primary border border-border-light rounded-xl mt-3 overflow-hidden">
-      {/* Header — always visible */}
+    <div ref={rootRef} className="relative shrink-0" data-testid="takeoff-doc-switcher">
       <button
         type="button"
-        onClick={() => setExpanded((v) => !v)}
-        className="flex items-center w-full px-4 py-2 cursor-pointer group hover:bg-surface-secondary/40 transition-colors"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        className="inline-flex h-8 max-w-[260px] items-center gap-2 rounded-lg px-2 text-sm transition-colors hover:bg-surface-secondary"
+        title={active?.filename}
       >
-        <Layers size={14} className="text-content-tertiary mr-2 shrink-0" />
-        <span className="text-xs font-semibold text-content-primary">
-          {t('takeoff.documents_panel', { defaultValue: 'Documents' })}
+        <FileText size={16} className="shrink-0 text-content-tertiary" aria-hidden />
+        <span className="truncate font-medium text-content-primary">
+          {active?.filename ?? t('takeoff.switcher_choose', { defaultValue: 'Choose a drawing' })}
         </span>
-        <span className="text-2xs text-content-quaternary ml-1.5">
-          ({documents.length})
-        </span>
-        <ChevronDown
-          size={14}
-          className={clsx(
-            'ml-auto text-content-tertiary transition-transform duration-200',
-            expanded ? '' : '-rotate-90',
-          )}
-        />
+        {documents.length > 1 && (
+          <span className="shrink-0 rounded-sm bg-surface-secondary px-1 text-2xs font-semibold tabular-nums text-content-secondary">
+            {documents.length}
+          </span>
+        )}
+        <ChevronDown size={14} className={clsx('shrink-0 text-content-tertiary transition-transform', open && 'rotate-180')} aria-hidden />
       </button>
 
-      {/* Collapsible document cards */}
-      <div
-        className="overflow-hidden transition-all duration-300 ease-in-out"
-        style={{ maxHeight: expanded ? '120px' : '0px', opacity: expanded ? 1 : 0 }}
-      >
-        <div className="flex items-center gap-2 px-4 pb-2.5 overflow-x-auto">
-          {/* Sort selector — sticky-left so it stays visible while the
-              filmstrip scrolls horizontally on small viewports. */}
-          {documents.length > 1 && (
-            <label className="shrink-0 flex items-center gap-1 text-2xs text-content-tertiary">
-              <span className="sr-only">
-                {t('takeoff.sort_by', { defaultValue: 'Sort by' })}
-              </span>
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as FilmstripSort)}
-                aria-label={t('takeoff.sort_by', { defaultValue: 'Sort by' })}
-                className="oe-select oe-input-sm"
-                data-testid="takeoff-filmstrip-sort"
-              >
-                <option value="recent">
-                  {t('takeoff.sort_recent', { defaultValue: 'Recent' })}
-                </option>
-                <option value="name">
-                  {t('takeoff.sort_name', { defaultValue: 'Name' })}
-                </option>
-                <option value="size">
-                  {t('takeoff.sort_size', { defaultValue: 'Size' })}
-                </option>
-              </select>
-            </label>
-          )}
-          {isLoading && documents.length === 0 ? (
-            <Loader2 size={14} className="animate-spin text-content-tertiary" />
-          ) : documents.length > 0 ? (
-            sortedDocs.map((doc) => {
-              const isActive = doc.id === activeDocId;
-              const hasError = !!doc.uploadError;
-              const isUploading = !!doc.uploading;
-              const isPinned = pinned.has(doc.id);
-              return (
-                <button
-                  key={doc.id}
-                  type="button"
-                  onClick={() => onSelectDoc(doc.id)}
-                  disabled={isUploading || hasError}
-                  aria-label={t('takeoff.open_doc_aria', {
-                    defaultValue: 'Open {{name}}',
-                    name: doc.filename,
-                  })}
-                  className={clsx(
-                    'group relative shrink-0 w-44 text-start rounded-lg border transition-all duration-200 overflow-hidden',
-                    'focus:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue/40',
-                    hasError
-                      ? 'border-semantic-error/40 bg-semantic-error-bg/40'
-                      : isActive
-                        ? 'border-oe-blue bg-oe-blue-subtle/40 shadow-sm'
-                        : 'border-border-light bg-surface-secondary/40 hover:bg-surface-secondary hover:border-oe-blue/30',
-                    (isUploading || hasError) && 'cursor-not-allowed',
-                  )}
-                >
-                  <div className="px-2.5 py-2">
-                    <div className="flex items-center gap-1.5 mb-1">
-                      {isUploading ? (
-                        <Loader2 size={12} className="shrink-0 text-oe-blue animate-spin" />
-                      ) : (
-                        <FileText
-                          size={12}
-                          className={clsx(
-                            'shrink-0',
-                            isActive ? 'text-oe-blue' : 'text-content-tertiary',
-                          )}
-                        />
-                      )}
-                      <span
-                        className={clsx(
-                          'text-2xs font-semibold truncate',
-                          isActive ? 'text-oe-blue' : 'text-content-primary',
-                        )}
-                      >
-                        {doc.filename}
-                      </span>
-                      {isPinned && (
-                        <Pin
-                          size={10}
-                          className="shrink-0 text-oe-blue"
-                          aria-label={t('takeoff.pinned', { defaultValue: 'Pinned' })}
-                        />
-                      )}
-                    </div>
-                    <div className="flex items-center gap-1.5 text-2xs text-content-quaternary">
-                      {doc.pages > 0 && (
-                        <>
-                          <span>
-                            {doc.pages} {t('takeoff.pages_short', { defaultValue: 'p' })}
-                          </span>
-                          <span>&middot;</span>
-                        </>
-                      )}
-                      <span>{formatFileSize(doc.size_bytes)}</span>
-                      {doc.uploaded_at && (
-                        <>
-                          <span>&middot;</span>
-                          <span>{formatTimeAgo(doc.uploaded_at, t)}</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  {/* Pin + delete buttons on hover */}
-                  <span
-                    role="button"
-                    tabIndex={0}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      togglePin(doc.id);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        togglePin(doc.id);
-                      }
-                    }}
-                    className={clsx(
-                      'absolute top-1 right-6 p-1 rounded transition-all',
-                      isPinned
-                        ? 'text-oe-blue opacity-100'
-                        : 'text-content-quaternary hover:text-oe-blue-text hover:bg-oe-blue-subtle opacity-0 group-hover:opacity-100',
-                    )}
-                    title={
-                      isPinned
-                        ? t('takeoff.unpin', { defaultValue: 'Unpin' })
-                        : t('takeoff.pin', { defaultValue: 'Pin to top' })
-                    }
-                    aria-label={
-                      isPinned
-                        ? t('takeoff.unpin', { defaultValue: 'Unpin' })
-                        : t('takeoff.pin', { defaultValue: 'Pin to top' })
-                    }
-                  >
-                    {isPinned ? <PinOff size={12} /> : <Pin size={12} />}
-                  </span>
-                  <span
-                    role="button"
-                    tabIndex={0}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDeleteDoc(doc.id);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.stopPropagation();
-                        onDeleteDoc(doc.id);
-                      }
-                    }}
-                    className="absolute top-1 right-1 p-1 rounded text-content-quaternary hover:text-semantic-error hover:bg-semantic-error-bg opacity-0 group-hover:opacity-100 transition-all"
-                    title={t('common.delete', 'Delete')}
-                    aria-label={t('common.delete', 'Delete')}
-                  >
-                    <X size={12} />
-                  </span>
-                </button>
-              );
-            })
-          ) : (
-            <span className="text-2xs text-content-quaternary">
-              {t('takeoff.no_documents_filmstrip', {
-                defaultValue: 'No documents uploaded yet',
-              })}
+      {open && (
+        <div
+          className="absolute left-0 top-full z-dropdown mt-1 w-80 overflow-hidden rounded-xl border border-border-light bg-surface-elevated shadow-md animate-fade-in"
+        >
+          <div className="flex items-center gap-2 border-b border-border-light px-3 py-2">
+            <span className="oe-overline flex-1">
+              {t('takeoff.documents_panel', { defaultValue: 'Documents' })}{' '}
+              <span className="tabular-nums text-content-quaternary">{documents.length}</span>
             </span>
-          )}
-          {/* Upload new doc button */}
-          <button
-            type="button"
-            onClick={onUploadNew}
-            className="flex items-center justify-center shrink-0 w-14 h-14 rounded-lg border-2 border-dashed border-border-medium hover:border-oe-blue/50 hover:bg-oe-blue/5 transition-all group"
-            title={t('takeoff.upload_pdf', 'Upload PDF')}
-          >
-            <Plus
-              size={20}
-              className="text-content-quaternary group-hover:text-oe-blue transition-colors"
-            />
-          </button>
+            {documents.length > 1 && (
+              <label className="flex items-center gap-1 text-2xs text-content-tertiary">
+                <span className="sr-only">
+                  {t('takeoff.sort_by', { defaultValue: 'Sort by' })}
+                </span>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as FilmstripSort)}
+                  aria-label={t('takeoff.sort_by', { defaultValue: 'Sort by' })}
+                  className="oe-select oe-input-sm"
+                  data-testid="takeoff-filmstrip-sort"
+                >
+                  <option value="recent">
+                    {t('takeoff.sort_recent', { defaultValue: 'Recent' })}
+                  </option>
+                  <option value="name">
+                    {t('takeoff.sort_name', { defaultValue: 'Name' })}
+                  </option>
+                  <option value="size">
+                    {t('takeoff.sort_size', { defaultValue: 'Size' })}
+                  </option>
+                </select>
+              </label>
+            )}
+          </div>
+          <ul id={listId} role="listbox" aria-label={t('takeoff.documents_panel', { defaultValue: 'Documents' })} className="max-h-72 overflow-y-auto p-1">
+            {isLoading && documents.length === 0 ? (
+              <li className="space-y-1.5 p-2" aria-hidden>
+                <Skeleton height={28} className="w-full" rounded="md" />
+                <Skeleton height={28} className="w-full" rounded="md" />
+              </li>
+            ) : documents.length === 0 ? (
+              <li className="px-2 py-3 text-center text-xs text-content-tertiary">
+                {t('takeoff.no_documents_filmstrip', { defaultValue: 'No documents uploaded yet' })}
+              </li>
+            ) : (
+              sortedDocs.map((doc) => {
+                const isActive = doc.id === activeDocId;
+                const hasError = !!doc.uploadError;
+                const isUploading = !!doc.uploading;
+                const isPinned = pinned.has(doc.id);
+                return (
+                  <li key={doc.id} role="option" aria-selected={isActive} className="group relative">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectDoc(doc.id);
+                        setOpen(false);
+                      }}
+                      disabled={isUploading || hasError}
+                      aria-label={t('takeoff.open_doc_aria', {
+                        defaultValue: 'Open {{name}}',
+                        name: doc.filename,
+                      })}
+                      className={clsx(
+                        'flex w-full items-center gap-2.5 rounded-lg py-1.5 pl-2 pr-16 text-left transition-colors',
+                        isActive ? 'bg-oe-blue-subtle' : 'hover:bg-surface-secondary',
+                        (isUploading || hasError) && 'cursor-not-allowed opacity-60',
+                      )}
+                    >
+                      {isUploading ? (
+                        <Loader2 size={14} className="shrink-0 animate-spin text-oe-blue" />
+                      ) : hasError ? (
+                        <AlertTriangle size={14} className="shrink-0 text-semantic-error" />
+                      ) : (
+                        <FileText size={14} className={clsx('shrink-0', isActive ? 'text-oe-blue-text' : 'text-content-tertiary')} />
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className={clsx('block truncate text-sm', isActive ? 'font-medium text-oe-blue-text' : 'text-content-primary')}>
+                          {doc.filename}
+                        </span>
+                        <span className="block truncate text-2xs tabular-nums text-content-tertiary">
+                          {[
+                            doc.pages > 0 ? `${doc.pages} ${t('takeoff.pages_short', { defaultValue: 'p' })}` : null,
+                            doc.size_bytes > 0 ? formatFileSize(doc.size_bytes) : null,
+                            doc.uploaded_at ? formatTimeAgo(doc.uploaded_at, t) : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      </span>
+                    </button>
+                    <span className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
+                      <button
+                        type="button"
+                        onClick={() => togglePin(doc.id)}
+                        className={clsx(
+                          'flex h-6 w-6 items-center justify-center rounded-sm transition-colors',
+                          isPinned
+                            ? 'text-oe-blue-text'
+                            : 'text-content-quaternary opacity-0 hover:text-oe-blue-text focus-visible:opacity-100 group-hover:opacity-100',
+                        )}
+                        title={isPinned ? t('takeoff.unpin', { defaultValue: 'Unpin' }) : t('takeoff.pin', { defaultValue: 'Pin to top' })}
+                        aria-label={isPinned ? t('takeoff.unpin', { defaultValue: 'Unpin' }) : t('takeoff.pin', { defaultValue: 'Pin to top' })}
+                      >
+                        {isPinned ? <PinOff size={12} /> : <Pin size={12} />}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteDoc(doc.id)}
+                        className="flex h-6 w-6 items-center justify-center rounded-sm text-content-quaternary opacity-0 transition-colors hover:bg-semantic-error-bg hover:text-semantic-error focus-visible:opacity-100 group-hover:opacity-100"
+                        title={t('common.delete', 'Delete')}
+                        aria-label={t('common.delete', 'Delete')}
+                      >
+                        <X size={12} />
+                      </button>
+                    </span>
+                  </li>
+                );
+              })
+            )}
+          </ul>
+          <div className="flex items-center gap-1 border-t border-border-light p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onUploadNew();
+              }}
+              className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-medium text-content-secondary transition-colors hover:bg-surface-secondary hover:text-content-primary"
+            >
+              <Upload size={14} />
+              {t('takeoff.upload_pdf', 'Upload PDF')}
+            </button>
+            {onOpenProjectFiles && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  onOpenProjectFiles();
+                }}
+                className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-medium text-content-secondary transition-colors hover:bg-surface-secondary hover:text-content-primary"
+              >
+                <FolderOpen size={14} />
+                {t('takeoff.switcher_project_files', { defaultValue: 'Project files' })}
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -1086,23 +1068,39 @@ type TakeoffTab = 'documents' | 'measurements';
 /* ── AI setup notice ───────────────────────────────────────────────────── */
 
 /**
- * Shown at the top of the Documents & AI tab. When no AI provider is
- * connected it explains, in plain language, that AI takeoff needs a provider
- * and links to the AI settings tab where the key is entered. Once a provider
- * is connected it collapses to a slim "ready" confirmation so the working UI
- * is never blocked. The numbered steps stay visible either way so a new user
- * always sees how the feature works.
+ * AI readiness for the Documents & AI tab. Without a provider it says in one
+ * card that AI takeoff needs one and links to the AI settings; once connected
+ * it shrinks to a one-line confirmation so the working UI is never blocked.
  */
 function AiTakeoffNotice({ connected }: { connected: boolean }) {
   const { t } = useTranslation();
+
+  if (connected) {
+    return (
+      <div
+        data-testid="takeoff-ai-setup-notice"
+        className="flex items-start gap-2.5 rounded-xl border border-border-light bg-surface-primary px-3 py-2.5"
+      >
+        <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-semantic-success" aria-hidden />
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-content-primary">
+            {t('takeoff.ai_setup.ready_title', { defaultValue: 'AI provider connected' })}
+          </p>
+          <p className="mt-0.5 text-xs text-content-tertiary">
+            {t('takeoff.ai_setup.ready_body', {
+              defaultValue: 'Upload a PDF below and AI will extract elements with quantities for you to review.',
+            })}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const steps = [
     t('takeoff.ai_setup.step_connect', {
       defaultValue: 'Connect an AI provider in settings (use any supported provider and your own API key).',
     }),
-    t('takeoff.ai_setup.step_upload', {
-      defaultValue: 'Upload a PDF drawing below.',
-    }),
+    t('takeoff.ai_setup.step_upload', { defaultValue: 'Upload a PDF drawing below.' }),
     t('takeoff.ai_setup.step_review', {
       defaultValue: 'Review the AI suggestions, confirm the ones you want, and send them to your BOQ.',
     }),
@@ -1111,71 +1109,36 @@ function AiTakeoffNotice({ connected }: { connected: boolean }) {
   return (
     <div
       data-testid="takeoff-ai-setup-notice"
-      className={clsx(
-        'mb-6 rounded-xl border px-5 py-4',
-        connected
-          ? 'border-semantic-success/30 bg-semantic-success-bg'
-          : 'border-oe-blue/25 bg-oe-blue-subtle/50',
-      )}
+      className="rounded-xl border border-border-light bg-surface-primary p-3"
     >
-      <div className="flex items-start gap-3">
-        <div
-          className={clsx(
-            'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
-            connected
-              ? 'bg-semantic-success-bg text-semantic-success'
-              : 'bg-oe-blue/10 text-oe-blue',
-          )}
-        >
-          {connected ? <CheckCircle2 size={20} /> : <BrainCircuit size={20} />}
-        </div>
+      <div className="flex items-start gap-2.5">
+        <BrainCircuit size={16} className="mt-0.5 shrink-0 text-oe-blue-text" aria-hidden />
         <div className="min-w-0 flex-1">
-          <h3 className="oe-card-title">
-            {connected
-              ? t('takeoff.ai_setup.ready_title', { defaultValue: 'AI provider connected' })
-              : t('takeoff.ai_setup.title', { defaultValue: 'Connect an AI provider to use AI takeoff' })}
+          <h3 className="text-sm font-medium text-content-primary">
+            {t('takeoff.ai_setup.title', { defaultValue: 'Connect an AI provider to use AI takeoff' })}
           </h3>
           <p className="mt-0.5 text-xs text-content-tertiary">
-            {connected
-              ? t('takeoff.ai_setup.ready_body', {
-                  defaultValue:
-                    'Upload a PDF below and AI will extract elements with quantities for you to review.',
-                })
-              : t('takeoff.ai_setup.body', {
-                  defaultValue:
-                    'AI takeoff reads your drawings and suggests elements with quantities. It needs an AI provider connected first. You can still measure by hand and use Quick Measurements without it.',
-                })}
+            {t('takeoff.ai_setup.body', {
+              defaultValue:
+                'AI takeoff reads your drawings and suggests elements with quantities. It needs an AI provider connected first. You can still measure by hand and use Quick Measurements without it.',
+            })}
           </p>
-
-          {/* Numbered how-it-works steps */}
-          <ol className="mt-3 space-y-1.5">
+          <ol className="mt-2 space-y-1">
             {steps.map((step, i) => (
               <li key={i} className="flex items-start gap-2 text-xs text-content-secondary">
-                <span
-                  className={clsx(
-                    'mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-2xs font-semibold',
-                    connected
-                      ? 'bg-semantic-success-bg text-semantic-success'
-                      : 'bg-oe-blue/15 text-oe-blue',
-                  )}
-                >
-                  {i + 1}
-                </span>
+                <span className="w-3 shrink-0 tabular-nums text-content-tertiary">{i + 1}</span>
                 <span>{step}</span>
               </li>
             ))}
           </ol>
-
-          {!connected && (
-            <Link
-              to="/settings?tab=ai"
-              data-testid="takeoff-connect-ai"
-              className="mt-3.5 inline-flex items-center gap-1.5 rounded-lg bg-oe-blue px-3.5 py-2 text-xs font-semibold text-content-inverse transition-colors hover:bg-oe-blue/90"
-            >
-              {t('takeoff.ai_setup.connect_cta', { defaultValue: 'Connect an AI provider' })}
-              <ArrowRight size={14} />
-            </Link>
-          )}
+          <Link
+            to="/settings?tab=ai"
+            data-testid="takeoff-connect-ai"
+            className="mt-2.5 inline-flex h-7 items-center gap-1.5 rounded-lg border border-border bg-surface-primary px-2.5 text-xs font-medium text-content-primary transition-colors hover:bg-surface-secondary"
+          >
+            {t('takeoff.ai_setup.connect_cta', { defaultValue: 'Connect an AI provider' })}
+            <ArrowRight size={14} className="rtl:rotate-180" aria-hidden />
+          </Link>
         </div>
       </div>
     </div>
@@ -1211,6 +1174,8 @@ export function TakeoffPage() {
   const [addToBOQSuccess, setAddToBOQSuccess] = useState<string | null>(null);
   const [uploadErrorToast, setUploadErrorToast] = useState<string | null>(null);
   const filmstripUploadRef = useRef<HTMLInputElement>(null);
+  /** Files of failed uploads, kept so the row can retry without a new pick. */
+  const retryFilesRef = useRef(new Map<string, File>());
 
   /** Currently opened document in the Measurements viewer. ``id`` is the
    *  stable document UUID (takeoff doc PK or Project Files doc PK); it keys
@@ -1325,6 +1290,7 @@ export function TakeoffPage() {
   const {
     data: serverDocuments,
     isLoading: serverDocumentsLoading,
+    isError: serverDocumentsError,
     refetch: refetchServerDocuments,
   } = useQuery({
     queryKey: ['takeoff-documents', selectedProjectId],
@@ -1698,10 +1664,12 @@ export function TakeoffPage() {
           uploading: true,
         };
         setDocuments((prev) => [...prev, localDoc]);
+        retryFilesRef.current.set(tempId, file);
 
         // Attempt to upload; on success replace the temp entry
         uploadMutation.mutate(file, {
           onSuccess: (data) => {
+            retryFilesRef.current.delete(tempId);
             setDocuments((prev) =>
               prev.map((d) =>
                 d.id === tempId
@@ -1747,6 +1715,18 @@ export function TakeoffPage() {
       }
     },
     [uploadMutation, refetchServerDocuments],
+  );
+
+  /** Retry a failed upload with the file the user already picked. */
+  const handleRetryUpload = useCallback(
+    (docId: string) => {
+      const file = retryFilesRef.current.get(docId);
+      if (!file) return;
+      retryFilesRef.current.delete(docId);
+      setDocuments((prev) => prev.filter((d) => d.id !== docId));
+      handleFilesSelected([file]);
+    },
+    [handleFilesSelected],
   );
 
   const [showProjectFilePicker, setShowProjectFilePicker] = useState(false);
@@ -2000,6 +1980,7 @@ export function TakeoffPage() {
         pages: d.pages,
         size_bytes: d.size_bytes,
         uploaded_at: d.uploaded_at ?? new Date().toISOString(),
+        status: d.status,
         analysis: null,
         analyzing: false,
         extractingTables: false,
@@ -2069,6 +2050,14 @@ export function TakeoffPage() {
 
   /* ── Render ─────────────────────────────────────────────────────────── */
 
+  const tabPanelIds = tabIds('takeoff');
+  const workflowSteps = [
+    { num: '1', label: t('takeoff.step_upload', 'Upload PDF'), done: filmstripDocuments.some((d) => !d.uploading && !d.uploadError) },
+    { num: '2', label: t('takeoff.step_analyze', 'AI Analysis'), done: documents.some((d) => d.analysis) },
+    { num: '3', label: t('takeoff.step_review', 'Review & Select'), done: documents.some((d) => d.analysis?.elements.some((e) => e.selected)) },
+    { num: '4', label: t('takeoff.step_add', 'Add to BOQ'), done: !!addToBOQSuccess },
+  ];
+
   return (
     <div
       className={clsx(
@@ -2076,84 +2065,14 @@ export function TakeoffPage() {
         // Definite-height column so each tab panel fills the space with flex
         // instead of a hardcoded height (#341). Budget = viewport minus the
         // sticky app header (--oe-header-height) and the <main> vertical
-        // padding (pt-6 + pb-4 = 2.5rem). In the desktop (Tauri) shell a 36px
+        // padding (pt-4 + pb-6 = 2.5rem). In the desktop (Tauri) shell a 36px
         // DesktopToolbar (h-9) sits above the header, so subtract it there too.
         isTauri
           ? 'h-[calc(100vh-2.25rem-var(--oe-header-height,52px)-2.5rem)]'
           : 'h-[calc(100vh-var(--oe-header-height,52px)-2.5rem)]',
       )}
     >
-      {/* Barely-visible field-surveyor geometry — rectangles, irregular
-          polygons, distance dimension lines, vertex pins — the kind of
-          marks an estimator drags across a drawing to measure area or
-          perimeter.  Fixed to viewport so both tabs share the same
-          background; pointer-events disabled and opacity tiny so it
-          never interferes with foreground controls. */}
-      <svg
-        aria-hidden
-        className="pointer-events-none fixed inset-0 -z-10 w-full h-full text-content-secondary"
-        preserveAspectRatio="xMidYMid slice"
-        viewBox="0 0 1600 1000"
-      >
-        <defs>
-          <linearGradient id="tkoPageFade" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="white" stopOpacity="0.25" />
-            <stop offset="45%" stopColor="white" stopOpacity="1" />
-            <stop offset="100%" stopColor="white" stopOpacity="0.15" />
-          </linearGradient>
-          <mask id="tkoPageMask">
-            <rect width="1600" height="1000" fill="url(#tkoPageFade)" />
-          </mask>
-        </defs>
-        <g mask="url(#tkoPageMask)" opacity="0.06" fill="none" stroke="currentColor" strokeWidth="1.1">
-          <rect x="110" y="90" width="280" height="170" strokeDasharray="8 6" />
-          <circle cx="110" cy="90" r="4" fill="currentColor" />
-          <circle cx="390" cy="90" r="4" fill="currentColor" />
-          <circle cx="390" cy="260" r="4" fill="currentColor" />
-          <circle cx="110" cy="260" r="4" fill="currentColor" />
-          <text x="250" y="180" textAnchor="middle" fill="currentColor" stroke="none" fontSize="14" fontFamily="ui-monospace,monospace" opacity="0.55">47.6 m²</text>
-
-          <polygon points="820,120 1080,140 1180,260 1140,390 940,430 820,340 760,230" strokeDasharray="6 4" />
-          {([[820, 120], [1080, 140], [1180, 260], [1140, 390], [940, 430], [820, 340], [760, 230]] as [number, number][]).map(([x, y], i) => (
-            <circle key={`pA${i}`} cx={x} cy={y} r="3.5" fill="currentColor" />
-          ))}
-          <text x="960" y="290" textAnchor="middle" fill="currentColor" stroke="none" fontSize="13" fontFamily="ui-monospace,monospace" opacity="0.5">83.2 m²</text>
-
-          <g strokeDasharray="3 3">
-            <line x1="1280" y1="130" x2="1540" y2="200" />
-            <line x1="1275" y1="120" x2="1285" y2="140" strokeDasharray="0" strokeWidth="2" />
-            <line x1="1535" y1="190" x2="1545" y2="210" strokeDasharray="0" strokeWidth="2" />
-          </g>
-          <text x="1410" y="155" textAnchor="middle" fill="currentColor" stroke="none" fontSize="12" fontFamily="ui-monospace,monospace" opacity="0.5">12.43 m</text>
-
-          <polyline points="140,620 260,560 380,620 520,560 640,640" />
-          {([[140, 620], [260, 560], [380, 620], [520, 560], [640, 640]] as [number, number][]).map(([x, y], i) => (
-            <rect key={`pB${i}`} x={x - 3} y={y - 3} width="6" height="6" fill="currentColor" />
-          ))}
-
-          <rect x="1080" y="620" width="360" height="220" strokeDasharray="8 6" />
-          {([[1080, 620], [1440, 620], [1440, 840], [1080, 840]] as [number, number][]).map(([x, y], i) => (
-            <circle key={`pC${i}`} cx={x} cy={y} r="4" fill="currentColor" />
-          ))}
-          <text x="1260" y="740" textAnchor="middle" fill="currentColor" stroke="none" fontSize="14" fontFamily="ui-monospace,monospace" opacity="0.5">79.2 m²</text>
-
-          <polygon points="60,440 270,460 320,640 90,630" strokeDasharray="4 4" />
-          {([[60, 440], [270, 460], [320, 640], [90, 630]] as [number, number][]).map(([x, y], i) => (
-            <circle key={`pD${i}`} cx={x} cy={y} r="3" fill="currentColor" />
-          ))}
-
-          <g>
-            <line x1="660" y1="920" x2="940" y2="920" strokeWidth="1" />
-            {Array.from({ length: 11 }).map((_, i) => (
-              <line key={`tick${i}`} x1={660 + i * 28} y1="916" x2={660 + i * 28} y2="924" strokeWidth="1" />
-            ))}
-            <text x="800" y="950" textAnchor="middle" fill="currentColor" stroke="none" fontSize="10" fontFamily="ui-monospace,monospace" opacity="0.5">0   1   2   3   4   5 m</text>
-          </g>
-        </g>
-      </svg>
-      {/* Header zone — full-bleed viewer keeps its own SVG chrome on the root,
-          so the canonical breadcrumb > header > info > tabs block carries its
-          own space-y-5 rhythm here (style guide §1 viewer exception). */}
+      {/* Header zone: breadcrumb > header > info > tabs in the shared rhythm. */}
       <div className="shrink-0 space-y-5">
       <Breadcrumb
         items={[
@@ -2167,7 +2086,23 @@ export function TakeoffPage() {
       <PageHeader
         srTitle={t('nav.pdf_measurements', 'PDF Measurements')}
         subtitle={t('howto.takeoff.summary', { defaultValue: 'Measure lengths, areas and counts directly on a PDF drawing.' })}
-        actions={<ModuleGuideButton content={takeoffGuide} onCta={() => setActiveTab('documents')} />}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              icon={<GitCompare size={16} />}
+              onClick={() => setShowCompare(true)}
+              disabled={(serverDocuments?.length ?? 0) < 2}
+              data-testid="takeoff-compare-button"
+              title={t('takeoff_compare.compare_revisions', {
+                defaultValue: 'Compare two takeoff PDFs with cost delta',
+              })}
+            >
+              {t('takeoff_compare.compare_short', { defaultValue: 'Compare' })}
+            </Button>
+            <ModuleGuideButton content={takeoffGuide} onCta={() => setActiveTab('documents')} />
+          </>
+        }
       />
 
       <DismissibleInfo
@@ -2189,138 +2124,199 @@ export function TakeoffPage() {
         })}
       </DismissibleInfo>
 
-      {/* Tabs — Measurements primary (first), AI second. Lower radius
-          for a sharper, more "tool-like" feel; no ring-halo. The Compare
-          button sits to the right so revision-diffing is reachable from
-          either tab without stealing the tablist's full width. */}
-      <div className="flex items-stretch gap-2">
-      <div
-        className="flex flex-1 gap-1 rounded-md border border-border-light/80 bg-surface-secondary/40 p-1"
-        role="tablist"
-        aria-label={t('takeoff.tabs_aria', { defaultValue: 'Takeoff sections' })}
-      >
-        <button
-          id="takeoff-tab-measurements"
-          role="tab"
-          aria-selected={activeTab === 'measurements'}
-          aria-controls="takeoff-tabpanel-measurements"
-          tabIndex={activeTab === 'measurements' ? 0 : -1}
-          onClick={() => setActiveTab('measurements')}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-              e.preventDefault();
-              setActiveTab('documents');
-            }
-          }}
-          className={clsx(
-            'flex flex-1 items-center justify-center gap-2 rounded-sm px-4 py-2 text-sm font-semibold transition-colors',
-            'focus:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue/40',
-            activeTab === 'measurements'
-              ? 'bg-surface-primary text-oe-blue shadow-sm'
-              : 'text-content-tertiary hover:text-content-primary hover:bg-surface-primary/60',
-          )}
-        >
-          <Ruler size={16} strokeWidth={2.1} aria-hidden />
-          {t('takeoff.tab_measurements', 'Measurements')}
-        </button>
-        <button
-          id="takeoff-tab-documents"
-          role="tab"
-          aria-selected={activeTab === 'documents'}
-          aria-controls="takeoff-tabpanel-documents"
-          tabIndex={activeTab === 'documents' ? 0 : -1}
-          onClick={() => setActiveTab('documents')}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-              e.preventDefault();
-              setActiveTab('measurements');
-            }
-          }}
-          className={clsx(
-            'flex flex-1 items-center justify-center gap-2 rounded-sm px-4 py-2 text-sm font-semibold transition-colors',
-            'focus:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue/40',
-            activeTab === 'documents'
-              ? 'bg-surface-primary text-oe-blue shadow-sm'
-              : 'text-content-tertiary hover:text-content-primary hover:bg-surface-primary/60',
-          )}
-        >
-          <Sparkles size={16} strokeWidth={2.1} aria-hidden />
-          {t('takeoff.tab_documents', 'Documents & AI')}
-          {documents.length > 0 && (
-            <Badge variant={activeTab === 'documents' ? 'blue' : 'neutral'} size="sm">
-              {documents.length}
-            </Badge>
-          )}
-        </button>
-      </div>
-      <button
-        type="button"
-        onClick={() => setShowCompare(true)}
-        disabled={(serverDocuments?.length ?? 0) < 2}
-        data-testid="takeoff-compare-button"
-        title={t('takeoff_compare.compare_revisions', {
-          defaultValue: 'Compare two takeoff PDFs with cost delta',
-        })}
-        className={clsx(
-          'inline-flex items-center gap-1.5 rounded-md border border-border-light/80 px-3 text-sm font-semibold transition-colors',
-          (serverDocuments?.length ?? 0) >= 2
-            ? 'bg-surface-secondary/40 text-content-secondary hover:text-oe-blue hover:bg-surface-primary/60'
-            : 'cursor-not-allowed text-content-quaternary',
-        )}
-      >
-        <GitCompare size={16} strokeWidth={2.1} aria-hidden />
-        <span className="hidden sm:inline">
-          {t('takeoff_compare.compare_short', { defaultValue: 'Compare' })}
-        </span>
-      </button>
-      </div>
+      <TabBar
+        idPrefix="takeoff"
+        ariaLabel={t('takeoff.tabs_aria', { defaultValue: 'Takeoff sections' })}
+        activeId={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          {
+            id: 'measurements',
+            label: t('takeoff.tab_measurements', 'Measurements'),
+            icon: <Ruler size={16} aria-hidden />,
+          },
+          {
+            id: 'documents',
+            label: t('takeoff.tab_documents', 'Documents & AI'),
+            icon: <Sparkles size={16} aria-hidden />,
+            badge: filmstripDocuments.length > 0 ? (
+              <Badge variant={activeTab === 'documents' ? 'blue' : 'neutral'} size="sm">
+                {filmstripDocuments.length}
+              </Badge>
+            ) : undefined,
+          },
+        ]}
+      />
       </div>
 
       {/* Tab content */}
       {activeTab === 'documents' ? (
         <div
           role="tabpanel"
-          id="takeoff-tabpanel-documents"
-          aria-labelledby="takeoff-tab-documents"
-          className="mt-5 flex-1 min-h-0 overflow-y-auto overflow-x-hidden"
+          id={tabPanelIds.panelId('documents')}
+          aria-labelledby={tabPanelIds.tabId('documents')}
+          className="mt-4 flex-1 min-h-0 overflow-y-auto overflow-x-hidden"
         >
-          {/* AI provider setup notice — explains that AI takeoff needs a
-              provider connected and links to AI settings. Hidden while the
-              settings query is still loading so it doesn't flash the
-              "connect" prompt for users who already have a key. */}
-          {!aiSettingsQuery.isLoading && <AiTakeoffNotice connected={aiConnected} />}
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+            {/* Left: get drawings in, then the list of what is here. */}
+            <div className="min-w-0 space-y-4">
+              {/* Where the work stands, as one compact stepper. */}
+              <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-2" aria-label={t('takeoff.steps_aria', { defaultValue: 'Takeoff steps' })}>
+                {workflowSteps.map((step, i) => (
+                  <li key={step.num} className="flex items-center gap-1.5">
+                    <span
+                      className={clsx(
+                        'inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium',
+                        step.done
+                          ? 'border-semantic-success/30 bg-semantic-success-bg text-semantic-success'
+                          : 'border-border-light bg-surface-primary text-content-secondary',
+                      )}
+                    >
+                      {step.done ? (
+                        <CheckCircle2 size={14} aria-hidden />
+                      ) : (
+                        <span className="tabular-nums text-content-tertiary">{step.num}</span>
+                      )}
+                      {step.label}
+                    </span>
+                    {i < workflowSteps.length - 1 && (
+                      <ChevronRight size={14} className="text-content-quaternary rtl:rotate-180" aria-hidden />
+                    )}
+                  </li>
+                ))}
+              </ol>
 
-          {/* Workflow steps */}
-          <div className="mb-6 grid grid-cols-1 sm:grid-cols-4 gap-3">
-            {[
-              { num: '1', label: t('takeoff.step_upload', 'Upload PDF'), icon: Upload, done: documents.length > 0 },
-              { num: '2', label: t('takeoff.step_analyze', 'AI Analysis'), icon: Sparkles, done: documents.some(d => d.analysis) },
-              { num: '3', label: t('takeoff.step_review', 'Review & Select'), icon: CheckCircle2, done: documents.some(d => d.analysis?.elements.some(e => e.selected)) },
-              { num: '4', label: t('takeoff.step_add', 'Add to BOQ'), icon: Plus, done: !!addToBOQSuccess },
-            ].map((step) => (
-              <div key={step.num} className={clsx(
-                'flex items-center gap-2 rounded-xl px-4 py-2.5 border transition-colors',
-                step.done
-                  ? 'border-semantic-success/30 bg-semantic-success-bg/50 text-semantic-success'
-                  : 'border-border-light bg-surface-secondary/30 text-content-tertiary',
-              )}>
-                <div className={clsx(
-                  'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
-                  step.done ? 'bg-semantic-success text-white' : 'bg-content-tertiary/20 text-content-tertiary',
-                )}>
-                  {step.done ? <CheckCircle2 size={14} /> : step.num}
+              {addToBOQSuccess && (
+                <div className="flex items-center gap-2 rounded-xl border border-semantic-success/30 bg-semantic-success-bg px-3 py-2 animate-fade-in" role="status">
+                  <CheckCircle2 size={16} className="shrink-0 text-semantic-success" />
+                  <p className="text-sm font-medium text-semantic-success">{addToBOQSuccess}</p>
                 </div>
-                <span className="text-xs font-medium">{step.label}</span>
-              </div>
-            ))}
-          </div>
+              )}
+              {uploadErrorToast && (
+                <div className="flex items-center gap-2 rounded-xl border border-semantic-error/30 bg-semantic-error-bg px-3 py-2 animate-fade-in" role="alert">
+                  <AlertTriangle size={16} className="shrink-0 text-semantic-error" />
+                  <p className="flex-1 text-sm font-medium text-semantic-error">{uploadErrorToast}</p>
+                  <button
+                    type="button"
+                    aria-label={t('common.dismiss', { defaultValue: 'Dismiss' })}
+                    onClick={() => setUploadErrorToast(null)}
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm text-semantic-error transition-colors hover:bg-surface-primary/60"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
 
-          {/* Project + BOQ selector — collapsed in a subtle bar */}
-          <div className="mb-6 rounded-xl border border-border-light bg-surface-secondary/30 px-4 py-3">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-              <div className="flex-1">
+              {/* Upload area */}
+              <div className="space-y-2" data-guide="takeoff-upload">
+                <DropZone onFilesSelected={handleFilesSelected} disabled={false} />
+                {selectedProjectId && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={<FolderOpen size={14} />}
+                      onClick={() => setShowProjectFilePicker(true)}
+                      data-testid="takeoff-open-from-project-files"
+                    >
+                      {t('project_files.open_from_project', {
+                        defaultValue: 'Open from project files',
+                      })}
+                    </Button>
+                    <span className="text-xs text-content-tertiary">
+                      {t('takeoff.project_files_hint', { defaultValue: 'Reuse a drawing already in this project, no second upload.' })}
+                    </span>
+                  </div>
+                )}
+                <DesignOffer variant="drawings" />
+              </div>
+
+              <ProjectFilePicker
+                open={showProjectFilePicker}
+                onClose={() => setShowProjectFilePicker(false)}
+                projectId={selectedProjectId}
+                accepted={PDF_TAKEOFF_FORMATS}
+                // Takeoff keeps its own sheets, so "project files" has to mean both
+                // stores here or the dialog cannot find the plan this very module
+                // has open.
+                moduleKinds={TAKEOFF_PICKER_KINDS}
+                onPick={handlePickProjectFile}
+                busyId={pickingFileId}
+              />
+
+              {/* Uploaded documents: server list merged with local uploads, so
+                  an upload survives a reload and a failed one keeps its retry. */}
+              <section aria-labelledby="takeoff-docs-heading">
+                <div className="mb-2 flex h-8 items-center gap-2">
+                  <h2 id="takeoff-docs-heading" className="oe-section-title">
+                    {t('takeoff.uploaded_documents', 'Uploaded Documents')}
+                  </h2>
+                  {filmstripDocuments.length > 0 && (
+                    <span className="text-sm tabular-nums text-content-tertiary">{filmstripDocuments.length}</span>
+                  )}
+                </div>
+                {serverDocumentsError && filmstripDocuments.length === 0 ? (
+                  <ErrorState
+                    compact
+                    title={t('takeoff.documents_load_failed', { defaultValue: 'Could not load the drawings of this project.' })}
+                    hint={t('takeoff.documents_load_failed_hint', { defaultValue: 'Check the connection and try again.' })}
+                    onRetry={() => void refetchServerDocuments()}
+                  />
+                ) : serverDocumentsLoading && filmstripDocuments.length === 0 ? (
+                  <div className="space-y-2" aria-busy="true">
+                    {[0, 1, 2].map((i) => (
+                      <Skeleton key={i} height={56} className="w-full" rounded="lg" />
+                    ))}
+                  </div>
+                ) : filmstripDocuments.length === 0 ? (
+                  <div className="flex items-start gap-3 rounded-xl border border-border-light bg-surface-primary px-4 py-3">
+                    <FileSearch size={16} className="mt-0.5 shrink-0 text-content-tertiary" aria-hidden />
+                    <div>
+                      <p className="text-sm font-medium text-content-primary">
+                        {t('takeoff.no_documents', 'No documents uploaded')}
+                      </p>
+                      <p className="mt-0.5 text-xs text-content-tertiary">
+                        {t('takeoff.no_documents_description', 'Upload PDF construction drawings above. AI will extract walls, slabs, doors, and other elements with quantities.')}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <ul className="space-y-2">
+                    {filmstripDocuments.map((doc) => (
+                      <DocumentCard
+                        key={doc.id}
+                        doc={doc}
+                        active={doc.id === activeDocId}
+                        onAnalyze={handleAnalyze}
+                        onExtractTables={handleExtractTables}
+                        onRemove={handleRemoveDocument}
+                        onRetry={retryFilesRef.current.has(doc.id) ? handleRetryUpload : undefined}
+                        onToggleElement={handleToggleElement}
+                        onSelectAll={handleSelectAll}
+                        onDeselectAll={handleDeselectAll}
+                        onAddToBOQ={handleAddToBOQ}
+                        onView={handleOpenDocInViewer}
+                        boqSelected={hasBoqSelected}
+                        aiConnected={aiConnected}
+                      />
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
+
+            {/* Right: where results go, AI readiness, manual entry. */}
+            <aside className="min-w-0 space-y-4">
+              {/* AI provider readiness: hidden while the settings query loads so
+                  it never flashes "connect" at someone who already has a key. */}
+              {!aiSettingsQuery.isLoading && <AiTakeoffNotice connected={aiConnected} />}
+
+              <Card padding="sm" className="space-y-3">
+                <h2 className="oe-overline">
+                  {t('takeoff.target_title', { defaultValue: 'Send quantities to' })}
+                </h2>
                 {projectsLoading ? (
-                  <Skeleton height={36} className="w-full" rounded="md" />
+                  <Skeleton height={32} className="w-full" rounded="md" />
                 ) : (
                   <SelectDropdown
                     label={t('takeoff.select_project', 'Project')}
@@ -2330,10 +2326,8 @@ export function TakeoffPage() {
                     placeholder={t('takeoff.select_project_placeholder', 'Choose a project...')}
                   />
                 )}
-              </div>
-              <div className="flex-1">
                 {boqsLoading ? (
-                  <Skeleton height={36} className="w-full" rounded="md" />
+                  <Skeleton height={32} className="w-full" rounded="md" />
                 ) : (
                   <SelectDropdown
                     label={t('takeoff.select_boq', 'Bill of Quantities')}
@@ -2347,195 +2341,84 @@ export function TakeoffPage() {
                     }
                   />
                 )}
-              </div>
-              {!hasBoqSelected && (
-                <p className="text-2xs text-content-quaternary sm:pb-1.5">
-                  {t('takeoff.boq_hint', 'Select to add items to BOQ')}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Success toast */}
-          {addToBOQSuccess && (
-            <div className="mb-4 flex items-center gap-3 rounded-xl bg-semantic-success-bg px-5 py-3 animate-fade-in">
-              <CheckCircle2 size={20} className="shrink-0 text-semantic-success" />
-              <p className="text-sm font-medium text-semantic-success">{addToBOQSuccess}</p>
-            </div>
-          )}
-
-          {/* Upload error toast */}
-          {uploadErrorToast && (
-            <div className="mb-4 flex items-center gap-3 rounded-xl bg-semantic-error-bg px-5 py-3 animate-fade-in">
-              <AlertTriangle size={20} className="shrink-0 text-semantic-error" />
-              <p className="text-sm font-medium text-semantic-error flex-1">{uploadErrorToast}</p>
-              <button aria-label={t('common.dismiss', { defaultValue: 'Dismiss' })}
-                onClick={() => setUploadErrorToast(null)}
-                className="shrink-0 rounded-md p-1 text-semantic-error transition-colors"
-              >
-                <X size={14} />
-              </button>
-            </div>
-          )}
-
-          {/* Upload Area */}
-          <div className="mb-6" data-guide="takeoff-upload">
-            <DropZone onFilesSelected={handleFilesSelected} disabled={false} />
-            <DesignOffer variant="drawings" />
-            {selectedProjectId && (
-              <div className="mt-3 flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => setShowProjectFilePicker(true)}
-                  data-testid="takeoff-open-from-project-files"
-                  className="inline-flex items-center gap-2 rounded-lg border border-border-medium bg-surface-primary px-3 py-2 text-sm font-semibold text-content-secondary transition-colors hover:border-oe-blue/40 hover:text-oe-blue focus:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue/40"
-                >
-                  <FolderOpen size={14} />
-                  {t('project_files.open_from_project', {
-                    defaultValue: 'Open from project files',
-                  })}
-                </button>
-              </div>
-            )}
-          </div>
-
-          <ProjectFilePicker
-            open={showProjectFilePicker}
-            onClose={() => setShowProjectFilePicker(false)}
-            projectId={selectedProjectId}
-            accepted={PDF_TAKEOFF_FORMATS}
-            // Takeoff keeps its own sheets, so "project files" has to mean both
-            // stores here or the dialog cannot find the plan this very module
-            // has open.
-            moduleKinds={TAKEOFF_PICKER_KINDS}
-            onPick={handlePickProjectFile}
-            busyId={pickingFileId}
-          />
-
-          {/* Uploaded Documents — merged list (server + local) so uploads
-              survive page reload. */}
-          {filmstripDocuments.length > 0 && (
-            <div className="mb-8">
-              <h2 className="oe-section-title mb-4">
-                {t('takeoff.uploaded_documents', 'Uploaded Documents')}
-              </h2>
-              <div className="space-y-4">
-                {filmstripDocuments.map((doc) => (
-                  <DocumentCard
-                    key={doc.id}
-                    doc={doc}
-                    onAnalyze={handleAnalyze}
-                    onExtractTables={handleExtractTables}
-                    onRemove={handleRemoveDocument}
-                    onToggleElement={handleToggleElement}
-                    onSelectAll={handleSelectAll}
-                    onDeselectAll={handleDeselectAll}
-                    onAddToBOQ={handleAddToBOQ}
-                    onView={handleOpenDocInViewer}
-                    boqSelected={hasBoqSelected}
-                    aiConnected={aiConnected}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Empty state when no documents */}
-          {filmstripDocuments.length === 0 && !serverDocumentsLoading && (
-            <div className="mb-8 rounded-xl border border-border-light/60 bg-surface-secondary/20 px-6 py-8 text-center">
-              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-oe-blue-subtle">
-                <FileSearch size={24} strokeWidth={1.5} className="text-oe-blue" />
-              </div>
-              <h3 className="oe-card-title mb-1">
-                {t('takeoff.no_documents', 'No documents uploaded')}
-              </h3>
-              <p className="text-xs text-content-tertiary max-w-md mx-auto">
-                {t('takeoff.no_documents_description', 'Upload PDF construction drawings above. AI will extract walls, slabs, doors, and other elements with quantities.')}
-              </p>
-            </div>
-          )}
-
-          {/* Quick Measurements */}
-          <Card className="mt-6">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-semantic-warning/10">
-                <Ruler size={14} className="text-semantic-warning" />
-              </div>
-              <div>
-                <h2 className="oe-card-title">
-                  {t('takeoff.quick_measurements', 'Quick Measurements')}
-                </h2>
-                <p className="text-2xs text-content-tertiary">
-                  {t('takeoff.quick_measurements_desc', 'Add quantities manually without PDF')}
-                </p>
-              </div>
-            </div>
-            <QuickMeasurementForm onAdd={handleQuickMeasurement} disabled={!hasBoqSelected} />
-            {!hasBoqSelected && (
-              <p className="mt-3 flex items-center gap-1.5 text-xs text-content-tertiary">
-                <AlertTriangle size={12} />
-                {t(
-                  'takeoff.select_boq_to_add',
-                  'Select a project and BOQ above to add measurements.',
+                {!hasBoqSelected && (
+                  <p className="text-xs text-content-tertiary">
+                    {t('takeoff.boq_hint', 'Select to add items to BOQ')}
+                  </p>
                 )}
-              </p>
-            )}
-          </Card>
+              </Card>
 
+              <Card padding="sm" className="space-y-3">
+                <div>
+                  <h2 className="oe-card-title">
+                    {t('takeoff.quick_measurements', 'Quick Measurements')}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-content-tertiary">
+                    {t('takeoff.quick_measurements_desc', 'Add quantities manually without PDF')}
+                  </p>
+                </div>
+                <QuickMeasurementForm onAdd={handleQuickMeasurement} disabled={!hasBoqSelected} />
+                {!hasBoqSelected && (
+                  <p className="flex items-center gap-1.5 text-xs text-content-tertiary">
+                    <AlertTriangle size={12} className="shrink-0" />
+                    {t(
+                      'takeoff.select_boq_to_add',
+                      'Select a project and BOQ above to add measurements.',
+                    )}
+                  </p>
+                )}
+              </Card>
+            </aside>
+          </div>
         </div>
       ) : (
-        // Measurements tab panel. The page root is already a definite-height
-        // flex column, so this panel just claims the leftover height with
-        // `flex-1 min-h-0` and lays its own children out as a flex column: the
-        // viewer fills and scrolls internally, and the Documents filmstrip is a
-        // shrink-0 footer pinned in view, no hardcoded viewport math (#341).
+        // Measurements tab panel. The page root is a definite-height flex
+        // column, so this panel claims the leftover height with `flex-1 min-h-0`
+        // and the viewer fills and scrolls internally (#341).
         <div
-          className="mt-5 flex flex-1 min-h-0 flex-col overflow-x-hidden"
+          className="mt-4 flex flex-1 min-h-0 flex-col overflow-x-hidden"
           role="tabpanel"
-          id="takeoff-tabpanel-measurements"
-          aria-labelledby="takeoff-tab-measurements"
+          id={tabPanelIds.panelId('measurements')}
+          aria-labelledby={tabPanelIds.tabId('measurements')}
         >
-          <div className="flex flex-1 min-h-0 flex-col overflow-y-auto overflow-x-hidden">
             {deepLinkNotFound && !viewerDoc ? (
               <div
-                className="mx-auto my-8 max-w-md rounded-xl border border-semantic-warning/30 bg-semantic-warning-bg px-6 py-8 text-center"
+                className="flex flex-1 items-start justify-center rounded-xl border border-border-light bg-surface-primary"
                 data-testid="takeoff-deeplink-not-found"
               >
-                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-semantic-warning-bg ">
-                  <AlertTriangle size={24} className="text-semantic-warning" strokeWidth={1.5} />
-                </div>
-                <h3 className="oe-card-title mb-1">
-                  {t('takeoff.deeplink_not_found_title', { defaultValue: 'Document not found' })}
-                </h3>
-                <p className="text-xs text-content-tertiary mb-4">
-                  {t('takeoff.deeplink_not_found_desc', {
+                <EmptyState
+                  icon={<AlertTriangle size={24} className="text-semantic-warning" strokeWidth={1.75} />}
+                  title={t('takeoff.deeplink_not_found_title', { defaultValue: 'Document not found' })}
+                  description={t('takeoff.deeplink_not_found_desc', {
                     defaultValue:
                       "The annotation references a document that isn't in this project's takeoff library. It may have been deleted or belong to a different project.",
                   })}
-                </p>
-                <a
-                  href="/markups"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border-light bg-surface-primary px-3 py-1.5 text-xs font-medium text-oe-blue-text hover:bg-oe-blue-subtle transition-colors"
-                >
-                  <ArrowRight size={12} className="rotate-180" />
-                  {t('takeoff.back_to_markups', { defaultValue: 'Back to Markups' })}
-                </a>
+                  action={
+                    <Button variant="secondary" icon={<ArrowRight size={16} className="rotate-180" />} onClick={() => navigate('/markups')}>
+                      {t('takeoff.back_to_markups', { defaultValue: 'Back to Markups' })}
+                    </Button>
+                  }
+                />
               </div>
             ) : (
               <Suspense
                 fallback={
-                  <div className="flex items-center justify-center py-20">
-                    <Loader2 size={24} className="animate-spin text-oe-blue" />
+                  <div className="flex flex-1 min-h-[320px] flex-col overflow-hidden rounded-xl border border-border-light bg-surface-primary" aria-busy="true">
+                    <div className="flex h-11 items-center gap-2 border-b border-border-light px-2">
+                      <Skeleton height={28} className="w-48" rounded="md" />
+                      <Skeleton height={28} className="w-52" rounded="md" />
+                    </div>
+                    <div className="flex-1 bg-surface-secondary" />
                   </div>
                 }
               >
                 <TakeoffViewerModule
-                  // Key by the open document id so switching documents via the
-                  // filmstrip REMOUNTS the viewer (issue #281). Without this the
-                  // component instance is reused and the previous document's
-                  // in-memory measurements bleed onto the newly opened one. The
-                  // unmount runs the persistence hook's teardown flush, so the
-                  // document being left is saved before the new one loads.
+                  // Key by the open document id so switching documents REMOUNTS
+                  // the viewer (issue #281). Without this the component instance
+                  // is reused and the previous document's in-memory measurements
+                  // bleed onto the newly opened one. The unmount runs the
+                  // persistence hook's teardown flush, so the document being left
+                  // is saved before the new one loads.
                   key={viewerDoc?.id ?? 'no-doc'}
                   initialPdfUrl={viewerDoc?.url}
                   initialPdfName={viewerDoc?.name}
@@ -2553,21 +2436,22 @@ export function TakeoffPage() {
                   onPageChange={handleViewerPageChange}
                   recentDocuments={serverDocuments}
                   onOpenRecentDocument={handleOpenDocInViewer}
+                  documentSwitcher={
+                    <TakeoffDocSwitcher
+                      documents={filmstripDocuments}
+                      activeDocId={activeDocId}
+                      isLoading={serverDocumentsLoading}
+                      onSelectDoc={handleOpenDocInViewer}
+                      onDeleteDoc={handleRemoveDocument}
+                      onUploadNew={() => filmstripUploadRef.current?.click()}
+                      onOpenProjectFiles={selectedProjectId ? () => setShowProjectFilePicker(true) : undefined}
+                    />
+                  }
                 />
               </Suspense>
             )}
-          </div>
 
-          {/* Bottom filmstrip — list previously uploaded takeoff documents. */}
-          <TakeoffDocFilmstrip
-            documents={filmstripDocuments}
-            activeDocId={activeDocId}
-            isLoading={serverDocumentsLoading}
-            onSelectDoc={handleOpenDocInViewer}
-            onDeleteDoc={handleRemoveDocument}
-            onUploadNew={() => filmstripUploadRef.current?.click()}
-          />
-          {/* Hidden file input shared between Documents tab and Measurements filmstrip. */}
+          {/* Hidden file input behind the switcher's Upload PDF. */}
           <input
             ref={filmstripUploadRef}
             type="file"
@@ -2584,6 +2468,17 @@ export function TakeoffPage() {
               if (filmstripUploadRef.current) filmstripUploadRef.current.value = '';
             }}
           />
+          {activeTab === 'measurements' && (
+            <ProjectFilePicker
+              open={showProjectFilePicker}
+              onClose={() => setShowProjectFilePicker(false)}
+              projectId={selectedProjectId}
+              accepted={PDF_TAKEOFF_FORMATS}
+              moduleKinds={TAKEOFF_PICKER_KINDS}
+              onPick={handlePickProjectFile}
+              busyId={pickingFileId}
+            />
+          )}
         </div>
       )}
 

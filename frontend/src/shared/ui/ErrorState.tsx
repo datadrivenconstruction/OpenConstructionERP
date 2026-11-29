@@ -58,7 +58,7 @@ export function ErrorState({
         <AlertTriangle size={compact ? 15 : 18} className="mt-0.5 shrink-0 text-semantic-error" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-content-primary">{title}</p>
-          {hint && <p className="mt-0.5 text-xs leading-relaxed text-content-secondary">{hint}</p>}
+          {hint && <p className="mt-0.5 break-words text-xs leading-relaxed text-content-secondary">{hint}</p>}
           {(onRetry || supportHref) && (
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               {onRetry && (
