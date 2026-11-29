@@ -59801,6 +59801,8 @@ const resource = {
     "design.workspace.imported_tip": "Rewizja {{number}} to zaimportowany model, którego edytor w przeglądarce nie otwiera. Edytor startuje pusty; to, co narysujesz, zapisuje się jako Twój szkic.",
     "design.workspace.imported_tip_link": "Zobacz w Rewizjach",
     "design.workspace.keys_hint": "Edytor używa Tab do swoich narzędzi. F6 przenosi do panelu bocznego, Shift+F6 do nagłówka strony, Esc czyści zaznaczenie.",
+    "design.workspace.side_hide": "Ukryj panel szczegółów",
+    "design.workspace.side_show": "Pokaż panel szczegółów",
     "design.panel.snapshot.title": "Projekt w liczbach",
     "design.panel.snapshot.estimate": "Kosztorys łącznie",
     "design.panel.snapshot.lines": "Pozycje kosztorysu",

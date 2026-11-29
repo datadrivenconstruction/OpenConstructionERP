@@ -58014,6 +58014,8 @@ const resource = {
     "design.workspace.imported_tip": "Redaktsioon {{number}} on imporditud mudel, mida brauseri redaktor ei ava. Redaktor alustab tühjalt; joonistatu salvestatakse teie mustandina.",
     "design.workspace.imported_tip_link": "Vaata redaktsioonides",
     "design.workspace.keys_hint": "Redaktor kasutab Tab-klahvi oma tööriistade jaoks. F6 viib külgpaneelile, Shift+F6 lehe päisesse, Esc tühjendab valiku.",
+    "design.workspace.side_hide": "Peida üksikasjade paneel",
+    "design.workspace.side_show": "Näita üksikasjade paneeli",
     "design.overview.nav": "Ülevaade",
     "design.overview.title": "Projekt moodulitest",
     "design.overview.subtitle": "Mida projekteerimine teistesse moodulitesse annab, kui kaugel igaüks on ja järgmine samm. Iga rida avab vastava mooduli.",

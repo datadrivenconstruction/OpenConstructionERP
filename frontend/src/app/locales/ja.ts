@@ -59566,6 +59566,8 @@ const resource = {
     "design.workspace.imported_tip": "リビジョン {{number}} はインポートされたモデルで、ブラウザーエディターでは開けません。エディターは空の状態で始まり、描いた内容は下書きとして保存されます。",
     "design.workspace.imported_tip_link": "リビジョンで表示",
     "design.workspace.keys_hint": "エディターは Tab を自分のツールに使います。F6 でサイドパネルへ、Shift+F6 でページ見出しへ移動し、Esc で選択を解除します。",
+    "design.workspace.side_hide": "詳細パネルを隠す",
+    "design.workspace.side_show": "詳細パネルを表示",
     "design.panel.snapshot.title": "数値で見るプロジェクト",
     "design.panel.snapshot.estimate": "見積合計",
     "design.panel.snapshot.lines": "見積の行数",

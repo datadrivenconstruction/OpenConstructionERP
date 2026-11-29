@@ -60503,6 +60503,8 @@ const resource = {
     "design.workspace.imported_tip": "修订版 {{number}} 是导入的模型，浏览器编辑器无法打开。编辑器从空白开始；您绘制的内容会保存为草稿。",
     "design.workspace.imported_tip_link": "在修订版中查看",
     "design.workspace.keys_hint": "编辑器将 Tab 用于自身工具。按 F6 移到侧边面板，Shift+F6 移到页面标题，Esc 清除选择。",
+    "design.workspace.side_hide": "隐藏详情面板",
+    "design.workspace.side_show": "显示详情面板",
     "design.panel.snapshot.title": "项目概览",
     "design.panel.snapshot.estimate": "估算总额",
     "design.panel.snapshot.lines": "估算行数",

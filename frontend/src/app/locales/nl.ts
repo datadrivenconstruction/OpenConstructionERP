@@ -59159,6 +59159,8 @@ const resource = {
     "design.workspace.imported_tip": "Revisie {{number}} is een geïmporteerd model dat de browsereditor niet opent. De editor begint leeg; wat u tekent wordt als uw concept opgeslagen.",
     "design.workspace.imported_tip_link": "Bekijken in Revisies",
     "design.workspace.keys_hint": "De editor gebruikt Tab voor zijn gereedschappen. F6 gaat naar het zijpaneel, Shift+F6 naar de paginakop, Esc wist de selectie.",
+    "design.workspace.side_hide": "Detailpaneel verbergen",
+    "design.workspace.side_show": "Detailpaneel tonen",
     "design.panel.snapshot.title": "Project in cijfers",
     "design.panel.snapshot.estimate": "Totale raming",
     "design.panel.snapshot.lines": "Kostenramingsregels",

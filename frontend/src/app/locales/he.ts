@@ -58558,6 +58558,8 @@ const resource = {
     "design.workspace.imported_tip": "גרסה {{number}} היא מודל מיובא שעורך הדפדפן אינו פותח. העורך מתחיל ריק; מה שתשרטט נשמר כטיוטה שלך.",
     "design.workspace.imported_tip_link": "הצג בגרסאות",
     "design.workspace.keys_hint": "העורך משתמש ב-Tab לכלים שלו. F6 עובר ללוח הצד, Shift+F6 לכותרת הדף, Esc מנקה את הבחירה.",
+    "design.workspace.side_hide": "הסתרת חלונית הפרטים",
+    "design.workspace.side_show": "הצגת חלונית הפרטים",
     "design.panel.snapshot.title": "הפרויקט במספרים",
     "design.panel.snapshot.estimate": "סך האומדן",
     "design.panel.snapshot.lines": "שורות אומדן",

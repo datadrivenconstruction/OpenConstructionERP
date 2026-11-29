@@ -58395,6 +58395,8 @@ const resource = {
     "design.workspace.imported_tip": "{{number}} ревизия — импорттолгон модель, браузер редактору аны ачпайт. Редактор бош башталат; тартканыңыз долбоор катары сакталат.",
     "design.workspace.imported_tip_link": "Ревизияларда көрүү",
     "design.workspace.keys_hint": "Редактор Tab баскычын өз куралдары үчүн колдонот. F6 капталдагы панелге, Shift+F6 барактын башына өткөрөт, Esc тандоону тазалайт.",
+    "design.workspace.side_hide": "Маалымат панелин жашыруу",
+    "design.workspace.side_show": "Маалымат панелин көрсөтүү",
     "design.panel.snapshot.title": "Долбоор сандарда",
     "design.panel.snapshot.estimate": "Сметанын жалпы суммасы",
     "design.panel.snapshot.lines": "Смета саптары",

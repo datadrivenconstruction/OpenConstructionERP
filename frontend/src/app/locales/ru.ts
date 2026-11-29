@@ -61258,6 +61258,8 @@ const resource = {
     "design.workspace.imported_tip": "Ревизия {{number}} — импортированная модель, браузерный редактор её не открывает. Редактор начинает с пустого листа; всё нарисованное сохраняется как ваш черновик.",
     "design.workspace.imported_tip_link": "Открыть в ревизиях",
     "design.workspace.keys_hint": "Редактор использует Tab для своих инструментов. F6 переводит фокус на боковую панель, Shift+F6 на заголовок страницы, Esc снимает выделение.",
+    "design.workspace.side_hide": "Скрыть панель сведений",
+    "design.workspace.side_show": "Показать панель сведений",
     "design.panel.snapshot.title": "Проект в цифрах",
     "design.panel.snapshot.estimate": "Итог сметы",
     "design.panel.snapshot.lines": "Строк сметы",

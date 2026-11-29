@@ -58278,6 +58278,8 @@ const resource = {
     "design.workspace.imported_tip": "Revision {{number}} er en importeret model, som browsereditoren ikke åbner. Editoren starter tom; det, du tegner, gemmes som din kladde.",
     "design.workspace.imported_tip_link": "Se under Revisioner",
     "design.workspace.keys_hint": "Editoren bruger Tab til sine værktøjer. F6 flytter til sidepanelet, Shift+F6 til sidehovedet, Esc rydder markeringen.",
+    "design.workspace.side_hide": "Skjul detaljepanelet",
+    "design.workspace.side_show": "Vis detaljepanelet",
     "design.panel.snapshot.title": "Projektet i tal",
     "design.panel.snapshot.estimate": "Overslag i alt",
     "design.panel.snapshot.lines": "Overslagslinjer",

@@ -58254,6 +58254,8 @@ const resource = {
     "design.workspace.imported_tip": "{{number}}-р засвар нь импортолсон загвар бөгөөд хөтчийн засварлагч үүнийг нээхгүй. Засварлагч хоосон эхэлнэ; таны зурсан зүйл ноорог болж хадгалагдана.",
     "design.workspace.imported_tip_link": "Засваруудаас харах",
     "design.workspace.keys_hint": "Засварлагч Tab товчийг өөрийн хэрэгсэлд ашигладаг. F6 хажуугийн самбар руу, Shift+F6 хуудасны толгой руу шилжүүлж, Esc сонголтыг цуцална.",
+    "design.workspace.side_hide": "Дэлгэрэнгүй самбарыг нуух",
+    "design.workspace.side_show": "Дэлгэрэнгүй самбарыг харуулах",
     "design.panel.snapshot.title": "Төсөл тоогоор",
     "design.panel.snapshot.estimate": "Нийт тооцоо",
     "design.panel.snapshot.lines": "Тооцооны мөрүүд",

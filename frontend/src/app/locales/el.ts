@@ -58238,6 +58238,8 @@ const resource = {
     "design.workspace.imported_tip": "Η αναθεώρηση {{number}} είναι εισαγόμενο μοντέλο που ο επεξεργαστής του προγράμματος περιήγησης δεν ανοίγει. Ο επεξεργαστής ξεκινά κενός· ό,τι σχεδιάσετε αποθηκεύεται ως πρόχειρό σας.",
     "design.workspace.imported_tip_link": "Δείτε το στις Αναθεωρήσεις",
     "design.workspace.keys_hint": "Ο επεξεργαστής χρησιμοποιεί το Tab για τα εργαλεία του. Το F6 μεταφέρει στο πλαϊνό πάνελ, το Shift+F6 στην κεφαλίδα της σελίδας, το Esc καθαρίζει την επιλογή.",
+    "design.workspace.side_hide": "Απόκρυψη πίνακα λεπτομερειών",
+    "design.workspace.side_show": "Εμφάνιση πίνακα λεπτομερειών",
     "design.panel.snapshot.title": "Το έργο σε αριθμούς",
     "design.panel.snapshot.estimate": "Σύνολο εκτίμησης",
     "design.panel.snapshot.lines": "Γραμμές εκτίμησης",

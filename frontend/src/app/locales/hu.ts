@@ -60843,6 +60843,8 @@ const resource = {
     "design.workspace.imported_tip": "A(z) {{number}}. revízió importált modell, amelyet a böngészős szerkesztő nem nyit meg. A szerkesztő üresen indul; amit rajzol, piszkozatként mentődik.",
     "design.workspace.imported_tip_link": "Megtekintés a Revíziókban",
     "design.workspace.keys_hint": "A szerkesztő a Tab billentyűt az eszközeihez használja. Az F6 az oldalpanelre, a Shift+F6 az oldal fejlécére visz, az Esc törli a kijelölést.",
+    "design.workspace.side_hide": "Részletek panel elrejtése",
+    "design.workspace.side_show": "Részletek panel megjelenítése",
     "design.panel.snapshot.title": "A projekt számokban",
     "design.panel.snapshot.estimate": "Becslés összesen",
     "design.panel.snapshot.lines": "Becslési tételek",

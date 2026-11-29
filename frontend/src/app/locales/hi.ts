@@ -58281,6 +58281,8 @@ const resource = {
     "design.workspace.imported_tip": "संशोधन {{number}} एक आयातित मॉडल है, जिसे ब्राउज़र एडिटर नहीं खोलता। एडिटर खाली शुरू होता है; आप जो बनाते हैं वह आपके ड्राफ़्ट के रूप में सहेजा जाता है।",
     "design.workspace.imported_tip_link": "संशोधनों में देखें",
     "design.workspace.keys_hint": "एडिटर अपने टूल के लिए Tab का उपयोग करता है। F6 साइड पैनल पर, Shift+F6 पेज हेडर पर ले जाता है, Esc चयन हटाता है।",
+    "design.workspace.side_hide": "विवरण पैनल छिपाएँ",
+    "design.workspace.side_show": "विवरण पैनल दिखाएँ",
     "design.panel.snapshot.title": "प्रोजेक्ट एक नज़र में",
     "design.panel.snapshot.estimate": "कुल एस्टिमेट",
     "design.panel.snapshot.lines": "एस्टिमेट की पंक्तियाँ",

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Settings2 } from 'lucide-react';
+import { Button } from '@/shared/ui';
 import { fetchAiSettings } from './api';
 import { fetchAiChoice, putAiChoice, putRights, type DesignRights } from './draftApi';
 import { aiServices } from './data/workspace';
@@ -43,19 +44,19 @@ function AiChoiceForm() {
       {own && (
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5 ps-6">
           <label htmlFor="ai-service" className="text-xs text-content-secondary">{tr(t, 'design.workspace.ai_choice.service')}</label>
-          <select id="ai-service" className="rounded border border-border bg-surface-primary px-2 py-1" value={service} onChange={(e) => setService(e.target.value)}>
+          <select id="ai-service" className="oe-select-sm w-full" value={service} onChange={(e) => setService(e.target.value)}>
             <option value="" />
             {services.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
           <label htmlFor="ai-model" className="text-xs text-content-secondary">{tr(t, 'design.workspace.ai_choice.model')}</label>
-          <input id="ai-model" className="rounded border border-border bg-surface-primary px-2 py-1" value={model} maxLength={200} onChange={(e) => setModel(e.target.value)} />
+          <input id="ai-model" className="oe-input-sm w-full" value={model} maxLength={200} onChange={(e) => setModel(e.target.value)} />
         </div>
       )}
       {changed && (
-        <button type="button" className="self-start rounded-md bg-oe-blue px-3 py-1 text-sm text-white disabled:opacity-50"
+        <Button variant="primary" size="sm" className="self-start" loading={save.isPending}
           disabled={save.isPending || (own && !service)} onClick={() => save.mutate()}>
           {tr(t, 'design.workspace.ai_choice.save')}
-        </button>
+        </Button>
       )}
     </fieldset>
   );
@@ -96,15 +97,12 @@ export function WorkspaceSettings({ projectId, rights }: { projectId: string; ri
   }, [open]);
   return (
     <div ref={box} className="relative">
-      <button type="button" aria-expanded={open} aria-haspopup="dialog" data-testid="workspace-settings"
+      <Button variant="secondary" aria-expanded={open} aria-haspopup="dialog" data-testid="workspace-settings"
         aria-label={tr(t, 'design.workspace.settings')} title={tr(t, 'design.workspace.settings')}
-        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border text-content-secondary hover:bg-surface-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-oe-blue"
-        onClick={() => setOpen((o) => !o)}>
-        <Settings2 size={16} aria-hidden />
-      </button>
+        icon={<Settings2 size={16} aria-hidden />} onClick={() => setOpen((o) => !o)} />
       {open && (
         <div role="dialog" aria-label={tr(t, 'design.workspace.settings')}
-          className="absolute end-0 top-10 z-30 flex w-[min(340px,calc(100vw-2rem))] flex-col gap-4 rounded-lg border border-border-light bg-surface-primary p-4 text-sm shadow-lg">
+          className="absolute end-0 top-10 z-dropdown flex max-h-[70dvh] w-[min(340px,calc(100vw-2rem))] flex-col gap-4 overflow-auto rounded-xl border border-border-light bg-surface-primary p-4 text-sm shadow-md">
           <div className="flex flex-col gap-1"><BackgroundLoadToggle /><LoadHint /></div>
           <WebEditorPanel />
           <AiChoiceForm />

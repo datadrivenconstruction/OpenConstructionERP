@@ -58042,6 +58042,8 @@ const resource = {
     "design.workspace.imported_tip": "Bản sửa đổi {{number}} là mô hình được nhập, trình soạn thảo trên trình duyệt không mở được. Trình soạn thảo bắt đầu trống; những gì bạn vẽ được lưu làm bản nháp của bạn.",
     "design.workspace.imported_tip_link": "Xem trong Bản sửa đổi",
     "design.workspace.keys_hint": "Trình chỉnh sửa dùng Tab cho các công cụ của nó. F6 chuyển sang bảng bên, Shift+F6 sang tiêu đề trang, Esc bỏ chọn.",
+    "design.workspace.side_hide": "Ẩn bảng chi tiết",
+    "design.workspace.side_show": "Hiện bảng chi tiết",
     "design.panel.snapshot.title": "Dự án bằng số liệu",
     "design.panel.snapshot.estimate": "Tổng dự toán",
     "design.panel.snapshot.lines": "Các dòng dự toán",

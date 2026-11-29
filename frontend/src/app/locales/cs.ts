@@ -59540,6 +59540,8 @@ const resource = {
     "design.workspace.imported_tip": "Revize {{number}} je importovaný model, který editor v prohlížeči neotevře. Editor začíná prázdný; co nakreslíte, se uloží jako váš koncept.",
     "design.workspace.imported_tip_link": "Zobrazit v Revizích",
     "design.workspace.keys_hint": "Editor používá Tab pro své nástroje. F6 přejde na boční panel, Shift+F6 na záhlaví stránky, Esc zruší výběr.",
+    "design.workspace.side_hide": "Skrýt panel podrobností",
+    "design.workspace.side_show": "Zobrazit panel podrobností",
     "design.panel.snapshot.title": "Projekt v číslech",
     "design.panel.snapshot.estimate": "Odhad celkem",
     "design.panel.snapshot.lines": "Položky odhadu",

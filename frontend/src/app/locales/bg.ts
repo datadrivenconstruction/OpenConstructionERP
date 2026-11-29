@@ -58282,6 +58282,8 @@ const resource = {
     "design.workspace.imported_tip": "Ревизия {{number}} е импортиран модел, който редакторът в браузъра не отваря. Редакторът започва празен; каквото начертаете, се запазва като ваша чернова.",
     "design.workspace.imported_tip_link": "Вижте в Ревизии",
     "design.workspace.keys_hint": "Редакторът използва Tab за своите инструменти. F6 премества към страничния панел, Shift+F6 към заглавието на страницата, Esc изчиства избора.",
+    "design.workspace.side_hide": "Скриване на панела с подробности",
+    "design.workspace.side_show": "Показване на панела с подробности",
     "design.panel.snapshot.title": "Проектът в цифри",
     "design.panel.snapshot.estimate": "Общо по оценката",
     "design.panel.snapshot.lines": "Редове от оценката",

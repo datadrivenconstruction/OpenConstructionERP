@@ -54920,6 +54920,8 @@ const resource = {
     "design.workspace.imported_tip": "A revisão {{number}} é um modelo importado que o editor do navegador não abre. O editor começa vazio; o que você desenhar é salvo como seu rascunho.",
     "design.workspace.imported_tip_link": "Ver em Revisões",
     "design.workspace.keys_hint": "O editor usa Tab para suas ferramentas. F6 passa ao painel lateral, Shift+F6 ao cabeçalho da página, Esc limpa a seleção.",
+    "design.workspace.side_hide": "Ocultar o painel de detalhes",
+    "design.workspace.side_show": "Mostrar o painel de detalhes",
     "design.panel.snapshot.title": "Projeto em números",
     "design.panel.snapshot.estimate": "Total da estimativa",
     "design.panel.snapshot.lines": "Linhas da estimativa",

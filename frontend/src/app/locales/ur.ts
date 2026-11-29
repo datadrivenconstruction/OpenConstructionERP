@@ -58244,6 +58244,8 @@ const resource = {
     "design.workspace.imported_tip": "نظرثانی {{number}} ایک درآمد شدہ ماڈل ہے جسے براؤزر ایڈیٹر نہیں کھولتا۔ ایڈیٹر خالی شروع ہوتا ہے؛ جو آپ بنائیں وہ آپ کے مسودے کے طور پر محفوظ ہوتا ہے۔",
     "design.workspace.imported_tip_link": "نظرثانیوں میں دیکھیں",
     "design.workspace.keys_hint": "ایڈیٹر اپنے ٹولز کے لیے Tab استعمال کرتا ہے۔ F6 سائیڈ پینل پر، Shift+F6 صفحے کے ہیڈر پر لے جاتا ہے، Esc انتخاب صاف کرتا ہے۔",
+    "design.workspace.side_hide": "تفصیلات کا پینل چھپائیں",
+    "design.workspace.side_show": "تفصیلات کا پینل دکھائیں",
     "design.panel.snapshot.title": "پروجیکٹ اعداد میں",
     "design.panel.snapshot.estimate": "کل تخمینہ",
     "design.panel.snapshot.lines": "تخمینے کی سطریں",

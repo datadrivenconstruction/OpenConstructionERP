@@ -10,8 +10,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Check, CloudOff, FolderOpen, GitCommitVertical, Loader2, Monitor, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { Button, EmptyState } from '@/shared/ui';
+import { Check, CloudOff, FolderOpen, GitCommitVertical, Loader2, Monitor, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { Button, EmptyState, PageHeader } from '@/shared/ui';
 import { projectsApi } from '@/features/projects/api';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useProjectFromUrl } from './useProjectFromUrl';
@@ -33,6 +33,7 @@ import { AiBriefBox, type AiOutcome } from './AiBriefBox';
 import { SelectionPanel } from './SelectionPanel';
 import { WorkspaceSettings } from './WorkspaceSettings';
 import { useLeaveGuard } from './useLeaveGuard';
+import { useFillViewport } from './useFillViewport';
 import { useDemoServer } from '@/shared/lib/useDemoModules';
 import { tr } from './BriefFields';
 import { getIntlLocale } from '@/shared/lib/formatters';
@@ -88,11 +89,16 @@ export function revisionError(t: ReturnType<typeof useTranslation>['t'], e: unkn
 }
 
 type EditorMode = 'quick' | 'full';
-const MODE_KEY = 'oe_design_editor_mode';
-function readEditorMode(): EditorMode {
-  try { return localStorage.getItem(MODE_KEY) === 'quick' ? 'quick' : 'full'; } catch { return 'full'; }
+// v2: everybody lands in the full editor once; a choice stored before full became the default is dropped
+export const MODE_KEY = 'oe_design_editor_mode_v2';
+export const LEGACY_MODE_KEY = 'oe_design_editor_mode';
+export function readEditorMode(): EditorMode {
+  try {
+    localStorage.removeItem(LEGACY_MODE_KEY);
+    return localStorage.getItem(MODE_KEY) === 'quick' ? 'quick' : 'full';
+  } catch { return 'full'; }
 }
-function writeEditorMode(m: EditorMode): void {
+export function writeEditorMode(m: EditorMode): void {
   try { localStorage.setItem(MODE_KEY, m); } catch { /* private mode: the choice lasts for this page */ }
 }
 
@@ -110,6 +116,8 @@ function Workspace({ projectId }: { projectId: string }) {
   const [created, setCreated] = useState<RevisionView | null>(null);
   const link = useRef<BridgeHost | null>(null);
   const device = useDevice();
+  const root = useRef<HTMLDivElement>(null);
+  const height = useFillViewport(root);
   // Both ways to work stay on offer: the quick concept from the brief values, or the full editor on the same project.
   const [want, setWant] = useState<EditorMode>(readEditorMode);
   const choose = (m: EditorMode) => { setBridge(null); setWant(m); writeEditorMode(m); };
@@ -202,7 +210,7 @@ function Workspace({ projectId }: { projectId: string }) {
               : <span className="text-content-tertiary">{tr(t, 'design.workspace.draft.none')}</span>;
 
   const createButton = mode === 'edit' && editorOn ? (
-    <Button size="sm" icon={<GitCommitVertical size={14} aria-hidden />} loading={make.isPending} data-testid="create-revision"
+    <Button variant="primary" icon={<GitCommitVertical size={16} aria-hidden />} loading={make.isPending} data-testid="create-revision"
       disabled={!draft.data || make.isPending || draftState.status === 'saving'}
       title={draft.data ? tr(t, 'design.workspace.create_hint') : tr(t, 'design.workspace.no_draft')}
       onClick={() => { setCreated(null); make.mutate(); }}>
@@ -210,44 +218,53 @@ function Workspace({ projectId }: { projectId: string }) {
     </Button>
   ) : null;
 
+  // One compact row like the other full-bleed workspaces: project, engine and draft on the left, actions on the right.
   const header = (engineAction: ReactNode) => (
-    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-light bg-surface-primary px-4 py-2">
-      <div className="me-auto flex min-w-0 flex-col">
-        <h1 className="truncate text-base font-semibold text-content-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-oe-blue" tabIndex={-1} data-testid="workspace-title">
-          {tr(t, 'design.editor.title')}
-          {project.data?.name ? <span className="font-normal text-content-secondary"> · {project.data.name}</span> : null}
-        </h1>
-        <span className="truncate text-xs text-content-tertiary" data-testid="engine-label" title={engineHint || undefined}>{installing ?? engineLabel}</span>
-      </div>
-      {payload?.kind === 'editor' && (
-        <div role="group" aria-label={tr(t, 'design.workspace.mode_label')} data-testid="editor-mode"
-          className="inline-flex h-8 items-stretch rounded-md border border-border p-0.5">
-          {(['quick', 'full'] as const).map((m) => (
-            // unsaved work in the full editor is not dropped by a switch: leave it to Save or Discard first
-            <button key={m} type="button" aria-pressed={want === m} disabled={want !== m && dirty}
-              title={want !== m && dirty ? tr(t, 'design.workspace.leave') : undefined} onClick={() => choose(m)}
-              className={want === m
-                ? 'rounded px-2.5 text-sm font-medium text-content-primary bg-surface-secondary'
-                : 'rounded px-2.5 text-sm text-content-secondary hover:text-content-primary disabled:opacity-50'}>
-              {tr(t, `design.workspace.mode_${m}`)}
-            </button>
-          ))}
-        </div>
-      )}
-      {editorOn && draftStatus && (
-        <span role="status" aria-live="polite" data-testid="draft-status" className="flex items-center gap-1.5 text-xs text-content-secondary">
-          {draftStatus}
-        </span>
-      )}
-      {createButton}
-      {engineAction}
-      {/* icon only until the header has room, so the row never wraps beside the draft status */}
-      <Link to="/design/editor/desktop" data-testid="open-desktop" title={tr(t, 'design.workspace.desktop')}
-        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-2.5 text-sm text-content-primary hover:bg-surface-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-oe-blue">
-        <Monitor size={14} aria-hidden /> <span className="sr-only 2xl:not-sr-only">{tr(t, 'design.workspace.desktop')}</span>
-      </Link>
-      <WorkspaceSettings projectId={projectId} rights={rights.data} />
-    </header>
+    <div className="shrink-0 border-b border-border-light bg-surface-primary px-3 py-1.5 sm:px-4" data-testid="workspace-header">
+      <PageHeader
+        srTitle={tr(t, 'design.editor.title')}
+        subtitle={
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span className="truncate font-medium text-content-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-oe-blue" tabIndex={-1} data-testid="workspace-title">
+              {project.data?.name || tr(t, 'design.editor.title')}
+            </span>
+            <span className="truncate text-xs text-content-tertiary" data-testid="engine-label" title={engineHint || undefined}>{installing ?? engineLabel}</span>
+            {editorOn && draftStatus && (
+              <span role="status" aria-live="polite" data-testid="draft-status" className="flex items-center gap-1.5 text-xs text-content-secondary">
+                {draftStatus}
+              </span>
+            )}
+          </span>
+        }
+        actions={
+          <>
+            {payload?.kind === 'editor' && (
+              <div role="group" aria-label={tr(t, 'design.workspace.mode_label')} data-testid="editor-mode"
+                className="inline-flex h-8 items-stretch rounded-lg border border-border p-0.5">
+                {(['full', 'quick'] as const).map((m) => (
+                  // unsaved work in the full editor is not dropped by a switch: leave it to Save or Discard first
+                  <button key={m} type="button" data-oe-segment aria-pressed={want === m} disabled={want !== m && dirty}
+                    title={want !== m && dirty ? tr(t, 'design.workspace.leave') : undefined} onClick={() => choose(m)}
+                    className={want === m
+                      ? 'flex items-center rounded-sm bg-surface-secondary px-2.5 text-xs font-medium text-content-primary'
+                      : 'flex items-center rounded-sm px-2.5 text-xs font-medium text-content-secondary hover:bg-surface-secondary hover:text-content-primary disabled:opacity-40'}>
+                    {tr(t, `design.workspace.mode_${m}`)}
+                  </button>
+                ))}
+              </div>
+            )}
+            {createButton}
+            {engineAction}
+            <Link to="/design/editor/desktop" data-testid="open-desktop" title={tr(t, 'design.workspace.desktop')}
+              aria-label={tr(t, 'design.workspace.desktop')}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface-primary text-content-secondary hover:bg-surface-secondary hover:text-content-primary">
+              <Monitor size={16} aria-hidden />
+            </Link>
+            <WorkspaceSettings projectId={projectId} rights={rights.data} />
+          </>
+        }
+      />
+    </div>
   );
 
   const banners = (
@@ -264,7 +281,9 @@ function Workspace({ projectId }: { projectId: string }) {
   );
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-[480px] flex-col" data-testid="editor-workspace" data-mode={mode}>
+    // full-bleed: the canvas runs edge to edge under the app header, like the DWG and BIM workspaces
+    <div ref={root} className="-mx-4 -mt-4 -mb-4 flex flex-col overflow-hidden sm:-mx-7 md:-mb-24" style={{ height }}
+      data-testid="editor-workspace" data-mode={mode}>
       {!payload ? (
         <>{header(null)}<div className="flex flex-1 items-center justify-center text-content-tertiary" aria-busy="true"><Loader2 className="animate-spin" aria-hidden /></div></>
       ) : editorOn ? (
@@ -405,6 +424,15 @@ function EngineMode({ projectId, header, banners, selection, onSelect, canEdit, 
 
 /* ── The browser editor, over the bridge ─────────────────────────────── */
 
+const SIDE_KEY = 'oe_design_editor_side_open';
+/** The selection and estimate panel starts open; folding it gives the canvas the full width, and the choice is kept. */
+function readSideOpen(): boolean {
+  try { return globalThis.localStorage?.getItem(SIDE_KEY) !== '0'; } catch { return true; }
+}
+function writeSideOpen(open: boolean) {
+  try { globalThis.localStorage?.setItem(SIDE_KEY, open ? '1' : '0'); } catch { /* storage blocked */ }
+}
+
 function EditorCanvas({ projectId, payload, locale, mode, rights, starting, onLink, onState, onSelect, onDirty, onDraft, selection, draft }: {
   projectId: string; payload: Extract<Payload, { kind: 'editor' }>; locale: string; mode: 'edit' | 'view';
   /** Until the editor answers: its engine (tens of MB the first time) is still loading. */
@@ -421,6 +449,8 @@ function EditorCanvas({ projectId, payload, locale, mode, rights, starting, onLi
   const ai = useQuery({ queryKey: ['ai-settings'], queryFn: fetchAiSettings, staleTime: 60_000 });
   const revs = useQuery({ queryKey: ['design-revisions', projectId], queryFn: () => fetchRevisions(projectId) });
   const imported = revs.data ? importOnlyTip(revs.data) : null;
+  const [sideOpen, setSideOpen] = useState(readSideOpen);
+  const setSide = (open: boolean) => { setSideOpen(open); writeSideOpen(open); };
   // what open() reads changes with the device and the rights; the bridge itself stays connected
   const live = useRef({ mode, rights, locale, label: '' });
   live.current = { mode, rights, locale, label: tr(t, 'design.editor.title') };
@@ -507,9 +537,9 @@ function EditorCanvas({ projectId, payload, locale, mode, rights, starting, onLi
         <Link className="text-oe-blue-text underline" to="/design/revisions">{tr(t, 'design.workspace.imported_tip_link')}</Link>
       </p>
     )}
-    <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-auto p-3 lg:grid-cols-[minmax(0,1fr)_320px] lg:overflow-hidden">
+    <div className={`grid min-h-0 flex-1 grid-cols-1 overflow-auto lg:overflow-hidden ${sideOpen ? 'lg:grid-cols-[minmax(0,1fr)_320px]' : 'lg:grid-cols-[minmax(0,1fr)_40px]'}`}>
       {/* the editor keeps Tab for its own tools: F6 leaves it for the side panel, Shift+F6 for the page header */}
-      <div className="relative min-h-[50dvh] min-w-0 overflow-hidden rounded-lg border border-border-light focus-within:outline focus-within:outline-2 focus-within:outline-oe-blue lg:min-h-0"
+      <div className="relative min-h-[60dvh] min-w-0 overflow-hidden focus-within:outline focus-within:outline-1 focus-within:-outline-offset-1 focus-within:outline-oe-blue/50 lg:min-h-0"
         onKeyDownCapture={(e) => {
           if (e.key !== 'F6') return;
           e.preventDefault();
@@ -534,7 +564,22 @@ function EditorCanvas({ projectId, payload, locale, mode, rights, starting, onLi
           </div>
         )}
       </div>
-      <div className="min-w-0 lg:overflow-auto"><SelectionPanel projectId={projectId} selection={selection} draft={draft} /></div>
+      {sideOpen ? (
+        <div id="workspace-side" className="flex min-w-0 flex-col border-t border-border-light bg-surface-primary lg:overflow-hidden lg:border-s lg:border-t-0" data-testid="workspace-side">
+          <div className="hidden shrink-0 justify-end px-2 pt-2 lg:flex">
+            <Button variant="ghost" size="sm" icon={<PanelRightClose size={14} aria-hidden />} data-testid="side-close"
+              aria-expanded aria-controls="workspace-side" aria-label={tr(t, 'design.workspace.side_hide')} title={tr(t, 'design.workspace.side_hide')}
+              onClick={() => setSide(false)} />
+          </div>
+          <div className="min-h-0 flex-1 p-3 pt-1 lg:overflow-auto"><SelectionPanel projectId={projectId} selection={selection} draft={draft} /></div>
+        </div>
+      ) : (
+        <div className="hidden border-s border-border-light bg-surface-primary pt-2 lg:flex lg:flex-col lg:items-center">
+          <Button variant="ghost" size="sm" icon={<PanelRightOpen size={14} aria-hidden />} data-testid="side-open"
+            aria-expanded={false} aria-controls="workspace-side" aria-label={tr(t, 'design.workspace.side_show')} title={tr(t, 'design.workspace.side_show')}
+            onClick={() => setSide(true)} />
+        </div>
+      )}
     </div>
     </>
   );

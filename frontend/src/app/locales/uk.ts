@@ -60348,6 +60348,8 @@ const resource = {
     "design.workspace.imported_tip": "Ревізія {{number}} — імпортована модель, яку браузерний редактор не відкриває. Редактор починає з порожнього аркуша; усе намальоване зберігається як ваша чернетка.",
     "design.workspace.imported_tip_link": "Відкрити в ревізіях",
     "design.workspace.keys_hint": "Редактор використовує Tab для своїх інструментів. F6 переводить фокус на бічну панель, Shift+F6 на заголовок сторінки, Esc знімає виділення.",
+    "design.workspace.side_hide": "Сховати панель відомостей",
+    "design.workspace.side_show": "Показати панель відомостей",
     "design.panel.snapshot.title": "Проєкт у цифрах",
     "design.panel.snapshot.estimate": "Підсумок кошторису",
     "design.panel.snapshot.lines": "Рядки кошторису",

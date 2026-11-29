@@ -61184,6 +61184,8 @@ const resource = {
     "design.workspace.imported_tip": "La révision {{number}} est un modèle importé que l'éditeur du navigateur n'ouvre pas. L'éditeur démarre vide ; ce que vous dessinez est enregistré comme votre brouillon.",
     "design.workspace.imported_tip_link": "Voir dans Révisions",
     "design.workspace.keys_hint": "L'éditeur utilise Tab pour ses outils. F6 passe au panneau latéral, Maj+F6 à l'en-tête de la page, Échap efface la sélection.",
+    "design.workspace.side_hide": "Masquer le panneau des détails",
+    "design.workspace.side_show": "Afficher le panneau des détails",
     "design.panel.snapshot.title": "Le projet en chiffres",
     "design.panel.snapshot.estimate": "Estimation totale",
     "design.panel.snapshot.lines": "Lignes d’estimation",
