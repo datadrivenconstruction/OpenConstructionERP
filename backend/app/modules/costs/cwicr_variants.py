@@ -19,6 +19,7 @@ only what is missing to the rows already in the database.
 
 from __future__ import annotations
 
+import bisect
 import logging
 import math
 from collections.abc import Callable, Iterator, Mapping
@@ -42,7 +43,6 @@ POSITION_VARIANT_COLUMNS: tuple[str, ...] = (
     "price_abstract_resource_est_price_median",
     "price_abstract_resource_unit",
     "price_abstract_resource_group_per_unit",
-    "price_abstract_resource_variable_parts_per_unit",
     "price_abstract_resource_est_price_all_values_per_unit",
 )
 
@@ -228,51 +228,131 @@ class _VariantIndex:
         return sorted({c for c, _ in self.components} | set(self.positions))
 
 
-def _parquet_batches(parquet_path: str | Path, batch_rows: int = 50_000) -> Iterator[pd.DataFrame]:
+_SPILL_GROUP_ROWS = 1000
+
+
+def _spill_variant_rows(parquet_path: str | Path, spill_path: Path, batch_rows: int = 30_000) -> int:
+    """Write the rows that carry abstract-resource data to ``spill_path``; returns their count.
+
+    A base has ~900k rows and under 5% of them carry variants, but those rows hold
+    hundreds of MB of text. The source is read in small batches over the needed
+    columns only, each batch keeps just its rows with any abstract value, and the
+    kept rows go straight to a small parquet file (file order, fixed-size row
+    groups) instead of staying in memory.
+    """
+    import pyarrow as pa
+    import pyarrow.compute as pc
     import pyarrow.parquet as pq
 
-    parquet = pq.ParquetFile(str(parquet_path))
+    parquet = pq.ParquetFile(str(parquet_path), buffer_size=1 << 20)
     by_lower = {n.strip().lower(): n for n in parquet.schema_arrow.names}
-    wanted = {"rate_code", "resource_code", "price_abstract_resource_common_start", *POSITION_VARIANT_COLUMNS}
-    use = [by_lower[k] for k in sorted(wanted) if k in by_lower]
     if "rate_code" not in by_lower or _PARTS not in by_lower:
-        return
-    for record_batch in parquet.iter_batches(batch_size=batch_rows, columns=use):
-        if not record_batch.num_rows:
-            continue
-        frame = record_batch.to_pandas()
-        frame.columns = [str(c).strip().lower() for c in frame.columns]
-        yield frame
+        return 0
+    flags = [by_lower[k] for k in POSITION_VARIANT_COLUMNS if k in by_lower]
+    keys = [
+        by_lower[k] for k in ("rate_code", "resource_code", "price_abstract_resource_common_start") if k in by_lower
+    ]
+    columns = list(dict.fromkeys(flags + keys))
+    writer = None
+    pending: list[Any] = []
+    pending_rows = 0
+    total = 0
+
+    def _flush(final: bool) -> None:
+        nonlocal writer, pending, pending_rows
+        while pending_rows >= _SPILL_GROUP_ROWS or (final and pending_rows):
+            table = pa.concat_tables(pending)
+            head, rest = table.slice(0, _SPILL_GROUP_ROWS), table.slice(_SPILL_GROUP_ROWS)
+            head = head.rename_columns([str(n).strip().lower() for n in head.column_names])
+            if writer is None:
+                writer = pq.ParquetWriter(str(spill_path), head.schema, compression="zstd")
+            writer.write_table(head, row_group_size=_SPILL_GROUP_ROWS)
+            pending = [rest] if rest.num_rows else []
+            pending_rows = rest.num_rows
+
+    try:
+        for batch in parquet.iter_batches(batch_size=batch_rows, columns=columns):
+            mask = None
+            for name in flags:
+                valid = pc.is_valid(batch.column(name))
+                mask = valid if mask is None else pc.or_(mask, valid)
+            if mask is None:
+                continue
+            kept = pa.Table.from_batches([batch]).filter(mask)
+            if kept.num_rows:
+                pending.append(kept)
+                pending_rows += kept.num_rows
+                total += kept.num_rows
+                _flush(False)
+        _flush(True)
+    finally:
+        if writer is not None:
+            writer.close()
+    return total
 
 
-def build_variant_index(parquet_path: str | Path) -> _VariantIndex:
-    """Read the variant data of a parquet in batches; memory holds only the variant rows."""
-    index = _VariantIndex()
-    first_row: dict[str, dict[str, Any]] = {}
-    for frame in _parquet_batches(parquet_path):
-        frame = frame.assign(rate_code=frame["rate_code"].map(safe_str))
-        frame = frame[frame["rate_code"] != ""]
-        if frame.empty:
-            continue
-        # Per component: last row wins, as in the importer.
+def iter_variant_indexes(parquet_path: str | Path, chunk_codes: int = 50) -> Iterator[_VariantIndex]:
+    """Variant indexes of the parquet, a few dozen rate codes at a time.
+
+    The variant data of a whole base is hundreds of MB once built, so it is never
+    held at once: the variant rows are spilled to a temporary parquet, and each
+    chunk of rate codes is read back, turned into catalogs, and dropped by the
+    caller once used.
+    """
+    import tempfile
+
+    import pyarrow.parquet as pq
+
+    with tempfile.TemporaryDirectory(prefix="cwicr_variants_", ignore_cleanup_errors=True) as tmp:
+        spill = Path(tmp) / "variant_rows.parquet"
+        if not _spill_variant_rows(parquet_path, spill):
+            return
+        spilled = pq.ParquetFile(str(spill))
+        try:
+            yield from _spilled_indexes(spilled, chunk_codes)
+        finally:
+            spilled.close()
+
+
+def _spilled_indexes(spilled: Any, chunk_codes: int) -> Iterator[_VariantIndex]:
+    sizes = [spilled.metadata.row_group(i).num_rows for i in range(spilled.num_row_groups)]
+    starts = [sum(sizes[:i]) for i in range(len(sizes))]
+    codes = [safe_str(v)[:_CODE_MAX] for v in spilled.read(columns=["rate_code"]).column(0).to_pylist()]
+    rows_of: dict[str, list[int]] = {}
+    for row, code in enumerate(codes):
+        if code:
+            rows_of.setdefault(code, []).append(row)
+    names = list(rows_of)
+    for start in range(0, len(names), chunk_codes):
+        chunk = names[start : start + chunk_codes]
+        rows = sorted(r for code in chunk for r in rows_of[code])
+        groups = sorted({bisect.bisect_right(starts, r) - 1 for r in rows})
+        offset = {g: sum(sizes[h] for h in groups if h < g) for g in groups}
+        local = [offset[g] + r - starts[g] for r in rows for g in (bisect.bisect_right(starts, r) - 1,)]
+        frame = spilled.read_row_groups(groups).take(local).to_pandas()
+        frame["rate_code"] = [codes[r] for r in rows]
+        index = _VariantIndex()
         for (rc, rescode), data in build_component_variant_catalogs(frame).items():
-            index.components[(rc[:_CODE_MAX], _norm_resource_code(rescode))] = data
+            index.components[(rc, _norm_resource_code(rescode))] = data
         # Per position: the first non-null value of every abstract column in
         # file order, which is what the importer's ``groupby().first()`` takes.
         present = [c for c in POSITION_VARIANT_COLUMNS if c in frame.columns]
-        sub = frame[frame[present].notna().any(axis=1)] if present else frame.iloc[0:0]
-        if sub.empty:
-            continue
+        sub = frame[frame[present].notna().any(axis=1)]
         for code, values in sub.groupby("rate_code", sort=False)[present].first().iterrows():
-            slot = first_row.setdefault(str(code)[:_CODE_MAX], {})
-            for col, val in values.items():
-                if col not in slot and not (val is None or (isinstance(val, float) and pd.isna(val))):
-                    slot[col] = val
-    for code, row in first_row.items():
-        built = build_position_variants(row)
-        if built is not None:
-            index.positions[code] = built
-    return index
+            built = build_position_variants(values)
+            if built is not None:
+                index.positions[str(code)] = built
+        del frame, sub
+        yield index
+
+
+def build_variant_index(parquet_path: str | Path) -> _VariantIndex:
+    """The whole parquet's variant index in one piece; for small files and tests."""
+    merged = _VariantIndex()
+    for part in iter_variant_indexes(parquet_path):
+        merged.components.update(part.components)
+        merged.positions.update(part.positions)
+    return merged
 
 
 def plan_row_update(
@@ -326,7 +406,7 @@ def backfill_region_variants(
     parquet_path: str | Path,
     *,
     apply: bool = False,
-    chunk_size: int = 500,
+    chunk_size: int = 50,
     on_change: Callable[[str, list[str]], None] | None = None,
 ) -> dict[str, Any]:
     """Add missing variant data to the CWICR rows already stored for ``region``.
@@ -348,21 +428,21 @@ def backfill_region_variants(
     c = table.c
     meta_col = c["metadata"]
 
-    index = build_variant_index(parquet_path)
     result: dict[str, Any] = {
         "region": region,
         "applied": apply,
-        "variant_catalogs": len(index.components),
-        "position_catalogs": len(index.positions),
+        "variant_catalogs": 0,
+        "position_catalogs": 0,
         "rows_scanned": 0,
         "rows_changed": 0,
         "positions_filled": 0,
         "components_stamped": 0,
     }
-    codes = index.codes()
     try:
-        for start in range(0, len(codes), chunk_size):
-            chunk = codes[start : start + chunk_size]
+        for index in iter_variant_indexes(parquet_path, chunk_size):
+            result["variant_catalogs"] += len(index.components)
+            result["position_catalogs"] += len(index.positions)
+            chunk = index.codes()
             with engine.begin() as conn:
                 rows = conn.execute(
                     sa.select(c.id, c.code, meta_col, c.components).where(
