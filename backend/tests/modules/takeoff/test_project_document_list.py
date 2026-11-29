@@ -9,12 +9,13 @@ from fastapi import HTTPException
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
-from app.database import Base, engine as app_engine
+from app.database import Base
+from app.database import engine as app_engine
 from app.modules.projects.models import Project
 from app.modules.takeoff import router as takeoff_router
 from app.modules.takeoff.models import TakeoffDocument
-from app.modules.users.models import User
 from app.modules.takeoff.service import TakeoffService
+from app.modules.users.models import User
 
 PROJECT = uuid.uuid4()
 OTHER_PROJECT = uuid.uuid4()
