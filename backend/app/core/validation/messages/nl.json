@@ -3022,5 +3022,15 @@
       "fail": "Wijzigingsopdracht {code} raakt {count} verplichtingen en is niet verdeeld",
       "suggestion": "Verdeel deze wijzigingsopdracht: geef het bedrag per bestelling of onderaanneming op"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "Post {ordinal}: {left_out} van {total} elementen van de bovenliggende sectie missen {variables} en tellen niet mee in de hoeveelheid",
+      "suggestion": "Voeg de eigenschap toe aan de modelelementen of leg in de formule van de post een vaste waarde voor de variabele op"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "Post {ordinal} neemt zijn hoeveelheid over van de bovenliggende sectie, maar geen sectie erboven is nog aan modelelementen gekoppeld",
+      "suggestion": "Koppel de sectie opnieuw aan modelelementen of geef de post eigen elementen of een handmatige hoeveelheid"
+    }
   }
 }

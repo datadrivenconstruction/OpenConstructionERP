@@ -3022,5 +3022,15 @@
       "fail": "Muutos {code} koskee sitoumuksia: {count} eikä sitä ole jaettu",
       "suggestion": "Jaa tämä muutos: anna summa kullekin tilaukselle tai aliurakalle"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "Nimike {ordinal}: {left_out}/{total} ylemmän osion elementiltä puuttuu {variables}, joten ne jätetään pois määrästä",
+      "suggestion": "Lisää ominaisuus mallin elementeille tai anna muuttujalle kiinteä arvo nimikkeen kaavassa"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "Nimike {ordinal} saa määränsä ylemmästä osiosta, mutta mikään sen yläpuolinen osio ei ole enää linkitetty mallin elementteihin",
+      "suggestion": "Linkitä osio uudelleen mallin elementteihin tai anna nimikkeelle omat elementit tai käsin syötetty määrä"
+    }
   }
 }

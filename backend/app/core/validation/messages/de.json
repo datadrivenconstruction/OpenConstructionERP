@@ -3022,5 +3022,15 @@
       "fail": "Nachtrag {code} betrifft {count} Verpflichtungen und ist nicht aufgeteilt",
       "suggestion": "Teilen Sie diesen Nachtrag auf: Betrag je Bestellung oder Nachunternehmervertrag eingeben"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "Position {ordinal}: {left_out} von {total} Elementen des übergeordneten Abschnitts fehlt {variables}, sie werden bei der Menge nicht berücksichtigt",
+      "suggestion": "Ergänzen Sie die Eigenschaft an den Modellelementen oder geben Sie in der Formel der Position einen festen Wert für die Variable vor"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "Position {ordinal} übernimmt ihre Menge vom übergeordneten Abschnitt, aber kein Abschnitt darüber ist mehr mit Modellelementen verknüpft",
+      "suggestion": "Verknüpfen Sie den Abschnitt erneut mit Modellelementen oder geben Sie der Position eigene Elemente oder eine manuelle Menge"
+    }
   }
 }

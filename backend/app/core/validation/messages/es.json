@@ -3022,5 +3022,15 @@
       "fail": "La orden de cambio {code} afecta a {count} compromisos y no está asignada",
       "suggestion": "Asigne esta orden de cambio: indique el importe de cada pedido o subcontrato"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "Partida {ordinal}: a {left_out} de {total} elementos de la sección superior les falta {variables}, por lo que quedan fuera de su cantidad",
+      "suggestion": "Añada la propiedad a los elementos del modelo o imponga un valor para la variable en la fórmula de la partida"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "La partida {ordinal} toma su cantidad de la sección superior, pero ninguna sección por encima sigue vinculada a elementos del modelo",
+      "suggestion": "Vuelva a vincular la sección a elementos del modelo, o asigne a la partida elementos propios o una cantidad manual"
+    }
   }
 }

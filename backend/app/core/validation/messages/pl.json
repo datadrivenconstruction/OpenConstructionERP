@@ -3022,5 +3022,15 @@
       "fail": "Zmiana {code} dotyczy zobowiązań: {count} i nie jest rozdzielona",
       "suggestion": "Rozdziel tę zmianę: podaj kwotę dla każdego zamówienia lub podwykonawstwa"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "Pozycja {ordinal}: {left_out} z {total} elementów sekcji nadrzędnej nie ma {variables}, więc są pomijane w jej ilości",
+      "suggestion": "Dodaj właściwość do elementów modelu lub narzuć wartość zmiennej w formule pozycji"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "Pozycja {ordinal} pobiera ilość z sekcji nadrzędnej, ale żadna sekcja powyżej nie jest już powiązana z elementami modelu",
+      "suggestion": "Ponownie powiąż sekcję z elementami modelu albo nadaj pozycji własne elementy lub ręczną ilość"
+    }
   }
 }

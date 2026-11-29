@@ -3022,5 +3022,15 @@
       "fail": "Ændring {code} berører {count} forpligtelser og er ikke fordelt",
       "suggestion": "Fordel denne ændring: angiv beløbet for hver ordre eller underentreprise"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "Post {ordinal}: {left_out} af {total} elementer i den overordnede sektion mangler {variables} og udelades af mængden",
+      "suggestion": "Tilføj egenskaben til modelelementerne, eller angiv en fast værdi for variablen i postens formel"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "Post {ordinal} henter sin mængde fra den overordnede sektion, men ingen sektion over den er længere knyttet til modelelementer",
+      "suggestion": "Knyt sektionen til modelelementer igen, eller giv posten egne elementer eller en manuel mængde"
+    }
   }
 }

@@ -3022,5 +3022,15 @@
       "fail": "Muudatus {code} puudutab kohustusi: {count} ja pole jaotatud",
       "suggestion": "Jaota see muudatus: sisestage summa iga tellimuse või alltöövõtu kohta"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "Positsioon {ordinal}: {left_out} elemendil {total}-st ülemises jaotises puudub {variables}, seega jäetakse need kogusest välja",
+      "suggestion": "Lisage omadus mudeli elementidele või määrake muutujale positsiooni valemis fikseeritud väärtus"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "Positsioon {ordinal} võtab koguse ülemisest jaotisest, kuid ükski selle kohal olev jaotis pole enam mudeli elementidega seotud",
+      "suggestion": "Siduge jaotis uuesti mudeli elementidega või andke positsioonile oma elemendid või käsitsi sisestatud kogus"
+    }
   }
 }

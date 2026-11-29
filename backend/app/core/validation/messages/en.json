@@ -3022,5 +3022,15 @@
       "fail": "Change order {code} touches {count} commitments and is not allocated",
       "suggestion": "Allocate this change order: enter the amount for each order or subcontract"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "Position {ordinal}: {left_out} of {total} elements of the section above lack {variables}, so they are left out of its quantity",
+      "suggestion": "Add the property to the model elements, or impose a value for the variable in the line's formula"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "Position {ordinal} takes its quantity from the section above, but no section above it is linked to model elements any more",
+      "suggestion": "Link the section to model elements again, or give the line its own elements or a manual quantity"
+    }
   }
 }

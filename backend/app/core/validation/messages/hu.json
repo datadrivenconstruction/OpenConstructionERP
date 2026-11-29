@@ -3022,5 +3022,15 @@
       "fail": "A(z) {code} módosítás ennyi kötelezettséget érint: {count}, és nincs felosztva",
       "suggestion": "Ossza fel ezt a módosítást: adja meg az összeget rendelésenként vagy alvállalkozásonként"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "{ordinal}. tétel: a felette lévő szakasz {total} eleméből {left_out} elemnél hiányzik: {variables}, ezért ezek kimaradnak a mennyiségből",
+      "suggestion": "Adja hozzá a tulajdonságot a modell elemeihez, vagy írjon elő értéket a változónak a tétel képletében"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "A(z) {ordinal}. tétel a felette lévő szakaszból veszi a mennyiségét, de felette már egyetlen szakasz sincs modellelemekhez kapcsolva",
+      "suggestion": "Kapcsolja újra a szakaszt modellelemekhez, vagy adjon a tételnek saját elemeket vagy kézi mennyiséget"
+    }
   }
 }

@@ -937,7 +937,118 @@ class AlignedPriceNotInRate(ValidationRule):
         return results
 
 
+# ── Model quantity links of a BIM-linked section (Issue #592) ────────────────
+
+
+def _quantity_links(context: ValidationContext) -> list[dict[str, Any]]:
+    """Inherit links as ``BOQService.quantity_link_rule_block`` serialises them."""
+    data = context.data
+    links = data.get("quantity_links") if isinstance(data, dict) else None
+    return [link for link in links if isinstance(link, dict)] if isinstance(links, list) else []
+
+
+def _ordinals(context: ValidationContext) -> dict[str, str]:
+    data = context.data
+    positions = data.get("positions") if isinstance(data, dict) else None
+    return {
+        str(p.get("id")): str(p.get("ordinal") or "?")
+        for p in positions or []
+        if isinstance(p, dict) and p.get("id") is not None
+    }
+
+
+class InheritLinkMissingVariables(ValidationRule):
+    """A line taking its quantity from its section left elements out for lack of a variable.
+
+    The left-out elements are not counted as zero, they are not counted at
+    all, so the line is under-measured until the model carries the parameter
+    or the estimator imposes a value for it.
+    """
+
+    rule_id = "boq.quantity_link.inherit_missing_variables"
+    name = "Section elements left out of a line quantity"
+    standard = "universal"
+    severity = Severity.WARNING
+    category = RuleCategory.COMPLETENESS
+    description = "Some elements of the section lack a variable the line's formula needs."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        """One finding per inherit link whose last compute left elements out."""
+        locale = _locale(context)
+        ordinals = _ordinals(context)
+        results: list[RuleResult] = []
+        for link in _quantity_links(context):
+            variables = [str(v) for v in link.get("missing_variables") or []]
+            left_out = int(link.get("left_out") or 0)
+            if not link.get("ancestor_has_elements", True) or not variables or not left_out:
+                continue
+            position_id = str(link.get("position_id") or "")
+            total = left_out + int(link.get("kept") or 0)
+            results.append(
+                RuleResult(
+                    rule_id=self.rule_id,
+                    rule_name=self.name,
+                    severity=self.severity,
+                    category=self.category,
+                    passed=False,
+                    message=translate(
+                        "boq_quantity_link.inherit_missing_variables.fail",
+                        locale,
+                        ordinal=ordinals.get(position_id, "?"),
+                        left_out=left_out,
+                        total=total,
+                        variables=", ".join(variables),
+                    ),
+                    element_ref=position_id or None,
+                    suggestion=translate("boq_quantity_link.inherit_missing_variables.suggestion", locale),
+                    details={"missing_variables": variables, "left_out": left_out, "total": total},
+                )
+            )
+        return results
+
+
+class InheritLinkAncestorWithoutElements(ValidationRule):
+    """A line takes its quantity from its section, but no section above it has elements any more."""
+
+    rule_id = "boq.quantity_link.inherit_ancestor_without_elements"
+    name = "Section above a line lost its model elements"
+    standard = "universal"
+    severity = Severity.WARNING
+    category = RuleCategory.CONSISTENCY
+    description = "The line reads the elements of its section, and the section is no longer linked to any."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        """One finding per inherit link with no BIM-linked ancestor."""
+        locale = _locale(context)
+        ordinals = _ordinals(context)
+        results: list[RuleResult] = []
+        for link in _quantity_links(context):
+            if link.get("ancestor_has_elements", True):
+                continue
+            position_id = str(link.get("position_id") or "")
+            results.append(
+                RuleResult(
+                    rule_id=self.rule_id,
+                    rule_name=self.name,
+                    severity=self.severity,
+                    category=self.category,
+                    passed=False,
+                    message=translate(
+                        "boq_quantity_link.inherit_ancestor_without_elements.fail",
+                        locale,
+                        ordinal=ordinals.get(position_id, "?"),
+                    ),
+                    element_ref=position_id or None,
+                    suggestion=translate("boq_quantity_link.inherit_ancestor_without_elements.suggestion", locale),
+                    details={"link_id": link.get("link_id")},
+                )
+            )
+        return results
+
+
 _BOQ_RESOURCE_RULES: tuple[ValidationRule, ...] = (
+    InheritLinkMissingVariables(),
+    InheritLinkAncestorWithoutElements(),
     AlignedPriceNotInRate(),
     UnitRateNotRederivedFromUntrustedBuildup(),
     EmbeddedExportRoundingGap(),

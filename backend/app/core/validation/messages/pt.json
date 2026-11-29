@@ -3022,5 +3022,15 @@
       "fail": "A ordem de alteração {code} afeta {count} compromissos e não está repartida",
       "suggestion": "Reparta esta ordem de alteração: indique o valor de cada encomenda ou subempreitada"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "Item {ordinal}: {left_out} de {total} elementos da seção acima não têm {variables}, por isso ficam fora da sua quantidade",
+      "suggestion": "Adicione a propriedade aos elementos do modelo ou imponha um valor para a variável na fórmula do item"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "O item {ordinal} obtém sua quantidade da seção acima, mas nenhuma seção acima dele está mais vinculada a elementos do modelo",
+      "suggestion": "Vincule novamente a seção a elementos do modelo ou dê ao item elementos próprios ou uma quantidade manual"
+    }
   }
 }

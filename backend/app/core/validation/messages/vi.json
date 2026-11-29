@@ -3022,5 +3022,15 @@
       "fail": "Lệnh thay đổi {code} liên quan đến số cam kết: {count} và chưa được phân bổ",
       "suggestion": "Phân bổ lệnh thay đổi này: nhập số tiền cho từng đơn hàng hoặc thầu phụ"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "Hạng mục {ordinal}: {left_out} trên {total} cấu kiện của phần bên trên thiếu {variables}, nên bị loại khỏi khối lượng",
+      "suggestion": "Bổ sung thuộc tính cho các cấu kiện của mô hình, hoặc áp đặt một giá trị cho biến trong công thức của hạng mục"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "Hạng mục {ordinal} lấy khối lượng từ phần bên trên, nhưng không còn phần nào phía trên được liên kết với cấu kiện của mô hình",
+      "suggestion": "Liên kết lại phần với các cấu kiện của mô hình, hoặc gán cho hạng mục cấu kiện riêng hay khối lượng nhập tay"
+    }
   }
 }

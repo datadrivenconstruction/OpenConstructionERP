@@ -3022,5 +3022,15 @@
       "fail": "变更单 {code} 涉及多个承诺（{count}），尚未分配",
       "suggestion": "请分配此变更单：输入每个订单或分包的金额"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "清单项 {ordinal}：上级分部的 {total} 个构件中有 {left_out} 个缺少 {variables}，因此未计入其工程量",
+      "suggestion": "为模型构件补充该属性，或在清单项公式中为该变量指定数值"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "清单项 {ordinal} 从上级分部取工程量，但其上方已没有任何分部关联模型构件",
+      "suggestion": "将分部重新关联到模型构件，或为清单项指定自身构件或手工工程量"
+    }
   }
 }

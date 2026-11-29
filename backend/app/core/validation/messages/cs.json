@@ -3022,5 +3022,15 @@
       "fail": "Změna {code} se týká závazků: {count} a není rozdělena",
       "suggestion": "Rozdělte tuto změnu: zadejte částku pro každou objednávku nebo subdodávku"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "Položka {ordinal}: {left_out} z {total} prvků nadřazeného oddílu nemá {variables}, proto se do jejího množství nezapočítávají",
+      "suggestion": "Doplňte vlastnost prvkům modelu, nebo ve vzorci položky zadejte pevnou hodnotu proměnné"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "Položka {ordinal} přebírá množství z nadřazeného oddílu, ale žádný oddíl nad ní už není propojen s prvky modelu",
+      "suggestion": "Znovu propojte oddíl s prvky modelu, nebo dejte položce vlastní prvky či ruční množství"
+    }
   }
 }

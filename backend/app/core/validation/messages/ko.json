@@ -3022,5 +3022,15 @@
       "fail": "변경 지시 {code}은(는) 여러 약정에 걸쳐 있으며({count}) 배분되지 않았습니다",
       "suggestion": "이 변경 지시를 배분하세요: 각 주문 또는 하도급의 금액을 입력하세요"
     }
+  },
+  "boq_quantity_link": {
+    "inherit_missing_variables": {
+      "fail": "항목 {ordinal}: 상위 섹션 요소 {total}개 중 {left_out}개에 {variables}이(가) 없어 수량에서 제외됩니다",
+      "suggestion": "모델 요소에 속성을 추가하거나 항목의 수식에서 변수 값을 지정하세요"
+    },
+    "inherit_ancestor_without_elements": {
+      "fail": "항목 {ordinal}은(는) 상위 섹션에서 수량을 가져오지만, 위의 어떤 섹션도 더 이상 모델 요소에 연결되어 있지 않습니다",
+      "suggestion": "섹션을 모델 요소에 다시 연결하거나, 항목에 자체 요소 또는 수동 수량을 지정하세요"
+    }
   }
 }
