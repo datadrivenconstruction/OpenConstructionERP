@@ -36,7 +36,7 @@ def _make_service():
     from app.modules.takeoff.service import TakeoffService
 
     svc = object.__new__(TakeoffService)
-    svc.session = MagicMock()
+    svc.session = MagicMock(in_transaction=MagicMock(return_value=False))
     svc.measurement_repo = MagicMock()
     return svc
 

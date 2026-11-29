@@ -279,7 +279,7 @@ class _StubRepo:
 
 def _make_service():
     svc = object.__new__(takeoff_service.TakeoffService)
-    svc.session = MagicMock()
+    svc.session = MagicMock(in_transaction=MagicMock(return_value=False))
     svc.repo = _StubRepo()
     svc.measurement_repo = MagicMock()
     return svc

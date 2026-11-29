@@ -17,6 +17,7 @@ logic without a database (mirrors test_takeoff_measurement_document_identity).
 from __future__ import annotations
 
 import uuid
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -53,7 +54,7 @@ async def test_returns_existing_without_uploading() -> None:
     or re-parsed."""
     service = _make_service()
     project_id = uuid.uuid4()
-    existing = object()
+    existing = SimpleNamespace(metadata_={})
     with (
         patch.object(
             service.repo,
