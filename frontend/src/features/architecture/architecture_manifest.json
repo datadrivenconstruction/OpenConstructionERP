@@ -30145,6 +30145,18 @@
               "nullable": true
             },
             {
+              "name": "element_source",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "variable_overrides",
+              "annotation": "Mapped[dict]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
               "name": "status",
               "annotation": "Mapped[str]",
               "sql_type": "String",
@@ -30758,6 +30770,20 @@
           "handler": "create_quantity_link",
           "response_model": "QuantityLinkResponse",
           "request_schema": "QuantityLinkCreate"
+        },
+        {
+          "method": "PATCH",
+          "path": "/positions/{position_id}/quantity-links/{link_id}",
+          "handler": "update_quantity_link",
+          "response_model": "QuantityLinkResponse",
+          "request_schema": "QuantityLinkUpdate"
+        },
+        {
+          "method": "GET",
+          "path": "/boqs/{boq_id}/quantity-links/",
+          "handler": "list_boq_quantity_links",
+          "response_model": "list[QuantityLinkResponse]",
+          "request_schema": "BOQService"
         },
         {
           "method": "DELETE",
@@ -35055,6 +35081,20 @@
               "type": "list[str]"
             },
             {
+              "name": "element_source",
+              "type": "Literal['own', 'inherit']",
+              "default": "'own'"
+            },
+            {
+              "name": "variable_overrides",
+              "type": "dict[str, str]"
+            },
+            {
+              "name": "replace_own",
+              "type": "bool",
+              "default": "False"
+            },
+            {
               "name": "quantity_field",
               "type": "str | None"
             },
@@ -35076,6 +35116,66 @@
             {
               "name": "formula",
               "type": "str | None"
+            }
+          ]
+        },
+        {
+          "class_name": "QuantityLinkUpdate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Replace the imposed variables of a link (Issue #592), optionally its formula.",
+          "fields": [
+            {
+              "name": "variable_overrides",
+              "type": "dict[str, str]"
+            },
+            {
+              "name": "formula",
+              "type": "str | None"
+            },
+            {
+              "name": "aggregation",
+              "type": "QuantityAggregation | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "QuantityLinkHealth",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "What the last compute of a link found (Issue #592).\n\n``kept`` elements fed the quantity, ``left_out`` did not (vanished from the\nmodel, or lacking a variable the formula needs, listed in\n``missing_variables``). For an inherit link ``ancestor_position_id`` is the\nsection it read from; ``ancestor_has_elements`` is False when no ancestor\nis linked to the model any more.",
+          "fields": [
+            {
+              "name": "kept",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "left_out",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "missing_variables",
+              "type": "list[str]"
+            },
+            {
+              "name": "ancestor_position_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "ancestor_has_elements",
+              "type": "bool",
+              "default": "True"
+            },
+            {
+              "name": "checked_at",
+              "type": "str | None",
+              "default": "None"
             }
           ]
         },
@@ -35122,6 +35222,20 @@
             {
               "name": "formula",
               "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "element_source",
+              "type": "str",
+              "default": "'own'"
+            },
+            {
+              "name": "variable_overrides",
+              "type": "dict[str, str]"
+            },
+            {
+              "name": "health",
+              "type": "QuantityLinkHealth | None",
               "default": "None"
             },
             {
@@ -35229,6 +35343,20 @@
               "name": "message",
               "type": "str",
               "default": "''"
+            },
+            {
+              "name": "element_source",
+              "type": "str",
+              "default": "'own'"
+            },
+            {
+              "name": "inherited_from_position_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "missing_variables",
+              "type": "list[str]"
             }
           ]
         },
@@ -346018,10 +346146,10 @@
     },
     {
       "name": "boq",
-      "ts_files": 302,
+      "ts_files": 305,
       "css_files": 0,
-      "test_files": 148,
-      "total_files": 302
+      "test_files": 149,
+      "total_files": 305
     },
     {
       "name": "buyer-portal",
@@ -349716,13 +349844,13 @@
     "backend_modules": 261,
     "modules_with_manifests": 261,
     "total_models": 992,
-    "total_columns": 11613,
+    "total_columns": 11615,
     "total_relationships": 264,
-    "total_routes": 5627,
-    "total_schemas": 5262,
+    "total_routes": 5629,
+    "total_schemas": 5264,
     "total_python_files": 4065,
     "frontend_features": 254,
-    "frontend_ts_files": 4616,
+    "frontend_ts_files": 4619,
     "frontend_backend_mapped": 224
   },
   "frontend_backend_mapping": {
