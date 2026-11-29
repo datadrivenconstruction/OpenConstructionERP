@@ -823,26 +823,48 @@ def _ifc_quantity_set_values(lc_row: dict[str, Any], ifc_class: str = "") -> dic
     return _merge_quantity_sets([(n, v) for n, v in sets if v], ifc_class)
 
 
-#: Linear quantity columns the DDC converters write in millimetres (RVT, IFC and DWG
-#: exports alike); areas and volumes of RVT/IFC rows are already m2 / m3.
+#: Linear quantity columns of a converter row; areas and volumes are not touched
+#: except for drawings, whose areas are in the drawing's square length unit.
 _CONVERTER_LINEAR_KEYS = frozenset(
     {"Length", "Width", "Height", "Thickness", "Perimeter", "Cut Length", "Unconnected Height"}
 )
 _CONVERTER_AREA_KEYS = frozenset({"Area", "Gross Area", "Floor Area", "Surface Area"})
+_UNIT_COLUMNS = ("length unit", "lengthunit", "length units", "units", "unit")
+_UNIT_TO_M = {"mm": 0.001, "millimetre": 0.001, "millimeter": 0.001, "cm": 0.01, "m": 1.0, "metre": 1.0, "meter": 1.0}
 
 
-def normalise_converter_quantities(quantities: dict[str, float], *, drawing: bool = False) -> dict[str, float]:
-    """Return ``quantities`` in SI: linear values mm -> m; drawing areas mm2 -> m2.
+def converter_length_unit(lc_row: dict[str, Any], *, revit: bool) -> str | None:
+    """Length unit of a converter row's linear quantities, or ``None`` when unknown.
 
-    The stored model, the summaries and the BOQ link all read these keys as metres,
-    so the unit is fixed once, here, when the converter row is ingested.
+    A Revit export is millimetres whatever Revit's internal feet (sample outputs: wall
+    4981.25, door 2620). IFC and DWG exports keep the source file's own unit, so a unit
+    column is the only evidence; without one the unit is not guessed.
     """
+    if revit:
+        return "mm"
+    for col in _UNIT_COLUMNS:
+        raw = str(lc_row.get(col) or "").strip().lower()
+        if raw in _UNIT_TO_M:
+            return raw
+    return None
+
+
+def normalise_converter_quantities(
+    quantities: dict[str, float], *, length_unit: str | None = "mm", drawing: bool = False
+) -> dict[str, float]:
+    """Return ``quantities`` with linear values in metres (drawing areas in m2).
+
+    ``length_unit`` None or unknown leaves every value untouched.
+    """
+    factor = _UNIT_TO_M.get(length_unit or "")
+    if factor is None or factor == 1.0:
+        return dict(quantities)
     out: dict[str, float] = {}
     for key, value in quantities.items():
         if key in _CONVERTER_LINEAR_KEYS:
-            value /= 1000.0
+            value *= factor
         elif drawing and key in _CONVERTER_AREA_KEYS:
-            value /= 1_000_000.0
+            value *= factor * factor
         out[key] = value
     return out
 
@@ -1228,7 +1250,8 @@ def _excel_elements_to_bim_result(
                     quantities[dest_key] = fval
             except (ValueError, TypeError):
                 pass
-        quantities = normalise_converter_quantities(quantities, drawing=bool(dwg_classname))
+        length_unit = converter_length_unit(lc_row, revit=cat_lower.startswith("ost_"))
+        quantities = normalise_converter_quantities(quantities, length_unit=length_unit, drawing=bool(dwg_classname))
 
         for dest_key, value in _ifc_quantity_set_values(lc_row, str(category)).items():
             quantities.setdefault(dest_key, value)
@@ -1312,6 +1335,8 @@ def _excel_elements_to_bim_result(
         # Use the friendly etype (with spaces) rather than the raw OST_ name.
         if etype and etype.lower() not in ("none", "null", "n/a", "-", "unknown"):
             properties["category"] = etype
+        if length_unit is None and _CONVERTER_LINEAR_KEYS & quantities.keys():
+            properties["quantity_length_unit"] = "unknown"
         raw_family = lc_row.get("family name") or lc_row.get("familyname") or ""
         raw_family = str(raw_family).strip()
         if raw_family and raw_family.lower() not in ("none", "null", "n/a", "-"):
