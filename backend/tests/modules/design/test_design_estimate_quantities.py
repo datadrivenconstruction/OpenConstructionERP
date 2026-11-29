@@ -48,7 +48,7 @@ def test_slab_without_rate_is_flagged_rate_missing():
 def _ctx(positions):
     from app.core.validation.engine import ValidationContext
 
-    return ValidationContext(data={"positions": positions}, metadata={"locale": "en"})
+    return ValidationContext(data={"design_positions": positions}, metadata={"locale": "en"})
 
 
 def _pos(**kw):

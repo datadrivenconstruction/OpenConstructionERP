@@ -7971,6 +7971,7 @@ def _prepare_rows(
                 errors.append(
                     {
                         "row": row_idx,
+                        "ordinal": ordinal,
                         "error": f"Quantity out of range: {quantity}",
                         "data": {k: str(v)[:100] for k, v in row.items()},
                     }
@@ -7980,6 +7981,7 @@ def _prepare_rows(
                 errors.append(
                     {
                         "row": row_idx,
+                        "ordinal": ordinal,
                         "error": f"Unit rate out of range: {unit_rate}",
                         "data": {k: str(v)[:100] for k, v in row.items()},
                     }
