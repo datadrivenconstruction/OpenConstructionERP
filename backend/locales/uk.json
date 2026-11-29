@@ -1470,6 +1470,7 @@
         "status_archived": "В архіві",
         "subject": "Кошторис",
         "tax_vat": "ПДВ",
+        "tax_included_in_prices": "{tax} включено в ціни",
         "client": "Замовник",
         "client_address": "Адреса замовника",
         "project_number": "Номер проєкту",

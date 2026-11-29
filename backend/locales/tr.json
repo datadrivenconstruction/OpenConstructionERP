@@ -1446,6 +1446,7 @@
         "status_archived": "Arşivlendi",
         "subject": "Keşif ve metraj",
         "tax_vat": "KDV",
+        "tax_included_in_prices": "{tax} fiyatlara dahildir",
         "client": "Müşteri",
         "client_address": "Müşteri adresi",
         "project_number": "Proje numarası",

@@ -1486,6 +1486,7 @@
         "status_archived": "Arxivlangan",
         "subject": "Hajmlar ro'yxati (BOQ)",
         "tax_vat": "QQS",
+        "tax_included_in_prices": "{tax} narxlarga kiritilgan",
         "client": "Buyurtmachi",
         "client_address": "Buyurtmachi manzili",
         "project_number": "Loyiha raqami",

@@ -319,10 +319,46 @@ def _zero_tax_fallback_label(country_code: str, labels: dict[str, str] | None = 
         labels: The document's labels from :func:`_get_pdf_labels`; English
             when omitted.
     """
+    return f"{_levy_name(country_code, labels)} 0%:"
+
+
+def _levy_name(country_code: str, labels: dict[str, str] | None = None) -> str:
+    """The country's consumption levy by name, or the document language's word for VAT."""
     cc = (country_code or "").upper()
     lb = labels or _PDF_LABELS["en"]
-    label = _TAX_LABEL_BY_COUNTRY.get(cc) or lb.get("tax_vat") or "VAT"
-    return f"{label} 0%:"
+    return _TAX_LABEL_BY_COUNTRY.get(cc) or lb.get("tax_vat") or "VAT"
+
+
+def tax_included_in_prices(boq_data: Any) -> bool:
+    """True when the bill declares its unit prices already contain the consumption tax."""
+    meta = getattr(boq_data, "metadata", None)
+    if not isinstance(meta, dict):
+        meta = getattr(boq_data, "metadata_", None)
+    return isinstance(meta, dict) and meta.get("tax_included_in_prices") is True
+
+
+def _tax_rows(
+    boq_data: Any,
+    tax_lines: list[Any],
+    currency: str,
+    country_code: str,
+    labels: dict[str, str],
+) -> list[tuple[str, Decimal | None]]:
+    """The tax rows of the cost summary as ``(label, amount)``, amount ``None`` for no figure.
+
+    One row per active tax markup. A bill with none prints a zero row, so an
+    untaxed bill is visibly untaxed, unless it declares the tax is already in
+    its prices: then one "<levy> included in prices" row with no amount.
+    """
+    rows: list[tuple[str, Decimal | None]] = [
+        (f"{_tax_label(m, currency, country_code)}:", Decimal(str(m.amount))) for m in tax_lines
+    ]
+    if rows:
+        return rows
+    if tax_included_in_prices(boq_data):
+        levy = _levy_name(country_code, labels)
+        return [(labels["tax_included_in_prices"].format(tax=levy), None)]
+    return [(_zero_tax_fallback_label(country_code, labels), Decimal("0"))]
 
 
 def _has_cost_markups(boq_data: Any) -> bool:
@@ -963,10 +999,8 @@ def _build_cover_page(
     # One row per tax line, named and rated as the bill carries it. A stack with
     # no tax at all still prints a zero row, so the summary keeps its shape and
     # an untaxed bill is visibly untaxed rather than silently missing a row.
-    tax_rows = [(f"{_tax_label(m, currency, country_code)}:", Decimal(str(m.amount))) for m in tax_lines]
-    if not tax_rows:
-        tax_rows = [(_zero_tax_fallback_label(country_code, lb), Decimal("0"))]
-    summary_rows.extend((label, _fc(amount), False) for label, amount in tax_rows)
+    tax_rows = _tax_rows(boq_data, tax_lines, currency, country_code, lb)
+    summary_rows.extend((label, "" if amount is None else _fc(amount), False) for label, amount in tax_rows)
     summary_rows.append((f"{lb['gross_total']}:", _fc(gross_total), True))
 
     summary_table_data = []
@@ -1300,9 +1334,7 @@ def _build_boq_table(
     row_styles.append((row_idx, "grand_total"))
     row_idx += 1
 
-    tax_rows = [(f"{_tax_label(m, currency, country_code)}:", Decimal(str(m.amount))) for m in tax_lines]
-    if not tax_rows:
-        tax_rows = [(_zero_tax_fallback_label(country_code, lb), Decimal("0"))]
+    tax_rows = _tax_rows(boq_data, tax_lines, currency, country_code, lb)
     for tax_label, tax_line_amount in tax_rows:
         table_data.append(
             [
@@ -1311,7 +1343,7 @@ def _build_boq_table(
                 _safe_para(tax_label, styles["cell_right"]),
                 "",
                 "",
-                Paragraph(_fc(tax_line_amount), styles["cell_right"]),
+                Paragraph("" if tax_line_amount is None else _fc(tax_line_amount), styles["cell_right"]),
             ]
         )
         row_styles.append((row_idx, "vat"))
@@ -1630,14 +1662,12 @@ def _cost_totals_table(
         ]
     )
 
-    tax_rows = [(f"{_tax_label(m, currency, country_code)}:", Decimal(str(m.amount))) for m in tax_lines]
-    if not tax_rows:
-        tax_rows = [(_zero_tax_fallback_label(country_code, lb), Decimal("0"))]
+    tax_rows = _tax_rows(boq_data, tax_lines, currency, country_code, lb)
     for tax_label, tax_line_amount in tax_rows:
         cost_rows.append(
             [
                 _safe_para(tax_label, styles["cell_right"]),
-                Paragraph(_fc(tax_line_amount), styles["cell_right"]),
+                Paragraph("" if tax_line_amount is None else _fc(tax_line_amount), styles["cell_right"]),
             ]
         )
     cost_rows.append(

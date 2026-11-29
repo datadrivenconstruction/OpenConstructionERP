@@ -1470,6 +1470,7 @@
         "status_archived": "Arkivert",
         "subject": "Mengdeliste",
         "tax_vat": "Mva.",
+        "tax_included_in_prices": "{tax} inkludert i prisene",
         "client": "Kunde",
         "client_address": "Kundens adresse",
         "project_number": "Prosjektnummer",

@@ -3391,6 +3391,7 @@ class BOQService:
         # replacing the whole column - a PATCH that carries only a couple of
         # keys must not wipe every other key (silent JSON data loss). Mirrors
         # the merge pattern used in update_position above.
+        tax_included = fields.pop("tax_included_in_prices", None)
         if "metadata" in fields:
             incoming_meta = fields.pop("metadata")
             existing_meta = boq.metadata_ if isinstance(boq.metadata_, dict) else {}
@@ -3398,6 +3399,11 @@ class BOQService:
                 fields["metadata_"] = {**existing_meta, **incoming_meta}
             else:
                 fields["metadata_"] = incoming_meta
+        if tax_included is not None:
+            base_meta = fields.get("metadata_")
+            if not isinstance(base_meta, dict):
+                base_meta = boq.metadata_ if isinstance(boq.metadata_, dict) else {}
+            fields["metadata_"] = {**base_meta, "tax_included_in_prices": bool(tax_included)}
 
         if fields:
             await self.boq_repo.update_fields(boq_id, **fields)

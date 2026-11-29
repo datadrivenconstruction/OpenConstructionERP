@@ -88,6 +88,10 @@
       "fail": "Ang \"{markup}\" ay {percentage}% bilang linyang {category}, labas sa makatwirang saklaw na 0 hanggang {ceiling}%",
       "suggestion": "Suriin ang decimal point. Sa alinmang kaso, eksaktong ayon sa inilagay na halaga ang pagpepresyo sa linya"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "Minarkahan ang bill na may kasamang buwis sa mga presyo, pero mayroon din itong aktibong tax markup na «{markup}», kaya dalawang beses nabibilang ang buwis",
+      "suggestion": "Alisin ang setting na «Kasama ang buwis sa mga presyo» o i-deactivate ang tax markup"
+    },
     "cumulative_base_is_settled": {
       "fail": "Inilalapat ang \"{markup}\" sa \"{apply_to}\" ngunit wala itong nauunang linya, kaya direktang gastos lamang ang base nito",
       "suggestion": "Ilipat ito pagkatapos ng mga linyang dapat nitong patungan, o ilapat ito sa direktang gastos"

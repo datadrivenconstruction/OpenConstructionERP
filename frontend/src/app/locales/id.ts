@@ -62669,6 +62669,8 @@ const resource = {
     "boq.position_cost.confirm_replace": "Konfirmasi penggantian",
     "boq.position_cost.replaced": "Sumber daya diganti",
     "boq.position_cost.err_unit_mismatch": "Kecocokan ini diberi harga dalam satuan yang berbeda dari baris sumber daya, sehingga kuantitas tidak dapat diteruskan.",
+    "boq.tax_included_in_prices": "Pajak termasuk dalam harga",
+    "boq.tax_included_in_prices_hint": "Harga satuan sudah mengandung pajak penjualan atau PPN. RAB cetak lalu menampilkan «termasuk» sebagai ganti baris pajak 0%.",
     "guide.cost_control.title": "Pengendalian biaya",
     "guide.cost_control.intro": "Pengendalian biaya menjawab satu pertanyaan: berapa biaya proyek pada akhirnya, dan mengapa. Modul ini membaca anggaran, estimasi, kontrak, perubahan, pekerjaan terukur, dan faktur yang sudah ada di modulnya masing-masing, sehingga tidak ada yang diketik dua kali.",
     "guide.cost_control.methods.title": "Empat cara membaca prakiraan",

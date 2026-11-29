@@ -1486,6 +1486,7 @@
         "status_archived": "Архивделген",
         "subject": "Ишке керектүү материалдар ведомосту",
         "tax_vat": "VAT",
+        "tax_included_in_prices": "{tax} баага кирет",
         "client": "Буйрутмачы",
         "client_address": "Буйрутмачынын дареги",
         "project_number": "Долбоордун номери",

@@ -1,9 +1,10 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MarkupPanel } from './MarkupPanel';
-import type { Markup } from './api';
+import { boqApi, type Markup } from './api';
 
 /**
  * Regression tests for audit findings #4 and #5 (BOQ fixed-amount markups).
@@ -35,7 +36,7 @@ import type { Markup } from './api';
  * relabel — these markups are ``category: 'overhead'``.
  */
 
-function renderPanel(markups: Markup[], directCost: number) {
+function renderPanel(markups: Markup[], directCost: number, extra: { taxIncludedInPrices?: boolean; readOnly?: boolean } = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -49,6 +50,7 @@ function renderPanel(markups: Markup[], directCost: number) {
         currencyCode=""
         locale="en-US"
         fmt={new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+        {...extra}
       />
     </QueryClientProvider>,
   );
@@ -94,5 +96,29 @@ describe('MarkupPanel fixed-amount markups (audit #4/#5)', () => {
 
     expect(screen.getByText('1,500.00')).toBeInTheDocument();
     expect(screen.queryByText('1000500.00')).toBeNull();
+  });
+});
+
+describe('MarkupPanel tax included in prices', () => {
+  it('shows the checkbox reflecting the bill flag and saves a change into metadata', async () => {
+    const update = vi.spyOn(boqApi, 'update').mockResolvedValue({} as never);
+    renderPanel([], 1000, { taxIncludedInPrices: false });
+
+    const box = screen.getByTestId('tax-included-in-prices') as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith('boq-1', { metadata: { tax_included_in_prices: true } }),
+    );
+    update.mockRestore();
+  });
+
+  it('is checked when the bill says so and locked on a read-only bill', () => {
+    renderPanel([], 1000, { taxIncludedInPrices: true, readOnly: true });
+
+    const box = screen.getByTestId('tax-included-in-prices') as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    expect(box.disabled).toBe(true);
   });
 });

@@ -1470,6 +1470,7 @@
         "status_archived": "Arhiveeritud",
         "subject": "Koguste nimekiri",
         "tax_vat": "KM",
+        "tax_included_in_prices": "{tax} sisaldub hindades",
         "client": "Klient",
         "client_address": "Kliendi aadress",
         "project_number": "Projekti number",

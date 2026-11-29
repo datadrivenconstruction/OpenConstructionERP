@@ -1470,6 +1470,7 @@
         "status_archived": "Arkistoitu",
         "subject": "Määrä- ja kustannusluettelo",
         "tax_vat": "ALV",
+        "tax_included_in_prices": "{tax} sisältyy hintoihin",
         "client": "Asiakas",
         "client_address": "Asiakkaan osoite",
         "project_number": "Projektinumero",

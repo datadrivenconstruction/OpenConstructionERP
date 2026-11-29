@@ -1470,6 +1470,7 @@
         "status_archived": "Gearchiveerd",
         "subject": "Aanbestedingsstaat",
         "tax_vat": "btw",
+        "tax_included_in_prices": "{tax} inbegrepen in de prijzen",
         "client": "Opdrachtgever",
         "client_address": "Adres opdrachtgever",
         "project_number": "Projectnummer",

@@ -1470,6 +1470,7 @@
         "status_archived": "Lưu trữ",
         "subject": "Bảng khối lượng",
         "tax_vat": "Thuế GTGT",
+        "tax_included_in_prices": "{tax} đã bao gồm trong giá",
         "client": "Khách hàng",
         "client_address": "Địa chỉ khách hàng",
         "project_number": "Số dự án",

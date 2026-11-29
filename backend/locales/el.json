@@ -1470,6 +1470,7 @@
         "status_archived": "Αρχειοθετημένο",
         "subject": "Προϋπολογισμός ποσοτήτων",
         "tax_vat": "ΦΠΑ",
+        "tax_included_in_prices": "{tax} συμπεριλαμβάνεται στις τιμές",
         "client": "Πελάτης",
         "client_address": "Διεύθυνση πελάτη",
         "project_number": "Αριθμός έργου",

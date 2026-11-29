@@ -1486,6 +1486,7 @@
         "status_archived": "Мұрағатталған",
         "subject": "Жұмыс көлемдерінің ведомосі",
         "tax_vat": "ҚҚС",
+        "tax_included_in_prices": "{tax} бағаларға кіреді",
         "client": "Тапсырыс беруші",
         "client_address": "Тапсырыс берушінің мекенжайы",
         "project_number": "Жоба нөмірі",

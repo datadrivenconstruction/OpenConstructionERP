@@ -1470,6 +1470,7 @@
         "status_archived": "จัดเก็บแล้ว",
         "subject": "ใบแจ้งปริมาณงาน",
         "tax_vat": "VAT",
+        "tax_included_in_prices": "{tax} รวมอยู่ในราคาแล้ว",
         "client": "ลูกค้า",
         "client_address": "ที่อยู่ลูกค้า",
         "project_number": "หมายเลขโครงการ",

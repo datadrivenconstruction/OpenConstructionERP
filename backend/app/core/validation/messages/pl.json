@@ -88,6 +88,10 @@
       "fail": "„{markup}” wynosi {percentage}% w kategorii {category}, poza wiarygodnym zakresem od 0 do {ceiling}%",
       "suggestion": "Sprawdź separator dziesiętny. W każdym przypadku cena jest obliczana dokładnie według wprowadzonej wartości"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "Kosztorys jest oznaczony jako z podatkiem wliczonym w ceny, ale zawiera też aktywny narzut podatkowy „{markup}”, więc podatek jest liczony dwukrotnie",
+      "suggestion": "Wyłącz ustawienie „Podatek wliczony w ceny” albo dezaktywuj narzut podatkowy"
+    },
     "cumulative_base_is_settled": {
       "fail": "„{markup}” dotyczy „{apply_to}”, ale nie poprzedza go żadna pozycja, więc jest naliczany wyłącznie od kosztów bezpośrednich",
       "suggestion": "Przenieś go za pozycje, które mają wejść do jego podstawy, lub nalicz go od kosztów bezpośrednich"

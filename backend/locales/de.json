@@ -1453,6 +1453,7 @@
         "status_archived": "Archiviert",
         "subject": "Leistungsverzeichnis",
         "tax_vat": "MwSt.",
+        "tax_included_in_prices": "{tax} in den Preisen enthalten",
         "client": "Auftraggeber",
         "client_address": "Anschrift des Auftraggebers",
         "project_number": "Projektnummer",

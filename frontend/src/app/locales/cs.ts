@@ -64198,6 +64198,8 @@ const resource = {
     "boq.position_cost.confirm_replace": "Potvrdit nahrazení",
     "boq.position_cost.replaced": "Zdroj nahrazen",
     "boq.position_cost.err_unit_mismatch": "Tato položka je oceněna v jiné měrné jednotce než řádek zdroje, proto nelze množství převzít.",
+    "boq.tax_included_in_prices": "Daň zahrnuta v cenách",
+    "boq.tax_included_in_prices_hint": "Jednotkové ceny již obsahují daň z obratu nebo DPH. Vytištěný rozpočet pak místo řádku s 0% daní zobrazí „zahrnuto“.",
     "guide.cost_control.title": "Řízení nákladů",
     "guide.cost_control.intro": "Řízení nákladů odpovídá na jednu otázku: kolik bude projekt nakonec stát a proč. Čte rozpočet, odhad, smlouvy, změny, naměřené práce a faktury, které už jsou ve svých modulech, takže se nic nezadává dvakrát.",
     "guide.cost_control.methods.title": "Čtyři způsoby, jak číst prognózu",

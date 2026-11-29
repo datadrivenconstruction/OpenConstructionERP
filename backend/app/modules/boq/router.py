@@ -4547,6 +4547,7 @@ async def validate_boq(
                     {
                         "positions": positions_data,
                         "markups": markups_data,
+                        "tax_included_in_prices": boq_data.tax_included_in_prices,
                         **markup_context,
                         "drawing_refs": await _drawing_refs_for_rules(session, boq_id, boq_data.project_id),
                     },

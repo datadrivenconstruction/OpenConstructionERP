@@ -1477,6 +1477,7 @@
         "status_archived": "Archived",
         "subject": "Bill of Quantities",
         "tax_vat": "VAT",
+        "tax_included_in_prices": "{tax} included in prices",
         "client": "Client",
         "client_address": "Client address",
         "project_number": "Project number",

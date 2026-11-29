@@ -1470,6 +1470,7 @@
         "status_archived": "Archivováno",
         "subject": "Výkaz výměr",
         "tax_vat": "DPH",
+        "tax_included_in_prices": "{tax} zahrnuta v cenách",
         "client": "Zákazník",
         "client_address": "Adresa zákazníka",
         "project_number": "Číslo projektu",

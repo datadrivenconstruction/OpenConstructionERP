@@ -22,6 +22,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    computed_field,
     field_serializer,
     field_validator,
     model_validator,
@@ -330,6 +331,11 @@ class BOQUpdate(BaseModel):
         examples=["final"],
     )
     metadata: dict[str, Any] | None = None
+    #: Stored in ``metadata["tax_included_in_prices"]``; ``null`` leaves it alone.
+    tax_included_in_prices: bool | None = Field(
+        default=None,
+        description="The unit prices already contain the consumption tax; the printed bill says so instead of a 0% tax line.",
+    )
     estimate_type: str | None = Field(default=None, max_length=50)
     base_date: str | None = Field(default=None, max_length=20)
     #: An explicit ``null`` (or blank) clears it, which makes the bill follow
@@ -388,6 +394,12 @@ class BOQResponse(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict, validation_alias="metadata_")
     created_at: datetime
     updated_at: datetime
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def tax_included_in_prices(self) -> bool:
+        """True when the bill's unit prices already contain the consumption tax."""
+        return self.metadata.get("tax_included_in_prices") is True
 
     # Phase 12.2 lock & revision fields
     base_date: str | None = None

@@ -6036,6 +6036,7 @@ export function BOQEditorPage() {
             fmt={fmt}
             openSignal={markupOpenSignal}
             pricedFromPublishedRates={boq?.metadata?.priced_from_published_rates === true}
+            taxIncludedInPrices={boq?.metadata?.tax_included_in_prices === true}
             taxInclusiveCost={taxInclusiveCost}
             readOnly={Boolean(boq?.is_locked)}
           />

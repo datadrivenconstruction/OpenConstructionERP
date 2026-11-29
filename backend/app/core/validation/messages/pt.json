@@ -88,6 +88,10 @@
       "fail": "«{markup}» corresponde a {percentage}% na categoria {category}, fora do intervalo plausível de 0 a {ceiling}%",
       "suggestion": "Verifique o separador decimal. Em qualquer caso, o cálculo utiliza exatamente o valor informado"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "O orçamento está marcado com imposto incluído nos preços, mas também tem o acréscimo de imposto ativo «{markup}», pelo que o imposto é contado duas vezes",
+      "suggestion": "Desative a opção «Imposto incluído nos preços» ou o acréscimo de imposto"
+    },
     "cumulative_base_is_settled": {
       "fail": "«{markup}» aplica-se a «{apply_to}», mas nenhuma linha a precede; por isso, incide apenas sobre o custo direto",
       "suggestion": "Mova-a para depois das linhas sobre as quais deve incidir ou aplique-a ao custo direto"

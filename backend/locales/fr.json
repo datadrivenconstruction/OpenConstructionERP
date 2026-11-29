@@ -1470,6 +1470,7 @@
         "status_archived": "Archivé",
         "subject": "Détail quantitatif estimatif",
         "tax_vat": "TVA",
+        "tax_included_in_prices": "{tax} incluse dans les prix",
         "client": "Client",
         "client_address": "Adresse du client",
         "project_number": "Numéro de projet",

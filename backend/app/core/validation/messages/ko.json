@@ -88,6 +88,10 @@
       "fail": "\"{markup}\"은 {category} 항목으로 {percentage}%이며, 타당한 범위인 0~{ceiling}%를 벗어납니다",
       "suggestion": "소수점 위치를 확인하세요. 어느 경우든 입력한 값을 그대로 사용하여 계산합니다"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "이 내역서는 세금이 가격에 포함된 것으로 표시되어 있지만 활성 세금 가산율 ‘{markup}’도 적용되어 있어 세금이 두 번 계산됩니다",
+      "suggestion": "‘가격에 세금 포함’ 설정을 해제하거나 세금 가산율을 비활성화하세요"
+    },
     "cumulative_base_is_settled": {
       "fail": "\"{markup}\"은 \"{apply_to}\"에 적용되지만 앞선 항목이 없어 직접비만을 기준으로 계산됩니다",
       "suggestion": "산정 기준에 포함할 항목 뒤로 이동하거나 직접비에 적용하세요"

@@ -88,6 +88,10 @@
       "fail": "“{markup}”作为 {category} 类费用的费率为 {percentage}%，超出 0 至 {ceiling}% 的合理范围。",
       "suggestion": "请检查小数点位置。无论如何，系统都会按输入的原值计算此项费用。"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "该清单已标记为价格含税，但同时带有已启用的税费加成“{markup}”，导致税款被重复计算",
+      "suggestion": "请取消“价格含税”设置，或停用税费加成"
+    },
     "cumulative_base_is_settled": {
       "fail": "“{markup}”的计取基数为“{apply_to}”，但它之前没有其他费用项，因此仅按直接费计算。",
       "suggestion": "将其移至应纳入计取基数的费用项之后，或改为按直接费计取。"

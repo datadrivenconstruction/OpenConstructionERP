@@ -88,6 +88,10 @@
       "fail": "„{markup}” iznosi {percentage}% kao stavka vrste {category}, izvan prihvatljivog raspona od 0 do {ceiling}%",
       "suggestion": "Provjerite decimalni zarez. Stavka se u svakom slučaju obračunava točno prema unesenoj vrijednosti"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "Troškovnik je označen kao s porezom uključenim u cijene, ali ima i aktivan porezni dodatak „{markup}“, pa se porez računa dvaput",
+      "suggestion": "Ili očistite postavku „Porez uključen u cijene“ ili deaktivirajte porezni dodatak"
+    },
     "cumulative_base_is_settled": {
       "fail": "„{markup}” primjenjuje se na „{apply_to}”, ali joj ništa ne prethodi, pa se računa samo na izravni trošak",
       "suggestion": "Premjestite je iza stavki na koje se treba nadovezati ili je primijenite na izravni trošak"

@@ -88,6 +88,10 @@
       "fail": "\"{markup}\" bedraagt {percentage}% als post van categorie {category}, buiten de aannemelijke bandbreedte van 0 tot {ceiling}%",
       "suggestion": "Controleer het decimaalteken. De post wordt hoe dan ook exact volgens de ingevoerde waarde berekend"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "De begroting is gemarkeerd met belasting inbegrepen in de prijzen, maar bevat ook de actieve belastingopslag „{markup}“, waardoor de belasting dubbel wordt geteld",
+      "suggestion": "Schakel de instelling „Belasting inbegrepen in de prijzen“ uit of deactiveer de belastingopslag"
+    },
     "cumulative_base_is_settled": {
       "fail": "\"{markup}\" wordt toegepast op \"{apply_to}\", maar er gaan geen posten aan vooraf; de berekening gebruikt daarom alleen de directe kosten",
       "suggestion": "Plaats deze post na de posten die in de grondslag moeten worden opgenomen, of bereken hem over de directe kosten"

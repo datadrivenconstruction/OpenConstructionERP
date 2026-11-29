@@ -88,6 +88,10 @@
       "fail": "„{markup}” este {percentage}% ca linie din categoria {category}, în afara intervalului plauzibil de la 0 la {ceiling}%",
       "suggestion": "Verificați separatorul zecimal. Linia este oricum calculată exact conform valorii introduse"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "Devizul este marcat cu taxa inclusă în prețuri, dar are și adaosul de taxă activ „{markup}”, deci taxa este numărată de două ori",
+      "suggestion": "Eliminați setarea „Taxă inclusă în prețuri” sau dezactivați adaosul de taxă"
+    },
     "cumulative_base_is_settled": {
       "fail": "„{markup}” se aplică la „{apply_to}”, dar nu există linii precedente, deci se calculează doar asupra costului direct",
       "suggestion": "Mutați-o după liniile care trebuie să intre în baza sa sau aplicați-o la costul direct"

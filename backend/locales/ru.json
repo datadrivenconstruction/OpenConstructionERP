@@ -1453,6 +1453,7 @@
         "status_archived": "В архиве",
         "subject": "Смета",
         "tax_vat": "НДС",
+        "tax_included_in_prices": "{tax} включён в цены",
         "client": "Заказчик",
         "client_address": "Адрес заказчика",
         "project_number": "Номер проекта",

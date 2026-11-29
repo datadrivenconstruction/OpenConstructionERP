@@ -1470,6 +1470,7 @@
         "status_archived": "Diarsipkan",
         "subject": "Daftar Kuantitas dan Harga (Bill of Quantities)",
         "tax_vat": "PPN",
+        "tax_included_in_prices": "{tax} termasuk dalam harga",
         "client": "Klien",
         "client_address": "Alamat klien",
         "project_number": "Nomor proyek",

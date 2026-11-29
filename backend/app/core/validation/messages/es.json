@@ -88,6 +88,10 @@
       "fail": "\"{markup}\" es {percentage}% como línea de tipo \"{category}\", fuera de la banda plausible de 0 a {ceiling}%",
       "suggestion": "Revise la coma decimal. La línea se calcula exactamente como se introdujo en cualquier caso"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "El presupuesto está marcado con impuesto incluido en los precios, pero además tiene el recargo de impuesto activo «{markup}», por lo que el impuesto se cuenta dos veces",
+      "suggestion": "Desactive el ajuste «Impuesto incluido en los precios» o desactive el recargo de impuesto"
+    },
     "cumulative_base_is_settled": {
       "fail": "\"{markup}\" se aplica a \"{apply_to}\" pero nada la precede, por lo que se calcula solo sobre el coste directo",
       "suggestion": "Colóquela después de las líneas sobre las que debe acumularse, o aplíquela al coste directo"

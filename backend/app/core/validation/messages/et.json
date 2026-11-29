@@ -88,6 +88,10 @@
       "fail": "„{markup}” on liigina {category} {percentage}%, väljaspool usutavat vahemikku 0 kuni {ceiling}%",
       "suggestion": "Kontrollige kümnendkohta. Rida hinnastatakse igal juhul täpselt sisestatud väärtuse järgi"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "Eelarve on märgitud maksuga hindades, kuid sellel on ka aktiivne maksulisa «{markup}», mistõttu arvestatakse maksu kaks korda",
+      "suggestion": "Tühistage säte «Maks sisaldub hindades» või desaktiveerige maksulisa"
+    },
     "cumulative_base_is_settled": {
       "fail": "„{markup}” rakendub alusele „{apply_to}”, kuid sellele ei eelne midagi, seega arvutatakse see ainult otsestelt kuludelt",
       "suggestion": "Tõstke see nende ridade järele, millele lisa peab rakenduma, või rakendage otsestele kuludele"

@@ -88,6 +88,10 @@
       "fail": "\"{markup}\" è {percentage}% come voce di tipo \"{category}\", fuori dalla fascia plausibile da 0 a {ceiling}%",
       "suggestion": "Controllare la virgola decimale. La voce viene comunque calcolata esattamente come inserita"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "Il computo è contrassegnato con imposta inclusa nei prezzi, ma contiene anche la maggiorazione fiscale attiva «{markup}», quindi l'imposta viene conteggiata due volte",
+      "suggestion": "Disattivare l'impostazione «Imposta inclusa nei prezzi» oppure la maggiorazione fiscale"
+    },
     "cumulative_base_is_settled": {
       "fail": "\"{markup}\" si applica a \"{apply_to}\" ma non è preceduta da nulla, quindi viene calcolata solo sul costo diretto",
       "suggestion": "Spostarla dopo le voci su cui deve essere applicata in cascata, oppure applicarla al costo diretto"

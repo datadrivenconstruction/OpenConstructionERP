@@ -88,6 +88,10 @@
       "fail": "\"{markup}\" är {percentage}% som rad av kategorin {category}, utanför det rimliga intervallet 0 till {ceiling}%",
       "suggestion": "Kontrollera decimaltecknet. Raden prissätts i båda fallen exakt enligt inmatningen"
     },
+    "tax_included_and_tax_markup": {
+      "fail": "Kalkylen är markerad som att skatten ingår i priserna, men har också det aktiva skattepåslaget ”{markup}”, så skatten räknas två gånger",
+      "suggestion": "Rensa inställningen ”Skatt ingår i priserna” eller inaktivera skattepåslaget"
+    },
     "cumulative_base_is_settled": {
       "fail": "\"{markup}\" tillämpas på \"{apply_to}\", men inga rader föregår den, så den beräknas enbart på direkt kostnad",
       "suggestion": "Flytta den efter de rader som ska ingå i beräkningsunderlaget eller beräkna den på direkt kostnad"
