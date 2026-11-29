@@ -89,6 +89,21 @@
     "note": "drawing revision label, the letter v plus a number placeholder, identical in every locale including ru",
     "reason_category": "template_placeholder"
   },
+  "takeoff_viewer.export_csv_short": {
+    "en_value": "CSV",
+    "note": "file format name on a short export button, identical in every locale including ru",
+    "reason_category": "acronym"
+  },
+  "takeoff_viewer.export_excel_short": {
+    "en_value": "Excel",
+    "note": "spreadsheet file format name on a short export button, identical in every locale including ru",
+    "reason_category": "product_name"
+  },
+  "takeoff_viewer.export_pdf_short": {
+    "en_value": "PDF",
+    "note": "file format name on a short export button, identical in every locale including ru",
+    "reason_category": "acronym"
+  },
   "assemblies.std_nrm": {
     "en_value": "NRM",
     "note": "cost classification standard (New Rules of Measurement), cited by its published designation in all 29 locales including ru",
