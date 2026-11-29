@@ -134,6 +134,12 @@ export const RECORDING_WHITELIST: readonly RecordingFilter[] = [
     path: /\/v1\/fx\/policies\/[0-9a-f-]+\/?(?:$|\?)/i,
     status: 404,
   },
+  // 6) GET /v1/design/projects/{uuid}/brief 404: a project without a brief yet, which every design page asks
+  // about and renders as "write the brief". Only the brief itself; its subpaths still report.
+  {
+    path: /\/v1\/design\/projects\/[0-9a-f-]+\/brief\/?(?:$|\?)/i,
+    status: 404,
+  },
 ];
 
 /**
