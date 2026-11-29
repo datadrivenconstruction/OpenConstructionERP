@@ -396,7 +396,7 @@ export function SectionBimChip({
         e.stopPropagation();
         if (ref.current) onOpen(ref.current.getBoundingClientRect());
       }}
-      className="shrink-0 inline-flex items-center gap-1 h-5 px-1.5 rounded text-[10px] font-semibold normal-case tracking-normal
+      className="shrink-0 inline-flex items-center gap-1 h-5 px-1.5 rounded text-2xs font-semibold normal-case tracking-normal
                  bg-semantic-success-bg text-semantic-success hover:ring-1 hover:ring-semantic-success transition-colors"
       title={title}
       aria-label={title}
