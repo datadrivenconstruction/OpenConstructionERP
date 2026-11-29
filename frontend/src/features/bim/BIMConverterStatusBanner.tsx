@@ -37,6 +37,7 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  Cpu,
   Download,
   ExternalLink,
   Loader2,
@@ -97,13 +98,19 @@ interface BIMConverterStatusBannerProps {
    *  starts collapsed in this case so the 3D scene is not pushed below
    *  the fold by an install nag the user can no longer act on. */
   defaultCollapsed?: boolean;
+  /** `chip`: one quiet status chip for a toolbar strip; the full panel opens
+   *  as a popover under it and is never persisted open. */
+  variant?: 'panel' | 'chip';
 }
 
 export function BIMConverterStatusBanner({
   className,
   dismissible = false,
   defaultCollapsed = false,
+  variant = 'panel',
 }: BIMConverterStatusBannerProps): JSX.Element | null {
+  const isChip = variant === 'chip';
+  const chipRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
@@ -134,6 +141,7 @@ export function BIMConverterStatusBanner({
     },
   );
   const [collapsed, setCollapsed] = useState<boolean>(() => {
+    if (isChip) return true;
     try {
       const persisted = localStorage.getItem('oe_bim_converter_panel_collapsed');
       if (persisted === '1') return true;
@@ -203,8 +211,26 @@ export function BIMConverterStatusBanner({
     }
   };
 
+  // Chip popover closes on an outside click or Escape, like any menu.
+  useEffect(() => {
+    if (!isChip || collapsed) return undefined;
+    const onDown = (e: MouseEvent) => {
+      if (!chipRef.current?.contains(e.target as Node)) setCollapsed(true);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCollapsed(true);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [isChip, collapsed]);
+
   const setCollapsedPersist = (val: boolean): void => {
     setCollapsed(val);
+    if (isChip) return;
     try {
       localStorage.setItem(
         'oe_bim_converter_panel_collapsed',
@@ -564,7 +590,7 @@ export function BIMConverterStatusBanner({
   // `allHealthy` alone would replace it with a full amber install panel on
   // three pages. The badge keeps the neutral slate of an unchecked row and
   // counts what we actually know - how many are installed.
-  if (collapsed && (allHealthy || uncheckedOk) && !anyFailed) {
+  if (!isChip && collapsed && (allHealthy || uncheckedOk) && !anyFailed) {
     return (
       <button
         type="button"
@@ -612,7 +638,7 @@ export function BIMConverterStatusBanner({
   //   2. !allHealthy + defaultCollapsed (page already has a ready model)
   //      → first paint hides the body so the 3D scene is not pushed below
   //      the fold (audit P2-1).
-  if (collapsed) {
+  if (!isChip && collapsed) {
     const stripTone = anyFailed
       ? 'bg-semantic-error-bg border-semantic-error/30'
       : allHealthy
@@ -710,8 +736,8 @@ export function BIMConverterStatusBanner({
         ? 'text-content-secondary'
         : 'text-semantic-warning';
 
-  return (
-    <div className={clsx('rounded-xl border p-3', toneClass, className)} role="status">
+  const panel = (
+    <div className={clsx('rounded-xl border p-3', isChip ? 'bg-surface-primary' : toneClass, !isChip && className)} role="status">
       <div className="flex items-start gap-3">
         <div className="shrink-0 mt-0.5">{headerIcon}</div>
         <div className="flex-1 min-w-0">
@@ -928,6 +954,42 @@ export function BIMConverterStatusBanner({
           </ul>
         </div>
       </div>
+    </div>
+  );
+
+  if (!isChip) return panel;
+  const chipTone = anyFailed
+    ? 'border-semantic-error/30 bg-semantic-error-bg text-semantic-error'
+    : allHealthy || uncheckedOk
+      ? 'border-border-light text-content-tertiary hover:bg-surface-secondary'
+      : 'border-semantic-warning/30 bg-semantic-warning-bg text-semantic-warning';
+  return (
+    <div ref={chipRef} className={clsx('relative', className)} data-testid="bim-converters-chip">
+      <button
+        type="button"
+        onClick={() => setCollapsed((c) => !c)}
+        aria-expanded={!collapsed}
+        aria-haspopup="dialog"
+        title={t('bim.converter_panel_title', { defaultValue: 'BIM converters' })}
+        className={clsx('inline-flex h-6 items-center gap-1.5 rounded-full border px-2 text-2xs font-medium transition-colors', chipTone)}
+      >
+        {anyFailed ? <ShieldAlert size={12} /> : allHealthy || uncheckedOk ? <Cpu size={12} /> : <AlertTriangle size={12} />}
+        <span className="whitespace-nowrap tabular-nums">
+          {relevant
+            .map((conv) => {
+              const h = computedHealth(conv);
+              return h !== 'ok' && h !== 'failed' && h !== 'unknown' && CONVERTERS_WITH_FALLBACK.has(conv.id)
+                ? `${conv.id.toUpperCase()} (fallback)`
+                : conv.id.toUpperCase();
+            })
+            .join(' · ')}
+        </span>
+      </button>
+      {!collapsed && (
+        <div className="absolute end-0 top-full z-dropdown mt-2 max-h-[70vh] w-[min(36rem,calc(100vw-2rem))] overflow-y-auto rounded-xl shadow-md">
+          {panel}
+        </div>
+      )}
     </div>
   );
 }

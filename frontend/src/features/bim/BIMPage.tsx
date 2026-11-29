@@ -21,7 +21,6 @@ import { useTranslation } from 'react-i18next';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Box,
   ChevronRight,
   Loader2,
   FolderOpen,
@@ -35,7 +34,6 @@ import {
   AlertCircle,
   ChevronUp,
   ChevronDown,
-  CalendarDays,
   Trash2,
   RotateCcw,
   DownloadCloud,
@@ -63,7 +61,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 import { HeaderMoreMenu, MoreItem, moreItemClass } from './BIMHeaderMenu';
-import { Badge, EmptyState, Breadcrumb, ConfirmDialog, ModuleHelpButton, ModuleGuideButton, DismissibleInfo, IntroRichText, ProjectFilePicker, pickedProjectFileToFile, type PickedProjectFile } from '@/shared/ui';
+import { Badge, EmptyState, Breadcrumb, ConfirmDialog, PageHeader, ModuleHelpButton, ModuleGuideButton, DismissibleInfo, IntroRichText, ProjectFilePicker, pickedProjectFileToFile, type PickedProjectFile } from '@/shared/ui';
 import { BIM_VIEWER_FORMATS } from '@/shared/lib/projectFileFormats';
 import type { FileKind } from '@/features/file-manager/types';
 import { bimGuide } from './bimGuide';
@@ -178,7 +176,7 @@ import {
   isNon3DBimFormat,
   type BIMElementGroup,
 } from './api';
-import { getIntlLocale, fmtFixed } from '@/shared/lib/formatters';
+import { fmtFixed } from '@/shared/lib/formatters';
 
 /* ── Helpers ─────────────────────────────────────────────────────────── */
 
@@ -221,188 +219,59 @@ function formatFileSize(bytes: number): string {
   return `${fmtFixed(bytes / (1024 * 1024 * 1024), 1)} GB`;
 }
 
-/* ── Stat Pill ───────────────────────────────────────────────────────── */
+/* ── Model strip ─────────────────────────────────────────────────────── */
 
 const ACTIVE_TOGGLE = '!border-oe-blue/30 !bg-oe-blue/10 !text-oe-blue';
 
-function StatPill({ label, value, icon: Icon }: { label: string; value: string | number; icon: React.ElementType }) {
-  return (
-    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-secondary border border-border-light">
-      <Icon size={13} className="text-content-tertiary" />
-      <span className="text-2xs font-medium text-content-tertiary">{label}</span>
-      <span className="text-2xs font-semibold text-content-primary tabular-nums">{value}</span>
-    </div>
-  );
-}
-
-/* ── Model Card ──────────────────────────────────────────────────────── */
-
-/** Collapsible model filmstrip - shows for 5s on mount, then slides away.
- *  Click the tab handle to re-expand. */
-function ModelFilmstrip({ models, isLoading, activeModelId, onSelectModel, onDeleteModel, onUpload }: {
-  models: BIMModelData[];
-  isLoading: boolean;
-  activeModelId: string | null;
-  onSelectModel: (id: string) => void;
-  onDeleteModel: (id: string, name: string) => void;
-  /** Absent for a reader without `bim.create`: the add tile is not offered. */
-  onUpload?: () => void;
-}) {
+/** Status dot colour and label of one model, shared by the strip and the landing list. */
+function useModelStatus(model: BIMModelData): { dot: string; label: string; isProcessing: boolean } {
   const { t } = useTranslation();
-  const [expanded, setExpanded] = useState(true);
-
-  // Fully-collapsed state: the entire filmstrip shrinks to a slim tab
-  // pinned to the centre of the bottom edge with a single chevron, mirroring
-  // the left-panel collapse pattern. The tab stays clickable so users can
-  // re-expand without hunting through a hamburger menu.
-  if (!expanded) {
-    return (
-      <div className="shrink-0 bg-transparent">
-        <div className="flex justify-center">
-          <button
-            type="button"
-            onClick={() => setExpanded(true)}
-            aria-expanded={false}
-            aria-label={t('bim.expand_models_filmstrip', {
-              defaultValue: 'Show models filmstrip',
-            })}
-            data-testid="bim-filmstrip-expand"
-            className="group flex items-center gap-1.5 px-3 py-1 rounded-t-md bg-surface-primary/95 backdrop-blur border border-b-0 border-border-light shadow-sm hover:bg-surface-secondary/60 transition-colors"
-            title={t('bim.expand_models_filmstrip', {
-              defaultValue: 'Show models filmstrip',
-            })}
-          >
-            <ChevronUp
-              size={14}
-              className="text-content-tertiary group-hover:text-content-secondary transition-colors"
-            />
-            <Layers size={12} className="text-content-tertiary shrink-0" />
-            <span className="text-2xs font-medium text-content-secondary">
-              {t('bim.models_label', { defaultValue: 'Models' })}
-            </span>
-            <span className="text-2xs text-content-tertiary tabular-nums">
-              ({models.length})
-            </span>
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="shrink-0 bg-surface-primary border-t border-border-light">
-      {/* Header - always visible with drag handle, title, and count */}
-      <button
-        type="button"
-        onClick={() => setExpanded((v) => !v)}
-        aria-expanded={expanded}
-        aria-label={t('bim.toggle_models_filmstrip', { defaultValue: 'Toggle models filmstrip' })}
-        data-testid="bim-filmstrip-toggle"
-        className="flex items-center w-full px-4 py-2 cursor-pointer group hover:bg-surface-secondary/30 transition-colors"
-      >
-        {/* Drag handle icon */}
-        <div className="flex flex-col items-center gap-[3px] mr-3 opacity-50 group-hover:opacity-80 transition-opacity">
-          <div className="w-5 h-[2px] rounded-full bg-content-tertiary" />
-          <div className="w-5 h-[2px] rounded-full bg-content-tertiary" />
-          <div className="w-5 h-[2px] rounded-full bg-content-tertiary" />
-        </div>
-
-        {/* Model icon */}
-        <Layers size={16} className="text-content-secondary mr-2 shrink-0" />
-
-        {/* Title */}
-        <span className="text-xs font-semibold text-content-primary">
-          {t('bim.models_label', { defaultValue: 'Models' })}
-        </span>
-        <span className="text-2xs text-content-tertiary ml-1.5">({models.length})</span>
-
-        {/* Collapse chevron - chevron-down icon rotates so the visual cue
-            (arrow points DOWN to collapse, UP to expand) matches the
-            left-panel collapse pattern.  The previous variant rotated a
-            chevron-up which felt backwards to repeated users. */}
-        <ChevronDown
-          size={16}
-          className="ml-auto text-content-tertiary transition-transform duration-200"
-        />
-      </button>
-
-      {/* Collapsible model cards */}
-      <div
-        className="overflow-hidden transition-all duration-300 ease-in-out"
-        style={{ maxHeight: '120px', opacity: 1 }}
-      >
-        <div className="flex items-center gap-3 px-4 pb-2 overflow-x-auto">
-          {isLoading ? (
-            <Loader2 size={14} className="animate-spin text-content-quaternary" />
-          ) : models.length ? (
-            models.map((m) => (
-              <ModelCard key={m.id} model={m} isActive={m.id === activeModelId}
-                onClick={() => onSelectModel(m.id)}
-                onDelete={() => onDeleteModel(m.id, m.name)} />
-            ))
-          ) : (
-            <>
-              <span className="text-2xs text-content-quaternary">
-                {t('bim.no_models_yet', { defaultValue: 'No models uploaded yet' })}
-              </span>
-              <DesignOffer variant="empty" />
-            </>
-          )}
-          {/* Add model button */}
-          {onUpload && (
-          <button
-            onClick={onUpload}
-            className="flex items-center justify-center shrink-0 w-16 h-16 rounded-xl border-2 border-dashed border-border-medium hover:border-oe-blue/50 hover:bg-oe-blue/5 transition-all group"
-            title={t('bim.upload_model', { defaultValue: 'Upload model' })}
-            aria-label={t('bim.upload_model', { defaultValue: 'Upload model' })}
-          >
-            <Plus size={20} className="text-content-quaternary group-hover:text-oe-blue transition-colors" />
-          </button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ModelCard({ model, isActive, onClick, onDelete }: {
-  model: BIMModelData; isActive: boolean; onClick: () => void; onDelete?: () => void;
-}) {
-  const { t } = useTranslation();
-  const fmt = (model.model_format || model.format || '').toUpperCase();
   // `empty_model` is a graceful, non-failure outcome (file read fine, no
-  // model objects) - keep it out of the red `isError` bucket (#197).
+  // model objects) - keep it out of the red error bucket (#197).
   const isError = model.status === 'error' || model.status === 'needs_converter';
   const isProcessing = model.status === 'processing';
+  let dot = 'bg-content-quaternary';
+  if (model.status === 'ready') dot = 'bg-semantic-success';
+  else if (model.status === 'degraded' || model.status === 'empty_model') dot = 'bg-semantic-warning';
+  else if (isProcessing) dot = 'bg-oe-blue animate-pulse';
+  else if (isError) dot = 'bg-semantic-error';
 
-  let statusDot = 'bg-content-quaternary';
-  if (model.status === 'ready') statusDot = 'bg-semantic-success';
-  else if (model.status === 'degraded') statusDot = 'bg-semantic-warning';
-  else if (model.status === 'empty_model') statusDot = 'bg-semantic-warning';
-  else if (isProcessing) statusDot = 'bg-semantic-warning animate-pulse';
-  else if (isError) statusDot = 'bg-semantic-error';
+  let label: string = model.status;
+  if (model.status === 'ready') label = t('bim.status_ready', { defaultValue: 'Ready' });
+  else if (model.status === 'degraded') label = t('bim.status_degraded', { defaultValue: 'Imported (no quantities)' });
+  else if (model.status === 'empty_model') label = t('bim.status_empty_model', { defaultValue: 'No elements' });
+  else if (model.status === 'needs_converter') label = t('bim.status_needs_converter', { defaultValue: 'Needs Converter' });
+  else if (isProcessing) label = t('bim.status_processing', { defaultValue: 'Processing' });
+  else if (model.status === 'error') label = t('bim.status_error', { defaultValue: 'Error' });
+  return { dot, label, isProcessing };
+}
 
-  let statusLabel: string = model.status;
-  if (model.status === 'ready') {
-    statusLabel = t('bim.status_ready', { defaultValue: 'Ready' });
-  } else if (model.status === 'degraded') {
-    statusLabel = t('bim.status_degraded', { defaultValue: 'Imported (no quantities)' });
-  } else if (model.status === 'empty_model') {
-    statusLabel = t('bim.status_empty_model', { defaultValue: 'No elements' });
-  } else if (model.status === 'needs_converter') {
-    statusLabel = t('bim.status_needs_converter', { defaultValue: 'Needs Converter' });
-  } else if (model.status === 'processing') {
-    statusLabel = t('bim.status_processing', { defaultValue: 'Processing' });
-  } else if (model.status === 'error') {
-    statusLabel = t('bim.status_error', { defaultValue: 'Error' });
-  }
-
-  // The card itself acts as a button (click selects the model). We render
-  // it as a <div role="button"> so the inner delete button can stay a real
-  // <button> - nested <button> trips React's DOM validation warning.
+/** One model as a tab in the strip (`layout="tab"`) or a row in the landing list. */
+function ModelTab({ model, isActive, onClick, onDelete, layout = 'tab', nameTitle, nameTestId }: {
+  model: BIMModelData;
+  isActive: boolean;
+  onClick: () => void;
+  onDelete?: () => void;
+  layout?: 'tab' | 'row';
+  nameTitle?: string;
+  nameTestId?: string;
+}) {
+  const { t } = useTranslation();
+  const { dot, label, isProcessing } = useModelStatus(model);
+  const fmt = (model.model_format || model.format || '').toUpperCase();
+  const count = model.element_count ?? 0;
+  const facts = isProcessing && count === 0
+    ? label
+    : [
+        t('bim.element_count', { defaultValue: '{{count}} elements', count }),
+        (model.storey_count ?? 0) > 0 ? t('bim.storey_count', { defaultValue: '{{count}} levels', count: model.storey_count }) : null,
+      ].filter(Boolean).join(' · ');
+  const isRow = layout === 'row';
+  // A div with role="tab"/"listitem" so the delete control can stay a real <button>.
   return (
     <div
-      role="button"
+      role={isRow ? 'listitem' : 'tab'}
+      aria-selected={isRow ? undefined : isActive}
       tabIndex={0}
       onClick={onClick}
       onKeyDown={(e) => {
@@ -411,75 +280,100 @@ function ModelCard({ model, isActive, onClick, onDelete }: {
           onClick();
         }
       }}
-      className={`group relative shrink-0 w-52 text-start rounded-xl border-2 transition-all duration-200 overflow-hidden cursor-pointer focus:outline-none focus:ring-2 focus:ring-oe-blue/50 ${
+      title={[model.name, label, facts].filter(Boolean).join(' · ')}
+      data-testid={`bim-model-tab-${model.id}`}
+      className={clsx(
+        'group flex h-8 cursor-pointer items-center gap-2 rounded-lg ps-2.5 pe-1 text-sm transition-colors',
+        isRow ? 'w-full' : 'shrink-0',
         isActive
-          ? 'border-oe-blue bg-oe-blue/5 shadow-lg shadow-oe-blue/10 ring-1 ring-oe-blue/20'
-          : 'border-transparent bg-surface-primary hover:bg-surface-secondary hover:border-border-light shadow-sm'
-      }`}
+          ? 'bg-surface-secondary text-content-primary ring-1 ring-border'
+          : 'text-content-secondary hover:bg-surface-secondary',
+      )}
     >
-      {/* Top accent */}
-      <div className={`h-[3px] ${isActive ? 'bg-oe-blue' : isError ? 'bg-red-400' : isProcessing ? 'bg-amber-400' : 'bg-emerald-400'}`} />
-
-      {onDelete && (
+      <span className={`h-2 w-2 shrink-0 rounded-full ${dot}`} aria-hidden />
+      <span className="sr-only">{label}</span>
+      <span
+        className={clsx('min-w-0 truncate', isRow ? 'flex-1' : 'max-w-[16rem]', isActive && 'font-medium')}
+        title={nameTitle}
+        data-testid={nameTestId}
+      >
+        {model.name}
+      </span>
+      {fmt && (
+        <span className="shrink-0 rounded-sm border border-border-light px-1 text-2xs font-semibold text-content-tertiary">{fmt}</span>
+      )}
+      <span className={clsx('shrink-0 whitespace-nowrap text-xs tabular-nums text-content-tertiary', !isRow && 'hidden 2xl:inline')}>
+        {facts}
+      </span>
+      {/* DDC converter stamp, when the import carried one. */}
+      {isActive && <span className="hidden xl:inline-flex"><ConverterVersionBadge metadata={model.metadata} /></span>}
+      {onDelete ? (
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); onDelete(); }}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onDelete?.(); } }}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onDelete(); } }}
           aria-label={t('bim.delete_model', { defaultValue: 'Delete model' })}
-          className="absolute top-2.5 end-2 p-1 rounded-md text-content-quaternary hover:text-semantic-error hover:bg-semantic-error-bg opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all z-10"
+          title={t('bim.delete_model', { defaultValue: 'Delete model' })}
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm text-content-quaternary opacity-0 transition-opacity hover:bg-semantic-error-bg hover:text-semantic-error focus:opacity-100 group-hover:opacity-100"
         >
-          <Trash2 size={12} />
+          <Trash2 size={14} />
         </button>
+      ) : (
+        <span className="w-1" aria-hidden />
       )}
+    </div>
+  );
+}
 
-      <div className="p-3 space-y-2">
-        <div className="flex items-center gap-2">
-          <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-            isActive ? 'bg-oe-blue/10' : 'bg-surface-secondary'
-          }`}>
-            <Cuboid size={16} className={isActive ? 'text-oe-blue' : 'text-content-tertiary'} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-content-primary truncate">{model.name}</p>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <span className={`w-1.5 h-1.5 rounded-full ${statusDot}`} />
-              <span className="text-2xs text-content-tertiary">{statusLabel}</span>
-              {fmt && (
-                <>
-                  <span className="text-content-quaternary">·</span>
-                  <span className="text-2xs text-content-quaternary font-mono">{fmt}</span>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center justify-between text-2xs">
-          <div className="flex items-center gap-2 text-content-quaternary tabular-nums">
-            {isProcessing && (model.element_count ?? 0) === 0 ? (
-              <span className="inline-block w-16 h-3 rounded bg-surface-tertiary animate-pulse" />
-            ) : (
-              <>
-                <span>{t('bim.element_count', { defaultValue: '{{count}} elements', count: model.element_count ?? 0 })}</span>
-                {(model.storey_count ?? 0) > 0 && (
-                  <>
-                    <span className="text-content-quaternary">·</span>
-                    <span>{t('bim.storey_count', { defaultValue: '{{count}} levels', count: model.storey_count })}</span>
-                  </>
-                )}
-              </>
-            )}
-          </div>
-          {model.created_at && (
-            <span className="text-content-quaternary">
-              {new Date(model.created_at).toLocaleDateString(getIntlLocale(), { month: 'short', day: 'numeric' })}
-            </span>
-          )}
-        </div>
-        {/* DDC converter version badge - stamped by ifc_processor on a
-            successful DDC pass. Hidden when missing (older imports or
-            text-fallback path). v3.12.0 / Stream D. */}
-        <ConverterVersionBadge metadata={model.metadata} />
+/** The project's models as one quiet strip above the viewer, with the model
+ *  facts and the converter chip on its end. Replaces the bottom filmstrip. */
+function ModelStrip({ models, isLoading, activeModelId, onSelectModel, onDeleteModel, onUpload, activeNameTitle, facts }: {
+  models: BIMModelData[];
+  isLoading: boolean;
+  activeModelId: string | null;
+  onSelectModel: (id: string) => void;
+  onDeleteModel: (id: string, name: string) => void;
+  /** Absent for a reader without `bim.create`: the add tile is not offered. */
+  onUpload?: () => void;
+  activeNameTitle?: string;
+  facts?: React.ReactNode;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-border-light bg-surface-primary p-1.5 lg:flex-nowrap" data-testid="bim-model-strip">
+      <div role="tablist" aria-label={t('bim.models_label', { defaultValue: 'Models' })} className="flex min-w-0 max-w-full items-center gap-1 overflow-x-auto lg:flex-1">
+        {isLoading ? (
+          <span className="h-8 w-56 animate-pulse rounded-lg bg-surface-secondary" aria-hidden />
+        ) : models.length ? (
+          models.map((m) => (
+            <ModelTab
+              key={m.id}
+              model={m}
+              isActive={m.id === activeModelId}
+              onClick={() => onSelectModel(m.id)}
+              onDelete={() => onDeleteModel(m.id, m.name)}
+              nameTitle={m.id === activeModelId ? activeNameTitle : undefined}
+              nameTestId={m.id === activeModelId ? 'bim-active-model-name' : undefined}
+            />
+          ))
+        ) : (
+          <span className="px-2 text-xs text-content-tertiary">
+            {t('bim.no_models_yet', { defaultValue: 'No models uploaded yet' })}
+          </span>
+        )}
+        {onUpload && (
+          <button
+            onClick={onUpload}
+            type="button"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-content-tertiary transition-colors hover:bg-surface-secondary hover:text-content-primary"
+            title={t('bim.upload_model', { defaultValue: 'Upload model' })}
+            aria-label={t('bim.upload_model', { defaultValue: 'Upload model' })}
+          >
+            <Plus size={16} />
+          </button>
+        )}
       </div>
+      {facts && <div className="ms-auto flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 pe-1.5 text-xs text-content-tertiary lg:shrink-0 lg:flex-nowrap">{facts}</div>}
     </div>
   );
 }
@@ -913,25 +807,23 @@ function UploadPanel({
 
   return (
     <>
-    <div className="absolute top-0 end-0 h-full w-[380px] bg-surface-primary/95 backdrop-blur-sm border-s border-border-light shadow-lg z-drawer flex flex-col">
+    <div className="absolute top-0 end-0 z-drawer flex h-full w-full flex-col border-s border-border-light bg-surface-primary shadow-xl sm:w-[380px]">
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-border-light">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-oe-blue/10 flex items-center justify-center">
-            <Upload size={16} className="text-oe-blue" />
-          </div>
-          <div>
-            <h2 className="oe-card-title">{t('bim.upload_panel_title')}</h2>
-            <p className="text-2xs text-content-quaternary">{t('bim.upload_panel_subtitle')}</p>
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border-light px-4 py-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-oe-blue-subtle text-oe-blue">
+            <Upload size={16} />
+          </span>
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-semibold text-content-primary">{t('bim.upload_panel_title')}</h2>
+            <p className="truncate text-xs text-content-tertiary">{t('bim.upload_panel_subtitle')}</p>
           </div>
         </div>
-        <button onClick={onClose} className="p-1.5 rounded-lg text-content-tertiary hover:text-content-primary hover:bg-surface-secondary transition-colors" aria-label={t('common.close', { defaultValue: 'Close' })}>
-          <X size={16} />
-        </button>
+        <Button variant="ghost" size="sm" icon={<X size={16} />} onClick={onClose} aria-label={t('common.close', { defaultValue: 'Close' })} />
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+      <div className="flex-1 space-y-4 overflow-y-auto p-4">
         {pendingDuplicate && (
           <BIMUploadDuplicatePrompt pending={pendingDuplicate} onDone={() => setPendingDuplicate(null)} />
         )}
@@ -1071,16 +963,16 @@ function UploadPanel({
             that label would also trigger the hidden file input. The local
             upload above is untouched; this only spares the user from hunting
             down a file the project already holds. */}
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          icon={<FolderOpen size={16} />}
           onClick={() => setShowProjectFilePicker(true)}
           disabled={!projectId}
           data-testid="bim-open-from-project-files"
-          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-border-medium bg-surface-primary px-3 py-2 text-xs font-semibold text-content-secondary transition-colors hover:border-oe-blue/40 hover:text-oe-blue disabled:cursor-not-allowed disabled:opacity-50"
+          className="w-full justify-center"
         >
-          <FolderOpen size={14} />
           {t('project_files.open_from_project', { defaultValue: 'Open from project files' })}
-        </button>
+        </Button>
 
         <ProjectFilePicker
           open={showProjectFilePicker}
@@ -1257,17 +1149,19 @@ function NonReadyOverlay({ model, onUploadConverted, onDelete, onRetry, onInstal
   // flash the empty viewer or trip the elements query into an error state.
   if (!model) {
     return (
-      <div className="flex flex-col items-center justify-center h-full bg-surface-secondary" role="status">
-        <div className="text-center max-w-sm px-6">
-          <div className="mx-auto w-20 h-20 rounded-2xl bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 flex items-center justify-center mb-5">
-            <Loader2 size={32} className="text-blue-500 animate-spin" />
+      <div className="flex h-full items-center justify-center bg-surface-secondary p-6" role="status">
+        <div className="flex w-full max-w-md items-start gap-3 rounded-2xl border border-border-light bg-surface-primary p-5 shadow-md">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-oe-blue/20 bg-oe-blue-subtle">
+            <Loader2 size={20} className="animate-spin text-oe-blue" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-content-primary">
+              {t('bim.overlay_loading_model_title', { defaultValue: 'Loading model…' })}
+            </h2>
+            <p className="mt-1 text-sm text-content-secondary">
+              {t('bim.overlay_loading_model_desc', { defaultValue: 'Fetching the model record. This usually takes only a moment.' })}
+            </p>
           </div>
-          <h2 className="oe-section-title mb-2">
-            {t('bim.overlay_loading_model_title', { defaultValue: 'Loading model…' })}
-          </h2>
-          <p className="text-sm text-content-secondary">
-            {t('bim.overlay_loading_model_desc', { defaultValue: 'Fetching the model record. This usually takes only a moment.' })}
-          </p>
         </div>
       </div>
     );
@@ -1308,19 +1202,19 @@ function NonReadyOverlay({ model, onUploadConverted, onDelete, onRetry, onInstal
   // `.bg` off an undefined value (see the belt-and-suspenders fallback),
   // so an unknown status string can never crash the overlay again.
   const processingConfig = {
-    icon: <Loader2 size={32} className="text-blue-500 animate-spin" />,
-    bg: 'bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800',
+    icon: <Loader2 size={20} className="text-oe-blue animate-spin" />,
+    bg: 'bg-oe-blue-subtle border-oe-blue/20',
     title: t('bim.overlay_processing_title'),
     desc: t('bim.overlay_processing_desc', { format: fmt }),
   };
   const needsConverterConfig = {
-    icon: <AlertTriangle size={32} className="text-semantic-warning" />,
+    icon: <AlertTriangle size={20} className="text-semantic-warning" />,
     bg: 'bg-semantic-warning-bg border-semantic-warning/30',
     title: t('bim.overlay_needs_converter_title'),
     desc: t('bim.overlay_needs_converter_desc', { format: fmt }),
   };
   const errorConfig = {
-    icon: <AlertCircle size={32} className="text-semantic-error" />,
+    icon: <AlertCircle size={20} className="text-semantic-error" />,
     bg: 'bg-semantic-error-bg border-semantic-error/30',
     title: t('bim.overlay_error_title'),
     desc: t('bim.overlay_error_desc'),
@@ -1330,7 +1224,7 @@ function NonReadyOverlay({ model, onUploadConverted, onDelete, onRetry, onInstal
   // calm, informational state - amber, not red - so the user understands the
   // file simply has nothing to convert rather than thinking it broke (#197).
   const emptyModelConfig = {
-    icon: <AlertTriangle size={32} className="text-semantic-warning" />,
+    icon: <AlertTriangle size={20} className="text-semantic-warning" />,
     bg: 'bg-semantic-warning-bg border-semantic-warning/30',
     title: t('bim.overlay_empty_model_title', { defaultValue: 'No model elements found' }),
     desc: t('bim.overlay_empty_model_desc', {
@@ -1359,7 +1253,7 @@ function NonReadyOverlay({ model, onUploadConverted, onDelete, onRetry, onInstal
   const c =
     configs[model.status] ??
     configs.error ?? {
-      icon: <AlertCircle size={32} className="text-content-tertiary" />,
+      icon: <AlertCircle size={20} className="text-content-tertiary" />,
       bg: 'bg-surface-secondary border-border-light',
       title: t('bim.overlay_error_title', { defaultValue: 'Could not load model' }),
       desc: t('bim.overlay_error_desc', {
@@ -1502,26 +1396,28 @@ function NonReadyOverlay({ model, onUploadConverted, onDelete, onRetry, onInstal
         });
 
   return (
-    <div className="flex flex-col items-center justify-center h-full bg-surface-secondary" role={isProcessing ? 'status' : 'alert'}>
-      <div className="text-center max-w-md px-6 w-full">
-        <div className={`mx-auto w-20 h-20 rounded-2xl ${c.bg} border flex items-center justify-center mb-5`}>{c.icon}</div>
-        <h2 className="oe-section-title mb-2">{headlineTitle}</h2>
-        <p className="text-sm text-content-secondary mb-2 whitespace-pre-line">{description}</p>
+    <div className="flex h-full items-center justify-center overflow-y-auto bg-surface-secondary p-4 sm:p-6" role={isProcessing ? 'status' : 'alert'}>
+      <div className="w-full max-w-md rounded-2xl border border-border-light bg-surface-primary p-5 shadow-md">
+        <div className="flex items-start gap-3">
+          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${c.bg}`}>{c.icon}</span>
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-content-primary">{headlineTitle}</h2>
+            <p className="mt-1 whitespace-pre-line text-sm text-content-secondary">{description}</p>
+            <p className="mt-1 truncate text-xs text-content-tertiary" title={model.name}>{model.name}{model.file_size ? ` · ${formatFileSize(model.file_size)}` : ''}</p>
+          </div>
+        </div>
         {technicalDetails && (
-          <div className="mb-3 mx-auto max-w-sm">
-            {/* Collapsed by default: a short "Conversion failed" affordance.
-                Click reveals the full raw backend error below. Real <button>
-                with aria-expanded so it is keyboard- and screen-reader
-                accessible (the previous inline dump showed the stderr to
-                everyone, every time). */}
+          <div className="mt-3">
+            {/* Collapsed by default: a short "Conversion failed" affordance;
+                the raw backend error opens on demand. */}
             <button
               type="button"
               onClick={() => setDetailsExpanded((v) => !v)}
               aria-expanded={detailsExpanded}
               data-testid="bim-overlay-error-details-toggle"
-              className="inline-flex items-center gap-1 text-2xs text-content-tertiary hover:text-content-secondary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue/40 rounded"
+              className="inline-flex items-center gap-1 rounded-sm text-xs text-content-tertiary transition-colors hover:text-content-primary"
             >
-              {detailsExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+              {detailsExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
               {detailsExpanded
                 ? t('bim.overlay_hide_details', { defaultValue: 'Hide details' })
                 : t('bim.overlay_show_error_details', {
@@ -1529,16 +1425,15 @@ function NonReadyOverlay({ model, onUploadConverted, onDelete, onRetry, onInstal
                   })}
             </button>
             {detailsExpanded && (
-              <pre className="mt-2 p-2 text-left text-2xs bg-surface-secondary border border-border-light rounded-md text-content-tertiary whitespace-pre-wrap font-mono">
+              <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg border border-border-light bg-surface-secondary p-2 text-left font-mono text-2xs text-content-tertiary">
                 {technicalDetails}
               </pre>
             )}
           </div>
         )}
-        <p className="text-2xs text-content-quaternary mb-6">{model.name}{model.file_size ? ` · ${formatFileSize(model.file_size)}` : ''}</p>
 
         {isProcessing && (
-          <div className="mx-auto max-w-sm mb-6" data-testid="bim-overlay-processing">
+          <div className="mt-4 border-t border-border-light pt-4" data-testid="bim-overlay-processing">
             <ConversionStages
               stages={stagesFor(BIM_STAGES, stageFromServer(model.conversion_stage))}
               current={stageFromServer(model.conversion_stage)}
@@ -1550,40 +1445,40 @@ function NonReadyOverlay({ model, onUploadConverted, onDelete, onRetry, onInstal
         )}
 
         {!isProcessing && (
-          <div className="flex items-center justify-center gap-3 flex-wrap">
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             {showInstallButton && (
-              <button
+              <Button
+                variant="primary"
                 onClick={handleInstall}
-                disabled={isInstalling}
+                loading={isInstalling}
                 aria-label={installButtonLabel}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-semantic-warning text-white text-sm font-semibold hover:bg-semantic-warning transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                icon={<DownloadCloud size={16} />}
               >
-                {isInstalling ? <Loader2 size={16} className="animate-spin" /> : <DownloadCloud size={16} />}
                 {installButtonLabel}
-              </button>
+              </Button>
             )}
             {showRetryButton && (
-              <button
+              <Button
+                variant="primary"
                 onClick={handleRetry}
-                disabled={isRetrying}
+                loading={isRetrying}
                 aria-label={t('bim.overlay_retry_btn', { defaultValue: 'Retry conversion' })}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-oe-blue text-white text-sm font-semibold hover:bg-oe-blue-dark transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                icon={<RotateCcw size={16} />}
               >
-                {isRetrying ? <Loader2 size={16} className="animate-spin" /> : <RotateCcw size={16} />}
                 {isRetrying
                   ? t('bim.overlay_retry_in_progress', { defaultValue: 'Retrying…' })
                   : t('bim.overlay_retry_btn', { defaultValue: 'Retry conversion' })}
-              </button>
+              </Button>
             )}
             {canUpload && (
-            <button onClick={onUploadConverted} aria-label={t('bim.overlay_upload_converted_btn')} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-primary border border-border-light text-content-secondary text-sm font-medium hover:bg-surface-secondary transition-colors">
-              <UploadCloud size={16} /> {t('bim.overlay_upload_converted_btn')}
-            </button>
+              <Button variant="secondary" onClick={onUploadConverted} aria-label={t('bim.overlay_upload_converted_btn')} icon={<UploadCloud size={16} />}>
+                {t('bim.overlay_upload_converted_btn')}
+              </Button>
             )}
             {canDelete && (
-            <button onClick={onDelete} aria-label={t('bim.overlay_delete_btn')} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-primary border border-border-light text-content-secondary text-sm font-medium hover:bg-semantic-error-bg hover:text-semantic-error hover:border-semantic-error/30 transition-colors">
-              <Trash2 size={16} /> {t('bim.overlay_delete_btn')}
-            </button>
+              <Button variant="ghost" onClick={onDelete} aria-label={t('bim.overlay_delete_btn')} icon={<Trash2 size={16} />} className="text-semantic-error hover:bg-semantic-error-bg">
+                {t('bim.overlay_delete_btn')}
+              </Button>
             )}
             {!canUpload && (
               <p data-testid="bim-overlay-read-only" className="w-full text-xs text-content-tertiary">
@@ -1700,547 +1595,302 @@ function LandingPage({ projectId, onUploadComplete: _onUploadComplete, breadcrum
   }, [file, projectId, modelName, conversionDepth, generatePdfSheets, startGlobalUpload, addToast, t, resetForm]);
 
   const features = [
-    { icon: Eye, color: 'bg-blue-50 dark:bg-blue-950/20 border-blue-100 dark:border-blue-800', ic: 'text-blue-500', title: t('bim.landing_feat_3d_title'), desc: t('bim.landing_feat_3d_desc') },
-    { icon: Layers, color: 'bg-semantic-success-bg border-semantic-success/30', ic: 'text-semantic-success', title: t('bim.landing_feat_extract_title'), desc: t('bim.landing_feat_extract_desc') },
-    { icon: Link2, color: 'bg-violet-50 dark:bg-violet-950/20 border-violet-100 dark:border-violet-800', ic: 'text-violet-500', title: t('bim.landing_feat_boq_title'), desc: t('bim.landing_feat_boq_desc') },
-    { icon: Ruler, color: 'bg-orange-50 dark:bg-orange-950/20 border-orange-100 dark:border-orange-800', ic: 'text-orange-500', title: t('bim.landing_feat_qty_title'), desc: t('bim.landing_feat_qty_desc') },
-    { icon: Building2, color: 'bg-pink-50 dark:bg-pink-950/20 border-pink-100 dark:border-pink-800', ic: 'text-pink-500', title: t('bim.landing_feat_compare_title'), desc: t('bim.landing_feat_compare_desc') },
-    { icon: Globe2, color: 'bg-cyan-50 dark:bg-cyan-950/20 border-cyan-100 dark:border-cyan-800', ic: 'text-cyan-500', title: t('bim.landing_feat_format_title'), desc: t('bim.landing_feat_format_desc') },
+    { icon: Eye, title: t('bim.landing_feat_3d_title'), desc: t('bim.landing_feat_3d_desc') },
+    { icon: Layers, title: t('bim.landing_feat_extract_title'), desc: t('bim.landing_feat_extract_desc') },
+    { icon: Link2, title: t('bim.landing_feat_boq_title'), desc: t('bim.landing_feat_boq_desc') },
+    { icon: Ruler, title: t('bim.landing_feat_qty_title'), desc: t('bim.landing_feat_qty_desc') },
+    { icon: Building2, title: t('bim.landing_feat_compare_title'), desc: t('bim.landing_feat_compare_desc') },
+    { icon: Globe2, title: t('bim.landing_feat_format_title'), desc: t('bim.landing_feat_format_desc') },
   ];
+
+  // Drop, browse and "Open from project files" all land here, so a picked
+  // file takes the same route as a dropped one (DWG handoff, mesh import).
+  const acceptFile = useCallback((f: File) => {
+    const ext = getFileExtension(f.name);
+    if (DWG_EXTENSIONS.has(ext)) { handleLandingDwg(f); return; }
+    if (isMeshImportFile(f.name)) {
+      setMeshImportFile(f);
+      if (!modelName) setModelName(f.name.replace(/\.[^.]+$/, ''));
+      return;
+    }
+    if (!CAD_EXTENSIONS.has(ext)) {
+      addToast({ type: 'error', title: t('bim.upload_unsupported_format', { defaultValue: 'Unsupported file format. Please upload RVT, IFC or DWG files.' }) });
+      return;
+    }
+    setFile(f);
+    if (!modelName) setModelName(f.name.replace(/\.[^.]+$/, ''));
+  }, [handleLandingDwg, modelName, addToast, t]);
+
+  const [showProjectFilePicker, setShowProjectFilePicker] = useState(false);
+  const [pickingFileId, setPickingFileId] = useState<string | null>(null);
+  const handlePickProjectFile = useCallback(async (picked: PickedProjectFile) => {
+    // A model this project already converted is opened, not converted again.
+    if (picked.kind === 'bim_model') {
+      setShowProjectFilePicker(false);
+      onSelectModel?.(picked.id);
+      return;
+    }
+    setPickingFileId(picked.id);
+    try {
+      const f = await pickedProjectFileToFile(picked);
+      setShowProjectFilePicker(false);
+      acceptFile(f);
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: t('project_files.pick_failed_title', { defaultValue: 'Could not open that file' }),
+        message:
+          err instanceof Error
+            ? err.message
+            : t('project_files.pick_failed_msg', { defaultValue: 'The file could not be read from the project. Try again.' }),
+      });
+    } finally {
+      setPickingFileId(null);
+    }
+  }, [acceptFile, onSelectModel, addToast, t]);
 
   return (
     <>
-    <div className="flex flex-col -mx-4 sm:-mx-7 -mt-6 -mb-6 border-s border-border-light" style={{ height: 'calc(100vh - 56px)' }}>
-      <div className="px-6 pt-4 pb-3 border-b border-border-light"><Breadcrumb items={breadcrumbItems} /></div>
-      {/* Soft modern background - calm base gradient plus two muted
-          blurred colour blobs (top-left blue, bottom-right violet) for
-          subtle depth.  Restrained on purpose: enough colour to feel
-          "designed" without competing with the foreground content. */}
-      <div className="relative flex-1 overflow-hidden bg-gradient-to-br from-slate-50 via-white to-blue-50/30 dark:from-gray-950 dark:via-gray-900 dark:to-slate-900">
-        {/* Decorative cubes - tiled SVG pattern.  Large sparse tile
-            (960×720) so cubes feel airy, not cluttered.  Stroke + fill
-            both near-invisible (0.015 / 0.12) so the layer is pure
-            texture.  Container uses `overflow-hidden` so the scrollbar
-            the user was seeing is gone — the landing content scrolls
-            inside its own inner area instead. */}
-        <svg
-          aria-hidden
-          className="pointer-events-none absolute inset-0 w-full h-full z-0 text-content-tertiary"
-          preserveAspectRatio="xMidYMid slice"
-        >
-          <defs>
-            <linearGradient id="bimCubeFadeTop" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="currentColor" stopOpacity="0.012" />
-              <stop offset="100%" stopColor="currentColor" stopOpacity="0.003" />
-            </linearGradient>
-            <linearGradient id="bimCubeFadeLeft" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="currentColor" stopOpacity="0.009" />
-              <stop offset="100%" stopColor="currentColor" stopOpacity="0.002" />
-            </linearGradient>
-            <linearGradient id="bimCubeFadeRight" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="currentColor" stopOpacity="0.002" />
-              <stop offset="100%" stopColor="currentColor" stopOpacity="0.008" />
-            </linearGradient>
-            <symbol id="bimIsoCube" viewBox="-100 -120 200 240">
-              <polygon points="0,-100 90,-50 0,0 -90,-50" fill="url(#bimCubeFadeTop)" stroke="currentColor" strokeWidth="0.5" strokeOpacity="0.12" />
-              <polygon points="-90,-50 0,0 0,100 -90,50" fill="url(#bimCubeFadeLeft)" stroke="currentColor" strokeWidth="0.5" strokeOpacity="0.12" />
-              <polygon points="90,-50 0,0 0,100 90,50" fill="url(#bimCubeFadeRight)" stroke="currentColor" strokeWidth="0.5" strokeOpacity="0.12" />
-              <line x1="0" y1="-100" x2="0" y2="0" stroke="currentColor" strokeWidth="0.25" strokeOpacity="0.1" />
-            </symbol>
-            {/* Smaller denser tile - many small cubes so the page
-                reads as a subtle isometric grid rather than a few
-                big, heavy shapes.  520×400, cubes at scale ≈0.28-0.36. */}
-            <pattern id="bimCubeTile" x="0" y="0" width="520" height="400" patternUnits="userSpaceOnUse">
-              <g transform="translate(90 120) scale(0.32)"><use href="#bimIsoCube" /></g>
-              <g transform="translate(270 90) scale(0.28)"><use href="#bimIsoCube" /></g>
-              <g transform="translate(430 160) scale(0.3)"><use href="#bimIsoCube" /></g>
-              <g transform="translate(180 270) scale(0.36)"><use href="#bimIsoCube" /></g>
-              <g transform="translate(380 330) scale(0.26)"><use href="#bimIsoCube" /></g>
-              <g transform="translate(60 330)" opacity="0.1" stroke="currentColor" strokeWidth="0.4" fill="none">
-                <polygon points="0,-32 27,-16 0,0 -27,-16" />
-                <polygon points="-27,-16 0,0 0,32 -27,16" />
-                <polygon points="27,-16 0,0 0,32 27,16" strokeDasharray="3 3" />
-              </g>
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#bimCubeTile)" />
-        </svg>
-        {/* Content wrapper - compact layout + `overflow-y-auto` with
-            hidden scrollbar means scrolling still works on short
-            viewports but the scrollbar is invisible.  Tight padding
-            below so the typical 1080p viewport fits everything without
-            needing to scroll. */}
-        <div className="absolute inset-0 overflow-y-auto overflow-x-hidden scrollbar-none z-10">
-        <div aria-hidden className="pointer-events-none absolute -top-32 -left-32 w-[520px] h-[520px] rounded-full bg-blue-200/25 dark:bg-blue-500/10 blur-[140px]" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-32 -right-32 w-[520px] h-[520px] rounded-full bg-violet-200/20 dark:bg-violet-500/10 blur-[140px]" />
-        <div className="relative max-w-7xl mx-auto px-6 pt-6 pb-4">
+    <div className="space-y-5 animate-fade-in">
+      <Breadcrumb items={breadcrumbItems} />
+      <PageHeader
+        srTitle={t('nav.bim_viewer', { defaultValue: 'BIM Viewer' })}
+        subtitle={t('bim.intro_title', { defaultValue: 'Turn the model into priced quantities' })}
+        actions={
+          <>
+            <ModuleHelpButton tourId="bim" />
+            <ModuleGuideButton content={bimGuide} onCta={() => fileInputRef.current?.click()} />
+          </>
+        }
+      />
 
-          {/* Row 1: Upload card (left) + Hero text (right) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch mb-8">
-
-            {/* LEFT - Upload card */}
-            <div className="flex flex-col">
-              {canUpload ? (
-              <div className="rounded-2xl bg-white dark:bg-gray-800/60 border border-border-light shadow-lg shadow-black/5 dark:shadow-black/20 p-6 flex flex-col h-full">
-                <label
-                  aria-label={t('bim.landing_dropzone_aria', { defaultValue: 'Drop a BIM model, drawing or 3D mesh file here, or click to browse' })}
-                  /* Same arrangement as the modal drop zone: semantic name,
-                     formats supplied by the badge row as a description. The
-                     old label promised CSV and Excel to a screen reader on the
-                     one element whose handler rejects both. */
-                  aria-describedby="bim-landing-formats-list"
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    const f = e.dataTransfer.files?.[0];
-                    if (f) {
-                      const ext = getFileExtension(f.name);
-                      if (DWG_EXTENSIONS.has(ext)) { handleLandingDwg(f); return; }
-                      if (isMeshImportFile(f.name)) {
-                        setMeshImportFile(f);
-                        if (!modelName) setModelName(f.name.replace(/\.[^.]+$/, ''));
-                        return;
-                      }
-                      if (!CAD_EXTENSIONS.has(ext)) {
-                        addToast({ type: 'error', title: t('bim.upload_unsupported_format', { defaultValue: 'Unsupported file format. Please upload RVT, IFC or DWG files.' }) });
-                        return;
-                      }
-                      setFile(f);
-                      if (!modelName) setModelName(f.name.replace(/\.[^.]+$/, ''));
-                    }
-                  }}
-                  onDragOver={(e) => e.preventDefault()}
-                  className={`group/drop flex flex-col items-center justify-center gap-4 rounded-xl p-10 text-center cursor-pointer transition-all flex-1 ${
-                    file
-                      ? 'border-2 border-oe-blue bg-oe-blue/5'
-                      : 'border-2 border-dashed border-border-medium bg-gradient-to-br from-blue-50/60 via-white to-violet-50/40 dark:from-blue-950/20 dark:via-gray-800/40 dark:to-violet-950/20 hover:border-oe-blue/50 hover:shadow-md'
-                  }`}
-                >
-                  {file ? (
-                    <>
-                      <div className="w-14 h-14 rounded-2xl bg-oe-blue/10 flex items-center justify-center"><CheckCircle2 size={26} className="text-oe-blue" /></div>
-                      <p className="text-sm font-semibold text-content-primary">{file.name}</p>
-                      <p className="text-xs text-content-quaternary">{formatFileSize(file.size)}</p>
-                    </>
-                  ) : (
-                    <>
-                      <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-oe-blue/10 to-violet-500/10 flex items-center justify-center group-hover/drop:scale-110 transition-transform">
-                        <FileUp size={26} className="text-oe-blue" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold text-content-primary">{t('bim.landing_drop_here')}</p>
-                        {/* bim.landing_size_hint used to sit here reading
-                            "IFC, RVT, CSV, or Excel". Removed rather than
-                            reworded: it was a partial list directly above the
-                            badge row below, which lists all fifteen from the
-                            shared source, and two of the four things it named
-                            were not accepted by this input at all. CSV and
-                            Excel belong to the advanced two-slot data picker. */}
-                      </div>
-                      {/* Same list as the modal row, same source. This one
-                          showed four of fifteen. */}
-                      <div id="bim-landing-formats-list" data-testid="bim-landing-formats" className="flex flex-wrap items-center justify-center gap-2">
-                        {UPLOAD_FORMATS.map((fmt) => (
-                          /* Trailing space is a text node, not decoration:
-                             the accessible description joins text content and
-                             ignores CSS gap. See the modal row. */
-                          <Fragment key={fmt.ext}>
-                            <span
-                              className={`text-2xs font-mono px-2 py-1 rounded-md border font-semibold ${TIER_BADGE_CLASS[fmt.tier]}`}
-                            >
-                              {fmt.ext}
-                            </span>{' '}
-                          </Fragment>
-                        ))}
-                      </div>
-                      {/* Was literal JSX with no t() at all, so this line
-                          shipped English to all 29 locales. The whole sentence
-                          is one value rather than assembled from fragments:
-                          the version numbers stay put but the separator and
-                          the order around them are a translator's call. */}
-                      {converterRanges && (
-                        <p className="text-2xs text-content-quaternary leading-relaxed mt-1 text-center">
-                          {converterRanges}
-                        </p>
-                      )}
-                      <p className="text-2xs text-content-quaternary leading-relaxed max-w-[20rem] text-center">
-                        {t('bim.upload_format_note', {
-                          defaultValue:
-                            'IFC and RVT import with full properties, quantities and classifications. Mesh formats (glTF, OBJ, STL, DAE, FBX, PLY, 3DS) are geometry only - view and measure, no BIM data.',
-                        })}
-                      </p>
-                    </>
-                  )}
-                  <input ref={fileInputRef} type="file" accept={UPLOAD_ACCEPT} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; if (DWG_EXTENSIONS.has(getFileExtension(f.name))) { handleLandingDwg(f); return; } if (isMeshImportFile(f.name)) { setMeshImportFile(f); if (!modelName) setModelName(f.name.replace(/\.[^.]+$/, '')); return; } setFile(f); if (!modelName) setModelName(f.name.replace(/\.[^.]+$/, '')); }} />
-                </label>
-                {file && (
-                  <div className="mt-4 space-y-3">
-                    <input type="text" className="oe-input-lg w-full" placeholder={t('bim.model_name')} value={modelName} onChange={(e) => setModelName(e.target.value)} />
-                    {/* RVT-only options - RVT category extraction depth
-                        and sheet-to-PDF export don't apply to IFC uploads. */}
-                    {getFileExtension(file.name) === '.rvt' && (
-                      <>
-                        <div>
-                          <label className="block text-2xs font-semibold text-content-tertiary mb-1.5 uppercase tracking-wider">
-                            {t('bim.upload_depth_label', { defaultValue: 'Conversion depth' })}
-                          </label>
-                          <select
-                            className="oe-select-lg w-full"
-                            value={conversionDepth}
-                            onChange={(e) => setConversionDepth(e.target.value as 'standard' | 'medium' | 'complete')}
-                          >
-                            <option value="standard">{t('bim.upload_depth_standard', { defaultValue: 'Standard · main categories (fast)' })}</option>
-                            <option value="medium">{t('bim.upload_depth_medium', { defaultValue: 'Medium · extended categories (balanced)' })}</option>
-                            <option value="complete">{t('bim.upload_depth_complete', { defaultValue: 'Complete · all categories (slow)' })}</option>
-                          </select>
-                          <p className="mt-1 text-2xs text-content-quaternary leading-relaxed">
-                            {t('bim.upload_depth_help', { defaultValue: 'Controls how many RVT categories are extracted. Element IDs and full properties are always preserved.' })}
-                          </p>
-                        </div>
-                        <label className="flex items-start gap-2 cursor-pointer group">
-                          <input
-                            type="checkbox"
-                            checked={generatePdfSheets}
-                            onChange={(e) => setGeneratePdfSheets(e.target.checked)}
-                            className="mt-0.5 h-4 w-4 rounded border-border-medium text-oe-blue focus:ring-1 focus:ring-oe-blue cursor-pointer"
-                          />
-                          <div className="flex-1 min-w-0">
-                            <span className="block text-2xs font-medium text-content-primary group-hover:text-oe-blue transition-colors">
-                              {t('bim.upload_generate_pdf_label', { defaultValue: 'Also export existing project sheets as PDF (background)' })}
-                            </span>
-                            <span className="block text-2xs text-content-quaternary leading-relaxed mt-0.5">
-                              {t('bim.upload_generate_pdf_help', { defaultValue: 'Exports the sheets the designer prepared inside the model as a single PDF into Documents. Runs after the model is ready - upload is not delayed.' })}
-                            </span>
-                          </div>
-                        </label>
-                      </>
-                    )}
-                    {/* Background converter auto-install (no click). Renders
-                        only while installing or after a failed attempt. */}
-                    <ConverterReleaseNotice format={file?.name.split('.').pop()?.toUpperCase()} />
-                    <AutoInstallConverterNotice state={autoInstall} />
-                    {uploading && <div className="h-1.5 rounded-full bg-surface-tertiary overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-oe-blue to-blue-400 transition-all duration-300" style={{ width: `${uploadProgress}%` }} /></div>}
-                    {uploadError && <p className="text-xs text-semantic-error">{uploadError}</p>}
-                    <button onClick={handleUpload} disabled={uploading} className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition-all disabled:opacity-50 bg-oe-blue text-white hover:bg-oe-blue-dark active:scale-[0.98] shadow-md hover:shadow-lg">
-                      {uploading ? <Loader2 size={16} className="animate-spin" /> : <ArrowRight size={16} />}
-                      {uploading ? t('bim.landing_processing') : t('bim.landing_upload_process')}
-                    </button>
-                  </div>
-                )}
-              </div>
+      <section className="grid items-start gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        {/* Upload card */}
+        <div className="space-y-3">
+          {canUpload ? (
+          <div className="rounded-xl border border-border-light bg-surface-primary p-4 sm:p-5">
+            <label
+              aria-label={t('bim.landing_dropzone_aria', { defaultValue: 'Drop a BIM model, drawing or 3D mesh file here, or click to browse' })}
+              /* Semantic name here; the badge row below supplies the formats
+                 as the description, same as the modal drop zone. */
+              aria-describedby="bim-landing-formats-list"
+              onDrop={(e) => {
+                e.preventDefault();
+                const f = e.dataTransfer.files?.[0];
+                if (f) acceptFile(f);
+              }}
+              onDragOver={(e) => e.preventDefault()}
+              className={clsx(
+                'group/drop flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 px-4 py-8 text-center transition-colors',
+                file
+                  ? 'border-oe-blue bg-oe-blue-subtle'
+                  : 'border-dashed border-border hover:border-oe-blue hover:bg-oe-blue-subtle',
+              )}
+            >
+              {file ? (
+                <>
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-surface-primary text-oe-blue"><CheckCircle2 size={22} /></span>
+                  <span className="max-w-full truncate text-base font-medium text-content-primary">{file.name}</span>
+                  <span className="text-xs text-content-tertiary">{formatFileSize(file.size)}</span>
+                </>
               ) : (
-                <div data-testid="bim-landing-read-only" className="rounded-2xl bg-white dark:bg-gray-800/60 border border-border-light shadow-lg shadow-black/5 dark:shadow-black/20 p-6 flex flex-col h-full items-center justify-center text-center">
-                  <p className="text-sm text-content-secondary">
-                    {t('bim.landing_read_only', {
-                      defaultValue: 'Your role can open the models of this project but not upload new ones. Ask an editor to upload the model.',
+                <>
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-oe-blue-subtle text-oe-blue"><FileUp size={22} /></span>
+                  <span className="text-base font-medium text-content-primary">{t('bim.landing_drop_here')}</span>
+                  {/* Same list as the modal row, same source. */}
+                  <span id="bim-landing-formats-list" data-testid="bim-landing-formats" className="flex max-w-xl flex-wrap items-center justify-center gap-1">
+                    {UPLOAD_FORMATS.map((fmt) => (
+                      /* Trailing space is a text node: the accessible
+                         description joins text content and ignores CSS gap. */
+                      <Fragment key={fmt.ext}>
+                        <span className={`rounded-sm border px-1.5 py-0.5 font-mono text-2xs font-semibold ${TIER_BADGE_CLASS[fmt.tier]}`}>
+                          {fmt.ext}
+                        </span>{' '}
+                      </Fragment>
+                    ))}
+                  </span>
+                  {converterRanges && (
+                    <span className="text-xs text-content-tertiary">{converterRanges}</span>
+                  )}
+                  <span className="max-w-md text-xs leading-relaxed text-content-tertiary">
+                    {t('bim.upload_format_note', {
+                      defaultValue:
+                        'IFC and RVT import with full properties, quantities and classifications. Mesh formats (glTF, OBJ, STL, DAE, FBX, PLY, 3DS) are geometry only - view and measure, no BIM data.',
                     })}
-                  </p>
-                </div>
+                  </span>
+                </>
               )}
+              <input ref={fileInputRef} type="file" accept={UPLOAD_ACCEPT} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) acceptFile(f); }} />
+            </label>
 
-              {pendingDuplicate && (
-                <div className="mt-3">
-                  <BIMUploadDuplicatePrompt pending={pendingDuplicate} onDone={() => setPendingDuplicate(null)} />
+            {file ? (
+              <div className="mt-4 space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="bim-landing-model-name" className="oe-label">{t('bim.model_name')}</label>
+                    <input id="bim-landing-model-name" type="text" className="oe-input w-full" placeholder={t('bim.model_name')} value={modelName} onChange={(e) => setModelName(e.target.value)} />
+                  </div>
+                  {/* RVT-only options: category depth and sheet export do not apply to IFC. */}
+                  {getFileExtension(file.name) === '.rvt' && (
+                    <div>
+                      <label htmlFor="bim-landing-depth" className="oe-label">
+                        {t('bim.upload_depth_label', { defaultValue: 'Conversion depth' })}
+                      </label>
+                      <select
+                        id="bim-landing-depth"
+                        className="oe-select w-full"
+                        value={conversionDepth}
+                        title={t('bim.upload_depth_help', { defaultValue: 'Controls how many RVT categories are extracted. Element IDs and full properties are always preserved.' })}
+                        onChange={(e) => setConversionDepth(e.target.value as 'standard' | 'medium' | 'complete')}
+                      >
+                        <option value="standard">{t('bim.upload_depth_standard', { defaultValue: 'Standard · main categories (fast)' })}</option>
+                        <option value="medium">{t('bim.upload_depth_medium', { defaultValue: 'Medium · extended categories (balanced)' })}</option>
+                        <option value="complete">{t('bim.upload_depth_complete', { defaultValue: 'Complete · all categories (slow)' })}</option>
+                      </select>
+                    </div>
+                  )}
                 </div>
-              )}
-              {/* Active upload progress */}
-              {activeUploads.length > 0 && (
-                <div className="mt-3 space-y-2">
-                  {activeUploads.map((job) => (
-                    <BIMUploadJobRow key={job.id} job={job} variant="landing" />
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* RIGHT - Hero text + local-processing badge (chip styled to
-                match /dwg-takeoff so the trust signal reads identically
-                across CAD modules). The decorative animation was
-                removed to keep the page calm and let the modern mesh
-                background carry the visual weight. */}
-            <div className="flex flex-col justify-center gap-4">
-              <div>
-                <h1 className="text-2xl font-semibold text-content-primary tracking-tight leading-tight">{t('bim.landing_hero_title')}</h1>
-                <p className="text-base text-content-secondary mt-3 leading-relaxed">
-                  {t('bim.landing_hero_subtitle')}
-                </p>
-                <p className="text-xs text-content-tertiary mt-3 leading-relaxed">
-                  {/* Deliberately plain ASCII, and deliberately by category.
-                      The old text named neither of the two mesh tiers, which is
-                      the omission the user reported, and spelling out seven of
-                      the eleven mesh formats would just be the same defect in a
-                      new place. The four clauses map to the four tiers in
-                      uploadFormats.ts, so this stays true when a format is
-                      added.
-
-                      The escapes it used to carry were doubled in the locale
-                      files, so 25 of 29 rendered a literal backslash-u-2013
-                      rather than a dash. Keeping this line free of dashes,
-                      middle dots and arrows means there is nothing left to
-                      double. Version ranges are shown on the same screen,
-                      read from the converter list. */}
-                  {t('bim.landing_formats_detailed', { defaultValue: 'RVT and IFC models, 3D mesh formats, and element data as CSV or Excel. DWG and DXF drawings are routed to DWG Takeoff.' })}
-                </p>
-                <div className="mt-4 flex items-center justify-start">
-                  <div className="inline-flex flex-wrap items-center gap-2 px-4 py-2 rounded-full bg-semantic-success/10 border border-semantic-success/20">
-                    <ShieldCheck size={14} className="text-semantic-success shrink-0" />
-                    <span className="text-xs text-semantic-success font-medium">
-                      {t('common.local_processing', { defaultValue: '100% Local Processing \u00B7 Your files never leave your computer' })}
+                {getFileExtension(file.name) === '.rvt' && (
+                  <label className="flex cursor-pointer items-start gap-2">
+                    <input
+                      type="checkbox"
+                      checked={generatePdfSheets}
+                      onChange={(e) => setGeneratePdfSheets(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 cursor-pointer rounded-sm border-border text-oe-blue"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm text-content-primary">
+                        {t('bim.upload_generate_pdf_label', { defaultValue: 'Also export existing project sheets as PDF (background)' })}
+                      </span>
+                      <span className="mt-0.5 block text-xs leading-relaxed text-content-tertiary">
+                        {t('bim.upload_generate_pdf_help', { defaultValue: 'Exports the sheets the designer prepared inside the model as a single PDF into Documents. Runs after the model is ready - upload is not delayed.' })}
+                      </span>
                     </span>
-                    <span className="text-2xs text-semantic-success">|</span>
-                    <a
-                      href="https://github.com/datadrivenconstruction/cad2data-Revit-IFC-DWG-DGN-pipeline-with-conversion-validation-qto"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-2xs text-semantic-success hover:text-semantic-success hover:underline whitespace-nowrap"
-                    >
-                      {t('common.powered_by_cad2data', { defaultValue: 'Powered by DDC Converters 2.0' })}
-                    </a>
-                  </div>
+                  </label>
+                )}
+                {/* Background converter auto-install (no click); renders only while installing or after a failure. */}
+                <ConverterReleaseNotice format={file?.name.split('.').pop()?.toUpperCase()} />
+                <AutoInstallConverterNotice state={autoInstall} />
+                {uploading && <div className="h-1 overflow-hidden rounded-full bg-surface-tertiary"><div className="h-full rounded-full bg-oe-blue transition-all duration-300" style={{ width: `${uploadProgress}%` }} /></div>}
+                {uploadError && <p className="text-xs text-semantic-error">{uploadError}</p>}
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button variant="primary" onClick={handleUpload} loading={uploading} icon={<ArrowRight size={16} />}>
+                    {uploading ? t('bim.landing_processing') : t('bim.landing_upload_process')}
+                  </Button>
+                  <Button variant="ghost" onClick={resetForm} disabled={uploading}>
+                    {t('common.cancel', { defaultValue: 'Cancel' })}
+                  </Button>
                 </div>
-                <DesignOffer variant="empty" />
               </div>
+            ) : (
+              <div className="mt-3">
+                <Button
+                  variant="secondary"
+                  icon={<FolderOpen size={16} />}
+                  onClick={() => setShowProjectFilePicker(true)}
+                  data-testid="bim-landing-open-from-project-files"
+                  className="w-full justify-center"
+                >
+                  {t('project_files.open_from_project', { defaultValue: 'Open from project files' })}
+                </Button>
+              </div>
+            )}
+
+            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border-light pt-3 text-xs text-content-tertiary">
+              <span className="inline-flex items-center gap-1">
+                <ShieldCheck size={14} className="shrink-0 text-semantic-success" />
+                {t('common.local_processing', { defaultValue: '100% Local Processing · Your files never leave your computer' })}
+              </span>
+              <a
+                href="https://github.com/datadrivenconstruction/cad2data-Revit-IFC-DWG-DGN-pipeline-with-conversion-validation-qto"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="whitespace-nowrap hover:text-content-primary hover:underline"
+              >
+                {t('common.powered_by_cad2data', { defaultValue: 'Powered by DDC Converters 2.0' })}
+              </a>
+              <BIMConverterStatusBanner variant="chip" className="ms-auto" />
             </div>
           </div>
-
-          {/* Row 2: Feature cards - 3x2 grid */}
-          <div>
-            <h2 className="oe-overline mb-3">
-              {t('bim.landing_what_you_get', { defaultValue: 'What you get' })}
-            </h2>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-              {features.map((f, i) => (
-                <div key={i} className="flex items-start gap-3 rounded-xl p-4 bg-white dark:bg-gray-800/40 border border-border-light/60 hover:border-border-light hover:shadow-sm transition-all">
-                  <div className={`w-8 h-8 rounded-lg ${f.color} border flex items-center justify-center shrink-0`}><f.icon size={15} className={f.ic} /></div>
-                  <div className="min-w-0">
-                    <h3 className="oe-card-title">{f.title}</h3>
-                    <p className="text-2xs text-content-tertiary leading-snug mt-1">{f.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Row 3 removed - models now in fixed bottom filmstrip only */}
-          {false as boolean && (
-            <div className="hidden">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {(landingModels ?? []).map((m) => {
-                  const fmt = (m.model_format || m.format || '').toUpperCase();
-                  const isError = m.status === 'error' || m.status === 'needs_converter';
-                  const isProcessing = m.status === 'processing';
-                  const isReady = m.status === 'ready';
-
-                  const statusColor = isReady
-                    ? 'bg-semantic-success'
-                    : isProcessing
-                      ? 'bg-semantic-warning animate-pulse'
-                      : isError
-                        ? 'bg-semantic-error'
-                        : 'bg-content-quaternary';
-
-                  const statusLabel = isReady
-                    ? t('bim.status_ready', { defaultValue: 'Ready' })
-                    : m.status === 'needs_converter'
-                      ? t('bim.status_needs_converter', { defaultValue: 'Needs Converter' })
-                      : isProcessing
-                        ? t('bim.status_processing', { defaultValue: 'Processing' })
-                        : isError
-                          ? t('bim.status_error', { defaultValue: 'Error' })
-                          : m.status;
-
-                  const statusTextColor = isReady
-                    ? 'text-semantic-success'
-                    : isProcessing
-                      ? 'text-semantic-warning'
-                      : isError
-                        ? 'text-semantic-error'
-                        : 'text-content-tertiary';
-
-                  const borderAccent = isReady
-                    ? 'border-l-emerald-400'
-                    : isProcessing
-                      ? 'border-l-amber-400'
-                      : isError
-                        ? 'border-l-red-400'
-                        : 'border-l-gray-300 dark:border-l-gray-600';
-
-                  const timeAgo = m.created_at ? (() => {
-                    const diff = Date.now() - new Date(m.created_at!).getTime();
-                    const mins = Math.floor(diff / 60000);
-                    if (mins < 1) return t('bim.just_now', { defaultValue: 'just now' });
-                    if (mins < 60) return t('bim.time_mins_ago', { defaultValue: '{{count}}m ago', count: mins });
-                    const hrs = Math.floor(mins / 60);
-                    if (hrs < 24) return t('bim.time_hours_ago', { defaultValue: '{{count}}h ago', count: hrs });
-                    const days = Math.floor(hrs / 24);
-                    return t('bim.time_days_ago', { defaultValue: '{{count}}d ago', count: days });
-                  })() : '';
-
-                  return (
-                    <button
-                      key={m.id}
-                      onClick={() => onSelectModel?.(m.id)}
-                      className={`group relative w-full text-left rounded-xl border border-border-light border-l-[3px] ${borderAccent} bg-white dark:bg-gray-800/50 p-4 hover:shadow-lg hover:border-oe-blue/30 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer`}
-                    >
-                      {/* Delete button - visible on hover */}
-                      {onDeleteModel && (
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); onDeleteModel(m.id, m.name); }}
-                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onDeleteModel(m.id, m.name); } }}
-                          aria-label={t('bim.delete_model', { defaultValue: 'Delete model' })}
-                          className="absolute top-3 end-3 p-1.5 rounded-lg text-content-quaternary hover:text-semantic-error hover:bg-semantic-error-bg opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all z-10"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      )}
-
-                      {/* Card content */}
-                      <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-oe-blue/10 to-blue-50 dark:to-blue-950/20 border border-oe-blue/15 flex items-center justify-center shrink-0">
-                          <Cuboid size={20} className="text-oe-blue" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold text-content-primary truncate pe-6" title={m.name}>{m.name}</p>
-                          <div className="flex items-center gap-2 mt-1">
-                            {fmt && (
-                              <span className="text-2xs font-mono px-1.5 py-0.5 rounded-md bg-oe-blue/10 text-oe-blue border border-oe-blue/15 font-semibold leading-none">
-                                .{fmt.toLowerCase()}
-                              </span>
-                            )}
-                            <div className="flex items-center gap-1">
-                              <span className={`w-1.5 h-1.5 rounded-full ${statusColor}`} />
-                              <span className={`text-2xs font-medium ${statusTextColor}`}>{statusLabel}</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Footer stats */}
-                      <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-border-light/60">
-                        <div className="flex items-center gap-3 text-2xs text-content-quaternary tabular-nums">
-                          {isProcessing && (m.element_count ?? 0) === 0 ? (
-                            <span className="inline-block w-20 h-3 rounded bg-surface-tertiary animate-pulse" />
-                          ) : (
-                            <>
-                              <span className="flex items-center gap-1">
-                                <Layers size={12} className="text-content-quaternary" />
-                                {t('bim.element_count', { defaultValue: '{{count}} elements', count: m.element_count ?? 0 })}
-                              </span>
-                              {(m.storey_count ?? 0) > 0 && (
-                                <span className="flex items-center gap-1">
-                                  <Building2 size={12} className="text-content-quaternary" />
-                                  {t('bim.storey_count', { defaultValue: '{{count}} levels', count: m.storey_count })}
-                                </span>
-                              )}
-                            </>
-                          )}
-                        </div>
-                        {timeAgo && (
-                          <span className="flex items-center gap-1 text-2xs text-content-quaternary">
-                            <CalendarDays size={10} />
-                            {timeAgo}
-                          </span>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+          ) : (
+            <div data-testid="bim-landing-read-only" className="rounded-xl border border-border-light bg-surface-primary p-5 text-sm text-content-secondary">
+              {t('bim.landing_read_only', {
+                defaultValue: 'Your role can open the models of this project but not upload new ones. Ask an editor to upload the model.',
+              })}
             </div>
           )}
 
+          {pendingDuplicate && (
+            <BIMUploadDuplicatePrompt pending={pendingDuplicate} onDone={() => setPendingDuplicate(null)} />
+          )}
+          {activeUploads.length > 0 && (
+            <div className="space-y-2">
+              {activeUploads.map((job) => (
+                <BIMUploadJobRow key={job.id} job={job} variant="landing" />
+              ))}
+            </div>
+          )}
         </div>
-        </div>
-      </div>
 
-      {/* ── Bottom Filmstrip: Your Models - always visible so the user
-           keeps a consistent anchor to switch or upload models.
-           Previously guarded by `landingModels.length > 0` which made the
-           panel appear on first render then vanish when the LandingPage
-           unmounted into the main view.  Keeping it always-rendered with
-           an empty-state string removes that flicker. ── */}
-      <div className="shrink-0 border-t border-border-light bg-surface-primary">
-          <div className="flex items-center px-4 py-1.5">
-            <Database size={14} className="text-content-tertiary mr-2 shrink-0" />
-            <span className="text-xs font-semibold text-content-primary">
-              {t('bim.your_models', { defaultValue: 'Your Models' })}
-            </span>
-            <span className="text-2xs text-content-quaternary ml-1.5">({(landingModels ?? []).length})</span>
-          </div>
-          <div className="flex items-center gap-2 px-4 pb-2.5 overflow-x-auto">
-            {(!landingModels || landingModels.length === 0) && (
-              <>
-                <span className="text-2xs text-content-quaternary italic py-1">
-                  {t('bim.no_models_yet', { defaultValue: 'No models uploaded yet' })}
+        {/* What you get + the project's models */}
+        <div className="rounded-xl border border-border-light bg-surface-primary p-4 sm:p-5">
+          <h2 className="text-lg font-semibold text-content-primary">{t('bim.landing_what_you_get', { defaultValue: 'What you get' })}</h2>
+          <p className="mt-1 text-sm leading-relaxed text-content-secondary">{t('bim.landing_hero_subtitle')}</p>
+          {/* Plain wording by category: the four clauses map to the four tiers in uploadFormats.ts. */}
+          <p className="mt-1 text-xs leading-relaxed text-content-tertiary">
+            {t('bim.landing_formats_detailed', { defaultValue: 'RVT and IFC models, 3D mesh formats, and element data as CSV or Excel. DWG and DXF drawings are routed to DWG Takeoff.' })}
+          </p>
+          <ul className="mt-4 grid gap-x-4 gap-y-3 sm:grid-cols-2">
+            {features.map((feat) => (
+              <li key={feat.title} className="flex items-start gap-2.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-oe-blue"><feat.icon size={14} /></span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium text-content-primary">{feat.title}</span>
+                  <span className="mt-0.5 line-clamp-2 block text-xs leading-snug text-content-tertiary" title={feat.desc}>{feat.desc}</span>
                 </span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-4 border-t border-border-light pt-3">
+            <p className="oe-overline mb-2">
+              {t('bim.your_models', { defaultValue: 'Your Models' })}
+              <span className="ms-1 tabular-nums text-content-quaternary">{(landingModels ?? []).length}</span>
+            </p>
+            {(!landingModels || landingModels.length === 0) ? (
+              <div className="space-y-2">
+                <p className="rounded-lg bg-surface-secondary px-3 py-2 text-xs text-content-tertiary">
+                  {t('bim.no_models_yet', { defaultValue: 'No models uploaded yet' })}
+                </p>
                 <DesignOffer variant="empty" />
-              </>
+              </div>
+            ) : (
+              <div className="flex max-h-48 flex-col gap-1 overflow-y-auto" role="list">
+                {landingModels.map((m) => (
+                  <ModelTab
+                    key={m.id}
+                    model={m}
+                    isActive={false}
+                    layout="row"
+                    onClick={() => onSelectModel?.(m.id)}
+                    onDelete={onDeleteModel ? () => onDeleteModel(m.id, m.name) : undefined}
+                  />
+                ))}
+              </div>
             )}
-            {(landingModels ?? []).map((m) => {
-              const fmt = (m.model_format || m.format || '').toUpperCase();
-              const status = m.status;
-              const isReady = status === 'ready';
-              const isDegraded = status === 'degraded';
-              const isEmptyModel = status === 'empty_model';
-              const isProcessing = status === 'processing';
-              const isError = status === 'error' || status === 'needs_converter';
-              let statusDot = 'bg-content-quaternary';
-              if (isReady) statusDot = 'bg-semantic-success';
-              else if (isDegraded || isEmptyModel) statusDot = 'bg-semantic-warning';
-              else if (isProcessing) statusDot = 'bg-semantic-warning animate-pulse';
-              else if (isError) statusDot = 'bg-semantic-error';
-
-              let statusText: string = m.status;
-              if (isReady) statusText = t('bim.status_ready', { defaultValue: 'Ready' });
-              else if (isDegraded) statusText = t('bim.status_degraded', { defaultValue: 'Imported (no quantities)' });
-              else if (isEmptyModel) statusText = t('bim.status_empty_model', { defaultValue: 'No elements' });
-              else if (isProcessing) statusText = t('bim.status_processing', { defaultValue: 'Processing' });
-
-              return (
-                <button
-                  key={m.id}
-                  onClick={() => onSelectModel?.(m.id)}
-                  className="group relative shrink-0 w-52 text-start rounded-lg border border-border-light bg-surface-secondary hover:bg-surface-tertiary hover:border-oe-blue/30 hover:shadow-md transition-all duration-200 overflow-hidden"
-                >
-                  {onDeleteModel && (
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      aria-label={t('bim.delete_model', { defaultValue: 'Delete model' })}
-                      onClick={(e) => { e.stopPropagation(); onDeleteModel(m.id, m.name); }}
-                      onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); onDeleteModel(m.id, m.name); } }}
-                      className="absolute top-1.5 right-1.5 p-1 rounded text-content-quaternary hover:text-semantic-error hover:bg-semantic-error-bg opacity-0 group-hover:opacity-100 transition-all z-10"
-                    >
-                      <Trash2 size={12} />
-                    </span>
-                  )}
-                  <div className="px-3 py-2.5">
-                    <div className="flex items-center gap-1.5 mb-1">
-                      <Cuboid size={12} className="shrink-0 text-content-tertiary" />
-                      <span className="text-2xs font-semibold text-content-primary truncate">{m.name}</span>
-                      {fmt && (
-                        <span className="text-2xs font-mono font-semibold px-1 py-0.5 rounded bg-oe-blue/10 text-oe-blue border border-oe-blue/15 shrink-0">.{fmt.toLowerCase()}</span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 text-2xs text-content-quaternary">
-                      <span className="flex items-center gap-1">
-                        <span className={`w-1.5 h-1.5 rounded-full ${statusDot}`} />
-                        {statusText}
-                      </span>
-                      {(m.element_count ?? 0) > 0 && (
-                        <>
-                          <span>&middot;</span>
-                          <span>{m.element_count} {t('bim.elements', { defaultValue: 'elements' })}</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
           </div>
         </div>
+      </section>
     </div>
+    <ProjectFilePicker
+      open={showProjectFilePicker}
+      onClose={() => setShowProjectFilePicker(false)}
+      projectId={projectId}
+      accepted={BIM_VIEWER_FORMATS}
+      moduleKinds={BIM_PICKER_KINDS}
+      onPick={handlePickProjectFile}
+      busyId={pickingFileId}
+    />
     {meshImportFile && projectId && (
       <MeshImportDialog
         projectId={projectId}
@@ -2383,6 +2033,24 @@ export function BIMPage() {
   const setAssetCardEnabled = useBIMViewerStore((s) => s.setAssetCardEnabled);
   const qualityMode = useBIMViewerStore((s) => s.qualityMode);
   const setQualityMode = useBIMViewerStore((s) => s.setQualityMode);
+  // The viewer card fills the window below its own top edge.
+  const [viewerCardEl, viewerCardRef] = useState<HTMLDivElement | null>(null);
+  const [viewerCardHeight, setViewerCardHeight] = useState<number | null>(null);
+  useEffect(() => {
+    if (!viewerCardEl) return undefined;
+    const update = () => {
+      const top = viewerCardEl.getBoundingClientRect().top + window.scrollY;
+      setViewerCardHeight(Math.max(420, Math.floor(window.innerHeight - top - 16)));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    if (viewerCardEl.parentElement?.parentElement) ro.observe(viewerCardEl.parentElement.parentElement);
+    window.addEventListener('resize', update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, [viewerCardEl]);
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
   const [filterPredicate, setFilterPredicate] = useState<
     ((el: BIMElementData) => boolean) | null
@@ -3675,401 +3343,254 @@ export function BIMPage() {
     !!isModelLoadingByUrl ||
     !!(activeModel && NON_READY_STATUSES.has(activeModel.status));
 
+  // Model facts for the strip: the same counts the Summary panel shows.
+  const stripFacts = elements.length > 0 ? (
+    <>
+      <span className="whitespace-nowrap tabular-nums"><b className="font-semibold text-content-primary">{elements.length.toLocaleString(getNumberLocale())}</b> {t('bim.stat_elements', { defaultValue: 'Elements' })}</span>
+      {storeys.size > 0 && <span className="whitespace-nowrap tabular-nums"><b className="font-semibold text-content-primary">{storeys.size}</b> {t('bim.stat_storeys', { defaultValue: 'Levels' })}</span>}
+      {discips.size > 0 && <span className="hidden whitespace-nowrap tabular-nums sm:inline"><b className="font-semibold text-content-primary">{discips.size}</b> {t('bim.stat_disciplines', { defaultValue: 'Disciplines' })}</span>}
+      <BIMConverterStatusBanner variant="chip" />
+    </>
+  ) : (
+    <BIMConverterStatusBanner variant="chip" />
+  );
+  const activeNameTitle = activeModel ? (() => {
+    // Disk-usage info now surfaces here on hover instead of as
+    // an always-visible chip in the header - chip ate space and
+    // distracted from the model name. Same data, better tucked.
+    const data = modelsQuery.data;
+    if (!hasModels || !data?.storage_root_label) {
+      return activeModel.name;
+    }
+    const fmtMb = (mb: number): string => {
+      if (mb >= 1024) return `${fmtFixed(mb / 1024, 2)} GB`;
+      if (mb >= 1) return `${fmtFixed(mb, 1)} MB`;
+      if (mb > 0) return `${fmtFixed(mb * 1024, 0)} KB`;
+      return '0 B';
+    };
+    const artifactMb = data.total_artifact_size_mb ?? 0;
+    const originalMb = data.total_original_size_mb ?? 0;
+    const hasOriginals = originalMb > 0.001;
+    const lines = [
+      activeModel.name,
+      '',
+      t('bim.disk_root', { defaultValue: 'Storage root' }) + `: ${data.storage_root_label}`,
+      t('bim.disk_models', { defaultValue: 'Models' }) + `: ${models.length}`,
+      t('bim.disk_artifacts', { defaultValue: 'Conversion artifacts' }) + `: ${fmtMb(artifactMb)}`,
+      hasOriginals
+        ? t('bim.disk_originals_kept', { defaultValue: 'Originals (kept)' }) + `: ${fmtMb(originalMb)}`
+        : t('bim.disk_originals_dropped', {
+            defaultValue: 'Originals dropped after conversion (production policy)',
+          }),
+      t('bim.disk_total', { defaultValue: 'Total on disk' }) + `: ${fmtMb(artifactMb + originalMb)}`,
+    ];
+    return lines.join('\n');
+  })() : undefined;
+
   return (
-    <div className="flex flex-col -mx-4 sm:-mx-7 -mt-6 -mb-6 border-s border-border-light" style={{ height: 'calc(100vh - 56px)' }}>
-      {/* ── Header ── */}
-      <div className="relative z-20 flex min-h-12 items-center justify-between gap-3 border-b border-border-light bg-surface-primary px-3 py-2">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-oe-blue/15 bg-oe-blue/10">
-              <Cuboid size={16} className="text-oe-blue" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-sm font-semibold leading-tight text-content-primary">{t('bim.viewer_title', { defaultValue: 'BIM Viewer' })}</h1>
-              {activeModel && (
-                <p
-                  className="text-2xs text-content-tertiary truncate max-w-[140px] lg:max-w-[240px] cursor-help"
-                  title={(() => {
-                    // Disk-usage info now surfaces here on hover instead of as
-                    // an always-visible chip in the header - chip ate space and
-                    // distracted from the model name. Same data, better tucked.
-                    const data = modelsQuery.data;
-                    if (!hasModels || !data?.storage_root_label) {
-                      return activeModel.name;
-                    }
-                    const fmtMb = (mb: number): string => {
-                      if (mb >= 1024) return `${fmtFixed(mb / 1024, 2)} GB`;
-                      if (mb >= 1) return `${fmtFixed(mb, 1)} MB`;
-                      if (mb > 0) return `${fmtFixed(mb * 1024, 0)} KB`;
-                      return '0 B';
-                    };
-                    const artifactMb = data.total_artifact_size_mb ?? 0;
-                    const originalMb = data.total_original_size_mb ?? 0;
-                    const hasOriginals = originalMb > 0.001;
-                    const lines = [
-                      activeModel.name,
-                      '',
-                      t('bim.disk_root', { defaultValue: 'Storage root' }) + `: ${data.storage_root_label}`,
-                      t('bim.disk_models', { defaultValue: 'Models' }) + `: ${models.length}`,
-                      t('bim.disk_artifacts', { defaultValue: 'Conversion artifacts' }) + `: ${fmtMb(artifactMb)}`,
-                      hasOriginals
-                        ? t('bim.disk_originals_kept', { defaultValue: 'Originals (kept)' }) + `: ${fmtMb(originalMb)}`
-                        : t('bim.disk_originals_dropped', {
-                            defaultValue: 'Originals dropped after conversion (production policy)',
-                          }),
-                      t('bim.disk_total', { defaultValue: 'Total on disk' }) + `: ${fmtMb(artifactMb + originalMb)}`,
-                    ];
-                    return lines.join('\n');
-                  })()}
-                  data-testid="bim-active-model-name"
-                >
-                  {activeModel.name}
-                </p>
-              )}
-            </div>
-          </div>
-          {/* The same counts live in Summary; the pills only show where the row has room. */}
-          {elements.length > 0 && (
-            <div className="hidden min-[1700px]:flex items-center gap-2">
-              <StatPill icon={Box} label={t('bim.stat_elements', { defaultValue: 'Elements' })} value={elements.length} />
-              {storeys.size > 0 && <StatPill icon={Layers} label={t('bim.stat_storeys', { defaultValue: 'Levels' })} value={storeys.size} />}
-              {discips.size > 0 && <StatPill icon={Sparkles} label={t('bim.stat_disciplines', { defaultValue: 'Disciplines' })} value={discips.size} />}
-            </div>
-          )}
-        </div>
-        {/* One toolbar row, h-8 controls only: the everyday toggles stay in the
-            row, panels and cross-module jumps live in the "More" menu. */}
-        <div className="flex shrink-0 items-center justify-end gap-2">
-          <Button
-            variant="primary"
-            icon={<Plus size={16} />}
-            onClick={() => setUploadOpen((p) => !p)}
-            data-testid="bim-add-model-top"
-          >
-            {t('bim.add_model', { defaultValue: 'Add Model' })}
-          </Button>
-          {elements.length > 0 && (
-            <>
-              <Button
-                variant="secondary"
-                icon={<Filter size={16} />}
-                onClick={() => setFilterPanelOpen((p) => !p)}
-                className={filterPanelOpen ? ACTIVE_TOGGLE : undefined}
-                title={t('bim.filter_toggle', { defaultValue: 'Toggle filter panel' })}
-                aria-label={t('bim.filter_toggle', { defaultValue: 'Toggle filter panel' })}
-                aria-pressed={filterPanelOpen}
-                data-testid="bim-tour-filter-button"
-              >
-                {t('bim.filter_button', { defaultValue: 'Filter' })}
-                {visibleElementCount !== null && visibleElementCount < elements.length && (
-                  <span className="ms-1.5 rounded-full bg-oe-blue px-1.5 text-2xs tabular-nums text-white">
-                    {visibleElementCount}
-                  </span>
-                )}
-              </Button>
-              <Button
-                variant="secondary"
-                icon={<LayoutGrid size={16} />}
-                onClick={() => setSummaryPanelOpen(!summaryPanelOpen)}
-                className={summaryPanelOpen ? ACTIVE_TOGGLE : undefined}
-                title={
-                  summaryPanelOpen
-                    ? t('bim.summary_hide', { defaultValue: 'Hide summary panel' })
-                    : t('bim.summary_show', { defaultValue: 'Show summary panel' })
-                }
-                aria-label={t('bim.summary_toggle', { defaultValue: 'Toggle summary panel' })}
-                aria-pressed={summaryPanelOpen}
-                data-guide="bim-summary-button"
-              >
-                {t('bim.summary_button', { defaultValue: 'Summary' })}
-              </Button>
-
-              {/* Color-by selector - field-based (Storey / Type) use the
-                  hash-to-hue palette; compliance, cost and schedule modes use
-                  fixed palettes and turn the viewer into a live dashboard. */}
-              <select
-                value={colorByMode}
-                onChange={(e) =>
-                  setColorByMode(
-                    e.target.value as
-                      | 'default'
-                      | 'storey'
-                      | 'type'
-                      | 'validation'
-                      | 'boq_coverage'
-                      | 'document_coverage'
-                      | '5d_cost'
-                      | '4d_schedule'
-                      | 'by_progress'
-                      | 'install_status',
-                  )
-                }
-                title={t('bim.color_by', { defaultValue: 'Color by' })}
-                aria-label={t('bim.color_by', { defaultValue: 'Color by' })}
-                data-testid="bim-color-mode-select"
-                className="oe-select w-auto max-w-40"
-              >
-                <optgroup label={t('bim.color_group_field', { defaultValue: 'By field' })}>
-                  <option value="default">{t('bim.color_default', { defaultValue: 'Default' })}</option>
-                  <option value="storey">{t('bim.color_storey', { defaultValue: 'Storey' })}</option>
-                  <option value="type">{t('bim.color_type', { defaultValue: 'Category' })}</option>
-                </optgroup>
-                <optgroup label={t('bim.color_group_status', { defaultValue: 'By compliance' })}>
-                  <option value="validation">
-                    {t('bim.color_validation', { defaultValue: 'Validation status' })}
-                  </option>
-                  <option value="boq_coverage">
-                    {t('bim.color_boq_coverage', { defaultValue: 'BOQ link coverage' })}
-                  </option>
-                  <option value="document_coverage">
-                    {t('bim.color_doc_coverage', { defaultValue: 'Document coverage' })}
-                  </option>
-                </optgroup>
-                <optgroup label={t('bim.color_group_cost', { defaultValue: 'By cost' })}>
-                  <option value="5d_cost">
-                    {t('bim.color_5d_cost', { defaultValue: '5D unit rate' })}
-                  </option>
-                </optgroup>
-                <optgroup label={t('bim.color_group_schedule', { defaultValue: 'By schedule' })}>
-                  <option value="4d_schedule">
-                    {t('bim.color_4d_schedule', { defaultValue: '4D timeline' })}
-                  </option>
-                  <option value="by_progress">
-                    {t('bim.color_by_progress', { defaultValue: 'By progress' })}
-                  </option>
-                  <option value="install_status">
-                    {t('bim.color_install_status', { defaultValue: 'Install status' })}
-                  </option>
-                </optgroup>
-              </select>
-
-              {/* Render-quality segment: 4 presets for pixel ratio, lighting and
-                  transparency, persisted by useBIMViewerStore. */}
-              <div
-                role="radiogroup"
-                aria-label={t('bim.quality_mode', { defaultValue: 'Render quality' })}
-                className="inline-flex h-8 items-center gap-0.5 rounded-lg border border-border bg-surface-primary p-0.5"
-                data-testid="bim-quality-mode"
-              >
-                {(
-                  [
-                    {
-                      mode: 'fast' as const,
-                      Icon: Zap,
-                      label: t('bim.quality_fast', { defaultValue: 'Fast' }),
-                      tooltip: t('bim.quality_fast_hint', {
-                        defaultValue: 'Fastest - opaque walls, low pixel ratio',
-                      }),
-                    },
-                    {
-                      mode: 'default' as const,
-                      Icon: Eye,
-                      label: t('bim.quality_default', { defaultValue: 'Default' }),
-                      tooltip: t('bim.quality_default_hint', {
-                        defaultValue: 'Translucent - full lighting',
-                      }),
-                    },
-                    {
-                      mode: 'visual' as const,
-                      Icon: Palette,
-                      label: t('bim.quality_visual', { defaultValue: 'Visual' }),
-                      tooltip: t('bim.quality_visual_hint', {
-                        defaultValue: 'Cleanest - opaque + glass transparency only',
-                      }),
-                    },
-                    {
-                      mode: 'walk' as const,
-                      Icon: Footprints,
-                      label: t('bim.quality_walk', { defaultValue: 'Walk' }),
-                      tooltip: t('bim.quality_walk_hint', {
-                        defaultValue: 'Smoothest for walk-mode navigation',
-                      }),
-                    },
-                  ]
-                ).map(({ mode, Icon, label, tooltip }) => {
-                  const isActive = qualityMode === mode;
-                  return (
-                    <button
-                      key={mode}
-                      type="button"
-                      role="radio"
-                      aria-checked={isActive}
-                      aria-label={label}
-                      title={tooltip}
-                      onClick={() => setQualityMode(mode)}
-                      data-testid={`bim-quality-${mode}`}
-                      data-oe-segment
-                      className={clsx(
-                        'flex h-full items-center gap-1 rounded-sm px-2 text-xs font-medium transition-colors',
-                        isActive
-                          ? 'bg-oe-blue text-white'
-                          : 'text-content-secondary hover:bg-surface-secondary',
-                      )}
-                    >
-                      <Icon size={14} />
-                      <span className="hidden min-[1600px]:inline">{label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {selectedElementId && (
+    <div className="space-y-5 animate-fade-in lg:-mb-20">
+      <PageHeader
+        srTitle={t('nav.bim_viewer', { defaultValue: 'BIM Viewer' })}
+        subtitle={t('bim.intro_title', { defaultValue: 'Turn the model into priced quantities' })}
+        actions={
+          <>
+            <Button
+              variant="primary"
+              icon={<Plus size={16} />}
+              onClick={() => setUploadOpen((p) => !p)}
+              data-testid="bim-add-model-top"
+            >
+              {t('bim.add_model', { defaultValue: 'Add Model' })}
+            </Button>
+            {elements.length > 0 && (
+              // One wrapper, so the header keeps its own overflow menu out of
+              // play: the row hides Linked BOQ and Compare on narrow screens
+              // and the "More" menu offers them there instead.
+              <div className="contents">
                 <Button
                   variant="secondary"
-                  onClick={() =>
-                    setIsolatedIds((cur) => (cur ? null : [selectedElementId]))
-                  }
-                  className={isolatedIds ? '!border-semantic-warning/30 !bg-semantic-warning-bg !text-semantic-warning' : undefined}
-                  title={t('bim.isolate_selection', { defaultValue: 'Isolate selection' })}
+                  icon={<Filter size={16} />}
+                  onClick={() => setFilterPanelOpen((p) => !p)}
+                  className={filterPanelOpen ? ACTIVE_TOGGLE : undefined}
+                  title={t('bim.filter_toggle', { defaultValue: 'Toggle filter panel' })}
+                  aria-label={t('bim.filter_toggle', { defaultValue: 'Toggle filter panel' })}
+                  aria-pressed={filterPanelOpen}
+                  data-testid="bim-tour-filter-button"
                 >
-                  {isolatedIds
-                    ? t('bim.show_all', { defaultValue: 'Show all' })
-                    : t('bim.isolate', { defaultValue: 'Isolate' })}
+                  {t('bim.filter_button', { defaultValue: 'Filter' })}
+                  {visibleElementCount !== null && visibleElementCount < elements.length && (
+                    <span className="ms-1.5 rounded-full bg-oe-blue-subtle px-1.5 text-2xs font-semibold tabular-nums text-oe-blue">
+                      {visibleElementCount}
+                    </span>
+                  )}
                 </Button>
-              )}
-            </>
-          )}
-          <HeaderMoreMenu
-            activeCount={
-              [propertySearchOpen, snapshotsOpen, diffPanelOpen, smartViewsPanelOpen, dimensionsVisible, assetCardEnabled, boqPanelOpen].filter(Boolean).length
-            }
-          >
-            {/* Quantity Rules, in this tab and for this project and model.
-                Shown for any loaded model; disabled until it has elements. */}
-            {activeModelId && (
-              <button
-                type="button"
-                role="menuitem"
-                title={
-                  elements.length > 0
-                    ? t('bim.rules_button_hint', {
-                        defaultValue:
-                          'Quantity rules pick model elements by category and properties and send their quantities to BOQ positions.',
-                      })
-                    : t('bim.rules_button_no_elements', {
-                        defaultValue: 'Quantity rules need model elements. They become available once the model has loaded.',
-                      })
-                }
-                onClick={() => navigate(buildQuantityRulesUrl({ projectId, modelId: activeModelId }))}
-                disabled={elements.length === 0}
-                data-testid="bim-rules-link-top"
-                className={moreItemClass()}
-              >
-                <SlidersHorizontal size={16} className="shrink-0" />
-                <span className="min-w-0 flex-1 truncate">{t('bim.rules_button', { defaultValue: 'Rules' })}</span>
-              </button>
-            )}
-            {elements.length > 0 && (
-              <>
-                <MoreItem
-                  icon={<GitCompare size={16} />}
-                  label={t('bim.diff_button', { defaultValue: 'Compare' })}
-                  title={t('bim.diff_toggle', { defaultValue: 'Compare model versions' })}
-                  active={diffPanelOpen}
-                  onClick={() => setDiffPanelOpen((o) => !o)}
-                  testId="bim-diff-toggle"
-                />
-                <MoreItem
-                  icon={<Sparkles size={16} />}
-                  label={t('smartViews.title', { defaultValue: 'Smart Views' })}
-                  active={smartViewsPanelOpen}
-                  onClick={() => setSmartViewsPanelOpen((o) => !o)}
-                  testId="bim-smart-views-toggle"
-                />
-                <MoreItem
+                <Button
+                  variant="secondary"
                   icon={<ClipboardList size={16} />}
-                  label={t('bim.linked_boq_button', { defaultValue: 'Linked BOQ' })}
-                  title={t('bim.linked_boq_toggle', { defaultValue: 'Toggle linked BOQ panel' })}
-                  active={boqPanelOpen}
                   onClick={() => setBoqPanelOpen(!boqPanelOpen)}
-                  testId="bim-tour-linked-boq-button"
-                />
-                {/* Property search: column / operator / value query over the
-                    Parquet via DuckDB; matches feed the isolation set. */}
-                <MoreItem
-                  icon={<Search size={16} />}
-                  label={t('bim.property_search_button', { defaultValue: 'Property search' })}
-                  title={t('bim.property_search_toggle', { defaultValue: 'Search element properties' })}
-                  active={propertySearchOpen}
-                  onClick={() => setPropertySearchOpen((p) => !p)}
-                  testId="bim-property-search-toggle"
-                />
-                <MoreItem
-                  icon={<Maximize2 size={16} />}
-                  label={t('bim.dimensions_button', { defaultValue: 'BBox Dimensions' })}
+                  className={clsx('hidden min-[1400px]:inline-flex', boqPanelOpen && ACTIVE_TOGGLE)}
+                  title={t('bim.linked_boq_toggle', { defaultValue: 'Toggle linked BOQ panel' })}
+                  aria-pressed={boqPanelOpen}
+                  data-testid="bim-tour-linked-boq-button"
+                >
+                  {t('bim.linked_boq_button', { defaultValue: 'Linked BOQ' })}
+                </Button>
+                <Button
+                  variant="secondary"
+                  icon={<GitCompare size={16} />}
+                  onClick={() => setDiffPanelOpen((o) => !o)}
+                  className={clsx('hidden lg:inline-flex', diffPanelOpen && ACTIVE_TOGGLE)}
+                  title={t('bim.diff_toggle', { defaultValue: 'Compare model versions' })}
+                  aria-pressed={diffPanelOpen}
+                  data-testid="bim-diff-toggle"
+                >
+                  {t('bim.diff_button', { defaultValue: 'Compare' })}
+                </Button>
+              </div>
+            )}
+            <HeaderMoreMenu
+              activeCount={
+                [propertySearchOpen, snapshotsOpen, smartViewsPanelOpen, dimensionsVisible, assetCardEnabled].filter(Boolean).length
+              }
+            >
+              {/* Quantity Rules, in this tab and for this project and model.
+                  Shown for any loaded model; disabled until it has elements. */}
+              {activeModelId && (
+                <button
+                  type="button"
+                  role="menuitem"
                   title={
-                    dimensionsVisible
-                      ? t('bim.dimensions_hide', { defaultValue: 'Hide bounding-box dimensions on selection' })
-                      : t('bim.dimensions_show', { defaultValue: 'Show bounding-box dimensions on selection' })
+                    elements.length > 0
+                      ? t('bim.rules_button_hint', {
+                          defaultValue:
+                            'Quantity rules pick model elements by category and properties and send their quantities to BOQ positions.',
+                        })
+                      : t('bim.rules_button_no_elements', {
+                          defaultValue: 'Quantity rules need model elements. They become available once the model has loaded.',
+                        })
                   }
-                  active={dimensionsVisible}
-                  onClick={() => setDimensionsVisible(!dimensionsVisible)}
-                />
+                  onClick={() => navigate(buildQuantityRulesUrl({ projectId, modelId: activeModelId }))}
+                  disabled={elements.length === 0}
+                  data-testid="bim-rules-link-top"
+                  className={moreItemClass()}
+                >
+                  <SlidersHorizontal size={16} className="shrink-0" />
+                  <span className="min-w-0 flex-1 truncate">{t('bim.rules_button', { defaultValue: 'Rules' })}</span>
+                </button>
+              )}
+              {elements.length > 0 && (
+                <>
+                  <MoreItem
+                    className="lg:hidden"
+                    icon={<GitCompare size={16} />}
+                    label={t('bim.diff_button', { defaultValue: 'Compare' })}
+                    title={t('bim.diff_toggle', { defaultValue: 'Compare model versions' })}
+                    active={diffPanelOpen}
+                    onClick={() => setDiffPanelOpen((o) => !o)}
+                    testId="bim-diff-toggle"
+                  />
+                  <MoreItem
+                    icon={<Sparkles size={16} />}
+                    label={t('smartViews.title', { defaultValue: 'Smart Views' })}
+                    active={smartViewsPanelOpen}
+                    onClick={() => setSmartViewsPanelOpen((o) => !o)}
+                    testId="bim-smart-views-toggle"
+                  />
+                  <MoreItem
+                    className="min-[1400px]:hidden"
+                    icon={<ClipboardList size={16} />}
+                    label={t('bim.linked_boq_button', { defaultValue: 'Linked BOQ' })}
+                    title={t('bim.linked_boq_toggle', { defaultValue: 'Toggle linked BOQ panel' })}
+                    active={boqPanelOpen}
+                    onClick={() => setBoqPanelOpen(!boqPanelOpen)}
+                    testId="bim-tour-linked-boq-button"
+                  />
+                  {/* Property search: column / operator / value query over the
+                      Parquet via DuckDB; matches feed the isolation set. */}
+                  <MoreItem
+                    icon={<Search size={16} />}
+                    label={t('bim.property_search_button', { defaultValue: 'Property search' })}
+                    title={t('bim.property_search_toggle', { defaultValue: 'Search element properties' })}
+                    active={propertySearchOpen}
+                    onClick={() => setPropertySearchOpen((p) => !p)}
+                    testId="bim-property-search-toggle"
+                  />
+                  <MoreItem
+                    icon={<Maximize2 size={16} />}
+                    label={t('bim.dimensions_button', { defaultValue: 'BBox Dimensions' })}
+                    title={
+                      dimensionsVisible
+                        ? t('bim.dimensions_hide', { defaultValue: 'Hide bounding-box dimensions on selection' })
+                        : t('bim.dimensions_show', { defaultValue: 'Show bounding-box dimensions on selection' })
+                    }
+                    active={dimensionsVisible}
+                    onClick={() => setDimensionsVisible(!dimensionsVisible)}
+                  />
+                  <MoreItem
+                    icon={<Package size={16} />}
+                    label={t('bim.asset_card_button', { defaultValue: 'Asset Card' })}
+                    title={
+                      assetCardEnabled
+                        ? t('bim.asset_card_hide', { defaultValue: 'Hide asset-info card on selection' })
+                        : t('bim.asset_card_show', { defaultValue: 'Show asset-info card on selection' })
+                    }
+                    active={assetCardEnabled}
+                    onClick={() => setAssetCardEnabled(!assetCardEnabled)}
+                    testId="bim-asset-card-toggle"
+                  />
+                </>
+              )}
+              <div role="separator" className="my-1 h-px bg-border-light" />
+              {projectId && (
                 <MoreItem
-                  icon={<Package size={16} />}
-                  label={t('bim.asset_card_button', { defaultValue: 'Asset Card' })}
-                  title={
-                    assetCardEnabled
-                      ? t('bim.asset_card_hide', { defaultValue: 'Hide asset-info card on selection' })
-                      : t('bim.asset_card_show', { defaultValue: 'Show asset-info card on selection' })
-                  }
-                  active={assetCardEnabled}
-                  onClick={() => setAssetCardEnabled(!assetCardEnabled)}
-                  testId="bim-asset-card-toggle"
+                  icon={<Layers size={16} />}
+                  label={t('bim.snapshots_button', { defaultValue: 'Snapshots' })}
+                  title={t('bim.snapshots_button_title', { defaultValue: 'Data snapshots for this project' })}
+                  active={snapshotsOpen}
+                  onClick={() => setSnapshotsOpen((p) => !p)}
+                  testId="bim-snapshots-toggle"
                 />
-              </>
-            )}
-            {projectId && (
-              <MoreItem
-                icon={<Layers size={16} />}
-                label={t('bim.snapshots_button', { defaultValue: 'Snapshots' })}
-                title={t('bim.snapshots_button_title', { defaultValue: 'Data snapshots for this project' })}
-                active={snapshotsOpen}
-                onClick={() => setSnapshotsOpen((p) => !p)}
-                testId="bim-snapshots-toggle"
-              />
-            )}
-            {projectId && (
-              <MoreItem
-                icon={<Globe2 size={16} />}
-                label={t('geo_hub.view_on_map', { defaultValue: 'View on map' })}
-                onClick={() => {
-                  // Carry the loaded model id so the geo page can flyTo() its tileset.
-                  navigate(
-                    activeModelId
-                      ? `/projects/${projectId}/geo?model=${encodeURIComponent(activeModelId)}`
-                      : `/projects/${projectId}/geo`,
-                  );
-                }}
-                testId="bim-view-on-map"
-              />
-            )}
-            {/* Round-trip with /data-explorer: `?bimModel=<id>` is resolved
-                server-side by `sessionFromBimModel` (idempotent). */}
-            {activeModelId && (
-              <MoreItem
-                icon={<Database size={16} />}
-                label={t('bim.open_in_data_explorer', { defaultValue: 'Open in Data Explorer' })}
-                title={t('bim.open_in_data_explorer_title', { defaultValue: 'Explore extracted data tables' })}
-                onClick={() => navigate(`/data-explorer?bimModel=${encodeURIComponent(activeModelId)}`)}
-                testId="bim-open-in-data-explorer"
-              />
-            )}
-          </HeaderMoreMenu>
-          <ModuleHelpButton tourId="bim" />
-          <ModuleGuideButton
-            content={bimGuide}
-            onCta={() => setUploadOpen(true)}
-          />
-        </div>
-      </div>
+              )}
+              {projectId && (
+                <MoreItem
+                  icon={<Globe2 size={16} />}
+                  label={t('geo_hub.view_on_map', { defaultValue: 'View on map' })}
+                  onClick={() => {
+                    // Carry the loaded model id so the geo page can flyTo() its tileset.
+                    navigate(
+                      activeModelId
+                        ? `/projects/${projectId}/geo?model=${encodeURIComponent(activeModelId)}`
+                        : `/projects/${projectId}/geo`,
+                    );
+                  }}
+                  testId="bim-view-on-map"
+                />
+              )}
+              {/* Round-trip with /data-explorer: `?bimModel=<id>` is resolved
+                  server-side by `sessionFromBimModel` (idempotent). */}
+              {activeModelId && (
+                <MoreItem
+                  icon={<Database size={16} />}
+                  label={t('bim.open_in_data_explorer', { defaultValue: 'Open in Data Explorer' })}
+                  title={t('bim.open_in_data_explorer_title', { defaultValue: 'Explore extracted data tables' })}
+                  onClick={() => navigate(`/data-explorer?bimModel=${encodeURIComponent(activeModelId)}`)}
+                  testId="bim-open-in-data-explorer"
+                />
+              )}
+            </HeaderMoreMenu>
+            <ModuleHelpButton tourId="bim" />
+            <ModuleGuideButton
+              content={bimGuide}
+              onCta={() => setUploadOpen(true)}
+            />
+          </>
+        }
+      />
 
-      {/* ── Page intro / help banner - explains what the BIM viewer does and
-            how it ties into BOQ and the canonical model. Collapses to a
-            one-line header (remembered per page in localStorage). ── */}
+      {/* Page intro: what the viewer does and how it ties into BOQ. Collapses
+          to one line, remembered per page. */}
       <DismissibleInfo
         storageKey="bim"
-        className="mx-3 mt-2"
         title={t('bim.intro_title', { defaultValue: 'Turn the model into priced quantities' })}
         more={
           t('bim.intro_more', { defaultValue: '' })
@@ -4089,30 +3610,202 @@ export function BIMPage() {
         })}
       </DismissibleInfo>
 
-      {/* ── Converter status banner - surfaces any missing DDC
-            converters so the user can one-click install them before
-            dragging a native CAD file onto the upload zone. Starts
-            collapsed once at least one model is ``status="ready"`` so
-            the banner does not push the 3D scene below the fold (audit
-            P2-1). ── */}
-      <BIMConverterStatusBanner
-        className="mx-3 mt-2"
-        dismissible
-        defaultCollapsed={models.some((m) => m.status === 'ready')}
+      <section className="space-y-3">
+      {/* Models, model facts and converter status in one strip; replaces the
+          bottom filmstrip, the stat pills and the converter banner. */}
+      <ModelStrip
+        models={models}
+        isLoading={modelsQuery.isLoading}
+        activeModelId={activeModelId}
+        onSelectModel={(id) => { setActiveModelId(id); setSelectedElementId(null); setMultiSelectedIds([]); }}
+        onDeleteModel={handleDeleteModel}
+        onUpload={canUploadModels ? () => setUploadOpen(true) : undefined}
+        activeNameTitle={activeNameTitle}
+        facts={stripFacts}
       />
+
+      {/* Viewer card: command bar on top, the 3D viewport below. Its height
+          fills the window, so the page never scrolls past the model. */}
+      <div
+        ref={viewerCardRef}
+        className="relative flex min-h-[420px] flex-col overflow-hidden rounded-xl border border-border-light bg-surface-primary"
+        style={viewerCardHeight ? { height: viewerCardHeight } : { height: 'calc(100vh - 260px)' }}
+      >
+      {activeModelId && !isModelNonReady && elements.length > 0 && (
+        <div className="flex h-10 shrink-0 items-center gap-2 overflow-x-auto border-b border-border-light px-2">
+          <span className="hidden text-xs text-content-tertiary sm:inline">{t('bim.color_by', { defaultValue: 'Color by' })}</span>
+          {/* Color-by selector - field-based (Storey / Type) use the
+              hash-to-hue palette; compliance, cost and schedule modes use
+              fixed palettes and turn the viewer into a live dashboard. */}
+          <select
+            value={colorByMode}
+            onChange={(e) =>
+              setColorByMode(
+                e.target.value as
+                  | 'default'
+                  | 'storey'
+                  | 'type'
+                  | 'validation'
+                  | 'boq_coverage'
+                  | 'document_coverage'
+                  | '5d_cost'
+                  | '4d_schedule'
+                  | 'by_progress'
+                  | 'install_status',
+              )
+            }
+            title={t('bim.color_by', { defaultValue: 'Color by' })}
+            aria-label={t('bim.color_by', { defaultValue: 'Color by' })}
+            data-testid="bim-color-mode-select"
+            className="oe-select-sm w-auto max-w-44"
+          >
+            <optgroup label={t('bim.color_group_field', { defaultValue: 'By field' })}>
+              <option value="default">{t('bim.color_default', { defaultValue: 'Default' })}</option>
+              <option value="storey">{t('bim.color_storey', { defaultValue: 'Storey' })}</option>
+              <option value="type">{t('bim.color_type', { defaultValue: 'Category' })}</option>
+            </optgroup>
+            <optgroup label={t('bim.color_group_status', { defaultValue: 'By compliance' })}>
+              <option value="validation">
+                {t('bim.color_validation', { defaultValue: 'Validation status' })}
+              </option>
+              <option value="boq_coverage">
+                {t('bim.color_boq_coverage', { defaultValue: 'BOQ link coverage' })}
+              </option>
+              <option value="document_coverage">
+                {t('bim.color_doc_coverage', { defaultValue: 'Document coverage' })}
+              </option>
+            </optgroup>
+            <optgroup label={t('bim.color_group_cost', { defaultValue: 'By cost' })}>
+              <option value="5d_cost">
+                {t('bim.color_5d_cost', { defaultValue: '5D unit rate' })}
+              </option>
+            </optgroup>
+            <optgroup label={t('bim.color_group_schedule', { defaultValue: 'By schedule' })}>
+              <option value="4d_schedule">
+                {t('bim.color_4d_schedule', { defaultValue: '4D timeline' })}
+              </option>
+              <option value="by_progress">
+                {t('bim.color_by_progress', { defaultValue: 'By progress' })}
+              </option>
+              <option value="install_status">
+                {t('bim.color_install_status', { defaultValue: 'Install status' })}
+              </option>
+            </optgroup>
+          </select>
+          {/* Render-quality segment: 4 presets for pixel ratio, lighting and
+              transparency, persisted by useBIMViewerStore. */}
+          <div
+            role="radiogroup"
+            aria-label={t('bim.quality_mode', { defaultValue: 'Render quality' })}
+            className="hidden h-7 items-center gap-0.5 rounded-lg border border-border bg-surface-primary p-0.5 md:inline-flex"
+            data-testid="bim-quality-mode"
+          >
+            {(
+              [
+                {
+                  mode: 'fast' as const,
+                  Icon: Zap,
+                  label: t('bim.quality_fast', { defaultValue: 'Fast' }),
+                  tooltip: t('bim.quality_fast_hint', {
+                    defaultValue: 'Fastest - opaque walls, low pixel ratio',
+                  }),
+                },
+                {
+                  mode: 'default' as const,
+                  Icon: Eye,
+                  label: t('bim.quality_default', { defaultValue: 'Default' }),
+                  tooltip: t('bim.quality_default_hint', {
+                    defaultValue: 'Translucent - full lighting',
+                  }),
+                },
+                {
+                  mode: 'visual' as const,
+                  Icon: Palette,
+                  label: t('bim.quality_visual', { defaultValue: 'Visual' }),
+                  tooltip: t('bim.quality_visual_hint', {
+                    defaultValue: 'Cleanest - opaque + glass transparency only',
+                  }),
+                },
+                {
+                  mode: 'walk' as const,
+                  Icon: Footprints,
+                  label: t('bim.quality_walk', { defaultValue: 'Walk' }),
+                  tooltip: t('bim.quality_walk_hint', {
+                    defaultValue: 'Smoothest for walk-mode navigation',
+                  }),
+                },
+              ]
+            ).map(({ mode, Icon, label, tooltip }) => {
+              const isActive = qualityMode === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  role="radio"
+                  aria-checked={isActive}
+                  aria-label={label}
+                  title={tooltip}
+                  onClick={() => setQualityMode(mode)}
+                  data-testid={`bim-quality-${mode}`}
+                  data-oe-segment
+                  className={clsx(
+                    'flex h-full items-center gap-1 rounded-sm px-2 text-xs font-medium transition-colors',
+                    isActive
+                      ? 'bg-surface-secondary text-content-primary'
+                      : 'text-content-secondary hover:bg-surface-secondary',
+                  )}
+                >
+                  <Icon size={14} />
+                  <span className="hidden xl:inline">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<LayoutGrid size={14} />}
+            onClick={() => setSummaryPanelOpen(!summaryPanelOpen)}
+            className={summaryPanelOpen ? ACTIVE_TOGGLE : undefined}
+            title={
+              summaryPanelOpen
+                ? t('bim.summary_hide', { defaultValue: 'Hide summary panel' })
+                : t('bim.summary_show', { defaultValue: 'Show summary panel' })
+            }
+            aria-label={t('bim.summary_toggle', { defaultValue: 'Toggle summary panel' })}
+            aria-pressed={summaryPanelOpen}
+            data-guide="bim-summary-button"
+          >
+            <span className="hidden sm:inline">{t('bim.summary_button', { defaultValue: 'Summary' })}</span>
+          </Button>
+          {selectedElementId && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                setIsolatedIds((cur) => (cur ? null : [selectedElementId]))
+              }
+              className={isolatedIds ? '!border-semantic-warning/30 !bg-semantic-warning-bg !text-semantic-warning' : undefined}
+              title={t('bim.isolate_selection', { defaultValue: 'Isolate selection' })}
+            >
+              {isolatedIds
+                ? t('bim.show_all', { defaultValue: 'Show all' })
+                : t('bim.isolate', { defaultValue: 'Isolate' })}
+            </Button>
+          )}
+        </div>
+      )}
 
       {/* Property-search popover. Floats below the toolbar so the user can
           search the full DDC Parquet without leaving the canvas. We wire
           onIsolate → setIsolatedIds (the same channel the saved-group and
           clash deep-link use) so matches highlight via the existing
-          isolation pipeline. v3.12.0 / Stream D. The fixed positioning
-          keeps the popover anchored to the viewport edge regardless of the
-          outer flex layout. ``elements`` lets the panel translate Parquet
+          isolation pipeline. Anchored to the viewer card's top end.
+          ``elements`` lets the panel translate Parquet
           hits (Revit ElementIds) into the element ids the viewer keys by. */}
       {propertySearchOpen && activeModelId && (
         <div
-          className="fixed right-6 z-dropdown w-72 rounded-xl border border-border-light bg-surface-primary shadow-lg"
-          style={{ top: 116 }}
+          className="absolute end-3 top-12 z-dropdown w-72 rounded-xl border border-border-light bg-surface-primary shadow-md"
           data-testid="property-search-popover"
         >
           <PropertySearchPanel
@@ -4607,15 +4300,8 @@ export function BIMPage() {
         )}
       </div>
 
-      {/* ── Model Filmstrip (collapsible, auto-hides after 5s) ── */}
-      <ModelFilmstrip
-        models={models}
-        isLoading={modelsQuery.isLoading}
-        activeModelId={activeModelId}
-        onSelectModel={(id) => { setActiveModelId(id); setSelectedElementId(null); setMultiSelectedIds([]); }}
-        onDeleteModel={handleDeleteModel}
-        onUpload={canUploadModels ? () => setUploadOpen(true) : undefined}
-      />
+      </div>
+      </section>
 
       {/* BIM ↔ BOQ linking modal - opened from the properties panel
           ("Add to BOQ" button) or the filter panel's quick-takeoff

@@ -26,10 +26,12 @@ interface MoreItemProps {
   disabled?: boolean;
   title?: string;
   testId?: string;
+  /** Responsive visibility, e.g. `lg:hidden` for an entry the header row shows on wide screens. */
+  className?: string;
 }
 
 /** One toggle or jump inside the BIM header "More" menu. */
-export function MoreItem({ icon, label, active, onClick, disabled, title, testId }: MoreItemProps) {
+export function MoreItem({ icon, label, active, onClick, disabled, title, testId, className }: MoreItemProps) {
   return (
     <button
       type="button"
@@ -39,7 +41,7 @@ export function MoreItem({ icon, label, active, onClick, disabled, title, testId
       title={title ?? label}
       aria-pressed={active === undefined ? undefined : active}
       data-testid={testId}
-      className={moreItemClass(!!active)}
+      className={clsx(moreItemClass(!!active), className)}
     >
       <span className="shrink-0">{icon}</span>
       <span className="min-w-0 flex-1 truncate">{label}</span>

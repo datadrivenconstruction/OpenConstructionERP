@@ -51,10 +51,6 @@ import { isModuleI18nKey } from '@/modules/_i18n';
  */
 const SPLIT_BASELINE: Record<string, [string, string]> = {
   // Two different names in English, so any reader can see both and pick.
-  '/bim': ['nav.bim_viewer', 'bim.landing_hero_title'],
-  '/bim/:modelId': ['nav.bim_viewer', 'bim.landing_hero_title'],
-  '/projects/:projectId/bim': ['nav.bim_viewer', 'bim.landing_hero_title'],
-  '/projects/:projectId/bim/:modelId': ['nav.bim_viewer', 'bim.landing_hero_title'],
   '/coordination': ['nav.coordination_hub', 'coordination.title'],
   '/assets': ['nav.assets', 'assets.title'],
   '/templates': ['nav.templates', 'boq.templates'],
