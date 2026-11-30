@@ -56,6 +56,7 @@ import { RESOURCE_TYPES, getResourceTypeLabel, getResourceTypeShortCode } from '
 import { countComments } from '../CommentDrawer';
 import { BIMQuantityPicker } from './BIMQuantityPicker';
 import { resolveRowModelId } from './resolveRowModelId';
+import { bimHighlightUrl } from '@/features/bim/bimModelPath';
 import { MiniGeometryPreview } from '@/shared/ui/MiniGeometryPreview';
 import { fetchBIMElementsByIds, fetchBIMElementProperties } from '@/features/bim/api';
 import type { BIMElementData } from '@/shared/ui/BIMViewer/ElementManager';
@@ -2414,10 +2415,7 @@ const BimLinkPopover = forwardRef<
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              const params = new URLSearchParams();
-              if (elementIds[0]) params.set('focus', elementIds[0]);
-              if (elementIds.length > 1) params.set('select', elementIds.join(','));
-              popoverNavigate(`/bim/${modelId}?${params.toString()}`);
+              popoverNavigate(bimHighlightUrl(modelId, elementIds));
               onClose();
             }}
             className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold
@@ -2602,10 +2600,7 @@ const BimLinkPopover = forwardRef<
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  const params = new URLSearchParams();
-                  if (elementIds[0]) params.set('focus', elementIds[0]);
-                  if (elementIds.length > 1) params.set('select', elementIds.join(','));
-                  popoverNavigate(`/bim/${modelId}?${params.toString()}`);
+                  popoverNavigate(bimHighlightUrl(modelId, elementIds));
                   onClose();
                 }}
                 className="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-semibold
@@ -2848,14 +2843,14 @@ const BimLinkPopover = forwardRef<
       {/* Footer — navigate to BIM viewer */}
       <div className="px-4 py-2 border-t border-border-light dark:border-border-dark bg-surface-secondary/20">
         <a
-          href={`/bim/${encodeURIComponent(modelId)}?highlight=${encodeURIComponent(elementIds.join(','))}`}
+          href={bimHighlightUrl(modelId, elementIds)}
           className="flex items-center justify-center gap-2 w-full h-8 rounded-lg
                      bg-oe-blue/10 hover:bg-oe-blue/20 text-oe-blue text-xs font-medium
                      transition-colors"
           onClick={(e) => {
             e.preventDefault();
             onClose();
-            window.location.href = `/bim/${encodeURIComponent(modelId)}?highlight=${encodeURIComponent(elementIds.join(','))}`;
+            window.location.href = bimHighlightUrl(modelId, elementIds);
           }}
         >
           <Boxes size={14} />
