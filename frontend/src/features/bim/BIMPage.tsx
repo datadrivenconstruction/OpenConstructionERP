@@ -2345,7 +2345,6 @@ export function BIMPage() {
     // Never write a model that is not in this project's list into the URL.
     if (activeModelId !== urlModelId && !models.some((m) => m.id === activeModelId)) return;
     const basePath = urlProjectId ? `/projects/${urlProjectId}/bim` : '/bim';
-    const targetPath = `${basePath}/${activeModelId}`;
     if (!window.location.pathname.endsWith(activeModelId)) {
       // Keep the query string: deep links (?highlight=, ?isolate=, ?element=) are read after this redirect.
       navigate(bimModelPath(basePath, activeModelId, window.location.search), { replace: true, state: uploadPanelNavState(uploadOpenRef.current) });
