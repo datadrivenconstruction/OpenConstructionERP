@@ -67,6 +67,13 @@ const UNRELEASED: ChangelogEntry | null = null;
 // carry the long form and are left alone as the record of what shipped.
 const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '20.6.2',
+    date: '2026-11-30',
+    tag: 'FIX',
+    summary:
+      'A schedule generated from a bill no longer ends one working day late. Every show-in-model link from the bill grid opens the model viewer with the linked elements isolated.',
+  },
+  {
     version: '20.6.1',
     date: '2026-11-30',
     tag: 'FIX',

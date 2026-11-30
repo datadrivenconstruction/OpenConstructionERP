@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
+## [20.6.2] - 2026-11-30
+
+The schedule end date is right again, and every "show in model" link opens the model on the linked elements.
+
+### Fixed
+
+- A schedule generated from a bill ended one working day late, because its end date counted the zero-length completion milestone. The end date now follows the last real activity; the milestone itself is unchanged.
+- "Show in model" from a bill line lost the selected elements on the way to the model viewer. All three links from the bill grid now open the viewer with the linked elements isolated.
+
 ## [20.6.1] - 2026-11-30
 
 The full Design editor fills the page, recurring lines in a bill can be linked, and the language step and logos are cleaner.
