@@ -1519,6 +1519,8 @@ class _BoqGenerationPlan:
     boq_estimate_type: str | None
     schedule_start: date
     planned_end: str
+    # Inclusive end of the last work item; the completion milestone sits a working day later.
+    work_end: str
     requested_end: str | None
     fit: PlanFit
     activities: list[Activity]
@@ -3799,8 +3801,14 @@ class ScheduleService:
         write that moves, adds or removes an activity calls this. A schedule
         without dated activities keeps the end it has.
         """
-        values = await self.activity_repo.list_end_dates(schedule_id)
+        # The zero-length completion milestone sits the working day after the
+        # last work, so it is not where the work ends; milestones count only
+        # when nothing else is dated.
+        values = await self.activity_repo.list_end_dates(schedule_id, include_milestones=False)
         ends = [day for day in (_parse_day(value) for value in values) if day is not None]
+        if not ends:
+            values = await self.activity_repo.list_end_dates(schedule_id)
+            ends = [day for day in (_parse_day(value) for value in values) if day is not None]
         if not ends:
             return
         schedule = await self.schedule_repo.get_by_id(schedule_id)
@@ -4622,6 +4630,7 @@ class ScheduleService:
         # The completion milestone sits where CPM puts it: the working day
         # after the work, which the window kept a day for.
         planned_end = _start(layout.span)
+        work_end = _end(layout.span)
         start_ms = Activity(
             id=uuid.uuid4(),
             schedule_id=schedule_id,
@@ -4768,6 +4777,7 @@ class ScheduleService:
             boq_estimate_type=getattr(boq, "estimate_type", None),
             schedule_start=schedule_start,
             planned_end=planned_end,
+            work_end=work_end,
             requested_end=requested_end,
             fit=fit,
             activities=activities,
@@ -5174,7 +5184,7 @@ class ScheduleService:
         await self.schedule_repo.update_fields(
             schedule_id,
             start_date=plan.schedule_start.isoformat(),
-            end_date=plan.planned_end,
+            end_date=plan.work_end,
             metadata_=schedule_meta,
         )
 

@@ -18,6 +18,7 @@ import { ImportAsk } from '@/modules/design/ImportAsk';
 import { Fragment, useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
+import { bimModelPath } from './bimModelPath';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -2346,7 +2347,8 @@ export function BIMPage() {
     const basePath = urlProjectId ? `/projects/${urlProjectId}/bim` : '/bim';
     const targetPath = `${basePath}/${activeModelId}`;
     if (!window.location.pathname.endsWith(activeModelId)) {
-      navigate(targetPath, { replace: true, state: uploadPanelNavState(uploadOpenRef.current) });
+      // Keep the query string: deep links (?highlight=, ?isolate=, ?element=) are read after this redirect.
+      navigate(bimModelPath(basePath, activeModelId, window.location.search), { replace: true, state: uploadPanelNavState(uploadOpenRef.current) });
     }
   }, [activeModelId, urlProjectId, urlModelId, models, navigate]);
 
@@ -2529,7 +2531,8 @@ export function BIMPage() {
   //     exact regardless.
   //
   // Stripped after first application so a refresh resets to the full model.
-  const isolateParam = searchParams.get('isolate');
+  // `highlight` is the BOQ "show in model" spelling of the same deep link.
+  const isolateParam = searchParams.get('isolate') ?? searchParams.get('highlight');
   const clashParam = searchParams.get('clash');
   const focusParam = searchParams.get('focus');
   useEffect(() => {
@@ -2577,6 +2580,7 @@ export function BIMPage() {
 
     const next = new URLSearchParams(searchParams);
     next.delete('isolate');
+    next.delete('highlight');
     next.delete('clash');
     next.delete('focus');
     setSearchParams(next, { replace: true });

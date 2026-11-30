@@ -166,9 +166,12 @@ class ActivityRepository:
 
         return activities, total
 
-    async def list_end_dates(self, schedule_id: uuid.UUID) -> list[str | None]:
-        """End dates of every activity in a schedule, unpaginated and unordered."""
-        rows = await self.session.execute(select(Activity.end_date).where(Activity.schedule_id == schedule_id))
+    async def list_end_dates(self, schedule_id: uuid.UUID, *, include_milestones: bool = True) -> list[str | None]:
+        """End dates of the activities in a schedule, unpaginated and unordered."""
+        stmt = select(Activity.end_date).where(Activity.schedule_id == schedule_id)
+        if not include_milestones:
+            stmt = stmt.where(Activity.activity_type != "milestone")
+        rows = await self.session.execute(stmt)
         return list(rows.scalars().all())
 
     async def create(self, activity: Activity) -> Activity:
