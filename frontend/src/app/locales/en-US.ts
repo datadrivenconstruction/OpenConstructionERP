@@ -1732,8 +1732,6 @@ const resource = {
     "design.model.units": "Dwelling units in the building",
     "design.model.units_too_many": "{{count}} dwelling units on one floor; the generator places at most {{max}}.",
     "design.workspace.ai.placeholder": "For example: residential block, 4 stories, 16 apartments, flat roof",
-    "design.workspace.side_hide": "Hide details panel",
-    "design.workspace.side_show": "Show details panel",
     "design.overview.next.procurement": "Next: the take-off. Its bid packages follow the model.",
     "design.overview.state.procurement": "Bid packages: {{count}}",
     "design.links.tendering": "Bid packages",

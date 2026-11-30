@@ -347201,10 +347201,10 @@
     },
     {
       "name": "portal",
-      "ts_files": 23,
+      "ts_files": 24,
       "css_files": 0,
-      "test_files": 6,
-      "total_files": 23
+      "test_files": 7,
+      "total_files": 24
     },
     {
       "name": "portfolio",
@@ -349904,7 +349904,7 @@
     "total_schemas": 5266,
     "total_python_files": 4066,
     "frontend_features": 254,
-    "frontend_ts_files": 4619,
+    "frontend_ts_files": 4620,
     "frontend_backend_mapped": 224
   },
   "frontend_backend_mapping": {
