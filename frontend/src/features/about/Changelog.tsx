@@ -67,6 +67,13 @@ const UNRELEASED: ChangelogEntry | null = null;
 // carry the long form and are left alone as the record of what shipped.
 const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '20.6.1',
+    date: '2026-11-30',
+    tag: 'FIX',
+    summary:
+      'The full Design editor fills the page and opens by default. Recurring lines in a bill can be linked so an edit on one reaches the others while each keeps its own quantity. The language step is denser and the dark logo shows on login and the client portal.',
+  },
+  {
     version: '20.6.0',
     date: '2026-11-29',
     tag: 'NEW',

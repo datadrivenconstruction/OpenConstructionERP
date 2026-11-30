@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
+## [20.6.1] - 2026-11-30
+
+The full Design editor fills the page, recurring lines in a bill can be linked, and the language step and logos are cleaner.
+
+### Added
+
+- Recurring occurrences of a line can be linked: they share description, unit, rate, classification and resources, each keeps its own quantity, and an edit or undo on one reaches the others. Validation warns when linked lines drift apart.
+- A design and build workspace profile for the sidebar.
+
+### Changed
+
+- The Design editor opens in the full editor by default and uses the whole width and height of the page; the details panel is narrower and can be hidden.
+- The language step of onboarding shows flags without frames in a denser grid.
+
+### Fixed
+
+- The login page and the client portal use the dark logo in the dark theme.
+- A project without a design brief no longer reports the missing brief as a client error.
+
 ## [20.6.0] - 2026-11-29
 
 Redesigned DWG, BIM and PDF takeoff screens, the full cost database shown with its resource variants, and bill sections that feed their lines from model elements.
