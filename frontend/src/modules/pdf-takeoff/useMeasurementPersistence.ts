@@ -1321,7 +1321,9 @@ export function useMeasurementPersistence({
       }
       setSyncedToServer(true);
     } catch {
-      // Server sync failed — data safe in localStorage
+      // Server sync failed: the data is safe in localStorage, and the badge
+      // must say so instead of a Synced left over from an earlier pass.
+      setSyncedToServer(false);
     } finally {
       setSyncing(false);
     }
@@ -1387,6 +1389,7 @@ export function useMeasurementPersistence({
       // The debounce has fired: no longer pending (issue #336 unsaved-changes).
       patchTimerRef.current = null;
       const reconciled: { frontendId: string; value: number; area?: number }[] = [];
+      let patchFailed = false;
       await Promise.all(
         dirty.map(async (m) => {
           const serverId = m.serverId!;
@@ -1430,12 +1433,14 @@ export function useMeasurementPersistence({
             // PATCH failed - keep the optimistic value + the localStorage
             // copy (the 500ms effect above already persisted it). Leave the
             // signature stale so the next tick retries.
+            patchFailed = true;
           } finally {
             inFlightPatchRef.current.delete(serverId);
           }
         }),
       );
 
+      setSyncedToServer(!patchFailed);
       if (reconciled.length > 0) {
         const reconciledById = new Map(reconciled.map((r) => [r.frontendId, r]));
         // Functional update (issue #382): merge the server-authoritative value

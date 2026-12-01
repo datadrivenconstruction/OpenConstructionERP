@@ -1737,4 +1737,32 @@ describe('useMeasurementPersistence', () => {
     await waitFor(() => expect(result.current.length).toBeGreaterThan(0));
     expect(result.current.map((m) => m.id)).toEqual(['m-local']);
   });
+
+  /**
+   * A save that fails must not leave the badge on Synced from the load: the
+   * edit only lives in this browser until a later pass reaches the server.
+   */
+  it('stops reporting Synced when a save to the server fails', async () => {
+    const { takeoffApi } = await import('@/features/takeoff/api');
+    (takeoffApi.list as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce(legacyServerRows(1));
+    (takeoffApi.update as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('422'));
+
+    const { result } = renderHook(() => {
+      const [rows, setRows] = useState<HookMeasurement[]>([]);
+      const persistence = useMeasurementPersistence({
+        fileName: 'failed-save.pdf', documentId: DOC, measurements: rows,
+        setMeasurements: setRows, pageScales: basePageScales, setPageScales: vi.fn(),
+        scale: defaultScale, projectId: PROJECT,
+      });
+      return { rows, setRows, synced: persistence.syncedToServer };
+    });
+
+    await waitFor(() => expect(result.current.synced).toBe(true));
+    act(() => {
+      result.current.setRows((prev) => prev.map((m) => ({ ...m, group: 'Walls' })));
+    });
+
+    await waitFor(() => expect(takeoffApi.update).toHaveBeenCalled(), { timeout: 8000 });
+    await waitFor(() => expect(result.current.synced).toBe(false));
+  }, 15000);
 });
