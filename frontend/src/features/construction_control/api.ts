@@ -590,6 +590,7 @@ export interface AsBuiltRecord {
   title: string;
   discipline: string | null;
   location_description: string | null;
+  location_id?: string | null;
   capture_method: CaptureMethod;
   instrument: string | null;
   instrument_calibration_ref: string | null;
@@ -625,6 +626,7 @@ export interface AsBuiltCreatePayload {
   title: string;
   discipline?: string | null;
   location_description?: string | null;
+  location_id?: string | null;
   capture_method?: CaptureMethod;
   instrument?: string | null;
   instrument_calibration_ref?: string | null;
@@ -682,6 +684,7 @@ export function listAsBuilt(
     status?: AsBuiltStatus;
     discipline?: string;
     source_kind?: SourceKind;
+    location_id?: string | null;
     offset?: number;
     limit?: number;
   } = {},
@@ -692,6 +695,7 @@ export function listAsBuilt(
       status: opts.status,
       discipline: opts.discipline,
       source_kind: opts.source_kind,
+      location_id: opts.location_id ?? undefined,
       offset: opts.offset ?? 0,
       limit: opts.limit ?? LIST_LIMIT,
     })}`,

@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { listAssets } from '@/features/assets/api';
+import { LocationPicker } from '@/features/locations/LocationPicker';
 import { compareNames } from '@/shared/lib/collator';
 import { useHasPermission } from '@/shared/lib/permissionGates';
 import { useToastStore } from '@/stores/useToastStore';
@@ -87,6 +88,7 @@ export function PunchLocationAssignment({ item, areaSuggestions = [], onSaved }:
   const { t } = useTranslation();
   const canEdit = useHasPermission('punchlist.update');
   const toast = useToastStore(s => s.addToast);
+  const locationId = useId();
   const [area, setArea] = useState(item.area ?? '');
   const mutation = useMutation({
     mutationFn: (patch: Parameters<typeof updatePunchItem>[1]) => updatePunchItem(item.id, patch),
@@ -100,6 +102,13 @@ export function PunchLocationAssignment({ item, areaSuggestions = [], onSaved }:
     <div onBlur={() => { if (area.trim() !== (item.area ?? '')) mutation.mutate({ area: area.trim() || null }); }}>
       <PunchAreaField value={area} onChange={setArea} suggestions={areaSuggestions}
         disabled={!canEdit || mutation.isPending} label={t('punch.field_location', { defaultValue: 'Location' })} />
+    </div>
+    <div className="space-y-1.5">
+      <label htmlFor={locationId} className="oe-label">
+        {t('locations.field_location', { defaultValue: 'Location' })}
+      </label>
+      <LocationPicker id={locationId} projectId={item.project_id} value={item.location_id ?? null}
+        disabled={!canEdit || mutation.isPending} onChange={next => mutation.mutate({ location_id: next })} />
     </div>
     <PunchAssetField projectId={item.project_id} value={link} disabled={!canEdit || mutation.isPending}
       onChange={next => mutation.mutate(next ? { ...next } : { asset_ref: null })} />

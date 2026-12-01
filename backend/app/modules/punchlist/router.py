@@ -239,6 +239,7 @@ async def list_items(
     trade: str | None = Query(default=None),
     area: str | None = Query(default=None, max_length=255),
     asset_ref: str | None = Query(default=None, max_length=100),
+    location_id: uuid.UUID | None = Query(default=None),
     _perm: None = Depends(RequirePermission("punchlist.read")),
     service: PunchListService = Depends(_get_service),
 ) -> PunchItemListResponse:
@@ -262,6 +263,7 @@ async def list_items(
         trade_filter=trade,
         area=area,
         asset_ref=asset_ref,
+        location_id=location_id,
     )
     return PunchItemListResponse(
         items=await _item_responses(service, items),
@@ -294,6 +296,7 @@ async def list_items_root_alias(
     trade: str | None = Query(default=None),
     area: str | None = Query(default=None, max_length=255),
     asset_ref: str | None = Query(default=None, max_length=100),
+    location_id: uuid.UUID | None = Query(default=None),
     _perm: None = Depends(RequirePermission("punchlist.read")),
     service: PunchListService = Depends(_get_service),
 ) -> PunchItemListResponse:
@@ -311,6 +314,7 @@ async def list_items_root_alias(
         trade=trade,
         area=area,
         asset_ref=asset_ref,
+        location_id=location_id,
         service=service,
     )
 

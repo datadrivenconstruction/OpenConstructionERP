@@ -242,6 +242,7 @@ class InspectionService:
         limit: int = 50,
         inspection_type: str | None = None,
         status_filter: str | None = None,
+        location_id: uuid.UUID | None = None,
     ) -> tuple[list[QualityInspection], int]:
         """List inspections for a project."""
         return await self.repo.list_for_project(
@@ -250,6 +251,7 @@ class InspectionService:
             limit=limit,
             inspection_type=inspection_type,
             status=status_filter,
+            location_id=location_id,
         )
 
     async def update_inspection(

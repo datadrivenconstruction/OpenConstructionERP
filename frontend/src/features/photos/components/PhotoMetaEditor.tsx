@@ -9,6 +9,7 @@ import { Check, X } from 'lucide-react';
 import { getErrorMessage } from '@/shared/lib/api';
 import { useHasPermission } from '@/shared/lib/permissionGates';
 import { useToastStore } from '@/stores/useToastStore';
+import { LocationPicker } from '@/features/locations/LocationPicker';
 import { fetchAlbums, patchPhoto, photosKeys, setPhotoAlbums, type ArchivePhoto } from '../api';
 import { bulkPatch, parseTags, PHOTO_CATEGORIES } from '../model';
 import { fmtList } from '@/shared/lib/formatters';
@@ -27,7 +28,7 @@ export function dayDiaryRoute(photo: ArchivePhoto): string {
   return day ? `/daily-diary?date=${day}` : '/daily-diary';
 }
 
-type SavedField = 'category' | 'album' | 'tags';
+type SavedField = 'category' | 'album' | 'tags' | 'location';
 
 /**
  * The drawer edits the gallery record (`/v1/photos/{id}/`) and reads the saved
@@ -87,6 +88,11 @@ export function PhotoMetaEditor({ photo, onChange }: { photo: ArchivePhoto; onCh
       addToast({ type: 'error', title: t('photoArchive.save_failed'), message: getErrorMessage(err) });
     },
   });
+  const saveLocation = useMutation({
+    mutationFn: (id: string | null) => patchPhoto(photo.id, { location_id: id }),
+    onSuccess: (res) => landed(res, 'location'),
+    onError: (err) => addToast({ type: 'error', title: t('photoArchive.save_failed'), message: getErrorMessage(err) }),
+  });
   const saveAlbums = useMutation({
     mutationFn: (ids: string[]) => setPhotoAlbums(photo.id, ids),
     onSuccess: (res) => landed(res, 'album'),
@@ -143,6 +149,21 @@ export function PhotoMetaEditor({ photo, onChange }: { photo: ArchivePhoto; onCh
           </select>
         </label>
         {savedNote('category')}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <label className="flex items-center gap-2" title={readOnlyReason}>
+          <span className="text-content-tertiary">{t('locations.field_location', { defaultValue: 'Location' })}</span>
+          <span className="max-w-[14rem]">
+            <LocationPicker
+              projectId={photo.project_id}
+              value={photo.location_id ?? null}
+              disabled={!canEdit || saveLocation.isPending}
+              onChange={(id) => saveLocation.mutate(id)}
+            />
+          </span>
+        </label>
+        {savedNote('location')}
       </div>
 
       <div className="space-y-1 text-xs">

@@ -18,6 +18,7 @@ export interface PhotoFilters {
   to?: string; // yyyy-mm-dd
   source?: string;
   hasGps?: boolean;
+  locationId?: string;
   targetKind?: string;
   targetId?: string;
 }
@@ -46,6 +47,8 @@ export function filtersFromParams(params: URLSearchParams): PhotoFilters {
   const source = params.get('source');
   if (source && (SOURCE_MODULES as readonly string[]).includes(source)) out.source = source;
   if (params.get('gps') === '1') out.hasGps = true;
+  const locationId = params.get('location');
+  if (locationId) out.locationId = locationId;
   const targetKind = params.get('target_kind');
   const targetId = params.get('target_id');
   if (targetKind && targetId) {
@@ -58,7 +61,7 @@ export function filtersFromParams(params: URLSearchParams): PhotoFilters {
 /** Write the filter state back into URL params, keeping unrelated params such as `view`. */
 export function filtersToParams(filters: PhotoFilters, base: URLSearchParams): URLSearchParams {
   const next = new URLSearchParams(base);
-  for (const k of ['q', 'category', 'tag', 'album', 'from', 'to', 'source', 'gps', 'target_kind', 'target_id']) next.delete(k);
+  for (const k of ['q', 'category', 'tag', 'album', 'from', 'to', 'source', 'gps', 'location', 'target_kind', 'target_id']) next.delete(k);
   if (filters.q) next.set('q', filters.q);
   if (filters.category) next.set('category', filters.category);
   if (filters.tag) next.set('tag', filters.tag);
@@ -67,6 +70,7 @@ export function filtersToParams(filters: PhotoFilters, base: URLSearchParams): U
   if (filters.to) next.set('to', filters.to);
   if (filters.source) next.set('source', filters.source);
   if (filters.hasGps) next.set('gps', '1');
+  if (filters.locationId) next.set('location', filters.locationId);
   if (filters.targetKind && filters.targetId) {
     next.set('target_kind', filters.targetKind);
     next.set('target_id', filters.targetId);
@@ -88,6 +92,7 @@ export function filtersToQuery(filters: PhotoFilters): string {
   if (filters.to) params.set('to', `${filters.to}T23:59:59Z`);
   if (filters.source) params.set('source', filters.source);
   if (filters.hasGps) params.set('has_gps', 'true');
+  if (filters.locationId) params.set('location_id', filters.locationId);
   if (filters.targetKind && filters.targetId) {
     params.set('target_kind', filters.targetKind);
     params.set('target_id', filters.targetId);

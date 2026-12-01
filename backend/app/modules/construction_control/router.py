@@ -565,6 +565,7 @@ async def list_asbuilt(
     status_filter: str | None = Query(default=None, alias="status"),
     discipline: str | None = Query(default=None),
     source_kind: str | None = Query(default=None),
+    location_id: uuid.UUID | None = Query(default=None),
     service: AsBuiltService = Depends(_get_asbuilt_service),
 ) -> list[AsBuiltRecordResponse]:
     await verify_project_access(project_id, user_id, session)
@@ -575,6 +576,7 @@ async def list_asbuilt(
         status_filter=status_filter,
         discipline=discipline,
         source_kind=source_kind,
+        location_id=location_id,
     )
     elements_by_owner = await service.elements_for_many([r.id for r in items])
     return [_asbuilt_response(r, elements_by_owner.get(str(r.id), [])) for r in items]

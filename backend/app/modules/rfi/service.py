@@ -307,6 +307,7 @@ class RFIService:
         search: str | None = None,
         with_total: bool = True,
         request_type: str | None = None,
+        location_id: uuid.UUID | None = None,
     ) -> tuple[list[RFI], int]:
         return await self.repo.list_for_project(
             project_id,
@@ -316,6 +317,7 @@ class RFIService:
             search=search,
             with_total=with_total,
             request_type=request_type,
+            location_id=location_id,
         )
 
     async def update_rfi(

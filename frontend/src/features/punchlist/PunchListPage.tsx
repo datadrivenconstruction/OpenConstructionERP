@@ -51,6 +51,7 @@ import { PageHeader } from '@/shared/ui/PageHeader';
 import { SyncStatusPill } from '@/features/field/SyncStatusPill';
 import { SavedOnDeviceBadge } from '@/features/field/OfflineRecordBits';
 import { createOrQueue } from '@/features/field/offlineWrite';
+import { LocationPicker } from '@/features/locations/LocationPicker';
 import { overlayRecords } from '@/shared/lib/offline/recordSync';
 import { useOfflineRecords } from '@/shared/lib/offline/useOfflineSync';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
@@ -464,6 +465,7 @@ interface PunchFormData {
   /** Zone, floor or room; sent as `area`. */
   location: string;
   asset: PunchAssetLink | null;
+  location_id: string | null;
   /** Sheet page the pin sits on (1-based). Empty string when no pin. */
   page: string;
   /** Normalised pin coordinates on the sheet (0..1), as entered text. */
@@ -484,6 +486,7 @@ const EMPTY_FORM: PunchFormData = {
   document_id: '',
   location: '',
   asset: null,
+  location_id: null,
   page: '',
   location_x: '',
   location_y: '',
@@ -762,6 +765,13 @@ function AddPunchModal({
             defaultValue: 'e.g. Building A, Level 3, Room 305',
           })}
         />
+        <WideModalField
+          label={t('locations.field_location', { defaultValue: 'Location' })}
+          htmlFor="punch-location-id"
+        >
+          <LocationPicker id="punch-location-id" projectId={projectId} value={form.location_id}
+            onChange={(id) => set('location_id', id)} disabled={isPending} />
+        </WideModalField>
         <PunchAssetField projectId={projectId} value={form.asset}
           onChange={(value) => set('asset', value)} disabled={isPending} />
 
@@ -1118,6 +1128,7 @@ export function PunchListPage() {
   const [filterAssignee, setFilterAssignee] = useState('');
   const [filterArea, setFilterArea] = useState('');
   const [filterAsset, setFilterAsset] = useState('');
+  const [filterLocation, setFilterLocation] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   // Item detail drawer (opened from a list row, a kanban card, or a pin).
@@ -1146,7 +1157,7 @@ export function PunchListPage() {
   const projectCurrency = projectCurrencyCode(projects.find((p) => p.id === projectId)?.currency);
 
   const { data: punchPage, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['punchlist', projectId, filterPriority, filterStatus, filterCategory, filterAssignee, filterArea, filterAsset],
+    queryKey: ['punchlist', projectId, filterPriority, filterStatus, filterCategory, filterAssignee, filterArea, filterAsset, filterLocation],
     queryFn: () =>
       fetchPunchItems(projectId, {
         priority: filterPriority || undefined,
@@ -1155,6 +1166,7 @@ export function PunchListPage() {
         assigned_to: filterAssignee || undefined,
         area: filterArea || undefined,
         asset_ref: filterAsset || undefined,
+        location_id: filterLocation,
       }),
     enabled: !!projectId,
     refetchOnWindowFocus: true,
@@ -1492,6 +1504,7 @@ export function PunchListPage() {
         category: formData.category,
         assigned_to: formData.assigned_to || undefined,
         area: formData.location.trim() || undefined,
+        location_id: formData.location_id,
         ...(formData.asset ?? {}),
         due_date: formData.due_date || undefined,
         document_id: formData.document_id || undefined,
@@ -1894,6 +1907,10 @@ export function PunchListPage() {
             ))}
           </select>
 
+          <div className="max-w-[180px]" aria-label={t('locations.filter_location', { defaultValue: 'Location' })}>
+            <LocationPicker projectId={projectId} value={filterLocation} onChange={(id) => setFilterLocation(id)} />
+          </div>
+
           <select
             value={filterAsset}
             onChange={(e) => setFilterAsset(e.target.value)}
@@ -1984,12 +2001,12 @@ export function PunchListPage() {
           <EmptyState
             icon={<ListChecks size={28} strokeWidth={1.5} />}
             title={
-              searchQuery || filterPriority || filterStatus || filterCategory || filterAssignee || filterArea || filterAsset
+              searchQuery || filterPriority || filterStatus || filterCategory || filterAssignee || filterArea || filterAsset || filterLocation
                 ? t('punch.no_results_title', { defaultValue: 'No matching items' })
                 : t('punch.empty_title', { defaultValue: 'No punch list items' })
             }
             description={
-              searchQuery || filterPriority || filterStatus || filterCategory || filterAssignee || filterArea || filterAsset
+              searchQuery || filterPriority || filterStatus || filterCategory || filterAssignee || filterArea || filterAsset || filterLocation
                 ? t('punch.no_results_desc', {
                     defaultValue: 'Try adjusting your search or filter criteria.',
                   })
@@ -1999,7 +2016,7 @@ export function PunchListPage() {
                   })
             }
             action={
-              !(searchQuery || filterPriority || filterStatus || filterCategory || filterAssignee || filterArea || filterAsset)
+              !(searchQuery || filterPriority || filterStatus || filterCategory || filterAssignee || filterArea || filterAsset || filterLocation)
                 ? {
                     label: t('punch.new_item', { defaultValue: 'New Item' }),
                     onClick: () => setShowAddModal(true),

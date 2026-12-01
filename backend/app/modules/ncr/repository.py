@@ -37,6 +37,7 @@ class NCRRepository:
         ncr_type: str | None = None,
         status: str | None = None,
         severity: str | None = None,
+        location_id: uuid.UUID | None = None,
     ) -> tuple[list[NCR], int]:
         base = select(NCR).where(NCR.project_id == project_id)
         if ncr_type is not None:
@@ -45,6 +46,8 @@ class NCRRepository:
             base = base.where(NCR.status == status)
         if severity is not None:
             base = base.where(NCR.severity == severity)
+        if location_id is not None:
+            base = base.where(NCR.location_id == location_id)
 
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()

@@ -2011,6 +2011,7 @@ class PhotoService:
         date_from: datetime | None = None,
         date_to: datetime | None = None,
         search: str | None = None,
+        location_id: uuid.UUID | None = None,
     ) -> tuple[list[ProjectPhoto], int]:
         """List photos for a project with filters."""
         photos, total = await self.repo.list_for_project(
@@ -2022,6 +2023,7 @@ class PhotoService:
             date_from=date_from,
             date_to=date_to,
             search=search,
+            location_id=location_id,
         )
 
         # Filter by tag in Python (JSON column)

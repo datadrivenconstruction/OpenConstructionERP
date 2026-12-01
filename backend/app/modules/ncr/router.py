@@ -110,6 +110,7 @@ async def list_ncrs(
     type_filter: str | None = Query(default=None, alias="type"),
     status_filter: str | None = Query(default=None, alias="status"),
     severity: str | None = Query(default=None),
+    location_id: uuid.UUID | None = Query(default=None),
     service: NCRService = Depends(_get_service),
 ) -> NCRListResponse:
     """List non-conformance reports for a project, with the size of the set.
@@ -126,6 +127,7 @@ async def list_ncrs(
         ncr_type=type_filter,
         status_filter=status_filter,
         severity=severity,
+        location_id=location_id,
     )
     return NCRListResponse(
         items=[_to_response(n) for n in ncrs],

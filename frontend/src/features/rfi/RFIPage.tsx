@@ -85,6 +85,7 @@ import {
 } from './requestTypes';
 import { RequestTypesDialog, requestTypesKey } from './RequestTypesDialog';
 import { ApprovalTargetBadge } from '@/features/approval-routes';
+import { LocationPicker } from '@/features/locations/LocationPicker';
 import { CreateTaskFromSourceDialog } from '@/features/tasks';
 import { InsightsPanel, InsightsToggleButton, useModuleInsights } from '@/features/insights';
 import { buildRFIInsights } from './rfiInsights';
@@ -302,6 +303,7 @@ export interface RFIFormData {
   priority: RFIPriority;
   /** Empty string = unset. Picker offers {@link RFI_DISCIPLINES}. */
   discipline: string;
+  location_id?: string | null;
   /**
    * Document UUIDs the user has either picked from the existing-documents
    * list-modal or just uploaded via the inline dropzone.
@@ -334,6 +336,7 @@ const EMPTY_FORM: RFIFormData = {
   schedule_impact_days: '',
   priority: 'normal',
   discipline: '',
+  location_id: null,
   linked_drawing_ids: [],
 };
 
@@ -369,6 +372,7 @@ export function buildUpdatePayload(formData: RFIFormData): UpdateRFIPayload {
         : null,
     priority: formData.priority,
     discipline: formData.discipline || null,
+    location_id: formData.location_id ?? null,
   };
 }
 
@@ -397,6 +401,7 @@ export function buildRfiPatch(form: RFIFormData, base: RFIFormData): UpdateRFIPa
   if (form.due_date !== base.due_date) patch.response_due_date = full.response_due_date;
   if (form.priority !== base.priority) patch.priority = full.priority;
   if (form.discipline !== base.discipline) patch.discipline = full.discipline;
+  if ((form.location_id ?? null) !== (base.location_id ?? null)) patch.location_id = full.location_id;
   if (form.cost_impact !== base.cost_impact) patch.cost_impact = full.cost_impact;
   if (form.schedule_impact !== base.schedule_impact) patch.schedule_impact = full.schedule_impact;
   // The sub-values are a function of their flag as well as their own field:
@@ -448,6 +453,7 @@ export function formFromRfi(rfi: RFI): RFIFormData {
       rfi.schedule_impact_days != null ? String(rfi.schedule_impact_days) : '',
     priority: rfi.priority ?? 'normal',
     discipline: rfi.discipline ?? '',
+    location_id: rfi.location_id ?? null,
     linked_drawing_ids: rfi.linked_drawing_ids ?? [],
   };
 }
@@ -1014,6 +1020,18 @@ export function CreateRFIModal({
             placeholder={t('rfi.question_placeholder', {
               defaultValue: 'Describe the information you need...',
             })}
+          />
+        </WideModalField>
+
+        <WideModalField
+          label={t('locations.field_location', { defaultValue: 'Location' })}
+          htmlFor="rfi-location-id"
+        >
+          <LocationPicker
+            id="rfi-location-id"
+            projectId={projectId}
+            value={form.location_id ?? null}
+            onChange={(id) => set('location_id', id)}
           />
         </WideModalField>
 
@@ -1964,6 +1982,7 @@ export function RFIPage() {
   const [priorityFilter, setPriorityFilter] = useState<RFIPriority | ''>(savedFilter.priority as RFIPriority | '');
   const [disciplineFilter, setDisciplineFilter] = useState<string>(savedFilter.discipline);
   const [typeFilter, setTypeFilter] = useState<string>(savedFilter.type);
+  const [locationFilter, setLocationFilter] = useState<string | null>(null);
   const [showTypesDialog, setShowTypesDialog] = useState(false);
   /**
    * Saved-view chip. ``all`` is the no-op baseline; the other three are
@@ -2028,13 +2047,14 @@ export function RFIPage() {
     error,
     refetch,
   } = useQuery({
-    queryKey: ['rfis', projectId, statusFilter, debouncedSearch, typeFilter],
+    queryKey: ['rfis', projectId, statusFilter, debouncedSearch, typeFilter, locationFilter],
     queryFn: () =>
       fetchRFIs({
         project_id: projectId,
         status: statusFilter || undefined,
         search: debouncedSearch || undefined,
         request_type: typeFilter || undefined,
+        location_id: locationFilter,
         limit: 100,
       }),
     enabled: !!projectId,
@@ -2052,7 +2072,7 @@ export function RFIPage() {
      absent on purpose: they are applied here rather than by the endpoint,
      so they leave `total` alone. */
   const registerMayHold =
-    rfiTotal > 0 || Boolean(statusFilter) || Boolean(debouncedSearch) || Boolean(typeFilter);
+    rfiTotal > 0 || Boolean(statusFilter) || Boolean(debouncedSearch) || Boolean(typeFilter) || Boolean(locationFilter);
 
   /* Server already filters by ?status= / ?search= but priority + discipline
      are filtered client-side for now — the column list endpoint does not
@@ -2260,6 +2280,7 @@ export function RFIPage() {
             : undefined,
         priority: formData.priority,
         discipline: formData.discipline || undefined,
+        location_id: formData.location_id ?? undefined,
         linked_drawing_ids:
           formData.linked_drawing_ids.length > 0
             ? formData.linked_drawing_ids
@@ -2652,6 +2673,11 @@ export function RFIPage() {
           <div className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-2.5 text-content-tertiary">
             <ChevronDown size={14} />
           </div>
+        </div>
+
+        {/* Location filter */}
+        <div className="sm:w-48" aria-label={t('locations.filter_location', { defaultValue: 'Location' })}>
+          <LocationPicker projectId={projectId} value={locationFilter} onChange={(id) => setLocationFilter(id)} />
         </div>
 
         {/* Priority filter */}

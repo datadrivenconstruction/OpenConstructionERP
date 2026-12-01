@@ -344,6 +344,7 @@ class NCRService:
         ncr_type: str | None = None,
         status_filter: str | None = None,
         severity: str | None = None,
+        location_id: uuid.UUID | None = None,
     ) -> tuple[list[NCR], int]:
         return await self.repo.list_for_project(
             project_id,
@@ -352,6 +353,7 @@ class NCRService:
             ncr_type=ncr_type,
             status=status_filter,
             severity=severity,
+            location_id=location_id,
         )
 
     async def update_ncr(

@@ -50,6 +50,7 @@ export interface Inspection {
   inspector: string;
   date: string;
   location: string;
+  location_id?: string | null;
   result: InspectionResult | null;
   status: InspectionStatus;
   checklist: ChecklistItem[];
@@ -66,6 +67,7 @@ export interface InspectionFilters {
   status?: InspectionStatus | '';
   result?: InspectionResult | '';
   type?: InspectionType | '';
+  location_id?: string | null;
 }
 
 /**
@@ -88,6 +90,7 @@ export interface CreateInspectionPayload {
   inspection_date?: string;
   inspector_id?: string;
   location?: string;
+  location_id?: string | null;
   checklist_data?: ChecklistEntryPayload[];
   /** Idempotency key: a replayed create returns the first row. */
   client_op_id?: string;
@@ -99,6 +102,7 @@ export interface UpdateInspectionPayload {
   inspection_date?: string | null;
   inspector_id?: string | null;
   location?: string | null;
+  location_id?: string | null;
   status?: InspectionStatus;
   checklist_data?: ChecklistEntryPayload[];
 }
@@ -182,6 +186,7 @@ export async function fetchInspections(
   if (filters?.status) params.set('status', filters.status);
   if (filters?.result) params.set('result', filters.result);
   if (filters?.type) params.set('type', filters.type);
+  if (filters?.location_id) params.set('location_id', filters.location_id);
   const qs = params.toString();
   const page = await apiGet<Page<InspectionWire>>(`/v1/inspections/${qs ? `?${qs}` : ''}`);
   return { ...page, items: page.items.map(normaliseInspection) };

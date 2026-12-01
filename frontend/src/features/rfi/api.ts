@@ -80,6 +80,7 @@ export interface RFI {
    * already carry custom values from other clients.
    */
   discipline: string | null;
+  location_id?: string | null;
   metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
@@ -93,6 +94,7 @@ export interface RFIFilters {
   search?: string;
   /** Request type code; empty means every type. */
   request_type?: string;
+  location_id?: string | null;
   offset?: number;
   limit?: number;
 }
@@ -154,6 +156,7 @@ export interface CreateRFIPayload {
   linked_drawing_ids?: string[];
   priority?: RFIPriority;
   discipline?: string;
+  location_id?: string | null;
 }
 
 /**
@@ -186,6 +189,7 @@ export interface UpdateRFIPayload {
   linked_drawing_ids?: string[];
   priority?: RFIPriority;
   discipline?: string | null;
+  location_id?: string | null;
 }
 
 export interface RespondRFIPayload {
@@ -225,6 +229,7 @@ export async function fetchRFIs(filters?: RFIFilters): Promise<Page<RFI>> {
   if (filters?.status) params.set('status', filters.status);
   if (filters?.search && filters.search.trim()) params.set('search', filters.search.trim());
   if (filters?.request_type) params.set('request_type', filters.request_type);
+  if (filters?.location_id) params.set('location_id', filters.location_id);
   if (typeof filters?.offset === 'number') params.set('offset', String(filters.offset));
   if (typeof filters?.limit === 'number') params.set('limit', String(filters.limit));
   const qs = params.toString();

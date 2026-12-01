@@ -120,6 +120,7 @@ async def list_inspections(
     limit: int = Query(default=50, ge=1, le=100),
     type_filter: str | None = Query(default=None, alias="type"),
     status_filter: str | None = Query(default=None, alias="status"),
+    location_id: uuid.UUID | None = Query(default=None),
     service: InspectionService = Depends(_get_service),
 ) -> InspectionListResponse:
     """List inspections for a project with optional filters.
@@ -135,6 +136,7 @@ async def list_inspections(
         limit=limit,
         inspection_type=type_filter,
         status_filter=status_filter,
+        location_id=location_id,
     )
     return InspectionListResponse(
         items=await _to_response_many(session, inspections),

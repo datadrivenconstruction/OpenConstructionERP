@@ -309,6 +309,7 @@ class PunchListService:
         trade_filter: str | None = None,
         area: str | None = None,
         asset_ref: str | None = None,
+        location_id: uuid.UUID | None = None,
     ) -> tuple[list[PunchItem], int]:
         """List punch items for a project."""
         return await self.repo.list_for_project(
@@ -322,6 +323,7 @@ class PunchListService:
             trade=trade_filter,
             area=area,
             asset_ref=asset_ref,
+            location_id=location_id,
         )
 
     # ── Update ────────────────────────────────────────────────────────────

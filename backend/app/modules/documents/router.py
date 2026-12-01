@@ -573,6 +573,7 @@ async def list_photos(
     date_from: str | None = Query(default=None),
     date_to: str | None = Query(default=None),
     search: str | None = Query(default=None),
+    location_id: uuid.UUID | None = Query(default=None),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=500),
     user_id: CurrentUserId = None,  # type: ignore[assignment]
@@ -612,6 +613,7 @@ async def list_photos(
         date_from=parsed_date_from,
         date_to=parsed_date_to,
         search=search,
+        location_id=location_id,
     )
     return PhotoListResponse(
         items=[_photo_to_response(p) for p in photos],

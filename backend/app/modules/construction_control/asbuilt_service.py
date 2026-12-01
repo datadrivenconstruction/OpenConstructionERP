@@ -186,6 +186,7 @@ class AsBuiltService:
         status_filter: str | None = None,
         discipline: str | None = None,
         source_kind: str | None = None,
+        location_id: uuid.UUID | None = None,
     ) -> tuple[list[AsBuiltRecord], int]:
         return await self.records.list_for_project(
             project_id,
@@ -194,6 +195,7 @@ class AsBuiltService:
             status=status_filter,
             discipline=discipline,
             source_kind=source_kind,
+            location_id=location_id,
         )
 
     @staticmethod

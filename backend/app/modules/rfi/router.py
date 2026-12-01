@@ -229,6 +229,7 @@ async def list_rfis(
         pattern=r"^[A-Za-z][A-Za-z0-9_]{0,31}$",
         description="Filter by request type code (RFI, TQ, SQ, ...).",
     ),
+    location_id: uuid.UUID | None = Query(default=None),
     service: RFIService = Depends(_get_service),
 ) -> RFIListResponse:
     """List RFIs for a project, with the size of the whole filtered set.
@@ -248,6 +249,7 @@ async def list_rfis(
         search=search,
         with_total=True,
         request_type=request_type.upper() if request_type else None,
+        location_id=location_id,
     )
     return RFIListResponse(
         items=[_to_response(r) for r in rfis],

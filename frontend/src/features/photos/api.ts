@@ -206,7 +206,13 @@ export const fetchPhoto = (id: string) => apiGet<ArchivePhoto>(`/v1/photos/${id}
 
 export const patchPhoto = (
   id: string,
-  body: { caption?: string | null; category?: string; tags?: string[]; zone?: string | null },
+  body: {
+    caption?: string | null;
+    category?: string;
+    tags?: string[];
+    zone?: string | null;
+    location_id?: string | null;
+  },
 ) =>
   apiPatch<ArchivePhoto>(`/v1/photos/${id}/`, body);
 

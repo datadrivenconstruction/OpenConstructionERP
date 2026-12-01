@@ -54,6 +54,7 @@ class InspectionRepository:
         limit: int = 50,
         inspection_type: str | None = None,
         status: str | None = None,
+        location_id: uuid.UUID | None = None,
     ) -> tuple[list[QualityInspection], int]:
         """List inspections for a project with pagination and filters."""
         base = select(QualityInspection).where(QualityInspection.project_id == project_id)
@@ -61,6 +62,8 @@ class InspectionRepository:
             base = base.where(QualityInspection.inspection_type == inspection_type)
         if status is not None:
             base = base.where(QualityInspection.status == status)
+        if location_id is not None:
+            base = base.where(QualityInspection.location_id == location_id)
 
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()

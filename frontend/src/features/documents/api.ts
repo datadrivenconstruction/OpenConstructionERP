@@ -25,6 +25,7 @@ export interface PhotoItem {
   tags: string[];
   taken_at: string | null;
   category: PhotoCategory;
+  location_id?: string | null;
   metadata: Record<string, unknown>;
   created_by: string;
   created_at: string;
@@ -128,12 +129,14 @@ export interface PhotoFilters {
   date_from?: string;
   date_to?: string;
   search?: string;
+  location_id?: string | null;
 }
 
 export interface PhotoUpdatePayload {
   caption?: string;
   tags?: string[];
   category?: PhotoCategory;
+  location_id?: string | null;
 }
 
 /* ── API Functions ─────────────────────────────────────────────────────── */
@@ -157,6 +160,7 @@ export async function fetchPhotos(
   if (filters?.date_from) params.set('date_from', filters.date_from);
   if (filters?.date_to) params.set('date_to', filters.date_to);
   if (filters?.search) params.set('search', filters.search);
+  if (filters?.location_id) params.set('location_id', filters.location_id);
   return apiGet<Page<PhotoItem>>(`/v1/documents/photos/?${params.toString()}`);
 }
 

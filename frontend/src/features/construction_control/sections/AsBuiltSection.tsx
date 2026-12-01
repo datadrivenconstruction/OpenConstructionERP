@@ -50,6 +50,7 @@ import {
   type NcrSeverity,
 } from '../api';
 import { ElementLinks, SectionToolbar, StatusBadge, inputCls, labelCls, textareaCls } from './shared';
+import { LocationPicker } from '@/features/locations/LocationPicker';
 import { useSingleFlight } from '@/shared/hooks/useSingleFlight';
 import { useDismiss } from '@/shared/hooks/useDismiss';
 
@@ -153,11 +154,12 @@ export function AsBuiltSection({ projectId }: SectionProps) {
   const addToast = useToastStore((s) => s.addToast);
   const [showCreate, setShowCreate] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  const [locationFilter, setLocationFilter] = useState<string | null>(null);
   const [action, setAction] = useState<{ kind: ActionKind; record: AsBuiltRecord } | null>(null);
 
   const recordsQuery = useQuery({
-    queryKey: ['cc', 'asbuilt', projectId],
-    queryFn: () => listAsBuilt(projectId),
+    queryKey: ['cc', 'asbuilt', projectId, locationFilter],
+    queryFn: () => listAsBuilt(projectId, { location_id: locationFilter }),
     enabled: !!projectId,
   });
 
@@ -346,6 +348,9 @@ export function AsBuiltSection({ projectId }: SectionProps) {
         title={t('construction_control.asbuilt_heading', { defaultValue: 'As-built records' })}
         count={records.length}
       >
+        <div className="w-44" aria-label={t('locations.filter_location', { defaultValue: 'Location' })}>
+          <LocationPicker projectId={projectId} value={locationFilter} onChange={(id) => setLocationFilter(id)} />
+        </div>
         <Button
           variant="secondary"
           size="sm"
@@ -614,6 +619,7 @@ interface CreateForm {
   title: string;
   discipline: string;
   location_description: string;
+  location_id: string | null;
   capture_method: CaptureMethod;
   accuracy_class: AccuracyClass;
   instrument: string;
@@ -630,6 +636,7 @@ const EMPTY_CREATE: CreateForm = {
   title: '',
   discipline: '',
   location_description: '',
+  location_id: null,
   capture_method: 'total_station',
   accuracy_class: 'standard',
   instrument: '',
@@ -658,6 +665,7 @@ function CreateRecordModal({
     title: string;
     discipline?: string | null;
     location_description?: string | null;
+    location_id?: string | null;
     capture_method: CaptureMethod;
     accuracy_class: AccuracyClass;
     instrument?: string | null;
@@ -686,6 +694,7 @@ function CreateRecordModal({
       title: form.title.trim(),
       discipline: form.discipline.trim() || null,
       location_description: form.location_description.trim() || null,
+      location_id: form.location_id,
       capture_method: form.capture_method,
       accuracy_class: form.accuracy_class,
       instrument: form.instrument.trim() || null,
@@ -795,6 +804,18 @@ function CreateRecordModal({
               })}
             />
           </div>
+        </div>
+
+        <div>
+          <label htmlFor="cc-ab-location-id" className={labelCls}>
+            {t('locations.field_location', { defaultValue: 'Location' })}
+          </label>
+          <LocationPicker
+            id="cc-ab-location-id"
+            projectId={projectId}
+            value={form.location_id}
+            onChange={(id) => set('location_id', id)}
+          />
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

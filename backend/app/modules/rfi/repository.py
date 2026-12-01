@@ -33,6 +33,7 @@ class RFIRepository:
         search: str | None = None,
         with_total: bool = True,
         request_type: str | None = None,
+        location_id: uuid.UUID | None = None,
     ) -> tuple[list[RFI], int]:
         """List a page of RFIs for a project, newest first.
 
@@ -49,6 +50,8 @@ class RFIRepository:
             base = base.where(RFI.status == status)
         if request_type is not None:
             base = base.where(RFI.request_type == request_type)
+        if location_id is not None:
+            base = base.where(RFI.location_id == location_id)
 
         if search and search.strip():
             pattern = f"%{search.strip()}%"

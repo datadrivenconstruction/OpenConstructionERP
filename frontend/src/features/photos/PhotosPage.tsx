@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 // Photo archive: every site photo of the project, whichever module took it, in one place.
 
+import { LocationPicker } from '@/features/locations/LocationPicker';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -62,10 +63,12 @@ const VIEW_ICONS: Record<PhotoView, typeof Grid3x3> = {
 };
 
 function FilterBar({
+  projectId,
   filters,
   albums,
   onChange,
 }: {
+  projectId: string;
   filters: PhotoFilters;
   albums: Album[];
   onChange: (next: PhotoFilters) => void;
@@ -156,6 +159,13 @@ function FilterBar({
         />
         {t('photoArchive.filters.has_gps')}
       </label>
+      <div className="w-48" title={t('locations.filter_location', { defaultValue: 'Location' })}>
+        <LocationPicker
+          projectId={projectId}
+          value={filters.locationId ?? null}
+          onChange={(id) => onChange({ ...filters, locationId: id ?? undefined })}
+        />
+      </div>
       {filters.tag && (
         <button
           type="button"
@@ -487,7 +497,7 @@ function PhotosArchive({ projectId }: { projectId: string }) {
       </nav>
 
       {view !== 'albums' && view !== 'compare' && view !== 'walks' && (
-        <FilterBar filters={filters} albums={albums.data ?? []} onChange={setFilters} />
+        <FilterBar projectId={projectId} filters={filters} albums={albums.data ?? []} onChange={setFilters} />
       )}
 
       {selectMode && view === 'grid' && (

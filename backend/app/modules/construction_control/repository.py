@@ -409,6 +409,7 @@ class AsBuiltRecordRepository:
         status: str | None = None,
         discipline: str | None = None,
         source_kind: str | None = None,
+        location_id: uuid.UUID | None = None,
     ) -> tuple[list[AsBuiltRecord], int]:
         base = select(AsBuiltRecord).where(AsBuiltRecord.project_id == project_id)
         if status is not None:
@@ -417,6 +418,8 @@ class AsBuiltRecordRepository:
             base = base.where(AsBuiltRecord.discipline == discipline)
         if source_kind is not None:
             base = base.where(AsBuiltRecord.source_kind == source_kind)
+        if location_id is not None:
+            base = base.where(AsBuiltRecord.location_id == location_id)
 
         total = (await self.session.execute(select(func.count()).select_from(base.subquery()))).scalar_one()
         stmt = base.order_by(AsBuiltRecord.created_at.desc()).offset(offset).limit(limit)

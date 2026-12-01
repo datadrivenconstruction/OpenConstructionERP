@@ -61,6 +61,7 @@ import { InsightsPanel, InsightsToggleButton, useModuleInsights } from '@/featur
 import { buildNCRInsights } from './ncrInsights';
 import { IssueHubLink } from '@/features/issues/IssueHubLink';
 import { RaiseBackCharge } from '@/features/cost-recovery/RaiseBackCharge';
+import { LocationPicker } from '@/features/locations/LocationPicker';
 
 // English fallbacks for the computed `ncr.severity_*` keys. The default used to be
 // the raw value, so until the key lands in a locale the screen shows the bare
@@ -162,6 +163,7 @@ interface NCRFormData {
   severity: NCRSeverity;
   description: string;
   location: string;
+  location_id: string | null;
   root_cause: string;
 }
 
@@ -171,6 +173,7 @@ const EMPTY_FORM: NCRFormData = {
   severity: 'minor',
   description: '',
   location: '',
+  location_id: null,
   root_cause: '',
 };
 
@@ -179,11 +182,13 @@ function CreateNCRModal({
   onSubmit,
   isPending,
   projectName,
+  projectId,
 }: {
   onClose: () => void;
   onSubmit: (data: NCRFormData) => void;
   isPending: boolean;
   projectName?: string;
+  projectId: string;
 }) {
   const { t } = useTranslation();
   const [form, setForm] = useState<NCRFormData>(EMPTY_FORM);
@@ -383,6 +388,18 @@ function CreateNCRModal({
               placeholder={t('ncr.location_placeholder', {
                 defaultValue: 'e.g. Building A, Level 2, Zone C',
               })}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="ncr-location-id" className="oe-label">
+              {t('locations.field_location', { defaultValue: 'Location' })}
+            </label>
+            <LocationPicker
+              id="ncr-location-id"
+              projectId={projectId}
+              value={form.location_id}
+              onChange={(id) => set('location_id', id)}
             />
           </div>
 
@@ -765,6 +782,16 @@ const NCRRow = React.memo(function NCRRow({
               </div>
               <div>
                 <label className="oe-overline block mb-1">
+                  {t('locations.field_location', { defaultValue: 'Location' })}
+                </label>
+                <LocationPicker
+                  projectId={ncr.project_id}
+                  value={draft.location_id !== undefined ? draft.location_id : (ncr.location_id ?? null)}
+                  onChange={(id) => setDraft((d) => ({ ...d, location_id: id }))}
+                />
+              </div>
+              <div>
+                <label className="oe-overline block mb-1">
                   {t('ncr.label_root_cause', { defaultValue: 'Root Cause' })}
                 </label>
                 <textarea
@@ -1143,6 +1170,7 @@ export function NCRPage() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState(() => subParam ?? '');
   const [statusFilter, setStatusFilter] = useState<NCRStatus | ''>('');
+  const [locationFilter, setLocationFilter] = useState<string | null>(null);
 
   // Data
   const { data: projects = [] } = useQuery({
@@ -1176,10 +1204,16 @@ export function NCRPage() {
     error: ncrsErrorValue,
     refetch: refetchNcrs,
   } = useQuery({
-    queryKey: ['ncrs', projectId, statusFilter],
+    queryKey: ['ncrs', projectId, statusFilter, locationFilter],
     queryFn: () =>
       fetchAllPages<NCR>((offset, limit) =>
-        fetchNCRs({ project_id: projectId, status: statusFilter || undefined, offset, limit }),
+        fetchNCRs({
+          project_id: projectId,
+          status: statusFilter || undefined,
+          location_id: locationFilter,
+          offset,
+          limit,
+        }),
       ),
     enabled: !!projectId,
   });
@@ -1315,6 +1349,7 @@ export function NCRPage() {
         severity: formData.severity,
         description: formData.description,
         location_description: formData.location || undefined,
+        location_id: formData.location_id,
         root_cause: formData.root_cause || undefined,
       });
     },
@@ -1570,6 +1605,11 @@ export function NCRPage() {
             <ChevronDown size={14} />
           </div>
         </div>
+
+        {/* Location filter */}
+        <div className="sm:w-48" aria-label={t('locations.filter_location', { defaultValue: 'Location' })}>
+          <LocationPicker projectId={projectId} value={locationFilter} onChange={(id) => setLocationFilter(id)} />
+        </div>
       </div>
 
       {/* Table */}
@@ -1582,12 +1622,12 @@ export function NCRPage() {
           <EmptyState
             icon={<AlertOctagon size={28} strokeWidth={1.5} />}
             title={
-              searchQuery || statusFilter
+              searchQuery || statusFilter || locationFilter
                 ? t('ncr.no_results', { defaultValue: 'No matching NCRs' })
                 : t('ncr.no_ncrs', { defaultValue: 'No NCRs yet' })
             }
             description={
-              searchQuery || statusFilter
+              searchQuery || statusFilter || locationFilter
                 ? t('ncr.no_results_hint', {
                     defaultValue: 'Try adjusting your search or filters',
                   })
@@ -1596,7 +1636,7 @@ export function NCRPage() {
                   })
             }
             action={
-              !searchQuery && !statusFilter
+              !searchQuery && !statusFilter && !locationFilter
                 ? {
                     label: t('ncr.new_ncr', { defaultValue: 'New NCR' }),
                     onClick: () => setShowCreateModal(true),
@@ -1665,6 +1705,7 @@ export function NCRPage() {
           onSubmit={handleCreateSubmit}
           isPending={createMut.isPending}
           projectName={projectName}
+          projectId={projectId}
         />
       )}
 

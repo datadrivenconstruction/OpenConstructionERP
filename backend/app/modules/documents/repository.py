@@ -240,12 +240,15 @@ class PhotoRepository:
         date_from: datetime | None = None,
         date_to: datetime | None = None,
         search: str | None = None,
+        location_id: uuid.UUID | None = None,
     ) -> tuple[list[ProjectPhoto], int]:
         """List photos for a project with filters."""
         base = select(ProjectPhoto).where(ProjectPhoto.project_id == project_id)
 
         if category is not None:
             base = base.where(ProjectPhoto.category == category)
+        if location_id is not None:
+            base = base.where(ProjectPhoto.location_id == location_id)
         if search is not None:
             pattern = f"%{search}%"
             base = base.where(

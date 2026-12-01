@@ -67,6 +67,7 @@ export interface PunchItem {
   page: number | null;
   location_x: number | null;
   location_y: number | null;
+  location_id?: string | null;
   photos: string[];
   /** Evidence record per entry of `photos` (same order); null for older photos. */
   photo_evidence?: (PhotoEvidence | null)[];
@@ -153,6 +154,7 @@ export interface PunchFilters {
   assigned_to?: string;
   area?: string;
   asset_ref?: string;
+  location_id?: string | null;
   /** Rows per page. Server default 50, hard cap 100. */
   limit?: number;
 }
@@ -171,6 +173,7 @@ export interface CreatePunchPayload {
   page?: number;
   location_x?: number | null;
   location_y?: number | null;
+  location_id?: string | null;
   trade?: string;
   area?: string;
   asset_kind?: PunchAssetKind;
@@ -195,6 +198,7 @@ export interface UpdatePunchPayload {
   document_id?: string | null;
   location_x?: number | null;
   location_y?: number | null;
+  location_id?: string | null;
   trade?: string | null;
   /** Empty string or null clears. */
   area?: string | null;
@@ -252,6 +256,7 @@ export async function fetchPunchItems(
   if (filters?.assigned_to) params.set('assigned_to', filters.assigned_to);
   if (filters?.area) params.set('area', filters.area);
   if (filters?.asset_ref) params.set('asset_ref', filters.asset_ref);
+  if (filters?.location_id) params.set('location_id', filters.location_id);
   if (filters?.limit != null) params.set('limit', String(filters.limit));
   return apiGet<Page<PunchItem>>(`/v1/punchlist/items/?${params.toString()}`);
 }

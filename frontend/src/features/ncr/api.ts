@@ -31,6 +31,7 @@ export interface NCR {
   preventive_action: string;
   cost_impact: number | null;
   location: string;
+  location_id?: string | null;
   linked_inspection_id: string | null;
   linked_inspection_number: number | null;
   change_order_id: string | null;
@@ -47,6 +48,7 @@ export interface NCRFilters {
   project_id?: string;
   status?: NCRStatus | '';
   severity?: NCRSeverity | '';
+  location_id?: string | null;
   /** Row to start from. The route defaults to 0. */
   offset?: number;
   /** Rows to read. The route defaults to 50 and refuses more than 100. */
@@ -60,6 +62,7 @@ export interface CreateNCRPayload {
   severity: NCRSeverity;
   description: string;
   location_description?: string;
+  location_id?: string | null;
   root_cause?: string;
 }
 
@@ -80,6 +83,7 @@ export interface UpdateNCRPayload {
   preventive_action?: string;
   cost_impact?: string | null;
   location_description?: string;
+  location_id?: string | null;
 }
 
 /* -- Wire <-> UI normaliser ----------------------------------------------- */
@@ -143,6 +147,7 @@ export async function fetchNCRs(filters?: NCRFilters): Promise<Page<NCR>> {
   if (filters?.project_id) params.set('project_id', filters.project_id);
   if (filters?.status) params.set('status', filters.status);
   if (filters?.severity) params.set('severity', filters.severity);
+  if (filters?.location_id) params.set('location_id', filters.location_id);
   // Written as a typeof test rather than a truthiness one: offset 0 is the
   // first page and must survive.
   if (typeof filters?.offset === 'number') params.set('offset', String(filters.offset));

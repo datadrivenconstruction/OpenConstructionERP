@@ -63,6 +63,7 @@ class PhotoFilters:
     has_gps: bool | None = None
     include_archived: bool = False
     photo_ids: list[uuid.UUID] | None = None
+    location_id: uuid.UUID | None = None
 
 
 def _sort_at() -> Any:
@@ -101,6 +102,8 @@ class PhotosRepository:
             stmt = stmt.where(_sort_at() >= f.date_from)
         if f.date_to is not None:
             stmt = stmt.where(_sort_at() <= f.date_to)
+        if f.location_id is not None:
+            stmt = stmt.where(ProjectPhoto.location_id == f.location_id)
         if f.has_gps is True:
             stmt = stmt.where(ProjectPhoto.gps_lat.is_not(None), ProjectPhoto.gps_lon.is_not(None))
         elif f.has_gps is False:

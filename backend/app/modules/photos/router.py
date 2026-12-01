@@ -115,6 +115,7 @@ def _filters(
     has_gps: bool | None,
     include_archived: bool = False,
     category: str | None = None,
+    location_id: uuid.UUID | None = None,
 ) -> PhotoFilters:
     if source is not None and source not in SOURCE_MODULES:
         raise _fail(status.HTTP_422_UNPROCESSABLE_CONTENT, "photos.errors.bad_source")
@@ -130,6 +131,7 @@ def _filters(
         target_id=target_id or None,
         has_gps=has_gps,
         include_archived=include_archived,
+        location_id=location_id,
     )
 
 
@@ -212,12 +214,26 @@ async def list_photos(
     target_id: str | None = Query(None),
     has_gps: bool | None = Query(None),
     include_archived: bool = Query(False),
+    location_id: uuid.UUID | None = Query(None),
     cursor: str | None = Query(None, max_length=400),
     limit: int = Query(60, ge=1, le=200),
     _: None = Depends(RequirePermission("photos.read")),
 ) -> dict[str, Any]:
     await verify_project_access(project_id, user_id, session)
-    f = _filters(q, tag, album, date_from, date_to, source, target_kind, target_id, has_gps, include_archived, category)
+    f = _filters(
+        q,
+        tag,
+        album,
+        date_from,
+        date_to,
+        source,
+        target_kind,
+        target_id,
+        has_gps,
+        include_archived,
+        category,
+        location_id,
+    )
     return await PhotosService(session).search(project_id, f, cursor=cursor, limit=limit)
 
 
