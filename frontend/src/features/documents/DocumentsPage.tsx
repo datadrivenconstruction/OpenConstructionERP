@@ -8,15 +8,17 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Upload, FileText, Image, FileSpreadsheet, File, Trash2, Download,
   Search, X, Loader2, FolderOpen, ChevronDown, HardDrive, Eye,
-  MoreHorizontal, Pencil, Tag, Ruler, Send, GitBranch,
+  MoreHorizontal, Pencil, Tag, Ruler, Send, GitBranch, Table2,
 } from 'lucide-react';
-import { Button, Badge, EmptyState, Breadcrumb, RecoveryCard, ViewInBIMButton, ModuleGuideButton } from '@/shared/ui';
+import { Button, Badge, EmptyState, Breadcrumb, RecoveryCard, ViewInBIMButton, ModuleGuideButton, TabBar } from '@/shared/ui';
 import { RequiresProject } from '@/shared/auth/RequiresProject';
 import SimilarItemsPanel from '@/shared/ui/SimilarItemsPanel';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { apiGet, apiDelete, apiPatch, downloadWithAuth, isTruncated, type Page } from '@/shared/lib/api';
 import { downloadDocumentBlob } from './api';
 import { DocumentRevisionsDialog } from './DocumentRevisionsDialog';
+import { DocumentTablesPanel } from '../document-tables/DocumentTablesPanel';
+import { isTableSource } from '../document-tables/mapping';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { uuid } from '@/shared/lib/browser';
 import { useToastStore } from '@/stores/useToastStore';
@@ -275,13 +277,19 @@ function DocBIMIcon({ docId }: { docId: string }) {
 function PreviewModal({
   doc,
   onClose,
+  projectId,
+  initialTab,
 }: {
   doc: DocItem;
   onClose: () => void;
+  projectId?: string | null;
+  initialTab?: 'preview' | 'tables';
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const kind = isPreviewable(doc.mime_type);
+  const hasTables = !!projectId && isTableSource(doc.name, doc.mime_type);
+  const [tab, setTab] = useState<'preview' | 'tables'>(initialTab ?? (kind ? 'preview' : 'tables'));
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -297,7 +305,7 @@ function PreviewModal({
   const { data: previewUrl, isError: previewFailed } = useQuery({
     queryKey: ['document-preview-blob', doc.id],
     queryFn: async () => URL.createObjectURL(await downloadDocumentBlob(doc.id)),
-    enabled: !!kind,
+    enabled: !!kind && tab === 'preview',
     staleTime: Infinity,
     gcTime: 0,
   });
@@ -362,7 +370,25 @@ function PreviewModal({
           </div>
         </div>
 
+        {hasTables && (
+          <TabBar
+            tabs={[
+              ...(kind ? [{ id: 'preview' as const, label: t('documents.preview', { defaultValue: 'Preview' }) }] : []),
+              { id: 'tables' as const, label: t('document_tables.tab', { defaultValue: 'Tables' }) },
+            ]}
+            activeId={tab}
+            onChange={setTab}
+            ariaLabel={t('documents.preview_title', { defaultValue: 'Document preview' })}
+            className="px-5 bg-surface-primary"
+          />
+        )}
+
         {/* Content */}
+        {tab === 'tables' && hasTables ? (
+          <div className="flex-1 overflow-auto p-5 min-h-[400px]">
+            <DocumentTablesPanel documentId={doc.id} projectId={projectId as string} />
+          </div>
+        ) : (
         <div className="flex-1 overflow-auto flex items-center justify-center bg-black/5 min-h-[400px]">
           {kind && !previewUrl ? (
             previewFailed ? (
@@ -407,6 +433,7 @@ function PreviewModal({
             </audio>
           ) : null}
         </div>
+        )}
 
         {/* Semantic similarity — finds documents with related content
             across all projects (drawings about the same scope, RFIs on
@@ -544,6 +571,7 @@ export function DocumentsPage() {
   const [revisionFilter, setRevisionFilter] = useState<'all' | 'latest' | 'versioned'>('all');
   const [dragOver, setDragOver] = useState(false);
   const [previewDoc, setPreviewDoc] = useState<DocItem | null>(null);
+  const [previewTab, setPreviewTab] = useState<'preview' | 'tables' | undefined>(undefined);
   const [revisionsDoc, setRevisionsDoc] = useState<DocItem | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
@@ -872,6 +900,7 @@ export function DocumentsPage() {
 
   const handleClosePreview = useCallback(() => {
     setPreviewDoc(null);
+    setPreviewTab(undefined);
   }, []);
 
   // Close dropdown menu on outside click
@@ -1530,6 +1559,16 @@ export function DocumentsPage() {
                                 {t('documents.preview', { defaultValue: 'Preview' })}
                               </button>
                             )}
+                            {isTableSource(doc.name, doc.mime_type) && (
+                              <button
+                                role="menuitem"
+                                onClick={() => { setOpenMenuId(null); setPreviewTab('tables'); setPreviewDoc(doc); }}
+                                className="flex w-full items-center gap-2 px-3 py-2 text-xs text-content-primary hover:bg-surface-secondary transition-colors"
+                              >
+                                <Table2 size={14} className="text-content-tertiary" />
+                                {t('document_tables.tab', { defaultValue: 'Tables' })}
+                              </button>
+                            )}
                             {previewKind === 'pdf' && (
                               <button
                                 role="menuitem"
@@ -1814,7 +1853,7 @@ export function DocumentsPage() {
         />
       )}
       {previewDoc && (
-        <PreviewModal doc={previewDoc} onClose={handleClosePreview} />
+        <PreviewModal doc={previewDoc} onClose={handleClosePreview} projectId={projectId} initialTab={previewTab} />
       )}
     </div>
   );

@@ -36,7 +36,8 @@ export type TargetType =
   | 'project'
   | 'clash_run'
   | 'survey_traverse'
-  | 'survey_point_set';
+  | 'survey_point_set'
+  | 'document';
 
 export type ViolationCode =
   | 'not-iso19650'
