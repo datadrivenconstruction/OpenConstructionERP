@@ -37,6 +37,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { Button, Card, Badge, EmptyState, Breadcrumb, ConfirmDialog, RecoveryCard, SkeletonTable, IntroRichText, ModuleGuideButton, CollapsibleSection, WideModal } from '@/shared/ui';
+import { NormReferencesPanel } from '@/features/norms-registry';
 import { RequiresProject } from '@/shared/auth/RequiresProject';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { SyncStatusPill } from '@/features/field/SyncStatusPill';
@@ -872,6 +873,7 @@ const InspectionRow = React.memo(function InspectionRow({
       {expanded && (
         <div className="px-4 pb-4 pl-12 space-y-3 animate-fade-in">
           <MergeHistoryList kind="inspection" id={inspection.id} />
+          <NormReferencesPanel targetKind="inspection" targetId={inspection.id} projectId={inspection.project_id} />
           {/* Checklist */}
           {inspection.checklist && inspection.checklist.length > 0 && (
             <div className="rounded-lg bg-surface-secondary p-3">

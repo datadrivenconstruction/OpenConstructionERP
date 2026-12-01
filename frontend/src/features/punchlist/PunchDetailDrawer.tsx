@@ -33,6 +33,7 @@ import { PunchClosureStepper } from './PunchClosureStepper';
 import { PunchPhotoGallery } from './PunchPhotoGallery';
 import { PunchContractAssignment } from './PunchContractField';
 import { PunchDescriptionSection } from './PunchDescriptionSection';
+import { NormReferencesPanel } from '@/features/norms-registry';
 import { updateOrQueue } from '@/features/field/offlineWrite';
 import { isLocalId } from '@/shared/lib/offline/offlineStore';
 import { overlayRecords } from '@/shared/lib/offline/recordSync';
@@ -473,6 +474,10 @@ export function PunchDetailDrawer({
               )}
             </div>
           )}
+        </section>
+
+        <section>
+          <NormReferencesPanel targetKind="punch_item" targetId={item.id} projectId={projectId} />
         </section>
 
         {/* ── Photos ──────────────────────────────────────────────────── */}

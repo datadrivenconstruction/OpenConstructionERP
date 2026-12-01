@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { ClauseCitePicker } from './ClauseCitePicker';
+import { NormReferencesPanel } from './NormReferencesPanel';
 import { NormsRegistryPage } from './NormsRegistryPage';
 import { highlightParts, normsApi, type SearchHit } from './api';
 
@@ -111,5 +112,26 @@ describe('NormsRegistryPage', () => {
     fireEvent.click(await screen.findByText('Install'));
     await waitFor(() => expect(install).toHaveBeenCalled());
     expect(install.mock.calls[0][0]).toBe('eurocodes');
+  });
+});
+
+describe('NormReferencesPanel', () => {
+  it.each([
+    ['ncr', 'n1'],
+    ['inspection', 'i1'],
+    ['punch_item', 'p9'],
+  ])('lists and cites clauses for a %s record', async (kind, id) => {
+    const links = vi.spyOn(normsApi, 'links').mockResolvedValue([]);
+    vi.spyOn(normsApi, 'search').mockResolvedValue({ query: 'Bewehrung', items: [hit], total: 1, trigram: false });
+    const create = vi.spyOn(normsApi, 'createLink').mockResolvedValue({} as never);
+    wrap(<NormReferencesPanel targetKind={kind} targetId={id} projectId="p1" />);
+    expect(await screen.findByText('No clause cited yet.')).toBeTruthy();
+    expect(links).toHaveBeenCalledWith({ target_kind: kind, target_id: id });
+    fireEvent.click(screen.getByText('Cite a clause'));
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Bewehrung' } });
+    fireEvent.click(await screen.findByText('DIN 1045:2008, Abschnitt 5.2'));
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith({ clause_id: 'c1', target_kind: kind, target_id: id, project_id: 'p1' }),
+    );
   });
 });
