@@ -148,6 +148,26 @@ DAYWORK_TRANSITIONS: dict[str, list[str]] = {
     "billed": [],
 }
 
+# What the owner signed is what flows into the final account; a dispute reopens it.
+_DAYWORK_LOCKED_STATUSES = frozenset({"signed", "billed"})
+
+
+def _ensure_daywork_open(ds: Any) -> None:
+    if ds.status in _DAYWORK_LOCKED_STATUSES:
+        raise HTTPException(
+            status_code=http_status.HTTP_409_CONFLICT,
+            detail=f"Daywork sheet is {ds.status} and is no longer editable",
+        )
+
+
+def _ensure_measurement_open(sm: Any) -> None:
+    if sm.agreed_with_owner_at:
+        raise HTTPException(
+            status_code=http_status.HTTP_409_CONFLICT,
+            detail="Site measurement is agreed with the owner and is no longer editable",
+        )
+
+
 DISRUPTION_TRANSITIONS: dict[str, list[str]] = {
     "draft": ["submitted"],
     "submitted": ["under_review", "agreed", "rejected"],
@@ -3511,6 +3531,7 @@ class VariationsService:
         sm = await self.site_measurement_repo.get_by_id(sm_id)
         if sm is None:
             raise HTTPException(status_code=404, detail=translate("errors.measurement_not_found", locale=get_locale()))
+        _ensure_measurement_open(sm)
         fields = data.model_dump(exclude_unset=True)
         if "measured_quantity" in fields and fields["measured_quantity"] is not None:
             fields["measured_quantity"] = _to_decimal(fields["measured_quantity"])
@@ -3553,6 +3574,7 @@ class VariationsService:
         sm = await self.site_measurement_repo.get_by_id(sm_id)
         if sm is None:
             raise HTTPException(status_code=404, detail=translate("errors.measurement_not_found", locale=get_locale()))
+        _ensure_measurement_open(sm)
         await self.site_measurement_repo.delete(sm_id)
 
     # ── Daywork sheets ───────────────────────────────────────────────────
@@ -3595,6 +3617,7 @@ class VariationsService:
         data: DayworkSheetUpdate,
     ) -> DayworkSheet:
         ds = await self.get_daywork_sheet(sheet_id)
+        _ensure_daywork_open(ds)
         fields = data.model_dump(exclude_unset=True)
         _pop_edited_status(fields, ds.status, DAYWORK_TRANSITIONS)
         if not fields:
@@ -3662,7 +3685,7 @@ class VariationsService:
         return ds
 
     async def delete_daywork_sheet(self, sheet_id: uuid.UUID) -> None:
-        await self.get_daywork_sheet(sheet_id)
+        _ensure_daywork_open(await self.get_daywork_sheet(sheet_id))
         await self.daywork_repo.delete(sheet_id)
 
     # ── Daywork lines ─────────────────────────────────────────────────────
@@ -3671,7 +3694,7 @@ class VariationsService:
         self,
         data: DayworkSheetLineCreate,
     ) -> DayworkSheetLine:
-        await self.get_daywork_sheet(data.sheet_id)
+        _ensure_daywork_open(await self.get_daywork_sheet(data.sheet_id))
         qty = _to_decimal(data.quantity)
         rate = _to_decimal(data.unit_rate)
         row = DayworkSheetLine(
@@ -3710,6 +3733,7 @@ class VariationsService:
         row = await self.daywork_line_repo.get_by_id(line_id)
         if row is None:
             raise HTTPException(status_code=404, detail="Daywork line not found")
+        _ensure_daywork_open(await self.get_daywork_sheet(row.sheet_id))
         fields = data.model_dump(exclude_unset=True)
         if "quantity" in fields and fields["quantity"] is not None:
             fields["quantity"] = _to_decimal(fields["quantity"])
@@ -3743,6 +3767,7 @@ class VariationsService:
         if row is None:
             raise HTTPException(status_code=404, detail="Daywork line not found")
         sheet_id = row.sheet_id
+        _ensure_daywork_open(await self.get_daywork_sheet(sheet_id))
         await self.daywork_line_repo.delete(line_id)
         lines = await self.daywork_line_repo.list_for_sheet(sheet_id)
         subtotal = compute_daywork_sheet_total(lines)
@@ -3765,6 +3790,7 @@ class VariationsService:
                 status_code=http_status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
                 detail=f"Bulk payload exceeds {BULK_LINES_MAX} lines",
             )
+        _ensure_daywork_open(await self.get_daywork_sheet(sheet_id))
         out: list[DayworkSheetLine] = []
         for line in lines:
             forced = line.model_copy(update={"sheet_id": sheet_id})
@@ -4264,7 +4290,11 @@ class VariationsService:
             status="agreed",
         )
         disruption_total = sum(
-            (_to_decimal(c.decided_amount or c.cost_amount) for c in agreed_disruption if _accept(c)),
+            (
+                _to_decimal(c.cost_amount if c.decided_amount is None else c.decided_amount)
+                for c in agreed_disruption
+                if _accept(c)
+            ),
             Decimal("0"),
         )
 
