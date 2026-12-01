@@ -91,7 +91,7 @@ class SheetSetService:
 
     async def _taken(self, did: uuid.UUID, exclude: uuid.UUID | None = None) -> set[str]:
         stmt = select(DesignExpectedSheet.id, DesignExpectedSheet.code).where(DesignExpectedSheet.deliverable_id == did)
-        return {cp.norm(code) for sid, code in (await self.session.execute(stmt)).all() if sid != exclude}
+        return {cp.seq_key(code) for sid, code in (await self.session.execute(stmt)).all() if sid != exclude}
 
     async def _next_order(self, did: uuid.UUID) -> int:
         stmt = select(func.max(DesignExpectedSheet.sort_order)).where(DesignExpectedSheet.deliverable_id == did)
@@ -100,7 +100,7 @@ class SheetSetService:
     async def add_sheet(self, project_id: uuid.UUID, did: Any, data: dict[str, Any], *, actor_id: uuid.UUID):
         row = await self._deliverable(project_id, did, lock=True)
         code = self._clean_code(data.get("code"))
-        if cp.norm(code) in await self._taken(row.id):
+        if cp.seq_key(code) in await self._taken(row.id):
             raise conflict("sheet_code_taken", detail=code)
         sheet = DesignExpectedSheet(
             project_id=project_id,
@@ -124,7 +124,7 @@ class SheetSetService:
         sheet = await self.design._get(DesignExpectedSheet, project_id, sid, "sheet_not_found", lock=True)
         if "code" in data:
             code = self._clean_code(data["code"])
-            if cp.norm(code) in await self._taken(sheet.deliverable_id, exclude=sheet.id):
+            if cp.seq_key(code) in await self._taken(sheet.deliverable_id, exclude=sheet.id):
                 raise conflict("sheet_code_taken", detail=code)
             sheet.code = code
         for key in _SHEET_FIELDS:
@@ -148,12 +148,12 @@ class SheetSetService:
     async def _upsert(
         self, project_id: uuid.UUID, row: DesignDeliverable, rows: list[dict[str, Any]], *, replace: bool
     ) -> dict[str, int]:
-        existing = {cp.norm(s.code): s for s in await self.sheets(project_id, row.id)}
+        existing = {cp.seq_key(s.code): s for s in await self.sheets(project_id, row.id)}
         order = await self._next_order(row.id)
         created = updated = 0
         wanted: set[str] = set()
         for data in rows:
-            key = cp.norm(data["code"])
+            key = cp.seq_key(data["code"])
             wanted.add(key)
             sheet = existing.get(key)
             if sheet is None:

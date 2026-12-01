@@ -347,7 +347,7 @@ def rows_from_table(table: Iterable[Sequence[Any]]) -> ImportResult:
         if len(code) > 255:
             result.errors.append({"row": line, "code": "import_code_invalid", "value": code[:40]})
             continue
-        if norm(code) in seen:
+        if seq_key(code) in seen:
             result.errors.append({"row": line, "code": "import_code_duplicate", "value": code})
             continue
         suit = str(cell("required_suitability") or "").strip().upper() or None
@@ -360,7 +360,7 @@ def rows_from_table(table: Iterable[Sequence[Any]]) -> ImportResult:
             result.errors.append({"row": line, "code": "import_date_invalid", "value": str(cell("due_date"))})
             continue
         req = cell("required")
-        seen.add(norm(code))
+        seen.add(seq_key(code))
         result.rows.append(
             {
                 "code": code,
