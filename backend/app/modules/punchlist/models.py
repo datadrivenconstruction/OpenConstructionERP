@@ -32,6 +32,10 @@ class PunchItem(Base):
     # validates that an assigned contract belongs to this same project.
     contract_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
     document_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    # The file version the issue was raised against; NULL = unknown or not raised on a file.
+    file_version_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID(), ForeignKey("oe_file_version.id", ondelete="SET NULL"), nullable=True, index=True, default=None
+    )
     page: Mapped[int | None] = mapped_column(Integer, nullable=True)
     location_x: Mapped[float | None] = mapped_column(Float, nullable=True)
     location_y: Mapped[float | None] = mapped_column(Float, nullable=True)

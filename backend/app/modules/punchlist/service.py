@@ -30,6 +30,7 @@ from app.core.events import event_bus
 from app.core.json_merge import merge_metadata
 from app.core.party_names import resolve_party_names
 from app.core.storage import find_existing_upload, module_uploads_dir
+from app.modules.issues.linkage import resolve_file_version_id
 from app.modules.punchlist.models import PunchItem
 from app.modules.punchlist.repository import PunchListRepository
 from app.modules.punchlist.schemas import PunchItemCreate, PunchItemUpdate, PunchStatusTransition
@@ -223,6 +224,9 @@ class PunchListService:
             title=data.title,
             description=data.description,
             document_id=data.document_id,
+            file_version_id=await resolve_file_version_id(
+                self.session, document_id=data.document_id, explicit=data.file_version_id
+            ),
             page=data.page,
             location_x=data.location_x,
             location_y=data.location_y,
@@ -254,6 +258,7 @@ class PunchListService:
                 "status": item.status,
                 "assigned_to": item.assigned_to,
                 "created_by": user_id,
+                "title": item.title,
             },
         )
 
@@ -381,6 +386,8 @@ class PunchListService:
                 "item_id": str(item_id),
                 "project_id": str(item.project_id),
                 "updated_fields": list(fields.keys()),
+                "assigned_to": item.assigned_to,
+                "title": item.title,
             },
         )
 

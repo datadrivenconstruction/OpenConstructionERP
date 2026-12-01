@@ -68,6 +68,12 @@ class NCR(Base):
         server_default="[]",
     )
     change_order_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    # The document the issue was raised on, with the exact version in ``file_version_id``.
+    document_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True, default=None)
+    # The file version the issue was raised against; NULL = unknown or not raised on a file.
+    file_version_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID(), ForeignKey("oe_file_version.id", ondelete="SET NULL"), nullable=True, index=True, default=None
+    )
     # Contract package the NCR belongs to (soft ref); a partial handover counts only
     # the NCRs of its own packages.
     package_ref: Mapped[str | None] = mapped_column(String(64), nullable=True)

@@ -32,6 +32,13 @@ DATA_PATHS = DataPaths(
             label="data_paths.entity.document",
             route="/documents",
         ),
+        DataPath(
+            "oe_file_versions",
+            "NCR",
+            via="NCR.file_version_id",
+            label="data_paths.entity.file_version",
+            route="/documents",
+        ),
     ),
     outputs=(
         DataPath(

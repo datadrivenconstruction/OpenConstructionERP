@@ -325,4 +325,5 @@ from app.modules.documents.folder_permissions_models import (  # noqa: E402,F401
 )
 from app.modules.documents.share_models import (  # noqa: E402,F401
     DocumentShareLink,
+    DocumentShareLinkEvent,
 )

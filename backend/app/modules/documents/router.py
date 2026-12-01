@@ -62,6 +62,8 @@ from app.modules.documents.schemas import (
     DocumentResponse,
     DocumentSummary,
     DocumentUpdate,
+    FolderShareFile,
+    FolderShareListing,
     LinkedRecordsResponse,
     PhotoListResponse,
     PhotoResponse,
@@ -72,6 +74,7 @@ from app.modules.documents.schemas import (
     ShareLinkAccessRequest,
     ShareLinkAccessResponse,
     ShareLinkCreate,
+    ShareLinkEventItem,
     ShareLinkListItem,
     ShareLinkPublicInfo,
     ShareLinkResponse,
@@ -1742,15 +1745,33 @@ async def get_share_link_info(
     """
     from app.modules.documents.share_service import (
         _is_expired,
+        _load_link_by_token,
         get_share_link_public,
     )
 
     _throttle_share_link(request, token)
+    probe = await _load_link_by_token(session, token)
+    if probe is not None and not probe.revoked and probe.scope != "document":
+        name = probe.label or ""
+        if probe.scope == "folder" and probe.folder_id is not None and not name:
+            from app.modules.documents.models import DocumentFolder
+
+            folder = await session.get(DocumentFolder, probe.folder_id)
+            name = folder.name if folder is not None else ""
+        return ShareLinkPublicInfo(
+            filename=name,
+            requires_password=bool(probe.password_hash),
+            expired=_is_expired(probe),
+            scope=probe.scope,
+            permission=probe.permission,
+        )
     link, doc = await get_share_link_public(session, token)
     return ShareLinkPublicInfo(
         filename=doc.name,
         requires_password=bool(link.password_hash),
         expired=_is_expired(link),
+        scope=link.scope,
+        permission=link.permission,
     )
 
 
@@ -1770,7 +1791,7 @@ async def access_share_link_endpoint(
     404 when the link is unknown, revoked, or expired.
     """
     from app.modules.documents.file_links import KIND
-    from app.modules.documents.share_service import access_share_link
+    from app.modules.documents.share_service import access_share_link, record_event
     from app.modules.file_links.service import signed_url
 
     _throttle_share_link(request, token)
@@ -1778,7 +1799,9 @@ async def access_share_link_endpoint(
         session,
         token=token,
         password=body.password,
+        request=request,
     )
+    await record_event(session, link, "view", request=request, target_kind="document", target_id=str(doc.id))
     # A short signed link instead of the password riding along in a query string.
     signed = await signed_url(session, (KIND, doc.id), expires_in=600, audience="share_link")
     return ShareLinkAccessResponse(download_url=signed.url, filename=doc.name)
@@ -1803,11 +1826,66 @@ async def serve_share_link_file(
     Security: re-uses the same containment / symlink rules as the
     authenticated ``/{document_id}/download/`` route.
     """
-    from app.modules.documents.share_service import access_share_link
+    from app.modules.documents.share_service import access_share_link, record_event
 
     _throttle_share_link(request, token)
-    link, doc = await access_share_link(session, token=token, password=password)
+    link, doc = await access_share_link(session, token=token, password=password, request=request)
+    await record_event(session, link, "download", request=request, target_kind="document", target_id=str(doc.id))
+    return _shared_file_response(doc)
 
+
+@router.post("/share-links/{token}/folder/", response_model=FolderShareListing)
+async def list_folder_share(
+    token: str,
+    body: ShareLinkAccessRequest,
+    request: Request,
+    session: SessionDep,
+) -> FolderShareListing:
+    """Public: the current files under a shared folder, read at request time."""
+    from app.modules.documents.models import DocumentFolder
+    from app.modules.documents.share_service import folder_documents, open_link, record_event
+
+    _throttle_share_link(request, token)
+    link = await open_link(session, token=token, password=body.password, scope="folder", request=request)
+    folder = await session.get(DocumentFolder, link.folder_id) if link.folder_id else None
+    docs = await folder_documents(session, link)
+    await record_event(session, link, "view", request=request, target_kind="folder", target_id=str(link.folder_id))
+    return FolderShareListing(
+        folder_name=folder.name if folder is not None else (link.label or ""),
+        files=[
+            FolderShareFile(
+                id=d.id,
+                name=d.name,
+                file_size=d.file_size,
+                mime_type=d.mime_type,
+                download_url=f"/api/v1/documents/share-links/{link.token}/folder/{d.id}/file/",
+            )
+            for d in docs
+        ],
+    )
+
+
+@router.get("/share-links/{token}/folder/{document_id}/file/")
+async def serve_folder_share_file(
+    token: str,
+    document_id: uuid.UUID,
+    request: Request,
+    session: SessionDep,
+    password: str | None = Query(default=None),
+) -> FileResponse:
+    """Public: one file of a shared folder; 404 for anything outside the folder's subtree."""
+    from app.modules.documents.share_service import folder_document, open_link, record_event
+
+    _throttle_share_link(request, token)
+    link = await open_link(session, token=token, password=password, scope="folder", request=request)
+    doc = await folder_document(session, link, document_id)
+    link.download_count = (link.download_count or 0) + 1
+    await record_event(session, link, "download", request=request, target_kind="document", target_id=str(doc.id))
+    return _shared_file_response(doc)
+
+
+def _shared_file_response(doc: Any) -> FileResponse:
+    """Serve a shared document's bytes under the same containment rules as the owner download."""
     upload_base = Path(UPLOAD_BASE).resolve()
     raw = Path(doc.file_path) if doc.file_path else None
     if raw is None:
@@ -1882,7 +1960,126 @@ def _link_to_response(link: object, public_url: str) -> ShareLinkResponse:
         created_at=link.created_at,  # type: ignore[attr-defined]
         download_count=link.download_count or 0,  # type: ignore[attr-defined]
         revoked=link.revoked,  # type: ignore[attr-defined]
+        folder_id=link.folder_id,  # type: ignore[attr-defined]
+        scope=link.scope,  # type: ignore[attr-defined]
+        permission=link.permission,  # type: ignore[attr-defined]
+        label=link.label,  # type: ignore[attr-defined]
     )
+
+
+def _link_list_item(link: Any) -> ShareLinkListItem:
+    from app.modules.documents.share_service import _build_public_url
+
+    return ShareLinkListItem(
+        id=link.id,
+        token=link.token,
+        url=_build_public_url(link.token),
+        scope=link.scope,
+        permission=link.permission,
+        label=link.label,
+        requires_password=bool(link.password_hash),
+        expires_at=link.expires_at,
+        created_at=link.created_at,
+        last_accessed_at=link.last_accessed_at,
+        download_count=link.download_count or 0,
+        revoked=link.revoked,
+    )
+
+
+async def _owned_link(session: Any, link_id: uuid.UUID, user_id: str) -> Any:
+    """A share link of a project the caller can access, or 404."""
+    from app.modules.documents.share_models import DocumentShareLink
+
+    link = await session.get(DocumentShareLink, link_id)
+    if link is None or link.project_id is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Share link not found")
+    await verify_project_access(link.project_id, user_id, session)
+    return link
+
+
+@router.post("/folders/{folder_id}/share-links/", response_model=ShareLinkResponse, status_code=201)
+async def create_folder_share_link(
+    folder_id: uuid.UUID,
+    body: ShareLinkCreate,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("documents.update")),
+) -> ShareLinkResponse:
+    """Share a folder and everything below it; the subtree is re-read on every guest request."""
+    from app.modules.documents.models import DocumentFolder
+    from app.modules.documents.share_service import _build_public_url, create_share_link
+
+    folder = await session.get(DocumentFolder, folder_id)
+    if folder is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Folder not found")
+    await verify_project_access(folder.project_id, user_id, session)
+    link = await create_share_link(
+        session,
+        scope="folder",
+        folder_id=folder_id,
+        created_by=uuid.UUID(str(user_id)),
+        password=body.password,
+        expires_in_days=body.expires_in_days,
+        permission="view",
+        label=body.label,
+    )
+    return _link_to_response(link, _build_public_url(link.token))
+
+
+@router.get("/folders/{folder_id}/share-links/", response_model=list[ShareLinkListItem])
+async def list_folder_share_links(
+    folder_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("documents.read")),
+) -> list[ShareLinkListItem]:
+    """Active links of one folder."""
+    from sqlalchemy import select as _select
+
+    from app.modules.documents.models import DocumentFolder
+    from app.modules.documents.share_models import DocumentShareLink
+
+    folder = await session.get(DocumentFolder, folder_id)
+    if folder is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Folder not found")
+    await verify_project_access(folder.project_id, user_id, session)
+    rows = (
+        await session.execute(
+            _select(DocumentShareLink)
+            .where(DocumentShareLink.folder_id == folder_id, DocumentShareLink.revoked.is_(False))
+            .order_by(DocumentShareLink.created_at.desc())
+        )
+    ).scalars()
+    return [_link_list_item(link) for link in rows]
+
+
+@router.get("/share-links/by-id/{link_id}/events/", response_model=list[ShareLinkEventItem])
+async def list_share_link_events(
+    link_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("documents.read")),
+) -> list[ShareLinkEventItem]:
+    """Audit log of any share link (views, downloads, guest replies, refused passwords, revocation)."""
+    from app.modules.documents.share_service import list_link_events
+
+    link = await _owned_link(session, link_id, user_id)
+    return [ShareLinkEventItem.model_validate(e) for e in await list_link_events(session, link.id)]
+
+
+@router.delete("/share-links/by-id/{link_id}/", status_code=204)
+async def revoke_share_link_by_id(
+    link_id: uuid.UUID,
+    request: Request,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("documents.update")),
+) -> None:
+    """Revoke a share link of any scope."""
+    from app.modules.documents.share_service import revoke_link
+
+    link = await _owned_link(session, link_id, user_id)
+    await revoke_link(session, link, request=request)
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -2497,6 +2694,8 @@ async def create_document_share_link(
         created_by=created_by_uuid,
         password=body.password,
         expires_in_days=body.expires_in_days,
+        permission=body.permission,
+        label=body.label,
     )
     return _link_to_response(link, _build_public_url(link.token))
 
@@ -2518,26 +2717,13 @@ async def list_document_share_links(
     side so the UI list stays focused on the actionable surface.
     """
     from app.modules.documents.share_service import (
-        _build_public_url,
         list_share_links_for_document,
     )
 
     existing = await service.get_document(document_id)
     await verify_project_access(existing.project_id, user_id, session)
     links = await list_share_links_for_document(session, document_id)
-    return [
-        ShareLinkListItem(
-            id=link.id,
-            token=link.token,
-            url=_build_public_url(link.token),
-            requires_password=bool(link.password_hash),
-            expires_at=link.expires_at,
-            created_at=link.created_at,
-            download_count=link.download_count or 0,
-            revoked=link.revoked,
-        )
-        for link in links
-    ]
+    return [_link_list_item(link) for link in links]
 
 
 @router.delete(

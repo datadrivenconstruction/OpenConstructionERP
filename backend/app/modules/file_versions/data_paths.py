@@ -12,5 +12,8 @@ DATA_PATHS = DataPaths(
             "oe_file_comments", "FileComment", via="FileComment.file_version_id", label="data_paths.entity.file_comment"
         ),
         DataPath("oe_markups", "Markup", via="Markup.file_version_id", label="data_paths.entity.markup"),
+        DataPath("oe_punchlist", "PunchItem", via="PunchItem.file_version_id", label="data_paths.entity.punch_item"),
+        DataPath("oe_ncr", "NCR", via="NCR.file_version_id", label="data_paths.entity.ncr"),
+        DataPath("oe_rfi", "RFI", via="RFI.file_version_id", label="data_paths.entity.rfi"),
     ),
 )

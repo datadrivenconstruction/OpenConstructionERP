@@ -54,6 +54,7 @@ class PunchItemCreate(BaseModel):
     title: str = Field(..., min_length=1, max_length=255)
     description: str = Field(default="", max_length=5000)
     document_id: str | None = Field(default=None, max_length=36)
+    file_version_id: UUID | None = None
     page: int | None = Field(default=None, ge=1)
     location_x: float | None = Field(default=None, ge=0.0, le=1.0)
     location_y: float | None = Field(default=None, ge=0.0, le=1.0)
@@ -121,6 +122,7 @@ class PunchItemUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = Field(default=None, max_length=5000)
     document_id: str | None = Field(default=None, max_length=36)
+    file_version_id: UUID | None = None
     page: int | None = Field(default=None, ge=1)
     location_x: float | None = Field(default=None, ge=0.0, le=1.0)
     location_y: float | None = Field(default=None, ge=0.0, le=1.0)
@@ -182,6 +184,7 @@ class PunchItemResponse(BaseModel):
     title: str
     description: str = ""
     document_id: str | None = None
+    file_version_id: UUID | None = None
     page: int | None = None
     location_x: float | None = None
     location_y: float | None = None

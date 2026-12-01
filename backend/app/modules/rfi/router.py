@@ -188,6 +188,8 @@ def _to_response(item: object) -> RFIResponse:
         linked_drawing_ids=item.linked_drawing_ids or [],  # type: ignore[attr-defined]
         attachments=getattr(item, "attachments", None) or [],
         change_order_id=item.change_order_id,  # type: ignore[attr-defined]
+        document_id=getattr(item, "document_id", None),
+        file_version_id=getattr(item, "file_version_id", None),
         created_by=item.created_by,  # type: ignore[attr-defined]
         priority=getattr(item, "priority", None),
         discipline=getattr(item, "discipline", None),

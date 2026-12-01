@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus, publish_after_commit
 from app.core.json_merge import merge_metadata
+from app.modules.issues.linkage import resolve_file_version_id
 from app.modules.rfi.models import RFI
 from app.modules.rfi.repository import RFIRepository
 from app.modules.rfi.request_types import (
@@ -224,6 +225,10 @@ class RFIService:
                 response_due_date=response_due_date,
                 linked_drawing_ids=data.linked_drawing_ids,
                 change_order_id=data.change_order_id,
+                document_id=data.document_id,
+                file_version_id=await resolve_file_version_id(
+                    self.session, document_id=data.document_id, explicit=data.file_version_id
+                ),
                 priority=data.priority,
                 discipline=data.discipline,
                 created_by=user_id,

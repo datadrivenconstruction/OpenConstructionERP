@@ -89,6 +89,8 @@ def _to_response(item: object) -> NCRResponse:
         location_accuracy_m=item.location_accuracy_m,  # type: ignore[attr-defined]
         linked_inspection_id=item.linked_inspection_id,  # type: ignore[attr-defined]
         change_order_id=item.change_order_id,  # type: ignore[attr-defined]
+        document_id=getattr(item, "document_id", None),
+        file_version_id=getattr(item, "file_version_id", None),
         due_date=item.due_date,  # type: ignore[attr-defined]
         verified_by=item.verified_by,  # type: ignore[attr-defined]
         verified_at=item.verified_at,  # type: ignore[attr-defined]

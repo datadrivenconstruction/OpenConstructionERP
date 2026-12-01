@@ -123,6 +123,7 @@ def _item_to_response(item: object, names: Mapping[str, str] | None = None) -> P
         title=item.title,  # type: ignore[attr-defined]
         description=item.description,  # type: ignore[attr-defined]
         document_id=item.document_id,  # type: ignore[attr-defined]
+        file_version_id=getattr(item, "file_version_id", None),
         page=item.page,  # type: ignore[attr-defined]
         location_x=item.location_x,  # type: ignore[attr-defined]
         location_y=item.location_y,  # type: ignore[attr-defined]

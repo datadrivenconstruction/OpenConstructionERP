@@ -624,6 +624,8 @@ class ShareLinkCreate(BaseModel):
 
     password: str | None = Field(default=None, min_length=1, max_length=128)
     expires_in_days: int | None = Field(default=None, ge=1, le=365)
+    permission: str = Field(default="view", pattern="^(view|comment|respond)$")
+    label: str | None = Field(default=None, max_length=255)
 
 
 class ShareLinkResponse(BaseModel):
@@ -634,7 +636,11 @@ class ShareLinkResponse(BaseModel):
     id: UUID
     token: str
     url: str
-    document_id: UUID
+    document_id: UUID | None = None
+    folder_id: UUID | None = None
+    scope: str = "document"
+    permission: str = "view"
+    label: str | None = None
     requires_password: bool = False
     expires_at: datetime | None = None
     created_at: datetime
@@ -650,11 +656,44 @@ class ShareLinkListItem(BaseModel):
     id: UUID
     token: str
     url: str
+    scope: str = "document"
+    permission: str = "view"
+    label: str | None = None
     requires_password: bool = False
     expires_at: datetime | None = None
     created_at: datetime
+    last_accessed_at: datetime | None = None
     download_count: int = 0
     revoked: bool = False
+
+
+class ShareLinkEventItem(BaseModel):
+    """One row of a share link's audit log, for the link's owner."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    action: str
+    target_kind: str | None = None
+    target_id: str | None = None
+    guest_name: str | None = None
+    guest_email: str | None = None
+    created_at: datetime
+
+
+class FolderShareFile(BaseModel):
+    """One file a folder link exposes."""
+
+    id: UUID
+    name: str
+    file_size: int | None = None
+    mime_type: str | None = None
+    download_url: str
+
+
+class FolderShareListing(BaseModel):
+    folder_name: str
+    files: list[FolderShareFile]
 
 
 class ShareLinkPublicInfo(BaseModel):
@@ -667,6 +706,8 @@ class ShareLinkPublicInfo(BaseModel):
     filename: str
     requires_password: bool = False
     expired: bool = False
+    scope: str = "document"
+    permission: str = "view"
 
 
 class ShareLinkAccessRequest(BaseModel):

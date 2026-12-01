@@ -18,6 +18,7 @@ from app.core.json_merge import merge_metadata
 from app.core.validation.engine import ValidationReport, validation_engine
 from app.core.validation.failure import introduced_errors
 from app.core.validation.quality_rules import rule_errors_detail, warning_findings
+from app.modules.issues.linkage import resolve_file_version_id
 from app.modules.ncr.models import NCR
 from app.modules.ncr.repository import NCRRepository
 from app.modules.ncr.schemas import NCRCreate, NCRUpdate
@@ -229,6 +230,10 @@ class NCRService:
             linked_document_ids=await self._check_documents(data.project_id, data.linked_document_ids or []),
             package_ref=data.package_ref,
             change_order_id=change_order_id,
+            document_id=data.document_id,
+            file_version_id=await resolve_file_version_id(
+                self.session, document_id=data.document_id, explicit=data.file_version_id
+            ),
             due_date=data.due_date,
             created_by=user_id,
             metadata_=data.metadata,

@@ -50,6 +50,8 @@ class NCRCreate(BaseModel):
     # Soft link to a contract package (id or code); scopes this report for package acceptance.
     package_ref: str | None = Field(default=None, max_length=64)
     change_order_id: str | None = Field(default=None, max_length=36)
+    document_id: str | None = Field(default=None, max_length=36)
+    file_version_id: UUID | None = None
     due_date: date | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
     location_id: UUID | None = None
@@ -109,6 +111,8 @@ class NCRUpdate(BaseModel):
     # Soft link to a contract package (id or code); scopes this report for package acceptance.
     package_ref: str | None = Field(default=None, max_length=64)
     change_order_id: str | None = Field(default=None, max_length=36)
+    document_id: str | None = Field(default=None, max_length=36)
+    file_version_id: UUID | None = None
     due_date: date | None = None
     metadata: dict[str, Any] | None = None
     location_id: UUID | None = None
@@ -141,6 +145,8 @@ class NCRResponse(BaseModel):
     linked_document_ids: list[str] = Field(default_factory=list)
     package_ref: str | None = None
     change_order_id: str | None = None
+    document_id: str | None = None
+    file_version_id: UUID | None = None
     due_date: date | None = None
     verified_by: str | None = None
     verified_at: datetime | None = None
