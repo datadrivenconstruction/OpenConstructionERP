@@ -4631,6 +4631,120 @@ async def compute(
         return KPIComputation()
 
 
+# ── Site notices ────────────────────────────────────────────────────────
+
+
+async def _site_notices(
+    session: AsyncSession,
+    project_id: uuid.UUID | None,
+    allowed_project_ids: set[uuid.UUID] | None,
+) -> list[Any] | None:
+    try:
+        from app.modules.site_notices.models import SiteNotice
+    except ImportError:
+        return None
+    stmt = select(SiteNotice).where(SiteNotice.status != "draft")
+    if project_id is not None:
+        stmt = stmt.where(SiteNotice.project_id == project_id)
+    stmt = _scope_portfolio(stmt, SiteNotice.project_id, project_id, allowed_project_ids)
+    return list((await session.execute(stmt)).scalars().all())
+
+
+async def _site_notice_stats(session: AsyncSession, project_id: Any, allowed_project_ids: Any) -> dict[str, Any] | None:
+    try:
+        rows = await _site_notices(session, project_id, allowed_project_ids)
+        if rows is None:
+            return None
+        from app.modules.site_notices.service import compute_stats
+
+        return compute_stats(rows)
+    except Exception:
+        logger.exception("site notice KPIs: probe failed")
+        return None
+
+
+@register_kpi(
+    "site_notices_open",
+    name="Open site notices",
+    unit="count",
+    category="quality",
+    source_modules=["site_notices"],
+    description="Issued site notices not yet closed or withdrawn.",
+)
+async def site_notices_open_kpi(
+    session: AsyncSession,
+    project_id: uuid.UUID | None = None,
+    allowed_project_ids: set[uuid.UUID] | None = None,
+    **_: Any,
+) -> KPIComputation:
+    """Site instructions, non-conformance, stop-work and defect notices the contractor still owes."""
+    stats = await _site_notice_stats(session, project_id, allowed_project_ids)
+    if stats is None:
+        return KPIComputation(value=Decimal("0"), unit="count", source_record_count=0)
+    return KPIComputation(
+        value=Decimal(stats["open"]),
+        unit="count",
+        source_record_count=stats["open"],
+        breakdown={c["contractor"]: c["open"] for c in stats["by_contractor"] if c["open"]},
+    )
+
+
+@register_kpi(
+    "site_notices_overdue",
+    name="Overdue site notices",
+    unit="count",
+    category="quality",
+    source_modules=["site_notices"],
+    description="Open site notices with a remark unanswered past its due date.",
+)
+async def site_notices_overdue_kpi(
+    session: AsyncSession,
+    project_id: uuid.UUID | None = None,
+    allowed_project_ids: set[uuid.UUID] | None = None,
+    **_: Any,
+) -> KPIComputation:
+    """Notices whose contractor is late on at least one remark."""
+    stats = await _site_notice_stats(session, project_id, allowed_project_ids)
+    if stats is None:
+        return KPIComputation(value=Decimal("0"), unit="count", source_record_count=0)
+    return KPIComputation(
+        value=Decimal(stats["overdue"]),
+        unit="count",
+        source_record_count=stats["open"],
+        breakdown={c["contractor"]: c["overdue"] for c in stats["by_contractor"] if c["overdue"]},
+    )
+
+
+@register_kpi(
+    "site_notice_avg_days_to_close",
+    name="Average days to close a site notice",
+    unit="days",
+    category="quality",
+    source_modules=["site_notices"],
+    description="Mean days from issue to verified close, with the figure per contractor.",
+)
+async def site_notice_avg_days_to_close_kpi(
+    session: AsyncSession,
+    project_id: uuid.UUID | None = None,
+    allowed_project_ids: set[uuid.UUID] | None = None,
+    **_: Any,
+) -> KPIComputation:
+    """How fast contractors rectify what a notice asks, per contractor in the breakdown."""
+    stats = await _site_notice_stats(session, project_id, allowed_project_ids)
+    if stats is None or stats["avg_days_to_close"] is None:
+        return KPIComputation(value=Decimal("0"), unit="days", source_record_count=0)
+    return KPIComputation(
+        value=Decimal(str(stats["avg_days_to_close"])),
+        unit="days",
+        source_record_count=stats["closed"],
+        breakdown={
+            c["contractor"]: c["avg_days_to_close"]
+            for c in stats["by_contractor"]
+            if c["avg_days_to_close"] is not None
+        },
+    )
+
+
 __all__ = [
     "EVMSnapshot",
     "KPIComputation",

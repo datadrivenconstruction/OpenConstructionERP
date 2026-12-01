@@ -380,6 +380,56 @@ async def _collect_openings(
     return items
 
 
+_NOTICE_REMARK_TERMINAL = frozenset({"responded", "verified"})
+
+
+async def _collect_site_notice_remarks(
+    session: AsyncSession,
+    project_ids: list[uuid.UUID] | None,
+    now_date: date,
+    approaching_days: int,
+) -> list[DeadlineItem]:
+    """Unanswered remarks of issued site notices past / approaching their due date."""
+    from app.modules.site_notices.models import SiteNotice, SiteNoticeRemark  # noqa: PLC0415
+
+    stmt = (
+        select(SiteNoticeRemark, SiteNotice)
+        .join(SiteNotice, SiteNotice.id == SiteNoticeRemark.notice_id)
+        .where(
+            SiteNotice.status.in_(("issued", "responded", "escalated")),
+            SiteNoticeRemark.status == "open",
+            SiteNoticeRemark.due_date.is_not(None),
+        )
+    )
+    if project_ids is not None:
+        stmt = stmt.where(SiteNotice.project_id.in_(project_ids))
+    stmt = stmt.order_by(SiteNoticeRemark.due_date.asc()).limit(_PER_SOURCE_CAP)
+    items: list[DeadlineItem] = []
+    for r, n in (await session.execute(stmt)).all():
+        due = parse_due(r.due_date)
+        cls, days, sev = classify(due, r.status, now_date, _NOTICE_REMARK_TERMINAL, approaching_days)
+        if cls == ON_TIME:
+            continue
+        items.append(
+            DeadlineItem(
+                id=f"site_notices:{r.id}",
+                module="site_notices",
+                entity_type="site_notice_remark",
+                entity_id=str(r.id),
+                project_id=str(n.project_id),
+                title=f"{n.notice_number} #{r.ordinal}: {(r.description or '')[:120]}",
+                due_date=_iso_date(due),
+                owner_user_id=n.issued_by,
+                status=r.status,
+                classification=cls,
+                days_overdue=days,
+                severity=sev,
+                action_url=f"/site-notices?highlight={n.id}",
+            ),
+        )
+    return items
+
+
 async def _collect_rfis(
     session: AsyncSession,
     project_ids: list[uuid.UUID] | None,
@@ -1234,6 +1284,7 @@ _COLLECTORS: list[tuple[str, _Collector, bool]] = [
     # forecasts), so neither source owns a sweep of its own.
     ("contracts_payment_plan_claim", _collect_plan_claims, False),
     ("contracts_payment_plan", _collect_plan_instalments, False),
+    ("site_notices", _collect_site_notice_remarks, False),
     # A generated module has no sweep of its own; the builder renders none.
     (BUILT_MODULES, _collect_built_modules, False),
 ]

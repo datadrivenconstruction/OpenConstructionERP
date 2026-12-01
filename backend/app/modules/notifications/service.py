@@ -665,6 +665,11 @@ KNOWN_EVENT_TYPES: list[dict[str, str]] = [
         "description": "Punch item overdue",
     },
     {
+        "event_type": "deadlines.site_notices.overdue",
+        "module": "deadlines",
+        "description": "Site notice remark overdue",
+    },
+    {
         "event_type": "deadlines.rfi.overdue",
         "module": "deadlines",
         "description": "RFI past the date its answer is due",

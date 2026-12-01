@@ -125,6 +125,7 @@ APPROACHING_NOTIFY: dict[str, int] = {
     "contracts_payment_plan": 7,
     deadlines_service.BUILT_MODULES: 30,
     "correspondence": 3,
+    "site_notices": 3,
 }
 
 # Sources whose reminder names the record itself (register number, project,

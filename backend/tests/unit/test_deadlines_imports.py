@@ -57,6 +57,7 @@ def test_service_symbols_present() -> None:
         "signing",
         "contracts_payment_plan_claim",
         "contracts_payment_plan",
+        "site_notices",
         "built_modules",
     ]
     # Module keys are unique (they key the notification event type and the

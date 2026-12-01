@@ -236,4 +236,10 @@ def register_builtin_kinds() -> None:
 
     for factory in (rfi_kind, minutes_kind, transmittal_kind):
         register_kind(factory())
+    try:
+        from app.modules.site_notices.documents import register_notice_kinds
+
+        register_notice_kinds()
+    except ImportError:
+        pass
     register_kind(_password_reset_kind())
