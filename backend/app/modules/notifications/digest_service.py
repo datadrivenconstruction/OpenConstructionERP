@@ -287,9 +287,7 @@ class DigestService:
         # Live items first: they know a record is late and when it is due, so
         # they win over the queued "just assigned" line for the same record.
         items = await collect_for_user(self.session, setting.user_id, today=now.date(), since=setting.last_sent_at)
-        live = {i.key for i in items}
-        # A queued "approval waiting" is stale once the step was decided: only live ones stay.
-        queued = [i for i in self._items_from_rows(rows) if i.category != "approval_waiting" or i.key in live]
+        queued = await self._drop_decided_approvals(self._items_from_rows(rows))
         items = dedupe(items + queued)
         await self._name_projects(items)
         digest = await self._render(
@@ -302,6 +300,23 @@ class DigestService:
             unsubscribe=unsubscribe_url(setting.unsubscribe_token),
         )
         return digest, rows
+
+    async def _drop_decided_approvals(self, items: list[DigestItem]) -> list[DigestItem]:
+        """A queued "approval waiting" is stale once its instance is no longer pending."""
+        from app.modules.approval_routes.models import Instance
+
+        ids: list[uuid.UUID] = []
+        for i in items:
+            if i.category == "approval_waiting" and i.entity_id:
+                try:
+                    ids.append(uuid.UUID(i.entity_id))
+                except ValueError:
+                    continue
+        if not ids:
+            return items
+        rows = (await self.session.execute(select(Instance.id, Instance.status).where(Instance.id.in_(ids)))).all()
+        decided = {str(r[0]) for r in rows if r[1] != "pending"}
+        return [i for i in items if not (i.category == "approval_waiting" and i.entity_id in decided)]
 
     async def _name_projects(self, items: list[DigestItem]) -> None:
         cache: dict[str, str] = {}
