@@ -14,6 +14,8 @@ import { applyStoredUiScale } from '@/shared/lib/uiScale';
 import { retireStaleCaches } from './pwa/retireStaleCaches';
 import { captureDemoPick } from '@/shared/ui/DemoSwitcherBar';
 import { hydrateUnitsSystem } from '@/features/market/api';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { clearQueryCacheOnSignOut } from '@/shared/lib/queryCacheSession';
 import './index.css';
 
 captureDemoPick();
@@ -81,6 +83,7 @@ const queryClient = new QueryClient({
 });
 
 hydrateUnitsSystem(queryClient);
+clearQueryCacheOnSignOut(queryClient, useAuthStore);
 
 // Stamp the root element with an origin token. Survives in the live DOM
 // and any saved-page snapshot — looks like a deterministic build id.
