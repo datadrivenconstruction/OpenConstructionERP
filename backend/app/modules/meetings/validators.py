@@ -9,6 +9,7 @@ meetings module honours the "no module without validation" principle:
   owner and a due date, otherwise it cannot be followed up.
 * ``MeetingMinutesReadyRule`` (ERROR) - minutes cannot be issued while a
   required agenda item is unaddressed or no attendee is marked present.
+* ``MeetingMinutesReferencesRule`` (WARNING) - references on decisions and actions name a known record.
 * ``MeetingRecordingConsentRule`` (ERROR) - stored audio or live speech capture
   needs the participants' recorded consent.
 * ``MeetingAudioRetentionRule`` (WARNING) - audio must not outlive its
@@ -135,6 +136,55 @@ class MeetingMinutesReadyRule(ValidationRule):
         ]
 
 
+class MeetingMinutesReferencesRule(ValidationRule):
+    """A decision or action that points at a record must name a known record type and an id."""
+
+    rule_id = "meetings.minutes_references_valid"
+    name = "Minutes references are well-formed"
+    standard = "meetings"
+    severity = Severity.WARNING
+    category = RuleCategory.CONSISTENCY
+    description = "References on agenda items and actions need a known record type and an id to be linked"
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        from app.modules.meetings.schemas import MINUTES_REFERENCE_TYPES
+
+        content = _minutes_content(context)
+        bad: list[str] = []
+        holders = [*(content.get("agenda") or []), *(content.get("action_items") or [])]
+        for holder in holders:
+            if not isinstance(holder, dict):
+                continue
+            for ref in holder.get("references") or []:
+                ok = isinstance(ref, dict) and ref.get("type") in MINUTES_REFERENCE_TYPES and str(ref.get("id") or "")
+                if not ok:
+                    label = str(holder.get("topic") or holder.get("description") or "an item")[:60]
+                    bad.append(f"A reference on '{label}' has no known record type or id.")
+        if not bad:
+            return [
+                RuleResult(
+                    rule_id=self.rule_id,
+                    rule_name=self.name,
+                    severity=self.severity,
+                    category=self.category,
+                    passed=True,
+                    message="OK",
+                )
+            ]
+        return [
+            RuleResult(
+                rule_id=self.rule_id,
+                rule_name=self.name,
+                severity=self.severity,
+                category=self.category,
+                passed=False,
+                message=message,
+                suggestion="Pick the RFI, issue or document from the list so the minutes can link to it",
+            )
+            for message in bad
+        ]
+
+
 def _recordings(context: ValidationContext) -> list[dict[str, Any]]:
     data = context.data
     if isinstance(data, dict):
@@ -241,7 +291,8 @@ def register_meetings_validation_rules() -> None:
     """Register the meetings rules with the platform rule registry."""
     rule_registry.register(MeetingActionOwnershipRule(), ["meetings"])
     rule_registry.register(MeetingMinutesReadyRule(), ["meetings"])
+    rule_registry.register(MeetingMinutesReferencesRule(), ["meetings"])
     rule_registry.register(MeetingRecordingConsentRule(), ["meetings"])
     rule_registry.register(MeetingAudioRetentionRule(), ["meetings"])
     rule_registry.register(MeetingProposalsReviewedRule(), ["meetings"])
-    logger.debug("meetings: registered 5 validation rules")
+    logger.debug("meetings: registered 6 validation rules")

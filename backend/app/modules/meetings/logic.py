@@ -303,6 +303,22 @@ def _attendee_entry(att: dict[str, Any]) -> dict[str, str]:
     }
 
 
+def clean_references(raw: Any) -> list[dict[str, str]]:  # noqa: ANN401 - accepts loose input
+    """Keep well-formed ``{type, id, label}`` references, dropping duplicates."""
+    out: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for ref in raw if isinstance(raw, list) else []:
+        if not isinstance(ref, dict):
+            continue
+        rtype = str(ref.get("type") or "").strip().lower()
+        rid = str(ref.get("id") or "").strip()
+        if not rtype or not rid or (rtype, rid) in seen:
+            continue
+        seen.add((rtype, rid))
+        out.append({"type": rtype, "id": rid, "label": str(ref.get("label") or "").strip()})
+    return out
+
+
 def _action_line(action: dict[str, Any]) -> dict[str, Any]:
     """Flatten a serialized action into the minutes' action-line shape."""
     owner = str(action.get("owner_name") or action.get("owner_id") or "").strip()
@@ -314,6 +330,9 @@ def _action_line(action: dict[str, Any]) -> dict[str, Any]:
         "overdue": bool(action.get("overdue")),
         "brought_forward": bool(action.get("brought_forward")),
         "origin_meeting_number": action.get("origin_meeting_number") or "",
+        "action_id": action.get("id"),
+        "task_id": action.get("task_id"),
+        "references": clean_references(action.get("references")),
     }
 
 
@@ -364,6 +383,7 @@ def build_minutes_content(
                 "discussion": str(item.get("discussion") or item.get("notes") or "").strip(),
                 "decision": str(item.get("decision") or "").strip(),
                 "required": bool(item.get("required")),
+                "references": clean_references(item.get("references")),
             }
         )
 

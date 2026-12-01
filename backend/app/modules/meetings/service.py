@@ -11,6 +11,7 @@ Stateless service layer. Handles:
 
 import base64
 import binascii
+import copy
 import logging
 import re
 import uuid
@@ -24,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus, publish_after_commit
 from app.core.json_merge import merge_metadata
-from app.modules.meetings import action_tasks, logic
+from app.modules.meetings import action_tasks, logic, minutes_cde
 from app.modules.meetings.models import Meeting, MeetingActionItem, MeetingAttendance, MeetingMinutes
 from app.modules.meetings.repository import MeetingRepository
 from app.modules.meetings.schemas import (
@@ -35,6 +36,7 @@ from app.modules.meetings.schemas import (
     MeetingStatsResponse,
     MeetingUpdate,
     MinutesGenerateRequest,
+    MinutesIssueRequest,
     MinutesUpdate,
     OpenActionItemResponse,
 )
@@ -931,6 +933,7 @@ class MeetingService:
             "owner_name": row.owner_name,
             "owner_contact_id": (row.metadata_ or {}).get("owner_contact_id"),
             "task_id": (row.metadata_ or {}).get("task_id"),
+            "references": logic.clean_references((row.metadata_ or {}).get("references")),
             "due_date": row.due_date,
             "status": row.status,
             "closed_in_meeting_id": (str(row.closed_in_meeting_id) if row.closed_in_meeting_id else None),
@@ -1037,7 +1040,10 @@ class MeetingService:
             due_date=data.due_date,
             status=data.status,
             created_by=user_id,
-            metadata_={"owner_contact_id": str(data.owner_contact_id)} if data.owner_contact_id else {},
+            metadata_={
+                **({"owner_contact_id": str(data.owner_contact_id)} if data.owner_contact_id else {}),
+                **({"references": [r.model_dump() for r in data.references]} if data.references else {}),
+            },
         )
         self.session.add(row)
         await self.session.flush()
@@ -1062,6 +1068,9 @@ class MeetingService:
         """
         fields = data.model_dump(exclude_unset=True)
         closing_meeting_id = fields.pop("closing_meeting_id", None)
+        refs = fields.pop("references", None)
+        if refs is not None:
+            row.metadata_ = merge_metadata(row.metadata_, {"references": [dict(r) for r in refs]})
         changed = set(fields)
         # A new owner replaces the contact pick too, unless it is the contact itself.
         if "owner_contact_id" in fields or changed & {"owner_id", "owner_name"}:
@@ -1160,10 +1169,28 @@ class MeetingService:
     # ── Auto-draft minutes ────────────────────────────────────────────────
 
     async def get_minutes_row(self, meeting_id: uuid.UUID) -> MeetingMinutes | None:
-        """Load the minutes document for a meeting, or ``None``."""
+        """Load the latest minutes revision for a meeting, or ``None``."""
         return (
-            await self.session.execute(select(MeetingMinutes).where(MeetingMinutes.meeting_id == meeting_id))
-        ).scalar_one_or_none()
+            (
+                await self.session.execute(
+                    select(MeetingMinutes)
+                    .where(MeetingMinutes.meeting_id == meeting_id)
+                    .order_by(MeetingMinutes.revision_number.desc())
+                    .limit(1)
+                )
+            )
+            .scalars()
+            .first()
+        )
+
+    async def list_minutes_revisions(self, meeting_id: uuid.UUID) -> list[MeetingMinutes]:
+        """Every revision of a meeting's minutes, newest first."""
+        stmt = (
+            select(MeetingMinutes)
+            .where(MeetingMinutes.meeting_id == meeting_id)
+            .order_by(MeetingMinutes.revision_number.desc())
+        )
+        return list((await self.session.execute(stmt)).scalars().all())
 
     async def _checked_in_keys(self, meeting_id: uuid.UUID) -> set[str]:
         """Return the set of names / user ids that actually checked in."""
@@ -1223,6 +1250,8 @@ class MeetingService:
                 target["presenter"] = ov.presenter
             if ov.required:
                 target["required"] = True
+            if ov.references is not None:
+                target["references"] = [r.model_dump() for r in ov.references]
         return {
             "title": meeting.title,
             "meeting_number": meeting.meeting_number,
@@ -1263,10 +1292,10 @@ class MeetingService:
         meeting date. An already-issued document is never silently rebuilt.
         """
         existing = await self.get_minutes_row(meeting.id)
-        if existing is not None and existing.status == "issued":
+        if existing is not None and existing.status != "draft":
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Minutes have already been issued for this meeting",
+                detail="Minutes have already been issued for this meeting; start a revision to correct them",
             )
 
         own, brought = await self.list_meeting_actions(meeting)
@@ -1314,10 +1343,10 @@ class MeetingService:
         data: MinutesUpdate,
     ) -> MeetingMinutes:
         """Apply human edits to a draft minutes document."""
-        if row.status == "issued":
+        if row.status != "draft":
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Issued minutes can no longer be edited",
+                detail="Issued minutes can no longer be edited; start a revision to correct them",
             )
         if data.content is not None:
             row.content = data.content
@@ -1335,14 +1364,18 @@ class MeetingService:
         row: MeetingMinutes,
         *,
         user_id: str | None = None,
+        options: MinutesIssueRequest | None = None,
     ) -> MeetingMinutes:
         """Issue the minutes after the readiness validation passes.
 
         Blocks while a required agenda item is unaddressed or no attendee is
         marked present. Issuing is the human-confirmed step; nothing is auto-issued.
-        Issuing again is refused, so the issue stamp keeps who issued them and when.
+        An issued revision is immutable: issuing again is refused, a correction is
+        a new revision. The PDF is filed in the project CDE, linked to the meeting,
+        its tasks and referenced records, and the attendees are told.
         """
-        if row.status == "issued":
+        opts = options or MinutesIssueRequest()
+        if row.status != "draft":
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="Minutes have already been issued for this meeting",
@@ -1354,12 +1387,136 @@ class MeetingService:
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=" ".join(problems),
             )
+        meeting = await self.get_meeting(row.meeting_id)
+        settings = await minutes_cde.load_settings(self.session, meeting.project_id)
+
         row.status = "issued"
         row.issued_at = datetime.now(UTC)
         row.issued_by = user_id
+        if opts.change_summary:
+            row.change_summary = opts.change_summary
+        await self.session.flush()
+
+        stored = await minutes_cde.store_issued_minutes(
+            self.session,
+            meeting,
+            row,
+            user_id=user_id,
+            folder_override=opts.folder,
+            locale=opts.locale,
+        )
+        # The earlier revision is replaced; its file and record stay as history.
+        for old in await self.list_minutes_revisions(row.meeting_id):
+            if old.id != row.id and old.status == "issued":
+                old.status = "superseded"
+                old.is_current = False
+
+        own, _brought = await self.list_meeting_actions(meeting)
+        live = [a for a in own if logic.action_is_live(a.get("status"))]
+        next_meeting = await self._next_meeting(meeting)
+        row.metadata_ = merge_metadata(
+            row.metadata_,
+            {
+                "carry_over": {
+                    "count": len(live),
+                    "next_meeting_id": str(next_meeting.id) if next_meeting is not None else None,
+                },
+                "naming_violations": stored["naming_violations"],
+                "reference_links": stored["links"],
+            },
+        )
+        await self.session.flush()
+
+        if opts.distribute and settings.distribute_on_issue:
+            await self.distribute_minutes(
+                meeting,
+                row,
+                user_id=user_id,
+                create_transmittal=opts.create_transmittal or settings.create_transmittal,
+            )
+        await self.session.refresh(row)
+
+        publish_after_commit(
+            self.session,
+            "meetings.minutes.issued",
+            {
+                "project_id": str(meeting.project_id),
+                "meeting_id": str(meeting.id),
+                "minutes_id": str(row.id),
+                "revision_number": row.revision_number,
+                "series_id": meeting.series_id,
+                "document_id": stored["document_id"],
+                "container_id": stored["container_id"],
+                "revision_id": stored["revision_id"],
+                "folder": stored["folder"],
+                "open_actions_carried": len(live),
+                "next_meeting_id": str(next_meeting.id) if next_meeting is not None else None,
+                "issued_by": user_id,
+            },
+            source_module="meetings",
+        )
+        logger.info("Minutes issued for meeting %s (revision %s)", row.meeting_id, row.revision_number)
+        return row
+
+    async def _next_meeting(self, meeting: Meeting) -> Meeting | None:
+        """The next meeting of the series after this one, if one is scheduled."""
+        if not meeting.series_id:
+            return None
+        stmt = (
+            select(Meeting)
+            .where(Meeting.series_id == meeting.series_id, Meeting.meeting_date > meeting.meeting_date)
+            .order_by(Meeting.meeting_date.asc())
+            .limit(1)
+        )
+        return (await self.session.execute(stmt)).scalars().first()
+
+    async def revise_minutes(
+        self,
+        meeting: Meeting,
+        *,
+        user_id: str | None = None,
+        change_summary: str | None = None,
+    ) -> MeetingMinutes:
+        """Open a new draft revision of issued minutes; the issued one stays untouched."""
+        latest = await self.get_minutes_row(meeting.id)
+        if latest is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="No minutes generated for this meeting yet"
+            )
+        if latest.status == "draft":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail="The latest minutes revision is still a draft"
+            )
+        content = copy.deepcopy(latest.content) if isinstance(latest.content, dict) else {}
+        content["revision_of"] = latest.revision_number
+        row = MeetingMinutes(
+            project_id=meeting.project_id,
+            meeting_id=meeting.id,
+            status="draft",
+            revision_number=latest.revision_number + 1,
+            is_current=True,
+            change_summary=change_summary,
+            content=content,
+            next_meeting_date=latest.next_meeting_date,
+            created_by=user_id,
+            distributed_to=[],
+            metadata_={},
+        )
+        self.session.add(row)
         await self.session.flush()
         await self.session.refresh(row)
-        logger.info("Minutes issued for meeting %s", row.meeting_id)
+        publish_after_commit(
+            self.session,
+            "meetings.minutes.revised",
+            {
+                "project_id": str(meeting.project_id),
+                "meeting_id": str(meeting.id),
+                "minutes_id": str(row.id),
+                "revision_number": row.revision_number,
+                "user_id": user_id,
+            },
+            source_module="meetings",
+        )
         return row
 
     async def distribute_minutes(
@@ -1368,6 +1525,7 @@ class MeetingService:
         row: MeetingMinutes,
         *,
         user_id: str | None = None,
+        create_transmittal: bool = False,
     ) -> tuple[MeetingMinutes, list[str]]:
         """Notify the meeting's attendees that the minutes are available.
 
@@ -1376,7 +1534,7 @@ class MeetingService:
         (a contact id) can be notified; walk-in guests have no inbox. Issued
         minutes only.
         """
-        if row.status != "issued":
+        if row.status not in {"issued", "superseded"}:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Issue the minutes before distributing them",
@@ -1414,8 +1572,12 @@ class MeetingService:
                         "meeting_number": meeting.meeting_number,
                         "title": meeting.title,
                     },
-                    action_url="/meetings",
-                    metadata={"minutes_id": str(row.id)},
+                    action_url=(f"/cde?container={row.cde_container_id}" if row.cde_container_id else "/meetings"),
+                    metadata={
+                        "minutes_id": str(row.id),
+                        "document_id": row.document_id,
+                        "revision_number": row.revision_number,
+                    },
                 )
                 notified = recipient_ids
             except Exception:  # best-effort - never fail distribution on the sink
@@ -1423,6 +1585,8 @@ class MeetingService:
 
         row.distributed_at = datetime.now(UTC)
         row.distributed_to = notified
+        if create_transmittal:
+            await self._record_transmittal(meeting, row, user_id=user_id)
         await self.session.flush()
         await self.session.refresh(row)
         logger.info(
@@ -1431,6 +1595,127 @@ class MeetingService:
             len(notified),
         )
         return row, notified
+
+    async def list_series(self, project_id: uuid.UUID, *, reference_date: str | None = None) -> list[dict[str, Any]]:
+        """The project's meeting series register: one row per series with its action roll-up."""
+        ref = reference_date or datetime.now(UTC).strftime("%Y-%m-%d")
+        meetings = list(
+            (
+                await self.session.execute(
+                    select(Meeting)
+                    .where(Meeting.project_id == project_id, Meeting.series_id.is_not(None))
+                    .order_by(Meeting.meeting_date.asc())
+                )
+            )
+            .scalars()
+            .all()
+        )
+        actions = list(
+            (
+                await self.session.execute(
+                    select(MeetingActionItem).where(
+                        MeetingActionItem.project_id == project_id, MeetingActionItem.series_id.is_not(None)
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        settings = await minutes_cde.load_settings(self.session, project_id)
+        by_series: dict[str, list[Meeting]] = {}
+        for m in meetings:
+            by_series.setdefault(str(m.series_id), []).append(m)
+        out: list[dict[str, Any]] = []
+        for sid, items in by_series.items():
+            master = next((m for m in items if str(m.id) == sid), items[0])
+            past = [m for m in items if str(m.meeting_date) <= ref]
+            upcoming = [m for m in items if str(m.meeting_date) > ref]
+            live = [a for a in actions if a.series_id == sid and logic.action_is_live(a.status)]
+            title = master.title
+            out.append(
+                {
+                    "series_id": sid,
+                    "title": title,
+                    "meeting_type": master.meeting_type,
+                    "recurrence_rule": master.recurrence_rule,
+                    "meetings": len(items),
+                    "last_meeting_id": past[-1].id if past else None,
+                    "last_meeting_date": past[-1].meeting_date if past else None,
+                    "next_meeting_date": upcoming[0].meeting_date if upcoming else None,
+                    "open_actions": len(live),
+                    "overdue_actions": sum(1 for a in live if a.due_date and str(a.due_date) < ref),
+                    "folder": minutes_cde.folder_path(settings.folder_template, title),
+                }
+            )
+        out.sort(key=lambda r: str(r["last_meeting_date"] or ""), reverse=True)
+        return out
+
+    async def _record_transmittal(self, meeting: Meeting, row: MeetingMinutes, *, user_id: str | None) -> None:
+        """Record the distribution as an issued transmittal of the stored minutes (best effort)."""
+        if not row.document_id:
+            return
+        try:
+            from app.modules.transmittals.schemas import ItemCreate, RecipientCreate, TransmittalCreate
+            from app.modules.transmittals.service import TransmittalService
+
+            recipients: list[RecipientCreate] = []
+            for att in meeting.attendees or []:
+                if not isinstance(att, dict):
+                    continue
+                uid = str(att.get("user_id") or "").strip()
+                name = str(att.get("name") or "").strip()
+                try:
+                    user_uuid = uuid.UUID(uid) if uid else None
+                except ValueError:
+                    user_uuid = None
+                if user_uuid is None and not name:
+                    continue
+                recipients.append(
+                    RecipientCreate(
+                        recipient_user_id=user_uuid,
+                        recipient_name=name or None,
+                        recipient_email=str(att.get("email") or "").strip() or None,
+                        action_required="for_information",
+                    )
+                )
+            if not recipients:
+                return
+            svc = TransmittalService(self.session)
+            async with self.session.begin_nested():
+                transmittal = await svc.create_transmittal(
+                    TransmittalCreate(
+                        project_id=meeting.project_id,
+                        subject=f"Minutes {meeting.meeting_number}: {meeting.title}"[:500],
+                        purpose_code="for_information",
+                        issued_date=datetime.now(UTC).strftime("%Y-%m-%d"),
+                        recipients=recipients,
+                        items=[
+                            ItemCreate(
+                                document_id=uuid.UUID(row.document_id),
+                                revision_id=row.cde_revision_id,
+                                item_number=1,
+                                description=f"Minutes revision {row.revision_number}",
+                            )
+                        ],
+                        metadata={"source": "meetings.minutes", "minutes_id": str(row.id)},
+                    ),
+                    user_id=user_id,
+                )
+                await svc.issue_transmittal(transmittal.id)
+            row.metadata_ = merge_metadata(row.metadata_, {"transmittal_id": str(transmittal.id)})
+            await minutes_cde._link(
+                self.session,
+                project_id=meeting.project_id,
+                file_kind="document",
+                file_id=row.document_id,
+                target_type="transmittal",
+                target_id=str(transmittal.id),
+                relation="distributed_by",
+                label=transmittal.transmittal_number,
+                user_id=user_id,
+            )
+        except Exception:  # noqa: BLE001 - the notifications already went out; the record is a courtesy
+            logger.warning("Minutes transmittal for meeting %s failed", meeting.id, exc_info=True)
 
 
 # ── RRULE parser (subset of RFC 5545) ─────────────────────────────────────

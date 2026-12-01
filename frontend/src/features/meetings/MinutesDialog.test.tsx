@@ -42,6 +42,13 @@ vi.mock('@/stores/useToastStore', () => ({
   useToastStore: (sel: (s: { addToast: () => void }) => unknown) => sel({ addToast: vi.fn() }),
 }));
 
+vi.mock('./minutesCdeApi', () => ({
+  fetchMinutesIssuePreview: vi.fn().mockResolvedValue(null),
+  fetchMinutesRevisions: vi.fn().mockResolvedValue([]),
+  reviseMinutes: vi.fn(),
+  cdeContainerLink: (id: string) => `/cde?container=${id}`,
+}));
+
 vi.mock('./audioApi', () => ({ fetchMinutesPdfLanguages: vi.fn().mockResolvedValue([]) }));
 
 // Not part of what is being asserted, and it drags in the whole publishing

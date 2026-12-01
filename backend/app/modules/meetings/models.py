@@ -272,7 +272,8 @@ class MeetingMinutes(Base):
     __table_args__ = (
         UniqueConstraint(
             "meeting_id",
-            name="uq_oe_meetings_minutes_meeting_id",
+            "revision_number",
+            name="uq_oe_meetings_minutes_meeting_revision",
         ),
     )
 
@@ -292,13 +293,23 @@ class MeetingMinutes(Base):
         nullable=False,
     )
 
-    # draft | issued
+    # draft | issued | superseded. Issued and superseded rows are immutable; a
+    # correction is a new revision row of the same meeting.
     status: Mapped[str] = mapped_column(
         String(20),
         nullable=False,
         default="draft",
         server_default="draft",
     )
+    revision_number: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    # The revision the meeting currently shows; older issued revisions stay as history.
+    is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+    change_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # The stored PDF: Documents hub row, CDE container and the revision of it.
+    document_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    cde_container_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
+    cde_revision_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
+    storage_folder: Mapped[str | None] = mapped_column(String(500), nullable=True)
     content: Mapped[dict] = mapped_column(  # type: ignore[assignment]
         JSON,
         nullable=False,

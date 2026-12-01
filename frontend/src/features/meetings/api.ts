@@ -589,7 +589,7 @@ export async function fetchSeriesActionRegister(seriesId: string): Promise<Serie
 
 /* -- Auto-draft minutes --------------------------------------------------- */
 
-export type MinutesStatus = 'draft' | 'issued';
+export type MinutesStatus = 'draft' | 'issued' | 'superseded';
 
 export interface MinutesAttendee {
   name: string;
@@ -647,6 +647,16 @@ export interface Minutes {
   issued_by: string | null;
   distributed_at: string | null;
   distributed_to: string[];
+  revision_number?: number;
+  is_current?: boolean;
+  change_summary?: string | null;
+  document_id?: string | null;
+  cde_container_id?: string | null;
+  cde_revision_id?: string | null;
+  storage_folder?: string | null;
+  carry_over_count?: number;
+  next_meeting_id?: string | null;
+  transmittal_id?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -708,8 +718,17 @@ export async function updateMinutes(
   return apiPatch<Minutes>(`/v1/meetings/${meetingId}/minutes/`, payload);
 }
 
-export async function issueMinutes(meetingId: string): Promise<Minutes> {
-  return apiPost<Minutes>(`/v1/meetings/${meetingId}/minutes/issue/`);
+export async function issueMinutes(
+  meetingId: string,
+  options: {
+    folder?: string;
+    locale?: string;
+    change_summary?: string;
+    distribute?: boolean;
+    create_transmittal?: boolean;
+  } = {},
+): Promise<Minutes> {
+  return apiPost<Minutes>(`/v1/meetings/${meetingId}/minutes/issue/`, options);
 }
 
 export async function distributeMinutes(meetingId: string): Promise<DistributeMinutesResult> {

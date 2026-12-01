@@ -2313,6 +2313,72 @@ async def ncr_open_count_kpi(
     )
 
 
+async def _meeting_action_counts(
+    session: AsyncSession,
+    project_id: uuid.UUID | None,
+    allowed_project_ids: set[uuid.UUID] | None,
+) -> tuple[int, int]:
+    """(live, overdue) counts of tracked meeting action items."""
+    from app.modules.meetings.models import MeetingActionItem
+
+    stmt = select(MeetingActionItem.due_date).where(MeetingActionItem.status.in_(("open", "in_progress")))
+    if project_id is not None:
+        stmt = stmt.where(MeetingActionItem.project_id == project_id)
+    stmt = _scope_portfolio(stmt, MeetingActionItem.project_id, project_id, allowed_project_ids)
+    today = datetime.now(UTC).strftime("%Y-%m-%d")
+    due = (await session.execute(stmt)).scalars().all()
+    return len(due), sum(1 for d in due if d and str(d)[:10] < today)
+
+
+@register_kpi(
+    "meetings_open_actions",
+    name="Open Meeting Actions",
+    unit="count",
+    category="operational",
+    source_modules=["meetings"],
+    description="Meeting action items still open or in progress across the project's series.",
+)
+async def meetings_open_actions_kpi(
+    session: AsyncSession,
+    project_id: uuid.UUID | None = None,
+    allowed_project_ids: set[uuid.UUID] | None = None,
+    **_: Any,
+) -> KPIComputation:
+    """Open meeting action items - the follow-up backlog carried from meeting to meeting."""
+    live, overdue = await _meeting_action_counts(session, project_id, allowed_project_ids)
+    return KPIComputation(
+        value=Decimal(live),
+        unit="count",
+        source_record_count=live,
+        breakdown={"overdue": overdue},
+    )
+
+
+@register_kpi(
+    "meetings_overdue_actions",
+    name="Overdue Meeting Actions",
+    unit="count",
+    category="operational",
+    source_modules=["meetings"],
+    target_default=Decimal("0"),
+    description="Open meeting action items whose due date has passed.",
+)
+async def meetings_overdue_actions_kpi(
+    session: AsyncSession,
+    project_id: uuid.UUID | None = None,
+    allowed_project_ids: set[uuid.UUID] | None = None,
+    **_: Any,
+) -> KPIComputation:
+    """Overdue meeting action items."""
+    live, overdue = await _meeting_action_counts(session, project_id, allowed_project_ids)
+    return KPIComputation(
+        value=Decimal(overdue),
+        unit="count",
+        source_record_count=live,
+        breakdown={"open": live},
+    )
+
+
 @register_kpi(
     "incident_count",
     name="Safety Incidents",

@@ -325,6 +325,20 @@ class AttendanceRow(BaseModel):
 _ACTION_STATUS_PATTERN = r"^(open|in_progress|done|cancelled)$"
 
 
+#: Records a decision or action can point at; each becomes a file reference of the stored minutes.
+MINUTES_REFERENCE_TYPES: tuple[str, ...] = ("rfi", "issue", "document", "submittal", "change_order", "ncr", "task")
+
+
+class MinutesReference(BaseModel):
+    """A record a decision or action item refers to (RFI, issue, document, ...)."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    type: str = Field(..., pattern=r"^(rfi|issue|document|submittal|change_order|ncr|task)$")
+    id: str = Field(..., min_length=1, max_length=64)
+    label: str | None = Field(default=None, max_length=255)
+
+
 class ActionRegisterItemCreate(BaseModel):
     """Add a tracked action item to a meeting."""
 
@@ -337,6 +351,7 @@ class ActionRegisterItemCreate(BaseModel):
     owner_contact_id: UUID | None = None
     due_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$", max_length=20)
     status: str = Field(default="open", pattern=_ACTION_STATUS_PATTERN)
+    references: list[MinutesReference] = Field(default_factory=list, max_length=20)
 
 
 class ActionRegisterItemUpdate(BaseModel):
@@ -355,6 +370,7 @@ class ActionRegisterItemUpdate(BaseModel):
     due_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$", max_length=20)
     status: str | None = Field(default=None, pattern=_ACTION_STATUS_PATTERN)
     closing_meeting_id: UUID | None = None
+    references: list[MinutesReference] | None = Field(default=None, max_length=20)
 
 
 class ActionRegisterItemResponse(BaseModel):
@@ -372,6 +388,7 @@ class ActionRegisterItemResponse(BaseModel):
     owner_contact_id: str | None = None
     # The project task that follows this action up, if one was created.
     task_id: str | None = None
+    references: list[dict[str, Any]] = Field(default_factory=list)
     due_date: str | None = None
     status: str = "open"
     overdue: bool = False
@@ -417,6 +434,7 @@ class MinutesAgendaInput(BaseModel):
     discussion: str | None = Field(default=None, max_length=10000)
     decision: str | None = Field(default=None, max_length=5000)
     required: bool = False
+    references: list[MinutesReference] | None = Field(default=None, max_length=20)
 
 
 class MinutesGenerateRequest(BaseModel):
@@ -454,8 +472,95 @@ class MinutesResponse(BaseModel):
     issued_by: str | None = None
     distributed_at: datetime | None = None
     distributed_to: list[str] = Field(default_factory=list)
+    revision_number: int = 1
+    is_current: bool = True
+    change_summary: str | None = None
+    document_id: str | None = None
+    cde_container_id: UUID | None = None
+    cde_revision_id: UUID | None = None
+    storage_folder: str | None = None
+    carry_over_count: int = 0
+    next_meeting_id: str | None = None
+    transmittal_id: str | None = None
+    naming_violations: list[dict[str, Any]] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
+
+
+class MinutesIssueRequest(BaseModel):
+    """Options for issuing minutes. Every field is optional."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    # Overrides the project's folder template for this issue, e.g. "Meetings/Weekly".
+    folder: str | None = Field(default=None, max_length=500)
+    locale: str | None = Field(default=None, max_length=10)
+    change_summary: str | None = Field(default=None, max_length=2000)
+    distribute: bool = True
+    create_transmittal: bool = False
+
+
+class MinutesRevisionResponse(BaseModel):
+    """One issued (or draft) revision of a meeting's minutes."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    meeting_id: UUID
+    revision_number: int
+    status: str
+    is_current: bool
+    change_summary: str | None = None
+    issued_at: datetime | None = None
+    issued_by: str | None = None
+    document_id: str | None = None
+    cde_container_id: UUID | None = None
+    cde_revision_id: UUID | None = None
+    storage_folder: str | None = None
+    cde_revision_code: str | None = None
+
+
+class MinutesFolderPreview(BaseModel):
+    """Where issuing the minutes will file the PDF, shown before the user confirms."""
+
+    folder: str
+    folder_template: str
+    file_name: str
+    container_code: str
+    next_revision: int
+    existing_container: bool
+    suitability_code: str
+    cde_state: str
+    naming_violations: list[dict[str, Any]] = Field(default_factory=list)
+    recipients: int = 0
+    problems: list[str] = Field(default_factory=list)
+
+
+class MinutesSettings(BaseModel):
+    """Per-project minutes filing settings."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    # "{series}" is replaced by the series (or meeting type) name.
+    folder_template: str = Field(default="Meetings/{series}", min_length=1, max_length=500)
+    distribute_on_issue: bool = True
+    create_transmittal: bool = False
+
+
+class MeetingSeriesSummary(BaseModel):
+    """One row of the meeting series register."""
+
+    series_id: str
+    title: str
+    meeting_type: str
+    recurrence_rule: str | None = None
+    meetings: int = 0
+    last_meeting_id: UUID | None = None
+    last_meeting_date: str | None = None
+    next_meeting_date: str | None = None
+    open_actions: int = 0
+    overdue_actions: int = 0
+    folder: str = ""
 
 
 class MinutesDistributeResponse(BaseModel):

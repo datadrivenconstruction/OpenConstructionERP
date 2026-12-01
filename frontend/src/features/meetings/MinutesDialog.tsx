@@ -48,6 +48,8 @@ import {
 import { PublishRecordModal } from '@/features/record-publishing/PublishRecordModal';
 import { fetchMinutesPdfLanguages } from './audioApi';
 import { languageLabel } from './audioLogic';
+import { MinutesIssuePanel } from './MinutesIssuePanel';
+import { reviseMinutes, type MinutesIssueOptions } from './minutesCdeApi';
 
 interface MinutesDialogProps {
   meetingId: string;
@@ -88,7 +90,9 @@ export function MinutesDialog({ meetingId, projectId, meetingTitle, onClose }: M
   });
 
   const minutes = minutesQ.data ?? null;
-  const issued = minutes?.status === 'issued';
+  // Issued and superseded revisions are immutable; only a draft revision is editable.
+  const issued = minutes != null && minutes.status !== 'draft';
+  const [issueOpts, setIssueOpts] = useState<MinutesIssueOptions>({ distribute: true });
   // Empty means the meeting language the minutes carry; the server falls back to English.
   const [pdfLocale, setPdfLocale] = useState('');
   const pdfLanguagesQ = useQuery({
@@ -169,10 +173,15 @@ export function MinutesDialog({ meetingId, projectId, meetingTitle, onClose }: M
         });
         setMinutesData(saved);
       }
-      return issueMinutes(meetingId);
+      return issueMinutes(meetingId, {
+        ...issueOpts,
+        folder: issueOpts.folder?.trim() || undefined,
+        locale: pdfLocale || undefined,
+      });
     },
     onSuccess: (m) => {
       setMinutesData(m);
+      qc.invalidateQueries({ queryKey: ['meeting-minutes-revisions', meetingId] });
       addToast({
         type: 'success',
         title: t('meetings.minutes_issued', { defaultValue: 'Minutes issued' }),
@@ -182,6 +191,24 @@ export function MinutesDialog({ meetingId, projectId, meetingTitle, onClose }: M
       addToast({
         type: 'error',
         title: t('meetings.minutes_issue_failed', { defaultValue: 'Minutes are not ready to issue' }),
+        message: e.message,
+      }),
+  });
+
+  const reviseMut = useMutation({
+    mutationFn: () => reviseMinutes(meetingId),
+    onSuccess: (m) => {
+      setMinutesData(m);
+      qc.invalidateQueries({ queryKey: ['meeting-minutes-revisions', meetingId] });
+      addToast({
+        type: 'success',
+        title: t('meetings.minutes_revision_started', { defaultValue: 'New minutes revision started' }),
+      });
+    },
+    onError: (e: Error) =>
+      addToast({
+        type: 'error',
+        title: t('meetings.minutes_revise_failed', { defaultValue: 'Could not start a revision' }),
         message: e.message,
       }),
   });
@@ -247,6 +274,7 @@ export function MinutesDialog({ meetingId, projectId, meetingTitle, onClose }: M
     saveMut.isPending ||
     issueMut.isPending ||
     distributeMut.isPending ||
+    reviseMut.isPending ||
     exportMut.isPending;
 
   const footer = (
@@ -436,6 +464,15 @@ export function MinutesDialog({ meetingId, projectId, meetingTitle, onClose }: M
               </span>
             )}
           </div>
+
+          <MinutesIssuePanel
+            meetingId={meetingId}
+            minutes={minutes}
+            options={issueOpts}
+            onOptionsChange={setIssueOpts}
+            onRevise={() => reviseMut.mutate()}
+            reviseBusy={busy}
+          />
 
           {/* Attendance */}
           <WideModalSection

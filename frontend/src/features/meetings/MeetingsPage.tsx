@@ -95,6 +95,7 @@ import { ActionRegisterPanel } from './ActionRegisterPanel';
 import { MinutesDialog } from './MinutesDialog';
 import { MeetingRecordingPanel } from './MeetingRecordingPanel';
 import { RecurringSeriesDialog } from './RecurringSeriesDialog';
+import { MeetingSeriesRegisterDialog } from './MeetingSeriesRegisterDialog';
 import { meetingsGuide } from './meetingsGuide';
 import { InsightsPanel, InsightsToggleButton, useModuleInsights } from '@/features/insights';
 import { buildMeetingsInsights } from './meetingsInsights';
@@ -2037,6 +2038,7 @@ export function MeetingsPage() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [showSeriesModal, setShowSeriesModal] = useState(false);
+  const [showSeriesRegister, setShowSeriesRegister] = useState(false);
   const [editingMeeting, setEditingMeeting] = useState<Meeting | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<MeetingType | ''>('');
@@ -2424,6 +2426,15 @@ export function MeetingsPage() {
               })}
             </Button>
             <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowSeriesRegister(true)}
+              disabled={!projectId}
+              data-testid="meetings-series-register"
+            >
+              {t('meetings.series_register_open', { defaultValue: 'Series register' })}
+            </Button>
+            <Button
               variant="primary"
               size="sm"
               onClick={() => setShowCreateModal(true)}
@@ -2674,6 +2685,9 @@ export function MeetingsPage() {
       )}
 
       {/* Recurring Series Modal */}
+      {showSeriesRegister && projectId && (
+        <MeetingSeriesRegisterDialog projectId={projectId} onClose={() => setShowSeriesRegister(false)} />
+      )}
       <RecurringSeriesDialog
         open={showSeriesModal && !!projectId}
         onClose={() => setShowSeriesModal(false)}

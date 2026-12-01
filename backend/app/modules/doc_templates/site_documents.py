@@ -175,8 +175,32 @@ async def _minutes_document(session: Any, record_id: str, lang: str) -> RecordDo
     if meeting is None:
         raise LookupError(record_id)
     project = await _project(session, meeting.project_id)
-    actions = [a for a in (meeting.action_items or []) if isinstance(a, dict)]
-    agenda = [a for a in (meeting.agenda_items or []) if isinstance(a, dict)]
+    from sqlalchemy import select
+
+    from app.modules.meetings.models import MeetingMinutes
+
+    # The confirmed minutes (latest revision) are the document; the raw record is the fallback.
+    minutes = (
+        (
+            await session.execute(
+                select(MeetingMinutes)
+                .where(MeetingMinutes.meeting_id == meeting.id)
+                .order_by(MeetingMinutes.revision_number.desc())
+                .limit(1)
+            )
+        )
+        .scalars()
+        .first()
+    )
+    content = minutes.content if minutes is not None and isinstance(minutes.content, dict) else {}
+    if content:
+        actions = [a for a in (content.get("action_items") or []) if isinstance(a, dict)]
+        agenda = [a for a in (content.get("agenda") or []) if isinstance(a, dict)]
+        summary = str(content.get("summary") or meeting.minutes or "")
+    else:
+        actions = [a for a in (meeting.action_items or []) if isinstance(a, dict)]
+        agenda = [a for a in (meeting.agenda_items or []) if isinstance(a, dict)]
+        summary = meeting.minutes or ""
     owners = await resolve_party_names(session, [a.get("owner_id") for a in actions])
     values = {
         **_base(project),
@@ -186,11 +210,15 @@ async def _minutes_document(session: Any, record_id: str, lang: str) -> RecordDo
         "doc.due_date": "",
         "recipient.name": "",
     }
+    present = ", ".join(str(a.get("name") or "") for a in (content.get("attendees_present") or []) if a.get("name"))
+    decisions = "\n".join(str(d) for d in (content.get("decisions") or []) if d)
     meta = [
         (minutes_label(lang, "date"), values["doc.date"]),
         (minutes_label(lang, "location"), meeting.location or ""),
+        (minutes_label(lang, "present"), present),
         (minutes_label(lang, "agenda"), "\n".join(str(a.get("topic") or "") for a in agenda if a.get("topic"))),
-        (minutes_label(lang, "summary"), meeting.minutes or ""),
+        (minutes_label(lang, "decisions"), decisions),
+        (minutes_label(lang, "summary"), summary),
     ]
     table = TableSpec(
         header=[
@@ -203,7 +231,7 @@ async def _minutes_document(session: Any, record_id: str, lang: str) -> RecordDo
             [
                 str(n),
                 str(a.get("description") or ""),
-                owners.get(str(a.get("owner_id")), "") if a.get("owner_id") else "",
+                str(a.get("owner") or "") or (owners.get(str(a.get("owner_id")), "") if a.get("owner_id") else ""),
                 _date(a.get("due_date"), lang),
             ]
             for n, a in enumerate(actions, 1)

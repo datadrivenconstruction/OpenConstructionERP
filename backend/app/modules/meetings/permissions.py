@@ -14,5 +14,6 @@ def register_meetings_permissions() -> None:
             "meetings.read": Role.VIEWER,
             "meetings.update": Role.EDITOR,
             "meetings.delete": Role.MANAGER,
+            "meetings.issue_minutes": Role.MANAGER,
         },
     )
