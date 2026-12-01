@@ -18,6 +18,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2, XCircle, BellOff, Cable, ArrowRight } from 'lucide-react';
 import clsx from 'clsx';
 import { Button } from '@/shared/ui';
+import { DigestSettingsCard } from './DigestSettingsCard';
+import { ProjectDigestCard } from './ProjectDigestCard';
 import {
   getEventTypes,
   getPreferences,
@@ -34,7 +36,7 @@ import {
 // enum token to every reader, English included. Unknown values still fall
 // through to the previous default.
 const PREFERENCES_CHANNEL_LABELS: Record<string, string> = {
-  inapp: 'In-app', email: 'Email', webhook: 'Webhook'
+  inapp: 'In-app', email: 'Email', webhook: 'Webhook',
 };
 
 // English fallbacks for the computed `notifications.preferences.digest_*` keys. The default used to be
@@ -192,6 +194,8 @@ export function PreferencesTab(): JSX.Element {
 
   return (
     <div className="w-full">
+      <DigestSettingsCard />
+      <ProjectDigestCard />
       <div className="mb-3 text-xs text-content-tertiary">
         {t('notifications.preferences.intro', {
           defaultValue:
