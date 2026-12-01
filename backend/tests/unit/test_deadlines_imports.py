@@ -40,6 +40,7 @@ def test_service_symbols_present() -> None:
         "correspondence",
         "qms_ncr_action",
         "punchlist",
+        "openings",
         "rfi",
         "submittals",
         "variations",

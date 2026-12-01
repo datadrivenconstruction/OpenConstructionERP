@@ -740,4 +740,14 @@ KNOWN_EVENT_TYPES: list[dict[str, str]] = [
         "module": "deadlines",
         "description": "Record of a module you built, falling due soon",
     },
+    {
+        "event_type": "deadlines.openings.overdue",
+        "module": "deadlines",
+        "description": "Opening request whose review decision is past due",
+    },
+    {
+        "event_type": "deadlines.openings.approaching",
+        "module": "deadlines",
+        "description": "Opening request whose review decision falls due soon",
+    },
 ]

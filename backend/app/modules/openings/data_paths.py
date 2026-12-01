@@ -22,8 +22,9 @@ DATA_PATHS = DataPaths(
             "OpeningRequest",
             via="OpeningRequest.clash_issue_id",
             label="data_paths.entity.clash_issue",
-            route="/clash-detection",
+            route="/clash",
             importance="high",
+            breaks="data_paths.breaks.opening_without_clash",
         ),
         DataPath(
             "oe_bim_hub",
@@ -48,6 +49,7 @@ DATA_PATHS = DataPaths(
             label="data_paths.entity.inspection",
             route="/inspections",
             importance="high",
+            breaks="data_paths.breaks.opening_unchecked",
         ),
         DataPath(
             "oe_punchlist",

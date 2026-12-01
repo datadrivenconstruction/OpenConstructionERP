@@ -232,4 +232,10 @@ TEMPLATES_TR: dict[str, str] = {
     "notifications.monitoring.crossed.body": "Nokta {point}: {displacement} mm, {rate} mm/day.",
     "notifications.bi.dashboard_snapshot.title": "Pano anlık görüntüsü kaydedildi",
     "notifications.bi.dashboard_snapshot.body": "{dashboard} panosunun PDF anlık görüntüsü projenin CDE'sinde.",
+    "notification.opening_submitted_title": "İncelenecek boşluk talebi",
+    "notification.opening_submitted_body": "{number} - {title}, son tarih {due_date}",
+    "notification.opening_approved_title": "Boşluk talebi onaylandı",
+    "notification.opening_approved_with_changes_title": "Boşluk değişikliklerle onaylandı",
+    "notification.opening_rejected_title": "Boşluk talebi reddedildi",
+    "notification.opening_decided_body": "{number} - {title}",
 }

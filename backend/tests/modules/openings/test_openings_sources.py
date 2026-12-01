@@ -56,6 +56,7 @@ async def seeded(project_id, admin_auth):
         issue = ClashIssue(
             project_id=pid,
             signature_hash=f"sig{tag}",
+            server_assigned_id=f"CL{tag}",
             first_seen_run_id=run.id,
             last_seen_run_id=run.id,
             status="new",
@@ -211,6 +212,7 @@ async def test_auto_resolve_keeps_approved_status(client, admin_auth, project_id
         issue = ClashIssue(
             project_id=pid,
             signature_hash="sig-approved",
+            server_assigned_id="CL-approved",
             first_seen_run_id=run.id,
             last_seen_run_id=run.id,
             status="resolved",
