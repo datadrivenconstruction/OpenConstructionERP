@@ -260,6 +260,11 @@ _TEMPLATES: dict[str, str] = {
     # ── BI dashboards ─────────────────────────────────────────────────
     "notifications.bi.dashboard_snapshot.title": "Dashboard snapshot filed",
     "notifications.bi.dashboard_snapshot.body": "A PDF snapshot of {dashboard} is in the project CDE.",
+    # ── Issues register ──────────────────────────────────────────────
+    "notifications.issues.assigned.title": "An issue was assigned to you",
+    "notifications.issues.assigned.body": "{source}: {title}",
+    "notifications.issues.guest_response.title": "External reply on an issue",
+    "notifications.issues.guest_response.body": '{guest} ({company}) replied on "{title}".',
 }
 
 
@@ -280,6 +285,8 @@ _TYPE_TO_ICON: dict[str, str] = {
     "system": "system",
     # Assignments - a person now owes something
     "task_assigned": "warning",
+    "issue_assigned": "warning",
+    "issue_guest_response": "info",
     "rfi_assigned": "warning",
     "risk_assigned": "warning",
     "transmittal_issued": "warning",

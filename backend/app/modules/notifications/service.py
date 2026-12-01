@@ -700,6 +700,26 @@ KNOWN_EVENT_TYPES: list[dict[str, str]] = [
         "description": "Quality inspection still scheduled after its date",
     },
     {
+        "event_type": "deadlines.ncr.overdue",
+        "module": "deadlines",
+        "description": "Non-conformance report open past its close-out date",
+    },
+    {
+        "event_type": "deadlines.clash.overdue",
+        "module": "deadlines",
+        "description": "Clash issue open past its due date",
+    },
+    {
+        "event_type": "deadlines.bcf.overdue",
+        "module": "deadlines",
+        "description": "BCF topic open past its due date",
+    },
+    {
+        "event_type": "deadlines.issue_tasks.overdue",
+        "module": "deadlines",
+        "description": "Issue-type task open past its due date",
+    },
+    {
         "event_type": "deadlines.compliance_docs.overdue",
         "module": "deadlines",
         "description": "Insurance / permit / certification past its expiry",

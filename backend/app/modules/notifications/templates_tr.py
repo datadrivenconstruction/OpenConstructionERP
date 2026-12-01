@@ -238,4 +238,8 @@ TEMPLATES_TR: dict[str, str] = {
     "notification.opening_approved_with_changes_title": "Boşluk değişikliklerle onaylandı",
     "notification.opening_rejected_title": "Boşluk talebi reddedildi",
     "notification.opening_decided_body": "{number} - {title}",
+    "notifications.issues.assigned.title": "Size bir sorun atandı",
+    "notifications.issues.assigned.body": "{source}: {title}",
+    "notifications.issues.guest_response.title": "Bir soruna dışarıdan yanıt",
+    "notifications.issues.guest_response.body": '{guest} ({company}) "{title}" kaydına yanıt verdi.',
 }

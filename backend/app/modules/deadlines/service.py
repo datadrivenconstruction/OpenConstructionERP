@@ -1110,6 +1110,38 @@ async def _collect_built_modules(
     return items
 
 
+async def _collect_issue_ncrs(
+    session: AsyncSession, project_ids: list[uuid.UUID] | None, now_date: date, approaching_days: int
+) -> list[DeadlineItem]:
+    from app.modules.issues.deadlines import collect_ncrs  # noqa: PLC0415
+
+    return await collect_ncrs(session, project_ids, now_date, approaching_days)
+
+
+async def _collect_issue_clashes(
+    session: AsyncSession, project_ids: list[uuid.UUID] | None, now_date: date, approaching_days: int
+) -> list[DeadlineItem]:
+    from app.modules.issues.deadlines import collect_clash_issues  # noqa: PLC0415
+
+    return await collect_clash_issues(session, project_ids, now_date, approaching_days)
+
+
+async def _collect_issue_bcf_topics(
+    session: AsyncSession, project_ids: list[uuid.UUID] | None, now_date: date, approaching_days: int
+) -> list[DeadlineItem]:
+    from app.modules.issues.deadlines import collect_bcf_topics  # noqa: PLC0415
+
+    return await collect_bcf_topics(session, project_ids, now_date, approaching_days)
+
+
+async def _collect_issue_tasks(
+    session: AsyncSession, project_ids: list[uuid.UUID] | None, now_date: date, approaching_days: int
+) -> list[DeadlineItem]:
+    from app.modules.issues.deadlines import collect_issue_tasks  # noqa: PLC0415
+
+    return await collect_issue_tasks(session, project_ids, now_date, approaching_days)
+
+
 def _due_bounds(now_date: date, approaching_days: int, *, as_datetime: bool) -> tuple[date | datetime, date | datetime]:
     """The start of today and the end of the approaching window, as the due column compares them.
 
@@ -1189,6 +1221,11 @@ _COLLECTORS: list[tuple[str, _Collector, bool]] = [
     ("temporary_works_permit", _collect_temp_works_permits, False),
     ("defects_liability", _collect_dlp_defects, False),
     ("inspections", _collect_inspections, False),
+    # Issue sources the unified issues register adds (app/modules/issues/deadlines.py).
+    ("ncr", _collect_issue_ncrs, False),
+    ("clash", _collect_issue_clashes, False),
+    ("bcf", _collect_issue_bcf_topics, False),
+    ("issue_tasks", _collect_issue_tasks, False),
     ("compliance_docs", _collect_compliance_docs, False),
     ("bid_management", _collect_bid_packages, False),
     ("signing", _collect_signing_sessions, False),
