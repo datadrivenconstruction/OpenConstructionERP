@@ -33,6 +33,7 @@ import {
   type Remark,
 } from './api';
 import { KIND_LABELS } from './IssueNoticeButton';
+import { DraftEditor } from './DraftEditor';
 
 export const STATUS_BADGE: Record<NoticeStatus, BadgeVariant> = {
   draft: 'neutral',
@@ -215,11 +216,15 @@ function NoticeView({ noticeId }: { noticeId: string }) {
           {t('site_notices.evidence_required', { defaultValue: 'A photo of the fix is required to close each remark.' })}
         </p>
       )}
-      <ol className="space-y-3">
-        {n.remarks.map((r) => (
-          <RemarkRow key={r.id} notice={n} remark={r} live={live} onChange={refresh} onError={fail} />
-        ))}
-      </ol>
+      {n.status === 'draft' ? (
+        <DraftEditor key={n.updated_at} notice={n} onChange={refresh} onError={fail} />
+      ) : (
+        <ol className="space-y-3">
+          {n.remarks.map((r) => (
+            <RemarkRow key={r.id} notice={n} remark={r} live={live} onChange={refresh} onError={fail} />
+          ))}
+        </ol>
+      )}
     </section>
   );
 }

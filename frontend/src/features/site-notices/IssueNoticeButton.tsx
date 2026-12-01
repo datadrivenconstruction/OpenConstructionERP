@@ -62,6 +62,7 @@ export function IssueNoticeButton({ projectId, sourceType, selectedIds }: Props)
         onClick={() => setOpen(true)}
         disabled={!projectId}
         data-testid="issue-notice-button"
+        aria-haspopup="dialog"
       >
         {t('site_notices.issue_notice', { defaultValue: 'Issue notice' })}
       </Button>

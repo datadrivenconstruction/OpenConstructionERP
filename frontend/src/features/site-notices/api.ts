@@ -89,9 +89,11 @@ export interface Notice {
   escalation_level: number;
   closed_at: string | null;
   created_at: string;
+  updated_at: string;
   is_overdue: boolean;
   open_remarks: number;
   remarks: Remark[];
+  validation_warnings?: { rule_id: string; message: string }[];
 }
 
 export interface Candidate {
@@ -187,6 +189,16 @@ export const updateNotice = (id: string, body: Partial<NoticeCreateBody>): Promi
   apiPatch(`${BASE}/${id}`, body);
 
 export const deleteNotice = (id: string): Promise<void> => apiDelete(`${BASE}/${id}`);
+
+export type RemarkPatch = Partial<Pick<RemarkInput, 'description' | 'location' | 'norm_ref' | 'norm_clause_id' | 'required_action' | 'due_date'>>;
+
+export const addRemark = (id: string, body: RemarkInput): Promise<Notice> => apiPost(`${BASE}/${id}/remarks`, body);
+
+export const updateRemark = (id: string, remarkId: string, body: RemarkPatch): Promise<Notice> =>
+  apiPatch(`${BASE}/${id}/remarks/${remarkId}`, body);
+
+export const deleteRemark = (id: string, remarkId: string): Promise<Notice> =>
+  apiDelete<Notice>(`${BASE}/${id}/remarks/${remarkId}`);
 
 export const issueProblems = (id: string): Promise<{ problems: IssueProblem[] }> =>
   apiGet(`${BASE}/${id}/problems`);
