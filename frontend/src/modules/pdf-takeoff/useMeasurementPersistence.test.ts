@@ -1702,4 +1702,39 @@ describe('useMeasurementPersistence', () => {
       expect(takeoffApi.saveDocumentScales).not.toHaveBeenCalled();
     });
   });
+
+  /**
+   * The server answered with no rows: every synced row was deleted there,
+   * for example by a colleague. The local copy must not bring them back;
+   * only a drawing that never reached the server stays.
+   */
+  it('does not bring back rows the server deleted when it answers with none', async () => {
+    const row = (id: string, serverId?: string) => ({
+      id, ...(serverId ? { serverId } : {}), type: 'distance',
+      points: [{ x: 0, y: 0 }, { x: 10, y: 0 }], value: 1, unit: 'm',
+      label: '', annotation: '', page: 1, group: 'General',
+    });
+    localStorage.setItem(
+      compositeKey,
+      JSON.stringify({
+        measurements: [row('m-synced', 'srv-gone'), row('m-local')],
+        pageScales: basePageScales,
+        scale: defaultScale,
+        savedAt: Date.now(),
+      }),
+    );
+
+    const { result } = renderHook(() => {
+      const [rows, setRows] = useState<HookMeasurement[]>([]);
+      useMeasurementPersistence({
+        fileName: 'deleted-elsewhere.pdf', documentId: DOC, measurements: rows,
+        setMeasurements: setRows, pageScales: basePageScales, setPageScales: vi.fn(),
+        scale: defaultScale, projectId: PROJECT,
+      });
+      return rows;
+    });
+
+    await waitFor(() => expect(result.current.length).toBeGreaterThan(0));
+    expect(result.current.map((m) => m.id)).toEqual(['m-local']);
+  });
 });

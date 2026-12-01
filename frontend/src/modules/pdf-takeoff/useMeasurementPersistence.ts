@@ -1006,6 +1006,9 @@ export function useMeasurementPersistence({
       // The localStorage copy for this document, if any. Used both as the
       // offline fallback and as the source of local-pending overlay edits.
       const local = localKey ? readKey(localKey) : null;
+      // True once the server answered the list, even with no rows: a synced
+      // row it no longer returns was deleted there and must not come back.
+      let serverAnswered = false;
 
       // Try server first, but only with BOTH a project and a stable document
       // UUID. Filename is never sent as the document key any more.
@@ -1018,6 +1021,7 @@ export function useMeasurementPersistence({
             takeoffApi.list(projectId, documentId),
             takeoffApi.getDocument(documentId).catch(() => null),
           ]);
+          serverAnswered = true;
           if (!cancelled && serverData.length > 0) {
             hasPersistedRef.current = true;
             setSyncedToServer(true);
@@ -1112,11 +1116,13 @@ export function useMeasurementPersistence({
         if (data) {
           hasPersistedRef.current = true;
           // Even with no server rows, honour a pending delete: a row deleted
-          // offline must not reappear from the localStorage copy either.
+          // offline must not reappear from the localStorage copy either. When
+          // the server answered with no rows, every synced row was deleted
+          // there; only unsynced local drawings remain.
           const pending = pendingDeletesRef.current;
-          const rows = pending.size
-            ? data.measurements.filter((m) => !(m.serverId && pending.has(m.serverId)))
-            : data.measurements;
+          const rows = data.measurements.filter(
+            (m) => !(m.serverId && (serverAnswered || pending.has(m.serverId))),
+          );
           // Seed the sync baseline so a localStorage-loaded synced row does
           // not immediately re-PATCH on mount (its signature is known).
           syncSigRef.current = new Map(
