@@ -2951,6 +2951,10 @@ async def get_invoice(
     return _invoice_to_response(invoice, names)
 
 
+#: Statuses a PATCH may only set with the permission of the matching route.
+_INVOICE_STATUS_PERMISSIONS = {"approved": "finance.approve", "paid": "finance.pay"}
+
+
 @router.patch(
     "/{invoice_id:uuid}",
     response_model=InvoiceResponse,
@@ -2961,12 +2965,20 @@ async def update_invoice(
     invoice_id: uuid.UUID,
     data: InvoiceUpdate,
     user_id: CurrentUserId,
+    payload: CurrentUserPayload,
     session: SessionDep,
     _perm: None = Depends(RequirePermission("finance.update")),
     service: FinanceService = Depends(_get_service),
 ) -> InvoiceResponse:
-    """Update an invoice."""
+    """Update an invoice.
+
+    A patch that moves the invoice to ``approved`` or ``paid`` needs the same
+    permission as the dedicated approve and pay routes.
+    """
     await _require_invoice_access(session, invoice_id, user_id)
+    target_perm = _INVOICE_STATUS_PERMISSIONS.get(data.status or "")
+    if target_perm is not None and (await service.get_invoice(invoice_id)).status != data.status:
+        await RequirePermission(target_perm)(payload)
     invoice = await service.update_invoice(invoice_id, data, actor_id=str(user_id) if user_id else None)
     names = await _fetch_counterparty_names(session, [invoice.contact_id])
     await _add_people_names(session, names, [invoice])

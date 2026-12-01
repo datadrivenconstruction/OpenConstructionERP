@@ -758,6 +758,70 @@ def test_router_pay_uses_finance_pay_permission() -> None:
     assert 'RequirePermission("finance.pay")' in src
 
 
+class _StatusOnlyService:
+    def __init__(self, current: str) -> None:
+        self.current = current
+        self.updated = False
+
+    async def get_invoice(self, invoice_id: uuid.UUID) -> Any:
+        return SimpleNamespace(id=invoice_id, status=self.current)
+
+    async def update_invoice(self, *args: Any, **kwargs: Any) -> Any:
+        self.updated = True
+        raise RuntimeError("update reached")
+
+
+@pytest.mark.tenant_isolation
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("current", "target"), [("pending", "approved"), ("approved", "paid"), ("sent", "paid")])
+async def test_editor_cannot_approve_or_pay_through_patch(
+    monkeypatch: pytest.MonkeyPatch, current: str, target: str
+) -> None:
+    """The PATCH route must not be a way around the manager-only approve and pay routes."""
+    from app.modules.finance.schemas import InvoiceUpdate
+
+    async def _allow(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    monkeypatch.setattr(finance_router, "_require_invoice_access", _allow)
+    service = _StatusOnlyService(current)
+    with pytest.raises(HTTPException) as exc_info:
+        await finance_router.update_invoice(
+            uuid.uuid4(),
+            InvoiceUpdate(status=target),
+            USER_A,
+            {"sub": USER_A, "role": "editor", "permissions": ["finance.update"]},
+            _StubSession(),
+            None,
+            service,
+        )
+    assert exc_info.value.status_code == 403
+    assert service.updated is False
+
+
+@pytest.mark.tenant_isolation
+@pytest.mark.asyncio
+async def test_editor_patch_keeping_approved_status_is_not_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Resending the status an invoice already has is not an approval."""
+    from app.modules.finance.schemas import InvoiceUpdate
+
+    async def _allow(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    monkeypatch.setattr(finance_router, "_require_invoice_access", _allow)
+    service = _StatusOnlyService("approved")
+    with pytest.raises(RuntimeError, match="update reached"):
+        await finance_router.update_invoice(
+            uuid.uuid4(),
+            InvoiceUpdate(status="approved"),
+            USER_A,
+            {"sub": USER_A, "role": "editor", "permissions": ["finance.update"]},
+            _StubSession(),
+            None,
+            service,
+        )
+
+
 @pytest.mark.tenant_isolation
 def test_router_create_payment_uses_record_payment_permission() -> None:
     src = inspect.getsource(finance_router.create_payment)
