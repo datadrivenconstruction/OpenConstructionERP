@@ -76,6 +76,8 @@ _SNAPSHOT_RATE_TOLERANCE = Decimal("0.005")
 _SNAPSHOT_RATE_QUANTUM = Decimal("0.0001")
 # Default context (28 digits) makes quantize raise on rates above ~1e24.
 _SNAPSHOT_RATE_CONTEXT = Context(prec=80, rounding=ROUND_HALF_EVEN)
+# Plain string columns a BOQ snapshot carries per position and restore writes back.
+_SNAPSHOT_POSITION_COLUMNS = ("net_cost_rate", "target_rate", "sale_rate", "wbs_id", "cost_code_id")
 
 
 def _snapshot_rate(value: object) -> float:
@@ -10063,6 +10065,8 @@ class BOQService:
                     "metadata": p.metadata_,
                     "sort_order": p.sort_order,
                     "reference_code": p.reference_code,
+                    **{key: getattr(p, key) for key in _SNAPSHOT_POSITION_COLUMNS},
+                    "cost_line_id": str(p.cost_line_id) if p.cost_line_id else None,
                     # Issue #592: the model elements and quantity links of a
                     # line come back with it on restore.
                     "cad_element_ids": list(p.cad_element_ids or []),
@@ -10306,10 +10310,10 @@ class BOQService:
 
         data = snap.snapshot_data
 
-        # Capture the current position IDs BEFORE wiping them. Restore
-        # recreates every position with a FRESH UUID, so any Schedule
-        # Activity.boq_position_ids JSON array that referenced the old rows
-        # would be left pointing at IDs that no longer exist. Scrub those
+        # Capture the current position IDs BEFORE wiping them. A current row
+        # the snapshot does not bring back leaves any Schedule
+        # Activity.boq_position_ids JSON array that referenced it pointing at
+        # an ID that no longer exists. Scrub those
         # dangling references - the same orphan guard ``delete_position`` /
         # ``delete_boq`` apply. (The BOQ row survives, so the helper resolves
         # the project scope from ``boq_id`` itself.)
@@ -10319,6 +10323,9 @@ class BOQService:
             .scalars()
             .all()
         ]
+        # A restored line keeps its snapshot id, so budget and cost lines that
+        # point at it by plain UUID still find it, on every restore.
+        snapshot_ids = {str(p["id"]) for p in data.get("positions", []) if p.get("id")}
 
         # Issue #592: the quantity links die with their positions (CASCADE).
         # A snapshot that recorded its links brings those back; an older one
@@ -10330,8 +10337,14 @@ class BOQService:
         await self.session.execute(sa_delete(BOQMarkup).where(BOQMarkup.boq_id == boq_id))
         await self.session.flush()
 
-        if old_position_ids:
-            await self._scrub_activity_position_refs(boq_id, old_position_ids)
+        if snapshot_ids:
+            taken = await self.session.execute(
+                select(Position.id).where(Position.id.in_([uuid.UUID(i) for i in snapshot_ids]))
+            )
+            snapshot_ids -= {str(pid) for pid in taken.scalars().all()}
+        gone_ids = [pid for pid in old_position_ids if pid not in snapshot_ids]
+        if gone_ids:
+            await self._scrub_activity_position_refs(boq_id, gone_ids)
 
         # Recreate positions from snapshot. Keep a map from each snapshot
         # position's OLD id to the freshly created row so the parent links can
@@ -10360,7 +10373,11 @@ class BOQService:
                 reference_code=pdata.get("reference_code"),
                 cad_element_ids=list(pdata.get("cad_element_ids") or []),
                 cad_model_id=pdata.get("cad_model_id"),
+                cost_line_id=uuid.UUID(pdata["cost_line_id"]) if pdata.get("cost_line_id") else None,
+                **{key: pdata.get(key) for key in _SNAPSHOT_POSITION_COLUMNS},
             )
+            if pdata.get("id") in snapshot_ids:
+                pos.id = uuid.UUID(pdata["id"])
             if pdata.get("peer_group"):
                 pos.link_group_id = restored_peer_groups.setdefault(str(pdata["peer_group"]), uuid.uuid4())
                 pos.link_role = PEER
