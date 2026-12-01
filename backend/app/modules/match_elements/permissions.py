@@ -17,7 +17,8 @@ lower because a converter is a per-file tool the upload path installs on
 demand; nothing here is on demand.
 
 Everything else in this module reads or writes match data inside a project
-and is scoped by the project the match run belongs to.
+and is scoped by the project the match run belongs to. Project access only says
+the caller is on the project, so writes also need the EDITOR permissions below.
 """
 
 from app.core.permissions import Role, permission_registry
@@ -29,5 +30,8 @@ def register_match_elements_permissions() -> None:
         "match_elements",
         {
             "match_elements.qdrant.install": Role.ADMIN,
+            "match_elements.create": Role.EDITOR,
+            "match_elements.update": Role.EDITOR,
+            "match_elements.delete": Role.EDITOR,
         },
     )

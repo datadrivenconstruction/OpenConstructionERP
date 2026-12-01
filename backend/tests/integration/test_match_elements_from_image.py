@@ -297,11 +297,12 @@ async def test_from_image__idor_other_project_404(http_client, owner):
     # Owner's project.
     project_id = await _seed_project(owner_id=owner["user_id"])
 
-    # A plain viewer from another tenant — no admin bypass.
+    # An editor from another tenant: allowed to create sessions, not on this
+    # project, no admin bypass. A viewer would stop at the role check first.
     _, outsider_headers = await _register_login(
         http_client,
         tenant=f"outsider-{uuid.uuid4().hex[:6]}",
-        role="viewer",
+        role="editor",
     )
 
     resp = await http_client.post(

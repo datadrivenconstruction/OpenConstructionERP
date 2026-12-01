@@ -86,6 +86,9 @@ permission_registry.register_module_permissions(
     {
         "formwork.read": Role.VIEWER,
         "formwork.manage_catalogue": Role.MANAGER,
+        "formwork.create": Role.EDITOR,
+        "formwork.update": Role.EDITOR,
+        "formwork.delete": Role.EDITOR,
     },
 )
 
@@ -393,6 +396,7 @@ async def list_assignments(
     "/assignments/",
     response_model=FormworkAssignmentResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(RequirePermission("formwork.create"))],
 )
 async def create_assignment(
     data: FormworkAssignmentCreate,
@@ -487,6 +491,7 @@ async def compare_systems(
     "/assignments/{assignment_id}/push-to-boq",
     response_model=FormworkBoqPushResult,
     status_code=status.HTTP_200_OK,
+    dependencies=[Depends(RequirePermission("formwork.update"))],
 )
 async def push_assignment_to_boq(
     assignment_id: uuid.UUID,
@@ -528,6 +533,7 @@ async def push_assignment_to_boq(
 @router.post(
     "/assignments/{assignment_id}/derive-from-schedule",
     response_model=FormworkDeriveResult,
+    dependencies=[Depends(RequirePermission("formwork.update"))],
 )
 async def derive_assignment_from_schedule(
     assignment_id: uuid.UUID,
@@ -577,6 +583,7 @@ async def validate_assignment(
 @router.patch(
     "/assignments/{assignment_id}",
     response_model=FormworkAssignmentResponse,
+    dependencies=[Depends(RequirePermission("formwork.update"))],
 )
 async def update_assignment(
     assignment_id: uuid.UUID,
@@ -614,6 +621,7 @@ async def update_assignment(
 @router.delete(
     "/assignments/{assignment_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(RequirePermission("formwork.delete"))],
 )
 async def delete_assignment(
     assignment_id: uuid.UUID,
@@ -647,6 +655,7 @@ async def list_schedule_lines(
     "/assignments/{assignment_id}/schedule-lines/",
     response_model=FormworkScheduleLineResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(RequirePermission("formwork.create"))],
 )
 async def add_schedule_line(
     assignment_id: uuid.UUID,
@@ -690,6 +699,7 @@ async def _verify_schedule_line_access(
 @router.patch(
     "/schedule-lines/{line_id}",
     response_model=FormworkScheduleLineResponse,
+    dependencies=[Depends(RequirePermission("formwork.update"))],
 )
 async def update_schedule_line(
     line_id: uuid.UUID,
@@ -713,6 +723,7 @@ async def update_schedule_line(
 @router.delete(
     "/schedule-lines/{line_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(RequirePermission("formwork.delete"))],
 )
 async def delete_schedule_line(
     line_id: uuid.UUID,
@@ -761,7 +772,9 @@ async def validate_project(
     return await service.validate_project(project_id, locale=locale)
 
 
-@router.post("/reprice", response_model=FormworkRepriceResult)
+@router.post(
+    "/reprice", response_model=FormworkRepriceResult, dependencies=[Depends(RequirePermission("formwork.update"))]
+)
 async def reprice_project(
     session: SessionDep,
     user_id: CurrentUserId,
