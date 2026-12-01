@@ -20,7 +20,7 @@ from alembic import op
 from app.database import GUID
 
 revision: str = "cde_n17_saml_signed_links"
-down_revision: str | Sequence[str] | None = "vqlk01_quantity_link_inherit"
+down_revision: str | Sequence[str] | None = "cde_n19_event_digest"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
