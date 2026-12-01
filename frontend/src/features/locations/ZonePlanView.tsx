@@ -3,23 +3,25 @@
 /**
  * Plan view of progress by zone: each zone outline on its sheet, coloured by status or by planned vs
  * actual, with a legend. Lasso or click zones to record progress on them; draw a zone's outline by
- * clicking its corners. Coordinates are normalised to the sheet (0 to 1).
+ * clicking its corners. The sheet is the PDF drawing page from the CDE, rendered underneath;
+ * coordinates are normalised to that page (0 to 1).
  */
 
 import { useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { Button, EmptyState, TabBar } from '@/shared/ui';
 import { useToastStore } from '@/stores/useToastStore';
+import { fetchPlanRoomDrawings } from '@/features/plan-room/api';
 import { updateLocation, type Point, type ProjectLocation, type ZoneSummaryRow } from './api';
 import { LocationPicker } from './LocationPicker';
 import { MarkZoneDialog } from './MarkZoneDialog';
+import { SheetBackground } from './SheetBackground';
 import { StatusLegend, PlanLegend, statusLabel } from './legends';
 import { PLAN_HEX, SELECT_HEX, ZONE_STATUS_HEX, centroid, zonesInLasso } from './zoneMath';
 
 const W = 1000;
-const H = 700;
 
 type Tool = 'select' | 'lasso' | 'draw';
 type Colouring = 'status' | 'plan';
@@ -50,22 +52,33 @@ export function ZonePlanView({
   const [drawFor, setDrawFor] = useState<string | null>(null);
   const [markOpen, setMarkOpen] = useState(false);
 
-  const sheets = useMemo(() => {
-    const keys = new Map<string, string>();
+  const drawings = useQuery({
+    queryKey: ['plan-room', 'drawings', projectId],
+    queryFn: () => fetchPlanRoomDrawings(projectId),
+    enabled: !!projectId,
+    staleTime: 60_000,
+  });
+  const usedSheet = locations.find((l) => l.polygon && l.polygon.length >= 3 && l.sheet_document_id);
+  const [docId, setDocId] = useState<string | null>(null);
+  const [page, setPage] = useState<number | null>(null);
+  const activeDoc = docId ?? usedSheet?.sheet_document_id ?? drawings.data?.[0]?.id ?? '';
+  const activePage = page ?? (docId == null ? usedSheet?.sheet_page ?? 1 : 1);
+  const [pageCount, setPageCount] = useState(1);
+  const [aspect, setAspect] = useState(0.7);
+  const H = Math.round(W * (activeDoc ? aspect : 0.7));
+  const docOptions = useMemo(() => {
+    const opts = new Map((drawings.data ?? []).map((d) => [d.id, d.drawing_number || d.filename]));
     for (const l of locations) {
-      if (!l.polygon || l.polygon.length < 3) continue;
-      const key = `${l.sheet_document_id ?? ''}#${l.sheet_page ?? 1}`;
-      if (!keys.has(key)) keys.set(key, `${(l.sheet_document_id ?? '').slice(0, 8) || '—'} · p.${l.sheet_page ?? 1}`);
+      if (l.sheet_document_id && !opts.has(l.sheet_document_id)) opts.set(l.sheet_document_id, l.sheet_document_id.slice(0, 8));
     }
-    return [...keys.entries()];
-  }, [locations]);
-  const [sheet, setSheet] = useState<string | null>(null);
-  const activeSheet = sheet ?? sheets[0]?.[0] ?? '#1';
+    return [...opts.entries()];
+  }, [drawings.data, locations]);
   const shapes = locations.filter(
     (l) =>
       l.polygon &&
       l.polygon.length >= 3 &&
-      `${l.sheet_document_id ?? ''}#${l.sheet_page ?? 1}` === activeSheet,
+      (l.sheet_document_id ?? '') === activeDoc &&
+      (l.sheet_page ?? 1) === activePage,
   );
   const rowBy = useMemo(() => new Map(rows.map((r) => [r.location_id, r])), [rows]);
 
@@ -97,7 +110,11 @@ export function ZonePlanView({
   const saveOutline = async () => {
     if (!drawFor || draft.length < 3) return;
     try {
-      await updateLocation(drawFor, { polygon: draft });
+      await updateLocation(drawFor, {
+        polygon: draft,
+        sheet_document_id: activeDoc || null,
+        sheet_page: activeDoc ? activePage : null,
+      });
       await queryClient.invalidateQueries({ queryKey: ['locations', projectId] });
       setDraft([]);
       setTool('select');
@@ -141,16 +158,32 @@ export function ZonePlanView({
             { id: 'plan', label: t('locations.colour_plan', { defaultValue: 'Planned vs actual' }) },
           ]}
         />
-        {sheets.length > 1 && (
+        <select
+          className="oe-select max-w-[220px]"
+          aria-label={t('locations.sheet', { defaultValue: 'Sheet' })}
+          value={activeDoc}
+          onChange={(e) => {
+            setDocId(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">{t('locations.sheet_none', { defaultValue: 'No drawing (blank sheet)' })}</option>
+          {docOptions.map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </select>
+        {activeDoc && pageCount > 1 && (
           <select
             className="oe-select"
-            aria-label={t('locations.sheet', { defaultValue: 'Sheet' })}
-            value={activeSheet}
-            onChange={(e) => setSheet(e.target.value)}
+            aria-label={t('locations.sheet_page', { defaultValue: 'Page' })}
+            value={activePage}
+            onChange={(e) => setPage(Number(e.target.value))}
           >
-            {sheets.map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
+            {Array.from({ length: pageCount }, (_, k) => (
+              <option key={k + 1} value={k + 1}>
+                {k + 1}
               </option>
             ))}
           </select>
@@ -196,7 +229,7 @@ export function ZonePlanView({
         </div>
       )}
 
-      {shapes.length === 0 && tool !== 'draw' ? (
+      {shapes.length === 0 && tool !== 'draw' && !activeDoc ? (
         <EmptyState
           title={t('locations.plan_empty', { defaultValue: 'No zone outlines yet' })}
           description={t('locations.plan_empty_hint', {
@@ -205,10 +238,18 @@ export function ZonePlanView({
         />
       ) : (
         <div className="relative overflow-hidden rounded-lg border border-border-light bg-surface-secondary/30">
+          {activeDoc && (
+            <SheetBackground
+              documentId={activeDoc}
+              page={activePage}
+              onAspect={setAspect}
+              onPageCount={setPageCount}
+            />
+          )}
           <svg
             ref={svgRef}
             viewBox={`0 0 ${W} ${H}`}
-            className={`block h-auto w-full touch-none select-none ${tool === 'select' ? '' : 'cursor-crosshair'}`}
+            className={`relative block h-auto w-full touch-none select-none ${tool === 'select' ? '' : 'cursor-crosshair'}`}
             onPointerDown={onDown}
             onPointerMove={onMove}
             onPointerUp={onUp}
