@@ -4208,6 +4208,156 @@ async def federation_open_issues_kpi(
         return KPIComputation(value=Decimal("0"), unit="count", source_record_count=0)
 
 
+# ── Issues register (punch, NCR, RFI, inspections, clashes, tasks ...) ──
+
+_ISSUE_SOURCE_MODULES = ["issues", "punchlist", "ncr", "rfi", "inspections", "clash", "bcf", "tasks"]
+_ISSUE_PORTFOLIO_CAP = 200
+
+
+async def _issue_register_totals(
+    session: AsyncSession,
+    project_id: uuid.UUID | None,
+    allowed_project_ids: set[uuid.UUID] | None,
+) -> dict[str, Any] | None:
+    """Sum the issues register KPIs over one project or the caller's portfolio."""
+    try:
+        from app.modules.issues import service as issues_svc
+        from app.modules.projects.models import Project
+    except ImportError:
+        return None
+    if project_id is not None:
+        project_ids = [project_id]
+    else:
+        stmt = _scope_portfolio(select(Project.id), Project.id, None, allowed_project_ids)
+        try:
+            async with session.begin_nested():
+                project_ids = list((await session.execute(stmt.limit(_ISSUE_PORTFOLIO_CAP))).scalars().all())
+        except Exception:
+            logger.exception("issues KPI: project list failed")
+            return None
+    total = {"open": 0, "overdue": 0, "closed": 0, "days": 0.0}
+    by_source: dict[str, dict[str, float]] = {}
+    by_company: dict[str, dict[str, float]] = {}
+
+    def add(acc: dict[str, dict[str, float]], key: str, k: Any) -> None:
+        slot = acc.setdefault(key, {"open": 0, "overdue": 0, "closed": 0, "days": 0.0})
+        slot["open"] += k.open
+        slot["overdue"] += k.overdue
+        slot["closed"] += k.closed
+        slot["days"] += (k.avg_days_to_close or 0) * k.closed
+
+    for pid in project_ids:
+        try:
+            res = await issues_svc.kpis(session, pid, issues_svc.Viewer())
+        except Exception:
+            logger.exception("issues KPI: project %s failed", pid)
+            continue
+        total["open"] += res.open
+        total["overdue"] += res.overdue
+        total["closed"] += res.closed
+        total["days"] += (res.avg_days_to_close or 0) * res.closed
+        for key, k in res.by_source.items():
+            add(by_source, key, k)
+        for key, k in res.by_company.items():
+            add(by_company, key, k)
+    return {"total": total, "by_source": by_source, "by_company": by_company, "projects": len(project_ids)}
+
+
+def _issue_breakdown(acc: dict[str, dict[str, float]], field_name: str) -> dict[str, Any]:
+    if field_name == "avg_days":
+        return {k: round(v["days"] / v["closed"], 1) for k, v in acc.items() if v["closed"]}
+    return {k: int(v[field_name]) for k, v in acc.items() if v[field_name]}
+
+
+@register_kpi(
+    "issues_open",
+    name="Open Issues",
+    unit="count",
+    category="quality",
+    source_modules=_ISSUE_SOURCE_MODULES,
+    description="Open issues across every register source, by source and by company.",
+)
+async def issues_open_kpi(
+    session: AsyncSession,
+    project_id: uuid.UUID | None = None,
+    allowed_project_ids: set[uuid.UUID] | None = None,
+    **_: Any,
+) -> KPIComputation:
+    data = await _issue_register_totals(session, project_id, allowed_project_ids)
+    if data is None:
+        return KPIComputation(unit="count")
+    n = int(data["total"]["open"])
+    return KPIComputation(
+        value=Decimal(n),
+        unit="count",
+        source_record_count=n,
+        breakdown={
+            "by_source": _issue_breakdown(data["by_source"], "open"),
+            "by_company": _issue_breakdown(data["by_company"], "open"),
+        },
+    )
+
+
+@register_kpi(
+    "issues_overdue",
+    name="Overdue Issues",
+    unit="count",
+    category="quality",
+    source_modules=_ISSUE_SOURCE_MODULES,
+    target_default=Decimal("0"),
+    description="Open issues past their due date, by source and by company.",
+)
+async def issues_overdue_kpi(
+    session: AsyncSession,
+    project_id: uuid.UUID | None = None,
+    allowed_project_ids: set[uuid.UUID] | None = None,
+    **_: Any,
+) -> KPIComputation:
+    data = await _issue_register_totals(session, project_id, allowed_project_ids)
+    if data is None:
+        return KPIComputation(unit="count")
+    n = int(data["total"]["overdue"])
+    return KPIComputation(
+        value=Decimal(n),
+        unit="count",
+        source_record_count=int(data["total"]["open"]),
+        breakdown={
+            "by_source": _issue_breakdown(data["by_source"], "overdue"),
+            "by_company": _issue_breakdown(data["by_company"], "overdue"),
+        },
+    )
+
+
+@register_kpi(
+    "issues_avg_days_to_close",
+    name="Issue Days to Close",
+    unit="days",
+    category="quality",
+    source_modules=_ISSUE_SOURCE_MODULES,
+    description="Average days from raising an issue to closing it, by source and by company.",
+)
+async def issues_avg_days_to_close_kpi(
+    session: AsyncSession,
+    project_id: uuid.UUID | None = None,
+    allowed_project_ids: set[uuid.UUID] | None = None,
+    **_: Any,
+) -> KPIComputation:
+    data = await _issue_register_totals(session, project_id, allowed_project_ids)
+    if data is None or not data["total"]["closed"]:
+        return KPIComputation(unit="days", unavailable_reason="no closed issues")
+    closed = int(data["total"]["closed"])
+    avg = Decimal(str(round(data["total"]["days"] / closed, 1)))
+    return KPIComputation(
+        value=avg,
+        unit="days",
+        source_record_count=closed,
+        breakdown={
+            "by_source": _issue_breakdown(data["by_source"], "avg_days"),
+            "by_company": _issue_breakdown(data["by_company"], "avg_days"),
+        },
+    )
+
+
 # ── Benchmark (portfolio median) ────────────────────────────────────────
 
 

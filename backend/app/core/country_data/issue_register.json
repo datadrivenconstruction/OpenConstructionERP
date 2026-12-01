@@ -1,0 +1,26 @@
+{
+  "_comment": "Issue register presets per country: the first day of the working week (drives the 'due this week' bucket and the weekly register export) and the default lifetime of a guest share link. Read by app/modules/issues/presets.py. week_start is an ISO weekday, 1 = Monday ... 7 = Sunday. A project without a country, or with one not listed, uses 'generic'. 'custom' is the starting point a company copies and edits in its project settings.",
+  "presets": {
+    "generic": {
+      "label": "ISO 19650 generic",
+      "week_start": 1,
+      "guest_link_days": 30,
+      "source": "ISO 8601-1:2019 clause 5.2.4.2: the calendar week starts on Monday",
+      "confidence": "H"
+    },
+    "custom": {
+      "label": "Custom",
+      "week_start": 1,
+      "guest_link_days": 30,
+      "source": "Editable starting point, equal to the generic preset",
+      "confidence": "H"
+    },
+    "GB": {"label": "United Kingdom", "week_start": 1, "guest_link_days": 30, "source": "BS ISO 8601; Monday-to-Friday working week", "confidence": "H"},
+    "DE": {"label": "Germany", "week_start": 1, "guest_link_days": 30, "source": "DIN ISO 8601 (formerly DIN 1355-1): the week starts on Monday", "confidence": "H"},
+    "FR": {"label": "France", "week_start": 1, "guest_link_days": 30, "source": "NF ISO 8601; Monday-to-Friday working week", "confidence": "H"},
+    "US": {"label": "United States", "week_start": 7, "guest_link_days": 30, "source": "Settled practice: US calendars and site look-ahead schedules start the week on Sunday", "confidence": "M"},
+    "RU": {"label": "Russia", "week_start": 1, "guest_link_days": 30, "source": "GOST ISO 8601-2001: the week starts on Monday", "confidence": "H"},
+    "KZ": {"label": "Kazakhstan", "week_start": 1, "guest_link_days": 30, "source": "ST RK ISO 8601; Labour Code of the Republic of Kazakhstan art. 68, five-day week Monday to Friday", "confidence": "M"},
+    "AE": {"label": "United Arab Emirates", "week_start": 1, "guest_link_days": 30, "source": "Federal government working week Monday to Friday since 1 January 2022 (Cabinet decision announced December 2021)", "confidence": "M"}
+  }
+}
