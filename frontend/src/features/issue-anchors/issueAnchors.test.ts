@@ -39,3 +39,24 @@ describe('issue anchor helpers', () => {
     expect(pinColor(pin({ kind: 'punch', status_bucket: 'closed' }))).toBe(CLOSED_COLOR);
   });
 });
+
+describe('anchored deep links and model projection', () => {
+  it('opens the sheet pin, then the model viewpoint, else the fallback', async () => {
+    const { anchoredDeepLink } = await import('../issues/issueSources');
+    const sheet = anchoredDeepLink('ncr', 'n1', { location_anchor: { sheet: { document_id: 'd1', page: 2 } } }, '/ncr');
+    expect(sheet).toBe('/plan-room?doc=d1&page=2&pin=ncr%3An1');
+    const model = anchoredDeepLink('bcf', 'b1', { metadata: { location_anchor: { model: { bim_model_id: 'm1' } } } }, '/clash');
+    expect(model).toBe('/bim/m1?issue=bcf%3Ab1');
+    expect(anchoredDeepLink('punch', 'p1', { document_id: 'd2', page: 1, location_x: 0.2 }, '/punchlist')).toContain(
+      'pin=punch%3Ap1',
+    );
+    expect(anchoredDeepLink('punch', 'p2', { document_id: 'd2' }, '/punchlist')).toBe('/punchlist');
+  });
+
+  it('maps Z-up model points into the viewer frame and NDC to pixels', async () => {
+    const { toViewerFrame, ndcToScreen } = await import('./IssueMarkersLayer');
+    expect(toViewerFrame({ x: 1, y: 2, z: 3 })).toEqual({ x: 1, y: 3, z: -2 });
+    expect(ndcToScreen({ x: 0, y: 0, z: 0.5 }, 200, 100)).toEqual({ x: 100, y: 50 });
+    expect(ndcToScreen({ x: 0, y: 0, z: 1.5 }, 200, 100)).toBeNull();
+  });
+});

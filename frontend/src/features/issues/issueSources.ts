@@ -228,6 +228,29 @@ export function mapMarkup(m: Markup): UnifiedIssue | null {
   };
 }
 
+/**
+ * Deep link that opens an anchored issue where it is: the sheet pin when it has
+ * a sheet anchor, else the model viewpoint, else ``fallback`` (its own page).
+ */
+export function anchoredDeepLink(kind: string, id: string, raw: unknown, fallback: string): string {
+  const rec = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const meta = (rec.metadata && typeof rec.metadata === 'object' ? rec.metadata : {}) as Record<string, unknown>;
+  const anchor = (rec.location_anchor ?? meta.location_anchor) as
+    | { sheet?: { document_id?: string; page?: number } | null; model?: { bim_model_id?: string } | null }
+    | null
+    | undefined;
+  const ref = `${kind}:${id}`;
+  const sheetDoc = anchor?.sheet?.document_id ?? (kind === 'punch' ? str(rec.document_id) : '');
+  if (sheetDoc && (anchor?.sheet || rec.location_x != null)) {
+    const page = Number(anchor?.sheet?.page ?? rec.page ?? 1) || 1;
+    return `/plan-room?${new URLSearchParams({ doc: sheetDoc, page: String(page), pin: ref }).toString()}`;
+  }
+  if (anchor?.model?.bim_model_id) {
+    return `/bim/${encodeURIComponent(anchor.model.bim_model_id)}?issue=${encodeURIComponent(ref)}`;
+  }
+  return fallback;
+}
+
 export function mapPunch(p: PunchItem): UnifiedIssue | null {
   const bucket = PUNCH_BUCKET[p.status];
   if (!bucket) return null;
@@ -244,7 +267,7 @@ export function mapPunch(p: PunchItem): UnifiedIssue | null {
     assignee: strOrNull(p.assigned_to_name) ?? strOrNull(p.assigned_to),
     dueDate: strOrNull(p.due_date),
     createdAt: strOrNull(p.created_at),
-    deepLink: `/punchlist?highlight=${encodeURIComponent(p.id)}`,
+    deepLink: anchoredDeepLink('punch', p.id, p, `/punchlist?highlight=${encodeURIComponent(p.id)}`),
   };
 }
 
@@ -266,7 +289,7 @@ export function mapNcr(n: NCR): UnifiedIssue | null {
     assignee: null,
     dueDate: null,
     createdAt: strOrNull(n.created_at),
-    deepLink: `/ncr?highlight=${encodeURIComponent(n.id)}`,
+    deepLink: anchoredDeepLink('ncr', n.id, n, `/ncr?highlight=${encodeURIComponent(n.id)}`),
   };
 }
 
@@ -350,7 +373,7 @@ export function mapBcfTopic(raw: unknown): UnifiedIssue | null {
     createdAt: strOrNull(t.created_at ?? t.creation_date ?? t.createdAt ?? t.CreationDate),
     // When the BCF module gains its own page/route, point this at it. Today
     // BCF issue exchange lives on the clash page.
-    deepLink: '/clash',
+    deepLink: anchoredDeepLink('bcf', id, t, '/clash'),
   };
 }
 

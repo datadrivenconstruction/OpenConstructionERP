@@ -16,9 +16,10 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { Edit3, X, Flag, CalendarClock } from 'lucide-react';
+import { Edit3, X, Flag, CalendarClock, MapPin } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import { useToastStore } from '@/stores/useToastStore';
 import { fetchUsers, type User as AssigneeUser } from '@/features/users/api';
@@ -61,6 +62,7 @@ export function EditMarkupModal({
   onUpdated,
 }: EditMarkupModalProps) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -378,6 +380,26 @@ export function EditMarkupModal({
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border-light">
+          {/* The sheet view computes where the markup sits, so raising goes there. */}
+          {markup?.document_id && (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<MapPin size={14} />}
+              className="mr-auto"
+              onClick={() => {
+                const params = new URLSearchParams({
+                  doc: markup.document_id!,
+                  page: String(markup.page || 1),
+                  raiseFromMarkup: markup.id,
+                });
+                onClose();
+                navigate(`/plan-room?${params.toString()}`);
+              }}
+            >
+              {t('issue_anchors.raise_from_markup', { defaultValue: 'Raise issue from markup' })}
+            </Button>
+          )}
           {!trimmedLabel && !trimmedText && (
             <span className="mr-auto text-2xs text-content-tertiary">
               {t('markups.label_or_text_required', {

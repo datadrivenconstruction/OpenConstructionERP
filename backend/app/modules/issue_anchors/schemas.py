@@ -216,6 +216,8 @@ class ModelMarker(BaseModel):
     missing_element_ids: list[str] = Field(default_factory=list)
     camera: dict[str, Any] | None = None
     record_link: str
+    #: Plan Room route to the same issue's sheet pin, when it has one.
+    sheet_link: str | None = None
 
 
 class ModelMarkersResponse(BaseModel):

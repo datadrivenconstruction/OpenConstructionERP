@@ -777,6 +777,7 @@ class IssueAnchorService:
                     missing_element_ids=[s for s in stable if s not in elements],
                     camera=model.get("camera"),
                     record_link=source.record_route(rid),
+                    sheet_link=sheet_link(source.kind, rid, anchor.get("sheet")),
                 )
             )
         return out

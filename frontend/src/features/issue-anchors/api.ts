@@ -92,6 +92,7 @@ export interface ModelMarker {
   missing_element_ids: string[];
   camera: { position: Vec3; target: Vec3 } | null;
   record_link: string;
+  sheet_link?: string | null;
 }
 
 export interface ModelMarkersResponse {
