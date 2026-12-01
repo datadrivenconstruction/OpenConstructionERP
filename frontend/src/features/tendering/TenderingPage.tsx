@@ -2103,7 +2103,7 @@ function PackageDetail({
                 variant="secondary"
                 size="sm"
                 icon={<Scale size={14} />}
-                onClick={() => navigate(`/tenders/${pkg.id}/bid-no-bid`)}
+                onClick={() => navigate(`/tendering/${pkg.id}/bid-no-bid`)}
                 data-testid="bid-no-bid-open"
                 title={t('bid_no_bid.open_hint', {
                   defaultValue: 'Score client, capacity, risk, margin and competition, then decide whether to bid',
@@ -2117,7 +2117,7 @@ function PackageDetail({
                 variant="primary"
                 size="sm"
                 icon={<Timer size={14} />}
-                onClick={() => navigate(`/tenders/${pkg.id}/bid-day`)}
+                onClick={() => navigate(`/tendering/${pkg.id}/bid-day`)}
                 data-testid="bid-day-open"
                 title={t('bid_day.open_hint', {
                   defaultValue: 'Live board for the last hours before submission: quotes, choices, markups and the bid total',
