@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "টেবিল {table}-এ সারি আছে।",
+  "document_tables.rules.empty_fail": "টেবিল {table} খালি।",
+  "document_tables.rules.no_tables": "কোনো টেবিল পাওয়া যায়নি।",
+  "document_tables.rules.numeric_ok": "টেবিল {table}-এর প্রতিটি সংখ্যা কলামে সংখ্যা আছে।",
+  "document_tables.rules.numeric_fail": "টেবিল {table}, কলাম {column}: \"{value}\" সংখ্যা নয়।",
+  "document_tables.rules.header_ok": "টেবিল {table}-এ হেডার সারি আছে।",
+  "document_tables.rules.header_fail": "টেবিল {table}-এ হেডার সারি নেই; কলামগুলো সংখ্যায় চিহ্নিত।",
   "capital_plan": {
     "export": {
       "sheet": "মূলধন পরিকল্পনা",

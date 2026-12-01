@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "Tabel {table} memiliki baris.",
+  "document_tables.rules.empty_fail": "Tabel {table} kosong.",
+  "document_tables.rules.no_tables": "Tidak ada tabel yang ditemukan.",
+  "document_tables.rules.numeric_ok": "Setiap kolom angka pada tabel {table} berisi angka.",
+  "document_tables.rules.numeric_fail": "Tabel {table}, kolom {column}: \"{value}\" bukan angka.",
+  "document_tables.rules.header_ok": "Tabel {table} memiliki baris header.",
+  "document_tables.rules.header_fail": "Tabel {table} tidak memiliki baris header; kolomnya diberi nomor.",
   "costs.catalog_name_unavailable": "Nama ini tidak dapat digunakan untuk katalog baru. Pilih nama lain.",
   "app": {
     "name": "OpenConstructionERP",

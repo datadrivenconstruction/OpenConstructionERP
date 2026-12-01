@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "בטבלה {table} יש שורות.",
+  "document_tables.rules.empty_fail": "הטבלה {table} ריקה.",
+  "document_tables.rules.no_tables": "לא נמצאו טבלאות.",
+  "document_tables.rules.numeric_ok": "כל עמודת מספרים בטבלה {table} מכילה מספרים.",
+  "document_tables.rules.numeric_fail": "טבלה {table}, עמודה {column}: \"{value}\" אינו מספר.",
+  "document_tables.rules.header_ok": "לטבלה {table} יש שורת כותרות.",
+  "document_tables.rules.header_fail": "לטבלה {table} אין שורת כותרות; העמודות ממוספרות.",
   "costs.catalog_name_unavailable": "אי אפשר להשתמש בשם זה לקטלוג חדש. בחרו שם אחר.",
   "app": {
     "name": "OpenConstructionERP",

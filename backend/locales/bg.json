@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "Таблица {table} има редове.",
+  "document_tables.rules.empty_fail": "Таблица {table} е празна.",
+  "document_tables.rules.no_tables": "Не са намерени таблици.",
+  "document_tables.rules.numeric_ok": "Всяка числова колона на таблица {table} съдържа числа.",
+  "document_tables.rules.numeric_fail": "Таблица {table}, колона {column}: „{value}“ не е число.",
+  "document_tables.rules.header_ok": "Таблица {table} има ред със заглавия.",
+  "document_tables.rules.header_fail": "Таблица {table} няма ред със заглавия; колоните ѝ са номерирани.",
   "costs.catalog_name_unavailable": "Това име не може да се използва за нов каталог. Изберете друго име.",
   "app": {
     "name": "OpenConstructionERP",

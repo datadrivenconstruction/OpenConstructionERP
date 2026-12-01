@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "Le tableau {table} contient des lignes.",
+  "document_tables.rules.empty_fail": "Le tableau {table} est vide.",
+  "document_tables.rules.no_tables": "Aucun tableau n'a été trouvé.",
+  "document_tables.rules.numeric_ok": "Chaque colonne numérique du tableau {table} contient des nombres.",
+  "document_tables.rules.numeric_fail": "Tableau {table}, colonne {column} : « {value} » n'est pas un nombre.",
+  "document_tables.rules.header_ok": "Le tableau {table} a une ligne d'en-tête.",
+  "document_tables.rules.header_fail": "Le tableau {table} n'a pas de ligne d'en-tête ; ses colonnes sont numérotées.",
   "costs.catalog_name_unavailable": "Ce nom ne peut pas être utilisé pour un nouveau catalogue. Choisissez un autre nom.",
   "app": {
     "name": "OpenConstructionERP",

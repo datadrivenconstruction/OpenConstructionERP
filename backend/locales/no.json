@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "Tabell {table} har rader.",
+  "document_tables.rules.empty_fail": "Tabell {table} er tom.",
+  "document_tables.rules.no_tables": "Ingen tabeller ble funnet.",
+  "document_tables.rules.numeric_ok": "Hver tallkolonne i tabell {table} inneholder tall.",
+  "document_tables.rules.numeric_fail": "Tabell {table}, kolonne {column}: «{value}» er ikke et tall.",
+  "document_tables.rules.header_ok": "Tabell {table} har en overskriftsrad.",
+  "document_tables.rules.header_fail": "Tabell {table} har ingen overskriftsrad; kolonnene er nummerert.",
   "costs.catalog_name_unavailable": "Dette navnet kan ikke brukes for en ny katalog. Velg et annet navn.",
   "app": {
     "name": "OpenConstructionERP",

@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "Tabulka {table} obsahuje řádky.",
+  "document_tables.rules.empty_fail": "Tabulka {table} je prázdná.",
+  "document_tables.rules.no_tables": "Nebyly nalezeny žádné tabulky.",
+  "document_tables.rules.numeric_ok": "Každý číselný sloupec tabulky {table} obsahuje čísla.",
+  "document_tables.rules.numeric_fail": "Tabulka {table}, sloupec {column}: „{value}“ není číslo.",
+  "document_tables.rules.header_ok": "Tabulka {table} má záhlaví.",
+  "document_tables.rules.header_fail": "Tabulka {table} nemá záhlaví; sloupce jsou očíslovány.",
   "costs.catalog_name_unavailable": "Tento název nelze použít pro nový katalog. Vyberte jiný název.",
   "app": {
     "name": "OpenConstructionERP",

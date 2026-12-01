@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "La tabla {table} tiene filas.",
+  "document_tables.rules.empty_fail": "La tabla {table} está vacía.",
+  "document_tables.rules.no_tables": "No se encontraron tablas.",
+  "document_tables.rules.numeric_ok": "Cada columna numérica de la tabla {table} contiene números.",
+  "document_tables.rules.numeric_fail": "Tabla {table}, columna {column}: \"{value}\" no es un número.",
+  "document_tables.rules.header_ok": "La tabla {table} tiene fila de encabezado.",
+  "document_tables.rules.header_fail": "La tabla {table} no tiene fila de encabezado; sus columnas están numeradas.",
   "costs.catalog_name_unavailable": "Este nombre no se puede usar para un nuevo catálogo. Elige otro nombre.",
   "app": {
     "name": "OpenConstructionERP",

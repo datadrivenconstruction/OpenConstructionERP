@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "ตาราง {table} มีแถวข้อมูล",
+  "document_tables.rules.empty_fail": "ตาราง {table} ว่างเปล่า",
+  "document_tables.rules.no_tables": "ไม่พบตาราง",
+  "document_tables.rules.numeric_ok": "ทุกคอลัมน์ตัวเลขของตาราง {table} มีตัวเลข",
+  "document_tables.rules.numeric_fail": "ตาราง {table} คอลัมน์ {column}: \"{value}\" ไม่ใช่ตัวเลข",
+  "document_tables.rules.header_ok": "ตาราง {table} มีแถวหัวเรื่อง",
+  "document_tables.rules.header_fail": "ตาราง {table} ไม่มีแถวหัวเรื่อง คอลัมน์ถูกกำกับด้วยตัวเลข",
   "costs.catalog_name_unavailable": "ไม่สามารถใช้ชื่อนี้สำหรับแคตตาล็อกใหม่ได้ กรุณาเลือกชื่ออื่น",
   "app": {
     "name": "OpenConstructionERP",

@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "{table} таблицасында саптар бар.",
+  "document_tables.rules.empty_fail": "{table} таблицасы бош.",
+  "document_tables.rules.no_tables": "Таблицалар табылган жок.",
+  "document_tables.rules.numeric_ok": "{table} таблицасынын ар бир сан мамычасында сандар бар.",
+  "document_tables.rules.numeric_fail": "{table} таблицасы, {column} мамычасы: \"{value}\" сан эмес.",
+  "document_tables.rules.header_ok": "{table} таблицасында баш сап бар.",
+  "document_tables.rules.header_fail": "{table} таблицасында баш сап жок; мамычалары номерленген.",
   "capital_plan": {
     "export": {
       "sheet": "Капитал планы",

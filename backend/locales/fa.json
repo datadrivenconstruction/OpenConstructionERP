@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "جدول {table} ردیف دارد.",
+  "document_tables.rules.empty_fail": "جدول {table} خالی است.",
+  "document_tables.rules.no_tables": "جدولی پیدا نشد.",
+  "document_tables.rules.numeric_ok": "هر ستون عددی جدول {table} شامل عدد است.",
+  "document_tables.rules.numeric_fail": "جدول {table}، ستون {column}: «{value}» عدد نیست.",
+  "document_tables.rules.header_ok": "جدول {table} ردیف سرستون دارد.",
+  "document_tables.rules.header_fail": "جدول {table} ردیف سرستون ندارد؛ ستون‌های آن شماره‌گذاری شده‌اند.",
   "costs.catalog_name_unavailable": "این نام را نمی‌توان برای کاتالوگ جدید استفاده کرد. نام دیگری انتخاب کنید.",
   "app": {
     "name": "OpenConstructionERP",

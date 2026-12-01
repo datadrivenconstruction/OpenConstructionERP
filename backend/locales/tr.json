@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "{table} tablosunda satırlar var.",
+  "document_tables.rules.empty_fail": "{table} tablosu boş.",
+  "document_tables.rules.no_tables": "Hiç tablo bulunamadı.",
+  "document_tables.rules.numeric_ok": "{table} tablosunun her sayı sütunu sayı içeriyor.",
+  "document_tables.rules.numeric_fail": "{table} tablosu, {column} sütunu: \"{value}\" bir sayı değil.",
+  "document_tables.rules.header_ok": "{table} tablosunda başlık satırı var.",
+  "document_tables.rules.header_fail": "{table} tablosunda başlık satırı yok; sütunları numaralandırıldı.",
   "costs.catalog_name_unavailable": "Bu ad yeni bir katalog için kullanılamaz. Başka bir ad seçin.",
   "app": {
     "name": "OpenConstructionERP",

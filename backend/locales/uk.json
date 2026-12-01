@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "У таблиці {table} є рядки.",
+  "document_tables.rules.empty_fail": "Таблиця {table} порожня.",
+  "document_tables.rules.no_tables": "Таблиці не знайдено.",
+  "document_tables.rules.numeric_ok": "Кожен числовий стовпець таблиці {table} містить числа.",
+  "document_tables.rules.numeric_fail": "Таблиця {table}, стовпець {column}: «{value}» не є числом.",
+  "document_tables.rules.header_ok": "У таблиці {table} є рядок заголовка.",
+  "document_tables.rules.header_fail": "У таблиці {table} немає рядка заголовка; стовпці пронумеровано.",
   "costs.catalog_name_unavailable": "Цю назву не можна використати для нового каталогу. Виберіть іншу назву.",
   "app": {
     "name": "OpenConstructionERP",

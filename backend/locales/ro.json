@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "Tabelul {table} are rânduri.",
+  "document_tables.rules.empty_fail": "Tabelul {table} este gol.",
+  "document_tables.rules.no_tables": "Nu au fost găsite tabele.",
+  "document_tables.rules.numeric_ok": "Fiecare coloană numerică a tabelului {table} conține numere.",
+  "document_tables.rules.numeric_fail": "Tabelul {table}, coloana {column}: „{value}” nu este un număr.",
+  "document_tables.rules.header_ok": "Tabelul {table} are rând de antet.",
+  "document_tables.rules.header_fail": "Tabelul {table} nu are rând de antet; coloanele sale sunt numerotate.",
   "costs.catalog_name_unavailable": "Acest nume nu poate fi folosit pentru un catalog nou. Alegeți alt nume.",
   "app": {
     "name": "OpenConstructionERP",

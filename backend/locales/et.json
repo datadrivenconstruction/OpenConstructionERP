@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "Tabelis {table} on ridu.",
+  "document_tables.rules.empty_fail": "Tabel {table} on tühi.",
+  "document_tables.rules.no_tables": "Tabeleid ei leitud.",
+  "document_tables.rules.numeric_ok": "Tabeli {table} iga arvuveerg sisaldab arve.",
+  "document_tables.rules.numeric_fail": "Tabel {table}, veerg {column}: „{value}“ ei ole arv.",
+  "document_tables.rules.header_ok": "Tabelil {table} on päiserida.",
+  "document_tables.rules.header_fail": "Tabelil {table} pole päiserida; selle veerud on nummerdatud.",
   "costs.catalog_name_unavailable": "Seda nime ei saa uue kataloogi jaoks kasutada. Valige teine nimi.",
   "app": {
     "name": "OpenConstructionERP",

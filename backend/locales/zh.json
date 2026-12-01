@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "表格 {table} 有数据行。",
+  "document_tables.rules.empty_fail": "表格 {table} 为空。",
+  "document_tables.rules.no_tables": "未找到表格。",
+  "document_tables.rules.numeric_ok": "表格 {table} 的每个数字列都是数字。",
+  "document_tables.rules.numeric_fail": "表格 {table}，列 {column}：“{value}”不是数字。",
+  "document_tables.rules.header_ok": "表格 {table} 有表头行。",
+  "document_tables.rules.header_fail": "表格 {table} 没有表头行；各列已编号。",
   "costs.catalog_name_unavailable": "该名称不能用于新目录，请换一个名称。",
   "app": {
     "name": "OpenConstructionERP",

@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "Ο πίνακας {table} έχει γραμμές.",
+  "document_tables.rules.empty_fail": "Ο πίνακας {table} είναι κενός.",
+  "document_tables.rules.no_tables": "Δεν βρέθηκαν πίνακες.",
+  "document_tables.rules.numeric_ok": "Κάθε αριθμητική στήλη του πίνακα {table} περιέχει αριθμούς.",
+  "document_tables.rules.numeric_fail": "Πίνακας {table}, στήλη {column}: το «{value}» δεν είναι αριθμός.",
+  "document_tables.rules.header_ok": "Ο πίνακας {table} έχει γραμμή επικεφαλίδας.",
+  "document_tables.rules.header_fail": "Ο πίνακας {table} δεν έχει γραμμή επικεφαλίδας· οι στήλες του είναι αριθμημένες.",
   "costs.catalog_name_unavailable": "Αυτό το όνομα δεν μπορεί να χρησιμοποιηθεί για νέο κατάλογο. Επιλέξτε άλλο όνομα.",
   "app": {
     "name": "OpenConstructionERP",

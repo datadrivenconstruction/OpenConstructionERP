@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "الجدول {table} يحتوي على صفوف.",
+  "document_tables.rules.empty_fail": "الجدول {table} فارغ.",
+  "document_tables.rules.no_tables": "لم يتم العثور على جداول.",
+  "document_tables.rules.numeric_ok": "كل عمود أرقام في الجدول {table} يحتوي على أرقام.",
+  "document_tables.rules.numeric_fail": "الجدول {table}، العمود {column}: \"{value}\" ليس رقمًا.",
+  "document_tables.rules.header_ok": "الجدول {table} له صف رأس.",
+  "document_tables.rules.header_fail": "الجدول {table} بلا صف رأس؛ أعمدته مرقّمة.",
   "costs.catalog_name_unavailable": "لا يمكن استخدام هذا الاسم لكتالوج جديد. اختر اسمًا آخر.",
   "app": {
     "name": "OpenConstructionERP",

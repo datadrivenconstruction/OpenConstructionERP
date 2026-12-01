@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "{table} кестесінде жолдар бар.",
+  "document_tables.rules.empty_fail": "{table} кестесі бос.",
+  "document_tables.rules.no_tables": "Кестелер табылмады.",
+  "document_tables.rules.numeric_ok": "{table} кестесінің әрбір сан бағанында сандар бар.",
+  "document_tables.rules.numeric_fail": "{table} кестесі, {column} бағаны: \"{value}\" сан емес.",
+  "document_tables.rules.header_ok": "{table} кестесінде тақырып жолы бар.",
+  "document_tables.rules.header_fail": "{table} кестесінде тақырып жолы жоқ; бағандары нөмірленген.",
   "capital_plan": {
     "export": {
       "sheet": "Капитал жоспары",

@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "Tabel {table} bevat rijen.",
+  "document_tables.rules.empty_fail": "Tabel {table} is leeg.",
+  "document_tables.rules.no_tables": "Er zijn geen tabellen gevonden.",
+  "document_tables.rules.numeric_ok": "Elke getalkolom van tabel {table} bevat getallen.",
+  "document_tables.rules.numeric_fail": "Tabel {table}, kolom {column}: \"{value}\" is geen getal.",
+  "document_tables.rules.header_ok": "Tabel {table} heeft een koprij.",
+  "document_tables.rules.header_fail": "Tabel {table} heeft geen koprij; de kolommen zijn genummerd.",
   "costs.catalog_name_unavailable": "Deze naam kan niet worden gebruikt voor een nieuwe catalogus. Kies een andere naam.",
   "app": {
     "name": "OpenConstructionERP",

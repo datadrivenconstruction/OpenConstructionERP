@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "テーブル{table}には行があります。",
+  "document_tables.rules.empty_fail": "テーブル{table}は空です。",
+  "document_tables.rules.no_tables": "テーブルが見つかりませんでした。",
+  "document_tables.rules.numeric_ok": "テーブル{table}のすべての数値列に数値が入っています。",
+  "document_tables.rules.numeric_fail": "テーブル{table}、列{column}:「{value}」は数値ではありません。",
+  "document_tables.rules.header_ok": "テーブル{table}にはヘッダー行があります。",
+  "document_tables.rules.header_fail": "テーブル{table}にはヘッダー行がありません。列には番号が付けられます。",
   "costs.catalog_name_unavailable": "この名前は新しいカタログに使用できません。別の名前を選んでください。",
   "app": {
     "name": "OpenConstructionERP",

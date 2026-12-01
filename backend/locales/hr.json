@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "Tablica {table} ima retke.",
+  "document_tables.rules.empty_fail": "Tablica {table} je prazna.",
+  "document_tables.rules.no_tables": "Nisu pronađene tablice.",
+  "document_tables.rules.numeric_ok": "Svaki brojčani stupac tablice {table} sadrži brojeve.",
+  "document_tables.rules.numeric_fail": "Tablica {table}, stupac {column}: „{value}“ nije broj.",
+  "document_tables.rules.header_ok": "Tablica {table} ima redak zaglavlja.",
+  "document_tables.rules.header_fail": "Tablica {table} nema redak zaglavlja; stupci su numerirani.",
   "costs.catalog_name_unavailable": "Ovaj naziv ne može se koristiti za novi katalog. Odaberite drugi naziv.",
   "app": {
     "name": "OpenConstructionERP",

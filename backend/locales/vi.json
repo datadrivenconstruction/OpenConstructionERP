@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "Bảng {table} có dữ liệu.",
+  "document_tables.rules.empty_fail": "Bảng {table} trống.",
+  "document_tables.rules.no_tables": "Không tìm thấy bảng nào.",
+  "document_tables.rules.numeric_ok": "Mọi cột số của bảng {table} đều chứa số.",
+  "document_tables.rules.numeric_fail": "Bảng {table}, cột {column}: \"{value}\" không phải là số.",
+  "document_tables.rules.header_ok": "Bảng {table} có dòng tiêu đề.",
+  "document_tables.rules.header_fail": "Bảng {table} không có dòng tiêu đề; các cột được đánh số.",
   "costs.catalog_name_unavailable": "Không thể dùng tên này cho danh mục mới. Hãy chọn tên khác.",
   "app": {
     "name": "OpenConstructionERP",

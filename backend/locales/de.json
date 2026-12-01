@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "Tabelle {table} enthält Zeilen.",
+  "document_tables.rules.empty_fail": "Tabelle {table} ist leer.",
+  "document_tables.rules.no_tables": "Es wurden keine Tabellen gefunden.",
+  "document_tables.rules.numeric_ok": "Jede Zahlenspalte der Tabelle {table} enthält Zahlen.",
+  "document_tables.rules.numeric_fail": "Tabelle {table}, Spalte {column}: „{value}“ ist keine Zahl.",
+  "document_tables.rules.header_ok": "Tabelle {table} hat eine Kopfzeile.",
+  "document_tables.rules.header_fail": "Tabelle {table} hat keine Kopfzeile; ihre Spalten sind nummeriert.",
   "costs.catalog_name_unavailable": "Dieser Name kann nicht für einen neuen Katalog verwendet werden. Wählen Sie einen anderen Namen.",
   "app": {
     "name": "OpenConstructionERP",

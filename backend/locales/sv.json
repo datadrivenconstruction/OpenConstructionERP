@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "Tabell {table} har rader.",
+  "document_tables.rules.empty_fail": "Tabell {table} är tom.",
+  "document_tables.rules.no_tables": "Inga tabeller hittades.",
+  "document_tables.rules.numeric_ok": "Varje talkolumn i tabell {table} innehåller tal.",
+  "document_tables.rules.numeric_fail": "Tabell {table}, kolumn {column}: \"{value}\" är inte ett tal.",
+  "document_tables.rules.header_ok": "Tabell {table} har en rubrikrad.",
+  "document_tables.rules.header_fail": "Tabell {table} saknar rubrikrad; kolumnerna är numrerade.",
   "costs.catalog_name_unavailable": "Det här namnet kan inte användas för en ny katalog. Välj ett annat namn.",
   "app": {
     "name": "OpenConstructionERP",

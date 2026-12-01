@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "Tabel {table} har rækker.",
+  "document_tables.rules.empty_fail": "Tabel {table} er tom.",
+  "document_tables.rules.no_tables": "Der blev ikke fundet nogen tabeller.",
+  "document_tables.rules.numeric_ok": "Hver talkolonne i tabel {table} indeholder tal.",
+  "document_tables.rules.numeric_fail": "Tabel {table}, kolonne {column}: \"{value}\" er ikke et tal.",
+  "document_tables.rules.header_ok": "Tabel {table} har en overskriftsrække.",
+  "document_tables.rules.header_fail": "Tabel {table} har ingen overskriftsrække; kolonnerne er nummereret.",
   "costs.catalog_name_unavailable": "Dette navn kan ikke bruges til en ny katalog. Vælg et andet navn.",
   "app": {
     "name": "OpenConstructionERP",

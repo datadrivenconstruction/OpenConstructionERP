@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "Table {table} has rows.",
+  "document_tables.rules.empty_fail": "Table {table} is empty.",
+  "document_tables.rules.no_tables": "No tables were found.",
+  "document_tables.rules.numeric_ok": "Every number column of table {table} holds numbers.",
+  "document_tables.rules.numeric_fail": "Table {table}, column {column}: \"{value}\" is not a number.",
+  "document_tables.rules.header_ok": "Table {table} has a header row.",
+  "document_tables.rules.header_fail": "Table {table} has no header row; its columns are numbered.",
   "costs.catalog_name_unavailable": "This name cannot be used for a new catalogue. Choose another name.",
   "app": {
     "name": "OpenConstructionERP",

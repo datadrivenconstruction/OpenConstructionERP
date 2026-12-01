@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "A(z) {table} táblázat sorokat tartalmaz.",
+  "document_tables.rules.empty_fail": "A(z) {table} táblázat üres.",
+  "document_tables.rules.no_tables": "Nem található táblázat.",
+  "document_tables.rules.numeric_ok": "A(z) {table} táblázat minden szám oszlopa számokat tartalmaz.",
+  "document_tables.rules.numeric_fail": "{table} táblázat, {column} oszlop: a(z) „{value}” nem szám.",
+  "document_tables.rules.header_ok": "A(z) {table} táblázatnak van fejlécsora.",
+  "document_tables.rules.header_fail": "A(z) {table} táblázatnak nincs fejlécsora; az oszlopai számozottak.",
   "costs.catalog_name_unavailable": "Ez a név nem használható az új katalógushoz. Válasszon másik nevet.",
   "app": {
     "name": "OpenConstructionERP",

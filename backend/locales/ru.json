@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "В таблице {table} есть строки.",
+  "document_tables.rules.empty_fail": "Таблица {table} пуста.",
+  "document_tables.rules.no_tables": "Таблицы не найдены.",
+  "document_tables.rules.numeric_ok": "Каждый числовой столбец таблицы {table} содержит числа.",
+  "document_tables.rules.numeric_fail": "Таблица {table}, столбец {column}: «{value}» не является числом.",
+  "document_tables.rules.header_ok": "В таблице {table} есть строка заголовка.",
+  "document_tables.rules.header_fail": "В таблице {table} нет строки заголовка; столбцы пронумерованы.",
   "costs.catalog_name_unavailable": "Это имя нельзя использовать для нового каталога. Выберите другое имя.",
   "app": {
     "name": "OpenConstructionERP",

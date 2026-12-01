@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "표 {table}에 행이 있습니다.",
+  "document_tables.rules.empty_fail": "표 {table}이(가) 비어 있습니다.",
+  "document_tables.rules.no_tables": "표를 찾지 못했습니다.",
+  "document_tables.rules.numeric_ok": "표 {table}의 모든 숫자 열에 숫자가 들어 있습니다.",
+  "document_tables.rules.numeric_fail": "표 {table}, 열 {column}: \"{value}\"은(는) 숫자가 아닙니다.",
+  "document_tables.rules.header_ok": "표 {table}에 머리글 행이 있습니다.",
+  "document_tables.rules.header_fail": "표 {table}에 머리글 행이 없어 열에 번호가 매겨집니다.",
   "costs.catalog_name_unavailable": "이 이름은 새 카탈로그에 사용할 수 없습니다. 다른 이름을 선택하세요.",
   "app": {
     "name": "OpenConstructionERP",

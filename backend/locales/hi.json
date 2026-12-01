@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "तालिका {table} में पंक्तियाँ हैं।",
+  "document_tables.rules.empty_fail": "तालिका {table} खाली है।",
+  "document_tables.rules.no_tables": "कोई तालिका नहीं मिली।",
+  "document_tables.rules.numeric_ok": "तालिका {table} के हर संख्या स्तंभ में संख्याएँ हैं।",
+  "document_tables.rules.numeric_fail": "तालिका {table}, स्तंभ {column}: \"{value}\" संख्या नहीं है।",
+  "document_tables.rules.header_ok": "तालिका {table} में हेडर पंक्ति है।",
+  "document_tables.rules.header_fail": "तालिका {table} में हेडर पंक्ति नहीं है; इसके स्तंभ क्रमांकित हैं।",
   "capital_plan": {
     "export": {
       "sheet": "पूँजी योजना",

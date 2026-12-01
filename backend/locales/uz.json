@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "{table} jadvalida qatorlar bor.",
+  "document_tables.rules.empty_fail": "{table} jadvali bo'sh.",
+  "document_tables.rules.no_tables": "Jadvallar topilmadi.",
+  "document_tables.rules.numeric_ok": "{table} jadvalining har bir son ustunida sonlar bor.",
+  "document_tables.rules.numeric_fail": "{table} jadvali, {column} ustuni: \"{value}\" son emas.",
+  "document_tables.rules.header_ok": "{table} jadvalida sarlavha qatori bor.",
+  "document_tables.rules.header_fail": "{table} jadvalida sarlavha qatori yo'q; ustunlari raqamlangan.",
   "capital_plan": {
     "export": {
       "sheet": "Kapital reja",

@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "Taulukossa {table} on rivejä.",
+  "document_tables.rules.empty_fail": "Taulukko {table} on tyhjä.",
+  "document_tables.rules.no_tables": "Taulukoita ei löytynyt.",
+  "document_tables.rules.numeric_ok": "Taulukon {table} jokainen lukusarake sisältää lukuja.",
+  "document_tables.rules.numeric_fail": "Taulukko {table}, sarake {column}: \"{value}\" ei ole luku.",
+  "document_tables.rules.header_ok": "Taulukossa {table} on otsikkorivi.",
+  "document_tables.rules.header_fail": "Taulukossa {table} ei ole otsikkoriviä; sen sarakkeet on numeroitu.",
   "costs.catalog_name_unavailable": "Tätä nimeä ei voi käyttää uudelle luettelolle. Valitse toinen nimi.",
   "app": {
     "name": "OpenConstructionERP",

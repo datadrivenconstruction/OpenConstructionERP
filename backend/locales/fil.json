@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "May mga hilera ang talahanayang {table}.",
+  "document_tables.rules.empty_fail": "Walang laman ang talahanayang {table}.",
+  "document_tables.rules.no_tables": "Walang nahanap na talahanayan.",
+  "document_tables.rules.numeric_ok": "Lahat ng hanay ng numero sa talahanayang {table} ay may mga numero.",
+  "document_tables.rules.numeric_fail": "Talahanayang {table}, hanay {column}: ang \"{value}\" ay hindi numero.",
+  "document_tables.rules.header_ok": "May hilera ng header ang talahanayang {table}.",
+  "document_tables.rules.header_fail": "Walang hilera ng header ang talahanayang {table}; may numero ang mga hanay nito.",
   "costs.catalog_name_unavailable": "Hindi magagamit ang pangalang ito para sa bagong katalogo. Pumili ng ibang pangalan.",
   "app": {
     "name": "OpenConstructionERP",

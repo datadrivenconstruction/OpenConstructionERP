@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "Tabela {table} zawiera wiersze.",
+  "document_tables.rules.empty_fail": "Tabela {table} jest pusta.",
+  "document_tables.rules.no_tables": "Nie znaleziono żadnych tabel.",
+  "document_tables.rules.numeric_ok": "Każda kolumna liczbowa tabeli {table} zawiera liczby.",
+  "document_tables.rules.numeric_fail": "Tabela {table}, kolumna {column}: „{value}” nie jest liczbą.",
+  "document_tables.rules.header_ok": "Tabela {table} ma wiersz nagłówka.",
+  "document_tables.rules.header_fail": "Tabela {table} nie ma wiersza nagłówka; jej kolumny są ponumerowane.",
   "costs.catalog_name_unavailable": "Tej nazwy nie można użyć dla nowego katalogu. Wybierz inną nazwę.",
   "app": {
     "name": "OpenConstructionERP",

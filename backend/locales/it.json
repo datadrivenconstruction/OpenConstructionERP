@@ -1,4 +1,11 @@
 {
+  "document_tables.rules.empty_ok": "La tabella {table} contiene righe.",
+  "document_tables.rules.empty_fail": "La tabella {table} è vuota.",
+  "document_tables.rules.no_tables": "Non sono state trovate tabelle.",
+  "document_tables.rules.numeric_ok": "Ogni colonna numerica della tabella {table} contiene numeri.",
+  "document_tables.rules.numeric_fail": "Tabella {table}, colonna {column}: \"{value}\" non è un numero.",
+  "document_tables.rules.header_ok": "La tabella {table} ha una riga di intestazione.",
+  "document_tables.rules.header_fail": "La tabella {table} non ha una riga di intestazione; le sue colonne sono numerate.",
   "costs.catalog_name_unavailable": "Questo nome non può essere usato per un nuovo catalogo. Scegli un altro nome.",
   "app": {
     "name": "OpenConstructionERP",
