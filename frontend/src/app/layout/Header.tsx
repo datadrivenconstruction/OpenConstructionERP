@@ -135,6 +135,7 @@ export const TITLE_I18N_MAP: Record<string, string> = {
   // Commercial
   'CRM': 'nav.crm',
   'Bid outcomes': 'winloss.title',
+  'Codes & Norms': 'nav.norms_registry',
   'Contracts': 'nav.contracts',
   'Framework Agreements': 'framework.title',
   'Central Purchasing': 'central_purchasing.title',
@@ -1432,6 +1433,7 @@ const ROUTE_COMPONENT_MAP: ReadonlyArray<readonly [string, string]> = [
   // says which screen it came from rather than the bare prefix.
   ['/compliance/builder', 'Compliance Rule Builder'],
   ['/compliance', 'Compliance'],
+  ['/norms-registry', 'Codes & Norms'],
   ['/quantities', 'Quantity Takeoff'],
   ['/takeoff', 'PDF Takeoff'],
   ['/dwg-takeoff', 'DWG Takeoff'],

@@ -813,6 +813,14 @@ export const navGroups: NavGroup[] = [
       // because the builder had none of its own. No `moduleKey` - App.tsx
       // mounts the screen statically, so the row cannot outlive it.
       { labelKey: 'nav.compliance_rule_builder', to: '/compliance/builder', icon: Wand2 },
+      {
+        labelKey: 'nav.norms_registry',
+        defaultLabel: 'Codes & Norms',
+        to: '/norms-registry',
+        icon: BookOpen,
+        helpKey: 'sidebar.help.norms_registry',
+        defaultHelp: 'Building codes and standards down to the clause: search, cite, and set which apply to a project.',
+      },
       { labelKey: 'inspections.title', to: '/inspections', icon: ClipboardCheck },
       { labelKey: 'construction_control.title', to: '/construction-control', icon: ClipboardList },
       { labelKey: 'ncr.title', to: '/ncr', icon: AlertOctagon },

@@ -163,6 +163,7 @@ const preloaders: Record<string, () => void> = {
   '/cost-benchmarks': () => void import('@/features/cost-benchmarks/CostBenchmarksPage'),
   '/crm': () => void import('@/features/crm'),
   '/win-loss': () => void import('@/features/win-loss'),
+  '/norms-registry': () => void import('@/features/norms-registry'),
   '/carbon': () => void import('@/features/carbon'),
   '/accommodation': () => void import('@/features/accommodation'),
   '/leasing': () => void import('@/features/leasing'),

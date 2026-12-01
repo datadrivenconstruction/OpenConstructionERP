@@ -32,6 +32,7 @@ import {
   saveDslRule,
   type NlBuildResult,
 } from './api';
+import { ClauseCitePicker, NormReferencesPanel } from '@/features/norms-registry';
 import { DslPreview } from './DslPreview';
 import { NlPatternHints } from './NlPatternHints';
 import { complianceGuide } from './complianceGuide';
@@ -85,6 +86,7 @@ export function NlRuleBuilderPanel() {
     },
   });
 
+  const [savedRuleId, setSavedRuleId] = useState<string | null>(null);
   const save = useMutation({
     mutationFn: () => {
       if (!result?.dsl_yaml) {
@@ -93,6 +95,7 @@ export function NlRuleBuilderPanel() {
       return saveDslRule(result.dsl_yaml, true);
     },
     onSuccess: (row) => {
+      setSavedRuleId(row.id);
       addToast({
         type: 'success',
         title: t('compliance.nl.saved', {
@@ -350,6 +353,15 @@ export function NlRuleBuilderPanel() {
         {/* ── DSL pane ───────────────────────────────────────────── */}
         <Card>
           <DslPreview yaml={result?.dsl_yaml ?? null} onCopy={handleCopyYaml} />
+        </Card>
+
+        {/* Norm clauses the rule enforces: linked once saved, looked up before. */}
+        <Card>
+          {savedRuleId ? (
+            <NormReferencesPanel targetKind="compliance_rule" targetId={savedRuleId} />
+          ) : (
+            <ClauseCitePicker onSelect={(hit) => void copyToClipboard(hit.citation)} />
+          )}
         </Card>
 
         {/* ── Hints sidebar ──────────────────────────────────────── */}

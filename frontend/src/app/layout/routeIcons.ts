@@ -216,6 +216,7 @@ const EXTRA_ROUTE_ICONS: Record<string, LucideIcon> = {
   // ── 8. Commercial ─────────────────────────────────────────────────
   '/crm': Briefcase,
   '/win-loss': Scale,
+  '/norms-registry': BookOpen,
   '/contracts': FileSignature,
   '/framework-agreements': Layers3,
   '/central-purchasing': Boxes,

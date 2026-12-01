@@ -46,6 +46,7 @@ import { Card } from '@/shared/ui/Card';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { WideModal, WideModalField, WideModalSection } from '@/shared/ui/WideModal';
+import { NormReferencesPanel } from '@/features/norms-registry';
 import { SkeletonTable } from '@/shared/ui/SkeletonLoader';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useToastStore } from '@/stores/useToastStore';
@@ -398,6 +399,11 @@ function RequirementEditor({ state, setId, onClose, onSaved }: ReqEditorProps) {
           />
         </WideModalField>
       </WideModalSection>
+      {state.row?.requirement_id && (
+        <WideModalSection title={t('norms_registry.refs.title', { defaultValue: 'Norm references' })} columns={1}>
+          <NormReferencesPanel targetKind="requirement" targetId={state.row.requirement_id} />
+        </WideModalSection>
+      )}
     </WideModal>
   );
 }
