@@ -112,6 +112,7 @@ function punchPinTone(item: PunchItem): FieldMapPin['tone'] {
 }
 import { isDateOnlyPast } from '@/shared/lib/dates';
 import { IssueHubLink } from '@/features/issues/IssueHubLink';
+import { IssueNoticeButton } from '@/features/site-notices/IssueNoticeButton';
 import { VideoHint } from '@/features/videos/VideoHint';
 
 // The pin board pulls in the PDF renderer (pdfjs-dist), which is heavy. Keep it
@@ -1660,6 +1661,7 @@ export function PunchListPage() {
             <InsightsToggleButton open={insights.open} onClick={insights.toggle} />
             <ModuleGuideButton content={punchlistGuide} />
             <IssueHubLink />
+            <IssueNoticeButton projectId={projectId} sourceType="punch_item" />
             <SyncStatusPill />
             <VideoHint topic="punch-list" className="self-center" />
           </>

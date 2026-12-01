@@ -654,6 +654,7 @@ export function FilePreviewPane({ row, onClose, onEmail, onShare, onManageAccess
               meeting: '/meetings',
               inspection: '/inspections',
               ncr: '/ncr',
+              site_notice: '/site-notices',
             };
             const surveyParam: Record<string, string> = { survey_traverse: 'traverse', survey_point_set: 'set' };
             const param = surveyParam[ref.target_type];

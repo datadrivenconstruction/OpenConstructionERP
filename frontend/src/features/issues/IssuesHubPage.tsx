@@ -38,6 +38,7 @@ import {
   Bug,
   Gauge,
   History,
+  FileWarning,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -123,6 +124,12 @@ const SOURCE_META: Record<
     labelKey: 'issues.source_commissioning',
     labelDefault: 'Commissioning',
     variant: 'blue',
+  },
+  site_notice: {
+    icon: FileWarning,
+    labelKey: 'issues.source_site_notice',
+    labelDefault: 'Site notice',
+    variant: 'error',
   },
 };
 

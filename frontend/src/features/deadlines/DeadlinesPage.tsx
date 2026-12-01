@@ -62,6 +62,7 @@ const MODULE_LABELS: Record<string, { key: string; def: string }> = {
     key: 'deadlines.module.contracts_payment_plan',
     def: 'Payment instalments',
   },
+  site_notices: { key: 'deadlines.module.site_notices', def: 'Site notice remarks' },
 };
 
 // Explainer chips, one per collector, in _COLLECTORS order.
@@ -95,6 +96,7 @@ const PULLS_FROM: { key: string; def: string; to: string }[] = [
   // owes: two collectors, both answered on the contract's payment plan.
   { key: 'deadlines.mod_contracts_payment_plan_claim', def: 'Instalment claims', to: '/contracts' },
   { key: 'deadlines.mod_contracts_payment_plan', def: 'Payment plans', to: '/contracts' },
+  { key: 'deadlines.mod_site_notices', def: 'Site notices', to: '/site-notices' },
 ];
 
 // Where an overdue date ends up: the sweeper writes deadline_overdue and

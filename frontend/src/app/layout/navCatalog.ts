@@ -825,6 +825,7 @@ export const navGroups: NavGroup[] = [
       { labelKey: 'construction_control.title', to: '/construction-control', icon: ClipboardList },
       { labelKey: 'ncr.title', to: '/ncr', icon: AlertOctagon },
       { labelKey: 'nav.punchlist', to: '/punchlist', icon: ListChecks },
+      { labelKey: 'site_notices.title', to: '/site-notices', icon: FileWarning, defaultLabel: 'Site notices' },
       { labelKey: 'deadlines.title', to: '/deadlines', icon: AlarmClock, defaultLabel: 'Deadlines' },
       { labelKey: 'review_authority.title', to: '/review-authority', icon: FileCheck, advancedOnly: true },
       // Governance: permissions, approval routes, and validation rule

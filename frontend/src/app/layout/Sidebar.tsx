@@ -354,6 +354,7 @@ export const ROUTE_BACKEND_MODULE: Record<string, string | readonly string[]> = 
   '/construction-control': 'oe_construction_control',
   '/ncr': 'oe_ncr',
   '/punchlist': 'oe_punchlist',
+  '/site-notices': 'oe_site_notices',
   '/closeout': 'oe_closeout',
   '/qms': 'oe_qms',
   // Safety & HSE

@@ -61,6 +61,7 @@ import { ncrGuide } from './ncrGuide';
 import { InsightsPanel, InsightsToggleButton, useModuleInsights } from '@/features/insights';
 import { buildNCRInsights } from './ncrInsights';
 import { IssueHubLink } from '@/features/issues/IssueHubLink';
+import { IssueNoticeButton } from '@/features/site-notices/IssueNoticeButton';
 import { RaiseBackCharge } from '@/features/cost-recovery/RaiseBackCharge';
 import { LocationPicker } from '@/features/locations/LocationPicker';
 
@@ -1462,6 +1463,7 @@ export function NCRPage() {
             <InsightsToggleButton open={insights.open} onClick={insights.toggle} />
             <ModuleGuideButton content={ncrGuide} />
             <IssueHubLink />
+            <IssueNoticeButton projectId={projectId} sourceType="ncr" />
             <Button
               variant="primary"
               size="sm"

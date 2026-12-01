@@ -278,6 +278,9 @@ const SourceDataPage = lazy(() =>
 const ProjectRoutePage = lazy(() =>
   import('@/features/project-route/ProjectRoutePage').then((m) => ({ default: m.ProjectRoutePage }))
 );
+const SiteNoticesPage = lazy(() =>
+  import('@/features/site-notices/SiteNoticesPage').then((m) => ({ default: m.SiteNoticesPage }))
+);
 const SiteSupervisionPage = lazy(() =>
   import('@/features/site-supervision/SiteSupervisionPage').then((m) => ({ default: m.SiteSupervisionPage }))
 );
@@ -1724,6 +1727,8 @@ export default function App() {
         <Route path="/project-route" element={<P title="Route Classifier"><ProjectRoutePage /></P>} />
         <Route path="/projects/:projectId/site-supervision" element={<P title="Site Supervision"><SiteSupervisionPage /></P>} />
         <Route path="/site-supervision" element={<P title="Site Supervision"><SiteSupervisionPage /></P>} />
+        <Route path="/site-notices" element={<P title="Site Notices"><SiteNoticesPage /></P>} />
+        <Route path="/site-notices/:noticeId" element={<P title="Site Notices"><SiteNoticesPage /></P>} />
         <Route path="/projects/:projectId/commitments" element={<P title="Commitments and releases"><CommitmentReleasePage /></P>} />
         <Route path="/projects/:projectId/economics" element={<P title="Economics"><EconomicsPage /></P>} />
         <Route path="/projects/:projectId/delivery" element={<P title="Delivery model"><DeliveryModelPage /></P>} />

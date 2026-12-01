@@ -54,6 +54,7 @@ import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { apiPost, triggerDownload, extractErrorMessageFromBody } from '@/shared/lib/api';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { useToastStore } from '@/stores/useToastStore';
+import { IssueNoticeButton } from '@/features/site-notices/IssueNoticeButton';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import {
@@ -1676,6 +1677,7 @@ export function InspectionsPage() {
             <SyncStatusPill />
             <InsightsToggleButton open={insights.open} onClick={insights.toggle} />
             <ModuleGuideButton content={inspectionsGuide} />
+            <IssueNoticeButton projectId={projectId} sourceType="inspection" />
             <Button
               variant="secondary"
               size="sm"
