@@ -30578,6 +30578,7 @@ const resource = {
     "construction_control.asbuilt.verify_ncr_hint": "この記録は公差を超えています。これを検証すると、作業性NCRが自動的に発生します。",
     "construction_control.asbuilt.verify_notes_ph": "検証の根拠、レビュアーの観察...",
     "construction_control.asbuilt.filter_discipline": "専門分野: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "ゾーン：{{zone}}",
     "construction_control.asbuilt_heading": "竣工記録",
     "construction_control.clear_filter": "クリア",
     "construction_control.col.actions": "アクション",

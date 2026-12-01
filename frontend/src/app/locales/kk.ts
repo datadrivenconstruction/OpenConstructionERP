@@ -42591,6 +42591,7 @@ const resource = {
     "construction_control.field.deviation_value_ph": "мыс. 3.5",
     "construction_control.asbuilt.survey_notes_ph": "Түсіру жағдайлары, тіркеу сілтемесі, кейінгі әрекет...",
     "construction_control.asbuilt.filter_discipline": "Пән: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Аймақ: {{zone}}",
     "construction_control.test.empty_title": "Әлі зертхана сынақ нәтижесі жоқ",
     "construction_control.field.unit_ph": "мыс. т, м3",
     "correspondence.create_task_hint": "Осы жазбаны тапсырмаға айналдыру",

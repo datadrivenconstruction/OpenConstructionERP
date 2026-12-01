@@ -44705,6 +44705,7 @@ const resource = {
     "construction_control.field.deviation_value_ph": "مثال: 3.5",
     "construction_control.asbuilt.survey_notes_ph": "ظروف المسح، مرجع التسجيل، المتابعة...",
     "construction_control.asbuilt.filter_discipline": "التخصص: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "المنطقة: {{zone}}",
     "construction_control.test.empty_title": "لا توجد نتائج اختبارات معملية بعد",
     "construction_control.field.unit_ph": "مثال: طن، م3",
     "correspondence.create_task_hint": "تحويل هذا الإدخال إلى مهمة",

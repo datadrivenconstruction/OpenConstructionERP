@@ -31002,6 +31002,7 @@ const resource = {
     "construction_control.asbuilt.verify_ncr_hint": "Dieser Datensatz liegt außerhalb der Toleranz. Die Überprüfung führt automatisch zu einer Verarbeitungs-NCR.",
     "construction_control.asbuilt.verify_notes_ph": "Überprüfungsgrundlage, Reviewer-Beobachtungen …",
     "construction_control.asbuilt.filter_discipline": "Gewerk: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Zone: {{zone}}",
     "construction_control.asbuilt_heading": "Bestandsdatensätze",
     "construction_control.clear_filter": "Löschen",
     "construction_control.col.actions": "Aktionen",

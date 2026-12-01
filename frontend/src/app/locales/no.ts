@@ -30837,6 +30837,7 @@ const resource = {
     "construction_control.asbuilt.verify_ncr_hint": "Dette registeret er utenfor toleranse. Verifisering av det øker et arbeidsutførelse-NCR automatisk.",
     "construction_control.asbuilt.verify_notes_ph": "Verifiseringsgrunnlag, granskerobservasjoner…",
     "construction_control.asbuilt.filter_discipline": "Fag: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Sone: {{zone}}",
     "construction_control.asbuilt_heading": "Som-bygget-registre",
     "construction_control.handover.gate_error": "Kunne ikke laste fullføringsporten.",
     "construction_control.handover.gate_loading": "Sjekker porten...",

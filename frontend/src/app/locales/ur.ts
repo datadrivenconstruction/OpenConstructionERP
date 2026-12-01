@@ -42741,6 +42741,7 @@ const resource = {
     "construction_control.field.deviation_value_ph": "مثلاً 3.5",
     "construction_control.asbuilt.survey_notes_ph": "سروے حالات، رجسٹریشن حوالہ، follow-up...",
     "construction_control.asbuilt.filter_discipline": "شعبہ: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "زون: {{zone}}",
     "construction_control.test.empty_title": "ابھی تک کوئی لیب ٹیسٹ نتائج نہیں",
     "construction_control.field.unit_ph": "مثلاً t, m3",
     "correspondence.create_task_hint": "اس اندراج کو ایک task میں بدلیں",

@@ -31068,6 +31068,7 @@ const resource = {
     "construction_control.asbuilt.verify_ncr_hint": "Questo record è fuori tolleranza. Verificarlo genera automaticamente un NCR di lavorazione.",
     "construction_control.asbuilt.verify_notes_ph": "Base di verifica, osservazioni del revisore...",
     "construction_control.asbuilt.filter_discipline": "Disciplina: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Zona: {{zone}}",
     "construction_control.asbuilt_heading": "Record costruiti",
     "construction_control.clear_filter": "Cancella",
     "construction_control.col.actions": "Azioni",

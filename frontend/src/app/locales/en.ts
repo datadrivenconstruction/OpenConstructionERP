@@ -27655,6 +27655,7 @@ const resource = {
     "construction_control.asbuilt.sign_submit": "Sign attestation",
     "construction_control.asbuilt.decline_submit": "Record decline",
     "construction_control.asbuilt.filter_discipline": "Discipline: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Zone: {{zone}}",
     "construction_control.handover.created_title": "Handover package created",
     "construction_control.handover.created_msg": "The handover package has been added to this project.",
     "construction_control.handover.assembled_title": "Evidence manifest assembled",

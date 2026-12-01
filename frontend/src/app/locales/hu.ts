@@ -30632,6 +30632,7 @@ const resource = {
     "construction_control.asbuilt.verify_ncr_hint": "Ez a rekord tűrésen kívül esik. Az ellenőrzése automatikusan kivitelezési NCR-t nyit.",
     "construction_control.asbuilt.verify_notes_ph": "Az ellenőrzés alapja, felülvizsgálói megjegyzések...",
     "construction_control.asbuilt.filter_discipline": "Szakág: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Zóna: {{zone}}",
     "construction_control.asbuilt_heading": "Megvalósulási rekordok",
     "construction_control.clear_filter": "Törlés",
     "construction_control.col.actions": "Műveletek",

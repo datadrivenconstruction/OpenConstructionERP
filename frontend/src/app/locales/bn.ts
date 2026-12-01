@@ -42634,6 +42634,7 @@ const resource = {
     "construction_control.field.deviation_value_ph": "যেমন 3.5",
     "construction_control.asbuilt.survey_notes_ph": "জরিপের অবস্থা, রেজিস্ট্রেশন রেফারেন্স, ফলো-আপ...",
     "construction_control.asbuilt.filter_discipline": "শাখা: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "জোন: {{zone}}",
     "construction_control.test.empty_title": "এখনো ল্যাব টেস্টের ফলাফল নেই",
     "construction_control.field.unit_ph": "যেমন t, m3",
     "correspondence.create_task_hint": "এই এন্ট্রিটিকে একটি টাস্কে রূপান্তর করুন",

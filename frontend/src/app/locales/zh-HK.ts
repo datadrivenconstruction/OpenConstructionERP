@@ -43739,6 +43739,7 @@ const resource = {
     "construction_control.field.deviation_value_ph": "例如 3.5",
     "construction_control.asbuilt.survey_notes_ph": "測量條件、註冊參考、跟進...",
     "construction_control.asbuilt.filter_discipline": "專業：{{discipline}}",
+    "construction_control.asbuilt.filter_zone": "區域：{{zone}}",
     "construction_control.field.unit_ph": "例如 t, m3",
     "correspondence.create_task_hint": "將此條目轉換為任務",
     "correspondence.create_task": "建立任務",

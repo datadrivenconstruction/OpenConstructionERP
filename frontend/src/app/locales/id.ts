@@ -43483,6 +43483,7 @@ const resource = {
     "construction_control.field.deviation_value_ph": "mis. 3.5",
     "construction_control.asbuilt.survey_notes_ph": "Kondisi survei, referensi registrasi, tindak lanjut...",
     "construction_control.asbuilt.filter_discipline": "Disiplin: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Zona: {{zone}}",
     "construction_control.field.unit_ph": "mis. t, m3",
     "correspondence.create_task_hint": "Ubah entri ini menjadi tugas",
     "correspondence.create_task": "Buat tugas",

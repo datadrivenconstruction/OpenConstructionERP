@@ -114,7 +114,7 @@ TEMPLATES: dict[str, DashboardTemplate] = {
                     "asbuilt_readiness_pct",
                     "As-built readiness by zone",
                     f"{_CC}?tab=asbuilt",
-                    {"group_key": "by_zone", "value_key": "pct"},
+                    {"group_key": "by_zone", "value_key": "pct", "drill_param": "zone"},
                 ),
                 TemplateWidget(
                     "breakdown_bar",

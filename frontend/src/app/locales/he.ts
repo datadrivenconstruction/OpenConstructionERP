@@ -42935,6 +42935,7 @@ const resource = {
     "construction_control.field.deviation_value_ph": "לדוגמה, 3.5",
     "construction_control.asbuilt.survey_notes_ph": "תנאי סקר, אסמכתת רישום, המשך טיפול...",
     "construction_control.asbuilt.filter_discipline": "דיסציפלינה: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "אזור: {{zone}}",
     "construction_control.test.empty_title": "אין עדיין תוצאות בדיקת מעבדה",
     "construction_control.field.unit_ph": "לדוגמה, טון, מ\"ק",
     "correspondence.create_task_hint": "הפוך רשומה זו למשימה",

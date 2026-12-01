@@ -44287,6 +44287,7 @@ const resource = {
     "construction_control.field.deviation_value_ph": "např. 3,5",
     "construction_control.asbuilt.survey_notes_ph": "Podmínky průzkumu, referenční číslo registrace, následná kontrola...",
     "construction_control.asbuilt.filter_discipline": "Profese: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Zóna: {{zone}}",
     "construction_control.field.unit_ph": "např. t, m3",
     "correspondence.create_task_hint": "Přeměnit tuto položku na úkol",
     "correspondence.create_task": "Vytvořit úkol",

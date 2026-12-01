@@ -30740,6 +30740,7 @@ const resource = {
     "construction_control.asbuilt.verify_ncr_hint": "Denna post ligger utanför tolerans. Verifiering höjer automatiskt en arbetsplats NCR.",
     "construction_control.asbuilt.verify_notes_ph": "Verifieringsbasis, granskarnas observationer...",
     "construction_control.asbuilt.filter_discipline": "Disciplin: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Zon: {{zone}}",
     "construction_control.asbuilt_heading": "Utförda poster",
     "construction_control.clear_filter": "Rensa",
     "construction_control.col.actions": "Åtgärder",

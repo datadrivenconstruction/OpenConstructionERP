@@ -43735,6 +43735,7 @@ const resource = {
     "construction_control.field.deviation_value_ph": "esim. 3,5",
     "construction_control.asbuilt.survey_notes_ph": "Kartoitusolosuhteet, rekisteröintiviite, seuranta...",
     "construction_control.asbuilt.filter_discipline": "Osa-alue: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Vyöhyke: {{zone}}",
     "construction_control.field.unit_ph": "esim. t, m3",
     "correspondence.create_task_hint": "Muuta tämä merkintä tehtäväksi",
     "correspondence.create_task": "Luo tehtävä",

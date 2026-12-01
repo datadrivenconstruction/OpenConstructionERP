@@ -30300,6 +30300,7 @@ const resource = {
     "construction_control.asbuilt.verify_ncr_hint": "यह रिकॉर्ड सहिष्णुता से बाहर है। इसे सत्यापित करने से स्वचालित रूप से एक कारीगरी NCR बढ़ता है।",
     "construction_control.asbuilt.verify_notes_ph": "सत्यापन आधार, समीक्षक अवलोकन...",
     "construction_control.asbuilt.filter_discipline": "विषय-क्षेत्र: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "ज़ोन: {{zone}}",
     "construction_control.asbuilt_heading": "यथा-निर्मित रिकॉर्ड",
     "construction_control.clear_filter": "साफ करें",
     "construction_control.col.actions": "कार्य",

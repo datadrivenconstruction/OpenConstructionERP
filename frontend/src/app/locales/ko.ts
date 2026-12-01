@@ -30583,6 +30583,7 @@ const resource = {
     "construction_control.asbuilt.verify_ncr_hint": "이 기록은 공차를 벗어났습니다. 이를 검증하면 자동으로 시공 NCR이 발생됩니다.",
     "construction_control.asbuilt.verify_notes_ph": "검증 근거, 검토자 의견...",
     "construction_control.asbuilt.filter_discipline": "공종: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "구역: {{zone}}",
     "construction_control.asbuilt_heading": "준공 기록",
     "construction_control.clear_filter": "지우기",
     "construction_control.col.actions": "작업",

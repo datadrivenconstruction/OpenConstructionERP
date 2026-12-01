@@ -31582,6 +31582,7 @@ const resource = {
     "construction_control.asbuilt.verify_ncr_hint": "Цей запис поза допуском. Перевірка автоматично створить NCR щодо якості робіт.",
     "construction_control.asbuilt.verify_notes_ph": "Підстава перевірки, зауваження рецензента...",
     "construction_control.asbuilt.filter_discipline": "Розділ: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Зона: {{zone}}",
     "construction_control.asbuilt_heading": "Виконавчі записи",
     "construction_control.clear_filter": "Скинути",
     "construction_control.col.actions": "Дії",

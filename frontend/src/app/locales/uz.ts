@@ -31077,6 +31077,7 @@ const resource = {
     "construction_control.asbuilt.verify_ncr_hint": "Bu yozuv ruxsat etilgan chegaradan tashqarida. Uni tasdiqlash avtomatik ravishda ishlov sifati boʻyicha nomuvofiqlik hisobotini (NCR) keltirib chiqaradi.",
     "construction_control.asbuilt.verify_notes_ph": "Tasdiqlash asosi, tekshiruvchi kuzatuvlari...",
     "construction_control.asbuilt.filter_discipline": "Yo'nalish: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Zona: {{zone}}",
     "construction_control.asbuilt_heading": "Amalda-qurilgan yozuvlar",
     "construction_control.clear_filter": "Tozalash",
     "construction_control.col.actions": "Amallar",

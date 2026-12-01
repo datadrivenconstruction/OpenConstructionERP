@@ -31334,6 +31334,7 @@ const resource = {
     "construction_control.asbuilt.verify_ncr_hint": "Bu kayıt tolerans dışındadır. Doğruladığınızda otomatik olarak bir işçilik NCR'i yükseltilir.",
     "construction_control.asbuilt.verify_notes_ph": "Doğrulama temeli, inceleyici gözlemleri...",
     "construction_control.asbuilt.filter_discipline": "Disiplin: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Bölge: {{zone}}",
     "construction_control.asbuilt_heading": "Yapı halindeki kayıtlar",
     "construction_control.clear_filter": "Temizle",
     "construction_control.col.actions": "İşlemler",

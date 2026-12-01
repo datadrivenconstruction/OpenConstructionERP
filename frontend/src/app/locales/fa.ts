@@ -42681,6 +42681,7 @@ const resource = {
     "construction_control.field.deviation_value_ph": "مثلاً ۳.۵",
     "construction_control.asbuilt.survey_notes_ph": "شرایط برداشت، مرجع ثبت، پیگیری...",
     "construction_control.asbuilt.filter_discipline": "رشته: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "منطقه: {{zone}}",
     "construction_control.test.empty_title": "هنوز نتیجه آزمایش آزمایشگاهی نیست",
     "construction_control.field.unit_ph": "مثلاً t، متر مکعب",
     "correspondence.create_task_hint": "این ورودی را به وظیفه تبدیل کنید",

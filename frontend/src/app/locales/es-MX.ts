@@ -29448,6 +29448,7 @@ const resource = {
     "construction_control.asbuilt.verify_ncr_hint": "Este registro está fuera de tolerancia. Verificarlo plantea un NCR de mano de obra automáticamente.",
     "construction_control.asbuilt.verify_notes_ph": "Base de verificación, observaciones del revisor...",
     "construction_control.asbuilt.filter_discipline": "Disciplina: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Zona: {{zone}}",
     "construction_control.asbuilt_heading": "Registros as-built",
     "construction_control.clear_filter": "Limpiar",
     "construction_control.col.actions": "Acciones",

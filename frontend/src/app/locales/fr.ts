@@ -31058,6 +31058,7 @@ const resource = {
     "construction_control.asbuilt.verify_ncr_hint": "Cet enregistrement est hors de la tolérance. Le vérifier déclenche automatiquement un RFI de qualité d'exécution.",
     "construction_control.asbuilt.verify_notes_ph": "Base de vérification, observations du relecteur...",
     "construction_control.asbuilt.filter_discipline": "Discipline : {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Zone: {{zone}}",
     "construction_control.asbuilt_heading": "Enregistrements tel que construit",
     "construction_control.clear_filter": "Effacer",
     "construction_control.col.actions": "Actions",

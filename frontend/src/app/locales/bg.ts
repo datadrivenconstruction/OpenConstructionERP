@@ -43836,6 +43836,7 @@ const resource = {
     "construction_control.field.deviation_value_ph": "напр. 3.5",
     "construction_control.asbuilt.survey_notes_ph": "Условия на проучването, референтен номер за регистрация, последващи действия...",
     "construction_control.asbuilt.filter_discipline": "Дисциплина: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Зона: {{zone}}",
     "construction_control.handover.assembled_title": "Съставен манифест на доказателствата",
     "construction_control.field.unit_ph": "напр. т, м3",
     "correspondence.create_task_hint": "Превърнете този запис в задача",

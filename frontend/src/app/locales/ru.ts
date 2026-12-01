@@ -44314,6 +44314,7 @@ const resource = {
     "construction_control.field.deviation_value_ph": "напр. 3,5",
     "construction_control.asbuilt.survey_notes_ph": "Условия обследования, регистрационный номер, последующие действия...",
     "construction_control.asbuilt.filter_discipline": "Раздел: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Зона: {{zone}}",
     "construction_control.field.unit_ph": "напр. т, м3",
     "correspondence.create_task_hint": "Преобразовать эту запись в задачу",
     "correspondence.create_task": "Создать задачу",

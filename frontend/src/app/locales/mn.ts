@@ -30321,6 +30321,7 @@ const resource = {
     "construction_control.asbuilt.verify_ncr_hint": "Энэ баримт хүлээмэл утганаас гаднах байна. Баримтыг баримтлагдсаны сан ажилтний NCR автоматаар өргүүлнэ.",
     "construction_control.asbuilt.verify_notes_ph": "Баримтлагдсаны сан, эргүүлэгчийн сэтгэгдэл...",
     "construction_control.asbuilt.filter_discipline": "Мэргэжил: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Бүс: {{zone}}",
     "construction_control.asbuilt_heading": "Хүрэлцүүлсэн баримтал",
     "construction_control.clear_filter": "Цэвэрлэх",
     "construction_control.col.actions": "Нэгтгэл",

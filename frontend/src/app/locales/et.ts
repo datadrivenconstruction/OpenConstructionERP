@@ -43643,6 +43643,7 @@ const resource = {
     "construction_control.field.deviation_value_ph": "nt 3,5",
     "construction_control.asbuilt.survey_notes_ph": "Mõõdistuse tingimused, registreerimise viide, järeltegevus...",
     "construction_control.asbuilt.filter_discipline": "Eriala: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Tsoon: {{zone}}",
     "construction_control.test.empty_title": "Laboritulemusi pole veel",
     "construction_control.field.unit_ph": "nt t, m3",
     "correspondence.create_task_hint": "Muuda see kirje ülesandeks",

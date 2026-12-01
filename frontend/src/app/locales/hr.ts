@@ -44095,6 +44095,7 @@ const resource = {
     "construction_control.field.deviation_value_ph": "npr. 3,5",
     "construction_control.asbuilt.survey_notes_ph": "Uvjeti snimanja, referenca registracije, praćenje...",
     "construction_control.asbuilt.filter_discipline": "Disciplina: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Zona: {{zone}}",
     "construction_control.field.unit_ph": "npr. t, m3",
     "correspondence.create_task_hint": "Pretvori ovu stavku u zadatak",
     "correspondence.create_task": "Stvori zadatak",

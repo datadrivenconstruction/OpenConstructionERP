@@ -30793,6 +30793,7 @@ const resource = {
     "construction_control.asbuilt.verify_ncr_hint": "Dit record is buiten tolerantie. Het verifiëren ervan verhoogt automatisch een workmanship NCR.",
     "construction_control.asbuilt.verify_notes_ph": "Verificatiebasis, observaties revisor...",
     "construction_control.asbuilt.filter_discipline": "Discipline: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Zone: {{zone}}",
     "construction_control.asbuilt_heading": "As-built-gegevens",
     "construction_control.clear_filter": "Wissen",
     "construction_control.col.actions": "Acties",

@@ -43970,6 +43970,7 @@ const resource = {
     "construction_control.field.deviation_value_ph": "ex. 3.5",
     "construction_control.asbuilt.survey_notes_ph": "Condiții de topografie, referință înregistrare, urmărire...",
     "construction_control.asbuilt.filter_discipline": "Disciplină: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Zonă: {{zone}}",
     "construction_control.field.unit_ph": "ex. t, m3",
     "correspondence.create_task_hint": "Transformați această intrare într-o sarcină",
     "correspondence.create_task": "Creează sarcină",

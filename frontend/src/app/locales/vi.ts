@@ -30637,6 +30637,7 @@ const resource = {
     "construction_control.asbuilt.verify_ncr_hint": "Bản ghi này không đạt dung sai. Xác minh nó sẽ tự động tạo ra NCR chất lượng công việc.",
     "construction_control.asbuilt.verify_notes_ph": "Cơ sở xác minh, nhận xét của người kiểm duyệt...",
     "construction_control.asbuilt.filter_discipline": "Bộ môn: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Khu vực: {{zone}}",
     "construction_control.asbuilt_heading": "Bản ghi as-built",
     "construction_control.clear_filter": "Xóa",
     "construction_control.col.actions": "Hành động",

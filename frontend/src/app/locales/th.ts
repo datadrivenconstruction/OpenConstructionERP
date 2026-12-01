@@ -30628,6 +30628,7 @@ const resource = {
     "construction_control.asbuilt.verify_ncr_hint": "บันทึกนี้อยู่นอกช่วงค่าความคลาดเคลื่อน การตรวจสอบจะเพิ่ม NCR ของงานช่างโดยอัตโนมัติ",
     "construction_control.asbuilt.verify_notes_ph": "พื้นฐานของการตรวจสอบ สังเกตการณ์ของผู้ตรวจสอบ...",
     "construction_control.asbuilt.filter_discipline": "สาขางาน: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "โซน: {{zone}}",
     "construction_control.asbuilt_heading": "บันทึก as-built",
     "construction_control.clear_filter": "ล้าง",
     "construction_control.col.actions": "การกระทำ",

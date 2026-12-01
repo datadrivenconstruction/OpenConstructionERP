@@ -42622,6 +42622,7 @@ const resource = {
     "construction_control.field.deviation_value_ph": "π.χ. 3.5",
     "construction_control.asbuilt.survey_notes_ph": "Συνθήκες τοπογράφησης, στοιχείο καταγραφής, παρακολούθηση...",
     "construction_control.asbuilt.filter_discipline": "Ειδικότητα: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Ζώνη: {{zone}}",
     "construction_control.test.empty_title": "Δεν υπάρχουν ακόμη αποτελέσματα εργαστηριακών δοκιμών",
     "construction_control.field.unit_ph": "π.χ. t, m3",
     "correspondence.create_task_hint": "Μετατροπή αυτής της καταχώρισης σε εργασία",

@@ -29513,6 +29513,7 @@ const resource = {
     "construction_control.asbuilt.verify_ncr_hint": "Este registro está fora de tolerância. Verificá-lo gera automaticamente um NCR de qualidade.",
     "construction_control.asbuilt.verify_notes_ph": "Base de verificação, observações do revisor...",
     "construction_control.asbuilt.filter_discipline": "Disciplina: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Zona: {{zone}}",
     "construction_control.asbuilt_heading": "Registros conforme construído",
     "construction_control.clear_filter": "Limpar",
     "construction_control.col.actions": "Ações",

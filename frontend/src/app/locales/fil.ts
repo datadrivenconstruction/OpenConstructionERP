@@ -42634,6 +42634,7 @@ const resource = {
     "construction_control.field.deviation_value_ph": "hal. 3.5",
     "construction_control.asbuilt.survey_notes_ph": "Kondisyon ng survey, sanggunian ng rehistrasyon, follow-up...",
     "construction_control.asbuilt.filter_discipline": "Disiplina: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Zone: {{zone}}",
     "construction_control.test.empty_title": "Wala pang resulta ng lab test",
     "construction_control.field.unit_ph": "hal. t, m3",
     "correspondence.create_task_hint": "Gawing gawain ang entry na ito",

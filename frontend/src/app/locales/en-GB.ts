@@ -4051,6 +4051,7 @@ const resource = {
     "bi.snapshot_scheduled": "Weekly snapshot scheduled",
     "bi.snapshot.folder": "Dashboard snapshots",
     "construction_control.asbuilt.filter_discipline": "Discipline: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Zone: {{zone}}",
   }
 } as { translation: Record<string, string> };
 

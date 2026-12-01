@@ -135,6 +135,16 @@ interface SectionProps {
 
 type ActionKind = 'survey' | 'verify' | 'sign';
 
+/** Zone as the readiness KPI groups it: metadata zone, else level, else location text. */
+export function recordZone(r: Pick<AsBuiltRecord, 'metadata' | 'location_description'>): string {
+  const meta = r.metadata ?? {};
+  for (const k of ['zone', 'level']) {
+    const v = meta[k];
+    if (typeof v === 'string' && v) return v;
+  }
+  return r.location_description ?? '';
+}
+
 export function AsBuiltSection({ projectId }: SectionProps) {
   const { t } = useTranslation();
   const write = useRoleGate('editor');
@@ -160,13 +170,16 @@ export function AsBuiltSection({ projectId }: SectionProps) {
   // ``?discipline=`` narrows the list, as a dashboard drill-down links here.
   const [searchParams, setSearchParams] = useSearchParams();
   const disciplineFilter = searchParams.get('discipline');
+  const zoneFilter = searchParams.get('zone');
   const allRecords = recordsQuery.data ?? [];
-  const records = disciplineFilter
-    ? allRecords.filter((r) => (r.discipline ?? '') === disciplineFilter)
-    : allRecords;
-  const clearDisciplineFilter = () => {
+  const records = allRecords.filter(
+    (r) =>
+      (!disciplineFilter || (r.discipline ?? '') === disciplineFilter) &&
+      (!zoneFilter || recordZone(r) === zoneFilter),
+  );
+  const clearFilter = (param: 'discipline' | 'zone') => {
     const next = new URLSearchParams(searchParams);
-    next.delete('discipline');
+    next.delete(param);
     setSearchParams(next, { replace: true });
   };
   const criteria = useMemo(() => criteriaQuery.data ?? [], [criteriaQuery.data]);
@@ -355,12 +368,25 @@ export function AsBuiltSection({ projectId }: SectionProps) {
       {disciplineFilter && (
         <button
           type="button"
-          onClick={clearDisciplineFilter}
+          onClick={() => clearFilter('discipline')}
           className="inline-flex items-center gap-1 rounded-full bg-oe-blue/10 px-2.5 py-1 text-xs font-medium text-oe-blue hover:bg-oe-blue/20"
         >
           {t('construction_control.asbuilt.filter_discipline', {
             defaultValue: 'Discipline: {{discipline}}',
             discipline: disciplineFilter,
+          })}
+          <X size={10} />
+        </button>
+      )}
+      {zoneFilter && (
+        <button
+          type="button"
+          onClick={() => clearFilter('zone')}
+          className="inline-flex items-center gap-1 rounded-full bg-oe-blue/10 px-2.5 py-1 text-xs font-medium text-oe-blue hover:bg-oe-blue/20"
+        >
+          {t('construction_control.asbuilt.filter_zone', {
+            defaultValue: 'Zone: {{zone}}',
+            zone: zoneFilter,
           })}
           <X size={10} />
         </button>

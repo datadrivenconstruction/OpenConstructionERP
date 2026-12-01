@@ -27993,6 +27993,7 @@ const resource = {
     "construction_control.asbuilt.sign_submit": "Күбөлөндүрүүгө кол коюу",
     "construction_control.asbuilt.decline_submit": "Баш тартууну жазуу",
     "construction_control.asbuilt.filter_discipline": "Дисциплина: {{discipline}}",
+    "construction_control.asbuilt.filter_zone": "Аймак: {{zone}}",
     "construction_control.handover.created_title": "Пакет өткөрүп берүү түзүлдү",
     "construction_control.handover.created_msg": "Пакет долбоорго кошулду.",
     "construction_control.handover.assembled_title": "Күбөлүк манифести чогултулду",
