@@ -263,6 +263,16 @@ export function LoginPage() {
       })
       .catch(() => {});
   }, []);
+  // SAML identity providers offered as extra sign-in buttons.
+  const [samlIdps, setSamlIdps] = useState<{ slug: string; display_name: string }[]>([]);
+  useEffect(() => {
+    fetch('/api/v1/saml/status/')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { available?: boolean; idps?: { slug: string; display_name: string }[] } | null) => {
+        if (d?.available && Array.isArray(d.idps)) setSamlIdps(d.idps);
+      })
+      .catch(() => {});
+  }, []);
   useEffect(() => {
     fetch('/api/v1/users/auth/oidc/config/')
       .then((r) => r.json())
@@ -952,6 +962,33 @@ export function LoginPage() {
                 >
                   {t('auth.sso_login', { defaultValue: 'Sign in with SSO' })}
                 </Button>
+              </div>
+            )}
+
+            {samlIdps.length > 0 && (
+              <div className="mt-3 space-y-2" data-testid="saml-login-buttons">
+                {!oidcConfig?.enabled && (
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 border-t border-border-light" />
+                    <span className="text-2xs text-content-tertiary">{t('auth.or', { defaultValue: 'or' })}</span>
+                    <div className="flex-1 border-t border-border-light" />
+                  </div>
+                )}
+                {samlIdps.map((idp) => (
+                  <Button
+                    key={idp.slug}
+                    variant="secondary"
+                    size="lg"
+                    className="w-full"
+                    icon={<ShieldCheck size={16} />}
+                    onClick={() => {
+                      const next = safeNextPath(location.search);
+                      window.location.href = `/api/v1/saml/${encodeURIComponent(idp.slug)}/login/?next=${encodeURIComponent(next)}`;
+                    }}
+                  >
+                    {t('saml.sign_in_with', { defaultValue: 'Sign in with {{name}}', name: idp.display_name })}
+                  </Button>
+                ))}
               </div>
             )}
 
