@@ -153,6 +153,7 @@ export function PlanRoomPage({ documentId: documentIdProp, initialPage }: PlanRo
   const counts = useMemo(() => {
     const pins = overlays?.pins ?? [];
     return {
+      issues: pins.filter((p) => p.kind !== 'punch' && p.kind !== 'plan').length,
       punch: pins.filter((p) => p.kind === 'punch').length,
       plan: pins.filter((p) => p.kind === 'plan').length,
       markups: overlays?.markups?.length ?? 0,
@@ -162,7 +163,7 @@ export function PlanRoomPage({ documentId: documentIdProp, initialPage }: PlanRo
   }, [overlays]);
 
   const totalOverlays =
-    counts.punch + counts.plan + counts.markups + counts.measurements + counts.photos;
+    counts.issues + counts.punch + counts.plan + counts.markups + counts.measurements + counts.photos;
 
   /* ── Sheet completeness disclosure (closed until asked for) ─────────── */
   const [completenessOpen, setCompletenessOpen] = useState(false);
@@ -452,6 +453,9 @@ export function PlanRoomPage({ documentId: documentIdProp, initialPage }: PlanRo
               onCreatePin={(x, y, note) => createMut.mutate({ x, y, note })}
               onDeletePin={handleDeletePin}
               isSaving={createMut.isPending}
+              projectId={projectId}
+              focusPin={searchParams.get('pin')}
+              raiseFromMarkupId={searchParams.get('raiseFromMarkup')}
             />
 
             {/* Side panel: layers + photos */}

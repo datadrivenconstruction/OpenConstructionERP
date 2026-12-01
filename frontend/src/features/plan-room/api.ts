@@ -26,7 +26,7 @@ import { apiGet, apiPost, apiDelete } from '@/shared/lib/api';
 /** A positioned pin. `kind` is `punch` (a punch-list defect pin) or `plan`
  *  (a Plan Room photo / note pin owned by this module). Fields not relevant to
  *  a given kind are null. */
-export type OverlayPinKind = 'punch' | 'plan';
+export type OverlayPinKind = 'punch' | 'plan' | 'rfi' | 'ncr' | 'inspection' | 'task';
 
 export interface OverlayPin {
   kind: OverlayPinKind;
@@ -42,6 +42,17 @@ export interface OverlayPin {
   assigned_to: string | null;
   photo_ref: string | null;
   file_version_id: string | null;
+  /** Issue pins only (read through the issue anchors module). */
+  number?: string | null;
+  status_bucket?: 'open' | 'closed' | null;
+  markup_id?: string | null;
+  source_document_id?: string | null;
+  /** Revision the pin was raised on; set when it was carried over. */
+  raised_on_revision?: string | null;
+  carried_over?: boolean;
+  /** `aligned` (placed through a drawing compare) or `unaligned` (old coordinates). */
+  mapping?: 'same' | 'aligned' | 'unaligned' | null;
+  record_link?: string | null;
 }
 
 /** A single 2-D point after normalisation (see {@link parseOverlayPoints}). */

@@ -10,9 +10,11 @@
  */
 
 import type { OverlayPin } from './api';
+import { issueColor, isAnchorKind } from '../issue-anchors/issueKinds';
 
-/** The five overlay sources composited onto a page, in draw order. */
-export type LayerKey = 'punch' | 'plan' | 'markups' | 'measurements' | 'photos';
+/** The overlay sources composited onto a page, in draw order. ``issues`` holds
+ *  every anchored issue other than punch items (RFI, NCR, inspection, task). */
+export type LayerKey = 'issues' | 'punch' | 'plan' | 'markups' | 'measurements' | 'photos';
 
 export interface LayerMeta {
   key: LayerKey;
@@ -28,6 +30,7 @@ export interface LayerMeta {
  * photos are last because they render in a side gallery, not on the sheet.
  */
 export const LAYERS: LayerMeta[] = [
+  { key: 'issues', labelKey: 'plan_room.layer_issues', defaultLabel: 'Issue pins', color: '#2563eb' },
   { key: 'punch', labelKey: 'plan_room.layer_punch', defaultLabel: 'Punch pins', color: '#ef4444' },
   { key: 'plan', labelKey: 'plan_room.layer_plan', defaultLabel: 'Plan pins', color: '#2563eb' },
   { key: 'markups', labelKey: 'plan_room.layer_markups', defaultLabel: 'Markups', color: '#a855f7' },
@@ -42,7 +45,7 @@ export const LAYERS: LayerMeta[] = [
 
 /** All layers start visible. */
 export function allLayersVisible(): Record<LayerKey, boolean> {
-  return { punch: true, plan: true, markups: true, measurements: true, photos: true };
+  return { issues: true, punch: true, plan: true, markups: true, measurements: true, photos: true };
 }
 
 /** Fixed swatch colour for the "plan pin" mark (matches the legend). */
@@ -61,7 +64,18 @@ const PUNCH_PRIORITY_COLOR: Record<string, string> = {
 /** Resolve the dot colour for a pin from its kind + priority. */
 export function pinColor(pin: OverlayPin): string {
   if (pin.kind === 'plan') return PLAN_PIN_COLOR;
-  return (pin.priority && PUNCH_PRIORITY_COLOR[pin.priority]) || '#ef4444';
+  if (pin.kind === 'punch') {
+    if (pin.status_bucket === 'closed') return issueColor('punch', 'closed');
+    return (pin.priority && PUNCH_PRIORITY_COLOR[pin.priority]) || '#ef4444';
+  }
+  return isAnchorKind(pin.kind) ? issueColor(pin.kind, pin.status_bucket) : PLAN_PIN_COLOR;
+}
+
+/** The layer a pin belongs to. */
+export function pinLayer(pin: OverlayPin): LayerKey {
+  if (pin.kind === 'plan') return 'plan';
+  if (pin.kind === 'punch') return 'punch';
+  return 'issues';
 }
 
 /** Map a pin / markup status to a shared Badge variant. */
