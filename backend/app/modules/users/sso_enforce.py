@@ -43,11 +43,25 @@ def assert_password_allowed(settings: Any, email: str, user: Any = None) -> None
     )
 
 
-def warn_if_misconfigured(settings: Any) -> None:
-    """Startup hint: enforcing SSO while OIDC is off would lock these users out."""
-    if enforced_domains(settings) and not getattr(settings, "oidc_enabled", False):
+def warn_if_misconfigured(settings: Any, *, saml_idps: int = 0) -> None:
+    """Startup hint: enforcing SSO with neither OIDC nor an enabled SAML IdP would lock these users out."""
+    if enforced_domains(settings) and not getattr(settings, "oidc_enabled", False) and saml_idps <= 0:
         logger.warning(
-            "SSO_ENFORCED_DOMAINS is set but OIDC_ENABLED is false: users on %s have no way to sign in "
-            "except break-glass admins.",
+            "SSO_ENFORCED_DOMAINS is set but OIDC is off and no SAML IdP is enabled: users on %s have no way "
+            "to sign in except break-glass admins.",
             ", ".join(sorted(enforced_domains(settings))),
         )
+
+
+async def count_enabled_saml_idps() -> int:
+    """Enabled SAML IdPs, or 0 when the table is absent (SAML module not installed)."""
+    try:
+        from sqlalchemy import text
+
+        from app.database import async_session_factory
+
+        async with async_session_factory() as session:
+            res = await session.execute(text("SELECT count(*) FROM oe_saml_idp WHERE enabled"))
+            return int(res.scalar_one())
+    except Exception:  # noqa: BLE001 - a startup hint must never block startup
+        return 0

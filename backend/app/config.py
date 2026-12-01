@@ -517,6 +517,10 @@ class Settings(BaseSettings):
     # and password reset answer 403 auth.sso_required. An admin with metadata.break_glass
     # set to true is exempt, so a broken IdP cannot lock everybody out.
     sso_enforced_domains: str = ""
+    # SAML 2.0 (module oe_saml, optional extra ``[saml]``). IdPs are configured in the admin UI;
+    # these bound the clock drift tolerated on NotBefore / NotOnOrAfter and request lifetimes.
+    saml_clock_skew_seconds: int = Field(default=120, ge=0, le=600)
+    saml_request_ttl_seconds: int = Field(default=600, ge=60, le=3600)
     # Default role handed to users who self-register after the very first
     # (bootstrap) user. ``viewer`` is the safe default - read-only across
     # the app. Can be raised to ``editor`` or ``manager`` for trusted

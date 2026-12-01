@@ -384,9 +384,15 @@ analytics = []
 s3 = [
     "aioboto3>=12.0.0,<16",
 ]
+# SAML 2.0 single sign-on (module oe_saml). signxml verifies XML signatures in pure
+# Python over lxml and cryptography: no xmlsec C library or xmlsec1 binary to install.
+saml = [
+    "signxml>=4.0.0,<6",
+    "lxml>=5.2.1,<7",
+]
 # Everything
 all = [
-    "openconstructionerp[server,vector,semantic,cv,s3,pointcloud,geo,analytics]",
+    "openconstructionerp[server,vector,semantic,cv,s3,pointcloud,geo,analytics,saml]",
 ]
 # Development tools
 dev = [
@@ -417,6 +423,8 @@ dev = [
     # (tests/unit/test_gaeb_export_xsd.py validates exported X83/X84 against the
     # official GAEB schema). Test-only; the runtime XML path uses defusedxml.
     "lxml>=6.1.0",
+    # SAML response validation tests (tests/modules/oe_saml) sign fixtures at test time.
+    "signxml>=4.0.0,<6",
     # Pinned exactly: the CI "ruff format --check" gate compares against the
     # formatter's output, which can shift between ruff releases. A floating
     # spec let CI pick a newer ruff than contributors ran locally, so formatted
