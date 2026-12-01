@@ -96,6 +96,28 @@ async def flush_webhook_digest_periodic() -> int:
     return count
 
 
+async def flush_messenger_digest_periodic() -> int:
+    """Flush matured digest rows of every messenger channel. Returns the row count."""
+    from app.database import async_session_factory
+    from app.modules.notifications.digest_content import MESSENGER_CHANNELS
+    from app.modules.notifications.service import NotificationService
+
+    total = 0
+    for channel in MESSENGER_CHANNELS:
+        async with async_session_factory() as session:
+            total += await NotificationService(session).flush_digest_queue(channel)
+            await session.commit()
+    return total
+
+
+async def run_grouped_digests_periodic() -> int:
+    """Send every grouped digest (per person, per project) whose schedule says it is time."""
+    from app.modules.notifications.digest_service import run_due_digests
+
+    done = await run_due_digests()
+    return done["users"] + done["projects"]
+
+
 async def _credential_expiry_sweep() -> int:
     from app.modules.staffing.sweep import credential_expiry_sweep
 
@@ -227,6 +249,8 @@ def start_scheduler() -> None:
         ("email_digest", flush_email_digest_periodic, _EMAIL_DIGEST_INTERVAL_SEC),
         ("inapp_digest", flush_inapp_digest_periodic, _INAPP_DIGEST_INTERVAL_SEC),
         ("webhook_digest", flush_webhook_digest_periodic, _EMAIL_DIGEST_INTERVAL_SEC),
+        ("messenger_digest", flush_messenger_digest_periodic, _EMAIL_DIGEST_INTERVAL_SEC),
+        ("grouped_digest", run_grouped_digests_periodic, _EMAIL_DIGEST_INTERVAL_SEC),
         ("cleanup", cleanup_old_notifications, _CLEANUP_INTERVAL_SEC),
         # Credentials only refresh their stored status on a write; the daily
         # sweep makes a credential that lapses unattended still fire its
@@ -286,7 +310,9 @@ __all__ = [
     "cleanup_old_notifications",
     "flush_email_digest_periodic",
     "flush_inapp_digest_periodic",
+    "flush_messenger_digest_periodic",
     "flush_webhook_digest_periodic",
+    "run_grouped_digests_periodic",
     "next_scheduled_runs",
     "start_scheduler",
     "stop_scheduler",

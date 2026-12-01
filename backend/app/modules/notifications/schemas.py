@@ -224,8 +224,8 @@ class PreferenceRequest(BaseModel):
         description="Event-bus dot-notation key, e.g. 'boq.position.created'.",
     )
     channel: str = Field(
-        pattern=r"^(email|inapp|webhook|none)$",
-        description="Delivery channel.",
+        pattern=r"^(email|inapp|webhook|telegram|slack|teams|discord|whatsapp|none)$",
+        description="Delivery channel; a messenger posts through the user's connector.",
     )
     enabled: bool = Field(default=True)
     digest: str = Field(
@@ -368,3 +368,117 @@ class WebhookTargetResponse(BaseModel):
         response directly.
         """
         return self
+
+
+# ── Grouped event digest ──────────────────────────────────────────────────
+
+_DIGEST_CHANNEL_RE = r"^(email|inapp|telegram|slack|teams|discord|whatsapp)$"
+
+
+def _check_zone(v: str | None) -> str | None:
+    if v:
+        from zoneinfo import ZoneInfo
+
+        try:
+            ZoneInfo(v)
+        except Exception as exc:
+            raise ValueError("unknown timezone") from exc
+    return v or None
+
+
+class DigestSettingRequest(BaseModel):
+    """``PUT /v1/notifications/digest/settings/``; omitted fields stay as they are."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    enabled: bool | None = None
+    frequency: str | None = Field(default=None, pattern=r"^(hourly|daily)$")
+    channels: list[str] | None = Field(default=None, max_length=8)
+    send_hour: int | None = Field(default=None, ge=0, le=23)
+    quiet_start: int | None = Field(default=None, ge=0, le=23)
+    quiet_end: int | None = Field(default=None, ge=0, le=23)
+    timezone: str | None = Field(default=None, max_length=50)
+    locale: str | None = Field(default=None, max_length=10)
+    ai_summary: bool | None = None
+    project_ids: list[UUID] | None = Field(default=None, max_length=200)
+
+    @field_validator("channels")
+    @classmethod
+    def _known_channels(cls, v: list[str] | None) -> list[str] | None:
+        import re
+
+        if v is not None and any(not re.match(_DIGEST_CHANNEL_RE, c) for c in v):
+            raise ValueError("unknown digest channel")
+        return v
+
+    @field_validator("timezone")
+    @classmethod
+    def _known_zone(cls, v: str | None) -> str | None:
+        return _check_zone(v)
+
+
+class DigestSettingResponse(BaseModel):
+    enabled: bool
+    frequency: str
+    channels: list[str]
+    send_hour: int
+    quiet_start: int | None
+    quiet_end: int | None
+    timezone: str | None
+    locale: str | None
+    ai_summary: bool
+    project_ids: list[str]
+    last_sent_at: datetime | None
+    # What applies when timezone / locale are left empty.
+    profile_timezone: str | None = None
+    profile_locale: str | None = None
+    available_channels: list[str] = Field(default_factory=list)
+
+
+class ProjectDigestRequest(BaseModel):
+    """``PUT /v1/notifications/digest/projects/{project_id}/``."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    enabled: bool | None = None
+    frequency: str | None = Field(default=None, pattern=r"^(hourly|daily)$")
+    send_hour: int | None = Field(default=None, ge=0, le=23)
+    quiet_start: int | None = Field(default=None, ge=0, le=23)
+    quiet_end: int | None = Field(default=None, ge=0, le=23)
+    timezone: str | None = Field(default=None, max_length=50)
+    locale: str | None = Field(default=None, max_length=10)
+    ai_summary: bool | None = None
+    integration_ids: list[UUID] | None = Field(default=None, max_length=20)
+
+    @field_validator("timezone")
+    @classmethod
+    def _known_zone(cls, v: str | None) -> str | None:
+        return _check_zone(v)
+
+
+class ProjectDigestResponse(BaseModel):
+    project_id: UUID
+    enabled: bool
+    frequency: str
+    send_hour: int
+    quiet_start: int | None
+    quiet_end: int | None
+    timezone: str
+    locale: str
+    ai_summary: bool
+    integration_ids: list[str]
+    last_sent_at: datetime | None
+    # Active connectors scoped to this project that the digest may post to.
+    connectors: list[dict[str, str]] = Field(default_factory=list)
+
+
+class DigestPreviewResponse(BaseModel):
+    """A rendered digest. ``sent`` / ``channels`` are filled only for a test send."""
+
+    subject: str
+    text: str
+    count: int
+    ai_summary: str | None = None
+    sent: bool | None = None
+    reason: str | None = None
+    channels: dict[str, bool] = Field(default_factory=dict)

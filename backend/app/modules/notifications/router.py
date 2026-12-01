@@ -51,6 +51,7 @@ from app.dependencies import (
     SessionDep,
     decode_access_token,
 )
+from app.modules.notifications.digest_router import router as digest_router
 from app.modules.notifications.models import WebhookTarget
 from app.modules.notifications.schemas import (
     EventTypeCatalogEntry,
@@ -71,6 +72,7 @@ from app.modules.notifications.service import (
 from app.modules.notifications.ws_hub import notifications_ws_hub
 
 router = APIRouter(tags=["notifications"])
+router.include_router(digest_router)
 logger = logging.getLogger(__name__)
 
 
@@ -269,7 +271,7 @@ async def list_event_types(
 @router.post("/digest/flush/")
 async def flush_digest(
     payload: CurrentUserPayload,
-    channel: str = Query(default="email", pattern=r"^(email|inapp|webhook)$"),
+    channel: str = Query(default="email", pattern=r"^(email|inapp|webhook|telegram|slack|teams|discord|whatsapp)$"),
 ) -> dict[str, int | str]:
     """Manually trigger a digest flush for the given channel.
 

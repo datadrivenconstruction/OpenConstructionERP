@@ -26,6 +26,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus
+from app.modules.notifications.digest_content import MESSENGER_CHANNELS, RenderedDigest
 from app.modules.notifications.models import (
     Notification,
     NotificationDigestQueue,
@@ -232,7 +233,7 @@ class NotificationService:
     ) -> NotificationPreference:
         """Upsert a per-user, per-event-type, per-channel preference.
 
-        Channel must be one of ``email|inapp|webhook|none``; digest must be
+        Channel must be one of ``email|inapp|webhook|telegram|slack|teams|discord|whatsapp|none``; digest must be
         one of ``realtime|hourly|daily``.  Validation is enforced by the
         Pydantic schema at the router edge - service layer trusts callers.
         """
@@ -372,6 +373,10 @@ class NotificationService:
             )
             return
 
+        if channel in MESSENGER_CHANNELS:
+            await self._send_messenger(event_type, user_id, payload, channel)
+            return
+
         name = f"notifications.dispatch.{channel}"
         data = {
             "user_id": str(user_id),
@@ -383,6 +388,26 @@ class NotificationService:
             deferred.append((name, data))
             return
         await _safe_publish(name, data)
+
+    async def _send_messenger(
+        self,
+        event_type: str,
+        user_id: uuid.UUID,
+        payload: dict[str, Any],
+        channel: str,
+    ) -> bool:
+        """Post one notification (or a combined digest payload) to the user's connectors of ``channel``."""
+        from app.modules.notifications import digest_senders
+        from app.modules.notifications.dispatcher import render_email_parts
+        from app.modules.users.models import User
+
+        user = await self.session.get(User, user_id)
+        if user is None or not user.is_active or user.deleted_at is not None:
+            return False
+        subject, body = render_email_parts(event_type, payload, user.locale, user.date_format)
+        text = body or subject
+        digest = RenderedDigest(subject=subject, text=text, compact=f"{subject} {body}".strip()[:900], count=1)
+        return await digest_senders.send_messenger(self.session, user_id, channel, digest, payload.get("action_url"))
 
     async def flush_digest_queue(
         self,
@@ -462,6 +487,8 @@ class NotificationService:
                     body_context={"count": len(group), "channel": channel},
                     metadata=combined_payload,
                 )
+            elif channel in MESSENGER_CHANNELS:
+                await self._send_messenger("notifications.digest", uid, combined_payload, channel)
             else:
                 await _safe_publish(
                     f"notifications.dispatch.{channel}",

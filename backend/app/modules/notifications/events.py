@@ -862,7 +862,9 @@ def register_notification_subscribers() -> None:
     from app.modules.notifications._wave23_subscribers import (
         register_wave23_notification_subscribers,
     )
+    from app.modules.notifications.digest_events import register_digest_subscribers
 
+    register_digest_subscribers()
     register_wave1_notification_subscribers()
     register_wave23_notification_subscribers()
     register_wave4_notification_subscribers()

@@ -7,6 +7,8 @@ Tables:
     oe_notification_preference     - per-user, per-event-type channel routing
     oe_notification_digest_queue   - queued payloads for hourly/daily digest
     oe_notification_webhook_target - admin-managed webhook endpoints (Epic B)
+    oe_notification_digest_setting - per-user grouped digest: channels, schedule, quiet hours
+    oe_notification_project_digest - per-project digest posted to the project's team chat
 """
 
 import uuid
@@ -167,6 +169,10 @@ class NotificationDigestQueue(Base):
         DateTime(timezone=True),
         nullable=True,
     )
+    # Set on grouped-digest rows (channel ``digest`` for a person, ``project``
+    # for a project's team chat) so the flush can group per project.
+    project_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
+    category: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
     def __repr__(self) -> str:
         sent = "sent" if self.sent_at else "pending"
@@ -229,3 +235,78 @@ class WebhookTarget(Base):
 
     def __repr__(self) -> str:
         return f"<WebhookTarget {self.name!r} url={self.url[:40]}... active={self.active}>"
+
+
+class NotificationDigestSetting(Base):
+    """One person's grouped digest: where it goes, when, and in what language.
+
+    ``channels`` lists delivery channels (``email``, ``inapp``, ``telegram``,
+    ``slack``, ``teams``, ``discord``, ``whatsapp``); a messenger channel
+    posts through the person's own active connector on the Integrations page.
+    Quiet hours are local hours: a digest that falls due inside the window
+    waits and goes out when it ends. ``timezone`` / ``locale`` fall back to
+    the user's profile when empty.
+    """
+
+    __tablename__ = "oe_notification_digest_setting"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(),
+        ForeignKey("oe_users_user.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
+    frequency: Mapped[str] = mapped_column(String(16), nullable=False, default="daily", server_default="daily")
+    channels: Mapped[list] = mapped_column(  # type: ignore[assignment]
+        JSON, nullable=False, default=list, server_default="[]"
+    )
+    send_hour: Mapped[int] = mapped_column(Integer, nullable=False, default=8, server_default="8")
+    quiet_start: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    quiet_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    timezone: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    locale: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    ai_summary: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
+    # Projects whose published documents the person follows besides the ones
+    # they own or hold items in.
+    project_ids: Mapped[list] = mapped_column(  # type: ignore[assignment]
+        JSON, nullable=False, default=list, server_default="[]"
+    )
+    unsubscribe_token: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    last_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    def __repr__(self) -> str:
+        return f"<NotificationDigestSetting user={self.user_id} enabled={self.enabled} {self.frequency}>"
+
+
+class ProjectDigestSetting(Base):
+    """A project's digest, posted to its team chat connectors.
+
+    ``integration_ids`` are ``IntegrationConfig`` rows scoped to the project
+    (a Slack/Teams/Telegram/... room the whole team reads).
+    """
+
+    __tablename__ = "oe_notification_project_digest"
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(),
+        ForeignKey("oe_projects_project.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
+    frequency: Mapped[str] = mapped_column(String(16), nullable=False, default="daily", server_default="daily")
+    send_hour: Mapped[int] = mapped_column(Integer, nullable=False, default=8, server_default="8")
+    timezone: Mapped[str] = mapped_column(String(50), nullable=False, default="UTC", server_default="UTC")
+    locale: Mapped[str] = mapped_column(String(10), nullable=False, default="en", server_default="en")
+    quiet_start: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    quiet_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    ai_summary: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
+    integration_ids: Mapped[list] = mapped_column(  # type: ignore[assignment]
+        JSON, nullable=False, default=list, server_default="[]"
+    )
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
+    last_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    def __repr__(self) -> str:
+        return f"<ProjectDigestSetting project={self.project_id} enabled={self.enabled}>"
