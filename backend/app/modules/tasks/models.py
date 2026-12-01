@@ -81,6 +81,12 @@ class Task(Base):
         nullable=True,
         index=True,
     )
+    # Where on a sheet or in a model the record is pinned: an
+    # ``issue_anchors.schemas.LocationAnchor`` dict, NULL when not pinned.
+    # ``anchor_document_id`` copies the sheet's document id so a sheet view
+    # finds its pins through an index instead of scanning JSON.
+    location_anchor: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    anchor_document_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
     metadata_: Mapped[dict] = mapped_column(  # type: ignore[assignment]
         "metadata",
         JSON,

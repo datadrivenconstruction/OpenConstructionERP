@@ -213,6 +213,8 @@ class PunchItemResponse(BaseModel):
     #: Who ``verified_by`` names - same rule as ``assigned_to_name``.
     verified_by_name: str | None = None
     created_by: str | None = None
+    # Sheet / model pin (issue_anchors.schemas.LocationAnchor), NULL when not pinned.
+    location_anchor: dict[str, Any] | None = None
     metadata: dict[str, Any] = Field(default_factory=dict, validation_alias="metadata_")
     reopen_history: list[dict[str, Any]] = Field(default_factory=list)
     created_at: datetime

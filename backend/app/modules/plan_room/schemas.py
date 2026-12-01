@@ -63,9 +63,12 @@ class PlanPinResponse(BaseModel):
 class OverlayPin(BaseModel):
     """A positioned pin composited onto a page overlay.
 
-    ``kind`` is ``punch`` (a punch-list defect pin read from the punchlist
-    module) or ``plan`` (a Plan Room photo / note pin owned here). Fields not
-    relevant to a given kind are ``None``.
+    ``kind`` is ``plan`` (a Plan Room photo / note pin owned here) or the kind
+    of an anchored issue (``punch``, ``rfi``, ``ncr``, ``inspection``, ``task``)
+    read through the issue anchors module. Fields not relevant to a given kind
+    are ``None``. An issue pin raised on an earlier revision of the sheet is
+    ``carried_over``; ``mapping`` says whether a drawing compare placed it
+    (``aligned``) or it kept its old coordinates (``unaligned``).
     """
 
     kind: str
@@ -79,6 +82,14 @@ class OverlayPin(BaseModel):
     assigned_to: str | None = None
     photo_ref: str | None = None
     file_version_id: str | None = None
+    number: str | None = None
+    status_bucket: str | None = None
+    markup_id: str | None = None
+    source_document_id: str | None = None
+    raised_on_revision: str | None = None
+    carried_over: bool = False
+    mapping: str | None = None
+    record_link: str | None = None
 
 
 class OverlayMarkup(BaseModel):

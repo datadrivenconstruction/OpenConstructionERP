@@ -18,7 +18,7 @@ manifest = ModuleManifest(
     # Hard needs: project access + document resolution.
     depends=["oe_projects", "oe_users", "oe_documents"],
     # Overlay sources read fail-soft, so they are optional at load time.
-    optional_depends=["oe_punchlist", "oe_markups", "oe_takeoff"],
+    optional_depends=["oe_punchlist", "oe_markups", "oe_takeoff", "oe_issue_anchors"],
     auto_install=True,
     enabled=True,
     data_paths=DATA_PATHS,

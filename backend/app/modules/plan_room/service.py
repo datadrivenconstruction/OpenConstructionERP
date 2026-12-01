@@ -101,13 +101,15 @@ class PlanRoomService:
             is_current_revision=getattr(document, "is_current_revision", None),
             current_document_id=current_id,
         )
-        punch_pins = await self._punch_pins(document_id, page)
+        issue_pins = await self._issue_pins(document, page)
+        if issue_pins is None:
+            issue_pins = await self._punch_pins(document_id, page)
         plan_pins = await self._plan_pins(document_id, page)
         return OverlaysResponse(
             document_id=document_id,
             page=page,
             version=version,
-            pins=punch_pins + plan_pins,
+            pins=issue_pins + plan_pins,
             markups=await self._markups(document_id, page),
             measurements=await self._measurements(document_id, page),
             photos=await self._photos(document_id),
@@ -192,6 +194,59 @@ class PlanRoomService:
             )
             for p in rows
         ]
+
+    async def _issue_pins(self, document: Any, page: int) -> list[OverlayPin] | None:  # noqa: ANN401 - ORM row
+        """Pins of every anchored issue type, earlier revisions carried over.
+
+        ``None`` when the issue anchors module is absent, so the caller falls
+        back to the punch pins it has always shown.
+        """
+        try:
+            from app.modules.issue_anchors.service import IssueAnchorService
+        except ImportError:
+            return None
+        result = await IssueAnchorService(self.session).sheet_pins(document, page)
+        punch_extras = await self._punch_extras([p.id for p in result.pins if p.kind == "punch"])
+        return [
+            OverlayPin(
+                kind=p.kind,
+                id=p.id,
+                x=p.x,
+                y=p.y,
+                title=p.title,
+                status=p.status,
+                priority=p.priority,
+                assigned_to=punch_extras.get(p.id, (None, None))[0],
+                photo_ref=punch_extras.get(p.id, (None, None))[1],
+                number=p.number,
+                status_bucket=p.status_bucket,
+                markup_id=p.markup_id,
+                source_document_id=p.source_document_id,
+                raised_on_revision=p.raised_on_revision,
+                carried_over=p.carried_over,
+                mapping=p.mapping,
+                record_link=p.record_link,
+            )
+            for p in result.pins
+        ]
+
+    async def _punch_extras(self, ids: list[str]) -> dict[str, tuple[str | None, str | None]]:
+        """Assignee and first photo of each punch item (the pin popover shows them)."""
+        if not ids:
+            return {}
+        try:
+            from app.modules.punchlist.models import PunchItem
+
+            rows = (
+                await self.session.execute(
+                    select(PunchItem.id, PunchItem.assigned_to, PunchItem.photos).where(
+                        PunchItem.id.in_([uuid.UUID(i) for i in ids])
+                    )
+                )
+            ).all()
+        except Exception:  # noqa: BLE001 - fail soft
+            return {}
+        return {str(rid): (who, str(photos[0]) if photos else None) for rid, who, photos in rows}
 
     async def _punch_pins(self, document_id: str, page: int) -> list[OverlayPin]:
         """Positioned punch-list defect pins (read from the punchlist module).

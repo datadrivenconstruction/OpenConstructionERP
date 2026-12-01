@@ -114,6 +114,21 @@ def _validate_geometry(geometry: dict[str, Any], markup_type: str) -> None:
                             )
 
 
+async def _sync_issue_anchors(session: AsyncSession, markup: Markup, *, deleted: bool) -> None:
+    """Keep issues raised from ``markup`` pinned where it is, or detach them when it goes."""
+    if not (markup.metadata_ or {}).get("linked_issues"):
+        return
+    try:
+        from app.modules.issue_anchors.service import IssueAnchorService
+    except ImportError:  # issue anchors module not installed
+        return
+    service = IssueAnchorService(session)
+    if deleted:
+        await service.on_markup_deleted(markup)
+    else:
+        await service.on_markup_changed(markup)
+
+
 def _render_markups_csv(rows: list[list[Any]]) -> str:
     """Render the markups CSV from plain, already-materialized cell values."""
     output = io.StringIO()
@@ -360,6 +375,8 @@ class MarkupsService:
         await self.markup_repo.update_fields(markup_id, **fields)
         await self.session.refresh(item)
         item.rule_warnings = warnings  # type: ignore[attr-defined]
+        if fields.keys() & {"geometry", "page"}:
+            await _sync_issue_anchors(self.session, item, deleted=False)
 
         # Epic H - universal audit trail. Only emit a status-changed row
         # when status actually moved; ordinary geometry / colour edits
@@ -405,6 +422,7 @@ class MarkupsService:
             before_state={"status": item.status, "type": item.type},
         )
 
+        await _sync_issue_anchors(self.session, item, deleted=True)
         await self.markup_repo.delete(markup_id)
         logger.info("Markup deleted: %s", markup_id)
 

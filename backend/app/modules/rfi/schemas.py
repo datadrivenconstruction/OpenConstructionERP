@@ -213,6 +213,8 @@ class RFIResponse(BaseModel):
     created_by: str | None = None
     priority: str | None = None
     discipline: str | None = None
+    # Sheet / model pin (issue_anchors.schemas.LocationAnchor), NULL when not pinned.
+    location_anchor: dict[str, Any] | None = None
     metadata: dict[str, Any] = Field(default_factory=dict, validation_alias="metadata_")
     created_at: datetime
     updated_at: datetime

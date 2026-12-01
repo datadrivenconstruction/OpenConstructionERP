@@ -150,6 +150,8 @@ class TaskResponse(BaseModel):
     )
     depends_on: UUID | None = None
     bim_element_ids: list[str] = Field(default_factory=list)
+    # Sheet / model pin (issue_anchors.schemas.LocationAnchor), NULL when not pinned.
+    location_anchor: dict[str, Any] | None = None
     metadata: dict[str, Any] = Field(default_factory=dict, validation_alias="metadata_")
     created_at: datetime
     updated_at: datetime

@@ -31,7 +31,7 @@ class PunchItem(Base):
     # Keep punchlist installable without the contracts module; the service
     # validates that an assigned contract belongs to this same project.
     contract_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
-    document_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    document_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
     page: Mapped[int | None] = mapped_column(Integer, nullable=True)
     location_x: Mapped[float | None] = mapped_column(Float, nullable=True)
     location_y: Mapped[float | None] = mapped_column(Float, nullable=True)
@@ -62,6 +62,9 @@ class PunchItem(Base):
     verified_at: Mapped[str | None] = mapped_column(DateTime(timezone=True), nullable=True)
     verified_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
     created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    # Extra anchor detail beyond the sheet pin columns above (file version,
+    # region, model elements, viewpoint): an ``issue_anchors.schemas.LocationAnchor``.
+    location_anchor: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     metadata_: Mapped[dict] = mapped_column(  # type: ignore[assignment]
         "metadata",
         JSON,
