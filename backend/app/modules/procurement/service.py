@@ -410,9 +410,9 @@ def _validate_3way_match(
 ) -> list[dict]:
     """Run 3-way match (PO ↔ GR ↔ Invoice) per PO line.
 
-    For each PO line, sums ``quantity_received`` over GR items belonging to
-    confirmed goods receipts. Any invoice line whose proposed quantity exceeds
-    the matched received quantity is reported.
+    For each PO line, sums the accepted quantity (received minus rejected) over
+    GR items belonging to confirmed goods receipts. Any invoice line whose
+    proposed quantity exceeds that matched quantity is reported.
 
     ``invoice_lines`` is a list of dicts with keys:
         - ``po_item_id``: UUID of the PO line being invoiced (None = unmatched)
@@ -443,10 +443,7 @@ def _validate_3way_match(
         for gr_item in gr.items or []:
             if gr_item.po_item_id is None:
                 continue
-            try:
-                qty = Decimal(str(gr_item.quantity_received or "0"))
-            except (InvalidOperation, ValueError, TypeError):
-                qty = Decimal("0")
+            qty = _accepted_qty(gr_item)
             received_by_po_item[gr_item.po_item_id] = received_by_po_item.get(gr_item.po_item_id, Decimal("0")) + qty
 
     po_items_by_id = {item.id: item for item in (po.items or [])}
@@ -517,6 +514,25 @@ def _to_decimal(value: object) -> Decimal:
         return Decimal(str(value or "0"))
     except (InvalidOperation, ValueError, TypeError):
         return Decimal("0")
+
+
+def _accepted_qty(gr_item: object) -> Decimal:
+    """Received minus rejected on one receipt line, never below zero."""
+    accepted = _to_decimal(getattr(gr_item, "quantity_received", None)) - _to_decimal(
+        getattr(gr_item, "quantity_rejected", None)
+    )
+    return max(accepted, Decimal("0"))
+
+
+def _accepted_qty_sql():
+    """SQL twin of :func:`_accepted_qty` for the confirmed-receipt sums."""
+    from sqlalchemy import func as _func
+
+    return _func.greatest(
+        _func.coalesce(numeric_value(GoodsReceiptItem.quantity_received), 0)
+        - _func.coalesce(numeric_value(GoodsReceiptItem.quantity_rejected), 0),
+        0,
+    )
 
 
 def _cents(value: object) -> Decimal:
@@ -2503,8 +2519,9 @@ class ProcurementService:
     ) -> dict[uuid.UUID, Decimal]:
         """Sum quantity_received on confirmed GR lines, grouped by po_item_id.
 
-        Used to enforce a cumulative over-receipt cap: prior confirmed receipts
-        count against the PO line's ordered quantity. ``exclude_receipt_id``
+        Counts accepted quantity only (received minus rejected), so a replacement
+        for rejected goods fits under the cap. Used to enforce a cumulative
+        over-receipt cap: prior confirmed receipts count against the PO line's ordered quantity. ``exclude_receipt_id``
         drops one receipt from the sum (used at confirm time so the GR being
         confirmed is not double-counted against itself).
         """
@@ -2516,7 +2533,7 @@ class ProcurementService:
         stmt = (
             _select(
                 GoodsReceiptItem.po_item_id,
-                _func.coalesce(_func.sum(numeric_value(GoodsReceiptItem.quantity_received)), 0),
+                _func.coalesce(_func.sum(_accepted_qty_sql()), 0),
             )
             .join(GoodsReceipt, GoodsReceipt.id == GoodsReceiptItem.receipt_id)
             .where(GoodsReceipt.status == "confirmed")
@@ -2591,7 +2608,10 @@ class ProcurementService:
                 # Validate received quantity does not exceed ordered quantity
                 try:
                     ordered = Decimal(po_item.quantity)
-                    received = Decimal(item_data.quantity_received)
+                    received = max(
+                        Decimal(item_data.quantity_received) - Decimal(item_data.quantity_rejected or "0"),
+                        Decimal("0"),
+                    )
                 except (InvalidOperation, ValueError, TypeError):
                     continue  # let DB-level validation handle bad numbers
                 prior = already_received.get(item_data.po_item_id, Decimal("0"))
@@ -2771,8 +2791,8 @@ class ProcurementService:
         for gr_item in gr.items:
             if gr_item.po_item_id is None:
                 continue
-            this_receipt[gr_item.po_item_id] = this_receipt.get(gr_item.po_item_id, Decimal("0")) + _to_decimal(
-                gr_item.quantity_received
+            this_receipt[gr_item.po_item_id] = this_receipt.get(gr_item.po_item_id, Decimal("0")) + _accepted_qty(
+                gr_item
             )
         for po_item_id, new_received in this_receipt.items():
             po_item = po_items_by_id.get(po_item_id)
@@ -2869,7 +2889,7 @@ class ProcurementService:
             if refreshed is not None:
                 updated = refreshed
 
-        # Compute the value of this receipt as Σ(quantity_received × po_item.unit_rate).
+        # Compute the value of this receipt as Σ(accepted quantity × po_item.unit_rate).
         # Finance subscribers need this to flip the matching slice of
         # ProjectBudget.committed → actual on each GR.
         po_items_by_id: dict[uuid.UUID, PurchaseOrderItem] = {it.id: it for it in po.items}
@@ -2881,11 +2901,10 @@ class ProcurementService:
             if po_item is None:
                 continue
             try:
-                qty = Decimal(str(gr_item.quantity_received or "0"))
                 rate = Decimal(str(po_item.unit_rate or "0"))
             except (InvalidOperation, ValueError, TypeError):
                 continue
-            gr_amount += qty * rate
+            gr_amount += _accepted_qty(gr_item) * rate
 
         await _safe_publish(
             "procurement.gr.confirmed",
@@ -3013,9 +3032,8 @@ class ProcurementService:
         gr_stmt = (
             _select(
                 GoodsReceiptItem.po_item_id,
-                # quantity_received is String(50) - sum it numerically (PG-safe
-                # via numeric_value) and coalesce the empty-group SUM to 0.
-                _func.coalesce(_func.sum(numeric_value(GoodsReceiptItem.quantity_received)), 0),
+                # Accepted quantity only: what was rejected is not there to invoice.
+                _func.coalesce(_func.sum(_accepted_qty_sql()), 0),
             )
             .join(GoodsReceipt, GoodsReceipt.id == GoodsReceiptItem.receipt_id)
             .where(GoodsReceipt.po_id == po_id)
@@ -3390,10 +3408,7 @@ class ProcurementService:
                 continue
             for gr_item in gr.items:
                 if gr_item.po_item_id is not None:
-                    try:
-                        qty = Decimal(gr_item.quantity_received)
-                    except (InvalidOperation, ValueError, TypeError):
-                        qty = Decimal("0")
+                    qty = _accepted_qty(gr_item)
                     received_by_item[gr_item.po_item_id] = received_by_item.get(gr_item.po_item_id, Decimal("0")) + qty
 
         # Check each PO item
