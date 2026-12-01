@@ -612,6 +612,7 @@ class AsBuiltRecordCreate(BaseModel):
     # Optional model element the as-built was captured against (the UER).
     element: ElementRefIn | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
+    location_id: UUID | None = None
 
 
 class AsBuiltRecordUpdate(BaseModel):
@@ -636,6 +637,7 @@ class AsBuiltRecordUpdate(BaseModel):
     deviation_map_uri: str | None = Field(default=None, max_length=2000)
     status: str | None = Field(default=None, pattern=ASBUILT_UPDATE_STATUS_PATTERN)
     metadata: dict[str, Any] | None = None
+    location_id: UUID | None = None
 
 
 class AsBuiltSurveyIn(BaseModel):
@@ -723,6 +725,7 @@ class AsBuiltRecordResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     elements: list[ElementRefResponse] = Field(default_factory=list)
+    location_id: UUID | None = None
 
 
 # ── Hold gate (Pillar 5) ───────────────────────────────────────────────────────

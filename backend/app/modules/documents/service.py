@@ -2147,6 +2147,10 @@ class PhotoService:
         photo = await self.get_photo(photo_id)
 
         fields = data.model_dump(exclude_unset=True)
+        if fields.get("location_id") is not None:
+            from app.modules.locations.service import ensure_location_in_project  # noqa: PLC0415
+
+            await ensure_location_in_project(self.session, photo.project_id, fields["location_id"])
         if not fields:
             return photo
 

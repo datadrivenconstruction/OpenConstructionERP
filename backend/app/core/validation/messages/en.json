@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "The planned {pct}% for {period} conflicts with {other_pct}% planned for {other}; a cumulative plan never falls.",
       "suggestion": "Correct the planned percentages so they rise from one period to the next."
+    },
+    "location_hierarchy": {
+      "fail": "A {kind} cannot sit under a {parent_kind} ({ref}); the tree runs site > building > level > zone, room or grid area.",
+      "suggestion": "Pick a parent of a higher kind, or change the kind of this location."
+    },
+    "location_polygon": {
+      "fail": "The outline of {ref} has {points} usable points; an outline needs at least 3 points inside the sheet (0 to 1).",
+      "suggestion": "Redraw the outline on the sheet with at least three corners."
+    },
+    "location_code_taken": {
+      "fail": "The code {code} is already used by another location of this project.",
+      "suggestion": "Choose a code that is unique within the project."
+    },
+    "zone_progress_regression": {
+      "fail": "{ref} drops from {previous}% to {new}%; zone progress normally only rises.",
+      "suggestion": "Check the reading, or note why work was removed or redone."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "{ref} has no photo or note as evidence, and this project requires evidence for progress.",
+      "suggestion": "Attach a photo or add a note describing what was checked on site."
     }
   },
   "transmittals": {

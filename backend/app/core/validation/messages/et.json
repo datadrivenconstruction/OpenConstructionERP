@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "Perioodi {period} kavandatud {pct} % on vastuolus perioodi {other} kavandatud {other_pct} %-ga; kumulatiivne kava ei lange kunagi.",
       "suggestion": "Parandage kavandatud protsendid nii, et need kasvaksid perioodist perioodi."
+    },
+    "location_hierarchy": {
+      "fail": "{kind} ei saa asuda objekti {parent_kind} ({ref}) all; hierarhia on ehitusplats > hoone > korrus > tsoon, ruum või teljeruudustiku ala.",
+      "suggestion": "Valige kõrgema liigiga ülemelement või muutke selle asukoha liiki."
+    },
+    "location_polygon": {
+      "fail": "Asukoha {ref} kontuuril on {points} kasutatavat punkti; kontuur vajab vähemalt 3 punkti lehe piires (0 kuni 1).",
+      "suggestion": "Joonistage kontuur lehele uuesti vähemalt kolme nurgaga."
+    },
+    "location_code_taken": {
+      "fail": "Kood {code} on selle projekti teises asukohas juba kasutusel.",
+      "suggestion": "Valige projektis unikaalne kood."
+    },
+    "zone_progress_regression": {
+      "fail": "{ref} langeb {previous}%-lt {new}%-ni; tsooni edenemine tavaliselt ainult kasvab.",
+      "suggestion": "Kontrollige näitu või märkige, miks tööd eemaldati või tehti uuesti."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "Asukohal {ref} pole tõendina fotot ega märkust ning see projekt nõuab edenemise kohta tõendeid.",
+      "suggestion": "Lisage foto või märkus selle kohta, mida ehitusplatsil kontrolliti."
     }
   },
   "transmittals": {

@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "Planowane {pct}% na {period} jest sprzeczne z {other_pct}% zaplanowanymi na {other}; plan narastający nigdy nie maleje.",
       "suggestion": "Popraw planowane procenty tak, aby rosły z okresu na okres."
+    },
+    "location_hierarchy": {
+      "fail": "Element {kind} nie może znajdować się pod elementem {parent_kind} ({ref}); hierarchia to budowa > budynek > kondygnacja > strefa, pomieszczenie lub obszar siatki.",
+      "suggestion": "Wybierz element nadrzędny wyższego rodzaju lub zmień rodzaj tej lokalizacji."
+    },
+    "location_polygon": {
+      "fail": "Obrys {ref} ma {points} użytecznych punktów; obrys wymaga co najmniej 3 punktów wewnątrz arkusza (od 0 do 1).",
+      "suggestion": "Narysuj obrys na arkuszu ponownie, z co najmniej trzema narożnikami."
+    },
+    "location_code_taken": {
+      "fail": "Kod {code} jest już używany przez inną lokalizację tego projektu.",
+      "suggestion": "Wybierz kod unikalny w obrębie projektu."
+    },
+    "zone_progress_regression": {
+      "fail": "{ref} spada z {previous}% do {new}%; postęp strefy zwykle tylko rośnie.",
+      "suggestion": "Sprawdź odczyt lub zanotuj, dlaczego prace usunięto albo wykonano od nowa."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "{ref} nie ma zdjęcia ani notatki jako dowodu, a ten projekt wymaga dowodów postępu.",
+      "suggestion": "Dołącz zdjęcie lub dodaj notatkę opisującą, co sprawdzono na budowie."
     }
   },
   "transmittals": {

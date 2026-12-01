@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "Suunniteltu {pct} % jaksolle {period} on ristiriidassa jaksolle {other} suunnitellun {other_pct} %:n kanssa; kumulatiivinen suunnitelma ei koskaan laske.",
       "suggestion": "Korjaa suunnitellut prosentit niin, että ne nousevat jaksosta toiseen."
+    },
+    "location_hierarchy": {
+      "fail": "{kind} ei voi olla kohteen {parent_kind} ({ref}) alla; hierarkia on työmaa > rakennus > kerros > alue, huone tai ruutualue.",
+      "suggestion": "Valitse ylempää tyyppiä oleva yläkohde tai vaihda tämän sijainnin tyyppiä."
+    },
+    "location_polygon": {
+      "fail": "Kohteen {ref} ääriviivassa on {points} käyttökelpoista pistettä; ääriviiva tarvitsee vähintään 3 pistettä piirustusarkin sisällä (0–1).",
+      "suggestion": "Piirrä ääriviiva arkille uudelleen vähintään kolmella kulmalla."
+    },
+    "location_code_taken": {
+      "fail": "Koodi {code} on jo toisen tämän projektin sijainnin käytössä.",
+      "suggestion": "Valitse koodi, joka on projektissa yksilöllinen."
+    },
+    "zone_progress_regression": {
+      "fail": "{ref} laskee arvosta {previous} % arvoon {new} %; alueen edistyminen yleensä vain kasvaa.",
+      "suggestion": "Tarkista lukema tai kirjaa, miksi työtä poistettiin tai tehtiin uudelleen."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "Kohteella {ref} ei ole valokuvaa tai muistiinpanoa todisteena, ja tämä projekti vaatii edistymiselle todisteet.",
+      "suggestion": "Liitä valokuva tai lisää muistiinpano siitä, mitä työmaalla tarkastettiin."
     }
   },
   "transmittals": {

@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "Il {pct}% previsto per {period} contrasta con il {other_pct}% previsto per {other}; un piano cumulato non scende mai.",
       "suggestion": "Corregga le percentuali previste in modo che crescano da un periodo al successivo."
+    },
+    "location_hierarchy": {
+      "fail": "Un {kind} non può stare sotto un {parent_kind} ({ref}); la gerarchia è cantiere > edificio > livello > zona, locale o area della griglia.",
+      "suggestion": "Scegli un elemento padre di tipo superiore oppure cambia il tipo di questa ubicazione."
+    },
+    "location_polygon": {
+      "fail": "Il contorno di {ref} ha {points} punti utilizzabili; un contorno richiede almeno 3 punti all'interno del foglio (da 0 a 1).",
+      "suggestion": "Ridisegna il contorno sul foglio con almeno tre angoli."
+    },
+    "location_code_taken": {
+      "fail": "Il codice {code} è già usato da un'altra ubicazione di questo progetto.",
+      "suggestion": "Scegli un codice univoco all'interno del progetto."
+    },
+    "zone_progress_regression": {
+      "fail": "{ref} scende da {previous}% a {new}%; l'avanzamento di una zona normalmente non fa che salire.",
+      "suggestion": "Controlla la lettura oppure annota perché dei lavori sono stati rimossi o rifatti."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "{ref} non ha foto né note come evidenza, e questo progetto richiede evidenze per l'avanzamento.",
+      "suggestion": "Allega una foto o aggiungi una nota che descriva cosa è stato verificato in cantiere."
     }
   },
   "transmittals": {

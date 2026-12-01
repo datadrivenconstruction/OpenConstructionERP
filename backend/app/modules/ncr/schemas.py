@@ -52,6 +52,7 @@ class NCRCreate(BaseModel):
     change_order_id: str | None = Field(default=None, max_length=36)
     due_date: date | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
+    location_id: UUID | None = None
 
     @model_validator(mode="after")
     def _coordinates_come_in_pairs(self) -> "NCRCreate":
@@ -110,6 +111,7 @@ class NCRUpdate(BaseModel):
     change_order_id: str | None = Field(default=None, max_length=36)
     due_date: date | None = None
     metadata: dict[str, Any] | None = None
+    location_id: UUID | None = None
 
 
 class NCRResponse(BaseModel):
@@ -150,6 +152,7 @@ class NCRResponse(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict, validation_alias="metadata_")
     created_at: datetime
     updated_at: datetime
+    location_id: UUID | None = None
 
 
 class NCRListResponse(BaseModel):

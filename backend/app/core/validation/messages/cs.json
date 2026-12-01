@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "Plánovaných {pct} % na {period} odporuje {other_pct} % plánovaným na {other}; kumulativní plán nikdy neklesá.",
       "suggestion": "Opravte plánovaná procenta tak, aby od období k období rostla."
+    },
+    "location_hierarchy": {
+      "fail": "{kind} nemůže být pod prvkem {parent_kind} ({ref}); strom je staveniště > budova > podlaží > zóna, místnost nebo oblast sítě.",
+      "suggestion": "Vyberte nadřazený prvek vyššího druhu nebo změňte druh této lokace."
+    },
+    "location_polygon": {
+      "fail": "Obrys {ref} má {points} použitelných bodů; obrys potřebuje alespoň 3 body uvnitř výkresu (0 až 1).",
+      "suggestion": "Překreslete obrys na výkrese alespoň se třemi rohy."
+    },
+    "location_code_taken": {
+      "fail": "Kód {code} už používá jiná lokace tohoto projektu.",
+      "suggestion": "Zvolte kód, který je v rámci projektu jedinečný."
+    },
+    "zone_progress_regression": {
+      "fail": "{ref} klesá z {previous} % na {new} %; postup zóny normálně jen roste.",
+      "suggestion": "Zkontrolujte odečet, nebo poznamenejte, proč byla práce odstraněna či předělána."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "{ref} nemá jako doklad žádnou fotku ani poznámku a tento projekt vyžaduje u postupu doklady.",
+      "suggestion": "Připojte fotku nebo přidejte poznámku, co se na stavbě kontrolovalo."
     }
   },
   "transmittals": {

@@ -165,8 +165,13 @@ class InspectionService:
             project_id=data.project_id,
             operation="create",
         )
+        if data.location_id is not None:
+            from app.modules.locations.service import ensure_location_in_project  # noqa: PLC0415
+
+            await ensure_location_in_project(self.session, data.project_id, data.location_id)
         inspection = QualityInspection(
             project_id=data.project_id,
+            location_id=data.location_id,
             inspection_type=data.inspection_type,
             title=data.title,
             description=data.description,
@@ -274,6 +279,10 @@ class InspectionService:
             )
 
         fields: dict[str, Any] = data.model_dump(exclude_unset=True)
+        if fields.get("location_id") is not None:
+            from app.modules.locations.service import ensure_location_in_project  # noqa: PLC0415
+
+            await ensure_location_in_project(self.session, inspection.project_id, fields["location_id"])
         # Merge a partial metadata patch into the existing column instead of
         # replacing it wholesale, so a PATCH touching one key keeps the rest.
         if "metadata" in fields:

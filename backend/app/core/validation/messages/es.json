@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "El {pct} % previsto para {period} contradice el {other_pct} % previsto para {other}; un plan acumulado nunca baja.",
       "suggestion": "Corrija los porcentajes previstos para que aumenten de un periodo al siguiente."
+    },
+    "location_hierarchy": {
+      "fail": "Un {kind} no puede estar bajo un {parent_kind} ({ref}); la jerarquía es obra > edificio > nivel > zona, estancia o área de la cuadrícula.",
+      "suggestion": "Elija un elemento superior de un tipo más alto o cambie el tipo de esta ubicación."
+    },
+    "location_polygon": {
+      "fail": "El contorno de {ref} tiene {points} puntos utilizables; un contorno necesita al menos 3 puntos dentro de la lámina (0 a 1).",
+      "suggestion": "Vuelva a dibujar el contorno en la lámina con al menos tres esquinas."
+    },
+    "location_code_taken": {
+      "fail": "El código {code} ya lo usa otra ubicación de este proyecto.",
+      "suggestion": "Elija un código que sea único dentro del proyecto."
+    },
+    "zone_progress_regression": {
+      "fail": "{ref} baja de {previous} % a {new} %; el avance de una zona normalmente solo sube.",
+      "suggestion": "Revise la lectura o anote por qué se retiró o se rehízo trabajo."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "{ref} no tiene foto ni nota como evidencia, y este proyecto exige evidencia para el avance.",
+      "suggestion": "Adjunte una foto o añada una nota que describa lo que se comprobó en obra."
     }
   },
   "transmittals": {

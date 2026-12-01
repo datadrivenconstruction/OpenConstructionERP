@@ -203,8 +203,13 @@ class NCRService:
             "due_date": data.due_date,
         }
         report = await self._check_rules(state, ncr_id="", project_id=data.project_id, operation="create")
+        if data.location_id is not None:
+            from app.modules.locations.service import ensure_location_in_project  # noqa: PLC0415
+
+            await ensure_location_in_project(self.session, data.project_id, data.location_id)
         ncr = NCR(
             project_id=data.project_id,
+            location_id=data.location_id,
             title=data.title,
             description=data.description,
             ncr_type=data.ncr_type,
@@ -364,6 +369,10 @@ class NCRService:
             )
 
         fields: dict[str, Any] = data.model_dump(exclude_unset=True)
+        if fields.get("location_id") is not None:
+            from app.modules.locations.service import ensure_location_in_project  # noqa: PLC0415
+
+            await ensure_location_in_project(self.session, ncr.project_id, fields["location_id"])
         # Checked only when it changes: a row written before the check may hold
         # a free string, and echoing it back on an unrelated edit must not fail.
         if "linked_document_ids" in fields:

@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "{period} uchun rejalashtirilgan {pct} % {other} uchun rejalashtirilgan {other_pct} % bilan zid; jamlanma reja hech qachon kamaymaydi.",
       "suggestion": "Rejadagi foizlarni davrdan davrga oshib borishi uchun tuzating."
+    },
+    "location_hierarchy": {
+      "fail": "{kind} {parent_kind} ({ref}) ostida bo'la olmaydi; ierarxiya: obyekt > bino > qavat > zona, xona yoki setka maydoni.",
+      "suggestion": "Yuqoriroq turdagi ota elementni tanlang yoki bu joylashuvning turini o'zgartiring."
+    },
+    "location_polygon": {
+      "fail": "{ref} konturida {points} ta yaroqli nuqta bor; kontur uchun varaq ichida (0 dan 1 gacha) kamida 3 ta nuqta kerak.",
+      "suggestion": "Konturni varaqda kamida uchta burchak bilan qayta chizing."
+    },
+    "location_code_taken": {
+      "fail": "{code} kodi ushbu loyihaning boshqa joylashuvida allaqachon ishlatilgan.",
+      "suggestion": "Loyiha ichida noyob kodni tanlang."
+    },
+    "zone_progress_regression": {
+      "fail": "{ref} {previous}% dan {new}% ga tushdi; zona bajarilishi odatda faqat oshadi.",
+      "suggestion": "Ko'rsatkichni tekshiring yoki ish nega olib tashlangani yoki qayta bajarilganini yozing."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "{ref} uchun dalil sifatida surat yoki izoh yo'q, bu loyiha esa bajarilishga dalil talab qiladi.",
+      "suggestion": "Surat biriktiring yoki obyektda nima tekshirilganini tavsiflovchi izoh qo'shing."
     }
   },
   "transmittals": {

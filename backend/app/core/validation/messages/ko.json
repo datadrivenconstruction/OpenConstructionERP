@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "{period}의 계획 {pct}%가 {other}의 계획 {other_pct}%와 모순됩니다. 누적 계획은 줄어들지 않습니다.",
       "suggestion": "계획 비율이 기간마다 증가하도록 수정하세요."
+    },
+    "location_hierarchy": {
+      "fail": "{kind}은(는) {parent_kind}({ref}) 아래에 둘 수 없습니다. 계층은 현장 > 건물 > 층 > 구역, 실 또는 그리드 영역입니다.",
+      "suggestion": "더 상위 종류의 상위 항목을 선택하거나 이 위치의 종류를 변경하세요."
+    },
+    "location_polygon": {
+      "fail": "{ref}의 외곽선에는 사용할 수 있는 점이 {points}개 있습니다. 외곽선에는 시트(0~1) 안에 최소 3개의 점이 필요합니다.",
+      "suggestion": "시트에서 모서리가 최소 3개가 되도록 외곽선을 다시 그리세요."
+    },
+    "location_code_taken": {
+      "fail": "코드 {code}은(는) 이 프로젝트의 다른 위치에서 이미 사용 중입니다.",
+      "suggestion": "프로젝트 내에서 고유한 코드를 선택하세요."
+    },
+    "zone_progress_regression": {
+      "fail": "{ref}이(가) {previous}%에서 {new}%로 내려갔습니다. 구역 진행률은 보통 올라가기만 합니다.",
+      "suggestion": "측정값을 확인하거나 작업이 철거되었거나 재시공된 이유를 기록하세요."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "{ref}에는 증빙 사진이나 메모가 없으며, 이 프로젝트는 진행률에 증빙을 요구합니다.",
+      "suggestion": "사진을 첨부하거나 현장에서 확인한 내용을 설명하는 메모를 추가하세요."
     }
   },
   "transmittals": {

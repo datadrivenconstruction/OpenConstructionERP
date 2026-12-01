@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "De geplande {pct}% voor {period} botst met de {other_pct}% gepland voor {other}; een cumulatieve planning daalt nooit.",
       "suggestion": "Corrigeer de geplande percentages zodat ze van periode tot periode stijgen."
+    },
+    "location_hierarchy": {
+      "fail": "Een {kind} kan niet onder een {parent_kind} ({ref}) vallen; de boom loopt bouwplaats > gebouw > niveau > zone, ruimte of rastergebied.",
+      "suggestion": "Kies een bovenliggend item van een hoger type, of wijzig het type van deze locatie."
+    },
+    "location_polygon": {
+      "fail": "De omtrek van {ref} heeft {points} bruikbare punten; een omtrek heeft minstens 3 punten binnen het blad nodig (0 tot 1).",
+      "suggestion": "Teken de omtrek opnieuw op het blad met minstens drie hoeken."
+    },
+    "location_code_taken": {
+      "fail": "De code {code} wordt al gebruikt door een andere locatie van dit project.",
+      "suggestion": "Kies een code die uniek is binnen het project."
+    },
+    "zone_progress_regression": {
+      "fail": "{ref} daalt van {previous}% naar {new}%; de voortgang van een zone stijgt normaal alleen.",
+      "suggestion": "Controleer de meting, of noteer waarom werk is verwijderd of opnieuw gedaan."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "{ref} heeft geen foto of notitie als bewijs, en dit project vereist bewijs voor voortgang.",
+      "suggestion": "Voeg een foto toe of een notitie over wat op de bouwplaats is gecontroleerd."
     }
   },
   "transmittals": {

@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "Planerade {pct} % för {period} strider mot {other_pct} % planerade för {other}; en ackumulerad plan sjunker aldrig.",
       "suggestion": "Rätta de planerade procenten så att de ökar från period till period."
+    },
+    "location_hierarchy": {
+      "fail": "En {kind} kan inte ligga under en {parent_kind} ({ref}); hierarkin är byggplats > byggnad > plan > zon, rum eller rutnätsområde.",
+      "suggestion": "Välj en överordnad av högre typ eller ändra typen för den här platsen."
+    },
+    "location_polygon": {
+      "fail": "Konturen för {ref} har {points} användbara punkter; en kontur behöver minst 3 punkter inom arket (0 till 1).",
+      "suggestion": "Rita om konturen på arket med minst tre hörn."
+    },
+    "location_code_taken": {
+      "fail": "Koden {code} används redan av en annan plats i det här projektet.",
+      "suggestion": "Välj en kod som är unik inom projektet."
+    },
+    "zone_progress_regression": {
+      "fail": "{ref} sjunker från {previous} % till {new} %; zonens framsteg brukar bara öka.",
+      "suggestion": "Kontrollera avläsningen eller anteckna varför arbete har tagits bort eller gjorts om."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "{ref} saknar foto eller anteckning som underlag, och det här projektet kräver underlag för framsteg.",
+      "suggestion": "Bifoga ett foto eller lägg till en anteckning om vad som kontrollerades på byggplatsen."
     }
   },
   "transmittals": {

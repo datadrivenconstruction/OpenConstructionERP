@@ -201,8 +201,13 @@ class RFIService:
             rfi_number = await self.repo.next_rfi_number(
                 data.project_id, prefix=spec.number_prefix, digits=spec.number_digits
             )
+            if data.location_id is not None:
+                from app.modules.locations.service import ensure_location_in_project  # noqa: PLC0415
+
+                await ensure_location_in_project(self.session, data.project_id, data.location_id)
             rfi = RFI(
                 project_id=data.project_id,
+                location_id=data.location_id,
                 rfi_number=rfi_number,
                 request_type=spec.code,
                 subject=data.subject,
@@ -343,6 +348,10 @@ class RFIService:
             )
 
         fields: dict[str, Any] = data.model_dump(exclude_unset=True)
+        if fields.get("location_id") is not None:
+            from app.modules.locations.service import ensure_location_in_project  # noqa: PLC0415
+
+            await ensure_location_in_project(self.session, rfi.project_id, fields["location_id"])
         # Merge a partial metadata patch into the existing column instead of
         # replacing it wholesale, so a PATCH touching one key keeps the rest.
         if "metadata" in fields:

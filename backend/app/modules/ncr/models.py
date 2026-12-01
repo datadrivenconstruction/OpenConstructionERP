@@ -96,5 +96,8 @@ class NCR(Base):
         server_default="{}",
     )
 
+    # Shared project location (oe_locations_location); the free-text location fields stay as they are.
+    location_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
+
     def __repr__(self) -> str:
         return f"<NCR {self.ncr_number} - {self.title[:40]} ({self.status})>"

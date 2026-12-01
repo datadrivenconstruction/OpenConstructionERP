@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "{period} için planlanan %{pct}, {other} için planlanan %{other_pct} ile çelişiyor; kümülatif plan hiçbir zaman düşmez.",
       "suggestion": "Planlanan yüzdeleri dönemden döneme artacak şekilde düzeltin."
+    },
+    "location_hierarchy": {
+      "fail": "{kind}, {parent_kind} ({ref}) altında yer alamaz; hiyerarşi şantiye > bina > kat > bölge, oda veya aks alanı şeklindedir.",
+      "suggestion": "Daha üst türde bir üst öğe seçin veya bu konumun türünü değiştirin."
+    },
+    "location_polygon": {
+      "fail": "{ref} konturunun {points} kullanılabilir noktası var; bir kontur için paftanın içinde (0 ile 1 arası) en az 3 nokta gerekir.",
+      "suggestion": "Konturu paftada en az üç köşeyle yeniden çizin."
+    },
+    "location_code_taken": {
+      "fail": "{code} kodu bu projedeki başka bir konum tarafından zaten kullanılıyor.",
+      "suggestion": "Proje içinde benzersiz bir kod seçin."
+    },
+    "zone_progress_regression": {
+      "fail": "{ref} %{previous} değerinden %{new} değerine düşüyor; bölge ilerlemesi normalde yalnızca artar.",
+      "suggestion": "Ölçümü kontrol edin veya işin neden sökülüp yeniden yapıldığını not edin."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "{ref} için kanıt olarak fotoğraf veya not yok ve bu proje ilerleme için kanıt gerektiriyor.",
+      "suggestion": "Bir fotoğraf ekleyin veya şantiyede nelerin kontrol edildiğini anlatan bir not girin."
     }
   },
   "transmittals": {

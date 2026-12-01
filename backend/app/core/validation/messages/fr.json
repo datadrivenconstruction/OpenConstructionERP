@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "Les {pct} % prévus pour {period} contredisent les {other_pct} % prévus pour {other} ; un plan cumulé ne diminue jamais.",
       "suggestion": "Corrigez les pourcentages prévus pour qu'ils augmentent d'une période à l'autre."
+    },
+    "location_hierarchy": {
+      "fail": "Un {kind} ne peut pas se trouver sous un {parent_kind} ({ref}) ; la hiérarchie est chantier > bâtiment > niveau > zone, pièce ou zone de grille.",
+      "suggestion": "Choisissez un parent d'un type supérieur ou changez le type de cet emplacement."
+    },
+    "location_polygon": {
+      "fail": "Le contour de {ref} compte {points} points exploitables ; un contour nécessite au moins 3 points à l'intérieur de la feuille (0 à 1).",
+      "suggestion": "Redessinez le contour sur la feuille avec au moins trois angles."
+    },
+    "location_code_taken": {
+      "fail": "Le code {code} est déjà utilisé par un autre emplacement de ce projet.",
+      "suggestion": "Choisissez un code unique dans le projet."
+    },
+    "zone_progress_regression": {
+      "fail": "{ref} passe de {previous} % à {new} % ; l'avancement d'une zone ne fait normalement qu'augmenter.",
+      "suggestion": "Vérifiez le relevé ou notez pourquoi des travaux ont été retirés ou refaits."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "{ref} n'a ni photo ni note comme preuve, et ce projet exige des preuves pour l'avancement.",
+      "suggestion": "Joignez une photo ou ajoutez une note décrivant ce qui a été vérifié sur le chantier."
     }
   },
   "transmittals": {

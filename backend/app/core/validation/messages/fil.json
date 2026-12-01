@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "Ang planong {pct}% para sa {period} ay salungat sa {other_pct}% na plano para sa {other}; hindi kailanman bumababa ang pinagsama-samang plano.",
       "suggestion": "Itama ang mga planong porsyento para tumaas ito mula sa isang panahon hanggang sa susunod."
+    },
+    "location_hierarchy": {
+      "fail": "Ang isang {kind} ay hindi maaaring nasa ilalim ng {parent_kind} ({ref}); ang hierarchy ay lugar ng konstruksyon > gusali > palapag > zone, silid o lugar ng grid.",
+      "suggestion": "Pumili ng parent na mas mataas ang uri, o palitan ang uri ng lokasyong ito."
+    },
+    "location_polygon": {
+      "fail": "Ang balangkas ng {ref} ay may {points} magagamit na punto; kailangan ng balangkas ng hindi bababa sa 3 punto sa loob ng sheet (0 hanggang 1).",
+      "suggestion": "Iguhit muli ang balangkas sa sheet na may hindi bababa sa tatlong sulok."
+    },
+    "location_code_taken": {
+      "fail": "Ang code na {code} ay gamit na ng ibang lokasyon sa proyektong ito.",
+      "suggestion": "Pumili ng code na natatangi sa loob ng proyekto."
+    },
+    "zone_progress_regression": {
+      "fail": "Bumaba ang {ref} mula {previous}% patungong {new}%; karaniwang tumataas lang ang progreso ng zone.",
+      "suggestion": "Suriin ang nabasa, o itala kung bakit inalis o inulit ang trabaho."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "Walang litrato o tala bilang ebidensya ang {ref}, at kinakailangan ng proyektong ito ang ebidensya para sa progreso.",
+      "suggestion": "Magdikit ng litrato o magdagdag ng tala kung ano ang sinuri sa lugar ng konstruksyon."
     }
   },
   "transmittals": {

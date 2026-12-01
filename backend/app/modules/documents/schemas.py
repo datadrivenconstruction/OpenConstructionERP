@@ -171,6 +171,7 @@ class PhotoUpdate(BaseModel):
     caption: str | None = None
     tags: list[str] | None = None
     category: str | None = Field(default=None, pattern=_PHOTO_CATEGORY_PATTERN)
+    location_id: UUID | None = None
 
 
 class PhotoResponse(BaseModel):
@@ -197,6 +198,7 @@ class PhotoResponse(BaseModel):
     # prefer the thumb endpoint for grid/timeline renders and only fall back
     # to the full file when this is false or the client needs the original.
     has_thumbnail: bool = False
+    location_id: UUID | None = None
 
 
 class PhotoListResponse(BaseModel):

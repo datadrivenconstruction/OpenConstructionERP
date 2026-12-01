@@ -85,5 +85,8 @@ class QualityInspection(Base):
     # Optimistic-lock counter for offline sync (see app.core.optimistic_lock).
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
 
+    # Shared project location (oe_locations_location); the free-text location fields stay as they are.
+    location_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
+
     def __repr__(self) -> str:
         return f"<QualityInspection {self.inspection_number} ({self.inspection_type}/{self.status})>"

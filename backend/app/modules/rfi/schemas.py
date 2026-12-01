@@ -73,6 +73,7 @@ class RFICreate(BaseModel):
         max_length=32,
         description="Code of a type in the project's request type catalogue (RFI, TQ, SQ, ...).",
     )
+    location_id: UUID | None = None
 
     @field_validator("subject", "question", mode="after")
     @classmethod
@@ -121,6 +122,7 @@ class RFIUpdate(BaseModel):
 
     subject: str | None = Field(default=None, min_length=1, max_length=500)
     question: str | None = Field(default=None, min_length=1, max_length=10000)
+    location_id: UUID | None = None
 
     @field_validator("subject", "question", mode="after")
     @classmethod
@@ -228,6 +230,7 @@ class RFIResponse(BaseModel):
         default=0,
         description="Number of days from created_at to now (or responded_at if answered/closed)",
     )
+    location_id: UUID | None = None
 
 
 class RFIListResponse(BaseModel):

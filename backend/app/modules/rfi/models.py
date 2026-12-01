@@ -118,6 +118,9 @@ class RFI(Base):
         server_default="{}",
     )
 
+    # Shared project location (oe_locations_location); the free-text location fields stay as they are.
+    location_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
+
     def __repr__(self) -> str:
         return f"<RFI {self.rfi_number} - {self.subject[:40]} ({self.status})>"
 

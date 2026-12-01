@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "{period} 的计划 {pct}% 与 {other} 的计划 {other_pct}% 相矛盾；累计计划不会下降。",
       "suggestion": "请修正计划百分比，使其逐期递增。"
+    },
+    "location_hierarchy": {
+      "fail": "{kind}不能位于{parent_kind}（{ref}）之下；层级为 工地 > 建筑 > 楼层 > 区域、房间或网格区。",
+      "suggestion": "请选择更高类型的上级，或更改此位置的类型。"
+    },
+    "location_polygon": {
+      "fail": "{ref}的轮廓有 {points} 个可用点；轮廓需要在图纸范围内（0 到 1）至少有 3 个点。",
+      "suggestion": "请在图纸上重新绘制轮廓，至少包含三个角点。"
+    },
+    "location_code_taken": {
+      "fail": "编码 {code} 已被本项目的另一个位置使用。",
+      "suggestion": "请选择在项目内唯一的编码。"
+    },
+    "zone_progress_regression": {
+      "fail": "{ref}从 {previous}% 降到 {new}%；区域进度通常只会上升。",
+      "suggestion": "请核对读数，或注明为何拆除或返工。"
+    },
+    "zone_progress_unevidenced": {
+      "fail": "{ref}没有照片或备注作为证据，而本项目要求进度必须有证据。",
+      "suggestion": "请附上照片，或添加说明现场检查内容的备注。"
     }
   },
   "transmittals": {

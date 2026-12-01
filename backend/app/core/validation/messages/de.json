@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "Die geplanten {pct} % für {period} widersprechen den {other_pct} % für {other}; ein kumulierter Plan fällt nie.",
       "suggestion": "Korrigieren Sie die Planprozente so, dass sie von Periode zu Periode steigen."
+    },
+    "location_hierarchy": {
+      "fail": "Ein {kind} kann nicht unter einem {parent_kind} ({ref}) liegen; die Hierarchie lautet Baustelle > Gebäude > Geschoss > Zone, Raum oder Rasterfeld.",
+      "suggestion": "Wählen Sie ein übergeordnetes Element einer höheren Art oder ändern Sie die Art dieses Standorts."
+    },
+    "location_polygon": {
+      "fail": "Die Kontur von {ref} hat {points} verwendbare Punkte; eine Kontur braucht mindestens 3 Punkte innerhalb des Blatts (0 bis 1).",
+      "suggestion": "Zeichnen Sie die Kontur auf dem Blatt mit mindestens drei Ecken neu."
+    },
+    "location_code_taken": {
+      "fail": "Der Code {code} wird bereits von einem anderen Standort dieses Projekts verwendet.",
+      "suggestion": "Wählen Sie einen Code, der im Projekt eindeutig ist."
+    },
+    "zone_progress_regression": {
+      "fail": "{ref} fällt von {previous} % auf {new} %; der Zonenfortschritt steigt normalerweise nur.",
+      "suggestion": "Prüfen Sie die Ablesung oder vermerken Sie, warum Arbeit entfernt oder wiederholt wurde."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "Für {ref} gibt es kein Foto und keine Notiz als Nachweis, und dieses Projekt verlangt Nachweise für den Fortschritt.",
+      "suggestion": "Hängen Sie ein Foto an oder ergänzen Sie eine Notiz, was auf der Baustelle geprüft wurde."
     }
   },
   "transmittals": {

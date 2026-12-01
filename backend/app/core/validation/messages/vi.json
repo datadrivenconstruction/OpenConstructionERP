@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "{pct}% kế hoạch cho {period} mâu thuẫn với {other_pct}% kế hoạch cho {other}; kế hoạch lũy kế không bao giờ giảm.",
       "suggestion": "Hãy sửa các tỷ lệ phần trăm kế hoạch để chúng tăng dần từ kỳ này sang kỳ khác."
+    },
+    "location_hierarchy": {
+      "fail": "{kind} không thể nằm dưới {parent_kind} ({ref}); phân cấp là công trường > tòa nhà > tầng > khu vực, phòng hoặc ô lưới.",
+      "suggestion": "Chọn mục cha thuộc loại cao hơn, hoặc đổi loại của vị trí này."
+    },
+    "location_polygon": {
+      "fail": "Đường viền của {ref} có {points} điểm dùng được; đường viền cần ít nhất 3 điểm nằm trong bản vẽ (từ 0 đến 1).",
+      "suggestion": "Vẽ lại đường viền trên bản vẽ với ít nhất ba góc."
+    },
+    "location_code_taken": {
+      "fail": "Mã {code} đã được dùng bởi một vị trí khác của dự án này.",
+      "suggestion": "Chọn mã duy nhất trong dự án."
+    },
+    "zone_progress_regression": {
+      "fail": "{ref} giảm từ {previous}% xuống {new}%; tiến độ khu vực thông thường chỉ tăng.",
+      "suggestion": "Kiểm tra số đo, hoặc ghi chú lý do công việc bị dỡ bỏ hoặc làm lại."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "{ref} không có ảnh hay ghi chú làm bằng chứng, và dự án này yêu cầu bằng chứng cho tiến độ.",
+      "suggestion": "Đính kèm ảnh hoặc thêm ghi chú mô tả những gì đã kiểm tra tại công trường."
     }
   },
   "transmittals": {

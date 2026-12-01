@@ -50,6 +50,7 @@ class InspectionCreate(BaseModel):
     result: str | None = Field(default=None, pattern=r"^(pass|fail|partial)$")
     checklist_data: list[ChecklistEntry] = Field(default_factory=list)
     metadata: dict[str, Any] = Field(default_factory=dict)
+    location_id: UUID | None = None
 
 
 class InspectionUpdate(BaseModel):
@@ -78,6 +79,7 @@ class InspectionUpdate(BaseModel):
     result: str | None = Field(default=None, pattern=r"^(pass|fail|partial)$")
     checklist_data: list[ChecklistEntry] | None = None
     metadata: dict[str, Any] | None = None
+    location_id: UUID | None = None
 
 
 class InspectionResponse(BaseModel):
@@ -113,6 +115,7 @@ class InspectionResponse(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict, validation_alias="metadata_")
     created_at: datetime
     updated_at: datetime
+    location_id: UUID | None = None
 
 
 class InspectionListResponse(BaseModel):

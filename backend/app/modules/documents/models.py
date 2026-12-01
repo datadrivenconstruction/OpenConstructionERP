@@ -217,6 +217,9 @@ class ProjectPhoto(Base):
     projection: Mapped[str | None] = mapped_column(String(24), nullable=True, default=None)
     preview_path: Mapped[str | None] = mapped_column(String(500), nullable=True, default=None)
 
+    # Shared project location (oe_locations_location); the free-text location fields stay as they are.
+    location_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
+
     def __repr__(self) -> str:
         return f"<ProjectPhoto {self.filename} ({self.category})>"
 

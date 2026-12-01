@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "De planlagte {pct} % for {period} strider mod {other_pct} % planlagt for {other}; en kumulativ plan falder aldrig.",
       "suggestion": "Ret de planlagte procenter, så de stiger fra periode til periode."
+    },
+    "location_hierarchy": {
+      "fail": "En {kind} kan ikke ligge under en {parent_kind} ({ref}); træet er byggeplads > bygning > niveau > zone, rum eller gitterområde.",
+      "suggestion": "Vælg en forælder af en højere type, eller ændr typen på denne lokation."
+    },
+    "location_polygon": {
+      "fail": "Konturen for {ref} har {points} brugbare punkter; en kontur skal have mindst 3 punkter inden for arket (0 til 1).",
+      "suggestion": "Tegn konturen om på arket med mindst tre hjørner."
+    },
+    "location_code_taken": {
+      "fail": "Koden {code} bruges allerede af en anden lokation i dette projekt.",
+      "suggestion": "Vælg en kode, der er unik inden for projektet."
+    },
+    "zone_progress_regression": {
+      "fail": "{ref} falder fra {previous} % til {new} %; zonens fremdrift stiger normalt kun.",
+      "suggestion": "Kontrollér aflæsningen, eller notér hvorfor arbejde er fjernet eller lavet om."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "{ref} har hverken foto eller note som dokumentation, og dette projekt kræver dokumentation for fremdrift.",
+      "suggestion": "Vedhæft et foto, eller tilføj en note om, hvad der blev kontrolleret på byggepladsen."
     }
   },
   "transmittals": {

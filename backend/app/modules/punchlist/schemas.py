@@ -80,6 +80,7 @@ class PunchItemCreate(BaseModel):
     rework_cost: str | None = Field(default=None, max_length=40)
     rework_cost_currency: str = Field(default="USD", max_length=3)
     metadata: dict[str, Any] = Field(default_factory=dict)
+    location_id: UUID | None = None
 
     @field_validator("rework_cost")
     @classmethod
@@ -144,6 +145,7 @@ class PunchItemUpdate(BaseModel):
     rework_cost: str | None = Field(default=None, max_length=40)
     rework_cost_currency: str | None = Field(default=None, max_length=3)
     metadata: dict[str, Any] | None = None
+    location_id: UUID | None = None
 
     @field_validator("rework_cost")
     @classmethod
@@ -219,6 +221,7 @@ class PunchItemResponse(BaseModel):
     reopen_history: list[dict[str, Any]] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
+    location_id: UUID | None = None
 
 
 class PunchItemListResponse(BaseModel):

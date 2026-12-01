@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "De planlagte {pct} % for {period} strider mot {other_pct} % planlagt for {other}; en kumulativ plan synker aldri.",
       "suggestion": "Rett de planlagte prosentene slik at de stiger fra periode til periode."
+    },
+    "location_hierarchy": {
+      "fail": "En {kind} kan ikke ligge under en {parent_kind} ({ref}); hierarkiet er byggeplass > bygning > etasje > sone, rom eller rutenettområde.",
+      "suggestion": "Velg en overordnet av høyere type, eller endre typen på denne lokasjonen."
+    },
+    "location_polygon": {
+      "fail": "Omrisset til {ref} har {points} brukbare punkter; et omriss trenger minst 3 punkter innenfor arket (0 til 1).",
+      "suggestion": "Tegn omrisset på nytt på arket med minst tre hjørner."
+    },
+    "location_code_taken": {
+      "fail": "Koden {code} brukes allerede av en annen lokasjon i dette prosjektet.",
+      "suggestion": "Velg en kode som er unik i prosjektet."
+    },
+    "zone_progress_regression": {
+      "fail": "{ref} faller fra {previous} % til {new} %; fremdriften i en sone stiger normalt bare.",
+      "suggestion": "Kontroller avlesningen, eller noter hvorfor arbeid er fjernet eller gjort om."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "{ref} har verken bilde eller notat som dokumentasjon, og dette prosjektet krever dokumentasjon for fremdrift.",
+      "suggestion": "Legg ved et bilde eller et notat om hva som ble kontrollert på byggeplassen."
     }
   },
   "transmittals": {

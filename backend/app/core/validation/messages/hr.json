@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "Planiranih {pct} % za {period} proturječi s {other_pct} % planiranih za {other}; kumulativni plan nikada ne pada.",
       "suggestion": "Ispravite planirane postotke tako da rastu od razdoblja do razdoblja."
+    },
+    "location_hierarchy": {
+      "fail": "{kind} ne može biti ispod elementa {parent_kind} ({ref}); hijerarhija je gradilište > zgrada > etaža > zona, prostorija ili područje mreže.",
+      "suggestion": "Odaberite nadređeni element višeg tipa ili promijenite tip ove lokacije."
+    },
+    "location_polygon": {
+      "fail": "Obris {ref} ima {points} upotrebljivih točaka; obris treba najmanje 3 točke unutar lista (0 do 1).",
+      "suggestion": "Ponovno nacrtajte obris na listu s najmanje tri kuta."
+    },
+    "location_code_taken": {
+      "fail": "Šifru {code} već koristi druga lokacija ovog projekta.",
+      "suggestion": "Odaberite šifru koja je jedinstvena unutar projekta."
+    },
+    "zone_progress_regression": {
+      "fail": "{ref} pada s {previous} % na {new} %; napredak zone obično samo raste.",
+      "suggestion": "Provjerite očitanje ili zabilježite zašto je rad uklonjen ili ponovljen."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "{ref} nema fotografiju ni bilješku kao dokaz, a ovaj projekt traži dokaze o napretku.",
+      "suggestion": "Priložite fotografiju ili dodajte bilješku o tome što je provjereno na gradilištu."
     }
   },
   "transmittals": {

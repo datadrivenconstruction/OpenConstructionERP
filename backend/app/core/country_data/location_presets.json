@@ -1,0 +1,109 @@
+{
+  "_doc": "Location coding presets for the locations module. A preset names how levels are coded when they are imported from model storeys (level_codes: regex over the lower-cased storey name -> code template, {n} is the first number found) and the default progress evidence rule. These are common conventions, not law: status to_verify means the convention has not been checked against a published national annex and the project team should confirm it. 'custom' applies no translation and keeps the storey name as typed.",
+  "iso19650": {
+    "label": "ISO 19650 generic",
+    "basis": "ISO 19650-2:2018 information container naming, level/location field",
+    "status": "to_verify",
+    "require_progress_evidence": false,
+    "level_codes": [
+      ["roof", "RF"],
+      ["basement|underground|cellar", "B{n}"],
+      ["mezzanine", "M{n}"],
+      ["ground", "00"],
+      ["level|floor|storey|story", "{n:02}"]
+    ]
+  },
+  "GB": {
+    "label": "United Kingdom (BS EN ISO 19650 UK National Annex)",
+    "basis": "BS EN ISO 19650-2:2018 UK National Annex, level codes ZZ/XX/00/01/B1/M1",
+    "status": "to_verify",
+    "require_progress_evidence": false,
+    "level_codes": [
+      ["roof", "RF"],
+      ["basement|lower ground", "B{n}"],
+      ["mezzanine", "M{n}"],
+      ["ground", "00"],
+      ["level|floor|storey", "{n:02}"]
+    ]
+  },
+  "DE": {
+    "label": "Deutschland (Geschossbezeichnung)",
+    "basis": "Common German storey naming UG/EG/OG/DG",
+    "status": "to_verify",
+    "require_progress_evidence": false,
+    "level_codes": [
+      ["dach|\\bdg\\b", "DG"],
+      ["untergeschoss|keller|ug|basement", "UG{n}"],
+      ["erdgeschoss|eg|ground", "EG"],
+      ["obergeschoss|og|level|floor", "OG{n}"]
+    ]
+  },
+  "FR": {
+    "label": "France (niveaux)",
+    "basis": "Common French level naming SS/RDC/R+n",
+    "status": "to_verify",
+    "require_progress_evidence": false,
+    "level_codes": [
+      ["toiture|terrasse|roof", "TT"],
+      ["sous-sol|ss|basement", "SS{n}"],
+      ["rez|rdc|ground", "RDC"],
+      ["etage|niveau|level|floor", "R+{n}"]
+    ]
+  },
+  "US": {
+    "label": "United States",
+    "basis": "Common US level naming B/L/RF (NCS level designators)",
+    "status": "to_verify",
+    "require_progress_evidence": false,
+    "level_codes": [
+      ["roof", "RF"],
+      ["basement|cellar", "B{n}"],
+      ["mezzanine", "M{n}"],
+      ["ground|first", "L1"],
+      ["level|floor|story", "L{n}"]
+    ]
+  },
+  "RU": {
+    "label": "Россия (этажи)",
+    "basis": "Common Russian floor numbering; basement as -n",
+    "status": "to_verify",
+    "require_progress_evidence": true,
+    "level_codes": [
+      ["кровл|roof", "КР"],
+      ["подвал|цокол|basement", "-{n}"],
+      ["этаж|level|floor", "{n:02}"]
+    ]
+  },
+  "KZ": {
+    "label": "Қазақстан / Казахстан",
+    "basis": "Common floor numbering, basement as -n",
+    "status": "to_verify",
+    "require_progress_evidence": true,
+    "level_codes": [
+      ["кровл|roof", "КР"],
+      ["подвал|basement", "-{n}"],
+      ["этаж|қабат|level|floor", "{n:02}"]
+    ]
+  },
+  "AE": {
+    "label": "United Arab Emirates",
+    "basis": "Common naming B/G/M/P/L with podium levels",
+    "status": "to_verify",
+    "require_progress_evidence": false,
+    "level_codes": [
+      ["roof", "RF"],
+      ["basement", "B{n}"],
+      ["podium", "P{n}"],
+      ["mezzanine", "M{n}"],
+      ["ground", "G"],
+      ["level|floor", "L{n}"]
+    ]
+  },
+  "custom": {
+    "label": "Custom",
+    "basis": "Storey names kept as typed",
+    "status": "verified",
+    "require_progress_evidence": false,
+    "level_codes": []
+  }
+}

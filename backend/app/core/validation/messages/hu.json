@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "A(z) {period} időszakra tervezett {pct}% ellentmond a(z) {other} időszakra tervezett {other_pct}%-nak; a halmozott terv sosem csökken.",
       "suggestion": "Javítsa a tervezett százalékokat úgy, hogy időszakról időszakra növekedjenek."
+    },
+    "location_hierarchy": {
+      "fail": "A(z) {kind} nem lehet a(z) {parent_kind} ({ref}) alatt; a hierarchia: építési terület > épület > szint > zóna, helyiség vagy rácsterület.",
+      "suggestion": "Válasszon magasabb típusú szülőt, vagy módosítsa ennek a helynek a típusát."
+    },
+    "location_polygon": {
+      "fail": "A(z) {ref} körvonalának {points} használható pontja van; a körvonalhoz legalább 3 pont kell a lapon belül (0–1).",
+      "suggestion": "Rajzolja újra a körvonalat a lapon legalább három sarokkal."
+    },
+    "location_code_taken": {
+      "fail": "A(z) {code} kódot a projekt egy másik helye már használja.",
+      "suggestion": "Válasszon a projekten belül egyedi kódot."
+    },
+    "zone_progress_regression": {
+      "fail": "A(z) {ref} {previous}%-ról {new}%-ra csökken; a zóna készültsége általában csak nő.",
+      "suggestion": "Ellenőrizze a leolvasást, vagy jegyezze fel, miért távolítottak el vagy csináltak újra munkát."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "A(z) {ref} esetén nincs fotó vagy jegyzet bizonyítékként, és ez a projekt bizonyítékot követel a készültséghez.",
+      "suggestion": "Csatoljon fotót, vagy adjon hozzá jegyzetet arról, mit ellenőriztek a helyszínen."
     }
   },
   "transmittals": {

@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "{pct}% yang direncanakan untuk {period} bertentangan dengan {other_pct}% untuk {other}; rencana kumulatif tidak pernah turun.",
       "suggestion": "Perbaiki persentase rencana agar naik dari satu periode ke periode berikutnya."
+    },
+    "location_hierarchy": {
+      "fail": "{kind} tidak boleh berada di bawah {parent_kind} ({ref}); hierarkinya adalah lokasi proyek > gedung > lantai > zona, ruangan atau area grid.",
+      "suggestion": "Pilih induk dengan jenis yang lebih tinggi, atau ubah jenis lokasi ini."
+    },
+    "location_polygon": {
+      "fail": "Garis batas {ref} memiliki {points} titik yang dapat dipakai; garis batas memerlukan minimal 3 titik di dalam lembar (0 sampai 1).",
+      "suggestion": "Gambar ulang garis batas pada lembar dengan minimal tiga sudut."
+    },
+    "location_code_taken": {
+      "fail": "Kode {code} sudah dipakai oleh lokasi lain di proyek ini.",
+      "suggestion": "Pilih kode yang unik di dalam proyek."
+    },
+    "zone_progress_regression": {
+      "fail": "{ref} turun dari {previous}% menjadi {new}%; progres zona biasanya hanya naik.",
+      "suggestion": "Periksa pembacaan, atau catat alasan pekerjaan dibongkar atau dikerjakan ulang."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "{ref} tidak memiliki foto atau catatan sebagai bukti, dan proyek ini mewajibkan bukti untuk progres.",
+      "suggestion": "Lampirkan foto atau tambahkan catatan tentang apa yang diperiksa di lapangan."
     }
   },
   "transmittals": {

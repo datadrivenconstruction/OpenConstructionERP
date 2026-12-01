@@ -8,6 +8,7 @@ Tables:
 """
 
 import uuid
+from decimal import Decimal
 
 from sqlalchemy import (
     JSON,
@@ -164,6 +165,13 @@ class ProgressEntry(Base):
         default=dict,
         server_default="{}",
     )
+    # Zone progress (see app.modules.progress.zones). A row with location_id set is a reading of one
+    # zone; legacy project-level readers skip such rows, and position readers see the rollup row the
+    # zone write appends after it.
+    location_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
+    activity_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
+    work_package: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    quantity_done: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
 
     def __repr__(self) -> str:
         return f"<ProgressEntry position={self.boq_position_id} period={self.period_label} pct={self.percent_complete}>"
@@ -201,6 +209,8 @@ class ProgressPlan(Base):
         server_default="0",
     )
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Planned cumulative percent of one zone; NULL is the project-level S-curve point.
+    location_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
 
     def __repr__(self) -> str:
         return f"<ProgressPlan project={self.project_id} period={self.period_label} planned={self.planned_pct}>"

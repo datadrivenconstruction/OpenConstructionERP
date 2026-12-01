@@ -212,8 +212,13 @@ class PunchListService:
     ) -> PunchItem:
         """Create a new punch list item."""
         await self._verify_contract_project(data.contract_id, data.project_id)
+        if data.location_id is not None:
+            from app.modules.locations.service import ensure_location_in_project  # noqa: PLC0415
+
+            await ensure_location_in_project(self.session, data.project_id, data.location_id)
         item = PunchItem(
             project_id=data.project_id,
+            location_id=data.location_id,
             contract_id=data.contract_id,
             title=data.title,
             description=data.description,
@@ -340,6 +345,10 @@ class PunchListService:
         item = await self.get_item(item_id)
 
         fields = data.model_dump(exclude_unset=True)
+        if fields.get("location_id") is not None:
+            from app.modules.locations.service import ensure_location_in_project  # noqa: PLC0415
+
+            await ensure_location_in_project(self.session, item.project_id, fields["location_id"])
         if "contract_id" in fields:
             await self._verify_contract_project(fields["contract_id"], item.project_id)
         if "metadata" in fields:

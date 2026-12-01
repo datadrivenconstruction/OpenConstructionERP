@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "{period} の計画 {pct}% は {other} の計画 {other_pct}% と矛盾します。累計計画は減少しません。",
       "suggestion": "計画の割合が期間ごとに増えるように修正してください。"
+    },
+    "location_hierarchy": {
+      "fail": "{kind}は{parent_kind}（{ref}）の下に置けません。階層は 現場 > 建物 > 階 > ゾーン・部屋・グリッドエリア です。",
+      "suggestion": "上位の種別の親を選ぶか、この場所の種別を変更してください。"
+    },
+    "location_polygon": {
+      "fail": "{ref}のアウトラインには有効な点が{points}個あります。アウトラインにはシート内（0〜1）に少なくとも3点が必要です。",
+      "suggestion": "シート上で、3つ以上の角を持つようにアウトラインを描き直してください。"
+    },
+    "location_code_taken": {
+      "fail": "コード{code}は、このプロジェクトの別の場所で既に使われています。",
+      "suggestion": "プロジェクト内で一意のコードを選んでください。"
+    },
+    "zone_progress_regression": {
+      "fail": "{ref}が{previous}%から{new}%に下がっています。ゾーンの進捗は通常、上がるだけです。",
+      "suggestion": "測定値を確認するか、作業を撤去または手直しした理由を記録してください。"
+    },
+    "zone_progress_unevidenced": {
+      "fail": "{ref}には証拠となる写真もメモもありませんが、このプロジェクトでは進捗に証拠が必要です。",
+      "suggestion": "写真を添付するか、現場で確認した内容を説明するメモを追加してください。"
     }
   },
   "transmittals": {

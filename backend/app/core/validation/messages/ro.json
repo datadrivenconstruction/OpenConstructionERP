@@ -1961,6 +1961,26 @@
     "plan_order": {
       "fail": "Cei {pct} % planificați pentru {period} contrazic cei {other_pct} % planificați pentru {other}; un plan cumulat nu scade niciodată.",
       "suggestion": "Corectați procentele planificate astfel încât să crească de la o perioadă la alta."
+    },
+    "location_hierarchy": {
+      "fail": "Un element {kind} nu poate fi sub un element {parent_kind} ({ref}); ierarhia este șantier > clădire > nivel > zonă, încăpere sau zonă de grilă.",
+      "suggestion": "Alegeți un părinte de tip superior sau schimbați tipul acestei locații."
+    },
+    "location_polygon": {
+      "fail": "Conturul lui {ref} are {points} puncte utilizabile; un contur necesită cel puțin 3 puncte în interiorul planșei (0 până la 1).",
+      "suggestion": "Redesenați conturul pe planșă cu cel puțin trei colțuri."
+    },
+    "location_code_taken": {
+      "fail": "Codul {code} este deja folosit de altă locație a acestui proiect.",
+      "suggestion": "Alegeți un cod unic în cadrul proiectului."
+    },
+    "zone_progress_regression": {
+      "fail": "{ref} scade de la {previous}% la {new}%; progresul unei zone, în mod normal, doar crește.",
+      "suggestion": "Verificați citirea sau notați de ce lucrările au fost eliminate ori refăcute."
+    },
+    "zone_progress_unevidenced": {
+      "fail": "{ref} nu are fotografie sau notă drept dovadă, iar acest proiect cere dovezi pentru progres.",
+      "suggestion": "Atașați o fotografie sau adăugați o notă care descrie ce s-a verificat pe șantier."
     }
   },
   "transmittals": {
