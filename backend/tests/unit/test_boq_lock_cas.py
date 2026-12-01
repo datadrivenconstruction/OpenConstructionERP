@@ -21,19 +21,19 @@ from pathlib import Path
 import pytest
 
 
-def _load_router_ast() -> ast.Module:
+def _load_ast(module: str) -> ast.Module:
     here = Path(__file__).resolve()
     repo = here.parents[2]
-    router = repo / "app" / "modules" / "boq" / "router.py"
-    return ast.parse(router.read_text(encoding="utf-8"), filename=str(router))
+    source = repo / "app" / "modules" / "boq" / f"{module}.py"
+    return ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
 
 
-def _find_handler(name: str) -> ast.AsyncFunctionDef:
-    tree = _load_router_ast()
+def _find_handler(name: str, module: str = "router") -> ast.AsyncFunctionDef:
+    tree = _load_ast(module)
     for node in ast.walk(tree):
         if isinstance(node, ast.AsyncFunctionDef) and node.name == name:
             return node
-    pytest.fail(f"handler {name} not found in boq.router")
+    pytest.fail(f"handler {name} not found in boq.{module}")
 
 
 def _has_where_is_locked_false(fn: ast.AsyncFunctionDef) -> bool:
@@ -87,7 +87,7 @@ def test_lock_boq_uses_cas() -> None:
 
     Pure READ -> CHECK -> UPDATE re-opens the TOCTOU race that B7 closes.
     """
-    fn = _find_handler("lock_boq")
+    fn = _find_handler("lock_boq", "service")
     assert _has_where_is_locked_false(fn), (
         "lock_boq no longer constrains its UPDATE to is_locked=false — "
         "the TOCTOU race against a second concurrent lock is back"
@@ -99,7 +99,7 @@ def test_lock_boq_inspects_rowcount() -> None:
 
     Pin the conflict-detection step so a refactor can't silently drop it.
     """
-    fn = _find_handler("lock_boq")
+    fn = _find_handler("lock_boq", "service")
     assert _checks_rowcount(fn), (
         "lock_boq runs a CAS UPDATE but never inspects rowcount — race losers won't get a 409 Conflict"
     )

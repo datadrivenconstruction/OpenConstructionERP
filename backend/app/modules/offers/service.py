@@ -776,6 +776,13 @@ class OfferService:
         offer = await self.get(offer_id)
         if offer.status not in ("sent", "expired"):
             raise _conflict("offer_not_sent", "Only a sent offer can be accepted.")
+        if data.create_contract and any(
+            r.contract_id for r in await self.repo.revisions(offer.group_id) if r.id != offer.id
+        ):
+            raise _conflict(
+                "contract_exists",
+                "An earlier revision of this offer already awarded a contract. Change that contract instead.",
+            )
         ticked = set(data.optional_ordinals)
         figures = pricing.accepted_figures(offer.lines or [], offer.instalments or [], ticked, currency=offer.currency,
                                            tax_mode=offer.tax_mode)  # fmt: skip
@@ -795,20 +802,20 @@ class OfferService:
         if data.create_contract:
             contract_id, milestones = await self._award(offer, figures, user_id, data.accepted_on or date.today())
             offer.contract_id = contract_id
-        if offer.boq_id:
-            from app.modules.boq.models import BOQ
-
-            boq = await self.session.get(BOQ, offer.boq_id)
-            if boq is not None:
-                boq.is_locked = True
         await self.session.flush()
+        if offer.boq_id:
+            from app.modules.boq.service import BOQService
+
+            # An already locked bill stays as it is; the lock expires the session, hence the refresh.
+            await BOQService(self.session).lock_boq(offer.boq_id, user_id, reason=f"Offer {offer.number} accepted")
+            await self.session.refresh(offer)
         return offer, contract_id, milestones
 
     async def _award(
         self, offer: Offer, figures: dict[str, Any], user_id: str | None, accepted_on: date
     ) -> tuple[uuid.UUID, int]:
-        from app.modules.contracts.models import Contract, ContractMilestone, ContractSecurity
-        from app.modules.contracts.service import ContractsService
+        from app.modules.contracts.models import Contract, ContractLine, ContractMilestone, ContractSecurity
+        from app.modules.contracts.service import BOQ_POSITION_META_KEY, ContractsService
 
         payload = pricing.contract_payload(
             {
@@ -830,6 +837,20 @@ class OfferService:
             created_by=user_id,
         )  # fmt: skip
         self.session.add(contract)
+        await self.session.flush()
+        for idx, ln in enumerate(
+            r for r in figures["lines"] if r.get("kind") != "section" and r.get("role") in pricing.COUNTED_ROLES
+        ):
+            line = ContractLine(
+                contract_id=contract.id, code=str(ln.get("ordinal") or "")[:80], description=str(ln.get("description") or ""),
+                scope_section=str(ln.get("section") or "")[:255] or None, line_type="fee" if ln.get("role") == "markup" else "work",
+                unit=str(ln.get("unit") or "")[:20] or None, quantity=pricing.dec(ln.get("quantity")),
+                unit_rate=pricing.dec(ln.get("unit_rate")), total_value=pricing.dec(ln.get("total")), order_index=idx,
+            )  # fmt: skip
+            line.metadata_ = {"offer_id": str(offer.id), "offer_role": ln.get("role")}
+            if ln.get("position_id"):
+                line.metadata_[BOQ_POSITION_META_KEY] = str(ln["position_id"])
+            self.session.add(line)
         await self.session.flush()
         svc = ContractsService(self.session)
         for row, due in zip(payload["milestones"], [r.get("due") or {} for r in figures["schedule"]], strict=True):

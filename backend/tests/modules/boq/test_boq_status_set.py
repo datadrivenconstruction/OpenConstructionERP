@@ -157,15 +157,21 @@ def test_every_seeded_status_also_satisfies_the_update_schema() -> None:
 def test_the_lock_and_unlock_transitions_write_permitted_states() -> None:
     """Locking a bill approves it, and the state it lands in must be in the set.
 
-    ``lock_boq`` and ``unlock_boq`` are the only state transitions a BOQ has.
+    ``BOQService.lock_boq`` and the router's ``unlock_boq`` are the only state transitions a BOQ has.
     They set the column through a compare-and-swap UPDATE rather than through
     ``BOQUpdate``, so nothing validates what they write either.
     """
     router = APP_ROOT / "modules" / "boq" / "router.py"
     tree = ast.parse(router.read_text(encoding="utf-8"), filename=str(router))
+    service = APP_ROOT / "modules" / "boq" / "service.py"
+    lock = next(
+        n
+        for n in ast.walk(ast.parse(service.read_text(encoding="utf-8"), filename=str(service)))
+        if isinstance(n, ast.AsyncFunctionDef) and n.name == "lock_boq"
+    )
 
     written: set[str] = set()
-    for node in ast.walk(tree):
+    for node in [*ast.walk(tree), *ast.walk(lock)]:
         if not isinstance(node, ast.Call):
             continue
         func = node.func

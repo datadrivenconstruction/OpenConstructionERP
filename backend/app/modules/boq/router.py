@@ -1870,12 +1870,6 @@ async def lock_boq(
     the loser can distinguish the second case via the message and
     just refresh.
     """
-    from datetime import datetime
-
-    from sqlalchemy import update as sa_update
-
-    from app.modules.boq.models import BOQ
-
     # IDOR guard - lock is a state transition; mirror duplicate_boq and the
     # PATCH/DELETE routes so a boq.update holder cannot lock a BOQ on a
     # project they are not a member of (admins bypass inside the helper).
@@ -1885,23 +1879,7 @@ async def lock_boq(
     # 409 you'd otherwise get from a race-loser-or-missing row).
     await service.get_boq(boq_id)  # raises 404 if missing
 
-    now_iso = datetime.now(UTC).isoformat()
-    stmt = (
-        sa_update(BOQ)
-        .where(BOQ.id == boq_id)
-        .where(BOQ.is_locked == False)  # noqa: E712 - SQLAlchemy needs explicit ==
-        .values(
-            is_locked=True,
-            approved_by=user_id,
-            approved_at=now_iso,
-            status="final",
-        )
-    )
-    result = await service.session.execute(stmt)
-    await service.session.flush()
-    service.session.expire_all()
-
-    if result.rowcount == 0:  # type: ignore[union-attr]
+    if not await service.lock_boq(boq_id, user_id):
         # Lost the race. Surface a 409 so the client can decide whether
         # to refresh or surface an "already locked" message.
         raise HTTPException(
@@ -1909,50 +1887,7 @@ async def lock_boq(
             detail=translate("errors.boq_already_locked", locale=get_locale()),
         )
 
-    # FSM audit row - record draft -> final transition in oe_activity_log
-    # so the entity lifecycle has the same audit footprint as the other
-    # FSM-managed entities. Best-effort: if audit write fails (e.g. table
-    # not present in a partial migration), we still return the locked
-    # BOQ - the CAS UPDATE above already committed the status change.
-    try:
-        from app.core.audit_log import log_activity
-
-        await log_activity(
-            service.session,
-            actor_id=str(user_id),
-            entity_type="boq",
-            entity_id=str(boq_id),
-            action="status_changed",
-            from_status="draft",
-            to_status="final",
-            reason="Locked via /boqs/{id}/lock",
-            metadata={"approved_at": now_iso, "approved_by": str(user_id)},
-        )
-    except Exception:
-        _log.exception("FSM audit write skipped for BOQ %s lock", boq_id)
-
-    # The first lock freezes the contract quantities the quantity check reads.
-    # Saving a measurement sheet later writes its total into the bill quantity,
-    # so without this the tendered figure is gone once the site measures. A bill
-    # that already names a baseline keeps it, and a failed capture leaves the
-    # lock standing (it runs in its own savepoint).
-    from app.modules.boq.quantity_baseline import capture_baseline_on_lock
-
-    await capture_baseline_on_lock(service.session, boq_id, user_id=user_id)
-
     boq = await service.get_boq(boq_id)
-
-    # OC-41: Locking a BOQ should create budget lines in the cost model so
-    # the Finance tab reflects the locked estimate immediately. Previously
-    # the event was published but had no subscriber, leaving Finance at $0.
-    try:
-        from app.modules.costmodel.service import CostModelService
-
-        cm_svc = CostModelService(service.session)
-        await cm_svc.generate_budget_from_boq(boq.project_id, boq_id)
-    except Exception:
-        _log.exception("Budget line generation skipped for BOQ %s lock", boq_id)
-
     return BOQResponse.model_validate(boq)
 
 

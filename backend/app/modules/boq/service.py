@@ -2413,6 +2413,59 @@ class BOQService:
         self.activity_repo = ActivityLogRepository(session)
         self.quantity_link_repo = QuantityLinkRepository(session)
 
+    async def lock_boq(self, boq_id: uuid.UUID, user_id: Any, *, reason: str = "Locked via /boqs/{id}/lock") -> bool:
+        """Lock a bill: approver, final status, audit row, quantity baseline and budget lines.
+
+        A single compare-and-swap UPDATE closes the race of two concurrent lockers (audit B7 / CC4).
+        Returns ``False`` without side effects when the bill is missing or already locked.
+        """
+        from sqlalchemy import update as sa_update
+
+        now_iso = datetime.now(UTC).isoformat()
+        stmt = (
+            sa_update(BOQ)
+            .where(BOQ.id == boq_id)
+            .where(BOQ.is_locked == False)  # noqa: E712 - SQLAlchemy needs explicit ==
+            .values(is_locked=True, approved_by=user_id, approved_at=now_iso, status="final")
+        )
+        result = await self.session.execute(stmt)
+        await self.session.flush()
+        self.session.expire_all()
+        if result.rowcount == 0:  # type: ignore[union-attr]
+            return False
+
+        try:
+            from app.core.audit_log import log_activity
+
+            await log_activity(
+                self.session,
+                actor_id=str(user_id),
+                entity_type="boq",
+                entity_id=str(boq_id),
+                action="status_changed",
+                from_status="draft",
+                to_status="final",
+                reason=reason,
+                metadata={"approved_at": now_iso, "approved_by": str(user_id)},
+            )
+        except Exception:
+            logger.exception("FSM audit write skipped for BOQ %s lock", boq_id)
+
+        # The first lock freezes the contract quantities the quantity check reads; a bill that
+        # already names a baseline keeps it, and a failed capture leaves the lock standing.
+        from app.modules.boq.quantity_baseline import capture_baseline_on_lock
+
+        await capture_baseline_on_lock(self.session, boq_id, user_id=user_id)
+
+        boq = await self.boq_repo.get_by_id(boq_id)
+        try:
+            from app.modules.costmodel.service import CostModelService
+
+            await CostModelService(self.session).generate_budget_from_boq(boq.project_id, boq_id)
+        except Exception:
+            logger.exception("Budget line generation skipped for BOQ %s lock", boq_id)
+        return True
+
     async def _ensure_not_locked(self, boq_id: uuid.UUID) -> BOQ:
         """Load a BOQ and raise 409 Conflict if it is locked.
 
