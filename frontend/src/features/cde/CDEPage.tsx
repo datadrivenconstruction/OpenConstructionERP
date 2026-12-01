@@ -53,6 +53,7 @@ import {
   type TransitionPayload,
 } from './api';
 import { CDEApprovalPresetsCard } from './CDEApprovalPresetsCard';
+import { CDENamingCard } from './CDENamingCard';
 import { CDEHistoryDrawer } from './CDEHistoryDrawer';
 import { CDETransmittalsBadge } from './CDETransmittalsBadge';
 import { CDESetupWizard } from './CDESetupWizard';
@@ -1922,6 +1923,9 @@ export function CDEPage() {
           the CDE gates (see backend/app/modules/cde/service.py
           apply_approval_preset). Renders whenever a project is in context. */}
       {projectId && <CDEApprovalPresetsCard projectId={projectId} />}
+
+      {/* Document naming mask: preset, code lists, enforcement, folder overrides. */}
+      {projectId && <CDENamingCard projectId={projectId} />}
 
       {/* Summary cards — fed by the /cde/stats aggregate endpoint. Shows the
           full ISO 19650 lifecycle (Total + every state) so users can see how

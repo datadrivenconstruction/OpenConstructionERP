@@ -1,6 +1,8 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { NamingRefusalNotice } from '@/features/cde/NamingRefusalNotice';
+import { namingRefusalFrom, renamedFile, type NamingRefusal } from '@/features/cde/naming';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -727,6 +729,9 @@ export function DocumentsPage() {
   const addQueueTask = useUploadQueueStore((s) => s.addTask);
   const updateQueueTask = useUploadQueueStore((s) => s.updateTask);
 
+  // Files the naming mask refused, kept so the user can retry under the suggested name.
+  const [namingRefusals, setNamingRefusals] = useState<{ id: string; file: File; refusal: NamingRefusal }[]>([]);
+
   const handleUpload = useCallback(async (files: FileList | File[]) => {
     if (!projectId) {
       addToast({
@@ -787,7 +792,19 @@ export function DocumentsPage() {
 
           if (!response.ok) {
             let detail = file.name;
-            try { const body = await response.json(); if (body?.detail) detail = body.detail; } catch { /* */ }
+            let body: unknown = null;
+            try { body = await response.json(); } catch { /* */ }
+            const refusal = namingRefusalFrom(body);
+            if (refusal) {
+              detail = t('cde.naming.refused', {
+                defaultValue: '"{{name}}" does not follow the naming mask.',
+                name: file.name,
+              });
+              setNamingRefusals((prev) => [...prev, { id: taskId, file, refusal }]);
+            } else {
+              const d = (body as { detail?: unknown } | null)?.detail;
+              if (typeof d === 'string' && d) detail = d;
+            }
             updateQueueTask(taskId, { status: 'error', error: detail, completedAt: Date.now() });
           } else {
             updateQueueTask(taskId, {
@@ -954,6 +971,22 @@ export function DocumentsPage() {
       ]} />
 
       {/* No-project warning removed: the early return above already handles !projectId */}
+
+      {namingRefusals.length > 0 && (
+        <div className="space-y-2">
+          {namingRefusals.map((r) => (
+            <NamingRefusalNotice
+              key={r.id}
+              refusal={r.refusal}
+              onDismiss={() => setNamingRefusals((prev) => prev.filter((x) => x.id !== r.id))}
+              onUseSuggestion={(name) => {
+                setNamingRefusals((prev) => prev.filter((x) => x.id !== r.id));
+                void handleUpload([renamedFile(r.file, name)]);
+              }}
+            />
+          ))}
+        </div>
+      )}
 
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <PageHeader
