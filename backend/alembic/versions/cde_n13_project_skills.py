@@ -3,7 +3,7 @@
 """project skills: per-project rules for people and AI, with version snapshots
 
 Revision ID: cde_n13_project_skills
-Revises: vqlk01_quantity_link_inherit
+Revises: cde_n11_openings
 Create Date: 2026-12-01
 """
 
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "cde_n13_project_skills"
-down_revision: str | Sequence[str] | None = "vqlk01_quantity_link_inherit"
+down_revision: str | Sequence[str] | None = "cde_n11_openings"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

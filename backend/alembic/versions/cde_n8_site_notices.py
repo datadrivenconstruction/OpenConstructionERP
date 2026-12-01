@@ -6,7 +6,7 @@ Creates ``oe_site_notices_notice``, ``oe_site_notices_remark`` and
 database whose tables came from the models is a no-op.
 
 Revision ID: cde_n8_site_notices
-Revises: vqlk01_quantity_link_inherit
+Revises: cde_n7_site_walks
 Create Date: 2026-12-01
 """
 
@@ -16,7 +16,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "cde_n8_site_notices"
-down_revision = "vqlk01_quantity_link_inherit"
+down_revision = "cde_n7_site_walks"
 branch_labels = None
 depends_on = None
 

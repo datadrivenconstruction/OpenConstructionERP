@@ -11,7 +11,7 @@ Guarded: a database where the table was never created (it is built from the
 models on first start) is left alone.
 
 Revision ID: cde_n20_meeting_minutes_revisions
-Revises: vqlk01_quantity_link_inherit
+Revises: cde_n16_document_tables
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "cde_n20_meeting_minutes_revisions"
-down_revision: Union[str, Sequence[str], None] = "vqlk01_quantity_link_inherit"
+down_revision: Union[str, Sequence[str], None] = "cde_n16_document_tables"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

@@ -15,7 +15,7 @@ Idempotent - inspector-guarded so a re-run on a partially migrated DB skips
 what is already there.
 
 Revision ID: cde_n4_issues_register
-Revises: vqlk01_quantity_link_inherit
+Revises: cde_n2_design_sheet_sets
 Create Date: 2026-12-01
 """
 
@@ -29,7 +29,7 @@ from alembic import op
 from app.database import GUID
 
 revision: str = "cde_n4_issues_register"
-down_revision: str | Sequence[str] | None = "vqlk01_quantity_link_inherit"
+down_revision: str | Sequence[str] | None = "cde_n2_design_sheet_sets"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

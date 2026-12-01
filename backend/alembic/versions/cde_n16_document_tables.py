@@ -11,7 +11,7 @@ Idempotent - inspector-guarded so a re-run on a partially-migrated DB skips
 tables that already exist.
 
 Revision ID: cde_n16_document_tables
-Revises: vqlk01_quantity_link_inherit
+Revises: cde_n14_norms_registry
 Create Date: 2026-12-01
 """
 
@@ -23,7 +23,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "cde_n16_document_tables"
-down_revision: str | Sequence[str] | None = "vqlk01_quantity_link_inherit"
+down_revision: str | Sequence[str] | None = "cde_n14_norms_registry"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

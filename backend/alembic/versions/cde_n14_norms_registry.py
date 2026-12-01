@@ -12,7 +12,7 @@ Idempotent: every table and index is guarded, so a database built by
 ``create_all`` and stamped is left as it is.
 
 Revision ID: cde_n14_norms_registry
-Revises: vqlk01_quantity_link_inherit
+Revises: cde_n13_project_skills
 Create Date: 2026-12-01
 """
 
@@ -27,7 +27,7 @@ from sqlalchemy.dialects import postgresql
 from app.modules.norms_registry.models import SEARCH_VECTOR_SQL
 
 revision: str = "cde_n14_norms_registry"
-down_revision: str | Sequence[str] | None = "vqlk01_quantity_link_inherit"
+down_revision: str | Sequence[str] | None = "cde_n13_project_skills"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

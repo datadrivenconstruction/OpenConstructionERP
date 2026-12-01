@@ -12,7 +12,7 @@ plan points; free-text location fields are left as they are. Progress entries al
 Strictly additive and idempotent: every create and add is guarded by the inspector.
 
 Revision ID: cde_n10_locations_zone_progress
-Revises: vqlk01_quantity_link_inherit
+Revises: cde_n8_site_notices
 Create Date: 2026-12-01
 """
 
@@ -24,7 +24,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "cde_n10_locations_zone_progress"
-down_revision: str | Sequence[str] | None = "vqlk01_quantity_link_inherit"
+down_revision: str | Sequence[str] | None = "cde_n8_site_notices"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

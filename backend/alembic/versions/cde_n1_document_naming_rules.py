@@ -8,7 +8,7 @@ block. Strictly additive; no existing row changes. Inspector-guarded so a
 re-run on a partially migrated database skips what exists.
 
 Revision ID: cde_n1_document_naming_rules
-Revises: vqlk01_quantity_link_inherit
+Revises: cde_n17_saml_signed_links
 Create Date: 2026-12-01
 """
 
@@ -20,7 +20,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "cde_n1_document_naming_rules"
-down_revision: str | Sequence[str] | None = "vqlk01_quantity_link_inherit"
+down_revision: str | Sequence[str] | None = "cde_n17_saml_signed_links"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -10,7 +10,7 @@ Same conventions as v74: names written out and equal to the model, every step
 inspector-guarded so a database ``create_all`` already built is left as it is.
 
 Revision ID: cde_n2_design_sheet_sets
-Revises: vqlk01_quantity_link_inherit
+Revises: cde_n1_document_naming_rules
 Create Date: 2026-12-01
 """
 
@@ -24,7 +24,7 @@ from alembic import op
 from app.database import GUID
 
 revision: str = "cde_n2_design_sheet_sets"
-down_revision: str | Sequence[str] | None = "vqlk01_quantity_link_inherit"
+down_revision: str | Sequence[str] | None = "cde_n1_document_naming_rules"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

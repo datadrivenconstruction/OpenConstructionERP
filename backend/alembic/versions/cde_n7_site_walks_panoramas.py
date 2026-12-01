@@ -6,7 +6,7 @@ Adds the panorama flag, projection and preview path to ``oe_documents_photo``
 and creates the dated site walk with its ordered capture points.
 
 Revision ID: cde_n7_site_walks
-Revises: vqlk01_quantity_link_inherit
+Revises: cde_n5_issue_location_anchors
 Create Date: 2026-12-01
 """
 
@@ -18,7 +18,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "cde_n7_site_walks"
-down_revision: str | Sequence[str] | None = "vqlk01_quantity_link_inherit"
+down_revision: str | Sequence[str] | None = "cde_n5_issue_location_anchors"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
