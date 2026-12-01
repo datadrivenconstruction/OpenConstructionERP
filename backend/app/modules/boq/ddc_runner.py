@@ -450,21 +450,45 @@ def _measure_si(row: dict[str, Any]) -> float | None:
     return None
 
 
-def _ifc_quantities(measures: list[tuple[str, str, float]]) -> dict[str, float]:
+def _norm(text: str) -> str:
+    return text.replace(" ", "").replace("_", "").lower()
+
+
+def _own_base_set(category: str) -> str:
+    """Normalised name of the element class's standard set, e.g. ``IfcWallStandardCase`` -> ``qtowallbasequantities``."""
+    stem = category.removeprefix("Ifc").removesuffix("StandardCase")
+    return _norm(f"Qto_{stem}BaseQuantities") if stem else ""
+
+
+def _ifc_quantities(measures: list[tuple[str, str, float]], category: str = "") -> dict[str, float]:
     """Area / Volume / Length / Height from an occurrence's SI measures.
 
-    Quantity sets (``Qto_*``, ``BaseQuantities``) win over property sets such as
-    ``Pset_Revit_Dimensions``, which many authoring tools export instead.
+    Set priority, applied deterministically: the element class's own base set
+    (``Qto_<Class>BaseQuantities``), then other quantity sets (``Qto_*``,
+    ``BaseQuantities``) in set-name order, then property sets such as
+    ``Pset_Revit_Dimensions``. Within the own set, the net quantity wins over gross.
     """
-    ranked = sorted(
-        (0 if s.startswith("Qto_") or s == "BaseQuantities" else 1, p.replace(" ", "").replace("_", "").lower(), v)
-        for s, p, v in measures
-        if v
-    )
+    own = _own_base_set(category)
+
+    def tier(set_name: str) -> int:
+        n = _norm(set_name)
+        if own and n == own:
+            return 0
+        return 1 if n.startswith("qto") or n == "basequantities" else 2
+
+    ranked = sorted((tier(s), _norm(s), _norm(p), v) for s, p, v in measures if v)
     out: dict[str, float] = {}
     for column, names in _IFC_QUANTITY_PREFERENCE.items():
         for name in names:
-            hit = next((v for _r, n, v in ranked if n == name), None)
+            hit = next((v for t, _s, n, v in ranked if t == 0 and n == name), None)
+            if hit is not None:
+                out[column] = hit
+                break
+    for column, names in _IFC_QUANTITY_PREFERENCE.items():
+        if column in out:
+            continue
+        for name in names:
+            hit = next((v for _t, _s, n, v in ranked if n == name), None)
             if hit is not None:
                 out[column] = hit
                 break
@@ -652,7 +676,7 @@ def flatten_ifc_workbook(drawing_xlsx: Path) -> tuple[list[str], list[dict[str, 
             "Level": ancestor_name(step_id, "IfcBuildingStorey") or None,
             "Building": ancestor_name(step_id, "IfcBuilding") or None,
         }
-        row.update(_ifc_quantities(measures.get(step_id, [])))
+        row.update(_ifc_quantities(measures.get(step_id, []), str(obj.get("Category") or "")))
         row.update(props.get(step_id, {}))
         rows.append(row)
     return header, rows

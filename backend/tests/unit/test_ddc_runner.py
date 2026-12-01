@@ -212,6 +212,21 @@ def test_ifc_quantities_come_from_property_sets_and_overflow_pointers_never_leak
     assert not any(isinstance(v, str) and "overflow.jsonl" in v for r in rows for v in r.values())
 
 
+def test_ifc_quantities_prefer_the_elements_own_base_set_over_foreign_sets() -> None:
+    measures = [
+        ("Qto_BeamBaseQuantities", "NetVolume", 0.09375),
+        ("Qto_BeamBaseQuantities", "Length", 1.5),
+        ("Qto_WallBaseQuantities", "GrossVolume", 7.0),
+        ("Qto_WallBaseQuantities", "NetVolume", 6.42),
+        ("Qto_WallBaseQuantities", "Length", 12.0),
+    ]
+    got = ddc_runner._ifc_quantities(measures, "IfcWallStandardCase")
+    assert got["Volume"] == 6.42 and got["Length"] == 12.0
+    # Same input, no class known: deterministic by set name, not by smallest value.
+    assert ddc_runner._ifc_quantities(measures, "")["Length"] == 1.5
+    assert ddc_runner._ifc_quantities(list(reversed(measures)), "") == ddc_runner._ifc_quantities(measures, "")
+
+
 # ── RVT: GLB + native_graph.ifc -> flat table ─────────────────────────────
 
 
