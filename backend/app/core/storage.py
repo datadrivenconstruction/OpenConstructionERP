@@ -389,15 +389,16 @@ class StorageBackend(ABC):
         )
         yield payload
 
-    def url_for(self, key: str, *, expires_in: int = 3600) -> str | None:
+    def url_for(self, key: str, *, expires_in: int = 3600, content_disposition: str | None = None) -> str | None:
         """Return a presigned download URL for ``key``.
 
         The local backend returns ``None`` - callers then fall back to
         serving the blob through their own route via :meth:`open_stream`.
         The S3 backend returns a short-lived presigned ``GET`` URL which
-        callers can ``RedirectResponse`` to.
+        callers can ``RedirectResponse`` to; ``content_disposition`` becomes the
+        ``Content-Disposition`` the bucket answers with.
         """
-        _ = (key, expires_in)
+        _ = (key, expires_in, content_disposition)
         return None
 
     def local_path(self, key: str) -> Path | None:
@@ -766,7 +767,7 @@ class LocalStorageBackend(StorageBackend):
         finally:
             await asyncio.to_thread(handle.close)  # type: ignore[attr-defined]
 
-    def url_for(self, key: str, *, expires_in: int = 3600) -> str | None:
+    def url_for(self, key: str, *, expires_in: int = 3600, content_disposition: str | None = None) -> str | None:
         # Local backend cannot presign - caller must stream through the route.
         return None
 
@@ -1243,7 +1244,7 @@ class S3StorageBackend(StorageBackend):
                         break
                     yield chunk
 
-    def url_for(self, key: str, *, expires_in: int = 3600) -> str | None:
+    def url_for(self, key: str, *, expires_in: int = 3600, content_disposition: str | None = None) -> str | None:
         """Return a presigned download URL (synchronous - uses botocore).
 
         ``aioboto3`` presigning is sync-safe because it just signs
@@ -1269,11 +1270,10 @@ class S3StorageBackend(StorageBackend):
             region_name=self._region or None,
             config=cfg,
         )
-        return client.generate_presigned_url(
-            "get_object",
-            Params={"Bucket": self._bucket, "Key": normalised},
-            ExpiresIn=int(expires_in),
-        )
+        params: dict[str, str] = {"Bucket": self._bucket, "Key": normalised}
+        if content_disposition:
+            params["ResponseContentDisposition"] = content_disposition
+        return client.generate_presigned_url("get_object", Params=params, ExpiresIn=int(expires_in))
 
     # -- Multipart upload ------------------------------------------------
 

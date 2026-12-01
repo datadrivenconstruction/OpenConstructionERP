@@ -8,7 +8,7 @@ Defines create, update, and response schemas for documents.
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -846,3 +846,19 @@ class LinkedRecordsResponse(BaseModel):
     rfis: list[LinkedRecord] = Field(default_factory=list)
     ncrs: list[LinkedRecord] = Field(default_factory=list)
     change_orders: list[LinkedRecord] = Field(default_factory=list)
+
+
+class SignedLinkCreate(BaseModel):
+    """Options for an expiring signed download link."""
+
+    expires_in: int = Field(default=900, ge=60, le=7 * 24 * 3600)
+    disposition: Literal["attachment", "inline"] = "attachment"
+    one_time: bool = False
+
+
+class SignedLinkResponse(BaseModel):
+    """A minted signed link (same-origin path)."""
+
+    url: str
+    expires_at: datetime
+    one_time: bool

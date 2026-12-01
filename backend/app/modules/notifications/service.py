@@ -409,6 +409,21 @@ class NotificationService:
         digest = RenderedDigest(subject=subject, text=text, compact=f"{subject} {body}".strip()[:900], count=1)
         return await digest_senders.send_messenger(self.session, user_id, channel, digest, payload.get("action_url"))
 
+    async def _digest_file_link(self, payload: dict, channel: str) -> dict[str, str]:
+        """A signed link for an email digest entry that names a file (``file_kind`` + ``file_id``)."""
+        kind, file_id = payload.get("file_kind"), payload.get("file_id")
+        if channel != "email" or not kind or not file_id:
+            return {}
+        from app.core.signed_urls import get_file_resolver
+        from app.modules.file_links.service import signed_url
+
+        if get_file_resolver(str(kind)) is None:
+            return {}
+        link = await signed_url(
+            self.session, (str(kind), str(file_id)), expires_in=72 * 3600, audience="digest", absolute=True
+        )
+        return {"file_url": link.url, "file_url_expires_at": link.expires_at.isoformat()}
+
     async def flush_digest_queue(
         self,
         channel: str,
@@ -470,6 +485,7 @@ class NotificationService:
                     "event_type": r.event_type,
                     "payload": r.payload or {},
                     "queued_at": r.created_at.isoformat() if r.created_at else None,
+                    **await self._digest_file_link(r.payload or {}, channel),
                 }
                 for r in group
             ]

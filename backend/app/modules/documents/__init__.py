@@ -12,3 +12,5 @@ async def on_startup() -> None:
     from app.modules.documents.permissions import register_document_permissions
 
     register_document_permissions()
+
+    import app.modules.documents.file_links  # noqa: F401  (registers the "document" signed-link resolver)

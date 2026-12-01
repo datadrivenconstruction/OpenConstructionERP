@@ -631,6 +631,18 @@ class DossierService:
         expires = link.expires_at.isoformat() if link.expires_at else None
         return f"{base}{_build_public_url(link.token)}", link.id, expires
 
+    async def _signed_archive_url(self, dossier: CloseoutDossier) -> str | None:
+        """Direct signed link to the archive for machine recipients (no share page to click through)."""
+        if dossier.document_id is None:
+            return None
+        from app.modules.documents.file_links import KIND
+        from app.modules.file_links.service import signed_url
+
+        link = await signed_url(
+            self.session, (KIND, dossier.document_id), expires_in=7 * 24 * 3600, audience="export", absolute=True
+        )
+        return link.url
+
     async def _send(
         self,
         dossier: CloseoutDossier,
@@ -669,6 +681,7 @@ class DossierService:
                 "size_bytes": dossier.size_bytes,
                 "file_count": dossier.file_count,
                 "download_url": share_url,
+                "file_url": await self._signed_archive_url(dossier),
                 "expires_at": expires,
                 "message": note or None,
             }

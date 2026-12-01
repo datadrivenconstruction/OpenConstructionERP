@@ -85,6 +85,8 @@ from app.modules.documents.schemas import (
     SheetResponse,
     SheetUpdate,
     SheetVersionHistory,
+    SignedLinkCreate,
+    SignedLinkResponse,
 )
 from app.modules.documents.service import (
     PHOTO_BASE,
@@ -1735,7 +1737,9 @@ async def access_share_link_endpoint(
     Returns 401 when a password is required and missing/wrong;
     404 when the link is unknown, revoked, or expired.
     """
+    from app.modules.documents.file_links import KIND
     from app.modules.documents.share_service import access_share_link
+    from app.modules.file_links.service import signed_url
 
     _throttle_share_link(request, token)
     link, doc = await access_share_link(
@@ -1743,10 +1747,9 @@ async def access_share_link_endpoint(
         token=token,
         password=body.password,
     )
-    return ShareLinkAccessResponse(
-        download_url=f"/api/v1/documents/share-links/{link.token}/file/",
-        filename=doc.name,
-    )
+    # A short signed link instead of the password riding along in a query string.
+    signed = await signed_url(session, (KIND, doc.id), expires_in=600, audience="share_link")
+    return ShareLinkAccessResponse(download_url=signed.url, filename=doc.name)
 
 
 @router.get(
@@ -2510,11 +2513,47 @@ async def revoke_document_share_link(
     Owner-only. After revocation the token returns 404 (same as unknown
     / expired) so attackers cannot distinguish the three states.
     """
+    from app.modules.documents.file_links import KIND
     from app.modules.documents.share_service import revoke_share_link
+    from app.modules.file_links.service import revoke as revoke_signed_links
 
     existing = await service.get_document(document_id)
     await verify_project_access(existing.project_id, user_id, session)
     await revoke_share_link(session, link_id=link_id, document_id=document_id)
+    # Signed links already handed out through this share link die with it.
+    await revoke_signed_links(session, (KIND, document_id), actor_id=user_id)
+
+
+@router.post(
+    "/{document_id}/signed-link/",
+    response_model=SignedLinkResponse,
+    dependencies=[Depends(RequirePermission("documents.read"))],
+)
+async def create_document_signed_link(
+    document_id: uuid.UUID,
+    body: SignedLinkCreate,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    service: DocumentService = Depends(_get_service),
+) -> SignedLinkResponse:
+    """Mint an expiring signed download link for a document the caller can read."""
+    from app.modules.documents.file_links import KIND
+    from app.modules.file_links.service import signed_url
+
+    doc = await service.get_document(document_id)
+    await verify_project_access(doc.project_id, user_id, session)
+    try:
+        signed = await signed_url(
+            session,
+            (KIND, doc.id),
+            expires_in=body.expires_in,
+            disposition=body.disposition,
+            audience="internal",
+            one_time=body.one_time,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    return SignedLinkResponse(url=signed.url, expires_at=signed.expires_at, one_time=signed.one_time)
 
 
 # ── Vector / semantic memory endpoints ───────────────────────────────────

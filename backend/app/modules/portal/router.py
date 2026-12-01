@@ -621,6 +621,36 @@ async def portal_me_document_content(
     )
 
 
+@router.post("/me/documents/{document_id}/link")
+async def portal_me_document_link(
+    document_id: uuid.UUID,
+    request: Request,
+    user: RequirePortalSession,
+    service: PortalService = Depends(_get_service),
+) -> dict[str, str]:
+    """Mint a short single-use signed link to a shared document.
+
+    A guest's browser or mail client cannot send the portal session header, so the
+    grant is checked here and handed over as a signed link that opens once.
+    """
+    from fastapi import HTTPException
+
+    from app.modules.documents.file_links import KIND
+    from app.modules.file_links.service import signed_url
+
+    if not await service.enforce_rls(user.id, "document", document_id, required="view"):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No access to this document")
+    await service.record_document_access(
+        portal_user_id=user.id,
+        document_type="document",
+        document_id=document_id,
+        action="link",
+        ip_address=_client_ip(request),
+    )
+    link = await signed_url(service.session, (KIND, document_id), expires_in=300, audience="guest", one_time=True)
+    return {"url": link.url, "expires_at": link.expires_at.isoformat()}
+
+
 @router.patch("/me", response_model=PortalUserResponse)
 async def portal_me_patch(
     data: PortalSelfPatch,
