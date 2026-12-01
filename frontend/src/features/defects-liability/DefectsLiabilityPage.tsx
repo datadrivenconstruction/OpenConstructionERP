@@ -34,6 +34,7 @@ import { buildDefectsLiabilityInsights } from './defectsLiabilityInsights';
 import { useSingleFlight } from '@/shared/hooks/useSingleFlight';
 import { hasValidPin, type MapPin as FieldMapPin } from '@/shared/lib/photoEvidence';
 import { DefectPhotosPanel } from './DefectPhotosPanel';
+import { IssueHubLink } from '@/features/issues/IssueHubLink';
 
 const FieldItemsMap = lazy(() => import('@/shared/ui/FieldItemsMap').then((m) => ({ default: m.FieldItemsMap })));
 
@@ -891,6 +892,7 @@ export function DefectsLiabilityPage() {
         subtitle={t('defects_liability.subtitle', { defaultValue: 'Post-handover warranties, defect notices and retention release readiness' })}
         actions={
           <>
+            <IssueHubLink />
             {/* Insights toggle - shows or hides this module's visualization
                 panel. Leads the cluster so charts are one obvious click away. */}
             <InsightsToggleButton open={insights.open} onClick={insights.toggle} />

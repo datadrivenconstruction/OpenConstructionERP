@@ -69,6 +69,7 @@ import {
 } from './api';
 import { siteSupervisionGuide } from './siteSupervisionGuide';
 import { useSingleFlight } from '@/shared/hooks/useSingleFlight';
+import { IssueHubLink } from '@/features/issues/IssueHubLink';
 
 /* ── Constants ─────────────────────────────────────────────────────────── */
 
@@ -1090,6 +1091,7 @@ export function SiteSupervisionPage() {
         })}
         actions={
           <>
+            <IssueHubLink />
             <ModuleGuideButton content={siteSupervisionGuide} />
             <Button
               variant="primary"

@@ -166,6 +166,14 @@ export interface ShareLinkPublicInfo {
   filename: string;
   requires_password: boolean;
   expired: boolean;
+  /** `document` (one file), `folder` (a folder subtree) or `issue_set`. */
+  scope?: 'document' | 'folder' | 'issue_set';
+  permission?: 'view' | 'comment' | 'respond';
+}
+
+export interface FolderShareListing {
+  folder_name: string;
+  files: { id: string; name: string; file_size: number | null; mime_type: string | null; download_url: string }[];
 }
 
 export interface ShareLinkAccessResponse {

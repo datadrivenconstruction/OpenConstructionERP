@@ -21,6 +21,7 @@ const BUTTON_TAG = /<(PageHeader|ModuleGuideButton|DataPathsButton)\b/;
 const NO_MODULE: Record<string, string> = {
   '/': 'dashboard redirect',
   '/share/:token': 'public share link, no app shell',
+  '/share/issues/:token': 'public guest issue link, no app shell',
   '/buyer-portal/:token': 'public buyer portal, no app shell',
   '/login': 'authentication screen',
   '/login-next': 'authentication screen',

@@ -22,12 +22,43 @@ import type { PunchItem } from '../punchlist/api';
 import type { NCR } from '../ncr/api';
 import type { ClashIssue } from '../clash/api';
 import type { NeighbourIssue } from '../site-logistics/api';
-import type { Opening } from '../openings/api';
 
 /* --- Public types --------------------------------------------------------- */
 
 /** The issue-owning modules the hub unions. */
-export type IssueSource = 'markup' | 'punch' | 'ncr' | 'bcf' | 'clash' | 'neighbour' | 'opening';
+export type IssueSource =
+  | 'markup'
+  | 'punch'
+  | 'ncr'
+  | 'bcf'
+  | 'clash'
+  | 'neighbour'
+  | 'rfi'
+  | 'inspection'
+  | 'supervision'
+  | 'task'
+  | 'defect'
+  | 'commissioning';
+
+/**
+ * Every source the server-side register (`GET /v1/issues/`) unions, in display
+ * order. A new issue-like module adds its key here and a collector in
+ * `backend/app/modules/issues/sources.py`.
+ */
+export const ALL_ISSUE_SOURCES: IssueSource[] = [
+  'punch',
+  'ncr',
+  'rfi',
+  'clash',
+  'bcf',
+  'inspection',
+  'supervision',
+  'task',
+  'defect',
+  'commissioning',
+  'neighbour',
+  'markup',
+];
 
 /** Every source status collapses into one of these four lifecycle buckets. */
 export type IssueStatusBucket = 'open' | 'in_progress' | 'resolved' | 'closed';
@@ -59,6 +90,75 @@ export interface UnifiedIssue {
   createdAt: string | null;
   /** Route back to the owning module + item (react-router path + query). */
   deepLink: string;
+  /** The source's own number (RFI-012, NCR-004), when it has one. */
+  reference?: string | null;
+  /** Display name of the assignee, resolved by the server. */
+  assigneeName?: string | null;
+  /** The assignee's company on this project's roster. */
+  company?: string | null;
+  location?: string | null;
+  documentId?: string | null;
+  fileVersionId?: string | null;
+  /** Revision the issue was raised on versus the current one. */
+  staleness?: IssueStaleness | null;
+  /** Replies guests left through a share link. */
+  guestResponses?: number;
+  /** Server verdict: past due and still open. */
+  isOverdue?: boolean;
+}
+
+export interface IssueStaleness {
+  raised_label: string | null;
+  current_label: string | null;
+  current_document_id: string | null;
+  is_stale: boolean;
+}
+
+/** A row of `GET /v1/issues/` as the hub carries it. */
+export function fromRegisterRow(row: {
+  id: string;
+  raw_id: string;
+  source: IssueSource;
+  title: string;
+  status: IssueStatusBucket;
+  raw_status: string;
+  priority: IssuePriority;
+  assignee: string | null;
+  assignee_name?: string | null;
+  company?: string | null;
+  due_date: string | null;
+  created_at: string | null;
+  deep_link: string;
+  reference?: string | null;
+  location?: string | null;
+  document_id?: string | null;
+  file_version_id?: string | null;
+  staleness?: IssueStaleness | null;
+  guest_responses?: number;
+  is_overdue?: boolean;
+}): UnifiedIssue {
+  return {
+    id: row.id,
+    rawId: row.raw_id,
+    source: row.source,
+    title: row.title,
+    status: row.status,
+    rawStatus: row.raw_status,
+    priority: row.priority,
+    assignee: row.assignee,
+    dueDate: row.due_date,
+    createdAt: row.created_at,
+    deepLink: row.deep_link,
+    reference: row.reference ?? null,
+    assigneeName: row.assignee_name ?? null,
+    company: row.company ?? null,
+    location: row.location ?? null,
+    documentId: row.document_id ?? null,
+    fileVersionId: row.file_version_id ?? null,
+    staleness: row.staleness ?? null,
+    guestResponses: row.guest_responses ?? 0,
+    isOverdue: row.is_overdue ?? false,
+  };
 }
 
 /* --- Small, defensive value helpers --------------------------------------- */
@@ -177,18 +277,6 @@ const NEIGHBOUR_BUCKET: Record<string, IssueStatusBucket | undefined> = {
   // closed -> terminal
 };
 
-const OPENING_BUCKET: Record<string, IssueStatusBucket | undefined> = {
-  draft: 'open',
-  rejected: 'open',
-  submitted: 'in_progress',
-  under_review: 'in_progress',
-  // approved openings still have to be built and checked on site
-  approved: 'resolved',
-  approved_with_changes: 'resolved',
-  built: 'resolved',
-  // verified, withdrawn, resolved -> terminal
-};
-
 /** Lower-cased BCF topic statuses that mean the topic is done. */
 const BCF_CLOSED_STATUSES = new Set(['closed', 'done', 'completed']);
 
@@ -241,29 +329,6 @@ export function mapMarkup(m: Markup): UnifiedIssue | null {
   };
 }
 
-/**
- * Deep link that opens an anchored issue where it is: the sheet pin when it has
- * a sheet anchor, else the model viewpoint, else ``fallback`` (its own page).
- */
-export function anchoredDeepLink(kind: string, id: string, raw: unknown, fallback: string): string {
-  const rec = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  const meta = (rec.metadata && typeof rec.metadata === 'object' ? rec.metadata : {}) as Record<string, unknown>;
-  const anchor = (rec.location_anchor ?? meta.location_anchor) as
-    | { sheet?: { document_id?: string; page?: number } | null; model?: { bim_model_id?: string } | null }
-    | null
-    | undefined;
-  const ref = `${kind}:${id}`;
-  const sheetDoc = anchor?.sheet?.document_id ?? (kind === 'punch' ? str(rec.document_id) : '');
-  if (sheetDoc && (anchor?.sheet || rec.location_x != null)) {
-    const page = Number(anchor?.sheet?.page ?? rec.page ?? 1) || 1;
-    return `/plan-room?${new URLSearchParams({ doc: sheetDoc, page: String(page), pin: ref }).toString()}`;
-  }
-  if (anchor?.model?.bim_model_id) {
-    return `/bim/${encodeURIComponent(anchor.model.bim_model_id)}?issue=${encodeURIComponent(ref)}`;
-  }
-  return fallback;
-}
-
 export function mapPunch(p: PunchItem): UnifiedIssue | null {
   const bucket = PUNCH_BUCKET[p.status];
   if (!bucket) return null;
@@ -280,7 +345,7 @@ export function mapPunch(p: PunchItem): UnifiedIssue | null {
     assignee: strOrNull(p.assigned_to_name) ?? strOrNull(p.assigned_to),
     dueDate: strOrNull(p.due_date),
     createdAt: strOrNull(p.created_at),
-    deepLink: anchoredDeepLink('punch', p.id, p, `/punchlist?highlight=${encodeURIComponent(p.id)}`),
+    deepLink: `/punchlist?highlight=${encodeURIComponent(p.id)}`,
   };
 }
 
@@ -302,7 +367,7 @@ export function mapNcr(n: NCR): UnifiedIssue | null {
     assignee: null,
     dueDate: null,
     createdAt: strOrNull(n.created_at),
-    deepLink: anchoredDeepLink('ncr', n.id, n, `/ncr?highlight=${encodeURIComponent(n.id)}`),
+    deepLink: `/ncr?highlight=${encodeURIComponent(n.id)}`,
   };
 }
 
@@ -358,30 +423,6 @@ export function mapNeighbourIssue(n: NeighbourIssue): UnifiedIssue | null {
 }
 
 /**
- * An opening / penetration request. Fire-rated openings rank high, an
- * approved one stays on the hub until it is verified on site.
- */
-export function mapOpening(o: Opening): UnifiedIssue | null {
-  const bucket = OPENING_BUCKET[o.status];
-  if (!bucket) return null;
-  const number = strOrNull(o.number);
-  const title = strOrNull(o.title);
-  return {
-    id: `opening:${o.id}`,
-    rawId: o.id,
-    source: 'opening',
-    title: number && title ? `${number} ${title}` : (title ?? number ?? 'Opening'),
-    status: bucket,
-    rawStatus: o.status,
-    priority: strOrNull(o.fire_rating_required) || strOrNull(o.host_fire_rating) ? 'high' : 'medium',
-    assignee: strOrNull(o.reviewer_id),
-    dueDate: o.status === 'submitted' || o.status === 'under_review' ? strOrNull(o.due_date) : null,
-    createdAt: strOrNull(o.created_at),
-    deepLink: `/openings/${encodeURIComponent(o.id)}`,
-  };
-}
-
-/**
  * BCF topic mapper. The BCF module is built in parallel, so its exact item
  * shape is not known at write time: this reads every field defensively, trying
  * the common snake_case, camelCase and BCF-XML (PascalCase) field names. When
@@ -410,7 +451,7 @@ export function mapBcfTopic(raw: unknown): UnifiedIssue | null {
     createdAt: strOrNull(t.created_at ?? t.creation_date ?? t.createdAt ?? t.CreationDate),
     // When the BCF module gains its own page/route, point this at it. Today
     // BCF issue exchange lives on the clash page.
-    deepLink: anchoredDeepLink('bcf', id, t, '/clash'),
+    deepLink: '/clash',
   };
 }
 

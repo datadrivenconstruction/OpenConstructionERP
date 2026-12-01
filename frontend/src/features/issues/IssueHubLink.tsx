@@ -3,7 +3,7 @@
 /**
  * Back-link from an issue-owning module to the Unified Issue Hub.
  *
- * The hub unions five registers (`IssueSource` in `issueSources.ts`) and deep
+ * The hub unions every issue register (`IssueSource` in `issueSources.ts`) and deep
  * links into each one. Until this component existed the traffic only ran that
  * way: the hub could reach every source, and no source could reach the hub.
  * The only references to `/issues` anywhere in the tree were the router, the

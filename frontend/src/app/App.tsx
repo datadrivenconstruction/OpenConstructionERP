@@ -472,6 +472,9 @@ const TransmittalLogPage = lazy(() =>
 const FileApprovalsRegisterPage = lazy(() =>
   import('@/features/file-approvals/FileApprovalsRegisterPage').then((m) => ({ default: m.FileApprovalsRegisterPage }))
 );
+const GuestIssuesPage = lazy(() =>
+  import('@/features/issues/GuestIssuesPage').then((m) => ({ default: m.GuestIssuesPage }))
+);
 const SharePage = lazy(() =>
   import('@/features/file-manager/SharePage').then((m) => ({ default: m.SharePage }))
 );
@@ -1390,6 +1393,7 @@ export default function App() {
       <Routes>
         {/* Public share-link landing page — no auth required, no app shell */}
         <Route path="/share/:token" element={<SharePage />} />
+        <Route path="/share/issues/:token" element={<GuestIssuesPage />} />
 
         {/* Public buyer-portal landing page — magic-link auth only, no app shell */}
         <Route path="/buyer-portal/:token" element={<BuyerPortalPage />} />

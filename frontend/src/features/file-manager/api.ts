@@ -22,6 +22,7 @@ import type {
   ShareLinkAccessResponse,
   ShareLinkCreatePayload,
   ShareLinkPublicInfo,
+  FolderShareListing,
   ShareLinkResponse,
   SheetRow,
   StorageLocations,
@@ -349,6 +350,21 @@ export async function accessShareLink(
     throw new Error(extractErrorMessageFromBody(body) ?? `Access failed (${res.status})`);
   }
   return (await res.json()) as ShareLinkAccessResponse;
+}
+
+/** Unlock a folder share link and list the files under it. */
+export async function accessFolderShare(token: string, password?: string): Promise<FolderShareListing> {
+  const res = await fetch(`/api${DOCUMENTS_BASE}/share-links/${token}/folder/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ password: password ?? null }),
+  });
+  if (res.status === 401) throw new Error('UNAUTHORIZED');
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(extractErrorMessageFromBody(body) ?? `Access failed (${res.status})`);
+  }
+  return (await res.json()) as FolderShareListing;
 }
 
 /* ── Per-user favourites / pins ──────────────────────────────────────── */

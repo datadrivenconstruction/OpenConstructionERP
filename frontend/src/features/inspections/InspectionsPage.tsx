@@ -74,6 +74,7 @@ import { inspectionsGuide } from './inspectionsGuide';
 import { InsightsPanel, InsightsToggleButton, useModuleInsights } from '@/features/insights';
 import { buildInspectionsInsights } from './inspectionsInsights';
 import { AssessmentModal } from '@/features/condition/AssessmentModal';
+import { IssueHubLink } from '@/features/issues/IssueHubLink';
 
 /* -- Constants ------------------------------------------------------------- */
 
@@ -1669,6 +1670,7 @@ export function InspectionsPage() {
         })}
         actions={
           <>
+            <IssueHubLink />
             <SyncStatusPill />
             <InsightsToggleButton open={insights.open} onClick={insights.toggle} />
             <ModuleGuideButton content={inspectionsGuide} />

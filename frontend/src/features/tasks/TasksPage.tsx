@@ -66,6 +66,7 @@ import { VoiceEntry, getField } from '@/features/voice';
 import { InsightsPanel, InsightsToggleButton, useModuleInsights } from '@/features/insights';
 import { buildTasksInsights } from './tasksInsights';
 import { BUILTIN_STATUSES, canMoveStatus, statusOptionsFor, withTaskStatus } from './statusTransitions';
+import { IssueHubLink } from '@/features/issues/IssueHubLink';
 
 /* ── Constants ─────────────────────────────────────────────────────────── */
 
@@ -1430,6 +1431,7 @@ export function TasksPage() {
         })}
         actions={
           <>
+            <IssueHubLink />
             <InsightsToggleButton open={insights.open} onClick={insights.toggle} />
             <ModuleGuideButton
               content={tasksGuide}

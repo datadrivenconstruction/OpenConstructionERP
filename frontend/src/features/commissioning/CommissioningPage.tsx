@@ -83,6 +83,7 @@ import {
 } from './certificate';
 import { getIntlLocale } from '@/shared/lib/formatters';
 import { useSingleFlight } from '@/shared/hooks/useSingleFlight';
+import { IssueHubLink } from '@/features/issues/IssueHubLink';
 
 // English fallbacks for the computed `commissioning.severity_*` keys. The default used to be
 // the raw value, so until the key lands in a locale the screen shows the bare
@@ -1365,6 +1366,7 @@ export function CommissioningPage() {
         })}
         actions={
           <div className="flex items-center gap-2">
+            <IssueHubLink />
             <InsightsToggleButton open={insights.open} onClick={insights.toggle} />
             {systems.length > 0 && (
               <Button
