@@ -65233,7 +65233,6 @@ const resource = {
     "document_tables.field_unit": "Unit",
     "document_tables.field_quantity": "Quantity",
     "document_tables.field_unit_rate": "Unit rate",
-    "document_tables.push_title": "Add rows to a BOQ",
     "document_tables.push_table": "Table",
     "document_tables.mapping_template": "Saved mapping",
     "document_tables.save_mapping_as": "Save mapping as...",

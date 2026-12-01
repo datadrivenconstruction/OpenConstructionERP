@@ -71813,7 +71813,6 @@ const resource = {
     "document_tables.field_unit": "Birim",
     "document_tables.field_quantity": "Miktar",
     "document_tables.field_unit_rate": "Birim fiyat",
-    "document_tables.push_title": "Metraj cetveline satır ekle",
     "document_tables.push_table": "Tablo",
     "document_tables.mapping_template": "Kayıtlı eşleme",
     "document_tables.save_mapping_as": "Eşlemeyi farklı kaydet...",

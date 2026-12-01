@@ -73883,7 +73883,6 @@ const resource = {
     "document_tables.field_unit": "Unidade",
     "document_tables.field_quantity": "Quantidade",
     "document_tables.field_unit_rate": "Preço unitário",
-    "document_tables.push_title": "Adicionar linhas a um mapa de quantidades",
     "document_tables.push_table": "Tabela",
     "document_tables.mapping_template": "Mapeamento guardado",
     "document_tables.save_mapping_as": "Guardar mapeamento como...",

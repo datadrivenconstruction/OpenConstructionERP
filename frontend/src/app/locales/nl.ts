@@ -71819,7 +71819,6 @@ const resource = {
     "document_tables.field_unit": "Eenheid",
     "document_tables.field_quantity": "Hoeveelheid",
     "document_tables.field_unit_rate": "Eenheidsprijs",
-    "document_tables.push_title": "Rijen toevoegen aan een bestek",
     "document_tables.push_table": "Tabel",
     "document_tables.mapping_template": "Opgeslagen toewijzing",
     "document_tables.save_mapping_as": "Toewijzing opslaan als...",

@@ -70896,7 +70896,6 @@ const resource = {
     "document_tables.field_unit": "Yunit",
     "document_tables.field_quantity": "Dami",
     "document_tables.field_unit_rate": "Presyo bawat yunit",
-    "document_tables.push_title": "Magdagdag ng mga hilera sa BOQ",
     "document_tables.push_table": "Talahanayan",
     "document_tables.mapping_template": "Naka-save na mapping",
     "document_tables.save_mapping_as": "I-save ang mapping bilang...",

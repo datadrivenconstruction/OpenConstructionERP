@@ -70664,7 +70664,6 @@ const resource = {
     "document_tables.field_unit": "หน่วย",
     "document_tables.field_quantity": "ปริมาณ",
     "document_tables.field_unit_rate": "ราคาต่อหน่วย",
-    "document_tables.push_title": "เพิ่มแถวลงใน BOQ",
     "document_tables.push_table": "ตาราง",
     "document_tables.mapping_template": "การจับคู่ที่บันทึกไว้",
     "document_tables.save_mapping_as": "บันทึกการจับคู่เป็น...",

@@ -74247,7 +74247,6 @@ const resource = {
     "document_tables.field_unit": "Ед. изм.",
     "document_tables.field_quantity": "Количество",
     "document_tables.field_unit_rate": "Цена за единицу",
-    "document_tables.push_title": "Добавить строки в смету",
     "document_tables.push_table": "Таблица",
     "document_tables.mapping_template": "Сохранённое сопоставление",
     "document_tables.save_mapping_as": "Сохранить сопоставление как...",

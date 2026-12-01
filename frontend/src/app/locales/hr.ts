@@ -71310,7 +71310,6 @@ const resource = {
     "document_tables.field_unit": "Jedinica",
     "document_tables.field_quantity": "Količina",
     "document_tables.field_unit_rate": "Jedinična cijena",
-    "document_tables.push_title": "Dodaj retke u troškovnik",
     "document_tables.push_table": "Tablica",
     "document_tables.mapping_template": "Spremljeno mapiranje",
     "document_tables.save_mapping_as": "Spremi mapiranje kao...",

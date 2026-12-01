@@ -73609,7 +73609,6 @@ const resource = {
     "document_tables.field_unit": "Einheit",
     "document_tables.field_quantity": "Menge",
     "document_tables.field_unit_rate": "Einheitspreis",
-    "document_tables.push_title": "Zeilen zu einem LV hinzufügen",
     "document_tables.push_table": "Tabelle",
     "document_tables.mapping_template": "Gespeicherte Zuordnung",
     "document_tables.save_mapping_as": "Zuordnung speichern unter...",

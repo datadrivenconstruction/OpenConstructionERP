@@ -71553,7 +71553,6 @@ const resource = {
     "document_tables.field_unit": "Enhet",
     "document_tables.field_quantity": "Mängd",
     "document_tables.field_unit_rate": "Á-pris",
-    "document_tables.push_title": "Lägg till rader i en mängdförteckning",
     "document_tables.push_table": "Tabell",
     "document_tables.mapping_template": "Sparad mappning",
     "document_tables.save_mapping_as": "Spara mappning som...",

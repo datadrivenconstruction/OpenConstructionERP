@@ -71864,7 +71864,6 @@ const resource = {
     "document_tables.field_unit": "O'lchov birligi",
     "document_tables.field_quantity": "Miqdor",
     "document_tables.field_unit_rate": "Birlik narxi",
-    "document_tables.push_title": "BOQga qatorlar qo'shish",
     "document_tables.push_table": "Jadval",
     "document_tables.mapping_template": "Saqlangan moslash",
     "document_tables.save_mapping_as": "Moslashni boshqa nom bilan saqlash...",

@@ -70938,7 +70938,6 @@ const resource = {
     "document_tables.field_unit": "Enhed",
     "document_tables.field_quantity": "Mængde",
     "document_tables.field_unit_rate": "Enhedspris",
-    "document_tables.push_title": "Føj rækker til et tilbud",
     "document_tables.push_table": "Tabel",
     "document_tables.mapping_template": "Gemt mapping",
     "document_tables.save_mapping_as": "Gem mapping som...",

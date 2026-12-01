@@ -73497,7 +73497,6 @@ const resource = {
     "document_tables.field_unit": "Egység",
     "document_tables.field_quantity": "Mennyiség",
     "document_tables.field_unit_rate": "Egységár",
-    "document_tables.push_title": "Sorok hozzáadása költségvetéshez",
     "document_tables.push_table": "Táblázat",
     "document_tables.mapping_template": "Mentett leképezés",
     "document_tables.save_mapping_as": "Leképezés mentése másként...",

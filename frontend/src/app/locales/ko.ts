@@ -71280,7 +71280,6 @@ const resource = {
     "document_tables.field_unit": "단위",
     "document_tables.field_quantity": "수량",
     "document_tables.field_unit_rate": "단가",
-    "document_tables.push_title": "BOQ에 행 추가",
     "document_tables.push_table": "표",
     "document_tables.mapping_template": "저장된 매핑",
     "document_tables.save_mapping_as": "매핑을 다른 이름으로 저장...",

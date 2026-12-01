@@ -70951,7 +70951,6 @@ const resource = {
     "document_tables.field_unit": "Нэгж",
     "document_tables.field_quantity": "Тоо хэмжээ",
     "document_tables.field_unit_rate": "Нэгж үнэ",
-    "document_tables.push_title": "BOQ-д мөр нэмэх",
     "document_tables.push_table": "Хүснэгт",
     "document_tables.mapping_template": "Хадгалсан тохиргоо",
     "document_tables.save_mapping_as": "Тохиргоог ингэж хадгалах...",

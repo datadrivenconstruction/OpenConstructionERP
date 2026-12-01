@@ -74162,7 +74162,6 @@ const resource = {
     "document_tables.field_unit": "الوحدة",
     "document_tables.field_quantity": "الكمية",
     "document_tables.field_unit_rate": "سعر الوحدة",
-    "document_tables.push_title": "إضافة صفوف إلى جدول الكميات",
     "document_tables.push_table": "الجدول",
     "document_tables.mapping_template": "الربط المحفوظ",
     "document_tables.save_mapping_as": "حفظ الربط باسم...",

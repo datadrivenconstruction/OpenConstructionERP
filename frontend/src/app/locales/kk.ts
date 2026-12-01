@@ -70893,7 +70893,6 @@ const resource = {
     "document_tables.field_unit": "Өлшем бірлігі",
     "document_tables.field_quantity": "Саны",
     "document_tables.field_unit_rate": "Бірлік бағасы",
-    "document_tables.push_title": "BOQ-ға жолдар қосу",
     "document_tables.push_table": "Кесте",
     "document_tables.mapping_template": "Сақталған сәйкестендіру",
     "document_tables.save_mapping_as": "Сәйкестендіруді басқа атпен сақтау...",

@@ -73157,7 +73157,6 @@ const resource = {
     "document_tables.field_unit": "单位",
     "document_tables.field_quantity": "数量",
     "document_tables.field_unit_rate": "单价",
-    "document_tables.push_title": "将行添加到工程量清单",
     "document_tables.push_table": "表格",
     "document_tables.mapping_template": "已保存的映射",
     "document_tables.save_mapping_as": "映射另存为...",

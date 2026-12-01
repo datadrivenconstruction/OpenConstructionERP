@@ -63648,7 +63648,6 @@ const resource = {
     "document_tables.field_unit": "Unidad",
     "document_tables.field_quantity": "Cantidad",
     "document_tables.field_unit_rate": "Precio unitario",
-    "document_tables.push_title": "Añadir filas a un presupuesto",
     "document_tables.push_table": "Tabla",
     "document_tables.mapping_template": "Asignación guardada",
     "document_tables.save_mapping_as": "Guardar asignación como...",

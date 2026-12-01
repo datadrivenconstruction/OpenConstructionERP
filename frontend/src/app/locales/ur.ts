@@ -70898,7 +70898,6 @@ const resource = {
     "document_tables.field_unit": "اکائی",
     "document_tables.field_quantity": "مقدار",
     "document_tables.field_unit_rate": "فی اکائی نرخ",
-    "document_tables.push_title": "BOQ میں قطاریں شامل کریں",
     "document_tables.push_table": "جدول",
     "document_tables.mapping_template": "محفوظ شدہ میپنگ",
     "document_tables.save_mapping_as": "میپنگ کو اس نام سے محفوظ کریں...",

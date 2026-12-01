@@ -71309,7 +71309,6 @@ const resource = {
     "document_tables.field_unit": "Unitate",
     "document_tables.field_quantity": "Cantitate",
     "document_tables.field_unit_rate": "Preț unitar",
-    "document_tables.push_title": "Adaugă rânduri într-un deviz",
     "document_tables.push_table": "Tabel",
     "document_tables.mapping_template": "Mapare salvată",
     "document_tables.save_mapping_as": "Salvează maparea ca...",

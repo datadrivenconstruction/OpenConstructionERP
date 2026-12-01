@@ -70888,7 +70888,6 @@ const resource = {
     "document_tables.field_unit": "Ühik",
     "document_tables.field_quantity": "Kogus",
     "document_tables.field_unit_rate": "Ühikuhind",
-    "document_tables.push_title": "Lisa read koguste loendisse",
     "document_tables.push_table": "Tabel",
     "document_tables.mapping_template": "Salvestatud vastendus",
     "document_tables.save_mapping_as": "Salvesta vastendus nimega...",

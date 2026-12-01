@@ -71049,7 +71049,6 @@ const resource = {
     "document_tables.field_unit": "Өлчөм бирдиги",
     "document_tables.field_quantity": "Саны",
     "document_tables.field_unit_rate": "Бирдик баасы",
-    "document_tables.push_title": "BOQ'го саптарды кошуу",
     "document_tables.push_table": "Таблица",
     "document_tables.mapping_template": "Сакталган дал келтирүү",
     "document_tables.save_mapping_as": "Дал келтирүүнү башка ат менен сактоо...",

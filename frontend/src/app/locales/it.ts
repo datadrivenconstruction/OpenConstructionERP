@@ -72191,7 +72191,6 @@ const resource = {
     "document_tables.field_unit": "Unità",
     "document_tables.field_quantity": "Quantità",
     "document_tables.field_unit_rate": "Prezzo unitario",
-    "document_tables.push_title": "Aggiungi righe a un computo metrico",
     "document_tables.push_table": "Tabella",
     "document_tables.mapping_template": "Mappatura salvata",
     "document_tables.save_mapping_as": "Salva mappatura come...",

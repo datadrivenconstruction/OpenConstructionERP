@@ -73890,7 +73890,6 @@ const resource = {
     "document_tables.field_unit": "Unité",
     "document_tables.field_quantity": "Quantité",
     "document_tables.field_unit_rate": "Prix unitaire",
-    "document_tables.push_title": "Ajouter des lignes à un BOQ",
     "document_tables.push_table": "Tableau",
     "document_tables.mapping_template": "Correspondance enregistrée",
     "document_tables.save_mapping_as": "Enregistrer la correspondance sous...",

@@ -70935,7 +70935,6 @@ const resource = {
     "document_tables.field_unit": "इकाई",
     "document_tables.field_quantity": "मात्रा",
     "document_tables.field_unit_rate": "इकाई दर",
-    "document_tables.push_title": "BOQ में पंक्तियाँ जोड़ें",
     "document_tables.push_table": "तालिका",
     "document_tables.mapping_template": "सहेजी गई मैपिंग",
     "document_tables.save_mapping_as": "मैपिंग को इस नाम से सहेजें...",

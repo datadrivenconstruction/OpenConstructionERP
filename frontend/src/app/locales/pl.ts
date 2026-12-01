@@ -72544,7 +72544,6 @@ const resource = {
     "document_tables.field_unit": "Jednostka",
     "document_tables.field_quantity": "Ilość",
     "document_tables.field_unit_rate": "Cena jednostkowa",
-    "document_tables.push_title": "Dodaj wiersze do kosztorysu",
     "document_tables.push_table": "Tabela",
     "document_tables.mapping_template": "Zapisane mapowanie",
     "document_tables.save_mapping_as": "Zapisz mapowanie jako...",

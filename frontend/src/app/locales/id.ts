@@ -70663,7 +70663,6 @@ const resource = {
     "document_tables.field_unit": "Satuan",
     "document_tables.field_quantity": "Kuantitas",
     "document_tables.field_unit_rate": "Harga satuan",
-    "document_tables.push_title": "Tambah baris ke RAB",
     "document_tables.push_table": "Tabel",
     "document_tables.mapping_template": "Pemetaan tersimpan",
     "document_tables.save_mapping_as": "Simpan pemetaan sebagai...",

@@ -71202,7 +71202,6 @@ const resource = {
     "document_tables.field_unit": "একক",
     "document_tables.field_quantity": "পরিমাণ",
     "document_tables.field_unit_rate": "একক দর",
-    "document_tables.push_title": "BOQ-তে সারি যোগ করুন",
     "document_tables.push_table": "টেবিল",
     "document_tables.mapping_template": "সংরক্ষিত ম্যাপিং",
     "document_tables.save_mapping_as": "ম্যাপিং এভাবে সংরক্ষণ করুন...",

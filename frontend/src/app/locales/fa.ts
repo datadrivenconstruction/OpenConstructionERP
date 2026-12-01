@@ -70892,7 +70892,6 @@ const resource = {
     "document_tables.field_unit": "واحد",
     "document_tables.field_quantity": "مقدار",
     "document_tables.field_unit_rate": "بهای واحد",
-    "document_tables.push_title": "افزودن ردیف‌ها به برآورد",
     "document_tables.push_table": "جدول",
     "document_tables.mapping_template": "نگاشت ذخیره‌شده",
     "document_tables.save_mapping_as": "ذخیره نگاشت با نام...",

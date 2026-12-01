@@ -72196,7 +72196,6 @@ const resource = {
     "document_tables.field_unit": "単位",
     "document_tables.field_quantity": "数量",
     "document_tables.field_unit_rate": "単価",
-    "document_tables.push_title": "BOQに行を追加",
     "document_tables.push_table": "テーブル",
     "document_tables.mapping_template": "保存済みマッピング",
     "document_tables.save_mapping_as": "マッピングに名前を付けて保存...",

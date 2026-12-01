@@ -70938,7 +70938,6 @@ const resource = {
     "document_tables.field_unit": "Enhet",
     "document_tables.field_quantity": "Mengde",
     "document_tables.field_unit_rate": "Enhetspris",
-    "document_tables.push_title": "Legg til rader i et tilbud",
     "document_tables.push_table": "Tabell",
     "document_tables.mapping_template": "Lagret kobling",
     "document_tables.save_mapping_as": "Lagre kobling som...",

@@ -71271,7 +71271,6 @@ const resource = {
     "document_tables.field_unit": "יחידה",
     "document_tables.field_quantity": "כמות",
     "document_tables.field_unit_rate": "מחיר יחידה",
-    "document_tables.push_title": "הוספת שורות לכתב כמויות",
     "document_tables.push_table": "טבלה",
     "document_tables.mapping_template": "מיפוי שמור",
     "document_tables.save_mapping_as": "שמירת המיפוי בשם...",

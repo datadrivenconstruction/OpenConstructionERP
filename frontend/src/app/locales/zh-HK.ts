@@ -73555,7 +73555,6 @@ const resource = {
     "document_tables.field_unit": "單位",
     "document_tables.field_quantity": "數量",
     "document_tables.field_unit_rate": "單價",
-    "document_tables.push_title": "將列加入工程量清單",
     "document_tables.push_table": "表格",
     "document_tables.mapping_template": "已儲存的對應",
     "document_tables.save_mapping_as": "對應另存為...",

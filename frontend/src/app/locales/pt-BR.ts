@@ -63686,7 +63686,6 @@ const resource = {
     "document_tables.field_unit": "Unidade",
     "document_tables.field_quantity": "Quantidade",
     "document_tables.field_unit_rate": "Preço unitário",
-    "document_tables.push_title": "Adicionar linhas a um orçamento",
     "document_tables.push_table": "Tabela",
     "document_tables.mapping_template": "Mapeamento salvo",
     "document_tables.save_mapping_as": "Salvar mapeamento como...",

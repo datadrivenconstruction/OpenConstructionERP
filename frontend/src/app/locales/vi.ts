@@ -70672,7 +70672,6 @@ const resource = {
     "document_tables.field_unit": "Đơn vị",
     "document_tables.field_quantity": "Khối lượng",
     "document_tables.field_unit_rate": "Đơn giá",
-    "document_tables.push_title": "Thêm dòng vào BOQ",
     "document_tables.push_table": "Bảng",
     "document_tables.mapping_template": "Ánh xạ đã lưu",
     "document_tables.save_mapping_as": "Lưu ánh xạ thành...",

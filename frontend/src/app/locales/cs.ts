@@ -72283,7 +72283,6 @@ const resource = {
     "document_tables.field_unit": "Jednotka",
     "document_tables.field_quantity": "Množství",
     "document_tables.field_unit_rate": "Jednotková cena",
-    "document_tables.push_title": "Přidat řádky do rozpočtu",
     "document_tables.push_table": "Tabulka",
     "document_tables.mapping_template": "Uložené mapování",
     "document_tables.save_mapping_as": "Uložit mapování jako...",

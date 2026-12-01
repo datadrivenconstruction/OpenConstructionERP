@@ -70898,7 +70898,6 @@ const resource = {
     "document_tables.field_unit": "Μονάδα",
     "document_tables.field_quantity": "Ποσότητα",
     "document_tables.field_unit_rate": "Τιμή μονάδας",
-    "document_tables.push_title": "Προσθήκη γραμμών σε προμέτρηση",
     "document_tables.push_table": "Πίνακας",
     "document_tables.mapping_template": "Αποθηκευμένη αντιστοίχιση",
     "document_tables.save_mapping_as": "Αποθήκευση αντιστοίχισης ως...",

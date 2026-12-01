@@ -70936,7 +70936,6 @@ const resource = {
     "document_tables.field_unit": "Мярка",
     "document_tables.field_quantity": "Количество",
     "document_tables.field_unit_rate": "Единична цена",
-    "document_tables.push_title": "Добавяне на редове към КСС",
     "document_tables.push_table": "Таблица",
     "document_tables.mapping_template": "Запазено съпоставяне",
     "document_tables.save_mapping_as": "Запази съпоставянето като...",

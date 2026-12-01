@@ -73091,7 +73091,6 @@ const resource = {
     "document_tables.field_unit": "Од. вим.",
     "document_tables.field_quantity": "Кількість",
     "document_tables.field_unit_rate": "Ціна за одиницю",
-    "document_tables.push_title": "Додати рядки до кошторису",
     "document_tables.push_table": "Таблиця",
     "document_tables.mapping_template": "Збережене зіставлення",
     "document_tables.save_mapping_as": "Зберегти зіставлення як...",

@@ -70942,7 +70942,6 @@ const resource = {
     "document_tables.field_unit": "Yksikkö",
     "document_tables.field_quantity": "Määrä",
     "document_tables.field_unit_rate": "Yksikköhinta",
-    "document_tables.push_title": "Lisää rivejä määräluetteloon",
     "document_tables.push_table": "Taulukko",
     "document_tables.mapping_template": "Tallennettu vastaavuus",
     "document_tables.save_mapping_as": "Tallenna vastaavuus nimellä...",
