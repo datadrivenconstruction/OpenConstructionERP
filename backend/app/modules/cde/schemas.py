@@ -478,3 +478,31 @@ class ContainerTransmittalLink(BaseModel):
     issued_date: str | None = None
     revision_id: UUID | None = None
     revision_code: str | None = None
+
+
+# ── Document naming mask ─────────────────────────────────────────────────
+
+
+class NamingRulesUpdate(BaseModel):
+    """The project's naming mask: a preset copied as is, or an edited mask (``scheme``)."""
+
+    mode: str = Field(..., pattern=r"^(off|warn|block)$")
+    preset_id: str | None = Field(default=None, max_length=40)
+    scheme: dict[str, Any] | None = None
+
+
+class FolderNamingUpdate(BaseModel):
+    """A folder's override; ``None`` keeps what the folder inherits."""
+
+    mode: str | None = Field(default=None, pattern=r"^(off|warn|block)$")
+    preset_id: str | None = Field(default=None, max_length=40)
+    scheme: dict[str, Any] | None = None
+
+
+class NamingTestRequest(BaseModel):
+    """A name to check live, against the mask in force or a draft mask."""
+
+    name: str = Field(..., min_length=1, max_length=500)
+    folder_id: UUID | None = None
+    scheme: dict[str, Any] | None = None
+    file_kind: str = Field(default="document", pattern=r"^(document|sheet|photo|container)$")

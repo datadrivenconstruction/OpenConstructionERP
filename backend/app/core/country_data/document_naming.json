@@ -1,0 +1,2425 @@
+{
+  "_doc": "Document file-name masks (ISO 19650 container naming and its national variants). The CDE offers each as a preset a project copies and may edit: field order, patterns, code lists, separator, the file kinds it applies to. Field codes: project, originator, functional (volume or system), spatial (level or location), form (document type), discipline (role), number, phase, suffix, custom_*. 'default' is the value a suggested name takes when the typed name has no token for that field. Code-list labels are data keyed by language. review_status unconfirmed means the preset follows the standard's structure but its code lists have not been checked against the current edition and must be confirmed by the project.",
+  "presets": [
+    {
+      "id": "iso19650",
+      "standard": "ISO 19650-2:2018, 5.1.7 container naming",
+      "countries": [],
+      "review_status": "unconfirmed",
+      "source_title": "ISO 19650-2:2018 Organization and digitization of information about buildings and civil engineering works",
+      "source_url": "https://www.iso.org/standard/68080.html",
+      "labels": {
+        "en": "ISO 19650 generic"
+      },
+      "scheme": {
+        "separator": "-",
+        "case": "upper",
+        "max_length": 60,
+        "allowed_chars": "^[A-Z0-9-]+$",
+        "forbid_metadata": true,
+        "applies_to": [
+          "document",
+          "sheet",
+          "container"
+        ],
+        "fields": [
+          {
+            "code": "project",
+            "pattern": "^[A-Z0-9]{2,6}$"
+          },
+          {
+            "code": "originator",
+            "pattern": "^[A-Z0-9]{3,6}$"
+          },
+          {
+            "code": "functional",
+            "pattern": "^[A-Z0-9]{2}$",
+            "default": "ZZ"
+          },
+          {
+            "code": "spatial",
+            "pattern": "^[A-Z0-9]{2}$",
+            "default": "XX"
+          },
+          {
+            "code": "form",
+            "code_list": [
+              {
+                "code": "AF",
+                "labels": {
+                  "en": "Animation file"
+                }
+              },
+              {
+                "code": "CM",
+                "labels": {
+                  "en": "Combined model"
+                }
+              },
+              {
+                "code": "CR",
+                "labels": {
+                  "en": "Clash rendition"
+                }
+              },
+              {
+                "code": "DR",
+                "labels": {
+                  "en": "2D drawing"
+                }
+              },
+              {
+                "code": "M2",
+                "labels": {
+                  "en": "2D model"
+                }
+              },
+              {
+                "code": "M3",
+                "labels": {
+                  "en": "3D model"
+                }
+              },
+              {
+                "code": "MR",
+                "labels": {
+                  "en": "Model rendition"
+                }
+              },
+              {
+                "code": "VS",
+                "labels": {
+                  "en": "Visualisation"
+                }
+              },
+              {
+                "code": "BQ",
+                "labels": {
+                  "en": "Bill of quantities"
+                }
+              },
+              {
+                "code": "CA",
+                "labels": {
+                  "en": "Calculations"
+                }
+              },
+              {
+                "code": "CO",
+                "labels": {
+                  "en": "Correspondence"
+                }
+              },
+              {
+                "code": "CP",
+                "labels": {
+                  "en": "Cost plan"
+                }
+              },
+              {
+                "code": "DB",
+                "labels": {
+                  "en": "Database"
+                }
+              },
+              {
+                "code": "FN",
+                "labels": {
+                  "en": "File note"
+                }
+              },
+              {
+                "code": "HS",
+                "labels": {
+                  "en": "Health and safety"
+                }
+              },
+              {
+                "code": "IE",
+                "labels": {
+                  "en": "Information exchange file"
+                }
+              },
+              {
+                "code": "MI",
+                "labels": {
+                  "en": "Minutes, action notes"
+                }
+              },
+              {
+                "code": "MS",
+                "labels": {
+                  "en": "Method statement"
+                }
+              },
+              {
+                "code": "PP",
+                "labels": {
+                  "en": "Presentation"
+                }
+              },
+              {
+                "code": "PR",
+                "labels": {
+                  "en": "Programme"
+                }
+              },
+              {
+                "code": "RD",
+                "labels": {
+                  "en": "Room data sheet"
+                }
+              },
+              {
+                "code": "RI",
+                "labels": {
+                  "en": "Request for information"
+                }
+              },
+              {
+                "code": "RP",
+                "labels": {
+                  "en": "Report"
+                }
+              },
+              {
+                "code": "SA",
+                "labels": {
+                  "en": "Schedule of accommodation"
+                }
+              },
+              {
+                "code": "SH",
+                "labels": {
+                  "en": "Schedule"
+                }
+              },
+              {
+                "code": "SN",
+                "labels": {
+                  "en": "Snagging list"
+                }
+              },
+              {
+                "code": "SP",
+                "labels": {
+                  "en": "Specification"
+                }
+              },
+              {
+                "code": "SU",
+                "labels": {
+                  "en": "Survey"
+                }
+              }
+            ]
+          },
+          {
+            "code": "discipline",
+            "code_list": [
+              {
+                "code": "A",
+                "labels": {
+                  "en": "Architect"
+                }
+              },
+              {
+                "code": "B",
+                "labels": {
+                  "en": "Building surveyor"
+                }
+              },
+              {
+                "code": "C",
+                "labels": {
+                  "en": "Civil engineer"
+                }
+              },
+              {
+                "code": "D",
+                "labels": {
+                  "en": "Drainage, highways engineer"
+                }
+              },
+              {
+                "code": "E",
+                "labels": {
+                  "en": "Electrical engineer"
+                }
+              },
+              {
+                "code": "F",
+                "labels": {
+                  "en": "Facilities manager"
+                }
+              },
+              {
+                "code": "G",
+                "labels": {
+                  "en": "Geographical and land surveyor"
+                }
+              },
+              {
+                "code": "H",
+                "labels": {
+                  "en": "Heating and ventilation designer"
+                }
+              },
+              {
+                "code": "I",
+                "labels": {
+                  "en": "Interior designer"
+                }
+              },
+              {
+                "code": "K",
+                "labels": {
+                  "en": "Client"
+                }
+              },
+              {
+                "code": "L",
+                "labels": {
+                  "en": "Landscape architect"
+                }
+              },
+              {
+                "code": "M",
+                "labels": {
+                  "en": "Mechanical engineer"
+                }
+              },
+              {
+                "code": "P",
+                "labels": {
+                  "en": "Public health engineer"
+                }
+              },
+              {
+                "code": "Q",
+                "labels": {
+                  "en": "Quantity surveyor"
+                }
+              },
+              {
+                "code": "S",
+                "labels": {
+                  "en": "Structural engineer"
+                }
+              },
+              {
+                "code": "T",
+                "labels": {
+                  "en": "Town and country planner"
+                }
+              },
+              {
+                "code": "W",
+                "labels": {
+                  "en": "Contractor"
+                }
+              },
+              {
+                "code": "X",
+                "labels": {
+                  "en": "Subcontractor"
+                }
+              },
+              {
+                "code": "Y",
+                "labels": {
+                  "en": "Specialist designer"
+                }
+              },
+              {
+                "code": "Z",
+                "labels": {
+                  "en": "General (non-disciplinary)"
+                }
+              }
+            ]
+          },
+          {
+            "code": "number",
+            "pattern": "^[0-9]{4}$",
+            "pad": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "uk",
+      "standard": "BS EN ISO 19650-2:2018 National Annex (NA.2, NA.3)",
+      "countries": [
+        "GB"
+      ],
+      "review_status": "unconfirmed",
+      "source_title": "UK BIM Framework, BS EN ISO 19650-2 National Annex guidance",
+      "source_url": "https://www.ukbimframework.org/standards-guidance/",
+      "labels": {
+        "en": "UK - BS EN ISO 19650 National Annex"
+      },
+      "scheme": {
+        "separator": "-",
+        "case": "upper",
+        "max_length": 60,
+        "allowed_chars": "^[A-Z0-9-]+$",
+        "forbid_metadata": true,
+        "applies_to": [
+          "document",
+          "sheet",
+          "container"
+        ],
+        "fields": [
+          {
+            "code": "project",
+            "pattern": "^[A-Z0-9]{2,6}$"
+          },
+          {
+            "code": "originator",
+            "pattern": "^[A-Z0-9]{3,6}$"
+          },
+          {
+            "code": "functional",
+            "pattern": "^[A-Z0-9]{2}$",
+            "default": "ZZ"
+          },
+          {
+            "code": "spatial",
+            "pattern": "^[A-Z0-9]{2}$",
+            "default": "XX"
+          },
+          {
+            "code": "form",
+            "code_list": [
+              {
+                "code": "AF",
+                "labels": {
+                  "en": "Animation file"
+                }
+              },
+              {
+                "code": "CM",
+                "labels": {
+                  "en": "Combined model"
+                }
+              },
+              {
+                "code": "CR",
+                "labels": {
+                  "en": "Clash rendition"
+                }
+              },
+              {
+                "code": "DR",
+                "labels": {
+                  "en": "2D drawing"
+                }
+              },
+              {
+                "code": "M2",
+                "labels": {
+                  "en": "2D model"
+                }
+              },
+              {
+                "code": "M3",
+                "labels": {
+                  "en": "3D model"
+                }
+              },
+              {
+                "code": "MR",
+                "labels": {
+                  "en": "Model rendition"
+                }
+              },
+              {
+                "code": "VS",
+                "labels": {
+                  "en": "Visualisation"
+                }
+              },
+              {
+                "code": "BQ",
+                "labels": {
+                  "en": "Bill of quantities"
+                }
+              },
+              {
+                "code": "CA",
+                "labels": {
+                  "en": "Calculations"
+                }
+              },
+              {
+                "code": "CO",
+                "labels": {
+                  "en": "Correspondence"
+                }
+              },
+              {
+                "code": "CP",
+                "labels": {
+                  "en": "Cost plan"
+                }
+              },
+              {
+                "code": "DB",
+                "labels": {
+                  "en": "Database"
+                }
+              },
+              {
+                "code": "FN",
+                "labels": {
+                  "en": "File note"
+                }
+              },
+              {
+                "code": "HS",
+                "labels": {
+                  "en": "Health and safety"
+                }
+              },
+              {
+                "code": "IE",
+                "labels": {
+                  "en": "Information exchange file"
+                }
+              },
+              {
+                "code": "MI",
+                "labels": {
+                  "en": "Minutes, action notes"
+                }
+              },
+              {
+                "code": "MS",
+                "labels": {
+                  "en": "Method statement"
+                }
+              },
+              {
+                "code": "PP",
+                "labels": {
+                  "en": "Presentation"
+                }
+              },
+              {
+                "code": "PR",
+                "labels": {
+                  "en": "Programme"
+                }
+              },
+              {
+                "code": "RD",
+                "labels": {
+                  "en": "Room data sheet"
+                }
+              },
+              {
+                "code": "RI",
+                "labels": {
+                  "en": "Request for information"
+                }
+              },
+              {
+                "code": "RP",
+                "labels": {
+                  "en": "Report"
+                }
+              },
+              {
+                "code": "SA",
+                "labels": {
+                  "en": "Schedule of accommodation"
+                }
+              },
+              {
+                "code": "SH",
+                "labels": {
+                  "en": "Schedule"
+                }
+              },
+              {
+                "code": "SN",
+                "labels": {
+                  "en": "Snagging list"
+                }
+              },
+              {
+                "code": "SP",
+                "labels": {
+                  "en": "Specification"
+                }
+              },
+              {
+                "code": "SU",
+                "labels": {
+                  "en": "Survey"
+                }
+              }
+            ]
+          },
+          {
+            "code": "discipline",
+            "code_list": [
+              {
+                "code": "A",
+                "labels": {
+                  "en": "Architect"
+                }
+              },
+              {
+                "code": "B",
+                "labels": {
+                  "en": "Building surveyor"
+                }
+              },
+              {
+                "code": "C",
+                "labels": {
+                  "en": "Civil engineer"
+                }
+              },
+              {
+                "code": "D",
+                "labels": {
+                  "en": "Drainage, highways engineer"
+                }
+              },
+              {
+                "code": "E",
+                "labels": {
+                  "en": "Electrical engineer"
+                }
+              },
+              {
+                "code": "F",
+                "labels": {
+                  "en": "Facilities manager"
+                }
+              },
+              {
+                "code": "G",
+                "labels": {
+                  "en": "Geographical and land surveyor"
+                }
+              },
+              {
+                "code": "H",
+                "labels": {
+                  "en": "Heating and ventilation designer"
+                }
+              },
+              {
+                "code": "I",
+                "labels": {
+                  "en": "Interior designer"
+                }
+              },
+              {
+                "code": "K",
+                "labels": {
+                  "en": "Client"
+                }
+              },
+              {
+                "code": "L",
+                "labels": {
+                  "en": "Landscape architect"
+                }
+              },
+              {
+                "code": "M",
+                "labels": {
+                  "en": "Mechanical engineer"
+                }
+              },
+              {
+                "code": "P",
+                "labels": {
+                  "en": "Public health engineer"
+                }
+              },
+              {
+                "code": "Q",
+                "labels": {
+                  "en": "Quantity surveyor"
+                }
+              },
+              {
+                "code": "S",
+                "labels": {
+                  "en": "Structural engineer"
+                }
+              },
+              {
+                "code": "T",
+                "labels": {
+                  "en": "Town and country planner"
+                }
+              },
+              {
+                "code": "W",
+                "labels": {
+                  "en": "Contractor"
+                }
+              },
+              {
+                "code": "X",
+                "labels": {
+                  "en": "Subcontractor"
+                }
+              },
+              {
+                "code": "Y",
+                "labels": {
+                  "en": "Specialist designer"
+                }
+              },
+              {
+                "code": "Z",
+                "labels": {
+                  "en": "General (non-disciplinary)"
+                }
+              }
+            ]
+          },
+          {
+            "code": "number",
+            "pattern": "^[0-9]{6}$",
+            "pad": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "de",
+      "standard": "DIN SPEC 91391 style project key (Planschlüssel)",
+      "countries": [
+        "DE",
+        "AT",
+        "CH"
+      ],
+      "review_status": "unconfirmed",
+      "source_title": "DIN SPEC 91391-1:2019 Common Data Environments (CDE) for BIM projects",
+      "source_url": "https://www.din.de/",
+      "labels": {
+        "en": "DE - DIN SPEC 91391 project key",
+        "de": "DE - Planschlüssel nach DIN SPEC 91391"
+      },
+      "scheme": {
+        "separator": "_",
+        "case": "upper",
+        "max_length": 60,
+        "allowed_chars": "^[A-Z0-9_]+$",
+        "forbid_metadata": true,
+        "applies_to": [
+          "document",
+          "sheet",
+          "container"
+        ],
+        "fields": [
+          {
+            "code": "project",
+            "pattern": "^[A-Z0-9]{2,6}$",
+            "labels": {
+              "de": "Projekt"
+            }
+          },
+          {
+            "code": "originator",
+            "pattern": "^[A-Z0-9]{2,5}$",
+            "labels": {
+              "de": "Ersteller"
+            }
+          },
+          {
+            "code": "discipline",
+            "code_list": [
+              {
+                "code": "AR",
+                "labels": {
+                  "de": "Architektur",
+                  "en": "Architecture"
+                }
+              },
+              {
+                "code": "TW",
+                "labels": {
+                  "de": "Tragwerksplanung",
+                  "en": "Structural design"
+                }
+              },
+              {
+                "code": "HZ",
+                "labels": {
+                  "de": "Heizung",
+                  "en": "Heating"
+                }
+              },
+              {
+                "code": "LU",
+                "labels": {
+                  "de": "Lüftung",
+                  "en": "Ventilation"
+                }
+              },
+              {
+                "code": "SA",
+                "labels": {
+                  "de": "Sanitär",
+                  "en": "Plumbing"
+                }
+              },
+              {
+                "code": "EL",
+                "labels": {
+                  "de": "Elektro",
+                  "en": "Electrical"
+                }
+              },
+              {
+                "code": "GA",
+                "labels": {
+                  "de": "Gebäudeautomation",
+                  "en": "Building automation"
+                }
+              },
+              {
+                "code": "BP",
+                "labels": {
+                  "de": "Bauphysik",
+                  "en": "Building physics"
+                }
+              },
+              {
+                "code": "BS",
+                "labels": {
+                  "de": "Brandschutz",
+                  "en": "Fire protection"
+                }
+              },
+              {
+                "code": "VA",
+                "labels": {
+                  "de": "Vermessung",
+                  "en": "Surveying"
+                }
+              },
+              {
+                "code": "FA",
+                "labels": {
+                  "de": "Freianlagen",
+                  "en": "Landscape"
+                }
+              },
+              {
+                "code": "GT",
+                "labels": {
+                  "de": "Geotechnik",
+                  "en": "Geotechnics"
+                }
+              },
+              {
+                "code": "BH",
+                "labels": {
+                  "de": "Bauherr",
+                  "en": "Client"
+                }
+              },
+              {
+                "code": "AG",
+                "labels": {
+                  "de": "Allgemein",
+                  "en": "General"
+                }
+              }
+            ],
+            "labels": {
+              "de": "Fachdisziplin"
+            }
+          },
+          {
+            "code": "functional",
+            "pattern": "^[A-Z0-9]{2}$",
+            "default": "ZZ",
+            "labels": {
+              "de": "Bauteil, Gebäude"
+            }
+          },
+          {
+            "code": "spatial",
+            "pattern": "^[A-Z0-9]{2,3}$",
+            "default": "XX",
+            "labels": {
+              "de": "Geschoss"
+            }
+          },
+          {
+            "code": "form",
+            "code_list": [
+              {
+                "code": "PL",
+                "labels": {
+                  "de": "Plan",
+                  "en": "Drawing"
+                }
+              },
+              {
+                "code": "MO",
+                "labels": {
+                  "de": "Modell",
+                  "en": "Model"
+                }
+              },
+              {
+                "code": "DT",
+                "labels": {
+                  "de": "Detail",
+                  "en": "Detail"
+                }
+              },
+              {
+                "code": "BE",
+                "labels": {
+                  "de": "Bericht, Erläuterung",
+                  "en": "Report"
+                }
+              },
+              {
+                "code": "BR",
+                "labels": {
+                  "de": "Berechnung",
+                  "en": "Calculation"
+                }
+              },
+              {
+                "code": "LV",
+                "labels": {
+                  "de": "Leistungsverzeichnis",
+                  "en": "Bill of quantities"
+                }
+              },
+              {
+                "code": "PR",
+                "labels": {
+                  "de": "Protokoll",
+                  "en": "Minutes"
+                }
+              },
+              {
+                "code": "GU",
+                "labels": {
+                  "de": "Gutachten",
+                  "en": "Expert report"
+                }
+              },
+              {
+                "code": "KO",
+                "labels": {
+                  "de": "Korrespondenz",
+                  "en": "Correspondence"
+                }
+              },
+              {
+                "code": "TP",
+                "labels": {
+                  "de": "Terminplan",
+                  "en": "Programme"
+                }
+              }
+            ],
+            "labels": {
+              "de": "Dokumentart"
+            }
+          },
+          {
+            "code": "number",
+            "pattern": "^[0-9]{3}$",
+            "pad": 3,
+            "labels": {
+              "de": "Laufnummer"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "fr",
+      "standard": "NF EN ISO 19650-2 with French project phases (loi MOP)",
+      "countries": [
+        "FR",
+        "BE",
+        "LU"
+      ],
+      "review_status": "unconfirmed",
+      "source_title": "NF EN ISO 19650-2 (AFNOR) and national BIM naming guidance",
+      "source_url": "https://www.boutique.afnor.org/",
+      "labels": {
+        "en": "FR - ISO 19650 with MOP phases",
+        "fr": "FR - ISO 19650 avec phases MOP"
+      },
+      "scheme": {
+        "separator": "_",
+        "case": "upper",
+        "max_length": 60,
+        "allowed_chars": "^[A-Z0-9_]+$",
+        "forbid_metadata": true,
+        "applies_to": [
+          "document",
+          "sheet",
+          "container"
+        ],
+        "fields": [
+          {
+            "code": "project",
+            "pattern": "^[A-Z0-9]{2,6}$",
+            "labels": {
+              "fr": "Projet"
+            }
+          },
+          {
+            "code": "originator",
+            "pattern": "^[A-Z0-9]{2,6}$",
+            "labels": {
+              "fr": "Émetteur"
+            }
+          },
+          {
+            "code": "phase",
+            "code_list": [
+              {
+                "code": "DIA",
+                "labels": {
+                  "fr": "Diagnostic",
+                  "en": "Survey"
+                }
+              },
+              {
+                "code": "ESQ",
+                "labels": {
+                  "fr": "Esquisse",
+                  "en": "Sketch design"
+                }
+              },
+              {
+                "code": "APS",
+                "labels": {
+                  "fr": "Avant-projet sommaire",
+                  "en": "Outline design"
+                }
+              },
+              {
+                "code": "APD",
+                "labels": {
+                  "fr": "Avant-projet définitif",
+                  "en": "Detailed design"
+                }
+              },
+              {
+                "code": "AVP",
+                "labels": {
+                  "fr": "Avant-projet",
+                  "en": "Preliminary design"
+                }
+              },
+              {
+                "code": "PRO",
+                "labels": {
+                  "fr": "Projet",
+                  "en": "Project design"
+                }
+              },
+              {
+                "code": "DCE",
+                "labels": {
+                  "fr": "Dossier de consultation des entreprises",
+                  "en": "Tender documents"
+                }
+              },
+              {
+                "code": "EXE",
+                "labels": {
+                  "fr": "Exécution",
+                  "en": "Construction"
+                }
+              },
+              {
+                "code": "DOE",
+                "labels": {
+                  "fr": "Dossier des ouvrages exécutés",
+                  "en": "As-built file"
+                }
+              }
+            ],
+            "labels": {
+              "fr": "Phase"
+            }
+          },
+          {
+            "code": "discipline",
+            "code_list": [
+              {
+                "code": "ARC",
+                "labels": {
+                  "fr": "Architecture",
+                  "en": "Architecture"
+                }
+              },
+              {
+                "code": "STR",
+                "labels": {
+                  "fr": "Structure",
+                  "en": "Structure"
+                }
+              },
+              {
+                "code": "CVC",
+                "labels": {
+                  "fr": "Chauffage, ventilation, climatisation",
+                  "en": "HVAC"
+                }
+              },
+              {
+                "code": "PLB",
+                "labels": {
+                  "fr": "Plomberie",
+                  "en": "Plumbing"
+                }
+              },
+              {
+                "code": "CFO",
+                "labels": {
+                  "fr": "Courants forts",
+                  "en": "Power"
+                }
+              },
+              {
+                "code": "CFA",
+                "labels": {
+                  "fr": "Courants faibles",
+                  "en": "Low voltage"
+                }
+              },
+              {
+                "code": "VRD",
+                "labels": {
+                  "fr": "Voirie et réseaux divers",
+                  "en": "Roads and utilities"
+                }
+              },
+              {
+                "code": "PAY",
+                "labels": {
+                  "fr": "Paysage",
+                  "en": "Landscape"
+                }
+              },
+              {
+                "code": "ECO",
+                "labels": {
+                  "fr": "Économie de la construction",
+                  "en": "Cost consultancy"
+                }
+              },
+              {
+                "code": "SSI",
+                "labels": {
+                  "fr": "Sécurité incendie",
+                  "en": "Fire safety"
+                }
+              },
+              {
+                "code": "GEO",
+                "labels": {
+                  "fr": "Géotechnique",
+                  "en": "Geotechnics"
+                }
+              },
+              {
+                "code": "SYN",
+                "labels": {
+                  "fr": "Synthèse",
+                  "en": "Coordination"
+                }
+              },
+              {
+                "code": "MOA",
+                "labels": {
+                  "fr": "Maîtrise d'ouvrage",
+                  "en": "Client"
+                }
+              },
+              {
+                "code": "GEN",
+                "labels": {
+                  "fr": "Général",
+                  "en": "General"
+                }
+              }
+            ],
+            "labels": {
+              "fr": "Lot, discipline"
+            }
+          },
+          {
+            "code": "functional",
+            "pattern": "^[A-Z0-9]{2,3}$",
+            "default": "ZZ",
+            "labels": {
+              "fr": "Zone, bâtiment"
+            }
+          },
+          {
+            "code": "spatial",
+            "pattern": "^[A-Z0-9]{2,3}$",
+            "default": "XX",
+            "labels": {
+              "fr": "Niveau"
+            }
+          },
+          {
+            "code": "form",
+            "code_list": [
+              {
+                "code": "PLN",
+                "labels": {
+                  "fr": "Plan",
+                  "en": "Drawing"
+                }
+              },
+              {
+                "code": "MAQ",
+                "labels": {
+                  "fr": "Maquette numérique",
+                  "en": "Model"
+                }
+              },
+              {
+                "code": "DET",
+                "labels": {
+                  "fr": "Détail",
+                  "en": "Detail"
+                }
+              },
+              {
+                "code": "NOT",
+                "labels": {
+                  "fr": "Notice",
+                  "en": "Explanatory note"
+                }
+              },
+              {
+                "code": "CCT",
+                "labels": {
+                  "fr": "CCTP",
+                  "en": "Technical specification"
+                }
+              },
+              {
+                "code": "DPG",
+                "labels": {
+                  "fr": "DPGF",
+                  "en": "Priced bill"
+                }
+              },
+              {
+                "code": "NDC",
+                "labels": {
+                  "fr": "Note de calcul",
+                  "en": "Calculation"
+                }
+              },
+              {
+                "code": "RAP",
+                "labels": {
+                  "fr": "Rapport",
+                  "en": "Report"
+                }
+              },
+              {
+                "code": "CRR",
+                "labels": {
+                  "fr": "Compte rendu",
+                  "en": "Minutes"
+                }
+              },
+              {
+                "code": "COR",
+                "labels": {
+                  "fr": "Courrier",
+                  "en": "Correspondence"
+                }
+              },
+              {
+                "code": "PLA",
+                "labels": {
+                  "fr": "Planning",
+                  "en": "Programme"
+                }
+              }
+            ],
+            "labels": {
+              "fr": "Type de document"
+            }
+          },
+          {
+            "code": "number",
+            "pattern": "^[0-9]{3}$",
+            "pad": 3,
+            "labels": {
+              "fr": "Numéro"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "us",
+      "standard": "US National CAD Standard / Uniform Drawing System sheet identification",
+      "countries": [
+        "US",
+        "CA"
+      ],
+      "review_status": "unconfirmed",
+      "source_title": "United States National CAD Standard (NCS), Uniform Drawing System module 01",
+      "source_url": "https://www.nationalcadstandard.org/",
+      "labels": {
+        "en": "US - NCS / UDS sheet identification"
+      },
+      "scheme": {
+        "separator": "-",
+        "case": "upper",
+        "max_length": 60,
+        "allowed_chars": "^[A-Z0-9_-]+$",
+        "forbid_metadata": false,
+        "applies_to": [
+          "document",
+          "sheet",
+          "container"
+        ],
+        "fields": [
+          {
+            "code": "discipline",
+            "code_list": [
+              {
+                "code": "G",
+                "labels": {
+                  "en": "General"
+                }
+              },
+              {
+                "code": "H",
+                "labels": {
+                  "en": "Hazardous materials"
+                }
+              },
+              {
+                "code": "V",
+                "labels": {
+                  "en": "Survey, mapping"
+                }
+              },
+              {
+                "code": "B",
+                "labels": {
+                  "en": "Geotechnical"
+                }
+              },
+              {
+                "code": "W",
+                "labels": {
+                  "en": "Civil works"
+                }
+              },
+              {
+                "code": "C",
+                "labels": {
+                  "en": "Civil"
+                }
+              },
+              {
+                "code": "L",
+                "labels": {
+                  "en": "Landscape"
+                }
+              },
+              {
+                "code": "S",
+                "labels": {
+                  "en": "Structural"
+                }
+              },
+              {
+                "code": "A",
+                "labels": {
+                  "en": "Architectural"
+                }
+              },
+              {
+                "code": "I",
+                "labels": {
+                  "en": "Interiors"
+                }
+              },
+              {
+                "code": "Q",
+                "labels": {
+                  "en": "Equipment"
+                }
+              },
+              {
+                "code": "F",
+                "labels": {
+                  "en": "Fire protection"
+                }
+              },
+              {
+                "code": "P",
+                "labels": {
+                  "en": "Plumbing"
+                }
+              },
+              {
+                "code": "D",
+                "labels": {
+                  "en": "Process"
+                }
+              },
+              {
+                "code": "M",
+                "labels": {
+                  "en": "Mechanical"
+                }
+              },
+              {
+                "code": "E",
+                "labels": {
+                  "en": "Electrical"
+                }
+              },
+              {
+                "code": "T",
+                "labels": {
+                  "en": "Telecommunications"
+                }
+              },
+              {
+                "code": "R",
+                "labels": {
+                  "en": "Resource"
+                }
+              },
+              {
+                "code": "X",
+                "labels": {
+                  "en": "Other disciplines"
+                }
+              },
+              {
+                "code": "Z",
+                "labels": {
+                  "en": "Contractor, shop drawings"
+                }
+              },
+              {
+                "code": "O",
+                "labels": {
+                  "en": "Operations"
+                }
+              }
+            ],
+            "length_min": 1,
+            "length_max": 2
+          },
+          {
+            "code": "form",
+            "code_list": [
+              {
+                "code": "0",
+                "labels": {
+                  "en": "General"
+                }
+              },
+              {
+                "code": "1",
+                "labels": {
+                  "en": "Plans"
+                }
+              },
+              {
+                "code": "2",
+                "labels": {
+                  "en": "Elevations"
+                }
+              },
+              {
+                "code": "3",
+                "labels": {
+                  "en": "Sections"
+                }
+              },
+              {
+                "code": "4",
+                "labels": {
+                  "en": "Large-scale views"
+                }
+              },
+              {
+                "code": "5",
+                "labels": {
+                  "en": "Details"
+                }
+              },
+              {
+                "code": "6",
+                "labels": {
+                  "en": "Schedules and diagrams"
+                }
+              },
+              {
+                "code": "7",
+                "labels": {
+                  "en": "User defined"
+                }
+              },
+              {
+                "code": "8",
+                "labels": {
+                  "en": "User defined"
+                }
+              },
+              {
+                "code": "9",
+                "labels": {
+                  "en": "3D representations"
+                }
+              }
+            ],
+            "length_min": 1,
+            "length_max": 1
+          },
+          {
+            "code": "number",
+            "pattern": "^[0-9]{2}$",
+            "pad": 2,
+            "joiner": ""
+          },
+          {
+            "code": "suffix",
+            "required": false,
+            "joiner": "_",
+            "pattern": "^[A-Z0-9_]{1,40}$"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ru",
+      "standard": "ГОСТ Р 21.101-2020 (обозначение документа: шифр и марка)",
+      "countries": [
+        "RU",
+        "BY"
+      ],
+      "review_status": "unconfirmed",
+      "source_title": "ГОСТ Р 21.101-2020 СПДС. Основные требования к проектной и рабочей документации",
+      "source_url": "https://docs.cntd.ru/document/1200171702",
+      "labels": {
+        "en": "RU - GOST R 21.101 designation",
+        "ru": "RU - обозначение по ГОСТ Р 21.101"
+      },
+      "scheme": {
+        "separator": "-",
+        "case": "upper",
+        "max_length": 60,
+        "allowed_chars": "^[0-9A-ZА-ЯЁ.-]+$",
+        "forbid_metadata": false,
+        "applies_to": [
+          "document",
+          "sheet",
+          "container"
+        ],
+        "fields": [
+          {
+            "code": "project",
+            "pattern": "^[0-9A-ZА-ЯЁ.]{2,15}$",
+            "labels": {
+              "ru": "Базовое обозначение (шифр)"
+            }
+          },
+          {
+            "code": "functional",
+            "pattern": "^[0-9A-ZА-ЯЁ.]{1,6}$",
+            "labels": {
+              "ru": "Номер объекта"
+            }
+          },
+          {
+            "code": "discipline",
+            "code_list": [
+              {
+                "code": "ПЗ",
+                "labels": {
+                  "ru": "Пояснительная записка",
+                  "en": "Explanatory note"
+                }
+              },
+              {
+                "code": "ПЗУ",
+                "labels": {
+                  "ru": "Схема планировочной организации земельного участка",
+                  "en": "Site plan"
+                }
+              },
+              {
+                "code": "ГП",
+                "labels": {
+                  "ru": "Генеральный план",
+                  "en": "General layout"
+                }
+              },
+              {
+                "code": "АР",
+                "labels": {
+                  "ru": "Архитектурные решения",
+                  "en": "Architecture"
+                }
+              },
+              {
+                "code": "АС",
+                "labels": {
+                  "ru": "Архитектурно-строительные решения",
+                  "en": "Architecture and building"
+                }
+              },
+              {
+                "code": "КР",
+                "labels": {
+                  "ru": "Конструктивные решения",
+                  "en": "Structure"
+                }
+              },
+              {
+                "code": "КЖ",
+                "labels": {
+                  "ru": "Конструкции железобетонные",
+                  "en": "Reinforced concrete"
+                }
+              },
+              {
+                "code": "КМ",
+                "labels": {
+                  "ru": "Конструкции металлические",
+                  "en": "Steel structures"
+                }
+              },
+              {
+                "code": "КД",
+                "labels": {
+                  "ru": "Конструкции деревянные",
+                  "en": "Timber structures"
+                }
+              },
+              {
+                "code": "ИОС",
+                "labels": {
+                  "ru": "Инженерное оборудование, сети",
+                  "en": "Building services"
+                }
+              },
+              {
+                "code": "ЭОМ",
+                "labels": {
+                  "ru": "Электрооборудование и электроосвещение",
+                  "en": "Power and lighting"
+                }
+              },
+              {
+                "code": "ЭС",
+                "labels": {
+                  "ru": "Электроснабжение",
+                  "en": "Power supply"
+                }
+              },
+              {
+                "code": "ОВ",
+                "labels": {
+                  "ru": "Отопление, вентиляция и кондиционирование",
+                  "en": "HVAC"
+                }
+              },
+              {
+                "code": "ВК",
+                "labels": {
+                  "ru": "Водопровод и канализация",
+                  "en": "Water and drainage"
+                }
+              },
+              {
+                "code": "НВК",
+                "labels": {
+                  "ru": "Наружные сети водоснабжения и канализации",
+                  "en": "External water networks"
+                }
+              },
+              {
+                "code": "СС",
+                "labels": {
+                  "ru": "Системы связи",
+                  "en": "Communications"
+                }
+              },
+              {
+                "code": "ГСН",
+                "labels": {
+                  "ru": "Газоснабжение",
+                  "en": "Gas supply"
+                }
+              },
+              {
+                "code": "ТХ",
+                "labels": {
+                  "ru": "Технологические решения",
+                  "en": "Process"
+                }
+              },
+              {
+                "code": "АТХ",
+                "labels": {
+                  "ru": "Автоматизация",
+                  "en": "Automation"
+                }
+              },
+              {
+                "code": "ПОС",
+                "labels": {
+                  "ru": "Проект организации строительства",
+                  "en": "Construction organisation"
+                }
+              },
+              {
+                "code": "ООС",
+                "labels": {
+                  "ru": "Охрана окружающей среды",
+                  "en": "Environment"
+                }
+              },
+              {
+                "code": "ПБ",
+                "labels": {
+                  "ru": "Пожарная безопасность",
+                  "en": "Fire safety"
+                }
+              },
+              {
+                "code": "ОДИ",
+                "labels": {
+                  "ru": "Доступность для маломобильных групп",
+                  "en": "Accessibility"
+                }
+              },
+              {
+                "code": "ЭЭ",
+                "labels": {
+                  "ru": "Энергоэффективность",
+                  "en": "Energy efficiency"
+                }
+              },
+              {
+                "code": "СМ",
+                "labels": {
+                  "ru": "Смета",
+                  "en": "Cost estimate"
+                }
+              }
+            ],
+            "labels": {
+              "ru": "Марка"
+            }
+          },
+          {
+            "code": "number",
+            "required": false,
+            "joiner": "",
+            "pattern": "^[0-9]{1,3}$",
+            "labels": {
+              "ru": "Номер части"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "kz",
+      "standard": "ГОСТ 21.101 as applied in Kazakhstan (СН РК 1.02-03)",
+      "countries": [
+        "KZ",
+        "KG",
+        "UZ"
+      ],
+      "review_status": "unconfirmed",
+      "source_title": "СН РК 1.02-03-2011 Порядок разработки, согласования, утверждения и состав проектной документации",
+      "source_url": "https://adilet.zan.kz/",
+      "labels": {
+        "en": "KZ - GOST 21.101 designation",
+        "ru": "KZ - обозначение по ГОСТ 21.101",
+        "kk": "KZ - ГОСТ 21.101 бойынша белгілеу"
+      },
+      "scheme": {
+        "separator": "-",
+        "case": "upper",
+        "max_length": 60,
+        "allowed_chars": "^[0-9A-ZА-ЯЁ.-]+$",
+        "forbid_metadata": false,
+        "applies_to": [
+          "document",
+          "sheet",
+          "container"
+        ],
+        "fields": [
+          {
+            "code": "project",
+            "pattern": "^[0-9A-ZА-ЯЁ.]{2,15}$",
+            "labels": {
+              "ru": "Шифр проекта",
+              "kk": "Жоба шифры"
+            }
+          },
+          {
+            "code": "functional",
+            "pattern": "^[0-9A-ZА-ЯЁ.]{1,6}$",
+            "labels": {
+              "ru": "Номер объекта",
+              "kk": "Объект нөмірі"
+            }
+          },
+          {
+            "code": "discipline",
+            "code_list": [
+              {
+                "code": "ПЗ",
+                "labels": {
+                  "ru": "Пояснительная записка",
+                  "en": "Explanatory note"
+                }
+              },
+              {
+                "code": "ПЗУ",
+                "labels": {
+                  "ru": "Схема планировочной организации земельного участка",
+                  "en": "Site plan"
+                }
+              },
+              {
+                "code": "ГП",
+                "labels": {
+                  "ru": "Генеральный план",
+                  "en": "General layout"
+                }
+              },
+              {
+                "code": "АР",
+                "labels": {
+                  "ru": "Архитектурные решения",
+                  "en": "Architecture"
+                }
+              },
+              {
+                "code": "АС",
+                "labels": {
+                  "ru": "Архитектурно-строительные решения",
+                  "en": "Architecture and building"
+                }
+              },
+              {
+                "code": "КР",
+                "labels": {
+                  "ru": "Конструктивные решения",
+                  "en": "Structure"
+                }
+              },
+              {
+                "code": "КЖ",
+                "labels": {
+                  "ru": "Конструкции железобетонные",
+                  "en": "Reinforced concrete"
+                }
+              },
+              {
+                "code": "КМ",
+                "labels": {
+                  "ru": "Конструкции металлические",
+                  "en": "Steel structures"
+                }
+              },
+              {
+                "code": "КД",
+                "labels": {
+                  "ru": "Конструкции деревянные",
+                  "en": "Timber structures"
+                }
+              },
+              {
+                "code": "ИОС",
+                "labels": {
+                  "ru": "Инженерное оборудование, сети",
+                  "en": "Building services"
+                }
+              },
+              {
+                "code": "ЭОМ",
+                "labels": {
+                  "ru": "Электрооборудование и электроосвещение",
+                  "en": "Power and lighting"
+                }
+              },
+              {
+                "code": "ЭС",
+                "labels": {
+                  "ru": "Электроснабжение",
+                  "en": "Power supply"
+                }
+              },
+              {
+                "code": "ОВ",
+                "labels": {
+                  "ru": "Отопление, вентиляция и кондиционирование",
+                  "en": "HVAC"
+                }
+              },
+              {
+                "code": "ВК",
+                "labels": {
+                  "ru": "Водопровод и канализация",
+                  "en": "Water and drainage"
+                }
+              },
+              {
+                "code": "НВК",
+                "labels": {
+                  "ru": "Наружные сети водоснабжения и канализации",
+                  "en": "External water networks"
+                }
+              },
+              {
+                "code": "СС",
+                "labels": {
+                  "ru": "Системы связи",
+                  "en": "Communications"
+                }
+              },
+              {
+                "code": "ГСН",
+                "labels": {
+                  "ru": "Газоснабжение",
+                  "en": "Gas supply"
+                }
+              },
+              {
+                "code": "ТХ",
+                "labels": {
+                  "ru": "Технологические решения",
+                  "en": "Process"
+                }
+              },
+              {
+                "code": "АТХ",
+                "labels": {
+                  "ru": "Автоматизация",
+                  "en": "Automation"
+                }
+              },
+              {
+                "code": "ПОС",
+                "labels": {
+                  "ru": "Проект организации строительства",
+                  "en": "Construction organisation"
+                }
+              },
+              {
+                "code": "ООС",
+                "labels": {
+                  "ru": "Охрана окружающей среды",
+                  "en": "Environment"
+                }
+              },
+              {
+                "code": "ПБ",
+                "labels": {
+                  "ru": "Пожарная безопасность",
+                  "en": "Fire safety"
+                }
+              },
+              {
+                "code": "ОДИ",
+                "labels": {
+                  "ru": "Доступность для маломобильных групп",
+                  "en": "Accessibility"
+                }
+              },
+              {
+                "code": "ЭЭ",
+                "labels": {
+                  "ru": "Энергоэффективность",
+                  "en": "Energy efficiency"
+                }
+              },
+              {
+                "code": "СМ",
+                "labels": {
+                  "ru": "Смета",
+                  "en": "Cost estimate"
+                }
+              }
+            ],
+            "labels": {
+              "ru": "Марка",
+              "kk": "Белгі"
+            }
+          },
+          {
+            "code": "number",
+            "required": false,
+            "joiner": "",
+            "pattern": "^[0-9]{1,3}$",
+            "labels": {
+              "ru": "Номер части",
+              "kk": "Бөлім нөмірі"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ae",
+      "standard": "ISO 19650-2 as referenced by UAE BIM guidance",
+      "countries": [
+        "AE",
+        "SA",
+        "QA",
+        "OM",
+        "BH",
+        "KW"
+      ],
+      "review_status": "unconfirmed",
+      "source_title": "Dubai Municipality BIM circulars referencing ISO 19650",
+      "source_url": "https://www.dm.gov.ae/",
+      "labels": {
+        "en": "AE - ISO 19650 with optional suffix",
+        "ar": "الإمارات - ISO 19650 مع لاحقة اختيارية"
+      },
+      "scheme": {
+        "separator": "-",
+        "case": "upper",
+        "max_length": 80,
+        "allowed_chars": "^[A-Z0-9_-]+$",
+        "forbid_metadata": true,
+        "applies_to": [
+          "document",
+          "sheet",
+          "container"
+        ],
+        "fields": [
+          {
+            "code": "project",
+            "pattern": "^[A-Z0-9]{2,6}$",
+            "labels": {
+              "ar": "المشروع"
+            }
+          },
+          {
+            "code": "originator",
+            "pattern": "^[A-Z0-9]{3,6}$",
+            "labels": {
+              "ar": "الجهة المصدرة"
+            }
+          },
+          {
+            "code": "functional",
+            "pattern": "^[A-Z0-9]{2}$",
+            "default": "ZZ",
+            "labels": {
+              "ar": "المبنى أو النظام"
+            }
+          },
+          {
+            "code": "spatial",
+            "pattern": "^[A-Z0-9]{2}$",
+            "default": "XX",
+            "labels": {
+              "ar": "المستوى أو الموقع"
+            }
+          },
+          {
+            "code": "form",
+            "code_list": [
+              {
+                "code": "AF",
+                "labels": {
+                  "en": "Animation file"
+                }
+              },
+              {
+                "code": "CM",
+                "labels": {
+                  "en": "Combined model"
+                }
+              },
+              {
+                "code": "CR",
+                "labels": {
+                  "en": "Clash rendition"
+                }
+              },
+              {
+                "code": "DR",
+                "labels": {
+                  "en": "2D drawing"
+                }
+              },
+              {
+                "code": "M2",
+                "labels": {
+                  "en": "2D model"
+                }
+              },
+              {
+                "code": "M3",
+                "labels": {
+                  "en": "3D model"
+                }
+              },
+              {
+                "code": "MR",
+                "labels": {
+                  "en": "Model rendition"
+                }
+              },
+              {
+                "code": "VS",
+                "labels": {
+                  "en": "Visualisation"
+                }
+              },
+              {
+                "code": "BQ",
+                "labels": {
+                  "en": "Bill of quantities"
+                }
+              },
+              {
+                "code": "CA",
+                "labels": {
+                  "en": "Calculations"
+                }
+              },
+              {
+                "code": "CO",
+                "labels": {
+                  "en": "Correspondence"
+                }
+              },
+              {
+                "code": "CP",
+                "labels": {
+                  "en": "Cost plan"
+                }
+              },
+              {
+                "code": "DB",
+                "labels": {
+                  "en": "Database"
+                }
+              },
+              {
+                "code": "FN",
+                "labels": {
+                  "en": "File note"
+                }
+              },
+              {
+                "code": "HS",
+                "labels": {
+                  "en": "Health and safety"
+                }
+              },
+              {
+                "code": "IE",
+                "labels": {
+                  "en": "Information exchange file"
+                }
+              },
+              {
+                "code": "MI",
+                "labels": {
+                  "en": "Minutes, action notes"
+                }
+              },
+              {
+                "code": "MS",
+                "labels": {
+                  "en": "Method statement"
+                }
+              },
+              {
+                "code": "PP",
+                "labels": {
+                  "en": "Presentation"
+                }
+              },
+              {
+                "code": "PR",
+                "labels": {
+                  "en": "Programme"
+                }
+              },
+              {
+                "code": "RD",
+                "labels": {
+                  "en": "Room data sheet"
+                }
+              },
+              {
+                "code": "RI",
+                "labels": {
+                  "en": "Request for information"
+                }
+              },
+              {
+                "code": "RP",
+                "labels": {
+                  "en": "Report"
+                }
+              },
+              {
+                "code": "SA",
+                "labels": {
+                  "en": "Schedule of accommodation"
+                }
+              },
+              {
+                "code": "SH",
+                "labels": {
+                  "en": "Schedule"
+                }
+              },
+              {
+                "code": "SN",
+                "labels": {
+                  "en": "Snagging list"
+                }
+              },
+              {
+                "code": "SP",
+                "labels": {
+                  "en": "Specification"
+                }
+              },
+              {
+                "code": "SU",
+                "labels": {
+                  "en": "Survey"
+                }
+              }
+            ],
+            "labels": {
+              "ar": "نوع المستند"
+            }
+          },
+          {
+            "code": "discipline",
+            "code_list": [
+              {
+                "code": "A",
+                "labels": {
+                  "en": "Architect"
+                }
+              },
+              {
+                "code": "B",
+                "labels": {
+                  "en": "Building surveyor"
+                }
+              },
+              {
+                "code": "C",
+                "labels": {
+                  "en": "Civil engineer"
+                }
+              },
+              {
+                "code": "D",
+                "labels": {
+                  "en": "Drainage, highways engineer"
+                }
+              },
+              {
+                "code": "E",
+                "labels": {
+                  "en": "Electrical engineer"
+                }
+              },
+              {
+                "code": "F",
+                "labels": {
+                  "en": "Facilities manager"
+                }
+              },
+              {
+                "code": "G",
+                "labels": {
+                  "en": "Geographical and land surveyor"
+                }
+              },
+              {
+                "code": "H",
+                "labels": {
+                  "en": "Heating and ventilation designer"
+                }
+              },
+              {
+                "code": "I",
+                "labels": {
+                  "en": "Interior designer"
+                }
+              },
+              {
+                "code": "K",
+                "labels": {
+                  "en": "Client"
+                }
+              },
+              {
+                "code": "L",
+                "labels": {
+                  "en": "Landscape architect"
+                }
+              },
+              {
+                "code": "M",
+                "labels": {
+                  "en": "Mechanical engineer"
+                }
+              },
+              {
+                "code": "P",
+                "labels": {
+                  "en": "Public health engineer"
+                }
+              },
+              {
+                "code": "Q",
+                "labels": {
+                  "en": "Quantity surveyor"
+                }
+              },
+              {
+                "code": "S",
+                "labels": {
+                  "en": "Structural engineer"
+                }
+              },
+              {
+                "code": "T",
+                "labels": {
+                  "en": "Town and country planner"
+                }
+              },
+              {
+                "code": "W",
+                "labels": {
+                  "en": "Contractor"
+                }
+              },
+              {
+                "code": "X",
+                "labels": {
+                  "en": "Subcontractor"
+                }
+              },
+              {
+                "code": "Y",
+                "labels": {
+                  "en": "Specialist designer"
+                }
+              },
+              {
+                "code": "Z",
+                "labels": {
+                  "en": "General (non-disciplinary)"
+                }
+              }
+            ],
+            "labels": {
+              "ar": "الدور أو التخصص"
+            }
+          },
+          {
+            "code": "number",
+            "pattern": "^[0-9]{4}$",
+            "pad": 4,
+            "labels": {
+              "ar": "الرقم"
+            }
+          },
+          {
+            "code": "suffix",
+            "required": false,
+            "joiner": "_",
+            "pattern": "^[A-Z0-9]{1,20}$",
+            "labels": {
+              "ar": "لاحقة"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "custom",
+      "standard": "",
+      "countries": [],
+      "review_status": "unconfirmed",
+      "source_title": "",
+      "source_url": "",
+      "labels": {
+        "en": "Custom"
+      },
+      "scheme": {
+        "separator": "-",
+        "case": "upper",
+        "max_length": 80,
+        "allowed_chars": "^[A-Z0-9_-]+$",
+        "forbid_metadata": false,
+        "applies_to": [
+          "document",
+          "sheet",
+          "container"
+        ],
+        "fields": [
+          {
+            "code": "project",
+            "pattern": "^[A-Z0-9]{2,8}$"
+          },
+          {
+            "code": "discipline",
+            "pattern": "^[A-Z0-9]{1,4}$"
+          },
+          {
+            "code": "number",
+            "pattern": "^[0-9]{4}$",
+            "pad": 4
+          },
+          {
+            "code": "suffix",
+            "required": false,
+            "joiner": "_",
+            "pattern": "^[A-Z0-9]{1,20}$"
+          }
+        ]
+      }
+    }
+  ]
+}

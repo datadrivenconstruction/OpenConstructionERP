@@ -99,11 +99,18 @@ async def numbering_checker(session: Any, project_id: uuid.UUID, code: str, part
     return await DesignService(session).check_container_code(project_id, code, parts)
 
 
+async def numbering_governs(session: Any, project_id: uuid.UUID) -> bool:
+    """A project with a design setup numbers its containers by the pinned scheme."""
+    from app.modules.design_management.service import DesignService
+
+    return await DesignService(session).get_setup(project_id) is not None
+
+
 def register_numbering_hook() -> None:
     from app.core.cde_naming import register_container_code_checker
     from app.core.wbs_rules import register_wbs_checker
 
-    register_container_code_checker(CHECKER_NAME, numbering_checker)
+    register_container_code_checker(CHECKER_NAME, numbering_checker, governs=numbering_governs)
     register_wbs_checker(WBS_CHECKER_NAME, wbs_checker)
 
 

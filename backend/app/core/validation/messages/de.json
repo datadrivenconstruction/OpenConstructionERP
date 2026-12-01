@@ -3036,5 +3036,15 @@
       "fail": "Position {ordinal} übernimmt ihre Menge vom übergeordneten Abschnitt, aber kein Abschnitt darüber ist mehr mit Modellelementen verknüpft",
       "suggestion": "Verknüpfen Sie den Abschnitt erneut mit Modellelementen oder geben Sie der Position eigene Elemente oder eine manuelle Menge"
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name} entspricht nicht dem Namensschlüssel (Felder: {fields}). Vorschlag: {suggestion}.",
+      "suggestion": "Benennen Sie die Datei wie vorgeschlagen um oder korrigieren Sie die genannten Felder."
+    },
+    "mask_configured": {
+      "fail": "Das Projekt hat keinen Namensschlüssel für Dokumente, Dateinamen werden nicht geprüft.",
+      "suggestion": "Wählen Sie in den CDE-Einstellungen eine Vorlage und stellen Sie den Modus auf Warnen oder Sperren."
+    }
   }
 }

@@ -30,6 +30,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Request, Response, UploadFile, status
 from fastapi.responses import FileResponse
 
+from app.core.cde_naming import check_document_name, record_document_name
 from app.core.demo_placeholders import materialize_placeholder
 from app.core.i18n import get_locale
 from app.core.rate_limiter import (
@@ -216,6 +217,21 @@ async def get_summary(
 # ── Upload ───────────────────────────────────────────────────────────────────
 
 
+async def _require_project_folder(session: Any, project_id: uuid.UUID, folder_id: uuid.UUID) -> None:
+    """404 unless the folder belongs to the project the file goes into."""
+    from sqlalchemy import select
+
+    from app.modules.documents.models import DocumentFolder
+
+    found = (
+        await session.execute(
+            select(DocumentFolder.id).where(DocumentFolder.id == folder_id, DocumentFolder.project_id == project_id)
+        )
+    ).scalar_one_or_none()
+    if found is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Folder not found")
+
+
 @router.post("/upload/", response_model=DocumentResponse, status_code=201)
 async def upload_document(
     session: SessionDep,
@@ -223,6 +239,7 @@ async def upload_document(
     category: str = Query(default="other"),
     revision_code: str | None = Query(default=None, max_length=20),
     drawing_number: str | None = Query(default=None, max_length=100),
+    folder_id: uuid.UUID | None = Query(default=None),
     file: UploadFile = File(...),
     content_length: int | None = Header(default=None),
     user_id: CurrentUserId = "",  # type: ignore[assignment]
@@ -264,6 +281,10 @@ async def upload_document(
             detail="Too many uploads. Please wait a moment and try again.",
             headers={"Retry-After": "60"},
         )
+    if folder_id is not None:
+        await _require_project_folder(session, project_id, folder_id)
+    # The project's naming mask (or the folder's own) is checked before any byte is stored.
+    naming = await check_document_name(session, project_id, file.filename or "", folder_id=folder_id)
     # No upload size cap - per product policy.
     try:
         doc = await service.upload_document(project_id, file, category, user_id)
@@ -271,9 +292,12 @@ async def upload_document(
             doc.revision_code = revision_code
         if drawing_number is not None:
             doc.drawing_number = drawing_number
-        if revision_code is not None or drawing_number is not None:
+        if folder_id is not None:
+            doc.folder_id = folder_id
+        if revision_code is not None or drawing_number is not None or folder_id is not None:
             session.add(doc)
             await session.flush()
+        await record_document_name(session, project_id, "document", doc.id, doc.name, naming)
         return _doc_to_response(doc)
     except HTTPException:
         raise
@@ -507,6 +531,8 @@ async def upload_photo(
 ) -> PhotoResponse:
     """Upload a photo with metadata to a project."""
     await verify_project_access(project_id, user_id, session)
+    # Photos are checked only when the project's mask lists them (camera names rarely fit one).
+    naming = await check_document_name(session, project_id, file.filename or "", file_kind="photo")
     # Parse tags from comma-separated string
     parsed_tags: list[str] = []
     if tags:
@@ -531,6 +557,7 @@ async def upload_photo(
         tags=parsed_tags,
         taken_at=parsed_taken_at,
     )
+    await record_document_name(session, project_id, "photo", photo.id, file.filename or "", naming)
     return _photo_to_response(photo)
 
 
@@ -1072,9 +1099,12 @@ async def split_pdf(
     Generates thumbnails for each page.
     """
     await verify_project_access(project_id, user_id, session)
+    naming = await check_document_name(session, project_id, file.filename or "", file_kind="sheet")
     # No upload size cap - per product policy.
     try:
         sheets = await service.split_pdf_to_sheets(project_id, file, user_id)
+        for sheet in sheets:
+            await record_document_name(session, project_id, "sheet", sheet.id, file.filename or "", naming)
         # Counts for the register's "needs review" chip; the body stays the list of sheets.
         flagged = [s for s in sheets if (s.metadata_ or {}).get("extraction", {}).get("needs_review")]
         response.headers["X-Sheets-Needs-Review"] = str(len(flagged))
@@ -2080,12 +2110,21 @@ async def update_document(
     """
     existing = await service.get_document(document_id)
     await verify_project_access(existing.project_id, user_id, session)
+    # Only a rename is checked: retagging or a state change must not trip over a legacy name.
+    renamed = data.name is not None and data.name != existing.name
+    naming = (
+        await check_document_name(session, existing.project_id, data.name or "", folder_id=existing.folder_id)
+        if renamed
+        else None
+    )
     doc = await service.update_document(
         document_id,
         data,
         user_id=str(user_id) if user_id else None,
         user_role=payload.get("role"),
     )
+    if renamed:
+        await record_document_name(session, doc.project_id, "document", doc.id, doc.name, naming)
     return _doc_to_response(doc)
 
 
@@ -2159,8 +2198,11 @@ async def upload_document_revision(
             headers={"Retry-After": "60"},
         )
 
+    # A revision keeps the document's name, so that stored name is what the mask checks.
+    naming = await check_document_name(session, existing.project_id, existing.name, folder_id=existing.folder_id)
     try:
         doc = await service.upload_document_revision(document_id, file, str(user_id) if user_id else "", notes=notes)
+        await record_document_name(session, doc.project_id, "document", doc.id, doc.name, naming)
         if revision_code is not None:
             doc.revision_code = revision_code
             session.add(doc)

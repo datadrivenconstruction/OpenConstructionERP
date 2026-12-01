@@ -239,3 +239,33 @@ class CdeSettings(Base):
 
     def __repr__(self) -> str:
         return f"<CdeSettings project={self.project_id} completed={self.setup_completed}>"
+
+
+class CdeNamingRule(Base):
+    """The document naming mask of a project, or a folder's own mask overriding it.
+
+    ``scope_key`` is ``"project"`` for the project default and the folder id for an
+    override, so one unique constraint covers both without a NULL folder column in it.
+    A folder row with ``scheme`` NULL keeps the project's mask and only changes the
+    mode; ``mode`` NULL on a folder row keeps the project's mode.
+    """
+
+    __tablename__ = "oe_cde_naming_rule"
+    __table_args__ = (UniqueConstraint("project_id", "scope_key", name="uq_oe_cde_naming_rule_scope"),)
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(),
+        ForeignKey("oe_projects_project.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    scope_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    folder_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
+    # off | warn | block
+    mode: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    preset_id: Mapped[str] = mapped_column(String(40), nullable=False, default="custom", server_default="custom")
+    scheme: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # type: ignore[assignment]
+    updated_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+
+    def __repr__(self) -> str:
+        return f"<CdeNamingRule {self.project_id}:{self.scope_key} {self.mode}>"

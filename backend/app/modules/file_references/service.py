@@ -50,6 +50,7 @@ import re
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
@@ -326,6 +327,8 @@ async def scan_project(
     whose file is now compliant is cleared (removed). The response
     counts (added / updated / cleared) make the sweep auditable.
     """
+    if rule_set == "naming_mask":
+        return await _scan_naming_mask(session, project_id)
     if rule_set != "iso19650":
         # The "none" rule_set explicitly skips validation but still
         # clears stale rows so the banner disappears project-wide.
@@ -344,11 +347,10 @@ async def scan_project(
 
     files = await _iter_project_files(session, project_id)
 
-    # Load existing rows once so we can upsert by (kind, file_id).
-    existing_stmt = select(FileNamingViolation).where(
-        FileNamingViolation.project_id == project_id,
-        FileNamingViolation.rule_set == rule_set,
-    )
+    # Load existing rows once so we can upsert by (kind, file_id). Every rule set is loaded:
+    # the row is unique per file, so a row another rule set (the naming mask) wrote is
+    # taken over in place rather than inserted beside and refused by the unique key.
+    existing_stmt = select(FileNamingViolation).where(FileNamingViolation.project_id == project_id)
     existing = list((await session.execute(existing_stmt)).scalars().all())
     existing_by_key: dict[tuple[str, str], FileNamingViolation] = {(r.file_kind, r.file_id): r for r in existing}
 
@@ -380,20 +382,21 @@ async def scan_project(
             session.add(row)
             added += 1
         else:
+            # Re-scan resets the acknowledged flag iff the violation
+            # codes changed (we have new findings the user hasn't seen).
+            if sorted(row.violation_codes or []) != sorted(result.violation_codes):
+                row.acknowledged_at = None
+                row.acknowledged_by_id = None
+            row.rule_set = rule_set
             row.filename = filename
             row.violation_codes = list(result.violation_codes)
             row.summary = summary
-            # Re-scan resets the acknowledged flag iff the violation
-            # codes changed (we have new findings the user hasn't seen).
-            if sorted(row.violation_codes) != sorted(result.violation_codes):
-                row.acknowledged_at = None
-                row.acknowledged_by_id = None
             updated += 1
 
-    # Clear rows for files that became valid since the last scan.
+    # Clear this rule set's rows for files that became valid since the last scan.
     cleared = 0
     for key, row in existing_by_key.items():
-        if key not in keep_keys:
+        if key not in keep_keys and row.rule_set == rule_set:
             await session.delete(row)
             cleared += 1
 
@@ -402,6 +405,89 @@ async def scan_project(
         project_id=project_id,
         rule_set=rule_set,
         scanned=len(files),
+        violations_added=added,
+        violations_updated=updated,
+        violations_cleared=cleared,
+    )
+
+
+async def _scan_naming_mask(session: AsyncSession, project_id: uuid.UUID) -> ProjectScanResponse:
+    """Scan with the project's own naming mask (and its folder overrides) instead of ISO 19650.
+
+    The CDE owns the mask; it is reached through ``core.cde_naming`` so this module does
+    not import it. Without an active mask nothing is scanned and earlier mask rows clear.
+    """
+    from app.core.cde_naming import evaluate_document_name
+
+    files = await _iter_project_files(session, project_id)
+    folders: dict[str, Any] = {}
+    try:
+        from app.modules.documents.models import Document
+
+        rows = await session.execute(select(Document.id, Document.folder_id).where(Document.project_id == project_id))
+        folders = {str(did): fid for did, fid in rows.all()}
+    except Exception:  # pragma: no cover - defensive across module pruning
+        logger.debug("Naming mask scan: document folders unavailable")
+
+    existing = list(
+        (await session.execute(select(FileNamingViolation).where(FileNamingViolation.project_id == project_id)))
+        .scalars()
+        .all()
+    )
+    by_key = {(r.file_kind, r.file_id): r for r in existing}
+    added = updated = 0
+    keep: set[tuple[str, str]] = set()
+    scanned = 0
+    for file_kind, file_id, filename in files:
+        if not filename:
+            continue
+        folder_id = folders.get(file_id) if file_kind == "document" else None
+        verdict = await evaluate_document_name(session, project_id, filename, folder_id=folder_id, file_kind=file_kind)
+        if verdict is None:
+            continue
+        scanned += 1
+        if verdict.get("valid"):
+            continue
+        key = (file_kind, file_id)
+        keep.add(key)
+        codes = [
+            f"{v.get('code')}:{v['field']}" if v.get("field") else str(v.get("code"))
+            for v in verdict.get("violations") or []
+        ] or ["naming_mask_invalid"]
+        summary = verdict.get("suggestion") or codes[0]
+        row = by_key.get(key)
+        if row is None:
+            session.add(
+                FileNamingViolation(
+                    project_id=project_id,
+                    rule_set="naming_mask",
+                    file_kind=file_kind,
+                    file_id=file_id,
+                    filename=filename[:255],
+                    violation_codes=codes,
+                    summary=summary,
+                )
+            )
+            added += 1
+        else:
+            if sorted(row.violation_codes or []) != sorted(codes):
+                row.acknowledged_at = None
+                row.acknowledged_by_id = None
+            row.rule_set = "naming_mask"
+            row.filename = filename[:255]
+            row.violation_codes = codes
+            row.summary = summary
+            updated += 1
+    cleared = 0
+    for key, row in by_key.items():
+        if key not in keep and row.rule_set == "naming_mask":
+            await session.delete(row)
+            cleared += 1
+    await session.flush()
+    return ProjectScanResponse(
+        project_id=project_id,
+        rule_set="naming_mask",
+        scanned=scanned,
         violations_added=added,
         violations_updated=updated,
         violations_cleared=cleared,

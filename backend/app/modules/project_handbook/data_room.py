@@ -328,6 +328,11 @@ async def place_document(
         folder = await folder_for(session, project_id, subject=subject, area_code=area_code)
         if folder is None:
             raise HandbookError("no_folder_for_subject", 409)
+    from app.core.cde_naming import check_document_name, record_document_name
+
+    # A folder may require its own naming mask; filing a document there is checked like an upload.
+    naming = await check_document_name(session, project_id, document.name, folder_id=folder.id)
     document.folder_id = folder.id
     await session.flush()
+    await record_document_name(session, project_id, "document", document.id, document.name, naming)
     return folder

@@ -119,7 +119,7 @@ async def scan_project_route(
     session: SessionDep,
     user_id: CurrentUserId,
     project_id: Annotated[uuid.UUID, Query(...)],
-    rule_set: Annotated[str, Query(pattern=r"^(iso19650|none)$")] = "iso19650",
+    rule_set: Annotated[str, Query(pattern=r"^(iso19650|naming_mask|none)$")] = "iso19650",
     _: None = Depends(RequirePermission("file_references.write")),
 ) -> ProjectScanResponse:
     """Sweep every file in the project and upsert violation rows."""

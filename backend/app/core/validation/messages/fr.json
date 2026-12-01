@@ -3036,5 +3036,15 @@
       "fail": "La position {ordinal} reprend sa quantité de la section parente, mais aucune section au-dessus n'est plus liée à des éléments de la maquette",
       "suggestion": "Liez de nouveau la section à des éléments de la maquette, ou donnez à la ligne ses propres éléments ou une quantité manuelle"
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name} ne respecte pas la convention de nommage (champs : {fields}). Nom proposé : {suggestion}.",
+      "suggestion": "Renommez le fichier selon la proposition ou corrigez les champs indiqués."
+    },
+    "mask_configured": {
+      "fail": "Le projet n'a pas de convention de nommage des documents, les noms de fichiers ne sont pas contrôlés.",
+      "suggestion": "Choisissez un modèle dans les paramètres du CDE et réglez le mode sur avertir ou bloquer."
+    }
   }
 }

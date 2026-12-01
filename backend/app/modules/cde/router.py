@@ -657,3 +657,10 @@ async def get_revision(
     container = await service.get_container(revision.container_id)
     await verify_project_access(container.project_id, user_id, session)
     return _revision_to_response(revision)
+
+
+# ── Document naming mask ─────────────────────────────────────────────────────
+
+from app.modules.cde.naming_router import router as _naming_router  # noqa: E402
+
+router.include_router(_naming_router)

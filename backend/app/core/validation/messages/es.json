@@ -3036,5 +3036,15 @@
       "fail": "La partida {ordinal} toma su cantidad de la sección superior, pero ninguna sección por encima sigue vinculada a elementos del modelo",
       "suggestion": "Vuelva a vincular la sección a elementos del modelo, o asigne a la partida elementos propios o una cantidad manual"
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name} no sigue la máscara de nombres (campos: {fields}). Nombre sugerido: {suggestion}.",
+      "suggestion": "Cambie el nombre del archivo al sugerido o corrija los campos indicados."
+    },
+    "mask_configured": {
+      "fail": "El proyecto no tiene máscara de nombres de documentos, por lo que no se comprueban los nombres.",
+      "suggestion": "Elija una plantilla en los ajustes del CDE y ponga el modo en avisar o bloquear."
+    }
   }
 }

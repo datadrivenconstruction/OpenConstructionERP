@@ -3163,6 +3163,63 @@ async def cost_split_by_category_kpi(
     )
 
 
+@register_kpi(
+    "naming_compliance",
+    name="Naming Compliance",
+    unit="percent",
+    category="quality",
+    source_modules=["cde", "documents"],
+    target_default=Decimal("100"),
+    description="Share of document names and container codes that follow the project's naming mask.",
+)
+async def naming_compliance_kpi(
+    session: AsyncSession,
+    project_id: uuid.UUID | None = None,
+    allowed_project_ids: set[uuid.UUID] | None = None,
+    **_: Any,
+) -> KPIComputation:
+    """Naming compliance = names that fit the mask in force where they sit / names checked.
+
+    Only projects with an active mask (warn or block) count; a project without
+    one is not 100% compliant, it is not measured, so a portfolio of such
+    projects reports no value rather than a perfect score.
+    """
+    checked = valid = projects = 0
+    try:
+        from app.modules.cde.models import CdeNamingRule
+        from app.modules.cde.naming_service import check_project
+
+        if project_id is not None:
+            ids = [project_id]
+        else:
+            stmt = select(CdeNamingRule.project_id).where(CdeNamingRule.mode.in_(("warn", "block"))).distinct()
+            stmt = _scope_portfolio(stmt, CdeNamingRule.project_id, project_id, allowed_project_ids)
+            ids = list((await session.execute(stmt)).scalars().all())
+        for pid in ids:
+            result = await check_project(session, pid)
+            if result is None:
+                continue
+            projects += 1
+            checked += int(result["checked"])
+            valid += int(result["valid"])
+    except Exception:
+        logger.exception("naming_compliance KPI: source unavailable")
+        return KPIComputation(unit="percent", unavailable_reason="source_unavailable")
+    if checked == 0:
+        return KPIComputation(
+            unit="percent",
+            source_record_count=0,
+            breakdown={"projects": projects},
+            unavailable_reason="no_naming_mask" if projects == 0 else "no_named_files",
+        )
+    return KPIComputation(
+        value=(Decimal(valid) * Decimal("100") / Decimal(checked)).quantize(Decimal("0.1")),
+        unit="percent",
+        source_record_count=checked,
+        breakdown={"projects": projects, "checked": checked, "valid": valid, "failing": checked - valid},
+    )
+
+
 # ── Bootstrap ──────────────────────────────────────────────────────────
 
 

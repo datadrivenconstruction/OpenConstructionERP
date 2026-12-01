@@ -3036,5 +3036,15 @@
       "fail": "Position {ordinal} takes its quantity from the section above, but no section above it is linked to model elements any more",
       "suggestion": "Link the section to model elements again, or give the line its own elements or a manual quantity"
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name} does not follow the naming mask (fields: {fields}). Suggested name: {suggestion}.",
+      "suggestion": "Rename the file to the suggested name or correct the listed fields."
+    },
+    "mask_configured": {
+      "fail": "The project has no document naming mask, so file names are not checked.",
+      "suggestion": "Pick a naming preset in the CDE settings and set the mode to warn or block."
+    }
   }
 }

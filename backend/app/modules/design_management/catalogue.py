@@ -28,6 +28,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+# The field model is the shared core one; importers of this module keep finding it here.
+from app.core.naming_scheme import CodeListEntry, NumberingField  # noqa: F401
 from app.modules.project_governance.catalogue import ReviewStatus
 
 NUMBERING_KIND = "drawing_numbering"
@@ -48,7 +50,6 @@ STANDARD_FIELDS: tuple[str, ...] = (
     "phase",
     "sheet_size",
 )
-_FIELD_CODE = r"^(project|originator|functional|spatial|form|discipline|number|phase|sheet_size|custom_[a-z0-9_]+)$"
 
 #: Where a field's value is stored on the CDE container (rule 7). Fields not
 #: listed live in ``container.metadata["numbering"]["parts"]``.
@@ -116,34 +117,6 @@ REVIEW_CYCLE_STATES: tuple[str, ...] = (
 
 class _Frozen(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
-
-
-class CodeListEntry(_Frozen):
-    code: str = Field(min_length=1, max_length=20)
-    label_key: str = ""
-    labels: dict[str, str] | None = None
-
-
-class NumberingField(_Frozen):
-    """One field of a drawing number."""
-
-    code: str = Field(pattern=_FIELD_CODE, max_length=40)
-    label_key: str = ""
-    labels: dict[str, str] | None = None
-    required: bool = True
-    pattern: str | None = None
-    length_min: int | None = Field(default=None, ge=1, le=40)
-    length_max: int | None = Field(default=None, ge=1, le=40)
-    code_list: list[CodeListEntry] | Literal["free"] = "free"
-    # Zero padding of the sequence; only the ``number`` field.
-    pad: int | None = Field(default=None, ge=1, le=10)
-    source_field: str = "input"
-    # Text written BEFORE this field; ``None`` = the scheme separator, ``""`` = none
-    # (``A-101``: sheet type and sequence follow each other directly).
-    joiner: str | None = None
-
-    def codes(self) -> set[str] | None:
-        return None if self.code_list == "free" else {c.code for c in self.code_list}
 
 
 class MetadataField(_Frozen):

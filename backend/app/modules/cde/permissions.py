@@ -15,5 +15,7 @@ def register_cde_permissions() -> None:
             "cde.update": Role.EDITOR,
             "cde.delete": Role.MANAGER,
             "cde.transition": Role.MANAGER,
+            # Setting the project's document naming mask binds every upload.
+            "cde.naming.manage": Role.MANAGER,
         },
     )

@@ -21,6 +21,7 @@ from pathlib import Path
 
 from fastapi import HTTPException, UploadFile, status
 
+from app.core.cde_naming import check_document_name, record_document_name
 from app.modules.resumable_uploads import chunk_store
 from app.modules.resumable_uploads.chunking import (
     ChunkValidationError,
@@ -106,6 +107,8 @@ class ResumableUploadService:
             )
 
         safe_name = _sanitize_filename(filename)
+        # Refuse a name the naming mask blocks before the client sends a single chunk.
+        await check_document_name(self.session, project_id, safe_name)
         record = ResumableUploadSession(
             project_id=project_id,
             filename=safe_name,
@@ -257,6 +260,10 @@ class ResumableUploadService:
         if lost:
             raise await self._demand_resend(record, lost)
 
+        # The mask may have changed since the session opened; check again while the session can still
+        # be resumed, so a refusal never leaves it half assembled.
+        naming = await check_document_name(self.session, record.project_id, record.filename)
+
         record.status = "assembling"
         await self.repo.save(record)
 
@@ -308,6 +315,7 @@ class ResumableUploadService:
                 user_id,
             )
 
+            await record_document_name(self.session, record.project_id, "document", document.id, document.name, naming)
             record.status = "complete"
             record.document_id = document.id
             record.storage_key = str(getattr(document, "file_path", "") or "")
