@@ -3542,6 +3542,9 @@ const resource = {
     "meetings.action_task_hint": "Pick the owner from the project team. Each action goes onto the project's task list and the owner's tasks.",
     "qms.responsible_pick": "Responsible (optional)",
     "equipment.workorder.pick_technician": "Pick a technician",
+    "takeoff.delete_document_title": "Delete this document?",
+    "takeoff.delete_document_message": "The PDF and its measurements are deleted on the server for everyone on the project.",
+    "takeoff.delete_document_failed": "The document was not deleted",
   }
 } as { translation: Record<string, string> };
 

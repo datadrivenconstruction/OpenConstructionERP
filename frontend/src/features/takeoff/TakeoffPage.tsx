@@ -32,7 +32,8 @@ import {
   Scan,
 } from 'lucide-react';
 
-import { Button, Card, Badge, Input, Skeleton, DismissibleInfo, IntroRichText, Breadcrumb, ModuleGuideButton, ProjectFilePicker, TabBar, tabIds, ErrorState, EmptyState, type PickedProjectFile } from '@/shared/ui';
+import { Button, Card, Badge, Input, Skeleton, DismissibleInfo, IntroRichText, Breadcrumb, ModuleGuideButton, ProjectFilePicker, TabBar, tabIds, ErrorState, EmptyState, ConfirmDialog, type PickedProjectFile } from '@/shared/ui';
+import { useConfirm } from '@/shared/hooks/useConfirm';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { PDF_TAKEOFF_FORMATS } from '@/shared/lib/projectFileFormats';
 import type { FileKind } from '@/features/file-manager/types';
@@ -1147,6 +1148,7 @@ function AiTakeoffNotice({ connected }: { connected: boolean }) {
 
 export function TakeoffPage() {
   const { t } = useTranslation();
+  const { confirm, ...confirmProps } = useConfirm();
 
   /* ── Tab state (synced with ?tab= query parameter from sidebar) ──── */
 
@@ -1810,7 +1812,7 @@ export function TakeoffPage() {
     [openTakeoffDocument, refetchServerDocuments, t],
   );
 
-  const handleRemoveDocument = useCallback(
+  const dropDocumentLocally = useCallback(
     (docId: string) => {
       setDocuments((prev) => prev.filter((d) => d.id !== docId));
       setActiveDocId((prev) => (prev === docId ? null : prev));
@@ -1829,15 +1831,42 @@ export function TakeoffPage() {
         },
         { replace: true },
       );
-      // Best-effort server delete; silently ignore errors for legacy temp ids
-      takeoffApi
-        .deleteDocument(docId)
-        .then(() => refetchServerDocuments())
-        .catch(() => {
-          /* ignore — document may be local-only */
-        });
     },
-    [refetchServerDocuments],
+    [setSearchParams],
+  );
+
+  const handleRemoveDocument = useCallback(
+    async (docId: string) => {
+      // An upload that never reached the server exists only in this list.
+      if (docId.startsWith('temp-')) {
+        dropDocumentLocally(docId);
+        return;
+      }
+      // Removing a server document deletes the PDF and its takeoff for the
+      // whole team, so it is asked first and only dropped once the server agrees.
+      const ok = await confirm({
+        title: t('takeoff.delete_document_title', { defaultValue: 'Delete this document?' }),
+        message: t('takeoff.delete_document_message', {
+          defaultValue: 'The PDF and its measurements are deleted on the server for everyone on the project.',
+        }),
+        confirmLabel: t('common.delete', { defaultValue: 'Delete' }),
+        variant: 'danger',
+      });
+      if (!ok) return;
+      try {
+        await takeoffApi.deleteDocument(docId);
+      } catch (err) {
+        useToastStore.getState().addToast({
+          type: 'error',
+          title: t('takeoff.delete_document_failed', { defaultValue: 'The document was not deleted' }),
+          message: err instanceof Error ? err.message : String(err),
+        });
+        return;
+      }
+      dropDocumentLocally(docId);
+      void refetchServerDocuments();
+    },
+    [confirm, dropDocumentLocally, refetchServerDocuments, t],
   );
 
   const handleAnalyze = useCallback(
@@ -2492,6 +2521,7 @@ export function TakeoffPage() {
           currentDocumentId={activeDocId}
         />
       )}
+      <ConfirmDialog {...confirmProps} />
     </div>
   );
 }
