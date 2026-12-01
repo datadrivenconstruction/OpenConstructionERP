@@ -13,6 +13,8 @@ POST   /{kind}/versions/{id}/restore  - publish a copy of an old version
 POST   /{kind}/reset?locale=          - publish "no overrides"
 GET    /{kind}/records                - records "Preview with" can use
 GET    /{kind}/records/{id}/pdf       - issue a record's document (logs the version)
+GET    /{kind}/records/{id}/docx      - the same document as an editable Word file
+GET|PUT|DELETE /{kind}/docx-template  - the firm's own Word template of a kind (manager)
 POST   /{kind}/preview?locale=        - PDF or email HTML of an unsaved text
 POST   /{kind}/test-send?locale=      - email kinds: send to the caller's own address
 /layouts/...                          - block layouts of record documents (see layout_router)
@@ -24,7 +26,7 @@ import asyncio
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
 
 from app.dependencies import (
     CurrentUserId,
@@ -262,21 +264,87 @@ async def issue_pdf(
 
     422 with ``detail.issues`` when mandatory data (EN 16931, country packs) is missing.
     """
+    return await _issue_file(kind_key, record_id, session, user_id, payload, locale, "pdf")
+
+
+@router.get("/{kind_key}/records/{record_id}/docx", response_model=None, dependencies=_READ)
+async def issue_docx(
+    kind_key: str,
+    record_id: str,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    payload: CurrentUserPayload,
+    locale: str | None = Query(None, max_length=10),
+) -> Response:
+    """The same document as an editable Word file, in the firm's Word template when one is uploaded."""
+    return await _issue_file(kind_key, record_id, session, user_id, payload, locale, "docx")
+
+
+async def _issue_file(
+    kind_key: str,
+    record_id: str,
+    session: Any,
+    user_id: str,
+    payload: dict[str, Any],
+    locale: str | None,
+    fmt: str,
+) -> Response:
+    from app.core.doc_templates.docx import DOCX_MEDIA_TYPE
+
     kind = service.require_kind(kind_key)
     ids = await accessible_project_ids(session, user_id)
     countries = await service.workspace_countries(session, payload, user_id)
-    pdf, filename, lang = await service.issue(session, kind, record_id, locale, countries, user_id, ids)
+    data, filename, lang = await service.issue(session, kind, record_id, locale, countries, user_id, ids, fmt=fmt)
     await session.commit()
     safe = "".join(ch if ch.isalnum() or ch in "-_." else "-" for ch in filename)[:120] or "document"
     return Response(
-        content=pdf,
-        media_type="application/pdf",
+        content=data,
+        media_type=DOCX_MEDIA_TYPE if fmt == "docx" else "application/pdf",
         headers={
-            "Content-Disposition": f'attachment; filename="{safe}.pdf"',
+            "Content-Disposition": f'attachment; filename="{safe}.{fmt}"',
             "Cache-Control": "no-store",
             "Content-Language": lang,
         },
     )
+
+
+@router.get("/{kind_key}/docx-template", response_model=None, dependencies=_READ)
+async def get_docx_template(kind_key: str, session: SessionDep) -> dict[str, Any]:
+    """The uploaded Word template of a kind (metadata only), ``{"template": null}`` when none."""
+    service.require_kind(kind_key)
+    return {"template": await service.docx_template_info(session, kind_key)}
+
+
+@router.put("/{kind_key}/docx-template", response_model=None, dependencies=_READ)
+async def put_docx_template(
+    kind_key: str,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    payload: CurrentUserPayload,
+    file: UploadFile = File(...),
+) -> dict[str, Any]:
+    """Upload the firm's Word template (``.docx`` with ``{{placeholders}}``, at most 5 MB)."""
+    from app.core.doc_templates.docx import MAX_TEMPLATE_BYTES
+
+    await _require_manager(session, user_id, payload)
+    kind = service.require_kind(kind_key)
+    data = await file.read(MAX_TEMPLATE_BYTES + 1)
+    if len(data) > MAX_TEMPLATE_BYTES:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="template larger than 5 MB")
+    info = await service.save_docx_template(session, kind, data, file.filename or "", user_id)
+    await session.commit()
+    return {"template": info}
+
+
+@router.delete("/{kind_key}/docx-template", response_model=None, dependencies=_READ)
+async def delete_docx_template(
+    kind_key: str, session: SessionDep, user_id: CurrentUserId, payload: CurrentUserPayload
+) -> dict[str, Any]:
+    """Drop the uploaded Word template; the built-in Word layout is used again."""
+    await _require_manager(session, user_id, payload)
+    await service.delete_docx_template(session, service.require_kind(kind_key))
+    await session.commit()
+    return {"template": None}
 
 
 @router.post("/{kind_key}/preview", response_model=None, dependencies=_READ)

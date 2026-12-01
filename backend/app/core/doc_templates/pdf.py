@@ -76,6 +76,8 @@ class TableSpec:
     rows: Sequence[Sequence[str]]
     col_widths_mm: Sequence[float] | None = None
     numeric_cols: Sequence[int] = ()
+    #: Column names for ``{{item.<key>}}`` in a Word template; ``{{item.col<N>}}`` always works.
+    keys: Sequence[str] = ()
 
 
 @dataclass(frozen=True)

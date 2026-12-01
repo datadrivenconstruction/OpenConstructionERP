@@ -13,7 +13,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, LargeBinary, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import GUID, Base
@@ -84,6 +84,29 @@ class DocTemplateIssue(Base):
 
     def __repr__(self) -> str:
         return f"<DocTemplateIssue {self.kind} {self.record_id}>"
+
+
+class DocTemplateDocx(Base):
+    """A firm's own Word file a document kind is filled into when issued as DOCX.
+
+    Small files only (the upload is capped at 5 MB), kept in the database so a
+    restore or a second app node always has it.
+    """
+
+    __tablename__ = "oe_doc_templates_docx"
+    __table_args__ = (UniqueConstraint("kind", "scope", name="uq_doc_templates_docx_kind_scope"),)
+
+    kind: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    scope: Mapped[str] = mapped_column(String(60), nullable=False, default=WORKSPACE_SCOPE, server_default="workspace")
+    filename: Mapped[str] = mapped_column(String(255), nullable=False, default="", server_default="")
+    content: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False, default="", server_default="")
+    placeholders: Mapped[list] = mapped_column(JSON, nullable=False, default=list, server_default="[]")  # type: ignore[type-arg]
+    uploaded_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+
+    def __repr__(self) -> str:
+        return f"<DocTemplateDocx {self.kind} {self.scope}>"
 
 
 class DocLayout(Base):

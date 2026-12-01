@@ -34,6 +34,8 @@ logger = logging.getLogger(__name__)
 MAX_VERSIONS = 50
 #: Preview time limit, seconds.
 PREVIEW_TIMEOUT = 5.0
+#: Files a record document can be issued as.
+OUTPUT_FORMATS: tuple[str, ...] = ("pdf", "docx")
 
 
 def require_kind(key: str) -> DocumentKind:
@@ -574,16 +576,62 @@ async def build_record_pdf(
     project_ids: set[Any] | None,
     strict: bool = False,
 ) -> tuple[bytes, RecordDocument, list[Issue]]:
-    """Render one record through the generic generator.
+    """Render one record through the generic generator as PDF (see :func:`build_record_file`)."""
+    return await build_record_file(
+        session, kind, record_id, lang, blocks, options, countries, project_ids=project_ids, strict=strict
+    )
+
+
+async def build_record_file(
+    session: AsyncSession,
+    kind: DocumentKind,
+    record_id: str,
+    lang: str,
+    blocks: Mapping[str, str],
+    options: Mapping[str, Any],
+    countries: list[str],
+    *,
+    project_ids: set[Any] | None,
+    strict: bool = False,
+    fmt: str = "pdf",
+) -> tuple[bytes, RecordDocument, list[Issue]]:
+    """Render one record through the generic generator, as ``pdf`` or ``docx``.
 
     Missing mandatory data (standards on the kind, country law from packs)
     is returned as issues; with ``strict`` it refuses the document (422).
+    A DOCX uses the firm's uploaded Word template for the kind when there is one.
+    """
+    doc = await _load_record(session, kind, record_id, lang, project_ids)
+    data, issues = await render_record_document(
+        session, kind, doc, lang, blocks, options, countries, strict=strict, fmt=fmt
+    )
+    return data, doc, issues
+
+
+async def render_record_document(
+    session: AsyncSession,
+    kind: DocumentKind,
+    doc: RecordDocument,
+    lang: str,
+    blocks: Mapping[str, str],
+    options: Mapping[str, Any],
+    countries: list[str],
+    *,
+    strict: bool = False,
+    fmt: str = "pdf",
+    legal_extra: list[Any] | None = None,
+) -> tuple[bytes, list[Issue]]:
+    """Render an already built :class:`RecordDocument`; modules holding their own record call this.
+
+    ``legal_extra`` adds locked notes (e.g. a country preset's standard wording) after the pack ones.
     """
     from app.core.doc_templates.legal import legal_notes
     from app.core.doc_templates.rules import check_mandatory
 
-    doc = await _load_record(session, kind, record_id, lang, project_ids)
+    if fmt not in OUTPUT_FORMATS:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Unknown format {fmt!r}")
     notes, legal_issues = legal_notes(kind.key, countries, doc.values, lang)
+    notes = [*notes, *(legal_extra or [])]
     issues = [*check_mandatory(kind, doc.values), *legal_issues]
     if strict and has_errors(issues):
         raise HTTPException(
@@ -593,21 +641,98 @@ async def build_record_pdf(
     defaults = kind.default_blocks(lang)
     full = {b: (blocks.get(b) if (blocks.get(b) or "").strip() else defaults.get(b, "")) or "" for b in kind.blocks}
     png = decode_png_data_url(str(options.get("signature_image") or ""))
-    pdf = await asyncio.to_thread(
-        render_document_pdf,
-        blocks=full,
-        values=doc.values,
-        known=kind.field_paths,
-        meta=doc.meta,
-        table=doc.table,
-        totals=doc.totals,
-        legal=notes,
-        signature=SignatureImage(png) if png else None,
-        appearance_type=kind.appearance_type,
-        serif=options.get("font") == "serif",
-        title_fallback=kind.label,
-    )
-    return pdf, doc, issues
+    common: dict[str, Any] = {
+        "blocks": full,
+        "values": doc.values,
+        "known": kind.field_paths,
+        "meta": doc.meta,
+        "table": doc.table,
+        "totals": doc.totals,
+        "legal": notes,
+        "signature": SignatureImage(png) if png else None,
+        "serif": options.get("font") == "serif",
+        "title_fallback": kind.label,
+    }
+    if fmt == "docx":
+        from app.core.doc_templates.docx import render_document_docx
+
+        template = await docx_template_bytes(session, kind.key)
+        data = await asyncio.to_thread(lambda: render_document_docx(**common, template=template, language=lang))
+        return data, issues
+    data = await asyncio.to_thread(lambda: render_document_pdf(**common, appearance_type=kind.appearance_type))
+    return data, issues
+
+
+# ── Word templates ──────────────────────────────────────────────────────────
+
+
+async def _docx_row(session: AsyncSession, kind_key: str) -> Any:
+    from sqlalchemy import select
+
+    from app.modules.doc_templates.models import WORKSPACE_SCOPE, DocTemplateDocx
+
+    stmt = select(DocTemplateDocx).where(DocTemplateDocx.kind == kind_key, DocTemplateDocx.scope == WORKSPACE_SCOPE)
+    return (await session.execute(stmt)).scalar_one_or_none()
+
+
+async def docx_template_bytes(session: AsyncSession, kind_key: str) -> bytes | None:
+    """The firm's uploaded Word template of a kind, or ``None`` for the built-in layout."""
+    row = await _docx_row(session, kind_key)
+    return bytes(row.content) if row is not None and row.content else None
+
+
+async def docx_template_info(session: AsyncSession, kind_key: str) -> dict[str, Any] | None:
+    """Metadata of the uploaded Word template, without its bytes."""
+    row = await _docx_row(session, kind_key)
+    if row is None:
+        return None
+    return {
+        "filename": row.filename,
+        "size_bytes": row.size_bytes,
+        "sha256": row.sha256,
+        "placeholders": list(row.placeholders or []),
+        "uploaded_by": row.uploaded_by,
+        "uploaded_at": row.updated_at.isoformat() if row.updated_at else None,
+    }
+
+
+async def save_docx_template(
+    session: AsyncSession, kind: DocumentKind, data: bytes, filename: str, user_id: str
+) -> dict[str, Any]:
+    """Store (or replace) the kind's Word template. 422 when the file is not a usable ``.docx``."""
+    import hashlib
+
+    from app.core.doc_templates.docx import DocxTemplateError, template_placeholders
+    from app.modules.doc_templates.models import WORKSPACE_SCOPE, DocTemplateDocx
+
+    if kind.channel != "pdf":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only documents have a Word layout")
+    try:
+        found = await asyncio.to_thread(template_placeholders, data)
+    except DocxTemplateError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001 - python-docx refuses a damaged file in many ways
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="not a .docx file") from exc
+    row = await _docx_row(session, kind.key)
+    if row is None:
+        row = DocTemplateDocx(kind=kind.key, scope=WORKSPACE_SCOPE)
+        session.add(row)
+    row.filename = (filename or "template.docx")[:255]
+    row.content = data
+    row.size_bytes = len(data)
+    row.sha256 = hashlib.sha256(data).hexdigest()
+    row.placeholders = found[:200]
+    row.uploaded_by = user_id
+    await session.flush()
+    return await docx_template_info(session, kind.key) or {}
+
+
+async def delete_docx_template(session: AsyncSession, kind: DocumentKind) -> None:
+    """Go back to the built-in Word layout."""
+    row = await _docx_row(session, kind.key)
+    if row is not None:
+        await session.delete(row)
+        await session.flush()
 
 
 async def issue(
@@ -618,10 +743,11 @@ async def issue(
     countries: list[str],
     user_id: str,
     project_ids: set[Any] | None,
+    fmt: str = "pdf",
 ) -> tuple[bytes, str, str]:
     """Issue a record's document with the published wording and log the version it printed.
 
-    Returns the PDF, its file name and the language of the wording it printed.
+    Returns the PDF (or DOCX with ``fmt="docx"``), its file name and the language of the wording it printed.
     """
     from app.modules.doc_templates.models import DocTemplateIssue
 
@@ -636,8 +762,17 @@ async def issue(
     if resolved.version_id is not None:
         version = await session.get(DocTemplateVersion, resolved.version_id)
         options = dict(version.options or {}) if version is not None else {}
-    pdf, doc, _issues = await build_record_pdf(
-        session, kind, record_id, lang, resolved.blocks, options, countries, project_ids=project_ids, strict=True
+    pdf, doc, _issues = await build_record_file(
+        session,
+        kind,
+        record_id,
+        lang,
+        resolved.blocks,
+        options,
+        countries,
+        project_ids=project_ids,
+        strict=True,
+        fmt=fmt,
     )
     session.add(
         DocTemplateIssue(

@@ -132,6 +132,10 @@ dependencies = [
     # we read it, and that is a change we want to make on purpose.
     "xlrd>=2.0.1,<2.1",
     "reportlab>=4.0.0,<6",
+    # Word output of the document generator (site notices, letters) and filling a
+    # firm's own .docx template. Pure Python (MIT) on lxml, imported lazily only
+    # when a DOCX is rendered; it also lets the meetings import read .docx again.
+    "python-docx>=1.1.0,<2",
     # Text shaping for Thai and Devanagari, the two bundled scripts a font alone
     # renders wrongly rather than not at all (app/core/pdf_fonts.py explains
     # what each gets wrong). reportlab picks it up by import when present, so
