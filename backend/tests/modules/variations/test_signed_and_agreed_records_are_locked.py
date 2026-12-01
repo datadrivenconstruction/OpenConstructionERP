@@ -25,6 +25,7 @@ from app.modules.variations.schemas import (
     DayworkSheetLineUpdate,
     DayworkSheetUpdate,
     DisruptionClaimCreate,
+    DisruptionClaimUpdate,
     FinalAccountCreate,
     SiteMeasurementCreate,
     SiteMeasurementUpdate,
@@ -156,3 +157,35 @@ async def test_a_claim_agreed_at_zero_adds_nothing_to_the_final_account() -> Non
         fa = await svc.recompute_final_account(PROJECT_ID)
     assert fa.claims_total == Decimal("0")
     assert fa.final_value == Decimal("1000000")
+
+
+async def _submitted_claim(svc: Any) -> Any:
+    with patch(PUBLISH):
+        claim = await svc.submit_disruption_claim(
+            DisruptionClaimCreate(project_id=PROJECT_ID, description="x", cost_amount=Decimal("25000"), currency="EUR"),
+        )
+        await svc.transition_disruption(claim.id, "submitted")
+    return claim
+
+
+@pytest.mark.asyncio
+async def test_an_agreed_claim_refuses_an_edit_and_a_delete() -> None:
+    svc = _make_service()
+    claim = await _submitted_claim(svc)
+    with patch(PUBLISH):
+        await svc.transition_disruption(claim.id, "agreed", decided_amount=Decimal("18000"))
+    with pytest.raises(HTTPException) as exc:
+        await svc.update_disruption_claim(claim.id, DisruptionClaimUpdate(decided_amount=Decimal("40000")))
+    assert exc.value.status_code == 409
+    with pytest.raises(HTTPException) as exc:
+        await svc.delete_disruption_claim(claim.id)
+    assert exc.value.status_code == 409
+    assert claim.decided_amount == Decimal("18000")
+
+
+@pytest.mark.asyncio
+async def test_a_submitted_claim_is_still_edited() -> None:
+    svc = _make_service()
+    claim = await _submitted_claim(svc)
+    await svc.update_disruption_claim(claim.id, DisruptionClaimUpdate(cost_amount=Decimal("26000")))
+    assert claim.cost_amount == Decimal("26000")

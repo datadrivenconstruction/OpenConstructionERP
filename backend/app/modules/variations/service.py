@@ -168,6 +168,14 @@ def _ensure_measurement_open(sm: Any) -> None:
         )
 
 
+def _ensure_disruption_open(claim: Any) -> None:
+    if claim.status == "agreed":
+        raise HTTPException(
+            status_code=http_status.HTTP_409_CONFLICT,
+            detail="Disruption claim is agreed and is no longer editable",
+        )
+
+
 DISRUPTION_TRANSITIONS: dict[str, list[str]] = {
     "draft": ["submitted"],
     "submitted": ["under_review", "agreed", "rejected"],
@@ -3861,6 +3869,7 @@ class VariationsService:
         data: DisruptionClaimUpdate,
     ) -> DisruptionClaim:
         claim = await self.get_disruption_claim(claim_id)
+        _ensure_disruption_open(claim)
         fields = data.model_dump(exclude_unset=True)
         _pop_edited_status(fields, claim.status, DISRUPTION_TRANSITIONS)
         for money_key in ("cost_amount", "decided_amount"):
@@ -3904,7 +3913,7 @@ class VariationsService:
         return claim
 
     async def delete_disruption_claim(self, claim_id: uuid.UUID) -> None:
-        await self.get_disruption_claim(claim_id)
+        _ensure_disruption_open(await self.get_disruption_claim(claim_id))
         await self.disruption_repo.delete(claim_id)
 
     # ── EOT claims ───────────────────────────────────────────────────────
