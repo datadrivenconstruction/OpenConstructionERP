@@ -141,6 +141,9 @@ interface PersistedDocument {
    *  (and still written so a downgrade to an older build keeps working). */
   scale: ScaleConfig;
   savedAt: number;
+  /** Signature each synced row had on the server when this copy was written,
+   *  keyed by serverId. Lets a reload tell a real local edit from a stale copy. */
+  syncedSigs?: Record<string, string>;
 }
 
 /* ── localStorage helpers (fallback) ─────────────────────────────────── */
@@ -449,7 +452,7 @@ function toApiFormat(
  * persisted. {@link toApiUpdate} PATCHes the same union of fields, so a
  * change to any of them re-syncs the server copy.
  */
-function syncSignature(m: Measurement): string {
+export function syncSignature(m: Measurement): string {
   return JSON.stringify({
     // Geometry / quantity-bearing fields (server recomputes the value).
     p: m.points,
@@ -713,19 +716,22 @@ function fromApiFormat(r: MeasurementResponse): Measurement {
  * Merge rule (kept deliberately simple so it is auditable):
  *   - Server rows are the base, keyed by ``serverId``.
  *   - A local row WITHOUT a ``serverId`` is an unsynced create -> appended.
- *   - A local row WITH a ``serverId`` that also exists on the server is an
- *     edit that may not have synced yet. We prefer the LOCAL copy (it is at
- *     least as new as the server's) but keep the server's ``serverId``. The
- *     load effect seeds the sync baseline from the SERVER signature, so if the
- *     local copy differs it is re-PATCHed on the next tick - never lost.
+ *   - A local row WITH a ``serverId`` that also exists on the server wins only
+ *     when it is a real unsynced edit: it differs from the signature the row
+ *     had on the server when the copy was written, and the server row still
+ *     has that signature. A stale copy, or a row a colleague changed since,
+ *     takes the server's version, so another user's newer work is never
+ *     overwritten. The load effect seeds the sync baseline from the SERVER
+ *     signature, so a winning local edit is re-PATCHed on the next tick.
  *   - A local row whose ``serverId`` is no longer on the server was deleted
  *     elsewhere; we drop it (the server is authoritative on existence).
  *
  * When there is no local copy we just return the server rows unchanged.
  */
-function reconcileWithLocal(
+export function reconcileWithLocal(
   serverRows: Measurement[],
   localRows: Measurement[] | undefined,
+  syncedSigs?: Record<string, string>,
 ): Measurement[] {
   if (!localRows || localRows.length === 0) return serverRows;
   const serverById = new Map(
@@ -736,7 +742,14 @@ function reconcileWithLocal(
   const merged = serverRows.map((srv) => {
     if (!srv.serverId) return srv;
     const localEdit = localRows.find((l) => l.serverId === srv.serverId);
-    return localEdit ? { ...localEdit, serverId: srv.serverId } : srv;
+    if (!localEdit) return srv;
+    // A copy written before syncedSigs existed carries no baseline at all; it
+    // keeps the old local-wins rule once and is rewritten with one on save.
+    if (syncedSigs === undefined) return { ...localEdit, serverId: srv.serverId };
+    const base = syncedSigs[srv.serverId];
+    const localIsNewer =
+      base !== undefined && syncSignature(localEdit) !== base && syncSignature(srv) === base;
+    return localIsNewer ? { ...localEdit, serverId: srv.serverId } : srv;
   });
   // Append unsynced local creates (no serverId, and not already represented).
   for (const l of localRows) {
@@ -1034,7 +1047,7 @@ export function useMeasurementPersistence({
             // Overlay local-pending work (#281/#282): start from the server
             // rows, then apply the localStorage copy's unsynced creates and
             // any locally-newer edits to a synced row.
-            const merged = reconcileWithLocal(mapped, local?.measurements);
+            const merged = reconcileWithLocal(mapped, local?.measurements, local?.syncedSigs);
 
             // Seed the sync baseline from the SERVER copy of each synced row
             // (not the merged copy), so a locally-newer edit still looks dirty
@@ -1154,6 +1167,7 @@ export function useMeasurementPersistence({
       pageScales: pageScalesRef.current,
       scale: scaleRef.current,
       savedAt: Date.now(),
+      syncedSigs: Object.fromEntries(syncSigRef.current),
     };
     if (projectIdNow && documentIdNow) {
       saveToStorage(projectIdNow, documentIdNow, payload);
