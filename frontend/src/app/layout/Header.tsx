@@ -1414,6 +1414,7 @@ const ROUTE_COMPONENT_MAP: ReadonlyArray<readonly [string, string]> = [
   ['/bim/rules', 'BIM Rules'],
   ['/bim', 'BIM Viewer'],
   ['/clash', 'Clash Detection'],
+  ['/openings', 'Openings'],
   ['/coordination', 'Model Coordination'],
   ['/assets', 'Asset Register'],
   ['/data-explorer', 'CAD-BIM BI Explorer'],

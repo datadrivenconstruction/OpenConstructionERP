@@ -22,11 +22,12 @@ import type { PunchItem } from '../punchlist/api';
 import type { NCR } from '../ncr/api';
 import type { ClashIssue } from '../clash/api';
 import type { NeighbourIssue } from '../site-logistics/api';
+import type { Opening } from '../openings/api';
 
 /* --- Public types --------------------------------------------------------- */
 
 /** The issue-owning modules the hub unions. */
-export type IssueSource = 'markup' | 'punch' | 'ncr' | 'bcf' | 'clash' | 'neighbour';
+export type IssueSource = 'markup' | 'punch' | 'ncr' | 'bcf' | 'clash' | 'neighbour' | 'opening';
 
 /** Every source status collapses into one of these four lifecycle buckets. */
 export type IssueStatusBucket = 'open' | 'in_progress' | 'resolved' | 'closed';
@@ -174,6 +175,18 @@ const NEIGHBOUR_BUCKET: Record<string, IssueStatusBucket | undefined> = {
   acknowledged: 'in_progress',
   action_taken: 'resolved',
   // closed -> terminal
+};
+
+const OPENING_BUCKET: Record<string, IssueStatusBucket | undefined> = {
+  draft: 'open',
+  rejected: 'open',
+  submitted: 'in_progress',
+  under_review: 'in_progress',
+  // approved openings still have to be built and checked on site
+  approved: 'resolved',
+  approved_with_changes: 'resolved',
+  built: 'resolved',
+  // verified, withdrawn, resolved -> terminal
 };
 
 /** Lower-cased BCF topic statuses that mean the topic is done. */
@@ -341,6 +354,30 @@ export function mapNeighbourIssue(n: NeighbourIssue): UnifiedIssue | null {
     dueDate: n.state === 'received' ? strOrNull(n.response_due) : null,
     createdAt: strOrNull(n.created_at) ?? strOrNull(n.reported_on),
     deepLink: `/site-logistics?neighbourIssue=${encodeURIComponent(n.id)}`,
+  };
+}
+
+/**
+ * An opening / penetration request. Fire-rated openings rank high, an
+ * approved one stays on the hub until it is verified on site.
+ */
+export function mapOpening(o: Opening): UnifiedIssue | null {
+  const bucket = OPENING_BUCKET[o.status];
+  if (!bucket) return null;
+  const number = strOrNull(o.number);
+  const title = strOrNull(o.title);
+  return {
+    id: `opening:${o.id}`,
+    rawId: o.id,
+    source: 'opening',
+    title: number && title ? `${number} ${title}` : (title ?? number ?? 'Opening'),
+    status: bucket,
+    rawStatus: o.status,
+    priority: strOrNull(o.fire_rating_required) || strOrNull(o.host_fire_rating) ? 'high' : 'medium',
+    assignee: strOrNull(o.reviewer_id),
+    dueDate: o.status === 'submitted' || o.status === 'under_review' ? strOrNull(o.due_date) : null,
+    createdAt: strOrNull(o.created_at),
+    deepLink: `/openings/${encodeURIComponent(o.id)}`,
   };
 }
 

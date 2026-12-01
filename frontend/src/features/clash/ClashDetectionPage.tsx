@@ -23,6 +23,7 @@
 import { Fragment, useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { CreateOpeningFromClashButton } from '@/features/openings/CreateOpeningFromClashButton';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
 import {
@@ -6409,7 +6410,8 @@ function ClashDetailPanel({
           </div>
         </div>
 
-        <div className="mt-auto border-t border-border-light p-4">
+        <div className="mt-auto flex flex-wrap gap-2 border-t border-border-light p-4">
+          <CreateOpeningFromClashButton resultId={row.id} />
           <Link
             to={bimLink}
             className="inline-flex items-center gap-1.5 rounded-md bg-oe-blue/10 px-3 py-1.5 text-xs font-medium text-oe-blue hover:bg-oe-blue/20"

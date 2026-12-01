@@ -93,6 +93,7 @@ export const ALL_MODULES: ModuleDef[] = [
   { key: 'opencde_api', labelKey: 'onboarding.mod_opencde_api', descriptionKey: 'onboarding.mod_opencde_api_desc', group: 'bim_advanced' },
   { key: 'coordination_hub', labelKey: 'nav.coordination_hub', descriptionKey: 'onboarding.mod_coordination_hub_desc', group: 'bim_advanced' },
   { key: 'clash', labelKey: 'nav.clash_detection', descriptionKey: 'onboarding.mod_clash_desc', group: 'bim_advanced' },
+  { key: 'openings', labelKey: 'openings.title', descriptionKey: 'onboarding.mod_openings_desc', group: 'bim_advanced' },
   { key: 'geo_hub', labelKey: 'sidebar.geo_hub', descriptionKey: 'onboarding.mod_geo_hub_desc', group: 'bim_advanced' },
   { key: 'pointcloud', labelKey: 'nav.point_cloud', descriptionKey: 'onboarding.mod_pointcloud_desc', group: 'bim_advanced' },
 

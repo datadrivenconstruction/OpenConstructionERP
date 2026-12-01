@@ -16,6 +16,7 @@ import { fetchPunchItems } from '../punchlist/api';
 import { fetchNCRs } from '../ncr/api';
 import { clashApi } from '../clash/api';
 import { fetchNeighbourIssues } from '../site-logistics/api';
+import { openingsApi } from '../openings/api';
 
 import { bcfSourceAvailable, fetchBcfTopicsSafe } from './bcfSource';
 import {
@@ -25,6 +26,7 @@ import {
   mapClashIssue,
   mapBcfTopic,
   mapNeighbourIssue,
+  mapOpening,
   mapEach,
   sortIssues,
   type IssueSource,
@@ -68,7 +70,7 @@ export interface UseAllIssuesResult {
 }
 
 /** Display order for the per-source chips + state list. */
-export const SOURCE_ORDER: IssueSource[] = ['punch', 'ncr', 'clash', 'neighbour', 'markup', 'bcf'];
+export const SOURCE_ORDER: IssueSource[] = ['punch', 'ncr', 'clash', 'opening', 'neighbour', 'markup', 'bcf'];
 
 /* --- Constants ------------------------------------------------------------ */
 
@@ -83,6 +85,7 @@ const PUNCH_LIMIT = 100;
 // sending no limit at all: the hub's "ncr" chip counted the server default
 // of 50 and called it the backlog.
 const NCR_LIMIT = 100;
+const OPENING_LIMIT = 200;
 
 /** Minimal read view of a react-query result, enough to build source state. */
 interface ResultLike {
@@ -155,6 +158,12 @@ export function useAllIssues(
         staleTime: 30_000,
       },
       {
+        queryKey: ['issues-hub', 'opening', projectId],
+        queryFn: () => openingsApi.list(projectId, { limit: OPENING_LIMIT }),
+        enabled,
+        staleTime: 30_000,
+      },
+      {
         queryKey: ['issues-hub', 'bcf', projectId],
         queryFn: () => fetchBcfTopicsSafe(projectId),
         // Only run when a BCF api module is actually present in the build.
@@ -169,7 +178,8 @@ export function useAllIssues(
   const ncrRes = results[2];
   const clashRes = results[3];
   const neighbourRes = results[4];
-  const bcfRes = results[5];
+  const openingRes = results[5];
+  const bcfRes = results[6];
 
   const derived = useMemo(() => {
     // Each mapEach isolates per-item failures; a bad row is dropped alone.
@@ -178,6 +188,7 @@ export function useAllIssues(
     const ncr = mapEach(ncrRes?.data?.items, mapNcr);
     const clash = mapEach(clashRes?.data?.items, mapClashIssue);
     const neighbour = mapEach(neighbourRes?.data?.items, mapNeighbourIssue);
+    const opening = mapEach(openingRes?.data?.items, mapOpening);
     const bcf = bcfSourceAvailable ? mapEach(bcfRes?.data, mapBcfTopic) : [];
 
     const bySource: Record<IssueSource, number> = {
@@ -187,14 +198,16 @@ export function useAllIssues(
       clash: clash.length,
       neighbour: neighbour.length,
       bcf: bcf.length,
+      opening: opening.length,
     };
 
-    const merged = sortIssues([...punch, ...ncr, ...clash, ...neighbour, ...markups, ...bcf], sortKey);
+    const merged = sortIssues([...punch, ...ncr, ...clash, ...opening, ...neighbour, ...markups, ...bcf], sortKey);
 
     const sources: SourceState[] = [
       buildSourceState('punch', bySource.punch, punchRes),
       buildSourceState('ncr', bySource.ncr, ncrRes),
       buildSourceState('clash', bySource.clash, clashRes),
+      buildSourceState('opening', bySource.opening, openingRes),
       buildSourceState('neighbour', bySource.neighbour, neighbourRes),
       buildSourceState('markup', bySource.markup, markupRes),
       buildSourceState('bcf', bySource.bcf, bcfRes, !bcfSourceAvailable),
@@ -212,12 +225,14 @@ export function useAllIssues(
     ncrRes?.data,
     clashRes?.data,
     neighbourRes?.data,
+    openingRes?.data,
     bcfRes?.data,
     markupRes?.isError,
     punchRes?.isError,
     ncrRes?.isError,
     clashRes?.isError,
     neighbourRes?.isError,
+    openingRes?.isError,
     bcfRes?.isError,
     sortKey,
   ]);

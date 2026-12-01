@@ -29,6 +29,7 @@ import {
   AlertOctagon,
   Radar,
   MessageSquare,
+  SquareDashed,
   Megaphone,
   type LucideIcon,
 } from 'lucide-react';
@@ -87,6 +88,7 @@ const SOURCE_META: Record<
   clash: { icon: Radar, labelKey: 'issues.source_clash', labelDefault: 'Clash', variant: 'blue' },
   markup: { icon: PenTool, labelKey: 'issues.source_markup', labelDefault: 'Mark-up', variant: 'blue' },
   bcf: { icon: MessageSquare, labelKey: 'issues.source_bcf', labelDefault: 'BCF', variant: 'neutral' },
+  opening: { icon: SquareDashed, labelKey: 'issues.source_opening', labelDefault: 'Opening', variant: 'warning' },
   neighbour: {
     icon: Megaphone,
     labelKey: 'issues.source_neighbour',

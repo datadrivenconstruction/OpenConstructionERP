@@ -272,6 +272,7 @@ export const ROUTE_BACKEND_MODULE: Record<string, string | readonly string[]> = 
   '/coordination': 'oe_coordination_hub',
   '/bim/federations': 'oe_bim_hub',
   '/clash': 'oe_clash',
+  '/openings': 'oe_openings',
   '/bim/rules': 'oe_bim_hub',
   '/bim/rules?mode=requirements': ['oe_requirements', 'oe_bim_requirements'],
   '/requirements/matrix': 'oe_requirements',

@@ -32,6 +32,7 @@ import {
   Target,
   LandPlot,
   Warehouse,
+  SquareDashed,
   Pickaxe,
   Calculator,
   GitCompare,
@@ -185,6 +186,7 @@ const EXTRA_ROUTE_ICONS: Record<string, LucideIcon> = {
   '/survey/parcels': LandPlot,
   '/survey/monitoring': Activity,
   '/survey/stockpiles': Warehouse,
+  '/openings': SquareDashed,
   '/survey/mine': Pickaxe,
   '/survey/calc': Calculator,
   // ── 5. Model Coordination ─────────────────────────────────────────
