@@ -12,22 +12,29 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, FileSpreadsheet, Loader2, Table2, Upload } from 'lucide-react';
+import { Boxes, Download, FileSpreadsheet, Loader2, Table2, Upload } from 'lucide-react';
 import { Badge, Button, EmptyState } from '@/shared/ui';
 import { BOQPicker } from '@/shared/ui/BOQPicker';
 import { downloadWithAuth } from '@/shared/lib/api';
 import { useToastStore } from '@/stores/useToastStore';
-import { documentTablesApi, type DiffResult, type ExtractedTable, type TableSet } from './api';
-import { BOQ_FIELDS, diffIsEmpty, guessMapping } from './mapping';
+import { fetchRequirementSets } from '@/features/requirements/api';
+import { documentTablesApi, type DiffResult, type ExtractedTable, type PushTarget, type TableSet } from './api';
+import { diffIsEmpty, guessMapping, TARGET_FIELDS, TARGET_REQUIRED } from './mapping';
+import { ModelScheduleDialog } from './ModelScheduleDialog';
 
 const PREVIEW_ROWS = 15;
 
 interface Props {
-  documentId: string;
   projectId: string;
+  /** The document whose tables are read, or */
+  documentId?: string;
+  /** the BIM model whose element quantities become the tables. */
+  modelId?: string;
 }
 
-export function DocumentTablesPanel({ documentId, projectId }: Props) {
+export function DocumentTablesPanel({ documentId, modelId, projectId }: Props) {
+  const sourceId = documentId ?? modelId ?? '';
+  const [modelDialog, setModelDialog] = useState(false);
   const { t } = useTranslation();
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
@@ -38,9 +45,9 @@ export function DocumentTablesPanel({ documentId, projectId }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const setsQuery = useQuery({
-    queryKey: ['document-tables', 'sets', projectId, documentId],
-    queryFn: () => documentTablesApi.listSets(projectId, documentId),
-    enabled: !!projectId && !!documentId,
+    queryKey: ['document-tables', 'sets', projectId, sourceId],
+    queryFn: () => documentTablesApi.listSets(projectId, sourceId),
+    enabled: !!projectId && !!sourceId,
   });
   useEffect(() => {
     if (!setId && setsQuery.data && setsQuery.data.length > 0) setSetId(setsQuery.data[0]!.id);
@@ -64,11 +71,12 @@ export function DocumentTablesPanel({ documentId, projectId }: Props) {
     });
   const refresh = (next: TableSet) => {
     qc.setQueryData(['document-tables', 'set', next.id], next);
-    void qc.invalidateQueries({ queryKey: ['document-tables', 'sets', projectId, documentId] });
+    void qc.invalidateQueries({ queryKey: ['document-tables', 'sets', projectId, sourceId] });
   };
 
   const extract = useMutation({
-    mutationFn: () => documentTablesApi.extract(documentId),
+    mutationFn: () =>
+      modelId ? documentTablesApi.bimSchedule(projectId, modelId) : documentTablesApi.extract(documentId as string),
     onSuccess: (next) => {
       setSetId(next.id);
       refresh(next);
@@ -121,8 +129,35 @@ export function DocumentTablesPanel({ documentId, projectId }: Props) {
     );
   }
 
+  const fromModel = documentId ? (
+    <>
+      <Button variant="ghost" size="sm" icon={<Boxes size={14} />} onClick={() => setModelDialog(true)}>
+        {t('document_tables.from_model', { defaultValue: 'Schedule from a model' })}
+      </Button>
+      {modelDialog && <ModelScheduleDialog projectId={projectId} onClose={() => setModelDialog(false)} />}
+    </>
+  ) : null;
+
+  if (!tset && modelId) {
+    return (
+      <EmptyState
+        icon={<Boxes size={28} />}
+        title={t('document_tables.model_none_title', { defaultValue: 'No model schedule yet' })}
+        description={t('document_tables.model_none_hint', {
+          defaultValue: 'Sum the element quantities of this model by category into tables.',
+        })}
+        action={
+          <Button variant="primary" loading={extract.isPending} onClick={() => extract.mutate()}>
+            {t('document_tables.model_build', { defaultValue: 'Build schedule' })}
+          </Button>
+        }
+      />
+    );
+  }
+
   if (!tset) {
     return (
+      <div className="space-y-2">
       <EmptyState
         icon={<Table2 size={28} />}
         title={t('document_tables.none_title', { defaultValue: 'No tables extracted yet' })}
@@ -135,6 +170,8 @@ export function DocumentTablesPanel({ documentId, projectId }: Props) {
           </Button>
         }
       />
+      <div className="flex justify-center">{fromModel}</div>
+      </div>
     );
   }
 
@@ -160,8 +197,11 @@ export function DocumentTablesPanel({ documentId, projectId }: Props) {
           <Badge variant="warning">{t('document_tables.truncated', { defaultValue: 'Only the first pages were read' })}</Badge>
         )}
         <div className="ms-auto flex flex-wrap gap-2">
+          {fromModel}
           <Button variant="ghost" size="sm" loading={extract.isPending} onClick={() => extract.mutate()}>
-            {t('document_tables.reextract', { defaultValue: 'Extract again' })}
+            {modelId
+              ? t('document_tables.model_rebuild', { defaultValue: 'Build again' })
+              : t('document_tables.reextract', { defaultValue: 'Extract again' })}
           </Button>
           <Button
             variant="primary"
@@ -402,39 +442,73 @@ function DiffView({
   );
 }
 
+const FIELD_DEFAULTS: Record<string, string> = {
+  ordinal: 'Position no.',
+  description: 'Description',
+  unit: 'Unit',
+  quantity: 'Quantity',
+  unit_rate: 'Unit rate',
+  entity: 'Element',
+  attribute: 'Attribute',
+  constraint_type: 'Constraint',
+  constraint_value: 'Value',
+  category: 'Category',
+  source_ref: 'Source',
+};
+
+const selectClass = 'rounded border border-border-light bg-surface-primary px-2 py-1 text-sm';
+
 function PushSection({ set, tables, projectId }: { set: TableSet; tables: ExtractedTable[]; projectId: string }) {
   const { t } = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
+  const [target, setTarget] = useState<PushTarget>('boq');
   const [tableIndex, setTableIndex] = useState<number>(tables[0]?.index ?? 0);
   const [boqId, setBoqId] = useState<string | null>(null);
+  const [reqSetId, setReqSetId] = useState<string>('');
   const [templateId, setTemplateId] = useState<string>('');
   const [saveAs, setSaveAs] = useState('');
   const table = tables.find((tb) => tb.index === tableIndex) ?? tables[0];
+  const fields = TARGET_FIELDS[target];
   const [mapping, setMapping] = useState<Record<string, string>>({});
   useEffect(() => {
-    if (table) setMapping(guessMapping(table.columns, BOQ_FIELDS));
-  }, [table]);
+    if (table) setMapping(guessMapping(table.columns, fields));
+    setTemplateId('');
+  }, [table, fields]);
 
   const templates = useQuery({
-    queryKey: ['document-tables', 'mappings', projectId, 'boq'],
-    queryFn: () => documentTablesApi.listMappings(projectId, 'boq'),
+    queryKey: ['document-tables', 'mappings', projectId, target],
+    queryFn: () => documentTablesApi.listMappings(projectId, target),
+  });
+  const reqSets = useQuery({
+    queryKey: ['requirements', 'sets', projectId],
+    queryFn: () => fetchRequirementSets(projectId),
+    enabled: target === 'requirements',
   });
   const headers = useMemo(() => table?.columns.map((c) => c.header) ?? [], [table]);
+
+  const targetId = target === 'boq' ? boqId : target === 'requirements' ? reqSetId || null : null;
+  const needsExport = target === 'procurement' && !set.schedule_document_id;
+  const ready =
+    TARGET_REQUIRED[target].every((f) => !!mapping[f]) && (target === 'procurement' ? !needsExport : !!targetId);
 
   const push = useMutation({
     mutationFn: () =>
       documentTablesApi.push(set.id, {
         table_index: tableIndex,
-        target: 'boq',
-        target_id: boqId as string,
+        target,
+        target_id: targetId,
         column_map: Object.fromEntries(Object.entries(mapping).filter(([, h]) => h)),
         save_template_as: saveAs.trim() || null,
       }),
     onSuccess: (res) => {
       addToast({
         type: res.skipped.length ? 'warning' : 'success',
-        title: t('document_tables.pushed', {
-          defaultValue: 'Positions added: {{count}}, rows skipped: {{skipped}}',
+        title: t(res.target === 'boq' ? 'document_tables.pushed' : `document_tables.pushed_${res.target}`, {
+          defaultValue: {
+            boq: 'Positions added: {{count}}, rows skipped: {{skipped}}',
+            requirements: 'Requirements added: {{count}}, rows skipped: {{skipped}}',
+            procurement: 'Draft requisition with {{count}} lines created, rows skipped: {{skipped}}',
+          }[res.target],
           count: res.created,
           skipped: res.skipped.length,
         }),
@@ -450,19 +524,33 @@ function PushSection({ set, tables, projectId }: { set: TableSet; tables: Extrac
   });
 
   if (!table) return null;
-  const fieldLabel = (f: string) =>
-    t(`document_tables.field_${f}`, {
-      defaultValue: { ordinal: 'Position no.', description: 'Description', unit: 'Unit', quantity: 'Quantity', unit_rate: 'Unit rate' }[f] ?? f,
-    });
+  const fieldLabel = (f: string) => t(`document_tables.field_${f}`, { defaultValue: FIELD_DEFAULTS[f] ?? f });
+  const targetLabels: Record<PushTarget, string> = {
+    boq: t('document_tables.target_boq', { defaultValue: 'BOQ' }),
+    requirements: t('document_tables.target_requirements', { defaultValue: 'Requirement set' }),
+    procurement: t('document_tables.target_procurement', { defaultValue: 'Material requisition' }),
+  };
 
   return (
     <div className="rounded-lg border border-border-light p-3 space-y-3">
       <p className="text-sm font-medium text-content-primary">
-        {t('document_tables.push_title', { defaultValue: 'Add rows to a BOQ' })}
+        {t('document_tables.push_title_any', { defaultValue: 'Send rows to another module' })}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <select
-          className="rounded border border-border-light bg-surface-primary px-2 py-1 text-sm"
+          className={selectClass}
+          value={target}
+          aria-label={t('document_tables.push_target', { defaultValue: 'Target' })}
+          onChange={(e) => setTarget(e.target.value as PushTarget)}
+        >
+          {(Object.keys(targetLabels) as PushTarget[]).map((k) => (
+            <option key={k} value={k}>
+              {targetLabels[k]}
+            </option>
+          ))}
+        </select>
+        <select
+          className={selectClass}
           value={tableIndex}
           aria-label={t('document_tables.push_table', { defaultValue: 'Table' })}
           onChange={(e) => setTableIndex(Number(e.target.value))}
@@ -473,9 +561,26 @@ function PushSection({ set, tables, projectId }: { set: TableSet; tables: Extrac
             </option>
           ))}
         </select>
-        <BOQPicker projectId={projectId} selectedBoqId={boqId} onSelectBoq={setBoqId} showProjectSelector={false} />
+        {target === 'boq' && (
+          <BOQPicker projectId={projectId} selectedBoqId={boqId} onSelectBoq={setBoqId} showProjectSelector={false} />
+        )}
+        {target === 'requirements' && (
+          <select
+            className={selectClass}
+            value={reqSetId}
+            aria-label={targetLabels.requirements}
+            onChange={(e) => setReqSetId(e.target.value)}
+          >
+            <option value="">{t('document_tables.pick_requirement_set', { defaultValue: 'Choose a requirement set' })}</option>
+            {(reqSets.data ?? []).map((rs) => (
+              <option key={rs.id} value={rs.id}>
+                {rs.name}
+              </option>
+            ))}
+          </select>
+        )}
         <select
-          className="rounded border border-border-light bg-surface-primary px-2 py-1 text-sm"
+          className={selectClass}
           value={templateId}
           aria-label={t('document_tables.mapping_template', { defaultValue: 'Saved mapping' })}
           onChange={(e) => {
@@ -492,12 +597,22 @@ function PushSection({ set, tables, projectId }: { set: TableSet; tables: Extrac
           ))}
         </select>
       </div>
+      {needsExport && (
+        <p className="text-xs text-semantic-warning">
+          {t('document_tables.procurement_needs_export', {
+            defaultValue: 'Export the tables first: requisitions are raised from a stored schedule version.',
+          })}
+        </p>
+      )}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {BOQ_FIELDS.map((f) => (
+        {fields.map((f) => (
           <label key={f} className="flex items-center gap-2 text-xs text-content-secondary">
-            <span className="w-28 shrink-0">{fieldLabel(f)}</span>
+            <span className="w-28 shrink-0">
+              {fieldLabel(f)}
+              {TARGET_REQUIRED[target].includes(f) ? ' *' : ''}
+            </span>
             <select
-              className="min-w-0 flex-1 rounded border border-border-light bg-surface-primary px-2 py-1 text-sm"
+              className={`min-w-0 flex-1 ${selectClass}`}
               value={mapping[f] ?? ''}
               onChange={(e) => setMapping((m) => ({ ...m, [f]: e.target.value }))}
             >
@@ -513,20 +628,18 @@ function PushSection({ set, tables, projectId }: { set: TableSet; tables: Extrac
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">
         <input
-          className="rounded border border-border-light bg-surface-primary px-2 py-1 text-sm"
+          className={selectClass}
           value={saveAs}
           placeholder={t('document_tables.save_mapping_as', { defaultValue: 'Save mapping as...' })}
           aria-label={t('document_tables.save_mapping_as', { defaultValue: 'Save mapping as...' })}
           onChange={(e) => setSaveAs(e.target.value)}
         />
-        <Button
-          variant="primary"
-          size="sm"
-          disabled={!boqId || !mapping.ordinal || !mapping.unit || !mapping.quantity}
-          loading={push.isPending}
-          onClick={() => push.mutate()}
-        >
-          {t('document_tables.push', { defaultValue: 'Add to BOQ' })}
+        <Button variant="primary" size="sm" disabled={!ready} loading={push.isPending} onClick={() => push.mutate()}>
+          {target === 'boq'
+            ? t('document_tables.push', { defaultValue: 'Add to BOQ' })
+            : target === 'requirements'
+              ? t('document_tables.push_requirements', { defaultValue: 'Add to requirement set' })
+              : t('document_tables.push_procurement', { defaultValue: 'Create requisition' })}
         </Button>
       </div>
     </div>

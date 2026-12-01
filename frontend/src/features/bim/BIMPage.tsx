@@ -59,6 +59,7 @@ import {
   Zap,
   Palette,
   Footprints,
+  Table2,
 } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 import { HeaderMoreMenu, MoreItem, moreItemClass } from './BIMHeaderMenu';
@@ -80,6 +81,7 @@ import { metresToModelUnits as unitsToModelScale } from '@/shared/ui/BIMViewer/g
 import { buildElementQuestion } from '@/shared/ui/BIMViewer/elementQuestion';
 import { useFloatingChatStore } from '@/features/erp-chat/useFloatingChat';
 import { listAnchors } from '@/features/geo-hub/api';
+import { ModelScheduleDialog } from '@/features/document-tables/ModelScheduleDialog';
 import BIMFilterGroupsPanel from './BIMFilterGroupsPanel';
 import BIMRightPanelTabs from './BIMRightPanelTabs';
 import PropertySearchPanel from './PropertySearchPanel';
@@ -2018,6 +2020,7 @@ export function BIMPage() {
    *  routed to ``POST /models/{id}/dataframe/query/``; results are piped
    *  into the existing isolation set via ``setIsolatedIds``. */
   const [propertySearchOpen, setPropertySearchOpen] = useState(false);
+  const [modelScheduleOpen, setModelScheduleOpen] = useState(false);
   // Right-panel visibility lives in the shared BIM viewer store so the
   // keyboard shortcut `S` (RFC 19) can open the Tools tab from anywhere.
   const boqPanelOpen = useBIMViewerStore((s) => s.rightPanelOpen);
@@ -3541,6 +3544,13 @@ export function BIMPage() {
                     onClick={() => setAssetCardEnabled(!assetCardEnabled)}
                     testId="bim-asset-card-toggle"
                   />
+                  <MoreItem
+                    icon={<Table2 size={16} />}
+                    label={t('document_tables.model_title', { defaultValue: 'Model quantity schedule' })}
+                    disabled={!activeModel || !projectId}
+                    onClick={() => setModelScheduleOpen(true)}
+                    testId="bim-model-schedule"
+                  />
                 </>
               )}
               <div role="separator" className="my-1 h-px bg-border-light" />
@@ -4305,6 +4315,15 @@ export function BIMPage() {
 
       </div>
       </section>
+
+      {modelScheduleOpen && activeModel && projectId && (
+        <ModelScheduleDialog
+          projectId={projectId}
+          modelId={activeModel.id}
+          modelName={activeModel.name}
+          onClose={() => setModelScheduleOpen(false)}
+        />
+      )}
 
       {/* BIM ↔ BOQ linking modal - opened from the properties panel
           ("Add to BOQ" button) or the filter panel's quick-takeoff

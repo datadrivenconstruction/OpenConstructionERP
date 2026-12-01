@@ -94,14 +94,18 @@ export interface DiffResult {
   validation: ValidationSummary;
 }
 
+export type PushTarget = 'boq' | 'requirements' | 'procurement';
+
 export interface MappingTemplate {
   id: string;
   name: string;
-  target: 'boq' | 'requirements';
+  target: PushTarget;
   column_map: Record<string, string>;
 }
 
 export interface PushResult {
+  target: PushTarget;
+  target_id: string | null;
   created: number;
   skipped: { row_id: string; reason: string; fields?: string[]; detail?: string }[];
   template_id: string | null;
@@ -128,6 +132,8 @@ export const documentTablesApi = {
     ),
   getSet: (id: string) => apiGet<TableSet>(`${BASE}/sets/${id}`),
   extract: (documentId: string) => apiPost<TableSet>(`${BASE}/documents/${documentId}/extract/`, {}),
+  bimSchedule: (projectId: string, modelId: string) =>
+    apiPost<TableSet>(`${BASE}/bim-schedules/`, { project_id: projectId, model_id: modelId }),
   exportSet: (id: string, tableIndices: number[]) =>
     apiPost<{ set: TableSet; schedule_document_id: string; schedule_version: number; file_name: string }>(
       `${BASE}/sets/${id}/export/`,
@@ -148,8 +154,8 @@ export const documentTablesApi = {
     id: string,
     body: {
       table_index: number;
-      target: 'boq' | 'requirements';
-      target_id: string;
+      target: PushTarget;
+      target_id?: string | null;
       column_map: Record<string, string>;
       template_id?: string | null;
       save_template_as?: string | null;

@@ -5,7 +5,7 @@
  * the first guess of a column mapping, and whether a diff changed anything.
  */
 
-import type { ColumnKind, DiffResult, TableColumn } from './api';
+import type { ColumnKind, DiffResult, PushTarget, TableColumn } from './api';
 
 export const BOQ_FIELDS = ['ordinal', 'description', 'unit', 'quantity', 'unit_rate'] as const;
 export const REQUIREMENT_FIELDS = [
@@ -17,6 +17,19 @@ export const REQUIREMENT_FIELDS = [
   'category',
   'source_ref',
 ] as const;
+export const PROCUREMENT_FIELDS = ['description', 'unit', 'quantity', 'unit_rate'] as const;
+
+/** Mappable fields of each push target, and the ones a row cannot go without. */
+export const TARGET_FIELDS: Record<PushTarget, readonly string[]> = {
+  boq: BOQ_FIELDS,
+  requirements: REQUIREMENT_FIELDS,
+  procurement: PROCUREMENT_FIELDS,
+};
+export const TARGET_REQUIRED: Record<PushTarget, readonly string[]> = {
+  boq: ['ordinal', 'unit', 'quantity'],
+  requirements: ['entity', 'attribute'],
+  procurement: ['description', 'quantity'],
+};
 
 /** True for the documents the extractor reads: PDF, XLSX/XLSM and CSV/TSV. */
 export function isTableSource(name: string, mime: string | null | undefined): boolean {
