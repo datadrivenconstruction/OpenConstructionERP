@@ -50,3 +50,54 @@ export function panoramaImageUrl(
   const trimmed = url.trim();
   return trimmed.length > 0 ? trimmed : null;
 }
+
+// ── View geometry ────────────────────────────────────────────────────────
+// Yaw is degrees from the image centre, positive to the right (-180..180);
+// pitch is degrees above the horizon. A sheet bearing is degrees clockwise from
+// sheet up, and a capture heading is the bearing the image centre faces.
+
+/** A view direction inside a panorama. */
+export interface PanoramaView {
+  yaw: number;
+  pitch: number;
+  fov?: number;
+}
+
+/** Wrap an angle to ``-180..180``. */
+export function wrapYaw(deg: number): number {
+  const r = (((deg + 180) % 360) + 360) % 360;
+  return r - 180;
+}
+
+/** Unit direction on the viewer sphere for a yaw and pitch (image centre is -X). */
+export function viewToDirection(yaw: number, pitch: number): [number, number, number] {
+  const y = (yaw * Math.PI) / 180;
+  const p = (pitch * Math.PI) / 180;
+  return [-Math.cos(y) * Math.cos(p), Math.sin(p), -Math.sin(y) * Math.cos(p)];
+}
+
+/** Inverse of {@link viewToDirection}; the direction need not be normalised. */
+export function directionToView(x: number, y: number, z: number): PanoramaView {
+  const len = Math.hypot(x, y, z) || 1;
+  return {
+    yaw: wrapYaw((Math.atan2(-z, -x) * 180) / Math.PI),
+    pitch: (Math.asin(Math.max(-1, Math.min(1, y / len))) * 180) / Math.PI,
+  };
+}
+
+/** Bearing between two sheet points (x right, y down), degrees clockwise from sheet up. */
+export function sheetBearing(x1: number, y1: number, x2: number, y2: number): number {
+  const deg = (Math.atan2(x2 - x1, -(y2 - y1)) * 180) / Math.PI;
+  return ((deg % 360) + 360) % 360;
+}
+
+/** Yaw that looks along a sheet bearing from a capture with this heading. */
+export function yawForBearing(bearing: number, heading: number | null | undefined): number {
+  return wrapYaw(bearing - (heading ?? 0));
+}
+
+/** Sheet bearing of a yaw; ``null`` when the capture heading is unknown. */
+export function bearingForYaw(yaw: number, heading: number | null | undefined): number | null {
+  if (heading == null) return null;
+  return (((heading + yaw) % 360) + 360) % 360;
+}

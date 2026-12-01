@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 // Pure helpers for the photo archive: URL state, filter query, slider maths, AI payload text.
 
-export const PHOTO_VIEWS = ['grid', 'timeline', 'map', 'albums', 'compare'] as const;
+export const PHOTO_VIEWS = ['grid', 'timeline', 'map', 'albums', 'compare', 'walks'] as const;
 export type PhotoView = (typeof PHOTO_VIEWS)[number];
 
 export const SOURCE_MODULES = ['documents', 'daily_diary', 'punchlist', 'fieldreports', 'progress'] as const;

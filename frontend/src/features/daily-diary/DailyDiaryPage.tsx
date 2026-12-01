@@ -118,8 +118,8 @@ import {
 } from './api';
 import { dailyDiaryGuide } from './dailyDiaryGuide';
 import { VoiceEntry, getField } from '@/features/voice';
-import { Panorama360Viewer } from './Panorama360Viewer';
-import { is360Photo, panoramaImageUrl } from './panorama360';
+import { Panorama360Viewer } from '@/shared/ui/panorama/Panorama360Viewer';
+import { is360Photo, panoramaImageUrl } from '@/shared/ui/panorama/panorama360';
 import { getNumberLocale, usePreferencesStore } from '@/stores/usePreferencesStore';
 // Real file upload + "choose from already-uploaded" picker reuse the
 // documents/photo APIs. A diary photo only stores a URL, so we upload the

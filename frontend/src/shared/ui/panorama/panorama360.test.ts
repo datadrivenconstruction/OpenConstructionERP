@@ -12,6 +12,12 @@ import { describe, expect, it } from 'vitest';
 import {
   is360Photo,
   panoramaImageUrl,
+  bearingForYaw,
+  directionToView,
+  sheetBearing,
+  viewToDirection,
+  wrapYaw,
+  yawForBearing,
   type Panorama360Photo,
 } from './panorama360';
 
@@ -83,5 +89,32 @@ describe('panoramaImageUrl', () => {
     expect(
       panoramaImageUrl({ file_url: 'https://cdn.example.com/p.jpg' }),
     ).toBe('https://cdn.example.com/p.jpg');
+  });
+});
+
+describe('view geometry', () => {
+  it('maps yaw and pitch to a sphere direction and back', () => {
+    for (const [yaw, pitch] of [[0, 0], [90, 0], [-135, 20], [179, -45]] as const) {
+      const v = directionToView(...viewToDirection(yaw, pitch));
+      expect(v.yaw).toBeCloseTo(yaw, 6);
+      expect(v.pitch).toBeCloseTo(pitch, 6);
+    }
+    const [x, , z] = viewToDirection(0, 0);
+    expect(x).toBeCloseTo(-1);
+    expect(z).toBeCloseTo(0);
+  });
+
+  it('measures sheet bearings clockwise from up', () => {
+    expect(sheetBearing(0.5, 0.5, 0.5, 0.1)).toBeCloseTo(0);
+    expect(sheetBearing(0.5, 0.5, 0.9, 0.5)).toBeCloseTo(90);
+    expect(sheetBearing(0.5, 0.5, 0.1, 0.5)).toBeCloseTo(270);
+  });
+
+  it('turns a bearing into a yaw relative to the capture heading', () => {
+    expect(yawForBearing(90, 90)).toBeCloseTo(0);
+    expect(yawForBearing(270, null)).toBeCloseTo(-90);
+    expect(wrapYaw(540)).toBeCloseTo(-180);
+    expect(bearingForYaw(20, 350)).toBeCloseTo(10);
+    expect(bearingForYaw(20, null)).toBeNull();
   });
 });

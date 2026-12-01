@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, Columns2, FolderPlus, Grid3x3, Images, Loader2, Map as MapIcon, X, Upload } from 'lucide-react';
+import { CalendarDays, Columns2, FolderPlus, Footprints, Grid3x3, Images, Loader2, Map as MapIcon, X, Upload } from 'lucide-react';
 import { AuthImage, Button, EmptyState, ErrorState, ModuleGuideButton, Badge } from '@/shared/ui';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { FieldItemsMap } from '@/shared/ui/FieldItemsMap';
@@ -49,6 +49,7 @@ import { BulkBar } from './components/BulkBar';
 import { BeforeAfterSlider } from './components/BeforeAfterSlider';
 import { PhotoLightbox } from './components/PhotoLightbox';
 import { PhotoUploadDropzone } from './components/PhotoUploadDropzone';
+import { SiteWalksPanel } from './components/SiteWalksPanel';
 import { photosGuide } from './photosGuide';
 
 const VIEW_ICONS: Record<PhotoView, typeof Grid3x3> = {
@@ -57,6 +58,7 @@ const VIEW_ICONS: Record<PhotoView, typeof Grid3x3> = {
   map: MapIcon,
   albums: Images,
   compare: Columns2,
+  walks: Footprints,
 };
 
 function FilterBar({
@@ -478,13 +480,13 @@ function PhotosArchive({ projectId }: { projectId: string }) {
               }`}
             >
               <Icon className="h-4 w-4" aria-hidden />
-              {t(`photoArchive.view.${v}`)}
+              {t(`photoArchive.view.${v}`, { defaultValue: v })}
             </button>
           );
         })}
       </nav>
 
-      {view !== 'albums' && view !== 'compare' && (
+      {view !== 'albums' && view !== 'compare' && view !== 'walks' && (
         <FilterBar filters={filters} albums={albums.data ?? []} onChange={setFilters} />
       )}
 
@@ -646,6 +648,8 @@ function PhotosArchive({ projectId }: { projectId: string }) {
             ))}
           </ul>
         ))}
+
+      {view === 'walks' && <SiteWalksPanel projectId={projectId} />}
 
       {open && (
         <PhotoLightbox

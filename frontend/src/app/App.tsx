@@ -154,6 +154,7 @@ const PhotosPage = lazy(() => import('@/features/photos/PhotosPage').then((m) =>
 const PhotoComparePage = lazy(() =>
   import('@/features/photos/ComparePage').then((m) => ({ default: m.PhotoComparePage }))
 );
+const SiteWalkPage = lazy(() => import('@/features/photos/SiteWalkPage').then((m) => ({ default: m.SiteWalkPage })));
 // RequirementsPage merged into /bim/rules — route removed, redirect added
 // const RequirementsPage = lazy(() =>
 //   import('@/features/requirements/RequirementsPage').then((m) => ({ default: m.RequirementsPage }))
@@ -1629,6 +1630,7 @@ export default function App() {
         <Route path="/documents" element={<Navigate to="/files" replace />} />
         <Route path="/photos" element={<P title="Project Photos"><PhotosPage /></P>} />
         <Route path="/photos/compare/:compareId" element={<P title="Before and after"><PhotoComparePage /></P>} />
+        <Route path="/photos/walks/:walkId" element={<P title="Site walk"><SiteWalkPage /></P>} />
         <Route path="/files/trash" element={<P title="Recycle Bin"><TrashPage /></P>} />
         <Route path="/files/search" element={<P title="Search across projects"><GlobalSearchPage /></P>} />
         <Route path="/files/transmittals" element={<P title="Transmittals"><TransmittalLogPage /></P>} />
