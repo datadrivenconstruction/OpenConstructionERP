@@ -82,6 +82,8 @@ export interface ViewpointCreate {
   components?: ViewpointComponents;
   element_stable_ids?: string[];
   snapshot_png_b64?: string | null;
+  /** Federation and model versions on screen when captured. */
+  federation_context?: Record<string, unknown> | null;
 }
 
 /** A persisted viewpoint. */
@@ -94,6 +96,7 @@ export interface Viewpoint {
   element_stable_ids: string[];
   has_snapshot: boolean;
   snapshot_url: string | null;
+  federation_context?: Record<string, unknown> | null;
 }
 
 /* ── Comment ───────────────────────────────────────────────────────────── */
@@ -133,6 +136,8 @@ export interface TopicCreate {
   reference_links?: string[];
   bim_model_id?: string | null;
   due_date?: string | null;
+  /** Federation and model versions the issue was raised against. */
+  federation_context?: Record<string, unknown> | null;
 }
 
 /** Patch a BCF topic. Every field optional - only present fields apply. */
@@ -171,6 +176,7 @@ export interface Topic {
   modified_date: string | null;
   comments: BcfComment[];
   viewpoints: Viewpoint[];
+  federation_context?: Record<string, unknown> | null;
 }
 
 /* ── Import report (mirror bcf/schemas.py) ─────────────────────────────── */

@@ -743,6 +743,9 @@ const RetrievalPage = lazy(() => import('@/features/retrieval').then((m) => ({ d
 // (Assembly Library was already eagerly imported by the assemblies feature
 // index in its Slice-1 PR). Pages are net-new so they pile on the end of
 // the lazy-import block to keep diffs surgical.
+const FederationWorkspacePage = lazy(() =>
+  import('@/features/bim/FederationWorkspacePage').then((m) => ({ default: m.FederationWorkspacePage }))
+);
 const FederationsPage = lazy(() =>
   import('@/features/bim/FederationsPage').then((m) => ({ default: m.FederationsPage }))
 );
@@ -1493,6 +1496,7 @@ export default function App() {
         <Route path="/pipelines" element={<P title="Pipelines"><PipelinesPage /></P>} />
         <Route path="/bim" element={<P title="BIM Viewer"><BIMPage /></P>} />
         <Route path="/bim/federations" element={<P title="BIM Federations"><FederationsPage /></P>} />
+        <Route path="/bim/federations/:federationId" element={<P title="Federation workspace"><FederationWorkspacePage /></P>} />
         <Route path="/bim/rules" element={<BimRulesRoute />} />
         {/* Legacy alias — must come BEFORE /bim/:modelId so the literal
             "quantity-rules" segment isn't swallowed as a UUID model id. */}

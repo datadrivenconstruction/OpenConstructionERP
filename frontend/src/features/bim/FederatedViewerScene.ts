@@ -103,6 +103,17 @@ export function deriveIfcClass(obj: THREE.Object3D): string | null {
   return null;
 }
 
+/** `element_key` extra of a node or its nearest ancestor, else the node name. */
+export function elementKeyOf(obj: THREE.Object3D): string | null {
+  let cursor: THREE.Object3D | null = obj;
+  while (cursor) {
+    const key = (cursor.userData as { element_key?: unknown } | undefined)?.element_key;
+    if (typeof key === 'string' && key) return key;
+    cursor = cursor.parent;
+  }
+  return obj.name || null;
+}
+
 export interface FederatedMemberAdd {
   modelId: string;
   /** arch | struct | mep | landscape | civil | other */
@@ -128,6 +139,33 @@ export interface FederatedPickResult {
   objectName: string;
   /** World-space hit point. */
   point: { x: number; y: number; z: number };
+  /** Stable element key from the node's `element_key` extra (or its name) -
+   *  what a BCF viewpoint records as the selected component. */
+  elementKey?: string | null;
+}
+
+/** Per-member look applied on top of the discipline palette. */
+export interface FederatedMemberStyle {
+  /** `#RRGGBB` tint, or null to keep the model's own materials. */
+  color: string | null;
+  /** 0.05-1; below 1 the member renders translucent. */
+  opacity: number;
+}
+
+/** A pin shown in the scene at a world position (an issue or a clash). */
+export interface FederatedMarker {
+  id: string;
+  kind: 'issue' | 'clash';
+  point: { x: number; y: number; z: number };
+  selected?: boolean;
+}
+
+/** Serialisable camera state, used to capture and restore viewpoints. */
+export interface FederatedCameraState {
+  position: { x: number; y: number; z: number };
+  target: { x: number; y: number; z: number };
+  up: { x: number; y: number; z: number };
+  fov: number;
 }
 
 /** A distance measurement (or its in-progress state) reported to the host. */
@@ -188,6 +226,10 @@ export class FederatedViewerScene {
 
   private disciplineColoringEnabled = false;
   private isolatedClass: string | null = null;
+  /** modelId to explicit look (colour hint + opacity). */
+  private memberStyles = new Map<string, FederatedMemberStyle>();
+  private markerGroup: THREE.Group | null = null;
+  private _onMarkerPick: ((id: string) => void) | null = null;
 
   /* ── Interaction: selection + measurement (B1 - full viewer) ─────── */
   private raycaster = new THREE.Raycaster();
@@ -444,6 +486,7 @@ export class FederatedViewerScene {
     if (this.disciplineColoringEnabled) {
       this.applyDisciplineColoringToMember(root, args.discipline);
     }
+    this.reapplyMemberStyles(args.modelId);
     if (this.isolatedClass !== null) {
       this.applyIsolationToMember(root, this.isolatedClass);
     }
@@ -487,7 +530,61 @@ export class FederatedViewerScene {
     } else {
       this.restoreAllOriginals();
     }
+    this.reapplyMemberStyles();
     this._needsRender = true;
+  }
+
+  /* -- Per-member look (colour hint + opacity) -- */
+
+  /** Set a member's explicit colour and opacity. An explicit colour wins over
+   *  the discipline palette; opacity 1 with no colour restores the model's own
+   *  look (or the palette when discipline colouring is on). */
+  setMemberStyle(modelId: string, style: FederatedMemberStyle): void {
+    this.memberStyles.set(modelId, style);
+    this.reapplyMemberStyles(modelId);
+    this._needsRender = true;
+  }
+
+  getMemberStyle(modelId: string): FederatedMemberStyle | undefined {
+    return this.memberStyles.get(modelId);
+  }
+
+  private reapplyMemberStyles(only?: string): void {
+    for (const [modelId, style] of this.memberStyles) {
+      if (only !== undefined && modelId !== only) continue;
+      const member = this.members.get(modelId);
+      if (!member) continue;
+      const plain = !style.color && style.opacity >= 1;
+      const color = style.color
+        ? new THREE.Color(style.color)
+        : this.disciplineColoringEnabled
+          ? paletteColor(this.memberDisciplines.get(modelId) ?? 'other')
+          : null;
+      member.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh)) return;
+        if (plain) {
+          if (this.disciplineColoringEnabled) {
+            this.applyOverrideColor(obj, color, 0.85);
+          } else {
+            this.restoreMesh(obj);
+          }
+          return;
+        }
+        this.applyOverrideColor(obj, color, style.opacity);
+      });
+    }
+  }
+
+  private restoreMesh(mesh: THREE.Mesh): void {
+    const state = this.meshOverrides.get(mesh);
+    if (!state) return;
+    mesh.material = state.originalMaterial;
+    if (state.override) {
+      const mats = Array.isArray(state.override) ? state.override : [state.override];
+      for (const m of mats) m.dispose();
+    }
+    this.meshOverrides.delete(mesh);
+    this.overriddenMeshes.delete(mesh);
   }
 
   private applyDisciplineColoringToMember(
@@ -502,7 +599,7 @@ export class FederatedViewerScene {
     });
   }
 
-  private applyOverrideColor(mesh: THREE.Mesh, color: THREE.Color): void {
+  private applyOverrideColor(mesh: THREE.Mesh, color: THREE.Color | null, opacity = 0.85): void {
     let state = this.meshOverrides.get(mesh);
     if (!state) {
       state = {
@@ -537,11 +634,11 @@ export class FederatedViewerScene {
         opacity?: number;
         transparent?: boolean;
       };
-      if (tinted.color && typeof tinted.color.copy === 'function') {
+      if (color && tinted.color && typeof tinted.color.copy === 'function') {
         tinted.color.copy(color);
       }
-      tinted.transparent = true;
-      tinted.opacity = 0.85;
+      tinted.transparent = opacity < 1;
+      tinted.opacity = opacity;
       mat.needsUpdate = true;
     }
   }
@@ -649,6 +746,142 @@ export class FederatedViewerScene {
     this.camera.lookAt(0, 0, 0);
     this.controls.update();
     this._needsRender = true;
+  }
+
+  /** Current camera as plain numbers (what a BCF viewpoint stores). */
+  getCameraState(): FederatedCameraState {
+    const t = this.controls.target;
+    const c = this.camera;
+    return {
+      position: { x: c.position.x, y: c.position.y, z: c.position.z },
+      target: { x: t.x, y: t.y, z: t.z },
+      up: { x: c.up.x, y: c.up.y, z: c.up.z },
+      fov: c.fov,
+    };
+  }
+
+  /** Jump the camera to a captured state (no tween: a restore must be exact). */
+  setCameraState(state: FederatedCameraState): void {
+    this.camera.up.set(state.up.x, state.up.y, state.up.z);
+    if (Number.isFinite(state.fov) && state.fov > 0) {
+      this.camera.fov = state.fov;
+      this.camera.updateProjectionMatrix();
+    }
+    this.camera.position.set(state.position.x, state.position.y, state.position.z);
+    this.controls.target.set(state.target.x, state.target.y, state.target.z);
+    this.camera.lookAt(state.target.x, state.target.y, state.target.z);
+    this.controls.update();
+    this._needsRender = true;
+  }
+
+  /** Aim the camera at a world point from `distance` away, keeping the view direction. */
+  focusOnPoint(point: { x: number; y: number; z: number }, distance = 6): void {
+    const target = new THREE.Vector3(point.x, point.y, point.z);
+    const dir = this.camera.position.clone().sub(this.controls.target);
+    if (dir.lengthSq() < 1e-9) dir.set(1, 0.6, 1);
+    dir.normalize().multiplyScalar(distance);
+    this.controls.target.copy(target);
+    this.camera.position.copy(target).add(dir);
+    this.camera.lookAt(target);
+    this.controls.update();
+    this._needsRender = true;
+  }
+
+  /** Outline the first mesh whose `element_key` / name is in `keys`;
+   *  returns how many distinct keys matched a mesh. */
+  selectByKeys(keys: readonly string[]): number {
+    const wanted = new Set(keys.filter(Boolean));
+    if (wanted.size === 0) return 0;
+    let first: THREE.Object3D | null = null;
+    const found = new Set<string>();
+    for (const member of this.members.values()) {
+      member.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh)) return;
+        const key = elementKeyOf(obj);
+        if (key && wanted.has(key)) {
+          found.add(key);
+          first ??= obj;
+        }
+      });
+    }
+    if (first) this.applySelection(first);
+    return found.size;
+  }
+
+  /* -- Markers (issues / clashes) -- */
+
+  /** Replace the pins shown in the scene. */
+  setMarkers(markers: readonly FederatedMarker[]): void {
+    this.disposeMarkers();
+    if (markers.length === 0) {
+      this._needsRender = true;
+      return;
+    }
+    this.scene.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(this.root);
+    const diag = box.isEmpty() ? 20 : box.getSize(new THREE.Vector3()).length();
+    const radius = Math.max(diag * 0.006, 0.05);
+    const group = new THREE.Group();
+    group.name = 'federation-markers';
+    for (const m of markers) {
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(m.selected ? radius * 1.6 : radius, 14, 14),
+        new THREE.MeshBasicMaterial({
+          color: m.kind === 'clash' ? 0xe5484d : 0x2f6fed,
+          depthTest: false,
+          transparent: true,
+          opacity: 0.95,
+        }),
+      );
+      mesh.position.set(m.point.x, m.point.y, m.point.z);
+      mesh.renderOrder = 998;
+      mesh.userData.markerId = m.id;
+      group.add(mesh);
+    }
+    this.markerGroup = group;
+    this.scene.add(group);
+    this._needsRender = true;
+  }
+
+  /** Centre of everything loaded, or null while the scene is empty. */
+  getContentCentre(): { x: number; y: number; z: number } | null {
+    this.scene.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(this.root);
+    if (box.isEmpty()) return null;
+    const c = box.getCenter(new THREE.Vector3());
+    return { x: c.x, y: c.y, z: c.z };
+  }
+
+  getMarkerCount(): number {
+    return this.markerGroup?.children.length ?? 0;
+  }
+
+  setOnMarkerPick(cb: ((id: string) => void) | null): void {
+    this._onMarkerPick = cb;
+  }
+
+  private disposeMarkers(): void {
+    if (!this.markerGroup) return;
+    this.markerGroup.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      mesh.geometry?.dispose?.();
+      const mat = mesh.material;
+      if (mat) for (const m of Array.isArray(mat) ? mat : [mat]) m.dispose?.();
+    });
+    this.scene.remove(this.markerGroup);
+    this.markerGroup = null;
+  }
+
+  private pickMarker(clientX: number, clientY: number): string | null {
+    if (!this.markerGroup) return null;
+    const rect = this.canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
+    this.ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    this.ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.ndc, this.camera);
+    const hit = this.raycaster.intersectObject(this.markerGroup, true)[0];
+    const id = hit?.object.userData?.markerId;
+    return typeof id === 'string' ? id : null;
   }
 
   /* ── Interaction: selection + measurement (B1) ─────────────────── */
@@ -766,6 +999,13 @@ export class FederatedViewerScene {
   }
 
   private handleClick(clientX: number, clientY: number): void {
+    if (!this.measureMode) {
+      const markerId = this.pickMarker(clientX, clientY);
+      if (markerId !== null) {
+        this._onMarkerPick?.(markerId);
+        return;
+      }
+    }
     const hit = this.raycast(clientX, clientY);
     if (this.measureMode) {
       if (hit) this.addMeasurePoint(hit.point);
@@ -804,6 +1044,7 @@ export class FederatedViewerScene {
       ifcClass,
       objectName: obj.name || '',
       point: { x: point.x, y: point.y, z: point.z },
+      elementKey: elementKeyOf(obj),
     };
   }
 
@@ -923,6 +1164,8 @@ export class FederatedViewerScene {
     }
     this.clearSelection();
     this.clearMeasurements();
+    this.disposeMarkers();
+    this._onMarkerPick = null;
     this._onPick = null;
     this._onMeasure = null;
     this.clear();

@@ -36,6 +36,7 @@ import {
 } from './FederatedViewerScene';
 import {
   useFederatedGeometryLoader,
+  type FederationMemberLite,
   type LoadedMember,
 } from './useFederatedGeometryLoader';
 import {
@@ -50,10 +51,20 @@ export interface FederatedViewerHandle {
   isolateClass: (ifcClass: string | null) => void;
   frameAll: () => void;
   resetView: () => void;
+  /** The live scene (null before mount or without WebGL) for camera,
+   *  marker and selection control by the coordination workspace. */
+  getScene: () => FederatedViewerScene | null;
 }
 
 interface Props {
   federationId: string;
+  /** Members to show instead of the federation's live ones (historic
+   *  composition). Visibility, colour and opacity are read from each row. */
+  composition?: FederationMemberLite[] | null;
+  /** Fired for every pick (null = empty space). */
+  onPick?: (r: FederatedPickResult | null) => void;
+  /** Fired when the scene exists (and with null when it goes away). */
+  onSceneChange?: (scene: FederatedViewerScene | null) => void;
 }
 
 /** What the scene-setup effect builds and later needs to dispose. Held in a
@@ -79,7 +90,7 @@ export function __setFederatedSceneFactoryForTests(factory: SceneFactory | null)
 /* ── Component ─────────────────────────────────────────────────────── */
 
 export const FederatedViewer = forwardRef<FederatedViewerHandle, Props>(
-  function FederatedViewer({ federationId }, ref) {
+  function FederatedViewer({ federationId, composition, onPick, onSceneChange }, ref) {
     const { t } = useTranslation();
     // Measured distances are reported in the federation's scene units
     // (metric-canonical when shared_units is "m"); convert at the display
@@ -118,8 +129,17 @@ export const FederatedViewer = forwardRef<FederatedViewerHandle, Props>(
       null,
     );
 
+    const onPickRef = useRef(onPick);
+    onPickRef.current = onPick;
+    const onSceneChangeRef = useRef(onSceneChange);
+    onSceneChangeRef.current = onSceneChange;
+
     const { detail, members, errors, isLoading, detailError } =
-      useFederatedGeometryLoader(federationId);
+      useFederatedGeometryLoader(federationId, composition);
+    const shownMembers = composition ?? detail?.members;
+    // A string key: `members` is a fresh array on every render, so effects that
+    // only care WHICH members are loaded depend on this instead.
+    const loadedKey = members.map((m) => m.modelId).join(',');
 
     /* ── Scene lifecycle ──────────────────────────────────────────── */
     useEffect(() => {
@@ -157,13 +177,18 @@ export const FederatedViewer = forwardRef<FederatedViewerHandle, Props>(
       sceneRef.current = scene;
       // B1 - surface picks + measurements from the scene into React state so
       // the overlays can render element info / distances.
-      scene.setOnPick((r) => setPick(r));
+      scene.setOnPick((r) => {
+        setPick(r);
+        onPickRef.current?.(r);
+      });
+      onSceneChangeRef.current?.(scene);
       scene.setOnMeasure((m) => setMeasurement(m));
       const disposeNow = () => {
         // A fast re-mount may already have installed a new scene; only clear
         // the shared refs while they still point at THIS one. The dispose
         // itself always runs so the old scene's GPU memory is freed.
         const isActive = sceneRef.current === scene;
+        if (isActive) onSceneChangeRef.current?.(null);
         scene.dispose();
         if (isActive) {
           sceneRef.current = null;
@@ -219,6 +244,8 @@ export const FederatedViewer = forwardRef<FederatedViewerHandle, Props>(
             await scene.addMember(payload);
             loadedMemberIds.current.add(m.modelId);
             addedAny = true;
+            const row = shownMembers?.find((r) => r.bim_model_id === m.modelId);
+            if (row) scene.setMemberVisible(m.modelId, row.visible);
             setMemberVisibility((prev) =>
               m.modelId in prev ? prev : { ...prev, [m.modelId]: true },
             );
@@ -236,20 +263,39 @@ export const FederatedViewer = forwardRef<FederatedViewerHandle, Props>(
       return () => {
         cancelled = true;
       };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [members]);
 
     /* ── Drop scene members that the loader no longer reports ─────── */
     useEffect(() => {
       const scene = sceneRef.current;
-      if (!scene || !detail) return;
-      const stillKnown = new Set(detail.members.map((m) => m.bim_model_id));
+      if (!scene || !shownMembers) return;
+      const stillKnown = new Set(shownMembers.map((m) => m.bim_model_id));
       for (const id of Array.from(loadedMemberIds.current)) {
         if (!stillKnown.has(id)) {
           scene.removeMember(id);
           loadedMemberIds.current.delete(id);
         }
       }
-    }, [detail]);
+    }, [shownMembers]);
+
+    /* ── Apply each member's saved look (colour, opacity, visibility) ── */
+    useEffect(() => {
+      const scene = sceneRef.current;
+      if (!scene || !shownMembers) return;
+      for (const m of shownMembers) {
+        scene.setMemberStyle(m.bim_model_id, {
+          color: m.color_hint ?? null,
+          opacity: m.opacity ?? 1,
+        });
+        scene.setMemberVisible(m.bim_model_id, m.visible);
+      }
+      setMemberVisibility((prev) => {
+        const next = { ...prev };
+        for (const m of shownMembers) next[m.bim_model_id] = m.visible;
+        return next;
+      });
+    }, [shownMembers, loadedKey]);
 
     /* ── Imperative handle ────────────────────────────────────────── */
     useImperativeHandle(
@@ -264,6 +310,7 @@ export const FederatedViewer = forwardRef<FederatedViewerHandle, Props>(
         resetView: () => {
           sceneRef.current?.resetView();
         },
+        getScene: () => sceneRef.current,
       }),
       [],
     );
@@ -341,8 +388,8 @@ export const FederatedViewer = forwardRef<FederatedViewerHandle, Props>(
       // backend) over the ``members`` array (which is keyed by load
       // completion order and therefore non-deterministic).
       const sourceOrder: LoadedMember[] =
-        detail
-          ? detail.members
+        shownMembers
+          ? shownMembers
               .map((m) =>
                 members.find((lm) => lm.modelId === m.bim_model_id),
               )
@@ -354,7 +401,7 @@ export const FederatedViewer = forwardRef<FederatedViewerHandle, Props>(
         modelName: m.modelName,
         visible: memberVisibility[m.modelId] ?? true,
       }));
-    }, [detail, members, memberVisibility]);
+    }, [shownMembers, members, memberVisibility]);
 
     /** modelId -> human model name, for the pick info overlay. */
     const memberNameById = useMemo<Record<string, string>>(() => {

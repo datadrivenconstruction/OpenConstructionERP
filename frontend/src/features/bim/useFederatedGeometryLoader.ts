@@ -34,6 +34,13 @@ export interface FederationMemberLite {
   visible: boolean;
   z_order: number;
   color_hint: string | null;
+  /** 0.05-1, default 1. */
+  opacity?: number;
+  pin_mode?: 'pinned' | 'latest' | string;
+  cde_container_id?: string | null;
+  cde_revision_id?: string | null;
+  cde_revision_code?: string | null;
+  update_notice?: Record<string, unknown> | null;
 }
 
 export interface FederationDetail {
@@ -167,6 +174,9 @@ async function fetchMemberGeometry(
 
 export function useFederatedGeometryLoader(
   federationId: string,
+  /** Member list to load instead of the federation's live one (a saved
+   *  version, or the models an issue was raised against). Must be memoised. */
+  compositionOverride?: FederationMemberLite[] | null,
 ): UseFederatedGeometryLoaderResult {
   const detailQuery = useQuery({
     queryKey: ['federation-detail-for-viewer', federationId],
@@ -176,7 +186,7 @@ export function useFederatedGeometryLoader(
   });
 
   const detail = detailQuery.data;
-  const memberList = detail?.members ?? [];
+  const memberList = compositionOverride ?? detail?.members ?? [];
 
   // Derive the per-member fetch args once per detail change. The offset
   // is a constant for the federation (applied uniformly to every member)
