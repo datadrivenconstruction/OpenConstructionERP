@@ -3046,5 +3046,15 @@
       "fail": "Das Projekt hat keinen Namensschlüssel für Dokumente, Dateinamen werden nicht geprüft.",
       "suggestion": "Wählen Sie in den CDE-Einstellungen eine Vorlage und stellen Sie den Modus auf Warnen oder Sperren."
     }
+  },
+  "project_skills": {
+    "examples_agree": {
+      "fail": "Beispiel {value} der Regel {key} widerspricht der Regel.",
+      "suggestion": "Korrigieren Sie das Beispiel oder die Regel {key}, damit beide übereinstimmen."
+    },
+    "template_unverified": {
+      "fail": "Regel {key} stammt aus einer Vorlage, die nicht gegen die aktuelle Ausgabe geprüft wurde.",
+      "suggestion": "Prüfen Sie Regel {key} gegen die aktuelle Norm und speichern Sie sie zur Bestätigung."
+    }
   }
 }

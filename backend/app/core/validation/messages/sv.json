@@ -3036,5 +3036,15 @@
       "fail": "Post {ordinal} hämtar sin mängd från den överordnade sektionen, men ingen sektion ovanför är längre kopplad till modellelement",
       "suggestion": "Koppla sektionen till modellelement igen, eller ge posten egna element eller en manuell mängd"
     }
+  },
+  "project_skills": {
+    "examples_agree": {
+      "fail": "Exemplet {value} för regel {key} strider mot regeln.",
+      "suggestion": "Rätta exemplet eller regel {key} så att de stämmer överens."
+    },
+    "template_unverified": {
+      "fail": "Regel {key} kommer från en mall som inte har kontrollerats mot gällande utgåva.",
+      "suggestion": "Kontrollera regel {key} mot gällande standard och spara den för att bekräfta."
+    }
   }
 }

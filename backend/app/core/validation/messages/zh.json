@@ -3036,5 +3036,15 @@
       "fail": "清单项 {ordinal} 从上级分部取工程量，但其上方已没有任何分部关联模型构件",
       "suggestion": "将分部重新关联到模型构件，或为清单项指定自身构件或手工工程量"
     }
+  },
+  "project_skills": {
+    "examples_agree": {
+      "fail": "规则 {key} 的示例 {value} 与规则相矛盾。",
+      "suggestion": "请修正示例或规则 {key}，使两者一致。"
+    },
+    "template_unverified": {
+      "fail": "规则 {key} 来自尚未按现行版本核对的模板。",
+      "suggestion": "请按现行标准核对规则 {key}，然后保存以确认。"
+    }
   }
 }

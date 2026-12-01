@@ -3036,5 +3036,15 @@
       "fail": "Kinukuha ng item {ordinal} ang dami nito mula sa seksyon sa itaas, pero wala nang seksyon sa itaas nito na naka-link sa mga elemento ng model",
       "suggestion": "I-link muli ang seksyon sa mga elemento ng model, o bigyan ang item ng sarili nitong mga elemento o manu-manong dami"
     }
+  },
+  "project_skills": {
+    "examples_agree": {
+      "fail": "Ang halimbawang {value} ng panuntunang {key} ay salungat sa panuntunan.",
+      "suggestion": "Itama ang halimbawa o ang panuntunang {key} para magtugma sila."
+    },
+    "template_unverified": {
+      "fail": "Ang panuntunang {key} ay galing sa template na hindi pa nasusuri laban sa kasalukuyang edisyon.",
+      "suggestion": "Suriin ang panuntunang {key} laban sa kasalukuyang pamantayan, saka i-save para kumpirmahin."
+    }
   }
 }

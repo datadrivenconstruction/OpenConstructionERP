@@ -3036,5 +3036,15 @@
       "fail": "Stavka {ordinal} preuzima količinu iz nadređenog odjeljka, ali nijedan odjeljak iznad nje više nije povezan s elementima modela",
       "suggestion": "Ponovno povežite odjeljak s elementima modela ili stavci dodijelite vlastite elemente ili ručnu količinu"
     }
+  },
+  "project_skills": {
+    "examples_agree": {
+      "fail": "Primjer {value} pravila {key} proturječi pravilu.",
+      "suggestion": "Ispravite primjer ili pravilo {key} kako bi se slagali."
+    },
+    "template_unverified": {
+      "fail": "Pravilo {key} potječe iz predloška koji nije provjeren prema važećem izdanju.",
+      "suggestion": "Provjerite pravilo {key} prema važećoj normi, zatim ga spremite za potvrdu."
+    }
   }
 }

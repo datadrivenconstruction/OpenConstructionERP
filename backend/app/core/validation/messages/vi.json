@@ -3036,5 +3036,15 @@
       "fail": "Hạng mục {ordinal} lấy khối lượng từ phần bên trên, nhưng không còn phần nào phía trên được liên kết với cấu kiện của mô hình",
       "suggestion": "Liên kết lại phần với các cấu kiện của mô hình, hoặc gán cho hạng mục cấu kiện riêng hay khối lượng nhập tay"
     }
+  },
+  "project_skills": {
+    "examples_agree": {
+      "fail": "Ví dụ {value} của quy tắc {key} mâu thuẫn với quy tắc.",
+      "suggestion": "Sửa ví dụ hoặc quy tắc {key} để chúng khớp nhau."
+    },
+    "template_unverified": {
+      "fail": "Quy tắc {key} lấy từ mẫu chưa được đối chiếu với phiên bản hiện hành.",
+      "suggestion": "Đối chiếu quy tắc {key} với tiêu chuẩn hiện hành, sau đó lưu để xác nhận."
+    }
   }
 }

@@ -3036,5 +3036,15 @@
       "fail": "Item {ordinal} mengambil kuantitasnya dari bagian di atasnya, tetapi tidak ada lagi bagian di atasnya yang terhubung ke elemen model",
       "suggestion": "Hubungkan kembali bagian ke elemen model, atau berikan item elemennya sendiri atau kuantitas manual"
     }
+  },
+  "project_skills": {
+    "examples_agree": {
+      "fail": "Contoh {value} dari aturan {key} bertentangan dengan aturan.",
+      "suggestion": "Perbaiki contoh atau aturan {key} agar keduanya sesuai."
+    },
+    "template_unverified": {
+      "fail": "Aturan {key} berasal dari templat yang belum diperiksa terhadap edisi yang berlaku.",
+      "suggestion": "Periksa aturan {key} terhadap standar yang berlaku, lalu simpan untuk mengonfirmasi."
+    }
   }
 }

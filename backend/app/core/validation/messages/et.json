@@ -3036,5 +3036,15 @@
       "fail": "Positsioon {ordinal} võtab koguse ülemisest jaotisest, kuid ükski selle kohal olev jaotis pole enam mudeli elementidega seotud",
       "suggestion": "Siduge jaotis uuesti mudeli elementidega või andke positsioonile oma elemendid või käsitsi sisestatud kogus"
     }
+  },
+  "project_skills": {
+    "examples_agree": {
+      "fail": "Reegli {key} näide {value} on reegliga vastuolus.",
+      "suggestion": "Parandage näide või reegel {key}, et need ühtiksid."
+    },
+    "template_unverified": {
+      "fail": "Reegel {key} pärineb mallist, mida pole kehtiva väljaandega võrreldud.",
+      "suggestion": "Kontrollige reeglit {key} kehtiva standardi järgi ja salvestage kinnitamiseks."
+    }
   }
 }

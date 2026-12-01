@@ -3036,5 +3036,15 @@
       "fail": "{ordinal}-pozitsiya miqdorini yuqori bo'limdan oladi, lekin uning ustidagi hech bir bo'lim endi model elementlariga bog'lanmagan",
       "suggestion": "Bo'limni model elementlariga qayta bog'lang yoki pozitsiyaga o'z elementlarini yoki qo'lda kiritilgan miqdorni bering"
     }
+  },
+  "project_skills": {
+    "examples_agree": {
+      "fail": "{key} qoidasining {value} misoli qoidaga zid.",
+      "suggestion": "Misolni yoki {key} qoidasini ular mos kelishi uchun tuzating."
+    },
+    "template_unverified": {
+      "fail": "{key} qoidasi amaldagi nashr bilan tekshirilmagan shablondan olingan.",
+      "suggestion": "{key} qoidasini amaldagi standart bilan tekshiring va tasdiqlash uchun saqlang."
+    }
   }
 }

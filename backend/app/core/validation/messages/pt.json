@@ -3036,5 +3036,15 @@
       "fail": "O item {ordinal} obtém sua quantidade da seção acima, mas nenhuma seção acima dele está mais vinculada a elementos do modelo",
       "suggestion": "Vincule novamente a seção a elementos do modelo ou dê ao item elementos próprios ou uma quantidade manual"
     }
+  },
+  "project_skills": {
+    "examples_agree": {
+      "fail": "O exemplo {value} da regra {key} contradiz a regra.",
+      "suggestion": "Corrija o exemplo ou a regra {key} para que coincidam."
+    },
+    "template_unverified": {
+      "fail": "A regra {key} vem de um modelo não verificado em relação à edição em vigor.",
+      "suggestion": "Verifique a regra {key} em relação à norma em vigor e salve-a para confirmar."
+    }
   }
 }

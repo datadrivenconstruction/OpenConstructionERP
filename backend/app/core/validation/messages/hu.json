@@ -3036,5 +3036,15 @@
       "fail": "A(z) {ordinal}. tétel a felette lévő szakaszból veszi a mennyiségét, de felette már egyetlen szakasz sincs modellelemekhez kapcsolva",
       "suggestion": "Kapcsolja újra a szakaszt modellelemekhez, vagy adjon a tételnek saját elemeket vagy kézi mennyiséget"
     }
+  },
+  "project_skills": {
+    "examples_agree": {
+      "fail": "A(z) {key} szabály {value} példája ellentmond a szabálynak.",
+      "suggestion": "Javítsa a példát vagy a(z) {key} szabályt, hogy egyezzenek."
+    },
+    "template_unverified": {
+      "fail": "A(z) {key} szabály olyan sablonból származik, amelyet nem ellenőriztek a hatályos kiadással.",
+      "suggestion": "Ellenőrizze a(z) {key} szabályt a hatályos szabvány szerint, majd mentse a megerősítéshez."
+    }
   }
 }

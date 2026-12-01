@@ -3036,5 +3036,15 @@
       "fail": "Nimike {ordinal} saa määränsä ylemmästä osiosta, mutta mikään sen yläpuolinen osio ei ole enää linkitetty mallin elementteihin",
       "suggestion": "Linkitä osio uudelleen mallin elementteihin tai anna nimikkeelle omat elementit tai käsin syötetty määrä"
     }
+  },
+  "project_skills": {
+    "examples_agree": {
+      "fail": "Säännön {key} esimerkki {value} on ristiriidassa säännön kanssa.",
+      "suggestion": "Korjaa esimerkki tai sääntö {key}, jotta ne vastaavat toisiaan."
+    },
+    "template_unverified": {
+      "fail": "Sääntö {key} on peräisin mallista, jota ei ole tarkistettu voimassa olevaa painosta vasten.",
+      "suggestion": "Tarkista sääntö {key} voimassa olevaa standardia vasten ja vahvista tallentamalla."
+    }
   }
 }

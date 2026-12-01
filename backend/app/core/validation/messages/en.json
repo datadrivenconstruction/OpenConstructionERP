@@ -3046,5 +3046,15 @@
       "fail": "The project has no document naming mask, so file names are not checked.",
       "suggestion": "Pick a naming preset in the CDE settings and set the mode to warn or block."
     }
+  },
+  "project_skills": {
+    "examples_agree": {
+      "fail": "Example {value} of rule {key} contradicts the rule.",
+      "suggestion": "Fix the example or rule {key} so that they agree."
+    },
+    "template_unverified": {
+      "fail": "Rule {key} comes from a template that has not been checked against the current edition.",
+      "suggestion": "Check rule {key} against the current standard, then save it to confirm."
+    }
   }
 }

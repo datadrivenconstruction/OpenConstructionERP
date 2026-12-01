@@ -3046,5 +3046,15 @@
       "fail": "Le projet n'a pas de convention de nommage des documents, les noms de fichiers ne sont pas contrôlés.",
       "suggestion": "Choisissez un modèle dans les paramètres du CDE et réglez le mode sur avertir ou bloquer."
     }
+  },
+  "project_skills": {
+    "examples_agree": {
+      "fail": "L'exemple {value} de la règle {key} contredit la règle.",
+      "suggestion": "Corrigez l'exemple ou la règle {key} pour qu'ils concordent."
+    },
+    "template_unverified": {
+      "fail": "La règle {key} provient d'un modèle non vérifié par rapport à l'édition en vigueur.",
+      "suggestion": "Vérifiez la règle {key} par rapport à la norme en vigueur, puis enregistrez-la pour confirmer."
+    }
   }
 }

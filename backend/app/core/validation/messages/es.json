@@ -3046,5 +3046,15 @@
       "fail": "El proyecto no tiene máscara de nombres de documentos, por lo que no se comprueban los nombres.",
       "suggestion": "Elija una plantilla en los ajustes del CDE y ponga el modo en avisar o bloquear."
     }
+  },
+  "project_skills": {
+    "examples_agree": {
+      "fail": "El ejemplo {value} de la regla {key} contradice la regla.",
+      "suggestion": "Corrija el ejemplo o la regla {key} para que coincidan."
+    },
+    "template_unverified": {
+      "fail": "La regla {key} procede de una plantilla no verificada con la edición vigente.",
+      "suggestion": "Verifique la regla {key} con la norma vigente y guárdela para confirmarla."
+    }
   }
 }

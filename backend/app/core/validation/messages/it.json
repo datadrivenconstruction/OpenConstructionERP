@@ -3036,5 +3036,15 @@
       "fail": "La voce {ordinal} prende la quantità dalla sezione superiore, ma nessuna sezione sopra di essa è più collegata a elementi del modello",
       "suggestion": "Collega di nuovo la sezione a elementi del modello, oppure assegna alla voce elementi propri o una quantità manuale"
     }
+  },
+  "project_skills": {
+    "examples_agree": {
+      "fail": "L'esempio {value} della regola {key} contraddice la regola.",
+      "suggestion": "Correggi l'esempio o la regola {key} affinché concordino."
+    },
+    "template_unverified": {
+      "fail": "La regola {key} proviene da un modello non verificato rispetto all'edizione vigente.",
+      "suggestion": "Verifica la regola {key} rispetto alla norma vigente, poi salvala per confermarla."
+    }
   }
 }

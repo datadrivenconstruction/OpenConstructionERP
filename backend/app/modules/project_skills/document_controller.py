@@ -36,12 +36,18 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.ai_agents.base import LLMBridge
-from app.modules.ai_agents.catalogue import CATALOGUE, DEFAULT_MAX_TOKENS_PER_RUN
+from app.modules.ai_agents.catalogue import (
+    CATALOGUE,
+    DEFAULT_MAX_TOKENS_PER_RUN,
+    CatalogueSpec,
+    InputField,
+    register_catalogue_spec,
+)
 from app.modules.ai_agents.catalogue_service import CatalogueError, CatalogueService
 from app.modules.ai_agents.models import AgentDraft, AgentRun, AgentStep
 from app.modules.project_skills import logic
 from app.modules.project_skills.service import ProjectSkillService
-from app.modules.project_skills.tools import TOOL_CHECK_NAME, TOOL_COMPLETENESS, run_skill_tool
+from app.modules.project_skills.tools import TOOL_CHECK_NAME, TOOL_COMPLETENESS, TOOL_LIST_RULES, run_skill_tool
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +55,18 @@ AGENT_NAME = "document_controller"
 KIND_RENAME = "doc_rename"
 KIND_SUITABILITY = "doc_suitability"
 KIND_MISSING = "missing_sheets"
+
+SPEC = CatalogueSpec(
+    name=AGENT_NAME,
+    draft_kind="document_control",
+    display_name="Document controller",
+    tagline="Checks new revisions and packages against the project rules: names, status codes, sheet sets",
+    icon="file-check",
+    entry_surface="cde",
+    inputs=[InputField("container_id", "record", record="container"), InputField("package_id", "text")],
+    tools=[TOOL_CHECK_NAME, TOOL_COMPLETENESS, TOOL_LIST_RULES],
+    default_config={"review_after_days": 3, "check_name": True, "check_status": True, "check_sheets": True},
+)
 
 
 def _now() -> str:
@@ -148,6 +166,21 @@ async def _findings(
     return findings, steps
 
 
+def _linked(sources: list[dict[str, Any]], container: Any) -> list[dict[str, Any]]:
+    """Give each source a title and an in-app deep link for the drafts inbox."""
+    out = []
+    for s in sources:
+        s = dict(s)
+        if s.get("kind") == "project_skill" and s.get("id"):
+            s.setdefault("title", f"{s.get('key')} v{s.get('version', 1)}")
+            s.setdefault("deep_link", f"/project-skills?skill={s['id']}")
+        elif s.get("kind") == "cde_container" and s.get("id"):
+            s.setdefault("title", getattr(container, "container_code", None) or "CDE")
+            s.setdefault("deep_link", f"/cde?container={s['id']}")
+        out.append(s)
+    return out
+
+
 async def review_container(
     session: AsyncSession,
     *,
@@ -174,7 +207,7 @@ async def review_container(
     setting = (await catalogue.settings(project_id)).get(AGENT_NAME)
     if enforce_guards and (setting is None or not setting.enabled):
         return None, []
-    spec = CATALOGUE[AGENT_NAME]
+    spec = CATALOGUE.get(AGENT_NAME, SPEC)
     config = {**spec.default_config, **((setting.config or {}) if setting else {})}
     max_tokens = setting.max_tokens_per_run if setting else DEFAULT_MAX_TOKENS_PER_RUN
 
@@ -241,7 +274,7 @@ async def review_container(
             title=f["title"][:500],
             payload=payload,
             confidence=float(f["confidence"]),
-            sources=[*f["sources"], *([{"kind": "cde_container", "id": cid}] if cid else [])],
+            sources=_linked([*f["sources"], *([{"kind": "cde_container", "id": cid}] if cid else [])], container),
             status="pending",
             created_by=user_id,
         )
@@ -351,6 +384,7 @@ async def apply_missing_sheets(session: AsyncSession, draft: AgentDraft, user_id
 def register_document_controller() -> None:
     from app.modules.ai_agents.catalogue_service import register_catalogue_runner, register_draft_applier
 
+    register_catalogue_spec(SPEC)
     register_catalogue_runner(AGENT_NAME, catalogue_run)
     register_draft_applier(KIND_RENAME, apply_rename)
     register_draft_applier(KIND_SUITABILITY, apply_suitability)

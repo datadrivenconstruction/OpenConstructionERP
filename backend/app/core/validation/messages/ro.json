@@ -3036,5 +3036,15 @@
       "fail": "Poziția {ordinal} își ia cantitatea din secțiunea de deasupra, dar nicio secțiune de deasupra nu mai este legată de elemente ale modelului",
       "suggestion": "Legați din nou secțiunea de elemente ale modelului sau dați poziției elemente proprii ori o cantitate manuală"
     }
+  },
+  "project_skills": {
+    "examples_agree": {
+      "fail": "Exemplul {value} al regulii {key} contrazice regula.",
+      "suggestion": "Corectați exemplul sau regula {key} astfel încât să concorde."
+    },
+    "template_unverified": {
+      "fail": "Regula {key} provine dintr-un șablon neverificat față de ediția în vigoare.",
+      "suggestion": "Verificați regula {key} față de standardul în vigoare, apoi salvați-o pentru confirmare."
+    }
   }
 }

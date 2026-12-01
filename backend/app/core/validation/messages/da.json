@@ -3036,5 +3036,15 @@
       "fail": "Post {ordinal} henter sin mængde fra den overordnede sektion, men ingen sektion over den er længere knyttet til modelelementer",
       "suggestion": "Knyt sektionen til modelelementer igen, eller giv posten egne elementer eller en manuel mængde"
     }
+  },
+  "project_skills": {
+    "examples_agree": {
+      "fail": "Eksemplet {value} for regel {key} strider mod reglen.",
+      "suggestion": "Ret eksemplet eller regel {key}, så de stemmer overens."
+    },
+    "template_unverified": {
+      "fail": "Regel {key} stammer fra en skabelon, der ikke er kontrolleret mod den gældende udgave.",
+      "suggestion": "Kontrollér regel {key} mod den gældende standard, og gem den for at bekræfte."
+    }
   }
 }
