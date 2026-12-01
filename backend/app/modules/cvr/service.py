@@ -375,6 +375,19 @@ class CvrService:
                 )
             )
             created += 1
+        # An element the spine no longer feeds (its cost moved elsewhere) drops to
+        # zero, or the moved cost would be counted on both elements.
+        for key, line in existing.items():
+            if key in rollup.by_wbs:
+                continue
+            overrides = set((line.metadata_ or {}).get("overrides") or [])
+            for field_name in SPINE_FIELDS:
+                if field_name in overrides:
+                    kept += 1
+                    continue
+                setattr(line, field_name, _money(0))
+            line.metadata_ = merge_metadata(line.metadata_, {"positions": 0, "target_positions": 0})
+            updated += 1
         await self.session.flush()
 
         findings = await evaluate(
