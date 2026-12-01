@@ -2181,7 +2181,9 @@
       "notifications.monitoring.alert.title": "मॉनिटरिंग अलर्ट",
       "notifications.monitoring.action.title": "मॉनिटरिंग एक्शन स्तर",
       "notifications.monitoring.alarm.title": "मॉनिटरिंग अलार्म",
-      "notifications.monitoring.crossed.body": "बिंदु {point}: {displacement} mm, {rate} mm/day।"
+      "notifications.monitoring.crossed.body": "बिंदु {point}: {displacement} mm, {rate} mm/day।",
+      "notifications.bi.dashboard_snapshot.title": "डैशबोर्ड स्नैपशॉट सहेजा गया",
+      "notifications.bi.dashboard_snapshot.body": "{dashboard} का PDF स्नैपशॉट प्रोजेक्ट के CDE में है।"
     },
     "schedule_headers": {
       "headers": {

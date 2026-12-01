@@ -2165,7 +2165,9 @@
       "notifications.monitoring.alert.title": "Alerta de monitorización",
       "notifications.monitoring.action.title": "Nivel de actuación de la monitorización",
       "notifications.monitoring.alarm.title": "Alarma de monitorización",
-      "notifications.monitoring.crossed.body": "Punto {point}: {displacement} mm, {rate} mm/day."
+      "notifications.monitoring.crossed.body": "Punto {point}: {displacement} mm, {rate} mm/day.",
+      "notifications.bi.dashboard_snapshot.title": "Instantánea del panel archivada",
+      "notifications.bi.dashboard_snapshot.body": "Una instantánea en PDF de {dashboard} está en el CDE del proyecto."
     },
     "schedule_headers": {
       "headers": {

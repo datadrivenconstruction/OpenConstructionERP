@@ -3068,5 +3068,15 @@
       "fail": "Ongelma on kiinnitetty korvattuun piirustusrevisioon (rev. {revision}).",
       "suggestion": "Tarkista merkki nykyisestä revisiosta; se siirtyy automaattisesti."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "Widget-tyyppiä {widget_type} ei ole rekisteröity.",
+      "suggestion": "Valitse rekisteröity widget-tyyppi tai ota käyttöön moduuli, joka sen tarjoaa."
+    },
+    "widget_kpi_unknown": {
+      "fail": "Widget lukee KPI:tä {kpi_code}, jota ei ole määritetty.",
+      "suggestion": "Valitse olemassa oleva KPI tai määritä se mukautetuksi KPI:ksi."
+    }
   }
 }

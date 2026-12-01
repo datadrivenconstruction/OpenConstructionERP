@@ -3068,5 +3068,15 @@
       "fail": "Sorun, yerine yenisi geçen bir pafta revizyonuna sabitlenmiş (rev. {revision}).",
       "suggestion": "Pini güncel revizyonda kontrol edin; otomatik olarak taşınır."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "{widget_type} pano bileşeni türü kayıtlı değil.",
+      "suggestion": "Kayıtlı bir bileşen türü seçin veya onu sağlayan modülü etkinleştirin."
+    },
+    "widget_kpi_unknown": {
+      "fail": "Bileşen, tanımlı olmayan {kpi_code} KPI'ını okuyor.",
+      "suggestion": "Mevcut bir KPI seçin veya özel KPI olarak tanımlayın."
+    }
   }
 }

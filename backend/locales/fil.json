@@ -2165,7 +2165,9 @@
       "notifications.monitoring.alert.title": "Babala ng monitoring",
       "notifications.monitoring.action.title": "Antas ng aksyon sa monitoring",
       "notifications.monitoring.alarm.title": "Alarma ng monitoring",
-      "notifications.monitoring.crossed.body": "Punto {point}: {displacement} mm, {rate} mm/day."
+      "notifications.monitoring.crossed.body": "Punto {point}: {displacement} mm, {rate} mm/day.",
+      "notifications.bi.dashboard_snapshot.title": "Na-file ang snapshot ng dashboard",
+      "notifications.bi.dashboard_snapshot.body": "Nasa CDE ng proyekto ang PDF snapshot ng {dashboard}."
     },
     "schedule_headers": {
       "headers": {

@@ -3068,5 +3068,15 @@
       "fail": "A probléma egy felváltott rajzlap-revízióhoz van rögzítve ({revision} rev.).",
       "suggestion": "Ellenőrizze a jelölőt az aktuális revízión; automatikusan átkerül."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "A(z) {widget_type} widgettípus nincs regisztrálva.",
+      "suggestion": "Válasszon regisztrált widgettípust, vagy kapcsolja be az azt biztosító modult."
+    },
+    "widget_kpi_unknown": {
+      "fail": "A widget a(z) {kpi_code} KPI-t olvassa, amely nincs definiálva.",
+      "suggestion": "Válasszon létező KPI-t, vagy definiálja egyéni KPI-ként."
+    }
   }
 }

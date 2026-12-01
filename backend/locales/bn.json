@@ -1167,7 +1167,9 @@
       "notifications.monitoring.alert.title": "মনিটরিং সতর্কতা",
       "notifications.monitoring.action.title": "মনিটরিং অ্যাকশন স্তর",
       "notifications.monitoring.alarm.title": "মনিটরিং অ্যালার্ম",
-      "notifications.monitoring.crossed.body": "পয়েন্ট {point}: {displacement} mm, {rate} mm/day।"
+      "notifications.monitoring.crossed.body": "পয়েন্ট {point}: {displacement} mm, {rate} mm/day।",
+      "notifications.bi.dashboard_snapshot.title": "ড্যাশবোর্ড স্ন্যাপশট সংরক্ষিত",
+      "notifications.bi.dashboard_snapshot.body": "{dashboard}-এর একটি PDF স্ন্যাপশট প্রকল্পের CDE-তে আছে।"
     },
     "schedule_headers": {
       "headers": {

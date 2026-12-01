@@ -2165,7 +2165,9 @@
       "notifications.monitoring.alert.title": "モニタリング警告",
       "notifications.monitoring.action.title": "モニタリング対応レベル",
       "notifications.monitoring.alarm.title": "モニタリング警報",
-      "notifications.monitoring.crossed.body": "測点 {point}: {displacement} mm、{rate} mm/day。"
+      "notifications.monitoring.crossed.body": "測点 {point}: {displacement} mm、{rate} mm/day。",
+      "notifications.bi.dashboard_snapshot.title": "ダッシュボードのスナップショットを保存しました",
+      "notifications.bi.dashboard_snapshot.body": "{dashboard}のPDFスナップショットがプロジェクトのCDEにあります。"
     },
     "schedule_headers": {
       "headers": {

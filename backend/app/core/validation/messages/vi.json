@@ -3068,5 +3068,15 @@
       "fail": "Vấn đề được ghim vào bản sửa đổi tờ bản vẽ đã bị thay thế (rev {revision}).",
       "suggestion": "Hãy kiểm tra ghim trên bản sửa đổi hiện tại; ghim được chuyển tự động."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "Loại tiện ích {widget_type} chưa được đăng ký.",
+      "suggestion": "Hãy chọn loại tiện ích đã đăng ký, hoặc bật mô-đun cung cấp loại đó."
+    },
+    "widget_kpi_unknown": {
+      "fail": "Tiện ích đọc KPI {kpi_code}, nhưng KPI này chưa được định nghĩa.",
+      "suggestion": "Hãy chọn một KPI hiện có, hoặc định nghĩa nó thành KPI tùy chỉnh."
+    }
   }
 }

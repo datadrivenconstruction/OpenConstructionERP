@@ -3068,5 +3068,15 @@
       "fail": "Problema este fixată la o revizie de planșă înlocuită (rev. {revision}).",
       "suggestion": "Verificați pinul pe revizia curentă; este preluat automat."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "Tipul de widget {widget_type} nu este înregistrat.",
+      "suggestion": "Alege un tip de widget înregistrat sau activează modulul care îl oferă."
+    },
+    "widget_kpi_unknown": {
+      "fail": "Widgetul citește KPI-ul {kpi_code}, care nu este definit.",
+      "suggestion": "Alege un KPI existent sau definește-l ca KPI personalizat."
+    }
   }
 }

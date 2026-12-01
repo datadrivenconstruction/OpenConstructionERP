@@ -3068,5 +3068,15 @@
       "fail": "Problemet er fæstnet til en afløst tegningsrevision (rev. {revision}).",
       "suggestion": "Kontrollér nålen på den aktuelle revision; den overføres automatisk."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "Widgettypen {widget_type} er ikke registreret.",
+      "suggestion": "Vælg en registreret widgettype, eller aktivér modulet, der leverer den."
+    },
+    "widget_kpi_unknown": {
+      "fail": "Widgetten læser KPI'en {kpi_code}, som ikke er defineret.",
+      "suggestion": "Vælg en eksisterende KPI, eller definér den som en brugerdefineret KPI."
+    }
   }
 }

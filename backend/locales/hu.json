@@ -2165,7 +2165,9 @@
       "notifications.monitoring.alert.title": "Monitoring riasztás",
       "notifications.monitoring.action.title": "Monitoring beavatkozási szint",
       "notifications.monitoring.alarm.title": "Monitoring riadó",
-      "notifications.monitoring.crossed.body": "{point} pont: {displacement} mm, {rate} mm/day."
+      "notifications.monitoring.crossed.body": "{point} pont: {displacement} mm, {rate} mm/day.",
+      "notifications.bi.dashboard_snapshot.title": "Irányítópult-pillanatkép iktatva",
+      "notifications.bi.dashboard_snapshot.body": "A(z) {dashboard} PDF-pillanatképe a projekt CDE-jében van."
     },
     "schedule_headers": {
       "headers": {

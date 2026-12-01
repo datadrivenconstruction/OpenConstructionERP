@@ -3068,5 +3068,15 @@
       "fail": "Muammo almashtirilgan varaq tahririga biriktirilgan ({revision}-tahrir).",
       "suggestion": "Pinni joriy tahrirda tekshiring; u avtomatik ko'chiriladi."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "{widget_type} vidjet turi ro'yxatdan o'tmagan.",
+      "suggestion": "Ro'yxatdan o'tgan vidjet turini tanlang yoki uni taqdim etuvchi modulni yoqing."
+    },
+    "widget_kpi_unknown": {
+      "fail": "Vidjet aniqlanmagan {kpi_code} KPI'ni o'qiydi.",
+      "suggestion": "Mavjud KPI'ni tanlang yoki uni maxsus KPI sifatida aniqlang."
+    }
   }
 }

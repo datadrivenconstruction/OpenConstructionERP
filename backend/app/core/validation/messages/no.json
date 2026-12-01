@@ -3068,5 +3068,15 @@
       "fail": "Problemet er festet til en erstattet tegningsrevisjon (rev. {revision}).",
       "suggestion": "Kontroller nålen på gjeldende revisjon; den overføres automatisk."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "Widget-typen {widget_type} er ikke registrert.",
+      "suggestion": "Velg en registrert widget-type, eller aktiver modulen som leverer den."
+    },
+    "widget_kpi_unknown": {
+      "fail": "Widgeten leser KPI-en {kpi_code}, som ikke er definert.",
+      "suggestion": "Velg en eksisterende KPI, eller definer den som en egendefinert KPI."
+    }
   }
 }

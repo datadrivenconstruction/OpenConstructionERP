@@ -3068,5 +3068,15 @@
       "fail": "Naka-pin ang isyu sa napalitang rebisyon ng sheet (rev. {revision}).",
       "suggestion": "Suriin ang pin sa kasalukuyang rebisyon; awtomatiko itong inililipat."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "Hindi nakarehistro ang uri ng widget na {widget_type}.",
+      "suggestion": "Pumili ng nakarehistrong uri ng widget, o paganahin ang module na nagbibigay nito."
+    },
+    "widget_kpi_unknown": {
+      "fail": "Binabasa ng widget ang KPI na {kpi_code}, na hindi tinukoy.",
+      "suggestion": "Pumili ng umiiral na KPI, o tukuyin ito bilang custom na KPI."
+    }
   }
 }

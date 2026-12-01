@@ -2181,7 +2181,9 @@
       "notifications.monitoring.alert.title": "Байкоо эскертүүсү",
       "notifications.monitoring.action.title": "Байкоонун аракет деңгээли",
       "notifications.monitoring.alarm.title": "Байкоо дабышы",
-      "notifications.monitoring.crossed.body": "Чекит {point}: {displacement} mm, {rate} mm/day."
+      "notifications.monitoring.crossed.body": "Чекит {point}: {displacement} mm, {rate} mm/day.",
+      "notifications.bi.dashboard_snapshot.title": "Башкаруу панелинин снимогу сакталды",
+      "notifications.bi.dashboard_snapshot.body": "{dashboard} панелинин PDF-снимогу долбоордун CDE'синде."
     },
     "schedule_headers": {
       "headers": {

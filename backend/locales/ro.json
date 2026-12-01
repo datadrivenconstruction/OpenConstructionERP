@@ -2165,7 +2165,9 @@
       "notifications.monitoring.alert.title": "Alertă de monitorizare",
       "notifications.monitoring.action.title": "Nivel de acțiune al monitorizării",
       "notifications.monitoring.alarm.title": "Alarmă de monitorizare",
-      "notifications.monitoring.crossed.body": "Punctul {point}: {displacement} mm, {rate} mm/day."
+      "notifications.monitoring.crossed.body": "Punctul {point}: {displacement} mm, {rate} mm/day.",
+      "notifications.bi.dashboard_snapshot.title": "Captura tabloului de bord a fost arhivată",
+      "notifications.bi.dashboard_snapshot.body": "O captură PDF a {dashboard} este în CDE-ul proiectului."
     },
     "schedule_headers": {
       "headers": {

@@ -2165,7 +2165,9 @@
       "notifications.monitoring.alert.title": "نگرانی کا انتباہ",
       "notifications.monitoring.action.title": "نگرانی کی کارروائی کی سطح",
       "notifications.monitoring.alarm.title": "نگرانی کا الارم",
-      "notifications.monitoring.crossed.body": "نقطہ {point}: {displacement} mm، {rate} mm/day۔"
+      "notifications.monitoring.crossed.body": "نقطہ {point}: {displacement} mm، {rate} mm/day۔",
+      "notifications.bi.dashboard_snapshot.title": "ڈیش بورڈ اسنیپ شاٹ محفوظ ہو گیا",
+      "notifications.bi.dashboard_snapshot.body": "{dashboard} کا PDF اسنیپ شاٹ پروجیکٹ کے CDE میں ہے۔"
     },
     "schedule_headers": {
       "headers": {

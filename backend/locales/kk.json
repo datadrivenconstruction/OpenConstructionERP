@@ -2181,7 +2181,9 @@
       "notifications.monitoring.alert.title": "Бақылау ескертуі",
       "notifications.monitoring.action.title": "Бақылау әрекет деңгейі",
       "notifications.monitoring.alarm.title": "Бақылау дабылы",
-      "notifications.monitoring.crossed.body": "Нүкте {point}: {displacement} mm, {rate} mm/day."
+      "notifications.monitoring.crossed.body": "Нүкте {point}: {displacement} mm, {rate} mm/day.",
+      "notifications.bi.dashboard_snapshot.title": "Дашборд снимогі сақталды",
+      "notifications.bi.dashboard_snapshot.body": "{dashboard} дашбордының PDF-снимогі жобаның CDE-сінде."
     },
     "schedule_headers": {
       "headers": {

@@ -3068,5 +3068,15 @@
       "fail": "La segnalazione è agganciata a una revisione della tavola superata (rev. {revision}).",
       "suggestion": "Controlla il pin sulla revisione corrente; viene riportato automaticamente."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "Il tipo di widget {widget_type} non è registrato.",
+      "suggestion": "Scegli un tipo di widget registrato o abilita il modulo che lo fornisce."
+    },
+    "widget_kpi_unknown": {
+      "fail": "Il widget legge il KPI {kpi_code}, che non è definito.",
+      "suggestion": "Scegli un KPI esistente o definiscilo come KPI personalizzato."
+    }
   }
 }

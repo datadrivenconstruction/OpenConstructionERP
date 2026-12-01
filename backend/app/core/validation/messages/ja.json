@@ -3068,5 +3068,15 @@
       "fail": "問題は置き換え済みのシートリビジョン (リビジョン {revision}) にピン留めされています。",
       "suggestion": "現在のリビジョンでピンを確認してください。ピンは自動的に引き継がれます。"
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "ウィジェットタイプ {widget_type} は登録されていません。",
+      "suggestion": "登録済みのウィジェットタイプを選ぶか、それを提供するモジュールを有効にしてください。"
+    },
+    "widget_kpi_unknown": {
+      "fail": "ウィジェットは未定義のKPI {kpi_code} を参照しています。",
+      "suggestion": "既存のKPIを選ぶか、カスタムKPIとして定義してください。"
+    }
   }
 }

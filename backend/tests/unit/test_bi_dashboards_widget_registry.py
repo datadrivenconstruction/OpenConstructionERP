@@ -73,3 +73,25 @@ def test_a_module_can_contribute_a_type(monkeypatch: pytest.MonkeyPatch) -> None
 def test_type_codes_are_identifiers() -> None:
     with pytest.raises(ValueError):
         wr.register_widget_type("Bad Code", label="x")
+
+
+async def test_validation_rules_flag_unknown_type_and_missing_kpi() -> None:
+    from app.core.validation.engine import ValidationContext
+    from app.modules.bi_dashboards.validators import WidgetKpiDefinedRule, WidgetTypeRegisteredRule
+
+    ctx = ValidationContext(
+        data={
+            "widgets": [
+                {"id": "a", "widget_type": "kpi_card", "kpi_code": "cpi"},
+                {"id": "b", "widget_type": "pie_3d", "kpi_code": "gone"},
+            ],
+            "kpi_codes": ["cpi"],
+        },
+        metadata={"locale": "en"},
+    )
+    types = await WidgetTypeRegisteredRule().validate(ctx)
+    kpis = await WidgetKpiDefinedRule().validate(ctx)
+    assert [r.passed for r in types] == [True, False]
+    assert [r.passed for r in kpis] == [True, False]
+    assert "pie_3d" in types[1].message and "bi_dashboards." not in types[1].message
+    assert "gone" in kpis[1].message and kpis[1].suggestion

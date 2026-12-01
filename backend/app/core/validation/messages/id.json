@@ -3068,5 +3068,15 @@
       "fail": "Masalah ini disematkan ke revisi lembar yang sudah digantikan (rev. {revision}).",
       "suggestion": "Periksa pin pada revisi saat ini; pin dipindahkan secara otomatis."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "Tipe widget {widget_type} tidak terdaftar.",
+      "suggestion": "Pilih tipe widget yang terdaftar, atau aktifkan modul yang menyediakannya."
+    },
+    "widget_kpi_unknown": {
+      "fail": "Widget membaca KPI {kpi_code}, yang tidak terdefinisi.",
+      "suggestion": "Pilih KPI yang ada, atau definisikan sebagai KPI kustom."
+    }
   }
 }

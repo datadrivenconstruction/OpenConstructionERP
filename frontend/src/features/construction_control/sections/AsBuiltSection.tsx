@@ -19,6 +19,7 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import { useRoleGate } from '@/shared/lib/useRoleGate';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -156,7 +157,18 @@ export function AsBuiltSection({ projectId }: SectionProps) {
     enabled: !!projectId,
   });
 
-  const records = recordsQuery.data ?? [];
+  // ``?discipline=`` narrows the list, as a dashboard drill-down links here.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const disciplineFilter = searchParams.get('discipline');
+  const allRecords = recordsQuery.data ?? [];
+  const records = disciplineFilter
+    ? allRecords.filter((r) => (r.discipline ?? '') === disciplineFilter)
+    : allRecords;
+  const clearDisciplineFilter = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('discipline');
+    setSearchParams(next, { replace: true });
+  };
   const criteria = useMemo(() => criteriaQuery.data ?? [], [criteriaQuery.data]);
 
   const invalidate = () => {
@@ -340,6 +352,19 @@ export function AsBuiltSection({ projectId }: SectionProps) {
           {t('construction_control.asbuilt.new', { defaultValue: 'New record' })}
         </Button>
       </SectionToolbar>
+      {disciplineFilter && (
+        <button
+          type="button"
+          onClick={clearDisciplineFilter}
+          className="inline-flex items-center gap-1 rounded-full bg-oe-blue/10 px-2.5 py-1 text-xs font-medium text-oe-blue hover:bg-oe-blue/20"
+        >
+          {t('construction_control.asbuilt.filter_discipline', {
+            defaultValue: 'Discipline: {{discipline}}',
+            discipline: disciplineFilter,
+          })}
+          <X size={10} />
+        </button>
+      )}
 
       {recordsQuery.isLoading ? (
         <SkeletonTable rows={4} columns={6} />

@@ -2165,7 +2165,9 @@
       "notifications.monitoring.alert.title": "Peringatan pemantauan",
       "notifications.monitoring.action.title": "Tingkat tindakan pemantauan",
       "notifications.monitoring.alarm.title": "Alarm pemantauan",
-      "notifications.monitoring.crossed.body": "Titik {point}: {displacement} mm, {rate} mm/day."
+      "notifications.monitoring.crossed.body": "Titik {point}: {displacement} mm, {rate} mm/day.",
+      "notifications.bi.dashboard_snapshot.title": "Snapshot dasbor diarsipkan",
+      "notifications.bi.dashboard_snapshot.body": "Snapshot PDF {dashboard} ada di CDE proyek."
     },
     "schedule_headers": {
       "headers": {

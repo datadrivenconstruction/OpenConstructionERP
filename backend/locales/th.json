@@ -2165,7 +2165,9 @@
       "notifications.monitoring.alert.title": "การแจ้งเตือนการตรวจวัด",
       "notifications.monitoring.action.title": "ระดับดำเนินการการตรวจวัด",
       "notifications.monitoring.alarm.title": "สัญญาณเตือนการตรวจวัด",
-      "notifications.monitoring.crossed.body": "จุด {point}: {displacement} mm, {rate} mm/day."
+      "notifications.monitoring.crossed.body": "จุด {point}: {displacement} mm, {rate} mm/day.",
+      "notifications.bi.dashboard_snapshot.title": "จัดเก็บสแนปชอตแดชบอร์ดแล้ว",
+      "notifications.bi.dashboard_snapshot.body": "สแนปชอต PDF ของ {dashboard} อยู่ใน CDE ของโครงการ"
     },
     "schedule_headers": {
       "headers": {

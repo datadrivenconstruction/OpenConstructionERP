@@ -3078,5 +3078,15 @@
       "fail": "Le problème est épinglé à une révision de feuille remplacée (indice {revision}).",
       "suggestion": "Vérifiez l'épingle sur la révision actuelle ; elle est reportée automatiquement."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "Le type de widget {widget_type} n'est pas enregistré.",
+      "suggestion": "Choisissez un type de widget enregistré ou activez le module qui le fournit."
+    },
+    "widget_kpi_unknown": {
+      "fail": "Le widget lit le KPI {kpi_code}, qui n'est pas défini.",
+      "suggestion": "Choisissez un KPI existant ou définissez-le comme KPI personnalisé."
+    }
   }
 }

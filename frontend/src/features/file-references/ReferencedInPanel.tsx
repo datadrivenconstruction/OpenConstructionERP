@@ -46,6 +46,7 @@ const TARGET_PLURAL: Record<TargetType, string> = {
   survey_traverse: 'survey traverses',
   survey_point_set: 'survey point sets',
   document: 'documents',
+  dashboard: 'dashboards',
 };
 
 function pluralizeSummary(byType: Map<TargetType, FileReferenceResponse[]>): string {

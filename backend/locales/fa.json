@@ -2165,7 +2165,9 @@
       "notifications.monitoring.alert.title": "هشدار پایش",
       "notifications.monitoring.action.title": "سطح اقدام پایش",
       "notifications.monitoring.alarm.title": "آلارم پایش",
-      "notifications.monitoring.crossed.body": "نقطه {point}: {displacement} mm، {rate} mm/day."
+      "notifications.monitoring.crossed.body": "نقطه {point}: {displacement} mm، {rate} mm/day.",
+      "notifications.bi.dashboard_snapshot.title": "تصویر لحظه‌ای داشبورد بایگانی شد",
+      "notifications.bi.dashboard_snapshot.body": "یک تصویر لحظه‌ای PDF از {dashboard} در CDE پروژه است."
     },
     "schedule_headers": {
       "headers": {

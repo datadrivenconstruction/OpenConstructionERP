@@ -2148,7 +2148,9 @@
       "notifications.monitoring.alert.title": "监测预警",
       "notifications.monitoring.action.title": "监测行动级别",
       "notifications.monitoring.alarm.title": "监测报警",
-      "notifications.monitoring.crossed.body": "测点 {point}：{displacement} mm，{rate} mm/day。"
+      "notifications.monitoring.crossed.body": "测点 {point}：{displacement} mm，{rate} mm/day。",
+      "notifications.bi.dashboard_snapshot.title": "仪表板快照已归档",
+      "notifications.bi.dashboard_snapshot.body": "{dashboard} 的 PDF 快照已存入项目 CDE。"
     },
     "schedule_headers": {
       "headers": {

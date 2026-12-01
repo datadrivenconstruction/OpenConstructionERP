@@ -3068,5 +3068,15 @@
       "fail": "O problema está fixado a uma revisão de folha substituída (rev. {revision}).",
       "suggestion": "Verifique o pin na revisão atual; é transferido automaticamente."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "O tipo de widget {widget_type} não está registado.",
+      "suggestion": "Escolha um tipo de widget registado ou ative o módulo que o fornece."
+    },
+    "widget_kpi_unknown": {
+      "fail": "O widget lê o KPI {kpi_code}, que não está definido.",
+      "suggestion": "Escolha um KPI existente ou defina-o como KPI personalizado."
+    }
   }
 }

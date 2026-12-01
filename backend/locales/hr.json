@@ -2165,7 +2165,9 @@
       "notifications.monitoring.alert.title": "Upozorenje praćenja",
       "notifications.monitoring.action.title": "Razina djelovanja praćenja",
       "notifications.monitoring.alarm.title": "Alarm praćenja",
-      "notifications.monitoring.crossed.body": "Točka {point}: {displacement} mm, {rate} mm/day."
+      "notifications.monitoring.crossed.body": "Točka {point}: {displacement} mm, {rate} mm/day.",
+      "notifications.bi.dashboard_snapshot.title": "Snimka nadzorne ploče pohranjena",
+      "notifications.bi.dashboard_snapshot.body": "PDF snimka ploče {dashboard} nalazi se u CDE-u projekta."
     },
     "schedule_headers": {
       "headers": {

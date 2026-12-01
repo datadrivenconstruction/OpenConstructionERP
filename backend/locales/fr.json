@@ -2165,7 +2165,9 @@
       "notifications.monitoring.alert.title": "Alerte de surveillance",
       "notifications.monitoring.action.title": "Seuil d'action de la surveillance",
       "notifications.monitoring.alarm.title": "Alarme de surveillance",
-      "notifications.monitoring.crossed.body": "Point {point} : {displacement} mm, {rate} mm/day."
+      "notifications.monitoring.crossed.body": "Point {point} : {displacement} mm, {rate} mm/day.",
+      "notifications.bi.dashboard_snapshot.title": "Instantané du tableau de bord classé",
+      "notifications.bi.dashboard_snapshot.body": "Un instantané PDF de {dashboard} est dans le CDE du projet."
     },
     "schedule_headers": {
       "headers": {

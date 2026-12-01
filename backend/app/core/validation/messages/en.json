@@ -3078,5 +3078,15 @@
       "fail": "The issue is pinned to a sheet revision that has been superseded (rev {revision}).",
       "suggestion": "Check the pin on the current revision; it is carried over automatically."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "The widget type {widget_type} is not registered.",
+      "suggestion": "Pick a registered widget type, or enable the module that provides it."
+    },
+    "widget_kpi_unknown": {
+      "fail": "The widget reads the KPI {kpi_code}, which is not defined.",
+      "suggestion": "Pick an existing KPI, or define it as a custom KPI."
+    }
   }
 }

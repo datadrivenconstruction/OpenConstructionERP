@@ -2165,7 +2165,9 @@
       "notifications.monitoring.alert.title": "Ειδοποίηση παρακολούθησης",
       "notifications.monitoring.action.title": "Επίπεδο δράσης παρακολούθησης",
       "notifications.monitoring.alarm.title": "Συναγερμός παρακολούθησης",
-      "notifications.monitoring.crossed.body": "Σημείο {point}: {displacement} mm, {rate} mm/day."
+      "notifications.monitoring.crossed.body": "Σημείο {point}: {displacement} mm, {rate} mm/day.",
+      "notifications.bi.dashboard_snapshot.title": "Το στιγμιότυπο πίνακα ελέγχου αρχειοθετήθηκε",
+      "notifications.bi.dashboard_snapshot.body": "Ένα στιγμιότυπο PDF του {dashboard} βρίσκεται στο CDE του έργου."
     },
     "schedule_headers": {
       "headers": {

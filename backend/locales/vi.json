@@ -2165,7 +2165,9 @@
       "notifications.monitoring.alert.title": "Cảnh báo quan trắc",
       "notifications.monitoring.action.title": "Mức hành động quan trắc",
       "notifications.monitoring.alarm.title": "Báo động quan trắc",
-      "notifications.monitoring.crossed.body": "Điểm {point}: {displacement} mm, {rate} mm/day."
+      "notifications.monitoring.crossed.body": "Điểm {point}: {displacement} mm, {rate} mm/day.",
+      "notifications.bi.dashboard_snapshot.title": "Đã lưu ảnh chụp bảng điều khiển",
+      "notifications.bi.dashboard_snapshot.body": "Ảnh chụp PDF của {dashboard} nằm trong CDE của dự án."
     },
     "schedule_headers": {
       "headers": {

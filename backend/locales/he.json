@@ -2165,7 +2165,9 @@
       "notifications.monitoring.alert.title": "התראת ניטור",
       "notifications.monitoring.action.title": "רמת פעולה בניטור",
       "notifications.monitoring.alarm.title": "אזעקת ניטור",
-      "notifications.monitoring.crossed.body": "נקודה {point}: {displacement} mm, {rate} mm/day."
+      "notifications.monitoring.crossed.body": "נקודה {point}: {displacement} mm, {rate} mm/day.",
+      "notifications.bi.dashboard_snapshot.title": "תצלום לוח המחוונים נשמר",
+      "notifications.bi.dashboard_snapshot.body": "תצלום PDF של {dashboard} נמצא ב-CDE של הפרויקט."
     },
     "schedule_headers": {
       "headers": {

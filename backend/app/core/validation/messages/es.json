@@ -3078,5 +3078,15 @@
       "fail": "El problema está fijado a una revisión de plano obsoleta (rev. {revision}).",
       "suggestion": "Compruebe el pin en la revisión actual; se traslada automáticamente."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "El tipo de widget {widget_type} no está registrado.",
+      "suggestion": "Elige un tipo de widget registrado o activa el módulo que lo proporciona."
+    },
+    "widget_kpi_unknown": {
+      "fail": "El widget lee el KPI {kpi_code}, que no está definido.",
+      "suggestion": "Elige un KPI existente o defínelo como KPI personalizado."
+    }
   }
 }

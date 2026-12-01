@@ -2165,7 +2165,9 @@
       "notifications.monitoring.alert.title": "Seurantahälytys",
       "notifications.monitoring.action.title": "Seurannan toimintataso",
       "notifications.monitoring.alarm.title": "Seurannan hälytys",
-      "notifications.monitoring.crossed.body": "Piste {point}: {displacement} mm, {rate} mm/day."
+      "notifications.monitoring.crossed.body": "Piste {point}: {displacement} mm, {rate} mm/day.",
+      "notifications.bi.dashboard_snapshot.title": "Koontinäytön tilannekuva tallennettu",
+      "notifications.bi.dashboard_snapshot.body": "Koontinäytön {dashboard} PDF-tilannekuva on projektin CDE:ssä."
     },
     "schedule_headers": {
       "headers": {

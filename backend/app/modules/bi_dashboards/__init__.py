@@ -18,3 +18,16 @@ async def on_startup() -> None:
 
     register_bi_dashboards_permissions()
     register_subscribers()
+
+    from app.modules.bi_dashboards.validators import register_bi_validation_rules
+    from app.modules.deadlines.sweeper import register_sweep_hook
+
+    register_bi_validation_rules()
+    register_sweep_hook("bi_dashboards.scheduled_reports", _run_due_report_schedules)
+
+
+async def _run_due_report_schedules(session) -> None:  # noqa: ANN001
+    """Fire every report schedule that is due, dashboard snapshots included."""
+    from app.modules.bi_dashboards.service import BIDashboardsService
+
+    await BIDashboardsService(session).enqueue_scheduled_reports()

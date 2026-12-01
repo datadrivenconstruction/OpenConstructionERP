@@ -2165,7 +2165,9 @@
       "notifications.monitoring.alert.title": "Сигнал от мониторинг",
       "notifications.monitoring.action.title": "Ниво на действие при мониторинг",
       "notifications.monitoring.alarm.title": "Аларма от мониторинг",
-      "notifications.monitoring.crossed.body": "Точка {point}: {displacement} mm, {rate} mm/day."
+      "notifications.monitoring.crossed.body": "Точка {point}: {displacement} mm, {rate} mm/day.",
+      "notifications.bi.dashboard_snapshot.title": "Снимката на таблото е запазена",
+      "notifications.bi.dashboard_snapshot.body": "PDF снимка на {dashboard} е в CDE на проекта."
     },
     "schedule_headers": {
       "headers": {

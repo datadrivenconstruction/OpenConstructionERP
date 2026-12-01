@@ -3068,5 +3068,15 @@
       "fail": "Problem je prikvačen za zamijenjenu reviziju lista (rev. {revision}).",
       "suggestion": "Provjerite pin na trenutnoj reviziji; prenosi se automatski."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "Vrsta widgeta {widget_type} nije registrirana.",
+      "suggestion": "Odaberite registriranu vrstu widgeta ili omogućite modul koji je pruža."
+    },
+    "widget_kpi_unknown": {
+      "fail": "Widget čita KPI {kpi_code}, koji nije definiran.",
+      "suggestion": "Odaberite postojeći KPI ili ga definirajte kao prilagođeni KPI."
+    }
   }
 }

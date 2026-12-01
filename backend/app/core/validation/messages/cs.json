@@ -3068,5 +3068,15 @@
       "fail": "Problém je připnut k nahrazené revizi výkresu (rev. {revision}).",
       "suggestion": "Zkontrolujte pin na aktuální revizi; přenáší se automaticky."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "Typ widgetu {widget_type} není registrován.",
+      "suggestion": "Vyberte registrovaný typ widgetu nebo zapněte modul, který jej poskytuje."
+    },
+    "widget_kpi_unknown": {
+      "fail": "Widget čte KPI {kpi_code}, které není definováno.",
+      "suggestion": "Vyberte existující KPI nebo ho definujte jako vlastní KPI."
+    }
   }
 }

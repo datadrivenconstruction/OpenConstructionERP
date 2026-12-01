@@ -251,6 +251,9 @@ _TEMPLATES: dict[str, str] = {
     "notifications.portal.user_invited.body": "{portal_user_email} invited as {portal_role}.",
     "notifications.portal.message_received.title": "New portal message",
     "notifications.portal.message_received.body": "{buyer_name} sent a message.",
+    # ── BI dashboards ─────────────────────────────────────────────────
+    "notifications.bi.dashboard_snapshot.title": "Dashboard snapshot filed",
+    "notifications.bi.dashboard_snapshot.body": "A PDF snapshot of {dashboard} is in the project CDE.",
 }
 
 

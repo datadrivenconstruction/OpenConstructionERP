@@ -2165,7 +2165,9 @@
       "notifications.monitoring.alert.title": "모니터링 경고",
       "notifications.monitoring.action.title": "모니터링 조치 기준",
       "notifications.monitoring.alarm.title": "모니터링 경보",
-      "notifications.monitoring.crossed.body": "측점 {point}: {displacement} mm, {rate} mm/day."
+      "notifications.monitoring.crossed.body": "측점 {point}: {displacement} mm, {rate} mm/day.",
+      "notifications.bi.dashboard_snapshot.title": "대시보드 스냅샷 보관됨",
+      "notifications.bi.dashboard_snapshot.body": "{dashboard}의 PDF 스냅샷이 프로젝트 CDE에 있습니다."
     },
     "schedule_headers": {
       "headers": {

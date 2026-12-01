@@ -3068,5 +3068,15 @@
       "fail": "Problem jest przypięty do zastąpionej rewizji arkusza (rew. {revision}).",
       "suggestion": "Sprawdź pin w bieżącej rewizji; jest przenoszony automatycznie."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "Typ widżetu {widget_type} nie jest zarejestrowany.",
+      "suggestion": "Wybierz zarejestrowany typ widżetu lub włącz moduł, który go udostępnia."
+    },
+    "widget_kpi_unknown": {
+      "fail": "Widżet odczytuje wskaźnik KPI {kpi_code}, który nie jest zdefiniowany.",
+      "suggestion": "Wybierz istniejący KPI lub zdefiniuj go jako własny KPI."
+    }
   }
 }

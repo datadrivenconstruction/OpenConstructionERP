@@ -3078,5 +3078,15 @@
       "fail": "Das Problem ist an eine überholte Planrevision geheftet (Rev. {revision}).",
       "suggestion": "Prüfen Sie den Pin in der aktuellen Revision; er wird automatisch übernommen."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "Der Widget-Typ {widget_type} ist nicht registriert.",
+      "suggestion": "Wählen Sie einen registrierten Widget-Typ oder aktivieren Sie das Modul, das ihn bereitstellt."
+    },
+    "widget_kpi_unknown": {
+      "fail": "Das Widget liest den KPI {kpi_code}, der nicht definiert ist.",
+      "suggestion": "Wählen Sie einen vorhandenen KPI oder definieren Sie ihn als benutzerdefinierten KPI."
+    }
   }
 }

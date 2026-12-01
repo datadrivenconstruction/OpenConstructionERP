@@ -2144,7 +2144,9 @@
       "notifications.monitoring.alert.title": "Предупреждение мониторинга",
       "notifications.monitoring.action.title": "Порог действия мониторинга",
       "notifications.monitoring.alarm.title": "Тревога мониторинга",
-      "notifications.monitoring.crossed.body": "Точка {point}: {displacement} mm, {rate} mm/day."
+      "notifications.monitoring.crossed.body": "Точка {point}: {displacement} mm, {rate} mm/day.",
+      "notifications.bi.dashboard_snapshot.title": "Снимок дашборда сохранён",
+      "notifications.bi.dashboard_snapshot.body": "PDF-снимок {dashboard} находится в CDE проекта."
     },
     "schedule_headers": {
       "headers": {

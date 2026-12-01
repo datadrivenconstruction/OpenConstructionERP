@@ -2165,7 +2165,9 @@
       "notifications.monitoring.alert.title": "Monitoringmelding",
       "notifications.monitoring.action.title": "Monitoring: actieniveau",
       "notifications.monitoring.alarm.title": "Monitoringalarm",
-      "notifications.monitoring.crossed.body": "Punt {point}: {displacement} mm, {rate} mm/day."
+      "notifications.monitoring.crossed.body": "Punt {point}: {displacement} mm, {rate} mm/day.",
+      "notifications.bi.dashboard_snapshot.title": "Dashboardmomentopname opgeslagen",
+      "notifications.bi.dashboard_snapshot.body": "Een PDF-momentopname van {dashboard} staat in het project-CDE."
     },
     "schedule_headers": {
       "headers": {

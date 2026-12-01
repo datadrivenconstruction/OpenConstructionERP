@@ -2165,7 +2165,9 @@
       "notifications.monitoring.alert.title": "تنبيه المراقبة",
       "notifications.monitoring.action.title": "مستوى إجراء المراقبة",
       "notifications.monitoring.alarm.title": "إنذار المراقبة",
-      "notifications.monitoring.crossed.body": "النقطة {point}: {displacement} mm، {rate} mm/day."
+      "notifications.monitoring.crossed.body": "النقطة {point}: {displacement} mm، {rate} mm/day.",
+      "notifications.bi.dashboard_snapshot.title": "تم حفظ لقطة اللوحة",
+      "notifications.bi.dashboard_snapshot.body": "لقطة PDF للوحة {dashboard} موجودة في CDE الخاص بالمشروع."
     },
     "schedule_headers": {
       "headers": {

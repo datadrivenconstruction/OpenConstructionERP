@@ -3068,5 +3068,15 @@
       "fail": "Probleem on kinnitatud asendatud lehe redaktsioonile (red. {revision}).",
       "suggestion": "Kontrollige tihvti praegusel redaktsioonil; see kantakse automaatselt üle."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "Vidina tüüp {widget_type} ei ole registreeritud.",
+      "suggestion": "Vali registreeritud vidina tüüp või lülita sisse seda pakkuv moodul."
+    },
+    "widget_kpi_unknown": {
+      "fail": "Vidin loeb KPI-d {kpi_code}, mis ei ole defineeritud.",
+      "suggestion": "Vali olemasolev KPI või defineeri see kohandatud KPI-na."
+    }
   }
 }

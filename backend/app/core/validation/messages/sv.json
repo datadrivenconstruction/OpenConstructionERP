@@ -3068,5 +3068,15 @@
       "fail": "Problemet är fäst vid en ersatt ritningsrevision (rev. {revision}).",
       "suggestion": "Kontrollera nålen på den aktuella revisionen; den förs över automatiskt."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "Widgettypen {widget_type} är inte registrerad.",
+      "suggestion": "Välj en registrerad widgettyp eller aktivera modulen som tillhandahåller den."
+    },
+    "widget_kpi_unknown": {
+      "fail": "Widgeten läser KPI:n {kpi_code}, som inte är definierad.",
+      "suggestion": "Välj en befintlig KPI eller definiera den som en anpassad KPI."
+    }
   }
 }

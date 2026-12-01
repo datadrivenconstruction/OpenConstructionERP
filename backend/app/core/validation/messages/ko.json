@@ -3068,5 +3068,15 @@
       "fail": "이슈가 대체된 시트 개정판(개정 {revision})에 고정되어 있습니다.",
       "suggestion": "현재 개정판에서 핀을 확인하세요. 핀은 자동으로 이월됩니다."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "위젯 유형 {widget_type}이(가) 등록되어 있지 않습니다.",
+      "suggestion": "등록된 위젯 유형을 선택하거나 해당 유형을 제공하는 모듈을 활성화하세요."
+    },
+    "widget_kpi_unknown": {
+      "fail": "위젯이 정의되지 않은 KPI {kpi_code}을(를) 읽고 있습니다.",
+      "suggestion": "기존 KPI를 선택하거나 사용자 지정 KPI로 정의하세요."
+    }
   }
 }

@@ -25,6 +25,7 @@ import {
   Trash2,
   Layers,
   Upload,
+  ArrowUpRight,
 } from 'lucide-react';
 import {
   Button,
@@ -85,7 +86,20 @@ import {
   type WidgetEvaluateResult,
   type WidgetRenderResult,
   type WidgetType,
+  listWidgetTypes,
+  snapshotDashboardNow,
+  scheduleDashboardSnapshot,
 } from './api';
+import { DashboardTemplatesStrip } from './DashboardTemplatesStrip';
+import {
+  breakdownBars,
+  drillHref,
+  getWidget,
+  isInternalLink,
+  listAddableWidgets,
+  registerWidget,
+  type WidgetRenderProps,
+} from './widgetRegistry';
 import { CustomKpiModal } from './CustomKpiModal';
 import { drillFieldText } from './breakdownLabel';
 import { biDashboardsGuide } from './biDashboardsGuide';
@@ -492,13 +506,18 @@ export function BIDashboardsPage() {
           />
         </Card>
       ) : tab === 'dashboards' ? (
-        <DashboardsGrid
-          rows={dashboardsQ.data ?? []}
-          onOpen={(id) => setActiveDashboardId(id)}
-          onCreate={() => setCreateOpen(true)}
-          onInstallStarter={() => installStarterM.mutate()}
-          installingStarter={installStarterM.isPending}
-        />
+        <div className="space-y-4">
+          {projectId && (
+            <DashboardTemplatesStrip projectId={projectId} onOpen={(id) => setActiveDashboardId(id)} />
+          )}
+          <DashboardsGrid
+            rows={dashboardsQ.data ?? []}
+            onOpen={(id) => setActiveDashboardId(id)}
+            onCreate={() => setCreateOpen(true)}
+            onInstallStarter={() => installStarterM.mutate()}
+            installingStarter={installStarterM.isPending}
+          />
+        </div>
       ) : tab === 'kpis' ? (
         <KpiLibrary rows={kpisQ.data ?? []} onCreate={() => setKpiCreateOpen(true)} />
       ) : tab === 'reports' ? (
@@ -1795,6 +1814,33 @@ function DashboardRenderPanel({
     },
     onError: (err) => addToast({ type: 'error', title: getErrorMessage(err) }),
   });
+  // Snapshots are filed in a project's CDE, so only a project dashboard offers them.
+  const snapshotProjectId = data?.dashboard.project_id ?? null;
+  const snapshotM = useMutation({
+    mutationFn: () => snapshotDashboardNow(dashboardId, snapshotProjectId ?? ''),
+    onSuccess: () =>
+      addToast({
+        type: 'success',
+        title: t('bi.snapshot_stored', { defaultValue: 'Snapshot filed in the project CDE' }),
+      }),
+    onError: (err) => addToast({ type: 'error', title: getErrorMessage(err) }),
+  });
+  const scheduleSnapshotM = useMutation({
+    mutationFn: () =>
+      scheduleDashboardSnapshot(dashboardId, {
+        project_id: snapshotProjectId ?? '',
+        frequency: 'weekly',
+        include_in_digest: true,
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['bi', 'schedules'] });
+      addToast({
+        type: 'success',
+        title: t('bi.snapshot_scheduled', { defaultValue: 'Weekly snapshot scheduled' }),
+      });
+    },
+    onError: (err) => addToast({ type: 'error', title: getErrorMessage(err) }),
+  });
   const [exportingId, setExportingId] = useState<string | null>(null);
   const exportWidget = async (widgetId: string, format: 'csv' | 'svg') => {
     setExportingId(widgetId);
@@ -1818,14 +1864,44 @@ function DashboardRenderPanel({
           data?.rendered_at ? <DateDisplay value={data.rendered_at} format="datetime" /> : undefined
         }
         headerActions={
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<Plus size={14} />}
-            onClick={() => setAddWidgetOpen(true)}
-          >
-            {t('bi.add_widget', { defaultValue: 'Add widget' })}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {snapshotProjectId && (
+              <>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={snapshotM.isPending ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
+                  onClick={() => snapshotM.mutate()}
+                  disabled={snapshotM.isPending}
+                  title={t('bi.snapshot_now_hint', {
+                    defaultValue: 'Render this dashboard to PDF and file it in the project CDE',
+                  })}
+                >
+                  {t('bi.snapshot_now', { defaultValue: 'PDF to CDE' })}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<CalendarClock size={14} />}
+                  onClick={() => scheduleSnapshotM.mutate()}
+                  disabled={scheduleSnapshotM.isPending}
+                  title={t('bi.snapshot_schedule_hint', {
+                    defaultValue: 'File a PDF snapshot every Monday and include it in your digest',
+                  })}
+                >
+                  {t('bi.snapshot_schedule', { defaultValue: 'Weekly PDF' })}
+                </Button>
+              </>
+            )}
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Plus size={14} />}
+              onClick={() => setAddWidgetOpen(true)}
+            >
+              {t('bi.add_widget', { defaultValue: 'Add widget' })}
+            </Button>
+          </div>
         }
       >
         <div className="space-y-3 p-5">
@@ -1909,7 +1985,7 @@ function DashboardRenderPanel({
                       <WidgetTile
                         key={w.id}
                         widgetId={w.id}
-                        spanFull={widgetMeta.widget_type === 'table'}
+                        spanFull={getWidget(widgetMeta.widget_type)?.spanFull}
                         exporting={exportingId === w.id}
                         onExport={(fmt) => exportWidget(w.id, fmt)}
                         onDelete={() => deleteWidgetMut.mutate(w.id)}
@@ -1928,7 +2004,7 @@ function DashboardRenderPanel({
                     <WidgetTile
                       key={w.widget.id}
                       widgetId={w.widget.id}
-                      spanFull={w.widget.widget_type === 'table'}
+                      spanFull={getWidget(w.widget.widget_type)?.spanFull}
                       exporting={exportingId === w.widget.id}
                       onExport={(fmt) => exportWidget(w.widget.id, fmt)}
                       onDelete={() => deleteWidgetMut.mutate(w.widget.id)}
@@ -2019,14 +2095,6 @@ function WidgetTile({
 
 /* ─── Add widget modal ─── */
 
-const ADD_WIDGET_TYPES: WidgetType[] = [
-  'kpi_card',
-  'line_chart',
-  'bar_chart',
-  'gauge',
-  'table',
-];
-
 function AddWidgetModal({
   dashboardId,
   onClose,
@@ -2050,6 +2118,11 @@ function AddWidgetModal({
     queryFn: () => listKpis({ project_id: projectId }),
   });
   const kpis = kpisQ.data ?? [];
+  const widgetTypesQ = useQuery({
+    queryKey: ['bi', 'widget-types'],
+    queryFn: listWidgetTypes,
+    staleTime: 5 * 60_000,
+  });
   const [form, setForm] = useState({
     widget_type: 'kpi_card' as WidgetType,
     kpi_code: '',
@@ -2151,11 +2224,9 @@ function AddWidgetModal({
             }
             className={`oe-select ${inputCls}`}
           >
-            {ADD_WIDGET_TYPES.map((wt) => (
-              <option key={wt} value={wt}>
-                {t(`bi.widget_type_${wt}`, {
-                  defaultValue: WIDGET_TYPE_LABELS[wt],
-                })}
+            {listAddableWidgets(widgetTypesQ.data?.map((w) => w.code)).map((def) => (
+              <option key={def.code} value={def.code}>
+                {t(def.labelKey, { defaultValue: def.defaultLabel })}
               </option>
             ))}
           </select>
@@ -2165,13 +2236,6 @@ function AddWidgetModal({
   );
 }
 
-const WIDGET_TYPE_LABELS: Record<string, string> = {
-  kpi_card: 'KPI card',
-  line_chart: 'Line chart',
-  bar_chart: 'Bar chart',
-  gauge: 'Gauge',
-  table: 'Table',
-};
 
 /**
  * Pull the per-click value off either the row (table/chart row click) or a
@@ -2238,6 +2302,285 @@ function CrossFilterChips({
   );
 }
 
+function cardInteraction(p: WidgetRenderProps) {
+  return {
+    hoverable: p.onCardClick ? true : undefined,
+    onClick: p.onCardClick,
+    className: p.onCardClick ? 'cursor-pointer' : undefined,
+  };
+}
+
+/** The title a widget carries in its config, else its KPI code. */
+function widgetTitle(widget: WidgetRenderResult): string | null {
+  const title = widget.widget.config_json?.['title'];
+  return typeof title === 'string' && title ? title : widget.widget.kpi_code;
+}
+
+/** Link from a widget to the register that explains its number. */
+function DrillLink({ widget }: { widget: WidgetRenderResult }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const link = widget.widget.config_json?.['drill_link'];
+  if (!isInternalLink(link)) return null;
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        navigate(link);
+      }}
+      className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-oe-blue hover:underline"
+    >
+      {t('bi.open_register', { defaultValue: 'Open register' })}
+      <ArrowUpRight size={12} />
+    </button>
+  );
+}
+
+function KpiCardWidget(p: WidgetRenderProps) {
+  const { t } = useTranslation();
+  const { trendValues, value } = p;
+  const prev = trendValues.length > 1 ? trendValues[trendValues.length - 2] : null;
+  const delta = prev != null && prev !== 0 ? ((value - prev) / Math.abs(prev)) * 100 : null;
+  return (
+    <Card padding="md" {...cardInteraction(p)}>
+      <p className="text-xs uppercase tracking-wide text-content-tertiary">
+        {widgetTitle(p.widget) || t('bi.kpi', { defaultValue: 'KPI' })}
+      </p>
+      <div className="mt-2 flex items-end justify-between">
+        <p className="text-3xl font-semibold">
+          {formatValue(value, p.widget.unit ?? null, p.currency)}
+        </p>
+        {delta != null && <DeltaChip delta={delta} />}
+      </div>
+      <p className="mt-1 text-xs text-content-tertiary">{p.widget.unit ?? ''}</p>
+      <MultiCurrencyHint breakdown={p.widget.breakdown} unit={p.widget.unit} />
+      <DrillLink widget={p.widget} />
+    </Card>
+  );
+}
+
+function ChartWidget(p: WidgetRenderProps) {
+  const { t } = useTranslation();
+  const values = p.trendValues.length ? p.trendValues : [p.value];
+  return (
+    <Card padding="md" {...cardInteraction(p)}>
+      <p className="text-xs uppercase tracking-wide text-content-tertiary">
+        {widgetTitle(p.widget) || t('bi.chart', { defaultValue: 'Chart' })}
+      </p>
+      <div className="mt-2">
+        {p.widget.widget.widget_type === 'line_chart' ? (
+          <Sparkline values={values} />
+        ) : (
+          <MiniBarChart values={values} />
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function GaugeWidget(p: WidgetRenderProps) {
+  const { t } = useTranslation();
+  const threshold = toNumber(p.widget.breakdown?.['threshold'] as number | string);
+  return (
+    <Card padding="md" {...cardInteraction(p)}>
+      <p className="text-xs uppercase tracking-wide text-content-tertiary">
+        {widgetTitle(p.widget) || t('bi.gauge', { defaultValue: 'Gauge' })}
+      </p>
+      <HalfGauge value={p.value} threshold={threshold || Math.max(1, p.value * 1.5)} />
+      <p className="mt-1 text-center text-sm font-semibold">
+        {formatValue(p.value, p.widget.unit ?? null, p.currency)}
+      </p>
+      <MultiCurrencyHint breakdown={p.widget.breakdown} unit={p.widget.unit} />
+    </Card>
+  );
+}
+
+function TableWidget(p: WidgetRenderProps) {
+  const { t } = useTranslation();
+  const tableRows = (p.widget.breakdown?.['rows'] as unknown[]) || [];
+  const rows = Array.isArray(tableRows) ? (tableRows as Array<Record<string, unknown>>) : [];
+  const cols = rows.length > 0 ? Object.keys(rows[0] ?? {}) : [];
+  const rowClickable = p.drillable && Boolean(p.onCellClick);
+  return (
+    <Card padding="md" className="md:col-span-2">
+      <p className="text-xs uppercase tracking-wide text-content-tertiary mb-2">
+        {widgetTitle(p.widget) || t('bi.table', { defaultValue: 'Table' })}
+      </p>
+      {rows.length === 0 ? (
+        <p className="text-xs text-content-tertiary">
+          {t('bi.no_rows', { defaultValue: 'No rows' })}
+        </p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="oe-table-compact w-full">
+            <thead>
+              <tr>
+                {cols.map((c) => (
+                  <th key={c}>{c}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.slice(0, 10).map((row, i) => {
+                const rowId = row['id'] ?? row['code'] ?? row['key'];
+                const rowKey =
+                  rowId !== undefined && rowId !== null ? String(rowId) : `${i}:${JSON.stringify(row)}`;
+                return (
+                  <tr
+                    key={rowKey}
+                    onClick={rowClickable ? () => p.onCellClick?.(row) : undefined}
+                    className={clsx('', rowClickable && 'cursor-pointer')}
+                  >
+                    {cols.map((c) => (
+                      <td key={c}>{String(row[c] ?? '')}</td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/** Group keys the backend reserves for "no group", with their i18n keys. */
+const RESERVED_GROUPS: Record<string, { key: string; label: string }> = {
+  unspecified: { key: 'bi.group_unspecified', label: 'Not specified' },
+  unassigned: { key: 'bi.group_unassigned', label: 'Unassigned' },
+  __null__: { key: 'bi.group_unspecified', label: 'Not specified' },
+};
+
+/** One bar per breakdown group; a click opens the register filtered to that group. */
+function BreakdownBarWidget(p: WidgetRenderProps) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const cfg = p.widget.widget.config_json ?? {};
+  const bars = breakdownBars(
+    p.widget.breakdown,
+    typeof cfg['group_key'] === 'string' ? cfg['group_key'] : null,
+    typeof cfg['value_key'] === 'string' ? cfg['value_key'] : null,
+    typeof cfg['max_bars'] === 'number' ? cfg['max_bars'] : 12,
+  );
+  const link = cfg['drill_link'];
+  const param = typeof cfg['drill_param'] === 'string' ? cfg['drill_param'] : null;
+  const max = Math.max(...bars.map((b) => Math.abs(b.value)), 1);
+  const isPercent = cfg['value_key'] === 'pct';
+  return (
+    <Card padding="md" className="md:col-span-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-xs uppercase tracking-wide text-content-tertiary">
+          {widgetTitle(p.widget) || t('bi.breakdown', { defaultValue: 'Breakdown' })}
+        </p>
+        <p className="text-sm font-semibold">
+          {formatValue(p.value, p.widget.unit ?? null, p.currency)}
+        </p>
+      </div>
+      {bars.length === 0 ? (
+        <p className="mt-2 text-xs text-content-tertiary">
+          {t('bi.no_rows', { defaultValue: 'No rows' })}
+        </p>
+      ) : (
+        <ul className="mt-2 space-y-1.5">
+          {bars.map((bar) => {
+            const reserved = RESERVED_GROUPS[bar.key];
+            const label = reserved ? t(reserved.key, { defaultValue: reserved.label }) : bar.key;
+            const clickable = isInternalLink(link);
+            return (
+              <li key={bar.key}>
+                <button
+                  type="button"
+                  disabled={!clickable}
+                  onClick={() => {
+                    if (isInternalLink(link)) navigate(drillHref(link, param, reserved ? null : bar.key));
+                  }}
+                  className="grid w-full grid-cols-[minmax(0,8rem)_1fr_auto] items-center gap-2 rounded px-1 py-0.5 text-left text-xs hover:bg-surface-secondary disabled:cursor-default disabled:hover:bg-transparent"
+                >
+                  <span className="truncate text-content-secondary" title={label}>
+                    {label}
+                  </span>
+                  <span className="h-2 rounded bg-surface-secondary">
+                    <span
+                      className="block h-2 rounded bg-oe-blue/70"
+                      style={{ width: `${Math.max(2, (Math.abs(bar.value) / max) * 100)}%` }}
+                    />
+                  </span>
+                  <span className="tabular-nums text-content-primary">
+                    {isPercent ? fmtPercent(bar.value) : fmtFixed(bar.value, 2)}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <DrillLink widget={p.widget} />
+    </Card>
+  );
+}
+
+function FallbackWidget(p: WidgetRenderProps) {
+  return (
+    <Card padding="md" {...cardInteraction(p)}>
+      <p className="text-xs uppercase tracking-wide text-content-tertiary">
+        {widgetTitle(p.widget) || p.widget.widget.widget_type}
+      </p>
+      <p className="mt-2 text-lg font-semibold">
+        {formatValue(p.value, p.widget.unit ?? null, p.currency)}
+      </p>
+      <MultiCurrencyHint breakdown={p.widget.breakdown} unit={p.widget.unit} />
+      <DrillLink widget={p.widget} />
+    </Card>
+  );
+}
+
+registerWidget({
+  code: 'kpi_card',
+  labelKey: 'bi.widget_type_kpi_card',
+  defaultLabel: 'KPI card',
+  addable: true,
+  component: KpiCardWidget,
+});
+registerWidget({
+  code: 'line_chart',
+  labelKey: 'bi.widget_type_line_chart',
+  defaultLabel: 'Line chart',
+  addable: true,
+  component: ChartWidget,
+});
+registerWidget({
+  code: 'bar_chart',
+  labelKey: 'bi.widget_type_bar_chart',
+  defaultLabel: 'Bar chart',
+  addable: true,
+  component: ChartWidget,
+});
+registerWidget({
+  code: 'gauge',
+  labelKey: 'bi.widget_type_gauge',
+  defaultLabel: 'Gauge',
+  addable: true,
+  component: GaugeWidget,
+});
+registerWidget({
+  code: 'table',
+  labelKey: 'bi.widget_type_table',
+  defaultLabel: 'Table',
+  addable: true,
+  spanFull: true,
+  component: TableWidget,
+});
+registerWidget({
+  code: 'breakdown_bar',
+  labelKey: 'bi.widget_type_breakdown_bar',
+  defaultLabel: 'Breakdown bars',
+  addable: true,
+  spanFull: true,
+  component: BreakdownBarWidget,
+});
+
 function WidgetCard({
   widget,
   crossFilterEnabled = false,
@@ -2249,156 +2592,24 @@ function WidgetCard({
   drillPath?: DrillPath | null;
   onCellClick?: (row?: Record<string, unknown>) => void;
 }) {
-  const { t } = useTranslation();
-  const type = widget.widget.widget_type;
-  const value = toNumber(widget.value);
-  const currency = widgetCurrency(widget.breakdown);
   const trend = (widget.breakdown?.['trend'] as unknown[]) || [];
-  const trendValues = Array.isArray(trend)
-    ? trend.map((p) => toNumber((p as { value?: number | string }).value ?? 0))
-    : [];
-  const tableRows = (widget.breakdown?.['rows'] as unknown[]) || [];
-
   // A widget is "drillable" only when the dashboard is opted in and the
-  // widget defines a drill_path. Otherwise we render the static card so
-  // we don't bait the user with a clickable cursor for nothing.
+  // widget defines a drill_path, so a card never looks clickable for nothing.
   const drillable = crossFilterEnabled && !!drillPath;
-  const cardClickable = drillable && Boolean(onCellClick);
-  const cardOnClick = cardClickable ? () => onCellClick?.() : undefined;
-
-  if (type === 'kpi_card') {
-    const prev =
-      trendValues.length > 1 ? trendValues[trendValues.length - 2] : null;
-    const delta =
-      prev != null && prev !== 0 ? ((value - prev) / Math.abs(prev)) * 100 : null;
-    return (
-      <Card
-        padding="md"
-        hoverable={cardClickable || undefined}
-        onClick={cardOnClick}
-        className={cardClickable ? 'cursor-pointer' : undefined}
-      >
-        <p className="text-xs uppercase tracking-wide text-content-tertiary">
-          {widget.widget.kpi_code || t('bi.kpi', { defaultValue: 'KPI' })}
-        </p>
-        <div className="mt-2 flex items-end justify-between">
-          <p className="text-3xl font-semibold">
-            {formatValue(value, widget.unit ?? null, currency)}
-          </p>
-          {delta != null && <DeltaChip delta={delta} />}
-        </div>
-        <p className="mt-1 text-xs text-content-tertiary">{widget.unit ?? ''}</p>
-        <MultiCurrencyHint breakdown={widget.breakdown} unit={widget.unit} />
-      </Card>
-    );
-  }
-
-  if (type === 'line_chart' || type === 'bar_chart') {
-    return (
-      <Card
-        padding="md"
-        hoverable={cardClickable || undefined}
-        onClick={cardOnClick}
-        className={cardClickable ? 'cursor-pointer' : undefined}
-      >
-        <p className="text-xs uppercase tracking-wide text-content-tertiary">
-          {widget.widget.kpi_code || t('bi.chart', { defaultValue: 'Chart' })}
-        </p>
-        <div className="mt-2">
-          {type === 'line_chart' ? (
-            <Sparkline values={trendValues.length ? trendValues : [value]} />
-          ) : (
-            <MiniBarChart values={trendValues.length ? trendValues : [value]} />
-          )}
-        </div>
-      </Card>
-    );
-  }
-
-  if (type === 'gauge') {
-    const threshold = toNumber(widget.breakdown?.['threshold'] as number | string);
-    return (
-      <Card
-        padding="md"
-        hoverable={cardClickable || undefined}
-        onClick={cardOnClick}
-        className={cardClickable ? 'cursor-pointer' : undefined}
-      >
-        <p className="text-xs uppercase tracking-wide text-content-tertiary">
-          {widget.widget.kpi_code || t('bi.gauge', { defaultValue: 'Gauge' })}
-        </p>
-        <HalfGauge value={value} threshold={threshold || Math.max(1, value * 1.5)} />
-        <p className="mt-1 text-center text-sm font-semibold">
-          {formatValue(value, widget.unit ?? null, currency)}
-        </p>
-        <MultiCurrencyHint breakdown={widget.breakdown} unit={widget.unit} />
-      </Card>
-    );
-  }
-
-  if (type === 'table') {
-    const rows = Array.isArray(tableRows) ? (tableRows as Array<Record<string, unknown>>) : [];
-    const cols = rows.length > 0 ? Object.keys(rows[0] ?? {}) : [];
-    const rowClickable = drillable && Boolean(onCellClick);
-    return (
-      <Card padding="md" className="md:col-span-2">
-        <p className="text-xs uppercase tracking-wide text-content-tertiary mb-2">
-          {widget.widget.kpi_code || t('bi.table', { defaultValue: 'Table' })}
-        </p>
-        {rows.length === 0 ? (
-          <p className="text-xs text-content-tertiary">
-            {t('bi.no_rows', { defaultValue: 'No rows' })}
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="oe-table-compact w-full">
-              <thead>
-                <tr>
-                  {cols.map((c) => (
-                    <th key={c}>{c}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.slice(0, 10).map((row, i) => {
-                  const rowId = row['id'] ?? row['code'] ?? row['key'];
-                  const rowKey =
-                    rowId !== undefined && rowId !== null ? String(rowId) : `${i}:${JSON.stringify(row)}`;
-                  return (
-                  <tr
-                    key={rowKey}
-                    onClick={rowClickable ? () => onCellClick?.(row) : undefined}
-                    className={clsx(
-                      '',
-                      rowClickable && 'cursor-pointer',
-                    )}
-                  >
-                    {cols.map((c) => (
-                      <td key={c}>{String(row[c] ?? '')}</td>
-                    ))}
-                  </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
-    );
-  }
-
-  return (
-    <Card
-      padding="md"
-      hoverable={cardClickable || undefined}
-      onClick={cardOnClick}
-      className={cardClickable ? 'cursor-pointer' : undefined}
-    >
-      <p className="text-xs uppercase tracking-wide text-content-tertiary">{type}</p>
-      <p className="mt-2 text-lg font-semibold">{formatValue(value, widget.unit ?? null, currency)}</p>
-      <MultiCurrencyHint breakdown={widget.breakdown} unit={widget.unit} />
-    </Card>
-  );
+  const props: WidgetRenderProps = {
+    widget,
+    value: toNumber(widget.value),
+    currency: widgetCurrency(widget.breakdown),
+    trendValues: Array.isArray(trend)
+      ? trend.map((p) => toNumber((p as { value?: number | string }).value ?? 0))
+      : [],
+    drillable,
+    drillPath,
+    onCardClick: drillable && onCellClick ? () => onCellClick() : undefined,
+    onCellClick,
+  };
+  const Renderer = getWidget(widget.widget.widget_type)?.component ?? FallbackWidget;
+  return <Renderer {...props} />;
 }
 
 function MiniBarChart({ values }: { values: number[] }) {

@@ -27,7 +27,8 @@ export type WidgetType =
   | 'table'
   | 'heatmap'
   | 'gauge'
-  | 'timeline';
+  | 'timeline'
+  | 'breakdown_bar';
 export type ReportFrequency = 'daily' | 'weekly' | 'monthly' | 'quarterly';
 export type OutputFormat = 'pdf' | 'xlsx' | 'csv' | 'json';
 export type AlertCondition =
@@ -502,6 +503,64 @@ export interface StarterPackResult {
  *  inserted. v3.12.1 / Wave 1. */
 export function installStarterPack(): Promise<StarterPackResult> {
   return apiPost<StarterPackResult>(`${BASE}/install-starter-pack`, {});
+}
+
+/* ── Widget types, templates, snapshots ───────────────────────────────── */
+
+/** A widget type the backend registry accepts, with its config JSON schema. */
+export interface WidgetTypeInfo {
+  code: string;
+  label: string;
+  requires_kpi: boolean;
+  span_full: boolean;
+  source_module: string;
+  config_schema: Record<string, unknown>;
+}
+
+export function listWidgetTypes(): Promise<WidgetTypeInfo[]> {
+  return apiGet<WidgetTypeInfo[]>(`${BASE}/widget-types`);
+}
+
+export interface DashboardTemplateInfo {
+  code: string;
+  name: string;
+  description: string;
+  widgets: { widget_type: string; kpi_code: string; title: string; drill_link: string | null }[];
+  auto_include_category: string | null;
+}
+
+export function listDashboardTemplates(): Promise<DashboardTemplateInfo[]> {
+  return apiGet<DashboardTemplateInfo[]>(`${BASE}/dashboard-templates`);
+}
+
+/** Install a template on a project; a repeat install returns the existing dashboard. */
+export function installDashboardTemplate(code: string, projectId: string): Promise<Dashboard> {
+  return apiPost<Dashboard>(
+    `${BASE}/dashboard-templates/${encodeURIComponent(code)}/install?project_id=${encodeURIComponent(projectId)}`,
+    {},
+  );
+}
+
+/** Render the dashboard to PDF now and file it in the project's CDE. */
+export function snapshotDashboardNow(dashboardId: string, projectId: string): Promise<ReportRunResponse> {
+  return apiPost<ReportRunResponse>(
+    `${BASE}/dashboards/${dashboardId}/snapshot?project_id=${encodeURIComponent(projectId)}`,
+    {},
+  );
+}
+
+export interface SnapshotSchedulePayload {
+  project_id: string;
+  frequency: 'daily' | 'weekly' | 'monthly';
+  time_of_day?: string;
+  include_in_digest: boolean;
+}
+
+export function scheduleDashboardSnapshot(
+  dashboardId: string,
+  payload: SnapshotSchedulePayload,
+): Promise<ReportSchedule> {
+  return apiPost<ReportSchedule>(`${BASE}/dashboards/${dashboardId}/snapshot-schedule`, payload);
 }
 
 /** List dashboards; `projectId` scopes to that project plus company-wide. */

@@ -3068,5 +3068,15 @@
       "fail": "Het probleem is vastgepind aan een vervangen tekeningrevisie (rev. {revision}).",
       "suggestion": "Controleer de pin op de huidige revisie; deze wordt automatisch overgenomen."
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "Het widgettype {widget_type} is niet geregistreerd.",
+      "suggestion": "Kies een geregistreerd widgettype of schakel de module in die het levert."
+    },
+    "widget_kpi_unknown": {
+      "fail": "De widget leest de KPI {kpi_code}, die niet is gedefinieerd.",
+      "suggestion": "Kies een bestaande KPI of definieer die als aangepaste KPI."
+    }
   }
 }

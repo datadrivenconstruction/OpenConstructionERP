@@ -3068,5 +3068,15 @@
       "fail": "该问题固定在已被取代的图纸版本上（版本 {revision}）。",
       "suggestion": "请在当前版本上检查标记；它会自动沿用。"
     }
+  },
+  "bi_dashboards": {
+    "widget_type_unknown": {
+      "fail": "小组件类型 {widget_type} 未注册。",
+      "suggestion": "请选择已注册的小组件类型，或启用提供该类型的模块。"
+    },
+    "widget_kpi_unknown": {
+      "fail": "该小组件读取的 KPI {kpi_code} 未定义。",
+      "suggestion": "请选择现有 KPI，或将其定义为自定义 KPI。"
+    }
   }
 }
