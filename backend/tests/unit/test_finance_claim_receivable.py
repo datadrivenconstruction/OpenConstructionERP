@@ -647,3 +647,24 @@ async def test_existing_payable_invoices_unaffected(session) -> None:
 
     svc = FinanceService(session)
     assert await svc.get_receivable_for_claim(uuid.uuid4()) is None
+
+
+@pytest.mark.asyncio
+async def test_part_payments_hold_the_retention_once_in_total(session, monkeypatch) -> None:
+    """Each part payment used to hold the invoice's whole retention again."""
+    _patch_spine(monkeypatch)
+    project = await _make_project(session)
+    contract = await _make_contract(session, project)
+    claim = await _make_claim(session, contract, gross="100000", retention="5000", net="95000")
+    svc = FinanceService(session)
+    invoice = await svc.create_receivable_from_claim(claim.id)
+
+    first = await svc.record_payment_with_withholding(
+        invoice.id, RecordClaimPaymentRequest(payment_date="2026-06-10", amount="47500")
+    )
+    assert Decimal(str(first.withholding_amount)) == Decimal("2500.00")
+
+    rest = await svc.record_payment_with_withholding(invoice.id, RecordClaimPaymentRequest(payment_date="2026-07-10"))
+    # The open half of the invoice: 50000 gross, of which 2500 is the retention left.
+    assert Decimal(str(rest.amount)) == Decimal("47500.00")
+    assert Decimal(str(rest.withholding_amount)) == Decimal("2500.00")

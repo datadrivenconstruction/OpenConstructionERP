@@ -2879,6 +2879,19 @@ class FinanceService:
         """
         return await self.invoices.find_by_source_claim(claim_id)
 
+    async def _settled_on_invoice(self, invoice_id: uuid.UUID) -> tuple[Decimal, Decimal]:
+        """Gross settled (cash plus retention held) and retention held by the invoice's forward payments."""
+        rows = (
+            await self.session.execute(
+                select(Payment.amount, Payment.withholding_amount).where(
+                    Payment.invoice_id == invoice_id, Payment.is_refund.is_(False)
+                )
+            )
+        ).all()
+        held = sum((_safe_decimal(r.withholding_amount) for r in rows), Decimal("0"))
+        cash = sum((_safe_decimal(r.amount) for r in rows), Decimal("0"))
+        return cash + held, held
+
     async def record_payment_with_withholding(
         self,
         invoice_id: uuid.UUID,
@@ -2933,14 +2946,25 @@ class FinanceService:
         # Resolve the gross being settled. When amount is given it is the cash
         # the caller intends to pay; gross = cash + withholding. When amount is
         # omitted we settle the whole invoice (gross = amount_total).
+        # Earlier payments already settled part of the invoice and held part of
+        # its retention; a default never withholds that retention again.
+        settled_gross, held_so_far = await self._settled_on_invoice(invoice_id)
+        retention_left = max(inv_retention - held_so_far, Decimal("0"))
         explicit_withholding = _safe_decimal(data.withholding_amount) if data.withholding_amount is not None else None
         if data.amount is not None:
             cash_in = _safe_decimal(data.amount)
-            withheld = explicit_withholding if explicit_withholding is not None else inv_retention
+            if explicit_withholding is not None:
+                withheld = explicit_withholding
+            elif inv_total > inv_retention:
+                # Retention is held pro rata on each part payment of the net.
+                withheld = min(retention_left, cash_in * inv_retention / (inv_total - inv_retention))
+            else:
+                withheld = retention_left
             gross = cash_in + withheld
         else:
-            gross = inv_total
-            withheld = explicit_withholding if explicit_withholding is not None else inv_retention
+            # Settle what is still open on the invoice, not its whole total again.
+            gross = max(inv_total - settled_gross, Decimal("0"))
+            withheld = explicit_withholding if explicit_withholding is not None else retention_left
 
         amount_to_pay, withholding = compute_payment_withholding(gross, withholding_amount=withheld)
 
