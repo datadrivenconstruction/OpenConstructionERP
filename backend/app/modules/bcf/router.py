@@ -50,6 +50,8 @@ from app.modules.bcf.schemas import (
     CommentCreate,
     CommentResponse,
     CommentUpdate,
+    OrthogonalCamera,
+    PerspectiveCamera,
     TopicCreate,
     TopicResponse,
     TopicUpdate,
@@ -121,6 +123,24 @@ def _locale_of(payload_user_id: str) -> str:
         return "en"
 
 
+def _federation_context_of(metadata: object) -> dict | None:
+    """The federation context recorded when the issue was raised, if any."""
+    ctx = metadata.get("federation_context") if isinstance(metadata, dict) else None
+    return ctx if isinstance(ctx, dict) else None
+
+
+def _stored_camera(vp: object, kind: str) -> PerspectiveCamera | OrthogonalCamera | None:
+    """Rebuild the camera model from the columns ``add_viewpoint`` split it into."""
+    if getattr(vp, "camera_type", "") != kind or not getattr(vp, "camera", None):
+        return None
+    try:
+        if kind == "perspective":
+            return PerspectiveCamera(**vp.camera, field_of_view=vp.field_of_view or 60.0)  # type: ignore[attr-defined]
+        return OrthogonalCamera(**vp.camera, view_to_world_scale=vp.view_to_world_scale or 1.0)  # type: ignore[attr-defined]
+    except (TypeError, ValueError):
+        return None
+
+
 def _topic_response(topic: object) -> TopicResponse:
     """Map an ORM ``BCFTopic`` (with eager comments/viewpoints) → schema."""
     t = topic
@@ -140,10 +160,11 @@ def _topic_response(topic: object) -> TopicResponse:
         ViewpointResponse(
             guid=v.guid,
             index=v.vp_index,
-            perspective_camera=None,
-            orthogonal_camera=None,
+            perspective_camera=_stored_camera(v, "perspective"),
+            orthogonal_camera=_stored_camera(v, "orthogonal"),
             components=v.components or {},
             element_stable_ids=list(v.element_stable_ids or []),
+            federation_context=_federation_context_of(v.metadata_),
             has_snapshot=bool(v.snapshot_key),
             snapshot_url=(
                 f"/api/v1/bcf/projects/{t.project_id}/topics/{t.id}"  # type: ignore[attr-defined]
@@ -173,6 +194,7 @@ def _topic_response(topic: object) -> TopicResponse:
         creation_date=t.creation_date,  # type: ignore[attr-defined]
         modified_author=t.modified_author,  # type: ignore[attr-defined]
         modified_date=t.modified_date,  # type: ignore[attr-defined]
+        federation_context=_federation_context_of(t.metadata_),  # type: ignore[attr-defined]
         comments=comments,
         viewpoints=viewpoints,
     )
@@ -423,6 +445,7 @@ async def add_viewpoint(
         orthogonal_camera=data.orthogonal_camera,
         components=data.components,
         element_stable_ids=list(vp.element_stable_ids or []),
+        federation_context=data.federation_context,
         has_snapshot=bool(vp.snapshot_key),
         snapshot_url=(
             f"/api/v1/bcf/projects/{project_id}/topics/{topic_id}/viewpoints/{vp.guid}/snapshot"

@@ -68,6 +68,9 @@ class ViewpointBase(BaseModel):
     orthogonal_camera: OrthogonalCamera | None = None
     components: ViewpointComponents = Field(default_factory=ViewpointComponents)
     element_stable_ids: list[str] = Field(default_factory=list)
+    # Which federation and model versions were loaded when the viewpoint was
+    # captured (shape: bim_hub FederationContext). Optional, opaque to BCF.
+    federation_context: dict | None = None
 
 
 class ViewpointCreate(ViewpointBase):
@@ -134,6 +137,7 @@ class TopicCreate(BaseModel):
     reference_links: list[str] = Field(default_factory=list)
     bim_model_id: str | None = None
     due_date: datetime | None = None
+    federation_context: dict | None = None
 
 
 class TopicUpdate(BaseModel):
@@ -174,6 +178,7 @@ class TopicResponse(BaseModel):
     creation_date: datetime | None = None
     modified_author: str | None = None
     modified_date: datetime | None = None
+    federation_context: dict | None = None
     comments: list[CommentResponse] = Field(default_factory=list)
     viewpoints: list[ViewpointResponse] = Field(default_factory=list)
 

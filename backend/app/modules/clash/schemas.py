@@ -579,6 +579,7 @@ class ClashRunResponse(BaseModel):
     # Always present on the response (empty list when no rules were
     # configured), so the rule editor never has to special-case absence.
     rules: list[ClashRule] = Field(default_factory=list)
+    federation_id: uuid.UUID | None = None
     created_by: str
     created_at: datetime
     completed_at: datetime | None
@@ -597,6 +598,7 @@ class ClashRunListItem(BaseModel):
     model_ids: list[uuid.UUID]
     element_count: int
     total_clashes: int
+    federation_id: uuid.UUID | None = None
     created_at: datetime
     completed_at: datetime | None
 

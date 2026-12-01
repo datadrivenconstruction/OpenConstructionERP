@@ -1333,6 +1333,8 @@ class FederationModelAdd(BaseModel):
     color_hint: str | None = Field(default=None, max_length=20)
     visible: bool = True
     z_order: int = 0
+    opacity: float = Field(default=1.0, ge=0.05, le=1.0)
+    pin_mode: Literal["pinned", "latest"] = "pinned"
 
 
 class FederationModelResponse(BaseModel):
@@ -1347,6 +1349,12 @@ class FederationModelResponse(BaseModel):
     color_hint: str | None = None
     visible: bool
     z_order: int
+    opacity: float = 1.0
+    pin_mode: str = "pinned"
+    cde_container_id: UUID | None = None
+    cde_revision_id: UUID | None = None
+    cde_revision_code: str | None = None
+    update_notice: dict[str, Any] | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -1363,6 +1371,7 @@ class FederationResponse(BaseModel):
     origin_offset: dict[str, Any] = Field(default_factory=dict)
     shared_units: str
     member_count: int = 0
+    version_number: int = 0
     created_at: datetime
     updated_at: datetime
 

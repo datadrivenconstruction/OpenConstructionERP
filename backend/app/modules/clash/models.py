@@ -58,6 +58,10 @@ class ClashRun(Base):
         ForeignKey("oe_projects_project.id", ondelete="CASCADE"),
         nullable=False,
     )
+    # Federation the run was launched from (``oe_bim_federation``); NULL for a
+    # plain run. Not a foreign key: the run keeps its meaning if the federation
+    # is deleted, its ``model_ids`` stay the record of what was tested.
+    federation_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     # Optional free-text note so a run is identifiable in history
     # (scope / intent / reviewer). NULL on legacy rows.

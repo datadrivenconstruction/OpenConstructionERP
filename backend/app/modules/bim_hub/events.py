@@ -105,3 +105,6 @@ event_bus.subscribe_once("bim_hub.element.created", _on_element_created)
 # An edit endpoint that lands later publishes its own event and subscribes
 # _index_element to it in the same change.
 event_bus.subscribe_once("bim_hub.element.deleted", _on_element_deleted)
+
+# Federation update notices (cde.revision.published) live in their own module.
+from app.modules.bim_hub import federation_events as _federation_events  # noqa: E402,F401

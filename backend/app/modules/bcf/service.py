@@ -146,7 +146,7 @@ class BCFService:
             modified_author=author,
             modified_date=now,
             created_by=user_id,
-            metadata_={},
+            metadata_={"federation_context": data.federation_context} if data.federation_context else {},
         )
         self.repo.add_topic(topic)
         await self.session.flush()
@@ -295,7 +295,7 @@ class BCFService:
             snapshot_key=snapshot_key,
             snapshot_type=snapshot_type,
             created_by=user_id,
-            metadata_={},
+            metadata_={"federation_context": data.federation_context} if data.federation_context else {},
         )
         self.repo.add_viewpoint(viewpoint)
         await self.session.flush()

@@ -6340,3 +6340,9 @@ async def diff_federation_snapshot(
     federation = await service.get_federation(federation_id)
     await _verify_project_access(session, federation.project_id, _user_id)
     return await service.diff_federation_snapshot(federation_id, old_snapshot)
+
+
+# Coordination workspace (versions, member pins, updates, alignment, clash).
+from app.modules.bim_hub.federation_workspace_router import workspace_router  # noqa: E402
+
+router.include_router(workspace_router)

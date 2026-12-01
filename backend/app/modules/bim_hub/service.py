@@ -5146,6 +5146,8 @@ class BIMHubService:
             color_hint=payload.color_hint,
             visible=payload.visible,
             z_order=payload.z_order,
+            opacity=payload.opacity,
+            pin_mode=payload.pin_mode,
         )
         try:
             await repo.add_member(member)
@@ -5156,6 +5158,18 @@ class BIMHubService:
                 detail="Model is already a member of this federation",
             ) from exc
         await self.session.refresh(member)
+        try:
+            from app.modules.bim_hub.federation_workspace import cde_link_for_model
+
+            async with self.session.begin_nested():
+                link = await cde_link_for_model(self.session, model)
+                if link:
+                    member.cde_container_id = link["container_id"]
+                    member.cde_revision_id = link["revision_id"]
+                    member.cde_revision_code = link["revision_code"]
+                    await self.session.flush()
+        except Exception:
+            logger.debug("CDE link lookup skipped for model %s", payload.bim_model_id, exc_info=True)
         logger.info(
             "BIM federation member added: federation=%s model=%s",
             federation_id,
@@ -5199,6 +5213,7 @@ class BIMHubService:
             origin_offset=federation.origin_offset or {},
             shared_units=federation.shared_units,
             member_count=len(federation.members or []),
+            version_number=federation.version_number or 0,
             created_at=federation.created_at,
             updated_at=federation.updated_at,
         )
@@ -5219,6 +5234,7 @@ class BIMHubService:
             origin_offset=federation.origin_offset or {},
             shared_units=federation.shared_units,
             member_count=len(members_sorted),
+            version_number=federation.version_number or 0,
             created_at=federation.created_at,
             updated_at=federation.updated_at,
             members=[FederationModelResponse.model_validate(m) for m in members_sorted],

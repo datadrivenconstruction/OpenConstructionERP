@@ -17,6 +17,7 @@ import uuid
 from sqlalchemy import (
     JSON,
     Boolean,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -427,6 +428,15 @@ class BIMFederation(Base):
         server_default="m",
     )
 
+    # Number of the latest saved composition (``oe_bim_federation_version``);
+    # 0 until the first version is saved.
+    version_number: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default="0",
+    )
+
     # Relationships - member links cascade on federation delete so we
     # never strand orphaned link rows. Members themselves (BIMModel
     # rows) are NOT deleted; the federation is purely an overlay.
@@ -500,9 +510,58 @@ class BIMFederationModel(Base):
         default=0,
         server_default="0",
     )
+    # 0.05-1.0 display opacity; the scene renders the member translucent below 1.
+    opacity: Mapped[float] = mapped_column(Float, nullable=False, default=1.0, server_default="1.0")
+    # ``pinned`` keeps ``bim_model_id`` until an editor switches it; ``latest``
+    # follows the newest ready version of the model automatically.
+    pin_mode: Mapped[str] = mapped_column(String(10), nullable=False, default="pinned", server_default="pinned")
+    # CDE side of the pin: the container that holds this model's file and the
+    # revision the pinned model was converted from (nullable - not every model
+    # is under CDE control).
+    cde_container_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
+    cde_revision_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
+    cde_revision_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Set when a newer CDE revision of the container was published; cleared on
+    # switch. ``{revision_id, revision_code, detected_at}``.
+    update_notice: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
     # Relationships
     federation: Mapped[BIMFederation] = relationship(back_populates="members")
 
     def __repr__(self) -> str:
         return f"<BIMFederationModel fed={self.federation_id} model={self.bim_model_id} z={self.z_order}>"
+
+
+class BIMFederationVersion(Base):
+    """A saved composition of a federation: which model versions, how shown.
+
+    Immutable once written. ``composition`` freezes the member rows (model id,
+    model version, CDE revision, discipline, colour, opacity, visibility, pin
+    mode) together with the origin offset and units, so a version can be
+    restored or referenced by an issue long after the live federation moved on.
+    """
+
+    __tablename__ = "oe_bim_federation_version"
+    __table_args__ = (
+        UniqueConstraint("federation_id", "version_number", name="uq_bim_federation_version_number"),
+        Index("ix_bim_federation_version_fed", "federation_id"),
+    )
+
+    federation_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(),
+        ForeignKey("oe_bim_federation.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    label: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    composition: Mapped[dict] = mapped_column(  # type: ignore[assignment]
+        JSON,
+        nullable=False,
+        default=dict,
+        server_default="{}",
+    )
+
+    def __repr__(self) -> str:
+        return f"<BIMFederationVersion fed={self.federation_id} v{self.version_number}>"
