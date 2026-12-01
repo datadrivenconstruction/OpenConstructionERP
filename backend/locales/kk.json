@@ -1931,6 +1931,52 @@
           "other": "Басқа"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Мәселелер тізілімі",
+        "col_reference": "Сілт.",
+        "col_source": "Көз",
+        "col_title": "Мәселе",
+        "col_status": "Мәртебесі",
+        "col_priority": "Басымдық",
+        "col_assignee": "Жауапты",
+        "col_company": "Компания",
+        "col_due": "Мерзімі",
+        "col_location": "Орны",
+        "col_revision": "Көтерілген нұсқа",
+        "empty_register": "Бұл тізілімге сәйкес мәселе жоқ.",
+        "register_filename": "maselder-tizilimi"
+      },
+      "labels": {
+        "source": {
+          "punch": "Ақауды жою тармағы",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Коллизия",
+          "bcf": "BCF тақырыбы",
+          "inspection": "Тексеру",
+          "supervision": "Қадағалау ескертпесі",
+          "task": "Тапсырма",
+          "defect": "Ақау",
+          "commissioning": "Іске қосу-баптау",
+          "neighbour": "Көршінің шағымы",
+          "markup": "Белгілеу"
+        },
+        "status": {
+          "open": "Ашық",
+          "in_progress": "Орындалуда",
+          "resolved": "Шешілді",
+          "closed": "Жабық"
+        },
+        "priority": {
+          "critical": "Сыни",
+          "high": "Жоғары",
+          "medium": "Орташа",
+          "low": "Төмен",
+          "none": "Жоқ"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2885,5 +2931,11 @@
   "monitoring.report.findings": "Қорытындылар",
   "monitoring.report.no_profile": "Профиль жоқ, біреуін орнатыңыз",
   "monitoring.report.ack_yes": "Иә",
-  "monitoring.report.ack_no": "Жоқ"
+  "monitoring.report.ack_no": "Жоқ",
+  "issues_register": {
+    "overdue": "'{title}' мәселесі ашық, оның мерзімі {due} болды",
+    "unassigned": "'{title}' мәселесі ашық, ешкімге тағайындалмаған",
+    "stale": "'{title}' мәселесі {raised} күні көтерілді; ағымдағы нұсқа {current}",
+    "urgent_no_due": "'{title}' шұғыл мәселесінің мерзімі жоқ"
+  }
 }

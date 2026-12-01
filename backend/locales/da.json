@@ -1915,6 +1915,52 @@
           "other": "Andet"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Sagsregister",
+        "col_reference": "Ref.",
+        "col_source": "Kilde",
+        "col_title": "Sag",
+        "col_status": "Tilstand",
+        "col_priority": "Prioritet",
+        "col_assignee": "Ansvarlig",
+        "col_company": "Firma",
+        "col_due": "Frist",
+        "col_location": "Placering",
+        "col_revision": "Oprettet i rev.",
+        "empty_register": "Ingen sager matcher dette register.",
+        "register_filename": "sagsregister"
+      },
+      "labels": {
+        "source": {
+          "punch": "Mangelpunkt",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Kollision",
+          "bcf": "BCF-emne",
+          "inspection": "Inspektion",
+          "supervision": "Tilsynsbemærkning",
+          "task": "Opgave",
+          "defect": "Defekt",
+          "commissioning": "Idriftsættelse",
+          "neighbour": "Naboklage",
+          "markup": "Markering"
+        },
+        "status": {
+          "open": "Åben",
+          "in_progress": "I gang",
+          "resolved": "Løst",
+          "closed": "Lukket"
+        },
+        "priority": {
+          "critical": "Kritisk",
+          "high": "Høj",
+          "medium": "Middel",
+          "low": "Lav",
+          "none": "Ingen"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2883,5 +2929,11 @@
   "monitoring.report.findings": "Fund",
   "monitoring.report.no_profile": "Ingen profil, angiv en",
   "monitoring.report.ack_yes": "Ja",
-  "monitoring.report.ack_no": "Nej"
+  "monitoring.report.ack_no": "Nej",
+  "issues_register": {
+    "overdue": "Sagen '{title}' er åben og havde frist {due}",
+    "unassigned": "Sagen '{title}' er åben uden ansvarlig",
+    "stale": "Sagen '{title}' blev oprettet {raised}; den aktuelle revision er {current}",
+    "urgent_no_due": "Hastesagen '{title}' har ingen frist"
+  }
 }

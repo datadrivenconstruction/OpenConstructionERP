@@ -1915,6 +1915,52 @@
           "other": "Lainnya"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Daftar Isu",
+        "col_reference": "Ref.",
+        "col_source": "Sumber",
+        "col_title": "Isu",
+        "col_status": "Kondisi",
+        "col_priority": "Prioritas",
+        "col_assignee": "Penanggung Jawab",
+        "col_company": "Perusahaan",
+        "col_due": "Jatuh Tempo",
+        "col_location": "Lokasi",
+        "col_revision": "Diajukan pada rev.",
+        "empty_register": "Tidak ada isu yang cocok dengan daftar ini.",
+        "register_filename": "daftar-isu"
+      },
+      "labels": {
+        "source": {
+          "punch": "Item punch list",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Benturan",
+          "bcf": "Topik BCF",
+          "inspection": "Inspeksi",
+          "supervision": "Catatan pengawasan",
+          "task": "Tugas",
+          "defect": "Cacat",
+          "commissioning": "Komisioning",
+          "neighbour": "Keluhan tetangga",
+          "markup": "Markup gambar"
+        },
+        "status": {
+          "open": "Terbuka",
+          "in_progress": "Sedang dikerjakan",
+          "resolved": "Terselesaikan",
+          "closed": "Ditutup"
+        },
+        "priority": {
+          "critical": "Kritis",
+          "high": "Tinggi",
+          "medium": "Sedang",
+          "low": "Rendah",
+          "none": "Tidak ada"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2886,5 +2932,11 @@
   "monitoring.report.findings": "Temuan",
   "monitoring.report.no_profile": "Belum ada profil, atur satu",
   "monitoring.report.ack_yes": "Ya",
-  "monitoring.report.ack_no": "Tidak"
+  "monitoring.report.ack_no": "Tidak",
+  "issues_register": {
+    "overdue": "Isu '{title}' masih terbuka dan jatuh tempo pada {due}",
+    "unassigned": "Isu '{title}' masih terbuka tanpa penanggung jawab",
+    "stale": "Isu '{title}' diajukan pada {raised}; revisi saat ini adalah {current}",
+    "urgent_no_due": "Isu mendesak '{title}' tidak memiliki tanggal jatuh tempo"
+  }
 }

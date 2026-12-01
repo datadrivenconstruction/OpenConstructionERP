@@ -1915,6 +1915,52 @@
           "other": "Altro"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Registro delle segnalazioni",
+        "col_reference": "Rif.",
+        "col_source": "Origine",
+        "col_title": "Segnalazione",
+        "col_status": "Stato",
+        "col_priority": "Priorità",
+        "col_assignee": "Assegnatario",
+        "col_company": "Azienda",
+        "col_due": "Scadenza",
+        "col_location": "Ubicazione",
+        "col_revision": "Aperta alla rev.",
+        "empty_register": "Nessuna segnalazione corrisponde a questo registro.",
+        "register_filename": "registro-segnalazioni"
+      },
+      "labels": {
+        "source": {
+          "punch": "Voce di punch list",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Interferenza",
+          "bcf": "Argomento BCF",
+          "inspection": "Ispezione",
+          "supervision": "Osservazione di supervisione",
+          "task": "Attività",
+          "defect": "Difetto",
+          "commissioning": "Messa in servizio",
+          "neighbour": "Reclamo del vicinato",
+          "markup": "Annotazione"
+        },
+        "status": {
+          "open": "Aperta",
+          "in_progress": "In corso",
+          "resolved": "Risolta",
+          "closed": "Chiusa"
+        },
+        "priority": {
+          "critical": "Critica",
+          "high": "Alta",
+          "medium": "Media",
+          "low": "Bassa",
+          "none": "Nessuna"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2854,5 +2900,11 @@
   "monitoring.report.findings": "Risultanze",
   "monitoring.report.no_profile": "Nessun profilo, impostane uno",
   "monitoring.report.ack_yes": "Sì",
-  "monitoring.report.ack_no": "No"
+  "monitoring.report.ack_no": "No",
+  "issues_register": {
+    "overdue": "La segnalazione '{title}' è aperta e scadeva il {due}",
+    "unassigned": "La segnalazione '{title}' è aperta e non è assegnata a nessuno",
+    "stale": "La segnalazione '{title}' è stata aperta il {raised}; la revisione attuale è {current}",
+    "urgent_no_due": "La segnalazione urgente '{title}' non ha una scadenza"
+  }
 }

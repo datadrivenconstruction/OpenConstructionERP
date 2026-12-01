@@ -1898,6 +1898,52 @@
           "other": "其他"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "问题登记册",
+        "col_reference": "编号",
+        "col_source": "来源",
+        "col_title": "问题",
+        "col_status": "状态",
+        "col_priority": "优先级",
+        "col_assignee": "负责人",
+        "col_company": "公司",
+        "col_due": "截止日期",
+        "col_location": "位置",
+        "col_revision": "提出版本",
+        "empty_register": "没有符合此登记册的问题。",
+        "register_filename": "wenti-dengjice"
+      },
+      "labels": {
+        "source": {
+          "punch": "缺陷整改项",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "碰撞",
+          "bcf": "BCF 主题",
+          "inspection": "检查",
+          "supervision": "监理意见",
+          "task": "任务",
+          "defect": "缺陷",
+          "commissioning": "调试",
+          "neighbour": "邻里投诉",
+          "markup": "批注"
+        },
+        "status": {
+          "open": "未处理",
+          "in_progress": "进行中",
+          "resolved": "已解决",
+          "closed": "已关闭"
+        },
+        "priority": {
+          "critical": "严重",
+          "high": "高",
+          "medium": "中",
+          "low": "低",
+          "none": "无"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2860,5 +2906,11 @@
   "monitoring.report.findings": "结论",
   "monitoring.report.no_profile": "没有剖面，请设置一个",
   "monitoring.report.ack_yes": "是",
-  "monitoring.report.ack_no": "否"
+  "monitoring.report.ack_no": "否",
+  "issues_register": {
+    "overdue": "问题“{title}”未关闭，截止日期为 {due}",
+    "unassigned": "问题“{title}”未关闭，且未指派负责人",
+    "stale": "问题“{title}”于 {raised} 提出；当前版本为 {current}",
+    "urgent_no_due": "紧急问题“{title}”未设置截止日期"
+  }
 }

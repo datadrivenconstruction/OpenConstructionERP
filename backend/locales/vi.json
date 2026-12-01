@@ -1915,6 +1915,52 @@
           "other": "Khác"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Sổ đăng ký vấn đề",
+        "col_reference": "Tham chiếu",
+        "col_source": "Nguồn",
+        "col_title": "Vấn đề",
+        "col_status": "Trạng thái",
+        "col_priority": "Mức ưu tiên",
+        "col_assignee": "Người phụ trách",
+        "col_company": "Công ty",
+        "col_due": "Hạn xử lý",
+        "col_location": "Vị trí",
+        "col_revision": "Nêu ở phiên bản",
+        "empty_register": "Không có vấn đề nào khớp với sổ đăng ký này.",
+        "register_filename": "so-dang-ky-van-de"
+      },
+      "labels": {
+        "source": {
+          "punch": "Hạng mục tồn đọng",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Xung đột",
+          "bcf": "Chủ đề BCF",
+          "inspection": "Kiểm tra",
+          "supervision": "Nhận xét giám sát",
+          "task": "Công việc",
+          "defect": "Lỗi",
+          "commissioning": "Chạy thử nghiệm thu",
+          "neighbour": "Khiếu nại của hàng xóm",
+          "markup": "Đánh dấu bản vẽ"
+        },
+        "status": {
+          "open": "Mở",
+          "in_progress": "Đang xử lý",
+          "resolved": "Đã giải quyết",
+          "closed": "Đã đóng"
+        },
+        "priority": {
+          "critical": "Nghiêm trọng",
+          "high": "Cao",
+          "medium": "Trung bình",
+          "low": "Thấp",
+          "none": "Không"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2880,5 +2926,11 @@
   "monitoring.report.findings": "Kết luận",
   "monitoring.report.no_profile": "Chưa có hồ sơ, hãy đặt một hồ sơ",
   "monitoring.report.ack_yes": "Có",
-  "monitoring.report.ack_no": "Không"
+  "monitoring.report.ack_no": "Không",
+  "issues_register": {
+    "overdue": "Vấn đề '{title}' đang mở và hạn xử lý là {due}",
+    "unassigned": "Vấn đề '{title}' đang mở và chưa giao cho ai",
+    "stale": "Vấn đề '{title}' được nêu ngày {raised}; phiên bản hiện tại là {current}",
+    "urgent_no_due": "Vấn đề khẩn '{title}' không có hạn xử lý"
+  }
 }

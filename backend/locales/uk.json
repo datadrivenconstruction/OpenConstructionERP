@@ -1915,6 +1915,52 @@
           "other": "Інше"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Реєстр зауважень",
+        "col_reference": "Посил.",
+        "col_source": "Джерело",
+        "col_title": "Зауваження",
+        "col_status": "Статус",
+        "col_priority": "Пріоритет",
+        "col_assignee": "Виконавець",
+        "col_company": "Компанія",
+        "col_due": "Термін",
+        "col_location": "Місце",
+        "col_revision": "Створено в рев.",
+        "empty_register": "Жодне зауваження не відповідає цьому реєстру.",
+        "register_filename": "reiestr-zauvazhen"
+      },
+      "labels": {
+        "source": {
+          "punch": "Пункт переліку недоробок",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Колізія",
+          "bcf": "Тема BCF",
+          "inspection": "Інспекція",
+          "supervision": "Зауваження нагляду",
+          "task": "Завдання",
+          "defect": "Дефект",
+          "commissioning": "Пусконалагодження",
+          "neighbour": "Скарга сусідів",
+          "markup": "Позначка"
+        },
+        "status": {
+          "open": "Відкрито",
+          "in_progress": "У роботі",
+          "resolved": "Вирішено",
+          "closed": "Закрито"
+        },
+        "priority": {
+          "critical": "Критичний",
+          "high": "Високий",
+          "medium": "Середній",
+          "low": "Низький",
+          "none": "Немає"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2882,5 +2928,11 @@
   "monitoring.report.findings": "Висновки",
   "monitoring.report.no_profile": "Профілю немає, задайте його",
   "monitoring.report.ack_yes": "Так",
-  "monitoring.report.ack_no": "Ні"
+  "monitoring.report.ack_no": "Ні",
+  "issues_register": {
+    "overdue": "Зауваження '{title}' відкрите, термін був {due}",
+    "unassigned": "Зауваження '{title}' відкрите, виконавця не призначено",
+    "stale": "Зауваження '{title}' створено {raised}; поточна ревізія — {current}",
+    "urgent_no_due": "Термінове зауваження '{title}' не має терміну"
+  }
 }

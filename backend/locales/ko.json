@@ -1915,6 +1915,52 @@
           "other": "기타"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "이슈 대장",
+        "col_reference": "참조",
+        "col_source": "출처",
+        "col_title": "이슈",
+        "col_status": "상태",
+        "col_priority": "우선순위",
+        "col_assignee": "담당자",
+        "col_company": "회사",
+        "col_due": "기한",
+        "col_location": "위치",
+        "col_revision": "제기 리비전",
+        "empty_register": "이 대장과 일치하는 이슈가 없습니다.",
+        "register_filename": "isyu-daejang"
+      },
+      "labels": {
+        "source": {
+          "punch": "펀치 항목",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "간섭",
+          "bcf": "BCF 토픽",
+          "inspection": "검사",
+          "supervision": "감리 의견",
+          "task": "작업",
+          "defect": "결함",
+          "commissioning": "시운전",
+          "neighbour": "이웃 민원",
+          "markup": "마크업"
+        },
+        "status": {
+          "open": "열림",
+          "in_progress": "진행 중",
+          "resolved": "해결됨",
+          "closed": "종료"
+        },
+        "priority": {
+          "critical": "치명적",
+          "high": "높음",
+          "medium": "보통",
+          "low": "낮음",
+          "none": "없음"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2883,5 +2929,11 @@
   "monitoring.report.findings": "결과",
   "monitoring.report.no_profile": "프로파일이 없습니다. 하나를 설정하세요",
   "monitoring.report.ack_yes": "예",
-  "monitoring.report.ack_no": "아니요"
+  "monitoring.report.ack_no": "아니요",
+  "issues_register": {
+    "overdue": "이슈 '{title}'이(가) 열려 있으며 기한은 {due}였습니다",
+    "unassigned": "이슈 '{title}'이(가) 열려 있으나 담당자가 없습니다",
+    "stale": "이슈 '{title}'은(는) {raised}에 제기되었으며 현재 리비전은 {current}입니다",
+    "urgent_no_due": "긴급 이슈 '{title}'에 기한이 없습니다"
+  }
 }

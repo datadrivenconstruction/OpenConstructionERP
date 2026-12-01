@@ -1775,6 +1775,52 @@
           "other": "دیگر"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "مسائل کا رجسٹر",
+        "col_reference": "حوالہ",
+        "col_source": "ماخذ",
+        "col_title": "مسئلہ",
+        "col_status": "حیثیت",
+        "col_priority": "ترجیح",
+        "col_assignee": "ذمہ دار",
+        "col_company": "کمپنی",
+        "col_due": "آخری تاریخ",
+        "col_location": "مقام",
+        "col_revision": "جس نظرِ ثانی میں اٹھایا گیا",
+        "empty_register": "اس رجسٹر سے کوئی مسئلہ مطابقت نہیں رکھتا۔",
+        "register_filename": "masail-register"
+      },
+      "labels": {
+        "source": {
+          "punch": "ادھورا کام کا آئٹم",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "ٹکراؤ",
+          "bcf": "BCF موضوع",
+          "inspection": "معائنہ",
+          "supervision": "نگرانی کا ریمارک",
+          "task": "کام",
+          "defect": "نقص",
+          "commissioning": "کمیشننگ",
+          "neighbour": "پڑوسی کی شکایت",
+          "markup": "مارک اپ"
+        },
+        "status": {
+          "open": "کھلا",
+          "in_progress": "جاری",
+          "resolved": "حل شدہ",
+          "closed": "بند"
+        },
+        "priority": {
+          "critical": "نازک",
+          "high": "اعلیٰ",
+          "medium": "درمیانی",
+          "low": "کم",
+          "none": "کوئی نہیں"
+        }
+      }
     }
   },
   "cost_control": {
@@ -2887,5 +2933,11 @@
   "monitoring.report.findings": "نتائج",
   "monitoring.report.no_profile": "کوئی پروفائل نہیں، ایک مقرر کریں",
   "monitoring.report.ack_yes": "ہاں",
-  "monitoring.report.ack_no": "نہیں"
+  "monitoring.report.ack_no": "نہیں",
+  "issues_register": {
+    "overdue": "مسئلہ '{title}' کھلا ہے اور اس کی آخری تاریخ {due} تھی",
+    "unassigned": "مسئلہ '{title}' کھلا ہے اور کسی کو تفویض نہیں کیا گیا",
+    "stale": "مسئلہ '{title}' {raised} کو اٹھایا گیا؛ موجودہ نظرِ ثانی {current} ہے",
+    "urgent_no_due": "فوری مسئلہ '{title}' کی کوئی آخری تاریخ نہیں"
+  }
 }

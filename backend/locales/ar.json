@@ -1775,6 +1775,52 @@
           "other": "أخرى"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "سجل المشكلات",
+        "col_reference": "المرجع",
+        "col_source": "المصدر",
+        "col_title": "المشكلة",
+        "col_status": "الحالة",
+        "col_priority": "الأولوية",
+        "col_assignee": "المسؤول",
+        "col_company": "الشركة",
+        "col_due": "الاستحقاق",
+        "col_location": "الموقع",
+        "col_revision": "رُفعت في المراجعة",
+        "empty_register": "لا توجد مشكلات مطابقة لهذا السجل.",
+        "register_filename": "sijil-almushkilat"
+      },
+      "labels": {
+        "source": {
+          "punch": "بند قائمة العيوب",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "تعارض",
+          "bcf": "موضوع BCF",
+          "inspection": "فحص",
+          "supervision": "ملاحظة إشراف",
+          "task": "مهمة",
+          "defect": "عيب",
+          "commissioning": "التشغيل التجريبي",
+          "neighbour": "شكوى الجيران",
+          "markup": "تعليق توضيحي"
+        },
+        "status": {
+          "open": "مفتوح",
+          "in_progress": "قيد التنفيذ",
+          "resolved": "تم الحل",
+          "closed": "مغلق"
+        },
+        "priority": {
+          "critical": "حرج",
+          "high": "عالية",
+          "medium": "متوسطة",
+          "low": "منخفضة",
+          "none": "بلا"
+        }
+      }
     }
   },
   "cost_control": {
@@ -2886,5 +2932,11 @@
   "monitoring.report.findings": "النتائج",
   "monitoring.report.no_profile": "لا يوجد ملف، حدد واحداً",
   "monitoring.report.ack_yes": "نعم",
-  "monitoring.report.ack_no": "لا"
+  "monitoring.report.ack_no": "لا",
+  "issues_register": {
+    "overdue": "المشكلة '{title}' مفتوحة وكان موعد استحقاقها {due}",
+    "unassigned": "المشكلة '{title}' مفتوحة ولم يتم إسنادها إلى أحد",
+    "stale": "تم رفع المشكلة '{title}' بتاريخ {raised}؛ والمراجعة الحالية هي {current}",
+    "urgent_no_due": "المشكلة العاجلة '{title}' بدون تاريخ استحقاق"
+  }
 }

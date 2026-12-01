@@ -1915,6 +1915,52 @@
           "other": "Outro"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Registo de ocorrências",
+        "col_reference": "Ref.",
+        "col_source": "Origem",
+        "col_title": "Ocorrência",
+        "col_status": "Estado",
+        "col_priority": "Prioridade",
+        "col_assignee": "Responsável",
+        "col_company": "Empresa",
+        "col_due": "Prazo",
+        "col_location": "Localização",
+        "col_revision": "Criada na rev.",
+        "empty_register": "Nenhuma ocorrência corresponde a este registo.",
+        "register_filename": "registo-de-ocorrencias"
+      },
+      "labels": {
+        "source": {
+          "punch": "Item de pendência",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Interferência",
+          "bcf": "Tópico BCF",
+          "inspection": "Inspeção",
+          "supervision": "Observação de fiscalização",
+          "task": "Tarefa",
+          "defect": "Defeito",
+          "commissioning": "Comissionamento",
+          "neighbour": "Reclamação de vizinhos",
+          "markup": "Marcação"
+        },
+        "status": {
+          "open": "Aberta",
+          "in_progress": "Em curso",
+          "resolved": "Resolvida",
+          "closed": "Fechada"
+        },
+        "priority": {
+          "critical": "Crítica",
+          "high": "Alta",
+          "medium": "Média",
+          "low": "Baixa",
+          "none": "Nenhuma"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2862,5 +2908,11 @@
   "monitoring.report.findings": "Conclusões",
   "monitoring.report.no_profile": "Sem perfil, defina um",
   "monitoring.report.ack_yes": "Sim",
-  "monitoring.report.ack_no": "Não"
+  "monitoring.report.ack_no": "Não",
+  "issues_register": {
+    "overdue": "A ocorrência '{title}' está aberta e venceu em {due}",
+    "unassigned": "A ocorrência '{title}' está aberta sem responsável",
+    "stale": "A ocorrência '{title}' foi criada em {raised}; a revisão atual é {current}",
+    "urgent_no_due": "A ocorrência urgente '{title}' não tem prazo"
+  }
 }

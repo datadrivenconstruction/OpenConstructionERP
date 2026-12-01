@@ -1775,6 +1775,52 @@
           "other": "אחר"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "רישום בעיות",
+        "col_reference": "מס'",
+        "col_source": "מקור",
+        "col_title": "בעיה",
+        "col_status": "סטטוס",
+        "col_priority": "עדיפות",
+        "col_assignee": "אחראי",
+        "col_company": "חברה",
+        "col_due": "מועד יעד",
+        "col_location": "מיקום",
+        "col_revision": "דווחה בגרסה",
+        "empty_register": "אין בעיות התואמות לרישום זה.",
+        "register_filename": "rishum-beayot"
+      },
+      "labels": {
+        "source": {
+          "punch": "פריט ליקוי",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "התנגשות",
+          "bcf": "נושא BCF",
+          "inspection": "בדיקה",
+          "supervision": "הערת פיקוח",
+          "task": "משימה",
+          "defect": "פגם",
+          "commissioning": "הרצה",
+          "neighbour": "תלונת שכנים",
+          "markup": "סימון"
+        },
+        "status": {
+          "open": "פתוח",
+          "in_progress": "בטיפול",
+          "resolved": "נפתר",
+          "closed": "סגור"
+        },
+        "priority": {
+          "critical": "קריטית",
+          "high": "גבוהה",
+          "medium": "בינונית",
+          "low": "נמוכה",
+          "none": "ללא"
+        }
+      }
     }
   },
   "cost_control": {
@@ -2885,5 +2931,11 @@
   "monitoring.report.findings": "ממצאים",
   "monitoring.report.no_profile": "אין פרופיל, הגדירו אחד",
   "monitoring.report.ack_yes": "כן",
-  "monitoring.report.ack_no": "לא"
+  "monitoring.report.ack_no": "לא",
+  "issues_register": {
+    "overdue": "הבעיה '{title}' פתוחה ומועד היעד שלה היה {due}",
+    "unassigned": "הבעיה '{title}' פתוחה ואינה משויכת לאיש",
+    "stale": "הבעיה '{title}' דווחה ב-{raised}; הגרסה הנוכחית היא {current}",
+    "urgent_no_due": "לבעיה הדחופה '{title}' אין מועד יעד"
+  }
 }

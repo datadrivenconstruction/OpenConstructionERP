@@ -1915,6 +1915,52 @@
           "other": "Egyéb"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Problémanyilvántartás",
+        "col_reference": "Hiv.",
+        "col_source": "Forrás",
+        "col_title": "Probléma",
+        "col_status": "Állapot",
+        "col_priority": "Prioritás",
+        "col_assignee": "Felelős",
+        "col_company": "Cég",
+        "col_due": "Határidő",
+        "col_location": "Helyszín",
+        "col_revision": "Jelezve ezen rev.-ben",
+        "empty_register": "Egy probléma sem felel meg ennek a nyilvántartásnak.",
+        "register_filename": "problemanyilvantartas"
+      },
+      "labels": {
+        "source": {
+          "punch": "Hibajegyzék-tétel",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Ütközés",
+          "bcf": "BCF-téma",
+          "inspection": "Ellenőrzés",
+          "supervision": "Felügyeleti észrevétel",
+          "task": "Feladat",
+          "defect": "Hiba",
+          "commissioning": "Üzembe helyezés",
+          "neighbour": "Szomszédi panasz",
+          "markup": "Jelölés"
+        },
+        "status": {
+          "open": "Nyitott",
+          "in_progress": "Folyamatban",
+          "resolved": "Megoldva",
+          "closed": "Lezárt"
+        },
+        "priority": {
+          "critical": "Kritikus",
+          "high": "Magas",
+          "medium": "Közepes",
+          "low": "Alacsony",
+          "none": "Nincs"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2882,5 +2928,11 @@
   "monitoring.report.findings": "Megállapítások",
   "monitoring.report.no_profile": "Nincs profil, állítson be egyet",
   "monitoring.report.ack_yes": "Igen",
-  "monitoring.report.ack_no": "Nem"
+  "monitoring.report.ack_no": "Nem",
+  "issues_register": {
+    "overdue": "A(z) '{title}' probléma nyitott, határideje {due} volt",
+    "unassigned": "A(z) '{title}' probléma nyitott, és senkihez nincs rendelve",
+    "stale": "A(z) '{title}' problémát {raised} napon jelezték; az aktuális revízió: {current}",
+    "urgent_no_due": "A(z) '{title}' sürgős problémának nincs határideje"
+  }
 }

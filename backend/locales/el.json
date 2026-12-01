@@ -1915,6 +1915,52 @@
           "other": "Άλλο"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Μητρώο θεμάτων",
+        "col_reference": "Αναφ.",
+        "col_source": "Πηγή",
+        "col_title": "Θέμα",
+        "col_status": "Κατάσταση",
+        "col_priority": "Προτεραιότητα",
+        "col_assignee": "Υπεύθυνος",
+        "col_company": "Εταιρεία",
+        "col_due": "Προθεσμία",
+        "col_location": "Τοποθεσία",
+        "col_revision": "Υποβλήθηκε στην αναθ.",
+        "empty_register": "Κανένα θέμα δεν ταιριάζει με αυτό το μητρώο.",
+        "register_filename": "mitroo-thematon"
+      },
+      "labels": {
+        "source": {
+          "punch": "Εκκρεμότητα αποπεράτωσης",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Σύγκρουση",
+          "bcf": "Θέμα BCF",
+          "inspection": "Επιθεώρηση",
+          "supervision": "Παρατήρηση επίβλεψης",
+          "task": "Εργασία",
+          "defect": "Ελάττωμα",
+          "commissioning": "Θέση σε λειτουργία",
+          "neighbour": "Παράπονο γείτονα",
+          "markup": "Σήμανση"
+        },
+        "status": {
+          "open": "Ανοιχτό",
+          "in_progress": "Σε εξέλιξη",
+          "resolved": "Επιλύθηκε",
+          "closed": "Κλειστό"
+        },
+        "priority": {
+          "critical": "Κρίσιμη",
+          "high": "Υψηλή",
+          "medium": "Μέτρια",
+          "low": "Χαμηλή",
+          "none": "Καμία"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2884,5 +2930,11 @@
   "monitoring.report.findings": "Ευρήματα",
   "monitoring.report.no_profile": "Δεν υπάρχει προφίλ, ορίστε ένα",
   "monitoring.report.ack_yes": "Ναι",
-  "monitoring.report.ack_no": "Όχι"
+  "monitoring.report.ack_no": "Όχι",
+  "issues_register": {
+    "overdue": "Το θέμα '{title}' είναι ανοιχτό και είχε προθεσμία {due}",
+    "unassigned": "Το θέμα '{title}' είναι ανοιχτό χωρίς υπεύθυνο",
+    "stale": "Το θέμα '{title}' υποβλήθηκε στις {raised}· η τρέχουσα αναθεώρηση είναι {current}",
+    "urgent_no_due": "Το επείγον θέμα '{title}' δεν έχει προθεσμία"
+  }
 }

@@ -1931,6 +1931,52 @@
           "other": "Boshqa"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Muammolar reyestri",
+        "col_reference": "Ist.",
+        "col_source": "Manba",
+        "col_title": "Muammo",
+        "col_status": "Holati",
+        "col_priority": "Ustuvorlik",
+        "col_assignee": "Mas'ul",
+        "col_company": "Kompaniya",
+        "col_due": "Muddati",
+        "col_location": "Joylashuv",
+        "col_revision": "Ko'tarilgan tahrir",
+        "empty_register": "Bu reyestrga mos muammo yo'q.",
+        "register_filename": "muammolar-reyestri"
+      },
+      "labels": {
+        "source": {
+          "punch": "Kamchilikni bartaraf etish bandi",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Kolliziya",
+          "bcf": "BCF mavzusi",
+          "inspection": "Tekshiruv",
+          "supervision": "Nazorat izohi",
+          "task": "Vazifa",
+          "defect": "Nuqson",
+          "commissioning": "Ishga tushirish-sozlash",
+          "neighbour": "Qo'shni shikoyati",
+          "markup": "Belgilash"
+        },
+        "status": {
+          "open": "Ochiq",
+          "in_progress": "Jarayonda",
+          "resolved": "Hal qilingan",
+          "closed": "Yopilgan"
+        },
+        "priority": {
+          "critical": "Kritik",
+          "high": "Yuqori",
+          "medium": "O'rta",
+          "low": "Past",
+          "none": "Yo'q"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2882,5 +2928,11 @@
   "monitoring.report.findings": "Xulosalar",
   "monitoring.report.no_profile": "Profil yoʻq, bittasini belgilang",
   "monitoring.report.ack_yes": "Ha",
-  "monitoring.report.ack_no": "Yoʻq"
+  "monitoring.report.ack_no": "Yoʻq",
+  "issues_register": {
+    "overdue": "'{title}' muammosi ochiq, muddati {due} edi",
+    "unassigned": "'{title}' muammosi ochiq, hech kimga biriktirilmagan",
+    "stale": "'{title}' muammosi {raised} sanasida ko'tarilgan; joriy tahrir {current}",
+    "urgent_no_due": "'{title}' shoshilinch muammosining muddati yo'q"
+  }
 }

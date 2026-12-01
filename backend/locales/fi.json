@@ -1915,6 +1915,52 @@
           "other": "Muu"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Ongelmarekisteri",
+        "col_reference": "Viite",
+        "col_source": "Lähde",
+        "col_title": "Ongelma",
+        "col_status": "Tila",
+        "col_priority": "Prioriteetti",
+        "col_assignee": "Vastuuhenkilö",
+        "col_company": "Yritys",
+        "col_due": "Määräaika",
+        "col_location": "Sijainti",
+        "col_revision": "Nostettu versiossa",
+        "empty_register": "Mikään ongelma ei vastaa tätä rekisteriä.",
+        "register_filename": "ongelmarekisteri"
+      },
+      "labels": {
+        "source": {
+          "punch": "Viimeistelypuute",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Törmäys",
+          "bcf": "BCF-aihe",
+          "inspection": "Tarkastus",
+          "supervision": "Valvojan huomautus",
+          "task": "Tehtävä",
+          "defect": "Virhe",
+          "commissioning": "Käyttöönotto",
+          "neighbour": "Naapurin valitus",
+          "markup": "Merkintä"
+        },
+        "status": {
+          "open": "Avoin",
+          "in_progress": "Käsittelyssä",
+          "resolved": "Ratkaistu",
+          "closed": "Suljettu"
+        },
+        "priority": {
+          "critical": "Kriittinen",
+          "high": "Korkea",
+          "medium": "Keskitaso",
+          "low": "Matala",
+          "none": "Ei mitään"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2886,5 +2932,11 @@
   "monitoring.report.findings": "Havainnot",
   "monitoring.report.no_profile": "Ei profiilia, aseta profiili",
   "monitoring.report.ack_yes": "Kyllä",
-  "monitoring.report.ack_no": "Ei"
+  "monitoring.report.ack_no": "Ei",
+  "issues_register": {
+    "overdue": "Ongelma '{title}' on avoin ja sen määräaika oli {due}",
+    "unassigned": "Ongelma '{title}' on avoin eikä sillä ole vastuuhenkilöä",
+    "stale": "Ongelma '{title}' nostettiin {raised}; nykyinen versio on {current}",
+    "urgent_no_due": "Kiireellisellä ongelmalla '{title}' ei ole määräaikaa"
+  }
 }

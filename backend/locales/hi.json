@@ -1931,6 +1931,52 @@
           "other": "अन्य"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "समस्या रजिस्टर",
+        "col_reference": "संदर्भ",
+        "col_source": "स्रोत",
+        "col_title": "समस्या",
+        "col_status": "स्थिति",
+        "col_priority": "प्राथमिकता",
+        "col_assignee": "जिम्मेदार",
+        "col_company": "कंपनी",
+        "col_due": "नियत तिथि",
+        "col_location": "स्थान",
+        "col_revision": "संशोधन में उठाई गई",
+        "empty_register": "इस रजिस्टर से कोई समस्या मेल नहीं खाती।",
+        "register_filename": "samasya-register"
+      },
+      "labels": {
+        "source": {
+          "punch": "पंच आइटम (अधूरा कार्य)",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "टकराव",
+          "bcf": "BCF विषय",
+          "inspection": "निरीक्षण",
+          "supervision": "पर्यवेक्षण टिप्पणी",
+          "task": "कार्य",
+          "defect": "दोष",
+          "commissioning": "कमीशनिंग",
+          "neighbour": "पड़ोसी की शिकायत",
+          "markup": "मार्कअप"
+        },
+        "status": {
+          "open": "खुली",
+          "in_progress": "प्रगति में",
+          "resolved": "हल हुई",
+          "closed": "बंद"
+        },
+        "priority": {
+          "critical": "गंभीर",
+          "high": "उच्च",
+          "medium": "मध्यम",
+          "low": "निम्न",
+          "none": "कोई नहीं"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2888,5 +2934,11 @@
   "monitoring.report.findings": "निष्कर्ष",
   "monitoring.report.no_profile": "कोई प्रोफ़ाइल नहीं, एक तय करें",
   "monitoring.report.ack_yes": "हाँ",
-  "monitoring.report.ack_no": "नहीं"
+  "monitoring.report.ack_no": "नहीं",
+  "issues_register": {
+    "overdue": "समस्या '{title}' खुली है और इसकी नियत तिथि {due} थी",
+    "unassigned": "समस्या '{title}' खुली है और किसी को सौंपी नहीं गई है",
+    "stale": "समस्या '{title}' {raised} को उठाई गई; वर्तमान संशोधन {current} है",
+    "urgent_no_due": "अत्यावश्यक समस्या '{title}' की कोई नियत तिथि नहीं है"
+  }
 }

@@ -1915,6 +1915,52 @@
           "other": "Друго"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Регистър на проблемите",
+        "col_reference": "Реф.",
+        "col_source": "Източник",
+        "col_title": "Проблем",
+        "col_status": "Статус",
+        "col_priority": "Приоритет",
+        "col_assignee": "Отговорник",
+        "col_company": "Фирма",
+        "col_due": "Срок",
+        "col_location": "Местоположение",
+        "col_revision": "Повдигнат в рев.",
+        "empty_register": "Няма проблеми, отговарящи на този регистър.",
+        "register_filename": "registar-na-problemite"
+      },
+      "labels": {
+        "source": {
+          "punch": "Забележка за довършване",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Колизия",
+          "bcf": "BCF тема",
+          "inspection": "Проверка",
+          "supervision": "Забележка от надзор",
+          "task": "Задача",
+          "defect": "Дефект",
+          "commissioning": "Пускане в експлоатация",
+          "neighbour": "Жалба от съсед",
+          "markup": "Маркировка"
+        },
+        "status": {
+          "open": "Отворен",
+          "in_progress": "В процес",
+          "resolved": "Решен",
+          "closed": "Затворен"
+        },
+        "priority": {
+          "critical": "Критичен",
+          "high": "Висок",
+          "medium": "Среден",
+          "low": "Нисък",
+          "none": "Няма"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2885,5 +2931,11 @@
   "monitoring.report.findings": "Констатации",
   "monitoring.report.no_profile": "Няма профил, задайте такъв",
   "monitoring.report.ack_yes": "Да",
-  "monitoring.report.ack_no": "Не"
+  "monitoring.report.ack_no": "Не",
+  "issues_register": {
+    "overdue": "Проблемът '{title}' е отворен и срокът му беше {due}",
+    "unassigned": "Проблемът '{title}' е отворен и не е възложен на никого",
+    "stale": "Проблемът '{title}' е повдигнат на {raised}; текущата ревизия е {current}",
+    "urgent_no_due": "Спешният проблем '{title}' няма срок"
+  }
 }

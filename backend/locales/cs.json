@@ -1915,6 +1915,52 @@
           "other": "Jiné"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Rejstřík problémů",
+        "col_reference": "Ref.",
+        "col_source": "Zdroj",
+        "col_title": "Problém",
+        "col_status": "Stav",
+        "col_priority": "Priorita",
+        "col_assignee": "Řešitel",
+        "col_company": "Firma",
+        "col_due": "Termín",
+        "col_location": "Umístění",
+        "col_revision": "Vznesen v rev.",
+        "empty_register": "Tomuto rejstříku neodpovídají žádné problémy.",
+        "register_filename": "rejstrik-problemu"
+      },
+      "labels": {
+        "source": {
+          "punch": "Vada k odstranění",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Kolize",
+          "bcf": "Téma BCF",
+          "inspection": "Kontrola",
+          "supervision": "Připomínka dozoru",
+          "task": "Úkol",
+          "defect": "Vada",
+          "commissioning": "Uvedení do provozu",
+          "neighbour": "Stížnost souseda",
+          "markup": "Poznámka ve výkresu"
+        },
+        "status": {
+          "open": "Otevřený",
+          "in_progress": "Rozpracovaný",
+          "resolved": "Vyřešený",
+          "closed": "Uzavřený"
+        },
+        "priority": {
+          "critical": "Kritická",
+          "high": "Vysoká",
+          "medium": "Střední",
+          "low": "Nízká",
+          "none": "Žádná"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2887,5 +2933,11 @@
   "monitoring.report.findings": "Zjištění",
   "monitoring.report.no_profile": "Žádný profil, nastavte ho",
   "monitoring.report.ack_yes": "Ano",
-  "monitoring.report.ack_no": "Ne"
+  "monitoring.report.ack_no": "Ne",
+  "issues_register": {
+    "overdue": "Problém '{title}' je otevřený a termín byl {due}",
+    "unassigned": "Problém '{title}' je otevřený a nemá přiřazenou osobu",
+    "stale": "Problém '{title}' byl vznesen {raised}; aktuální revize je {current}",
+    "urgent_no_due": "Naléhavý problém '{title}' nemá termín"
+  }
 }

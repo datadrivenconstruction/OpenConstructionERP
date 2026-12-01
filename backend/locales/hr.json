@@ -1915,6 +1915,52 @@
           "other": "Ostalo"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Registar problema",
+        "col_reference": "Ref.",
+        "col_source": "Izvor",
+        "col_title": "Problem",
+        "col_status": "Stanje",
+        "col_priority": "Prioritet",
+        "col_assignee": "Zaduženi",
+        "col_company": "Tvrtka",
+        "col_due": "Rok",
+        "col_location": "Lokacija",
+        "col_revision": "Prijavljen u rev.",
+        "empty_register": "Nijedan problem ne odgovara ovom registru.",
+        "register_filename": "registar-problema"
+      },
+      "labels": {
+        "source": {
+          "punch": "Stavka za popravak",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Kolizija",
+          "bcf": "BCF tema",
+          "inspection": "Pregled",
+          "supervision": "Primjedba nadzora",
+          "task": "Zadatak",
+          "defect": "Nedostatak",
+          "commissioning": "Puštanje u pogon",
+          "neighbour": "Pritužba susjeda",
+          "markup": "Oznaka"
+        },
+        "status": {
+          "open": "Otvoren",
+          "in_progress": "U tijeku",
+          "resolved": "Riješen",
+          "closed": "Zatvoren"
+        },
+        "priority": {
+          "critical": "Kritičan",
+          "high": "Visok",
+          "medium": "Srednji",
+          "low": "Nizak",
+          "none": "Nema"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2883,5 +2929,11 @@
   "monitoring.report.findings": "Nalazi",
   "monitoring.report.no_profile": "Nema profila, postavite ga",
   "monitoring.report.ack_yes": "Da",
-  "monitoring.report.ack_no": "Ne"
+  "monitoring.report.ack_no": "Ne",
+  "issues_register": {
+    "overdue": "Problem '{title}' je otvoren, a rok je bio {due}",
+    "unassigned": "Problem '{title}' je otvoren i nije nikome dodijeljen",
+    "stale": "Problem '{title}' prijavljen je {raised}; trenutačna revizija je {current}",
+    "urgent_no_due": "Hitan problem '{title}' nema rok"
+  }
 }

@@ -1894,6 +1894,52 @@
           "other": "Diğer"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Sorun Kaydı",
+        "col_reference": "Ref.",
+        "col_source": "Kaynak",
+        "col_title": "Sorun",
+        "col_status": "Durum",
+        "col_priority": "Öncelik",
+        "col_assignee": "Sorumlu",
+        "col_company": "Firma",
+        "col_due": "Son Tarih",
+        "col_location": "Konum",
+        "col_revision": "Açıldığı rev.",
+        "empty_register": "Bu kayıtla eşleşen sorun yok.",
+        "register_filename": "sorun-kaydi"
+      },
+      "labels": {
+        "source": {
+          "punch": "Eksik/kusur kalemi",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Çakışma",
+          "bcf": "BCF konusu",
+          "inspection": "Denetim",
+          "supervision": "Gözetim notu",
+          "task": "Görev",
+          "defect": "Kusur",
+          "commissioning": "Devreye alma",
+          "neighbour": "Komşu şikâyeti",
+          "markup": "İşaretleme"
+        },
+        "status": {
+          "open": "Açık",
+          "in_progress": "Devam ediyor",
+          "resolved": "Çözüldü",
+          "closed": "Kapalı"
+        },
+        "priority": {
+          "critical": "Kritik",
+          "high": "Yüksek",
+          "medium": "Orta",
+          "low": "Düşük",
+          "none": "Yok"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2844,5 +2890,11 @@
   "monitoring.report.findings": "Bulgular",
   "monitoring.report.no_profile": "Profil yok, bir profil belirleyin",
   "monitoring.report.ack_yes": "Evet",
-  "monitoring.report.ack_no": "Hayır"
+  "monitoring.report.ack_no": "Hayır",
+  "issues_register": {
+    "overdue": "'{title}' sorunu açık ve son tarihi {due} idi",
+    "unassigned": "'{title}' sorunu açık ve kimseye atanmamış",
+    "stale": "'{title}' sorunu {raised} tarihinde açıldı; güncel revizyon {current}",
+    "urgent_no_due": "Acil '{title}' sorununun son tarihi yok"
+  }
 }

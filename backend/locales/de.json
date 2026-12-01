@@ -1754,6 +1754,52 @@
           "other": "Sonstiges"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Vorgangsregister",
+        "col_reference": "Nr.",
+        "col_source": "Quelle",
+        "col_title": "Vorgang",
+        "col_status": "Bearbeitungsstatus",
+        "col_priority": "Priorität",
+        "col_assignee": "Bearbeiter",
+        "col_company": "Firma",
+        "col_due": "Fällig",
+        "col_location": "Ort",
+        "col_revision": "Erfasst in Rev.",
+        "empty_register": "Keine Vorgänge entsprechen diesem Register.",
+        "register_filename": "vorgangsregister"
+      },
+      "labels": {
+        "source": {
+          "punch": "Mängelpunkt",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Kollision",
+          "bcf": "BCF-Thema",
+          "inspection": "Prüfung",
+          "supervision": "Aufsichtsbemerkung",
+          "task": "Aufgabe",
+          "defect": "Mangel",
+          "commissioning": "Inbetriebnahme",
+          "neighbour": "Nachbarbeschwerde",
+          "markup": "Markierung"
+        },
+        "status": {
+          "open": "Offen",
+          "in_progress": "In Bearbeitung",
+          "resolved": "Gelöst",
+          "closed": "Geschlossen"
+        },
+        "priority": {
+          "critical": "Kritisch",
+          "high": "Hoch",
+          "medium": "Mittel",
+          "low": "Niedrig",
+          "none": "Keine"
+        }
+      }
     }
   },
   "cost_control": {
@@ -2859,5 +2905,11 @@
   "monitoring.report.findings": "Befunde",
   "monitoring.report.no_profile": "Kein Profil, bitte festlegen",
   "monitoring.report.ack_yes": "Ja",
-  "monitoring.report.ack_no": "Nein"
+  "monitoring.report.ack_no": "Nein",
+  "issues_register": {
+    "overdue": "Vorgang '{title}' ist offen und war fällig am {due}",
+    "unassigned": "Vorgang '{title}' ist offen und niemandem zugewiesen",
+    "stale": "Vorgang '{title}' wurde zu Revision {raised} erfasst; aktuell gilt {current}",
+    "urgent_no_due": "Dringender Vorgang '{title}' hat keinen Fälligkeitstermin"
+  }
 }

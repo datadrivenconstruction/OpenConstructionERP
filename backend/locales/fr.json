@@ -1915,6 +1915,52 @@
           "other": "Autre"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Registre des problèmes",
+        "col_reference": "Réf.",
+        "col_source": "Origine",
+        "col_title": "Problème",
+        "col_status": "Statut",
+        "col_priority": "Priorité",
+        "col_assignee": "Responsable",
+        "col_company": "Entreprise",
+        "col_due": "Échéance",
+        "col_location": "Localisation",
+        "col_revision": "Signalé en rév.",
+        "empty_register": "Aucun problème ne correspond à ce registre.",
+        "register_filename": "registre-des-problemes"
+      },
+      "labels": {
+        "source": {
+          "punch": "Point de réserve",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Conflit",
+          "bcf": "Sujet BCF",
+          "inspection": "Contrôle",
+          "supervision": "Remarque de supervision",
+          "task": "Tâche",
+          "defect": "Défaut",
+          "commissioning": "Mise en service",
+          "neighbour": "Plainte de voisinage",
+          "markup": "Annotation"
+        },
+        "status": {
+          "open": "Ouvert",
+          "in_progress": "En cours",
+          "resolved": "Résolu",
+          "closed": "Clos"
+        },
+        "priority": {
+          "critical": "Critique",
+          "high": "Haute",
+          "medium": "Moyenne",
+          "low": "Basse",
+          "none": "Aucune"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2859,5 +2905,11 @@
   "monitoring.report.findings": "Constats",
   "monitoring.report.no_profile": "Aucun profil, en définir un",
   "monitoring.report.ack_yes": "Oui",
-  "monitoring.report.ack_no": "Non"
+  "monitoring.report.ack_no": "Non",
+  "issues_register": {
+    "overdue": "Le problème '{title}' est ouvert et était dû le {due}",
+    "unassigned": "Le problème '{title}' est ouvert sans personne assignée",
+    "stale": "Le problème '{title}' a été signalé le {raised} ; la révision actuelle est {current}",
+    "urgent_no_due": "Le problème urgent '{title}' n'a pas d'échéance"
+  }
 }

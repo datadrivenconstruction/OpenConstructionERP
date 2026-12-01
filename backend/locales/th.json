@@ -1915,6 +1915,52 @@
           "other": "อื่นๆ"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "ทะเบียนประเด็น",
+        "col_reference": "อ้างอิง",
+        "col_source": "แหล่งที่มา",
+        "col_title": "ประเด็น",
+        "col_status": "สถานะ",
+        "col_priority": "ลำดับความสำคัญ",
+        "col_assignee": "ผู้รับผิดชอบ",
+        "col_company": "บริษัท",
+        "col_due": "กำหนดส่ง",
+        "col_location": "สถานที่",
+        "col_revision": "แจ้งในฉบับแก้ไข",
+        "empty_register": "ไม่มีประเด็นที่ตรงกับทะเบียนนี้",
+        "register_filename": "thabian-praden"
+      },
+      "labels": {
+        "source": {
+          "punch": "รายการแก้ไขงานค้าง",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "ความขัดแย้งของแบบ",
+          "bcf": "หัวข้อ BCF",
+          "inspection": "การตรวจสอบ",
+          "supervision": "ข้อสังเกตจากผู้ควบคุมงาน",
+          "task": "งาน",
+          "defect": "ข้อบกพร่อง",
+          "commissioning": "การทดสอบเดินระบบ",
+          "neighbour": "ข้อร้องเรียนจากเพื่อนบ้าน",
+          "markup": "มาร์กอัป"
+        },
+        "status": {
+          "open": "เปิด",
+          "in_progress": "กำลังดำเนินการ",
+          "resolved": "แก้ไขแล้ว",
+          "closed": "ปิด"
+        },
+        "priority": {
+          "critical": "วิกฤต",
+          "high": "สูง",
+          "medium": "ปานกลาง",
+          "low": "ต่ำ",
+          "none": "ไม่มี"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2878,5 +2924,11 @@
   "monitoring.report.findings": "ข้อค้นพบ",
   "monitoring.report.no_profile": "ไม่มีโปรไฟล์ กรุณาตั้งค่า",
   "monitoring.report.ack_yes": "ใช่",
-  "monitoring.report.ack_no": "ไม่ใช่"
+  "monitoring.report.ack_no": "ไม่ใช่",
+  "issues_register": {
+    "overdue": "ประเด็น '{title}' ยังเปิดอยู่และครบกำหนดเมื่อ {due}",
+    "unassigned": "ประเด็น '{title}' ยังเปิดอยู่และไม่มีผู้รับผิดชอบ",
+    "stale": "ประเด็น '{title}' ถูกแจ้งเมื่อ {raised} ฉบับแก้ไขปัจจุบันคือ {current}",
+    "urgent_no_due": "ประเด็นเร่งด่วน '{title}' ไม่มีกำหนดส่ง"
+  }
 }

@@ -1931,6 +1931,52 @@
           "other": "Башка"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Маселелер реестри",
+        "col_reference": "Шилт.",
+        "col_source": "Булак",
+        "col_title": "Маселе",
+        "col_status": "Абалы",
+        "col_priority": "Артыкчылык",
+        "col_assignee": "Жооптуу",
+        "col_company": "Компания",
+        "col_due": "Мөөнөтү",
+        "col_location": "Жайгашкан жери",
+        "col_revision": "Көтөрүлгөн редакция",
+        "empty_register": "Бул реестрге туура келген маселе жок.",
+        "register_filename": "maseleler-reestri"
+      },
+      "labels": {
+        "source": {
+          "punch": "Кемчиликти оңдоо пункту",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Коллизия",
+          "bcf": "BCF темасы",
+          "inspection": "Текшерүү",
+          "supervision": "Көзөмөл эскертүүсү",
+          "task": "Тапшырма",
+          "defect": "Кемчилик",
+          "commissioning": "Ишке киргизүү-жөнгө салуу",
+          "neighbour": "Кошунанын даттануусу",
+          "markup": "Белгилөө"
+        },
+        "status": {
+          "open": "Ачык",
+          "in_progress": "Аткарылууда",
+          "resolved": "Чечилди",
+          "closed": "Жабык"
+        },
+        "priority": {
+          "critical": "Критикалык",
+          "high": "Жогору",
+          "medium": "Орто",
+          "low": "Төмөн",
+          "none": "Жок"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2884,5 +2930,11 @@
   "monitoring.report.findings": "Корутундулар",
   "monitoring.report.no_profile": "Профиль жок, бирин коюңуз",
   "monitoring.report.ack_yes": "Ооба",
-  "monitoring.report.ack_no": "Жок"
+  "monitoring.report.ack_no": "Жок",
+  "issues_register": {
+    "overdue": "'{title}' маселеси ачык, анын мөөнөтү {due} болгон",
+    "unassigned": "'{title}' маселеси ачык, эч кимге дайындалган эмес",
+    "stale": "'{title}' маселеси {raised} күнү көтөрүлгөн; учурдагы редакция {current}",
+    "urgent_no_due": "'{title}' шашылыш маселесинин мөөнөтү жок"
+  }
 }

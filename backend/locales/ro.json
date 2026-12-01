@@ -1915,6 +1915,52 @@
           "other": "Altele"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Registrul problemelor",
+        "col_reference": "Ref.",
+        "col_source": "Sursă",
+        "col_title": "Problemă",
+        "col_status": "Stare",
+        "col_priority": "Prioritate",
+        "col_assignee": "Responsabil",
+        "col_company": "Companie",
+        "col_due": "Termen",
+        "col_location": "Locație",
+        "col_revision": "Ridicată în rev.",
+        "empty_register": "Nicio problemă nu corespunde acestui registru.",
+        "register_filename": "registrul-problemelor"
+      },
+      "labels": {
+        "source": {
+          "punch": "Punct de remediat",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Coliziune",
+          "bcf": "Subiect BCF",
+          "inspection": "Inspecție",
+          "supervision": "Observație de supraveghere",
+          "task": "Sarcină",
+          "defect": "Defecțiune",
+          "commissioning": "Punere în funcțiune",
+          "neighbour": "Reclamație de la vecini",
+          "markup": "Marcaj"
+        },
+        "status": {
+          "open": "Deschisă",
+          "in_progress": "În curs",
+          "resolved": "Rezolvată",
+          "closed": "Închisă"
+        },
+        "priority": {
+          "critical": "Critică",
+          "high": "Ridicată",
+          "medium": "Medie",
+          "low": "Scăzută",
+          "none": "Niciuna"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2883,5 +2929,11 @@
   "monitoring.report.findings": "Constatări",
   "monitoring.report.no_profile": "Niciun profil, setați unul",
   "monitoring.report.ack_yes": "Da",
-  "monitoring.report.ack_no": "Nu"
+  "monitoring.report.ack_no": "Nu",
+  "issues_register": {
+    "overdue": "Problema '{title}' este deschisă și termenul era {due}",
+    "unassigned": "Problema '{title}' este deschisă fără persoană alocată",
+    "stale": "Problema '{title}' a fost ridicată la {raised}; revizia curentă este {current}",
+    "urgent_no_due": "Problema urgentă '{title}' nu are termen"
+  }
 }

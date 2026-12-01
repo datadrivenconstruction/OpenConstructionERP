@@ -1915,6 +1915,52 @@
           "other": "Inne"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Rejestr zgłoszeń",
+        "col_reference": "Ref.",
+        "col_source": "Źródło",
+        "col_title": "Zgłoszenie",
+        "col_status": "Stan",
+        "col_priority": "Priorytet",
+        "col_assignee": "Osoba odpowiedzialna",
+        "col_company": "Firma",
+        "col_due": "Termin",
+        "col_location": "Lokalizacja",
+        "col_revision": "Zgłoszono w rew.",
+        "empty_register": "Żadne zgłoszenie nie pasuje do tego rejestru.",
+        "register_filename": "rejestr-zgloszen"
+      },
+      "labels": {
+        "source": {
+          "punch": "Usterka do usunięcia",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Kolizja",
+          "bcf": "Temat BCF",
+          "inspection": "Inspekcja",
+          "supervision": "Uwaga nadzoru",
+          "task": "Zadanie",
+          "defect": "Wada",
+          "commissioning": "Rozruch",
+          "neighbour": "Skarga sąsiadów",
+          "markup": "Adnotacja"
+        },
+        "status": {
+          "open": "Otwarte",
+          "in_progress": "W toku",
+          "resolved": "Rozwiązane",
+          "closed": "Zamknięte"
+        },
+        "priority": {
+          "critical": "Krytyczny",
+          "high": "Wysoki",
+          "medium": "Średni",
+          "low": "Niski",
+          "none": "Brak"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2860,5 +2906,11 @@
   "monitoring.report.findings": "Ustalenia",
   "monitoring.report.no_profile": "Brak profilu, ustaw go",
   "monitoring.report.ack_yes": "Tak",
-  "monitoring.report.ack_no": "Nie"
+  "monitoring.report.ack_no": "Nie",
+  "issues_register": {
+    "overdue": "Zgłoszenie '{title}' jest otwarte, a termin upłynął {due}",
+    "unassigned": "Zgłoszenie '{title}' jest otwarte i nikomu nieprzypisane",
+    "stale": "Zgłoszenie '{title}' utworzono {raised}; bieżąca rewizja to {current}",
+    "urgent_no_due": "Pilne zgłoszenie '{title}' nie ma terminu"
+  }
 }

@@ -1915,6 +1915,52 @@
           "other": "その他"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "課題台帳",
+        "col_reference": "参照",
+        "col_source": "発生源",
+        "col_title": "課題",
+        "col_status": "ステータス",
+        "col_priority": "優先度",
+        "col_assignee": "担当者",
+        "col_company": "会社",
+        "col_due": "期限",
+        "col_location": "場所",
+        "col_revision": "提起時リビジョン",
+        "empty_register": "この台帳に一致する課題はありません。",
+        "register_filename": "kadai-daicho"
+      },
+      "labels": {
+        "source": {
+          "punch": "パンチリスト項目",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "干渉",
+          "bcf": "BCFトピック",
+          "inspection": "検査",
+          "supervision": "監理所見",
+          "task": "タスク",
+          "defect": "不具合",
+          "commissioning": "試運転",
+          "neighbour": "近隣苦情",
+          "markup": "マークアップ"
+        },
+        "status": {
+          "open": "未対応",
+          "in_progress": "進行中",
+          "resolved": "解決済み",
+          "closed": "完了"
+        },
+        "priority": {
+          "critical": "重大",
+          "high": "高",
+          "medium": "中",
+          "low": "低",
+          "none": "なし"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2878,5 +2924,11 @@
   "monitoring.report.findings": "所見",
   "monitoring.report.no_profile": "プロファイルがありません。設定してください",
   "monitoring.report.ack_yes": "はい",
-  "monitoring.report.ack_no": "いいえ"
+  "monitoring.report.ack_no": "いいえ",
+  "issues_register": {
+    "overdue": "課題「{title}」は未完了で、期限は {due} でした",
+    "unassigned": "課題「{title}」は未完了で、担当者が割り当てられていません",
+    "stale": "課題「{title}」は {raised} に提起されました。現在のリビジョンは {current} です",
+    "urgent_no_due": "緊急課題「{title}」には期限が設定されていません"
+  }
 }

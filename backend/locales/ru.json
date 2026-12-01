@@ -1754,6 +1754,52 @@
           "other": "Прочее"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Реестр замечаний",
+        "col_reference": "Ссылка",
+        "col_source": "Источник",
+        "col_title": "Замечание",
+        "col_status": "Статус",
+        "col_priority": "Приоритет",
+        "col_assignee": "Исполнитель",
+        "col_company": "Компания",
+        "col_due": "Срок",
+        "col_location": "Место",
+        "col_revision": "Создано в рев.",
+        "empty_register": "Нет замечаний, соответствующих этому реестру.",
+        "register_filename": "reestr-zamechaniy"
+      },
+      "labels": {
+        "source": {
+          "punch": "Пункт списка недоделок",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Коллизия",
+          "bcf": "Тема BCF",
+          "inspection": "Инспекция",
+          "supervision": "Замечание надзора",
+          "task": "Задача",
+          "defect": "Дефект",
+          "commissioning": "Пусконаладка",
+          "neighbour": "Жалоба соседей",
+          "markup": "Пометка"
+        },
+        "status": {
+          "open": "Открыто",
+          "in_progress": "В работе",
+          "resolved": "Решено",
+          "closed": "Закрыто"
+        },
+        "priority": {
+          "critical": "Критический",
+          "high": "Высокий",
+          "medium": "Средний",
+          "low": "Низкий",
+          "none": "Нет"
+        }
+      }
     }
   },
   "cost_control": {
@@ -2854,5 +2900,11 @@
   "monitoring.report.findings": "Выводы",
   "monitoring.report.no_profile": "Профиля нет, задайте его",
   "monitoring.report.ack_yes": "Да",
-  "monitoring.report.ack_no": "Нет"
+  "monitoring.report.ack_no": "Нет",
+  "issues_register": {
+    "overdue": "Замечание '{title}' открыто, срок был {due}",
+    "unassigned": "Замечание '{title}' открыто, исполнитель не назначен",
+    "stale": "Замечание '{title}' создано {raised}; текущая ревизия — {current}",
+    "urgent_no_due": "У срочного замечания '{title}' нет срока"
+  }
 }

@@ -1915,6 +1915,52 @@
           "other": "Annet"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Saksregister",
+        "col_reference": "Ref.",
+        "col_source": "Kilde",
+        "col_title": "Sak",
+        "col_status": "Tilstand",
+        "col_priority": "Prioritet",
+        "col_assignee": "Ansvarlig",
+        "col_company": "Firma",
+        "col_due": "Frist",
+        "col_location": "Plassering",
+        "col_revision": "Opprettet i rev.",
+        "empty_register": "Ingen saker samsvarer med dette registeret.",
+        "register_filename": "saksregister"
+      },
+      "labels": {
+        "source": {
+          "punch": "Avviksliste-punkt",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Kollisjon",
+          "bcf": "BCF-emne",
+          "inspection": "Inspeksjon",
+          "supervision": "Tilsynsmerknad",
+          "task": "Oppgave",
+          "defect": "Mangel",
+          "commissioning": "Igangkjøring",
+          "neighbour": "Naboklage",
+          "markup": "Markering"
+        },
+        "status": {
+          "open": "Åpen",
+          "in_progress": "Pågår",
+          "resolved": "Løst",
+          "closed": "Lukket"
+        },
+        "priority": {
+          "critical": "Kritisk",
+          "high": "Høy",
+          "medium": "Middels",
+          "low": "Lav",
+          "none": "Ingen"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2883,5 +2929,11 @@
   "monitoring.report.findings": "Funn",
   "monitoring.report.no_profile": "Ingen profil, angi en",
   "monitoring.report.ack_yes": "Ja",
-  "monitoring.report.ack_no": "Nei"
+  "monitoring.report.ack_no": "Nei",
+  "issues_register": {
+    "overdue": "Saken '{title}' er åpen og hadde frist {due}",
+    "unassigned": "Saken '{title}' er åpen uten ansvarlig",
+    "stale": "Saken '{title}' ble opprettet {raised}; gjeldende revisjon er {current}",
+    "urgent_no_due": "Hastesaken '{title}' har ingen frist"
+  }
 }

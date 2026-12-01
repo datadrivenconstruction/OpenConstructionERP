@@ -1915,6 +1915,52 @@
           "other": "Övrigt"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Ärenderegister",
+        "col_reference": "Ref.",
+        "col_source": "Källa",
+        "col_title": "Ärende",
+        "col_status": "Läge",
+        "col_priority": "Prioritet",
+        "col_assignee": "Ansvarig",
+        "col_company": "Företag",
+        "col_due": "Förfaller",
+        "col_location": "Plats",
+        "col_revision": "Skapat i rev.",
+        "empty_register": "Inga ärenden matchar detta register.",
+        "register_filename": "arenderegister"
+      },
+      "labels": {
+        "source": {
+          "punch": "Anmärkningspunkt",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Kollision",
+          "bcf": "BCF-ärende",
+          "inspection": "Besiktning",
+          "supervision": "Kontrollanmärkning",
+          "task": "Uppgift",
+          "defect": "Defekt",
+          "commissioning": "Driftsättning",
+          "neighbour": "Grannklagomål",
+          "markup": "Markering"
+        },
+        "status": {
+          "open": "Öppen",
+          "in_progress": "Pågående",
+          "resolved": "Löst",
+          "closed": "Stängd"
+        },
+        "priority": {
+          "critical": "Kritisk",
+          "high": "Hög",
+          "medium": "Medel",
+          "low": "Låg",
+          "none": "Ingen"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2882,5 +2928,11 @@
   "monitoring.report.findings": "Iakttagelser",
   "monitoring.report.no_profile": "Ingen profil, ange en",
   "monitoring.report.ack_yes": "Ja",
-  "monitoring.report.ack_no": "Nej"
+  "monitoring.report.ack_no": "Nej",
+  "issues_register": {
+    "overdue": "Ärendet '{title}' är öppet och hade förfallodatum {due}",
+    "unassigned": "Ärendet '{title}' är öppet utan ansvarig",
+    "stale": "Ärendet '{title}' skapades {raised}; aktuell revision är {current}",
+    "urgent_no_due": "Det brådskande ärendet '{title}' saknar förfallodatum"
+  }
 }

@@ -1829,6 +1829,52 @@
           "other": "অন্যান্য"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "সমস্যার নিবন্ধন",
+        "col_reference": "সূত্র",
+        "col_source": "উৎস",
+        "col_title": "সমস্যা",
+        "col_status": "অবস্থা",
+        "col_priority": "অগ্রাধিকার",
+        "col_assignee": "দায়িত্বপ্রাপ্ত",
+        "col_company": "কোম্পানি",
+        "col_due": "শেষ তারিখ",
+        "col_location": "অবস্থান",
+        "col_revision": "যে সংস্করণে উত্থাপিত",
+        "empty_register": "এই নিবন্ধনের সাথে কোনো সমস্যা মেলেনি।",
+        "register_filename": "somossha-nibondhon"
+      },
+      "labels": {
+        "source": {
+          "punch": "ত্রুটি সংশোধন আইটেম",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "সংঘাত",
+          "bcf": "BCF বিষয়",
+          "inspection": "পরিদর্শন",
+          "supervision": "তত্ত্বাবধান মন্তব্য",
+          "task": "কাজ",
+          "defect": "ত্রুটি",
+          "commissioning": "কমিশনিং",
+          "neighbour": "প্রতিবেশীর অভিযোগ",
+          "markup": "মার্কআপ"
+        },
+        "status": {
+          "open": "খোলা",
+          "in_progress": "চলমান",
+          "resolved": "সমাধানকৃত",
+          "closed": "বন্ধ"
+        },
+        "priority": {
+          "critical": "সংকটজনক",
+          "high": "উচ্চ",
+          "medium": "মাঝারি",
+          "low": "নিম্ন",
+          "none": "নেই"
+        }
+      }
     }
   },
   "property_dev": {
@@ -2307,5 +2353,11 @@
   "monitoring.report.findings": "পর্যবেক্ষণ",
   "monitoring.report.no_profile": "কোনো প্রোফাইল নেই, একটি ঠিক করুন",
   "monitoring.report.ack_yes": "হ্যাঁ",
-  "monitoring.report.ack_no": "না"
+  "monitoring.report.ack_no": "না",
+  "issues_register": {
+    "overdue": "সমস্যা '{title}' খোলা আছে এবং এর শেষ তারিখ ছিল {due}",
+    "unassigned": "সমস্যা '{title}' খোলা আছে কিন্তু কাউকে দায়িত্ব দেওয়া হয়নি",
+    "stale": "সমস্যা '{title}' {raised} তারিখে উত্থাপিত হয়েছে; বর্তমান সংস্করণ {current}",
+    "urgent_no_due": "জরুরি সমস্যা '{title}'-এর কোনো শেষ তারিখ নেই"
+  }
 }

@@ -1915,6 +1915,52 @@
           "other": "Iba pa"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Rehistro ng mga Isyu",
+        "col_reference": "Sanggunian",
+        "col_source": "Pinagmulan",
+        "col_title": "Isyu",
+        "col_status": "Katayuan",
+        "col_priority": "Prayoridad",
+        "col_assignee": "Nakatalaga",
+        "col_company": "Kumpanya",
+        "col_due": "Takdang Petsa",
+        "col_location": "Lokasyon",
+        "col_revision": "Iniulat sa rev.",
+        "empty_register": "Walang isyung tumutugma sa rehistrong ito.",
+        "register_filename": "rehistro-ng-isyu"
+      },
+      "labels": {
+        "source": {
+          "punch": "Aytem sa punch list",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Banggaan",
+          "bcf": "Paksa ng BCF",
+          "inspection": "Inspeksyon",
+          "supervision": "Puna ng superbisyon",
+          "task": "Gawain",
+          "defect": "Depekto",
+          "commissioning": "Komisyoning",
+          "neighbour": "Reklamo ng kapitbahay",
+          "markup": "Marka"
+        },
+        "status": {
+          "open": "Bukas",
+          "in_progress": "Isinasagawa",
+          "resolved": "Nalutas",
+          "closed": "Sarado"
+        },
+        "priority": {
+          "critical": "Kritikal",
+          "high": "Mataas",
+          "medium": "Katamtaman",
+          "low": "Mababa",
+          "none": "Wala"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2894,5 +2940,11 @@
   "monitoring.report.findings": "Mga natuklasan",
   "monitoring.report.no_profile": "Walang profile, magtakda ng isa",
   "monitoring.report.ack_yes": "Oo",
-  "monitoring.report.ack_no": "Hindi"
+  "monitoring.report.ack_no": "Hindi",
+  "issues_register": {
+    "overdue": "Bukas ang isyung '{title}' at ang takdang petsa ay {due}",
+    "unassigned": "Bukas ang isyung '{title}' at walang nakatalaga",
+    "stale": "Naiulat ang isyung '{title}' noong {raised}; ang kasalukuyang rebisyon ay {current}",
+    "urgent_no_due": "Ang agarang isyung '{title}' ay walang takdang petsa"
+  }
 }

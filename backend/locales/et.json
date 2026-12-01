@@ -1915,6 +1915,52 @@
           "other": "Muu"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Probleemide register",
+        "col_reference": "Viide",
+        "col_source": "Allikas",
+        "col_title": "Probleem",
+        "col_status": "Olek",
+        "col_priority": "Prioriteet",
+        "col_assignee": "Vastutaja",
+        "col_company": "Ettevõte",
+        "col_due": "Tähtaeg",
+        "col_location": "Asukoht",
+        "col_revision": "Tõstatatud red.",
+        "empty_register": "Sellele registrile ei vasta ükski probleem.",
+        "register_filename": "probleemide-register"
+      },
+      "labels": {
+        "source": {
+          "punch": "Puuduse kõrvaldamine",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Kokkupõrge",
+          "bcf": "BCF-teema",
+          "inspection": "Kontroll",
+          "supervision": "Järelevalve märkus",
+          "task": "Ülesanne",
+          "defect": "Defekt",
+          "commissioning": "Kasutuselevõtt",
+          "neighbour": "Naabri kaebus",
+          "markup": "Märgistus"
+        },
+        "status": {
+          "open": "Avatud",
+          "in_progress": "Töös",
+          "resolved": "Lahendatud",
+          "closed": "Suletud"
+        },
+        "priority": {
+          "critical": "Kriitiline",
+          "high": "Kõrge",
+          "medium": "Keskmine",
+          "low": "Madal",
+          "none": "Puudub"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2884,5 +2930,11 @@
   "monitoring.report.findings": "Järeldused",
   "monitoring.report.no_profile": "Profiil puudub, määrake see",
   "monitoring.report.ack_yes": "Jah",
-  "monitoring.report.ack_no": "Ei"
+  "monitoring.report.ack_no": "Ei",
+  "issues_register": {
+    "overdue": "Probleem '{title}' on avatud ja selle tähtaeg oli {due}",
+    "unassigned": "Probleem '{title}' on avatud ja vastutajat pole määratud",
+    "stale": "Probleem '{title}' tõstatati {raised}; praegune redaktsioon on {current}",
+    "urgent_no_due": "Kiireloomulisel probleemil '{title}' puudub tähtaeg"
+  }
 }

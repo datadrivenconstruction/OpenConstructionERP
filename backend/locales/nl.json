@@ -1915,6 +1915,52 @@
           "other": "Overig"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Registratie van meldingen",
+        "col_reference": "Ref.",
+        "col_source": "Bron",
+        "col_title": "Melding",
+        "col_status": "Stand",
+        "col_priority": "Prioriteit",
+        "col_assignee": "Toegewezen aan",
+        "col_company": "Bedrijf",
+        "col_due": "Deadline",
+        "col_location": "Locatie",
+        "col_revision": "Gemeld op rev.",
+        "empty_register": "Geen meldingen komen overeen met dit register.",
+        "register_filename": "meldingenregister"
+      },
+      "labels": {
+        "source": {
+          "punch": "Restpunt",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Botsing",
+          "bcf": "BCF-onderwerp",
+          "inspection": "Inspectie",
+          "supervision": "Toezichtopmerking",
+          "task": "Taak",
+          "defect": "Gebrek",
+          "commissioning": "Inbedrijfstelling",
+          "neighbour": "Klacht van buren",
+          "markup": "Markering"
+        },
+        "status": {
+          "open": "Open",
+          "in_progress": "In behandeling",
+          "resolved": "Opgelost",
+          "closed": "Gesloten"
+        },
+        "priority": {
+          "critical": "Kritiek",
+          "high": "Hoog",
+          "medium": "Gemiddeld",
+          "low": "Laag",
+          "none": "Geen"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2857,5 +2903,11 @@
   "monitoring.report.findings": "Bevindingen",
   "monitoring.report.no_profile": "Geen profiel, stel er een in",
   "monitoring.report.ack_yes": "Ja",
-  "monitoring.report.ack_no": "Nee"
+  "monitoring.report.ack_no": "Nee",
+  "issues_register": {
+    "overdue": "Punt '{title}' is open en had als deadline {due}",
+    "unassigned": "Punt '{title}' is open en aan niemand toegewezen",
+    "stale": "Punt '{title}' is gemeld op {raised}; de huidige revisie is {current}",
+    "urgent_no_due": "Spoedpunt '{title}' heeft geen deadline"
+  }
 }

@@ -1775,6 +1775,52 @@
           "other": "سایر"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "فهرست مشکلات",
+        "col_reference": "ارجاع",
+        "col_source": "منبع",
+        "col_title": "مشکل",
+        "col_status": "وضعیت",
+        "col_priority": "اولویت",
+        "col_assignee": "مسئول",
+        "col_company": "شرکت",
+        "col_due": "سررسید",
+        "col_location": "محل",
+        "col_revision": "ثبت‌شده در بازنگری",
+        "empty_register": "هیچ مشکلی با این فهرست مطابقت ندارد.",
+        "register_filename": "fehrest-moshkelat"
+      },
+      "labels": {
+        "source": {
+          "punch": "مورد رفع نواقص",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "تداخل",
+          "bcf": "موضوع BCF",
+          "inspection": "بازرسی",
+          "supervision": "ملاحظه نظارت",
+          "task": "وظیفه",
+          "defect": "عیب",
+          "commissioning": "راه‌اندازی آزمایشی",
+          "neighbour": "شکایت همسایه",
+          "markup": "نشانه‌گذاری"
+        },
+        "status": {
+          "open": "باز",
+          "in_progress": "در حال انجام",
+          "resolved": "حل‌شده",
+          "closed": "بسته"
+        },
+        "priority": {
+          "critical": "بحرانی",
+          "high": "زیاد",
+          "medium": "متوسط",
+          "low": "کم",
+          "none": "هیچ"
+        }
+      }
     }
   },
   "cost_control": {
@@ -2884,5 +2930,11 @@
   "monitoring.report.findings": "یافته‌ها",
   "monitoring.report.no_profile": "پروفایلی نیست، یکی تعیین کنید",
   "monitoring.report.ack_yes": "بله",
-  "monitoring.report.ack_no": "خیر"
+  "monitoring.report.ack_no": "خیر",
+  "issues_register": {
+    "overdue": "مشکل '{title}' باز است و سررسید آن {due} بود",
+    "unassigned": "مشکل '{title}' باز است و به کسی واگذار نشده است",
+    "stale": "مشکل '{title}' در تاریخ {raised} ثبت شده است؛ بازنگری فعلی {current} است",
+    "urgent_no_due": "مشکل فوری '{title}' تاریخ سررسید ندارد"
+  }
 }

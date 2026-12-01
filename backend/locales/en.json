@@ -1775,6 +1775,52 @@
           "other": "Other"
         }
       }
+    },
+    "issues_register": {
+      "strings": {
+        "register_title": "Issues Register",
+        "col_reference": "Ref.",
+        "col_source": "Source",
+        "col_title": "Issue",
+        "col_status": "Status",
+        "col_priority": "Priority",
+        "col_assignee": "Assignee",
+        "col_company": "Company",
+        "col_due": "Due",
+        "col_location": "Location",
+        "col_revision": "Raised on rev.",
+        "empty_register": "No issues match this register.",
+        "register_filename": "issues-register"
+      },
+      "labels": {
+        "source": {
+          "punch": "Punch item",
+          "ncr": "NCR",
+          "rfi": "RFI",
+          "clash": "Clash",
+          "bcf": "BCF topic",
+          "inspection": "Inspection",
+          "supervision": "Supervision remark",
+          "task": "Task",
+          "defect": "Defect",
+          "commissioning": "Commissioning",
+          "neighbour": "Neighbour complaint",
+          "markup": "Markup"
+        },
+        "status": {
+          "open": "Open",
+          "in_progress": "In progress",
+          "resolved": "Resolved",
+          "closed": "Closed"
+        },
+        "priority": {
+          "critical": "Critical",
+          "high": "High",
+          "medium": "Medium",
+          "low": "Low",
+          "none": "None"
+        }
+      }
     }
   },
   "cost_control": {
@@ -2901,5 +2947,11 @@
   "monitoring.report.findings": "Findings",
   "monitoring.report.no_profile": "No profile, set one",
   "monitoring.report.ack_yes": "Yes",
-  "monitoring.report.ack_no": "No"
+  "monitoring.report.ack_no": "No",
+  "issues_register": {
+    "overdue": "Issue '{title}' is open and was due on {due}",
+    "unassigned": "Issue '{title}' is open with nobody assigned",
+    "stale": "Issue '{title}' was raised on {raised}; the current revision is {current}",
+    "urgent_no_due": "Urgent issue '{title}' has no due date"
+  }
 }
