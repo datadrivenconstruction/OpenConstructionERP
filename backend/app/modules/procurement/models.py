@@ -384,6 +384,31 @@ class GoodsReceiptItem(Base):
         return f"<GoodsReceiptItem recv={self.quantity_received} rej={self.quantity_rejected}>"
 
 
+def accepted_quantity(received: object, rejected: object) -> Decimal:
+    """Received minus rejected on one receipt line, never below zero: what stays on site."""
+
+    def _dec(raw: object) -> Decimal:
+        try:
+            return Decimal(str(raw or "0"))
+        except (InvalidOperation, ValueError, TypeError):
+            return Decimal("0")
+
+    return max(_dec(received) - _dec(rejected), Decimal("0"))
+
+
+def accepted_quantity_sql():
+    """SQL twin of :func:`accepted_quantity` for receipt sums (float, like ``numeric_value``)."""
+    from sqlalchemy import func
+
+    from app.core.sql_numeric import numeric_value
+
+    return func.greatest(
+        func.coalesce(numeric_value(GoodsReceiptItem.quantity_received), 0)
+        - func.coalesce(numeric_value(GoodsReceiptItem.quantity_rejected), 0),
+        0,
+    )
+
+
 class GoodsReceiptCertificate(Base):
     """An inspection document delivered with the material on one receipt line.
 

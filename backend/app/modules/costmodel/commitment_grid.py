@@ -257,6 +257,8 @@ async def figures_by_cost_line(
 ) -> dict[str, LineFigures]:
     """Committed and received quantity and value per cost line, in project currency.
 
+    Received counts accepted goods only (received minus rejected at receipt).
+
     Pass ``sources`` to also collect, per cost line, the order items and
     subcontract lines the figures come from.
     """
@@ -271,7 +273,13 @@ async def figures_by_cost_line(
     acc: dict[str, LineFigures] = {}
 
     try:
-        from app.modules.procurement.models import GoodsReceipt, GoodsReceiptItem, PurchaseOrder, PurchaseOrderItem
+        from app.modules.procurement.models import (
+            GoodsReceipt,
+            GoodsReceiptItem,
+            PurchaseOrder,
+            PurchaseOrderItem,
+            accepted_quantity,
+        )
     except ImportError:  # pragma: no cover - procurement not installed
         PurchaseOrder = None  # noqa: N806
     if PurchaseOrder is not None:
@@ -326,7 +334,11 @@ async def figures_by_cost_line(
         if rate_by_item:
             received_rows = (
                 await session.execute(
-                    select(GoodsReceiptItem.po_item_id, GoodsReceiptItem.quantity_received)
+                    select(
+                        GoodsReceiptItem.po_item_id,
+                        GoodsReceiptItem.quantity_received,
+                        GoodsReceiptItem.quantity_rejected,
+                    )
                     .join(GoodsReceipt, GoodsReceipt.id == GoodsReceiptItem.receipt_id)
                     .where(
                         GoodsReceipt.status == "confirmed",
@@ -334,9 +346,9 @@ async def figures_by_cost_line(
                     )
                 )
             ).all()
-            for po_item_id, qty_received in received_rows:
+            for po_item_id, qty_received, qty_rejected in received_rows:
                 rate, ccy = rate_by_item[po_item_id]
-                qty = _dec(qty_received)
+                qty = accepted_quantity(qty_received, qty_rejected)
                 _spread(
                     acc,
                     vectors[str(po_item_id)],

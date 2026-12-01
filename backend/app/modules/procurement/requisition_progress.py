@@ -9,8 +9,8 @@ The figures are read from the documents that carry them, not from counters:
   cancelled, plus the external order lines reported for it that are not
   cancelled. Several orders per line, part quantities and one order holding
   lines of several requisitions all fall out of that sum.
-* **received** is the sum of confirmed goods receipt lines against those order
-  lines, plus what the external system reported as received.
+* **received** is the accepted quantity (received minus rejected) of confirmed
+  goods receipt lines against those order lines, plus what the external system reported as received.
 
 Every figure is restated in the requisition line's unit with
 :func:`app.core.unit_conversion.convert_between`. An order line in a unit that
@@ -34,7 +34,6 @@ from decimal import Decimal, InvalidOperation
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.sql_numeric import numeric_value
 from app.core.unit_conversion import convert_between
 from app.modules.procurement.models import (
     GoodsReceipt,
@@ -44,6 +43,7 @@ from app.modules.procurement.models import (
     PurchaseOrder,
     PurchaseOrderItem,
     RequisitionExternalOrderLine,
+    accepted_quantity_sql,
 )
 
 _ZERO = Decimal("0")
@@ -161,7 +161,7 @@ async def load_progress(
             await session.execute(
                 select(
                     GoodsReceiptItem.po_item_id,
-                    func.coalesce(func.sum(numeric_value(GoodsReceiptItem.quantity_received)), 0),
+                    func.coalesce(func.sum(accepted_quantity_sql()), 0),
                 )
                 .join(GoodsReceipt, GoodsReceipt.id == GoodsReceiptItem.receipt_id)
                 .where(GoodsReceipt.status == "confirmed", GoodsReceiptItem.po_item_id.in_(po_item_ids))

@@ -563,7 +563,7 @@ async def sunk_by_link(
     from app.modules.contracts.models import ContractLine, ProgressClaim, ProgressClaimLine
     from app.modules.finance.models import Invoice
     from app.modules.finance.po_link import invoice_po_link
-    from app.modules.procurement.models import GoodsReceipt, GoodsReceiptItem, PurchaseOrderItem
+    from app.modules.procurement.models import GoodsReceipt, GoodsReceiptItem, PurchaseOrderItem, accepted_quantity
 
     out: dict[uuid.UUID, list[tuple[str, Decimal, str]]] = {}
     contracts = {f.document_id: f for f in figs if f.kind == "contract" and f.found}
@@ -615,14 +615,20 @@ async def sunk_by_link(
             if currency == orders[po_id].currency:
                 billed[po_id] = billed.get(po_id, ZERO) + amount
         stmt = (
-            select(GoodsReceipt.po_id, GoodsReceiptItem.quantity_received, PurchaseOrderItem.unit_rate)
+            select(
+                GoodsReceipt.po_id,
+                GoodsReceiptItem.quantity_received,
+                GoodsReceiptItem.quantity_rejected,
+                PurchaseOrderItem.unit_rate,
+            )
             .join(GoodsReceiptItem, GoodsReceiptItem.receipt_id == GoodsReceipt.id)
             .join(PurchaseOrderItem, PurchaseOrderItem.id == GoodsReceiptItem.po_item_id)
             .where(GoodsReceipt.po_id.in_(list(orders)), GoodsReceipt.status == "confirmed")
         )
         received: dict[uuid.UUID, Decimal] = {}
-        for po_id, quantity, rate in (await session.execute(stmt)).all():
-            received[po_id] = received.get(po_id, ZERO) + _money(quantity) * _money(rate)
+        for po_id, quantity, rejected, rate in (await session.execute(stmt)).all():
+            # Rejected goods went back to the supplier: nothing to bill for them.
+            received[po_id] = received.get(po_id, ZERO) + accepted_quantity(quantity, rejected) * _money(rate)
         for po_id, value in received.items():
             # Only the part of the delivered value no invoice has billed yet: billed goods are
             # already in the invoice parts, and an invoice ahead of delivery leaves nothing here.

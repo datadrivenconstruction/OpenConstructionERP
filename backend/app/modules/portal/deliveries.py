@@ -73,9 +73,11 @@ class PortalDeliveryService:
         return po
 
     async def _received_by_item(self, item_ids: list[uuid.UUID]) -> dict[uuid.UUID, Decimal]:
-        """Confirmed received quantity per order line, so the supplier sees what is still open."""
-        from app.core.sql_numeric import numeric_value
-        from app.modules.procurement.models import GoodsReceipt, GoodsReceiptItem
+        """Confirmed accepted quantity per order line, so the supplier sees what is still open.
+
+        Goods rejected at receipt stay open: the supplier still owes them.
+        """
+        from app.modules.procurement.models import GoodsReceipt, GoodsReceiptItem, accepted_quantity_sql
 
         if not item_ids:
             return {}
@@ -83,7 +85,7 @@ class PortalDeliveryService:
             await self.session.execute(
                 select(
                     GoodsReceiptItem.po_item_id,
-                    func.coalesce(func.sum(numeric_value(GoodsReceiptItem.quantity_received)), 0),
+                    func.coalesce(func.sum(accepted_quantity_sql()), 0),
                 )
                 .join(GoodsReceipt, GoodsReceipt.id == GoodsReceiptItem.receipt_id)
                 .where(GoodsReceipt.status == "confirmed")

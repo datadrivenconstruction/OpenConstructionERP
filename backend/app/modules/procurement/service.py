@@ -30,7 +30,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.events import event_bus
 from app.core.i18n import get_locale
 from app.core.json_merge import merge_metadata
-from app.core.sql_numeric import numeric_value
 from app.core.validation.engine import ValidationReport, validation_engine
 from app.modules.procurement.cost_spine import resolve_cost_line_ids
 from app.modules.procurement.models import (
@@ -41,6 +40,8 @@ from app.modules.procurement.models import (
     PORetainageRelease,
     PurchaseOrder,
     PurchaseOrderItem,
+    accepted_quantity,
+    accepted_quantity_sql,
 )
 from app.modules.procurement.otif import (
     DeliveryPerformance,
@@ -518,21 +519,10 @@ def _to_decimal(value: object) -> Decimal:
 
 def _accepted_qty(gr_item: object) -> Decimal:
     """Received minus rejected on one receipt line, never below zero."""
-    accepted = _to_decimal(getattr(gr_item, "quantity_received", None)) - _to_decimal(
-        getattr(gr_item, "quantity_rejected", None)
-    )
-    return max(accepted, Decimal("0"))
+    return accepted_quantity(getattr(gr_item, "quantity_received", None), getattr(gr_item, "quantity_rejected", None))
 
 
-def _accepted_qty_sql():
-    """SQL twin of :func:`_accepted_qty` for the confirmed-receipt sums."""
-    from sqlalchemy import func as _func
-
-    return _func.greatest(
-        _func.coalesce(numeric_value(GoodsReceiptItem.quantity_received), 0)
-        - _func.coalesce(numeric_value(GoodsReceiptItem.quantity_rejected), 0),
-        0,
-    )
+_accepted_qty_sql = accepted_quantity_sql
 
 
 def _cents(value: object) -> Decimal:
@@ -3253,13 +3243,12 @@ class ProcurementService:
             ).where(PurchaseOrderItem.po_id.in_(po_ids))
             line_rows = (await self.session.execute(line_stmt)).all()
 
-            # SUM(received) per po_item_id across confirmed GRs.
+            # SUM(accepted) per po_item_id across confirmed GRs: a replacement for
+            # rejected goods is not over-delivery, and rejected goods are not in full.
             recv_stmt = (
                 _select(
                     GoodsReceiptItem.po_item_id,
-                    # quantity_received is String(50) - sum it numerically
-                    # (PG-safe via numeric_value); coalesce empty group to 0.
-                    _func.coalesce(_func.sum(numeric_value(GoodsReceiptItem.quantity_received)), 0),
+                    _func.coalesce(_func.sum(_accepted_qty_sql()), 0),
                 )
                 .join(GoodsReceipt, GoodsReceipt.id == GoodsReceiptItem.receipt_id)
                 .where(GoodsReceipt.po_id.in_(po_ids))

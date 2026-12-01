@@ -741,20 +741,30 @@ async def received_net_by_po(session: AsyncSession, order_ids: list[uuid.UUID]) 
     """Confirmed goods receipts per purchase order, valued at the order's unit rates (net).
 
     The same value ``procurement.gr.confirmed`` carries when it moves a receipt
-    into actual. Empty when procurement is not installed.
+    into actual: accepted quantity only, rejected goods are not payable. Empty when procurement is not installed.
     """
     try:
-        from app.modules.procurement.models import GoodsReceipt, GoodsReceiptItem, PurchaseOrderItem
+        from app.modules.procurement.models import (
+            GoodsReceipt,
+            GoodsReceiptItem,
+            PurchaseOrderItem,
+            accepted_quantity,
+        )
     except ImportError:
         return {}
     out: dict[uuid.UUID, Decimal] = {}
     for start in range(0, len(order_ids), 500):
         stmt = (
-            select(GoodsReceipt.po_id, GoodsReceiptItem.quantity_received, PurchaseOrderItem.unit_rate)
+            select(
+                GoodsReceipt.po_id,
+                GoodsReceiptItem.quantity_received,
+                GoodsReceiptItem.quantity_rejected,
+                PurchaseOrderItem.unit_rate,
+            )
             .join(GoodsReceiptItem, GoodsReceiptItem.receipt_id == GoodsReceipt.id)
             .join(PurchaseOrderItem, PurchaseOrderItem.id == GoodsReceiptItem.po_item_id)
             .where(GoodsReceipt.po_id.in_(order_ids[start : start + 500]), GoodsReceipt.status == "confirmed")
         )
-        for po_id, qty, rate in (await session.execute(stmt)).all():
-            out[po_id] = out.get(po_id, ZERO) + _dec(qty) * _dec(rate)
+        for po_id, received, rejected, rate in (await session.execute(stmt)).all():
+            out[po_id] = out.get(po_id, ZERO) + accepted_quantity(received, rejected) * _dec(rate)
     return out
