@@ -16,6 +16,7 @@ from decimal import Decimal
 
 import pytest
 import pytest_asyncio
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -213,3 +214,39 @@ async def test_finalize_twice_supersedes_once(session: AsyncSession) -> None:
     session.expire_all()
     assert again == Decimal("0")
     assert await _labour_actual(session, project_id) == Decimal("360")
+
+
+async def test_generating_skips_days_an_approved_batch_already_paid(session: AsyncSession) -> None:
+    """A second batch over a paid period only carries the days nobody paid yet."""
+    project_id, resource_id = await _seed(session)
+    svc = PayrollService(session)
+    paid = await _batch(session, project_id, [(resource_id, DAY_1, "360.00")])
+    await svc.finalize_batch(paid.id)
+
+    def labour(*days: str) -> list[dict]:
+        return [
+            {
+                "worker_type": "Crew member",
+                "work_date": day,
+                "hours": Decimal("8"),
+                "headcount": 1,
+                "resource_id": str(resource_id),
+                "source": "field_timesheet",
+            }
+            for day in days
+        ]
+
+    async def both_days(*_a, **_k):
+        return labour(DAY_1, DAY_2)
+
+    svc._collect_all_labour_sources = both_days  # type: ignore[method-assign]
+    _batch_row, entries = await svc.generate_batch(project_id)
+    assert [e.work_date for e in entries] == [DAY_2]
+
+    async def paid_day_only(*_a, **_k):
+        return labour(DAY_1)
+
+    svc._collect_all_labour_sources = paid_day_only  # type: ignore[method-assign]
+    with pytest.raises(HTTPException) as exc:
+        await svc.generate_batch(project_id)
+    assert exc.value.status_code == 409

@@ -113,6 +113,11 @@ def _to_decimal(value: object) -> Decimal:
     return d
 
 
+def _day_key(resource_id: object, worker: str | None, work_date: str | None) -> tuple[str, str | None]:
+    """The worker and day a payroll line pays: the resource when known, else the worker label."""
+    return (str(resource_id) if resource_id else (worker or ""), work_date)
+
+
 class _AggRow:
     """A mutable per-(worker, date) accumulator used during generation."""
 
@@ -468,6 +473,14 @@ class PayrollService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="No field labour found to generate a payroll batch",
             )
+        # A day an approved batch already paid is not paid again.
+        paid = await self._paid_days(project_id)
+        agg_rows = [a for a in agg_rows if _day_key(a.resource_id, a.worker, a.work_date) not in paid]
+        if not agg_rows:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="All field labour in this range is already paid by an approved payroll batch",
+            )
 
         created_by: uuid.UUID | None = None
         if user_id:
@@ -549,6 +562,45 @@ class PayrollService:
             base,
         )
         return batch, entries
+
+    async def _paid_days(
+        self, project_id: uuid.UUID, *, exclude_batch_id: uuid.UUID | None = None
+    ) -> set[tuple[str, str | None]]:
+        """(worker key, work date) of every entry in the project's approved or posted batches."""
+        stmt = (
+            select(PayrollEntry.resource_id, PayrollEntry.worker, PayrollEntry.work_date)
+            .join(PayrollBatch, PayrollBatch.id == PayrollEntry.batch_id)
+            .where(
+                PayrollBatch.project_id == project_id,
+                PayrollBatch.status.in_((_STATUS_APPROVED, _STATUS_POSTED)),
+            )
+        )
+        if exclude_batch_id is not None:
+            stmt = stmt.where(PayrollBatch.id != exclude_batch_id)
+        rows = (await self.session.execute(stmt)).all()
+        return {_day_key(r.resource_id, r.worker, r.work_date) for r in rows if r.work_date}
+
+    async def _refuse_days_already_paid(self, batch: PayrollBatch) -> None:
+        """Two batches generated over the same days must not both post their cost."""
+        paid = await self._paid_days(batch.project_id, exclude_batch_id=batch.id)
+        if not paid:
+            return
+        clashes = sorted(
+            {
+                f"{entry.worker} {entry.work_date}"
+                for entry in await self.entry_repo.list_for_batch(batch.id)
+                if entry.work_date and _day_key(entry.resource_id, entry.worker, entry.work_date) in paid
+            }
+        )
+        if clashes:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "code": "payroll_days_already_paid",
+                    "message": "Some days of this batch are already paid by another approved batch",
+                    "days": clashes[:50],
+                },
+            )
 
     # ── Read ─────────────────────────────────────────────────────────────────
 
@@ -848,6 +900,7 @@ class PayrollService:
                 detail=f"Cannot approve a batch in status '{batch.status}' (must be 'draft' or 'submitted').",
             )
 
+        await self._refuse_days_already_paid(batch)
         total = await self._batch_total(batch)
         currency = (batch.currency or "").strip().upper()
         budget_line_id: uuid.UUID | None = None

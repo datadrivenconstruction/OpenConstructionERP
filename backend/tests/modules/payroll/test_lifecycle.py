@@ -227,3 +227,38 @@ async def test_export_rows_mirror_entries(session: AsyncSession) -> None:
     assert {r["amount"] for r in rows} == {"400.00", "100.00"}
     assert all(r["currency"] == "EUR" for r in rows)
     assert all(r["source"] == "fieldreport" for r in rows)
+
+
+# ── The same days in two batches are paid once ──────────────────────────────
+
+
+async def test_a_second_batch_over_paid_days_cannot_be_approved(session: AsyncSession) -> None:
+    """Two batches generated over one period both posted their labour cost."""
+    project_id = await _seed_project(session)
+    svc = PayrollService(session)
+    first = await _seed_batch(session, project_id)
+    second = await _seed_batch(session, project_id)
+    await svc.finalize_batch(first.id)
+
+    with pytest.raises(HTTPException) as exc:
+        await svc.finalize_batch(second.id)
+
+    assert exc.value.status_code == 409
+    assert exc.value.detail["code"] == "payroll_days_already_paid"
+    assert "worker-0 2026-06-01" in exc.value.detail["days"]
+    await session.refresh(second)
+    assert second.status == "draft"
+
+
+async def test_a_batch_over_other_days_is_approved(session: AsyncSession) -> None:
+    project_id = await _seed_project(session)
+    svc = PayrollService(session)
+    first = await _seed_batch(session, project_id)
+    await svc.finalize_batch(first.id)
+    later = await _seed_batch(session, project_id)
+    for entry in (await session.execute(select(PayrollEntry).where(PayrollEntry.batch_id == later.id))).scalars():
+        entry.work_date = "2026-06-08"
+    await session.flush()
+
+    approved = await svc.finalize_batch(later.id)
+    assert approved.status == "approved"
