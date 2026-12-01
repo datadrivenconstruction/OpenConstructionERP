@@ -4337,12 +4337,17 @@ class FinanceService:
         # Trimmed to the String(64) column width ("rev:" + full hex = 68 chars).
         reversal_idem_key = ("rev:" + hashlib.sha256(reversal_ref.encode("utf-8")).hexdigest())[:64]
 
+        # The caller's project access was checked for project_id, so only that
+        # project's rows may be found and reversed.
+        project_scope = [LedgerEntry.project_id == project_id] if project_id is not None else []
+
         # ── Idempotency: bail out if this transaction is already reversed ─────
         rev_existing_stmt = (
             select(LedgerEntry)
             .where(
                 LedgerEntry.transaction_ref == reversal_ref,
                 LedgerEntry.is_reversal == True,  # noqa: E712
+                *project_scope,
             )
             .order_by(LedgerEntry.debit_amount.desc())
         )
@@ -4359,6 +4364,7 @@ class FinanceService:
         stmt = select(LedgerEntry).where(
             LedgerEntry.transaction_ref == transaction_ref,
             LedgerEntry.is_reversal == False,  # noqa: E712
+            *project_scope,
         )
         rows = list((await self.session.execute(stmt)).scalars().all())
         if not rows:

@@ -1121,6 +1121,26 @@ class TestLedgerDoubleEntry:
         assert ":rev" in rev_debit.transaction_ref
 
     @pytest.mark.asyncio
+    async def test_reversal_only_finds_rows_of_the_checked_project(self) -> None:
+        """The route checks access to project_id only, so both lookups must be scoped to it.
+        Otherwise a manager of one project could reverse another project's transaction."""
+        svc = self._make_ledger_service()
+        seen: list[Any] = []
+
+        async def _capture(stmt: Any) -> Any:
+            seen.append(stmt)
+            return SimpleNamespace(scalars=lambda: SimpleNamespace(all=lambda: []))
+
+        svc.session.execute = _capture  # type: ignore[method-assign]
+
+        with pytest.raises(HTTPException):
+            await svc.reverse_ledger_transaction("TXN-OTHER", project_id=PROJECT_A)
+
+        assert len(seen) == 2
+        for stmt in seen:
+            assert "project_id" in str(stmt.whereclause)
+
+    @pytest.mark.asyncio
     async def test_reversal_of_missing_transaction_raises_404(self) -> None:
         """Trying to reverse a non-existent transaction must return 404."""
         svc = self._make_ledger_service()
