@@ -794,23 +794,33 @@ async def issue_document(
     template = resolved.template if resolved is not None else None
     clauses = await clause_map(session, countries) if template is not None else {}
     document = render(spec, template, ctx, standard=standard, clauses=clauses, legal=notes)
-    try:
-        session.add(
-            DocTemplateIssue(
-                kind=spec.key,
-                record_id=record_id,
-                project_id=project_id,
-                locale=ctx.locale,
-                text_locale=ctx.locale,
-                source="published" if template is not None else "default",
-                template_version_id=resolved.version_id if resolved is not None else None,
-                issued_by=user_id,
-            )
-        )
-        await session.flush()
-    except Exception:  # noqa: BLE001 - a document never fails on its issue log
-        logger.debug("doc_templates: layout issue log failed", exc_info=True)
+    await record_issue(
+        session,
+        DocTemplateIssue(
+            kind=spec.key,
+            record_id=record_id,
+            project_id=project_id,
+            locale=ctx.locale,
+            text_locale=ctx.locale,
+            source="published" if template is not None else "default",
+            template_version_id=resolved.version_id if resolved is not None else None,
+            issued_by=user_id,
+        ),
+    )
     return document
+
+
+async def record_issue(session: AsyncSession, row: DocTemplateIssue) -> None:
+    """Write one issue log row; a failure is logged and leaves the request's transaction usable.
+
+    The row goes in a savepoint: a failed flush outside one aborts the whole
+    transaction, and the route's commit after the render then fails with a 500.
+    """
+    try:
+        async with session.begin_nested():
+            session.add(row)
+    except Exception:  # noqa: BLE001 - a document never fails on its issue log
+        logger.warning("doc_templates: layout issue log failed", exc_info=True)
 
 
 async def issue_for_user(
