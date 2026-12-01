@@ -94,10 +94,14 @@ def _boq_delta_lines(item: Any) -> list[tuple[str, Decimal, Decimal]]:
     derives - while the lines together move the bill by
     ``new_qty x new_rate - orig_qty x orig_rate``, the item's ``cost_delta``.
     A changed quantity at an unchanged rate (or the reverse) is one line; when
-    both change, the old scope is reversed and the new scope added.
+    both change, the old scope is reversed and the new scope added. An item
+    whose stored ``cost_delta`` is not its qty/rate delta becomes one lump sum.
     """
     orig_qty, orig_rate = _dec(item.original_quantity), _dec(item.original_rate)
     new_qty, new_rate = _dec(item.new_quantity), _dec(item.new_rate)
+    cost_delta = _dec(item.cost_delta)
+    if abs(new_qty * new_rate - orig_qty * orig_rate - cost_delta) >= _CENTS:
+        return [("", Decimal("1"), cost_delta)]
     if orig_qty * orig_rate == 0:
         return [("", new_qty, new_rate)]
     if new_qty * new_rate == 0:

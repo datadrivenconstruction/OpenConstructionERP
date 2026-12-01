@@ -31,7 +31,11 @@ _ITEMS = [
     ("modified", "3", "50", "3", "55"),  # rate only: 150 -> 165
     ("removed", "4", "25", "0", "0"),  # omitted: 100 -> 0
     ("added", "0", "0", "2", "7.5"),  # new scope: 0 -> 15
+    ("modified", "6", "30", "4", "30"),  # quantity decrease: 180 -> 120
+    ("modified", "2", "90", "2", "80"),  # rate decrease: 180 -> 160
+    ("added", "0", "0", "0", "0"),  # priced as a lump sum only (cost_delta below)
 ]
+_LUMP_SUM = Decimal("500")
 
 
 @pytest_asyncio.fixture
@@ -65,7 +69,7 @@ async def _seed(session: AsyncSession) -> tuple[BOQ, ChangeOrder, Decimal]:
                     sort_order=idx,
                 )
             )
-        delta = Decimal(nq) * Decimal(nrate) - Decimal(oq) * Decimal(orate)
+        delta = Decimal(nq) * Decimal(nrate) - Decimal(oq) * Decimal(orate) or _LUMP_SUM
         cost_impact += delta
         session.add(
             ChangeOrderItem(
