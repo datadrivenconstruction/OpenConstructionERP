@@ -1855,6 +1855,49 @@
           "subcontractor": "分包合同"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "洞口登记表",
+        "col_number": "编号",
+        "col_level": "楼层",
+        "col_host": "宿主构件",
+        "col_title": "说明",
+        "col_system": "系统",
+        "col_size": "尺寸 (mm)",
+        "col_fire": "耐火等级",
+        "col_seal": "封堵系统",
+        "col_decided": "决定日期",
+        "col_requesting": "申请专业",
+        "col_host_stable_id": "构件 ID",
+        "col_coordinates": "坐标 (m)",
+        "register_filename": "dongkou-dengjibiao"
+      },
+      "labels": {
+        "status": {
+          "draft": "草稿",
+          "submitted": "已提交",
+          "under_review": "审核中",
+          "approved": "已批准",
+          "approved_with_changes": "有条件批准",
+          "rejected": "已驳回",
+          "built": "已施工",
+          "verified": "已验收",
+          "withdrawn": "已撤回",
+          "resolved": "已解决"
+        },
+        "system": {
+          "duct": "风管",
+          "pipe": "管道",
+          "cable_tray": "电缆桥架",
+          "conduit": "线管",
+          "busbar": "母线槽",
+          "sprinkler": "喷淋",
+          "drainage": "排水",
+          "gas": "燃气",
+          "other": "其他"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2150,7 +2193,13 @@
       "notifications.monitoring.alarm.title": "监测报警",
       "notifications.monitoring.crossed.body": "测点 {point}：{displacement} mm，{rate} mm/day。",
       "notifications.bi.dashboard_snapshot.title": "仪表板快照已归档",
-      "notifications.bi.dashboard_snapshot.body": "{dashboard} 的 PDF 快照已存入项目 CDE。"
+      "notifications.bi.dashboard_snapshot.body": "{dashboard} 的 PDF 快照已存入项目 CDE。",
+      "notification.opening_submitted_title": "待审核的洞口申请",
+      "notification.opening_submitted_body": "{number} - {title}，截止 {due_date}",
+      "notification.opening_approved_title": "洞口申请已批准",
+      "notification.opening_approved_with_changes_title": "洞口已有条件批准",
+      "notification.opening_rejected_title": "洞口申请已驳回",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

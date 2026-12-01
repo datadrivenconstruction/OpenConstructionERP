@@ -1872,6 +1872,49 @@
           "subcontractor": "Alltöövõtuleping"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Avade register",
+        "col_number": "Nr",
+        "col_level": "Korrus",
+        "col_host": "Kandev element",
+        "col_title": "Kirjeldus",
+        "col_system": "Süsteem",
+        "col_size": "Mõõt (mm)",
+        "col_fire": "Tulepüsivus",
+        "col_seal": "Tihendussüsteem",
+        "col_decided": "Otsustatud",
+        "col_requesting": "Taotlev eriala",
+        "col_host_stable_id": "Elemendi ID",
+        "col_coordinates": "Koordinaadid (m)",
+        "register_filename": "avade-register"
+      },
+      "labels": {
+        "status": {
+          "draft": "Mustand",
+          "submitted": "Saadetud",
+          "under_review": "Läbivaatamisel",
+          "approved": "Kinnitatud",
+          "approved_with_changes": "Kinnitatud muudatustega",
+          "rejected": "Tagasi lükatud",
+          "built": "Tehtud",
+          "verified": "Kontrollitud",
+          "withdrawn": "Tagasi võetud",
+          "resolved": "Lahendatud"
+        },
+        "system": {
+          "duct": "Õhukanal",
+          "pipe": "Toru",
+          "cable_tray": "Kaablirenn",
+          "conduit": "Kaitsetoru",
+          "busbar": "Lattsüsteem",
+          "sprinkler": "Sprinkler",
+          "drainage": "Kanalisatsioon",
+          "gas": "Gaas",
+          "other": "Muu"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "Jälgimise alarm",
       "notifications.monitoring.crossed.body": "Punkt {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Töölaua hetktõmmis salvestatud",
-      "notifications.bi.dashboard_snapshot.body": "{dashboard} PDF-hetktõmmis on projekti CDE-s."
+      "notifications.bi.dashboard_snapshot.body": "{dashboard} PDF-hetktõmmis on projekti CDE-s.",
+      "notification.opening_submitted_title": "Avataotlus läbivaatamiseks",
+      "notification.opening_submitted_body": "{number} - {title}, tähtaeg {due_date}",
+      "notification.opening_approved_title": "Avataotlus kinnitatud",
+      "notification.opening_approved_with_changes_title": "Ava kinnitatud muudatustega",
+      "notification.opening_rejected_title": "Avataotlus tagasi lükatud",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

@@ -1732,6 +1732,49 @@
           "subcontractor": "عقد من الباطن"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "سجل الفتحات",
+        "col_number": "رقم",
+        "col_level": "المستوى",
+        "col_host": "العنصر الحامل",
+        "col_title": "الوصف",
+        "col_system": "النظام",
+        "col_size": "المقاس (مم)",
+        "col_fire": "مقاومة الحريق",
+        "col_seal": "نظام السدّ",
+        "col_decided": "تاريخ القرار",
+        "col_requesting": "التخصص الطالب",
+        "col_host_stable_id": "معرّف العنصر",
+        "col_coordinates": "الإحداثيات (م)",
+        "register_filename": "sijil-alfathat"
+      },
+      "labels": {
+        "status": {
+          "draft": "مسودة",
+          "submitted": "مُرسَل",
+          "under_review": "قيد المراجعة",
+          "approved": "موافق عليه",
+          "approved_with_changes": "موافق عليه مع تعديلات",
+          "rejected": "مرفوض",
+          "built": "منفّذ",
+          "verified": "تم التحقق",
+          "withdrawn": "مسحوب",
+          "resolved": "محلول"
+        },
+        "system": {
+          "duct": "مجرى هواء",
+          "pipe": "أنبوب",
+          "cable_tray": "حامل كابلات",
+          "conduit": "أنبوب حماية",
+          "busbar": "مجرى قضبان توزيع",
+          "sprinkler": "مرشّة",
+          "drainage": "صرف",
+          "gas": "غاز",
+          "other": "أخرى"
+        }
+      }
     }
   },
   "cost_control": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "إنذار المراقبة",
       "notifications.monitoring.crossed.body": "النقطة {point}: {displacement} mm، {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "تم حفظ لقطة اللوحة",
-      "notifications.bi.dashboard_snapshot.body": "لقطة PDF للوحة {dashboard} موجودة في CDE الخاص بالمشروع."
+      "notifications.bi.dashboard_snapshot.body": "لقطة PDF للوحة {dashboard} موجودة في CDE الخاص بالمشروع.",
+      "notification.opening_submitted_title": "طلب فتحة للمراجعة",
+      "notification.opening_submitted_body": "{number} - {title}، الموعد {due_date}",
+      "notification.opening_approved_title": "تمت الموافقة على طلب الفتحة",
+      "notification.opening_approved_with_changes_title": "تمت الموافقة على الفتحة مع تعديلات",
+      "notification.opening_rejected_title": "تم رفض طلب الفتحة",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

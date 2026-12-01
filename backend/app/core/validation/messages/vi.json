@@ -3078,5 +3078,31 @@
       "fail": "Tiện ích đọc KPI {kpi_code}, nhưng KPI này chưa được định nghĩa.",
       "suggestion": "Hãy chọn một KPI hiện có, hoặc định nghĩa nó thành KPI tùy chỉnh."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "Lỗ mở chưa có kích thước: lỗ mở dạng {shape} cần kích thước trước khi gửi.",
+      "suggestion": "Nhập chiều rộng và chiều cao cho lỗ chữ nhật, hoặc đường kính cho lỗ tròn."
+    },
+    "size_implausible": {
+      "fail": "Kích thước lỗ mở {value} {unit} nằm ngoài khoảng hợp lý.",
+      "suggestion": "Kiểm tra đơn vị và giá trị; lỗ mở được nhập bằng milimét."
+    },
+    "host_thickness_implausible": {
+      "fail": "Chiều dày {value} {unit} không hợp lý cho tường, sàn hoặc dầm.",
+      "suggestion": "Kiểm tra cấu kiện chủ và chiều dày, hoặc nhập chiều dày thủ công."
+    },
+    "beam_depth_ratio": {
+      "fail": "Lỗ mở {size} mm cắt hơn {ratio} % dầm cao {depth} mm.",
+      "suggestion": "Đề nghị kỹ sư kết cấu kiểm tra dầm, hoặc dời hay thu nhỏ lỗ mở."
+    },
+    "fire_rating_missing": {
+      "fail": "Cấu kiện chủ có giới hạn chịu lửa ({rating}) nhưng lỗ mở không nêu giới hạn chịu lửa.",
+      "suggestion": "Nhập giới hạn chịu lửa mà vật liệu chèn lỗ xuyên phải duy trì."
+    },
+    "firestop_missing": {
+      "fail": "Cấu kiện chủ có giới hạn chịu lửa ({rating}) nhưng không yêu cầu chèn chống cháy.",
+      "suggestion": "Đánh dấu lỗ mở cần chèn chống cháy và nêu hệ thống."
+    }
   }
 }

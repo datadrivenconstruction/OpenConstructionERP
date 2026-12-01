@@ -1711,6 +1711,49 @@
           "subcontractor": "Договор субподряда"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Реестр проёмов",
+        "col_number": "№",
+        "col_level": "Уровень",
+        "col_host": "Несущий элемент",
+        "col_title": "Описание",
+        "col_system": "Система",
+        "col_size": "Размер (мм)",
+        "col_fire": "Огнестойкость",
+        "col_seal": "Система заделки",
+        "col_decided": "Решение",
+        "col_requesting": "Запрашивающий раздел",
+        "col_host_stable_id": "ID элемента",
+        "col_coordinates": "Координаты (м)",
+        "register_filename": "reestr-proemov"
+      },
+      "labels": {
+        "status": {
+          "draft": "Черновик",
+          "submitted": "Отправлена",
+          "under_review": "На рассмотрении",
+          "approved": "Согласована",
+          "approved_with_changes": "Согласована с изменениями",
+          "rejected": "Отклонена",
+          "built": "Выполнен",
+          "verified": "Принят",
+          "withdrawn": "Отозвана",
+          "resolved": "Снята"
+        },
+        "system": {
+          "duct": "Воздуховод",
+          "pipe": "Труба",
+          "cable_tray": "Кабельный лоток",
+          "conduit": "Кабелепровод",
+          "busbar": "Шинопровод",
+          "sprinkler": "Спринклер",
+          "drainage": "Канализация",
+          "gas": "Газ",
+          "other": "Прочее"
+        }
+      }
     }
   },
   "cost_control": {
@@ -2146,7 +2189,13 @@
       "notifications.monitoring.alarm.title": "Тревога мониторинга",
       "notifications.monitoring.crossed.body": "Точка {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Снимок дашборда сохранён",
-      "notifications.bi.dashboard_snapshot.body": "PDF-снимок {dashboard} находится в CDE проекта."
+      "notifications.bi.dashboard_snapshot.body": "PDF-снимок {dashboard} находится в CDE проекта.",
+      "notification.opening_submitted_title": "Заявка на проём на рассмотрение",
+      "notification.opening_submitted_body": "{number} - {title}, срок {due_date}",
+      "notification.opening_approved_title": "Заявка на проём согласована",
+      "notification.opening_approved_with_changes_title": "Проём согласован с изменениями",
+      "notification.opening_rejected_title": "Заявка на проём отклонена",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

@@ -3078,5 +3078,31 @@
       "fail": "Widget čita KPI {kpi_code}, koji nije definiran.",
       "suggestion": "Odaberite postojeći KPI ili ga definirajte kao prilagođeni KPI."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "Otvor nema dimenzije: otvor oblika {shape} treba dimenzije prije slanja.",
+      "suggestion": "Unesite širinu i visinu pravokutnog otvora ili promjer okruglog."
+    },
+    "size_implausible": {
+      "fail": "Dimenzija otvora od {value} {unit} izvan je vjerodostojnog raspona.",
+      "suggestion": "Provjerite jedinicu i vrijednost; otvori se unose u milimetrima."
+    },
+    "host_thickness_implausible": {
+      "fail": "Debljina od {value} {unit} nije vjerodostojna za zid, ploču ili gredu.",
+      "suggestion": "Provjerite nosivi element i njegovu debljinu ili debljinu unesite ručno."
+    },
+    "beam_depth_ratio": {
+      "fail": "Otvor od {size} mm slabi više od {ratio} % grede visine {depth} mm.",
+      "suggestion": "Zatražite od statičara provjeru grede ili pomaknite ili smanjite otvor."
+    },
+    "fire_rating_missing": {
+      "fail": "Nosivi element ima otpornost na požar ({rating}), a otvor je ne navodi.",
+      "suggestion": "Unesite otpornost na požar koju brtvljenje prodora mora zadržati."
+    },
+    "firestop_missing": {
+      "fail": "Nosivi element ima otpornost na požar ({rating}), ali nije predviđeno protupožarno brtvljenje.",
+      "suggestion": "Označite da otvor treba protupožarno brtvljenje i navedite sustav."
+    }
   }
 }

@@ -1872,6 +1872,49 @@
           "subcontractor": "สัญญาจ้างช่วง"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "ทะเบียนช่องเปิด",
+        "col_number": "ลำดับ",
+        "col_level": "ชั้น",
+        "col_host": "องค์อาคารหลัก",
+        "col_title": "รายละเอียด",
+        "col_system": "ระบบ",
+        "col_size": "ขนาด (มม.)",
+        "col_fire": "อัตราทนไฟ",
+        "col_seal": "ระบบอุดช่อง",
+        "col_decided": "วันที่ตัดสิน",
+        "col_requesting": "สาขาที่ขอ",
+        "col_host_stable_id": "รหัสองค์อาคาร",
+        "col_coordinates": "พิกัด (ม.)",
+        "register_filename": "thabian-chong-poet"
+      },
+      "labels": {
+        "status": {
+          "draft": "ร่าง",
+          "submitted": "ส่งแล้ว",
+          "under_review": "กำลังพิจารณา",
+          "approved": "อนุมัติ",
+          "approved_with_changes": "อนุมัติพร้อมแก้ไข",
+          "rejected": "ปฏิเสธ",
+          "built": "ก่อสร้างแล้ว",
+          "verified": "ตรวจแล้ว",
+          "withdrawn": "ถอนแล้ว",
+          "resolved": "ปิดแล้ว"
+        },
+        "system": {
+          "duct": "ท่อลม",
+          "pipe": "ท่อ",
+          "cable_tray": "รางเคเบิล",
+          "conduit": "ท่อร้อยสาย",
+          "busbar": "บัสเวย์",
+          "sprinkler": "สปริงเกลอร์",
+          "drainage": "ระบายน้ำ",
+          "gas": "แก๊ส",
+          "other": "อื่นๆ"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "สัญญาณเตือนการตรวจวัด",
       "notifications.monitoring.crossed.body": "จุด {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "จัดเก็บสแนปชอตแดชบอร์ดแล้ว",
-      "notifications.bi.dashboard_snapshot.body": "สแนปชอต PDF ของ {dashboard} อยู่ใน CDE ของโครงการ"
+      "notifications.bi.dashboard_snapshot.body": "สแนปชอต PDF ของ {dashboard} อยู่ใน CDE ของโครงการ",
+      "notification.opening_submitted_title": "คำขอช่องเปิดรอพิจารณา",
+      "notification.opening_submitted_body": "{number} - {title} กำหนด {due_date}",
+      "notification.opening_approved_title": "อนุมัติคำขอช่องเปิดแล้ว",
+      "notification.opening_approved_with_changes_title": "อนุมัติช่องเปิดพร้อมแก้ไข",
+      "notification.opening_rejected_title": "ปฏิเสธคำขอช่องเปิดแล้ว",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

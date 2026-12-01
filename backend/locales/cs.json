@@ -1872,6 +1872,49 @@
           "subcontractor": "Subdodavatelská smlouva"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Registr prostupů",
+        "col_number": "Č.",
+        "col_level": "Podlaží",
+        "col_host": "Nosný prvek",
+        "col_title": "Popis",
+        "col_system": "Systém",
+        "col_size": "Rozměr (mm)",
+        "col_fire": "Požární odolnost",
+        "col_seal": "Systém ucpávky",
+        "col_decided": "Rozhodnuto",
+        "col_requesting": "Žádající profese",
+        "col_host_stable_id": "ID prvku",
+        "col_coordinates": "Souřadnice (m)",
+        "register_filename": "registr-prostupu"
+      },
+      "labels": {
+        "status": {
+          "draft": "Koncept",
+          "submitted": "Odesláno",
+          "under_review": "V posouzení",
+          "approved": "Schváleno",
+          "approved_with_changes": "Schváleno se změnami",
+          "rejected": "Zamítnuto",
+          "built": "Provedeno",
+          "verified": "Ověřeno",
+          "withdrawn": "Staženo",
+          "resolved": "Vyřešeno"
+        },
+        "system": {
+          "duct": "Vzduchotechnické potrubí",
+          "pipe": "Potrubí",
+          "cable_tray": "Kabelový žlab",
+          "conduit": "Chránička",
+          "busbar": "Přípojnicový rozvod",
+          "sprinkler": "Sprinkler",
+          "drainage": "Kanalizace",
+          "gas": "Plyn",
+          "other": "Jiné"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "Alarm monitoringu",
       "notifications.monitoring.crossed.body": "Bod {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Snímek dashboardu uložen",
-      "notifications.bi.dashboard_snapshot.body": "PDF snímek dashboardu {dashboard} je v CDE projektu."
+      "notifications.bi.dashboard_snapshot.body": "PDF snímek dashboardu {dashboard} je v CDE projektu.",
+      "notification.opening_submitted_title": "Žádost o prostup k posouzení",
+      "notification.opening_submitted_body": "{number} - {title}, termín {due_date}",
+      "notification.opening_approved_title": "Žádost o prostup schválena",
+      "notification.opening_approved_with_changes_title": "Prostup schválen se změnami",
+      "notification.opening_rejected_title": "Žádost o prostup zamítnuta",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

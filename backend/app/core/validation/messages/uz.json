@@ -3078,5 +3078,31 @@
       "fail": "Vidjet aniqlanmagan {kpi_code} KPI'ni o'qiydi.",
       "suggestion": "Mavjud KPI'ni tanlang yoki uni maxsus KPI sifatida aniqlang."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "Teshikning o'lchami yo'q: {shape} shaklidagi teshikka yuborishdan oldin o'lchamlar kerak.",
+      "suggestion": "To'g'ri burchakli teshik uchun eni va balandligini, dumaloq teshik uchun diametrini kiriting."
+    },
+    "size_implausible": {
+      "fail": "{value} {unit} teshik o'lchami ishonchli oraliqdan tashqarida.",
+      "suggestion": "Birlik va qiymatni tekshiring; teshiklar millimetrda kiritiladi."
+    },
+    "host_thickness_implausible": {
+      "fail": "{value} {unit} qalinlik devor, plita yoki to'sin uchun ishonchli emas.",
+      "suggestion": "Asosiy elementni va uning qalinligini tekshiring yoki qalinlikni qo'lda kiriting."
+    },
+    "beam_depth_ratio": {
+      "fail": "{size} mm teshik balandligi {depth} mm bo'lgan to'sinning {ratio} % dan ortig'ini zaiflashtiradi.",
+      "suggestion": "To'sinni konstruktorga tekshirtiring yoki teshikni siljiting yoki kichraytiring."
+    },
+    "fire_rating_missing": {
+      "fail": "Asosiy elementning olovbardoshlik chegarasi ({rating}) bor, lekin teshik uchun u ko'rsatilmagan.",
+      "suggestion": "O'tish joyi germetigi saqlashi kerak bo'lgan olovbardoshlikni kiriting."
+    },
+    "firestop_missing": {
+      "fail": "Asosiy elementning olovbardoshlik chegarasi ({rating}) bor, lekin yong'inga qarshi germetiklash ko'zda tutilmagan.",
+      "suggestion": "Teshikka yong'inga qarshi germetiklash kerakligini belgilang va tizimini ko'rsating."
+    }
   }
 }

@@ -3078,5 +3078,31 @@
       "fail": "De widget leest de KPI {kpi_code}, die niet is gedefinieerd.",
       "suggestion": "Kies een bestaande KPI of definieer die als aangepaste KPI."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "De sparing heeft geen maat: een sparing met vorm {shape} heeft afmetingen nodig voordat ze wordt ingediend.",
+      "suggestion": "Vul breedte en hoogte in voor een rechthoekige sparing, of de diameter voor een ronde."
+    },
+    "size_implausible": {
+      "fail": "Een sparingsmaat van {value} {unit} valt buiten het plausibele bereik.",
+      "suggestion": "Controleer eenheid en waarde; sparingen worden in millimeters ingevoerd."
+    },
+    "host_thickness_implausible": {
+      "fail": "Een dikte van {value} {unit} is niet plausibel voor een wand, vloer of balk.",
+      "suggestion": "Controleer het dragende element en de dikte, of vul de dikte handmatig in."
+    },
+    "beam_depth_ratio": {
+      "fail": "Een sparing van {size} mm verzwakt meer dan {ratio} % van een {depth} mm hoge balk.",
+      "suggestion": "Laat de constructeur de balk controleren, of verplaats of verklein de sparing."
+    },
+    "fire_rating_missing": {
+      "fail": "Het dragende element is brandwerend ({rating}) maar de sparing noemt geen brandwerendheid.",
+      "suggestion": "Vul de brandwerendheid in die de doorvoerafdichting moet behouden."
+    },
+    "firestop_missing": {
+      "fail": "Het dragende element is brandwerend ({rating}) maar er is geen brandwerende afdichting voorzien.",
+      "suggestion": "Markeer dat de sparing een brandwerende afdichting nodig heeft en noem het systeem."
+    }
   }
 }

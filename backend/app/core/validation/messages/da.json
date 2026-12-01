@@ -3078,5 +3078,31 @@
       "fail": "Widgetten læser KPI'en {kpi_code}, som ikke er defineret.",
       "suggestion": "Vælg en eksisterende KPI, eller definér den som en brugerdefineret KPI."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "Udsparingen har ingen mål: en udsparing med formen {shape} skal have mål, før den indsendes.",
+      "suggestion": "Angiv bredde og højde for en rektangulær udsparing, eller diameteren for en rund."
+    },
+    "size_implausible": {
+      "fail": "Et udsparingsmål på {value} {unit} ligger uden for det plausible interval.",
+      "suggestion": "Kontrollér enhed og værdi; udsparinger angives i millimeter."
+    },
+    "host_thickness_implausible": {
+      "fail": "En tykkelse på {value} {unit} er ikke plausibel for en væg, et dæk eller en bjælke.",
+      "suggestion": "Kontrollér den bærende bygningsdel og dens tykkelse, eller angiv tykkelsen manuelt."
+    },
+    "beam_depth_ratio": {
+      "fail": "En udsparing på {size} mm svækker mere end {ratio} % af en {depth} mm høj bjælke.",
+      "suggestion": "Bed den statiske rådgiver kontrollere bjælken, eller flyt eller formindsk udsparingen."
+    },
+    "fire_rating_missing": {
+      "fail": "Bygningsdelen er brandklassificeret ({rating}), men udsparingen angiver ingen brandklasse.",
+      "suggestion": "Angiv den brandklasse, som gennemføringstætningen skal opretholde."
+    },
+    "firestop_missing": {
+      "fail": "Bygningsdelen er brandklassificeret ({rating}), men der er ikke foreskrevet brandlukning.",
+      "suggestion": "Markér, at udsparingen kræver brandlukning, og angiv systemet."
+    }
   }
 }

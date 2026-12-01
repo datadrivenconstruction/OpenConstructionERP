@@ -1872,6 +1872,49 @@
           "subcontractor": "下請契約"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "開口台帳",
+        "col_number": "番号",
+        "col_level": "階",
+        "col_host": "ホスト部材",
+        "col_title": "内容",
+        "col_system": "設備系統",
+        "col_size": "寸法 (mm)",
+        "col_fire": "耐火性能",
+        "col_seal": "区画処理工法",
+        "col_decided": "決定日",
+        "col_requesting": "申請部門",
+        "col_host_stable_id": "部材 ID",
+        "col_coordinates": "座標 (m)",
+        "register_filename": "kaikou-daichou"
+      },
+      "labels": {
+        "status": {
+          "draft": "下書き",
+          "submitted": "提出済み",
+          "under_review": "確認中",
+          "approved": "承認",
+          "approved_with_changes": "条件付き承認",
+          "rejected": "却下",
+          "built": "施工済み",
+          "verified": "検査済み",
+          "withdrawn": "取り下げ",
+          "resolved": "解消"
+        },
+        "system": {
+          "duct": "ダクト",
+          "pipe": "配管",
+          "cable_tray": "ケーブルラック",
+          "conduit": "電線管",
+          "busbar": "バスダクト",
+          "sprinkler": "スプリンクラー",
+          "drainage": "排水",
+          "gas": "ガス",
+          "other": "その他"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "モニタリング警報",
       "notifications.monitoring.crossed.body": "測点 {point}: {displacement} mm、{rate} mm/day。",
       "notifications.bi.dashboard_snapshot.title": "ダッシュボードのスナップショットを保存しました",
-      "notifications.bi.dashboard_snapshot.body": "{dashboard}のPDFスナップショットがプロジェクトのCDEにあります。"
+      "notifications.bi.dashboard_snapshot.body": "{dashboard}のPDFスナップショットがプロジェクトのCDEにあります。",
+      "notification.opening_submitted_title": "確認待ちの開口申請",
+      "notification.opening_submitted_body": "{number} - {title}、期限 {due_date}",
+      "notification.opening_approved_title": "開口申請が承認されました",
+      "notification.opening_approved_with_changes_title": "開口が条件付きで承認されました",
+      "notification.opening_rejected_title": "開口申請が却下されました",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

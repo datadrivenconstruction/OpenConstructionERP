@@ -3078,5 +3078,31 @@
       "fail": "ウィジェットは未定義のKPI {kpi_code} を参照しています。",
       "suggestion": "既存のKPIを選ぶか、カスタムKPIとして定義してください。"
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "開口に寸法がありません。形状 {shape} の開口は提出前に寸法が必要です。",
+      "suggestion": "矩形開口は幅と高さを、円形開口は直径を入力してください。"
+    },
+    "size_implausible": {
+      "fail": "開口寸法 {value} {unit} は妥当な範囲外です。",
+      "suggestion": "単位と値を確認してください。開口はミリメートルで入力します。"
+    },
+    "host_thickness_implausible": {
+      "fail": "厚さ {value} {unit} は壁、スラブ、梁として妥当ではありません。",
+      "suggestion": "ホスト部材とその厚さを確認するか、厚さを手入力してください。"
+    },
+    "beam_depth_ratio": {
+      "fail": "{size} mm の開口が梁せい {depth} mm の {ratio} % を超えて欠損させています。",
+      "suggestion": "構造設計者に梁の確認を依頼するか、開口を移動または縮小してください。"
+    },
+    "fire_rating_missing": {
+      "fail": "ホスト部材に耐火性能 ({rating}) がありますが、開口に耐火性能が記載されていません。",
+      "suggestion": "貫通部の区画処理が保持すべき耐火性能を入力してください。"
+    },
+    "firestop_missing": {
+      "fail": "ホスト部材に耐火性能 ({rating}) がありますが、防火区画処理が指定されていません。",
+      "suggestion": "開口に防火区画処理が必要であることを示し、工法を記入してください。"
+    }
   }
 }

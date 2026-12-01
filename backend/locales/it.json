@@ -1872,6 +1872,49 @@
           "subcontractor": "Subappalto"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Registro dei fori",
+        "col_number": "N.",
+        "col_level": "Piano",
+        "col_host": "Elemento ospitante",
+        "col_title": "Descrizione",
+        "col_system": "Impianto",
+        "col_size": "Dimensioni (mm)",
+        "col_fire": "Resistenza al fuoco",
+        "col_seal": "Sistema di sigillatura",
+        "col_decided": "Deciso",
+        "col_requesting": "Disciplina richiedente",
+        "col_host_stable_id": "ID elemento",
+        "col_coordinates": "Coordinate (m)",
+        "register_filename": "registro-fori"
+      },
+      "labels": {
+        "status": {
+          "draft": "Bozza",
+          "submitted": "Inviata",
+          "under_review": "In esame",
+          "approved": "Approvata",
+          "approved_with_changes": "Approvata con modifiche",
+          "rejected": "Respinta",
+          "built": "Realizzato",
+          "verified": "Verificato",
+          "withdrawn": "Ritirata",
+          "resolved": "Risolta"
+        },
+        "system": {
+          "duct": "Canale",
+          "pipe": "Tubo",
+          "cable_tray": "Passerella portacavi",
+          "conduit": "Tubo protettivo",
+          "busbar": "Condotto sbarre",
+          "sprinkler": "Sprinkler",
+          "drainage": "Scarico",
+          "gas": "Gas",
+          "other": "Altro"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "Allarme di monitoraggio",
       "notifications.monitoring.crossed.body": "Punto {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Istantanea della dashboard archiviata",
-      "notifications.bi.dashboard_snapshot.body": "Un'istantanea PDF di {dashboard} è nel CDE del progetto."
+      "notifications.bi.dashboard_snapshot.body": "Un'istantanea PDF di {dashboard} è nel CDE del progetto.",
+      "notification.opening_submitted_title": "Richiesta di foro da esaminare",
+      "notification.opening_submitted_body": "{number} - {title}, scadenza {due_date}",
+      "notification.opening_approved_title": "Richiesta di foro approvata",
+      "notification.opening_approved_with_changes_title": "Foro approvato con modifiche",
+      "notification.opening_rejected_title": "Richiesta di foro respinta",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

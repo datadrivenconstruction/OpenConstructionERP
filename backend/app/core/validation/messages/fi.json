@@ -3078,5 +3078,31 @@
       "fail": "Widget lukee KPI:tä {kpi_code}, jota ei ole määritetty.",
       "suggestion": "Valitse olemassa oleva KPI tai määritä se mukautetuksi KPI:ksi."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "Reiällä ei ole mittoja: muodon {shape} reikä tarvitsee mitat ennen lähettämistä.",
+      "suggestion": "Anna suorakaidereiän leveys ja korkeus tai pyöreän reiän halkaisija."
+    },
+    "size_implausible": {
+      "fail": "Reiän mitta {value} {unit} on uskottavan alueen ulkopuolella.",
+      "suggestion": "Tarkista yksikkö ja arvo; reiät annetaan millimetreinä."
+    },
+    "host_thickness_implausible": {
+      "fail": "Paksuus {value} {unit} ei ole uskottava seinälle, laatalle tai palkille.",
+      "suggestion": "Tarkista isäntärakenne ja sen paksuus tai anna paksuus käsin."
+    },
+    "beam_depth_ratio": {
+      "fail": "{size} mm:n reikä heikentää yli {ratio} % {depth} mm korkeasta palkista.",
+      "suggestion": "Pyydä rakennesuunnittelijaa tarkistamaan palkki tai siirrä tai pienennä reikää."
+    },
+    "fire_rating_missing": {
+      "fail": "Isäntärakenteella on palonkestävyys ({rating}), mutta reiälle ei ole annettu luokkaa.",
+      "suggestion": "Anna palonkestävyys, joka läpiviennin tiivistyksen on säilytettävä."
+    },
+    "firestop_missing": {
+      "fail": "Isäntärakenteella on palonkestävyys ({rating}), mutta palokatkoa ei ole määrätty.",
+      "suggestion": "Merkitse, että reikä tarvitsee palokatkon, ja nimeä järjestelmä."
+    }
   }
 }

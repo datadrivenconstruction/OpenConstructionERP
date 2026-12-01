@@ -1872,6 +1872,49 @@
           "subcontractor": "Underentreprisekontrakt"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Udsparingsregister",
+        "col_number": "Nr.",
+        "col_level": "Etage",
+        "col_host": "Bygningsdel",
+        "col_title": "Beskrivelse",
+        "col_system": "System",
+        "col_size": "Størrelse (mm)",
+        "col_fire": "Brandklasse",
+        "col_seal": "Tætningssystem",
+        "col_decided": "Besluttet",
+        "col_requesting": "Anmodende fag",
+        "col_host_stable_id": "Bygningsdels-ID",
+        "col_coordinates": "Koordinater (m)",
+        "register_filename": "udsparingsregister"
+      },
+      "labels": {
+        "status": {
+          "draft": "Kladde",
+          "submitted": "Indsendt",
+          "under_review": "Under gennemsyn",
+          "approved": "Godkendt",
+          "approved_with_changes": "Godkendt med ændringer",
+          "rejected": "Afvist",
+          "built": "Udført",
+          "verified": "Kontrolleret",
+          "withdrawn": "Trukket tilbage",
+          "resolved": "Løst"
+        },
+        "system": {
+          "duct": "Ventilationskanal",
+          "pipe": "Rør",
+          "cable_tray": "Kabelbakke",
+          "conduit": "Beskyttelsesrør",
+          "busbar": "Skinnesystem",
+          "sprinkler": "Sprinkler",
+          "drainage": "Afløb",
+          "gas": "Gas",
+          "other": "Andet"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "Overvågningsalarm",
       "notifications.monitoring.crossed.body": "Punkt {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Dashboard-snapshot arkiveret",
-      "notifications.bi.dashboard_snapshot.body": "Et PDF-snapshot af {dashboard} ligger i projektets CDE."
+      "notifications.bi.dashboard_snapshot.body": "Et PDF-snapshot af {dashboard} ligger i projektets CDE.",
+      "notification.opening_submitted_title": "Udsparingsanmodning til gennemsyn",
+      "notification.opening_submitted_body": "{number} - {title}, frist {due_date}",
+      "notification.opening_approved_title": "Udsparingsanmodning godkendt",
+      "notification.opening_approved_with_changes_title": "Udsparing godkendt med ændringer",
+      "notification.opening_rejected_title": "Udsparingsanmodning afvist",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

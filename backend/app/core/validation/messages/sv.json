@@ -3078,5 +3078,31 @@
       "fail": "Widgeten läser KPI:n {kpi_code}, som inte är definierad.",
       "suggestion": "Välj en befintlig KPI eller definiera den som en anpassad KPI."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "Håltagningen saknar mått: en håltagning med formen {shape} behöver mått innan den skickas.",
+      "suggestion": "Ange bredd och höjd för en rektangulär håltagning, eller diametern för en rund."
+    },
+    "size_implausible": {
+      "fail": "Ett hålmått på {value} {unit} ligger utanför det rimliga intervallet.",
+      "suggestion": "Kontrollera enhet och värde; håltagningar anges i millimeter."
+    },
+    "host_thickness_implausible": {
+      "fail": "En tjocklek på {value} {unit} är inte rimlig för en vägg, ett bjälklag eller en balk.",
+      "suggestion": "Kontrollera den bärande byggdelen och dess tjocklek, eller ange tjockleken manuellt."
+    },
+    "beam_depth_ratio": {
+      "fail": "En håltagning på {size} mm försvagar mer än {ratio} % av en {depth} mm hög balk.",
+      "suggestion": "Be konstruktören kontrollera balken, eller flytta eller minska håltagningen."
+    },
+    "fire_rating_missing": {
+      "fail": "Byggdelen har brandklass ({rating}) men håltagningen anger ingen.",
+      "suggestion": "Ange den brandklass som genomföringstätningen måste behålla."
+    },
+    "firestop_missing": {
+      "fail": "Byggdelen har brandklass ({rating}) men ingen brandtätning är föreskriven.",
+      "suggestion": "Markera att håltagningen kräver brandtätning och ange systemet."
+    }
   }
 }

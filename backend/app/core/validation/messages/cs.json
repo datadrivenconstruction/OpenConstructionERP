@@ -3078,5 +3078,31 @@
       "fail": "Widget čte KPI {kpi_code}, které není definováno.",
       "suggestion": "Vyberte existující KPI nebo ho definujte jako vlastní KPI."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "Prostup nemá rozměry: prostup tvaru {shape} potřebuje rozměry před odesláním.",
+      "suggestion": "Zadejte šířku a výšku obdélníkového prostupu nebo průměr kruhového."
+    },
+    "size_implausible": {
+      "fail": "Rozměr prostupu {value} {unit} je mimo věrohodný rozsah.",
+      "suggestion": "Zkontrolujte jednotku a hodnotu; prostupy se zadávají v milimetrech."
+    },
+    "host_thickness_implausible": {
+      "fail": "Tloušťka {value} {unit} není věrohodná pro stěnu, desku ani nosník.",
+      "suggestion": "Zkontrolujte nosný prvek a jeho tloušťku, nebo tloušťku zadejte ručně."
+    },
+    "beam_depth_ratio": {
+      "fail": "Prostup {size} mm oslabuje více než {ratio} % nosníku výšky {depth} mm.",
+      "suggestion": "Požádejte statika o posouzení nosníku, nebo prostup posuňte či zmenšete."
+    },
+    "fire_rating_missing": {
+      "fail": "Nosný prvek má požární odolnost ({rating}), ale prostup žádnou neuvádí.",
+      "suggestion": "Zadejte požární odolnost, kterou musí ucpávka prostupu zachovat."
+    },
+    "firestop_missing": {
+      "fail": "Nosný prvek má požární odolnost ({rating}), ale není navržena požární ucpávka.",
+      "suggestion": "Označte, že prostup vyžaduje požární ucpávku, a uveďte její systém."
+    }
   }
 }

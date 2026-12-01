@@ -1732,6 +1732,49 @@
           "subcontractor": "חוזה קבלן משנה"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "רשימת פתחים",
+        "col_number": "מס׳",
+        "col_level": "מפלס",
+        "col_host": "אלמנט נושא",
+        "col_title": "תיאור",
+        "col_system": "מערכת",
+        "col_size": "מידה (מ״מ)",
+        "col_fire": "עמידות אש",
+        "col_seal": "מערכת איטום",
+        "col_decided": "הוחלט",
+        "col_requesting": "תחום מבקש",
+        "col_host_stable_id": "מזהה אלמנט",
+        "col_coordinates": "קואורדינטות (מ׳)",
+        "register_filename": "reshimat-ptachim"
+      },
+      "labels": {
+        "status": {
+          "draft": "טיוטה",
+          "submitted": "הוגשה",
+          "under_review": "בבדיקה",
+          "approved": "אושרה",
+          "approved_with_changes": "אושרה בשינויים",
+          "rejected": "נדחתה",
+          "built": "בוצע",
+          "verified": "נבדק",
+          "withdrawn": "בוטלה",
+          "resolved": "נפתרה"
+        },
+        "system": {
+          "duct": "תעלת אוויר",
+          "pipe": "צינור",
+          "cable_tray": "תעלת כבלים",
+          "conduit": "שרוול",
+          "busbar": "פס צבירה",
+          "sprinkler": "ספרינקלר",
+          "drainage": "ניקוז",
+          "gas": "גז",
+          "other": "אחר"
+        }
+      }
     }
   },
   "cost_control": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "אזעקת ניטור",
       "notifications.monitoring.crossed.body": "נקודה {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "תצלום לוח המחוונים נשמר",
-      "notifications.bi.dashboard_snapshot.body": "תצלום PDF של {dashboard} נמצא ב-CDE של הפרויקט."
+      "notifications.bi.dashboard_snapshot.body": "תצלום PDF של {dashboard} נמצא ב-CDE של הפרויקט.",
+      "notification.opening_submitted_title": "בקשת פתח לבדיקה",
+      "notification.opening_submitted_body": "{number} - {title}, עד {due_date}",
+      "notification.opening_approved_title": "בקשת הפתח אושרה",
+      "notification.opening_approved_with_changes_title": "הפתח אושר בשינויים",
+      "notification.opening_rejected_title": "בקשת הפתח נדחתה",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

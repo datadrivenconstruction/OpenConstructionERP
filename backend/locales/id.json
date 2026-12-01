@@ -1872,6 +1872,49 @@
           "subcontractor": "Subkontrak"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Daftar Bukaan",
+        "col_number": "No.",
+        "col_level": "Lantai",
+        "col_host": "Elemen induk",
+        "col_title": "Uraian",
+        "col_system": "Sistem",
+        "col_size": "Ukuran (mm)",
+        "col_fire": "Ketahanan api",
+        "col_seal": "Sistem penyekat",
+        "col_decided": "Diputuskan",
+        "col_requesting": "Disiplin peminta",
+        "col_host_stable_id": "ID elemen",
+        "col_coordinates": "Koordinat (m)",
+        "register_filename": "daftar-bukaan"
+      },
+      "labels": {
+        "status": {
+          "draft": "Draf",
+          "submitted": "Diajukan",
+          "under_review": "Ditinjau",
+          "approved": "Disetujui",
+          "approved_with_changes": "Disetujui dengan perubahan",
+          "rejected": "Ditolak",
+          "built": "Dibangun",
+          "verified": "Diverifikasi",
+          "withdrawn": "Ditarik",
+          "resolved": "Selesai"
+        },
+        "system": {
+          "duct": "Saluran udara",
+          "pipe": "Pipa",
+          "cable_tray": "Rak kabel",
+          "conduit": "Konduit",
+          "busbar": "Busbar",
+          "sprinkler": "Sprinkler",
+          "drainage": "Drainase",
+          "gas": "Gas",
+          "other": "Lainnya"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "Alarm pemantauan",
       "notifications.monitoring.crossed.body": "Titik {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Snapshot dasbor diarsipkan",
-      "notifications.bi.dashboard_snapshot.body": "Snapshot PDF {dashboard} ada di CDE proyek."
+      "notifications.bi.dashboard_snapshot.body": "Snapshot PDF {dashboard} ada di CDE proyek.",
+      "notification.opening_submitted_title": "Permintaan bukaan untuk ditinjau",
+      "notification.opening_submitted_body": "{number} - {title}, jatuh tempo {due_date}",
+      "notification.opening_approved_title": "Permintaan bukaan disetujui",
+      "notification.opening_approved_with_changes_title": "Bukaan disetujui dengan perubahan",
+      "notification.opening_rejected_title": "Permintaan bukaan ditolak",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

@@ -3078,5 +3078,31 @@
       "fail": "该小组件读取的 KPI {kpi_code} 未定义。",
       "suggestion": "请选择现有 KPI，或将其定义为自定义 KPI。"
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "洞口没有尺寸：{shape} 形洞口在提交前需要填写尺寸。",
+      "suggestion": "矩形洞口请填写宽度和高度，圆形洞口请填写直径。"
+    },
+    "size_implausible": {
+      "fail": "洞口尺寸 {value} {unit} 超出合理范围。",
+      "suggestion": "请检查单位和数值；洞口尺寸以毫米填写。"
+    },
+    "host_thickness_implausible": {
+      "fail": "厚度 {value} {unit} 对墙、板或梁来说不合理。",
+      "suggestion": "请检查宿主构件及其厚度，或手动填写厚度。"
+    },
+    "beam_depth_ratio": {
+      "fail": "{size} mm 的洞口削弱了 {depth} mm 高梁的 {ratio} % 以上。",
+      "suggestion": "请结构工程师复核该梁，或移动、缩小洞口。"
+    },
+    "fire_rating_missing": {
+      "fail": "宿主构件有耐火等级（{rating}），但洞口未注明耐火等级。",
+      "suggestion": "请填写穿墙封堵必须保持的耐火等级。"
+    },
+    "firestop_missing": {
+      "fail": "宿主构件有耐火等级（{rating}），但未要求防火封堵。",
+      "suggestion": "请标明洞口需要防火封堵，并注明封堵系统。"
+    }
   }
 }

@@ -3088,5 +3088,31 @@
       "fail": "Le widget lit le KPI {kpi_code}, qui n'est pas défini.",
       "suggestion": "Choisissez un KPI existant ou définissez-le comme KPI personnalisé."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "La réservation n'a pas de dimensions : une réservation de forme {shape} doit être dimensionnée avant l'envoi.",
+      "suggestion": "Saisissez la largeur et la hauteur d'une réservation rectangulaire, ou le diamètre d'une réservation ronde."
+    },
+    "size_implausible": {
+      "fail": "Une dimension de réservation de {value} {unit} sort de la plage plausible.",
+      "suggestion": "Vérifiez l'unité et la valeur ; les réservations se saisissent en millimètres."
+    },
+    "host_thickness_implausible": {
+      "fail": "Une épaisseur de {value} {unit} n'est pas plausible pour un mur, une dalle ou une poutre.",
+      "suggestion": "Vérifiez l'élément support et son épaisseur, ou saisissez l'épaisseur à la main."
+    },
+    "beam_depth_ratio": {
+      "fail": "Une réservation de {size} mm entaille plus de {ratio} % d'une poutre de {depth} mm de hauteur.",
+      "suggestion": "Faites vérifier la poutre par l'ingénieur structure, ou déplacez ou réduisez la réservation."
+    },
+    "fire_rating_missing": {
+      "fail": "L'élément support est coupe-feu ({rating}) mais la réservation n'indique aucun degré coupe-feu.",
+      "suggestion": "Indiquez le degré coupe-feu que le calfeutrement doit conserver."
+    },
+    "firestop_missing": {
+      "fail": "L'élément support est coupe-feu ({rating}) mais aucun calfeutrement coupe-feu n'est prévu.",
+      "suggestion": "Indiquez que la réservation doit être calfeutrée et nommez le système de calfeutrement."
+    }
   }
 }

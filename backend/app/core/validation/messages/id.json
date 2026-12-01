@@ -3078,5 +3078,31 @@
       "fail": "Widget membaca KPI {kpi_code}, yang tidak terdefinisi.",
       "suggestion": "Pilih KPI yang ada, atau definisikan sebagai KPI kustom."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "Bukaan belum berukuran: bukaan berbentuk {shape} memerlukan dimensi sebelum diajukan.",
+      "suggestion": "Masukkan lebar dan tinggi untuk bukaan persegi, atau diameter untuk bukaan bulat."
+    },
+    "size_implausible": {
+      "fail": "Dimensi bukaan {value} {unit} di luar rentang yang wajar.",
+      "suggestion": "Periksa satuan dan nilainya; bukaan dimasukkan dalam milimeter."
+    },
+    "host_thickness_implausible": {
+      "fail": "Ketebalan {value} {unit} tidak wajar untuk dinding, pelat, atau balok.",
+      "suggestion": "Periksa elemen induk dan ketebalannya, atau masukkan ketebalan secara manual."
+    },
+    "beam_depth_ratio": {
+      "fail": "Bukaan {size} mm memotong lebih dari {ratio} % balok setinggi {depth} mm.",
+      "suggestion": "Minta ahli struktur memeriksa balok, atau pindahkan atau perkecil bukaan."
+    },
+    "fire_rating_missing": {
+      "fail": "Elemen induk memiliki ketahanan api ({rating}) tetapi bukaan tidak menyebutkannya.",
+      "suggestion": "Masukkan ketahanan api yang harus dipertahankan oleh penyekat tembusan."
+    },
+    "firestop_missing": {
+      "fail": "Elemen induk memiliki ketahanan api ({rating}) tetapi tidak ada penyekat api yang disyaratkan.",
+      "suggestion": "Tandai bahwa bukaan memerlukan penyekat api dan sebutkan sistemnya."
+    }
   }
 }

@@ -1872,6 +1872,49 @@
           "subcontractor": "Podugovor"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Registar otvora",
+        "col_number": "Br.",
+        "col_level": "Etaža",
+        "col_host": "Nosivi element",
+        "col_title": "Opis",
+        "col_system": "Sustav",
+        "col_size": "Dimenzija (mm)",
+        "col_fire": "Otpornost na požar",
+        "col_seal": "Sustav brtvljenja",
+        "col_decided": "Odlučeno",
+        "col_requesting": "Struka podnositelj",
+        "col_host_stable_id": "ID elementa",
+        "col_coordinates": "Koordinate (m)",
+        "register_filename": "registar-otvora"
+      },
+      "labels": {
+        "status": {
+          "draft": "Nacrt",
+          "submitted": "Poslano",
+          "under_review": "Na pregledu",
+          "approved": "Odobreno",
+          "approved_with_changes": "Odobreno s izmjenama",
+          "rejected": "Odbijeno",
+          "built": "Izvedeno",
+          "verified": "Provjereno",
+          "withdrawn": "Povučeno",
+          "resolved": "Riješeno"
+        },
+        "system": {
+          "duct": "Kanal",
+          "pipe": "Cijev",
+          "cable_tray": "Kabelska polica",
+          "conduit": "Zaštitna cijev",
+          "busbar": "Sabirnički razvod",
+          "sprinkler": "Sprinkler",
+          "drainage": "Odvodnja",
+          "gas": "Plin",
+          "other": "Ostalo"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "Alarm praćenja",
       "notifications.monitoring.crossed.body": "Točka {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Snimka nadzorne ploče pohranjena",
-      "notifications.bi.dashboard_snapshot.body": "PDF snimka ploče {dashboard} nalazi se u CDE-u projekta."
+      "notifications.bi.dashboard_snapshot.body": "PDF snimka ploče {dashboard} nalazi se u CDE-u projekta.",
+      "notification.opening_submitted_title": "Zahtjev za otvor na pregled",
+      "notification.opening_submitted_body": "{number} - {title}, rok {due_date}",
+      "notification.opening_approved_title": "Zahtjev za otvor odobren",
+      "notification.opening_approved_with_changes_title": "Otvor odobren s izmjenama",
+      "notification.opening_rejected_title": "Zahtjev za otvor odbijen",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

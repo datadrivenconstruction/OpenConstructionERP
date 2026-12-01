@@ -1872,6 +1872,49 @@
           "subcontractor": "Υπεργολαβία"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Μητρώο ανοιγμάτων",
+        "col_number": "Α/Α",
+        "col_level": "Στάθμη",
+        "col_host": "Φέρον στοιχείο",
+        "col_title": "Περιγραφή",
+        "col_system": "Σύστημα",
+        "col_size": "Διάσταση (mm)",
+        "col_fire": "Πυραντίσταση",
+        "col_seal": "Σύστημα σφράγισης",
+        "col_decided": "Απόφαση",
+        "col_requesting": "Αιτούσα ειδικότητα",
+        "col_host_stable_id": "ID στοιχείου",
+        "col_coordinates": "Συντεταγμένες (m)",
+        "register_filename": "mitroo-anoigmaton"
+      },
+      "labels": {
+        "status": {
+          "draft": "Πρόχειρο",
+          "submitted": "Υποβλήθηκε",
+          "under_review": "Υπό έλεγχο",
+          "approved": "Εγκρίθηκε",
+          "approved_with_changes": "Εγκρίθηκε με αλλαγές",
+          "rejected": "Απορρίφθηκε",
+          "built": "Κατασκευάστηκε",
+          "verified": "Επαληθεύτηκε",
+          "withdrawn": "Αποσύρθηκε",
+          "resolved": "Επιλύθηκε"
+        },
+        "system": {
+          "duct": "Αεραγωγός",
+          "pipe": "Σωλήνας",
+          "cable_tray": "Σχάρα καλωδίων",
+          "conduit": "Σωλήνας προστασίας",
+          "busbar": "Ζυγοδιάδρομος",
+          "sprinkler": "Καταιονητήρας",
+          "drainage": "Αποχέτευση",
+          "gas": "Αέριο",
+          "other": "Άλλο"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "Συναγερμός παρακολούθησης",
       "notifications.monitoring.crossed.body": "Σημείο {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Το στιγμιότυπο πίνακα ελέγχου αρχειοθετήθηκε",
-      "notifications.bi.dashboard_snapshot.body": "Ένα στιγμιότυπο PDF του {dashboard} βρίσκεται στο CDE του έργου."
+      "notifications.bi.dashboard_snapshot.body": "Ένα στιγμιότυπο PDF του {dashboard} βρίσκεται στο CDE του έργου.",
+      "notification.opening_submitted_title": "Αίτημα ανοίγματος για έλεγχο",
+      "notification.opening_submitted_body": "{number} - {title}, προθεσμία {due_date}",
+      "notification.opening_approved_title": "Το αίτημα ανοίγματος εγκρίθηκε",
+      "notification.opening_approved_with_changes_title": "Το άνοιγμα εγκρίθηκε με αλλαγές",
+      "notification.opening_rejected_title": "Το αίτημα ανοίγματος απορρίφθηκε",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

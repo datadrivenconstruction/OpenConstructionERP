@@ -1872,6 +1872,49 @@
           "subcontractor": "Subkontrata"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Talaan ng mga Butas",
+        "col_number": "Blg.",
+        "col_level": "Palapag",
+        "col_host": "Host na elemento",
+        "col_title": "Paglalarawan",
+        "col_system": "Sistema",
+        "col_size": "Sukat (mm)",
+        "col_fire": "Fire rating",
+        "col_seal": "Sistema ng seal",
+        "col_decided": "Napagpasyahan",
+        "col_requesting": "Humihiling na disiplina",
+        "col_host_stable_id": "ID ng elemento",
+        "col_coordinates": "Koordinado (m)",
+        "register_filename": "talaan-ng-butas"
+      },
+      "labels": {
+        "status": {
+          "draft": "Draft",
+          "submitted": "Naisumite",
+          "under_review": "Sinusuri",
+          "approved": "Inaprubahan",
+          "approved_with_changes": "Inaprubahan na may pagbabago",
+          "rejected": "Tinanggihan",
+          "built": "Naitayo",
+          "verified": "Napatunayan",
+          "withdrawn": "Binawi",
+          "resolved": "Nalutas"
+        },
+        "system": {
+          "duct": "Daluyan ng hangin",
+          "pipe": "Tubo",
+          "cable_tray": "Cable tray",
+          "conduit": "Conduit",
+          "busbar": "Busbar",
+          "sprinkler": "Sprinkler",
+          "drainage": "Drenahe",
+          "gas": "Gas",
+          "other": "Iba pa"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "Alarma ng monitoring",
       "notifications.monitoring.crossed.body": "Punto {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Na-file ang snapshot ng dashboard",
-      "notifications.bi.dashboard_snapshot.body": "Nasa CDE ng proyekto ang PDF snapshot ng {dashboard}."
+      "notifications.bi.dashboard_snapshot.body": "Nasa CDE ng proyekto ang PDF snapshot ng {dashboard}.",
+      "notification.opening_submitted_title": "Kahilingan sa butas na susuriin",
+      "notification.opening_submitted_body": "{number} - {title}, takdang petsa {due_date}",
+      "notification.opening_approved_title": "Inaprubahan ang kahilingan sa butas",
+      "notification.opening_approved_with_changes_title": "Inaprubahan ang butas na may pagbabago",
+      "notification.opening_rejected_title": "Tinanggihan ang kahilingan sa butas",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

@@ -1872,6 +1872,49 @@
           "subcontractor": "Subcontrato"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Registro de huecos",
+        "col_number": "N.º",
+        "col_level": "Planta",
+        "col_host": "Elemento soporte",
+        "col_title": "Descripción",
+        "col_system": "Instalación",
+        "col_size": "Tamaño (mm)",
+        "col_fire": "Resistencia al fuego",
+        "col_seal": "Sistema de sellado",
+        "col_decided": "Decidido",
+        "col_requesting": "Disciplina solicitante",
+        "col_host_stable_id": "ID del elemento",
+        "col_coordinates": "Coordenadas (m)",
+        "register_filename": "registro-huecos"
+      },
+      "labels": {
+        "status": {
+          "draft": "Borrador",
+          "submitted": "Enviada",
+          "under_review": "En revisión",
+          "approved": "Aprobada",
+          "approved_with_changes": "Aprobada con cambios",
+          "rejected": "Rechazada",
+          "built": "Ejecutado",
+          "verified": "Verificado",
+          "withdrawn": "Retirada",
+          "resolved": "Resuelta"
+        },
+        "system": {
+          "duct": "Conducto",
+          "pipe": "Tubería",
+          "cable_tray": "Bandeja de cables",
+          "conduit": "Tubo protector",
+          "busbar": "Barra conductora",
+          "sprinkler": "Rociador",
+          "drainage": "Saneamiento",
+          "gas": "Gas",
+          "other": "Otro"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "Alarma de monitorización",
       "notifications.monitoring.crossed.body": "Punto {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Instantánea del panel archivada",
-      "notifications.bi.dashboard_snapshot.body": "Una instantánea en PDF de {dashboard} está en el CDE del proyecto."
+      "notifications.bi.dashboard_snapshot.body": "Una instantánea en PDF de {dashboard} está en el CDE del proyecto.",
+      "notification.opening_submitted_title": "Solicitud de hueco para revisar",
+      "notification.opening_submitted_body": "{number} - {title}, vence el {due_date}",
+      "notification.opening_approved_title": "Solicitud de hueco aprobada",
+      "notification.opening_approved_with_changes_title": "Hueco aprobado con cambios",
+      "notification.opening_rejected_title": "Solicitud de hueco rechazada",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

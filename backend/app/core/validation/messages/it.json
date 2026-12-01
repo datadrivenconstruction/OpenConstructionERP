@@ -3078,5 +3078,31 @@
       "fail": "Il widget legge il KPI {kpi_code}, che non è definito.",
       "suggestion": "Scegli un KPI esistente o definiscilo come KPI personalizzato."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "Il foro non ha dimensioni: un foro di forma {shape} deve essere dimensionato prima dell'invio.",
+      "suggestion": "Inserisci larghezza e altezza per un foro rettangolare, o il diametro per uno circolare."
+    },
+    "size_implausible": {
+      "fail": "Una dimensione del foro di {value} {unit} è fuori dall'intervallo plausibile.",
+      "suggestion": "Controlla unità e valore; i fori si inseriscono in millimetri."
+    },
+    "host_thickness_implausible": {
+      "fail": "Uno spessore di {value} {unit} non è plausibile per un muro, un solaio o una trave.",
+      "suggestion": "Controlla l'elemento ospitante e il suo spessore, o inserisci lo spessore a mano."
+    },
+    "beam_depth_ratio": {
+      "fail": "Un foro di {size} mm taglia più del {ratio} % di una trave alta {depth} mm.",
+      "suggestion": "Chiedi allo strutturista di verificare la trave, o sposta o riduci il foro."
+    },
+    "fire_rating_missing": {
+      "fail": "L'elemento ospitante è resistente al fuoco ({rating}) ma il foro non indica alcuna classe.",
+      "suggestion": "Indica la classe di resistenza al fuoco che la sigillatura deve mantenere."
+    },
+    "firestop_missing": {
+      "fail": "L'elemento ospitante è resistente al fuoco ({rating}) ma non è prevista alcuna sigillatura antincendio.",
+      "suggestion": "Indica che il foro richiede una sigillatura antincendio e specifica il sistema."
+    }
   }
 }

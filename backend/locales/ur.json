@@ -1732,6 +1732,49 @@
           "subcontractor": "ذیلی معاہدہ"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "اوپننگ رجسٹر",
+        "col_number": "نمبر",
+        "col_level": "منزل",
+        "col_host": "میزبان عنصر",
+        "col_title": "تفصیل",
+        "col_system": "سسٹم",
+        "col_size": "سائز (ملی میٹر)",
+        "col_fire": "فائر ریٹنگ",
+        "col_seal": "سیل سسٹم",
+        "col_decided": "فیصلے کی تاریخ",
+        "col_requesting": "درخواست گزار شعبہ",
+        "col_host_stable_id": "عنصر آئی ڈی",
+        "col_coordinates": "نقاط (میٹر)",
+        "register_filename": "opening-register"
+      },
+      "labels": {
+        "status": {
+          "draft": "مسودہ",
+          "submitted": "جمع کرایا گیا",
+          "under_review": "زیر جائزہ",
+          "approved": "منظور",
+          "approved_with_changes": "تبدیلیوں کے ساتھ منظور",
+          "rejected": "مسترد",
+          "built": "تعمیر شدہ",
+          "verified": "تصدیق شدہ",
+          "withdrawn": "واپس لیا گیا",
+          "resolved": "حل شدہ"
+        },
+        "system": {
+          "duct": "ڈکٹ",
+          "pipe": "پائپ",
+          "cable_tray": "کیبل ٹرے",
+          "conduit": "کنڈیوٹ",
+          "busbar": "بس بار",
+          "sprinkler": "اسپرنکلر",
+          "drainage": "نکاسی",
+          "gas": "گیس",
+          "other": "دیگر"
+        }
+      }
     }
   },
   "cost_control": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "نگرانی کا الارم",
       "notifications.monitoring.crossed.body": "نقطہ {point}: {displacement} mm، {rate} mm/day۔",
       "notifications.bi.dashboard_snapshot.title": "ڈیش بورڈ اسنیپ شاٹ محفوظ ہو گیا",
-      "notifications.bi.dashboard_snapshot.body": "{dashboard} کا PDF اسنیپ شاٹ پروجیکٹ کے CDE میں ہے۔"
+      "notifications.bi.dashboard_snapshot.body": "{dashboard} کا PDF اسنیپ شاٹ پروجیکٹ کے CDE میں ہے۔",
+      "notification.opening_submitted_title": "جائزے کے لیے اوپننگ کی درخواست",
+      "notification.opening_submitted_body": "{number} - {title}، آخری تاریخ {due_date}",
+      "notification.opening_approved_title": "اوپننگ کی درخواست منظور",
+      "notification.opening_approved_with_changes_title": "اوپننگ تبدیلیوں کے ساتھ منظور",
+      "notification.opening_rejected_title": "اوپننگ کی درخواست مسترد",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

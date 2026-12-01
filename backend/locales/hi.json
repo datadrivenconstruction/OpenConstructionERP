@@ -1888,6 +1888,49 @@
           "subcontractor": "उप-अनुबंध"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "ओपनिंग रजिस्टर",
+        "col_number": "क्रमांक",
+        "col_level": "तल",
+        "col_host": "होस्ट तत्व",
+        "col_title": "विवरण",
+        "col_system": "सिस्टम",
+        "col_size": "आकार (मिमी)",
+        "col_fire": "अग्नि रेटिंग",
+        "col_seal": "सील सिस्टम",
+        "col_decided": "निर्णय तिथि",
+        "col_requesting": "अनुरोधकर्ता विधा",
+        "col_host_stable_id": "तत्व आईडी",
+        "col_coordinates": "निर्देशांक (मी)",
+        "register_filename": "opening-register"
+      },
+      "labels": {
+        "status": {
+          "draft": "मसौदा",
+          "submitted": "भेजा गया",
+          "under_review": "समीक्षाधीन",
+          "approved": "स्वीकृत",
+          "approved_with_changes": "बदलावों के साथ स्वीकृत",
+          "rejected": "अस्वीकृत",
+          "built": "निर्मित",
+          "verified": "सत्यापित",
+          "withdrawn": "वापस लिया",
+          "resolved": "हल हुआ"
+        },
+        "system": {
+          "duct": "डक्ट",
+          "pipe": "पाइप",
+          "cable_tray": "केबल ट्रे",
+          "conduit": "कंड्यूट",
+          "busbar": "बसबार",
+          "sprinkler": "स्प्रिंकलर",
+          "drainage": "जल निकासी",
+          "gas": "गैस",
+          "other": "अन्य"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2183,7 +2226,13 @@
       "notifications.monitoring.alarm.title": "मॉनिटरिंग अलार्म",
       "notifications.monitoring.crossed.body": "बिंदु {point}: {displacement} mm, {rate} mm/day।",
       "notifications.bi.dashboard_snapshot.title": "डैशबोर्ड स्नैपशॉट सहेजा गया",
-      "notifications.bi.dashboard_snapshot.body": "{dashboard} का PDF स्नैपशॉट प्रोजेक्ट के CDE में है।"
+      "notifications.bi.dashboard_snapshot.body": "{dashboard} का PDF स्नैपशॉट प्रोजेक्ट के CDE में है।",
+      "notification.opening_submitted_title": "समीक्षा के लिए ओपनिंग अनुरोध",
+      "notification.opening_submitted_body": "{number} - {title}, नियत तिथि {due_date}",
+      "notification.opening_approved_title": "ओपनिंग अनुरोध स्वीकृत",
+      "notification.opening_approved_with_changes_title": "ओपनिंग बदलावों के साथ स्वीकृत",
+      "notification.opening_rejected_title": "ओपनिंग अनुरोध अस्वीकृत",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

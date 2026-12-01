@@ -1872,6 +1872,49 @@
           "subcontractor": "Subcontrato"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Registo de aberturas",
+        "col_number": "N.º",
+        "col_level": "Piso",
+        "col_host": "Elemento hospedeiro",
+        "col_title": "Descrição",
+        "col_system": "Instalação",
+        "col_size": "Dimensões (mm)",
+        "col_fire": "Resistência ao fogo",
+        "col_seal": "Sistema de selagem",
+        "col_decided": "Decidido",
+        "col_requesting": "Disciplina requerente",
+        "col_host_stable_id": "ID do elemento",
+        "col_coordinates": "Coordenadas (m)",
+        "register_filename": "registo-aberturas"
+      },
+      "labels": {
+        "status": {
+          "draft": "Rascunho",
+          "submitted": "Enviado",
+          "under_review": "Em análise",
+          "approved": "Aprovado",
+          "approved_with_changes": "Aprovado com alterações",
+          "rejected": "Rejeitado",
+          "built": "Executado",
+          "verified": "Verificado",
+          "withdrawn": "Retirado",
+          "resolved": "Resolvido"
+        },
+        "system": {
+          "duct": "Conduta",
+          "pipe": "Tubo",
+          "cable_tray": "Esteira de cabos",
+          "conduit": "Tubo de proteção",
+          "busbar": "Barramento",
+          "sprinkler": "Sprinkler",
+          "drainage": "Drenagem",
+          "gas": "Gás",
+          "other": "Outro"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "Alarme de monitorização",
       "notifications.monitoring.crossed.body": "Ponto {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Instantâneo do painel arquivado",
-      "notifications.bi.dashboard_snapshot.body": "Um instantâneo em PDF de {dashboard} está no CDE do projeto."
+      "notifications.bi.dashboard_snapshot.body": "Um instantâneo em PDF de {dashboard} está no CDE do projeto.",
+      "notification.opening_submitted_title": "Pedido de abertura para análise",
+      "notification.opening_submitted_body": "{number} - {title}, prazo {due_date}",
+      "notification.opening_approved_title": "Pedido de abertura aprovado",
+      "notification.opening_approved_with_changes_title": "Abertura aprovada com alterações",
+      "notification.opening_rejected_title": "Pedido de abertura rejeitado",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

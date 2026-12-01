@@ -1872,6 +1872,49 @@
           "subcontractor": "Hợp đồng thầu phụ"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Sổ đăng ký lỗ mở",
+        "col_number": "Số",
+        "col_level": "Tầng",
+        "col_host": "Cấu kiện chủ",
+        "col_title": "Mô tả",
+        "col_system": "Hệ thống",
+        "col_size": "Kích thước (mm)",
+        "col_fire": "Giới hạn chịu lửa",
+        "col_seal": "Hệ thống chèn",
+        "col_decided": "Ngày quyết định",
+        "col_requesting": "Bộ môn yêu cầu",
+        "col_host_stable_id": "Mã cấu kiện",
+        "col_coordinates": "Tọa độ (m)",
+        "register_filename": "so-dang-ky-lo-mo"
+      },
+      "labels": {
+        "status": {
+          "draft": "Nháp",
+          "submitted": "Đã gửi",
+          "under_review": "Đang xem xét",
+          "approved": "Đã duyệt",
+          "approved_with_changes": "Duyệt có điều chỉnh",
+          "rejected": "Từ chối",
+          "built": "Đã thi công",
+          "verified": "Đã nghiệm thu",
+          "withdrawn": "Đã rút",
+          "resolved": "Đã xử lý"
+        },
+        "system": {
+          "duct": "Ống gió",
+          "pipe": "Ống",
+          "cable_tray": "Máng cáp",
+          "conduit": "Ống luồn dây",
+          "busbar": "Thanh dẫn",
+          "sprinkler": "Sprinkler",
+          "drainage": "Thoát nước",
+          "gas": "Khí đốt",
+          "other": "Khác"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "Báo động quan trắc",
       "notifications.monitoring.crossed.body": "Điểm {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Đã lưu ảnh chụp bảng điều khiển",
-      "notifications.bi.dashboard_snapshot.body": "Ảnh chụp PDF của {dashboard} nằm trong CDE của dự án."
+      "notifications.bi.dashboard_snapshot.body": "Ảnh chụp PDF của {dashboard} nằm trong CDE của dự án.",
+      "notification.opening_submitted_title": "Yêu cầu lỗ mở cần xem xét",
+      "notification.opening_submitted_body": "{number} - {title}, hạn {due_date}",
+      "notification.opening_approved_title": "Yêu cầu lỗ mở đã được duyệt",
+      "notification.opening_approved_with_changes_title": "Lỗ mở được duyệt có điều chỉnh",
+      "notification.opening_rejected_title": "Yêu cầu lỗ mở bị từ chối",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

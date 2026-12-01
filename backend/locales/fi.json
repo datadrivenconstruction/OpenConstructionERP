@@ -1872,6 +1872,49 @@
           "subcontractor": "Alihankintasopimus"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Reikäluettelo",
+        "col_number": "Nro",
+        "col_level": "Kerros",
+        "col_host": "Isäntärakenne",
+        "col_title": "Kuvaus",
+        "col_system": "Järjestelmä",
+        "col_size": "Koko (mm)",
+        "col_fire": "Palonkestävyys",
+        "col_seal": "Tiivistysjärjestelmä",
+        "col_decided": "Päätetty",
+        "col_requesting": "Pyytävä suunnitteluala",
+        "col_host_stable_id": "Rakenneosan tunnus",
+        "col_coordinates": "Koordinaatit (m)",
+        "register_filename": "reikaluettelo"
+      },
+      "labels": {
+        "status": {
+          "draft": "Luonnos",
+          "submitted": "Lähetetty",
+          "under_review": "Tarkastettavana",
+          "approved": "Hyväksytty",
+          "approved_with_changes": "Hyväksytty muutoksin",
+          "rejected": "Hylätty",
+          "built": "Toteutettu",
+          "verified": "Tarkastettu",
+          "withdrawn": "Peruttu",
+          "resolved": "Ratkaistu"
+        },
+        "system": {
+          "duct": "Ilmakanava",
+          "pipe": "Putki",
+          "cable_tray": "Kaapelihylly",
+          "conduit": "Suojaputki",
+          "busbar": "Kiskojärjestelmä",
+          "sprinkler": "Sprinkleri",
+          "drainage": "Viemäri",
+          "gas": "Kaasu",
+          "other": "Muu"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "Seurannan hälytys",
       "notifications.monitoring.crossed.body": "Piste {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Koontinäytön tilannekuva tallennettu",
-      "notifications.bi.dashboard_snapshot.body": "Koontinäytön {dashboard} PDF-tilannekuva on projektin CDE:ssä."
+      "notifications.bi.dashboard_snapshot.body": "Koontinäytön {dashboard} PDF-tilannekuva on projektin CDE:ssä.",
+      "notification.opening_submitted_title": "Reikäpyyntö tarkastettavaksi",
+      "notification.opening_submitted_body": "{number} - {title}, määräpäivä {due_date}",
+      "notification.opening_approved_title": "Reikäpyyntö hyväksytty",
+      "notification.opening_approved_with_changes_title": "Reikä hyväksytty muutoksin",
+      "notification.opening_rejected_title": "Reikäpyyntö hylätty",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

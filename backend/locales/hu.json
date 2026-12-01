@@ -1872,6 +1872,49 @@
           "subcontractor": "Alvállalkozói szerződés"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Áttörések jegyzéke",
+        "col_number": "Sz.",
+        "col_level": "Szint",
+        "col_host": "Befogadó szerkezet",
+        "col_title": "Leírás",
+        "col_system": "Rendszer",
+        "col_size": "Méret (mm)",
+        "col_fire": "Tűzállóság",
+        "col_seal": "Tömítési rendszer",
+        "col_decided": "Döntés",
+        "col_requesting": "Kérelmező szakág",
+        "col_host_stable_id": "Elemazonosító",
+        "col_coordinates": "Koordináták (m)",
+        "register_filename": "attoresek-jegyzeke"
+      },
+      "labels": {
+        "status": {
+          "draft": "Piszkozat",
+          "submitted": "Beküldve",
+          "under_review": "Elbírálás alatt",
+          "approved": "Jóváhagyva",
+          "approved_with_changes": "Módosításokkal jóváhagyva",
+          "rejected": "Elutasítva",
+          "built": "Elkészült",
+          "verified": "Ellenőrizve",
+          "withdrawn": "Visszavonva",
+          "resolved": "Megoldva"
+        },
+        "system": {
+          "duct": "Légcsatorna",
+          "pipe": "Cső",
+          "cable_tray": "Kábeltálca",
+          "conduit": "Védőcső",
+          "busbar": "Sínrendszer",
+          "sprinkler": "Sprinkler",
+          "drainage": "Csatorna",
+          "gas": "Gáz",
+          "other": "Egyéb"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "Monitoring riadó",
       "notifications.monitoring.crossed.body": "{point} pont: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Irányítópult-pillanatkép iktatva",
-      "notifications.bi.dashboard_snapshot.body": "A(z) {dashboard} PDF-pillanatképe a projekt CDE-jében van."
+      "notifications.bi.dashboard_snapshot.body": "A(z) {dashboard} PDF-pillanatképe a projekt CDE-jében van.",
+      "notification.opening_submitted_title": "Áttörési kérelem jóváhagyásra",
+      "notification.opening_submitted_body": "{number} - {title}, határidő {due_date}",
+      "notification.opening_approved_title": "Áttörési kérelem jóváhagyva",
+      "notification.opening_approved_with_changes_title": "Áttörés módosításokkal jóváhagyva",
+      "notification.opening_rejected_title": "Áttörési kérelem elutasítva",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

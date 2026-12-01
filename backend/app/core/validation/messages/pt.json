@@ -3078,5 +3078,31 @@
       "fail": "O widget lê o KPI {kpi_code}, que não está definido.",
       "suggestion": "Escolha um KPI existente ou defina-o como KPI personalizado."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "A abertura não tem dimensões: uma abertura de forma {shape} precisa das medidas antes do envio.",
+      "suggestion": "Indique largura e altura para uma abertura retangular, ou o diâmetro para uma circular."
+    },
+    "size_implausible": {
+      "fail": "Uma dimensão de abertura de {value} {unit} está fora do intervalo plausível.",
+      "suggestion": "Verifique a unidade e o valor; as aberturas são indicadas em milímetros."
+    },
+    "host_thickness_implausible": {
+      "fail": "Uma espessura de {value} {unit} não é plausível para parede, laje ou viga.",
+      "suggestion": "Verifique o elemento hospedeiro e a sua espessura, ou indique a espessura manualmente."
+    },
+    "beam_depth_ratio": {
+      "fail": "Uma abertura de {size} mm corta mais de {ratio} % de uma viga com {depth} mm de altura.",
+      "suggestion": "Peça ao engenheiro de estruturas para verificar a viga, ou mova ou reduza a abertura."
+    },
+    "fire_rating_missing": {
+      "fail": "O elemento hospedeiro tem resistência ao fogo ({rating}) mas a abertura não indica nenhuma.",
+      "suggestion": "Indique a resistência ao fogo que a selagem da passagem deve manter."
+    },
+    "firestop_missing": {
+      "fail": "O elemento hospedeiro tem resistência ao fogo ({rating}) mas não está prevista selagem corta-fogo.",
+      "suggestion": "Assinale que a abertura precisa de selagem corta-fogo e indique o sistema."
+    }
   }
 }

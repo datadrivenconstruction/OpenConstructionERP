@@ -1872,6 +1872,49 @@
           "subcontractor": "Договір субпідряду"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Реєстр отворів",
+        "col_number": "№",
+        "col_level": "Рівень",
+        "col_host": "Несучий елемент",
+        "col_title": "Опис",
+        "col_system": "Система",
+        "col_size": "Розмір (мм)",
+        "col_fire": "Вогнестійкість",
+        "col_seal": "Система закладення",
+        "col_decided": "Рішення",
+        "col_requesting": "Розділ-ініціатор",
+        "col_host_stable_id": "ID елемента",
+        "col_coordinates": "Координати (м)",
+        "register_filename": "reiestr-otvoriv"
+      },
+      "labels": {
+        "status": {
+          "draft": "Чернетка",
+          "submitted": "Надіслано",
+          "under_review": "На розгляді",
+          "approved": "Погоджено",
+          "approved_with_changes": "Погоджено зі змінами",
+          "rejected": "Відхилено",
+          "built": "Виконано",
+          "verified": "Прийнято",
+          "withdrawn": "Відкликано",
+          "resolved": "Знято"
+        },
+        "system": {
+          "duct": "Повітропровід",
+          "pipe": "Труба",
+          "cable_tray": "Кабельний лоток",
+          "conduit": "Кабелепровід",
+          "busbar": "Шинопровід",
+          "sprinkler": "Спринклер",
+          "drainage": "Каналізація",
+          "gas": "Газ",
+          "other": "Інше"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "Тривога моніторингу",
       "notifications.monitoring.crossed.body": "Точка {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Знімок дашборда збережено",
-      "notifications.bi.dashboard_snapshot.body": "PDF-знімок {dashboard} є в CDE проєкту."
+      "notifications.bi.dashboard_snapshot.body": "PDF-знімок {dashboard} є в CDE проєкту.",
+      "notification.opening_submitted_title": "Заявка на отвір на розгляд",
+      "notification.opening_submitted_body": "{number} - {title}, строк {due_date}",
+      "notification.opening_approved_title": "Заявку на отвір погоджено",
+      "notification.opening_approved_with_changes_title": "Отвір погоджено зі змінами",
+      "notification.opening_rejected_title": "Заявку на отвір відхилено",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

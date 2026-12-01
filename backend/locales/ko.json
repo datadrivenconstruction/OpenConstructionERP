@@ -1872,6 +1872,49 @@
           "subcontractor": "하도급 계약"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "개구부 대장",
+        "col_number": "번호",
+        "col_level": "층",
+        "col_host": "호스트 부재",
+        "col_title": "설명",
+        "col_system": "설비 계통",
+        "col_size": "크기 (mm)",
+        "col_fire": "내화 등급",
+        "col_seal": "충전 시스템",
+        "col_decided": "결정일",
+        "col_requesting": "요청 공종",
+        "col_host_stable_id": "부재 ID",
+        "col_coordinates": "좌표 (m)",
+        "register_filename": "gaegubu-daejang"
+      },
+      "labels": {
+        "status": {
+          "draft": "초안",
+          "submitted": "제출됨",
+          "under_review": "검토 중",
+          "approved": "승인",
+          "approved_with_changes": "조건부 승인",
+          "rejected": "반려",
+          "built": "시공 완료",
+          "verified": "검수 완료",
+          "withdrawn": "철회",
+          "resolved": "해결됨"
+        },
+        "system": {
+          "duct": "덕트",
+          "pipe": "배관",
+          "cable_tray": "케이블 트레이",
+          "conduit": "전선관",
+          "busbar": "버스덕트",
+          "sprinkler": "스프링클러",
+          "drainage": "배수",
+          "gas": "가스",
+          "other": "기타"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "모니터링 경보",
       "notifications.monitoring.crossed.body": "측점 {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "대시보드 스냅샷 보관됨",
-      "notifications.bi.dashboard_snapshot.body": "{dashboard}의 PDF 스냅샷이 프로젝트 CDE에 있습니다."
+      "notifications.bi.dashboard_snapshot.body": "{dashboard}의 PDF 스냅샷이 프로젝트 CDE에 있습니다.",
+      "notification.opening_submitted_title": "검토할 개구부 요청",
+      "notification.opening_submitted_body": "{number} - {title}, 기한 {due_date}",
+      "notification.opening_approved_title": "개구부 요청 승인",
+      "notification.opening_approved_with_changes_title": "개구부 조건부 승인",
+      "notification.opening_rejected_title": "개구부 요청 반려",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

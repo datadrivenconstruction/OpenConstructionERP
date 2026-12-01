@@ -1888,6 +1888,49 @@
           "subcontractor": "Subpudrat shartnomasi"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Teshiklar reyestri",
+        "col_number": "№",
+        "col_level": "Qavat",
+        "col_host": "Asosiy element",
+        "col_title": "Tavsif",
+        "col_system": "Tizim",
+        "col_size": "O'lcham (mm)",
+        "col_fire": "Olovbardoshlik",
+        "col_seal": "Germetiklash tizimi",
+        "col_decided": "Qaror sanasi",
+        "col_requesting": "So'rovchi bo'lim",
+        "col_host_stable_id": "Element ID",
+        "col_coordinates": "Koordinatalar (m)",
+        "register_filename": "teshiklar-reyestri"
+      },
+      "labels": {
+        "status": {
+          "draft": "Qoralama",
+          "submitted": "Yuborildi",
+          "under_review": "Ko'rib chiqilmoqda",
+          "approved": "Tasdiqlandi",
+          "approved_with_changes": "O'zgartirishlar bilan tasdiqlandi",
+          "rejected": "Rad etildi",
+          "built": "Bajarildi",
+          "verified": "Tekshirildi",
+          "withdrawn": "Qaytarib olindi",
+          "resolved": "Hal qilindi"
+        },
+        "system": {
+          "duct": "Havo quvuri",
+          "pipe": "Quvur",
+          "cable_tray": "Kabel lotogi",
+          "conduit": "Himoya quvuri",
+          "busbar": "Shina o'tkazgich",
+          "sprinkler": "Sprinkler",
+          "drainage": "Kanalizatsiya",
+          "gas": "Gaz",
+          "other": "Boshqa"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2183,7 +2226,13 @@
       "notifications.monitoring.alarm.title": "Kuzatuv signali",
       "notifications.monitoring.crossed.body": "Nuqta {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Dashbord snapshoti saqlandi",
-      "notifications.bi.dashboard_snapshot.body": "{dashboard} ning PDF snapshoti loyiha CDE'sida."
+      "notifications.bi.dashboard_snapshot.body": "{dashboard} ning PDF snapshoti loyiha CDE'sida.",
+      "notification.opening_submitted_title": "Ko'rib chiqish uchun teshik so'rovi",
+      "notification.opening_submitted_body": "{number} - {title}, muddat {due_date}",
+      "notification.opening_approved_title": "Teshik so'rovi tasdiqlandi",
+      "notification.opening_approved_with_changes_title": "Teshik o'zgartirishlar bilan tasdiqlandi",
+      "notification.opening_rejected_title": "Teshik so'rovi rad etildi",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

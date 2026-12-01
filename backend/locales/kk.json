@@ -1888,6 +1888,49 @@
           "subcontractor": "Қосалқы мердігерлік шарты"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Ойықтар тізілімі",
+        "col_number": "№",
+        "col_level": "Деңгей",
+        "col_host": "Көтергіш элемент",
+        "col_title": "Сипаттама",
+        "col_system": "Жүйе",
+        "col_size": "Өлшемі (мм)",
+        "col_fire": "Отқа төзімділік",
+        "col_seal": "Тығыздау жүйесі",
+        "col_decided": "Шешім",
+        "col_requesting": "Өтінім берген бөлім",
+        "col_host_stable_id": "Элемент ID",
+        "col_coordinates": "Координаттар (м)",
+        "register_filename": "oiyqtar-tizilimi"
+      },
+      "labels": {
+        "status": {
+          "draft": "Жоба",
+          "submitted": "Жіберілді",
+          "under_review": "Қаралуда",
+          "approved": "Келісілді",
+          "approved_with_changes": "Өзгерістермен келісілді",
+          "rejected": "Қабылданбады",
+          "built": "Орындалды",
+          "verified": "Қабылданды",
+          "withdrawn": "Кері алынды",
+          "resolved": "Шешілді"
+        },
+        "system": {
+          "duct": "Ауа өткізгіш",
+          "pipe": "Құбыр",
+          "cable_tray": "Кабель науасы",
+          "conduit": "Кабель құбыры",
+          "busbar": "Шиналық өткізгіш",
+          "sprinkler": "Спринклер",
+          "drainage": "Кәріз",
+          "gas": "Газ",
+          "other": "Басқа"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2183,7 +2226,13 @@
       "notifications.monitoring.alarm.title": "Бақылау дабылы",
       "notifications.monitoring.crossed.body": "Нүкте {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Дашборд снимогі сақталды",
-      "notifications.bi.dashboard_snapshot.body": "{dashboard} дашбордының PDF-снимогі жобаның CDE-сінде."
+      "notifications.bi.dashboard_snapshot.body": "{dashboard} дашбордының PDF-снимогі жобаның CDE-сінде.",
+      "notification.opening_submitted_title": "Қарауға арналған ойық өтінімі",
+      "notification.opening_submitted_body": "{number} - {title}, мерзімі {due_date}",
+      "notification.opening_approved_title": "Ойық өтінімі келісілді",
+      "notification.opening_approved_with_changes_title": "Ойық өзгерістермен келісілді",
+      "notification.opening_rejected_title": "Ойық өтінімі қабылданбады",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

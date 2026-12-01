@@ -1872,6 +1872,49 @@
           "subcontractor": "Договор с подизпълнител"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Регистър на отворите",
+        "col_number": "№",
+        "col_level": "Ниво",
+        "col_host": "Носещ елемент",
+        "col_title": "Описание",
+        "col_system": "Система",
+        "col_size": "Размер (мм)",
+        "col_fire": "Огнеустойчивост",
+        "col_seal": "Система за уплътнение",
+        "col_decided": "Решение",
+        "col_requesting": "Заявяваща специалност",
+        "col_host_stable_id": "ID на елемента",
+        "col_coordinates": "Координати (м)",
+        "register_filename": "registar-otvori"
+      },
+      "labels": {
+        "status": {
+          "draft": "Чернова",
+          "submitted": "Изпратена",
+          "under_review": "В преглед",
+          "approved": "Одобрена",
+          "approved_with_changes": "Одобрена с промени",
+          "rejected": "Отхвърлена",
+          "built": "Изпълнен",
+          "verified": "Проверен",
+          "withdrawn": "Оттеглена",
+          "resolved": "Решена"
+        },
+        "system": {
+          "duct": "Въздуховод",
+          "pipe": "Тръба",
+          "cable_tray": "Кабелна скара",
+          "conduit": "Защитна тръба",
+          "busbar": "Шинопровод",
+          "sprinkler": "Спринклер",
+          "drainage": "Канализация",
+          "gas": "Газ",
+          "other": "Друго"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "Аларма от мониторинг",
       "notifications.monitoring.crossed.body": "Точка {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Снимката на таблото е запазена",
-      "notifications.bi.dashboard_snapshot.body": "PDF снимка на {dashboard} е в CDE на проекта."
+      "notifications.bi.dashboard_snapshot.body": "PDF снимка на {dashboard} е в CDE на проекта.",
+      "notification.opening_submitted_title": "Заявка за отвор за преглед",
+      "notification.opening_submitted_body": "{number} - {title}, срок {due_date}",
+      "notification.opening_approved_title": "Заявката за отвор е одобрена",
+      "notification.opening_approved_with_changes_title": "Отворът е одобрен с промени",
+      "notification.opening_rejected_title": "Заявката за отвор е отхвърлена",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

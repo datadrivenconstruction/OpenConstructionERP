@@ -1169,7 +1169,13 @@
       "notifications.monitoring.alarm.title": "মনিটরিং অ্যালার্ম",
       "notifications.monitoring.crossed.body": "পয়েন্ট {point}: {displacement} mm, {rate} mm/day।",
       "notifications.bi.dashboard_snapshot.title": "ড্যাশবোর্ড স্ন্যাপশট সংরক্ষিত",
-      "notifications.bi.dashboard_snapshot.body": "{dashboard}-এর একটি PDF স্ন্যাপশট প্রকল্পের CDE-তে আছে।"
+      "notifications.bi.dashboard_snapshot.body": "{dashboard}-এর একটি PDF স্ন্যাপশট প্রকল্পের CDE-তে আছে।",
+      "notification.opening_submitted_title": "পর্যালোচনার জন্য ওপেনিং অনুরোধ",
+      "notification.opening_submitted_body": "{number} - {title}, শেষ তারিখ {due_date}",
+      "notification.opening_approved_title": "ওপেনিং অনুরোধ অনুমোদিত",
+      "notification.opening_approved_with_changes_title": "পরিবর্তনসহ ওপেনিং অনুমোদিত",
+      "notification.opening_rejected_title": "ওপেনিং অনুরোধ প্রত্যাখ্যাত",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {
@@ -1778,6 +1784,49 @@
         "party": {
           "client": "ক্লায়েন্ট চুক্তি",
           "subcontractor": "সাবকন্ট্রাক্ট"
+        }
+      }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "ওপেনিং রেজিস্টার",
+        "col_number": "নং",
+        "col_level": "তলা",
+        "col_host": "হোস্ট উপাদান",
+        "col_title": "বিবরণ",
+        "col_system": "সিস্টেম",
+        "col_size": "মাপ (মিমি)",
+        "col_fire": "অগ্নি রেটিং",
+        "col_seal": "সিল সিস্টেম",
+        "col_decided": "সিদ্ধান্তের তারিখ",
+        "col_requesting": "অনুরোধকারী শাখা",
+        "col_host_stable_id": "উপাদান আইডি",
+        "col_coordinates": "স্থানাঙ্ক (মি)",
+        "register_filename": "opening-register"
+      },
+      "labels": {
+        "status": {
+          "draft": "খসড়া",
+          "submitted": "জমা দেওয়া",
+          "under_review": "পর্যালোচনাধীন",
+          "approved": "অনুমোদিত",
+          "approved_with_changes": "পরিবর্তনসহ অনুমোদিত",
+          "rejected": "প্রত্যাখ্যাত",
+          "built": "নির্মিত",
+          "verified": "যাচাইকৃত",
+          "withdrawn": "প্রত্যাহৃত",
+          "resolved": "সমাধানকৃত"
+        },
+        "system": {
+          "duct": "ডাক্ট",
+          "pipe": "পাইপ",
+          "cable_tray": "কেবল ট্রে",
+          "conduit": "কন্ডুইট",
+          "busbar": "বাসবার",
+          "sprinkler": "স্প্রিংকলার",
+          "drainage": "নিষ্কাশন",
+          "gas": "গ্যাস",
+          "other": "অন্যান্য"
         }
       }
     }

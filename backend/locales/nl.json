@@ -1872,6 +1872,49 @@
           "subcontractor": "Onderaannemingscontract"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Sparingenregister",
+        "col_number": "Nr.",
+        "col_level": "Bouwlaag",
+        "col_host": "Dragend element",
+        "col_title": "Omschrijving",
+        "col_system": "Systeem",
+        "col_size": "Maat (mm)",
+        "col_fire": "Brandwerendheid",
+        "col_seal": "Afdichtingssysteem",
+        "col_decided": "Besloten",
+        "col_requesting": "Aanvragende discipline",
+        "col_host_stable_id": "Element-ID",
+        "col_coordinates": "Coördinaten (m)",
+        "register_filename": "sparingenregister"
+      },
+      "labels": {
+        "status": {
+          "draft": "Concept",
+          "submitted": "Ingediend",
+          "under_review": "In beoordeling",
+          "approved": "Goedgekeurd",
+          "approved_with_changes": "Goedgekeurd met wijzigingen",
+          "rejected": "Afgewezen",
+          "built": "Uitgevoerd",
+          "verified": "Gecontroleerd",
+          "withdrawn": "Ingetrokken",
+          "resolved": "Opgelost"
+        },
+        "system": {
+          "duct": "Luchtkanaal",
+          "pipe": "Leiding",
+          "cable_tray": "Kabelgoot",
+          "conduit": "Mantelbuis",
+          "busbar": "Railkoker",
+          "sprinkler": "Sprinkler",
+          "drainage": "Afvoer",
+          "gas": "Gas",
+          "other": "Overig"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "Monitoringalarm",
       "notifications.monitoring.crossed.body": "Punt {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Dashboardmomentopname opgeslagen",
-      "notifications.bi.dashboard_snapshot.body": "Een PDF-momentopname van {dashboard} staat in het project-CDE."
+      "notifications.bi.dashboard_snapshot.body": "Een PDF-momentopname van {dashboard} staat in het project-CDE.",
+      "notification.opening_submitted_title": "Sparingsaanvraag ter beoordeling",
+      "notification.opening_submitted_body": "{number} - {title}, uiterlijk {due_date}",
+      "notification.opening_approved_title": "Sparingsaanvraag goedgekeurd",
+      "notification.opening_approved_with_changes_title": "Sparing goedgekeurd met wijzigingen",
+      "notification.opening_rejected_title": "Sparingsaanvraag afgewezen",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

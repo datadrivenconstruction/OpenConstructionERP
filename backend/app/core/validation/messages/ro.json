@@ -3078,5 +3078,31 @@
       "fail": "Widgetul citește KPI-ul {kpi_code}, care nu este definit.",
       "suggestion": "Alege un KPI existent sau definește-l ca KPI personalizat."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "Golul nu are dimensiuni: un gol de formă {shape} are nevoie de dimensiuni înainte de trimitere.",
+      "suggestion": "Introduceți lățimea și înălțimea pentru un gol dreptunghiular sau diametrul pentru unul rotund."
+    },
+    "size_implausible": {
+      "fail": "O dimensiune a golului de {value} {unit} este în afara intervalului plauzibil.",
+      "suggestion": "Verificați unitatea și valoarea; golurile se introduc în milimetri."
+    },
+    "host_thickness_implausible": {
+      "fail": "O grosime de {value} {unit} nu este plauzibilă pentru un perete, o placă sau o grindă.",
+      "suggestion": "Verificați elementul gazdă și grosimea sa sau introduceți grosimea manual."
+    },
+    "beam_depth_ratio": {
+      "fail": "Un gol de {size} mm slăbește peste {ratio} % dintr-o grindă înaltă de {depth} mm.",
+      "suggestion": "Cereți inginerului structurist să verifice grinda sau mutați ori micșorați golul."
+    },
+    "fire_rating_missing": {
+      "fail": "Elementul gazdă este rezistent la foc ({rating}), dar golul nu indică nicio clasă.",
+      "suggestion": "Indicați rezistența la foc pe care trebuie să o păstreze etanșarea trecerii."
+    },
+    "firestop_missing": {
+      "fail": "Elementul gazdă este rezistent la foc ({rating}), dar nu este prevăzută etanșare antifoc.",
+      "suggestion": "Marcați că golul necesită etanșare antifoc și indicați sistemul."
+    }
   }
 }

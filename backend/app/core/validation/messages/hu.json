@@ -3078,5 +3078,31 @@
       "fail": "A widget a(z) {kpi_code} KPI-t olvassa, amely nincs definiálva.",
       "suggestion": "Válasszon létező KPI-t, vagy definiálja egyéni KPI-ként."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "Az áttörésnek nincs mérete: egy {shape} alakú áttörésnek beküldés előtt méretek kellenek.",
+      "suggestion": "Adja meg a téglalap alakú áttörés szélességét és magasságát, vagy a kör alakú átmérőjét."
+    },
+    "size_implausible": {
+      "fail": "Egy {value} {unit} áttörési méret kívül esik a hihető tartományon.",
+      "suggestion": "Ellenőrizze a mértékegységet és az értéket; az áttöréseket milliméterben kell megadni."
+    },
+    "host_thickness_implausible": {
+      "fail": "Egy {value} {unit} vastagság nem hihető falnál, födémnél vagy gerendánál.",
+      "suggestion": "Ellenőrizze a befogadó szerkezetet és vastagságát, vagy adja meg kézzel a vastagságot."
+    },
+    "beam_depth_ratio": {
+      "fail": "Egy {size} mm-es áttörés egy {depth} mm magas gerenda több mint {ratio} %-át gyengíti.",
+      "suggestion": "Kérje a statikust a gerenda ellenőrzésére, vagy helyezze át, illetve csökkentse az áttörést."
+    },
+    "fire_rating_missing": {
+      "fail": "A befogadó szerkezet tűzálló ({rating}), de az áttörés nem ad meg tűzállósági osztályt.",
+      "suggestion": "Adja meg a tűzállóságot, amelyet az átvezetés tömítésének meg kell tartania."
+    },
+    "firestop_missing": {
+      "fail": "A befogadó szerkezet tűzálló ({rating}), de nincs előírva tűzgátló tömítés.",
+      "suggestion": "Jelölje, hogy az áttöréshez tűzgátló tömítés kell, és nevezze meg a rendszert."
+    }
   }
 }

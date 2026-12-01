@@ -3078,5 +3078,31 @@
       "fail": "Bileşen, tanımlı olmayan {kpi_code} KPI'ını okuyor.",
       "suggestion": "Mevcut bir KPI seçin veya özel KPI olarak tanımlayın."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "Boşluğun ölçüsü yok: {shape} biçimindeki bir boşluğun gönderilmeden önce ölçüleri girilmelidir.",
+      "suggestion": "Dikdörtgen boşluk için genişlik ve yükseklik, dairesel boşluk için çap girin."
+    },
+    "size_implausible": {
+      "fail": "{value} {unit} boşluk ölçüsü makul aralığın dışında.",
+      "suggestion": "Birimi ve değeri kontrol edin; boşluklar milimetre olarak girilir."
+    },
+    "host_thickness_implausible": {
+      "fail": "{value} {unit} kalınlık bir duvar, döşeme veya kiriş için makul değil.",
+      "suggestion": "Taşıyıcı elemanı ve kalınlığını kontrol edin veya kalınlığı elle girin."
+    },
+    "beam_depth_ratio": {
+      "fail": "{size} mm'lik bir boşluk, {depth} mm yüksekliğindeki kirişin %{ratio} fazlasını zayıflatıyor.",
+      "suggestion": "Kirişi statik mühendisine kontrol ettirin veya boşluğu taşıyın ya da küçültün."
+    },
+    "fire_rating_missing": {
+      "fail": "Taşıyıcı eleman yangına dayanıklı ({rating}) ancak boşluk için yangın dayanımı belirtilmemiş.",
+      "suggestion": "Geçiş yalıtımının koruması gereken yangın dayanımını girin."
+    },
+    "firestop_missing": {
+      "fail": "Taşıyıcı eleman yangına dayanıklı ({rating}) ancak yangın durdurucu öngörülmemiş.",
+      "suggestion": "Boşluğun yangın durdurucu gerektirdiğini işaretleyin ve sistemi belirtin."
+    }
   }
 }

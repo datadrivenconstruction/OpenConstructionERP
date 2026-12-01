@@ -3078,5 +3078,31 @@
       "fail": "위젯이 정의되지 않은 KPI {kpi_code}을(를) 읽고 있습니다.",
       "suggestion": "기존 KPI를 선택하거나 사용자 지정 KPI로 정의하세요."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "개구부에 치수가 없습니다. {shape} 형태의 개구부는 제출 전에 치수가 필요합니다.",
+      "suggestion": "사각형 개구부는 폭과 높이를, 원형 개구부는 지름을 입력하세요."
+    },
+    "size_implausible": {
+      "fail": "개구부 치수 {value} {unit}이(가) 타당한 범위를 벗어났습니다.",
+      "suggestion": "단위와 값을 확인하세요. 개구부는 밀리미터로 입력합니다."
+    },
+    "host_thickness_implausible": {
+      "fail": "두께 {value} {unit}은(는) 벽, 슬래브 또는 보로서 타당하지 않습니다.",
+      "suggestion": "호스트 부재와 두께를 확인하거나 두께를 직접 입력하세요."
+    },
+    "beam_depth_ratio": {
+      "fail": "{size} mm 개구부가 춤 {depth} mm 보의 {ratio} % 이상을 결손시킵니다.",
+      "suggestion": "구조 기술자에게 보 검토를 요청하거나 개구부를 옮기거나 줄이세요."
+    },
+    "fire_rating_missing": {
+      "fail": "호스트 부재에 내화 등급({rating})이 있으나 개구부에 내화 등급이 없습니다.",
+      "suggestion": "관통부 충전재가 유지해야 할 내화 등급을 입력하세요."
+    },
+    "firestop_missing": {
+      "fail": "호스트 부재에 내화 등급({rating})이 있으나 내화 충전이 지정되지 않았습니다.",
+      "suggestion": "개구부에 내화 충전이 필요함을 표시하고 시스템을 지정하세요."
+    }
   }
 }

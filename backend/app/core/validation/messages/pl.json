@@ -3078,5 +3078,31 @@
       "fail": "Widżet odczytuje wskaźnik KPI {kpi_code}, który nie jest zdefiniowany.",
       "suggestion": "Wybierz istniejący KPI lub zdefiniuj go jako własny KPI."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "Otwór nie ma wymiarów: otwór o kształcie {shape} wymaga wymiarów przed wysłaniem.",
+      "suggestion": "Podaj szerokość i wysokość otworu prostokątnego lub średnicę otworu okrągłego."
+    },
+    "size_implausible": {
+      "fail": "Wymiar otworu {value} {unit} jest poza wiarygodnym zakresem.",
+      "suggestion": "Sprawdź jednostkę i wartość; otwory podaje się w milimetrach."
+    },
+    "host_thickness_implausible": {
+      "fail": "Grubość {value} {unit} jest niewiarygodna dla ściany, stropu lub belki.",
+      "suggestion": "Sprawdź element nośny i jego grubość lub wpisz grubość ręcznie."
+    },
+    "beam_depth_ratio": {
+      "fail": "Otwór {size} mm osłabia ponad {ratio} % belki o wysokości {depth} mm.",
+      "suggestion": "Poproś konstruktora o sprawdzenie belki albo przesuń lub zmniejsz otwór."
+    },
+    "fire_rating_missing": {
+      "fail": "Element ma odporność ogniową ({rating}), ale otwór nie podaje żadnej klasy.",
+      "suggestion": "Podaj klasę odporności ogniowej, którą musi zachować uszczelnienie przejścia."
+    },
+    "firestop_missing": {
+      "fail": "Element ma odporność ogniową ({rating}), ale nie przewidziano uszczelnienia ogniochronnego.",
+      "suggestion": "Zaznacz, że otwór wymaga uszczelnienia ogniochronnego, i podaj system."
+    }
   }
 }

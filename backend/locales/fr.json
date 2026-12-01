@@ -1872,6 +1872,49 @@
           "subcontractor": "Sous-traitance"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Registre des réservations",
+        "col_number": "N°",
+        "col_level": "Niveau",
+        "col_host": "Élément support",
+        "col_title": "Description",
+        "col_system": "Réseau",
+        "col_size": "Dimensions (mm)",
+        "col_fire": "Degré coupe-feu",
+        "col_seal": "Calfeutrement",
+        "col_decided": "Décision",
+        "col_requesting": "Lot demandeur",
+        "col_host_stable_id": "ID élément",
+        "col_coordinates": "Coordonnées (m)",
+        "register_filename": "registre-reservations"
+      },
+      "labels": {
+        "status": {
+          "draft": "Brouillon",
+          "submitted": "Envoyée",
+          "under_review": "En examen",
+          "approved": "Approuvée",
+          "approved_with_changes": "Approuvée avec modifications",
+          "rejected": "Refusée",
+          "built": "Réalisée",
+          "verified": "Contrôlée",
+          "withdrawn": "Retirée",
+          "resolved": "Soldée"
+        },
+        "system": {
+          "duct": "Gaine",
+          "pipe": "Tuyau",
+          "cable_tray": "Chemin de câbles",
+          "conduit": "Conduit",
+          "busbar": "Canalisation électrique",
+          "sprinkler": "Sprinkler",
+          "drainage": "Évacuation",
+          "gas": "Gaz",
+          "other": "Autre"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "Alarme de surveillance",
       "notifications.monitoring.crossed.body": "Point {point} : {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Instantané du tableau de bord classé",
-      "notifications.bi.dashboard_snapshot.body": "Un instantané PDF de {dashboard} est dans le CDE du projet."
+      "notifications.bi.dashboard_snapshot.body": "Un instantané PDF de {dashboard} est dans le CDE du projet.",
+      "notification.opening_submitted_title": "Demande de réservation à examiner",
+      "notification.opening_submitted_body": "{number} - {title}, échéance {due_date}",
+      "notification.opening_approved_title": "Demande de réservation approuvée",
+      "notification.opening_approved_with_changes_title": "Réservation approuvée avec modifications",
+      "notification.opening_rejected_title": "Demande de réservation refusée",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

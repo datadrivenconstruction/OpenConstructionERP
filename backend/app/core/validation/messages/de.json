@@ -3088,5 +3088,31 @@
       "fail": "Das Widget liest den KPI {kpi_code}, der nicht definiert ist.",
       "suggestion": "Wählen Sie einen vorhandenen KPI oder definieren Sie ihn als benutzerdefinierten KPI."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "Die Öffnung hat keine Größe: eine Öffnung der Form {shape} braucht ihre Maße, bevor sie eingereicht wird.",
+      "suggestion": "Geben Sie Breite und Höhe einer rechteckigen Öffnung oder den Durchmesser einer runden Öffnung ein."
+    },
+    "size_implausible": {
+      "fail": "Ein Öffnungsmaß von {value} {unit} liegt außerhalb des plausiblen Bereichs.",
+      "suggestion": "Prüfen Sie Einheit und Wert; Öffnungen werden in Millimetern erfasst."
+    },
+    "host_thickness_implausible": {
+      "fail": "Eine Bauteildicke von {value} {unit} ist für Wand, Decke oder Träger nicht plausibel.",
+      "suggestion": "Prüfen Sie das Wirtsbauteil und seine Dicke oder geben Sie die Dicke von Hand ein."
+    },
+    "beam_depth_ratio": {
+      "fail": "Eine Öffnung von {size} mm schwächt mehr als {ratio} % eines {depth} mm hohen Trägers.",
+      "suggestion": "Lassen Sie den Träger von der Tragwerksplanung prüfen oder verschieben bzw. verkleinern Sie die Öffnung."
+    },
+    "fire_rating_missing": {
+      "fail": "Das Wirtsbauteil hat eine Feuerwiderstandsklasse ({rating}), die Öffnung nennt aber keine.",
+      "suggestion": "Geben Sie die Feuerwiderstandsklasse an, die die Abschottung einhalten muss."
+    },
+    "firestop_missing": {
+      "fail": "Das Wirtsbauteil hat eine Feuerwiderstandsklasse ({rating}), aber es ist keine Brandschutzabschottung vorgesehen.",
+      "suggestion": "Kennzeichnen Sie die Öffnung als abschottungspflichtig und nennen Sie das Abschottungssystem."
+    }
   }
 }

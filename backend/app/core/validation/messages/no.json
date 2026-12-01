@@ -3078,5 +3078,31 @@
       "fail": "Widgeten leser KPI-en {kpi_code}, som ikke er definert.",
       "suggestion": "Velg en eksisterende KPI, eller definer den som en egendefinert KPI."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "Utsparingen har ingen mål: en utsparing med formen {shape} trenger mål før den sendes inn.",
+      "suggestion": "Angi bredde og høyde for en rektangulær utsparing, eller diameteren for en rund."
+    },
+    "size_implausible": {
+      "fail": "Et utsparingsmål på {value} {unit} ligger utenfor det sannsynlige området.",
+      "suggestion": "Kontroller enhet og verdi; utsparinger angis i millimeter."
+    },
+    "host_thickness_implausible": {
+      "fail": "En tykkelse på {value} {unit} er ikke sannsynlig for en vegg, et dekke eller en bjelke.",
+      "suggestion": "Kontroller den bærende bygningsdelen og tykkelsen, eller angi tykkelsen manuelt."
+    },
+    "beam_depth_ratio": {
+      "fail": "En utsparing på {size} mm svekker mer enn {ratio} % av en {depth} mm høy bjelke.",
+      "suggestion": "Be den rådgivende ingeniøren byggteknikk kontrollere bjelken, eller flytt eller reduser utsparingen."
+    },
+    "fire_rating_missing": {
+      "fail": "Bygningsdelen har brannklasse ({rating}), men utsparingen angir ingen.",
+      "suggestion": "Angi brannklassen som gjennomføringstettingen må opprettholde."
+    },
+    "firestop_missing": {
+      "fail": "Bygningsdelen har brannklasse ({rating}), men ingen branntetting er foreskrevet.",
+      "suggestion": "Merk at utsparingen krever branntetting, og angi systemet."
+    }
   }
 }

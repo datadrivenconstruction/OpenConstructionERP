@@ -3078,5 +3078,31 @@
       "fail": "Vidin loeb KPI-d {kpi_code}, mis ei ole defineeritud.",
       "suggestion": "Vali olemasolev KPI või defineeri see kohandatud KPI-na."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "Avaval puuduvad mõõdud: kujuga {shape} ava vajab enne saatmist mõõte.",
+      "suggestion": "Sisestage ristkülikukujulise ava laius ja kõrgus või ümara ava läbimõõt."
+    },
+    "size_implausible": {
+      "fail": "Ava mõõt {value} {unit} on väljaspool usutavat vahemikku.",
+      "suggestion": "Kontrollige ühikut ja väärtust; avad sisestatakse millimeetrites."
+    },
+    "host_thickness_implausible": {
+      "fail": "Paksus {value} {unit} ei ole usutav seinale, plaadile ega talale.",
+      "suggestion": "Kontrollige kandvat elementi ja selle paksust või sisestage paksus käsitsi."
+    },
+    "beam_depth_ratio": {
+      "fail": "{size} mm ava nõrgestab üle {ratio} % {depth} mm kõrgusest talast.",
+      "suggestion": "Paluge konstruktoril tala kontrollida või nihutage või vähendage ava."
+    },
+    "fire_rating_missing": {
+      "fail": "Kandval elemendil on tulepüsivus ({rating}), kuid ava jaoks seda märgitud pole.",
+      "suggestion": "Sisestage tulepüsivus, mida läbiviigu tihend peab säilitama."
+    },
+    "firestop_missing": {
+      "fail": "Kandval elemendil on tulepüsivus ({rating}), kuid tuletõket pole ette nähtud.",
+      "suggestion": "Märkige, et ava vajab tuletõket, ja nimetage süsteem."
+    }
   }
 }

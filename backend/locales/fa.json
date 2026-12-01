@@ -1732,6 +1732,49 @@
           "subcontractor": "قرارداد با پیمانکار جزء"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "فهرست بازشوها",
+        "col_number": "شماره",
+        "col_level": "تراز",
+        "col_host": "عضو میزبان",
+        "col_title": "شرح",
+        "col_system": "سامانه",
+        "col_size": "ابعاد (mm)",
+        "col_fire": "مقاومت در برابر آتش",
+        "col_seal": "سامانه درزبندی",
+        "col_decided": "تاریخ تصمیم",
+        "col_requesting": "رشته درخواست‌کننده",
+        "col_host_stable_id": "شناسه عضو",
+        "col_coordinates": "مختصات (m)",
+        "register_filename": "fehrest-bazshoha"
+      },
+      "labels": {
+        "status": {
+          "draft": "پیش‌نویس",
+          "submitted": "ارسال‌شده",
+          "under_review": "در حال بررسی",
+          "approved": "تأییدشده",
+          "approved_with_changes": "تأییدشده با تغییرات",
+          "rejected": "ردشده",
+          "built": "اجراشده",
+          "verified": "بازرسی‌شده",
+          "withdrawn": "پس‌گرفته‌شده",
+          "resolved": "حل‌شده"
+        },
+        "system": {
+          "duct": "کانال هوا",
+          "pipe": "لوله",
+          "cable_tray": "سینی کابل",
+          "conduit": "لوله محافظ",
+          "busbar": "باس‌داکت",
+          "sprinkler": "اسپرینکلر",
+          "drainage": "فاضلاب",
+          "gas": "گاز",
+          "other": "سایر"
+        }
+      }
     }
   },
   "cost_control": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "آلارم پایش",
       "notifications.monitoring.crossed.body": "نقطه {point}: {displacement} mm، {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "تصویر لحظه‌ای داشبورد بایگانی شد",
-      "notifications.bi.dashboard_snapshot.body": "یک تصویر لحظه‌ای PDF از {dashboard} در CDE پروژه است."
+      "notifications.bi.dashboard_snapshot.body": "یک تصویر لحظه‌ای PDF از {dashboard} در CDE پروژه است.",
+      "notification.opening_submitted_title": "درخواست بازشو برای بررسی",
+      "notification.opening_submitted_body": "{number} - {title}، مهلت {due_date}",
+      "notification.opening_approved_title": "درخواست بازشو تأیید شد",
+      "notification.opening_approved_with_changes_title": "بازشو با تغییرات تأیید شد",
+      "notification.opening_rejected_title": "درخواست بازشو رد شد",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

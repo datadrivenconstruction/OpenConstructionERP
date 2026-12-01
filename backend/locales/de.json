@@ -1711,6 +1711,49 @@
           "subcontractor": "Nachunternehmervertrag"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Öffnungsverzeichnis",
+        "col_number": "Nr.",
+        "col_level": "Geschoss",
+        "col_host": "Wirtsbauteil",
+        "col_title": "Beschreibung",
+        "col_system": "Gewerk",
+        "col_size": "Größe (mm)",
+        "col_fire": "Feuerwiderstand",
+        "col_seal": "Abschottungssystem",
+        "col_decided": "Entschieden",
+        "col_requesting": "Anfordernde Fachdisziplin",
+        "col_host_stable_id": "Bauteil-ID",
+        "col_coordinates": "Koordinaten (m)",
+        "register_filename": "oeffnungsverzeichnis"
+      },
+      "labels": {
+        "status": {
+          "draft": "Entwurf",
+          "submitted": "Eingereicht",
+          "under_review": "In Prüfung",
+          "approved": "Freigegeben",
+          "approved_with_changes": "Mit Änderungen freigegeben",
+          "rejected": "Abgelehnt",
+          "built": "Hergestellt",
+          "verified": "Abgenommen",
+          "withdrawn": "Zurückgezogen",
+          "resolved": "Erledigt"
+        },
+        "system": {
+          "duct": "Lüftungskanal",
+          "pipe": "Rohr",
+          "cable_tray": "Kabeltrasse",
+          "conduit": "Leerrohr",
+          "busbar": "Stromschiene",
+          "sprinkler": "Sprinkler",
+          "drainage": "Entwässerung",
+          "gas": "Gas",
+          "other": "Sonstiges"
+        }
+      }
     }
   },
   "cost_control": {
@@ -2146,7 +2189,13 @@
       "notifications.monitoring.alarm.title": "Überwachungsalarm",
       "notifications.monitoring.crossed.body": "Punkt {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Dashboard-Snapshot abgelegt",
-      "notifications.bi.dashboard_snapshot.body": "Ein PDF-Snapshot von {dashboard} liegt im Projekt-CDE."
+      "notifications.bi.dashboard_snapshot.body": "Ein PDF-Snapshot von {dashboard} liegt im Projekt-CDE.",
+      "notification.opening_submitted_title": "Öffnungsantrag zur Prüfung",
+      "notification.opening_submitted_body": "{number} - {title}, fällig am {due_date}",
+      "notification.opening_approved_title": "Öffnungsantrag freigegeben",
+      "notification.opening_approved_with_changes_title": "Öffnung mit Änderungen freigegeben",
+      "notification.opening_rejected_title": "Öffnungsantrag abgelehnt",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

@@ -1888,6 +1888,49 @@
           "subcontractor": "Субподряддык келишим"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Тешиктер реестри",
+        "col_number": "№",
+        "col_level": "Деңгээл",
+        "col_host": "Көтөрүүчү элемент",
+        "col_title": "Сүрөттөмө",
+        "col_system": "Система",
+        "col_size": "Өлчөмү (мм)",
+        "col_fire": "Отко туруктуулук",
+        "col_seal": "Бекитме системасы",
+        "col_decided": "Чечим",
+        "col_requesting": "Арыз берген бөлүм",
+        "col_host_stable_id": "Элемент ID",
+        "col_coordinates": "Координаттар (м)",
+        "register_filename": "teshikter-reestri"
+      },
+      "labels": {
+        "status": {
+          "draft": "Долбоор",
+          "submitted": "Жөнөтүлдү",
+          "under_review": "Каралууда",
+          "approved": "Макулдашылды",
+          "approved_with_changes": "Өзгөртүүлөр менен макулдашылды",
+          "rejected": "Четке кагылды",
+          "built": "Аткарылды",
+          "verified": "Кабыл алынды",
+          "withdrawn": "Кайтарылды",
+          "resolved": "Чечилди"
+        },
+        "system": {
+          "duct": "Аба өткөргүч",
+          "pipe": "Түтүк",
+          "cable_tray": "Кабель науасы",
+          "conduit": "Кабель түтүгү",
+          "busbar": "Шина өткөргүч",
+          "sprinkler": "Спринклер",
+          "drainage": "Канализация",
+          "gas": "Газ",
+          "other": "Башка"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2183,7 +2226,13 @@
       "notifications.monitoring.alarm.title": "Байкоо дабышы",
       "notifications.monitoring.crossed.body": "Чекит {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Башкаруу панелинин снимогу сакталды",
-      "notifications.bi.dashboard_snapshot.body": "{dashboard} панелинин PDF-снимогу долбоордун CDE'синде."
+      "notifications.bi.dashboard_snapshot.body": "{dashboard} панелинин PDF-снимогу долбоордун CDE'синде.",
+      "notification.opening_submitted_title": "Кароого тешик боюнча арыз",
+      "notification.opening_submitted_body": "{number} - {title}, мөөнөтү {due_date}",
+      "notification.opening_approved_title": "Тешик боюнча арыз макулдашылды",
+      "notification.opening_approved_with_changes_title": "Тешик өзгөртүүлөр менен макулдашылды",
+      "notification.opening_rejected_title": "Тешик боюнча арыз четке кагылды",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

@@ -1872,6 +1872,49 @@
           "subcontractor": "Subcontract"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Registrul golurilor",
+        "col_number": "Nr.",
+        "col_level": "Nivel",
+        "col_host": "Element gazdă",
+        "col_title": "Descriere",
+        "col_system": "Sistem",
+        "col_size": "Dimensiune (mm)",
+        "col_fire": "Rezistență la foc",
+        "col_seal": "Sistem de etanșare",
+        "col_decided": "Decis",
+        "col_requesting": "Specialitate solicitantă",
+        "col_host_stable_id": "ID element",
+        "col_coordinates": "Coordonate (m)",
+        "register_filename": "registrul-golurilor"
+      },
+      "labels": {
+        "status": {
+          "draft": "Ciornă",
+          "submitted": "Trimisă",
+          "under_review": "În analiză",
+          "approved": "Aprobată",
+          "approved_with_changes": "Aprobată cu modificări",
+          "rejected": "Respinsă",
+          "built": "Executat",
+          "verified": "Verificat",
+          "withdrawn": "Retrasă",
+          "resolved": "Rezolvată"
+        },
+        "system": {
+          "duct": "Tubulatură",
+          "pipe": "Țeavă",
+          "cable_tray": "Jgheab de cabluri",
+          "conduit": "Tub de protecție",
+          "busbar": "Bară capsulată",
+          "sprinkler": "Sprinkler",
+          "drainage": "Canalizare",
+          "gas": "Gaz",
+          "other": "Altele"
+        }
+      }
     }
   },
   "pdf_footer": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "Alarmă de monitorizare",
       "notifications.monitoring.crossed.body": "Punctul {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Captura tabloului de bord a fost arhivată",
-      "notifications.bi.dashboard_snapshot.body": "O captură PDF a {dashboard} este în CDE-ul proiectului."
+      "notifications.bi.dashboard_snapshot.body": "O captură PDF a {dashboard} este în CDE-ul proiectului.",
+      "notification.opening_submitted_title": "Cerere de gol de analizat",
+      "notification.opening_submitted_body": "{number} - {title}, termen {due_date}",
+      "notification.opening_approved_title": "Cerere de gol aprobată",
+      "notification.opening_approved_with_changes_title": "Gol aprobat cu modificări",
+      "notification.opening_rejected_title": "Cerere de gol respinsă",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

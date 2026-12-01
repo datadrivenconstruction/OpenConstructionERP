@@ -3078,5 +3078,31 @@
       "fail": "Binabasa ng widget ang KPI na {kpi_code}, na hindi tinukoy.",
       "suggestion": "Pumili ng umiiral na KPI, o tukuyin ito bilang custom na KPI."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "Walang sukat ang butas: ang butas na hugis {shape} ay kailangan ng sukat bago isumite.",
+      "suggestion": "Ilagay ang lapad at taas para sa parihabang butas, o ang diyametro para sa bilog."
+    },
+    "size_implausible": {
+      "fail": "Ang sukat ng butas na {value} {unit} ay labas sa makatwirang saklaw.",
+      "suggestion": "Suriin ang yunit at halaga; inilalagay ang mga butas sa milimetro."
+    },
+    "host_thickness_implausible": {
+      "fail": "Ang kapal na {value} {unit} ay hindi makatwiran para sa pader, slab o biga.",
+      "suggestion": "Suriin ang host na elemento at ang kapal nito, o ilagay ang kapal nang mano-mano."
+    },
+    "beam_depth_ratio": {
+      "fail": "Ang butas na {size} mm ay pumuputol ng higit sa {ratio} % ng bigang {depth} mm ang lalim.",
+      "suggestion": "Ipasuri sa structural engineer ang biga, o ilipat o paliitin ang butas."
+    },
+    "fire_rating_missing": {
+      "fail": "May fire rating ({rating}) ang host na elemento pero walang fire rating ang butas.",
+      "suggestion": "Ilagay ang fire rating na dapat panatilihin ng seal ng penetration."
+    },
+    "firestop_missing": {
+      "fail": "May fire rating ({rating}) ang host na elemento pero walang hinihinging firestop.",
+      "suggestion": "Markahan na kailangan ng firestop ang butas at pangalanan ang sistema."
+    }
   }
 }

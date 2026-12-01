@@ -3088,5 +3088,31 @@
       "fail": "El widget lee el KPI {kpi_code}, que no está definido.",
       "suggestion": "Elige un KPI existente o defínelo como KPI personalizado."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "El hueco no tiene dimensiones: un hueco de forma {shape} necesita sus medidas antes de enviarse.",
+      "suggestion": "Introduzca ancho y alto para un hueco rectangular, o el diámetro para uno circular."
+    },
+    "size_implausible": {
+      "fail": "Una dimensión de hueco de {value} {unit} está fuera del rango plausible.",
+      "suggestion": "Compruebe la unidad y el valor; los huecos se introducen en milímetros."
+    },
+    "host_thickness_implausible": {
+      "fail": "Un espesor de {value} {unit} no es plausible para un muro, forjado o viga.",
+      "suggestion": "Compruebe el elemento soporte y su espesor, o introduzca el espesor a mano."
+    },
+    "beam_depth_ratio": {
+      "fail": "Un hueco de {size} mm corta más del {ratio} % de una viga de {depth} mm de canto.",
+      "suggestion": "Pida al ingeniero de estructuras que revise la viga, o mueva o reduzca el hueco."
+    },
+    "fire_rating_missing": {
+      "fail": "El elemento soporte tiene resistencia al fuego ({rating}) pero el hueco no indica ninguna.",
+      "suggestion": "Indique la resistencia al fuego que debe mantener el sellado de la penetración."
+    },
+    "firestop_missing": {
+      "fail": "El elemento soporte tiene resistencia al fuego ({rating}) pero no se prevé sellado cortafuego.",
+      "suggestion": "Marque que el hueco necesita sellado cortafuego e indique el sistema de sellado."
+    }
   }
 }
