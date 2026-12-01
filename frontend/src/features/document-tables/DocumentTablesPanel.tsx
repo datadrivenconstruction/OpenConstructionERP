@@ -146,7 +146,7 @@ export function DocumentTablesPanel({ documentId, projectId }: Props) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-content-secondary">
-          {t('document_tables.found', { defaultValue: '{{count}} tables found', count: tset.tables.length })}
+          {t('document_tables.found', { defaultValue: 'Tables found: {{count}}', count: tset.tables.length })}
         </span>
         {tset.schedule_document_id && (
           <Badge variant="blue">
@@ -268,7 +268,7 @@ function TablePreview({ table, checked, onToggle }: { table: ExtractedTable; che
           </span>
         ) : null}
         <span className="text-xs text-content-tertiary">
-          {t('document_tables.rows_n', { defaultValue: '{{count}} rows', count: table.rows.length })}
+          {t('document_tables.rows_n', { defaultValue: 'Rows: {{count}}', count: table.rows.length })}
         </span>
         {table.warnings.includes('no_header') && (
           <Badge variant="warning" size="sm">
@@ -340,13 +340,13 @@ function DiffView({
           {t('document_tables.diff_title', { defaultValue: 'Changes against version {{version}}', version: diff.base_version })}
         </span>
         <Badge variant="success" size="sm">
-          {t('document_tables.diff_added', { defaultValue: '{{count}} added', count: diff.totals.rows_added ?? 0 })}
+          {t('document_tables.diff_added', { defaultValue: 'Added: {{count}}', count: diff.totals.rows_added ?? 0 })}
         </Badge>
         <Badge variant="error" size="sm">
-          {t('document_tables.diff_removed', { defaultValue: '{{count}} removed', count: diff.totals.rows_removed ?? 0 })}
+          {t('document_tables.diff_removed', { defaultValue: 'Removed: {{count}}', count: diff.totals.rows_removed ?? 0 })}
         </Badge>
         <Badge variant="warning" size="sm">
-          {t('document_tables.diff_changed', { defaultValue: '{{count}} changed', count: diff.totals.rows_changed ?? 0 })}
+          {t('document_tables.diff_changed', { defaultValue: 'Changed: {{count}}', count: diff.totals.rows_changed ?? 0 })}
         </Badge>
       </div>
       {empty && (
@@ -434,7 +434,7 @@ function PushSection({ set, tables, projectId }: { set: TableSet; tables: Extrac
       addToast({
         type: res.skipped.length ? 'warning' : 'success',
         title: t('document_tables.pushed', {
-          defaultValue: '{{count}} positions added, {{skipped}} rows skipped',
+          defaultValue: 'Positions added: {{count}}, rows skipped: {{skipped}}',
           count: res.created,
           skipped: res.skipped.length,
         }),
