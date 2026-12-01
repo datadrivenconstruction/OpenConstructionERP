@@ -14,7 +14,7 @@ const app = readFileSync(join(srcRoot, 'app/App.tsx'), 'utf8');
 
 // The catch-all route is left out: it matches anything, including a bad link.
 const routePatterns = [...app.matchAll(/<Route\s+path="([^"]+)"/g)]
-  .map((m) => m[1])
+  .map((m) => m[1] as string)
   .filter((path) => !path.includes('*'))
   .map((path) => new RegExp(`^${path.replace(/:[A-Za-z]+/g, '[^/]+')}$`));
 

@@ -20,28 +20,28 @@ describe('reconcileWithLocal', () => {
 
   it('takes the server row when the local copy is only stale', () => {
     const colleague = row('changed by a colleague');
-    const [merged] = reconcileWithLocal([colleague], [synced], sigs);
+    const merged = reconcileWithLocal([colleague], [synced], sigs)[0]!;
     expect(merged.group).toBe('changed by a colleague');
   });
 
   it('keeps a local edit the server has not seen yet', () => {
-    const [merged] = reconcileWithLocal([synced], [row('edited here')], sigs);
+    const merged = reconcileWithLocal([synced], [row('edited here')], sigs)[0]!;
     expect(merged.group).toBe('edited here');
     expect(merged.serverId).toBe('srv-1');
   });
 
   it('takes the server row when both sides changed', () => {
-    const [merged] = reconcileWithLocal([row('changed by a colleague')], [row('edited here')], sigs);
+    const merged = reconcileWithLocal([row('changed by a colleague')], [row('edited here')], sigs)[0]!;
     expect(merged.group).toBe('changed by a colleague');
   });
 
   it('takes the server row when the copy has no baseline for it', () => {
-    const [merged] = reconcileWithLocal([row('server')], [row('local')], {});
+    const merged = reconcileWithLocal([row('server')], [row('local')], {})[0]!;
     expect(merged.group).toBe('server');
   });
 
   it('keeps the old rule for a copy written before baselines existed', () => {
-    const [merged] = reconcileWithLocal([row('server')], [row('local')], undefined);
+    const merged = reconcileWithLocal([row('server')], [row('local')], undefined)[0]!;
     expect(merged.group).toBe('local');
   });
 });
