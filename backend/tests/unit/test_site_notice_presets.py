@@ -151,3 +151,9 @@ async def test_notice_renders_as_word(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "ПР-0001" in cells
     assert "Rebar cover below 25 mm" in cells and "СП 63.13330 п. 10.3" in cells
     assert kind_wording("RU", "site_instruction")["legal"][0][:20] in text
+
+
+@pytest.mark.parametrize("code", PRESETS)
+def test_number_prefixes_distinct_per_preset(code: str) -> None:
+    prefixes = [number_prefix(code, kind) for kind in NOTICE_KINDS]
+    assert len(set(prefixes)) == len(prefixes), (code, prefixes)
