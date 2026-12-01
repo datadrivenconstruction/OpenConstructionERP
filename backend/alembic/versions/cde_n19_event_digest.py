@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "cde_n19_event_digest"
-down_revision: str | Sequence[str] | None = "vqlk01_quantity_link_inherit"
+down_revision: str | Sequence[str] | None = "cde_n6_federation_workspace"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
