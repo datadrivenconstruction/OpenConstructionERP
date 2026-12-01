@@ -86,6 +86,29 @@ def _round2(value: Decimal) -> Decimal:
     return value.quantize(_CENTS, rounding=ROUND_HALF_UP)
 
 
+def _boq_delta_lines(item: Any) -> list[tuple[str, Decimal, Decimal]]:
+    """Split one change-order item into ``(note, quantity, rate)`` BOQ delta lines.
+
+    The original bill line stays in place, so each written line carries only
+    the change and its own ``quantity x rate`` - the figure every BOQ recompute
+    derives - while the lines together move the bill by
+    ``new_qty x new_rate - orig_qty x orig_rate``, the item's ``cost_delta``.
+    A changed quantity at an unchanged rate (or the reverse) is one line; when
+    both change, the old scope is reversed and the new scope added.
+    """
+    orig_qty, orig_rate = _dec(item.original_quantity), _dec(item.original_rate)
+    new_qty, new_rate = _dec(item.new_quantity), _dec(item.new_rate)
+    if orig_qty * orig_rate == 0:
+        return [("", new_qty, new_rate)]
+    if new_qty * new_rate == 0:
+        return [("omitted", -orig_qty, orig_rate)]
+    if orig_rate == new_rate:
+        return [("", new_qty - orig_qty, new_rate)]
+    if orig_qty == new_qty:
+        return [("rate adjustment", new_qty, new_rate - orig_rate)]
+    return [("omitted", -orig_qty, orig_rate), ("", new_qty, new_rate)]
+
+
 async def _safe_publish(name: str, data: dict, source_module: str = "") -> None:
     """Fire-and-forget event publish. Swallows errors so a transient event
     bus outage never breaks the main transaction."""
@@ -2234,8 +2257,8 @@ class ChangeOrderService:
         already exists, returns ``already_applied`` and does nothing. Section
         ordinal is ``CO-{code}`` (assumed unique because CO codes are unique
         per project), description ``{code}: {title}``. Each ChangeOrderItem
-        becomes a child Position with ``source='manual'`` and metadata link
-        back to the CO/CO-item, using the existing schema.
+        becomes one or two child delta Positions (see ``_boq_delta_lines``)
+        with ``source='manual'`` and metadata link back to the CO/CO-item.
 
         Returns a dict describing what happened so the event payload can
         surface it to subscribers and the UI:
@@ -2346,49 +2369,38 @@ class ChangeOrderService:
         self.session.add(section)
         await self.session.flush()
 
+        from app.modules.boq.service import _compute_total
+
         positions_added = 0
         item_total = Decimal("0")
-        for idx, item in enumerate(items, start=1):
-            try:
-                qty = Decimal(str(item.new_quantity or "0"))
-            except (InvalidOperation, ValueError):
-                qty = Decimal("0")
-            try:
-                rate = Decimal(str(item.new_rate or "0"))
-            except (InvalidOperation, ValueError):
-                rate = Decimal("0")
-            # The BOQ subtotal must move by the same amount the budget/EVM
-            # does. Budget writeback is driven by order.cost_impact, which is
-            # the sum of each item's stored cost_delta (the scope-change
-            # amount), not the gross new-line value qty*rate. For a 'modified'
-            # item the gross value overstates the change, so roll the section
-            # total from cost_delta to keep BOQ and budget in lockstep.
-            line_total = _dec(item.cost_delta)
-            item_total += line_total
-
-            position = Position(
-                boq_id=boq.id,
-                parent_id=section.id,
-                ordinal=f"{section_ordinal}.{idx:03d}",
-                description=item.description or "(no description)",
-                unit=item.unit or "lsum",
-                quantity=str(qty),
-                unit_rate=str(rate),
-                total=str(line_total),
-                classification={},
-                source="manual",
-                confidence=None,
-                cad_element_ids=[],
-                metadata_={
-                    "change_order_id": str(order.id),
-                    "change_order_item_id": str(item.id),
-                    "change_type": item.change_type,
-                    "origin": "change_order",
-                },
-                sort_order=next_order + idx,
-            )
-            self.session.add(position)
-            positions_added += 1
+        for item in items:
+            description = item.description or "(no description)"
+            for note, qty, rate in _boq_delta_lines(item):
+                positions_added += 1
+                line_total = _compute_total(qty, rate)
+                item_total += Decimal(line_total)
+                position = Position(
+                    boq_id=boq.id,
+                    parent_id=section.id,
+                    ordinal=f"{section_ordinal}.{positions_added:03d}",
+                    description=f"{description} ({note})" if note else description,
+                    unit=item.unit or "lsum",
+                    quantity=str(qty),
+                    unit_rate=str(rate),
+                    total=line_total,
+                    classification={},
+                    source="manual",
+                    confidence=None,
+                    cad_element_ids=[],
+                    metadata_={
+                        "change_order_id": str(order.id),
+                        "change_order_item_id": str(item.id),
+                        "change_type": item.change_type,
+                        "origin": "change_order",
+                    },
+                    sort_order=next_order + positions_added,
+                )
+                self.session.add(position)
 
         # Surface the rolled-up cost on the section row so it's visible in
         # the BOQ tree without forcing the UI to recompute. The UI already
