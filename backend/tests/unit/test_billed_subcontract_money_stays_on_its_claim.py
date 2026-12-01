@@ -17,6 +17,7 @@ and for lines that carry their own mapping, the edits go through.
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
@@ -50,7 +51,14 @@ def _reading(claim_status: str) -> Any:
 
 
 def _billed_pay_app(svc: Any, *, claim_id: uuid.UUID | None) -> tuple[Any, Any]:
-    agreement = SimpleNamespace(id=uuid.uuid4(), retention_percent=Decimal("10"))
+    agreement = SimpleNamespace(
+        id=uuid.uuid4(),
+        retention_percent=Decimal("10"),
+        total_value=Decimal("10000"),
+        title="Drywall",
+        currency="USD",
+        project_id=uuid.uuid4(),
+    )
     svc.agreements.rows[agreement.id] = agreement
     pay_app = SimpleNamespace(
         id=uuid.uuid4(),
@@ -61,6 +69,12 @@ def _billed_pay_app(svc: Any, *, claim_id: uuid.UUID | None) -> tuple[Any, Any]:
         retention_amount=Decimal("200"),
         net_amount=Decimal("1800"),
         currency="USD",
+        application_number="PA-0002",
+        submitted_at=datetime(2026, 11, 2, tzinfo=UTC),
+        created_at=datetime(2026, 11, 2, tzinfo=UTC),
+        approved_gross_amount=None,
+        approved_net_amount=None,
+        metadata_={},
     )
     svc.payments.rows[pay_app.id] = pay_app
     ledger = SimpleNamespace(
@@ -113,6 +127,31 @@ async def test_an_unbilled_pay_application_can_still_be_edited() -> None:
     await svc.update_payment_application(pay_app.id, PaymentApplicationUpdate(gross_amount=Decimal("3000")))
 
     assert pay_app.gross_amount == Decimal("3000")
+
+
+async def test_a_gross_edit_cannot_bill_past_the_agreement_value() -> None:
+    """Submission refuses a claim above the agreement value; an edit of the gross must too."""
+    from app.modules.subcontractors.schemas import PaymentApplicationUpdate
+
+    svc = _make_service()
+    pay_app, ledger = _billed_pay_app(svc, claim_id=None)
+    earlier = SimpleNamespace(
+        **{**vars(pay_app), "id": uuid.uuid4(), "status": "paid", "application_number": "PA-0001"},
+    )
+    earlier.gross_amount = Decimal("8000")
+    earlier.submitted_at = earlier.created_at = datetime(2026, 10, 1, tzinfo=UTC)
+    svc.payments.rows[earlier.id] = earlier
+
+    with pytest.raises(HTTPException) as exc:
+        await svc.update_payment_application(pay_app.id, PaymentApplicationUpdate(gross_amount=Decimal("3000")))
+
+    assert exc.value.status_code == 422
+    assert exc.value.detail["code"] == "pay_application_over_limit"
+    assert pay_app.gross_amount == Decimal("2000")
+    assert ledger.accrued_amount == Decimal("200")
+
+    await svc.update_payment_application(pay_app.id, PaymentApplicationUpdate(gross_amount=Decimal("1500")))
+    assert pay_app.gross_amount == Decimal("1500")
 
 
 # ── update_work_package ─────────────────────────────────────────────────────

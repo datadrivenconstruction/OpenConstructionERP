@@ -2184,6 +2184,7 @@ class SubcontractorService(ProgressBillingMixin):
                 raise HTTPException(
                     status_code=404, detail=translate("errors.agreement_not_found", locale=get_locale())
                 )
+            await self.assert_gross_edit_within_limits(agreement, entity, gross=gross)
             retention_amount = (gross * Decimal(str(agreement.retention_percent)) / Decimal("100")).quantize(
                 Decimal("0.01"), rounding=ROUND_HALF_UP
             )

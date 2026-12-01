@@ -292,12 +292,37 @@ class ProgressBillingMixin:
         resolved = self._preview_lines(sources, lines)
         statement = self._build(agreement, sources, current_lines=resolved)
         payload = self._statement_payload(agreement, statement, number="", gross=gross, reason=reason, today=today)
+        await self._refuse_over_limit(agreement, payload)
+        return resolved
+
+    async def assert_gross_edit_within_limits(
+        self,
+        agreement: SubcontractAgreement,
+        app: PaymentApplication,
+        *,
+        gross: Decimal,
+        today: date | None = None,
+    ) -> None:
+        """Refuse a new gross on a saved pay application that the agreement cannot carry.
+
+        The same errors as on submission, counted against the applications
+        billed before this one, so an edit cannot raise a claim past the cap.
+        """
+        sources = await self._statement_sources(agreement)
+        statement = self._build(agreement, sources, current_id=str(app.id))
+        reason = (app.metadata_ or {}).get("override_reason")
+        payload = self._statement_payload(
+            agreement, statement, number=app.application_number, gross=gross, reason=reason, today=today
+        )
+        await self._refuse_over_limit(agreement, payload)
+
+    async def _refuse_over_limit(self, agreement: SubcontractAgreement, payload: dict[str, Any]) -> None:
         payload["required_documents"] = []
         report = await validation_engine.validate(
             data=payload,
             rule_sets=[PAY_APP_RULE_SET],
             target_type="subcontract_pay_application",
-            target_id="",
+            target_id=str(payload.get("id") or ""),
             project_id=str(agreement.project_id),
             metadata={"locale": get_locale()},
         )
@@ -310,7 +335,6 @@ class ProgressBillingMixin:
                     "findings": [{"rule_id": r.rule_id, "message": r.message} for r in errors],
                 },
             )
-        return resolved
 
     # ── Documents ───────────────────────────────────────────────────────
 
