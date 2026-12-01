@@ -33,7 +33,10 @@ from fastapi import HTTPException, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import publish_after_commit
+from app.core.i18n import get_locale
 from app.core.site_notice_presets import get_preset, number_prefix, preset_for_country, required_fields
+from app.core.validation.engine import ValidationReport, validation_engine
+from app.core.validation.quality_rules import rule_errors_detail, warning_findings
 from app.modules.site_notices import norms
 from app.modules.site_notices.documents import kind_key, notice_blocks, notice_legal, notice_record
 from app.modules.site_notices.models import SiteNotice, SiteNoticeRemark
@@ -48,6 +51,7 @@ from app.modules.site_notices.schemas import (
     RemarkVerify,
 )
 from app.modules.site_notices.sources import remark_from_source
+from app.modules.site_notices.validators import SITE_NOTICE_RULE_SET, notice_state
 
 logger = logging.getLogger(__name__)
 
@@ -312,6 +316,30 @@ class SiteNoticeService:
             )
         return problems
 
+    async def check_rules(self, notice: SiteNotice, operation: str, as_status: str) -> ValidationReport:
+        """Run the ``site_notices`` rule set over *notice* as it will be stored with *as_status*.
+
+        ERROR findings answer 422; WARNING findings land on ``notice.validation_warnings``.
+        """
+        state = {**notice_state(notice), "status": as_status}
+        report = await validation_engine.validate(
+            data={"notice": state},
+            rule_sets=[SITE_NOTICE_RULE_SET],
+            target_type="site_notice",
+            target_id=state["id"],
+            project_id=str(notice.project_id),
+            metadata={"locale": get_locale(), "operation": operation},
+        )
+        if report.errors:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=rule_errors_detail(
+                    report, f"This notice cannot be {operation} until the errors listed below are corrected."
+                ),
+            )
+        notice.validation_warnings = warning_findings(report)  # type: ignore[attr-defined]
+        return report
+
     async def _next_number(self, notice: SiteNotice) -> tuple[str, int]:
         seq = await self.repo.max_sequence(notice.project_id, notice.kind) + 1
         return f"{number_prefix(notice.preset, notice.kind)}-{seq:04d}", seq
@@ -520,20 +548,26 @@ class SiteNoticeService:
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={"message": "The notice is not ready to issue", "problems": problems},
             )
+        await self.check_rules(notice, "issued", "issued")
         notice.notice_number, notice.sequence = await self._next_number(notice)
         notice.issued_at = _now()
         notice.issued_by = user_id
         pdf, pdf_name = await self.render(notice, "pdf", countries)
-        docx, docx_name = await self.render(notice, "docx", countries)
+        try:
+            docx, docx_name = await self.render(notice, "docx", countries)
+        except ImportError:  # python-docx absent: the PDF is the record, Word is a convenience
+            logger.warning("site_notices: python-docx missing, issuing %s as PDF only", notice.id)
+            docx = None
         notice.file_sha256 = hashlib.sha256(pdf).hexdigest()
         pdf_doc = await self._store_document(notice, pdf, pdf_name, user_id)
-        docx_doc = await self._store_document(notice, docx, docx_name, user_id)
         notice.document_id = pdf_doc.id
-        notice.docx_document_id = docx_doc.id
+        docx_doc = await self._store_document(notice, docx, docx_name, user_id) if docx is not None else None
+        notice.docx_document_id = docx_doc.id if docx_doc is not None else None
         notice.status = "issued"
         await self.session.flush()
         await self._link(notice, pdf_doc.id, "issued_as", user_id)
-        await self._link(notice, docx_doc.id, "issued_as_docx", user_id)
+        if docx_doc is not None:
+            await self._link(notice, docx_doc.id, "issued_as_docx", user_id)
         await self._file_in_cde(notice, pdf_doc, user_id)
         await self._send_transmittal(notice, pdf_doc, user_id)
         await self._notify(
@@ -670,6 +704,7 @@ class SiteNoticeService:
             remark.verifier_comment = data.comment
             remark.rejection_count = (remark.rejection_count or 0) + 1
         if all(r.status == "verified" for r in notice.remarks):
+            await self.check_rules(notice, "closed", "closed")
             notice.status = "closed"
             notice.closed_at = now
             notice.verified_by = user_id

@@ -183,6 +183,7 @@ class NoticeOut(BaseModel):
     updated_at: datetime
     is_overdue: bool = False
     open_remarks: int = 0
+    validation_warnings: list[dict[str, Any]] = Field(default_factory=list)
     remarks: list[RemarkOut] = Field(default_factory=list)
 
 

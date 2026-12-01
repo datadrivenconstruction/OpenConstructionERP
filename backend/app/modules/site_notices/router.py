@@ -60,6 +60,7 @@ def _out(notice: SiteNotice) -> NoticeOut:
             "recipient_user_ids": [str(u) for u in notice.recipient_user_ids or []],
             "is_overdue": notice_overdue(notice),
             "open_remarks": sum(1 for r in notice.remarks or [] if r.status != "verified"),
+            "validation_warnings": getattr(notice, "validation_warnings", []),
         }
     )
 
@@ -258,7 +259,10 @@ async def download_notice(notice_id: uuid.UUID, fmt: str, session: SessionDep, u
     svc, notice = await _load(notice_id, user_id, session)
     stored = await svc.stored_file(notice, fmt)
     if stored is None:
-        data, filename = await svc.render(notice, fmt)
+        try:
+            data, filename = await svc.render(notice, fmt)
+        except ImportError as exc:
+            raise HTTPException(status_code=503, detail="Word output is not installed on this server") from exc
     else:
         data, filename = stored
     return _file(data, filename, fmt)
