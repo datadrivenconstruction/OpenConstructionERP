@@ -224,6 +224,42 @@ async def _record_passages(session: AsyncSession, project_id: uuid.UUID, role: s
     return out
 
 
+async def _rule_passages(session: AsyncSession, project_id: uuid.UUID) -> list[Passage]:
+    """The project's rules (project skills) as passages; empty when that module is not installed."""
+    from app.core.project_skills import skill_entries
+
+    out = []
+    for skill in await skill_entries(session, project_id):
+        rule = skill.get("rule") or {}
+        examples = " ".join(
+            f"{e.get('value')} ({'valid' if e.get('valid', True) else 'invalid'})"
+            for e in skill.get("examples") or []
+            if isinstance(e, dict) and e.get("value")
+        )
+        text = " ".join(
+            x
+            for x in (
+                str(skill.get("instructions") or ""),
+                json.dumps({k: v for k, v in rule.items() if not k.startswith("_")}, ensure_ascii=False),
+                examples,
+            )
+            if x and x != "{}"
+        )
+        out.append(
+            Passage(
+                passage_id=f"project_rule:{skill['id']}:v{skill.get('version', 1)}",
+                source_kind="project_rule",
+                source_id=str(skill["id"]),
+                title=str(skill.get("title") or skill.get("key")),
+                text=text,
+                revision=f"v{skill.get('version', 1)}",
+                section=str(rule.get("_reference") or "") or None,
+                deep_link=f"/project-skills?skill={skill['id']}",
+            )
+        )
+    return out
+
+
 async def collect_passages(
     session: AsyncSession,
     project_id: uuid.UUID,
@@ -243,6 +279,8 @@ async def collect_passages(
         passages += await _record_passages(session, project_id, role)
     except Exception:  # noqa: BLE001
         logger.warning("Record passages unavailable for project %s", project_id, exc_info=True)
+    # Project rules come first so the passage cap can never push them out.
+    passages = await _rule_passages(session, project_id) + passages
     if kinds:
         passages = [p for p in passages if p.source_kind in kinds]
     return passages[:MAX_PASSAGES]

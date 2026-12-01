@@ -193,6 +193,19 @@ class ToolRegistry:
 # :class:`ToolRegistry` and pass it explicitly to keep state isolated.
 global_tool_registry = ToolRegistry()
 
+# Read-only tools every agent may call on top of its own ``allowed_tools`` (the
+# project-rule tools). Registered by the module that owns them.
+_ALWAYS_AVAILABLE_TOOLS: set[str] = set()
+
+
+def register_always_available_tool(name: str) -> None:
+    """Grant ``name`` to every agent, including those with an explicit tool list."""
+    _ALWAYS_AVAILABLE_TOOLS.add(name)
+
+
+def unregister_always_available_tool(name: str) -> None:
+    _ALWAYS_AVAILABLE_TOOLS.discard(name)
+
 
 # ── Agent ───────────────────────────────────────────────────────────────────
 
@@ -356,6 +369,7 @@ class AgentRunner:
         *,
         context: dict[str, Any] | None = None,
         tool_registry: ToolRegistry | None = None,
+        skills_brief: str | None = None,
     ) -> AgentResult:
         """Execute the ReAct loop until a final answer or max_iterations.
 
@@ -366,6 +380,8 @@ class AgentRunner:
                 project_id). Rendered as ``[context] key=value`` lines.
             tool_registry: registry to dispatch tool_calls against.
                 Defaults to the module-level :data:`global_tool_registry`.
+            skills_brief: the project's rules, already rendered under a token
+                budget; appended to the system prompt, never to the tool context.
 
         Returns:
             :class:`AgentResult` describing the outcome. ``status`` is
@@ -375,6 +391,8 @@ class AgentRunner:
         """
         registry = tool_registry or global_tool_registry
         allowed = set(agent.allowed_tools)
+        if allowed:
+            allowed |= {n for n in _ALWAYS_AVAILABLE_TOOLS if registry.get(n) is not None}
         available_tools: list[Tool] = [t for t in registry.all() if not allowed or t.name in allowed]
 
         # Trust envelope: analytical agents are asked to append a structured
@@ -391,6 +409,8 @@ class AgentRunner:
         effective_system_prompt = (
             f"{agent.system_prompt}\n\n{envelope_instructions()}" if wants_trust else agent.system_prompt
         )
+        if skills_brief:
+            effective_system_prompt = f"{effective_system_prompt}\n\n{skills_brief}"
 
         messages: list[dict[str, Any]] = []
         if context:

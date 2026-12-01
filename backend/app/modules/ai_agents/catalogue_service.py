@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import logging
 import uuid
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any
 
@@ -68,6 +69,25 @@ class CatalogueError(Exception):
 
 def _now() -> str:
     return datetime.now(UTC).isoformat()
+
+
+# A module that owns a draft kind registers how accepting it is applied (through
+# its own service), and an agent that produces several drafts per run registers
+# its run. Both registries keep this file free of imports from those modules.
+DraftApplier = Callable[[AsyncSession, AgentDraft, uuid.UUID], Awaitable[str | None]]
+CatalogueRunner = Callable[..., Awaitable[tuple[AgentRun, AgentDraft | None]]]
+_APPLIERS: dict[str, DraftApplier] = {}
+_RUNNERS: dict[str, CatalogueRunner] = {}
+
+
+def register_draft_applier(draft_kind: str, fn: DraftApplier) -> None:
+    """``fn(session, draft, user_id)`` applies an accepted draft; raise ``CatalogueError`` to refuse."""
+    _APPLIERS[draft_kind] = fn
+
+
+def register_catalogue_runner(agent_name: str, fn: CatalogueRunner) -> None:
+    """Run ``agent_name`` with ``fn`` once the guards passed (kill switch, enabled, inputs)."""
+    _RUNNERS[agent_name] = fn
 
 
 class CatalogueService:
@@ -184,6 +204,17 @@ class CatalogueService:
         if missing:
             raise CatalogueError("missing_inputs", ", ".join(missing))
         config = {**spec.default_config, **(setting.config or {})}
+        if agent_name in _RUNNERS:
+            return await _RUNNERS[agent_name](
+                self,
+                project_id=project_id,
+                inputs=inputs,
+                user_id=user_id,
+                role=role,
+                llm=llm,
+                use_ai=use_ai,
+                setting=setting,
+            )
 
         run = AgentRun(
             agent_name=agent_name,
@@ -237,7 +268,9 @@ class CatalogueService:
 
         tokens = 0
         if use_ai:
-            narrative, tokens, failure = await self._narrative(spec, payload, setting.max_tokens_per_run, llm, user_id)
+            narrative, tokens, failure = await self._narrative(
+                spec, payload, setting.max_tokens_per_run, llm, user_id, project_id=project_id
+            )
             if narrative:
                 payload["narrative"] = narrative
             if failure:
@@ -331,6 +364,8 @@ class CatalogueService:
         max_tokens: int,
         llm: LLMBridge | None,
         user_id: uuid.UUID,
+        *,
+        project_id: uuid.UUID | None = None,
     ) -> tuple[str | None, int, str | None]:
         """Optional model-written summary of the draft, capped by the project's token limit."""
         bridge = llm
@@ -352,7 +387,12 @@ class CatalogueService:
             max_total_tokens=max_tokens,
         )
         brief = json.dumps({k: v for k, v in payload.items() if k != "sources"}, ensure_ascii=False, default=str)
-        result = await AgentRunner(bridge).run(agent, brief[:12_000])
+        from app.core.project_skills import build_skills_context, skills_budget
+
+        rules = await build_skills_context(
+            self.session, project_id, query=f"{spec.name} {spec.tagline}", budget_tokens=skills_budget(max_tokens)
+        )
+        result = await AgentRunner(bridge).run(agent, brief[:12_000], skills_brief=rules or None)
         if result.status != "completed":
             return None, result.total_tokens, result.failure_reason or "failed"
         return result.final_output, result.total_tokens, None
@@ -414,6 +454,8 @@ class CatalogueService:
             draft.payload = {**(draft.payload or {}), **edits, "edited_by_reviewer": True}
         if decision == "accepted" and apply and draft.draft_kind == "rfi":
             draft.applied_record_id = await self._apply_rfi(draft, user_id)
+        elif decision == "accepted" and apply and draft.draft_kind in _APPLIERS:
+            draft.applied_record_id = await _APPLIERS[draft.draft_kind](self.session, draft, user_id)
         draft.status = decision
         draft.reviewed_by = user_id
         draft.reviewed_at = _now()

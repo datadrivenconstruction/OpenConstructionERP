@@ -38,6 +38,7 @@ _ERROR_STATUS = {
     "missing_inputs": 422,
     "invalid_decision": 422,
     "invalid_date": 422,
+    "apply_failed": 422,
 }
 
 

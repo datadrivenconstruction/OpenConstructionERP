@@ -53,6 +53,11 @@ TOOL_PERMISSIONS: dict[str, str] = {
     "project_cost_summary": "projects.read",
     # rate-benchmarker
     "benchmark_rate": "costs.read",
+    # project rules (project skills), granted to every agent
+    "check_document_name": "project_skills.read",
+    "check_package_completeness": "project_skills.read",
+    "find_norm": "project_skills.read",
+    "list_project_rules": "project_skills.read",
 }
 
 # The permission required for a tool that is registered with the runner but not

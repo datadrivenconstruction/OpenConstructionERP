@@ -666,8 +666,14 @@ class AgentService:
         # __agent_context__ and re-injects this dict). project_id is added only
         # when a project is in scope.
         context: dict[str, str] = {"user_id": str(user_id)}
+        skills_brief = ""
         if project_id:
             context["project_id"] = str(project_id)
+            from app.core.project_skills import build_skills_context, skills_budget
+
+            skills_brief = await build_skills_context(
+                self.session, project_id, query=user_input, budget_tokens=skills_budget(agent.max_total_tokens)
+            )
 
         try:
             result: AgentResult = await runner.run(
@@ -675,6 +681,7 @@ class AgentService:
                 user_input,
                 context=context,
                 tool_registry=tool_registry,
+                skills_brief=skills_brief or None,
             )
         except Exception as exc:  # pragma: no cover - defensive
             logger.exception("Agent run %s crashed", run_id)

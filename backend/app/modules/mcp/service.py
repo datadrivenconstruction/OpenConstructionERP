@@ -63,7 +63,9 @@ SERVER_INSTRUCTIONS = (
     "Construction estimating and project data of the signed-in person. Start with list_projects, then pass a "
     "project_id to the other read tools. Money values are decimal strings in the project currency. Tools named "
     "propose_* never change data: they create a proposal the person reviews and applies in the app, so always "
-    "give an honest confidence between 0 and 1 and a one-line rationale."
+    "give an honest confidence between 0 and 1 and a one-line rationale. Each project has its own rules (naming, "
+    "status codes, sheet sets, procedures): call list_project_rules before you name, issue or judge a document, "
+    "and check_document_name or check_package_completeness to verify."
 )
 
 

@@ -1,6 +1,6 @@
 # DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 # Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
-"""Project agent catalogue: four ready agents a project enables and configures.
+"""Project agent catalogue: five ready agents a project enables and configures.
 
 * ``rfi_drafter``        - RFI draft from a question, a markup or a site photo,
   with the sheets and spec sections it refers to.
@@ -11,6 +11,8 @@
   checklist, each finding cited.
 * ``submittal_checker``  - checks a submittal against the requirements of
   its spec section.
+* ``document_controller`` - checks container names, status codes and sheet
+  sets against the project's rules (project skills); also fired by CDE events.
 
 Each agent is a regular :class:`~app.modules.ai_agents.base.Agent` in the
 global registry (so it also appears in the gallery and can run through the
@@ -137,6 +139,21 @@ CATALOGUE: dict[str, CatalogueSpec] = {
             inputs=[InputField("submittal_id", "record", required=True, record="submittal")],
             tools=[TOOL_SUBMITTAL, TOOL_SEARCH],
             default_config={"review_after_days": DEFAULT_REVIEW_AFTER_DAYS},
+        ),
+        # Runs on CDE events too; the run itself is registered by the project_skills module.
+        CatalogueSpec(
+            name="document_controller",
+            draft_kind="document_control",
+            display_name="Document controller",
+            tagline="Checks new revisions and packages against the project rules: names, status codes, sheet sets",
+            icon="file-check",
+            entry_surface="cde",
+            inputs=[
+                InputField("container_id", "record", record="container"),
+                InputField("package_id", "text"),
+            ],
+            tools=["check_document_name", "check_package_completeness", "list_project_rules"],
+            default_config={"review_after_days": 3, "check_name": True, "check_status": True, "check_sheets": True},
         ),
     )
 }

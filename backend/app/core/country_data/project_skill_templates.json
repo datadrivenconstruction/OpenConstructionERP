@@ -1,0 +1,435 @@
+{
+  "_doc": "Starter project skills (rules for people and AI) per preset. A project seeds from one preset and then edits its own copy; nothing here is read at run time after seeding. A preset may 'extends' another: its skills replace the parent's by key and add new ones. Every skill names its reference; status verified means the rule was taken from the published text, to_verify means it was written from general practice and the document controller must confirm it before relying on it. Naming rules: 'fields' are checked in order after splitting the name on 'separator'; a field has a regex 'pattern' or an 'allowed' list.",
+  "presets": {
+    "iso19650": {
+      "name": "ISO 19650 generic",
+      "skills": [
+        {
+          "key": "naming",
+          "kind": "naming",
+          "title": "Information container naming",
+          "priority": 90,
+          "reference": "ISO 19650-2:2018, 5.1.7 and Annex A (field codes per project)",
+          "status": "to_verify",
+          "rule": {
+            "separator": "-",
+            "fields": [
+              {"name": "project", "pattern": "[A-Z0-9]{2,8}"},
+              {"name": "originator", "pattern": "[A-Z0-9]{2,6}"},
+              {"name": "volume", "pattern": "[A-Z0-9]{1,3}"},
+              {"name": "level", "pattern": "[A-Z0-9]{1,3}"},
+              {"name": "type", "allowed": ["AF", "BQ", "CA", "CM", "CO", "CP", "CR", "DB", "DR", "FN", "HS", "IE", "M2", "M3", "MI", "MR", "MS", "PP", "PR", "RD", "RI", "RP", "SA", "SH", "SN", "SP", "SU", "VS"]},
+              {"name": "role", "allowed": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "K", "L", "M", "P", "Q", "S", "T", "W", "X", "Y", "Z"]},
+              {"name": "number", "pattern": "[0-9]{4,6}"}
+            ]
+          },
+          "instructions": "Every information container is named Project-Originator-Volume-Level-Type-Role-Number, upper case, fields separated by a hyphen, no spaces. Use ZZ for a volume or level that covers several and XX for none. The number is unique within project, originator, volume, level, type and role. Do not put the revision or status in the name: they are metadata.",
+          "examples": [
+            {"value": "PRJ1-ABC-ZZ-01-DR-A-0001", "valid": true, "note": "Architectural drawing, level 01"},
+            {"value": "PRJ1-ABC-ZZ-XX-SP-M-0003", "valid": true, "note": "Mechanical specification"},
+            {"value": "prj1_abc_drawing_rev2.pdf", "valid": false, "note": "Lower case, underscores, revision in the name"}
+          ]
+        },
+        {
+          "key": "status_codes",
+          "kind": "status_codes",
+          "title": "Status (suitability) codes",
+          "priority": 80,
+          "reference": "ISO 19650-1:2018, Tables A.1 and A.2 (UK National Annex codes as commonly used)",
+          "status": "verified",
+          "rule": {
+            "by_state": {
+              "wip": ["S0"],
+              "shared": ["S1", "S2", "S3", "S4", "S6", "S7"],
+              "published": ["A1", "A2", "A3", "A4", "A5"],
+              "archived": ["AR"]
+            },
+            "labels": {
+              "S0": "Work in progress", "S1": "Suitable for coordination", "S2": "Suitable for information",
+              "S3": "Suitable for review and comment", "S4": "Suitable for stage approval",
+              "S6": "Suitable for PIM authorisation", "S7": "Suitable for AIM authorisation",
+              "A1": "Approved for construction", "A2": "Approved for manufacture", "A3": "Approved for use",
+              "A4": "Approved for regulatory submission", "A5": "Approved for delivery", "AR": "Archived"
+            }
+          },
+          "instructions": "A container carries the status code of the CDE state it sits in: S0 in work in progress, S1 to S7 when shared, A1 to A5 once published, AR when archived. A code from another state is a document control error: correct the code, not the state.",
+          "examples": [
+            {"value": "shared/S2", "valid": true, "note": "Shared for information"},
+            {"value": "published/S3", "valid": false, "note": "S3 belongs to the shared state"}
+          ]
+        },
+        {
+          "key": "approval_stages",
+          "kind": "approval_stages",
+          "title": "Approval stages",
+          "priority": 60,
+          "reference": "ISO 19650-1:2018, 12 (CDE workflow, gates between states)",
+          "status": "verified",
+          "rule": {
+            "stages": [
+              {"code": "check", "name": "Check, review, approve (WIP to shared)"},
+              {"code": "review", "name": "Review and authorise (shared to published)"},
+              {"code": "accept", "name": "Accept as part of the information model"}
+            ]
+          },
+          "instructions": "Information moves from work in progress to shared only after the task team checks it against this project's rules, and from shared to published only after the lead appointed party reviews and the appointing party authorises it.",
+          "examples": []
+        },
+        {
+          "key": "document_control",
+          "kind": "procedure",
+          "title": "Document control procedure",
+          "priority": 70,
+          "reference": "ISO 19650-2:2018, 5.4 to 5.7",
+          "status": "to_verify",
+          "rule": {
+            "steps": [
+              "Name the container to the naming rule before the first upload",
+              "Upload to work in progress with status S0",
+              "Self-check against the naming, sheet set and house style rules",
+              "Share with the status code that says what the recipient may use it for",
+              "Raise for publication only through the approval route"
+            ]
+          },
+          "instructions": "Never send documents outside the CDE. A transmittal always refers to a container revision in the CDE. A superseded revision stays in the archive and is never deleted.",
+          "examples": []
+        },
+        {
+          "key": "house_style",
+          "kind": "house_style",
+          "title": "House style",
+          "priority": 40,
+          "reference": "Project information standard",
+          "status": "to_verify",
+          "rule": {"date_format": "YYYY-MM-DD", "title_block_fields": ["project", "container name", "title", "revision", "status code", "date", "originator"], "units": "SI"},
+          "instructions": "Dates in ISO 8601 format. SI units. Every sheet carries the title block fields listed in the rule. Keep titles short and say what is shown, not which file it came from.",
+          "examples": []
+        },
+        {
+          "key": "norms",
+          "kind": "norms",
+          "title": "Information management standards",
+          "priority": 30,
+          "reference": "ISO 19650 series",
+          "status": "verified",
+          "rule": {
+            "norms": [
+              {"code": "ISO 19650-1:2018", "title": "Organization and digitization of information about buildings and civil engineering works, including BIM: concepts and principles"},
+              {"code": "ISO 19650-2:2018", "title": "Delivery phase of the assets"},
+              {"code": "ISO 19650-3:2020", "title": "Operational phase of the assets"},
+              {"code": "ISO 19650-5:2020", "title": "Security-minded approach to information management"}
+            ]
+          },
+          "instructions": "Cite the edition year with every standard.",
+          "examples": []
+        }
+      ]
+    },
+    "UK": {
+      "name": "United Kingdom",
+      "extends": "iso19650",
+      "skills": [
+        {
+          "key": "naming",
+          "kind": "naming",
+          "title": "Information container naming (UK National Annex)",
+          "priority": 90,
+          "reference": "BS EN ISO 19650-2:2018 National Annex NA.3",
+          "status": "to_verify",
+          "rule": {
+            "separator": "-",
+            "fields": [
+              {"name": "project", "pattern": "[A-Z0-9]{2,6}"},
+              {"name": "originator", "pattern": "[A-Z0-9]{3,6}"},
+              {"name": "volume", "pattern": "[A-Z0-9]{2}"},
+              {"name": "level", "pattern": "[A-Z0-9]{2}"},
+              {"name": "type", "allowed": ["AF", "BQ", "CA", "CM", "CO", "CP", "CR", "DB", "DR", "FN", "HS", "IE", "M2", "M3", "MI", "MR", "MS", "PP", "PR", "RD", "RI", "RP", "SA", "SH", "SN", "SP", "SU", "VS"]},
+              {"name": "role", "allowed": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "K", "L", "M", "P", "Q", "S", "T", "W", "X", "Y", "Z"]},
+              {"name": "number", "pattern": "[0-9]{6}"}
+            ]
+          },
+          "instructions": "Project-Originator-Volume-Level-Type-Role-Number with two-character volume and level codes and a six-digit number. ZZ means several volumes or levels, XX none.",
+          "examples": [
+            {"value": "PRJ1-ABC-ZZ-01-DR-A-000001", "valid": true, "note": ""},
+            {"value": "PRJ1-ABC-Z-01-DR-A-1", "valid": false, "note": "Volume must be two characters, number six digits"}
+          ]
+        },
+        {
+          "key": "norms",
+          "kind": "norms",
+          "title": "Information management standards",
+          "priority": 30,
+          "reference": "BS EN ISO 19650 series",
+          "status": "verified",
+          "rule": {
+            "norms": [
+              {"code": "BS EN ISO 19650-1:2018", "title": "Concepts and principles"},
+              {"code": "BS EN ISO 19650-2:2018", "title": "Delivery phase of the assets, with National Annex"},
+              {"code": "BS EN ISO 19650-5:2020", "title": "Security-minded approach to information management"},
+              {"code": "BS 1192:2007+A2:2016", "title": "Collaborative production of information (withdrawn, superseded by BS EN ISO 19650)"}
+            ]
+          },
+          "instructions": "Cite the British Standard edition. BS 1192 is withdrawn: quote it only to explain legacy names.",
+          "examples": []
+        }
+      ]
+    },
+    "DE": {
+      "name": "Germany",
+      "extends": "iso19650",
+      "skills": [
+        {
+          "key": "approval_stages",
+          "kind": "approval_stages",
+          "title": "Planning stages (HOAI Leistungsphasen)",
+          "priority": 60,
+          "reference": "HOAI 2021, Paragraph 34 (Leistungsphasen 1 to 9)",
+          "status": "to_verify",
+          "rule": {
+            "stages": [
+              {"code": "LPH1", "name": "Grundlagenermittlung"},
+              {"code": "LPH2", "name": "Vorplanung"},
+              {"code": "LPH3", "name": "Entwurfsplanung"},
+              {"code": "LPH4", "name": "Genehmigungsplanung"},
+              {"code": "LPH5", "name": "Ausführungsplanung"},
+              {"code": "LPH6", "name": "Vorbereitung der Vergabe"},
+              {"code": "LPH7", "name": "Mitwirkung bei der Vergabe"},
+              {"code": "LPH8", "name": "Objektüberwachung"},
+              {"code": "LPH9", "name": "Objektbetreuung"}
+            ]
+          },
+          "instructions": "Every plan states the Leistungsphase it was issued for. A plan from LPH 3 is never released for construction; construction needs an LPH 5 issue.",
+          "examples": []
+        },
+        {
+          "key": "norms",
+          "kind": "norms",
+          "title": "Information management standards",
+          "priority": 30,
+          "reference": "DIN EN ISO 19650 series",
+          "status": "to_verify",
+          "rule": {
+            "norms": [
+              {"code": "DIN EN ISO 19650-1:2019-08", "title": "Begriffe und Grundsätze"},
+              {"code": "DIN EN ISO 19650-2:2019-08", "title": "Planungs-, Bau- und Inbetriebnahmephase"},
+              {"code": "DIN 1356-1:1995-02", "title": "Bauzeichnungen: Arten, Inhalte und Grundregeln der Darstellung"}
+            ]
+          },
+          "instructions": "Cite the DIN edition (year and month).",
+          "examples": []
+        }
+      ]
+    },
+    "FR": {
+      "name": "France",
+      "extends": "iso19650",
+      "skills": [
+        {
+          "key": "approval_stages",
+          "kind": "approval_stages",
+          "title": "Project phases (maîtrise d'œuvre)",
+          "priority": 60,
+          "reference": "Code de la commande publique, Livre IV, Titre III (former loi MOP elements of mission)",
+          "status": "to_verify",
+          "rule": {
+            "stages": [
+              {"code": "ESQ", "name": "Esquisse"},
+              {"code": "APS", "name": "Avant-projet sommaire"},
+              {"code": "APD", "name": "Avant-projet définitif"},
+              {"code": "PRO", "name": "Études de projet"},
+              {"code": "ACT", "name": "Assistance pour la passation des contrats de travaux"},
+              {"code": "VISA", "name": "Visa des études d'exécution"},
+              {"code": "EXE", "name": "Études d'exécution"},
+              {"code": "DET", "name": "Direction de l'exécution des travaux"},
+              {"code": "AOR", "name": "Assistance aux opérations de réception"}
+            ]
+          },
+          "instructions": "Every drawing states the phase it was issued for. Execution drawings (EXE) are released for construction only after the VISA.",
+          "examples": []
+        },
+        {
+          "key": "norms",
+          "kind": "norms",
+          "title": "Information management standards",
+          "priority": 30,
+          "reference": "NF EN ISO 19650 series",
+          "status": "to_verify",
+          "rule": {
+            "norms": [
+              {"code": "NF EN ISO 19650-1:2019", "title": "Concepts et principes"},
+              {"code": "NF EN ISO 19650-2:2019", "title": "Phase de réalisation des actifs"}
+            ]
+          },
+          "instructions": "Cite the NF edition year.",
+          "examples": []
+        }
+      ]
+    },
+    "US": {
+      "name": "United States",
+      "extends": "iso19650",
+      "skills": [
+        {
+          "key": "naming",
+          "kind": "naming",
+          "title": "Sheet identification (US National CAD Standard)",
+          "priority": 90,
+          "reference": "US National CAD Standard v6, Uniform Drawing System, sheet identification",
+          "status": "to_verify",
+          "rule": {
+            "separator": "-",
+            "fields": [
+              {"name": "discipline", "pattern": "[A-Z]{1,2}"},
+              {"name": "sheet", "pattern": "[0-9]{3}(\\.[0-9]{1,2})?"}
+            ]
+          },
+          "instructions": "A sheet is identified by its discipline designator (A architectural, S structural, M mechanical, E electrical, P plumbing, C civil, G general), a hyphen, then the sheet type digit and a two-digit sequence: A-101 is the first architectural plan.",
+          "examples": [
+            {"value": "A-101", "valid": true, "note": "Architectural plan"},
+            {"value": "S-201", "valid": true, "note": "Structural elevation"},
+            {"value": "Arch plan 1", "valid": false, "note": "No discipline designator or sheet number"}
+          ]
+        },
+        {
+          "key": "approval_stages",
+          "kind": "approval_stages",
+          "title": "Design phases",
+          "priority": 60,
+          "reference": "Common design phase practice (schematic, design development, construction documents)",
+          "status": "to_verify",
+          "rule": {
+            "stages": [
+              {"code": "SD", "name": "Schematic design"},
+              {"code": "DD", "name": "Design development"},
+              {"code": "CD", "name": "Construction documents"},
+              {"code": "IFC", "name": "Issued for construction"}
+            ]
+          },
+          "instructions": "A sheet set is issued for one phase at a time. Only an IFC issue may be built from.",
+          "examples": []
+        }
+      ]
+    },
+    "RU": {
+      "name": "Russia",
+      "extends": "iso19650",
+      "skills": [
+        {
+          "key": "naming",
+          "kind": "naming",
+          "title": "Обозначение документа (шифр и марка)",
+          "priority": 90,
+          "reference": "ГОСТ Р 21.101-2020, раздел 4 (обозначение документов)",
+          "status": "to_verify",
+          "rule": {
+            "separator": "-",
+            "fields": [
+              {"name": "project_code", "pattern": "[0-9A-ZА-ЯЁ./]{2,30}"},
+              {"name": "mark", "allowed": ["ГП", "АР", "АС", "КЖ", "КЖИ", "КМ", "КМД", "КД", "ОВ", "ВК", "НВК", "ЭО", "ЭМ", "ЭС", "СС", "ТХ", "ТМ", "АК", "ПОС", "ПЗ", "ПБ", "ООС", "ГР"]}
+            ]
+          },
+          "instructions": "Обозначение основного комплекта рабочих чертежей: шифр проекта, дефис, марка комплекта. Марку берут из перечня марок ГОСТ Р 21.101. Номер изменения в обозначение не включают.",
+          "examples": [
+            {"value": "1234.25-АР", "valid": true, "note": "Архитектурные решения"},
+            {"value": "1234.25 АР изм2", "valid": false, "note": "Нет дефиса, номер изменения в обозначении"}
+          ]
+        },
+        {
+          "key": "approval_stages",
+          "kind": "approval_stages",
+          "title": "Стадии проектирования",
+          "priority": 60,
+          "reference": "Постановление Правительства РФ № 87 от 16.02.2008; ГОСТ Р 21.101-2020",
+          "status": "to_verify",
+          "rule": {"stages": [{"code": "П", "name": "Проектная документация"}, {"code": "Р", "name": "Рабочая документация"}]},
+          "instructions": "В производство работ выдаётся только рабочая документация (стадия Р) со штампом «В производство работ».",
+          "examples": []
+        },
+        {
+          "key": "norms",
+          "kind": "norms",
+          "title": "Нормы оформления документации",
+          "priority": 30,
+          "reference": "СПДС",
+          "status": "to_verify",
+          "rule": {
+            "norms": [
+              {"code": "ГОСТ Р 21.101-2020", "title": "СПДС. Основные требования к проектной и рабочей документации"},
+              {"code": "ГОСТ 21.501-2018", "title": "СПДС. Правила выполнения рабочей документации архитектурных и конструктивных решений"},
+              {"code": "ГОСТ Р 57563-2017", "title": "Моделирование информационное в строительстве. Основные положения"}
+            ]
+          },
+          "instructions": "Ссылаться на стандарт с годом редакции.",
+          "examples": []
+        }
+      ]
+    },
+    "KZ": {
+      "name": "Kazakhstan",
+      "extends": "iso19650",
+      "skills": [
+        {
+          "key": "naming",
+          "kind": "naming",
+          "title": "Обозначение документа (шифр и марка)",
+          "priority": 90,
+          "reference": "ГОСТ 21.101-2020 (межгосударственный, применяется в Республике Казахстан)",
+          "status": "to_verify",
+          "rule": {
+            "separator": "-",
+            "fields": [
+              {"name": "project_code", "pattern": "[0-9A-ZА-ЯЁӘҒҚҢӨҰҮҺІ./]{2,30}"},
+              {"name": "mark", "allowed": ["ГП", "АР", "АС", "КЖ", "КМ", "КД", "ОВ", "ВК", "ЭО", "ЭМ", "СС", "ТХ", "ПОС", "ПЗ"]}
+            ]
+          },
+          "instructions": "Обозначение комплекта: шифр проекта, дефис, марка комплекта по ГОСТ 21.101.",
+          "examples": [{"value": "045-24-КЖ", "valid": false, "note": "Дефис внутри шифра: используйте точку, например 045.24-КЖ"}, {"value": "045.24-КЖ", "valid": true, "note": ""}]
+        },
+        {
+          "key": "approval_stages",
+          "kind": "approval_stages",
+          "title": "Стадии проектирования",
+          "priority": 60,
+          "reference": "СН РК 1.02-03-2022 (порядок разработки проектной документации)",
+          "status": "to_verify",
+          "rule": {"stages": [{"code": "ЭП", "name": "Эскизный проект"}, {"code": "П", "name": "Проект"}, {"code": "РП", "name": "Рабочий проект"}, {"code": "РД", "name": "Рабочая документация"}]},
+          "instructions": "Стадия указывается в основной надписи каждого листа.",
+          "examples": []
+        }
+      ]
+    },
+    "AE": {
+      "name": "United Arab Emirates",
+      "extends": "iso19650",
+      "skills": [
+        {
+          "key": "house_style",
+          "kind": "house_style",
+          "title": "House style (bilingual title blocks)",
+          "priority": 40,
+          "reference": "Project information standard; authority submission requirements vary by emirate",
+          "status": "to_verify",
+          "rule": {"date_format": "YYYY-MM-DD", "title_block_fields": ["project", "container name", "title (English)", "title (Arabic)", "revision", "status code", "date", "originator", "plot number"], "units": "SI", "languages": ["en", "ar"]},
+          "instructions": "Title blocks for authority submissions carry the title in English and Arabic and the plot number. Dates in ISO 8601.",
+          "examples": []
+        }
+      ]
+    },
+    "custom": {
+      "name": "Custom",
+      "skills": [
+        {
+          "key": "document_control",
+          "kind": "procedure",
+          "title": "Document control procedure",
+          "priority": 70,
+          "reference": "Project information standard",
+          "status": "to_verify",
+          "rule": {"steps": []},
+          "instructions": "Write the steps your team follows from first upload to publication.",
+          "examples": []
+        }
+      ]
+    }
+  }
+}

@@ -728,9 +728,98 @@ def propose_tools() -> list[McpTool]:
     return tools
 
 
+def _skill_handler(tool_name: str) -> Handler:
+    """A project-rule tool: same answer as the in-app agents get (see project_skills.tools)."""
+
+    async def run(session: AsyncSession, args: dict[str, Any], principal: McpPrincipal) -> ToolOutcome:
+        from app.modules.project_skills.tools import run_skill_tool
+
+        project_id = _uuid_arg(args, "project_id")
+        await require_project(session, project_id, principal)
+        data = await run_skill_tool(
+            session, project_id, tool_name, {k: v for k, v in args.items() if k != "project_id"}
+        )
+        status_ = str(data.get("status") or "")
+        summary = str(data.get("message") or status_)
+        if status_ == "invalid_arguments":
+            raise ToolError("invalid_arguments", summary)
+        return ToolOutcome(data={"project_id": str(project_id), **data}, summary=summary, project_id=str(project_id))
+
+    return run
+
+
+_SKILL_MODULES = ("oe_project_skills",)
+_SKILL_PERMS = ("project_skills.read",)
+
+SKILL_TOOLS: tuple[McpTool, ...] = (
+    McpTool(
+        name="list_project_rules",
+        title="Project rules",
+        description=(
+            "The project's agreed rules (project skills): naming, status codes, required sheet sets, approval "
+            "stages, document control procedure, house style. Pass key for one rule or query to rank by relevance."
+        ),
+        input_schema=_schema(
+            {"project_id": _PROJECT_ID, "key": {"type": "string"}, "query": {"type": "string"}}, ["project_id"]
+        ),
+        kind="read",
+        handler=_skill_handler("list_project_rules"),
+        permissions=_SKILL_PERMS,
+        modules=_SKILL_MODULES,
+    ),
+    McpTool(
+        name="check_document_name",
+        title="Check a document name",
+        description="Check a document or container name against the project's naming rule; returns failing fields and a suggestion.",
+        input_schema=_schema(
+            {"project_id": _PROJECT_ID, "name": {"type": "string"}, "folder_id": {"type": "string"}},
+            ["project_id", "name"],
+        ),
+        kind="read",
+        handler=_skill_handler("check_document_name"),
+        permissions=_SKILL_PERMS,
+        modules=_SKILL_MODULES,
+    ),
+    McpTool(
+        name="check_package_completeness",
+        title="Check package completeness",
+        description="Whether a package or sheet set holds every required sheet; returns the missing sheet numbers.",
+        input_schema=_schema(
+            {
+                "project_id": _PROJECT_ID,
+                "package_id": {"type": "string"},
+                "sheet_numbers": {"type": "array", "items": {"type": "string"}},
+            },
+            ["project_id"],
+        ),
+        kind="read",
+        handler=_skill_handler("check_package_completeness"),
+        permissions=_SKILL_PERMS,
+        modules=_SKILL_MODULES,
+    ),
+    McpTool(
+        name="find_norm",
+        title="Find a norm",
+        description="Standards and norms that apply to the project (code, title, clause, edition) matching a query.",
+        input_schema=_schema(
+            {
+                "project_id": _PROJECT_ID,
+                "query": {"type": "string"},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 50},
+            },
+            ["project_id", "query"],
+        ),
+        kind="read",
+        handler=_skill_handler("find_norm"),
+        permissions=_SKILL_PERMS,
+        modules=_SKILL_MODULES,
+    ),
+)
+
+
 def all_tools() -> list[McpTool]:
     """Every tool this build knows, read tools first."""
-    return [*READ_TOOLS, *propose_tools()]
+    return [*READ_TOOLS, *SKILL_TOOLS, *propose_tools()]
 
 
 def tool_is_available(tool: McpTool) -> bool:

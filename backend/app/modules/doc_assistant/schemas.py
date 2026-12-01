@@ -10,7 +10,17 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-SOURCE_KINDS = ("specification", "drawing", "contract", "document", "rfi", "submittal", "correspondence", "minutes")
+SOURCE_KINDS = (
+    "specification",
+    "drawing",
+    "contract",
+    "document",
+    "rfi",
+    "submittal",
+    "correspondence",
+    "minutes",
+    "project_rule",
+)
 
 
 class AskRequest(BaseModel):
