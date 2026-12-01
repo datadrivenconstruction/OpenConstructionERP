@@ -3039,12 +3039,12 @@
   },
   "project_skills": {
     "examples_agree": {
-      "fail": "Contoh {value} dari aturan {key} bertentangan dengan aturan.",
-      "suggestion": "Perbaiki contoh atau aturan {key} agar keduanya sesuai."
+      "fail": "Contoh {value} dari aturan {skill} bertentangan dengan aturan.",
+      "suggestion": "Perbaiki contoh atau aturan {skill} agar keduanya sesuai."
     },
     "template_unverified": {
-      "fail": "Aturan {key} berasal dari templat yang belum diperiksa terhadap edisi yang berlaku.",
-      "suggestion": "Periksa aturan {key} terhadap standar yang berlaku, lalu simpan untuk mengonfirmasi."
+      "fail": "Aturan {skill} berasal dari templat yang belum diperiksa terhadap edisi yang berlaku.",
+      "suggestion": "Periksa aturan {skill} terhadap standar yang berlaku, lalu simpan untuk mengonfirmasi."
     }
   }
 }

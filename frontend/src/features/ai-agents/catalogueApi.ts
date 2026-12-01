@@ -4,7 +4,12 @@
 
 import { apiGet, apiPost, apiPut } from '@/shared/lib/api';
 
-export type CatalogueAgentName = 'rfi_drafter' | 'daily_reporter' | 'clause_reviewer' | 'submittal_checker';
+export type CatalogueAgentName =
+  | 'rfi_drafter'
+  | 'daily_reporter'
+  | 'clause_reviewer'
+  | 'submittal_checker'
+  | 'document_controller';
 
 export interface CatalogueInput {
   key: string;
@@ -19,7 +24,7 @@ export interface CatalogueAgent {
   display_name: string;
   tagline: string;
   icon: string;
-  entry_surface: 'rfi' | 'daily_report' | 'contract' | 'submittal';
+  entry_surface: 'rfi' | 'daily_report' | 'contract' | 'submittal' | 'cde';
   inputs: CatalogueInput[];
   tools: string[];
   read_only_tools: boolean;
@@ -114,4 +119,13 @@ export const catalogueApi = {
 export function catalogueRunLink(agent: CatalogueAgentName, inputs: Record<string, string> = {}): string {
   const params = new URLSearchParams({ agent, ...inputs });
   return `/ai-agents/catalogue?${params.toString()}`;
+}
+
+/** The change a document-controller draft proposes, when accepting it can apply one. */
+export function documentFix(draft: AgentDraft): { from: string; to: string | null } | null {
+  const p = draft.payload as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === 'string' && v ? v : null);
+  if (draft.draft_kind === 'doc_rename') return { from: str(p.container_code) ?? '', to: str(p.suggestion) };
+  if (draft.draft_kind === 'doc_suitability') return { from: str(p.code) ?? '', to: str(p.suggestion) };
+  return null;
 }

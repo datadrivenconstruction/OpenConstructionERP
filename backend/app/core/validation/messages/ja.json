@@ -3039,12 +3039,12 @@
   },
   "project_skills": {
     "examples_agree": {
-      "fail": "ルール {key} の例 {value} がルールと矛盾しています。",
-      "suggestion": "例またはルール {key} を修正して一致させてください。"
+      "fail": "ルール {skill} の例 {value} がルールと矛盾しています。",
+      "suggestion": "例またはルール {skill} を修正して一致させてください。"
     },
     "template_unverified": {
-      "fail": "ルール {key} は現行版と照合されていないテンプレートに由来します。",
-      "suggestion": "ルール {key} を現行規格と照合し、保存して確認してください。"
+      "fail": "ルール {skill} は現行版と照合されていないテンプレートに由来します。",
+      "suggestion": "ルール {skill} を現行規格と照合し、保存して確認してください。"
     }
   }
 }

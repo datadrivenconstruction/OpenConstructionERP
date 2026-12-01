@@ -3049,12 +3049,12 @@
   },
   "project_skills": {
     "examples_agree": {
-      "fail": "Beispiel {value} der Regel {key} widerspricht der Regel.",
-      "suggestion": "Korrigieren Sie das Beispiel oder die Regel {key}, damit beide übereinstimmen."
+      "fail": "Beispiel {value} der Regel {skill} widerspricht der Regel.",
+      "suggestion": "Korrigieren Sie das Beispiel oder die Regel {skill}, damit beide übereinstimmen."
     },
     "template_unverified": {
-      "fail": "Regel {key} stammt aus einer Vorlage, die nicht gegen die aktuelle Ausgabe geprüft wurde.",
-      "suggestion": "Prüfen Sie Regel {key} gegen die aktuelle Norm und speichern Sie sie zur Bestätigung."
+      "fail": "Regel {skill} stammt aus einer Vorlage, die nicht gegen die aktuelle Ausgabe geprüft wurde.",
+      "suggestion": "Prüfen Sie Regel {skill} gegen die aktuelle Norm und speichern Sie sie zur Bestätigung."
     }
   }
 }

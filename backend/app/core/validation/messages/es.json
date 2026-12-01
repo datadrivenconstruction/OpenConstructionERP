@@ -3049,12 +3049,12 @@
   },
   "project_skills": {
     "examples_agree": {
-      "fail": "El ejemplo {value} de la regla {key} contradice la regla.",
-      "suggestion": "Corrija el ejemplo o la regla {key} para que coincidan."
+      "fail": "El ejemplo {value} de la regla {skill} contradice la regla.",
+      "suggestion": "Corrija el ejemplo o la regla {skill} para que coincidan."
     },
     "template_unverified": {
-      "fail": "La regla {key} procede de una plantilla no verificada con la edición vigente.",
-      "suggestion": "Verifique la regla {key} con la norma vigente y guárdela para confirmarla."
+      "fail": "La regla {skill} procede de una plantilla no verificada con la edición vigente.",
+      "suggestion": "Verifique la regla {skill} con la norma vigente y guárdela para confirmarla."
     }
   }
 }

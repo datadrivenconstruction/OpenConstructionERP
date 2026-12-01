@@ -3039,12 +3039,12 @@
   },
   "project_skills": {
     "examples_agree": {
-      "fail": "Ang halimbawang {value} ng panuntunang {key} ay salungat sa panuntunan.",
-      "suggestion": "Itama ang halimbawa o ang panuntunang {key} para magtugma sila."
+      "fail": "Ang halimbawang {value} ng panuntunang {skill} ay salungat sa panuntunan.",
+      "suggestion": "Itama ang halimbawa o ang panuntunang {skill} para magtugma sila."
     },
     "template_unverified": {
-      "fail": "Ang panuntunang {key} ay galing sa template na hindi pa nasusuri laban sa kasalukuyang edisyon.",
-      "suggestion": "Suriin ang panuntunang {key} laban sa kasalukuyang pamantayan, saka i-save para kumpirmahin."
+      "fail": "Ang panuntunang {skill} ay galing sa template na hindi pa nasusuri laban sa kasalukuyang edisyon.",
+      "suggestion": "Suriin ang panuntunang {skill} laban sa kasalukuyang pamantayan, saka i-save para kumpirmahin."
     }
   }
 }

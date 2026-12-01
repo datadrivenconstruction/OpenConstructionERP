@@ -69,7 +69,7 @@ class ExamplesAgreeWithRule(ValidationRule):
                 if not isinstance(example, dict) or not example.get("value"):
                     continue
                 passed = _example_agrees(skill, example)
-                params = {"key": skill.get("key"), "value": example.get("value")}
+                params = {"skill": skill.get("key"), "value": example.get("value")}
                 out.append(
                     RuleResult(
                         rule_id=self.rule_id,
@@ -106,7 +106,7 @@ class TemplateRuleVerified(ValidationRule):
                 continue
             rule = skill.get("rule") or {}
             passed = not (rule.get("_status") == "to_verify" and int(skill.get("version") or 1) <= 1)
-            params = {"key": skill.get("key")}
+            params = {"skill": skill.get("key")}
             out.append(
                 RuleResult(
                     rule_id=self.rule_id,

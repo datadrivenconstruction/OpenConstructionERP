@@ -109,6 +109,7 @@ import {
   MonitorPlay,
   GraduationCap,
   KeyRound,
+  BookCheck,
 } from 'lucide-react';
 
 
@@ -1055,6 +1056,7 @@ export const navGroups: NavGroup[] = [
       { labelKey: 'nav.ai_agents', to: '/ai-agents', icon: Bot, badge: 'BETA' },
       { labelKey: 'nav.project_agents', defaultLabel: 'Project Agents', to: '/ai-agents/catalogue', icon: Bot, moduleKey: 'ai_agents', badge: 'BETA' },
       { labelKey: 'nav.doc_assistant', defaultLabel: 'Document Assistant', to: '/document-assistant', icon: MessageSquare, moduleKey: 'doc_assistant' },
+      { labelKey: 'nav.project_skills', defaultLabel: 'Project Skills', to: '/project-skills', icon: BookCheck, moduleKey: 'project_skills' },
       { labelKey: 'nav.ai_advisor', to: '/advisor', icon: MessageSquare },
       { labelKey: 'nav.erp_chat', to: '/chat', icon: MessageSquare },
       { labelKey: 'nav.pipelines', to: '/pipelines', icon: GitBranch, moduleKey: 'pipelines', advancedOnly: true, badge: 'BETA' },

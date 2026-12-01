@@ -3039,12 +3039,12 @@
   },
   "project_skills": {
     "examples_agree": {
-      "fail": "Exemplul {value} al regulii {key} contrazice regula.",
-      "suggestion": "Corectați exemplul sau regula {key} astfel încât să concorde."
+      "fail": "Exemplul {value} al regulii {skill} contrazice regula.",
+      "suggestion": "Corectați exemplul sau regula {skill} astfel încât să concorde."
     },
     "template_unverified": {
-      "fail": "Regula {key} provine dintr-un șablon neverificat față de ediția în vigoare.",
-      "suggestion": "Verificați regula {key} față de standardul în vigoare, apoi salvați-o pentru confirmare."
+      "fail": "Regula {skill} provine dintr-un șablon neverificat față de ediția în vigoare.",
+      "suggestion": "Verificați regula {skill} față de standardul în vigoare, apoi salvați-o pentru confirmare."
     }
   }
 }

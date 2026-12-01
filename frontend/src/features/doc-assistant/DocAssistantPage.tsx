@@ -261,6 +261,21 @@ export function DocAssistantPage() {
                   {t(`doc_assistant.kind.${k}`, { defaultValue: k })}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setKinds(['project_rule']);
+                  setQuestion(
+                    t('doc_assistant.rules_question', {
+                      defaultValue: 'How must documents be named and which status codes apply on this project?',
+                    }),
+                  );
+                }}
+                className="ml-auto inline-flex items-center gap-1 rounded-full border border-oe-blue/40 px-2.5 py-0.5 text-xs text-oe-blue hover:bg-oe-blue/10"
+              >
+                <BookOpenText className="h-3 w-3" />
+                {t('doc_assistant.ask_rules', { defaultValue: 'Ask about project rules' })}
+              </button>
             </div>
           </form>
 

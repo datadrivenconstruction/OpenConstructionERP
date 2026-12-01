@@ -3039,12 +3039,12 @@
   },
   "project_skills": {
     "examples_agree": {
-      "fail": "Ví dụ {value} của quy tắc {key} mâu thuẫn với quy tắc.",
-      "suggestion": "Sửa ví dụ hoặc quy tắc {key} để chúng khớp nhau."
+      "fail": "Ví dụ {value} của quy tắc {skill} mâu thuẫn với quy tắc.",
+      "suggestion": "Sửa ví dụ hoặc quy tắc {skill} để chúng khớp nhau."
     },
     "template_unverified": {
-      "fail": "Quy tắc {key} lấy từ mẫu chưa được đối chiếu với phiên bản hiện hành.",
-      "suggestion": "Đối chiếu quy tắc {key} với tiêu chuẩn hiện hành, sau đó lưu để xác nhận."
+      "fail": "Quy tắc {skill} lấy từ mẫu chưa được đối chiếu với phiên bản hiện hành.",
+      "suggestion": "Đối chiếu quy tắc {skill} với tiêu chuẩn hiện hành, sau đó lưu để xác nhận."
     }
   }
 }

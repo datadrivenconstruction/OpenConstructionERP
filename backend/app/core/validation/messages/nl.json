@@ -3039,12 +3039,12 @@
   },
   "project_skills": {
     "examples_agree": {
-      "fail": "Voorbeeld {value} van regel {key} is in strijd met de regel.",
-      "suggestion": "Corrigeer het voorbeeld of regel {key} zodat ze overeenkomen."
+      "fail": "Voorbeeld {value} van regel {skill} is in strijd met de regel.",
+      "suggestion": "Corrigeer het voorbeeld of regel {skill} zodat ze overeenkomen."
     },
     "template_unverified": {
-      "fail": "Regel {key} komt uit een sjabloon dat niet aan de huidige editie is getoetst.",
-      "suggestion": "Toets regel {key} aan de huidige norm en sla hem op ter bevestiging."
+      "fail": "Regel {skill} komt uit een sjabloon dat niet aan de huidige editie is getoetst.",
+      "suggestion": "Toets regel {skill} aan de huidige norm en sla hem op ter bevestiging."
     }
   }
 }

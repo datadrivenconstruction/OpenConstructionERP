@@ -3039,12 +3039,12 @@
   },
   "project_skills": {
     "examples_agree": {
-      "fail": "Przykład {value} reguły {key} jest sprzeczny z regułą.",
-      "suggestion": "Popraw przykład lub regułę {key}, aby były zgodne."
+      "fail": "Przykład {value} reguły {skill} jest sprzeczny z regułą.",
+      "suggestion": "Popraw przykład lub regułę {skill}, aby były zgodne."
     },
     "template_unverified": {
-      "fail": "Reguła {key} pochodzi z szablonu niesprawdzonego z aktualnym wydaniem.",
-      "suggestion": "Sprawdź regułę {key} z aktualną normą, a następnie zapisz ją, aby potwierdzić."
+      "fail": "Reguła {skill} pochodzi z szablonu niesprawdzonego z aktualnym wydaniem.",
+      "suggestion": "Sprawdź regułę {skill} z aktualną normą, a następnie zapisz ją, aby potwierdzić."
     }
   }
 }

@@ -114,6 +114,7 @@ import {
   AlarmClock,
   type LucideIcon,
   KeyRound,
+  BookCheck,
 } from 'lucide-react';
 import { getIconOverride } from './menuIcons';
 import { navGroups } from './navCatalog';
@@ -300,6 +301,7 @@ const EXTRA_ROUTE_ICONS: Record<string, LucideIcon> = {
   '/ai-agents': Bot,
   '/ai-agents/catalogue': Bot,
   '/document-assistant': MessageSquare,
+  '/project-skills': BookCheck,
   '/advisor': MessageSquare,
   '/chat': MessageSquare,
   '/teams': ShieldCheck,

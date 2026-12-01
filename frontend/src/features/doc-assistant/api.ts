@@ -12,7 +12,8 @@ export type SourceKind =
   | 'rfi'
   | 'submittal'
   | 'correspondence'
-  | 'minutes';
+  | 'minutes'
+  | 'project_rule';
 
 export const SOURCE_KINDS: SourceKind[] = [
   'specification',
@@ -23,6 +24,7 @@ export const SOURCE_KINDS: SourceKind[] = [
   'correspondence',
   'minutes',
   'document',
+  'project_rule',
 ];
 
 export interface Citation {

@@ -129,6 +129,7 @@ export const TITLE_I18N_MAP: Record<string, string> = {
   'AI Agents': 'nav.ai_agents',
   'Project Agents': 'nav.project_agents',
   'Document Assistant': 'nav.doc_assistant',
+  'Project Skills': 'nav.project_skills',
   'AI Cost Advisor': 'nav.ai_advisor',
   'AI Chat': 'nav.erp_chat',
   // Commercial
@@ -1491,6 +1492,7 @@ const ROUTE_COMPONENT_MAP: ReadonlyArray<readonly [string, string]> = [
   ['/ai-agents/catalogue', 'Project Agents'],
   ['/ai-agents', 'AI Agents'],
   ['/document-assistant', 'Document Assistant'],
+  ['/project-skills', 'Project Skills'],
   ['/advisor', 'AI Cost Advisor'],
   ['/chat', 'AI Chat'],
   ['/projects', 'Projects'],

@@ -19,3 +19,7 @@ async def on_startup() -> None:
     register_builtin_providers()
     register_skill_tools()
     register_document_controller()
+    try:
+        from app.modules.project_skills import kpis  # noqa: F401 - registers the KPI
+    except ImportError:  # BI dashboards not installed
+        pass

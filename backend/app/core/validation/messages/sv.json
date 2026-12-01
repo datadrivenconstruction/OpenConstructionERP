@@ -3039,12 +3039,12 @@
   },
   "project_skills": {
     "examples_agree": {
-      "fail": "Exemplet {value} för regel {key} strider mot regeln.",
-      "suggestion": "Rätta exemplet eller regel {key} så att de stämmer överens."
+      "fail": "Exemplet {value} för regel {skill} strider mot regeln.",
+      "suggestion": "Rätta exemplet eller regel {skill} så att de stämmer överens."
     },
     "template_unverified": {
-      "fail": "Regel {key} kommer från en mall som inte har kontrollerats mot gällande utgåva.",
-      "suggestion": "Kontrollera regel {key} mot gällande standard och spara den för att bekräfta."
+      "fail": "Regel {skill} kommer från en mall som inte har kontrollerats mot gällande utgåva.",
+      "suggestion": "Kontrollera regel {skill} mot gällande standard och spara den för att bekräfta."
     }
   }
 }

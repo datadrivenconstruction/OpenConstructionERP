@@ -3039,12 +3039,12 @@
   },
   "project_skills": {
     "examples_agree": {
-      "fail": "A(z) {key} szabály {value} példája ellentmond a szabálynak.",
-      "suggestion": "Javítsa a példát vagy a(z) {key} szabályt, hogy egyezzenek."
+      "fail": "A(z) {skill} szabály {value} példája ellentmond a szabálynak.",
+      "suggestion": "Javítsa a példát vagy a(z) {skill} szabályt, hogy egyezzenek."
     },
     "template_unverified": {
-      "fail": "A(z) {key} szabály olyan sablonból származik, amelyet nem ellenőriztek a hatályos kiadással.",
-      "suggestion": "Ellenőrizze a(z) {key} szabályt a hatályos szabvány szerint, majd mentse a megerősítéshez."
+      "fail": "A(z) {skill} szabály olyan sablonból származik, amelyet nem ellenőriztek a hatályos kiadással.",
+      "suggestion": "Ellenőrizze a(z) {skill} szabályt a hatályos szabvány szerint, majd mentse a megerősítéshez."
     }
   }
 }

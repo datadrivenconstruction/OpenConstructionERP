@@ -17,6 +17,7 @@ import {
   catalogueApi,
   type AgentDraft,
   type CatalogueAgent,
+  documentFix,
   type CatalogueAgentName,
   type CatalogueState,
 } from './catalogueApi';
@@ -257,6 +258,7 @@ function DraftCard({ draft, projectId }: { draft: AgentDraft; projectId: string 
       addToast({ type: 'error', title: t('project_agents.action_failed', { defaultValue: 'Action failed' }), message: e.message }),
   });
   const narrative = typeof draft.payload.narrative === 'string' ? draft.payload.narrative : null;
+  const fix = documentFix(draft);
   return (
     <article className="space-y-2 rounded-xl border border-border-light bg-surface-primary p-3">
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -272,6 +274,13 @@ function DraftCard({ draft, projectId }: { draft: AgentDraft; projectId: string 
         </span>
       </header>
       {narrative && <p className="text-xs text-content-secondary">{narrative}</p>}
+      {fix && (
+        <p className="text-xs">
+          <span className="font-mono text-content-secondary line-through">{fix.from}</span>
+          {' → '}
+          <span className="font-mono font-medium text-content-primary">{fix.to ?? '?'}</span>
+        </p>
+      )}
       <details className="text-xs">
         <summary className="cursor-pointer text-content-secondary">
           {t('project_agents.draft_details', { defaultValue: 'Draft content' })}
@@ -308,8 +317,14 @@ function DraftCard({ draft, projectId }: { draft: AgentDraft; projectId: string 
               {t('project_agents.accept_create_rfi', { defaultValue: 'Accept and create RFI draft' })}
             </Button>
           )}
+          {fix?.to && (
+            <Button onClick={() => review.mutate({ decision: 'accepted', apply: true })} disabled={review.isPending}>
+              <Check className="h-4 w-4" />
+              {t('project_agents.accept_apply', { defaultValue: 'Accept and apply' })}
+            </Button>
+          )}
           <Button
-            variant={draft.draft_kind === 'rfi' ? 'secondary' : 'primary'}
+            variant={draft.draft_kind === 'rfi' || fix?.to ? 'secondary' : 'primary'}
             onClick={() => review.mutate({ decision: 'accepted' })}
             disabled={review.isPending}
           >

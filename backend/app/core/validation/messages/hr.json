@@ -3039,12 +3039,12 @@
   },
   "project_skills": {
     "examples_agree": {
-      "fail": "Primjer {value} pravila {key} proturječi pravilu.",
-      "suggestion": "Ispravite primjer ili pravilo {key} kako bi se slagali."
+      "fail": "Primjer {value} pravila {skill} proturječi pravilu.",
+      "suggestion": "Ispravite primjer ili pravilo {skill} kako bi se slagali."
     },
     "template_unverified": {
-      "fail": "Pravilo {key} potječe iz predloška koji nije provjeren prema važećem izdanju.",
-      "suggestion": "Provjerite pravilo {key} prema važećoj normi, zatim ga spremite za potvrdu."
+      "fail": "Pravilo {skill} potječe iz predloška koji nije provjeren prema važećem izdanju.",
+      "suggestion": "Provjerite pravilo {skill} prema važećoj normi, zatim ga spremite za potvrdu."
     }
   }
 }

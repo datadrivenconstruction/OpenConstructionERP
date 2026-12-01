@@ -3039,12 +3039,12 @@
   },
   "project_skills": {
     "examples_agree": {
-      "fail": "{key} kuralının {value} örneği kuralla çelişiyor.",
-      "suggestion": "Örneği veya {key} kuralını uyumlu olacak şekilde düzeltin."
+      "fail": "{skill} kuralının {value} örneği kuralla çelişiyor.",
+      "suggestion": "Örneği veya {skill} kuralını uyumlu olacak şekilde düzeltin."
     },
     "template_unverified": {
-      "fail": "{key} kuralı, yürürlükteki baskıya göre kontrol edilmemiş bir şablondan geliyor.",
-      "suggestion": "{key} kuralını yürürlükteki standarda göre kontrol edin ve onaylamak için kaydedin."
+      "fail": "{skill} kuralı, yürürlükteki baskıya göre kontrol edilmemiş bir şablondan geliyor.",
+      "suggestion": "{skill} kuralını yürürlükteki standarda göre kontrol edin ve onaylamak için kaydedin."
     }
   }
 }

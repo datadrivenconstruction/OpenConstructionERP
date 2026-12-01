@@ -3039,12 +3039,12 @@
   },
   "project_skills": {
     "examples_agree": {
-      "fail": "Příklad {value} pravidla {key} je v rozporu s pravidlem.",
-      "suggestion": "Opravte příklad nebo pravidlo {key}, aby se shodovaly."
+      "fail": "Příklad {value} pravidla {skill} je v rozporu s pravidlem.",
+      "suggestion": "Opravte příklad nebo pravidlo {skill}, aby se shodovaly."
     },
     "template_unverified": {
-      "fail": "Pravidlo {key} pochází ze šablony, která nebyla ověřena podle aktuálního vydání.",
-      "suggestion": "Ověřte pravidlo {key} podle aktuální normy a uložte jej pro potvrzení."
+      "fail": "Pravidlo {skill} pochází ze šablony, která nebyla ověřena podle aktuálního vydání.",
+      "suggestion": "Ověřte pravidlo {skill} podle aktuální normy a uložte jej pro potvrzení."
     }
   }
 }

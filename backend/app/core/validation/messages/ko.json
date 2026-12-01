@@ -3039,12 +3039,12 @@
   },
   "project_skills": {
     "examples_agree": {
-      "fail": "규칙 {key}의 예시 {value}이(가) 규칙과 모순됩니다.",
-      "suggestion": "예시 또는 규칙 {key}을(를) 수정하여 일치시키세요."
+      "fail": "규칙 {skill}의 예시 {value}이(가) 규칙과 모순됩니다.",
+      "suggestion": "예시 또는 규칙 {skill}을(를) 수정하여 일치시키세요."
     },
     "template_unverified": {
-      "fail": "규칙 {key}은(는) 현행 판과 대조되지 않은 템플릿에서 왔습니다.",
-      "suggestion": "규칙 {key}을(를) 현행 표준과 대조한 후 저장하여 확인하세요."
+      "fail": "규칙 {skill}은(는) 현행 판과 대조되지 않은 템플릿에서 왔습니다.",
+      "suggestion": "규칙 {skill}을(를) 현행 표준과 대조한 후 저장하여 확인하세요."
     }
   }
 }
