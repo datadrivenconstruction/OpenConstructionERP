@@ -212,3 +212,52 @@ async def test_candidates_from_punch_item(client, admin_auth, project_id):
     assert notice["remarks"][0]["description"].startswith("Cracked tile")
     by_source = await client.get(BASE, params={"source_type": "punch_item", "source_id": pid}, headers=header)
     assert notice["id"] in {n["id"] for n in by_source.json()["items"]}
+
+
+@pytest.mark.asyncio
+async def test_issue_files_cde_revision_transmittal_links_and_notification(
+    client, admin_auth, other_user_auth, project_id
+):
+    import uuid as _uuid
+
+    from sqlalchemy import select
+
+    from app.database import async_session_factory
+    from app.modules.cde.models import DocumentRevision
+    from app.modules.file_references.models import FileReference
+    from app.modules.notifications.models import Notification
+    from app.modules.transmittals.models import Transmittal
+
+    _, header = admin_auth
+    recipient_id, _ = other_user_auth
+    notice = await _draft(client, header, project_id, recipient_user_ids=[recipient_id])
+    issued = await client.post(f"{BASE}{notice['id']}/issue", headers=header)
+    assert issued.status_code == 200, issued.text
+    body = issued.json()
+    assert body["cde_container_id"] and body["cde_revision_id"] and body["transmittal_id"]
+
+    async with async_session_factory() as s:
+        rev = await s.get(DocumentRevision, _uuid.UUID(body["cde_revision_id"]))
+        assert rev is not None and str(rev.document_id) == body["document_id"]
+        assert await s.get(Transmittal, _uuid.UUID(body["transmittal_id"])) is not None
+        refs = (
+            await s.execute(
+                select(FileReference.relation, FileReference.file_id).where(
+                    FileReference.target_type == "site_notice", FileReference.target_id == notice["id"]
+                )
+            )
+        ).all()
+        assert ("issued_as", body["document_id"]) in {(r, str(f)) for r, f in refs}
+        assert "issued_as_docx" in {r for r, _ in refs}
+        notes = (
+            (
+                await s.execute(
+                    select(Notification.title_key).where(
+                        Notification.user_id == _uuid.UUID(recipient_id), Notification.entity_id == notice["id"]
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert "notifications.site_notice.issued.title" in notes
