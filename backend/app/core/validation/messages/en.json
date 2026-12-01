@@ -3088,5 +3088,31 @@
       "fail": "The widget reads the KPI {kpi_code}, which is not defined.",
       "suggestion": "Pick an existing KPI, or define it as a custom KPI."
     }
+  },
+  "openings": {
+    "size_missing": {
+      "fail": "The opening has no size: a {shape} opening needs its dimensions before it is submitted.",
+      "suggestion": "Enter width and height for a rectangular opening, or the diameter for a round one."
+    },
+    "size_implausible": {
+      "fail": "An opening dimension of {value} {unit} is outside the plausible range.",
+      "suggestion": "Check the units and the value; openings are entered in millimetres."
+    },
+    "host_thickness_implausible": {
+      "fail": "A host thickness of {value} {unit} is outside the plausible range for a wall, slab or beam.",
+      "suggestion": "Check the host element and its thickness, or enter the thickness by hand."
+    },
+    "beam_depth_ratio": {
+      "fail": "An opening of {size} mm cuts more than {ratio} % of a {depth} mm deep beam.",
+      "suggestion": "Ask the structural engineer to check the beam, or move or reduce the opening."
+    },
+    "fire_rating_missing": {
+      "fail": "The host element is fire rated ({rating}) but the opening states no fire rating.",
+      "suggestion": "Enter the fire rating the penetration seal must keep."
+    },
+    "firestop_missing": {
+      "fail": "The host element is fire rated ({rating}) but no firestop is required.",
+      "suggestion": "Mark the opening as needing a firestop and name the seal system."
+    }
   }
 }

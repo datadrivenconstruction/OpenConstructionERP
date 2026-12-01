@@ -104,6 +104,12 @@ _TEMPLATES: dict[str, str] = {
     "notification.meeting_scheduled_body": "{title} on {meeting_date}",
     "notification.ncr_created_title": "Non-conformance raised",
     "notification.ncr_created_body": "NCR {ncr_number} - {title} ({severity})",
+    "notification.opening_submitted_title": "Opening request to review",
+    "notification.opening_submitted_body": "{number} - {title}, due {due_date}",
+    "notification.opening_approved_title": "Opening request approved",
+    "notification.opening_approved_with_changes_title": "Opening approved with changes",
+    "notification.opening_rejected_title": "Opening request rejected",
+    "notification.opening_decided_body": "{number} - {title}",
     "notification.document_uploaded_title": "Document uploaded",
     "notification.document_uploaded_body": "{document_name}",
     # ── File comments (Epic B / B1) ──────────────────────────────────

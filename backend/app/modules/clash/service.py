@@ -48,7 +48,7 @@ import numpy as np
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.events import event_bus
+from app.core.events import event_bus, publish_after_commit
 from app.modules.bcf.bcf_xml import BCFParseError, parse_bcfzip
 from app.modules.bcf.schemas import PerspectiveCamera, TopicCreate, Vec3, ViewpointCreate
 from app.modules.bcf.service import BCFService
@@ -1753,6 +1753,12 @@ class ClashService:
         # so the publish never blocks the synchronous run response; the
         # helper itself filters out non-high severities.
         if run.status == "completed":
+            publish_after_commit(
+                self.session,
+                "clash.run.completed",
+                {"project_id": str(project_id), "run_id": str(run.id), "total_clashes": run.total_clashes},
+                source_module="clash",
+            )
             for clash in results:
                 self._publish_high_severity(
                     clash,

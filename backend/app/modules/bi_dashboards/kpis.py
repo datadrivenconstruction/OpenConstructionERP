@@ -2380,6 +2380,83 @@ async def meetings_overdue_actions_kpi(
 
 
 @register_kpi(
+    "openings_open_count",
+    name="Open opening requests",
+    unit="count",
+    category="quality",
+    source_modules=["openings"],
+    description="Opening and penetration requests in draft, submitted, under review or rejected.",
+)
+async def openings_open_count_kpi(
+    session: AsyncSession,
+    project_id: uuid.UUID | None = None,
+    allowed_project_ids: set[uuid.UUID] | None = None,
+    **_: Any,
+) -> KPIComputation:
+    """Opening requests the disciplines still have to settle."""
+    try:
+        from app.modules.openings.models import OpeningRequest  # type: ignore
+
+        stmt = select(OpeningRequest.status)
+        if project_id is not None:
+            stmt = stmt.where(OpeningRequest.project_id == project_id)
+        stmt = _scope_portfolio(stmt, OpeningRequest.project_id, project_id, allowed_project_ids)
+        statuses = [str(s or "") for s in (await session.execute(stmt)).scalars().all()]
+    except ImportError:
+        return KPIComputation(value=Decimal("0"), unit="count", source_record_count=0)
+    except Exception:
+        logger.exception("openings_open_count: probe failed")
+        statuses = []
+    open_states = {"draft", "submitted", "under_review", "rejected"}
+    count = sum(1 for s in statuses if s in open_states)
+    return KPIComputation(
+        value=Decimal(count),
+        unit="count",
+        source_record_count=count,
+        breakdown={"total_opening_count": len(statuses)},
+    )
+
+
+@register_kpi(
+    "openings_avg_approval_days",
+    name="Average opening approval time",
+    unit="days",
+    category="quality",
+    source_modules=["openings"],
+    description="Mean days from submission to the approval of an opening request.",
+)
+async def openings_avg_approval_days_kpi(
+    session: AsyncSession,
+    project_id: uuid.UUID | None = None,
+    allowed_project_ids: set[uuid.UUID] | None = None,
+    **_: Any,
+) -> KPIComputation:
+    """How long the host discipline takes to approve an opening."""
+    waits: list[float] = []
+    try:
+        from app.modules.openings.models import OpeningRequest  # type: ignore
+
+        stmt = select(OpeningRequest.submitted_at, OpeningRequest.decided_at).where(
+            OpeningRequest.status.in_(("approved", "approved_with_changes", "built", "verified")),
+            OpeningRequest.submitted_at.is_not(None),
+            OpeningRequest.decided_at.is_not(None),
+        )
+        if project_id is not None:
+            stmt = stmt.where(OpeningRequest.project_id == project_id)
+        stmt = _scope_portfolio(stmt, OpeningRequest.project_id, project_id, allowed_project_ids)
+        for submitted, decided in (await session.execute(stmt)).all():
+            waits.append(max((decided - submitted).total_seconds(), 0) / 86400)
+    except ImportError:
+        return KPIComputation(value=Decimal("0"), unit="days", source_record_count=0)
+    except Exception:
+        logger.exception("openings_avg_approval_days: probe failed")
+    if not waits:
+        return KPIComputation(value=Decimal("0"), unit="days", source_record_count=0)
+    avg = Decimal(str(round(sum(waits) / len(waits), 1)))
+    return KPIComputation(value=avg, unit="days", source_record_count=len(waits))
+
+
+@register_kpi(
     "incident_count",
     name="Safety Incidents",
     unit="count",

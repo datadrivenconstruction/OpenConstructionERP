@@ -1,0 +1,447 @@
+{
+ "_doc": "Fire resistance classes and penetration seal naming offered by the openings module, per market (ISO 3166-1 alpha-2, plus ISO for the generic preset and CUSTOM for an empty list a project fills itself). A project picks one preset and may override both lists in its opening settings, so nothing here is binding. status to_verify means the class list and the standard reference have not been checked against the current edition of the source text and must be confirmed by the user before they are relied on.",
+ "ISO": {
+  "name": "ISO generic",
+  "fire_standard": "ISO 834 fire resistance tests; ISO 10295-1 service penetration seals",
+  "rating_format": "E/EI + minutes",
+  "classes": [
+   {
+    "code": "EI 30",
+    "label": "EI 30"
+   },
+   {
+    "code": "EI 60",
+    "label": "EI 60"
+   },
+   {
+    "code": "EI 90",
+    "label": "EI 90"
+   },
+   {
+    "code": "EI 120",
+    "label": "EI 120"
+   },
+   {
+    "code": "EI 180",
+    "label": "EI 180"
+   },
+   {
+    "code": "EI 240",
+    "label": "EI 240"
+   }
+  ],
+  "seal_standards": [
+   {
+    "code": "ISO 10295-1",
+    "label": "ISO 10295-1 penetration seals"
+   }
+  ],
+  "status": "to_verify"
+ },
+ "GB": {
+  "name": "United Kingdom",
+  "fire_standard": "BS EN 13501-2 classification; BS EN 1366-3 penetration seals; BS 476-20/22 legacy test reports",
+  "rating_format": "EI + minutes",
+  "classes": [
+   {
+    "code": "EI 30",
+    "label": "EI 30"
+   },
+   {
+    "code": "EI 60",
+    "label": "EI 60"
+   },
+   {
+    "code": "EI 90",
+    "label": "EI 90"
+   },
+   {
+    "code": "EI 120",
+    "label": "EI 120"
+   },
+   {
+    "code": "EI 180",
+    "label": "EI 180"
+   },
+   {
+    "code": "EI 240",
+    "label": "EI 240"
+   }
+  ],
+  "seal_standards": [
+   {
+    "code": "EN 1366-3",
+    "label": "BS EN 1366-3 service penetration seal"
+   },
+   {
+    "code": "EN 1366-4",
+    "label": "BS EN 1366-4 linear joint seal"
+   },
+   {
+    "code": "BS 476-20",
+    "label": "BS 476-20 legacy test evidence"
+   }
+  ],
+  "status": "to_verify"
+ },
+ "DE": {
+  "name": "Deutschland",
+  "fire_standard": "DIN EN 13501-2 Klassifizierung; DIN EN 1366-3 Abschottungen; DIN 4102-9 (Kabel, S) und DIN 4102-11 (Rohre, R) nach nationaler Zulassung",
+  "rating_format": "EI + Minuten (national S/R)",
+  "classes": [
+   {
+    "code": "EI 15",
+    "label": "EI 15"
+   },
+   {
+    "code": "EI 20",
+    "label": "EI 20"
+   },
+   {
+    "code": "EI 30",
+    "label": "EI 30"
+   },
+   {
+    "code": "EI 45",
+    "label": "EI 45"
+   },
+   {
+    "code": "EI 60",
+    "label": "EI 60"
+   },
+   {
+    "code": "EI 90",
+    "label": "EI 90"
+   },
+   {
+    "code": "EI 120",
+    "label": "EI 120"
+   },
+   {
+    "code": "EI 180",
+    "label": "EI 180"
+   },
+   {
+    "code": "EI 240",
+    "label": "EI 240"
+   },
+   {
+    "code": "S 90",
+    "label": "S 90 (Kabelabschottung)"
+   },
+   {
+    "code": "R 90",
+    "label": "R 90 (Rohrabschottung)"
+   }
+  ],
+  "seal_standards": [
+   {
+    "code": "EN 1366-3",
+    "label": "DIN EN 1366-3 Abschottung"
+   },
+   {
+    "code": "DIN 4102-9",
+    "label": "DIN 4102-9 Kabelabschottung"
+   },
+   {
+    "code": "DIN 4102-11",
+    "label": "DIN 4102-11 Rohrabschottung"
+   }
+  ],
+  "status": "to_verify"
+ },
+ "FR": {
+  "name": "France",
+  "fire_standard": "NF EN 13501-2 classement; NF EN 1366-3 calfeutrements de traversées",
+  "rating_format": "EI + minutes",
+  "classes": [
+   {
+    "code": "EI 15",
+    "label": "EI 15"
+   },
+   {
+    "code": "EI 20",
+    "label": "EI 20"
+   },
+   {
+    "code": "EI 30",
+    "label": "EI 30"
+   },
+   {
+    "code": "EI 45",
+    "label": "EI 45"
+   },
+   {
+    "code": "EI 60",
+    "label": "EI 60"
+   },
+   {
+    "code": "EI 90",
+    "label": "EI 90"
+   },
+   {
+    "code": "EI 120",
+    "label": "EI 120"
+   },
+   {
+    "code": "EI 180",
+    "label": "EI 180"
+   },
+   {
+    "code": "EI 240",
+    "label": "EI 240"
+   }
+  ],
+  "seal_standards": [
+   {
+    "code": "EN 1366-3",
+    "label": "NF EN 1366-3 calfeutrement de traversée"
+   },
+   {
+    "code": "EN 1366-4",
+    "label": "NF EN 1366-4 joint linéaire"
+   }
+  ],
+  "status": "to_verify"
+ },
+ "US": {
+  "name": "United States",
+  "fire_standard": "ASTM E119 assembly rating; ASTM E814 / UL 1479 through-penetration firestop systems (F and T ratings)",
+  "rating_format": "F/T rating in hours; listed system designation such as W-L-1234",
+  "classes": [
+   {
+    "code": "F 1 h",
+    "label": "F 1 h"
+   },
+   {
+    "code": "F 2 h",
+    "label": "F 2 h"
+   },
+   {
+    "code": "F 3 h",
+    "label": "F 3 h"
+   },
+   {
+    "code": "F 4 h",
+    "label": "F 4 h"
+   },
+   {
+    "code": "T 0 h",
+    "label": "T 0 h"
+   },
+   {
+    "code": "T 1 h",
+    "label": "T 1 h"
+   },
+   {
+    "code": "T 2 h",
+    "label": "T 2 h"
+   }
+  ],
+  "seal_standards": [
+   {
+    "code": "ASTM E814",
+    "label": "ASTM E814 through-penetration firestop system"
+   },
+   {
+    "code": "UL 1479",
+    "label": "UL 1479 through-penetration firestop system"
+   },
+   {
+    "code": "ASTM E2307",
+    "label": "ASTM E2307 perimeter joint"
+   }
+  ],
+  "status": "to_verify"
+ },
+ "RU": {
+  "name": "Россия",
+  "fire_standard": "ГОСТ 30247 предел огнестойкости; ГОСТ Р 53310 проходки кабельные и трубопроводные; СП 2.13130",
+  "rating_format": "EI + минуты",
+  "classes": [
+   {
+    "code": "EI 15",
+    "label": "EI 15"
+   },
+   {
+    "code": "EI 30",
+    "label": "EI 30"
+   },
+   {
+    "code": "EI 45",
+    "label": "EI 45"
+   },
+   {
+    "code": "EI 60",
+    "label": "EI 60"
+   },
+   {
+    "code": "EI 90",
+    "label": "EI 90"
+   },
+   {
+    "code": "EI 120",
+    "label": "EI 120"
+   },
+   {
+    "code": "EI 150",
+    "label": "EI 150"
+   },
+   {
+    "code": "EI 180",
+    "label": "EI 180"
+   },
+   {
+    "code": "EI 240",
+    "label": "EI 240"
+   },
+   {
+    "code": "IET 45",
+    "label": "IET 45"
+   },
+   {
+    "code": "IET 60",
+    "label": "IET 60"
+   },
+   {
+    "code": "IET 90",
+    "label": "IET 90"
+   },
+   {
+    "code": "IET 150",
+    "label": "IET 150"
+   }
+  ],
+  "seal_standards": [
+   {
+    "code": "ГОСТ Р 53310",
+    "label": "ГОСТ Р 53310 проходка кабельная / трубопроводная"
+   },
+   {
+    "code": "ГОСТ 30247",
+    "label": "ГОСТ 30247 огнестойкость конструкции"
+   }
+  ],
+  "status": "to_verify"
+ },
+ "KZ": {
+  "name": "Қазақстан / Казахстан",
+  "fire_standard": "ГОСТ 30247 предел огнестойкости; ГОСТ Р 53310 (применяется по техническому регламенту); СН РК / СП РК 2.02",
+  "rating_format": "EI + минуты",
+  "classes": [
+   {
+    "code": "EI 15",
+    "label": "EI 15"
+   },
+   {
+    "code": "EI 30",
+    "label": "EI 30"
+   },
+   {
+    "code": "EI 45",
+    "label": "EI 45"
+   },
+   {
+    "code": "EI 60",
+    "label": "EI 60"
+   },
+   {
+    "code": "EI 90",
+    "label": "EI 90"
+   },
+   {
+    "code": "EI 120",
+    "label": "EI 120"
+   },
+   {
+    "code": "EI 150",
+    "label": "EI 150"
+   },
+   {
+    "code": "EI 180",
+    "label": "EI 180"
+   },
+   {
+    "code": "EI 240",
+    "label": "EI 240"
+   }
+  ],
+  "seal_standards": [
+   {
+    "code": "ГОСТ Р 53310",
+    "label": "ГОСТ Р 53310 проходка кабельная / трубопроводная"
+   },
+   {
+    "code": "ГОСТ 30247",
+    "label": "ГОСТ 30247 огнестойкость конструкции"
+   }
+  ],
+  "status": "to_verify"
+ },
+ "AE": {
+  "name": "United Arab Emirates",
+  "fire_standard": "UAE Fire and Life Safety Code; ASTM E814 / UL 1479 or EN 1366-3 tested systems as accepted by the authority",
+  "rating_format": "F/T rating in hours or EI + minutes",
+  "classes": [
+   {
+    "code": "F 1 h",
+    "label": "F 1 h"
+   },
+   {
+    "code": "F 2 h",
+    "label": "F 2 h"
+   },
+   {
+    "code": "F 3 h",
+    "label": "F 3 h"
+   },
+   {
+    "code": "F 4 h",
+    "label": "F 4 h"
+   },
+   {
+    "code": "EI 60",
+    "label": "EI 60"
+   },
+   {
+    "code": "EI 90",
+    "label": "EI 90"
+   },
+   {
+    "code": "EI 120",
+    "label": "EI 120"
+   },
+   {
+    "code": "EI 180",
+    "label": "EI 180"
+   },
+   {
+    "code": "EI 240",
+    "label": "EI 240"
+   }
+  ],
+  "seal_standards": [
+   {
+    "code": "ASTM E814",
+    "label": "ASTM E814 through-penetration firestop system"
+   },
+   {
+    "code": "UL 1479",
+    "label": "UL 1479 through-penetration firestop system"
+   },
+   {
+    "code": "EN 1366-3",
+    "label": "EN 1366-3 service penetration seal"
+   }
+  ],
+  "status": "to_verify"
+ },
+ "CUSTOM": {
+  "name": "Custom",
+  "fire_standard": "",
+  "rating_format": "",
+  "classes": [],
+  "seal_standards": [],
+  "status": "to_verify"
+ }
+}

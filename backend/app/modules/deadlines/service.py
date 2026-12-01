@@ -72,6 +72,7 @@ _PER_SOURCE_CAP = 500
 _CORRESPONDENCE_TERMINAL = {"responded", "closed"}
 _NCR_ACTION_TERMINAL = {"done", "cancelled"}
 _PUNCH_TERMINAL = {"closed", "verified"}
+_OPENING_TERMINAL = {"approved", "approved_with_changes", "rejected", "built", "verified", "withdrawn", "resolved"}
 
 # rfi/schemas.py status pattern: draft|open|answered|closed|void. A draft RFI has
 # not been asked yet but still carries the date the answer is needed by, so it
@@ -330,6 +331,50 @@ async def _collect_punch_items(
                 days_overdue=days,
                 severity=sev,
                 action_url=f"/punchlist?highlight={r.id}",
+            ),
+        )
+    return items
+
+
+async def _collect_openings(
+    session: AsyncSession,
+    project_ids: list[uuid.UUID] | None,
+    now_date: date,
+    approaching_days: int,
+) -> list[DeadlineItem]:
+    """Opening requests still waiting for the host discipline's decision."""
+    from app.modules.openings.models import OpeningRequest  # noqa: PLC0415
+
+    stmt = select(OpeningRequest).where(
+        OpeningRequest.status.in_(("submitted", "under_review")),
+        OpeningRequest.due_date.is_not(None),
+    )
+    if project_ids is not None:
+        stmt = stmt.where(OpeningRequest.project_id.in_(project_ids))
+    stmt = stmt.order_by(OpeningRequest.due_date.asc()).limit(_PER_SOURCE_CAP)
+    rows = (await session.execute(stmt)).scalars().all()
+
+    items: list[DeadlineItem] = []
+    for r in rows:
+        due = parse_due(r.due_date)
+        cls, days, sev = classify(due, r.status, now_date, _OPENING_TERMINAL, approaching_days)
+        if cls == ON_TIME:
+            continue
+        items.append(
+            DeadlineItem(
+                id=f"openings:{r.id}",
+                module="openings",
+                entity_type="opening_request",
+                entity_id=str(r.id),
+                project_id=str(r.project_id),
+                title=f"{r.number} {r.title}",
+                due_date=_iso_date(due),
+                owner_user_id=r.reviewer_id,
+                status=r.status,
+                classification=cls,
+                days_overdue=days,
+                severity=sev,
+                action_url=f"/openings/{r.id}",
             ),
         )
     return items
@@ -1136,6 +1181,7 @@ _COLLECTORS: list[tuple[str, _Collector, bool]] = [
     ("correspondence", _collect_correspondence, False),
     ("qms_ncr_action", _collect_ncr_actions, False),
     ("punchlist", _collect_punch_items, False),
+    ("openings", _collect_openings, False),
     ("rfi", _collect_rfis, False),
     ("submittals", _collect_submittals, False),
     ("variations", _collect_variation_requests, False),

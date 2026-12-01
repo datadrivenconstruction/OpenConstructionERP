@@ -1732,6 +1732,49 @@
           "subcontractor": "Subcontract"
         }
       }
+    },
+    "opening_register": {
+      "strings": {
+        "register_title": "Opening Register",
+        "col_number": "No.",
+        "col_level": "Level",
+        "col_host": "Host element",
+        "col_title": "Description",
+        "col_system": "System",
+        "col_size": "Size (mm)",
+        "col_fire": "Fire rating",
+        "col_seal": "Seal system",
+        "col_decided": "Decided",
+        "col_requesting": "Requesting discipline",
+        "col_host_stable_id": "Host element ID",
+        "col_coordinates": "Coordinates (m)",
+        "register_filename": "opening_register"
+      },
+      "labels": {
+        "status": {
+          "draft": "Draft",
+          "submitted": "Submitted",
+          "under_review": "Under review",
+          "approved": "Approved",
+          "approved_with_changes": "Approved with changes",
+          "rejected": "Rejected",
+          "built": "Built",
+          "verified": "Verified",
+          "withdrawn": "Withdrawn",
+          "resolved": "Resolved"
+        },
+        "system": {
+          "duct": "Duct",
+          "pipe": "Pipe",
+          "cable_tray": "Cable tray",
+          "conduit": "Conduit",
+          "busbar": "Busbar",
+          "sprinkler": "Sprinkler",
+          "drainage": "Drainage",
+          "gas": "Gas",
+          "other": "Other"
+        }
+      }
     }
   },
   "cost_control": {
@@ -2167,7 +2210,13 @@
       "notifications.monitoring.alarm.title": "Monitoring alarm",
       "notifications.monitoring.crossed.body": "Point {point}: {displacement} mm, {rate} mm/day.",
       "notifications.bi.dashboard_snapshot.title": "Dashboard snapshot filed",
-      "notifications.bi.dashboard_snapshot.body": "A PDF snapshot of {dashboard} is in the project CDE."
+      "notifications.bi.dashboard_snapshot.body": "A PDF snapshot of {dashboard} is in the project CDE.",
+      "notification.opening_submitted_title": "Opening request to review",
+      "notification.opening_submitted_body": "{number} - {title}, due {due_date}",
+      "notification.opening_approved_title": "Opening request approved",
+      "notification.opening_approved_with_changes_title": "Opening approved with changes",
+      "notification.opening_rejected_title": "Opening request rejected",
+      "notification.opening_decided_body": "{number} - {title}"
     },
     "schedule_headers": {
       "headers": {

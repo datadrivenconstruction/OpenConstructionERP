@@ -53,6 +53,7 @@ RENDERING_ROUTES: dict[str, set[str]] = {
     "modules/doc_templates/layout_router.py": {"preview"},
     "modules/procurement/export_routes.py": {"export_goods_receipt_pdf", "export_purchase_order_pdf"},
     "modules/rfi/export_routes.py": {"export_rfi_register"},
+    "modules/openings/router.py": {"export_opening_register"},
     "modules/schedule/baseline_router.py": {"export_gantt_pdf"},
     "modules/submittals/export_routes.py": {"export_submittal_pdf", "export_submittal_register"},
     "modules/transmittals/export_routes.py": {"export_transmittal_pdf", "export_transmittal_register"},
