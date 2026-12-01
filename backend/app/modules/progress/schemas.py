@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -28,6 +29,11 @@ class ProgressEntryCreate(BaseModel):
     geo_lon: float | None = Field(default=None, ge=-180.0, le=180.0)
     photos: list[str] = Field(default_factory=list, max_length=20)
     metadata: dict[str, Any] = Field(default_factory=dict)
+    # A location makes this a zone reading (recorded through the zone path, then rolled up).
+    location_id: UUID | None = None
+    activity_id: UUID | None = None
+    work_package: str | None = Field(default=None, max_length=64)
+    quantity_done: Decimal | None = Field(default=None, ge=0)
 
     @field_validator("photos")
     @classmethod
@@ -84,6 +90,10 @@ class ProgressEntryResponse(BaseModel):
         default_factory=list,
         description="Non-blocking findings of the write that produced this response.",
     )
+    location_id: UUID | None = None
+    activity_id: UUID | None = None
+    work_package: str | None = None
+    quantity_done: Decimal | None = None
 
 
 # ── Progress Plan ─────────────────────────────────────────────────────────────
@@ -232,3 +242,100 @@ class QuantityVarianceResponse(BaseModel):
     project_id: UUID
     positions: list[PositionQuantityVarianceItem] = Field(default_factory=list)
     rollup: QuantityVarianceRollupResponse = Field(default_factory=QuantityVarianceRollupResponse)
+
+
+# ── Zone progress ─────────────────────────────────────────────────────────────
+
+
+class ZoneProgressMark(ProgressEntryCreate):
+    """Mark progress on zones drawn over a plan, or on elements selected in the model."""
+
+    location_ids: list[UUID] = Field(default_factory=list, max_length=500)
+    element_ids: list[str] = Field(default_factory=list, max_length=20000)
+    # Gallery photos (oe_documents_photo ids) used as evidence; they take the zone as location.
+    photo_ids: list[UUID] = Field(default_factory=list, max_length=50)
+
+
+class ZoneProgressMarkResponse(BaseModel):
+    """What a zone mark recorded."""
+
+    entries: list[ProgressEntryResponse] = Field(default_factory=list)
+    rolled_up_positions: int = 0
+    unmapped_elements: int = 0
+    validation_warnings: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class ZoneSummaryRow(BaseModel):
+    """Actual vs planned of one location (rolled up from its children when it has no readings)."""
+
+    location_id: UUID
+    parent_id: UUID | None = None
+    code: str
+    name: str
+    kind: str
+    actual_pct: float | None = None
+    planned_pct: float | None = None
+    behind_plan: bool = False
+    quantity_done: Decimal | None = None
+    readings: int = 0
+    readings_without_evidence: int = 0
+    last_recorded_at: str | None = None
+    open_issues: int = 0
+    inspected: bool = False
+    status: str = "not_started"
+    has_data: bool = False
+    is_leaf: bool = True
+    depth: int = 0
+
+
+class ZoneSummaryResponse(BaseModel):
+    """Progress of every location of the project."""
+
+    period: str | None = None
+    as_of: str | None = None
+    zones: list[ZoneSummaryRow] = Field(default_factory=list)
+
+
+class ElementStatus(BaseModel):
+    """Status of one model element."""
+
+    status: str
+    percent: float | None = None
+    location_id: str | None = None
+
+
+class ZoneTimelineResponse(BaseModel):
+    """Dated status series per element group, for a client-side timeline scrubber."""
+
+    groups: list[dict[str, Any]] = Field(default_factory=list)
+    elements: dict[str, int] = Field(default_factory=dict)
+
+
+class WritebackResponse(BaseModel):
+    """How many elements got a status and how many stale ones were cleared."""
+
+    written: int = 0
+    cleared: int = 0
+
+
+class ZonePlanCreate(BaseModel):
+    """Planned cumulative percent of one zone at the end of a period."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    project_id: UUID
+    location_id: UUID
+    period_label: str = Field(..., min_length=1, max_length=20)
+    planned_pct: float = Field(..., ge=0.0, le=100.0)
+
+
+class ZonePlanResponse(BaseModel):
+    """One zone plan point."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    project_id: UUID
+    location_id: UUID | None = None
+    period_label: str
+    planned_pct: float

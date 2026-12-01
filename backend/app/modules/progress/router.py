@@ -18,12 +18,14 @@ from __future__ import annotations
 
 import logging
 import uuid
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.progress.schemas import (
     CumulativeProgressResponse,
+    ElementStatus,
     PositionProgressSummary,
     ProgressEntryCreate,
     ProgressEntryResponse,
@@ -31,8 +33,16 @@ from app.modules.progress.schemas import (
     ProgressPlanResponse,
     QuantityVarianceResponse,
     SCurveResponse,
+    WritebackResponse,
+    ZonePlanCreate,
+    ZonePlanResponse,
+    ZoneProgressMark,
+    ZoneProgressMarkResponse,
+    ZoneSummaryResponse,
+    ZoneTimelineResponse,
 )
 from app.modules.progress.service import ProgressService
+from app.modules.progress.zones import ZoneProgressService
 
 router = APIRouter(tags=["progress"])
 logger = logging.getLogger(__name__)
@@ -59,6 +69,10 @@ def _entry_to_response(entry: object) -> ProgressEntryResponse:
         created_at=entry.created_at,  # type: ignore[attr-defined]
         updated_at=entry.updated_at,  # type: ignore[attr-defined]
         validation_warnings=getattr(entry, "validation_warnings", None) or [],
+        location_id=getattr(entry, "location_id", None),
+        activity_id=getattr(entry, "activity_id", None),
+        work_package=getattr(entry, "work_package", None),
+        quantity_done=getattr(entry, "quantity_done", None),
     )
 
 
@@ -273,4 +287,147 @@ async def list_plan(
             updated_at=p.updated_at,
         )
         for p in plans
+    ]
+
+
+# ── Progress by zone ─────────────────────────────────────────────────────────
+
+
+def _zones(session: SessionDep) -> ZoneProgressService:
+    return ZoneProgressService(session)
+
+
+@router.post("/zones/mark", response_model=ZoneProgressMarkResponse, status_code=201)
+async def mark_zone_progress(
+    data: ZoneProgressMark,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("progress.zone_mark")),
+    zones: ZoneProgressService = Depends(_zones),
+) -> ZoneProgressMarkResponse:
+    """Record progress on zones drawn over a plan, or on elements selected in the model."""
+    await verify_project_access(data.project_id, user_id, session)
+    result = await zones.mark(data, user_id=str(user_id))
+    for entry in result["entries"]:
+        await session.refresh(entry)
+    return ZoneProgressMarkResponse(
+        entries=[_entry_to_response(e) for e in result["entries"]],
+        rolled_up_positions=len(result["rollups"]),
+        unmapped_elements=result["unmapped_elements"],
+        validation_warnings=result["validation_warnings"],
+    )
+
+
+@router.get("/zones/summary", response_model=ZoneSummaryResponse)
+async def zone_summary(
+    user_id: CurrentUserId,
+    session: SessionDep,
+    project_id: uuid.UUID = Query(...),
+    as_of: datetime | None = Query(default=None),
+    period: str | None = Query(default=None, max_length=20),
+    _perm: None = Depends(RequirePermission("progress.read")),
+    zones: ZoneProgressService = Depends(_zones),
+) -> ZoneSummaryResponse:
+    """Actual vs planned per location, rolled up the tree, with status, evidence and open issues."""
+    await verify_project_access(project_id, user_id, session)
+    return ZoneSummaryResponse(**await zones.summary(project_id, as_of=as_of, period=period))
+
+
+@router.get("/zones/entries", response_model=list[ProgressEntryResponse])
+async def zone_entries(
+    user_id: CurrentUserId,
+    session: SessionDep,
+    project_id: uuid.UUID = Query(...),
+    location_id: uuid.UUID = Query(...),
+    _perm: None = Depends(RequirePermission("progress.read")),
+    zones: ZoneProgressService = Depends(_zones),
+) -> list[ProgressEntryResponse]:
+    """Readings of one zone, newest first, with their photo evidence."""
+    await verify_project_access(project_id, user_id, session)
+    return [_entry_to_response(e) for e in await zones.entries(project_id, location_id)]
+
+
+@router.get("/zones/timeline", response_model=ZoneTimelineResponse)
+async def zone_timeline(
+    user_id: CurrentUserId,
+    session: SessionDep,
+    project_id: uuid.UUID = Query(...),
+    model_id: uuid.UUID = Query(...),
+    _perm: None = Depends(RequirePermission("progress.read")),
+    zones: ZoneProgressService = Depends(_zones),
+) -> ZoneTimelineResponse:
+    """Dated status series for a model's elements, resolved client-side by the timeline scrubber."""
+    await verify_project_access(project_id, user_id, session)
+    return ZoneTimelineResponse(**await zones.timeline(project_id, model_id))
+
+
+@router.get("/zones/element-status", response_model=dict[str, ElementStatus])
+async def zone_element_status(
+    user_id: CurrentUserId,
+    session: SessionDep,
+    project_id: uuid.UUID = Query(...),
+    model_id: uuid.UUID = Query(...),
+    as_of: datetime | None = Query(default=None),
+    _perm: None = Depends(RequirePermission("progress.read")),
+    zones: ZoneProgressService = Depends(_zones),
+) -> dict[str, ElementStatus]:
+    """Status of each model element at a date: not started, in progress, done, inspected or issues."""
+    await verify_project_access(project_id, user_id, session)
+    statuses = await zones.element_status(project_id, model_id, as_of)
+    return {k: ElementStatus(**v) for k, v in statuses.items()}
+
+
+@router.post("/zones/writeback", response_model=WritebackResponse)
+async def zone_writeback(
+    user_id: CurrentUserId,
+    session: SessionDep,
+    project_id: uuid.UUID = Query(...),
+    model_id: uuid.UUID = Query(...),
+    _perm: None = Depends(RequirePermission("progress.writeback")),
+    zones: ZoneProgressService = Depends(_zones),
+) -> WritebackResponse:
+    """Write each element's current status onto our element record (exported as OE_Progress.* columns)."""
+    await verify_project_access(project_id, user_id, session)
+    return WritebackResponse(**await zones.writeback(project_id, model_id))
+
+
+@router.post("/zones/plan", response_model=ZonePlanResponse)
+async def upsert_zone_plan(
+    data: ZonePlanCreate,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("progress.plan_edit")),
+    zones: ZoneProgressService = Depends(_zones),
+) -> ZonePlanResponse:
+    """Set a zone's planned cumulative percent for a period."""
+    await verify_project_access(data.project_id, user_id, session)
+    row = await zones.upsert_plan(data.project_id, data.location_id, data.period_label, data.planned_pct)
+    return ZonePlanResponse(
+        id=row.id,
+        project_id=row.project_id,
+        location_id=row.location_id,
+        period_label=row.period_label,
+        planned_pct=float(row.planned_pct),
+    )
+
+
+@router.get("/zones/plan", response_model=list[ZonePlanResponse])
+async def list_zone_plan(
+    user_id: CurrentUserId,
+    session: SessionDep,
+    project_id: uuid.UUID = Query(...),
+    _perm: None = Depends(RequirePermission("progress.read")),
+    zones: ZoneProgressService = Depends(_zones),
+) -> list[ZonePlanResponse]:
+    """Every zone plan point of the project."""
+    await verify_project_access(project_id, user_id, session)
+    return [
+        ZonePlanResponse(
+            id=r.id,
+            project_id=r.project_id,
+            location_id=r.location_id,
+            period_label=r.period_label,
+            planned_pct=float(r.planned_pct),
+        )
+        for r in await zones.list_plan(project_id)
     ]

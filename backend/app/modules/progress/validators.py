@@ -11,6 +11,11 @@ Rules judge the reading or plan point being written::
 * ``progress.reading_not_backwards`` (WARNING): a reading is not below the position's last reading.
 * ``progress.completion_evidenced`` (WARNING): 100% comes with a photo or a note.
 * ``progress.plan_cumulative`` (WARNING): the planned S-curve never falls from one period to the next.
+* ``progress.zone_not_backwards`` (WARNING): a zone reading is not below that zone's last reading of the same work.
+* ``progress.zone_evidence_required`` (ERROR): with the project's evidence rule on, a zone reading has a photo or note.
+
+Zone rules read ``{"zone_entry": {"location_id", "percent_complete", "previous_percent", "photos", "notes",
+"evidence_required"}}``.
 """
 
 from __future__ import annotations
@@ -93,8 +98,48 @@ class PlanCumulativeRule(ControlRule):
         return [self.ok(ref)]
 
 
+class ZoneNotBackwardsRule(ControlRule):
+    rule_id = "progress.zone_not_backwards"
+    name = "Zone reading does not fall"
+    standard = "progress"
+    severity = Severity.WARNING
+    description = "A zone reading below the zone's previous one for the same work is a correction or a mistake"
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        entry = section(context, "zone_entry")
+        ref = str(entry.get("location_id", ""))
+        new, previous = to_dec(entry.get("percent_complete")), to_dec(entry.get("previous_percent"))
+        if new is None or previous is None or new >= previous:
+            return [self.ok(ref)]
+        return [self.fail(context, "zone_progress_regression", ref=ref, new=new, previous=previous)]
+
+
+class ZoneEvidenceRequiredRule(ControlRule):
+    rule_id = "progress.zone_evidence_required"
+    name = "Zone reading carries evidence when the project requires it"
+    standard = "progress"
+    description = "With the project's evidence rule on, every zone reading above 0% has a photo or a note"
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        entry = section(context, "zone_entry")
+        ref = str(entry.get("location_id", ""))
+        pct = to_dec(entry.get("percent_complete"))
+        if not entry.get("evidence_required") or pct is None or pct <= 0:
+            return [self.ok(ref)]
+        if entry.get("photos") or not blank(entry.get("notes")):
+            return [self.ok(ref)]
+        return [self.fail(context, "zone_progress_unevidenced", ref=ref)]
+
+
 PROGRESS_RULE_SET = "progress"
-PROGRESS_RULES = (GeoPairCompleteRule, ReadingNotBackwardsRule, CompletionEvidencedRule, PlanCumulativeRule)
+PROGRESS_RULES = (
+    GeoPairCompleteRule,
+    ReadingNotBackwardsRule,
+    CompletionEvidencedRule,
+    PlanCumulativeRule,
+    ZoneNotBackwardsRule,
+    ZoneEvidenceRequiredRule,
+)
 
 
 def register_progress_validation_rules() -> None:

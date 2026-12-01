@@ -15,5 +15,7 @@ def register_progress_permissions() -> None:
             "progress.update": Role.EDITOR,
             "progress.delete": Role.MANAGER,
             "progress.plan_edit": Role.MANAGER,
+            "progress.zone_mark": Role.EDITOR,
+            "progress.writeback": Role.MANAGER,
         },
     )

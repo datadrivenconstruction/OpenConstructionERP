@@ -33,12 +33,31 @@ def _scalar(value: Any) -> Any:
     return json.dumps(value, ensure_ascii=False, default=str)
 
 
+# Zone progress status written back onto the element (metadata["progress"], our own data), exported as
+# property-set style columns next to the model's own properties.
+_PROGRESS_PROPS = (
+    ("OE_Progress.Status", "status"),
+    ("OE_Progress.Percent", "percent"),
+    ("OE_Progress.Location", "location"),
+    ("OE_Progress.AsOf", "as_of"),
+)
+
+
+def element_properties(el: Any) -> dict[str, Any]:
+    """The element's properties plus its written-back progress status, if any."""
+    props = dict(el.properties or {})
+    progress = (getattr(el, "metadata_", None) or {}).get("progress")
+    if isinstance(progress, dict):
+        props.update({name: progress.get(key) for name, key in _PROGRESS_PROPS})
+    return props
+
+
 def columns(elements: Iterable[Any], props: dict[str, None] | None = None, qtys: dict[str, None] | None = None):
     """Property and quantity keys of ``elements``, merged into ``props``/``qtys`` (pass them again for each page)."""
     props = {} if props is None else props
     qtys = {} if qtys is None else qtys
     for el in elements:
-        props.update(dict.fromkeys((el.properties or {}).keys()))
+        props.update(dict.fromkeys(element_properties(el).keys()))
         qtys.update(dict.fromkeys((el.quantities or {}).keys()))
     return props, qtys
 
@@ -48,7 +67,7 @@ def header(props: Iterable[str], qtys: Iterable[str]) -> list[str]:
 
 
 def _row(el: Any, props: list[str], qtys: list[str]) -> list[Any]:
-    p, q = el.properties or {}, el.quantities or {}
+    p, q = element_properties(el), el.quantities or {}
     return [
         el.stable_id,
         el.element_type,
@@ -85,7 +104,7 @@ def _json_element(e: Any) -> dict[str, Any]:
         "name": e.name,
         "level": e.storey,
         "discipline": e.discipline,
-        "properties": e.properties or {},
+        "properties": element_properties(e),
         "quantities": e.quantities or {},
     }
 

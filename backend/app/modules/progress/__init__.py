@@ -11,3 +11,4 @@ async def on_startup() -> None:
     from app.modules.progress.validators import register_progress_validation_rules
 
     register_progress_validation_rules()
+    from app.modules.progress import kpis  # noqa: F401  (registers the zone KPIs)

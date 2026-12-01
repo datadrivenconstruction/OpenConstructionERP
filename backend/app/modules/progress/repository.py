@@ -260,6 +260,7 @@ class ProgressRepository:
             .where(
                 ProgressEntry.project_id == project_id,
                 ProgressEntry.boq_position_id.is_(None),
+                ProgressEntry.location_id.is_(None),
             )
             .order_by(*_latest_first())
             .limit(1)
@@ -360,6 +361,7 @@ class ProgressRepository:
             .where(
                 ProgressEntry.project_id == project_id,
                 ProgressEntry.boq_position_id.is_(None),
+                ProgressEntry.location_id.is_(None),
             )
             .subquery()
         )
@@ -480,6 +482,7 @@ class ProgressRepository:
         stmt = select(ProgressPlan).where(
             ProgressPlan.project_id == project_id,
             ProgressPlan.period_label == period_label,
+            ProgressPlan.location_id.is_(None),
         )
         existing = (await self.session.execute(stmt)).scalar_one_or_none()
         if existing is not None:
@@ -502,7 +505,9 @@ class ProgressRepository:
     async def list_plan(self, project_id: uuid.UUID) -> list[ProgressPlan]:
         """Return all plan points ordered by period_label."""
         stmt = (
-            select(ProgressPlan).where(ProgressPlan.project_id == project_id).order_by(ProgressPlan.period_label.asc())
+            select(ProgressPlan)
+            .where(ProgressPlan.project_id == project_id, ProgressPlan.location_id.is_(None))
+            .order_by(ProgressPlan.period_label.asc())
         )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())

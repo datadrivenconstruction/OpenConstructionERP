@@ -265,6 +265,16 @@ class ProgressService:
         # Geo validation
         _validate_geo(data.geo_lat, data.geo_lon)
 
+        if data.location_id is not None:
+            # A located reading is a zone reading: zone rules, rollup row and zone event apply.
+            from app.modules.progress.zones import ZoneProgressService  # noqa: PLC0415
+
+            result = await ZoneProgressService(self.session).mark(data, user_id=user_id)
+            zone_entry = result["entries"][0]
+            await self.session.refresh(zone_entry)
+            zone_entry.validation_warnings = result["validation_warnings"]  # type: ignore[attr-defined]
+            return zone_entry
+
         from app.core.validation.control_rules import gate  # noqa: PLC0415
         from app.modules.progress.validators import PROGRESS_RULE_SET  # noqa: PLC0415
 

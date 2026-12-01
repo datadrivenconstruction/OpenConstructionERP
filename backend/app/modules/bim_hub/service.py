@@ -2350,7 +2350,9 @@ class BIMHubService:
             if fmt == "csv":
                 props: dict[str, None] = {}
                 qtys: dict[str, None] = {}
-                async for batch in pages(BIMElement.properties, BIMElement.quantities):
+                async for batch in pages(
+                    BIMElement.properties, BIMElement.quantities, BIMElement.metadata_.label("metadata_")
+                ):
                     ex.columns(batch, props, qtys)
                 writer = ex.CsvWriter(text_out, props, qtys)
                 async for batch in pages():
