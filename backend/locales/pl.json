@@ -2724,7 +2724,15 @@
       "export_not_ready": "Eksport nie jest jeszcze gotowy",
       "gps_pair": "Podaj szerokość i długość geograficzną razem",
       "bad_ai_kinds": "Wybierz opis, tagi, postęp lub zagrożenie",
-      "file_missing": "Pliku zdjęcia nie ma w magazynie"
+      "file_missing": "Pliku zdjęcia nie ma w magazynie",
+      "walk_not_found": "Nie znaleziono obchodu",
+      "walk_point_not_found": "Nie znaleziono punktu zdjęciowego w tym obchodzie",
+      "walk_route_not_found": "W projekcie nie ma obchodu z tą trasą",
+      "walk_too_many_points": "Obchód może mieć najwyżej {max} punktów",
+      "walk_station_taken": "Stanowisko {station} jest już użyte w tym obchodzie",
+      "walk_reorder_mismatch": "Nowa kolejność musi zawierać każdy punkt obchodu dokładnie raz",
+      "issue_module_unavailable": "Moduł dla tego typu zgłoszenia nie jest zainstalowany",
+      "walk_without_sheet": "Ten obchód nie jest umieszczony na arkuszu rysunku"
     },
     "validation": {
       "taken_at_missing": "Zdjęcie '{name}' nie ma czasu wykonania",
@@ -2747,6 +2755,18 @@
       "hazard_open_fix": "Zapisz obserwację BHP i powiąż z nią zdjęcie",
       "file_missing": "Pliku zdjęcia '{name}' brakuje w magazynie",
       "file_missing_fix": "Prześlij zdjęcie ponownie lub przywróć je z kopii zapasowej"
+    },
+    "walk_validation": {
+      "point_off_sheet": "Punkt {station} leży poza arkuszem",
+      "point_off_sheet_fix": "Przesuń punkt na rysunek",
+      "heading_missing": "Punkt {station} nie ma kierunku",
+      "heading_missing_fix": "Ustaw, w którą stronę patrzy środek panoramy",
+      "point_not_captured": "Punkt {station} nie ma jeszcze zdjęcia",
+      "point_not_captured_fix": "Wykonaj panoramę w tym punkcie",
+      "not_panorama": "Zdjęcie w punkcie {station} nie jest panoramą 360°",
+      "not_panorama_fix": "Wykonaj zdjęcie 360° lub oznacz zdjęcie jako panoramę",
+      "panorama_small": "Panorama w punkcie {station} ma {width} px szerokości, mniej niż {min} px",
+      "panorama_small_fix": "Użyj wyższej rozdzielczości zdjęć"
     }
   },
   "capital_plan": {

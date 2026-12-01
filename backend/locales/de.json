@@ -2723,7 +2723,15 @@
       "export_not_ready": "Der Export ist noch nicht fertig",
       "gps_pair": "Breiten- und Längengrad nur zusammen angeben",
       "bad_ai_kinds": "Wählen Sie Beschriftung, Tags, Baufortschritt oder Gefährdung",
-      "file_missing": "Die Fotodatei ist nicht im Speicher vorhanden"
+      "file_missing": "Die Fotodatei ist nicht im Speicher vorhanden",
+      "walk_not_found": "Begehung nicht gefunden",
+      "walk_point_not_found": "Aufnahmepunkt in dieser Begehung nicht gefunden",
+      "walk_route_not_found": "Im Projekt gibt es keine Begehung mit dieser Route",
+      "walk_too_many_points": "Eine Begehung kann höchstens {max} Punkte haben",
+      "walk_station_taken": "Station {station} ist in dieser Begehung bereits vergeben",
+      "walk_reorder_mismatch": "Die neue Reihenfolge muss jeden Punkt der Begehung genau einmal enthalten",
+      "issue_module_unavailable": "Das Modul für diese Art von Mangel ist nicht installiert",
+      "walk_without_sheet": "Diese Begehung ist keinem Planblatt zugeordnet"
     },
     "validation": {
       "taken_at_missing": "Foto '{name}' hat keine Aufnahmezeit",
@@ -2746,6 +2754,18 @@
       "hazard_open_fix": "Sicherheitsbeobachtung erfassen und das Foto damit verknüpfen",
       "file_missing": "Die Datei von Foto '{name}' fehlt im Speicher",
       "file_missing_fix": "Foto erneut hochladen oder aus einer Sicherung wiederherstellen"
+    },
+    "walk_validation": {
+      "point_off_sheet": "Punkt {station} liegt außerhalb des Plans",
+      "point_off_sheet_fix": "Verschieben Sie den Punkt auf die Zeichnung",
+      "heading_missing": "Punkt {station} hat keine Blickrichtung",
+      "heading_missing_fix": "Legen Sie fest, wohin die Panoramamitte zeigt",
+      "point_not_captured": "Punkt {station} hat noch kein Foto",
+      "point_not_captured_fix": "Nehmen Sie an diesem Punkt ein Panorama auf",
+      "not_panorama": "Das Foto an Punkt {station} ist kein 360-Grad-Panorama",
+      "not_panorama_fix": "Nehmen Sie ein 360-Grad-Foto auf oder markieren Sie das Foto als Panorama",
+      "panorama_small": "Das Panorama an Punkt {station} ist {width} px breit, weniger als {min} px",
+      "panorama_small_fix": "Verwenden Sie eine höhere Aufnahmeauflösung"
     }
   },
   "capital_plan": {

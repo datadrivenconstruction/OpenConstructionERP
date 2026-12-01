@@ -107,10 +107,11 @@ def downscale_for_ai(content: bytes, max_side: int = AI_MAX_SIDE_PX) -> bytes:
     """A JPEG no larger than ``max_side`` on its long edge, orientation applied."""
     from PIL import Image, ImageOps
 
+    from app.core.panorama import open_reduced
     from app.modules.documents.service import MAX_PHOTO_PIXELS
 
     Image.MAX_IMAGE_PIXELS = MAX_PHOTO_PIXELS
-    with Image.open(io.BytesIO(content)) as img:
+    with open_reduced(content, (max_side, max_side)) as img:
         img = ImageOps.exif_transpose(img)
         img.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
         if img.mode not in ("RGB", "L"):
@@ -149,6 +150,16 @@ def resolve_thumb_file(photo: ProjectPhoto) -> Path | None:
     return _resolve_photo_blob(photo.thumbnail_path, Path(PHOTO_THUMB_BASE), ("photos", "thumbs"), photo.project_id)
 
 
+def resolve_preview_file(photo: ProjectPhoto) -> Path | None:
+    """The downscaled panorama preview, or ``None`` when none was made."""
+    if not photo.preview_path:
+        return None
+    from app.modules.documents.router import _resolve_photo_blob
+    from app.modules.documents.service import PHOTO_THUMB_BASE
+
+    return _resolve_photo_blob(photo.preview_path, Path(PHOTO_THUMB_BASE), ("photos", "thumbs"), photo.project_id)
+
+
 def is_remote(photo: ProjectPhoto) -> bool:
     return (photo.file_path or "").strip().startswith(("http://", "https://", "/api/"))
 
@@ -173,6 +184,8 @@ def photo_dict(photo: ProjectPhoto) -> dict[str, Any]:
         "source_module": photo.source_module,
         "source_id": photo.source_id,
         "zone": photo.zone,
+        "is_panorama": bool(photo.is_panorama),
+        "projection": photo.projection,
         "metadata": dict(photo.metadata_ or {}),
     }
 
@@ -207,8 +220,15 @@ def photo_out(photo: ProjectPhoto, links: list[PhotoLink] | None = None) -> dict
         "is_archived": bool(photo.is_archived),
         "evidence_grade": evidence_grade_for(meta.get("evidence")),
         "taken_at_source": meta.get("taken_at_source"),
+        "is_panorama": bool(photo.is_panorama),
+        "projection": photo.projection,
+        "panorama_source": (meta.get("panorama") or {}).get("source")
+        if isinstance(meta.get("panorama"), dict)
+        else None,
         "file_url": f"/api/v1/photos/{photo.id}/file/",
         "thumb_url": f"/api/v1/photos/{photo.id}/thumb/",
+        # The sphere is textured from the preview; the original stays downloadable through file_url.
+        "preview_url": f"/api/v1/photos/{photo.id}/preview/" if photo.is_panorama else None,
         "links": [
             {
                 "id": link.id,
@@ -371,6 +391,7 @@ class PhotosService:
                     "project_id": str(project_id),
                     "source_module": "documents",
                     "taken_at": photo.taken_at.isoformat() if photo.taken_at else None,
+                    "is_panorama": bool(photo.is_panorama),
                 },
                 source_module=SOURCE,
             )
@@ -576,6 +597,18 @@ class PhotosService:
             photo.metadata_ = meta
         if "gps_lat" in changes or "gps_lon" in changes:
             photo.gps_accuracy_m = None
+        if changes.get("is_panorama") is not None:
+            meta = dict(photo.metadata_ or {})
+            pano = dict(meta.get("panorama") or {}) if isinstance(meta.get("panorama"), dict) else {}
+            pano["source"] = "manual"
+            meta["panorama"] = pano
+            photo.metadata_ = meta
+            if changes["is_panorama"] and not changes.get("projection") and not photo.projection:
+                changes["projection"] = "equirectangular"
+            if not changes["is_panorama"]:
+                changes["projection"] = None
+        elif "is_panorama" in changes:
+            changes.pop("is_panorama")
         for key, value in changes.items():
             setattr(photo, key, value)
         await self.session.flush()

@@ -2747,7 +2747,15 @@
       "export_not_ready": "Exportul nu este încă gata",
       "gps_pair": "Indicați împreună latitudinea și longitudinea",
       "bad_ai_kinds": "Alegeți descriere, etichete, progres sau pericol",
-      "file_missing": "Fișierul fotografiei lipsește din stocare"
+      "file_missing": "Fișierul fotografiei lipsește din stocare",
+      "walk_not_found": "Inspecția de șantier nu a fost găsită",
+      "walk_point_not_found": "Punctul de captură nu a fost găsit în această inspecție",
+      "walk_route_not_found": "Nu există nicio inspecție cu acest traseu în proiect",
+      "walk_too_many_points": "O inspecție poate avea cel mult {max} puncte",
+      "walk_station_taken": "Stația {station} este deja folosită în această inspecție",
+      "walk_reorder_mismatch": "Noua ordine trebuie să conțină fiecare punct al inspecției exact o dată",
+      "issue_module_unavailable": "Modulul pentru acest tip de problemă nu este instalat",
+      "walk_without_sheet": "Această inspecție nu este plasată pe o planșă"
     },
     "validation": {
       "taken_at_missing": "Fotografia '{name}' nu are ora capturii",
@@ -2770,6 +2778,18 @@
       "hazard_open_fix": "Înregistrați o observație de securitate și asociați fotografia cu ea",
       "file_missing": "Fișierul fotografiei '{name}' lipsește din stocare",
       "file_missing_fix": "Încărcați din nou fotografia sau restaurați-o dintr-o copie de rezervă"
+    },
+    "walk_validation": {
+      "point_off_sheet": "Punctul {station} se află în afara planșei",
+      "point_off_sheet_fix": "Mutați punctul pe desen",
+      "heading_missing": "Punctul {station} nu are orientare",
+      "heading_missing_fix": "Setați direcția centrului panoramei",
+      "point_not_captured": "Punctul {station} nu are încă fotografie",
+      "point_not_captured_fix": "Realizați o panoramă în acest punct",
+      "not_panorama": "Fotografia din punctul {station} nu este o panoramă 360°",
+      "not_panorama_fix": "Realizați o fotografie 360° sau marcați-o ca panoramă",
+      "panorama_small": "Panorama din punctul {station} are {width} px lățime, sub {min} px",
+      "panorama_small_fix": "Folosiți o rezoluție de captură mai mare"
     }
   },
   "capital_plan": {

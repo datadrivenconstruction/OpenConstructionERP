@@ -26,6 +26,9 @@ LINK_TARGET_KINDS: tuple[str, ...] = (
     "diary",
     "field_report",
     "safety_obs",
+    "progress_entry",
+    "ncr",
+    "rfi",
 )
 
 #: Modules whose photos get an index row; ``documents`` owns its own file.

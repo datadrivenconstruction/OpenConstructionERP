@@ -2708,7 +2708,15 @@
       "export_not_ready": "Dışa aktarım henüz hazır değil",
       "gps_pair": "Enlem ve boylamı birlikte girin",
       "bad_ai_kinds": "Açıklama, etiket, ilerleme veya tehlike seçin",
-      "file_missing": "Fotoğraf dosyası depolamada yok"
+      "file_missing": "Fotoğraf dosyası depolamada yok",
+      "walk_not_found": "Saha turu bulunamadı",
+      "walk_point_not_found": "Çekim noktası bu turda bulunamadı",
+      "walk_route_not_found": "Projede bu rotaya sahip bir tur yok",
+      "walk_too_many_points": "Bir turda en fazla {max} nokta olabilir",
+      "walk_station_taken": "{station} istasyonu bu turda zaten kullanılıyor",
+      "walk_reorder_mismatch": "Yeni sıra, turun her noktasını tam olarak bir kez içermelidir",
+      "issue_module_unavailable": "Bu sorun türünün modülü kurulu değil",
+      "walk_without_sheet": "Bu tur bir çizim paftasına yerleştirilmemiş"
     },
     "validation": {
       "taken_at_missing": "'{name}' fotoğrafında çekim zamanı yok",
@@ -2731,6 +2739,18 @@
       "hazard_open_fix": "Bir iş güvenliği gözlemi kaydedin ve fotoğrafı ona bağlayın",
       "file_missing": "'{name}' fotoğrafının dosyası depolamada yok",
       "file_missing_fix": "Fotoğrafı yeniden yükleyin veya yedekten geri getirin"
+    },
+    "walk_validation": {
+      "point_off_sheet": "{station} noktası paftanın dışında",
+      "point_off_sheet_fix": "Noktayı çizimin üzerine taşıyın",
+      "heading_missing": "{station} noktasının yönü yok",
+      "heading_missing_fix": "Panorama merkezinin baktığı yönü belirleyin",
+      "point_not_captured": "{station} noktasının henüz fotoğrafı yok",
+      "point_not_captured_fix": "Bu noktada bir panorama çekin",
+      "not_panorama": "{station} noktasındaki fotoğraf 360° panorama değil",
+      "not_panorama_fix": "360° fotoğraf çekin veya fotoğrafı panorama olarak işaretleyin",
+      "panorama_small": "{station} noktasındaki panorama {width} px genişliğinde, {min} px altında",
+      "panorama_small_fix": "Daha yüksek çekim çözünürlüğü kullanın"
     }
   },
   "capital_plan": {

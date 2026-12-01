@@ -2748,7 +2748,15 @@
       "export_not_ready": "خروجی هنوز آماده نیست",
       "gps_pair": "عرض و طول جغرافیایی را با هم وارد کنید",
       "bad_ai_kinds": "شرح، برچسب‌ها، پیشرفت یا خطر را انتخاب کنید",
-      "file_missing": "فایل عکس در فضای ذخیره‌سازی نیست"
+      "file_missing": "فایل عکس در فضای ذخیره‌سازی نیست",
+      "walk_not_found": "بازدید کارگاه یافت نشد",
+      "walk_point_not_found": "نقطه عکس‌برداری در این بازدید یافت نشد",
+      "walk_route_not_found": "در پروژه بازدیدی با این مسیر وجود ندارد",
+      "walk_too_many_points": "یک بازدید حداکثر می‌تواند {max} نقطه داشته باشد",
+      "walk_station_taken": "ایستگاه {station} قبلاً در این بازدید استفاده شده است",
+      "walk_reorder_mismatch": "ترتیب جدید باید هر نقطه بازدید را دقیقاً یک بار شامل شود",
+      "issue_module_unavailable": "ماژول این نوع مشکل نصب نشده است",
+      "walk_without_sheet": "این بازدید روی برگه نقشه قرار نگرفته است"
     },
     "validation": {
       "taken_at_missing": "عکس '{name}' زمان ثبت ندارد",
@@ -2771,6 +2779,18 @@
       "hazard_open_fix": "یک مشاهده ایمنی ثبت کنید و عکس را به آن پیوند بزنید",
       "file_missing": "فایل عکس '{name}' در فضای ذخیره‌سازی نیست",
       "file_missing_fix": "عکس را دوباره بارگذاری کنید یا از پشتیبان بازیابی کنید"
+    },
+    "walk_validation": {
+      "point_off_sheet": "نقطه {station} خارج از برگه است",
+      "point_off_sheet_fix": "نقطه را روی نقشه جابه‌جا کنید",
+      "heading_missing": "نقطه {station} جهت ندارد",
+      "heading_missing_fix": "مشخص کنید مرکز پانوراما به کدام سو است",
+      "point_not_captured": "نقطه {station} هنوز عکس ندارد",
+      "point_not_captured_fix": "در این نقطه یک پانوراما بگیرید",
+      "not_panorama": "عکس نقطه {station} پانورامای ۳۶۰ درجه نیست",
+      "not_panorama_fix": "یک عکس ۳۶۰ درجه بگیرید یا عکس را پانوراما علامت بزنید",
+      "panorama_small": "عرض پانورامای نقطه {station} برابر {width} پیکسل و کمتر از {min} پیکسل است",
+      "panorama_small_fix": "از وضوح عکس‌برداری بالاتری استفاده کنید"
     }
   },
   "capital_plan": {

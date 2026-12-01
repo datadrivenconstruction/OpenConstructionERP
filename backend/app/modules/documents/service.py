@@ -373,6 +373,22 @@ def _ensure_photo_within_pixel_cap(source_bytes: bytes) -> None:
     # Defence in depth: cap what the decoder itself may allocate.
     Image.MAX_IMAGE_PIXELS = MAX_PHOTO_PIXELS
 
+    from app.core import panorama
+
+    # A JPEG panorama may carry up to MAX_PANORAMA_PIXELS: every decode of it runs in draft mode.
+    pano = panorama.detect(source_bytes)
+    cap = panorama.allowed_pixels(pano, MAX_PHOTO_PIXELS)
+    if cap > MAX_PHOTO_PIXELS and pano.width and pano.height:
+        if pano.width * pano.height <= cap:
+            return
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=(
+                f"Panorama has too many pixels: {pano.width}x{pano.height} "
+                f"(max {cap // (1024 * 1024)} MP). Export it at a lower resolution."
+            ),
+        )
+
     try:
         with Image.open(BytesIO(source_bytes)) as img:
             width, height = img.size
@@ -423,7 +439,15 @@ def _strip_exif_gps(source_bytes: bytes) -> bytes:
     JPEG is re-saved with ``quality="keep"`` so its quantisation tables are
     reused. Any failure returns the original bytes: stripping is a privacy
     default, not a reason to refuse an upload.
+
+    A JPEG is not re-encoded at all: only its EXIF segment is rewritten, which
+    keeps XMP (the panorama projection) and never decodes a large panorama.
     """
+    from app.core.panorama import strip_jpeg_exif_gps
+
+    lossless = strip_jpeg_exif_gps(source_bytes)
+    if lossless is not None:
+        return lossless
     try:
         from io import BytesIO
 
@@ -459,8 +483,6 @@ def _generate_photo_thumbnail(
     off the event loop.
     """
     try:
-        from io import BytesIO
-
         from PIL import Image, ImageOps
     except Exception:
         logger.warning("Pillow not available - skipping photo thumbnail")
@@ -472,7 +494,10 @@ def _generate_photo_thumbnail(
     Image.MAX_IMAGE_PIXELS = MAX_PHOTO_PIXELS
 
     try:
-        with Image.open(BytesIO(source_bytes)) as img:
+        from app.core.panorama import open_reduced
+
+        # JPEG decodes at a reduced scale (draft mode), so a large panorama never expands in memory.
+        with open_reduced(source_bytes, (PHOTO_THUMB_MAX_SIDE, PHOTO_THUMB_MAX_SIDE)) as img:
             # Respect EXIF orientation so the thumbnail matches what the user
             # will see in the full viewer.
             img = ImageOps.exif_transpose(img)
@@ -1729,6 +1754,13 @@ class PhotoService:
         # parse never blocks the event loop. Raises 413 for an over-cap image.
         await asyncio.to_thread(_ensure_photo_within_pixel_cap, content)
 
+        # 360 capture: detected on the original bytes (header + XMP), and a
+        # preview the viewer textures the sphere with, decoded in draft mode.
+        from app.core import panorama as _panorama
+
+        pano = await asyncio.to_thread(_panorama.detect, content)
+        pano_preview = await asyncio.to_thread(_panorama.render_preview, content) if pano.is_panorama else None
+
         # ── AI photo intelligence (Lane 7) ──────────────────────────────
         # 1) Auto-extract EXIF GPS so geotagged photos place themselves on
         #    the map. The CALLER's explicit lat/lon stays authoritative - we
@@ -1763,7 +1795,7 @@ class PhotoService:
         #    persisted ``category`` remains exactly what the caller chose.
         suggestion = await self._suggest_category_safe(
             user_id=user_id,
-            image_bytes=content,
+            image_bytes=pano_preview or content,
             media_type=stored_mime or content_type or "image/jpeg",
             filename=safe_name,
             caption=caption or "",
@@ -1771,6 +1803,8 @@ class PhotoService:
         )
         if suggestion is not None:
             ai_meta["category_suggestion"] = suggestion
+        if pano.is_panorama:
+            ai_meta["panorama"] = pano.as_meta()
 
         # 3) Drop the GPS block from the stored file unless the deployer opted
         #    to keep it. Runs after the reads above, so the coordinates still
@@ -1809,6 +1843,8 @@ class PhotoService:
             category=category,
             metadata_=ai_meta or {},
             created_by=user_id,
+            is_panorama=pano.is_panorama,
+            projection=pano.projection,
         )
         photo = await self.repo.create(photo)
 
@@ -1830,6 +1866,15 @@ class PhotoService:
         if thumb_generated:
             await self.repo.update_fields(photo.id, thumbnail_path=str(thumb_path))
             await self.session.refresh(photo)
+        if pano_preview is not None:
+            preview_path = thumb_dir / f"{file_uuid}_pano.jpg"
+            try:
+                thumb_dir.mkdir(parents=True, exist_ok=True)
+                await asyncio.to_thread(preview_path.write_bytes, pano_preview)
+                await self.repo.update_fields(photo.id, preview_path=str(preview_path))
+                await self.session.refresh(photo)
+            except OSError:
+                logger.warning("Failed to write panorama preview %s", preview_path, exc_info=True)
 
         logger.info(
             "Photo uploaded: %s (%d bytes, thumb=%s) for project %s",
@@ -2128,6 +2173,7 @@ class PhotoService:
         photo = await self.get_photo(photo_id)
         file_path_str = photo.file_path
         thumb_path_str = getattr(photo, "thumbnail_path", None)
+        preview_path_str = getattr(photo, "preview_path", None)
 
         # Remove the cross-linked Documents-hub row(s) created by
         # ``upload_photo``. The link is the shared ``file_path`` (the raw
@@ -2174,13 +2220,15 @@ class PhotoService:
         # Remove thumbnail too - orphan .jpg files in the thumbs directory
         # accumulate quickly and they share the same storage budget as the
         # originals.
-        if thumb_path_str:
+        for derived in (thumb_path_str, preview_path_str):
+            if not derived:
+                continue
             try:
-                thumb_path = Path(thumb_path_str)
-                if thumb_path.exists():
-                    thumb_path.unlink()
+                derived_path = Path(derived)
+                if derived_path.exists():
+                    derived_path.unlink()
             except Exception:
-                logger.warning("Failed to remove photo thumbnail: %s", thumb_path_str)
+                logger.warning("Failed to remove photo thumbnail: %s", derived)
 
 
 # Base directory for sheet thumbnails

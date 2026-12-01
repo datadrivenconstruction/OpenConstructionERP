@@ -2726,7 +2726,15 @@
       "export_not_ready": "A exportação ainda não está pronta",
       "gps_pair": "Informe latitude e longitude juntas",
       "bad_ai_kinds": "Escolha legenda, tags, avanço da obra ou perigo",
-      "file_missing": "O arquivo da foto não está no armazenamento"
+      "file_missing": "O arquivo da foto não está no armazenamento",
+      "walk_not_found": "Visita de obra não encontrada",
+      "walk_point_not_found": "Ponto de captura não encontrado nesta visita",
+      "walk_route_not_found": "Não existe visita com esta rota no projeto",
+      "walk_too_many_points": "Uma visita pode ter no máximo {max} pontos",
+      "walk_station_taken": "A estação {station} já é usada nesta visita",
+      "walk_reorder_mismatch": "A nova ordem deve listar cada ponto da visita exatamente uma vez",
+      "issue_module_unavailable": "O módulo deste tipo de ocorrência não está instalado",
+      "walk_without_sheet": "Esta visita não está colocada numa folha de desenho"
     },
     "validation": {
       "taken_at_missing": "A foto '{name}' não tem horário de captura",
@@ -2749,6 +2757,18 @@
       "hazard_open_fix": "Registre uma observação de segurança e vincule a foto",
       "file_missing": "O arquivo da foto '{name}' não está no armazenamento",
       "file_missing_fix": "Envie a foto de novo ou restaure-a de um backup"
+    },
+    "walk_validation": {
+      "point_off_sheet": "O ponto {station} está fora da folha",
+      "point_off_sheet_fix": "Mova o ponto para o desenho",
+      "heading_missing": "O ponto {station} não tem orientação",
+      "heading_missing_fix": "Defina para onde aponta o centro do panorama",
+      "point_not_captured": "O ponto {station} ainda não tem foto",
+      "point_not_captured_fix": "Capture um panorama neste ponto",
+      "not_panorama": "A foto do ponto {station} não é um panorama 360°",
+      "not_panorama_fix": "Capture uma foto 360° ou marque a foto como panorama",
+      "panorama_small": "O panorama do ponto {station} tem {width} px de largura, abaixo de {min} px",
+      "panorama_small_fix": "Use uma resolução de captura maior"
     }
   },
   "capital_plan": {

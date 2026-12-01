@@ -2718,7 +2718,15 @@
       "export_not_ready": "L'esportazione non è ancora pronta",
       "gps_pair": "Indica insieme latitudine e longitudine",
       "bad_ai_kinds": "Scegli didascalia, tag, avanzamento lavori o pericolo",
-      "file_missing": "Il file della foto non è presente nell'archivio"
+      "file_missing": "Il file della foto non è presente nell'archivio",
+      "walk_not_found": "Sopralluogo non trovato",
+      "walk_point_not_found": "Punto di ripresa non trovato in questo sopralluogo",
+      "walk_route_not_found": "Nel progetto non esiste un sopralluogo con questo percorso",
+      "walk_too_many_points": "Un sopralluogo può avere al massimo {max} punti",
+      "walk_station_taken": "La stazione {station} è già usata in questo sopralluogo",
+      "walk_reorder_mismatch": "Il nuovo ordine deve elencare ogni punto del sopralluogo esattamente una volta",
+      "issue_module_unavailable": "Il modulo per questo tipo di problema non è installato",
+      "walk_without_sheet": "Questo sopralluogo non è posizionato su una tavola"
     },
     "validation": {
       "taken_at_missing": "La foto '{name}' non ha l'ora di scatto",
@@ -2741,6 +2749,18 @@
       "hazard_open_fix": "Registra un'osservazione sulla sicurezza e collega la foto",
       "file_missing": "Il file della foto '{name}' manca nell'archivio",
       "file_missing_fix": "Carica di nuovo la foto o ripristinala da un backup"
+    },
+    "walk_validation": {
+      "point_off_sheet": "Il punto {station} è fuori dalla tavola",
+      "point_off_sheet_fix": "Sposta il punto sul disegno",
+      "heading_missing": "Il punto {station} non ha orientamento",
+      "heading_missing_fix": "Imposta la direzione del centro del panorama",
+      "point_not_captured": "Il punto {station} non ha ancora una foto",
+      "point_not_captured_fix": "Scatta un panorama in questo punto",
+      "not_panorama": "La foto del punto {station} non è un panorama a 360°",
+      "not_panorama_fix": "Scatta una foto a 360° o segna la foto come panorama",
+      "panorama_small": "Il panorama del punto {station} è largo {width} px, meno di {min} px",
+      "panorama_small_fix": "Usa una risoluzione di ripresa più alta"
     }
   },
   "capital_plan": {

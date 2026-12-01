@@ -2742,7 +2742,15 @@
       "export_not_ready": "ไฟล์ส่งออกยังไม่พร้อม",
       "gps_pair": "ระบุละติจูดและลองจิจูดพร้อมกัน",
       "bad_ai_kinds": "เลือกคำบรรยาย แท็ก ความคืบหน้า หรืออันตราย",
-      "file_missing": "ไม่พบไฟล์รูปถ่ายในที่จัดเก็บ"
+      "file_missing": "ไม่พบไฟล์รูปถ่ายในที่จัดเก็บ",
+      "walk_not_found": "ไม่พบการเดินตรวจหน้างาน",
+      "walk_point_not_found": "ไม่พบจุดถ่ายภาพในการเดินตรวจนี้",
+      "walk_route_not_found": "ไม่มีการเดินตรวจที่ใช้เส้นทางนี้ในโครงการ",
+      "walk_too_many_points": "การเดินตรวจหนึ่งครั้งมีได้ไม่เกิน {max} จุด",
+      "walk_station_taken": "สถานี {station} ถูกใช้ในการเดินตรวจนี้แล้ว",
+      "walk_reorder_mismatch": "ลำดับใหม่ต้องมีทุกจุดของการเดินตรวจเพียงครั้งเดียว",
+      "issue_module_unavailable": "ไม่ได้ติดตั้งโมดูลสำหรับปัญหาประเภทนี้",
+      "walk_without_sheet": "การเดินตรวจนี้ไม่ได้วางบนแผ่นแบบ"
     },
     "validation": {
       "taken_at_missing": "รูป '{name}' ไม่มีเวลาที่ถ่าย",
@@ -2765,6 +2773,18 @@
       "hazard_open_fix": "บันทึกการสังเกตด้านความปลอดภัยและเชื่อมรูปกับบันทึกนั้น",
       "file_missing": "ไม่พบไฟล์ของรูป '{name}' ในที่จัดเก็บ",
       "file_missing_fix": "อัปโหลดรูปใหม่หรือกู้คืนจากข้อมูลสำรอง"
+    },
+    "walk_validation": {
+      "point_off_sheet": "จุด {station} อยู่นอกแผ่นแบบ",
+      "point_off_sheet_fix": "ย้ายจุดไปไว้บนแบบ",
+      "heading_missing": "จุด {station} ไม่มีทิศทาง",
+      "heading_missing_fix": "กำหนดทิศที่จุดกึ่งกลางพาโนรามาหันไป",
+      "point_not_captured": "จุด {station} ยังไม่มีรูปภาพ",
+      "point_not_captured_fix": "ถ่ายภาพพาโนรามาที่จุดนี้",
+      "not_panorama": "รูปที่จุด {station} ไม่ใช่พาโนรามา 360°",
+      "not_panorama_fix": "ถ่ายภาพ 360° หรือทำเครื่องหมายว่าเป็นพาโนรามา",
+      "panorama_small": "พาโนรามาที่จุด {station} กว้าง {width} px ต่ำกว่า {min} px",
+      "panorama_small_fix": "ใช้ความละเอียดในการถ่ายที่สูงขึ้น"
     }
   },
   "capital_plan": {

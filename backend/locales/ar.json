@@ -2750,7 +2750,15 @@
       "export_not_ready": "التصدير غير جاهز بعد",
       "gps_pair": "حدد خط العرض وخط الطول معاً",
       "bad_ai_kinds": "اختر: تعليق أو وسوم أو تقدم أو خطر",
-      "file_missing": "ملف الصورة غير موجود في التخزين"
+      "file_missing": "ملف الصورة غير موجود في التخزين",
+      "walk_not_found": "لم يتم العثور على الجولة الميدانية",
+      "walk_point_not_found": "لم يتم العثور على نقطة التصوير في هذه الجولة",
+      "walk_route_not_found": "لا توجد جولة بهذا المسار في المشروع",
+      "walk_too_many_points": "يمكن أن تحتوي الجولة على {max} نقطة كحد أقصى",
+      "walk_station_taken": "المحطة {station} مستخدمة بالفعل في هذه الجولة",
+      "walk_reorder_mismatch": "يجب أن يتضمن الترتيب الجديد كل نقطة في الجولة مرة واحدة فقط",
+      "issue_module_unavailable": "وحدة هذا النوع من المشكلات غير مثبتة",
+      "walk_without_sheet": "هذه الجولة غير موضوعة على لوحة رسم"
     },
     "validation": {
       "taken_at_missing": "الصورة '{name}' بلا وقت التقاط",
@@ -2773,6 +2781,18 @@
       "hazard_open_fix": "سجّل ملاحظة سلامة واربط الصورة بها",
       "file_missing": "ملف الصورة '{name}' مفقود من التخزين",
       "file_missing_fix": "ارفع الصورة مجدداً أو استعدها من نسخة احتياطية"
+    },
+    "walk_validation": {
+      "point_off_sheet": "النقطة {station} تقع خارج اللوحة",
+      "point_off_sheet_fix": "انقل النقطة إلى الرسم",
+      "heading_missing": "النقطة {station} بلا اتجاه",
+      "heading_missing_fix": "حدد الاتجاه الذي يواجهه مركز البانوراما",
+      "point_not_captured": "النقطة {station} ليس لها صورة بعد",
+      "point_not_captured_fix": "التقط بانوراما عند هذه النقطة",
+      "not_panorama": "الصورة عند النقطة {station} ليست بانوراما 360°",
+      "not_panorama_fix": "التقط صورة 360° أو ضع علامة عليها كبانوراما",
+      "panorama_small": "عرض البانوراما عند النقطة {station} هو {width} بكسل، أقل من {min} بكسل",
+      "panorama_small_fix": "استخدم دقة تصوير أعلى"
     }
   },
   "capital_plan": {

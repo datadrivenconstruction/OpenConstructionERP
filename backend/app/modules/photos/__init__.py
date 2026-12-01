@@ -17,8 +17,14 @@ async def on_startup() -> None:
     from app.modules.photos.jobs import register_photos_job_handlers
     from app.modules.photos.permissions import register_photos_permissions
     from app.modules.photos.validators import register_photos_rules
+    from app.modules.photos.walks_validators import register_walk_rules
 
     register_photos_permissions()
     register_photos_rules()
+    register_walk_rules()
+    try:
+        import app.modules.photos.kpis  # noqa: F401 - registers the site walk KPIs
+    except ImportError:  # dashboards module not installed
+        pass
     register_photos_event_subscribers()
     register_photos_job_handlers()

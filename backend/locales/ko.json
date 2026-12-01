@@ -2747,7 +2747,15 @@
       "export_not_ready": "내보내기가 아직 준비되지 않았습니다",
       "gps_pair": "위도와 경도를 함께 입력하세요",
       "bad_ai_kinds": "캡션, 태그, 진행률, 위험 중에서 선택하세요",
-      "file_missing": "사진 파일이 저장소에 없습니다"
+      "file_missing": "사진 파일이 저장소에 없습니다",
+      "walk_not_found": "현장 순회를 찾을 수 없습니다",
+      "walk_point_not_found": "이 순회에서 촬영 지점을 찾을 수 없습니다",
+      "walk_route_not_found": "프로젝트에 이 경로의 순회가 없습니다",
+      "walk_too_many_points": "순회에는 최대 {max}개의 지점을 둘 수 있습니다",
+      "walk_station_taken": "스테이션 {station}은(는) 이 순회에서 이미 사용 중입니다",
+      "walk_reorder_mismatch": "새 순서에는 순회의 모든 지점이 정확히 한 번씩 포함되어야 합니다",
+      "issue_module_unavailable": "이 유형의 이슈 모듈이 설치되어 있지 않습니다",
+      "walk_without_sheet": "이 순회는 도면 시트에 배치되지 않았습니다"
     },
     "validation": {
       "taken_at_missing": "사진 '{name}'에 촬영 시각이 없습니다",
@@ -2770,6 +2778,18 @@
       "hazard_open_fix": "안전 관찰을 기록하고 사진을 연결하세요",
       "file_missing": "사진 '{name}'의 파일이 저장소에 없습니다",
       "file_missing_fix": "사진을 다시 업로드하거나 백업에서 복원하세요"
+    },
+    "walk_validation": {
+      "point_off_sheet": "지점 {station}이(가) 시트 밖에 있습니다",
+      "point_off_sheet_fix": "지점을 도면 위로 옮기세요",
+      "heading_missing": "지점 {station}에 방향이 없습니다",
+      "heading_missing_fix": "파노라마 중심이 향하는 방향을 설정하세요",
+      "point_not_captured": "지점 {station}에 아직 사진이 없습니다",
+      "point_not_captured_fix": "이 지점에서 파노라마를 촬영하세요",
+      "not_panorama": "지점 {station}의 사진은 360° 파노라마가 아닙니다",
+      "not_panorama_fix": "360° 사진을 촬영하거나 사진을 파노라마로 표시하세요",
+      "panorama_small": "지점 {station}의 파노라마 너비는 {width} px로 {min} px 미만입니다",
+      "panorama_small_fix": "더 높은 촬영 해상도를 사용하세요"
     }
   },
   "capital_plan": {

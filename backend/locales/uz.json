@@ -2762,7 +2762,15 @@
       "export_not_ready": "Eksport hali tayyor emas",
       "gps_pair": "Kenglik va uzunlikni birga kiriting",
       "bad_ai_kinds": "Izoh, teglar, jarayon yoki xavfni tanlang",
-      "file_missing": "Rasm fayli saqlash joyida yo'q"
+      "file_missing": "Rasm fayli saqlash joyida yo'q",
+      "walk_not_found": "Obyekt aylanishi topilmadi",
+      "walk_point_not_found": "Bu aylanishda suratga olish nuqtasi topilmadi",
+      "walk_route_not_found": "Loyihada bu marshrutli aylanish yo‘q",
+      "walk_too_many_points": "Aylanishda ko‘pi bilan {max} ta nuqta bo‘lishi mumkin",
+      "walk_station_taken": "{station} stansiyasi bu aylanishda allaqachon ishlatilgan",
+      "walk_reorder_mismatch": "Yangi tartib aylanishning har bir nuqtasini aynan bir marta o‘z ichiga olishi kerak",
+      "issue_module_unavailable": "Bu turdagi muammo moduli o‘rnatilmagan",
+      "walk_without_sheet": "Bu aylanish chizma varag‘iga joylashtirilmagan"
     },
     "validation": {
       "taken_at_missing": "'{name}' rasmida olingan vaqt yo'q",
@@ -2785,6 +2793,18 @@
       "hazard_open_fix": "Xavfsizlik kuzatuvini yozing va rasmni unga bog'lang",
       "file_missing": "'{name}' rasmining fayli saqlash joyida yo'q",
       "file_missing_fix": "Rasmni qayta yuklang yoki zaxira nusxadan tiklang"
+    },
+    "walk_validation": {
+      "point_off_sheet": "{station} nuqtasi varaqdan tashqarida",
+      "point_off_sheet_fix": "Nuqtani chizmaga ko‘chiring",
+      "heading_missing": "{station} nuqtasining yo‘nalishi yo‘q",
+      "heading_missing_fix": "Panorama markazi qaysi tomonga qarashini belgilang",
+      "point_not_captured": "{station} nuqtasida hali surat yo‘q",
+      "point_not_captured_fix": "Bu nuqtada panorama oling",
+      "not_panorama": "{station} nuqtasidagi surat 360° panorama emas",
+      "not_panorama_fix": "360° surat oling yoki suratni panorama deb belgilang",
+      "panorama_small": "{station} nuqtasidagi panorama kengligi {width} px, {min} px dan kam",
+      "panorama_small_fix": "Yuqoriroq suratga olish o‘lchamidan foydalaning"
     }
   },
   "monitoring.crossed.fail": "Nuqta {id}: siljish {d} mm yoki tezlik {r} mm/kun {level} darajasidan oshdi",

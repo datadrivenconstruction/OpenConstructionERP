@@ -2751,7 +2751,15 @@
       "export_not_ready": "ایکسپورٹ ابھی تیار نہیں ہے",
       "gps_pair": "عرض بلد اور طول بلد ایک ساتھ دیں",
       "bad_ai_kinds": "کیپشن، ٹیگ، پیش رفت یا خطرہ منتخب کریں",
-      "file_missing": "تصویر کی فائل اسٹوریج میں موجود نہیں"
+      "file_missing": "تصویر کی فائل اسٹوریج میں موجود نہیں",
+      "walk_not_found": "سائٹ واک نہیں ملی",
+      "walk_point_not_found": "اس واک میں تصویر کا نقطہ نہیں ملا",
+      "walk_route_not_found": "پروجیکٹ میں اس راستے والی کوئی واک نہیں ہے",
+      "walk_too_many_points": "ایک واک میں زیادہ سے زیادہ {max} نقطے ہو سکتے ہیں",
+      "walk_station_taken": "اسٹیشن {station} اس واک میں پہلے سے استعمال ہو رہا ہے",
+      "walk_reorder_mismatch": "نئی ترتیب میں واک کا ہر نقطہ بالکل ایک بار ہونا چاہیے",
+      "issue_module_unavailable": "اس قسم کے مسئلے کا ماڈیول انسٹال نہیں ہے",
+      "walk_without_sheet": "یہ واک کسی ڈرائنگ شیٹ پر نہیں رکھی گئی"
     },
     "validation": {
       "taken_at_missing": "تصویر '{name}' میں کھینچنے کا وقت نہیں ہے",
@@ -2774,6 +2782,18 @@
       "hazard_open_fix": "حفاظتی مشاہدہ درج کریں اور تصویر کو اس سے جوڑیں",
       "file_missing": "تصویر '{name}' کی فائل اسٹوریج میں موجود نہیں",
       "file_missing_fix": "تصویر دوبارہ اپ لوڈ کریں یا بیک اپ سے بحال کریں"
+    },
+    "walk_validation": {
+      "point_off_sheet": "نقطہ {station} شیٹ سے باہر ہے",
+      "point_off_sheet_fix": "نقطے کو ڈرائنگ پر منتقل کریں",
+      "heading_missing": "نقطہ {station} کی کوئی سمت نہیں",
+      "heading_missing_fix": "بتائیں کہ پینوراما کا مرکز کس طرف ہے",
+      "point_not_captured": "نقطہ {station} کی ابھی کوئی تصویر نہیں",
+      "point_not_captured_fix": "اس نقطے پر پینوراما لیں",
+      "not_panorama": "نقطہ {station} کی تصویر 360° پینوراما نہیں ہے",
+      "not_panorama_fix": "360° تصویر لیں یا تصویر کو پینوراما کے طور پر نشان زد کریں",
+      "panorama_small": "نقطہ {station} پر پینوراما کی چوڑائی {width} px ہے، جو {min} px سے کم ہے",
+      "panorama_small_fix": "زیادہ ریزولوشن استعمال کریں"
     }
   },
   "capital_plan": {

@@ -2765,7 +2765,15 @@
       "export_not_ready": "The export is not ready yet",
       "gps_pair": "Set latitude and longitude together",
       "bad_ai_kinds": "Choose caption, tags, progress or hazard",
-      "file_missing": "The photo file is not in storage"
+      "file_missing": "The photo file is not in storage",
+      "walk_not_found": "Site walk not found",
+      "walk_point_not_found": "Capture point not found on this walk",
+      "walk_route_not_found": "No walk with this route exists in the project",
+      "walk_too_many_points": "A walk can have at most {max} points",
+      "walk_station_taken": "Station {station} is already used on this walk",
+      "walk_reorder_mismatch": "The new order must list every point of the walk exactly once",
+      "issue_module_unavailable": "The module for this issue type is not installed",
+      "walk_without_sheet": "This walk is not placed on a drawing sheet"
     },
     "validation": {
       "taken_at_missing": "Photo '{name}' has no capture time",
@@ -2788,6 +2796,18 @@
       "hazard_open_fix": "Record a safety observation and link the photo to it",
       "file_missing": "File of photo '{name}' is missing from storage",
       "file_missing_fix": "Upload the photo again or restore it from a backup"
+    },
+    "walk_validation": {
+      "point_off_sheet": "Point {station} lies outside the sheet",
+      "point_off_sheet_fix": "Move the point onto the drawing",
+      "heading_missing": "Point {station} has no heading",
+      "heading_missing_fix": "Set the direction the panorama centre faces",
+      "point_not_captured": "Point {station} has no photo yet",
+      "point_not_captured_fix": "Capture a panorama at this point",
+      "not_panorama": "The photo at point {station} is not a 360 panorama",
+      "not_panorama_fix": "Capture a 360 photo or mark the photo as a panorama",
+      "panorama_small": "The panorama at point {station} is {width} px wide, below {min} px",
+      "panorama_small_fix": "Use a higher capture resolution"
     }
   },
   "capital_plan": {

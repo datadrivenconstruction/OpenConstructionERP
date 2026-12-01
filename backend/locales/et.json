@@ -2748,7 +2748,15 @@
       "export_not_ready": "Eksport pole veel valmis",
       "gps_pair": "Määrake laius- ja pikkuskraad koos",
       "bad_ai_kinds": "Valige kirjeldus, sildid, edenemine või oht",
-      "file_missing": "Foto faili pole salvestusruumis"
+      "file_missing": "Foto faili pole salvestusruumis",
+      "walk_not_found": "Objektiülevaatust ei leitud",
+      "walk_point_not_found": "Pildistuspunkti selles ülevaatuses ei leitud",
+      "walk_route_not_found": "Projektis pole selle marsruudiga ülevaatust",
+      "walk_too_many_points": "Ülevaatusel võib olla kuni {max} punkti",
+      "walk_station_taken": "Jaam {station} on selles ülevaatuses juba kasutusel",
+      "walk_reorder_mismatch": "Uus järjekord peab sisaldama iga ülevaatuse punkti täpselt üks kord",
+      "issue_module_unavailable": "Selle probleemitüübi moodul pole paigaldatud",
+      "walk_without_sheet": "See ülevaatus pole joonise lehel"
     },
     "validation": {
       "taken_at_missing": "Fotol '{name}' puudub tegemise aeg",
@@ -2771,6 +2779,18 @@
       "hazard_open_fix": "Salvestage ohutusvaatlus ja siduge foto sellega",
       "file_missing": "Foto '{name}' faili pole salvestusruumis",
       "file_missing_fix": "Laadige foto uuesti üles või taastage see varukoopiast"
+    },
+    "walk_validation": {
+      "point_off_sheet": "Punkt {station} asub lehelt väljaspool",
+      "point_off_sheet_fix": "Liigutage punkt joonisele",
+      "heading_missing": "Punktil {station} pole suunda",
+      "heading_missing_fix": "Määrake, kuhu panoraami keskpunkt suundub",
+      "point_not_captured": "Punktil {station} pole veel fotot",
+      "point_not_captured_fix": "Tehke selles punktis panoraam",
+      "not_panorama": "Punkti {station} foto pole 360° panoraam",
+      "not_panorama_fix": "Tehke 360° foto või märkige foto panoraamiks",
+      "panorama_small": "Punkti {station} panoraam on {width} px lai, alla {min} px",
+      "panorama_small_fix": "Kasutage suuremat pildistuse eraldusvõimet"
     }
   },
   "capital_plan": {

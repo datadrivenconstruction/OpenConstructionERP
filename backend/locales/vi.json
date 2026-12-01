@@ -2744,7 +2744,15 @@
       "export_not_ready": "Bản xuất chưa sẵn sàng",
       "gps_pair": "Hãy nhập vĩ độ và kinh độ cùng nhau",
       "bad_ai_kinds": "Chọn chú thích, thẻ, tiến độ hoặc nguy cơ",
-      "file_missing": "Tệp ảnh không có trong kho lưu trữ"
+      "file_missing": "Tệp ảnh không có trong kho lưu trữ",
+      "walk_not_found": "Không tìm thấy đợt đi kiểm tra công trường",
+      "walk_point_not_found": "Không tìm thấy điểm chụp trong đợt kiểm tra này",
+      "walk_route_not_found": "Dự án không có đợt kiểm tra nào theo tuyến này",
+      "walk_too_many_points": "Một đợt kiểm tra có tối đa {max} điểm",
+      "walk_station_taken": "Trạm {station} đã được dùng trong đợt kiểm tra này",
+      "walk_reorder_mismatch": "Thứ tự mới phải liệt kê mỗi điểm của đợt kiểm tra đúng một lần",
+      "issue_module_unavailable": "Mô-đun cho loại vấn đề này chưa được cài đặt",
+      "walk_without_sheet": "Đợt kiểm tra này chưa được đặt trên tờ bản vẽ"
     },
     "validation": {
       "taken_at_missing": "Ảnh '{name}' không có thời gian chụp",
@@ -2767,6 +2775,18 @@
       "hazard_open_fix": "Ghi nhận một quan sát an toàn và liên kết ảnh với nó",
       "file_missing": "Tệp của ảnh '{name}' không có trong kho lưu trữ",
       "file_missing_fix": "Tải ảnh lên lại hoặc khôi phục từ bản sao lưu"
+    },
+    "walk_validation": {
+      "point_off_sheet": "Điểm {station} nằm ngoài tờ bản vẽ",
+      "point_off_sheet_fix": "Hãy di chuyển điểm vào bản vẽ",
+      "heading_missing": "Điểm {station} chưa có hướng",
+      "heading_missing_fix": "Đặt hướng mà tâm ảnh toàn cảnh quay về",
+      "point_not_captured": "Điểm {station} chưa có ảnh",
+      "point_not_captured_fix": "Hãy chụp ảnh toàn cảnh tại điểm này",
+      "not_panorama": "Ảnh tại điểm {station} không phải ảnh toàn cảnh 360°",
+      "not_panorama_fix": "Chụp ảnh 360° hoặc đánh dấu ảnh là toàn cảnh",
+      "panorama_small": "Ảnh toàn cảnh tại điểm {station} rộng {width} px, dưới {min} px",
+      "panorama_small_fix": "Hãy dùng độ phân giải chụp cao hơn"
     }
   },
   "capital_plan": {

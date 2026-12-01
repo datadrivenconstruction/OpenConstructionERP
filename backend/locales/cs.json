@@ -2751,7 +2751,15 @@
       "export_not_ready": "Export ještě není připraven",
       "gps_pair": "Zadejte zeměpisnou šířku i délku společně",
       "bad_ai_kinds": "Vyberte: popisek, štítky, postup nebo nebezpečí",
-      "file_missing": "Soubor fotografie není v úložišti"
+      "file_missing": "Soubor fotografie není v úložišti",
+      "walk_not_found": "Prohlídka stavby nenalezena",
+      "walk_point_not_found": "Bod snímání v této prohlídce nenalezen",
+      "walk_route_not_found": "V projektu neexistuje prohlídka s touto trasou",
+      "walk_too_many_points": "Prohlídka může mít nejvýše {max} bodů",
+      "walk_station_taken": "Stanoviště {station} je v této prohlídce již použito",
+      "walk_reorder_mismatch": "Nové pořadí musí obsahovat každý bod prohlídky právě jednou",
+      "issue_module_unavailable": "Modul pro tento typ závady není nainstalován",
+      "walk_without_sheet": "Tato prohlídka není umístěna na výkresovém listu"
     },
     "validation": {
       "taken_at_missing": "Fotografie '{name}' nemá čas pořízení",
@@ -2774,6 +2782,18 @@
       "hazard_open_fix": "Zapište bezpečnostní zjištění a propojte s ním fotografii",
       "file_missing": "Soubor fotografie '{name}' chybí v úložišti",
       "file_missing_fix": "Nahrajte fotografii znovu nebo ji obnovte ze zálohy"
+    },
+    "walk_validation": {
+      "point_off_sheet": "Bod {station} leží mimo list",
+      "point_off_sheet_fix": "Přesuňte bod na výkres",
+      "heading_missing": "Bod {station} nemá směr",
+      "heading_missing_fix": "Nastavte, kam míří střed panoramatu",
+      "point_not_captured": "Bod {station} zatím nemá fotografii",
+      "point_not_captured_fix": "Pořiďte v tomto bodě panorama",
+      "not_panorama": "Fotografie v bodě {station} není panorama 360°",
+      "not_panorama_fix": "Pořiďte fotografii 360° nebo ji označte jako panorama",
+      "panorama_small": "Panorama v bodě {station} má šířku {width} px, méně než {min} px",
+      "panorama_small_fix": "Použijte vyšší rozlišení snímání"
     }
   },
   "capital_plan": {

@@ -2724,7 +2724,15 @@
       "export_not_ready": "导出尚未就绪",
       "gps_pair": "请同时设置纬度和经度",
       "bad_ai_kinds": "请选择说明、标签、进度或隐患",
-      "file_missing": "存储中没有该照片文件"
+      "file_missing": "存储中没有该照片文件",
+      "walk_not_found": "未找到现场巡查",
+      "walk_point_not_found": "此巡查中未找到拍摄点",
+      "walk_route_not_found": "项目中没有此路线的巡查",
+      "walk_too_many_points": "一次巡查最多可有 {max} 个点",
+      "walk_station_taken": "站点 {station} 已在此巡查中使用",
+      "walk_reorder_mismatch": "新顺序必须恰好包含巡查的每个点一次",
+      "issue_module_unavailable": "此类问题的模块未安装",
+      "walk_without_sheet": "此巡查未放置在图纸上"
     },
     "validation": {
       "taken_at_missing": "照片“{name}”没有拍摄时间",
@@ -2747,6 +2755,18 @@
       "hazard_open_fix": "请记录一条安全巡查并将照片关联到它",
       "file_missing": "存储中缺少照片“{name}”的文件",
       "file_missing_fix": "请重新上传照片，或从备份中恢复"
+    },
+    "walk_validation": {
+      "point_off_sheet": "点 {station} 位于图纸之外",
+      "point_off_sheet_fix": "请将该点移到图纸上",
+      "heading_missing": "点 {station} 没有朝向",
+      "heading_missing_fix": "请设置全景中心所朝的方向",
+      "point_not_captured": "点 {station} 尚无照片",
+      "point_not_captured_fix": "请在此点拍摄全景",
+      "not_panorama": "点 {station} 的照片不是 360° 全景",
+      "not_panorama_fix": "请拍摄 360° 照片或将照片标记为全景",
+      "panorama_small": "点 {station} 的全景宽 {width} px，低于 {min} px",
+      "panorama_small_fix": "请使用更高的拍摄分辨率"
     }
   },
   "capital_plan": {

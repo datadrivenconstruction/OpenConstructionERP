@@ -13,6 +13,8 @@ PHOTOS_PERMISSIONS: dict[str, Role] = {
     "photos.ai.review": Role.EDITOR,
     "photos.export": Role.VIEWER,
     "photos.admin.backfill": Role.ADMIN,
+    "photos.walks.edit": Role.EDITOR,
+    "photos.walks.delete": Role.MANAGER,
 }
 
 

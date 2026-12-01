@@ -41,6 +41,9 @@ TARGET_PROJECT_SQL: dict[str, str] = {
     "diary": "SELECT project_id FROM oe_daily_diary_diary WHERE id = :id",
     "field_report": "SELECT project_id FROM oe_fieldreports_report WHERE id = :id",
     "safety_obs": "SELECT project_id FROM oe_safety_observation WHERE id = :id",
+    "progress_entry": "SELECT project_id FROM oe_progress_entry WHERE id = :id",
+    "ncr": "SELECT project_id FROM oe_ncr_ncr WHERE id = :id",
+    "rfi": "SELECT project_id FROM oe_rfi_rfi WHERE id = :id",
 }
 
 

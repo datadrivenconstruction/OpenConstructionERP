@@ -2747,7 +2747,15 @@
       "export_not_ready": "Eksporten er ikke klar ennå",
       "gps_pair": "Oppgi bredde- og lengdegrad sammen",
       "bad_ai_kinds": "Velg bildetekst, tagger, fremdrift eller fare",
-      "file_missing": "Bildefilen finnes ikke i lagringen"
+      "file_missing": "Bildefilen finnes ikke i lagringen",
+      "walk_not_found": "Befaringen ble ikke funnet",
+      "walk_point_not_found": "Fotopunktet ble ikke funnet i denne befaringen",
+      "walk_route_not_found": "Det finnes ingen befaring med denne ruten i prosjektet",
+      "walk_too_many_points": "En befaring kan ha høyst {max} punkter",
+      "walk_station_taken": "Stasjon {station} er allerede brukt i denne befaringen",
+      "walk_reorder_mismatch": "Den nye rekkefølgen må inneholde hvert punkt i befaringen nøyaktig én gang",
+      "issue_module_unavailable": "Modulen for denne sakstypen er ikke installert",
+      "walk_without_sheet": "Denne befaringen er ikke plassert på et tegningsark"
     },
     "validation": {
       "taken_at_missing": "Bildet '{name}' har ikke opptakstidspunkt",
@@ -2770,6 +2778,18 @@
       "hazard_open_fix": "Registrer en sikkerhetsobservasjon og koble bildet til den",
       "file_missing": "Filen til bildet '{name}' mangler i lagringen",
       "file_missing_fix": "Last opp bildet på nytt, eller gjenopprett det fra sikkerhetskopi"
+    },
+    "walk_validation": {
+      "point_off_sheet": "Punkt {station} ligger utenfor arket",
+      "point_off_sheet_fix": "Flytt punktet inn på tegningen",
+      "heading_missing": "Punkt {station} mangler retning",
+      "heading_missing_fix": "Angi hvor midten av panoramaet peker",
+      "point_not_captured": "Punkt {station} har ikke noe bilde ennå",
+      "point_not_captured_fix": "Ta et panorama ved dette punktet",
+      "not_panorama": "Bildet ved punkt {station} er ikke et 360°-panorama",
+      "not_panorama_fix": "Ta et 360°-bilde eller merk bildet som panorama",
+      "panorama_small": "Panoramaet ved punkt {station} er {width} px bredt, under {min} px",
+      "panorama_small_fix": "Bruk høyere opptaksoppløsning"
     }
   },
   "capital_plan": {

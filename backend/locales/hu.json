@@ -2746,7 +2746,15 @@
       "export_not_ready": "Az exportálás még nem készült el",
       "gps_pair": "A szélességet és a hosszúságot együtt adja meg",
       "bad_ai_kinds": "Válasszon: felirat, címkék, haladás vagy veszély",
-      "file_missing": "A fotó fájlja nincs a tárhelyen"
+      "file_missing": "A fotó fájlja nincs a tárhelyen",
+      "walk_not_found": "A bejárás nem található",
+      "walk_point_not_found": "A felvételi pont nem található ebben a bejárásban",
+      "walk_route_not_found": "A projektben nincs ilyen útvonalú bejárás",
+      "walk_too_many_points": "Egy bejárásnak legfeljebb {max} pontja lehet",
+      "walk_station_taken": "A(z) {station} állomás már használatban van ebben a bejárásban",
+      "walk_reorder_mismatch": "Az új sorrendnek a bejárás minden pontját pontosan egyszer kell tartalmaznia",
+      "issue_module_unavailable": "Ennek a hibatípusnak a modulja nincs telepítve",
+      "walk_without_sheet": "Ez a bejárás nincs rajzlapra helyezve"
     },
     "validation": {
       "taken_at_missing": "A(z) '{name}' fotónak nincs készítési ideje",
@@ -2769,6 +2777,18 @@
       "hazard_open_fix": "Rögzítsen biztonsági megfigyelést, és csatolja hozzá a fotót",
       "file_missing": "A(z) '{name}' fotó fájlja hiányzik a tárhelyről",
       "file_missing_fix": "Töltse fel újra a fotót, vagy állítsa vissza biztonsági mentésből"
+    },
+    "walk_validation": {
+      "point_off_sheet": "A(z) {station} pont a lapon kívül esik",
+      "point_off_sheet_fix": "Helyezze a pontot a rajzra",
+      "heading_missing": "A(z) {station} pontnak nincs iránya",
+      "heading_missing_fix": "Adja meg, merre néz a panoráma közepe",
+      "point_not_captured": "A(z) {station} pontnak még nincs fotója",
+      "point_not_captured_fix": "Készítsen panorámát ezen a ponton",
+      "not_panorama": "A(z) {station} pont fotója nem 360°-os panoráma",
+      "not_panorama_fix": "Készítsen 360°-os fotót, vagy jelölje panorámának",
+      "panorama_small": "A(z) {station} pont panorámája {width} px széles, kevesebb mint {min} px",
+      "panorama_small_fix": "Használjon nagyobb felvételi felbontást"
     }
   },
   "capital_plan": {

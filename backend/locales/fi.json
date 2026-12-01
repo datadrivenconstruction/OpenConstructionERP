@@ -2750,7 +2750,15 @@
       "export_not_ready": "Vienti ei ole vielä valmis",
       "gps_pair": "Anna leveys- ja pituusaste yhdessä",
       "bad_ai_kinds": "Valitse kuvaus, tunnisteet, edistyminen tai vaara",
-      "file_missing": "Kuvatiedosto puuttuu tallennustilasta"
+      "file_missing": "Kuvatiedosto puuttuu tallennustilasta",
+      "walk_not_found": "Työmaakierrosta ei löytynyt",
+      "walk_point_not_found": "Kuvauspistettä ei löytynyt tältä kierrokselta",
+      "walk_route_not_found": "Projektissa ei ole kierrosta tällä reitillä",
+      "walk_too_many_points": "Kierroksella voi olla enintään {max} pistettä",
+      "walk_station_taken": "Asema {station} on jo käytössä tällä kierroksella",
+      "walk_reorder_mismatch": "Uuden järjestyksen on sisällettävä jokainen kierroksen piste täsmälleen kerran",
+      "issue_module_unavailable": "Tämän poikkeamatyypin moduulia ei ole asennettu",
+      "walk_without_sheet": "Tätä kierrosta ei ole sijoitettu piirustusarkille"
     },
     "validation": {
       "taken_at_missing": "Kuvalla '{name}' ei ole ottoaikaa",
@@ -2773,6 +2781,18 @@
       "hazard_open_fix": "Kirjaa turvallisuushavainto ja linkitä kuva siihen",
       "file_missing": "Kuvan '{name}' tiedosto puuttuu tallennustilasta",
       "file_missing_fix": "Lataa kuva uudelleen tai palauta se varmuuskopiosta"
+    },
+    "walk_validation": {
+      "point_off_sheet": "Piste {station} on arkin ulkopuolella",
+      "point_off_sheet_fix": "Siirrä piste piirustukseen",
+      "heading_missing": "Pisteellä {station} ei ole suuntaa",
+      "heading_missing_fix": "Määritä, mihin panoraaman keskikohta osoittaa",
+      "point_not_captured": "Pisteellä {station} ei ole vielä kuvaa",
+      "point_not_captured_fix": "Ota panoraama tässä pisteessä",
+      "not_panorama": "Pisteen {station} kuva ei ole 360°-panoraama",
+      "not_panorama_fix": "Ota 360°-kuva tai merkitse kuva panoraamaksi",
+      "panorama_small": "Pisteen {station} panoraama on {width} px leveä, alle {min} px",
+      "panorama_small_fix": "Käytä suurempaa kuvausresoluutiota"
     }
   },
   "capital_plan": {

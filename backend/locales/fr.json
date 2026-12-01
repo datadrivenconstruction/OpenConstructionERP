@@ -2723,7 +2723,15 @@
       "export_not_ready": "L'export n'est pas encore prêt",
       "gps_pair": "Renseignez ensemble la latitude et la longitude",
       "bad_ai_kinds": "Choisissez légende, étiquettes, avancement ou danger",
-      "file_missing": "Le fichier de la photo est absent du stockage"
+      "file_missing": "Le fichier de la photo est absent du stockage",
+      "walk_not_found": "Visite de chantier introuvable",
+      "walk_point_not_found": "Point de prise de vue introuvable dans cette visite",
+      "walk_route_not_found": "Aucune visite avec ce parcours dans le projet",
+      "walk_too_many_points": "Une visite peut compter au plus {max} points",
+      "walk_station_taken": "La station {station} est déjà utilisée dans cette visite",
+      "walk_reorder_mismatch": "Le nouvel ordre doit lister chaque point de la visite exactement une fois",
+      "issue_module_unavailable": "Le module de ce type de problème n'est pas installé",
+      "walk_without_sheet": "Cette visite n'est pas placée sur une feuille de plan"
     },
     "validation": {
       "taken_at_missing": "La photo '{name}' n'a pas d'heure de prise de vue",
@@ -2746,6 +2754,18 @@
       "hazard_open_fix": "Enregistrez une observation de sécurité et liez-y la photo",
       "file_missing": "Le fichier de la photo '{name}' est absent du stockage",
       "file_missing_fix": "Téléversez à nouveau la photo ou restaurez-la depuis une sauvegarde"
+    },
+    "walk_validation": {
+      "point_off_sheet": "Le point {station} est en dehors de la feuille",
+      "point_off_sheet_fix": "Déplacez le point sur le plan",
+      "heading_missing": "Le point {station} n'a pas d'orientation",
+      "heading_missing_fix": "Indiquez la direction du centre du panorama",
+      "point_not_captured": "Le point {station} n'a pas encore de photo",
+      "point_not_captured_fix": "Prenez un panorama à ce point",
+      "not_panorama": "La photo du point {station} n'est pas un panorama 360°",
+      "not_panorama_fix": "Prenez une photo 360° ou marquez la photo comme panorama",
+      "panorama_small": "Le panorama du point {station} fait {width} px de large, moins de {min} px",
+      "panorama_small_fix": "Utilisez une résolution de capture plus élevée"
     }
   },
   "capital_plan": {

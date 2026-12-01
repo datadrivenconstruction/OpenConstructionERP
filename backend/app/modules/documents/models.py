@@ -212,6 +212,10 @@ class ProjectPhoto(Base):
     location_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, default=None)
     zone: Mapped[str | None] = mapped_column(String(128), nullable=True, default=None)
     is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    # 360 capture (migration cde_n7): detected on upload from the 2:1 ratio or the XMP projection type.
+    is_panorama: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    projection: Mapped[str | None] = mapped_column(String(24), nullable=True, default=None)
+    preview_path: Mapped[str | None] = mapped_column(String(500), nullable=True, default=None)
 
     def __repr__(self) -> str:
         return f"<ProjectPhoto {self.filename} ({self.category})>"

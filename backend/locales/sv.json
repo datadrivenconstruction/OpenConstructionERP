@@ -2746,7 +2746,15 @@
       "export_not_ready": "Exporten är inte klar än",
       "gps_pair": "Ange latitud och longitud tillsammans",
       "bad_ai_kinds": "Välj bildtext, taggar, framsteg eller fara",
-      "file_missing": "Bildfilen finns inte i lagringen"
+      "file_missing": "Bildfilen finns inte i lagringen",
+      "walk_not_found": "Platsbesöket hittades inte",
+      "walk_point_not_found": "Fotopunkten hittades inte i detta platsbesök",
+      "walk_route_not_found": "Det finns inget platsbesök med denna rutt i projektet",
+      "walk_too_many_points": "Ett platsbesök kan ha högst {max} punkter",
+      "walk_station_taken": "Station {station} används redan i detta platsbesök",
+      "walk_reorder_mismatch": "Den nya ordningen måste innehålla varje punkt i besöket exakt en gång",
+      "issue_module_unavailable": "Modulen för denna ärendetyp är inte installerad",
+      "walk_without_sheet": "Detta platsbesök är inte placerat på ett ritningsblad"
     },
     "validation": {
       "taken_at_missing": "Bilden '{name}' saknar tagningstid",
@@ -2769,6 +2777,18 @@
       "hazard_open_fix": "Registrera en säkerhetsobservation och koppla bilden till den",
       "file_missing": "Filen för bilden '{name}' saknas i lagringen",
       "file_missing_fix": "Ladda upp bilden igen eller återställ den från en säkerhetskopia"
+    },
+    "walk_validation": {
+      "point_off_sheet": "Punkt {station} ligger utanför bladet",
+      "point_off_sheet_fix": "Flytta punkten till ritningen",
+      "heading_missing": "Punkt {station} saknar riktning",
+      "heading_missing_fix": "Ange vart panoramats mitt pekar",
+      "point_not_captured": "Punkt {station} har inget foto än",
+      "point_not_captured_fix": "Ta ett panorama vid denna punkt",
+      "not_panorama": "Fotot vid punkt {station} är inte ett 360°-panorama",
+      "not_panorama_fix": "Ta ett 360°-foto eller markera fotot som panorama",
+      "panorama_small": "Panoramat vid punkt {station} är {width} px brett, under {min} px",
+      "panorama_small_fix": "Använd en högre upplösning"
     }
   },
   "capital_plan": {

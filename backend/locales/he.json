@@ -2749,7 +2749,15 @@
       "export_not_ready": "הייצוא עדיין לא מוכן",
       "gps_pair": "הגדירו קו רוחב וקו אורך יחד",
       "bad_ai_kinds": "בחרו כיתוב, תגיות, התקדמות או סיכון",
-      "file_missing": "קובץ התמונה חסר באחסון"
+      "file_missing": "קובץ התמונה חסר באחסון",
+      "walk_not_found": "סיור האתר לא נמצא",
+      "walk_point_not_found": "נקודת הצילום לא נמצאה בסיור זה",
+      "walk_route_not_found": "אין בפרויקט סיור עם מסלול זה",
+      "walk_too_many_points": "סיור יכול לכלול לכל היותר {max} נקודות",
+      "walk_station_taken": "התחנה {station} כבר בשימוש בסיור זה",
+      "walk_reorder_mismatch": "הסדר החדש חייב לכלול כל נקודה בסיור פעם אחת בדיוק",
+      "issue_module_unavailable": "המודול לסוג תקלה זה אינו מותקן",
+      "walk_without_sheet": "סיור זה אינו ממוקם על גיליון שרטוט"
     },
     "validation": {
       "taken_at_missing": "לתמונה '{name}' אין שעת צילום",
@@ -2772,6 +2780,18 @@
       "hazard_open_fix": "רשמו תצפית בטיחות וקשרו אליה את התמונה",
       "file_missing": "קובץ התמונה '{name}' חסר באחסון",
       "file_missing_fix": "העלו את התמונה שוב או שחזרו אותה מגיבוי"
+    },
+    "walk_validation": {
+      "point_off_sheet": "הנקודה {station} נמצאת מחוץ לגיליון",
+      "point_off_sheet_fix": "העבירו את הנקודה אל השרטוט",
+      "heading_missing": "לנקודה {station} אין כיוון",
+      "heading_missing_fix": "הגדירו לאן פונה מרכז הפנורמה",
+      "point_not_captured": "לנקודה {station} אין עדיין תמונה",
+      "point_not_captured_fix": "צלמו פנורמה בנקודה זו",
+      "not_panorama": "התמונה בנקודה {station} אינה פנורמת 360°",
+      "not_panorama_fix": "צלמו תמונת 360° או סמנו את התמונה כפנורמה",
+      "panorama_small": "רוחב הפנורמה בנקודה {station} הוא {width} פיקסלים, פחות מ-{min}",
+      "panorama_small_fix": "השתמשו ברזולוציית צילום גבוהה יותר"
     }
   },
   "capital_plan": {

@@ -2758,7 +2758,15 @@
       "export_not_ready": "Hindi pa handa ang export",
       "gps_pair": "Itakda nang magkasama ang latitude at longitude",
       "bad_ai_kinds": "Pumili ng caption, tags, progreso o panganib",
-      "file_missing": "Wala sa storage ang file ng larawan"
+      "file_missing": "Wala sa storage ang file ng larawan",
+      "walk_not_found": "Hindi nahanap ang site walk",
+      "walk_point_not_found": "Hindi nahanap ang capture point sa walk na ito",
+      "walk_route_not_found": "Walang walk na may ganitong ruta sa proyekto",
+      "walk_too_many_points": "Hanggang {max} point lamang ang maaaring nasa isang walk",
+      "walk_station_taken": "Ginagamit na ang istasyong {station} sa walk na ito",
+      "walk_reorder_mismatch": "Dapat isama ng bagong ayos ang bawat point ng walk nang eksaktong isang beses",
+      "issue_module_unavailable": "Hindi naka-install ang module para sa ganitong uri ng isyu",
+      "walk_without_sheet": "Hindi nakalagay ang walk na ito sa isang drawing sheet"
     },
     "validation": {
       "taken_at_missing": "Walang oras ng pagkuha ang larawang '{name}'",
@@ -2781,6 +2789,18 @@
       "hazard_open_fix": "Magtala ng obserbasyon sa kaligtasan at i-link ang larawan dito",
       "file_missing": "Nawawala sa storage ang file ng larawang '{name}'",
       "file_missing_fix": "I-upload ulit ang larawan o ibalik mula sa backup"
+    },
+    "walk_validation": {
+      "point_off_sheet": "Nasa labas ng sheet ang point {station}",
+      "point_off_sheet_fix": "Ilipat ang point sa drawing",
+      "heading_missing": "Walang direksyon ang point {station}",
+      "heading_missing_fix": "Itakda kung saan nakaharap ang gitna ng panorama",
+      "point_not_captured": "Wala pang larawan ang point {station}",
+      "point_not_captured_fix": "Kumuha ng panorama sa point na ito",
+      "not_panorama": "Hindi 360° panorama ang larawan sa point {station}",
+      "not_panorama_fix": "Kumuha ng 360° na larawan o markahan ang larawan bilang panorama",
+      "panorama_small": "{width} px ang lapad ng panorama sa point {station}, mas mababa sa {min} px",
+      "panorama_small_fix": "Gumamit ng mas mataas na resolusyon sa pagkuha"
     }
   },
   "capital_plan": {

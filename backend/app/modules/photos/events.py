@@ -5,6 +5,8 @@
 Published (all after commit, ``source_module="oe_photos"``):
     photos.photo.created | photos.photo.updated | photos.photo.archived
     photos.link.added | photos.ai.suggested | photos.ai.accepted
+    photos.site_walk.created | photos.site_walk.completed | photos.site_walk.deleted
+    photos.site_walk.point_captured | photos.site_walk.issue_raised
 
 Subscribed, to index photos other modules hold as soon as they appear:
     daily_diary.photo.registered      - one diary photo row

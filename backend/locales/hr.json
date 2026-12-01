@@ -2747,7 +2747,15 @@
       "export_not_ready": "Izvoz još nije spreman",
       "gps_pair": "Unesite zemljopisnu širinu i dužinu zajedno",
       "bad_ai_kinds": "Odaberite opis, oznake, napredak ili opasnost",
-      "file_missing": "Datoteka fotografije nije u pohrani"
+      "file_missing": "Datoteka fotografije nije u pohrani",
+      "walk_not_found": "Obilazak gradilišta nije pronađen",
+      "walk_point_not_found": "Točka snimanja nije pronađena u ovom obilasku",
+      "walk_route_not_found": "U projektu ne postoji obilazak s ovom rutom",
+      "walk_too_many_points": "Obilazak može imati najviše {max} točaka",
+      "walk_station_taken": "Stanica {station} već se koristi u ovom obilasku",
+      "walk_reorder_mismatch": "Novi redoslijed mora sadržavati svaku točku obilaska točno jednom",
+      "issue_module_unavailable": "Modul za ovu vrstu problema nije instaliran",
+      "walk_without_sheet": "Ovaj obilazak nije postavljen na list nacrta"
     },
     "validation": {
       "taken_at_missing": "Fotografija '{name}' nema vrijeme snimanja",
@@ -2770,6 +2778,18 @@
       "hazard_open_fix": "Zabilježite zapažanje o sigurnosti i povežite fotografiju s njim",
       "file_missing": "Datoteka fotografije '{name}' nedostaje u pohrani",
       "file_missing_fix": "Ponovno prenesite fotografiju ili je vratite iz sigurnosne kopije"
+    },
+    "walk_validation": {
+      "point_off_sheet": "Točka {station} nalazi se izvan lista",
+      "point_off_sheet_fix": "Premjestite točku na nacrt",
+      "heading_missing": "Točka {station} nema smjer",
+      "heading_missing_fix": "Postavite kamo gleda središte panorame",
+      "point_not_captured": "Točka {station} još nema fotografiju",
+      "point_not_captured_fix": "Snimite panoramu na ovoj točki",
+      "not_panorama": "Fotografija na točki {station} nije panorama 360°",
+      "not_panorama_fix": "Snimite fotografiju 360° ili je označite kao panoramu",
+      "panorama_small": "Panorama na točki {station} široka je {width} px, manje od {min} px",
+      "panorama_small_fix": "Koristite veću razlučivost snimanja"
     }
   },
   "capital_plan": {

@@ -11,10 +11,18 @@ DATA_PATHS = DataPaths(
         Entity("PhotoCompare", label="data_paths.entity.photo_compare"),
         Entity("PhotoAISuggestion", label="data_paths.entity.photo_ai_suggestion"),
         Entity("PhotoLink", label="data_paths.entity.photo_link"),
+        Entity("PhotoSiteWalk", label="data_paths.entity.photo_site_walk"),
+        Entity("PhotoSiteWalkPoint", label="data_paths.entity.photo_site_walk_point"),
     ),
     inputs=(
         DataPath(
             "oe_documents", "PhotoAlbum", via="PhotoAlbum.cover_photo_id", label="data_paths.entity.project_photo"
+        ),
+        DataPath(
+            "oe_documents",
+            "PhotoSiteWalkPoint",
+            via="PhotoSiteWalkPoint.photo_id",
+            label="data_paths.entity.photo_site_walk_point",
         ),
     ),
 )

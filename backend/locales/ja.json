@@ -2742,7 +2742,15 @@
       "export_not_ready": "エクスポートはまだ準備できていません",
       "gps_pair": "緯度と経度は両方まとめて指定してください",
       "bad_ai_kinds": "キャプション、タグ、進捗、危険のいずれかを選んでください",
-      "file_missing": "写真ファイルがストレージにありません"
+      "file_missing": "写真ファイルがストレージにありません",
+      "walk_not_found": "現場巡回が見つかりません",
+      "walk_point_not_found": "この巡回に撮影ポイントが見つかりません",
+      "walk_route_not_found": "このルートの巡回はプロジェクトにありません",
+      "walk_too_many_points": "巡回のポイントは最大 {max} 個です",
+      "walk_station_taken": "ステーション {station} はこの巡回で既に使用されています",
+      "walk_reorder_mismatch": "新しい順序には巡回の全ポイントをちょうど1回ずつ含める必要があります",
+      "issue_module_unavailable": "この種類の課題のモジュールがインストールされていません",
+      "walk_without_sheet": "この巡回は図面シートに配置されていません"
     },
     "validation": {
       "taken_at_missing": "写真「{name}」には撮影日時がありません",
@@ -2765,6 +2773,18 @@
       "hazard_open_fix": "安全観察を記録し、写真をリンクしてください",
       "file_missing": "写真「{name}」のファイルがストレージにありません",
       "file_missing_fix": "写真を再アップロードするか、バックアップから復元してください"
+    },
+    "walk_validation": {
+      "point_off_sheet": "ポイント {station} はシートの外にあります",
+      "point_off_sheet_fix": "ポイントを図面上に移動してください",
+      "heading_missing": "ポイント {station} に方位がありません",
+      "heading_missing_fix": "パノラマ中心が向く方向を設定してください",
+      "point_not_captured": "ポイント {station} にはまだ写真がありません",
+      "point_not_captured_fix": "このポイントでパノラマを撮影してください",
+      "not_panorama": "ポイント {station} の写真は360°パノラマではありません",
+      "not_panorama_fix": "360°写真を撮影するか、写真をパノラマとして指定してください",
+      "panorama_small": "ポイント {station} のパノラマは幅 {width} px で、{min} px 未満です",
+      "panorama_small_fix": "より高い撮影解像度を使用してください"
     }
   },
   "capital_plan": {

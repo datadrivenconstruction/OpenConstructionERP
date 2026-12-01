@@ -2721,7 +2721,15 @@
       "export_not_ready": "De export is nog niet klaar",
       "gps_pair": "Geef breedtegraad en lengtegraad samen op",
       "bad_ai_kinds": "Kies bijschrift, tags, voortgang of gevaar",
-      "file_missing": "Het fotobestand staat niet in de opslag"
+      "file_missing": "Het fotobestand staat niet in de opslag",
+      "walk_not_found": "Rondgang niet gevonden",
+      "walk_point_not_found": "Opnamepunt niet gevonden in deze rondgang",
+      "walk_route_not_found": "Er is geen rondgang met deze route in het project",
+      "walk_too_many_points": "Een rondgang kan maximaal {max} punten hebben",
+      "walk_station_taken": "Station {station} wordt al gebruikt in deze rondgang",
+      "walk_reorder_mismatch": "De nieuwe volgorde moet elk punt van de rondgang precies één keer bevatten",
+      "issue_module_unavailable": "De module voor dit type melding is niet geïnstalleerd",
+      "walk_without_sheet": "Deze rondgang is niet op een tekeningblad geplaatst"
     },
     "validation": {
       "taken_at_missing": "Foto '{name}' heeft geen opnametijd",
@@ -2744,6 +2752,18 @@
       "hazard_open_fix": "Leg een veiligheidsobservatie vast en koppel de foto eraan",
       "file_missing": "Het bestand van foto '{name}' ontbreekt in de opslag",
       "file_missing_fix": "Upload de foto opnieuw of herstel hem vanuit een back-up"
+    },
+    "walk_validation": {
+      "point_off_sheet": "Punt {station} ligt buiten het blad",
+      "point_off_sheet_fix": "Verplaats het punt naar de tekening",
+      "heading_missing": "Punt {station} heeft geen kijkrichting",
+      "heading_missing_fix": "Stel in welke kant het midden van het panorama op wijst",
+      "point_not_captured": "Punt {station} heeft nog geen foto",
+      "point_not_captured_fix": "Maak op dit punt een panorama",
+      "not_panorama": "De foto bij punt {station} is geen 360°-panorama",
+      "not_panorama_fix": "Maak een 360°-foto of markeer de foto als panorama",
+      "panorama_small": "Het panorama bij punt {station} is {width} px breed, minder dan {min} px",
+      "panorama_small_fix": "Gebruik een hogere opnameresolutie"
     }
   },
   "capital_plan": {

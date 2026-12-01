@@ -2750,7 +2750,15 @@
       "export_not_ready": "Ekspor belum siap",
       "gps_pair": "Isi lintang dan bujur bersamaan",
       "bad_ai_kinds": "Pilih keterangan, tag, progres, atau bahaya",
-      "file_missing": "File foto tidak ada di penyimpanan"
+      "file_missing": "File foto tidak ada di penyimpanan",
+      "walk_not_found": "Inspeksi lapangan tidak ditemukan",
+      "walk_point_not_found": "Titik pengambilan foto tidak ditemukan di inspeksi ini",
+      "walk_route_not_found": "Tidak ada inspeksi dengan rute ini di proyek",
+      "walk_too_many_points": "Satu inspeksi dapat memiliki paling banyak {max} titik",
+      "walk_station_taken": "Stasiun {station} sudah dipakai di inspeksi ini",
+      "walk_reorder_mismatch": "Urutan baru harus memuat setiap titik inspeksi tepat satu kali",
+      "issue_module_unavailable": "Modul untuk jenis masalah ini tidak terpasang",
+      "walk_without_sheet": "Inspeksi ini tidak ditempatkan pada lembar gambar"
     },
     "validation": {
       "taken_at_missing": "Foto '{name}' tidak memiliki waktu pengambilan",
@@ -2773,6 +2781,18 @@
       "hazard_open_fix": "Catat observasi keselamatan dan tautkan foto ke sana",
       "file_missing": "File foto '{name}' tidak ada di penyimpanan",
       "file_missing_fix": "Unggah ulang foto atau pulihkan dari cadangan"
+    },
+    "walk_validation": {
+      "point_off_sheet": "Titik {station} berada di luar lembar",
+      "point_off_sheet_fix": "Pindahkan titik ke gambar",
+      "heading_missing": "Titik {station} tidak memiliki arah",
+      "heading_missing_fix": "Tetapkan arah yang dihadapi pusat panorama",
+      "point_not_captured": "Titik {station} belum memiliki foto",
+      "point_not_captured_fix": "Ambil panorama di titik ini",
+      "not_panorama": "Foto di titik {station} bukan panorama 360°",
+      "not_panorama_fix": "Ambil foto 360° atau tandai foto sebagai panorama",
+      "panorama_small": "Panorama di titik {station} lebarnya {width} px, kurang dari {min} px",
+      "panorama_small_fix": "Gunakan resolusi pengambilan yang lebih tinggi"
     }
   },
   "capital_plan": {
