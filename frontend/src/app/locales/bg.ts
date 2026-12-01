@@ -44857,6 +44857,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Мащаб",
+  "takeoff_viewer.upload_kept_local": "Не е качено: този PDF и измерванията му остават само в този браузър",
     "subcontractors.insights.status_pending": "Чакащо",
     "subcontractors.insights.status_approved": "Одобрено",
     "subcontractors.insights.status_suspended": "Спряно",

@@ -44856,6 +44856,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Zoom",
+  "takeoff_viewer.upload_kept_local": "Nicht hochgeladen: Dieses PDF und seine Messungen bleiben nur in diesem Browser",
     "viewerTools.walk_joystick": "Geh-Joystick",
     "bim.install_status_legend_title": "Installationsstatus Legende",
     "bim.install_status_installed": "Installiert",

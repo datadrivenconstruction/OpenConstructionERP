@@ -44878,6 +44878,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Zoom",
+  "takeoff_viewer.upload_kept_local": "Ikke lastet opp: denne PDF-en og målingene blir værende i denne nettleseren",
     "rfi.insights.f_age": "Dager åpne",
     "rfi.insights.f_open": "Åpen",
     "rfi.insights.f_overdue": "Forfalt",

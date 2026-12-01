@@ -44510,6 +44510,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Perbesar",
+  "takeoff_viewer.upload_kept_local": "Tidak diunggah: PDF ini dan pengukurannya hanya tersimpan di browser ini",
     "insights.agg_min": "Min",
     "insights.agg_max": "Maks",
     "insights.by_join": "{{measure}} berdasarkan {{dimension}}",

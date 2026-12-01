@@ -44834,6 +44834,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Zoomen",
+  "takeoff_viewer.upload_kept_local": "Niet geüpload: deze pdf en de metingen blijven in deze browser",
     "viewerTools.walk_joystick": "Loop joystick",
     "rfi.insights.f_age": "Dagen open",
     "rfi.insights.f_open": "Open",

@@ -71,6 +71,7 @@ import clsx from 'clsx';
 import { useToastStore } from '../../stores/useToastStore';
 import { useProjectContextStore } from '../../stores/useProjectContextStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { uploadTakeoffPdf } from './uploadTakeoffPdf';
 import { usePreferencesStore } from '../../stores/usePreferencesStore';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ErrorState } from '@/shared/ui/ErrorState';
@@ -1275,17 +1276,34 @@ export default function TakeoffViewerModule({
     const file = e.target.files?.[0];
     if (!file) return;
     setIsLoading(true);
+    const projectId = activeProjectId || docProjectId;
     try {
-      const arrayBuffer = await file.arrayBuffer();
+      // With a project, the file becomes a server document before the first
+      // measurement, so measurements sync instead of living in one browser.
+      const [arrayBuffer, uploaded] = await Promise.all([
+        file.arrayBuffer(),
+        projectId
+          ? uploadTakeoffPdf(file, projectId).catch((err: unknown) => {
+              addToast({
+                type: 'warning',
+                title: t('takeoff_viewer.upload_kept_local', { defaultValue: 'Not uploaded: this PDF and its measurements stay in this browser' }),
+                message: err instanceof Error ? err.message : undefined,
+              });
+              return null;
+            })
+          : Promise.resolve(null),
+      ]);
       const doc = await openPdf(arrayBuffer).promise;
       setPdfDoc(doc);
       setTotalPages(doc.numPages);
       setCurrentPage(1);
       setFileName(file.name); // Triggers persistence hook to load saved measurements
-      // A freshly dropped local file has no server document UUID yet (issue
-      // #238): clear the id so the persistence hook keeps it local-only and
-      // never syncs filename-keyed rows to the server.
-      setDocumentId(null);
+      // Without a server document the id stays null (issue #238), so the
+      // persistence hook keeps filename-keyed rows local-only.
+      setDocumentId(uploaded?.id ?? null);
+      if (uploaded) {
+        void queryClient.invalidateQueries({ queryKey: ['takeoff-documents'] });
+      }
       setActivePoints([]);
       undoStackRef.current = [];
       redoStackRef.current = [];
@@ -1308,7 +1326,7 @@ export default function TakeoffViewerModule({
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [activeProjectId, docProjectId, queryClient, addToast, t]);
 
   /* ── Reset cross-page in-progress state on page change ───────────
    * Without this, an in-progress drawing (one click placed) on page 1,

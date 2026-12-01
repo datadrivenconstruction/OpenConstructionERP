@@ -43774,6 +43774,7 @@ const resource = {
     "takeoff_viewer.export_csv_short": "CSV",
     "takeoff_viewer.export_pdf_short": "PDF",
     "takeoff_viewer.zoom_menu": "زوم",
+    "takeoff_viewer.upload_kept_local": "اپ لوڈ نہیں ہوا: یہ PDF اور اس کی پیمائشیں صرف اسی براؤزر میں رہیں گی",
     "viewerTools.walk_joystick": "چلنے کا joystick",
     "bim.install_status_legend_title": "انسٹال اسٹیٹس",
     "bim.install_status_installed": "انسٹال شدہ",

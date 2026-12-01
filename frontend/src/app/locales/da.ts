@@ -44786,6 +44786,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Zoom",
+  "takeoff_viewer.upload_kept_local": "Ikke uploadet: denne PDF og dens opmålinger bliver i denne browser",
     "viewerTools.walk_joystick": "Gå-joystick",
     "bim.install_status_legend_title": "Installationsstatus",
   "bim.color_palette_fire_rating": "Brandklasse (F30 / F60 / F90)",

@@ -45158,6 +45158,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Zoom",
+  "takeoff_viewer.upload_kept_local": "Non caricato: questo PDF e le sue misurazioni restano in questo browser",
     "subcontractors.insights.status_pending": "In attesa",
     "subcontractors.insights.status_approved": "Approvato",
     "subcontractors.insights.status_suspended": "Sospeso",

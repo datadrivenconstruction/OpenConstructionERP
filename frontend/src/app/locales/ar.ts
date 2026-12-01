@@ -45746,6 +45746,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "التكبير",
+  "takeoff_viewer.upload_kept_local": "لم يتم الرفع: يبقى ملف PDF هذا وقياساته في هذا المتصفح فقط",
     "viewerTools.walk_joystick": "عصا التحكم للمشي",
     "bim.install_status_legend_title": "حالة التركيب",
     "bim.install_status_installed": "مركب",

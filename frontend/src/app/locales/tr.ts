@@ -45293,6 +45293,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Yakınlaştırma",
+  "takeoff_viewer.upload_kept_local": "Yüklenmedi: bu PDF ve ölçümleri yalnızca bu tarayıcıda kalır",
     "viewerTools.walk_joystick": "Yürüme kumandası",
     "subcontractors.insights.status_pending": "Beklemede",
     "subcontractors.insights.status_approved": "Onaylandı",

@@ -42406,6 +42406,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Zoom",
+  "takeoff_viewer.upload_kept_local": "No se subió: este PDF y sus mediciones se quedan en este navegador",
     "viewerTools.walk_hint_overlay": "Mantenga presionado el botón izquierdo del mouse y arrastre para mirar · WASD/flechas para moverse · Espacio/Shift arriba/abajo · Esc para salir",
     "viewerTools.walk_joystick": "Joystick de caminata",
     "bim.install_status_legend_title": "Estado de instalación",

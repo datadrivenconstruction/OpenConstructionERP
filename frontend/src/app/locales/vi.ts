@@ -44662,6 +44662,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Thu phóng",
+  "takeoff_viewer.upload_kept_local": "Chưa tải lên: PDF này và các số đo của nó chỉ nằm trong trình duyệt này",
     "rfi.insights.f_age": "Số ngày mở",
     "rfi.insights.f_open": "Mở",
     "rfi.insights.f_overdue": "Quá hạn",

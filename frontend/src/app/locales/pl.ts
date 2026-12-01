@@ -45774,6 +45774,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Powiększenie",
+  "takeoff_viewer.upload_kept_local": "Nie przesłano: ten PDF i jego pomiary zostają w tej przeglądarce",
     "insights.agg_min": "Min",
     "insights.agg_max": "Max",
     "insights.by_join": "{{measure}} wg {{dimension}}",

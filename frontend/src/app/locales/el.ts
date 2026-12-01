@@ -43655,6 +43655,7 @@ const resource = {
     "takeoff_viewer.export_csv_short": "CSV",
     "takeoff_viewer.export_pdf_short": "PDF",
     "takeoff_viewer.zoom_menu": "Μεγέθυνση",
+    "takeoff_viewer.upload_kept_local": "Δεν μεταφορτώθηκε: αυτό το PDF και οι μετρήσεις του μένουν μόνο σε αυτόν τον περιηγητή",
     "viewerTools.walk_joystick": "Χειριστήριο βάδισης",
     "bim.install_status_legend_title": "Κατάσταση εγκατάστασης",
     "bim.install_status_installed": "Εγκαταστάθηκε",

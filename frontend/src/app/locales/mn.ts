@@ -44417,6 +44417,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Томруулах",
+  "takeoff_viewer.upload_kept_local": "Байршуулаагүй: энэ PDF болон түүний хэмжилтүүд зөвхөн энэ хөтөчид үлдэнэ",
     "bim.ctx_multi_header": "{{count}} элемент сонгогдсон",
     "bim.ctx_zoom": "Элемент рүү томруулах",
     "bim.ctx_copy_props": "Өмчийг хуулах",

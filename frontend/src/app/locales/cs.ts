@@ -45298,6 +45298,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Přiblížení",
+  "takeoff_viewer.upload_kept_local": "Nenahráno: toto PDF a jeho měření zůstávají v tomto prohlížeči",
     "rfi.insights.f_age": "Dní otevřeno",
     "rfi.insights.f_open": "Otevřené",
     "rfi.insights.f_overdue": "Po termínu",

@@ -44791,6 +44791,7 @@ const resource = {
     "takeoff_viewer.export_csv_short": "CSV",
     "takeoff_viewer.export_pdf_short": "PDF",
     "takeoff_viewer.zoom_menu": "Masshtab",
+    "takeoff_viewer.upload_kept_local": "Yuklanmadi: bu PDF va uning o‘lchovlari faqat shu brauzerda qoladi",
     "viewerTools.walk_joystick": "Yurish dastagi",
     "bim.install_status_legend_title": "Oʻrnatish holati",
     "bim.install_status_installed": "Oʻrnatilgan",

@@ -3545,6 +3545,7 @@ const resource = {
     "takeoff.delete_document_title": "Delete this document?",
     "takeoff.delete_document_message": "The PDF and its measurements are deleted on the server for everyone on the project.",
     "takeoff.delete_document_failed": "The document was not deleted",
+    "takeoff_viewer.upload_kept_local": "Not uploaded: this PDF and its measurements stay in this browser",
   }
 } as { translation: Record<string, string> };
 

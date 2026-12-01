@@ -44733,6 +44733,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Zoomaus",
+  "takeoff_viewer.upload_kept_local": "Ei ladattu: tämä PDF ja sen mittaukset jäävät vain tähän selaimeen",
     "viewerTools.walk_joystick": "Kävelytikkuohjain",
     "subcontractors.insights.status_pending": "Odottaa",
     "subcontractors.insights.status_approved": "Hyväksytty",

@@ -39327,6 +39327,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Zoom",
+  "takeoff_viewer.upload_kept_local": "Not uploaded: this PDF and its measurements stay in this browser",
     "regional.preview": "Preview",
     "regional.positions": "positions",
     "regional.show_less": "Show less",

@@ -42468,6 +42468,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Zoom",
+  "takeoff_viewer.upload_kept_local": "No se ha subido: este PDF y sus mediciones se quedan en este navegador",
     "viewerTools.walk_joystick": "Joystick de paseo",
     "bim.install_status_legend_title": "Leyenda estado instalación",
   "bim.color_palette_fire_rating": "Resistencia al fuego (F30 / F60 / F90)",

@@ -44608,6 +44608,7 @@ const resource = {
     "takeoff_viewer.export_csv_short": "CSV",
     "takeoff_viewer.export_pdf_short": "PDF",
     "takeoff_viewer.zoom_menu": "Nagyítás",
+    "takeoff_viewer.upload_kept_local": "Nincs feltöltve: ez a PDF és a mérései csak ebben a böngészőben maradnak",
     "viewerTools.walk_joystick": "Séta-joystick",
     "bim.install_status_legend_title": "Telepítési állapot",
     "bim.color_palette_fire_rating": "Tűzállósági fokozat (F30 / F60 / F90)",

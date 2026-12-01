@@ -44608,6 +44608,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "ズーム",
+  "takeoff_viewer.upload_kept_local": "アップロードされていません: この PDF と測定値はこのブラウザーにのみ保存されます",
     "subcontractors.insights.status_pending": "保留",
     "subcontractors.insights.status_approved": "承認済",
     "subcontractors.insights.status_suspended": "一時停止",

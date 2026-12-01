@@ -39065,6 +39065,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Масштаб",
+  "takeoff_viewer.upload_kept_local": "Жүктөлгөн жок: бул PDF жана анын өлчөөлөрү ушул браузерде гана калат",
     "regional.preview": "Алдын ала кароо",
     "regional.positions": "позициялар",
     "regional.show_less": "Азыраак көрсөтүү",

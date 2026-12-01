@@ -44866,6 +44866,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Zooma",
+  "takeoff_viewer.upload_kept_local": "Inte uppladdad: denna PDF och dess mätningar stannar i den här webbläsaren",
     "viewerTools.walk_joystick": "Gå-kontroller",
     "bim.install_status_legend_title": "Installationsstatus",
   "bim.color_palette_fire_rating": "Brandmotstånd (F30 / F60 / F90)",

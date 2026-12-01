@@ -45500,6 +45500,7 @@ const resource = {
     "takeoff_viewer.export_csv_short": "CSV",
     "takeoff_viewer.export_pdf_short": "PDF",
     "takeoff_viewer.zoom_menu": "Масштаб",
+    "takeoff_viewer.upload_kept_local": "Не завантажено: цей PDF і його виміри залишаються лише в цьому браузері",
     "viewerTools.walk_joystick": "Джойстик ходьби",
     "bim.install_status_legend_title": "Статус встановлення",
     "bim.install_status_installed": "Встановлено",

@@ -44596,6 +44596,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "확대/축소",
+  "takeoff_viewer.upload_kept_local": "업로드되지 않음: 이 PDF와 측정값은 이 브라우저에만 남습니다",
     "viewerTools.walk_joystick": "걷기 조이스틱",
     "bim.install_status_legend_title": "설치 상태",
   "bim.color_palette_fire_rating": "내화 등급(F30/F60/F90)",

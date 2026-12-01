@@ -43667,6 +43667,7 @@ const resource = {
     "takeoff_viewer.export_csv_short": "CSV",
     "takeoff_viewer.export_pdf_short": "PDF",
     "takeoff_viewer.zoom_menu": "জুম",
+    "takeoff_viewer.upload_kept_local": "আপলোড হয়নি: এই PDF ও এর পরিমাপ শুধু এই ব্রাউজারেই থাকবে",
     "viewerTools.walk_joystick": "ওয়াক জয়স্টিক",
     "bim.install_status_legend_title": "ইনস্টলের স্ট্যাটাস",
     "bim.install_status_installed": "ইনস্টল হয়েছে",

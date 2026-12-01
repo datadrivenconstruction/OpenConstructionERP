@@ -44387,6 +44387,7 @@ const resource = {
     "takeoff_viewer.export_csv_short": "CSV",
     "takeoff_viewer.export_pdf_short": "PDF",
     "takeoff_viewer.zoom_menu": "縮放",
+    "takeoff_viewer.upload_kept_local": "未上載：此 PDF 及其量度只保存在此瀏覽器中",
     "site_supervision.no_date": "未設定日期",
     "site_supervision.conduct": "進行",
     "site_supervision.report": "報告",

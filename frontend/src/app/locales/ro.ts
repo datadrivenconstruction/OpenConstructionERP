@@ -45104,6 +45104,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Zoom",
+  "takeoff_viewer.upload_kept_local": "Neîncărcat: acest PDF și măsurătorile lui rămân doar în acest browser",
     "viewerTools.walk_joystick": "Joystick de mers",
     "rfi.insights.f_age": "Zile deschise",
     "rfi.insights.f_open": "Deschis",

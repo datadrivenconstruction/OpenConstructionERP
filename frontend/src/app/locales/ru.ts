@@ -44962,6 +44962,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Масштаб",
+  "takeoff_viewer.upload_kept_local": "Не загружено: этот PDF и его замеры остаются только в этом браузере",
     "site_supervision.no_date": "Дата не установлена",
     "site_supervision.conduct": "Провести",
     "site_supervision.report": "Зарегистрировать",

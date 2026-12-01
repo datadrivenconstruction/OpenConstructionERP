@@ -44989,6 +44989,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "Zumiranje",
+  "takeoff_viewer.upload_kept_local": "Nije preneseno: ovaj PDF i njegova mjerenja ostaju samo u ovom pregledniku",
     "viewerTools.walk_joystick": "Joystick za hodanje",
     "bim.install_status_legend_title": "Status instalacije",
     "bim.install_status_installed": "Instalirano",

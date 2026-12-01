@@ -44656,6 +44656,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "缩放",
+  "takeoff_viewer.upload_kept_local": "未上传：此 PDF 及其测量仅保存在此浏览器中",
     "rfi.insights.f_age": "打开天数",
     "rfi.insights.f_open": "未关闭",
     "rfi.insights.f_overdue": "逾期",

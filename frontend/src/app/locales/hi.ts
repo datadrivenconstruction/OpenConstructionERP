@@ -44740,6 +44740,7 @@ const resource = {
   "takeoff_viewer.export_csv_short": "CSV",
   "takeoff_viewer.export_pdf_short": "PDF",
   "takeoff_viewer.zoom_menu": "ज़ूम",
+  "takeoff_viewer.upload_kept_local": "अपलोड नहीं हुआ: यह PDF और इसके माप केवल इसी ब्राउज़र में रहेंगे",
     "viewerTools.walk_joystick": "वॉक जॉयस्टिक",
     "bim.install_status_legend_title": "इंस्टॉलेशन स्थिति",
     "bim.install_status_installed": "इंस्टॉल किया गया",

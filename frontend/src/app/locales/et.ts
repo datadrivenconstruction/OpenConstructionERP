@@ -44676,6 +44676,7 @@ const resource = {
     "takeoff_viewer.export_csv_short": "CSV",
     "takeoff_viewer.export_pdf_short": "PDF",
     "takeoff_viewer.zoom_menu": "Suumimine",
+    "takeoff_viewer.upload_kept_local": "Üles laadimata: see PDF ja selle mõõtmised jäävad ainult sellesse brauserisse",
     "viewerTools.walk_joystick": "Kõndimise juhtkang",
     "bim.install_status_legend_title": "Paigalduse olek",
     "bim.install_status_installed": "Paigaldatud",
