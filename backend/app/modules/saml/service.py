@@ -147,8 +147,14 @@ class SamlService:
             if c.not_valid_after_utc < datetime.now(UTC) + timedelta(days=30):
                 warnings.append("certificate_expiring")
         sp = self.sp_config(idp)
-        out = sch.IdpOut.model_validate(idp, from_attributes=True).model_copy(
-            update={
+        columns = {
+            name: getattr(idp, name)
+            for name in sch.IdpOut.model_fields
+            if name != "certificates" and hasattr(idp, name)
+        }
+        return sch.IdpOut(
+            **{
+                **columns,
                 "certificates": certs,
                 "sp_metadata_url": f"{self._base()}{idp.slug}/metadata/",
                 "acs_url": sp.acs_url,
@@ -156,7 +162,6 @@ class SamlService:
                 "warnings": warnings,
             }
         )
-        return out
 
     async def _validate_idp(self, idp: SamlIdentityProvider) -> None:
         not_after = []
