@@ -3046,5 +3046,27 @@
       "fail": "Regel {skill} kommer från en mall som inte har kontrollerats mot gällande utgåva.",
       "suggestion": "Kontrollera regel {skill} mot gällande standard och spara den för att bekräfta."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "Ritningen {document} som det här problemet är fäst vid finns inte längre.",
+      "suggestion": "Fäst problemet vid en ritning som fortfarande finns i projektet, eller ta bort nålen."
+    },
+    "version_missing": {
+      "fail": "Ritningsversionen {version} som det här problemet är fäst vid har tagits bort.",
+      "suggestion": "Fäst problemet vid den aktuella versionen av ritningen."
+    },
+    "model_missing": {
+      "fail": "Modellen {model} som det här problemet är fäst vid finns inte längre.",
+      "suggestion": "Fäst problemet vid element i en modell som fortfarande finns i projektet."
+    },
+    "elements_missing": {
+      "fail": "{count} fästa element finns inte i modellen, första {first}.",
+      "suggestion": "Markera elementen igen i den aktuella modellen och fäst problemet på nytt."
+    },
+    "sheet_superseded": {
+      "fail": "Problemet är fäst vid en ersatt ritningsrevision (rev. {revision}).",
+      "suggestion": "Kontrollera nålen på den aktuella revisionen; den förs över automatiskt."
+    }
   }
 }

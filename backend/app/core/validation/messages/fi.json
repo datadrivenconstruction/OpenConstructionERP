@@ -3046,5 +3046,27 @@
       "fail": "Sääntö {skill} on peräisin mallista, jota ei ole tarkistettu voimassa olevaa painosta vasten.",
       "suggestion": "Tarkista sääntö {skill} voimassa olevaa standardia vasten ja vahvista tallentamalla."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "Piirustusta {document}, johon tämä ongelma on kiinnitetty, ei ole enää olemassa.",
+      "suggestion": "Kiinnitä ongelma piirustukseen, joka on yhä projektissa, tai poista merkki."
+    },
+    "version_missing": {
+      "fail": "Piirustuksen versio {version}, johon tämä ongelma on kiinnitetty, on poistettu.",
+      "suggestion": "Kiinnitä ongelma piirustuksen nykyiseen versioon."
+    },
+    "model_missing": {
+      "fail": "Mallia {model}, johon tämä ongelma on kiinnitetty, ei ole enää olemassa.",
+      "suggestion": "Kiinnitä ongelma sellaisen mallin elementteihin, joka on yhä projektissa."
+    },
+    "elements_missing": {
+      "fail": "{count} kiinnitettyä elementtiä ei ole mallissa, ensimmäinen {first}.",
+      "suggestion": "Valitse elementit uudelleen nykyisestä mallista ja kiinnitä ongelma uudelleen."
+    },
+    "sheet_superseded": {
+      "fail": "Ongelma on kiinnitetty korvattuun piirustusrevisioon (rev. {revision}).",
+      "suggestion": "Tarkista merkki nykyisestä revisiosta; se siirtyy automaattisesti."
+    }
   }
 }

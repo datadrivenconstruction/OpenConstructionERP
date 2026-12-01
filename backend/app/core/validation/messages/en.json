@@ -3056,5 +3056,27 @@
       "fail": "Rule {skill} comes from a template that has not been checked against the current edition.",
       "suggestion": "Check rule {skill} against the current standard, then save it to confirm."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "The sheet {document} this issue is pinned to no longer exists.",
+      "suggestion": "Pin the issue to a sheet that is still in the project, or remove the pin."
+    },
+    "version_missing": {
+      "fail": "The sheet version {version} this issue is pinned to has been deleted.",
+      "suggestion": "Pin the issue to the current version of the sheet."
+    },
+    "model_missing": {
+      "fail": "The model {model} this issue is pinned to no longer exists.",
+      "suggestion": "Pin the issue to elements of a model that is still in the project."
+    },
+    "elements_missing": {
+      "fail": "{count} pinned element(s) are not in the model, first {first}.",
+      "suggestion": "Select the elements again in the current model and re-pin the issue."
+    },
+    "sheet_superseded": {
+      "fail": "The issue is pinned to a sheet revision that has been superseded (rev {revision}).",
+      "suggestion": "Check the pin on the current revision; it is carried over automatically."
+    }
   }
 }

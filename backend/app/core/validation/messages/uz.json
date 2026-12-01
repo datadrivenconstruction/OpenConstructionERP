@@ -3046,5 +3046,27 @@
       "fail": "{skill} qoidasi amaldagi nashr bilan tekshirilmagan shablondan olingan.",
       "suggestion": "{skill} qoidasini amaldagi standart bilan tekshiring va tasdiqlash uchun saqlang."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "Ushbu muammo biriktirilgan {document} varag'i endi mavjud emas.",
+      "suggestion": "Muammoni loyihada hali mavjud bo'lgan varaqqa biriktiring yoki pinni olib tashlang."
+    },
+    "version_missing": {
+      "fail": "Ushbu muammo biriktirilgan varaqning {version} versiyasi o'chirib tashlangan.",
+      "suggestion": "Muammoni varaqning joriy versiyasiga biriktiring."
+    },
+    "model_missing": {
+      "fail": "Ushbu muammo biriktirilgan {model} modeli endi mavjud emas.",
+      "suggestion": "Muammoni loyihada hali mavjud bo'lgan model elementlariga biriktiring."
+    },
+    "elements_missing": {
+      "fail": "Biriktirilgan {count} ta element modelda yo'q, birinchisi {first}.",
+      "suggestion": "Joriy modelda elementlarni qayta tanlang va muammoni qayta biriktiring."
+    },
+    "sheet_superseded": {
+      "fail": "Muammo almashtirilgan varaq tahririga biriktirilgan ({revision}-tahrir).",
+      "suggestion": "Pinni joriy tahrirda tekshiring; u avtomatik ko'chiriladi."
+    }
   }
 }

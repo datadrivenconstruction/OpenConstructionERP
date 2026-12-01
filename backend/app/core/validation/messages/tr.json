@@ -3046,5 +3046,27 @@
       "fail": "{skill} kuralı, yürürlükteki baskıya göre kontrol edilmemiş bir şablondan geliyor.",
       "suggestion": "{skill} kuralını yürürlükteki standarda göre kontrol edin ve onaylamak için kaydedin."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "Bu sorunun sabitlendiği {document} paftası artık yok.",
+      "suggestion": "Sorunu projede hâlâ bulunan bir pafta üzerine sabitleyin veya pini kaldırın."
+    },
+    "version_missing": {
+      "fail": "Bu sorunun sabitlendiği {version} pafta sürümü silindi.",
+      "suggestion": "Sorunu paftanın güncel sürümüne sabitleyin."
+    },
+    "model_missing": {
+      "fail": "Bu sorunun sabitlendiği {model} modeli artık yok.",
+      "suggestion": "Sorunu projede hâlâ bulunan bir modelin öğelerine sabitleyin."
+    },
+    "elements_missing": {
+      "fail": "Sabitlenen {count} öğe modelde yok, ilki {first}.",
+      "suggestion": "Öğeleri güncel modelde yeniden seçin ve sorunu yeniden sabitleyin."
+    },
+    "sheet_superseded": {
+      "fail": "Sorun, yerine yenisi geçen bir pafta revizyonuna sabitlenmiş (rev. {revision}).",
+      "suggestion": "Pini güncel revizyonda kontrol edin; otomatik olarak taşınır."
+    }
   }
 }

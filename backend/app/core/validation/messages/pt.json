@@ -3046,5 +3046,27 @@
       "fail": "A regra {skill} vem de um modelo não verificado em relação à edição em vigor.",
       "suggestion": "Verifique a regra {skill} em relação à norma em vigor e salve-a para confirmar."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "A folha {document} à qual este problema está fixado já não existe.",
+      "suggestion": "Fixe o problema a uma folha que ainda esteja no projeto ou remova o pin."
+    },
+    "version_missing": {
+      "fail": "A versão {version} da folha à qual este problema está fixado foi eliminada.",
+      "suggestion": "Fixe o problema à versão atual da folha."
+    },
+    "model_missing": {
+      "fail": "O modelo {model} ao qual este problema está fixado já não existe.",
+      "suggestion": "Fixe o problema a elementos de um modelo que ainda esteja no projeto."
+    },
+    "elements_missing": {
+      "fail": "{count} elemento(s) fixado(s) não estão no modelo, o primeiro {first}.",
+      "suggestion": "Selecione novamente os elementos no modelo atual e volte a fixar o problema."
+    },
+    "sheet_superseded": {
+      "fail": "O problema está fixado a uma revisão de folha substituída (rev. {revision}).",
+      "suggestion": "Verifique o pin na revisão atual; é transferido automaticamente."
+    }
   }
 }

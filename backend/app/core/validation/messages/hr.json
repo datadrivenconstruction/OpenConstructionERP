@@ -3046,5 +3046,27 @@
       "fail": "Pravilo {skill} potječe iz predloška koji nije provjeren prema važećem izdanju.",
       "suggestion": "Provjerite pravilo {skill} prema važećoj normi, zatim ga spremite za potvrdu."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "List {document} za koji je ovaj problem prikvačen više ne postoji.",
+      "suggestion": "Prikvačite problem za list koji je još u projektu ili uklonite pin."
+    },
+    "version_missing": {
+      "fail": "Verzija lista {version} za koju je ovaj problem prikvačen je izbrisana.",
+      "suggestion": "Prikvačite problem za trenutnu verziju lista."
+    },
+    "model_missing": {
+      "fail": "Model {model} za koji je ovaj problem prikvačen više ne postoji.",
+      "suggestion": "Prikvačite problem za elemente modela koji je još u projektu."
+    },
+    "elements_missing": {
+      "fail": "Prikvačeni elementi ({count}) nisu u modelu, prvi: {first}.",
+      "suggestion": "Ponovno odaberite elemente u trenutnom modelu i ponovno prikvačite problem."
+    },
+    "sheet_superseded": {
+      "fail": "Problem je prikvačen za zamijenjenu reviziju lista (rev. {revision}).",
+      "suggestion": "Provjerite pin na trenutnoj reviziji; prenosi se automatski."
+    }
   }
 }

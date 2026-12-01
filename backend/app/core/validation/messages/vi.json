@@ -3046,5 +3046,27 @@
       "fail": "Quy tắc {skill} lấy từ mẫu chưa được đối chiếu với phiên bản hiện hành.",
       "suggestion": "Đối chiếu quy tắc {skill} với tiêu chuẩn hiện hành, sau đó lưu để xác nhận."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "Tờ bản vẽ {document} mà vấn đề này được ghim vào không còn tồn tại.",
+      "suggestion": "Hãy ghim vấn đề vào tờ bản vẽ còn trong dự án, hoặc xóa ghim."
+    },
+    "version_missing": {
+      "fail": "Phiên bản {version} của tờ bản vẽ mà vấn đề này được ghim vào đã bị xóa.",
+      "suggestion": "Hãy ghim vấn đề vào phiên bản hiện tại của tờ bản vẽ."
+    },
+    "model_missing": {
+      "fail": "Mô hình {model} mà vấn đề này được ghim vào không còn tồn tại.",
+      "suggestion": "Hãy ghim vấn đề vào các phần tử của mô hình còn trong dự án."
+    },
+    "elements_missing": {
+      "fail": "{count} phần tử đã ghim không có trong mô hình, đầu tiên là {first}.",
+      "suggestion": "Hãy chọn lại các phần tử trong mô hình hiện tại và ghim lại vấn đề."
+    },
+    "sheet_superseded": {
+      "fail": "Vấn đề được ghim vào bản sửa đổi tờ bản vẽ đã bị thay thế (rev {revision}).",
+      "suggestion": "Hãy kiểm tra ghim trên bản sửa đổi hiện tại; ghim được chuyển tự động."
+    }
   }
 }

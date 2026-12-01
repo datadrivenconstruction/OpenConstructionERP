@@ -3046,5 +3046,27 @@
       "fail": "A(z) {skill} szabály olyan sablonból származik, amelyet nem ellenőriztek a hatályos kiadással.",
       "suggestion": "Ellenőrizze a(z) {skill} szabályt a hatályos szabvány szerint, majd mentse a megerősítéshez."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "A(z) {document} rajzlap, amelyhez ez a probléma rögzítve van, már nem létezik.",
+      "suggestion": "Rögzítse a problémát egy olyan rajzlaphoz, amely még a projektben van, vagy távolítsa el a jelölőt."
+    },
+    "version_missing": {
+      "fail": "A(z) {version} rajzlapverzió, amelyhez ez a probléma rögzítve van, törölve lett.",
+      "suggestion": "Rögzítse a problémát a rajzlap aktuális verziójához."
+    },
+    "model_missing": {
+      "fail": "A(z) {model} modell, amelyhez ez a probléma rögzítve van, már nem létezik.",
+      "suggestion": "Rögzítse a problémát egy olyan modell elemeihez, amely még a projektben van."
+    },
+    "elements_missing": {
+      "fail": "{count} rögzített elem nincs a modellben, az első: {first}.",
+      "suggestion": "Jelölje ki újra az elemeket az aktuális modellben, és rögzítse újra a problémát."
+    },
+    "sheet_superseded": {
+      "fail": "A probléma egy felváltott rajzlap-revízióhoz van rögzítve ({revision} rev.).",
+      "suggestion": "Ellenőrizze a jelölőt az aktuális revízión; automatikusan átkerül."
+    }
   }
 }

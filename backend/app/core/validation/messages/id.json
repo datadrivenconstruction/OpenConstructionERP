@@ -3046,5 +3046,27 @@
       "fail": "Aturan {skill} berasal dari templat yang belum diperiksa terhadap edisi yang berlaku.",
       "suggestion": "Periksa aturan {skill} terhadap standar yang berlaku, lalu simpan untuk mengonfirmasi."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "Lembar {document} tempat masalah ini disematkan sudah tidak ada.",
+      "suggestion": "Sematkan masalah ke lembar yang masih ada di proyek, atau hapus pin."
+    },
+    "version_missing": {
+      "fail": "Versi lembar {version} tempat masalah ini disematkan telah dihapus.",
+      "suggestion": "Sematkan masalah ke versi lembar saat ini."
+    },
+    "model_missing": {
+      "fail": "Model {model} tempat masalah ini disematkan sudah tidak ada.",
+      "suggestion": "Sematkan masalah ke elemen model yang masih ada di proyek."
+    },
+    "elements_missing": {
+      "fail": "{count} elemen tersemat tidak ada di model, pertama {first}.",
+      "suggestion": "Pilih ulang elemen di model saat ini lalu sematkan kembali masalahnya."
+    },
+    "sheet_superseded": {
+      "fail": "Masalah ini disematkan ke revisi lembar yang sudah digantikan (rev. {revision}).",
+      "suggestion": "Periksa pin pada revisi saat ini; pin dipindahkan secara otomatis."
+    }
   }
 }

@@ -3046,5 +3046,27 @@
       "fail": "规则 {skill} 来自尚未按现行版本核对的模板。",
       "suggestion": "请按现行标准核对规则 {skill}，然后保存以确认。"
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "此问题固定所在的图纸 {document} 已不存在。",
+      "suggestion": "请将问题固定到项目中仍存在的图纸，或移除标记。"
+    },
+    "version_missing": {
+      "fail": "此问题固定所在的图纸版本 {version} 已被删除。",
+      "suggestion": "请将问题固定到图纸的当前版本。"
+    },
+    "model_missing": {
+      "fail": "此问题固定所在的模型 {model} 已不存在。",
+      "suggestion": "请将问题固定到项目中仍存在的模型的构件上。"
+    },
+    "elements_missing": {
+      "fail": "已固定的 {count} 个构件不在模型中，第一个是 {first}。",
+      "suggestion": "请在当前模型中重新选择构件，并重新固定该问题。"
+    },
+    "sheet_superseded": {
+      "fail": "该问题固定在已被取代的图纸版本上（版本 {revision}）。",
+      "suggestion": "请在当前版本上检查标记；它会自动沿用。"
+    }
   }
 }

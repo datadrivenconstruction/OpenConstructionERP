@@ -3046,5 +3046,27 @@
       "fail": "Regel {skill} kommer fra en mal som ikke er kontrollert mot gjeldende utgave.",
       "suggestion": "Kontroller regel {skill} mot gjeldende standard, og lagre den for å bekrefte."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "Tegningen {document} som dette problemet er festet til, finnes ikke lenger.",
+      "suggestion": "Fest problemet til en tegning som fortsatt er i prosjektet, eller fjern nålen."
+    },
+    "version_missing": {
+      "fail": "Tegningsversjonen {version} som dette problemet er festet til, er slettet.",
+      "suggestion": "Fest problemet til gjeldende versjon av tegningen."
+    },
+    "model_missing": {
+      "fail": "Modellen {model} som dette problemet er festet til, finnes ikke lenger.",
+      "suggestion": "Fest problemet til elementer i en modell som fortsatt er i prosjektet."
+    },
+    "elements_missing": {
+      "fail": "{count} festede element(er) er ikke i modellen, første {first}.",
+      "suggestion": "Velg elementene på nytt i gjeldende modell og fest problemet på nytt."
+    },
+    "sheet_superseded": {
+      "fail": "Problemet er festet til en erstattet tegningsrevisjon (rev. {revision}).",
+      "suggestion": "Kontroller nålen på gjeldende revisjon; den overføres automatisk."
+    }
   }
 }

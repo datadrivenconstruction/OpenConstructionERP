@@ -3046,5 +3046,27 @@
       "fail": "La regola {skill} proviene da un modello non verificato rispetto all'edizione vigente.",
       "suggestion": "Verifica la regola {skill} rispetto alla norma vigente, poi salvala per confermarla."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "La tavola {document} a cui è agganciata questa segnalazione non esiste più.",
+      "suggestion": "Aggancia la segnalazione a una tavola ancora presente nel progetto oppure rimuovi il pin."
+    },
+    "version_missing": {
+      "fail": "La versione {version} della tavola a cui è agganciata questa segnalazione è stata eliminata.",
+      "suggestion": "Aggancia la segnalazione alla versione corrente della tavola."
+    },
+    "model_missing": {
+      "fail": "Il modello {model} a cui è agganciata questa segnalazione non esiste più.",
+      "suggestion": "Aggancia la segnalazione a elementi di un modello ancora presente nel progetto."
+    },
+    "elements_missing": {
+      "fail": "{count} elemento/i agganciato/i non sono nel modello, il primo {first}.",
+      "suggestion": "Seleziona di nuovo gli elementi nel modello corrente e riaggancia la segnalazione."
+    },
+    "sheet_superseded": {
+      "fail": "La segnalazione è agganciata a una revisione della tavola superata (rev. {revision}).",
+      "suggestion": "Controlla il pin sulla revisione corrente; viene riportato automaticamente."
+    }
   }
 }

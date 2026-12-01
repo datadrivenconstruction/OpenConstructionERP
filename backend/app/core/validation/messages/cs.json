@@ -3046,5 +3046,27 @@
       "fail": "Pravidlo {skill} pochází ze šablony, která nebyla ověřena podle aktuálního vydání.",
       "suggestion": "Ověřte pravidlo {skill} podle aktuální normy a uložte jej pro potvrzení."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "Výkres {document}, ke kterému je tento problém připnut, již neexistuje.",
+      "suggestion": "Připněte problém k výkresu, který v projektu stále je, nebo pin odeberte."
+    },
+    "version_missing": {
+      "fail": "Verze výkresu {version}, ke které je tento problém připnut, byla smazána.",
+      "suggestion": "Připněte problém k aktuální verzi výkresu."
+    },
+    "model_missing": {
+      "fail": "Model {model}, ke kterému je tento problém připnut, již neexistuje.",
+      "suggestion": "Připněte problém k prvkům modelu, který v projektu stále je."
+    },
+    "elements_missing": {
+      "fail": "Připnuté prvky ({count}) nejsou v modelu, první: {first}.",
+      "suggestion": "Vyberte prvky v aktuálním modelu znovu a problém znovu připněte."
+    },
+    "sheet_superseded": {
+      "fail": "Problém je připnut k nahrazené revizi výkresu (rev. {revision}).",
+      "suggestion": "Zkontrolujte pin na aktuální revizi; přenáší se automaticky."
+    }
   }
 }

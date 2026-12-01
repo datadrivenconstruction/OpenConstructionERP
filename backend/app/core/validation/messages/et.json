@@ -3046,5 +3046,27 @@
       "fail": "Reegel {skill} pärineb mallist, mida pole kehtiva väljaandega võrreldud.",
       "suggestion": "Kontrollige reeglit {skill} kehtiva standardi järgi ja salvestage kinnitamiseks."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "Lehte {document}, millele see probleem on kinnitatud, ei ole enam olemas.",
+      "suggestion": "Kinnitage probleem lehele, mis on projektis endiselt olemas, või eemaldage tihvt."
+    },
+    "version_missing": {
+      "fail": "Lehe versioon {version}, millele see probleem on kinnitatud, on kustutatud.",
+      "suggestion": "Kinnitage probleem lehe praegusele versioonile."
+    },
+    "model_missing": {
+      "fail": "Mudelit {model}, millele see probleem on kinnitatud, ei ole enam olemas.",
+      "suggestion": "Kinnitage probleem sellise mudeli elementidele, mis on projektis endiselt olemas."
+    },
+    "elements_missing": {
+      "fail": "{count} kinnitatud elementi ei ole mudelis, esimene {first}.",
+      "suggestion": "Valige elemendid praeguses mudelis uuesti ja kinnitage probleem uuesti."
+    },
+    "sheet_superseded": {
+      "fail": "Probleem on kinnitatud asendatud lehe redaktsioonile (red. {revision}).",
+      "suggestion": "Kontrollige tihvti praegusel redaktsioonil; see kantakse automaatselt üle."
+    }
   }
 }

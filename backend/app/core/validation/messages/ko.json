@@ -3046,5 +3046,27 @@
       "fail": "규칙 {skill}은(는) 현행 판과 대조되지 않은 템플릿에서 왔습니다.",
       "suggestion": "규칙 {skill}을(를) 현행 표준과 대조한 후 저장하여 확인하세요."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "이 이슈가 고정된 시트 {document}이(가) 더 이상 없습니다.",
+      "suggestion": "프로젝트에 남아 있는 시트에 이슈를 고정하거나 핀을 제거하세요."
+    },
+    "version_missing": {
+      "fail": "이 이슈가 고정된 시트 버전 {version}이(가) 삭제되었습니다.",
+      "suggestion": "시트의 현재 버전에 이슈를 고정하세요."
+    },
+    "model_missing": {
+      "fail": "이 이슈가 고정된 모델 {model}이(가) 더 이상 없습니다.",
+      "suggestion": "프로젝트에 남아 있는 모델의 요소에 이슈를 고정하세요."
+    },
+    "elements_missing": {
+      "fail": "고정된 요소 {count}개가 모델에 없습니다. 첫 번째: {first}.",
+      "suggestion": "현재 모델에서 요소를 다시 선택하고 이슈를 다시 고정하세요."
+    },
+    "sheet_superseded": {
+      "fail": "이슈가 대체된 시트 개정판(개정 {revision})에 고정되어 있습니다.",
+      "suggestion": "현재 개정판에서 핀을 확인하세요. 핀은 자동으로 이월됩니다."
+    }
   }
 }

@@ -3046,5 +3046,27 @@
       "fail": "Regel {skill} stammer fra en skabelon, der ikke er kontrolleret mod den gældende udgave.",
       "suggestion": "Kontrollér regel {skill} mod den gældende standard, og gem den for at bekræfte."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "Tegningen {document}, som dette problem er fæstnet til, findes ikke længere.",
+      "suggestion": "Fæstn problemet til en tegning, der stadig er i projektet, eller fjern nålen."
+    },
+    "version_missing": {
+      "fail": "Tegningsversionen {version}, som dette problem er fæstnet til, er slettet.",
+      "suggestion": "Fæstn problemet til den aktuelle version af tegningen."
+    },
+    "model_missing": {
+      "fail": "Modellen {model}, som dette problem er fæstnet til, findes ikke længere.",
+      "suggestion": "Fæstn problemet til elementer i en model, der stadig er i projektet."
+    },
+    "elements_missing": {
+      "fail": "{count} fæstnede element(er) er ikke i modellen, første {first}.",
+      "suggestion": "Vælg elementerne igen i den aktuelle model, og fæstn problemet påny."
+    },
+    "sheet_superseded": {
+      "fail": "Problemet er fæstnet til en afløst tegningsrevision (rev. {revision}).",
+      "suggestion": "Kontrollér nålen på den aktuelle revision; den overføres automatisk."
+    }
   }
 }

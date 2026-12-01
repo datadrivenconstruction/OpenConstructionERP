@@ -3046,5 +3046,27 @@
       "fail": "Regel {skill} komt uit een sjabloon dat niet aan de huidige editie is getoetst.",
       "suggestion": "Toets regel {skill} aan de huidige norm en sla hem op ter bevestiging."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "De tekening {document} waaraan dit probleem is vastgepind bestaat niet meer.",
+      "suggestion": "Pin het probleem vast aan een tekening die nog in het project staat, of verwijder de pin."
+    },
+    "version_missing": {
+      "fail": "De tekeningversie {version} waaraan dit probleem is vastgepind is verwijderd.",
+      "suggestion": "Pin het probleem vast aan de huidige versie van de tekening."
+    },
+    "model_missing": {
+      "fail": "Het model {model} waaraan dit probleem is vastgepind bestaat niet meer.",
+      "suggestion": "Pin het probleem vast aan elementen van een model dat nog in het project staat."
+    },
+    "elements_missing": {
+      "fail": "{count} vastgepinde element(en) zitten niet in het model, eerste {first}.",
+      "suggestion": "Selecteer de elementen opnieuw in het huidige model en pin het probleem opnieuw vast."
+    },
+    "sheet_superseded": {
+      "fail": "Het probleem is vastgepind aan een vervangen tekeningrevisie (rev. {revision}).",
+      "suggestion": "Controleer de pin op de huidige revisie; deze wordt automatisch overgenomen."
+    }
   }
 }

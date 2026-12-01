@@ -3046,5 +3046,27 @@
       "fail": "Regula {skill} provine dintr-un șablon neverificat față de ediția în vigoare.",
       "suggestion": "Verificați regula {skill} față de standardul în vigoare, apoi salvați-o pentru confirmare."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "Planșa {document} la care este fixată această problemă nu mai există.",
+      "suggestion": "Fixați problema la o planșă care este încă în proiect sau eliminați pinul."
+    },
+    "version_missing": {
+      "fail": "Versiunea planșei {version} la care este fixată această problemă a fost ștearsă.",
+      "suggestion": "Fixați problema la versiunea curentă a planșei."
+    },
+    "model_missing": {
+      "fail": "Modelul {model} la care este fixată această problemă nu mai există.",
+      "suggestion": "Fixați problema la elemente ale unui model care este încă în proiect."
+    },
+    "elements_missing": {
+      "fail": "{count} element(e) fixat(e) nu sunt în model, primul {first}.",
+      "suggestion": "Selectați din nou elementele în modelul curent și fixați din nou problema."
+    },
+    "sheet_superseded": {
+      "fail": "Problema este fixată la o revizie de planșă înlocuită (rev. {revision}).",
+      "suggestion": "Verificați pinul pe revizia curentă; este preluat automat."
+    }
   }
 }

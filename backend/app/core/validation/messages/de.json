@@ -3056,5 +3056,27 @@
       "fail": "Regel {skill} stammt aus einer Vorlage, die nicht gegen die aktuelle Ausgabe geprüft wurde.",
       "suggestion": "Prüfen Sie Regel {skill} gegen die aktuelle Norm und speichern Sie sie zur Bestätigung."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "Der Plan {document}, an den dieses Problem geheftet ist, existiert nicht mehr.",
+      "suggestion": "Heften Sie das Problem an einen Plan, der noch im Projekt vorhanden ist, oder entfernen Sie den Pin."
+    },
+    "version_missing": {
+      "fail": "Die Planversion {version}, an die dieses Problem geheftet ist, wurde gelöscht.",
+      "suggestion": "Heften Sie das Problem an die aktuelle Version des Plans."
+    },
+    "model_missing": {
+      "fail": "Das Modell {model}, an das dieses Problem geheftet ist, existiert nicht mehr.",
+      "suggestion": "Heften Sie das Problem an Elemente eines Modells, das noch im Projekt vorhanden ist."
+    },
+    "elements_missing": {
+      "fail": "{count} angeheftete(s) Element(e) sind nicht im Modell, zuerst {first}.",
+      "suggestion": "Wählen Sie die Elemente im aktuellen Modell erneut aus und heften Sie das Problem neu an."
+    },
+    "sheet_superseded": {
+      "fail": "Das Problem ist an eine überholte Planrevision geheftet (Rev. {revision}).",
+      "suggestion": "Prüfen Sie den Pin in der aktuellen Revision; er wird automatisch übernommen."
+    }
   }
 }

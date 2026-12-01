@@ -3046,5 +3046,27 @@
       "fail": "Reguła {skill} pochodzi z szablonu niesprawdzonego z aktualnym wydaniem.",
       "suggestion": "Sprawdź regułę {skill} z aktualną normą, a następnie zapisz ją, aby potwierdzić."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "Arkusz {document}, do którego przypięto ten problem, już nie istnieje.",
+      "suggestion": "Przypnij problem do arkusza, który nadal jest w projekcie, lub usuń pin."
+    },
+    "version_missing": {
+      "fail": "Wersja arkusza {version}, do której przypięto ten problem, została usunięta.",
+      "suggestion": "Przypnij problem do bieżącej wersji arkusza."
+    },
+    "model_missing": {
+      "fail": "Model {model}, do którego przypięto ten problem, już nie istnieje.",
+      "suggestion": "Przypnij problem do elementów modelu, który nadal jest w projekcie."
+    },
+    "elements_missing": {
+      "fail": "Przypięte elementy ({count}) nie są w modelu, pierwszy: {first}.",
+      "suggestion": "Zaznacz elementy ponownie w bieżącym modelu i przypnij problem jeszcze raz."
+    },
+    "sheet_superseded": {
+      "fail": "Problem jest przypięty do zastąpionej rewizji arkusza (rew. {revision}).",
+      "suggestion": "Sprawdź pin w bieżącej rewizji; jest przenoszony automatycznie."
+    }
   }
 }

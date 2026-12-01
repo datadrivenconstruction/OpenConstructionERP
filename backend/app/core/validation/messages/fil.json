@@ -3046,5 +3046,27 @@
       "fail": "Ang panuntunang {skill} ay galing sa template na hindi pa nasusuri laban sa kasalukuyang edisyon.",
       "suggestion": "Suriin ang panuntunang {skill} laban sa kasalukuyang pamantayan, saka i-save para kumpirmahin."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "Wala na ang sheet na {document} kung saan naka-pin ang isyung ito.",
+      "suggestion": "I-pin ang isyu sa sheet na nasa proyekto pa, o alisin ang pin."
+    },
+    "version_missing": {
+      "fail": "Natanggal na ang bersyon {version} ng sheet kung saan naka-pin ang isyung ito.",
+      "suggestion": "I-pin ang isyu sa kasalukuyang bersyon ng sheet."
+    },
+    "model_missing": {
+      "fail": "Wala na ang modelong {model} kung saan naka-pin ang isyung ito.",
+      "suggestion": "I-pin ang isyu sa mga elemento ng modelong nasa proyekto pa."
+    },
+    "elements_missing": {
+      "fail": "{count} naka-pin na elemento ay wala sa modelo, una ang {first}.",
+      "suggestion": "Piliin muli ang mga elemento sa kasalukuyang modelo at i-pin muli ang isyu."
+    },
+    "sheet_superseded": {
+      "fail": "Naka-pin ang isyu sa napalitang rebisyon ng sheet (rev. {revision}).",
+      "suggestion": "Suriin ang pin sa kasalukuyang rebisyon; awtomatiko itong inililipat."
+    }
   }
 }

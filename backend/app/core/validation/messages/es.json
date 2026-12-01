@@ -3056,5 +3056,27 @@
       "fail": "La regla {skill} procede de una plantilla no verificada con la edición vigente.",
       "suggestion": "Verifique la regla {skill} con la norma vigente y guárdela para confirmarla."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "El plano {document} al que está fijado este problema ya no existe.",
+      "suggestion": "Fije el problema a un plano que siga en el proyecto o elimine el pin."
+    },
+    "version_missing": {
+      "fail": "La versión {version} del plano a la que está fijado este problema se ha eliminado.",
+      "suggestion": "Fije el problema a la versión actual del plano."
+    },
+    "model_missing": {
+      "fail": "El modelo {model} al que está fijado este problema ya no existe.",
+      "suggestion": "Fije el problema a elementos de un modelo que siga en el proyecto."
+    },
+    "elements_missing": {
+      "fail": "{count} elemento(s) fijado(s) no están en el modelo, el primero {first}.",
+      "suggestion": "Seleccione de nuevo los elementos en el modelo actual y vuelva a fijar el problema."
+    },
+    "sheet_superseded": {
+      "fail": "El problema está fijado a una revisión de plano obsoleta (rev. {revision}).",
+      "suggestion": "Compruebe el pin en la revisión actual; se traslada automáticamente."
+    }
   }
 }

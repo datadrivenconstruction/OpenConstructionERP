@@ -3056,5 +3056,27 @@
       "fail": "La règle {skill} provient d'un modèle non vérifié par rapport à l'édition en vigueur.",
       "suggestion": "Vérifiez la règle {skill} par rapport à la norme en vigueur, puis enregistrez-la pour confirmer."
     }
+  },
+  "issue_anchors": {
+    "sheet_missing": {
+      "fail": "La feuille {document} à laquelle ce problème est épinglé n'existe plus.",
+      "suggestion": "Épinglez le problème à une feuille encore présente dans le projet, ou supprimez l'épingle."
+    },
+    "version_missing": {
+      "fail": "La version {version} de la feuille à laquelle ce problème est épinglé a été supprimée.",
+      "suggestion": "Épinglez le problème à la version actuelle de la feuille."
+    },
+    "model_missing": {
+      "fail": "La maquette {model} à laquelle ce problème est épinglé n'existe plus.",
+      "suggestion": "Épinglez le problème à des éléments d'une maquette encore présente dans le projet."
+    },
+    "elements_missing": {
+      "fail": "{count} élément(s) épinglé(s) ne sont pas dans la maquette, premier : {first}.",
+      "suggestion": "Sélectionnez à nouveau les éléments dans la maquette actuelle et ré-épinglez le problème."
+    },
+    "sheet_superseded": {
+      "fail": "Le problème est épinglé à une révision de feuille remplacée (indice {revision}).",
+      "suggestion": "Vérifiez l'épingle sur la révision actuelle ; elle est reportée automatiquement."
+    }
   }
 }
