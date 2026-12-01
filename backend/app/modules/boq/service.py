@@ -26,6 +26,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_EVEN, Context, Decimal, InvalidOperation
+from functools import cache
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Final, Literal, NamedTuple
 
@@ -33,6 +34,7 @@ from fastapi import HTTPException, status
 
 if TYPE_CHECKING:
     from app.modules.boq.schemas import PositionLinksResponse
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -42,6 +44,7 @@ from app.core.events import event_bus, publish_after_commit
 from app.core.i18n import get_locale
 from app.core.stats import percentile
 from app.core.validation.messages import translate
+from app.database import GUID
 
 # ── CWICR variant snapshot helpers ───────────────────────────────────────
 #
@@ -76,8 +79,13 @@ _SNAPSHOT_RATE_TOLERANCE = Decimal("0.005")
 _SNAPSHOT_RATE_QUANTUM = Decimal("0.0001")
 # Default context (28 digits) makes quantize raise on rates above ~1e24.
 _SNAPSHOT_RATE_CONTEXT = Context(prec=80, rounding=ROUND_HALF_EVEN)
-# Plain string columns a BOQ snapshot carries per position and restore writes back.
-_SNAPSHOT_POSITION_COLUMNS = ("net_cost_rate", "target_rate", "sale_rate", "wbs_id", "cost_code_id")
+# Position columns a snapshot does not copy: restore owns the row identity, the
+# tree and the peer link, and the stamps belong to the row, not to the bill.
+_SNAPSHOT_POSITION_SKIP = frozenset(
+    {"id", "boq_id", "parent_id", "created_at", "updated_at", "version", "link_group_id", "link_role"}
+)
+# Required columns without a model default, for snapshots that predate them.
+_SNAPSHOT_POSITION_FALLBACKS: dict[str, Any] = {"unit": "pcs", "classification": {}, "metadata": {}}
 
 
 def _snapshot_rate(value: object) -> float:
@@ -624,6 +632,16 @@ def _as_uuid(value: Any) -> uuid.UUID | None:
         return uuid.UUID(str(value))
     except (ValueError, TypeError):
         return None
+
+
+@cache
+def _snapshot_position_columns() -> tuple[tuple[str, str, bool], ...]:
+    """(attribute, snapshot key, holds a UUID) for every Position column a snapshot carries."""
+    return tuple(
+        (attr.key, attr.columns[0].name, isinstance(attr.columns[0].type, GUID))
+        for attr in sa_inspect(Position).column_attrs
+        if attr.columns[0].name not in _SNAPSHOT_POSITION_SKIP
+    )
 
 
 def _decimal_overrides(raw: Mapping[str, Any] | None) -> dict[str, Decimal]:
@@ -10050,27 +10068,15 @@ class BOQService:
         grand_total = Decimal("0")
         positions_data = []
         for p in boq.positions:
+            fields = {}
+            for attr, key, is_uuid in _snapshot_position_columns():
+                value = getattr(p, attr)
+                fields[key] = str(value) if is_uuid and value is not None else value
             positions_data.append(
                 {
+                    **fields,
                     "id": str(p.id),
-                    "ordinal": p.ordinal,
-                    "description": p.description,
-                    "unit": p.unit,
-                    "quantity": p.quantity,
-                    "unit_rate": p.unit_rate,
-                    "total": p.total,
                     "parent_id": str(p.parent_id) if p.parent_id else None,
-                    "classification": p.classification,
-                    "source": p.source,
-                    "metadata": p.metadata_,
-                    "sort_order": p.sort_order,
-                    "reference_code": p.reference_code,
-                    **{key: getattr(p, key) for key in _SNAPSHOT_POSITION_COLUMNS},
-                    "cost_line_id": str(p.cost_line_id) if p.cost_line_id else None,
-                    # Issue #592: the model elements and quantity links of a
-                    # line come back with it on restore.
-                    "cad_element_ids": list(p.cad_element_ids or []),
-                    "cad_model_id": getattr(p, "cad_model_id", None),
                     # Issue #593: linked occurrences come back linked. Only peer
                     # groups: they live in this bill, a shared code does not.
                     "peer_group": (
@@ -10087,6 +10093,10 @@ class BOQService:
         for m in boq.markups:
             markups_data.append(
                 {
+                    "id": str(m.id),
+                    "scope_position_id": str(m.scope_position_id) if m.scope_position_id else None,
+                    "overrides_id": str(m.overrides_id) if m.overrides_id else None,
+                    "metadata": dict(m.metadata_ or {}),
                     "name": m.name,
                     "markup_type": m.markup_type,
                     "category": m.category,
@@ -10281,21 +10291,22 @@ class BOQService:
     async def restore_snapshot(self, boq_id: uuid.UUID, snapshot_id: uuid.UUID) -> BOQWithPositions:
         """Restore a BOQ to a previous snapshot state.
 
-        Deletes all current positions and markups, then recreates them from
-        the snapshot - including hierarchical parent_id relationships and
-        markup lines.
+        A line the snapshot brings back is rewritten in place, so whatever hangs
+        off it (cost allocations, progress, change flags) survives; lines the
+        snapshot lacks are deleted and the rest recreated. Markups, quantity
+        links and the section hierarchy are rebuilt from the snapshot.
 
         Raises:
             HTTPException 404: BOQ or snapshot not found.
             HTTPException 409: BOQ is locked and cannot be modified.
         """
         from sqlalchemy import delete as sa_delete
-        from sqlalchemy import select
+        from sqlalchemy import update as sa_update
 
-        # Restore replaces every position and markup, so a locked bill refuses
+        # Restore rewrites every position and markup, so a locked bill refuses
         # it. The one-column guard on purpose: ``_ensure_not_locked`` loads the
         # BOQ with both selectin collections, which would sit in the identity
-        # map across the bulk DELETE below.
+        # map across the bulk statements below.
         await self._ensure_boq_writable(boq_id)
 
         # Load snapshot
@@ -10309,96 +10320,104 @@ class BOQService:
             raise HTTPException(status_code=404, detail="Snapshot not found")
 
         data = snap.snapshot_data
+        snapshot_positions = [p for p in data.get("positions", []) if isinstance(p, dict)]
+        columns = _snapshot_position_columns()
 
-        # Capture the current position IDs BEFORE wiping them. A current row
-        # the snapshot does not bring back leaves any Schedule
-        # Activity.boq_position_ids JSON array that referenced it pointing at
-        # an ID that no longer exists. Scrub those
-        # dangling references - the same orphan guard ``delete_position`` /
-        # ``delete_boq`` apply. (The BOQ row survives, so the helper resolves
-        # the project scope from ``boq_id`` itself.)
-        old_position_ids = [
-            str(pid)
-            for pid in (await self.session.execute(select(Position.id).where(Position.boq_id == boq_id)))
-            .scalars()
-            .all()
-        ]
-        # A restored line keeps its snapshot id, so budget and cost lines that
-        # point at it by plain UUID still find it, on every restore.
-        snapshot_ids = {str(p["id"]) for p in data.get("positions", []) if p.get("id")}
+        current = {
+            str(row.id): row
+            for row in await self.session.execute(
+                select(Position.id, Position.parent_id, Position.link_role).where(Position.boq_id == boq_id)
+            )
+        }
+        snapshot_ids = {str(p["id"]) for p in snapshot_positions if p.get("id")}
 
-        # Issue #592: the quantity links die with their positions (CASCADE).
-        # A snapshot that recorded its links brings those back; an older one
+        # Issue #592: the quantity links are rebuilt from the snapshot. A
+        # snapshot that recorded its links brings those back; an older one
         # gets back the current links of the positions it still names.
         current_links = [self._link_snapshot(link) for link in await self.quantity_link_repo.list_for_boq(boq_id)]
-
-        # Delete current positions AND markups
-        await self.session.execute(sa_delete(Position).where(Position.boq_id == boq_id))
+        await self.session.execute(sa_delete(QuantityLink).where(QuantityLink.boq_id == boq_id))
         await self.session.execute(sa_delete(BOQMarkup).where(BOQMarkup.boq_id == boq_id))
+
+        # A current line the snapshot does not bring back goes, and any Schedule
+        # Activity.boq_position_ids entry naming it is scrubbed - the same
+        # orphan guard ``delete_position`` / ``delete_boq`` apply.
+        gone_ids = [pid for pid in current if pid not in snapshot_ids]
+        if gone_ids:
+            await self.session.execute(
+                sa_delete(Position)
+                .where(Position.id.in_([uuid.UUID(pid) for pid in gone_ids]))
+                .execution_options(synchronize_session="fetch")
+            )
+            await self._scrub_activity_position_refs(boq_id, gone_ids)
         await self.session.flush()
 
-        if snapshot_ids:
+        # A recreated line keeps its snapshot id when no other bill took it, so
+        # budget and cost lines that point at it by plain UUID still find it.
+        free_ids = snapshot_ids - current.keys()
+        if free_ids:
             taken = await self.session.execute(
-                select(Position.id).where(Position.id.in_([uuid.UUID(i) for i in snapshot_ids]))
+                select(Position.id).where(Position.id.in_([uuid.UUID(i) for i in free_ids]))
             )
-            snapshot_ids -= {str(pid) for pid in taken.scalars().all()}
-        gone_ids = [pid for pid in old_position_ids if pid not in snapshot_ids]
-        if gone_ids:
-            await self._scrub_activity_position_refs(boq_id, gone_ids)
+            free_ids -= {str(pid) for pid in taken.scalars().all()}
 
-        # Recreate positions from snapshot. Keep a map from each snapshot
-        # position's OLD id to the freshly created row so the parent links can
-        # be re-threaded in a second pass below.
-        old_to_new: dict[str, Position] = {}
+        old_to_new: dict[str, uuid.UUID] = {}
+        parent_now: dict[uuid.UUID, uuid.UUID | None] = {}
         restored_peer_groups: dict[str, uuid.UUID] = {}
-        for pdata in data.get("positions", []):
-            # Issue #457. Derived from the snapshot's metadata rather than
-            # added to what ``create_snapshot`` captures, which recovers the
-            # provenance from snapshots taken before the column existed too.
-            _snap_norm_id, _snap_norm_key = _norm_provenance_from_metadata(pdata.get("metadata"))
-            pos = Position(
-                boq_id=boq_id,
-                ordinal=pdata["ordinal"],
-                description=pdata["description"],
-                unit=pdata.get("unit", "pcs"),
-                quantity=pdata.get("quantity", "0"),
-                unit_rate=pdata.get("unit_rate", "0"),
-                total=pdata.get("total", "0"),
-                classification=pdata.get("classification", {}),
-                source=pdata.get("source", "manual"),
-                norm_id=_snap_norm_id,
-                norm_work_key=_snap_norm_key,
-                metadata_=pdata.get("metadata", {}),
-                sort_order=pdata.get("sort_order", 0),
-                reference_code=pdata.get("reference_code"),
-                cad_element_ids=list(pdata.get("cad_element_ids") or []),
-                cad_model_id=pdata.get("cad_model_id"),
-                cost_line_id=uuid.UUID(pdata["cost_line_id"]) if pdata.get("cost_line_id") else None,
-                **{key: pdata.get(key) for key in _SNAPSHOT_POSITION_COLUMNS},
-            )
-            if pdata.get("id") in snapshot_ids:
-                pos.id = uuid.UUID(pdata["id"])
+        for pdata in snapshot_positions:
+            old_id = str(pdata["id"]) if pdata.get("id") else None
+            kept = current.get(old_id) if old_id else None
+            values: dict[str, Any] = {}
+            for attr, key, is_uuid in columns:
+                if key in pdata:
+                    values[attr] = _as_uuid(pdata[key]) if is_uuid else pdata[key]
+                elif kept is None and key in _SNAPSHOT_POSITION_FALLBACKS:
+                    values[attr] = copy.deepcopy(_SNAPSHOT_POSITION_FALLBACKS[key])
+            if "norm_id" not in pdata:
+                # Issue #457: snapshots from before the column still carry the
+                # provenance in their metadata.
+                values["norm_id"], values["norm_work_key"] = _norm_provenance_from_metadata(pdata.get("metadata"))
+            # Issue #593: linked occurrences come back linked. A kept line
+            # outside a peer group keeps whatever shared-code link it has.
             if pdata.get("peer_group"):
-                pos.link_group_id = restored_peer_groups.setdefault(str(pdata["peer_group"]), uuid.uuid4())
-                pos.link_role = PEER
-            self.session.add(pos)
-            old_id = pdata.get("id")
-            if old_id:
-                old_to_new[old_id] = pos
+                values["link_group_id"] = restored_peer_groups.setdefault(str(pdata["peer_group"]), uuid.uuid4())
+                values["link_role"] = PEER
+            elif kept is None or kept.link_role == PEER:
+                values["link_group_id"] = None
+                values["link_role"] = None
 
+            if kept is not None:
+                pos_id = kept.id
+                await self.session.execute(
+                    sa_update(Position)
+                    .where(Position.id == pos_id)
+                    .values(**values, version=Position.version + 1)
+                    .execution_options(synchronize_session="fetch")
+                )
+                parent_now[pos_id] = kept.parent_id
+            else:
+                pos_id = uuid.UUID(old_id) if old_id in free_ids else uuid.uuid4()
+                self.session.add(Position(id=pos_id, boq_id=boq_id, **values))
+                parent_now[pos_id] = None
+            if old_id:
+                old_to_new[old_id] = pos_id
         await self.session.flush()
 
         # Re-thread the section hierarchy from the captured parent_id links.
         # get_boq_structured groups children under their section strictly by
-        # parent_id (not by ordinal), so without this every restored row would
-        # come back parent-less, flattening the tree and zeroing section
-        # subtotals. Snapshots written before "id" was serialized lack the map
-        # and simply restore flat (the previous behavior) instead of failing.
-        for pdata in data.get("positions", []):
-            old_id = pdata.get("id")
-            old_parent = pdata.get("parent_id")
-            if old_id and old_parent and old_id in old_to_new and old_parent in old_to_new:
-                old_to_new[old_id].parent_id = old_to_new[old_parent].id
+        # parent_id (not by ordinal). Snapshots written before "id" was
+        # serialized lack the map and restore flat.
+        for pdata in snapshot_positions:
+            pos_id = old_to_new.get(str(pdata.get("id")))
+            if pos_id is None:
+                continue
+            parent_id = old_to_new.get(str(pdata.get("parent_id")))
+            if parent_now[pos_id] != parent_id:
+                await self.session.execute(
+                    sa_update(Position)
+                    .where(Position.id == pos_id)
+                    .values(parent_id=parent_id)
+                    .execution_options(synchronize_session="fetch")
+                )
         await self.session.flush()
 
         links_to_restore = data.get("quantity_links")
@@ -10407,11 +10426,18 @@ class BOQService:
         await self._copy_quantity_links(
             [link for link in links_to_restore if isinstance(link, dict)],
             boq_id=boq_id,
-            position_map={old: pos.id for old, pos in old_to_new.items()},
+            position_map=old_to_new,
         )
 
-        # Recreate markups from snapshot
+        # Recreate markups. A line scoped to a position that did not come back
+        # goes with it; overrides are re-pointed once every line has its id.
+        markup_map: dict[str, BOQMarkup] = {}
+        overrides: list[tuple[BOQMarkup, str]] = []
         for mdata in data.get("markups", []):
+            scope = mdata.get("scope_position_id")
+            scope_id = old_to_new.get(str(scope)) if scope else None
+            if scope and scope_id is None:
+                continue
             markup = BOQMarkup(
                 boq_id=boq_id,
                 name=mdata["name"],
@@ -10422,10 +10448,26 @@ class BOQService:
                 apply_to=mdata.get("apply_to", "direct_cost"),
                 sort_order=mdata.get("sort_order", 0),
                 is_active=mdata.get("is_active", True),
+                scope_position_id=scope_id,
+                metadata_=dict(mdata.get("metadata") or {}),
             )
             self.session.add(markup)
+            if mdata.get("id"):
+                markup_map[str(mdata["id"])] = markup
+            if mdata.get("overrides_id"):
+                overrides.append((markup, str(mdata["overrides_id"])))
 
         await self.session.flush()
+        for markup, target in overrides:
+            if target in markup_map:
+                markup.overrides_id = markup_map[target].id
+        await self.session.flush()
+        # The bulk UPDATEs sync columns only; a kept line already in the
+        # session would otherwise keep its old parent and children.
+        restored = set(old_to_new.values())
+        for obj in list(self.session.identity_map.values()):
+            if isinstance(obj, Position) and sa_inspect(obj).identity[0] in restored:
+                self.session.expire(obj, ["parent", "children"])
         return await self.get_boq_with_positions(boq_id)
 
     # ── Feature 1: live model→BOQ quantity links ──────────────────────────

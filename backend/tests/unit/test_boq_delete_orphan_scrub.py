@@ -11,8 +11,8 @@ and so previously left those JSON references dangling:
 
 * ``delete_boq`` - the DB CASCADE removes every position row, but the
   Activity JSON arrays keep the (now-orphaned) ids.
-* ``restore_snapshot`` - every position is deleted and recreated with a
-  FRESH UUID, so any pre-existing reference can never resolve again.
+* ``restore_snapshot`` - every position the snapshot does not bring back is
+  deleted, so any pre-existing reference to it can never resolve again.
 
 These tests pin the fix: both paths now capture the position ids up front
 and forward them to ``_scrub_activity_position_refs``.  The scrub helper
@@ -115,11 +115,10 @@ async def test_delete_boq_skips_scrub_when_no_positions(monkeypatch: pytest.Monk
 
 @pytest.mark.asyncio
 async def test_restore_snapshot_scrubs_old_position_refs() -> None:
-    """restore_snapshot must scrub the OLD position ids before recreating.
+    """restore_snapshot must scrub the ids of the lines it deletes.
 
-    Restore deletes every position and recreates with fresh UUIDs, so the
-    old ids must be scrubbed out of the Activity JSON arrays or they dangle
-    forever.
+    Lines the snapshot does not bring back are deleted, so their ids must be
+    scrubbed out of the Activity JSON arrays or they dangle forever.
     """
     boq_id = uuid.uuid4()
     old_a = uuid.uuid4()
@@ -133,17 +132,17 @@ async def test_restore_snapshot_scrubs_old_position_refs() -> None:
     session = MagicMock()
 
     # ``execute`` is called several times. The FIRST call loads the snapshot
-    # (scalar_one_or_none), the SECOND is the old-position-id SELECT
-    # (.scalars().all()); the remaining calls are the two DELETEs. Drive them
-    # in order via side_effect.
+    # (scalar_one_or_none), the SECOND is the current-position SELECT (rows);
+    # the remaining calls are the three DELETEs. Drive them in order.
     snap_result = MagicMock()
     snap_result.scalar_one_or_none.return_value = snap
     session.execute = AsyncMock(
         side_effect=[
             snap_result,  # load snapshot
-            _scalars_result([old_a, old_b]),  # capture old position ids
-            MagicMock(),  # delete Position
+            [SimpleNamespace(id=pid, parent_id=None, link_role=None) for pid in (old_a, old_b)],
+            MagicMock(),  # delete QuantityLink
             MagicMock(),  # delete BOQMarkup
+            MagicMock(),  # delete Position
         ]
     )
     session.flush = AsyncMock()
