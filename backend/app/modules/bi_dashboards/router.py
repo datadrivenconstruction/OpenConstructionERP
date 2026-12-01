@@ -44,7 +44,7 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fastapi.responses import FileResponse
 
 from app.dependencies import (
@@ -121,6 +121,7 @@ from app.modules.bi_dashboards.schemas import (
     SavedFilterCreate,
     SavedFilterRead,
     SavedFilterShareRequest,
+    SnapshotScheduleCreate,
     WidgetCreate,
     WidgetRead,
     WidgetUpdate,
@@ -2500,3 +2501,140 @@ __all__ = ["router"]
 async def get_widget_types() -> list[dict[str, Any]]:
     """Every registered widget type with the JSON schema of its ``config_json``."""
     return list_widget_types()
+
+
+@router.get(
+    "/dashboard-templates",
+    dependencies=[Depends(RequirePermission("bi.dashboard.read"))],
+)
+async def get_dashboard_templates() -> list[dict[str, Any]]:
+    """Prebuilt project dashboards that can be installed on a project."""
+    from app.modules.bi_dashboards.templates import list_templates
+
+    return list_templates()
+
+
+@router.post(
+    "/dashboard-templates/{code}/install",
+    response_model=DashboardRead,
+    dependencies=[Depends(RequirePermission("bi.dashboard.write"))],
+)
+async def install_dashboard_template(
+    code: str,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    response: Response,
+    project_id: uuid.UUID = Query(...),
+) -> DashboardRead:
+    """Install a template on a project; a second install returns the first dashboard."""
+    from app.modules.bi_dashboards.templates import TEMPLATES, install_template
+
+    if code not in TEMPLATES:
+        raise _not_found("Dashboard template not found")
+    await verify_project_access(project_id, user_id, session)
+    dashboard, created = await install_template(session, code, project_id, _user_uuid(user_id))
+    if created:
+        from app.core.events import publish_after_commit
+
+        publish_after_commit(
+            session,
+            "bi.dashboard.template_installed",
+            {"dashboard_id": str(dashboard.id), "project_id": str(project_id), "template_code": code},
+            source_module="oe_bi_dashboards",
+        )
+        await session.commit()
+        response.status_code = status.HTTP_201_CREATED
+    return DashboardRead.model_validate(dashboard)
+
+
+async def _snapshot_report(
+    session: SessionDep, dashboard: Dashboard, project_id: uuid.UUID, owner: uuid.UUID, include_in_digest: bool
+) -> ReportDefinition:
+    """The dashboard's snapshot report for a project, created on first use."""
+    from sqlalchemy import select
+
+    from app.modules.bi_dashboards.snapshot import SNAPSHOT_KIND
+
+    code = f"snapshot_{dashboard.id.hex[:12]}_{project_id.hex[:8]}"
+    report = (await session.execute(select(ReportDefinition).where(ReportDefinition.code == code))).scalar_one_or_none()
+    spec = {
+        "kind": SNAPSHOT_KIND,
+        "dashboard_id": str(dashboard.id),
+        "project_id": str(project_id),
+        "include_in_digest": include_in_digest,
+    }
+    if report is None:
+        report = ReportDefinition(
+            code=code,
+            name=dashboard.name[:255],
+            description=dashboard.description or "",
+            owner_user_id=owner,
+            source_modules=["oe_bi_dashboards"],
+            query_spec_json=spec,
+            output_format="pdf",
+            scope="personal",
+            project_id=project_id,
+        )
+        session.add(report)
+    else:
+        report.query_spec_json = spec
+    await session.flush()
+    return report
+
+
+@router.post(
+    "/dashboards/{dashboard_id}/snapshot",
+    response_model=ReportRunResponse,
+    dependencies=[Depends(RequirePermission("bi.dashboard.read"))],
+)
+async def snapshot_dashboard_now(
+    dashboard_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    service: BIDashboardsService = Depends(_service),
+    project_id: uuid.UUID = Query(...),
+) -> ReportRunResponse:
+    """Render the dashboard to PDF now and file it in the project's CDE."""
+    dashboard = await _ensure_dashboard_read_access(dashboard_id, user_id, session)
+    await verify_project_access(project_id, user_id, session)
+    caller = _user_uuid(user_id)
+    report = await _snapshot_report(session, dashboard, project_id, caller, False)
+    result = await service.run_report(report.id, triggered_by_user_id=caller)
+    await session.commit()
+    if result is None:
+        raise _not_found("Report not found")
+    return result
+
+
+@router.post(
+    "/dashboards/{dashboard_id}/snapshot-schedule",
+    response_model=ReportScheduleRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(RequirePermission("bi.report.schedule"))],
+)
+async def schedule_dashboard_snapshot(
+    dashboard_id: uuid.UUID,
+    payload: SnapshotScheduleCreate,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    service: BIDashboardsService = Depends(_service),
+) -> ReportScheduleRead:
+    """Schedule the dashboard to be filed as a PDF snapshot, optionally in the digest."""
+    dashboard = await _ensure_dashboard_read_access(dashboard_id, user_id, session)
+    await verify_project_access(payload.project_id, user_id, session)
+    caller = _user_uuid(user_id)
+    report = await _snapshot_report(session, dashboard, payload.project_id, caller, payload.include_in_digest)
+    recipients = payload.recipient_user_ids or [caller]
+    schedule = await service.create_schedule(
+        ReportScheduleCreate(
+            report_definition_id=report.id,
+            frequency=payload.frequency,
+            day_of_week=payload.day_of_week if payload.frequency == "weekly" else None,
+            day_of_month=payload.day_of_month if payload.frequency == "monthly" else None,
+            time_of_day=payload.time_of_day,
+            recipients_json=[{"user_id": str(u)} for u in recipients],
+            project_id=payload.project_id,
+        )
+    )
+    await session.commit()
+    return ReportScheduleRead.model_validate(schedule)

@@ -46,6 +46,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -677,11 +678,37 @@ async def sweep_overdue(session: AsyncSession, *, now: datetime | None = None) -
     return actioned
 
 
+SweepHook = Callable[[AsyncSession], Awaitable[object]]
+#: Extra periodic jobs other modules ride on this timer instead of running a
+#: scheduler of their own (scheduled dashboard snapshots, say).
+SWEEP_HOOKS: dict[str, SweepHook] = {}
+
+
+def register_sweep_hook(name: str, hook: SweepHook) -> None:
+    """Run ``hook(session)`` on every sweeper tick, in its own session and commit."""
+    SWEEP_HOOKS[name] = hook
+
+
+async def run_sweep_hooks() -> list[str]:
+    """Run every registered hook; one failing hook never stops the others."""
+    ran: list[str] = []
+    for name, hook in list(SWEEP_HOOKS.items()):
+        try:
+            async with async_session_factory() as session:
+                await hook(session)
+                await session.commit()
+            ran.append(name)
+        except Exception:
+            logger.exception("deadline sweeper hook %s failed", name)
+    return ran
+
+
 async def _run_once() -> int:
     """Open a session, run one overdue sweep, commit. Returns nudges actioned."""
     async with async_session_factory() as session:
         actioned = await sweep_overdue(session)
         await session.commit()
+    await run_sweep_hooks()
     return actioned
 
 

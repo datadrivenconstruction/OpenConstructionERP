@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.events import event_bus
 from app.modules.bi_dashboards import kpi_spec as _kpi_spec
 from app.modules.bi_dashboards import kpis as _kpis
+from app.modules.bi_dashboards import snapshot as _snapshot
 from app.modules.bi_dashboards.alert_dsl import (
     evaluate_alert_expression,
     validate_alert_expression,
@@ -177,6 +178,19 @@ def _widget_estimate_id(widget: Any) -> uuid.UUID | None:
         return uuid.UUID(str(raw))
     except Exception:
         return None
+
+
+def _pinned_project(dashboard: Any, allowed_project_ids: set[uuid.UUID] | None) -> uuid.UUID | None:
+    """The project a project-scoped dashboard reads, when the caller may read it.
+
+    Without it a project dashboard showed the portfolio figure on every card.
+    Outside the caller's scope it stays ``None``, so the reading falls back to
+    the portfolio narrowed to that scope rather than leaking a project.
+    """
+    pid = getattr(dashboard, "project_id", None)
+    if pid is None or (allowed_project_ids is not None and pid not in allowed_project_ids):
+        return None
+    return pid
 
 
 def _safe_publish(name: str, data: dict[str, Any]) -> None:
@@ -923,6 +937,7 @@ class BIDashboardsService:
                 result = await _kpis.compute(
                     widget.kpi_code,
                     self.session,
+                    project_id=_pinned_project(dashboard, allowed_project_ids),
                     allowed_project_ids=allowed_project_ids,
                 )
                 value = result.value
@@ -1125,6 +1140,8 @@ class BIDashboardsService:
                                 )
                             except Exception:
                                 effective_project = None
+                    if effective_project is None:
+                        effective_project = _pinned_project(dashboard, allowed_project_ids)
                     # A widget points at an estimate the same way it points at
                     # a project: through its own config. There is no caller
                     # override to fall back from, because a dashboard filter
@@ -1157,6 +1174,7 @@ class BIDashboardsService:
                     computation = await _kpis.compute(
                         widget.kpi_code,
                         self.session,
+                        project_id=_pinned_project(dashboard, allowed_project_ids),
                         allowed_project_ids=allowed_project_ids,
                         boq_id=_widget_estimate_id(widget),
                     )
@@ -1278,6 +1296,8 @@ class BIDashboardsService:
         schedule_id: uuid.UUID | None = None,
         triggered_by_user_id: uuid.UUID | None = None,
         produce_file: bool = True,
+        project_override: uuid.UUID | None = None,
+        recipients: list[Any] | None = None,
     ) -> ReportRunResponse | None:
         """Run a report definition synchronously, render a file, return URL.
 
@@ -1296,6 +1316,10 @@ class BIDashboardsService:
             project_id = uuid.UUID(project_id_raw) if project_id_raw else None
         except Exception:
             project_id = None
+        if project_override is not None:
+            project_id = project_override
+        snapshot = _snapshot.is_snapshot_spec(spec)
+        output_format = "pdf" if snapshot else report.output_format
 
         started_at = _now()
         run = ReportRun(
@@ -1303,13 +1327,17 @@ class BIDashboardsService:
             schedule_id=schedule_id,
             triggered_by_user_id=triggered_by_user_id,
             started_at=started_at,
-            output_format=report.output_format,
+            output_format=output_format,
             status="running",
         )
         self.session.add(run)
         await self.session.flush()
 
         try:
+            if snapshot:
+                dashboard_id, project_id = _snapshot.snapshot_target(spec, project_override)
+                rows = await _snapshot.snapshot_rows(self.session, dashboard_id, project_id)
+                kpis_to_run = []
             for code in kpis_to_run:
                 result = await _kpis.compute(
                     code,
@@ -1348,7 +1376,7 @@ class BIDashboardsService:
                 # scheduled run of one, renders. The rows are plain dicts here.
                 file_path, file_size = await asyncio.to_thread(
                     build_report,
-                    output_format=report.output_format,
+                    output_format=output_format,
                     report_name=report.code or report.name,
                     rows=rows,
                     description=report.description,
@@ -1361,6 +1389,16 @@ class BIDashboardsService:
             run.file_path = file_path
             run.file_size_bytes = file_size
             await self.session.flush()
+            if snapshot and file_path:
+                await _snapshot.store_snapshot(
+                    self.session,
+                    dashboard_id=dashboard_id,
+                    project_id=project_id,
+                    file_path=file_path,
+                    user_id=triggered_by_user_id or report.owner_user_id,
+                    include_in_digest=bool(spec.get("include_in_digest")),
+                    recipients=recipients,
+                )
 
             file_url = f"/api/v1/bi-dashboards/report-runs/{run.id}/file" if file_path else None
 
@@ -1369,7 +1407,7 @@ class BIDashboardsService:
                 file_url=file_url,
                 rows=rows,
                 row_count=len(rows),
-                output_format=report.output_format,
+                output_format=output_format,
                 generated_at=finished_at,
             )
             _safe_publish(
@@ -1494,7 +1532,13 @@ class BIDashboardsService:
         schedule = await self.repo.get_schedule(schedule_id)
         if schedule is None:
             return None
-        response = await self.run_report(schedule.report_definition_id)
+        # The schedule's project scopes the run; it used to be stored and ignored.
+        response = await self.run_report(
+            schedule.report_definition_id,
+            schedule_id=schedule.id,
+            project_override=schedule.project_id,
+            recipients=list(schedule.recipients_json or []),
+        )
         now = _now()
         next_run = compute_next_run_at(
             frequency=schedule.frequency,
@@ -1530,12 +1574,25 @@ class BIDashboardsService:
         fired: list[uuid.UUID] = []
         for schedule in due:
             try:
-                await self.run_scheduled_report(schedule.id)
+                async with self.session.begin_nested():
+                    await self.run_scheduled_report(schedule.id)
                 fired.append(schedule.id)
             except Exception:
                 logger.exception(
                     "enqueue_scheduled_reports: schedule %s failed",
                     schedule.id,
+                )
+                # Advance anyway, so a broken schedule fails once per period
+                # rather than on every sweeper tick.
+                await self.repo.update_schedule(
+                    schedule.id,
+                    next_run_at=compute_next_run_at(
+                        frequency=schedule.frequency,
+                        time_of_day=schedule.time_of_day,
+                        day_of_week=schedule.day_of_week,
+                        day_of_month=schedule.day_of_month,
+                        base=now,
+                    ),
                 )
         return fired
 
