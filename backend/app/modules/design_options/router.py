@@ -32,7 +32,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.dependencies import CurrentUserId, SessionDep, verify_project_access
+from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.design_options.schemas import (
     AttachModelRequest,
     DesignOptionBaselineRequest,
@@ -66,7 +66,12 @@ def _as_uuid(value: str | None) -> uuid.UUID | None:
 # ── Sets ─────────────────────────────────────────────────────────────────────
 
 
-@router.post("/sets/", response_model=DesignOptionSetResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/sets/",
+    response_model=DesignOptionSetResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(RequirePermission("design_options.create"))],
+)
 async def create_set(
     data: DesignOptionSetCreate,
     user_id: CurrentUserId,
@@ -109,6 +114,7 @@ async def get_set(
     "/sets/{set_id}/options/",
     response_model=DesignOptionResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(RequirePermission("design_options.create"))],
 )
 async def create_option(
     set_id: uuid.UUID,
@@ -124,7 +130,11 @@ async def create_option(
     return DesignOptionResponse.model_validate(option)
 
 
-@router.post("/sets/{set_id}/baseline/", response_model=DesignOptionSetResponse)
+@router.post(
+    "/sets/{set_id}/baseline/",
+    response_model=DesignOptionSetResponse,
+    dependencies=[Depends(RequirePermission("design_options.update"))],
+)
 async def set_baseline(
     set_id: uuid.UUID,
     data: DesignOptionBaselineRequest,
@@ -139,7 +149,11 @@ async def set_baseline(
     return DesignOptionSetResponse.model_validate(updated)
 
 
-@router.delete("/sets/{set_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/sets/{set_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(RequirePermission("design_options.delete"))],
+)
 async def delete_set(
     set_id: uuid.UUID,
     user_id: CurrentUserId,
@@ -155,7 +169,11 @@ async def delete_set(
 # ── Options ──────────────────────────────────────────────────────────────────
 
 
-@router.post("/options/{option_id}/attach-model/", response_model=DesignOptionResponse)
+@router.post(
+    "/options/{option_id}/attach-model/",
+    response_model=DesignOptionResponse,
+    dependencies=[Depends(RequirePermission("design_options.update"))],
+)
 async def attach_model(
     option_id: uuid.UUID,
     data: AttachModelRequest,
@@ -175,7 +193,11 @@ async def attach_model(
     return DesignOptionResponse.model_validate(updated)
 
 
-@router.post("/options/{option_id}/link/", response_model=DesignOptionResponse)
+@router.post(
+    "/options/{option_id}/link/",
+    response_model=DesignOptionResponse,
+    dependencies=[Depends(RequirePermission("design_options.update"))],
+)
 async def link_references(
     option_id: uuid.UUID,
     data: DesignOptionLinkRequest,
@@ -199,7 +221,11 @@ async def link_references(
     return DesignOptionResponse.model_validate(updated)
 
 
-@router.post("/options/{option_id}/generate/", response_model=DesignOptionGenerateResponse)
+@router.post(
+    "/options/{option_id}/generate/",
+    response_model=DesignOptionGenerateResponse,
+    dependencies=[Depends(RequirePermission("design_options.update"))],
+)
 async def generate_option(
     option_id: uuid.UUID,
     data: DesignOptionGenerateRequest,
@@ -220,7 +246,11 @@ async def generate_option(
     return await service.generate(option, data, actor_id=_as_uuid(user_id))
 
 
-@router.delete("/options/{option_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/options/{option_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(RequirePermission("design_options.delete"))],
+)
 async def delete_option(
     option_id: uuid.UUID,
     user_id: CurrentUserId,

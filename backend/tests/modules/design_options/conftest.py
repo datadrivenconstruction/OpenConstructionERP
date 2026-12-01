@@ -35,6 +35,7 @@ from app.dependencies import (
 )
 from app.modules.boq.models import BOQ, Position
 from app.modules.design_options.models import DesignOption, DesignOptionSet
+from app.modules.design_options.permissions import register_design_options_permissions
 from app.modules.design_options.router import router as design_options_router
 from app.modules.design_options.validators import register_design_options_rules
 from app.modules.projects.models import Project
@@ -46,8 +47,9 @@ API_PREFIX = "/v1/design-options"
 
 @pytest.fixture(scope="session", autouse=True)
 def _design_options_rules_registered() -> None:
-    """Register the module's rule set for the whole test session."""
+    """Register the module's rule set and write permissions for the whole test session."""
     register_design_options_rules()
+    register_design_options_permissions()
 
 
 @pytest_asyncio.fixture

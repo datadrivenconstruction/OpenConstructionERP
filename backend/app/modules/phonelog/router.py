@@ -12,20 +12,19 @@ Endpoints:
     DELETE /{phone_log_id}       - discard a draft (or delete a record) and its recording
 
 Authorization is project-scoped: every route runs verify_project_access against
-the row's project before doing anything, which is the IDOR gate. The module does
-not register fine-grained RBAC permissions - project access is the contract,
-matching the value module and avoiding silent-deny from an unregistered
-permission string.
+the row's project before doing anything, which is the IDOR gate. Project access
+only says the caller is on the project, so write routes also require the
+``phonelog.*`` permissions registered in ``permissions.py``: a viewer reads only.
 """
 
 import logging
 import uuid
 
-from fastapi import APIRouter, File, HTTPException, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
 from fastapi.responses import RedirectResponse, StreamingResponse
 
 from app.core.rate_limiter import upload_limiter
-from app.dependencies import CurrentUserId, SessionDep, verify_project_access
+from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.phonelog import service, transcription
 from app.modules.phonelog.schemas import PhoneLogCreate, PhoneLogFinalize, PhoneLogResponse
 
@@ -77,7 +76,9 @@ async def list_phone_logs(
     return [_to_response(item) for item in items]
 
 
-@router.post("/", response_model=PhoneLogResponse, status_code=201)
+@router.post(
+    "/", response_model=PhoneLogResponse, status_code=201, dependencies=[Depends(RequirePermission("phonelog.create"))]
+)
 async def create_phone_log(
     data: PhoneLogCreate,
     user_id: CurrentUserId,
@@ -88,7 +89,12 @@ async def create_phone_log(
     return _to_response(row)
 
 
-@router.post("/transcribe", response_model=PhoneLogResponse, status_code=201)
+@router.post(
+    "/transcribe",
+    response_model=PhoneLogResponse,
+    status_code=201,
+    dependencies=[Depends(RequirePermission("phonelog.create"))],
+)
 async def transcribe_recording(
     user_id: CurrentUserId,
     session: SessionDep,
@@ -177,7 +183,9 @@ async def get_phone_log_audio(
     return StreamingResponse(backend.open_stream(key), media_type=media_type)
 
 
-@router.patch("/{phone_log_id}", response_model=PhoneLogResponse)
+@router.patch(
+    "/{phone_log_id}", response_model=PhoneLogResponse, dependencies=[Depends(RequirePermission("phonelog.update"))]
+)
 async def confirm_phone_log(
     phone_log_id: uuid.UUID,
     data: PhoneLogFinalize,
@@ -200,7 +208,7 @@ async def confirm_phone_log(
     return _to_response(updated)
 
 
-@router.delete("/{phone_log_id}", status_code=204)
+@router.delete("/{phone_log_id}", status_code=204, dependencies=[Depends(RequirePermission("phonelog.delete"))])
 async def delete_phone_log(
     phone_log_id: uuid.UUID,
     user_id: CurrentUserId,

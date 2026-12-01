@@ -23,6 +23,8 @@ async def on_startup() -> None:
     traffic-light status plus a set-level fairness banner. Idempotent - the
     registry overwrites a rule by id, so a hot reload re-registers cleanly.
     """
+    from app.modules.design_options.permissions import register_design_options_permissions
     from app.modules.design_options.validators import register_design_options_rules
 
     register_design_options_rules()
+    register_design_options_permissions()
