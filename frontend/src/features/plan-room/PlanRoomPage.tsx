@@ -456,6 +456,7 @@ export function PlanRoomPage({ documentId: documentIdProp, initialPage }: PlanRo
               projectId={projectId}
               focusPin={searchParams.get('pin')}
               raiseFromMarkupId={searchParams.get('raiseFromMarkup')}
+              attachRecord={searchParams.get('attach')}
             />
 
             {/* Side panel: layers + photos */}

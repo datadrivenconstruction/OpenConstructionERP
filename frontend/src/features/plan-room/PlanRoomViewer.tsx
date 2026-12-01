@@ -53,7 +53,9 @@ import {
   type OverlaysResponse,
 } from './api';
 import { pinColor, pinLayer, statusBadgeVariant, type LayerKey } from './layers';
-import type { AnchorKind, SheetAnchor } from '../issue-anchors/api';
+import { parseIssueRef, setRecordAnchor, type AnchorKind, type SheetAnchor } from '../issue-anchors/api';
+import { useQueryClient } from '@tanstack/react-query';
+import { useToastStore } from '@/stores/useToastStore';
 import { CreateAnchoredIssueModal } from '../issue-anchors/CreateAnchoredIssueModal';
 import { KIND_META, SHEET_KINDS, isAnchorKind } from '../issue-anchors/issueKinds';
 
@@ -94,6 +96,8 @@ interface Props {
   focusPin?: string | null;
   /** Markup to raise an issue from once it is on screen (`?raiseFromMarkup=`). */
   raiseFromMarkupId?: string | null;
+  /** `kind:id` of an existing record to pin on the next click (`?attach=`). */
+  attachRecord?: string | null;
 }
 
 type IssueStateFilter = 'open' | 'closed' | 'all';
@@ -115,6 +119,7 @@ export function PlanRoomViewer({
   projectId,
   focusPin,
   raiseFromMarkupId,
+  attachRecord,
 }: Props) {
   const { t } = useTranslation();
 
@@ -135,6 +140,15 @@ export function PlanRoomViewer({
   const [stateFilter, setStateFilter] = useState<IssueStateFilter>('open');
   const focusHandled = useRef<string | null>(null);
   const markupHandled = useRef<string | null>(null);
+  const qc = useQueryClient();
+  const addToast = useToastStore((s) => s.addToast);
+  // Existing record to pin on the next click; cleared once it is pinned.
+  const [attaching, setAttaching] = useState(() => parseIssueRef(attachRecord));
+  useEffect(() => {
+    const ref = parseIssueRef(attachRecord);
+    setAttaching(ref);
+    if (ref) setRaising(true);
+  }, [attachRecord]);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -286,6 +300,26 @@ export function PlanRoomViewer({
       const x = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
       const y = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
       setSelectedPin(null);
+      if (raising && attaching) {
+        setRaising(false);
+        const target = attaching;
+        setAttaching(null);
+        const sheet: SheetAnchor = { document_id: documentId, page, x, y, ...(pageView ? pageSize(pageView) : {}) };
+        setRecordAnchor(target.kind, target.id, { sheet, origin: 'manual' })
+          .then(() => {
+            qc.invalidateQueries({ queryKey: ['plan-room-overlays'] });
+            qc.invalidateQueries({ queryKey: ['issue-anchors'] });
+            addToast({ type: 'success', title: t('issue_anchors.attached', { defaultValue: 'Pinned to this sheet' }) });
+          })
+          .catch((err: unknown) =>
+            addToast({
+              type: 'error',
+              title: t('issue_anchors.attach_failed', { defaultValue: 'The issue could not be pinned' }),
+              message: err instanceof Error ? err.message : String(err),
+            }),
+          );
+        return;
+      }
       if (raising) {
         setRaising(false);
         setIssueDraft({ document_id: documentId, page, x, y, ...(pageView ? pageSize(pageView) : {}) });
@@ -294,7 +328,7 @@ export function PlanRoomViewer({
       setDraft({ x, y });
       setDraftNote('');
     },
-    [raising, documentId, page, pageView, pageSize],
+    [raising, attaching, documentId, page, pageView, pageSize, qc, addToast, t],
   );
 
   const saveDraft = useCallback(() => {
@@ -454,13 +488,19 @@ export function PlanRoomViewer({
             {capturing ? (
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-oe-blue/10 px-2 py-1 text-xs font-medium text-oe-blue">
                 <Crosshair size={14} />
-                {raising
+                {raising && attaching
+                  ? t('issue_anchors.click_to_attach', {
+                      defaultValue: 'Click the drawing where {{kind}} belongs',
+                      kind: t(KIND_META[attaching.kind].labelKey, { defaultValue: KIND_META[attaching.kind].defaultLabel }),
+                    })
+                  : raising
                   ? t('issue_anchors.click_to_raise', { defaultValue: 'Click the drawing where the issue is' })
                   : t('plan_room.click_to_place', { defaultValue: 'Click the drawing to drop a pin' })}
                 <button
                   type="button"
                   onClick={() => {
                     setRaising(false);
+                    setAttaching(null);
                     cancelDraft();
                   }}
                   aria-label={t('common.cancel', { defaultValue: 'Cancel' })}

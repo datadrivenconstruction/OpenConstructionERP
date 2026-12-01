@@ -16,6 +16,7 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { PinToSheetButton } from '@/features/issue-anchors/PinToSheetButton';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useHasPermission } from '@/shared/lib/permissionGates';
 import clsx from 'clsx';
@@ -658,6 +659,7 @@ export function RFIDetailPage() {
           >
             {t('rfi.back_to_list', { defaultValue: 'Back to RFIs' })}
           </Button>
+          <PinToSheetButton kind="rfi" id={rfi.id} canWrite={rfi.status !== 'void'} />
           {/* Edit - the PATCH endpoint refuses edits once an RFI is closed
               / void (400), so the affordance is hidden for those states. */}
           {rfi.status !== 'closed' && rfi.status !== 'void' && (

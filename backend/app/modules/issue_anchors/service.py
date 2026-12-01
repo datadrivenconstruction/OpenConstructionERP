@@ -41,6 +41,7 @@ from app.modules.issue_anchors.schemas import (
     MarkupIssueCreate,
     ModelMarker,
     ModelMarkersResponse,
+    RecordCandidate,
     SheetAnchor,
     SheetPin,
     SheetPinsResponse,
@@ -357,6 +358,32 @@ class IssueAnchorService:
         if before:
             self._announce(EVENT_REMOVED, source, row, before, user_id)
         return row
+
+    async def candidates(
+        self,
+        project_id: uuid.UUID,
+        kinds: set[str] | None,
+        query: str | None,
+        limit: int = 50,
+    ) -> list[RecordCandidate]:
+        """Existing records that can be pinned, searched by title across ``kinds``."""
+        out: list[RecordCandidate] = []
+        for source in all_sources():
+            if (kinds and source.kind not in kinds) or source.kind == "bcf":
+                continue
+            for row in await self.repo.search_records(source, project_id, (query or "").strip() or None, limit):
+                out.append(
+                    RecordCandidate(
+                        kind=source.kind,  # type: ignore[arg-type]
+                        id=str(row.id),
+                        number=source.number(row),
+                        title=str(getattr(row, source.title_attr, "") or ""),
+                        status=getattr(row, source.status_attr, None),
+                        status_bucket=source.status_bucket(row),  # type: ignore[arg-type]
+                        anchored=bool(source.read_anchor(row)),
+                    )
+                )
+        return out[: limit * 2]
 
     async def check_record_access(self, kind: str, record_id: str) -> Any:  # noqa: ANN401
         """The record row (404 when absent) so the router can check project access."""

@@ -193,6 +193,28 @@ class IssueAnchorRepository:
 
     # -- Anchored records --------------------------------------------------
 
+    async def search_records(
+        self,
+        source: AnchorSource,
+        project_id: Any,  # noqa: ANN401 - UUID column
+        query: str | None,
+        limit: int,
+    ) -> list[Any]:
+        """Records of ``source`` in a project whose title matches ``query``, newest first."""
+        model = source.model()
+        if model is None:
+            return []
+        stmt = select(model).where(model.project_id == project_id)
+        if query:
+            stmt = stmt.where(getattr(model, source.title_attr).ilike(f"%{query}%"))
+        if hasattr(model, "created_at"):
+            stmt = stmt.order_by(model.created_at.desc())
+        try:
+            return list((await self.session.execute(stmt.limit(limit))).scalars().all())
+        except Exception:  # noqa: BLE001 - table absent on a partial install
+            logger.debug("issue_anchors: %s search failed", source.kind, exc_info=True)
+            return []
+
     async def rows_on_documents(self, source: AnchorSource, project_id: Any, document_ids: list[str]) -> list[Any]:  # noqa: ANN401
         """Records of ``source`` pinned to any of ``document_ids`` (indexed column)."""
         model = source.model()

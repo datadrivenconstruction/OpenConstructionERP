@@ -227,6 +227,18 @@ class ModelMarkersResponse(BaseModel):
     markers: list[ModelMarker] = Field(default_factory=list)
 
 
+class RecordCandidate(BaseModel):
+    """An existing record offered for pinning (the "attach existing issue" picker)."""
+
+    kind: AnchorKind
+    id: str
+    number: str | None = None
+    title: str
+    status: str | None = None
+    status_bucket: Literal["open", "closed"] = "open"
+    anchored: bool = False
+
+
 class AnchorValidateRequest(BaseModel):
     """Check an anchor before saving it."""
 

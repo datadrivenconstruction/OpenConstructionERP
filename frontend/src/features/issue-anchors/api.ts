@@ -153,6 +153,25 @@ export function fetchModelMarkers(
   return apiGet<ModelMarkersResponse>(`${BASE}/models/${modelId}/markers${qs ? `?${qs}` : ''}`);
 }
 
+export interface RecordCandidate {
+  kind: AnchorKind;
+  id: string;
+  number: string | null;
+  title: string;
+  status: string | null;
+  status_bucket: StatusBucket;
+  anchored: boolean;
+}
+
+/** Existing records of a project to pin (searched by title). */
+export function searchRecords(projectId: string, opts: { kinds?: AnchorKind[]; q?: string } = {}): Promise<RecordCandidate[]> {
+  const params = new URLSearchParams();
+  if (opts.kinds?.length) params.set('kinds', opts.kinds.join(','));
+  if (opts.q?.trim()) params.set('q', opts.q.trim());
+  const qs = params.toString();
+  return apiGet<RecordCandidate[]>(`${BASE}/projects/${projectId}/records${qs ? `?${qs}` : ''}`);
+}
+
 /** Parse a `kind:id` pin reference from a deep link (`?pin=` / `?issue=`). */
 export function parseIssueRef(raw: string | null | undefined): { kind: AnchorKind; id: string } | null {
   if (!raw) return null;

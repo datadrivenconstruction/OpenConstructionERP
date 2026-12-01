@@ -34,6 +34,7 @@ from app.modules.issue_anchors.schemas import (
     LocationAnchor,
     MarkupIssueCreate,
     ModelMarkersResponse,
+    RecordCandidate,
     SheetPinsResponse,
 )
 from app.modules.issue_anchors.service import IssueAnchorService
@@ -85,6 +86,20 @@ async def create_issue_from_markup(
     record = await service.create_from_markup(markup, data, user_id)
     await session.commit()
     return record
+
+
+@router.get("/projects/{project_id}/records", response_model=list[RecordCandidate], dependencies=[_READ])
+async def search_records(
+    project_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    kinds: str | None = Query(default=None, description="Comma-separated kinds: rfi,ncr,punch,inspection,task"),
+    q: str | None = Query(default=None, max_length=200),
+    service: IssueAnchorService = Depends(_get_service),
+) -> list[RecordCandidate]:
+    """Existing records to pin onto a sheet or model (searchable picker)."""
+    await verify_project_access(project_id, user_id, session)
+    return await service.candidates(project_id, _kinds(kinds), q)
 
 
 @router.get("/records/{kind}/{record_id}", response_model=AnchoredRecord, dependencies=[_READ])
