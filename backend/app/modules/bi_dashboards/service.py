@@ -180,6 +180,21 @@ def _widget_estimate_id(widget: Any) -> uuid.UUID | None:
         return None
 
 
+def _config_project(widget: Any, allowed_project_ids: set[uuid.UUID] | None) -> uuid.UUID | None:
+    """The project a widget's config names, only when the caller may read it."""
+    cfg = widget.config_json if isinstance(widget.config_json, dict) else {}
+    raw = cfg.get("project_id")
+    if not raw:
+        return None
+    try:
+        pid = raw if isinstance(raw, uuid.UUID) else uuid.UUID(str(raw))
+    except (TypeError, ValueError):
+        return None
+    if allowed_project_ids is not None and pid not in allowed_project_ids:
+        return None
+    return pid
+
+
 def _pinned_project(dashboard: Any, allowed_project_ids: set[uuid.UUID] | None) -> uuid.UUID | None:
     """The project a project-scoped dashboard reads, when the caller may read it.
 
@@ -1128,18 +1143,8 @@ class BIDashboardsService:
                     # caller didn't supply one - preserves the per-widget
                     # default project binding used by render_dashboard.
                     effective_project = project_id_val
-                    if effective_project is None and isinstance(
-                        widget.config_json,
-                        dict,
-                    ):
-                        cfg_pid = widget.config_json.get("project_id")
-                        if cfg_pid:
-                            try:
-                                effective_project = (
-                                    cfg_pid if isinstance(cfg_pid, uuid.UUID) else uuid.UUID(str(cfg_pid))
-                                )
-                            except Exception:
-                                effective_project = None
+                    if effective_project is None:
+                        effective_project = _config_project(widget, allowed_project_ids)
                     if effective_project is None:
                         effective_project = _pinned_project(dashboard, allowed_project_ids)
                     # A widget points at an estimate the same way it points at
@@ -2077,6 +2082,7 @@ class BIDashboardsService:
         widget_id: uuid.UUID,
         *,
         format: str,
+        allowed_project_ids: set[uuid.UUID] | None = None,
     ) -> tuple[str, int] | None:
         """Render a widget as CSV or SVG. Returns ``(path, bytes)``."""
         widget = await self.repo.get_widget(widget_id)
@@ -2088,7 +2094,8 @@ class BIDashboardsService:
             result = await _kpis.compute(
                 kpi_code,
                 self.session,
-                project_id=(widget.config_json.get("project_id") if isinstance(widget.config_json, dict) else None),
+                project_id=_config_project(widget, allowed_project_ids),
+                allowed_project_ids=allowed_project_ids,
                 boq_id=estimate_id,
             )
             # The exported trend has to be the trend of the exported value.

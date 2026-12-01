@@ -2461,7 +2461,8 @@ async def export_widget(
 ):
     """Export a widget's value + history as CSV or SVG chart."""
     await _ensure_widget_owner(widget_id, user_id, session)
-    out = await service.export_widget(widget_id, format=format)
+    allowed = await accessible_project_ids(session, user_id)
+    out = await service.export_widget(widget_id, format=format, allowed_project_ids=allowed)
     if out is None:
         raise _not_found("Widget not found")
     path, _size = out

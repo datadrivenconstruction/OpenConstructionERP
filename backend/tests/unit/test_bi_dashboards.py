@@ -2423,3 +2423,45 @@ async def test_safety_trir_computes_the_rate_when_exposure_hours_are_recorded(
     assert result.source_record_count == 1
     assert result.value == Decimal("2")  # 1 x 200000 / 100000
     assert Decimal(result.breakdown["hours_worked"]) == Decimal("100000")
+
+
+@pytest.mark.asyncio
+async def test_widget_config_project_needs_the_callers_access(
+    finance_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A project named in a widget's config is computed only for a caller who may read it."""
+    from app.modules.bi_dashboards import service as bi_service
+    from app.modules.bi_dashboards.schemas import DashboardCreate, WidgetCreate
+
+    svc = bi_service.BIDashboardsService(finance_session)
+    alice_proj = await _make_project(finance_session, currency="EUR")
+    bob_proj = await _make_project(finance_session, currency="EUR")
+    dashboard = await svc.create_dashboard(
+        DashboardCreate(name="cfg-board", scope="global", refresh_interval_seconds=3600, cross_filter_enabled=True),
+        owner_user_id=None,
+    )
+    widget = await svc.create_widget(
+        WidgetCreate(
+            dashboard_id=dashboard.id,
+            kpi_code="project_count_active",
+            config_json={"project_id": str(bob_proj.id)},
+        ),
+    )
+    _PERIOD = {"period_start": "2020-01-01"}  # any filter takes the cross-filter path
+    seen: list[object] = []
+    real = bi_service._kpis.compute
+
+    async def spy(code, session, **kw):
+        seen.append(kw.get("project_id"))
+        return await real(code, session, **kw)
+
+    monkeypatch.setattr(bi_service._kpis, "compute", spy)
+
+    await svc.evaluate_dashboard(dashboard.id, filters=_PERIOD, allowed_project_ids={alice_proj.id})
+    await svc.export_widget(widget.id, format="csv", allowed_project_ids={alice_proj.id})
+    assert seen and bob_proj.id not in seen
+
+    seen.clear()
+    await svc.evaluate_dashboard(dashboard.id, filters=_PERIOD, allowed_project_ids={alice_proj.id, bob_proj.id})
+    assert bob_proj.id in seen
