@@ -1275,6 +1275,22 @@ class SubcontractorService(ProgressBillingMixin):
         await self.session.flush()
         return entity
 
+    async def record_certificate_from_bid_file(
+        self, subcontractor_id: uuid.UUID, package: Any, bid_file: Any, valid_until: date | None
+    ) -> Certificate:
+        """Register an insurance certificate a bidder sent through its link, awaiting review."""
+        entity = Certificate(
+            subcontractor_id=subcontractor_id,
+            cert_type="insurance",
+            valid_until=valid_until,
+            status=derive_cert_status(valid_until, revoked=False),
+            revoked=False,
+            notes=f"Sent with the bid for {package.name}",
+            metadata_={"package_id": str(package.id), "bid_file_id": str(bid_file.id), "source": "bid_portal"},
+        )
+        await self.certs.create(entity)
+        return entity
+
     async def record_certificate_from_document(
         self, agreement: SubcontractAgreement, document: SubcontractDocument
     ) -> Certificate:
