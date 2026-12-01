@@ -289,17 +289,30 @@ class TestTheApiServesTheNewEntities:
         # an entity added in one place and not the other is not a missing
         # feature, it is a spec that validates today and cannot be computed
         # tomorrow. Grew by ``schedule_activity`` for issue #453, and by
-        # ``field_time_line`` and ``position_progress`` for issue #492.
+        # ``field_time_line`` and ``position_progress`` for issue #492, and by
+        # the site-control and CDE registers for the executive dashboards.
         served = {e["name"]: e for e in catalog_as_dict()}
         assert set(served) == {
+            "approval_instance",
+            "approval_step",
+            "asbuilt_record",
             "boq",
             "boq_position",
             "boq_markup",
+            "cde_container",
+            "cde_revision",
             "cost_item_usage",
             "field_time_line",
+            "hold_gate",
+            "ncr",
             "position_progress",
             "project",
+            "punch_item",
+            "quality_inspection",
+            "rfi",
             "schedule_activity",
+            "site_inspection",
+            "transmittal",
         }
         for entity in served.values():
             assert entity["description"]

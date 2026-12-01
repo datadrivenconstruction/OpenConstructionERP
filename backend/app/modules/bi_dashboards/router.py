@@ -134,6 +134,7 @@ from app.modules.bi_dashboards.service import (
     EstimateNotFound,
     KPIScopeUnavailable,
 )
+from app.modules.bi_dashboards.widget_registry import WidgetValidationError, list_widget_types
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["bi_dashboards"])
@@ -1922,7 +1923,10 @@ async def create_widget(
     service: BIDashboardsService = Depends(_service),
 ) -> WidgetRead:
     await _ensure_dashboard_owner(payload.dashboard_id, user_id, session)
-    row = await service.create_widget(payload)
+    try:
+        row = await service.create_widget(payload)
+    except WidgetValidationError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=exc.as_dict()) from exc
     if row is None:
         raise _not_found("Dashboard not found")
     return WidgetRead.model_validate(row)
@@ -1941,7 +1945,10 @@ async def update_widget(
     service: BIDashboardsService = Depends(_service),
 ) -> WidgetRead:
     await _ensure_widget_owner(widget_id, user_id, session)
-    row = await service.update_widget(widget_id, payload)
+    try:
+        row = await service.update_widget(widget_id, payload)
+    except WidgetValidationError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=exc.as_dict()) from exc
     if row is None:
         raise _not_found("Widget not found")
     return WidgetRead.model_validate(row)
@@ -2484,3 +2491,12 @@ async def export_widget(
 
 
 __all__ = ["router"]
+
+
+@router.get(
+    "/widget-types",
+    dependencies=[Depends(RequirePermission("bi.dashboard.read"))],
+)
+async def get_widget_types() -> list[dict[str, Any]]:
+    """Every registered widget type with the JSON schema of its ``config_json``."""
+    return list_widget_types()

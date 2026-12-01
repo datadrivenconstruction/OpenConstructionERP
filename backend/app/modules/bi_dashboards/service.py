@@ -67,6 +67,7 @@ from app.modules.bi_dashboards.schemas import (
     WidgetRenderResult,
     WidgetUpdate,
 )
+from app.modules.bi_dashboards.widget_registry import validate_widget
 
 logger = logging.getLogger(__name__)
 
@@ -744,11 +745,12 @@ class BIDashboardsService:
         dashboard = await self.repo.get_dashboard(payload.dashboard_id)
         if dashboard is None:
             return None
+        config = validate_widget(payload.widget_type, payload.kpi_code, payload.config_json)
         widget = DashboardWidget(
             dashboard_id=payload.dashboard_id,
             widget_type=payload.widget_type,
             kpi_code=payload.kpi_code,
-            config_json=payload.config_json,
+            config_json=config,
             position_x=payload.position_x,
             position_y=payload.position_y,
             width=payload.width,
@@ -763,10 +765,19 @@ class BIDashboardsService:
         widget_id: uuid.UUID,
         payload: WidgetUpdate,
     ) -> DashboardWidget | None:
-        return await self.repo.update_widget(
-            widget_id,
-            **payload.model_dump(exclude_unset=True),
-        )
+        changes = payload.model_dump(exclude_unset=True)
+        if changes.get("widget_type", "") is None:
+            changes.pop("widget_type")
+        if {"widget_type", "kpi_code", "config_json"} & changes.keys():
+            current = await self.repo.get_widget(widget_id)
+            if current is None:
+                return None
+            changes["config_json"] = validate_widget(
+                changes.get("widget_type") or current.widget_type,
+                changes.get("kpi_code", current.kpi_code),
+                changes["config_json"] if changes.get("config_json") is not None else current.config_json,
+            )
+        return await self.repo.update_widget(widget_id, **changes)
 
     async def delete_widget(self, widget_id: uuid.UUID) -> bool:
         return await self.repo.delete_widget(widget_id)

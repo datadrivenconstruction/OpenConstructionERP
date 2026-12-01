@@ -2427,3 +2427,15 @@ __all__ = [
     "validate_spec",
     "validate_split_field",
 ]
+
+
+def _register_site_entities() -> None:
+    # Imported here rather than at the top: the site module builds on the
+    # classes above, so it can only load once they exist.
+    from app.modules.bi_dashboards.kpi_spec_site import SITE_BINDERS, SITE_CATALOG
+
+    ENTITY_CATALOG.update(SITE_CATALOG)
+    _BINDERS.update(SITE_BINDERS)
+
+
+_register_site_entities()
