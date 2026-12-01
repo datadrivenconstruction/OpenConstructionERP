@@ -41,6 +41,8 @@ KPI_CATEGORIES: tuple[str, ...] = (
     "safety",
     "sustainability",
     "operational",
+    "site_control",
+    "cde",
 )
 #: What one computed KPI value is a value OF. Defined in ``kpi_spec``
 #: because that module is what knows which entities can carry which scope,

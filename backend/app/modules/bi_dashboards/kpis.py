@@ -4298,3 +4298,7 @@ __all__ = [
     "register_kpi",
     "register_kpi_records",
 ]
+
+
+# Site-control and CDE formulas register themselves into the registries above.
+from app.modules.bi_dashboards import kpis_site as _kpis_site  # noqa: E402, F401
