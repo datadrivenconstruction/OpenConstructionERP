@@ -655,6 +655,45 @@ class FederationWorkspaceService:
         ]
         return compute_alignment(federation_id, federation.origin_offset or {}, rows)
 
+    async def validate(self, federation_id: uuid.UUID, stale_pin_days: int = 14) -> Any:
+        """Run the federation rule set over the live composition."""
+        from app.core.validation.engine import ValidationEngine, rule_registry
+        from app.modules.bim_hub.federation_validators import (
+            FEDERATION_RULE_SET,
+            register_federation_rules,
+        )
+
+        register_federation_rules()
+        federation = await self._federation(federation_id)
+        members = await self._members(federation_id)
+        models = await self._models([m.bim_model_id for m in members])
+        align = await self.alignment(federation_id)
+        by_model = {a.bim_model_id: a for a in align.members}
+        data = {
+            "federation": {"id": str(federation.id), "name": federation.name},
+            "members": [
+                {
+                    "bim_model_id": str(m.bim_model_id),
+                    "model_name": models[m.bim_model_id].name if m.bim_model_id in models else "",
+                    "pin_mode": m.pin_mode,
+                    "update_notice": m.update_notice,
+                    "alignment_flags": list(by_model[m.bim_model_id].flags) if m.bim_model_id in by_model else [],
+                    "offset_from_set_m": by_model[m.bim_model_id].offset_from_set_m
+                    if m.bim_model_id in by_model
+                    else None,
+                }
+                for m in members
+            ],
+        }
+        return await ValidationEngine(rule_registry).validate(
+            data,
+            [FEDERATION_RULE_SET],
+            target_type="federation",
+            target_id=str(federation_id),
+            project_id=str(federation.project_id),
+            metadata={"stale_pin_days": stale_pin_days},
+        )
+
     # -- clash ------------------------------------------------------------
 
     async def run_clash(self, federation_id: uuid.UUID, payload: FederationClashRunCreate, user_id: str) -> Any:

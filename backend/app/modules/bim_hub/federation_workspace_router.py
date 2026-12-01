@@ -188,6 +188,36 @@ async def get_federation_alignment(
     return await svc.alignment(federation_id)
 
 
+@workspace_router.get(
+    "/federations/{federation_id}/validation",
+    dependencies=[Depends(RequirePermission("bim.read"))],
+)
+async def validate_federation(
+    federation_id: uuid.UUID,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    stale_pin_days: int = 14,
+) -> dict:
+    """Coordination checks: empty federation, misaligned members, stale pins."""
+    svc = await _guard(session, federation_id, user_id)
+    report = await svc.validate(federation_id, max(stale_pin_days, 0))
+    return {
+        "federation_id": str(federation_id),
+        "passed": all(r.passed for r in report.results),
+        "findings": [
+            {
+                "rule_id": r.rule_id,
+                "severity": str(r.severity),
+                "message": r.message,
+                "element_ref": r.element_ref,
+                "details": r.details,
+            }
+            for r in report.results
+            if not r.passed
+        ],
+    }
+
+
 @workspace_router.post(
     "/federations/{federation_id}/clash-runs",
     status_code=status.HTTP_201_CREATED,

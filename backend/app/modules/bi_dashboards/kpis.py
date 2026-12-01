@@ -3849,6 +3849,93 @@ async def drilldown(
         return []
 
 
+@register_kpi(
+    "federations_updates_pending",
+    name="Federations With Updates Pending",
+    unit="count",
+    category="coordination",
+    source_modules=["bim_hub"],
+    target_default=Decimal("0"),
+    description="Federations where a member model has a newer published revision waiting to be switched to.",
+)
+async def federations_updates_pending_kpi(
+    session: AsyncSession,
+    project_id: uuid.UUID | None = None,
+    allowed_project_ids: set[uuid.UUID] | None = None,
+    **_: Any,
+) -> KPIComputation:
+    """Count federations with at least one member carrying an update notice."""
+    try:
+        from app.modules.bim_hub.models import BIMFederation, BIMFederationModel  # type: ignore
+
+        stmt = select(BIMFederation.id, BIMFederationModel.update_notice).join(
+            BIMFederationModel, BIMFederationModel.federation_id == BIMFederation.id
+        )
+        if project_id is not None:
+            stmt = stmt.where(BIMFederation.project_id == project_id)
+        stmt = _scope_portfolio(stmt, BIMFederation.project_id, project_id, allowed_project_ids)
+        rows = (await session.execute(stmt)).all()
+        total = len({r[0] for r in rows})
+        pending = len({r[0] for r in rows if r[1]})
+        return KPIComputation(
+            value=Decimal(pending),
+            unit="count",
+            source_record_count=total,
+            breakdown={"federations": total, "with_updates": pending},
+        )
+    except ImportError:
+        return KPIComputation(value=Decimal("0"), unit="count", source_record_count=0)
+    except Exception:
+        logger.exception("federations_updates_pending: probe failed")
+        return KPIComputation(value=Decimal("0"), unit="count", source_record_count=0)
+
+
+@register_kpi(
+    "federation_open_issues",
+    name="Open Issues In Federations",
+    unit="count",
+    category="coordination",
+    source_modules=["bcf", "bim_hub"],
+    target_default=Decimal("0"),
+    description="Open BCF topics raised from a federated view (stamped with a federation context).",
+)
+async def federation_open_issues_kpi(
+    session: AsyncSession,
+    project_id: uuid.UUID | None = None,
+    allowed_project_ids: set[uuid.UUID] | None = None,
+    **_: Any,
+) -> KPIComputation:
+    """Open BCF topics that carry a federation context, per federation in the breakdown."""
+    try:
+        from app.modules.bcf.models import BCFTopic  # type: ignore
+
+        stmt = select(BCFTopic)
+        if project_id is not None:
+            stmt = stmt.where(BCFTopic.project_id == project_id)
+        stmt = _scope_portfolio(stmt, BCFTopic.project_id, project_id, allowed_project_ids)
+        per: dict[str, int] = {}
+        for topic in (await session.execute(stmt)).scalars().all():
+            ctx = (getattr(topic, "metadata_", None) or {}).get("federation_context")
+            if not isinstance(ctx, dict) or not ctx.get("federation_id"):
+                continue
+            if str(topic.topic_status or "").strip().lower() in ("closed", "resolved", "done"):
+                continue
+            key = str(ctx["federation_id"])
+            per[key] = per.get(key, 0) + 1
+        count = sum(per.values())
+        return KPIComputation(
+            value=Decimal(count),
+            unit="count",
+            source_record_count=count,
+            breakdown={"by_federation": per},
+        )
+    except ImportError:
+        return KPIComputation(value=Decimal("0"), unit="count", source_record_count=0)
+    except Exception:
+        logger.exception("federation_open_issues: probe failed")
+        return KPIComputation(value=Decimal("0"), unit="count", source_record_count=0)
+
+
 # ── Benchmark (portfolio median) ────────────────────────────────────────
 
 
