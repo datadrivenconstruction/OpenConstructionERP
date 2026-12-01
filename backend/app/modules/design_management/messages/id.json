@@ -173,7 +173,22 @@
       "wbs_node_closed": "Node WBS ini ditutup untuk referensi baru.",
       "wbs_node_not_found": "Node WBS tidak ditemukan.",
       "wbs_node_referenced": "Node ini atau salah satu anaknya sedang dirujuk; tutup saja.",
-      "wbs_parent_not_found": "Node WBS induk tidak ditemukan."
+      "wbs_parent_not_found": "Node WBS induk tidak ditemukan.",
+      "package_incomplete": "Lembar yang diharapkan dari sebuah paket hilang atau belum berstatus yang diwajibkan.",
+      "sheet_code_invalid": "Kode lembar wajib diisi dan paling banyak 255 karakter.",
+      "sheet_code_taken": "Kode lembar ini sudah ada di daftar paket.",
+      "sheet_not_found": "Lembar yang diharapkan tidak ditemukan.",
+      "import_empty": "Berkas tidak berisi baris lembar.",
+      "import_too_large": "Berkas terlalu besar (paling besar 5 MB).",
+      "import_no_code_column": "Berkas tidak punya kolom untuk kode lembar.",
+      "import_code_invalid": "Sebuah baris memiliki kode lembar kosong atau terlalu panjang.",
+      "import_code_duplicate": "Sebuah kode lembar muncul dua kali di berkas.",
+      "import_suitability_invalid": "Sebuah baris menyebut kode status yang tidak dikenal.",
+      "import_date_invalid": "Sebuah baris memiliki tenggat yang tidak terbaca.",
+      "import_too_many_rows": "Berkas memiliki lebih dari 2000 baris.",
+      "import_unreadable": "Berkas tidak dapat dibaca; gunakan CSV atau XLSX.",
+      "range_invalid": "Akhir rentang tidak boleh sebelum awalnya.",
+      "range_too_large": "Sebuah rentang paling banyak berisi 999 lembar."
     },
     "evidence": {
       "deliverables": "Baris jadwal desain fase telah diterima",
@@ -213,7 +228,14 @@
       "title_permit": "Paket perizinan",
       "title_register": "Register gambar",
       "title_reports": "Laporan dan bukti",
-      "yes": "Ya"
+      "yes": "Ya",
+      "title_missing": "Lembar yang hilang",
+      "col_package": "Paket",
+      "col_sheet": "Lembar",
+      "col_target_status": "Status wajib",
+      "col_current_status": "Status saat ini",
+      "col_due": "Tenggat",
+      "col_late": "Terlambat"
     },
     "independent_check": {
       "none": "Tidak ada",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} merujuk ke nilai WBS {value}, yang tidak cocok dengan node mana pun.",
         "suggestion": "Perbaiki rujukan atau tambahkan node."
+      },
+      "package_sheets_complete": {
+        "fail": "Paket {code}: {present} dari {expected} lembar; hilang: {missing}; status salah: {wrong}.",
+        "suggestion": "Terbitkan lembar yang hilang dengan status yang diwajibkan atau perbarui daftar yang diharapkan."
+      },
+      "package_sheets_on_time": {
+        "fail": "Paket {code} memiliki lembar yang lewat tenggat: {late}.",
+        "suggestion": "Serahkan lembar yang terlambat atau sepakati tenggat baru."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "Paket {code} memiliki gambar di luar daftar yang diharapkan: {extras}.",
+        "suggestion": "Tambahkan ke daftar atau daftarkan di bawah paket lain."
       }
+    },
+    "sheet_state": {
+      "ok": "Diserahkan",
+      "missing": "Hilang",
+      "wrong_status": "Status salah"
     }
   }
 }

@@ -20,6 +20,8 @@ import logging
 import uuid
 from typing import Any
 
+from sqlalchemy import select
+
 from app.core.events import Event, event_bus
 from app.database import async_session_factory
 
@@ -91,6 +93,8 @@ def register_design_subscribers() -> None:
     event_bus.subscribe_once("approval_routes.instance.completed", _on_completed)
     event_bus.subscribe_once("approval_routes.instance.rejected", _on_rejected)
     event_bus.subscribe_once("approval_routes.instance.cancelled", _on_cancelled)
+    for name in COMPLETENESS_TRIGGERS:
+        event_bus.subscribe_once(name, _on_sheet_change)
 
 
 async def numbering_checker(session: Any, project_id: uuid.UUID, code: str, parts: dict[str, Any]):
@@ -121,3 +125,73 @@ async def wbs_checker(session: Any, project_id: uuid.UUID):
     from app.modules.design_management.service import DesignService
 
     return await DesignService(session).wbs_tree_violations(project_id)
+
+
+# ── sheet-set completeness ────────────────────────────────────────────────
+
+#: Events after which a package may have gained, lost or changed a sheet. The bus matches
+#: exact names; these are the container and revision events CDE and this module publish.
+COMPLETENESS_TRIGGERS = (
+    "cde.container.promoted",
+    "cde.container.published",
+    "cde.revision.published",
+    "design_management.drawing.created",
+    "design_management.drawing.updated",
+    "design_management.drawing.superseded",
+)
+ISSUE_CHECKER_NAME = "design_management.completeness"
+
+
+async def handle_sheet_change(data: dict, *, session_factory=None) -> bool:
+    """Re-evaluate the project's packages in a session of its own; fail-soft, PostgreSQL only."""
+    project_id = _uuid(data.get("project_id"))
+    if project_id is None:
+        return False
+    factory = session_factory or async_session_factory
+    if session_factory is None and not await _can_open_isolated_session():
+        return False
+    try:
+        async with factory() as session:
+            from app.modules.design_management.models import DesignSetup
+            from app.modules.design_management.sheets import SheetSetService
+
+            known = await session.execute(select(DesignSetup.id).where(DesignSetup.project_id == project_id))
+            if known.first() is None:
+                return False
+            await SheetSetService(session).refresh(project_id)
+            await session.commit()
+            return True
+    except Exception:
+        logger.warning("design: completeness of project %s was not refreshed", project_id, exc_info=True)
+        return False
+
+
+async def _on_sheet_change(event: Event) -> None:
+    await handle_sheet_change(event.data or {})
+
+
+async def completeness_issue_checker(session: Any, project_id: uuid.UUID, revision_ids: list, context: dict):
+    """A transmittal outside a design release: an incomplete package warns or refuses, as the setup says."""
+    from app.core.issue_checks import IssueFinding
+    from app.modules.design_management.sheets import SheetSetService
+
+    if (context.get("metadata") or {}).get("design_release_id"):
+        return []  # the release already ran the same gate
+    result = await SheetSetService(session).gate(project_id, revision_ids)
+    if result["mode"] == "off" or not result["incomplete"]:
+        return []
+    severity = "error" if result["mode"] == "block" else "warning"
+    return [
+        IssueFinding(
+            "package_incomplete",
+            severity,
+            {"package": p["code"], "missing": p["missing"], "wrong_status": p["wrong_status"]},
+        )
+        for p in result["incomplete"]
+    ]
+
+
+def register_issue_checker() -> None:
+    from app.core.issue_checks import register_issue_checker as register
+
+    register(ISSUE_CHECKER_NAME, completeness_issue_checker)

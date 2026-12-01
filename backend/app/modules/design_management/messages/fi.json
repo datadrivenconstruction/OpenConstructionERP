@@ -173,7 +173,22 @@
       "wbs_node_closed": "Tämä WBS-solmu on suljettu uusilta viittauksilta.",
       "wbs_node_not_found": "WBS-solmua ei löytynyt.",
       "wbs_node_referenced": "Solmu tai jokin sen alisolmuista on viitattu; sulje se sen sijaan.",
-      "wbs_parent_not_found": "Ylätason WBS-solmua ei löytynyt."
+      "wbs_parent_not_found": "Ylätason WBS-solmua ei löytynyt.",
+      "package_incomplete": "Paketin odotettuja lehtiä puuttuu tai niillä ei ole vaadittua tilaa.",
+      "sheet_code_invalid": "Lehden koodi vaaditaan, ja siinä voi olla enintään 255 merkkiä.",
+      "sheet_code_taken": "Tämä lehden koodi on jo paketin luettelossa.",
+      "sheet_not_found": "Odotettua lehteä ei löytynyt.",
+      "import_empty": "Tiedostossa ei ole lehtirivejä.",
+      "import_too_large": "Tiedosto on liian suuri (enintään 5 Mt).",
+      "import_no_code_column": "Tiedostossa ei ole saraketta lehden koodille.",
+      "import_code_invalid": "Rivillä on tyhjä tai liian pitkä lehden koodi.",
+      "import_code_duplicate": "Lehden koodi esiintyy tiedostossa kahdesti.",
+      "import_suitability_invalid": "Rivillä on tuntematon tilakoodi.",
+      "import_date_invalid": "Rivillä on lukukelvoton määräpäivä.",
+      "import_too_many_rows": "Tiedostossa on yli 2000 riviä.",
+      "import_unreadable": "Tiedostoa ei voi lukea; käytä CSV- tai XLSX-muotoa.",
+      "range_invalid": "Alueen loppu ei voi olla ennen sen alkua.",
+      "range_too_large": "Alueella voi olla enintään 999 lehteä."
     },
     "evidence": {
       "deliverables": "Vaiheen suunnittelun aikataulurivit on hyväksytty",
@@ -213,7 +228,14 @@
       "title_permit": "Lupapaketti",
       "title_register": "Piirustusrekisteri",
       "title_reports": "Selvitykset ja todistukset",
-      "yes": "Kyllä"
+      "yes": "Kyllä",
+      "title_missing": "Puuttuvat lehdet",
+      "col_package": "Paketti",
+      "col_sheet": "Lehti",
+      "col_target_status": "Vaadittu tila",
+      "col_current_status": "Nykyinen tila",
+      "col_due": "Määräpäivä",
+      "col_late": "Myöhässä"
     },
     "independent_check": {
       "none": "Ei",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} viittaa WBS-arvoon {value}, joka ei vastaa yhtään solmua.",
         "suggestion": "Korjaa viittaus tai lisää solmu."
+      },
+      "package_sheets_complete": {
+        "fail": "Paketti {code}: {present}/{expected} lehteä; puuttuu: {missing}; väärä tila: {wrong}.",
+        "suggestion": "Julkaise puuttuvat lehdet vaaditussa tilassa tai päivitä odotettu luettelo."
+      },
+      "package_sheets_on_time": {
+        "fail": "Paketilla {code} on myöhässä olevia lehtiä: {late}.",
+        "suggestion": "Toimita myöhästyneet lehdet tai sovi uusi määräpäivä."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "Paketilla {code} on piirustuksia, jotka eivät ole odotetussa luettelossa: {extras}.",
+        "suggestion": "Lisää ne luetteloon tai kirjaa ne toiseen pakettiin."
       }
+    },
+    "sheet_state": {
+      "ok": "Toimitettu",
+      "missing": "Puuttuu",
+      "wrong_status": "Väärä tila"
     }
   }
 }

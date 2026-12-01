@@ -173,7 +173,22 @@
       "wbs_node_closed": "Бул WBS түйүнү жаңы шилтемелер үчүн жабык.",
       "wbs_node_not_found": "WBS түйүнү табылган жок.",
       "wbs_node_referenced": "Түйүн же анын ички түйүнү шилтеме катары колдонулат; анын ордуна аны жабыңыз.",
-      "wbs_parent_not_found": "Ата-эне WBS түйүнү табылган жок."
+      "wbs_parent_not_found": "Ата-эне WBS түйүнү табылган жок.",
+      "package_incomplete": "Пакеттин күтүлгөн барактары жок же талап кылынган абалда эмес.",
+      "sheet_code_invalid": "Барак коду милдеттүү жана эң көп 255 белгиден турат.",
+      "sheet_code_taken": "Бул барак коду пакеттин тизмесинде бар.",
+      "sheet_not_found": "Күтүлгөн барак табылган жок.",
+      "import_empty": "Файлда барак саптары жок.",
+      "import_too_large": "Файл өтө чоң (эң көп 5 МБ).",
+      "import_no_code_column": "Файлда барак кодунун мамычасы жок.",
+      "import_code_invalid": "Саптагы барак коду бош же өтө узун.",
+      "import_code_duplicate": "Барак коду файлда эки жолу кездешет.",
+      "import_suitability_invalid": "Сапта белгисиз абал коду бар.",
+      "import_date_invalid": "Саптагы мөөнөттү окуу мүмкүн эмес.",
+      "import_too_many_rows": "Файлда 2000ден ашык сап бар.",
+      "import_unreadable": "Файлды окуу мүмкүн эмес; CSV же XLSX колдонуңуз.",
+      "range_invalid": "Аралыктын аягы башталышынан мурун болбошу керек.",
+      "range_too_large": "Аралыкта эң көп 999 барак болот."
     },
     "evidence": {
       "deliverables": "Фазанын долбоорлоо графигинин катарлары кабыл алынды",
@@ -213,7 +228,14 @@
       "title_permit": "Уруксат пакети",
       "title_register": "Чиймөлөрдүн реестри",
       "title_reports": "Отчеттор жана тастыктамалар",
-      "yes": "Ооба"
+      "yes": "Ооба",
+      "title_missing": "Жок барактар",
+      "col_package": "Пакет",
+      "col_sheet": "Барак",
+      "col_target_status": "Талап кылынган абал",
+      "col_current_status": "Учурдагы абал",
+      "col_due": "Мөөнөт",
+      "col_late": "Кечиккен"
     },
     "independent_check": {
       "none": "Жок",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} WBS маанисине {value} шилтеме кылат, ал эч бир түйүнгө туура келбейт.",
         "suggestion": "Шилтемени оңдоңуз же түйүн кошуңуз."
+      },
+      "package_sheets_complete": {
+        "fail": "Пакет {code}: {expected} барактын {present}; жок: {missing}; туура эмес абал: {wrong}.",
+        "suggestion": "Жок барактарды талап кылынган абалда жарыялаңыз же күтүлгөн тизмени жаңыртыңыз."
+      },
+      "package_sheets_on_time": {
+        "fail": "{code} пакетинде мөөнөтү өткөн барактар бар: {late}.",
+        "suggestion": "Кечиккен барактарды тапшырыңыз же жаңы мөөнөт макулдашыңыз."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "{code} пакетинде күтүлгөн тизмеде жок чиймелер бар: {extras}.",
+        "suggestion": "Аларды тизмеге кошуңуз же башка пакетке каттаңыз."
       }
+    },
+    "sheet_state": {
+      "ok": "Тапшырылды",
+      "missing": "Жок",
+      "wrong_status": "Туура эмес абал"
     }
   }
 }

@@ -173,7 +173,22 @@
       "wbs_node_closed": "Dieses PSP-Element ist für neue Verweise geschlossen.",
       "wbs_node_not_found": "PSP-Element nicht gefunden.",
       "wbs_node_referenced": "Das Element oder ein Unterelement wird verwendet; stattdessen schließen.",
-      "wbs_parent_not_found": "Übergeordnetes PSP-Element nicht gefunden."
+      "wbs_parent_not_found": "Übergeordnetes PSP-Element nicht gefunden.",
+      "package_incomplete": "Erwartete Blätter eines Pakets fehlen oder haben nicht den geforderten Status.",
+      "sheet_code_invalid": "Ein Blattcode ist erforderlich und darf höchstens 255 Zeichen haben.",
+      "sheet_code_taken": "Dieser Blattcode steht bereits auf der Liste des Pakets.",
+      "sheet_not_found": "Erwartetes Blatt nicht gefunden.",
+      "import_empty": "Die Datei enthält keine Blattzeilen.",
+      "import_too_large": "Die Datei ist zu groß (höchstens 5 MB).",
+      "import_no_code_column": "Die Datei hat keine Spalte für den Blattcode.",
+      "import_code_invalid": "Eine Zeile hat einen leeren oder zu langen Blattcode.",
+      "import_code_duplicate": "Ein Blattcode kommt in der Datei zweimal vor.",
+      "import_suitability_invalid": "Eine Zeile nennt einen unbekannten Statuscode.",
+      "import_date_invalid": "Eine Zeile hat ein nicht lesbares Fälligkeitsdatum.",
+      "import_too_many_rows": "Die Datei hat mehr als 2000 Zeilen.",
+      "import_unreadable": "Die Datei kann nicht gelesen werden; verwenden Sie CSV oder XLSX.",
+      "range_invalid": "Das Ende des Bereichs darf nicht vor seinem Anfang liegen.",
+      "range_too_large": "Ein Bereich darf höchstens 999 Blätter umfassen."
     },
     "evidence": {
       "deliverables": "Planungsleistungen der Phase abgenommen",
@@ -213,7 +228,14 @@
       "title_permit": "Genehmigungspaket",
       "title_register": "Planliste",
       "title_reports": "Gutachten und Nachweise",
-      "yes": "Ja"
+      "yes": "Ja",
+      "title_missing": "Fehlende Blätter",
+      "col_package": "Paket",
+      "col_sheet": "Blatt",
+      "col_target_status": "Geforderter Status",
+      "col_current_status": "Aktueller Status",
+      "col_due": "Fällig",
+      "col_late": "Verspätet"
     },
     "independent_check": {
       "none": "Keine",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} verweist auf PSP-Wert {value}, der zu keinem Element passt.",
         "suggestion": "Verweis korrigieren oder Element anlegen."
+      },
+      "package_sheets_complete": {
+        "fail": "Paket {code}: {present} von {expected} Blättern; fehlend: {missing}; falscher Status: {wrong}.",
+        "suggestion": "Veröffentlichen Sie die fehlenden Blätter im geforderten Status oder passen Sie die Soll-Liste an."
+      },
+      "package_sheets_on_time": {
+        "fail": "Paket {code} hat überfällige Blätter: {late}.",
+        "suggestion": "Liefern Sie die überfälligen Blätter oder vereinbaren Sie einen neuen Termin."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "Paket {code} hat Pläne, die nicht auf seiner Soll-Liste stehen: {extras}.",
+        "suggestion": "Nehmen Sie sie in die Soll-Liste auf oder ordnen Sie sie einem anderen Paket zu."
       }
+    },
+    "sheet_state": {
+      "ok": "Geliefert",
+      "missing": "Fehlt",
+      "wrong_status": "Falscher Status"
     }
   }
 }

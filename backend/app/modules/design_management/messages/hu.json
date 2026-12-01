@@ -173,7 +173,22 @@
       "wbs_node_closed": "Ez a WBS-csomópont új hivatkozásokra le van zárva.",
       "wbs_node_not_found": "A WBS-csomópont nem található.",
       "wbs_node_referenced": "A csomópontra vagy egyik alárendeltjére hivatkoznak; helyette zárja le.",
-      "wbs_parent_not_found": "A szülő WBS-csomópont nem található."
+      "wbs_parent_not_found": "A szülő WBS-csomópont nem található.",
+      "package_incomplete": "Egy csomag várt lapjai hiányoznak, vagy nincs meg a megkövetelt állapotuk.",
+      "sheet_code_invalid": "A lapkód kötelező, és legfeljebb 255 karakter lehet.",
+      "sheet_code_taken": "Ez a lapkód már szerepel a csomag listáján.",
+      "sheet_not_found": "A várt lap nem található.",
+      "import_empty": "A fájl nem tartalmaz lapsorokat.",
+      "import_too_large": "A fájl túl nagy (legfeljebb 5 MB).",
+      "import_no_code_column": "A fájlban nincs oszlop a lapkódhoz.",
+      "import_code_invalid": "Egy sor lapkódja üres vagy túl hosszú.",
+      "import_code_duplicate": "Egy lapkód kétszer szerepel a fájlban.",
+      "import_suitability_invalid": "Egy sor ismeretlen állapotkódot ad meg.",
+      "import_date_invalid": "Egy sor határideje olvashatatlan.",
+      "import_too_many_rows": "A fájl több mint 2000 sort tartalmaz.",
+      "import_unreadable": "A fájl nem olvasható; használjon CSV-t vagy XLSX-et.",
+      "range_invalid": "A tartomány vége nem lehet a kezdete előtt.",
+      "range_too_large": "Egy tartomány legfeljebb 999 lapot tartalmazhat."
     },
     "evidence": {
       "deliverables": "A fázis tervezési ütemterv-sorai elfogadva",
@@ -213,7 +228,14 @@
       "title_permit": "Engedélyezési csomag",
       "title_register": "Tervjegyzék",
       "title_reports": "Jelentések és igazolások",
-      "yes": "Igen"
+      "yes": "Igen",
+      "title_missing": "Hiányzó lapok",
+      "col_package": "Csomag",
+      "col_sheet": "Lap",
+      "col_target_status": "Megkövetelt állapot",
+      "col_current_status": "Jelenlegi állapot",
+      "col_due": "Határidő",
+      "col_late": "Késik"
     },
     "independent_check": {
       "none": "Nincs",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "A(z) {module} a(z) {value} WBS-értékre hivatkozik, amely egyik csomóponthoz sem tartozik.",
         "suggestion": "Javítsa a hivatkozást, vagy adja hozzá a csomópontot."
+      },
+      "package_sheets_complete": {
+        "fail": "{code} csomag: {present}/{expected} lap; hiányzik: {missing}; hibás állapot: {wrong}.",
+        "suggestion": "Tegye közzé a hiányzó lapokat a megkövetelt állapotban, vagy frissítse a várt listát."
+      },
+      "package_sheets_on_time": {
+        "fail": "A(z) {code} csomagnak lejárt határidejű lapjai vannak: {late}.",
+        "suggestion": "Szállítsa le a késő lapokat, vagy egyeztessen új határidőt."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "A(z) {code} csomagban a várt listán nem szereplő rajzok vannak: {extras}.",
+        "suggestion": "Vegye fel őket a listára, vagy sorolja őket másik csomaghoz."
       }
+    },
+    "sheet_state": {
+      "ok": "Leszállítva",
+      "missing": "Hiányzik",
+      "wrong_status": "Hibás állapot"
     }
   }
 }

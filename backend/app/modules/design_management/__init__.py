@@ -17,7 +17,11 @@ async def on_startup() -> None:
     """Register catalogue kinds, permissions, rules, subscribers, gate evidence and the CDE numbering hook."""
     from app.core.cde_naming import register_server_metadata_key
     from app.modules.design_management.catalogue import register_kinds
-    from app.modules.design_management.events import register_design_subscribers, register_numbering_hook
+    from app.modules.design_management.events import (
+        register_design_subscribers,
+        register_issue_checker,
+        register_numbering_hook,
+    )
     from app.modules.design_management.evidence import register_gate_evidence
     from app.modules.design_management.permissions import register_design_permissions
     from app.modules.design_management.service import FRAME_MARKER
@@ -31,3 +35,4 @@ async def on_startup() -> None:
     register_design_subscribers()
     register_gate_evidence()
     register_numbering_hook()
+    register_issue_checker()

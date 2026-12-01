@@ -55,6 +55,7 @@ class SetupPatch(_In):
             "hierarchical_codes",
             "wbs_separator",
             "target_suitability",
+            "completeness_gate",
         }
     )
 
@@ -66,6 +67,7 @@ class SetupPatch(_In):
     approval_route_id: UUID | None = None
     release_route_id: UUID | None = None
     lead_designer_role_id: UUID | None = None
+    completeness_gate: Literal["off", "warn", "block"] | None = None
 
 
 class SchemeChange(_In):
@@ -357,6 +359,48 @@ class ConditionsIn(_In):
 
 class ConditionDecision(_In):
     confirm: bool
+
+
+DueDate = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+class SheetIn(_In):
+    """One expected sheet of a package; on PATCH only the sent fields change."""
+
+    NOT_NULL = frozenset({"code", "title", "required", "sort_order", "note"})
+
+    code: str | None = Field(default=None, min_length=1, max_length=255)
+    title: str | None = Field(default=None, max_length=500)
+    required_suitability: str | None = Suitability
+    due_date: str | None = DueDate
+    required: bool | None = None
+    sort_order: int | None = Field(default=None, ge=0)
+    container_id: UUID | None = None
+    note: str | None = Field(default=None, max_length=4000)
+
+
+class SheetGenerate(_In):
+    """``start``..``end`` padded to ``pad`` digits, or ``001``..planned count with ``from_planned_count``."""
+
+    start: int = Field(default=1, ge=0, le=99999)
+    end: int | None = Field(default=None, ge=0, le=99999)
+    pad: int = Field(default=3, ge=0, le=6)
+    prefix: str = Field(default="", max_length=60)
+    suffix: str = Field(default="", max_length=30)
+    from_planned_count: bool = False
+    title_template: str = Field(default="", max_length=500)
+    required_suitability: str | None = Suitability
+    due_date: str | None = DueDate
+
+    @model_validator(mode="after")
+    def _range_or_count(self) -> SheetGenerate:
+        if not self.from_planned_count and self.end is None:
+            raise ValueError("end is required unless from_planned_count is set")
+        return self
+
+
+class GateCheck(_In):
+    revision_ids: list[UUID] = Field(default_factory=list, max_length=2000)
 
 
 def dump(model: BaseModel) -> dict[str, Any]:

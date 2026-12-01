@@ -173,7 +173,22 @@
       "wbs_node_closed": "Este nó EAP está fechado a novas referências.",
       "wbs_node_not_found": "Nó EAP não encontrado.",
       "wbs_node_referenced": "O nó ou um dos seus subnós está referenciado; feche-o em vez disso.",
-      "wbs_parent_not_found": "Nó EAP pai não encontrado."
+      "wbs_parent_not_found": "Nó EAP pai não encontrado.",
+      "package_incomplete": "Faltam folhas esperadas de um pacote ou não têm o estado exigido.",
+      "sheet_code_invalid": "É necessário um código de folha com no máximo 255 caracteres.",
+      "sheet_code_taken": "Este código de folha já está na lista do pacote.",
+      "sheet_not_found": "Folha esperada não encontrada.",
+      "import_empty": "O arquivo não contém linhas de folhas.",
+      "import_too_large": "O arquivo é grande demais (no máximo 5 MB).",
+      "import_no_code_column": "O arquivo não tem coluna para o código da folha.",
+      "import_code_invalid": "Uma linha tem um código de folha vazio ou longo demais.",
+      "import_code_duplicate": "Um código de folha aparece duas vezes no arquivo.",
+      "import_suitability_invalid": "Uma linha indica um código de estado desconhecido.",
+      "import_date_invalid": "Uma linha tem uma data de entrega ilegível.",
+      "import_too_many_rows": "O arquivo tem mais de 2000 linhas.",
+      "import_unreadable": "Não é possível ler o arquivo; use CSV ou XLSX.",
+      "range_invalid": "O fim do intervalo não pode ser anterior ao início.",
+      "range_too_large": "Um intervalo pode ter no máximo 999 folhas."
     },
     "evidence": {
       "deliverables": "Linhas do cronograma de projeto da fase aceites",
@@ -213,7 +228,14 @@
       "title_permit": "Pacote de licenciamento",
       "title_register": "Registo de desenhos",
       "title_reports": "Relatórios e comprovativos",
-      "yes": "Sim"
+      "yes": "Sim",
+      "title_missing": "Folhas em falta",
+      "col_package": "Pacote",
+      "col_sheet": "Folha",
+      "col_target_status": "Estado exigido",
+      "col_current_status": "Estado atual",
+      "col_due": "Prazo",
+      "col_late": "Atrasada"
     },
     "independent_check": {
       "none": "Nenhuma",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} refere o valor EAP {value}, que não corresponde a nenhum nó.",
         "suggestion": "Corrija a referência ou adicione o nó."
+      },
+      "package_sheets_complete": {
+        "fail": "Pacote {code}: {present} de {expected} folhas; faltam: {missing}; estado incorreto: {wrong}.",
+        "suggestion": "Publique as folhas em falta no estado exigido ou atualize a lista esperada."
+      },
+      "package_sheets_on_time": {
+        "fail": "O pacote {code} tem folhas atrasadas: {late}.",
+        "suggestion": "Entregue as folhas atrasadas ou combine um novo prazo."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "O pacote {code} tem desenhos fora da sua lista esperada: {extras}.",
+        "suggestion": "Adicione-os à lista esperada ou registre-os noutro pacote."
       }
+    },
+    "sheet_state": {
+      "ok": "Entregue",
+      "missing": "Em falta",
+      "wrong_status": "Estado incorreto"
     }
   }
 }

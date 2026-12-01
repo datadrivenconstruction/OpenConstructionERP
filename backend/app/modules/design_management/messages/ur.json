@@ -173,7 +173,22 @@
       "wbs_node_closed": "یہ WBS نوڈ نئے حوالوں کے لیے بند ہے۔",
       "wbs_node_not_found": "WBS نوڈ نہیں ملا۔",
       "wbs_node_referenced": "نوڈ یا اس کے کسی ذیلی نوڈ کا حوالہ دیا گیا ہے؛ اس کے بجائے اسے بند کریں۔",
-      "wbs_parent_not_found": "والد WBS نوڈ نہیں ملا۔"
+      "wbs_parent_not_found": "والد WBS نوڈ نہیں ملا۔",
+      "package_incomplete": "کسی پیکج کی متوقع شیٹس غائب ہیں یا مطلوبہ حیثیت میں نہیں۔",
+      "sheet_code_invalid": "شیٹ کوڈ لازمی ہے اور زیادہ سے زیادہ 255 حروف کا ہو سکتا ہے۔",
+      "sheet_code_taken": "یہ شیٹ کوڈ پہلے ہی پیکج کی فہرست میں ہے۔",
+      "sheet_not_found": "متوقع شیٹ نہیں ملی۔",
+      "import_empty": "فائل میں شیٹس کی کوئی قطار نہیں۔",
+      "import_too_large": "فائل بہت بڑی ہے (زیادہ سے زیادہ 5 MB)۔",
+      "import_no_code_column": "فائل میں شیٹ کوڈ کا کالم نہیں۔",
+      "import_code_invalid": "ایک قطار میں شیٹ کوڈ خالی یا بہت لمبا ہے۔",
+      "import_code_duplicate": "ایک شیٹ کوڈ فائل میں دو بار آیا ہے۔",
+      "import_suitability_invalid": "ایک قطار میں نامعلوم حیثیت کوڈ ہے۔",
+      "import_date_invalid": "ایک قطار میں ناقابلِ فہم مقررہ تاریخ ہے۔",
+      "import_too_many_rows": "فائل میں 2000 سے زیادہ قطاریں ہیں۔",
+      "import_unreadable": "فائل پڑھی نہیں جا سکتی؛ CSV یا XLSX استعمال کریں۔",
+      "range_invalid": "حد کا اختتام اس کے آغاز سے پہلے نہیں ہو سکتا۔",
+      "range_too_large": "ایک حد میں زیادہ سے زیادہ 999 شیٹس ہو سکتی ہیں۔"
     },
     "evidence": {
       "deliverables": "مرحلے کی قبول شدہ ڈیزائن شیڈول قطاریں",
@@ -213,7 +228,14 @@
       "title_permit": "پرمٹ پیکیج",
       "title_register": "ڈرائنگ رجسٹر",
       "title_reports": "رپورٹس اور ثبوت",
-      "yes": "ہاں"
+      "yes": "ہاں",
+      "title_missing": "غائب شیٹس",
+      "col_package": "پیکج",
+      "col_sheet": "شیٹ",
+      "col_target_status": "مطلوبہ حیثیت",
+      "col_current_status": "موجودہ حیثیت",
+      "col_due": "مقررہ تاریخ",
+      "col_late": "تاخیر"
     },
     "independent_check": {
       "none": "کوئی نہیں",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} میں WBS قدر {value} کا حوالہ ہے، جو کسی نوڈ سے مطابقت نہیں رکھتی۔",
         "suggestion": "حوالہ درست کریں یا نوڈ شامل کریں۔"
+      },
+      "package_sheets_complete": {
+        "fail": "پیکج {code}: {expected} میں سے {present} شیٹس؛ غائب: {missing}؛ غلط حیثیت: {wrong}۔",
+        "suggestion": "غائب شیٹس مطلوبہ حیثیت پر شائع کریں یا متوقع فہرست کو اپ ڈیٹ کریں۔"
+      },
+      "package_sheets_on_time": {
+        "fail": "پیکج {code} میں تاخیر شدہ شیٹس ہیں: {late}۔",
+        "suggestion": "تاخیر شدہ شیٹس فراہم کریں یا نئی تاریخ طے کریں۔"
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "پیکج {code} میں ایسی ڈرائنگز ہیں جو متوقع فہرست میں نہیں: {extras}۔",
+        "suggestion": "انہیں فہرست میں شامل کریں یا کسی اور پیکج کے تحت درج کریں۔"
       }
+    },
+    "sheet_state": {
+      "ok": "فراہم شدہ",
+      "missing": "غائب",
+      "wrong_status": "غلط حیثیت"
     }
   }
 }

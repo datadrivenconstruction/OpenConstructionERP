@@ -173,7 +173,22 @@
       "wbs_node_closed": "โหนด WBS นี้ปิดรับการอ้างอิงใหม่แล้ว",
       "wbs_node_not_found": "ไม่พบโหนด WBS",
       "wbs_node_referenced": "โหนดนี้หรือโหนดลูกบางรายการถูกอ้างอิงอยู่ กรุณาปิดโหนดแทน",
-      "wbs_parent_not_found": "ไม่พบโหนด WBS หลัก"
+      "wbs_parent_not_found": "ไม่พบโหนด WBS หลัก",
+      "package_incomplete": "แผ่นงานที่คาดไว้ของแพ็กเกจหายไปหรือยังไม่อยู่ในสถานะที่กำหนด",
+      "sheet_code_invalid": "ต้องระบุรหัสแผ่นงานและยาวได้ไม่เกิน 255 อักขระ",
+      "sheet_code_taken": "รหัสแผ่นงานนี้อยู่ในรายการของแพ็กเกจแล้ว",
+      "sheet_not_found": "ไม่พบแผ่นงานที่คาดไว้",
+      "import_empty": "ไฟล์ไม่มีแถวแผ่นงาน",
+      "import_too_large": "ไฟล์ใหญ่เกินไป (ไม่เกิน 5 MB)",
+      "import_no_code_column": "ไฟล์ไม่มีคอลัมน์สำหรับรหัสแผ่นงาน",
+      "import_code_invalid": "มีแถวที่รหัสแผ่นงานว่างหรือยาวเกินไป",
+      "import_code_duplicate": "มีรหัสแผ่นงานซ้ำสองครั้งในไฟล์",
+      "import_suitability_invalid": "มีแถวที่ระบุรหัสสถานะที่ไม่รู้จัก",
+      "import_date_invalid": "มีแถวที่วันครบกำหนดอ่านไม่ได้",
+      "import_too_many_rows": "ไฟล์มีมากกว่า 2000 แถว",
+      "import_unreadable": "อ่านไฟล์ไม่ได้ โปรดใช้ CSV หรือ XLSX",
+      "range_invalid": "จุดสิ้นสุดของช่วงต้องไม่อยู่ก่อนจุดเริ่มต้น",
+      "range_too_large": "ช่วงหนึ่งมีได้ไม่เกิน 999 แผ่น"
     },
     "evidence": {
       "deliverables": "รายการในตารางงานออกแบบของระยะที่ได้รับการยอมรับ",
@@ -213,7 +228,14 @@
       "title_permit": "ชุดเอกสารขออนุญาต",
       "title_register": "ทะเบียนแบบ",
       "title_reports": "รายงานและหลักฐาน",
-      "yes": "ใช่"
+      "yes": "ใช่",
+      "title_missing": "แผ่นที่ขาด",
+      "col_package": "แพ็กเกจ",
+      "col_sheet": "แผ่น",
+      "col_target_status": "สถานะที่กำหนด",
+      "col_current_status": "สถานะปัจจุบัน",
+      "col_due": "ครบกำหนด",
+      "col_late": "ล่าช้า"
     },
     "independent_check": {
       "none": "ไม่มี",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} อ้างถึงค่า WBS {value} ซึ่งไม่ตรงกับโหนดใด",
         "suggestion": "แก้ไขการอ้างอิง หรือเพิ่มโหนด"
+      },
+      "package_sheets_complete": {
+        "fail": "แพ็กเกจ {code}: {present} จาก {expected} แผ่น; ขาด: {missing}; สถานะไม่ถูกต้อง: {wrong}",
+        "suggestion": "เผยแพร่แผ่นที่ขาดในสถานะที่กำหนด หรือปรับปรุงรายการที่คาดไว้"
+      },
+      "package_sheets_on_time": {
+        "fail": "แพ็กเกจ {code} มีแผ่นที่เลยกำหนด: {late}",
+        "suggestion": "ส่งแผ่นที่ล่าช้าหรือตกลงวันกำหนดใหม่"
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "แพ็กเกจ {code} มีแบบที่ไม่อยู่ในรายการที่คาดไว้: {extras}",
+        "suggestion": "เพิ่มลงในรายการหรือลงทะเบียนภายใต้แพ็กเกจอื่น"
       }
+    },
+    "sheet_state": {
+      "ok": "ส่งแล้ว",
+      "missing": "ขาด",
+      "wrong_status": "สถานะไม่ถูกต้อง"
     }
   }
 }

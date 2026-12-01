@@ -7,6 +7,7 @@ Tables (all prefixed ``oe_design_``):
     role           -- who designs what (party, discipline, originator code, responsible WBS nodes)
     approval_point -- where design needs a decision, decided through an approval route
     deliverable    -- a design schedule line; its state is computed from its drawings
+    expected_sheet -- the sheets a deliverable (package) is expected to contain; completeness reads it
     drawing        -- 1:1 register extension of a CDE container (number and revisions stay in CDE)
     number_counter -- per project and scope key, the next sequence value (row locked)
     dist_rule      -- one row of the distribution matrix
@@ -69,6 +70,8 @@ class DesignSetup(Base):
     wbs_separator: Mapped[str] = mapped_column(String(1), nullable=False, default=".")
     # {phase_code: suitability code} a deliverable must reach to be accepted.
     target_suitability: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    # off | warn | block: what an incomplete package does to a release that carries it.
+    completeness_gate: Mapped[str] = mapped_column(String(10), nullable=False, default="warn")
     # Soft links to approval_routes.Route; None = the project's route of that target kind.
     approval_route_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
     release_route_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
@@ -168,6 +171,37 @@ class DesignDeliverable(Base):
     waived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     waived_rationale: Mapped[str] = mapped_column(Text, nullable=False, default="")
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="not_started")
+    # Cache of the sheet-set verdict (``completeness.evaluate``): no_plan | complete | incomplete | waived.
+    completeness_state: Mapped[str] = mapped_column(String(20), nullable=False, default="no_plan")
+    completeness: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+
+
+class DesignExpectedSheet(Base):
+    """One sheet a design package is expected to contain: a line of the delivery plan."""
+
+    __tablename__ = "oe_design_expected_sheet"
+    __table_args__ = (
+        UniqueConstraint("deliverable_id", "code", name="uq_oe_dsg_sheet_code"),
+        Index("ix_oe_dsg_sheet_project", "project_id"),
+    )
+
+    project_id: Mapped[uuid.UUID] = _project("fk_oe_dsg_sheet_project")
+    deliverable_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(),
+        ForeignKey("oe_design_deliverable.id", ondelete="CASCADE", name="fk_oe_dsg_sheet_deliverable"),
+        nullable=False,
+    )
+    # A sheet number (``011``) or a full document number; matched against CDE container codes.
+    code: Mapped[str] = mapped_column(String(255), nullable=False)
+    title: Mapped[str] = mapped_column(String(500), nullable=False, default="")
+    # Empty = the deliverable's target, then the phase target of the setup.
+    required_suitability: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    due_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # Soft link: a container pinned to this sheet by hand, whatever its code.
+    container_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
+    note: Mapped[str] = mapped_column(Text, nullable=False, default="")
 
 
 class DesignDrawing(Base):
@@ -426,4 +460,5 @@ ALL_MODELS: tuple[type[Base], ...] = (
     DesignReport,
     DesignPermit,
     DesignPermitItem,
+    DesignExpectedSheet,
 )

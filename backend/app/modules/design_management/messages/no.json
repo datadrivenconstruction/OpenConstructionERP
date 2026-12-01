@@ -173,7 +173,22 @@
       "wbs_node_closed": "Dette WBS-elementet er stengt for nye referanser.",
       "wbs_node_not_found": "WBS-element ikke funnet.",
       "wbs_node_referenced": "Elementet eller ett av underelementene er referert; lukk det i stedet.",
-      "wbs_parent_not_found": "Overordnet WBS-element ikke funnet."
+      "wbs_parent_not_found": "Overordnet WBS-element ikke funnet.",
+      "package_incomplete": "Forventede ark i en pakke mangler eller har ikke påkrevd status.",
+      "sheet_code_invalid": "En arkkode er påkrevd og kan ha høyst 255 tegn.",
+      "sheet_code_taken": "Denne arkkoden står allerede på pakkens liste.",
+      "sheet_not_found": "Forventet ark ble ikke funnet.",
+      "import_empty": "Filen inneholder ingen arkrader.",
+      "import_too_large": "Filen er for stor (høyst 5 MB).",
+      "import_no_code_column": "Filen har ingen kolonne for arkkoden.",
+      "import_code_invalid": "En rad har en tom eller for lang arkkode.",
+      "import_code_duplicate": "En arkkode forekommer to ganger i filen.",
+      "import_suitability_invalid": "En rad oppgir en ukjent statuskode.",
+      "import_date_invalid": "En rad har en uleselig forfallsdato.",
+      "import_too_many_rows": "Filen har mer enn 2000 rader.",
+      "import_unreadable": "Filen kan ikke leses; bruk CSV eller XLSX.",
+      "range_invalid": "Slutten av intervallet kan ikke ligge før starten.",
+      "range_too_large": "Et intervall kan ha høyst 999 ark."
     },
     "evidence": {
       "deliverables": "Linjer i prosjekteringsplanen for fasen godkjent",
@@ -213,7 +228,14 @@
       "title_permit": "Søknadspakke",
       "title_register": "Tegningsregister",
       "title_reports": "Rapporter og dokumentasjon",
-      "yes": "Ja"
+      "yes": "Ja",
+      "title_missing": "Manglende ark",
+      "col_package": "Pakke",
+      "col_sheet": "Ark",
+      "col_target_status": "Påkrevd status",
+      "col_current_status": "Nåværende status",
+      "col_due": "Forfall",
+      "col_late": "Forsinket"
     },
     "independent_check": {
       "none": "Ingen",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} viser til WBS-verdi {value}, som ikke samsvarer med noe element.",
         "suggestion": "Korriger referansen, eller legg til elementet."
+      },
+      "package_sheets_complete": {
+        "fail": "Pakke {code}: {present} av {expected} ark; mangler: {missing}; feil status: {wrong}.",
+        "suggestion": "Publiser de manglende arkene med påkrevd status, eller oppdater den forventede listen."
+      },
+      "package_sheets_on_time": {
+        "fail": "Pakke {code} har ark over forfallsdato: {late}.",
+        "suggestion": "Lever de forsinkede arkene, eller avtal en ny dato."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "Pakke {code} har tegninger som ikke står på den forventede listen: {extras}.",
+        "suggestion": "Legg dem til listen, eller registrer dem under en annen pakke."
       }
+    },
+    "sheet_state": {
+      "ok": "Levert",
+      "missing": "Mangler",
+      "wrong_status": "Feil status"
     }
   }
 }

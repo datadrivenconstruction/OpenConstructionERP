@@ -23,17 +23,19 @@ from collections.abc import Awaitable
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from sqlalchemy import inspect as sa_inspect
 
 from app.core.i18n import get_locale
 from app.core.tenant_scope import resolve_tenant_id
 from app.dependencies import CurrentUserId, CurrentUserPayload, RequirePermission, SessionDep, verify_project_access
 from app.modules.design_management import export as dx
+from app.modules.design_management.completeness import missing_rows as cp_missing_rows
 from app.modules.design_management.errors import DesignError
 from app.modules.design_management.messages import translate
 from app.modules.design_management.models import (
     DesignApprovalPoint,
+    DesignDeliverable,
     DesignDistributionRule,
     DesignPermit,
     DesignRelease,
@@ -51,6 +53,7 @@ from app.modules.design_management.schemas import (
     DistRuleIn,
     DrawingCreate,
     DrawingPatch,
+    GateCheck,
     IssueIn,
     NumberRequest,
     NumberValidate,
@@ -65,6 +68,8 @@ from app.modules.design_management.schemas import (
     SchemeChange,
     SetupCreate,
     SetupPatch,
+    SheetGenerate,
+    SheetIn,
     Supersede,
     TitleBlock,
     Transition,
@@ -74,6 +79,7 @@ from app.modules.design_management.schemas import (
     dump,
 )
 from app.modules.design_management.service import Caller, DesignService
+from app.modules.design_management.sheets import SheetSetService
 
 router = APIRouter(tags=["design_management"])
 
@@ -508,6 +514,108 @@ async def dl_delete(project_id: uuid.UUID, did: uuid.UUID, user_id: CurrentUserI
     svc = DesignService(session)
     await _run(svc.delete_deliverable(project_id, did, actor_id=_uid(user_id)))
     return Response(status_code=204)
+
+
+# ── expected sheets and completeness ──────────────────────────────────────
+
+#: Upper bound of an uploaded expected list; the parser also caps the rows.
+MAX_SHEET_UPLOAD = 5 * 1024 * 1024
+
+
+@router.get("/projects/{project_id}/completeness", dependencies=[READ])
+async def completeness_overview(project_id: uuid.UUID, user_id: CurrentUserId, session: SessionDep) -> dict[str, Any]:
+    """Every package's verdict and the project figures (packages complete, sheets missing)."""
+    await verify_project_access(project_id, user_id, session)
+    svc = SheetSetService(session)
+    out = await _run(svc.overview(project_id))
+    return out | {"gate": await svc.gate_mode(project_id)}
+
+
+@router.get("/projects/{project_id}/deliverables/{did}/sheets", dependencies=[READ])
+async def sheets_list(project_id: uuid.UUID, did: uuid.UUID, user_id: CurrentUserId, session: SessionDep):
+    """The package's expected sheets with the state of each (the sheet grid) and the verdict."""
+    await verify_project_access(project_id, user_id, session)
+    svc = SheetSetService(session)
+    row, verdict = await _run(svc.package(project_id, did))
+    return {"deliverable": _out(row), "verdict": verdict.as_dict(), "gate": await svc.gate_mode(project_id)}
+
+
+@router.post("/projects/{project_id}/deliverables/{did}/sheets", status_code=201, dependencies=[EDIT])
+async def sheets_add(project_id: uuid.UUID, did: uuid.UUID, body: SheetIn, user_id: CurrentUserId, session: SessionDep):
+    data = dump(body)
+    _require(data, "code")
+    await verify_project_access(project_id, user_id, session)
+    return _out(await _run(SheetSetService(session).add_sheet(project_id, did, data, actor_id=_uid(user_id))))
+
+
+@router.patch("/projects/{project_id}/sheets/{sid}", dependencies=[EDIT])
+async def sheets_patch(
+    project_id: uuid.UUID, sid: uuid.UUID, body: SheetIn, user_id: CurrentUserId, session: SessionDep
+):
+    await verify_project_access(project_id, user_id, session)
+    return _out(await _run(SheetSetService(session).patch_sheet(project_id, sid, dump(body), actor_id=_uid(user_id))))
+
+
+@router.delete("/projects/{project_id}/sheets/{sid}", status_code=204, dependencies=[EDIT])
+async def sheets_delete(project_id: uuid.UUID, sid: uuid.UUID, user_id: CurrentUserId, session: SessionDep):
+    await verify_project_access(project_id, user_id, session)
+    await _run(SheetSetService(session).delete_sheet(project_id, sid, actor_id=_uid(user_id)))
+    return Response(status_code=204)
+
+
+@router.post("/projects/{project_id}/deliverables/{did}/sheets/generate", dependencies=[EDIT])
+async def sheets_generate(
+    project_id: uuid.UUID, did: uuid.UUID, body: SheetGenerate, user_id: CurrentUserId, session: SessionDep
+) -> dict[str, Any]:
+    await verify_project_access(project_id, user_id, session)
+    return await _run(SheetSetService(session).generate(project_id, did, dump(body), actor_id=_uid(user_id)))
+
+
+async def _refuse(exc: DesignError) -> None:
+    raise exc
+
+
+@router.post("/projects/{project_id}/deliverables/{did}/sheets/import", dependencies=[EDIT])
+async def sheets_import(
+    project_id: uuid.UUID,
+    did: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    file: UploadFile = File(...),
+    mode: Literal["merge", "replace"] = Form("merge"),
+) -> dict[str, Any]:
+    """CSV or XLSX with a header row naming at least a code column; any bad row refuses the whole file."""
+    from app.modules.design_management import completeness as cp
+
+    await verify_project_access(project_id, user_id, session)
+    content = await file.read(MAX_SHEET_UPLOAD + 1)
+    if len(content) > MAX_SHEET_UPLOAD:
+        await _run(_refuse(DesignError("import_too_large", 413)))
+    parsed = cp.read_upload(file.filename or "", content)
+    return await _run(
+        SheetSetService(session).import_table(
+            project_id, did, parsed, replace=mode == "replace", actor_id=_uid(user_id)
+        )
+    )
+
+
+@router.post("/projects/{project_id}/completeness/gate", dependencies=[READ])
+async def completeness_gate(
+    project_id: uuid.UUID, body: GateCheck, user_id: CurrentUserId, session: SessionDep
+) -> dict[str, Any]:
+    """What issuing these revisions would ship short: the gate mode and every incomplete package."""
+    await verify_project_access(project_id, user_id, session)
+    return await _run(SheetSetService(session).gate(project_id, [str(r) for r in body.revision_ids]))
+
+
+@router.get("/projects/{project_id}/releases/{rid}/completeness", dependencies=[READ])
+async def release_completeness(
+    project_id: uuid.UUID, rid: uuid.UUID, user_id: CurrentUserId, session: SessionDep
+) -> dict[str, Any]:
+    await verify_project_access(project_id, user_id, session)
+    svc = DesignService(session)
+    row = await _run(svc._get(DesignRelease, project_id, rid, "release_not_found"))
+    return await _run(SheetSetService(session, svc).gate(project_id, row.revision_ids or []))
 
 
 # ── numbering ──────────────────────────────────────────────────────────────
@@ -1193,7 +1301,9 @@ async def validation(project_id: uuid.UUID, user_id: CurrentUserId, session: Ses
     return _page(results)
 
 
-async def _export_rows(svc: DesignService, project_id: uuid.UUID, register: str, locale: str) -> list[list[Any]]:
+async def _export_rows(
+    svc: DesignService, project_id: uuid.UUID, register: str, locale: str, deliverable_id: Any = None
+) -> list[list[Any]]:
     def t(key: str) -> str:
         return translate(key, locale=locale)
 
@@ -1242,6 +1352,27 @@ async def _export_rows(svc: DesignService, project_id: uuid.UUID, register: str,
             ]
             for r in await svc._list(DesignReport, project_id, DesignReport.code)
         ]
+    if register == "missing":
+        sheets = SheetSetService(svc.session, svc)
+        out = []
+        for d in await svc._list(DesignDeliverable, project_id, DesignDeliverable.code):
+            if deliverable_id and str(d.id) != str(deliverable_id):
+                continue
+            _d, verdict = await sheets.package(project_id, d.id)
+            for code, title, state, target, current, due, late in cp_missing_rows(verdict.as_dict()):
+                out.append(
+                    [
+                        d.code,
+                        code,
+                        title,
+                        t(f"design.sheet_state.{state}"),
+                        target,
+                        current,
+                        due,
+                        t("design.export.yes") if late else "",
+                    ]
+                )
+        return out
     rows = []
     for p in await svc._list(DesignPermit, project_id, DesignPermit.code):
         for c in await svc.permit_check(project_id, p):
@@ -1263,8 +1394,9 @@ async def export(
     project_id: uuid.UUID,
     user_id: CurrentUserId,
     session: SessionDep,
-    register: Literal["register", "matrix", "reports", "permit"] = "register",
+    register: Literal["register", "matrix", "reports", "permit", "missing"] = "register",
     format: Literal["pdf", "xlsx"] = "pdf",
+    deliverable_id: uuid.UUID | None = None,
 ) -> Response:
     await verify_project_access(project_id, user_id, session)
     svc = DesignService(session)
@@ -1272,7 +1404,7 @@ async def export(
     project = await _run(svc._project(project_id))
     data = dx.render(
         register,
-        await _run(_export_rows(svc, project_id, register, locale)),
+        await _run(_export_rows(svc, project_id, register, locale, deliverable_id)),
         project_name=project.name,
         locale=locale,
         fmt=format,

@@ -173,7 +173,22 @@
       "wbs_node_closed": "Den här WBS-noden är stängd för nya referenser.",
       "wbs_node_not_found": "WBS-noden hittades inte.",
       "wbs_node_referenced": "Noden eller en av dess underordnade noder är refererad; stäng den i stället.",
-      "wbs_parent_not_found": "Överordnad WBS-nod hittades inte."
+      "wbs_parent_not_found": "Överordnad WBS-nod hittades inte.",
+      "package_incomplete": "Förväntade blad i ett paket saknas eller har inte den krävda statusen.",
+      "sheet_code_invalid": "En bladkod krävs och får ha högst 255 tecken.",
+      "sheet_code_taken": "Den här bladkoden finns redan i paketets lista.",
+      "sheet_not_found": "Förväntat blad hittades inte.",
+      "import_empty": "Filen innehåller inga bladrader.",
+      "import_too_large": "Filen är för stor (högst 5 MB).",
+      "import_no_code_column": "Filen saknar kolumn för bladkoden.",
+      "import_code_invalid": "En rad har en tom eller för lång bladkod.",
+      "import_code_duplicate": "En bladkod förekommer två gånger i filen.",
+      "import_suitability_invalid": "En rad anger en okänd statuskod.",
+      "import_date_invalid": "En rad har ett oläsligt förfallodatum.",
+      "import_too_many_rows": "Filen har fler än 2000 rader.",
+      "import_unreadable": "Filen kan inte läsas; använd CSV eller XLSX.",
+      "range_invalid": "Intervallets slut får inte ligga före dess början.",
+      "range_too_large": "Ett intervall får omfatta högst 999 blad."
     },
     "evidence": {
       "deliverables": "Godkända rader i projekteringsschemat för fasen",
@@ -213,7 +228,14 @@
       "title_permit": "Tillståndspaket",
       "title_register": "Ritningsregister",
       "title_reports": "Rapporter och underlag",
-      "yes": "Ja"
+      "yes": "Ja",
+      "title_missing": "Saknade blad",
+      "col_package": "Paket",
+      "col_sheet": "Blad",
+      "col_target_status": "Krävd status",
+      "col_current_status": "Aktuell status",
+      "col_due": "Förfaller",
+      "col_late": "Försenad"
     },
     "independent_check": {
       "none": "Ingen",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} refererar till WBS-värdet {value}, som inte motsvarar någon nod.",
         "suggestion": "Rätta referensen eller lägg till noden."
+      },
+      "package_sheets_complete": {
+        "fail": "Paket {code}: {present} av {expected} blad; saknas: {missing}; fel status: {wrong}.",
+        "suggestion": "Publicera de saknade bladen med krävd status eller uppdatera den förväntade listan."
+      },
+      "package_sheets_on_time": {
+        "fail": "Paket {code} har försenade blad: {late}.",
+        "suggestion": "Leverera de försenade bladen eller kom överens om ett nytt datum."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "Paket {code} har ritningar som inte finns på den förväntade listan: {extras}.",
+        "suggestion": "Lägg till dem i listan eller registrera dem under ett annat paket."
       }
+    },
+    "sheet_state": {
+      "ok": "Levererad",
+      "missing": "Saknas",
+      "wrong_status": "Fel status"
     }
   }
 }

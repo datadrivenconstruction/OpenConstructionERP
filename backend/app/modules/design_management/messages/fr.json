@@ -173,7 +173,22 @@
       "wbs_node_closed": "Ce nœud WBS est fermé aux nouvelles références.",
       "wbs_node_not_found": "Nœud WBS introuvable.",
       "wbs_node_referenced": "Le nœud ou l'un de ses enfants est référencé ; fermez-le plutôt.",
-      "wbs_parent_not_found": "Nœud WBS parent introuvable."
+      "wbs_parent_not_found": "Nœud WBS parent introuvable.",
+      "package_incomplete": "Des feuilles attendues d'un lot manquent ou n'ont pas le statut requis.",
+      "sheet_code_invalid": "Un code de feuille est requis et peut comporter au plus 255 caractères.",
+      "sheet_code_taken": "Ce code de feuille figure déjà dans la liste du lot.",
+      "sheet_not_found": "Feuille attendue introuvable.",
+      "import_empty": "Le fichier ne contient aucune ligne de feuille.",
+      "import_too_large": "Le fichier est trop volumineux (5 Mo au maximum).",
+      "import_no_code_column": "Le fichier n'a pas de colonne pour le code de feuille.",
+      "import_code_invalid": "Une ligne a un code de feuille vide ou trop long.",
+      "import_code_duplicate": "Un code de feuille apparaît deux fois dans le fichier.",
+      "import_suitability_invalid": "Une ligne indique un code de statut inconnu.",
+      "import_date_invalid": "Une ligne a une date d'échéance illisible.",
+      "import_too_many_rows": "Le fichier compte plus de 2000 lignes.",
+      "import_unreadable": "Le fichier est illisible ; utilisez CSV ou XLSX.",
+      "range_invalid": "La fin de la plage ne peut pas précéder son début.",
+      "range_too_large": "Une plage peut compter au plus 999 feuilles."
     },
     "evidence": {
       "deliverables": "Lignes du planning de conception de la phase acceptées",
@@ -213,7 +228,14 @@
       "title_permit": "Dossier d'autorisation",
       "title_register": "Registre des plans",
       "title_reports": "Rapports et justificatifs",
-      "yes": "Oui"
+      "yes": "Oui",
+      "title_missing": "Feuilles manquantes",
+      "col_package": "Lot",
+      "col_sheet": "Feuille",
+      "col_target_status": "Statut requis",
+      "col_current_status": "Statut actuel",
+      "col_due": "Échéance",
+      "col_late": "En retard"
     },
     "independent_check": {
       "none": "Aucun",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} renvoie à la valeur WBS {value}, qui ne correspond à aucun nœud.",
         "suggestion": "Corrigez la référence ou ajoutez le nœud."
+      },
+      "package_sheets_complete": {
+        "fail": "Lot {code} : {present} feuilles sur {expected} ; manquantes : {missing} ; statut incorrect : {wrong}.",
+        "suggestion": "Publiez les feuilles manquantes au statut requis ou mettez à jour la liste attendue."
+      },
+      "package_sheets_on_time": {
+        "fail": "Le lot {code} a des feuilles en retard : {late}.",
+        "suggestion": "Livrez les feuilles en retard ou convenez d'une nouvelle échéance."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "Le lot {code} contient des plans absents de sa liste attendue : {extras}.",
+        "suggestion": "Ajoutez-les à la liste attendue ou rattachez-les à un autre lot."
       }
+    },
+    "sheet_state": {
+      "ok": "Livrée",
+      "missing": "Manquante",
+      "wrong_status": "Statut incorrect"
     }
   }
 }

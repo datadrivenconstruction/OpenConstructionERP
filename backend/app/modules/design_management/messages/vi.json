@@ -173,7 +173,22 @@
       "wbs_node_closed": "Nút WBS này đã đóng với các tham chiếu mới.",
       "wbs_node_not_found": "Không tìm thấy nút WBS.",
       "wbs_node_referenced": "Nút hoặc một trong các nút con đang được tham chiếu; hãy đóng nút thay thế.",
-      "wbs_parent_not_found": "Không tìm thấy nút WBS cha."
+      "wbs_parent_not_found": "Không tìm thấy nút WBS cha.",
+      "package_incomplete": "Thiếu các tờ dự kiến của một gói hoặc chúng chưa đạt trạng thái yêu cầu.",
+      "sheet_code_invalid": "Mã tờ là bắt buộc và tối đa 255 ký tự.",
+      "sheet_code_taken": "Mã tờ này đã có trong danh sách của gói.",
+      "sheet_not_found": "Không tìm thấy tờ dự kiến.",
+      "import_empty": "Tệp không có dòng tờ nào.",
+      "import_too_large": "Tệp quá lớn (tối đa 5 MB).",
+      "import_no_code_column": "Tệp không có cột mã tờ.",
+      "import_code_invalid": "Một dòng có mã tờ trống hoặc quá dài.",
+      "import_code_duplicate": "Một mã tờ xuất hiện hai lần trong tệp.",
+      "import_suitability_invalid": "Một dòng ghi mã trạng thái không xác định.",
+      "import_date_invalid": "Một dòng có hạn chót không đọc được.",
+      "import_too_many_rows": "Tệp có hơn 2000 dòng.",
+      "import_unreadable": "Không đọc được tệp; hãy dùng CSV hoặc XLSX.",
+      "range_invalid": "Điểm cuối của dải không được trước điểm đầu.",
+      "range_too_large": "Một dải có tối đa 999 tờ."
     },
     "evidence": {
       "deliverables": "Các dòng lịch thiết kế của giai đoạn đã được chấp nhận",
@@ -213,7 +228,14 @@
       "title_permit": "Hồ sơ xin phép",
       "title_register": "Sổ đăng ký bản vẽ",
       "title_reports": "Báo cáo và chứng nhận",
-      "yes": "Có"
+      "yes": "Có",
+      "title_missing": "Tờ còn thiếu",
+      "col_package": "Gói",
+      "col_sheet": "Tờ",
+      "col_target_status": "Trạng thái yêu cầu",
+      "col_current_status": "Trạng thái hiện tại",
+      "col_due": "Hạn",
+      "col_late": "Trễ hạn"
     },
     "independent_check": {
       "none": "Không có",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} tham chiếu đến giá trị WBS {value}, không khớp với nút nào.",
         "suggestion": "Sửa tham chiếu hoặc thêm nút."
+      },
+      "package_sheets_complete": {
+        "fail": "Gói {code}: {present}/{expected} tờ; thiếu: {missing}; sai trạng thái: {wrong}.",
+        "suggestion": "Phát hành các tờ còn thiếu ở trạng thái yêu cầu hoặc cập nhật danh sách dự kiến."
+      },
+      "package_sheets_on_time": {
+        "fail": "Gói {code} có tờ quá hạn: {late}.",
+        "suggestion": "Nộp các tờ trễ hạn hoặc thỏa thuận hạn mới."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "Gói {code} có bản vẽ không thuộc danh sách dự kiến: {extras}.",
+        "suggestion": "Thêm chúng vào danh sách hoặc đăng ký dưới gói khác."
       }
+    },
+    "sheet_state": {
+      "ok": "Đã nộp",
+      "missing": "Thiếu",
+      "wrong_status": "Sai trạng thái"
     }
   }
 }

@@ -3286,6 +3286,78 @@ async def naming_compliance_kpi(
     )
 
 
+async def _design_sheet_verdicts(
+    session: AsyncSession,
+    project_id: uuid.UUID | None,
+    allowed_project_ids: set[uuid.UUID] | None,
+) -> list[dict[str, Any]]:
+    """Cached verdicts of design packages that carry an explicit expected sheet list."""
+    from app.modules.design_management.models import DesignDeliverable
+
+    stmt = select(DesignDeliverable.completeness).where(
+        DesignDeliverable.completeness_state.in_(("complete", "incomplete"))
+    )
+    if project_id is not None:
+        stmt = stmt.where(DesignDeliverable.project_id == project_id)
+    stmt = _scope_portfolio(stmt, DesignDeliverable.project_id, project_id, allowed_project_ids)
+    rows = (await session.execute(stmt)).scalars().all()
+    return [v for v in rows if isinstance(v, dict) and not v.get("derived")]
+
+
+@register_kpi(
+    "design_packages_complete_pct",
+    name="Design Packages Complete",
+    unit="percent",
+    category="schedule",
+    source_modules=["design_management", "cde"],
+    description="Share of design packages whose expected sheets are all in the CDE at their required status.",
+)
+async def design_packages_complete_pct_kpi(
+    session: AsyncSession,
+    project_id: uuid.UUID | None = None,
+    allowed_project_ids: set[uuid.UUID] | None = None,
+    **_: Any,
+) -> KPIComputation:
+    """Complete packages over packages with an expected list; unavailable when none has one."""
+    verdicts = await _design_sheet_verdicts(session, project_id, allowed_project_ids)
+    if not verdicts:
+        return KPIComputation(unit="percent", unavailable_reason="no_expected_sheet_lists")
+    complete = sum(1 for v in verdicts if v.get("state") == "complete")
+    return KPIComputation(
+        value=(Decimal(complete) * 100 / Decimal(len(verdicts))).quantize(Decimal("0.1")),
+        unit="percent",
+        source_record_count=len(verdicts),
+        breakdown={"packages": len(verdicts), "complete": complete},
+    )
+
+
+@register_kpi(
+    "design_missing_sheets",
+    name="Design Sheets Missing",
+    unit="count",
+    category="schedule",
+    source_modules=["design_management", "cde"],
+    description="Expected sheets not yet in the CDE, plus those below their required status.",
+)
+async def design_missing_sheets_kpi(
+    session: AsyncSession,
+    project_id: uuid.UUID | None = None,
+    allowed_project_ids: set[uuid.UUID] | None = None,
+    **_: Any,
+) -> KPIComputation:
+    """Missing sheets across packages with an expected list; wrong-status and late ride in the breakdown."""
+    verdicts = await _design_sheet_verdicts(session, project_id, allowed_project_ids)
+    missing = sum(len(v.get("missing") or []) for v in verdicts)
+    wrong = sum(len(v.get("wrong_status") or []) for v in verdicts)
+    late = sum(len(v.get("late") or []) for v in verdicts)
+    return KPIComputation(
+        value=Decimal(missing),
+        unit="count",
+        source_record_count=len(verdicts),
+        breakdown={"missing": missing, "wrong_status": wrong, "late": late, "packages": len(verdicts)},
+    )
+
+
 # ── Bootstrap ──────────────────────────────────────────────────────────
 
 

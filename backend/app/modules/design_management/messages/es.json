@@ -173,7 +173,22 @@
       "wbs_node_closed": "Este nodo EDT está cerrado a nuevas referencias.",
       "wbs_node_not_found": "No se encontró el nodo EDT.",
       "wbs_node_referenced": "El nodo o uno de sus hijos está referenciado; ciérrelo en su lugar.",
-      "wbs_parent_not_found": "No se encontró el nodo EDT padre."
+      "wbs_parent_not_found": "No se encontró el nodo EDT padre.",
+      "package_incomplete": "Faltan hojas esperadas de un paquete o no tienen el estado requerido.",
+      "sheet_code_invalid": "Se requiere un código de hoja de 255 caracteres como máximo.",
+      "sheet_code_taken": "Este código de hoja ya está en la lista del paquete.",
+      "sheet_not_found": "Hoja esperada no encontrada.",
+      "import_empty": "El archivo no contiene filas de hojas.",
+      "import_too_large": "El archivo es demasiado grande (máximo 5 MB).",
+      "import_no_code_column": "El archivo no tiene columna para el código de hoja.",
+      "import_code_invalid": "Una fila tiene un código de hoja vacío o demasiado largo.",
+      "import_code_duplicate": "Un código de hoja aparece dos veces en el archivo.",
+      "import_suitability_invalid": "Una fila indica un código de estado desconocido.",
+      "import_date_invalid": "Una fila tiene una fecha límite ilegible.",
+      "import_too_many_rows": "El archivo tiene más de 2000 filas.",
+      "import_unreadable": "No se puede leer el archivo; use CSV o XLSX.",
+      "range_invalid": "El final del rango no puede ser anterior a su inicio.",
+      "range_too_large": "Un rango puede tener como máximo 999 hojas."
     },
     "evidence": {
       "deliverables": "Líneas del programa de diseño de la fase aceptadas",
@@ -213,7 +228,14 @@
       "title_permit": "Paquete de permisos",
       "title_register": "Registro de planos",
       "title_reports": "Informes y justificaciones",
-      "yes": "Sí"
+      "yes": "Sí",
+      "title_missing": "Hojas faltantes",
+      "col_package": "Paquete",
+      "col_sheet": "Hoja",
+      "col_target_status": "Estado requerido",
+      "col_current_status": "Estado actual",
+      "col_due": "Vencimiento",
+      "col_late": "Atrasada"
     },
     "independent_check": {
       "none": "Ninguna",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} hace referencia al valor EDT {value}, que no coincide con ningún nodo.",
         "suggestion": "Corrija la referencia o añada el nodo."
+      },
+      "package_sheets_complete": {
+        "fail": "Paquete {code}: {present} de {expected} hojas; faltan: {missing}; estado incorrecto: {wrong}.",
+        "suggestion": "Publique las hojas que faltan con el estado requerido o actualice la lista esperada."
+      },
+      "package_sheets_on_time": {
+        "fail": "El paquete {code} tiene hojas vencidas: {late}.",
+        "suggestion": "Entregue las hojas atrasadas o acuerde una nueva fecha."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "El paquete {code} tiene planos que no están en su lista esperada: {extras}.",
+        "suggestion": "Añádalos a la lista esperada o regístrelos en otro paquete."
       }
+    },
+    "sheet_state": {
+      "ok": "Entregada",
+      "missing": "Falta",
+      "wrong_status": "Estado incorrecto"
     }
   }
 }

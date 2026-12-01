@@ -173,7 +173,22 @@
       "wbs_node_closed": "عقدة هيكل تقسيم العمل مغلقة أمام المراجع الجديدة.",
       "wbs_node_not_found": "عقدة هيكل تقسيم العمل غير موجودة.",
       "wbs_node_referenced": "العقدة أو أحد فروعها مُشار إليه؛ أغلقه بدلاً من ذلك.",
-      "wbs_parent_not_found": "عقدة هيكل تقسيم العمل الأب غير موجودة."
+      "wbs_parent_not_found": "عقدة هيكل تقسيم العمل الأب غير موجودة.",
+      "package_incomplete": "أوراق متوقعة من حزمة مفقودة أو ليست بالحالة المطلوبة.",
+      "sheet_code_invalid": "رمز الورقة مطلوب ولا يتجاوز 255 حرفًا.",
+      "sheet_code_taken": "رمز الورقة هذا موجود بالفعل في قائمة الحزمة.",
+      "sheet_not_found": "لم يتم العثور على الورقة المتوقعة.",
+      "import_empty": "لا يحتوي الملف على صفوف أوراق.",
+      "import_too_large": "الملف كبير جدًا (5 ميغابايت كحد أقصى).",
+      "import_no_code_column": "لا يحتوي الملف على عمود لرمز الورقة.",
+      "import_code_invalid": "يحتوي صف على رمز ورقة فارغ أو طويل جدًا.",
+      "import_code_duplicate": "يتكرر رمز ورقة مرتين في الملف.",
+      "import_suitability_invalid": "يذكر صف رمز حالة غير معروف.",
+      "import_date_invalid": "يحتوي صف على تاريخ استحقاق غير مقروء.",
+      "import_too_many_rows": "يحتوي الملف على أكثر من 2000 صف.",
+      "import_unreadable": "تعذرت قراءة الملف؛ استخدم CSV أو XLSX.",
+      "range_invalid": "لا يمكن أن تكون نهاية النطاق قبل بدايته.",
+      "range_too_large": "يمكن أن يضم النطاق 999 ورقة كحد أقصى."
     },
     "evidence": {
       "deliverables": "بنود جدول التصميم للمرحلة المقبولة",
@@ -213,7 +228,14 @@
       "title_permit": "حزمة التصريح",
       "title_register": "سجل المخططات",
       "title_reports": "التقارير والإثباتات",
-      "yes": "نعم"
+      "yes": "نعم",
+      "title_missing": "الأوراق المفقودة",
+      "col_package": "الحزمة",
+      "col_sheet": "الورقة",
+      "col_target_status": "الحالة المطلوبة",
+      "col_current_status": "الحالة الحالية",
+      "col_due": "الاستحقاق",
+      "col_late": "متأخرة"
     },
     "independent_check": {
       "none": "لا شيء",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} يشير إلى القيمة {value} من هيكل تقسيم العمل، ولا تطابق أي عقدة.",
         "suggestion": "صحّح المرجع أو أضف العقدة."
+      },
+      "package_sheets_complete": {
+        "fail": "الحزمة {code}: {present} من {expected} ورقة؛ المفقودة: {missing}؛ حالة خاطئة: {wrong}.",
+        "suggestion": "انشر الأوراق المفقودة بالحالة المطلوبة أو حدّث القائمة المتوقعة."
+      },
+      "package_sheets_on_time": {
+        "fail": "في الحزمة {code} أوراق تجاوزت موعدها: {late}.",
+        "suggestion": "سلّم الأوراق المتأخرة أو اتفق على موعد جديد."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "في الحزمة {code} رسومات ليست في قائمتها المتوقعة: {extras}.",
+        "suggestion": "أضفها إلى القائمة أو سجّلها تحت حزمة أخرى."
       }
+    },
+    "sheet_state": {
+      "ok": "مسلَّمة",
+      "missing": "مفقودة",
+      "wrong_status": "حالة خاطئة"
     }
   }
 }

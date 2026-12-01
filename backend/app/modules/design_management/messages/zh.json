@@ -173,7 +173,22 @@
       "wbs_node_closed": "该 WBS 节点已关闭，不接受新的引用。",
       "wbs_node_not_found": "未找到 WBS 节点。",
       "wbs_node_referenced": "该节点或其子节点已被引用；请改为关闭它。",
-      "wbs_parent_not_found": "未找到上级 WBS 节点。"
+      "wbs_parent_not_found": "未找到上级 WBS 节点。",
+      "package_incomplete": "某个包的预期图纸缺失或未达到要求的状态。",
+      "sheet_code_invalid": "图纸编号为必填项,最多 255 个字符。",
+      "sheet_code_taken": "该图纸编号已在包的清单中。",
+      "sheet_not_found": "未找到预期图纸。",
+      "import_empty": "文件中没有图纸行。",
+      "import_too_large": "文件过大(最大 5 MB)。",
+      "import_no_code_column": "文件中没有图纸编号列。",
+      "import_code_invalid": "某行的图纸编号为空或过长。",
+      "import_code_duplicate": "某个图纸编号在文件中出现了两次。",
+      "import_suitability_invalid": "某行包含未知的状态代码。",
+      "import_date_invalid": "某行的截止日期无法识别。",
+      "import_too_many_rows": "文件超过 2000 行。",
+      "import_unreadable": "无法读取文件;请使用 CSV 或 XLSX。",
+      "range_invalid": "范围的结束不能早于开始。",
+      "range_too_large": "一个范围最多 999 张图纸。"
     },
     "evidence": {
       "deliverables": "本阶段已接受的设计进度计划行",
@@ -213,7 +228,14 @@
       "title_permit": "许可申请包",
       "title_register": "图纸登记册",
       "title_reports": "报告与证明",
-      "yes": "是"
+      "yes": "是",
+      "title_missing": "缺失图纸",
+      "col_package": "包",
+      "col_sheet": "图纸",
+      "col_target_status": "要求状态",
+      "col_current_status": "当前状态",
+      "col_due": "截止日期",
+      "col_late": "逾期"
     },
     "independent_check": {
       "none": "无",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} 引用的 WBS 值 {value} 与任何节点都不匹配。",
         "suggestion": "更正引用或添加节点。"
+      },
+      "package_sheets_complete": {
+        "fail": "包 {code}:{expected} 张中已有 {present} 张;缺失:{missing};状态不符:{wrong}。",
+        "suggestion": "以要求的状态发布缺失的图纸,或更新预期清单。"
+      },
+      "package_sheets_on_time": {
+        "fail": "包 {code} 有逾期图纸:{late}。",
+        "suggestion": "提交逾期图纸或商定新的截止日期。"
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "包 {code} 有不在预期清单中的图纸:{extras}。",
+        "suggestion": "将其加入清单,或登记到其他包下。"
       }
+    },
+    "sheet_state": {
+      "ok": "已交付",
+      "missing": "缺失",
+      "wrong_status": "状态不符"
     }
   }
 }

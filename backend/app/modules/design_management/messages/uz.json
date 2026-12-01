@@ -173,7 +173,22 @@
       "wbs_node_closed": "Bu WBS tuguni yangi havolalar uchun yopilgan.",
       "wbs_node_not_found": "WBS tuguni topilmadi.",
       "wbs_node_referenced": "Tugun yoki uning quyi tugunlaridan biri havola qilingan; uni o'rniga yoping.",
-      "wbs_parent_not_found": "Ota WBS tuguni topilmadi."
+      "wbs_parent_not_found": "Ota WBS tuguni topilmadi.",
+      "package_incomplete": "Paketning kutilgan varaqlari yo'q yoki talab qilingan holatda emas.",
+      "sheet_code_invalid": "Varaq kodi majburiy va ko'pi bilan 255 belgidan iborat bo'lishi mumkin.",
+      "sheet_code_taken": "Bu varaq kodi paket ro'yxatida allaqachon bor.",
+      "sheet_not_found": "Kutilgan varaq topilmadi.",
+      "import_empty": "Faylda varaq qatorlari yo'q.",
+      "import_too_large": "Fayl juda katta (ko'pi bilan 5 MB).",
+      "import_no_code_column": "Faylda varaq kodi ustuni yo'q.",
+      "import_code_invalid": "Qatorda varaq kodi bo'sh yoki juda uzun.",
+      "import_code_duplicate": "Varaq kodi faylda ikki marta uchraydi.",
+      "import_suitability_invalid": "Qatorda noma'lum holat kodi bor.",
+      "import_date_invalid": "Qatordagi muddatni o'qib bo'lmaydi.",
+      "import_too_many_rows": "Faylda 2000 dan ortiq qator bor.",
+      "import_unreadable": "Faylni o'qib bo'lmaydi; CSV yoki XLSX dan foydalaning.",
+      "range_invalid": "Oraliqning oxiri boshidan oldin bo'lmasligi kerak.",
+      "range_too_large": "Oraliqda ko'pi bilan 999 varaq bo'lishi mumkin."
     },
     "evidence": {
       "deliverables": "Bosqichning qabul qilingan loyihalash jadvali qatorlari",
@@ -213,7 +228,14 @@
       "title_permit": "Ruxsatnoma paketi",
       "title_register": "Chizmalar registri",
       "title_reports": "Hisobotlar va isbotlar",
-      "yes": "Ha"
+      "yes": "Ha",
+      "title_missing": "Yo'q varaqlar",
+      "col_package": "Paket",
+      "col_sheet": "Varaq",
+      "col_target_status": "Talab qilingan holat",
+      "col_current_status": "Joriy holat",
+      "col_due": "Muddat",
+      "col_late": "Kechikkan"
     },
     "independent_check": {
       "none": "Yo'q",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} WBS qiymati {value} ga murojaat qilmoqda, ammo u hech qaysi tugunga mos kelmaydi.",
         "suggestion": "Havolani tuzating yoki tugunni qo'shing."
+      },
+      "package_sheets_complete": {
+        "fail": "Paket {code}: {expected} varaqdan {present}; yo'q: {missing}; noto'g'ri holat: {wrong}.",
+        "suggestion": "Yo'q varaqlarni talab qilingan holatda e'lon qiling yoki kutilgan ro'yxatni yangilang."
+      },
+      "package_sheets_on_time": {
+        "fail": "{code} paketida muddati o'tgan varaqlar bor: {late}.",
+        "suggestion": "Kechikkan varaqlarni topshiring yoki yangi muddat kelishing."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "{code} paketida kutilgan ro'yxatda yo'q chizmalar bor: {extras}.",
+        "suggestion": "Ularni ro'yxatga qo'shing yoki boshqa paketga ro'yxatdan o'tkazing."
       }
+    },
+    "sheet_state": {
+      "ok": "Topshirilgan",
+      "missing": "Yo'q",
+      "wrong_status": "Noto'g'ri holat"
     }
   }
 }

@@ -30,6 +30,20 @@ def _load(name: str):
 
 
 _rev = _load("v74_design_management")
+#: Later design revisions, applied after v74 and undone before it.
+_later = [_load("cde_n2_design_sheet_sets")]
+
+
+def _up() -> None:
+    _rev.upgrade()
+    for rev in _later:
+        rev.upgrade()
+
+
+def _down() -> None:
+    for rev in reversed(_later):
+        rev.downgrade()
+    _rev.downgrade()
 
 
 def _run(sync_conn, direction) -> None:
@@ -68,13 +82,13 @@ async def test_revision_reproduces_the_model_schema_up_down_up() -> None:
             for table in reversed(TABLES):
                 await conn.execute(sa.text(f"DROP TABLE IF EXISTS {table} CASCADE"))
         async with engine.begin() as conn:
-            await conn.run_sync(_run, _rev.upgrade)
+            await conn.run_sync(_run, _up)
             first = await conn.run_sync(_reflect)
         async with engine.begin() as conn:
-            await conn.run_sync(_run, _rev.downgrade)
+            await conn.run_sync(_run, _down)
             down = await conn.run_sync(_reflect)
         async with engine.begin() as conn:
-            await conn.run_sync(_run, _rev.upgrade)
+            await conn.run_sync(_run, _up)
             second = await conn.run_sync(_reflect)
 
     assert not set(TABLES) & down["tables"]
@@ -88,7 +102,7 @@ async def test_revision_is_a_no_op_over_a_create_all_schema() -> None:
     async with isolated_engine() as engine:
         async with engine.begin() as conn:
             before = await conn.run_sync(_reflect)
-            await conn.run_sync(_run, _rev.upgrade)
+            await conn.run_sync(_run, _up)
             after = await conn.run_sync(_reflect)
     for table in TABLES:
         assert after[table] == before[table]

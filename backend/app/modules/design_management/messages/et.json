@@ -173,7 +173,22 @@
       "wbs_node_closed": "See WBS-sõlm on uutele viidetele suletud.",
       "wbs_node_not_found": "WBS-sõlme ei leitud.",
       "wbs_node_referenced": "Sõlm või selle alamsõlm on viidatud; sulgege see selle asemel.",
-      "wbs_parent_not_found": "Ülemsõlme WBS-is ei leitud."
+      "wbs_parent_not_found": "Ülemsõlme WBS-is ei leitud.",
+      "package_incomplete": "Paketi oodatud lehed puuduvad või neil pole nõutud olekut.",
+      "sheet_code_invalid": "Lehe kood on kohustuslik ja võib olla kuni 255 märki.",
+      "sheet_code_taken": "See lehe kood on juba paketi loendis.",
+      "sheet_not_found": "Oodatud lehte ei leitud.",
+      "import_empty": "Failis pole leheridu.",
+      "import_too_large": "Fail on liiga suur (kuni 5 MB).",
+      "import_no_code_column": "Failis pole lehe koodi veergu.",
+      "import_code_invalid": "Real on tühi või liiga pikk lehe kood.",
+      "import_code_duplicate": "Lehe kood esineb failis kaks korda.",
+      "import_suitability_invalid": "Real on tundmatu olekukood.",
+      "import_date_invalid": "Real on loetamatu tähtaeg.",
+      "import_too_many_rows": "Failis on üle 2000 rea.",
+      "import_unreadable": "Faili ei saa lugeda; kasutage CSV- või XLSX-vormingut.",
+      "range_invalid": "Vahemiku lõpp ei tohi olla enne algust.",
+      "range_too_large": "Vahemikus võib olla kuni 999 lehte."
     },
     "evidence": {
       "deliverables": "Etapi projekteerimisgraafiku read on aktsepteeritud",
@@ -213,7 +228,14 @@
       "title_permit": "Loataotluse pakett",
       "title_register": "Jooniste register",
       "title_reports": "Aruanded ja tõendid",
-      "yes": "Jah"
+      "yes": "Jah",
+      "title_missing": "Puuduvad lehed",
+      "col_package": "Pakett",
+      "col_sheet": "Leht",
+      "col_target_status": "Nõutud olek",
+      "col_current_status": "Praegune olek",
+      "col_due": "Tähtaeg",
+      "col_late": "Hilinenud"
     },
     "independent_check": {
       "none": "Puudub",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "Moodul {module} viitab WBS-väärtusele {value}, mis ei vasta ühelegi sõlmele.",
         "suggestion": "Parandage viide või lisage sõlm."
+      },
+      "package_sheets_complete": {
+        "fail": "Pakett {code}: {present} / {expected} lehte; puudu: {missing}; vale olek: {wrong}.",
+        "suggestion": "Avaldage puuduvad lehed nõutud olekus või uuendage oodatud loendit."
+      },
+      "package_sheets_on_time": {
+        "fail": "Paketil {code} on tähtaja ületanud lehti: {late}.",
+        "suggestion": "Esitage hilinenud lehed või leppige kokku uus tähtaeg."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "Paketil {code} on jooniseid, mida oodatud loendis pole: {extras}.",
+        "suggestion": "Lisage need loendisse või registreerige teise paketi alla."
       }
+    },
+    "sheet_state": {
+      "ok": "Esitatud",
+      "missing": "Puudub",
+      "wrong_status": "Vale olek"
     }
   }
 }

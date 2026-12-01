@@ -2,8 +2,8 @@
 # Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 """Printable registers (PDF and XLSX) of design management, rule 25.
 
-Four registers: the drawing register, the distribution matrix, the reports
-list and a permit package. Built on :mod:`app.core.register_export`; every
+Five registers: the drawing register, the distribution matrix, the reports
+list, a permit package and the sheets packages still miss. Built on :mod:`app.core.register_export`; every
 label comes from this module's message bundle. The same bytes are what a
 frame document stores as a CDE revision (rule 23).
 """
@@ -18,7 +18,7 @@ from typing import Any
 from app.core.register_export import RegisterColumn, RegisterDocument, build_register_pdf, build_register_xlsx
 from app.modules.design_management.messages import translate
 
-REGISTERS = ("register", "matrix", "reports", "permit")
+REGISTERS = ("register", "matrix", "reports", "permit", "missing")
 
 _COLUMNS: dict[str, tuple[tuple[str, dict[str, Any]], ...]] = {
     "register": (
@@ -56,6 +56,16 @@ _COLUMNS: dict[str, tuple[tuple[str, dict[str, Any]], ...]] = {
         ("col_required", {}),
         ("col_present", {}),
         ("col_pinned_revision", {}),
+    ),
+    "missing": (
+        ("col_package", {"nobreak": True}),
+        ("col_sheet", {"nobreak": True}),
+        ("col_title", {"weight": 2.5, "wrap": True, "xlsx_width": 40}),
+        ("col_state", {}),
+        ("col_target_status", {}),
+        ("col_current_status", {}),
+        ("col_due", {"kind": "date"}),
+        ("col_late", {}),
     ),
 }
 

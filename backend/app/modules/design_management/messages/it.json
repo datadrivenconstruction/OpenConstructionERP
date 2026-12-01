@@ -173,7 +173,22 @@
       "wbs_node_closed": "Questo nodo WBS è chiuso a nuovi riferimenti.",
       "wbs_node_not_found": "Nodo WBS non trovato.",
       "wbs_node_referenced": "Il nodo o uno dei suoi figli è referenziato; chiuderlo invece.",
-      "wbs_parent_not_found": "Nodo WBS padre non trovato."
+      "wbs_parent_not_found": "Nodo WBS padre non trovato.",
+      "package_incomplete": "Mancano fogli attesi di un pacchetto o non hanno lo stato richiesto.",
+      "sheet_code_invalid": "È richiesto un codice foglio di al massimo 255 caratteri.",
+      "sheet_code_taken": "Questo codice foglio è già nell'elenco del pacchetto.",
+      "sheet_not_found": "Foglio atteso non trovato.",
+      "import_empty": "Il file non contiene righe di fogli.",
+      "import_too_large": "Il file è troppo grande (massimo 5 MB).",
+      "import_no_code_column": "Il file non ha una colonna per il codice foglio.",
+      "import_code_invalid": "Una riga ha un codice foglio vuoto o troppo lungo.",
+      "import_code_duplicate": "Un codice foglio compare due volte nel file.",
+      "import_suitability_invalid": "Una riga indica un codice di stato sconosciuto.",
+      "import_date_invalid": "Una riga ha una scadenza illeggibile.",
+      "import_too_many_rows": "Il file ha più di 2000 righe.",
+      "import_unreadable": "Impossibile leggere il file; usare CSV o XLSX.",
+      "range_invalid": "La fine dell'intervallo non può precedere l'inizio.",
+      "range_too_large": "Un intervallo può avere al massimo 999 fogli."
     },
     "evidence": {
       "deliverables": "Righe del programma di progettazione della fase accettate",
@@ -213,7 +228,14 @@
       "title_permit": "Pacchetto autorizzativo",
       "title_register": "Registro degli elaborati",
       "title_reports": "Relazioni e verifiche",
-      "yes": "Sì"
+      "yes": "Sì",
+      "title_missing": "Fogli mancanti",
+      "col_package": "Pacchetto",
+      "col_sheet": "Foglio",
+      "col_target_status": "Stato richiesto",
+      "col_current_status": "Stato attuale",
+      "col_due": "Scadenza",
+      "col_late": "In ritardo"
     },
     "independent_check": {
       "none": "Nessuna",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} fa riferimento al valore WBS {value}, che non corrisponde ad alcun nodo.",
         "suggestion": "Correggere il riferimento oppure aggiungere il nodo."
+      },
+      "package_sheets_complete": {
+        "fail": "Pacchetto {code}: {present} di {expected} fogli; mancanti: {missing}; stato errato: {wrong}.",
+        "suggestion": "Pubblicare i fogli mancanti nello stato richiesto o aggiornare l'elenco atteso."
+      },
+      "package_sheets_on_time": {
+        "fail": "Il pacchetto {code} ha fogli scaduti: {late}.",
+        "suggestion": "Consegnare i fogli in ritardo o concordare una nuova scadenza."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "Il pacchetto {code} ha tavole non presenti nell'elenco atteso: {extras}.",
+        "suggestion": "Aggiungerle all'elenco atteso o registrarle in un altro pacchetto."
       }
+    },
+    "sheet_state": {
+      "ok": "Consegnato",
+      "missing": "Mancante",
+      "wrong_status": "Stato errato"
     }
   }
 }

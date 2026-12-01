@@ -173,7 +173,22 @@
       "wbs_node_closed": "צומת WBS זה סגור להפניות חדשות.",
       "wbs_node_not_found": "צומת WBS לא נמצא.",
       "wbs_node_referenced": "הצומת או אחד מהצאצאים שלו מופנה; יש לסגור אותו במקום.",
-      "wbs_parent_not_found": "צומת ה-WBS האב לא נמצא."
+      "wbs_parent_not_found": "צומת ה-WBS האב לא נמצא.",
+      "package_incomplete": "גיליונות צפויים של חבילה חסרים או שאינם בסטטוס הנדרש.",
+      "sheet_code_invalid": "קוד גיליון נדרש ואורכו עד 255 תווים.",
+      "sheet_code_taken": "קוד גיליון זה כבר ברשימת החבילה.",
+      "sheet_not_found": "הגיליון הצפוי לא נמצא.",
+      "import_empty": "הקובץ אינו מכיל שורות גיליונות.",
+      "import_too_large": "הקובץ גדול מדי (עד 5 MB).",
+      "import_no_code_column": "בקובץ אין עמודה לקוד הגיליון.",
+      "import_code_invalid": "בשורה יש קוד גיליון ריק או ארוך מדי.",
+      "import_code_duplicate": "קוד גיליון מופיע פעמיים בקובץ.",
+      "import_suitability_invalid": "שורה מציינת קוד סטטוס לא מוכר.",
+      "import_date_invalid": "בשורה יש תאריך יעד שלא ניתן לקרוא.",
+      "import_too_many_rows": "בקובץ יותר מ-2000 שורות.",
+      "import_unreadable": "לא ניתן לקרוא את הקובץ; השתמשו ב-CSV או XLSX.",
+      "range_invalid": "סוף הטווח לא יכול להיות לפני תחילתו.",
+      "range_too_large": "טווח יכול לכלול עד 999 גיליונות."
     },
     "evidence": {
       "deliverables": "שורות לוח הזמנים של התכנון בשלב אושרו",
@@ -213,7 +228,14 @@
       "title_permit": "חבילת היתר",
       "title_register": "רשימת שרטוטים",
       "title_reports": "דוחות והוכחות",
-      "yes": "כן"
+      "yes": "כן",
+      "title_missing": "גיליונות חסרים",
+      "col_package": "חבילה",
+      "col_sheet": "גיליון",
+      "col_target_status": "סטטוס נדרש",
+      "col_current_status": "סטטוס נוכחי",
+      "col_due": "מועד",
+      "col_late": "באיחור"
     },
     "independent_check": {
       "none": "אין",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} מפנה לערך WBS {value}, שאינו תואם לאף צומת.",
         "suggestion": "יש לתקן את ההפניה או להוסיף את הצומת."
+      },
+      "package_sheets_complete": {
+        "fail": "חבילה {code}: {present} מתוך {expected} גיליונות; חסרים: {missing}; סטטוס שגוי: {wrong}.",
+        "suggestion": "פרסמו את הגיליונות החסרים בסטטוס הנדרש או עדכנו את הרשימה הצפויה."
+      },
+      "package_sheets_on_time": {
+        "fail": "בחבילה {code} יש גיליונות שעבר מועדם: {late}.",
+        "suggestion": "מסרו את הגיליונות המאחרים או קבעו מועד חדש."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "בחבילה {code} יש שרטוטים שאינם ברשימה הצפויה: {extras}.",
+        "suggestion": "הוסיפו אותם לרשימה או רשמו אותם תחת חבילה אחרת."
       }
+    },
+    "sheet_state": {
+      "ok": "נמסר",
+      "missing": "חסר",
+      "wrong_status": "סטטוס שגוי"
     }
   }
 }

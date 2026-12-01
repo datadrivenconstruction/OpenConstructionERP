@@ -327,6 +327,79 @@ class ApprovalByEntitledUser(_DesignRule):
         return out
 
 
+def _listed(codes: Any, limit: int = 12) -> str:
+    items = [str(c) for c in (codes or [])]
+    more = len(items) - limit
+    return ", ".join(items[:limit]) + (f" (+{more})" if more > 0 else "")
+
+
+def _planned_packages(context: ValidationContext) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    """Deliverables with an explicit expected sheet list, and their cached verdict."""
+    out = []
+    for d in _rows(context, "deliverables"):
+        verdict = d.get("completeness") if isinstance(d.get("completeness"), dict) else {}
+        if verdict.get("state") in ("complete", "incomplete") and not verdict.get("derived"):
+            out.append((d, verdict))
+    return out
+
+
+class PackageSheetsComplete(_DesignRule):
+    key = "package_sheets_complete"
+    rule_id = "design_management.package_sheets_complete"
+    name = "Package Sheets Complete"
+    severity = Severity.WARNING
+    category = RuleCategory.COMPLETENESS
+    description = "Every expected sheet of a package exists in the CDE at the status it must reach."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        loc = _locale(context)
+        return [
+            self._result(
+                loc,
+                v["state"] == "complete",
+                d["code"],
+                code=d["code"],
+                present=v.get("present", 0),
+                expected=v.get("expected", 0),
+                missing=_listed(v.get("missing")) or "-",
+                wrong=_listed(v.get("wrong_status")) or "-",
+            )
+            for d, v in _planned_packages(context)
+        ]
+
+
+class PackageSheetsOnTime(_DesignRule):
+    key = "package_sheets_on_time"
+    rule_id = "design_management.package_sheets_on_time"
+    name = "Package Sheets On Time"
+    severity = Severity.WARNING
+    category = RuleCategory.COMPLETENESS
+    description = "No expected sheet is past its due date without being delivered at its required status."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        loc = _locale(context)
+        return [
+            self._result(loc, not v.get("late"), d["code"], code=d["code"], late=_listed(v.get("late")))
+            for d, v in _planned_packages(context)
+        ]
+
+
+class PackageNoUnexpectedSheets(_DesignRule):
+    key = "package_no_unexpected_sheets"
+    rule_id = "design_management.package_no_unexpected_sheets"
+    name = "Package No Unexpected Sheets"
+    severity = Severity.INFO
+    category = RuleCategory.CONSISTENCY
+    description = "Every drawing registered under a package is on its expected sheet list."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        loc = _locale(context)
+        return [
+            self._result(loc, not v.get("extras"), d["code"], code=d["code"], extras=_listed(v.get("extras")))
+            for d, v in _planned_packages(context)
+        ]
+
+
 DESIGN_RULES: tuple[type[ValidationRule], ...] = (
     WbsCodeUnique,
     WbsReferenceResolves,
@@ -341,6 +414,9 @@ DESIGN_RULES: tuple[type[ValidationRule], ...] = (
     PermitPackageComplete,
     PermitContentCurrent,
     ApprovalByEntitledUser,
+    PackageSheetsComplete,
+    PackageSheetsOnTime,
+    PackageNoUnexpectedSheets,
 )
 
 

@@ -173,7 +173,22 @@
       "wbs_node_closed": "यह WBS नोड नए संदर्भों के लिए बंद है।",
       "wbs_node_not_found": "WBS नोड नहीं मिला।",
       "wbs_node_referenced": "यह नोड या उसका कोई उप-नोड संदर्भित है; इसके बजाय उसे बंद करें।",
-      "wbs_parent_not_found": "मूल WBS नोड नहीं मिला।"
+      "wbs_parent_not_found": "मूल WBS नोड नहीं मिला।",
+      "package_incomplete": "किसी पैकेज की अपेक्षित शीटें गायब हैं या आवश्यक स्थिति में नहीं हैं।",
+      "sheet_code_invalid": "शीट कोड आवश्यक है और अधिकतम 255 वर्णों का हो सकता है।",
+      "sheet_code_taken": "यह शीट कोड पहले से पैकेज की सूची में है।",
+      "sheet_not_found": "अपेक्षित शीट नहीं मिली।",
+      "import_empty": "फ़ाइल में कोई शीट पंक्ति नहीं है।",
+      "import_too_large": "फ़ाइल बहुत बड़ी है (अधिकतम 5 MB)।",
+      "import_no_code_column": "फ़ाइल में शीट कोड का कॉलम नहीं है।",
+      "import_code_invalid": "किसी पंक्ति में शीट कोड खाली या बहुत लंबा है।",
+      "import_code_duplicate": "एक शीट कोड फ़ाइल में दो बार है।",
+      "import_suitability_invalid": "किसी पंक्ति में अज्ञात स्थिति कोड है।",
+      "import_date_invalid": "किसी पंक्ति में नियत तिथि पढ़ी नहीं जा सकती।",
+      "import_too_many_rows": "फ़ाइल में 2000 से अधिक पंक्तियाँ हैं।",
+      "import_unreadable": "फ़ाइल पढ़ी नहीं जा सकती; CSV या XLSX का उपयोग करें।",
+      "range_invalid": "सीमा का अंत उसकी शुरुआत से पहले नहीं हो सकता।",
+      "range_too_large": "एक सीमा में अधिकतम 999 शीटें हो सकती हैं।"
     },
     "evidence": {
       "deliverables": "चरण की डिज़ाइन कार्यक्रम पंक्तियाँ स्वीकृत",
@@ -213,7 +228,14 @@
       "title_permit": "अनुमति पैकेज",
       "title_register": "ड्रॉइंग रजिस्टर",
       "title_reports": "रिपोर्ट और प्रमाण",
-      "yes": "हाँ"
+      "yes": "हाँ",
+      "title_missing": "गायब शीटें",
+      "col_package": "पैकेज",
+      "col_sheet": "शीट",
+      "col_target_status": "आवश्यक स्थिति",
+      "col_current_status": "वर्तमान स्थिति",
+      "col_due": "नियत तिथि",
+      "col_late": "विलंबित"
     },
     "independent_check": {
       "none": "कोई नहीं",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} WBS मान {value} की ओर संकेत करता है, जो किसी नोड से मेल नहीं खाता।",
         "suggestion": "संदर्भ सुधारें या नोड जोड़ें।"
+      },
+      "package_sheets_complete": {
+        "fail": "पैकेज {code}: {expected} में से {present} शीटें; गायब: {missing}; गलत स्थिति: {wrong}।",
+        "suggestion": "गायब शीटें आवश्यक स्थिति में प्रकाशित करें या अपेक्षित सूची अद्यतन करें।"
+      },
+      "package_sheets_on_time": {
+        "fail": "पैकेज {code} में नियत तिथि पार कर चुकी शीटें हैं: {late}।",
+        "suggestion": "विलंबित शीटें दें या नई तिथि तय करें।"
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "पैकेज {code} में ऐसी ड्रॉइंग हैं जो अपेक्षित सूची में नहीं हैं: {extras}।",
+        "suggestion": "उन्हें सूची में जोड़ें या किसी अन्य पैकेज में दर्ज करें।"
       }
+    },
+    "sheet_state": {
+      "ok": "सौंपी गई",
+      "missing": "गायब",
+      "wrong_status": "गलत स्थिति"
     }
   }
 }

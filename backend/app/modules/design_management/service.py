@@ -413,6 +413,7 @@ class DesignService:
             "approval_route_id",
             "release_route_id",
             "lead_designer_role_id",
+            "completeness_gate",
         ):
             if key in data:
                 value = data[key]
@@ -1176,6 +1177,7 @@ class DesignService:
         if "required_for" in data:
             row.required_for = _uuids(data["required_for"])
         await self.refresh_deliverable(row)
+        await self.refresh_completeness(project_id)
         await self._audit(actor_id, "design_deliverable", row.id, "updated")
         return row
 
@@ -1209,7 +1211,28 @@ class DesignService:
         if refresh:
             for row in rows:
                 await self.refresh_deliverable(row)
+            await self.refresh_completeness(project_id)
         return rows
+
+    async def refresh_completeness(self, project_id: uuid.UUID) -> None:
+        """Re-evaluate the sheet sets of every package (cached on the rows, announced when changed)."""
+        from app.modules.design_management.sheets import SheetSetService
+
+        await SheetSetService(self.session, self).refresh(project_id)
+
+    async def completeness_refusal(self, row: DesignRelease, *, memo: bool = False) -> DesignError | None:
+        """The ``block`` gate: a release may not carry revisions of a package that is short of sheets.
+
+        ``memo`` only for ``can`` flags of a list read; a write always asks afresh.
+        """
+        from app.modules.design_management.sheets import SheetSetService
+
+        key = ("completeness", row.id, tuple(row.revision_ids or ()))
+        if not memo or key not in self._cap_memo:
+            self._cap_memo[key] = await SheetSetService(self.session, self).gate_refusal(
+                row.project_id, row.revision_ids or []
+            )
+        return self._cap_memo[key]
 
     async def delete_deliverable(self, project_id: uuid.UUID, did: Any, *, actor_id: uuid.UUID) -> None:
         row = await self._get(DesignDeliverable, project_id, did, "deliverable_not_found")
@@ -1697,6 +1720,7 @@ class DesignService:
         )
         await self._audit(actor_id, "design_drawing", drawing.id, "created", number=code)
         self._publish("design_management.drawing.created", project_id=project_id, drawing_id=drawing.id, number=code)
+        await self.refresh_completeness(project_id)
         return drawing, container
 
     async def patch_drawing(self, project_id: uuid.UUID, did: Any, data: dict[str, Any], *, actor_id: uuid.UUID):
@@ -1719,6 +1743,8 @@ class DesignService:
             row.title_block_number = data["title_block_number"] or None
         await self.session.flush()
         await self._audit(actor_id, "design_drawing", row.id, "updated")
+        self._publish("design_management.drawing.updated", project_id=project_id, drawing_id=row.id)
+        await self.refresh_completeness(project_id)
         return row
 
     async def supersede_drawing(self, project_id: uuid.UUID, did: Any, by_container_id: Any, *, actor_id):
@@ -1731,6 +1757,8 @@ class DesignService:
         row.superseded_by_container_id = target.id
         await self.session.flush()
         await self._audit(actor_id, "design_drawing", row.id, "superseded", by=target.id)
+        self._publish("design_management.drawing.superseded", project_id=project_id, drawing_id=row.id)
+        await self.refresh_completeness(project_id)
         return row
 
     async def read_title_block(self, project_id: uuid.UUID, did: Any, sheet_text: str, *, actor_id: uuid.UUID):
@@ -1958,7 +1986,9 @@ class DesignService:
         await self.session.flush()
         return row
 
-    async def release_transition_refusal(self, row: DesignRelease, target: str) -> DesignError | None:
+    async def release_transition_refusal(
+        self, row: DesignRelease, target: str, *, memo: bool = False
+    ) -> DesignError | None:
         """Why a release cannot move to ``target`` now, or ``None``."""
         if target == "issued":
             return conflict("use_issue")
@@ -1970,6 +2000,9 @@ class DesignService:
                 await self._check_release_content(row.project_id, row)
             except DesignError as exc:
                 return exc
+            short = await self.completeness_refusal(row, memo=memo)
+            if short is not None:
+                return short
             setup = await self.get_setup(row.project_id)
             four_eyes = setup is not None and setup.four_eyes_release
             if four_eyes and await self._pinned_route(row.project_id, RELEASE_TARGET_KIND) is None:
@@ -2035,8 +2068,13 @@ class DesignService:
         setup = await self.get_setup(row.project_id)
         refused = self._approve_gate(row, actor_id)
         live = row.status in ("draft", "ready")
+        issue = self._issue_gate(row, setup, actor_id=actor_id, may_release=may_release)
+        if issue["allowed"]:
+            short = await self.completeness_refusal(row, memo=True)
+            if short is not None:
+                issue = _flag(short)
         return {
-            "issue": self._issue_gate(row, setup, actor_id=actor_id, may_release=may_release) | {"applies": live},
+            "issue": issue | {"applies": live},
             # Entitlement comes from the approval route; this only says what this module would refuse.
             "approve": _flag(refused, applies=row.status == "ready" and row.approval_status == "pending"),
         }
@@ -2073,7 +2111,9 @@ class DesignService:
         if isinstance(row, DesignRelease):
             moves = [t for t in dfsm.RELEASE_FSM.allowed_from(row.status) if t != "issued"]
             flags = await self.release_can(row, actor_id=caller.actor_id, may_release=caller.release)
-            return {"transitions": {t: edit(await self.release_transition_refusal(row, t)) for t in moves}} | flags
+            return {
+                "transitions": {t: edit(await self.release_transition_refusal(row, t, memo=True)) for t in moves}
+            } | flags
         if isinstance(row, DesignReview):
             moves = [t for t in dfsm.REVIEW_FSM.allowed_from(row.status) if t != "concluded"]
             return {
@@ -2202,6 +2242,13 @@ class DesignService:
                 raise forbidden(code)
             raise conflict(code)
         await self._check_release_content(project_id, row)
+        from app.modules.design_management.sheets import SheetSetService, gate_violations
+
+        gate_result = await SheetSetService(self.session, self).gate(project_id, row.revision_ids or [])
+        if gate_result["mode"] == "block" and gate_result["incomplete"]:
+            raise DesignError("package_incomplete", 422, violations=gate_violations(gate_result["incomplete"]))
+        # Under ``warn`` the release goes out; the short packages are recorded with it.
+        short_packages = [p["code"] for p in gate_result["incomplete"]]
         plans = await self.release_plan(project_id, row)
         if not any(p.revision_ids for p in plans):
             raise DesignError("release_no_recipients", 422)
@@ -2297,12 +2344,20 @@ class DesignService:
         await self._fsm(dfsm.RELEASE_FSM, row, "issued", actor_id)
         row.issued_by, row.issued_at = actor_id, _now()
         await self.session.flush()
-        await self._audit(actor_id, "design_release", row.id, "issued", transmittals=len(transmittal_ids))
+        await self._audit(
+            actor_id,
+            "design_release",
+            row.id,
+            "issued",
+            transmittals=len(transmittal_ids),
+            incomplete_packages=short_packages,
+        )
         self._publish(
             "design_management.release.issued",
             project_id=project_id,
             release_id=row.id,
             transmittal_ids=transmittal_ids,
+            incomplete_packages=short_packages,
         )
         return row
 
@@ -3156,6 +3211,7 @@ class DesignService:
                     "status": d.status,
                     "required": d.required,
                     "planned": d.planned_count,
+                    "completeness": d.completeness or {},
                 }
                 for d in deliverables
             ],

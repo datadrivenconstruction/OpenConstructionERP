@@ -173,7 +173,22 @@
       "wbs_node_closed": "Ten węzeł WBS jest zamknięty dla nowych odwołań.",
       "wbs_node_not_found": "Nie znaleziono węzła WBS.",
       "wbs_node_referenced": "Węzeł lub jeden z jego elementów podrzędnych jest przywołany; zamknij go zamiast tego.",
-      "wbs_parent_not_found": "Nie znaleziono nadrzędnego węzła WBS."
+      "wbs_parent_not_found": "Nie znaleziono nadrzędnego węzła WBS.",
+      "package_incomplete": "Brakuje oczekiwanych arkuszy pakietu lub nie mają wymaganego statusu.",
+      "sheet_code_invalid": "Kod arkusza jest wymagany i może mieć najwyżej 255 znaków.",
+      "sheet_code_taken": "Ten kod arkusza jest już na liście pakietu.",
+      "sheet_not_found": "Nie znaleziono oczekiwanego arkusza.",
+      "import_empty": "Plik nie zawiera wierszy arkuszy.",
+      "import_too_large": "Plik jest za duży (najwyżej 5 MB).",
+      "import_no_code_column": "Plik nie ma kolumny z kodem arkusza.",
+      "import_code_invalid": "Wiersz ma pusty lub zbyt długi kod arkusza.",
+      "import_code_duplicate": "Kod arkusza występuje w pliku dwa razy.",
+      "import_suitability_invalid": "Wiersz podaje nieznany kod statusu.",
+      "import_date_invalid": "Wiersz ma nieczytelny termin.",
+      "import_too_many_rows": "Plik ma ponad 2000 wierszy.",
+      "import_unreadable": "Nie można odczytać pliku; użyj CSV lub XLSX.",
+      "range_invalid": "Koniec zakresu nie może być przed jego początkiem.",
+      "range_too_large": "Zakres może obejmować najwyżej 999 arkuszy."
     },
     "evidence": {
       "deliverables": "Zaakceptowano pozycje harmonogramu projektu dla fazy",
@@ -213,7 +228,14 @@
       "title_permit": "Pakiet uzgodnień",
       "title_register": "Rejestr rysunków",
       "title_reports": "Raporty i dowody",
-      "yes": "Tak"
+      "yes": "Tak",
+      "title_missing": "Brakujące arkusze",
+      "col_package": "Pakiet",
+      "col_sheet": "Arkusz",
+      "col_target_status": "Wymagany status",
+      "col_current_status": "Obecny status",
+      "col_due": "Termin",
+      "col_late": "Spóźniony"
     },
     "independent_check": {
       "none": "Brak",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} odwołuje się do wartości WBS {value}, która nie odpowiada żadnemu węzłowi.",
         "suggestion": "Popraw odwołanie albo dodaj węzeł."
+      },
+      "package_sheets_complete": {
+        "fail": "Pakiet {code}: {present} z {expected} arkuszy; brakuje: {missing}; zły status: {wrong}.",
+        "suggestion": "Opublikuj brakujące arkusze z wymaganym statusem lub zaktualizuj listę oczekiwaną."
+      },
+      "package_sheets_on_time": {
+        "fail": "Pakiet {code} ma arkusze po terminie: {late}.",
+        "suggestion": "Dostarcz spóźnione arkusze lub uzgodnij nowy termin."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "Pakiet {code} ma rysunki spoza listy oczekiwanej: {extras}.",
+        "suggestion": "Dodaj je do listy oczekiwanej lub przypisz do innego pakietu."
       }
+    },
+    "sheet_state": {
+      "ok": "Dostarczony",
+      "missing": "Brak",
+      "wrong_status": "Zły status"
     }
   }
 }

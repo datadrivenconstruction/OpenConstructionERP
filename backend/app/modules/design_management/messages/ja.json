@@ -173,7 +173,22 @@
       "wbs_node_closed": "このWBSノードは新規の参照を受け付けていません。",
       "wbs_node_not_found": "WBSノードが見つかりません。",
       "wbs_node_referenced": "このノードまたはその下位ノードが参照されています。代わりに閉じてください。",
-      "wbs_parent_not_found": "上位のWBSノードが見つかりません。"
+      "wbs_parent_not_found": "上位のWBSノードが見つかりません。",
+      "package_incomplete": "パッケージの予定図面が不足しているか、必要なステータスに達していません。",
+      "sheet_code_invalid": "図面番号は必須で、255文字以内です。",
+      "sheet_code_taken": "この図面番号はすでにパッケージの一覧にあります。",
+      "sheet_not_found": "予定図面が見つかりません。",
+      "import_empty": "ファイルに図面の行がありません。",
+      "import_too_large": "ファイルが大きすぎます(最大5 MB)。",
+      "import_no_code_column": "ファイルに図面番号の列がありません。",
+      "import_code_invalid": "図面番号が空または長すぎる行があります。",
+      "import_code_duplicate": "同じ図面番号がファイル内に2回あります。",
+      "import_suitability_invalid": "不明なステータスコードの行があります。",
+      "import_date_invalid": "期限を読み取れない行があります。",
+      "import_too_many_rows": "ファイルが2000行を超えています。",
+      "import_unreadable": "ファイルを読み取れません。CSVまたはXLSXを使用してください。",
+      "range_invalid": "範囲の終わりを始まりより前にはできません。",
+      "range_too_large": "範囲は最大999枚です。"
     },
     "evidence": {
       "deliverables": "フェーズの設計工程の行が承認済み",
@@ -213,7 +228,14 @@
       "title_permit": "許認可パッケージ",
       "title_register": "図面台帳",
       "title_reports": "報告書および証明書",
-      "yes": "はい"
+      "yes": "はい",
+      "title_missing": "不足図面",
+      "col_package": "パッケージ",
+      "col_sheet": "図面",
+      "col_target_status": "必要ステータス",
+      "col_current_status": "現在のステータス",
+      "col_due": "期限",
+      "col_late": "遅延"
     },
     "independent_check": {
       "none": "なし",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} が参照しているWBS値 {value} に一致するノードがありません。",
         "suggestion": "参照を修正するか、ノードを追加してください。"
+      },
+      "package_sheets_complete": {
+        "fail": "パッケージ {code}: {expected}枚中{present}枚、不足: {missing}、ステータス不適合: {wrong}。",
+        "suggestion": "不足図面を必要なステータスで公開するか、予定一覧を更新してください。"
+      },
+      "package_sheets_on_time": {
+        "fail": "パッケージ {code} に期限超過の図面があります: {late}。",
+        "suggestion": "遅れている図面を提出するか、新しい期限を合意してください。"
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "パッケージ {code} に予定一覧にない図面があります: {extras}。",
+        "suggestion": "一覧に追加するか、別のパッケージに登録してください。"
       }
+    },
+    "sheet_state": {
+      "ok": "提出済み",
+      "missing": "不足",
+      "wrong_status": "ステータス不適合"
     }
   }
 }

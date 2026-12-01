@@ -58,6 +58,9 @@ def test_rules_register_under_the_rule_set_with_the_spec_ids() -> None:
             "permit_package_complete",
             "permit_content_current",
             "approval_by_entitled_user",
+            "package_sheets_complete",
+            "package_sheets_on_time",
+            "package_no_unexpected_sheets",
         )
     }
 
@@ -270,13 +273,17 @@ async def test_warning_texts_name_the_module_and_phase_not_their_codes(locale: s
     assert phase in deliverable.message and "execution" not in deliverable.message
 
 
-def _migration():
-    path = _VERSIONS / "v74_design_management.py"
-    spec = importlib.util.spec_from_file_location("v74_design_management", path)
+def _migration(name: str = "v74_design_management"):
+    path = _VERSIONS / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(name, path)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+#: Revisions after v74 that add design tables (``_TABLES``) or columns (``_COLUMNS``).
+_LATER = ("cde_n2_design_sheet_sets",)
 
 
 def test_migration_chains_onto_governance_and_names_every_model_table() -> None:
@@ -287,7 +294,10 @@ def test_migration_chains_onto_governance_and_names_every_model_table() -> None:
     # The parent is the integration branch's to order; what must hold here is that it is a real revision.
     assert isinstance(mig.down_revision, str)
     assert (_VERSIONS / f"{mig.down_revision}.py").is_file(), mig.down_revision
-    assert [t for t, _c, _i in mig._TABLES] == [m.__tablename__ for m in ALL_MODELS]
+    later = [t for name in _LATER for t, _c, _i in _migration(name)._TABLES]
+    assert [t for t, _c, _i in mig._TABLES] + later == [m.__tablename__ for m in ALL_MODELS]
+    for name in _LATER:
+        assert (_VERSIONS / f"{_migration(name).down_revision}.py").is_file(), name
 
 
 def _hook_index_names(table) -> set[str]:
@@ -377,10 +387,16 @@ def test_migration_columns_and_names_match_the_models() -> None:
 
     mig = _migration()
     by_table = {t: (cols, idx) for t, cols, idx in mig._TABLES}
+    added: dict[str, list] = {}
+    for name in _LATER:
+        later = _migration(name)
+        by_table |= {t: (cols, idx) for t, cols, idx in later._TABLES}
+        for t, column in later._COLUMNS:
+            added.setdefault(t, []).append(column)
     for model in ALL_MODELS:
         table = model.__table__
         cols, idx = by_table[table.name]
-        items = [*mig._base(), *cols()]
+        items = [*mig._base(), *cols(), *(column() for column in added.get(table.name, []))]
 
         def shape(c) -> tuple:
             return (c.nullable, type(c.type).__name__, getattr(c.type, "length", None))

@@ -173,7 +173,22 @@
       "wbs_node_closed": "Acest nod WBS este închis pentru referințe noi.",
       "wbs_node_not_found": "Nodul WBS nu a fost găsit.",
       "wbs_node_referenced": "Nodul sau unul dintre copiii săi este referențiat; închideți-l în schimb.",
-      "wbs_parent_not_found": "Nodul WBS părinte nu a fost găsit."
+      "wbs_parent_not_found": "Nodul WBS părinte nu a fost găsit.",
+      "package_incomplete": "Lipsesc foi așteptate ale unui pachet sau nu au starea cerută.",
+      "sheet_code_invalid": "Codul foii este obligatoriu și poate avea cel mult 255 de caractere.",
+      "sheet_code_taken": "Acest cod de foaie este deja în lista pachetului.",
+      "sheet_not_found": "Foaia așteptată nu a fost găsită.",
+      "import_empty": "Fișierul nu conține rânduri de foi.",
+      "import_too_large": "Fișierul este prea mare (cel mult 5 MB).",
+      "import_no_code_column": "Fișierul nu are coloană pentru codul foii.",
+      "import_code_invalid": "Un rând are un cod de foaie gol sau prea lung.",
+      "import_code_duplicate": "Un cod de foaie apare de două ori în fișier.",
+      "import_suitability_invalid": "Un rând indică un cod de stare necunoscut.",
+      "import_date_invalid": "Un rând are un termen ilizibil.",
+      "import_too_many_rows": "Fișierul are peste 2000 de rânduri.",
+      "import_unreadable": "Fișierul nu poate fi citit; folosiți CSV sau XLSX.",
+      "range_invalid": "Sfârșitul intervalului nu poate fi înaintea începutului.",
+      "range_too_large": "Un interval poate avea cel mult 999 de foi."
     },
     "evidence": {
       "deliverables": "Rândurile din graficul de proiectare al fazei acceptate",
@@ -213,7 +228,14 @@
       "title_permit": "Pachet de autorizare",
       "title_register": "Registrul planșelor",
       "title_reports": "Rapoarte și dovezi",
-      "yes": "Da"
+      "yes": "Da",
+      "title_missing": "Foi lipsă",
+      "col_package": "Pachet",
+      "col_sheet": "Foaie",
+      "col_target_status": "Stare cerută",
+      "col_current_status": "Stare curentă",
+      "col_due": "Termen",
+      "col_late": "Întârziată"
     },
     "independent_check": {
       "none": "Niciuna",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} se referă la valoarea WBS {value}, care nu corespunde niciunui nod.",
         "suggestion": "Corectați referința sau adăugați nodul."
+      },
+      "package_sheets_complete": {
+        "fail": "Pachetul {code}: {present} din {expected} foi; lipsesc: {missing}; stare greșită: {wrong}.",
+        "suggestion": "Publicați foile lipsă cu starea cerută sau actualizați lista așteptată."
+      },
+      "package_sheets_on_time": {
+        "fail": "Pachetul {code} are foi depășite: {late}.",
+        "suggestion": "Livrați foile întârziate sau stabiliți un nou termen."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "Pachetul {code} are planșe care nu sunt în lista așteptată: {extras}.",
+        "suggestion": "Adăugați-le în listă sau înregistrați-le la alt pachet."
       }
+    },
+    "sheet_state": {
+      "ok": "Livrată",
+      "missing": "Lipsește",
+      "wrong_status": "Stare greșită"
     }
   }
 }

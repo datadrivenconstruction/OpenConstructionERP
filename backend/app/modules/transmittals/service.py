@@ -432,6 +432,7 @@ class TransmittalService:
             target_type="transmittal",
             target_id=str(transmittal_id),
         )
+        self.findings += await self._issue_checks(transmittal)
 
         now = datetime.now(UTC).isoformat()
         project_id_s = str(transmittal.project_id)
@@ -489,6 +490,31 @@ class TransmittalService:
             )
 
         return updated  # type: ignore[return-value]
+
+    async def _issue_checks(self, transmittal: Transmittal) -> list[dict]:
+        """Objections other modules registered (``app.core.issue_checks``): errors refuse, warnings return."""
+        from app.core.issue_checks import errors_of, run_issue_checkers
+
+        revision_ids = [i.revision_id for i in (transmittal.items or []) if getattr(i, "revision_id", None)]
+        if not revision_ids:
+            return []
+        found = await run_issue_checkers(
+            self.session,
+            project_id=transmittal.project_id,
+            revision_ids=revision_ids,
+            context={"source": "transmittal", "metadata": dict(transmittal.metadata_ or {})},
+        )
+        errors = errors_of(found)
+        if errors:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail={
+                    "code": errors[0].code,
+                    "message": "Cannot issue this transmittal: " + ", ".join(f.code for f in errors),
+                    "violations": [f.as_dict() for f in errors],
+                },
+            )
+        return [f.as_dict() for f in found]
 
     # ── Acknowledge ───────────────────────────────────────────────────────
 

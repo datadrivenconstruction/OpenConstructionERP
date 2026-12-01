@@ -173,7 +173,22 @@
       "wbs_node_closed": "این گره WBS برای ارجاع‌های جدید بسته است.",
       "wbs_node_not_found": "گره WBS یافت نشد.",
       "wbs_node_referenced": "گره یا یکی از زیرگره‌های آن ارجاع داده شده است؛ به جای آن آن را ببندید.",
-      "wbs_parent_not_found": "گره WBS والد یافت نشد."
+      "wbs_parent_not_found": "گره WBS والد یافت نشد.",
+      "package_incomplete": "برگه‌های مورد انتظار یک بسته وجود ندارند یا وضعیت لازم را ندارند.",
+      "sheet_code_invalid": "کد برگه الزامی است و حداکثر ۲۵۵ نویسه دارد.",
+      "sheet_code_taken": "این کد برگه از قبل در فهرست بسته هست.",
+      "sheet_not_found": "برگه مورد انتظار یافت نشد.",
+      "import_empty": "پرونده هیچ ردیف برگه‌ای ندارد.",
+      "import_too_large": "پرونده بیش از حد بزرگ است (حداکثر ۵ مگابایت).",
+      "import_no_code_column": "پرونده ستونی برای کد برگه ندارد.",
+      "import_code_invalid": "یک ردیف کد برگه خالی یا بیش از حد طولانی دارد.",
+      "import_code_duplicate": "یک کد برگه دو بار در پرونده آمده است.",
+      "import_suitability_invalid": "یک ردیف کد وضعیت ناشناخته‌ای دارد.",
+      "import_date_invalid": "یک ردیف موعد ناخوانا دارد.",
+      "import_too_many_rows": "پرونده بیش از ۲۰۰۰ ردیف دارد.",
+      "import_unreadable": "پرونده خوانده نمی‌شود؛ از CSV یا XLSX استفاده کنید.",
+      "range_invalid": "پایان بازه نمی‌تواند پیش از آغاز آن باشد.",
+      "range_too_large": "یک بازه حداکثر ۹۹۹ برگه دارد."
     },
     "evidence": {
       "deliverables": "ردیف‌های برنامه طراحی فاز پذیرفته شده‌اند",
@@ -213,7 +228,14 @@
       "title_permit": "بسته مجوز",
       "title_register": "ثبت‌نامه نقشه‌ها",
       "title_reports": "گزارش‌ها و مدارک",
-      "yes": "بله"
+      "yes": "بله",
+      "title_missing": "برگه‌های مفقود",
+      "col_package": "بسته",
+      "col_sheet": "برگه",
+      "col_target_status": "وضعیت لازم",
+      "col_current_status": "وضعیت کنونی",
+      "col_due": "موعد",
+      "col_late": "دیرکرده"
     },
     "independent_check": {
       "none": "ندارد",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} به مقدار WBS {value} ارجاع می‌دهد که با هیچ گره‌ای مطابقت ندارد.",
         "suggestion": "ارجاع را اصلاح کنید یا گره را اضافه کنید."
+      },
+      "package_sheets_complete": {
+        "fail": "بسته {code}: {present} از {expected} برگه؛ مفقود: {missing}؛ وضعیت نادرست: {wrong}.",
+        "suggestion": "برگه‌های مفقود را با وضعیت لازم منتشر کنید یا فهرست مورد انتظار را به‌روز کنید."
+      },
+      "package_sheets_on_time": {
+        "fail": "بسته {code} برگه‌های سررسیدگذشته دارد: {late}.",
+        "suggestion": "برگه‌های دیرکرده را تحویل دهید یا موعد تازه‌ای توافق کنید."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "بسته {code} نقشه‌هایی خارج از فهرست مورد انتظار دارد: {extras}.",
+        "suggestion": "آن‌ها را به فهرست بیفزایید یا زیر بسته دیگری ثبت کنید."
       }
+    },
+    "sheet_state": {
+      "ok": "تحویل‌شده",
+      "missing": "مفقود",
+      "wrong_status": "وضعیت نادرست"
     }
   }
 }

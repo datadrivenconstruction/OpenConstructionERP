@@ -173,7 +173,22 @@
       "wbs_node_closed": "Tento uzel WBS je uzavřen pro nové odkazy.",
       "wbs_node_not_found": "Uzel WBS nebyl nalezen.",
       "wbs_node_referenced": "Na uzel nebo jeden z jeho podřízených prvků je odkazováno; místo toho jej uzavřete.",
-      "wbs_parent_not_found": "Nadřazený uzel WBS nebyl nalezen."
+      "wbs_parent_not_found": "Nadřazený uzel WBS nebyl nalezen.",
+      "package_incomplete": "Očekávané listy balíčku chybí nebo nemají požadovaný stav.",
+      "sheet_code_invalid": "Kód listu je povinný a může mít nejvýše 255 znaků.",
+      "sheet_code_taken": "Tento kód listu už je v seznamu balíčku.",
+      "sheet_not_found": "Očekávaný list nebyl nalezen.",
+      "import_empty": "Soubor neobsahuje žádné řádky listů.",
+      "import_too_large": "Soubor je příliš velký (nejvýše 5 MB).",
+      "import_no_code_column": "Soubor nemá sloupec pro kód listu.",
+      "import_code_invalid": "Řádek má prázdný nebo příliš dlouhý kód listu.",
+      "import_code_duplicate": "Kód listu se v souboru vyskytuje dvakrát.",
+      "import_suitability_invalid": "Řádek uvádí neznámý kód stavu.",
+      "import_date_invalid": "Řádek má nečitelný termín.",
+      "import_too_many_rows": "Soubor má více než 2000 řádků.",
+      "import_unreadable": "Soubor nelze přečíst; použijte CSV nebo XLSX.",
+      "range_invalid": "Konec rozsahu nesmí být před jeho začátkem.",
+      "range_too_large": "Rozsah může mít nejvýše 999 listů."
     },
     "evidence": {
       "deliverables": "Řádky harmonogramu projektování fáze jsou přijaty",
@@ -213,7 +228,14 @@
       "title_permit": "Balík žádosti o povolení",
       "title_register": "Registr výkresů",
       "title_reports": "Zprávy a doklady",
-      "yes": "Ano"
+      "yes": "Ano",
+      "title_missing": "Chybějící listy",
+      "col_package": "Balíček",
+      "col_sheet": "List",
+      "col_target_status": "Požadovaný stav",
+      "col_current_status": "Aktuální stav",
+      "col_due": "Termín",
+      "col_late": "Opožděno"
     },
     "independent_check": {
       "none": "Žádná",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} odkazuje na hodnotu WBS {value}, která neodpovídá žádnému uzlu.",
         "suggestion": "Opravte odkaz nebo přidejte uzel."
+      },
+      "package_sheets_complete": {
+        "fail": "Balíček {code}: {present} z {expected} listů; chybí: {missing}; chybný stav: {wrong}.",
+        "suggestion": "Zveřejněte chybějící listy v požadovaném stavu nebo aktualizujte očekávaný seznam."
+      },
+      "package_sheets_on_time": {
+        "fail": "Balíček {code} má listy po termínu: {late}.",
+        "suggestion": "Dodejte opožděné listy nebo dohodněte nový termín."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "Balíček {code} má výkresy mimo očekávaný seznam: {extras}.",
+        "suggestion": "Přidejte je do očekávaného seznamu nebo je zařaďte do jiného balíčku."
       }
+    },
+    "sheet_state": {
+      "ok": "Dodáno",
+      "missing": "Chybí",
+      "wrong_status": "Chybný stav"
     }
   }
 }

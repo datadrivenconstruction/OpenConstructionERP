@@ -173,7 +173,22 @@
       "wbs_node_closed": "Bu WBS düğümü yeni referanslara kapalı.",
       "wbs_node_not_found": "WBS düğümü bulunamadı.",
       "wbs_node_referenced": "Düğüm veya alt düğümlerinden biri referans veriliyor; bunun yerine düğümü kapatın.",
-      "wbs_parent_not_found": "Üst WBS düğümü bulunamadı."
+      "wbs_parent_not_found": "Üst WBS düğümü bulunamadı.",
+      "package_incomplete": "Bir paketin beklenen paftaları eksik ya da gereken durumda değil.",
+      "sheet_code_invalid": "Pafta kodu zorunludur ve en fazla 255 karakter olabilir.",
+      "sheet_code_taken": "Bu pafta kodu paketin listesinde zaten var.",
+      "sheet_not_found": "Beklenen pafta bulunamadı.",
+      "import_empty": "Dosyada pafta satırı yok.",
+      "import_too_large": "Dosya çok büyük (en fazla 5 MB).",
+      "import_no_code_column": "Dosyada pafta kodu sütunu yok.",
+      "import_code_invalid": "Bir satırda pafta kodu boş ya da çok uzun.",
+      "import_code_duplicate": "Bir pafta kodu dosyada iki kez geçiyor.",
+      "import_suitability_invalid": "Bir satırda bilinmeyen bir durum kodu var.",
+      "import_date_invalid": "Bir satırda okunamayan bir teslim tarihi var.",
+      "import_too_many_rows": "Dosyada 2000'den fazla satır var.",
+      "import_unreadable": "Dosya okunamıyor; CSV veya XLSX kullanın.",
+      "range_invalid": "Aralığın sonu başlangıcından önce olamaz.",
+      "range_too_large": "Bir aralık en fazla 999 pafta içerebilir."
     },
     "evidence": {
       "deliverables": "Fazın kabul edilmiş tasarım programı satırları",
@@ -213,7 +228,14 @@
       "title_permit": "İzin paketi",
       "title_register": "Çizim kayıt listesi",
       "title_reports": "Raporlar ve belgeler",
-      "yes": "Evet"
+      "yes": "Evet",
+      "title_missing": "Eksik paftalar",
+      "col_package": "Paket",
+      "col_sheet": "Pafta",
+      "col_target_status": "Gereken durum",
+      "col_current_status": "Mevcut durum",
+      "col_due": "Teslim",
+      "col_late": "Gecikmiş"
     },
     "independent_check": {
       "none": "Yok",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} modülü {value} WBS değerine başvuruyor, ancak hiçbir düğümle eşleşmiyor.",
         "suggestion": "Referansı düzeltin veya düğümü ekleyin."
+      },
+      "package_sheets_complete": {
+        "fail": "Paket {code}: {expected} paftadan {present}; eksik: {missing}; yanlış durum: {wrong}.",
+        "suggestion": "Eksik paftaları gereken durumda yayımlayın veya beklenen listeyi güncelleyin."
+      },
+      "package_sheets_on_time": {
+        "fail": "{code} paketinde süresi geçmiş paftalar var: {late}.",
+        "suggestion": "Geciken paftaları teslim edin veya yeni bir tarih belirleyin."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "{code} paketinde beklenen listede olmayan çizimler var: {extras}.",
+        "suggestion": "Bunları listeye ekleyin veya başka bir pakete kaydedin."
       }
+    },
+    "sheet_state": {
+      "ok": "Teslim edildi",
+      "missing": "Eksik",
+      "wrong_status": "Yanlış durum"
     }
   }
 }

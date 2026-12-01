@@ -173,7 +173,22 @@
       "wbs_node_closed": "এই WBS নোড নতুন উল্লেখের জন্য বন্ধ করা হয়েছে।",
       "wbs_node_not_found": "WBS নোড পাওয়া যায়নি।",
       "wbs_node_referenced": "নোডটি বা এর একটি উপনোড উল্লেখ করা হয়েছে; বরং এটি বন্ধ করুন।",
-      "wbs_parent_not_found": "মূল WBS নোড পাওয়া যায়নি।"
+      "wbs_parent_not_found": "মূল WBS নোড পাওয়া যায়নি।",
+      "package_incomplete": "একটি প্যাকেজের প্রত্যাশিত শিট অনুপস্থিত বা প্রয়োজনীয় অবস্থায় নেই।",
+      "sheet_code_invalid": "শিট কোড আবশ্যক এবং সর্বোচ্চ 255 অক্ষরের হতে পারে।",
+      "sheet_code_taken": "এই শিট কোড ইতিমধ্যে প্যাকেজের তালিকায় আছে।",
+      "sheet_not_found": "প্রত্যাশিত শিট পাওয়া যায়নি।",
+      "import_empty": "ফাইলে কোনো শিট সারি নেই।",
+      "import_too_large": "ফাইলটি খুব বড় (সর্বোচ্চ 5 MB)।",
+      "import_no_code_column": "ফাইলে শিট কোডের কোনো কলাম নেই।",
+      "import_code_invalid": "একটি সারিতে শিট কোড ফাঁকা বা খুব দীর্ঘ।",
+      "import_code_duplicate": "একটি শিট কোড ফাইলে দুইবার আছে।",
+      "import_suitability_invalid": "একটি সারিতে অজানা অবস্থা কোড আছে।",
+      "import_date_invalid": "একটি সারিতে অপাঠযোগ্য নির্ধারিত তারিখ আছে।",
+      "import_too_many_rows": "ফাইলে 2000-এর বেশি সারি আছে।",
+      "import_unreadable": "ফাইলটি পড়া যাচ্ছে না; CSV বা XLSX ব্যবহার করুন।",
+      "range_invalid": "পরিসরের শেষ তার শুরুর আগে হতে পারে না।",
+      "range_too_large": "একটি পরিসরে সর্বোচ্চ 999টি শিট থাকতে পারে।"
     },
     "evidence": {
       "deliverables": "ধাপের গৃহীত নকশা সময়সূচির সারি",
@@ -213,7 +228,14 @@
       "title_permit": "অনুমতি প্যাকেজ",
       "title_register": "নকশাচিত্র রেজিস্টার",
       "title_reports": "প্রতিবেদন ও প্রমাণপত্র",
-      "yes": "হ্যাঁ"
+      "yes": "হ্যাঁ",
+      "title_missing": "অনুপস্থিত শিট",
+      "col_package": "প্যাকেজ",
+      "col_sheet": "শিট",
+      "col_target_status": "প্রয়োজনীয় অবস্থা",
+      "col_current_status": "বর্তমান অবস্থা",
+      "col_due": "নির্ধারিত তারিখ",
+      "col_late": "বিলম্বিত"
     },
     "independent_check": {
       "none": "কিছু নেই",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} এমন WBS মান {value}-কে নির্দেশ করছে যা কোনো নোডের সঙ্গে মেলে না।",
         "suggestion": "উল্লেখটি সংশোধন করুন বা নোডটি যোগ করুন।"
+      },
+      "package_sheets_complete": {
+        "fail": "প্যাকেজ {code}: {expected}টির মধ্যে {present}টি শিট; অনুপস্থিত: {missing}; ভুল অবস্থা: {wrong}।",
+        "suggestion": "অনুপস্থিত শিটগুলো প্রয়োজনীয় অবস্থায় প্রকাশ করুন বা প্রত্যাশিত তালিকা হালনাগাদ করুন।"
+      },
+      "package_sheets_on_time": {
+        "fail": "প্যাকেজ {code}-এ মেয়াদোত্তীর্ণ শিট আছে: {late}।",
+        "suggestion": "বিলম্বিত শিটগুলো জমা দিন বা নতুন তারিখ ঠিক করুন।"
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "প্যাকেজ {code}-এ প্রত্যাশিত তালিকার বাইরের ড্রয়িং আছে: {extras}।",
+        "suggestion": "এগুলো তালিকায় যোগ করুন বা অন্য প্যাকেজে নিবন্ধন করুন।"
       }
+    },
+    "sheet_state": {
+      "ok": "জমা দেওয়া",
+      "missing": "অনুপস্থিত",
+      "wrong_status": "ভুল অবস্থা"
     }
   }
 }

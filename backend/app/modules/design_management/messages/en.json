@@ -173,7 +173,22 @@
       "wbs_node_closed": "This WBS node is closed for new references.",
       "wbs_node_not_found": "WBS node not found.",
       "wbs_node_referenced": "The node or one of its children is referenced; close it instead.",
-      "wbs_parent_not_found": "Parent WBS node not found."
+      "wbs_parent_not_found": "Parent WBS node not found.",
+      "package_incomplete": "Expected sheets of a package are missing or below their required status.",
+      "sheet_code_invalid": "A sheet code is required and may have at most 255 characters.",
+      "sheet_code_taken": "This sheet code is already on the package's list.",
+      "sheet_not_found": "Expected sheet not found.",
+      "import_empty": "The file contains no sheet rows.",
+      "import_too_large": "The file is too large (5 MB at most).",
+      "import_no_code_column": "The file has no column for the sheet code.",
+      "import_code_invalid": "A row has an empty or too long sheet code.",
+      "import_code_duplicate": "A sheet code appears twice in the file.",
+      "import_suitability_invalid": "A row names an unknown status code.",
+      "import_date_invalid": "A row has a due date that cannot be read.",
+      "import_too_many_rows": "The file has more than 2000 rows.",
+      "import_unreadable": "The file cannot be read; use CSV or XLSX.",
+      "range_invalid": "The end of the range must not be before its start.",
+      "range_too_large": "A range may have at most 999 sheets."
     },
     "evidence": {
       "deliverables": "Design schedule lines of the phase accepted",
@@ -213,7 +228,14 @@
       "title_permit": "Permit package",
       "title_register": "Drawing register",
       "title_reports": "Reports and proofs",
-      "yes": "Yes"
+      "yes": "Yes",
+      "title_missing": "Missing sheets",
+      "col_package": "Package",
+      "col_sheet": "Sheet",
+      "col_target_status": "Required status",
+      "col_current_status": "Current status",
+      "col_due": "Due",
+      "col_late": "Late"
     },
     "independent_check": {
       "none": "None",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} refers to WBS value {value}, which matches no node.",
         "suggestion": "Correct the reference or add the node."
+      },
+      "package_sheets_complete": {
+        "fail": "Package {code}: {present} of {expected} sheets; missing: {missing}; wrong status: {wrong}.",
+        "suggestion": "Publish the missing sheets at the required status or update the expected list."
+      },
+      "package_sheets_on_time": {
+        "fail": "Package {code} has sheets past their due date: {late}.",
+        "suggestion": "Deliver the late sheets or agree a new due date."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "Package {code} has drawings not on its expected list: {extras}.",
+        "suggestion": "Add them to the expected list or register them under another package."
       }
+    },
+    "sheet_state": {
+      "ok": "Delivered",
+      "missing": "Missing",
+      "wrong_status": "Wrong status"
     }
   }
 }

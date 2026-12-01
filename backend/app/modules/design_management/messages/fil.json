@@ -173,7 +173,22 @@
       "wbs_node_closed": "Sarado na para sa mga bagong reference ang WBS node na ito.",
       "wbs_node_not_found": "Hindi nahanap ang WBS node.",
       "wbs_node_referenced": "Naka-reference ang node o isa sa mga child nito; isara na lang ito.",
-      "wbs_parent_not_found": "Hindi nahanap ang parent WBS node."
+      "wbs_parent_not_found": "Hindi nahanap ang parent WBS node.",
+      "package_incomplete": "May nawawalang inaasahang sheet ang isang package o wala pa sa kinakailangang status.",
+      "sheet_code_invalid": "Kailangan ang sheet code at hanggang 255 karakter lamang.",
+      "sheet_code_taken": "Nasa listahan na ng package ang sheet code na ito.",
+      "sheet_not_found": "Hindi nakita ang inaasahang sheet.",
+      "import_empty": "Walang sheet row ang file.",
+      "import_too_large": "Masyadong malaki ang file (hanggang 5 MB).",
+      "import_no_code_column": "Walang column para sa sheet code ang file.",
+      "import_code_invalid": "May row na walang laman o masyadong mahaba ang sheet code.",
+      "import_code_duplicate": "Dalawang beses lumabas ang isang sheet code sa file.",
+      "import_suitability_invalid": "May row na hindi kilala ang status code.",
+      "import_date_invalid": "May row na hindi mabasa ang due date.",
+      "import_too_many_rows": "Higit sa 2000 row ang file.",
+      "import_unreadable": "Hindi mabasa ang file; gumamit ng CSV o XLSX.",
+      "range_invalid": "Hindi maaaring mauna ang dulo ng range sa simula nito.",
+      "range_too_large": "Hanggang 999 sheet lamang ang isang range."
     },
     "evidence": {
       "deliverables": "Tanggap na ang mga linya ng iskedyul ng disenyo ng phase",
@@ -213,7 +228,14 @@
       "title_permit": "Permit package",
       "title_register": "Drawing register",
       "title_reports": "Mga ulat at patunay",
-      "yes": "Oo"
+      "yes": "Oo",
+      "title_missing": "Mga kulang na sheet",
+      "col_package": "Package",
+      "col_sheet": "Sheet",
+      "col_target_status": "Kinakailangang status",
+      "col_current_status": "Kasalukuyang status",
+      "col_due": "Due",
+      "col_late": "Huli"
     },
     "independent_check": {
       "none": "Wala",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "Tumutukoy ang {module} sa WBS value na {value}, na hindi tumutugma sa anumang node.",
         "suggestion": "Itama ang reference o magdagdag ng node."
+      },
+      "package_sheets_complete": {
+        "fail": "Package {code}: {present} sa {expected} sheet; kulang: {missing}; maling status: {wrong}.",
+        "suggestion": "I-publish ang mga kulang na sheet sa kinakailangang status o i-update ang inaasahang listahan."
+      },
+      "package_sheets_on_time": {
+        "fail": "May mga sheet na lampas sa due date ang package {code}: {late}.",
+        "suggestion": "Ihatid ang mga nahuling sheet o magkasundo sa bagong petsa."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "May mga drawing ang package {code} na wala sa inaasahang listahan: {extras}.",
+        "suggestion": "Idagdag sila sa listahan o irehistro sa ibang package."
       }
+    },
+    "sheet_state": {
+      "ok": "Naihatid",
+      "missing": "Kulang",
+      "wrong_status": "Maling status"
     }
   }
 }

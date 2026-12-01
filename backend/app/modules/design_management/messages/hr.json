@@ -173,7 +173,22 @@
       "wbs_node_closed": "Ovaj WBS čvor je zatvoren za nove reference.",
       "wbs_node_not_found": "WBS čvor nije pronađen.",
       "wbs_node_referenced": "Na čvor ili jedan od njegovih podređenih elemenata se poziva; umjesto toga zatvorite ga.",
-      "wbs_parent_not_found": "Nadređeni WBS čvor nije pronađen."
+      "wbs_parent_not_found": "Nadređeni WBS čvor nije pronađen.",
+      "package_incomplete": "Očekivani listovi paketa nedostaju ili nemaju traženi status.",
+      "sheet_code_invalid": "Šifra lista je obavezna i može imati najviše 255 znakova.",
+      "sheet_code_taken": "Ova šifra lista već je na popisu paketa.",
+      "sheet_not_found": "Očekivani list nije pronađen.",
+      "import_empty": "Datoteka ne sadrži retke listova.",
+      "import_too_large": "Datoteka je prevelika (najviše 5 MB).",
+      "import_no_code_column": "Datoteka nema stupac za šifru lista.",
+      "import_code_invalid": "Redak ima praznu ili predugu šifru lista.",
+      "import_code_duplicate": "Šifra lista pojavljuje se dvaput u datoteci.",
+      "import_suitability_invalid": "Redak navodi nepoznatu šifru statusa.",
+      "import_date_invalid": "Redak ima nečitljiv rok.",
+      "import_too_many_rows": "Datoteka ima više od 2000 redaka.",
+      "import_unreadable": "Datoteku nije moguće pročitati; koristite CSV ili XLSX.",
+      "range_invalid": "Kraj raspona ne smije biti prije njegova početka.",
+      "range_too_large": "Raspon može imati najviše 999 listova."
     },
     "evidence": {
       "deliverables": "Prihvaćeni redovi rasporeda projektiranja faze",
@@ -213,7 +228,14 @@
       "title_permit": "Paket dozvola",
       "title_register": "Registar nacrta",
       "title_reports": "Elaborati i dokazi",
-      "yes": "Da"
+      "yes": "Da",
+      "title_missing": "Listovi koji nedostaju",
+      "col_package": "Paket",
+      "col_sheet": "List",
+      "col_target_status": "Traženi status",
+      "col_current_status": "Trenutni status",
+      "col_due": "Rok",
+      "col_late": "Kasni"
     },
     "independent_check": {
       "none": "Nema",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} upućuje na WBS vrijednost {value}, koja ne odgovara nijednom čvoru.",
         "suggestion": "Ispravite referencu ili dodajte čvor."
+      },
+      "package_sheets_complete": {
+        "fail": "Paket {code}: {present} od {expected} listova; nedostaju: {missing}; pogrešan status: {wrong}.",
+        "suggestion": "Objavite listove koji nedostaju s traženim statusom ili ažurirajte očekivani popis."
+      },
+      "package_sheets_on_time": {
+        "fail": "Paket {code} ima listove kojima je istekao rok: {late}.",
+        "suggestion": "Isporučite zakašnjele listove ili dogovorite novi rok."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "Paket {code} ima nacrte izvan očekivanog popisa: {extras}.",
+        "suggestion": "Dodajte ih na popis ili ih prijavite pod drugim paketom."
       }
+    },
+    "sheet_state": {
+      "ok": "Isporučeno",
+      "missing": "Nedostaje",
+      "wrong_status": "Pogrešan status"
     }
   }
 }

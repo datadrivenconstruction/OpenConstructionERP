@@ -173,7 +173,22 @@
       "wbs_node_closed": "Deze WBS-knoop is gesloten voor nieuwe verwijzingen.",
       "wbs_node_not_found": "WBS-knoop niet gevonden.",
       "wbs_node_referenced": "De knoop of een van de onderliggende knopen wordt verwezen; sluit deze in plaats daarvan.",
-      "wbs_parent_not_found": "Bovenliggende WBS-knoop niet gevonden."
+      "wbs_parent_not_found": "Bovenliggende WBS-knoop niet gevonden.",
+      "package_incomplete": "Verwachte bladen van een pakket ontbreken of hebben niet de vereiste status.",
+      "sheet_code_invalid": "Een bladcode is verplicht en mag maximaal 255 tekens hebben.",
+      "sheet_code_taken": "Deze bladcode staat al op de lijst van het pakket.",
+      "sheet_not_found": "Verwacht blad niet gevonden.",
+      "import_empty": "Het bestand bevat geen bladregels.",
+      "import_too_large": "Het bestand is te groot (maximaal 5 MB).",
+      "import_no_code_column": "Het bestand heeft geen kolom voor de bladcode.",
+      "import_code_invalid": "Een regel heeft een lege of te lange bladcode.",
+      "import_code_duplicate": "Een bladcode komt twee keer voor in het bestand.",
+      "import_suitability_invalid": "Een regel noemt een onbekende statuscode.",
+      "import_date_invalid": "Een regel heeft een onleesbare vervaldatum.",
+      "import_too_many_rows": "Het bestand heeft meer dan 2000 regels.",
+      "import_unreadable": "Het bestand kan niet worden gelezen; gebruik CSV of XLSX.",
+      "range_invalid": "Het einde van het bereik mag niet vóór het begin liggen.",
+      "range_too_large": "Een bereik mag maximaal 999 bladen bevatten."
     },
     "evidence": {
       "deliverables": "Regels uit het ontwerpschema van de fase geaccepteerd",
@@ -213,7 +228,14 @@
       "title_permit": "Vergunningspakket",
       "title_register": "Tekeningregister",
       "title_reports": "Rapporten en bewijzen",
-      "yes": "Ja"
+      "yes": "Ja",
+      "title_missing": "Ontbrekende bladen",
+      "col_package": "Pakket",
+      "col_sheet": "Blad",
+      "col_target_status": "Vereiste status",
+      "col_current_status": "Huidige status",
+      "col_due": "Vervaldatum",
+      "col_late": "Te laat"
     },
     "independent_check": {
       "none": "Geen",
@@ -296,7 +318,24 @@
       "wbs_reference_resolves": {
         "fail": "{module} verwijst naar WBS-waarde {value}, die met geen enkele knoop overeenkomt.",
         "suggestion": "Corrigeer de verwijzing of voeg de knoop toe."
+      },
+      "package_sheets_complete": {
+        "fail": "Pakket {code}: {present} van {expected} bladen; ontbrekend: {missing}; verkeerde status: {wrong}.",
+        "suggestion": "Publiceer de ontbrekende bladen met de vereiste status of werk de verwachte lijst bij."
+      },
+      "package_sheets_on_time": {
+        "fail": "Pakket {code} heeft bladen over de vervaldatum: {late}.",
+        "suggestion": "Lever de late bladen of spreek een nieuwe datum af."
+      },
+      "package_no_unexpected_sheets": {
+        "fail": "Pakket {code} heeft tekeningen die niet op de verwachte lijst staan: {extras}.",
+        "suggestion": "Voeg ze toe aan de verwachte lijst of registreer ze onder een ander pakket."
       }
+    },
+    "sheet_state": {
+      "ok": "Geleverd",
+      "missing": "Ontbreekt",
+      "wrong_status": "Verkeerde status"
     }
   }
 }
