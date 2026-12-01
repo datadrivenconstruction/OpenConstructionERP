@@ -224,7 +224,7 @@ const MEP_SECTIONS: readonly WorkspaceSection[] = [
     labelKey: 'workspace.section.quality',
     defaultLabel: 'Quality, testing and commissioning',
     id: 'quality',
-    rows: [{ to: '/construction-control' }, { to: '/ncr' }, { to: '/punchlist' }, { to: '/site-notices' }, { to: '/commissioning' }],
+    rows: [{ to: '/construction-control' }, { to: '/ncr' }, { to: '/punchlist' }, { to: '/commissioning' }],
   },
   {
     labelKey: 'workspace.section.hse',
