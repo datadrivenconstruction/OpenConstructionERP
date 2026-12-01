@@ -13,7 +13,7 @@
 // `detail = {code, message_key, message, violations?, info?}`; the screens
 // show the sentence for `code` and list the violations under it.
 
-import { API_BASE, ApiError, apiDelete, apiGet, apiPatch, apiPost, apiPut, downloadWithAuth } from '@/shared/lib/api';
+import { API_BASE, ApiError, apiDelete, apiGet, apiPatch, apiPost, apiPut, downloadWithAuth, fetchWithAuth } from '@/shared/lib/api';
 
 /** A label as the API sends it: a message key for shipped items, texts per locale for tenant ones. */
 export interface DesignLabel {
@@ -77,7 +77,7 @@ export type PermitState =
 export type PermitItemKind = 'drawing' | 'report' | 'form';
 export type WbsKind = 'location' | 'system' | 'package' | 'phase' | 'cost';
 export type DistFormat = 'pdf' | 'native' | 'both';
-export type ExportRegister = 'register' | 'matrix' | 'reports' | 'permit';
+export type ExportRegister = 'register' | 'matrix' | 'reports' | 'permit' | 'missing';
 export type CatalogueSource = 'shipped' | 'tenant';
 
 /* ── Catalogues ───────────────────────────────────────────────────────── */
@@ -181,6 +181,8 @@ export interface DesignSetup {
   hierarchical_codes: boolean;
   wbs_separator: string;
   target_suitability: Record<string, string>;
+  /** What issuing a package with missing expected sheets does. */
+  completeness_gate?: GateMode;
   approval_route_id: string | null;
   release_route_id: string | null;
   scheme: NumberingScheme;
@@ -261,6 +263,9 @@ export interface Deliverable {
   waived: boolean;
   waived_rationale: string;
   state: DeliverableState;
+  /** Cached verdict of the expected sheet list; `{}` until first evaluated. */
+  completeness?: Partial<CompletenessSummary>;
+  completeness_state?: CompletenessState;
   can?: { waive?: Flag; unwaive?: Flag };
 }
 
@@ -617,6 +622,7 @@ export interface SetupPatchInput {
   wbs_separator?: string;
   target_suitability?: Record<string, string>;
   lead_designer_role_id?: string | null;
+  completeness_gate?: GateMode;
 }
 
 export function updateSetup(projectId: string, body: SetupPatchInput): Promise<DesignSetup> {
@@ -761,6 +767,141 @@ export function updateDeliverable(projectId: string, id: string, body: Deliverab
 
 export function deleteDeliverable(projectId: string, id: string): Promise<void> {
   return apiDelete(`/v1/design-management/projects/${projectId}/deliverables/${id}`);
+}
+
+/* ── Expected sheets and completeness ─────────────────────────────────── */
+
+export type CompletenessState = 'no_plan' | 'complete' | 'incomplete' | 'waived';
+export type SheetState = 'ok' | 'missing' | 'wrong_status';
+export type GateMode = 'off' | 'warn' | 'block';
+
+export interface CompletenessSummary {
+  state: CompletenessState;
+  /** True when the verdict only counts drawings against the planned count (no expected list). */
+  derived: boolean;
+  expected: number;
+  present: number;
+  ok: number;
+  missing: string[];
+  wrong_status: string[];
+  late: string[];
+  extras: string[];
+}
+
+export interface SheetResult {
+  id: string | null;
+  code: string;
+  title: string;
+  required: boolean;
+  /** The status the sheet must reach: its own, else the package's. */
+  target: string;
+  due_date: string | null;
+  state: SheetState;
+  late: boolean;
+  container_id: string | null;
+  container_code: string | null;
+  suitability: string | null;
+  revision_id: string | null;
+}
+
+export interface PackageSheets {
+  deliverable: Deliverable;
+  verdict: CompletenessSummary & { sheets: SheetResult[] };
+  gate: GateMode;
+}
+
+export interface CompletenessOverview {
+  items: Array<CompletenessSummary & { deliverable_id: string; code: string; title: string; phase_code: string | null }>;
+  totals: { packages: number; complete: number; complete_pct: number | null; missing_sheets: number };
+  gate: GateMode;
+}
+
+export interface SheetInput {
+  code?: string;
+  title?: string;
+  required_suitability?: string | null;
+  due_date?: string | null;
+  required?: boolean;
+  container_id?: string | null;
+  note?: string;
+}
+
+export interface SheetGenerateInput {
+  start?: number;
+  end?: number;
+  pad?: number;
+  prefix?: string;
+  suffix?: string;
+  from_planned_count?: boolean;
+  title_template?: string;
+  required_suitability?: string | null;
+  due_date?: string | null;
+}
+
+export interface SheetCounts {
+  created: number;
+  updated: number;
+  removed: number;
+}
+
+export function getPackageSheets(projectId: string, deliverableId: string): Promise<PackageSheets> {
+  return apiGet<PackageSheets>(`/v1/design-management/projects/${projectId}/deliverables/${deliverableId}/sheets`);
+}
+
+export function getCompleteness(projectId: string): Promise<CompletenessOverview> {
+  return apiGet<CompletenessOverview>(`/v1/design-management/projects/${projectId}/completeness`);
+}
+
+export function addSheet(projectId: string, deliverableId: string, body: SheetInput): Promise<unknown> {
+  return apiPost(`/v1/design-management/projects/${projectId}/deliverables/${deliverableId}/sheets`, body);
+}
+
+export function updateSheet(projectId: string, sheetId: string, body: SheetInput): Promise<unknown> {
+  return apiPatch(`/v1/design-management/projects/${projectId}/sheets/${sheetId}`, body);
+}
+
+export function deleteSheet(projectId: string, sheetId: string): Promise<void> {
+  return apiDelete(`/v1/design-management/projects/${projectId}/sheets/${sheetId}`);
+}
+
+export function generateSheets(projectId: string, deliverableId: string, body: SheetGenerateInput): Promise<SheetCounts> {
+  return apiPost<SheetCounts>(`/v1/design-management/projects/${projectId}/deliverables/${deliverableId}/sheets/generate`, body);
+}
+
+/** CSV or XLSX with a header row; a refused file arrives as an ApiError like any other write. */
+export async function importSheets(
+  projectId: string,
+  deliverableId: string,
+  file: File,
+  mode: 'merge' | 'replace',
+): Promise<SheetCounts> {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('mode', mode);
+  const resp = await fetchWithAuth(
+    `${API_BASE}/v1/design-management/projects/${projectId}/deliverables/${deliverableId}/sheets/import`,
+    { method: 'POST', headers: { Accept: 'application/json' }, body: form },
+  );
+  const body = await resp.json().catch(() => null);
+  if (!resp.ok) throw new ApiError(resp.status, resp.statusText, body);
+  return body as SheetCounts;
+}
+
+export interface GateResult {
+  mode: GateMode;
+  packages: Array<CompletenessSummary & { deliverable_id: string; code: string; title: string }>;
+  incomplete: Array<CompletenessSummary & { deliverable_id: string; code: string; title: string }>;
+}
+
+export function getReleaseCompleteness(projectId: string, releaseId: string): Promise<GateResult> {
+  return apiGet<GateResult>(`/v1/design-management/projects/${projectId}/releases/${releaseId}/completeness`);
+}
+
+export function downloadMissingSheets(projectId: string, deliverableId: string, format: 'pdf' | 'xlsx'): Promise<void> {
+  return downloadWithAuth(
+    `${API_BASE}/v1/design-management/projects/${projectId}/export?register=missing&format=${format}&deliverable_id=${deliverableId}`,
+    `design_missing.${format}`,
+  );
 }
 
 /* ── Numbering and the drawing register ───────────────────────────────── */

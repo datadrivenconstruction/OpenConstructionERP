@@ -53,6 +53,7 @@ import { FormDialog, flag, list, str, type FieldOption, type FieldSpec, type For
 import { refusalText, useDesignAction, useDesignList, useDesignOptions } from './hooks';
 import { DIST_FORMAT, PURPOSE, RELEASE_STATE, errorText, phaseName, ui, uiCount, vocab, vocabOptions, type TFn } from './labels';
 import { STEP_LABEL, offered, changedFields, filledFields, recipientName, releasable, wholeNumber } from './rules';
+import { ReleaseCompletenessNote } from './SheetSetPanel';
 
 type Dialog =
   | { kind: 'release'; release: Release | null }
@@ -371,7 +372,12 @@ export function IssuePanel({ ctx }: { ctx: DesignContext }) {
           ]}
           initial={{ duplicate_reason: '' }}
           submitLabel={ui(t, STEP_LABEL.release.issued)}
-          extra={() => <IssuePlan ctx={ctx} release={dialog.release} onDuplicates={setDuplicates} />}
+          extra={() => (
+            <>
+              <IssuePlan ctx={ctx} release={dialog.release} onDuplicates={setDuplicates} />
+              <ReleaseCompletenessNote projectId={ctx.projectId} releaseId={dialog.release.id} />
+            </>
+          )}
           submit={(values) => issueRelease(ctx.projectId, dialog.release.id, str(values, 'duplicate_reason'))}
           onClose={() => setDialog(null)}
           onDone={ctx.onChanged}

@@ -8,8 +8,10 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import { CalendarCheck } from 'lucide-react';
 
+import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 
 import {
@@ -46,6 +48,7 @@ import {
 } from './DesignBits';
 import { FormDialog, flag, str, type FieldSpec, type FormValues } from './FormDialog';
 import { useDesignAction, useDesignList, useDesignOptions } from './hooks';
+import { CompletenessBadge, SheetSetPanel } from './SheetSetPanel';
 import { APPROVAL_KIND, APPROVAL_STATE, DELIVERABLE_STATE, phaseName, ui, vocab, vocabOptions, type TFn } from './labels';
 import { DRAFT_PROBLEM, applies, changedFields, deliverableProblems, deliverableProgress, filledFields, wholeNumber } from './rules';
 
@@ -95,6 +98,16 @@ export function SchedulePanel({ ctx }: { ctx: DesignContext }) {
   const { t: rawT } = useTranslation();
   const t = rawT as TFn;
   const [dialog, setDialog] = useState<Dialog>(null);
+  // The open package's sheet set is kept in the URL (?package=) so a link can point at it.
+  const [params, setParams] = useSearchParams();
+  const openId = params.get('package');
+  const openLine = ctx.deliverables.find((d) => d.id === openId) ?? null;
+  const showSheets = (id: string | null) => {
+    const next = new URLSearchParams(params);
+    if (id) next.set('package', id);
+    else next.delete('package');
+    setParams(next, { replace: true });
+  };
   const action = useDesignAction(ctx.onChanged);
   const points = useDesignList(ctx.projectId, 'approval-points', listApprovalPoints);
   const forms = useDesignOptions(ctx.projectId, 'forms', ctx.labels);
@@ -162,7 +175,7 @@ export function SchedulePanel({ ctx }: { ctx: DesignContext }) {
     { name: 'note', label: ui(t, 'design.ui.field.note'), type: 'textarea' },
   ];
 
-  const openLine = () => setDialog({ kind: 'line', line: null });
+  const addLine = () => setDialog({ kind: 'line', line: null });
 
   return (
     <div className="space-y-4" data-testid="design-schedule-panel">
@@ -170,7 +183,7 @@ export function SchedulePanel({ ctx }: { ctx: DesignContext }) {
         title={ui(t, 'design.ui.schedule.title')}
         hint={ui(t, 'design.ui.schedule.hint')}
         action={
-          <WriteButton onClick={openLine} data-testid="line-add">
+          <WriteButton onClick={addLine} data-testid="line-add">
             {ui(t, 'design.ui.schedule.add')}
           </WriteButton>
         }
@@ -180,7 +193,7 @@ export function SchedulePanel({ ctx }: { ctx: DesignContext }) {
           icon={<CalendarCheck size={28} />}
           title={ui(t, 'design.ui.schedule.empty_title')}
           description={ui(t, 'design.ui.schedule.empty_body')}
-          action={{ label: ui(t, 'design.ui.schedule.add'), onClick: openLine }}
+          action={{ label: ui(t, 'design.ui.schedule.add'), onClick: addLine }}
         />
       ) : (
         <Table
@@ -191,6 +204,7 @@ export function SchedulePanel({ ctx }: { ctx: DesignContext }) {
             ui(t, 'design.ui.field.phase'),
             ui(t, 'design.ui.schedule.by'),
             ui(t, 'design.ui.schedule.drawings'),
+            ui(t, 'design.ui.sheets.column'),
             ui(t, 'design.ui.field.state'),
             '',
           ]}
@@ -214,9 +228,15 @@ export function SchedulePanel({ ctx }: { ctx: DesignContext }) {
                   {ui(t, 'design.ui.schedule.progress', { linked: progress.linked, planned: progress.planned })}
                 </td>
                 <td className={CELL}>
+                  <CompletenessBadge t={t} line={line} />
+                </td>
+                <td className={CELL}>
                   <ToneBadge tone={DELIVERABLE_TONE[line.state]}>{vocab(t, DELIVERABLE_STATE, line.state)}</ToneBadge>
                 </td>
                 <td className={`${CELL} whitespace-nowrap text-right`}>
+                  <Button size="sm" variant="ghost" onClick={() => showSheets(line.id)} data-testid="line-sheets">
+                    {ui(t, 'design.ui.sheets.open')}
+                  </Button>
                   <WriteButton size="sm" variant="ghost" onClick={() => setDialog({ kind: 'line', line })}>
                     {ui(t, 'design.ui.action.edit')}
                   </WriteButton>
@@ -229,6 +249,7 @@ export function SchedulePanel({ ctx }: { ctx: DesignContext }) {
           })}
         </Table>
       )}
+      {openLine && <SheetSetPanel key={openLine.id} ctx={ctx} line={openLine} onClose={() => showSheets(null)} />}
 
       <PanelHeader
         title={ui(t, 'design.ui.schedule.points_title')}

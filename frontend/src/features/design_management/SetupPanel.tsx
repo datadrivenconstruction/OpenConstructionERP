@@ -31,6 +31,15 @@ import { InlineQueryState, PanelHeader, SUITABILITY_OPTIONS, phaseOptions, roleO
 import { FormDialog, flag, str, type FieldSpec, type FormValues } from './FormDialog';
 import { refusalText } from './hooks';
 import { PURPOSE, fieldLabel, labelOf, phaseName, schemeName, ui, uiCount, vocab, vocabOptions, type LabelContext, type TFn } from './labels';
+import type { GateMode } from './api';
+import type { UiKey } from './text';
+
+const GATE_MODES: GateMode[] = ['off', 'warn', 'block'];
+const GATE_LABEL: Record<GateMode, UiKey> = {
+  off: 'design.ui.setup.gate_off',
+  warn: 'design.ui.setup.gate_warn',
+  block: 'design.ui.setup.gate_block',
+};
 
 const TARGET = 'target_';
 
@@ -137,6 +146,7 @@ export function SetupPanel({ ctx }: { ctx: DesignContext }) {
     lead_designer_role_id: setup.lead_designer_role_id ?? '',
     hierarchical_codes: setup.hierarchical_codes,
     wbs_separator: setup.wbs_separator,
+    completeness_gate: setup.completeness_gate ?? 'warn',
     ...Object.fromEntries(phases.map((p) => [`${TARGET}${p.code}`, setup.target_suitability[p.code] ?? ''])),
   };
   const settingsFields: FieldSpec[] = [
@@ -150,6 +160,13 @@ export function SetupPanel({ ctx }: { ctx: DesignContext }) {
       type: 'select',
       required: true,
       options: ['.', '-', '/'].map((s) => ({ value: s, label: s })),
+    },
+    {
+      name: 'completeness_gate',
+      label: ui(t, 'design.ui.setup.completeness_gate'),
+      type: 'select',
+      required: true,
+      options: GATE_MODES.map((mode) => ({ value: mode, label: ui(t, GATE_LABEL[mode]) })),
     },
     ...phaseOptions(ctx).map((p) => ({
       name: `${TARGET}${p.value}`,
@@ -170,6 +187,7 @@ export function SetupPanel({ ctx }: { ctx: DesignContext }) {
       lead_designer_role_id: str(values, 'lead_designer_role_id') || null,
       hierarchical_codes: flag(values, 'hierarchical_codes'),
       wbs_separator: str(values, 'wbs_separator'),
+      completeness_gate: (str(values, 'completeness_gate') || 'warn') as GateMode,
       target_suitability: target,
     };
   };
@@ -231,6 +249,10 @@ export function SetupPanel({ ctx }: { ctx: DesignContext }) {
         <div>
           <dt className="text-xs text-content-secondary">{ui(t, 'design.ui.setup.four_eyes')}</dt>
           <dd className="text-content-primary">{setup.four_eyes_release ? ui(t, 'design.ui.yes') : ui(t, 'design.ui.no')}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-content-secondary">{ui(t, 'design.ui.setup.completeness_gate')}</dt>
+          <dd className="text-content-primary" data-testid="setup-gate">{ui(t, GATE_LABEL[setup.completeness_gate ?? 'warn'])}</dd>
         </div>
         <div>
           <dt className="text-xs text-content-secondary">{ui(t, 'design.ui.setup.default_purpose')}</dt>
