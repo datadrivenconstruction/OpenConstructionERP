@@ -12,6 +12,6 @@ DATA_PATHS = DataPaths(
     ),
     reason=(
         "No foreign key joins its tables to another module's tables; reads code of documents, takeoff, "
-        "bim_hub, file_versions, file_references, boq, requirements"
+        "bim_hub, file_versions, file_references, boq, requirements, procurement"
     ),
 )

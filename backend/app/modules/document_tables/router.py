@@ -255,7 +255,7 @@ async def push_rows(
     """Map the rows of one table into a BOQ or a requirement set."""
     await _owned_set(set_id, user_id, session, svc)
     # The rows land in another module: the caller needs that module's write permission too.
-    await RequirePermission("boq.create" if body.target == "boq" else "requirements.create")(payload)
+    await RequirePermission(_TARGET_PERMISSION[body.target])(payload)
     result = await svc.push(
         set_id,
         table_index=body.table_index,
@@ -270,6 +270,13 @@ async def push_rows(
     return PushResponse.model_validate(result)
 
 
+_TARGET_PERMISSION = {
+    "boq": "boq.create",
+    "requirements": "requirements.create",
+    "procurement": "procurement.create",
+}
+
+
 # ── Mapping templates ───────────────────────────────────────────────────
 
 
@@ -278,7 +285,7 @@ async def list_mappings(
     session: SessionDep,
     user_id: CurrentUserId,
     project_id: uuid.UUID = Query(...),
-    target: str | None = Query(default=None, pattern=r"^(boq|requirements)$"),
+    target: str | None = Query(default=None, pattern=r"^(boq|requirements|procurement)$"),
     svc: DocumentTablesService = Depends(_service),
 ) -> list[MappingTemplateResponse]:
     await verify_project_access(project_id, user_id, session)

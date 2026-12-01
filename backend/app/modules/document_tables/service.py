@@ -62,6 +62,9 @@ BOQ_FIELDS = ("ordinal", "description", "unit", "quantity", "unit_rate")
 BOQ_REQUIRED = ("ordinal", "unit", "quantity")
 REQUIREMENT_FIELDS = ("entity", "attribute", "constraint_type", "constraint_value", "unit", "category", "source_ref")
 REQUIREMENT_REQUIRED = ("entity", "attribute")
+PROCUREMENT_FIELDS = ("description", "unit", "quantity", "unit_rate")
+PROCUREMENT_REQUIRED = ("description", "quantity")
+_TARGET_FIELDS = {"boq": BOQ_FIELDS, "requirements": REQUIREMENT_FIELDS, "procurement": PROCUREMENT_FIELDS}
 
 # Quantity keys a converter writes, read as the unit they are measured in.
 _QUANTITY_UNITS: tuple[tuple[str, str], ...] = (
@@ -601,15 +604,20 @@ class DocumentTablesService:
         *,
         table_index: int,
         target: str,
-        target_id: uuid.UUID,
+        target_id: uuid.UUID | None,
         column_map: dict[str, str],
         user_id: str,
         template_id: uuid.UUID | None = None,
         save_template_as: str | None = None,
         row_ids: list[str] | None = None,
     ) -> dict[str, Any]:
-        """Map the rows of one table into a BOQ or a requirement set through the existing importers."""
+        """Map the rows of one table into a BOQ, a requirement set or a new draft requisition."""
         row = await self.get(set_id)
+        if target == "procurement" and not row.schedule_document_id:
+            # Orders are raised from a schedule someone exported and stands behind, not a raw extraction.
+            raise _http(status.HTTP_409_CONFLICT, "Export the tables before requisitioning from them.")
+        if target != "procurement" and target_id is None:
+            raise _http(status.HTTP_422_UNPROCESSABLE_CONTENT, "target_id is required for this target.")
         if template_id is not None:
             template = await self.get_template(template_id)
             if template.project_id != row.project_id or template.target != target:
@@ -632,6 +640,8 @@ class DocumentTablesService:
         mapped = [(rid, {f: cells.get(h, "") for f, h in column_map.items() if h}) for rid, cells in records]
         if target == "boq":
             created, skipped = await self._push_boq(row, target_id, mapped)
+        elif target == "procurement":
+            target_id, created, skipped = await self._push_procurement(row, mapped, table, user_id=user_id)
         else:
             created, skipped = await self._push_requirements(row, target_id, mapped, table, user_id=user_id)
         saved_id: uuid.UUID | None = None
@@ -727,9 +737,59 @@ class DocumentTablesService:
             await svc.bulk_add_requirements(set_id, items, user_id=user_id)
         return len(items), skipped
 
+    async def _push_procurement(
+        self,
+        row: DocumentTableSet,
+        mapped: list[tuple[str, dict[str, str]]],
+        table: dict[str, Any],
+        *,
+        user_id: str,
+    ) -> tuple[uuid.UUID | None, int, list[dict[str, Any]]]:
+        from pydantic import ValidationError
+
+        from app.modules.boq.units import normalise_unit
+        from app.modules.procurement.requisition_service import RequisitionWorkflowService
+        from app.modules.procurement.schemas import RequisitionCreate, RequisitionItemIn
+
+        items: list[RequisitionItemIn] = []
+        skipped: list[dict[str, Any]] = []
+        for rid, values in mapped:
+            missing = [f for f in PROCUREMENT_REQUIRED if not str(values.get(f, "")).strip()]
+            if missing:
+                skipped.append({"row_id": rid, "reason": "missing", "fields": missing})
+                continue
+            quantity = as_decimal(values.get("quantity"))
+            cost = as_decimal(values.get("unit_rate")) if values.get("unit_rate") else Decimal(0)
+            if quantity is None or cost is None:
+                skipped.append({"row_id": rid, "reason": "not_a_number", "fields": ["quantity", "unit_rate"]})
+                continue
+            unit_raw = str(values.get("unit", "")).strip()
+            try:
+                items.append(
+                    RequisitionItemIn(
+                        description=str(values["description"]).strip()[:500],
+                        unit=((normalise_unit(unit_raw) or unit_raw)[:20] or None) if unit_raw else None,
+                        quantity_requested=str(quantity),
+                        unit_cost=str(cost),
+                    )
+                )
+            except ValidationError as exc:
+                skipped.append({"row_id": rid, "reason": "invalid", "detail": exc.errors()[0].get("msg", "")})
+        if not items:
+            return None, 0, skipped
+        label = table.get("title") or f"#{int(table.get('index', 0)) + 1}"
+        data = RequisitionCreate(
+            project_id=row.project_id,
+            title=f"{row.source_name} - {label}"[:500],
+            notes=f"document_table_set:{row.id} schedule:{row.schedule_document_id} v{row.schedule_version}",
+            items=items,
+        )
+        req = await RequisitionWorkflowService(self.session).create(data, user_id=user_id)
+        return req.id, len(items), skipped
+
 
 def _check_map(target: str, column_map: dict[str, str]) -> None:
-    allowed = BOQ_FIELDS if target == "boq" else REQUIREMENT_FIELDS
+    allowed = _TARGET_FIELDS[target]
     bad = sorted(set(column_map) - set(allowed))
     if bad:
         raise _http(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Unknown target fields: {bad}")

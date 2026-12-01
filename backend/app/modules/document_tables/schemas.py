@@ -138,7 +138,7 @@ class MappingTemplateCreate(BaseModel):
 
     project_id: UUID
     name: str = Field(..., min_length=1, max_length=255)
-    target: str = Field(..., pattern=r"^(boq|requirements)$")
+    target: str = Field(..., pattern=r"^(boq|requirements|procurement)$")
     column_map: dict[str, str] = Field(default_factory=dict)
 
 
@@ -159,8 +159,9 @@ class PushRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     table_index: int
-    target: str = Field(..., pattern=r"^(boq|requirements)$")
-    target_id: UUID
+    target: str = Field(..., pattern=r"^(boq|requirements|procurement)$")
+    # Procurement makes a new draft requisition and needs no target.
+    target_id: UUID | None = None
     column_map: dict[str, str] = Field(default_factory=dict)
     template_id: UUID | None = None
     save_template_as: str | None = Field(default=None, max_length=255)
@@ -169,7 +170,7 @@ class PushRequest(BaseModel):
 
 class PushResponse(BaseModel):
     target: str
-    target_id: UUID
+    target_id: UUID | None
     created: int
     skipped: list[dict[str, Any]] = Field(default_factory=list)
     template_id: UUID | None = None

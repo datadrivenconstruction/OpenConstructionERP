@@ -24,6 +24,7 @@ manifest = ModuleManifest(
         "oe_bim_hub",
         "oe_boq",
         "oe_requirements",
+        "oe_procurement",
     ],
     auto_install=True,
     enabled=True,

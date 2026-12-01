@@ -95,6 +95,7 @@ async def _seed(owner_id: str) -> dict[str, str]:
     from app.modules.bim_hub.models import BIMElement, BIMModel
     from app.modules.boq.models import BOQ
     from app.modules.projects.models import Project
+    from app.modules.requirements.models import RequirementSet
 
     async with async_session_factory() as s:
         project = Project(id=uuid.uuid4(), name="Tower", description="", owner_id=uuid.UUID(owner_id))
@@ -102,7 +103,8 @@ async def _seed(owner_id: str) -> dict[str, str]:
         await s.flush()
         boq = BOQ(project_id=project.id, name="Doors")
         model = BIMModel(project_id=project.id, name="Tower ARC", status="ready")
-        s.add_all([boq, model])
+        req_set = RequirementSet(project_id=project.id, name="Door specs")
+        s.add_all([boq, model, req_set])
         await s.flush()
         elements = [
             ("IfcWall", "Wall 240", {"NetArea": 10.5, "NetVolume": 2.52}),
@@ -113,7 +115,7 @@ async def _seed(owner_id: str) -> dict[str, str]:
         for n, (cat, name, qty) in enumerate(elements):
             s.add(BIMElement(model_id=model.id, stable_id=f"e{n}", element_type=cat, name=name, quantities=qty))
         await s.commit()
-        return {"project": str(project.id), "boq": str(boq.id), "model": str(model.id)}
+        return {"project": str(project.id), "boq": str(boq.id), "model": str(model.id), "req_set": str(req_set.id)}
 
 
 def _edit_workbook(content: bytes) -> bytes:
@@ -245,6 +247,52 @@ async def test_round_trip(http_client: AsyncClient) -> None:
     templates = await http_client.get(f"{_BASE}/mappings/", params={"project_id": ids["project"]}, headers=auth)
     assert [t["name"] for t in templates.json()] == ["Door schedule"]
     assert templates.json()[0]["column_map"] == mapping
+
+    # 4b. The same table into a requirement set and into a new draft requisition.
+    from app.modules.procurement.models import MaterialRequisitionItem
+    from app.modules.requirements.models import Requirement
+
+    req_map = {"entity": "Description", "attribute": "Pos.", "constraint_value": "Qty", "unit": "Unit"}
+    pushed = await http_client.post(
+        f"{_BASE}/sets/{tset['id']}/push/",
+        json={"table_index": 0, "target": "requirements", "target_id": ids["req_set"], "column_map": req_map},
+        headers=auth,
+    )
+    assert pushed.status_code == 200, pushed.text
+    assert pushed.json()["created"] == 3
+    proc_map = {"description": "Description", "unit": "Unit", "quantity": "Qty", "unit_rate": "Rate"}
+    proc = await http_client.post(
+        f"{_BASE}/sets/{tset['id']}/push/",
+        json={"table_index": 0, "target": "procurement", "column_map": proc_map, "save_template_as": "Doors MR"},
+        headers=auth,
+    )
+    assert proc.status_code == 200, proc.text
+    assert proc.json()["created"] == 3 and proc.json()["target_id"]
+    async with async_session_factory() as s:
+        reqs = (
+            (await s.execute(select(Requirement).where(Requirement.requirement_set_id == uuid.UUID(ids["req_set"]))))
+            .scalars()
+            .all()
+        )
+        lines = (
+            (
+                await s.execute(
+                    select(MaterialRequisitionItem).where(
+                        MaterialRequisitionItem.requisition_id == uuid.UUID(proc.json()["target_id"])
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+    assert sorted(r.attribute for r in reqs) == ["01.01", "01.02", "01.04"]
+    by_desc = {line.description: line for line in lines}
+    assert float(by_desc["Threshold oak"].quantity_requested) == 6
+    assert float(by_desc["Threshold oak"].unit_cost) == 12.5
+    procurement_templates = await http_client.get(
+        f"{_BASE}/mappings/", params={"project_id": ids["project"], "target": "procurement"}, headers=auth
+    )
+    assert [t["name"] for t in procurement_templates.json()] == ["Doors MR"]
 
     # 5. Model quantities, one table per category.
     body = {"project_id": ids["project"], "model_id": ids["model"]}
