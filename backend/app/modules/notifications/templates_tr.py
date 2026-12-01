@@ -230,4 +230,6 @@ TEMPLATES_TR: dict[str, str] = {
     "notifications.monitoring.action.title": "İzleme eylem seviyesi",
     "notifications.monitoring.alarm.title": "İzleme alarmı",
     "notifications.monitoring.crossed.body": "Nokta {point}: {displacement} mm, {rate} mm/day.",
+    "notifications.bi.dashboard_snapshot.title": "Pano anlık görüntüsü kaydedildi",
+    "notifications.bi.dashboard_snapshot.body": "{dashboard} panosunun PDF anlık görüntüsü projenin CDE'sinde.",
 }
