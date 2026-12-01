@@ -26,6 +26,8 @@ from app.modules.variations.schemas import (
     DayworkSheetUpdate,
     DisruptionClaimCreate,
     DisruptionClaimUpdate,
+    ExtensionOfTimeClaimCreate,
+    ExtensionOfTimeClaimUpdate,
     FinalAccountCreate,
     SiteMeasurementCreate,
     SiteMeasurementUpdate,
@@ -189,3 +191,35 @@ async def test_a_submitted_claim_is_still_edited() -> None:
     claim = await _submitted_claim(svc)
     await svc.update_disruption_claim(claim.id, DisruptionClaimUpdate(cost_amount=Decimal("26000")))
     assert claim.cost_amount == Decimal("26000")
+
+
+async def _submitted_eot(svc: Any) -> Any:
+    with patch(PUBLISH):
+        claim = await svc.submit_eot_claim(
+            ExtensionOfTimeClaimCreate(project_id=PROJECT_ID, description="x", requested_days=20),
+        )
+        await svc.transition_eot(claim.id, "submitted")
+    return claim
+
+
+@pytest.mark.asyncio
+async def test_a_granted_eot_claim_refuses_an_edit_and_a_delete() -> None:
+    svc = _make_service()
+    claim = await _submitted_eot(svc)
+    with patch(PUBLISH):
+        await svc.transition_eot(claim.id, "granted", granted_days=12)
+    with pytest.raises(HTTPException) as exc:
+        await svc.update_eot_claim(claim.id, ExtensionOfTimeClaimUpdate(granted_days=30))
+    assert exc.value.status_code == 409
+    with pytest.raises(HTTPException) as exc:
+        await svc.delete_eot_claim(claim.id)
+    assert exc.value.status_code == 409
+    assert claim.granted_days == 12
+
+
+@pytest.mark.asyncio
+async def test_a_submitted_eot_claim_is_still_edited() -> None:
+    svc = _make_service()
+    claim = await _submitted_eot(svc)
+    await svc.update_eot_claim(claim.id, ExtensionOfTimeClaimUpdate(requested_days=25))
+    assert claim.requested_days == 25

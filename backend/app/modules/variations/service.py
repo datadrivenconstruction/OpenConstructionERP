@@ -184,6 +184,15 @@ DISRUPTION_TRANSITIONS: dict[str, list[str]] = {
     "rejected": ["draft"],
 }
 
+
+def _ensure_eot_open(claim: Any) -> None:
+    if claim.status == "granted":
+        raise HTTPException(
+            status_code=http_status.HTTP_409_CONFLICT,
+            detail="Extension of time claim is granted and is no longer editable",
+        )
+
+
 EOT_TRANSITIONS: dict[str, list[str]] = {
     "draft": ["submitted"],
     "submitted": ["under_review", "granted", "rejected"],
@@ -3960,6 +3969,7 @@ class VariationsService:
         data: ExtensionOfTimeClaimUpdate,
     ) -> ExtensionOfTimeClaim:
         claim = await self.get_eot_claim(claim_id)
+        _ensure_eot_open(claim)
         fields = data.model_dump(exclude_unset=True)
         _pop_edited_status(fields, claim.status, EOT_TRANSITIONS)
         if not fields:
@@ -4003,7 +4013,7 @@ class VariationsService:
         return claim
 
     async def delete_eot_claim(self, claim_id: uuid.UUID) -> None:
-        await self.get_eot_claim(claim_id)
+        _ensure_eot_open(await self.get_eot_claim(claim_id))
         await self.eot_repo.delete(claim_id)
 
     async def record_eot_tia(
