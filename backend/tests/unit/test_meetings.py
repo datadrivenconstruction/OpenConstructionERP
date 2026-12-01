@@ -58,7 +58,7 @@ class _StubSession:
         return SimpleNamespace(
             rowcount=0,
             scalar_one_or_none=lambda: None,
-            scalars=lambda: SimpleNamespace(all=lambda: []),
+            scalars=lambda: SimpleNamespace(all=lambda: [], first=lambda: None),
         )
 
     def begin_nested(self) -> Any:
