@@ -3134,5 +3134,23 @@
       "fail": "The host element is fire rated ({rating}) but no firestop is required.",
       "suggestion": "Mark the opening as needing a firestop and name the seal system."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} is declared applicable to this project but is no longer current (replaced by {successor}).",
+      "suggestion": "Select the current edition in the project's norm settings, or record why the older edition still governs."
+    },
+    "superseded_reference": {
+      "fail": "A record of type {record} cites {citation}, from a norm that is no longer current (replaced by {successor}).",
+      "suggestion": "Check the clause in the current edition and update the reference."
+    },
+    "unverified_reference": {
+      "fail": "{citation} comes from sample data not yet checked against the published text.",
+      "suggestion": "Confirm the number and title against the official edition before relying on it."
+    },
+    "effective_dates": {
+      "fail": "{document} stops applying on {end}, before it starts on {start}.",
+      "suggestion": "Correct the effective dates of the document."
+    }
   }
 }

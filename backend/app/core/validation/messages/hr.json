@@ -3124,5 +3124,23 @@
       "fail": "Nosivi element ima otpornost na požar ({rating}), ali nije predviđeno protupožarno brtvljenje.",
       "suggestion": "Označite da otvor treba protupožarno brtvljenje i navedite sustav."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} je naveden kao primjenjiv na ovaj projekt, ali više nije važeći (zamijenjen s {successor}).",
+      "suggestion": "Odaberite važeće izdanje u postavkama normi projekta ili zabilježite zašto se starije izdanje i dalje primjenjuje."
+    },
+    "superseded_reference": {
+      "fail": "Zapis vrste {record} poziva se na {citation} iz norme koja više nije važeća (zamijenjena s {successor}).",
+      "suggestion": "Provjerite točku u važećem izdanju i ažurirajte poziv."
+    },
+    "unverified_reference": {
+      "fail": "{citation} potječe iz primjernih podataka koji još nisu provjereni prema objavljenom tekstu.",
+      "suggestion": "Provjerite broj i naslov prema službenom izdanju prije nego što se na njih oslonite."
+    },
+    "effective_dates": {
+      "fail": "{document} prestaje važiti {end}, prije početka važenja {start}.",
+      "suggestion": "Ispravite datume važenja dokumenta."
+    }
   }
 }

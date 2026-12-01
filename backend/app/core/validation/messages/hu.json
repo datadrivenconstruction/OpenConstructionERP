@@ -3124,5 +3124,23 @@
       "fail": "A befogadó szerkezet tűzálló ({rating}), de nincs előírva tűzgátló tömítés.",
       "suggestion": "Jelölje, hogy az áttöréshez tűzgátló tömítés kell, és nevezze meg a rendszert."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} a projektre alkalmazandóként szerepel, de már nem hatályos (helyette: {successor}).",
+      "suggestion": "Válassza ki a hatályos kiadást a projekt szabványbeállításaiban, vagy rögzítse, miért érvényes még a régebbi kiadás."
+    },
+    "superseded_reference": {
+      "fail": "Egy {record} típusú rekord a(z) {citation} pontra hivatkozik egy már nem hatályos szabványból (helyette: {successor}).",
+      "suggestion": "Ellenőrizze a pontot a hatályos kiadásban, és frissítse a hivatkozást."
+    },
+    "unverified_reference": {
+      "fail": "A(z) {citation} olyan mintaadatból származik, amelyet még nem vetettek össze a közzétett szöveggel.",
+      "suggestion": "Mielőtt támaszkodna rá, ellenőrizze a számot és a címet a hivatalos kiadásban."
+    },
+    "effective_dates": {
+      "fail": "{document} hatálya {end} napján megszűnik, még a {start} kezdőnap előtt.",
+      "suggestion": "Javítsa a dokumentum hatályossági dátumait."
+    }
   }
 }

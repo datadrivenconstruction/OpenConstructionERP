@@ -3124,5 +3124,23 @@
       "fail": "Isäntärakenteella on palonkestävyys ({rating}), mutta palokatkoa ei ole määrätty.",
       "suggestion": "Merkitse, että reikä tarvitsee palokatkon, ja nimeä järjestelmä."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} on merkitty projektissa sovellettavaksi, mutta se ei ole enää voimassa (korvaaja: {successor}).",
+      "suggestion": "Valitse voimassa oleva painos projektin normiasetuksista tai kirjaa, miksi vanhempi painos on yhä voimassa."
+    },
+    "superseded_reference": {
+      "fail": "Tyypin {record} tietue viittaa kohtaan {citation} normista, joka ei ole enää voimassa (korvaaja: {successor}).",
+      "suggestion": "Tarkista kohta voimassa olevasta painoksesta ja päivitä viittaus."
+    },
+    "unverified_reference": {
+      "fail": "{citation} on peräisin esimerkkiaineistosta, jota ei ole vielä tarkistettu julkaistusta tekstistä.",
+      "suggestion": "Tarkista numero ja otsikko virallisesta painoksesta ennen kuin luotat niihin."
+    },
+    "effective_dates": {
+      "fail": "{document} lakkaa olemasta voimassa {end}, ennen voimaantuloa {start}.",
+      "suggestion": "Korjaa asiakirjan voimassaolopäivät."
+    }
   }
 }

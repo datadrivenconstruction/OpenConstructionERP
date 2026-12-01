@@ -1,0 +1,34 @@
+{
+  "format": "oe-norms-pack/1",
+  "preset": "eurocodes",
+  "label": "Eurocodes (EN 1990 to EN 1999), part titles",
+  "countries": ["EU"],
+  "licence_note": "Document and section titles only, with summaries written for this pack. The Eurocode text is copyrighted by CEN and its national members; import the national edition only if your licence allows. Second-generation Eurocodes are being published; check the national transition dates.",
+  "documents": [
+    {"country": "EU", "issuing_body": "CEN", "code": "EN 1990", "edition": "2002", "title": "Eurocode - Basis of structural design", "language": "en", "licence_mode": "reference", "disciplines": ["structural"], "verification": "verified"},
+    {"country": "EU", "issuing_body": "CEN", "code": "EN 1991-1-1", "edition": "2002", "title": "Eurocode 1: Actions on structures - Part 1-1: General actions - Densities, self-weight, imposed loads for buildings", "language": "en", "licence_mode": "reference", "disciplines": ["structural"], "verification": "verified"},
+    {
+      "country": "EU", "issuing_body": "CEN", "code": "EN 1992-1-1", "edition": "2004",
+      "title": "Eurocode 2: Design of concrete structures - Part 1-1: General rules and rules for buildings",
+      "language": "en", "licence_mode": "summary", "disciplines": ["structural", "concrete"], "verification": "to_verify",
+      "clauses": [
+        {"number": "1", "title": "General", "summary": "Scope, normative references, assumptions and terminology."},
+        {"number": "2", "title": "Basis of design", "summary": "Requirements, principles of limit state design, basic variables and partial factors."},
+        {"number": "3", "title": "Materials", "summary": "Concrete strength classes, reinforcing and prestressing steel properties."},
+        {"number": "4", "title": "Durability and cover to reinforcement", "summary": "Exposure classes and minimum concrete cover for bond and durability.", "discipline": "concrete"},
+        {"number": "5", "title": "Structural analysis", "summary": "Idealisation of the structure, imperfections, linear and nonlinear analysis."},
+        {"number": "6", "title": "Ultimate limit states (ULS)", "summary": "Bending, shear, torsion, punching and strut-and-tie design."},
+        {"number": "7", "title": "Serviceability limit states (SLS)", "summary": "Stress limitation, crack control and deflection control."},
+        {"number": "8", "title": "Detailing of reinforcement and prestressing tendons - General", "summary": "Bar spacing, bending, anchorage and laps of reinforcement."},
+        {"number": "9", "title": "Detailing of members and particular rules", "summary": "Minimum and maximum reinforcement for beams, slabs, columns and walls."}
+      ]
+    },
+    {"country": "EU", "issuing_body": "CEN", "code": "EN 1993-1-1", "edition": "2005", "title": "Eurocode 3: Design of steel structures - Part 1-1: General rules and rules for buildings", "language": "en", "licence_mode": "reference", "disciplines": ["structural", "steel"], "verification": "verified"},
+    {"country": "EU", "issuing_body": "CEN", "code": "EN 1994-1-1", "edition": "2004", "title": "Eurocode 4: Design of composite steel and concrete structures - Part 1-1: General rules and rules for buildings", "language": "en", "licence_mode": "reference", "disciplines": ["structural"], "verification": "verified"},
+    {"country": "EU", "issuing_body": "CEN", "code": "EN 1995-1-1", "edition": "2004", "title": "Eurocode 5: Design of timber structures - Part 1-1: General - Common rules and rules for buildings", "language": "en", "licence_mode": "reference", "disciplines": ["structural", "timber"], "verification": "verified"},
+    {"country": "EU", "issuing_body": "CEN", "code": "EN 1996-1-1", "edition": "2005", "title": "Eurocode 6: Design of masonry structures - Part 1-1: General rules for reinforced and unreinforced masonry structures", "language": "en", "licence_mode": "reference", "disciplines": ["structural", "masonry"], "verification": "verified"},
+    {"country": "EU", "issuing_body": "CEN", "code": "EN 1997-1", "edition": "2004", "title": "Eurocode 7: Geotechnical design - Part 1: General rules", "language": "en", "licence_mode": "reference", "disciplines": ["geotechnical"], "verification": "verified"},
+    {"country": "EU", "issuing_body": "CEN", "code": "EN 1998-1", "edition": "2004", "title": "Eurocode 8: Design of structures for earthquake resistance - Part 1: General rules, seismic actions and rules for buildings", "language": "en", "licence_mode": "reference", "disciplines": ["structural", "seismic"], "verification": "verified"},
+    {"country": "EU", "issuing_body": "CEN", "code": "EN 1999-1-1", "edition": "2007", "title": "Eurocode 9: Design of aluminium structures - Part 1-1: General structural rules", "language": "en", "licence_mode": "reference", "disciplines": ["structural"], "verification": "verified"}
+  ]
+}

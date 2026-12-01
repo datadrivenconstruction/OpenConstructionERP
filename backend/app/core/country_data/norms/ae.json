@@ -1,0 +1,13 @@
+{
+  "format": "oe-norms-pack/1",
+  "preset": "ae",
+  "label": "United Arab Emirates: codes and rating systems (titles)",
+  "countries": ["AE"],
+  "licence_note": "Titles and summaries written for this pack. Each emirate sets the codes in force; confirm the edition with the authority before relying on it.",
+  "documents": [
+    {"country": "AE", "issuing_body": "UAE Civil Defence", "code": "UAE FLSC", "edition": "2018", "title": "UAE Fire and Life Safety Code of Practice", "language": "en", "licence_mode": "reference", "disciplines": ["fire"], "verification": "to_verify"},
+    {"country": "AE", "jurisdiction": "Dubai", "issuing_body": "Dubai Municipality", "code": "DBC", "edition": "2021", "title": "Dubai Building Code", "language": "en", "licence_mode": "reference", "disciplines": ["general"], "verification": "to_verify"},
+    {"country": "AE", "jurisdiction": "Abu Dhabi", "issuing_body": "Department of Municipalities and Transport", "code": "Estidama PBRS", "title": "Estidama Pearl Building Rating System", "language": "en", "licence_mode": "reference", "disciplines": ["environment"], "verification": "to_verify"},
+    {"country": "AE", "jurisdiction": "Dubai", "issuing_body": "Dubai Municipality", "code": "Al Sa'fat", "title": "Dubai Green Building Evaluation System", "language": "en", "licence_mode": "reference", "disciplines": ["environment"], "verification": "to_verify"}
+  ]
+}

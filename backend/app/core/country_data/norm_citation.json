@@ -1,0 +1,55 @@
+{
+  "_doc": "How a clause of a building code or standard is cited in each country (ISO code; INT = international, EU = European). Used by the norms registry cite(). Placeholders: {code} document code, {edition} edition or year, {number} clause number, {title} clause title. 'pattern' applies when the document has an edition, 'pattern_no_edition' when it has none. A country not listed uses 'default'.",
+  "default": {
+    "pattern": "{code}:{edition}, {number}",
+    "pattern_no_edition": "{code}, {number}"
+  },
+  "INT": {
+    "pattern": "{code}:{edition}, clause {number}",
+    "pattern_no_edition": "{code}, clause {number}"
+  },
+  "EU": {
+    "pattern": "{code}:{edition}, clause {number}",
+    "pattern_no_edition": "{code}, clause {number}"
+  },
+  "GB": {
+    "pattern": "{code}:{edition}, cl. {number}",
+    "pattern_no_edition": "{code}, cl. {number}"
+  },
+  "DE": {
+    "pattern": "{code}:{edition}, Abschnitt {number}",
+    "pattern_no_edition": "{code}, Abschnitt {number}"
+  },
+  "AT": {
+    "pattern": "{code}:{edition}, Abschnitt {number}",
+    "pattern_no_edition": "{code}, Abschnitt {number}"
+  },
+  "CH": {
+    "pattern": "{code}:{edition}, Ziffer {number}",
+    "pattern_no_edition": "{code}, Ziffer {number}"
+  },
+  "FR": {
+    "pattern": "{code}:{edition}, § {number}",
+    "pattern_no_edition": "{code}, § {number}"
+  },
+  "US": {
+    "pattern": "{code} ({edition}), Section {number}",
+    "pattern_no_edition": "{code}, Section {number}"
+  },
+  "CA": {
+    "pattern": "{code} ({edition}), Article {number}",
+    "pattern_no_edition": "{code}, Article {number}"
+  },
+  "RU": {
+    "pattern": "{code}, п. {number}",
+    "pattern_no_edition": "{code}, п. {number}"
+  },
+  "KZ": {
+    "pattern": "{code}, п. {number}",
+    "pattern_no_edition": "{code}, п. {number}"
+  },
+  "AE": {
+    "pattern": "{code} ({edition}), Section {number}",
+    "pattern_no_edition": "{code}, Section {number}"
+  }
+}

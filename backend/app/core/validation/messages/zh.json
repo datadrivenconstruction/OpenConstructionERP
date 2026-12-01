@@ -3124,5 +3124,23 @@
       "fail": "宿主构件有耐火等级（{rating}），但未要求防火封堵。",
       "suggestion": "请标明洞口需要防火封堵，并注明封堵系统。"
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} 被声明适用于本项目，但已失效（由 {successor} 替代）。",
+      "suggestion": "请在项目规范设置中选择现行版本，或记录旧版本仍适用的理由。"
+    },
+    "superseded_reference": {
+      "fail": "一条 {record} 记录引用了已失效规范中的 {citation}（由 {successor} 替代）。",
+      "suggestion": "请在现行版本中核对该条款并更新引用。"
+    },
+    "unverified_reference": {
+      "fail": "{citation} 来自尚未与正式文本核对的示例数据。",
+      "suggestion": "使用前请对照正式版本核对编号和标题。"
+    },
+    "effective_dates": {
+      "fail": "{document} 的失效日期 {end} 早于生效日期 {start}。",
+      "suggestion": "请更正文件的有效日期。"
+    }
   }
 }

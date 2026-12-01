@@ -13204,6 +13204,7 @@ def register_builtin_rules() -> None:
     from app.core.validation.rules.hongkong import HONGKONG_RULES
     from app.core.validation.rules.italy_prezzario import ITALY_PREZZARIO_RULES
     from app.core.validation.rules.norm_base import NORM_BASE_RULES
+    from app.core.validation.rules.norms_registry import NORMS_REGISTRY_RULES
     from app.core.validation.rules.pakistan_boq import PAKISTAN_RULES
     from app.core.validation.rules.peru_presupuesto import PERU_RULES
     from app.core.validation.rules.project_completeness import PROJECT_COMPLETENESS_RULES
@@ -13536,6 +13537,8 @@ def register_builtin_rules() -> None:
         *((rule_class(), None) for rule_class in PERU_RULES),
         # Norm bases and public funding caps (neutral; values from the country pack)
         *((rule_class(), None) for rule_class in NORM_BASE_RULES),
+        # Building-code references: superseded norms on active projects (neutral)
+        *((rule_class(), None) for rule_class in NORMS_REGISTRY_RULES),
         # Tax line at the standard VAT rate of the dated tax seed (neutral)
         *((rule_class(), None) for rule_class in VAT_RATE_RULES),
         # GAEB DA XML 3.3 exchange phases X81/X83/X84/X86 (bill and file rules)

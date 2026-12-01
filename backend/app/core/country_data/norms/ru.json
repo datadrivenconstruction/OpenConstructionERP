@@ -1,0 +1,27 @@
+{
+  "format": "oe-norms-pack/1",
+  "preset": "ru",
+  "label": "Россия: своды правил (обозначения и названия)",
+  "countries": ["RU"],
+  "licence_note": "Обозначения, названия разделов и краткие пересказы, написанные для этого пакета. Полные тексты сводов правил импортируйте из официального источника. Перед применением проверьте действующую редакцию и изменения.",
+  "documents": [
+    {
+      "country": "RU", "issuing_body": "Минстрой России", "code": "СП 63.13330.2018", "edition": "2018",
+      "title": "Бетонные и железобетонные конструкции. Основные положения",
+      "language": "ru", "licence_mode": "summary", "disciplines": ["structural", "concrete"], "verification": "to_verify",
+      "clauses": [
+        {"number": "1", "title": "Область применения", "summary": "Проектирование бетонных и железобетонных конструкций зданий и сооружений."},
+        {"number": "4", "title": "Общие требования к бетонным и железобетонным конструкциям", "summary": "Требования к надежности, долговечности и защитному слою бетона."},
+        {"number": "5", "title": "Требования к расчету бетонных и железобетонных конструкций", "summary": "Расчет по предельным состояниям первой и второй групп."},
+        {"number": "6", "title": "Материалы для бетонных и железобетонных конструкций", "summary": "Классы бетона по прочности, нормативные и расчетные характеристики бетона и арматуры."},
+        {"number": "10", "title": "Конструктивные требования", "summary": "Защитный слой бетона, минимальное армирование, анкеровка и соединения арматуры."}
+      ]
+    },
+    {"country": "RU", "issuing_body": "Минстрой России", "code": "СП 63.13330.2012", "edition": "2012", "title": "Бетонные и железобетонные конструкции. Основные положения. Актуализированная редакция СНиП 52-01-2003", "language": "ru", "licence_mode": "reference", "status": "superseded", "superseded_by": "СП 63.13330.2018", "disciplines": ["structural", "concrete"], "verification": "to_verify"},
+    {"country": "RU", "issuing_body": "Минстрой России", "code": "СП 20.13330.2016", "edition": "2016", "title": "Нагрузки и воздействия", "language": "ru", "licence_mode": "reference", "disciplines": ["structural"], "verification": "to_verify"},
+    {"country": "RU", "issuing_body": "Минстрой России", "code": "СП 22.13330.2016", "edition": "2016", "title": "Основания зданий и сооружений", "language": "ru", "licence_mode": "reference", "disciplines": ["geotechnical"], "verification": "to_verify"},
+    {"country": "RU", "issuing_body": "Минстрой России", "code": "СП 16.13330.2017", "edition": "2017", "title": "Стальные конструкции", "language": "ru", "licence_mode": "reference", "disciplines": ["structural", "steel"], "verification": "to_verify"},
+    {"country": "RU", "issuing_body": "Минстрой России", "code": "СП 48.13330.2019", "edition": "2019", "title": "Организация строительства", "language": "ru", "licence_mode": "reference", "disciplines": ["construction_management"], "verification": "to_verify"},
+    {"country": "RU", "issuing_body": "Минстрой России", "code": "СП 70.13330.2012", "edition": "2012", "title": "Несущие и ограждающие конструкции", "language": "ru", "licence_mode": "reference", "disciplines": ["structural", "quality"], "verification": "to_verify"}
+  ]
+}

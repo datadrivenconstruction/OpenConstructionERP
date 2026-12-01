@@ -3124,5 +3124,23 @@
       "fail": "Taşıyıcı eleman yangına dayanıklı ({rating}) ancak yangın durdurucu öngörülmemiş.",
       "suggestion": "Boşluğun yangın durdurucu gerektirdiğini işaretleyin ve sistemi belirtin."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} bu projeye uygulanabilir olarak belirtilmiş ancak artık yürürlükte değil (yerine geçen: {successor}).",
+      "suggestion": "Projenin standart ayarlarından yürürlükteki baskıyı seçin veya eski baskının neden hâlâ geçerli olduğunu kaydedin."
+    },
+    "superseded_reference": {
+      "fail": "{record} türündeki bir kayıt, artık yürürlükte olmayan bir standarttan {citation} maddesine atıf yapıyor (yerine geçen: {successor}).",
+      "suggestion": "Maddeyi yürürlükteki baskıda kontrol edin ve atfı güncelleyin."
+    },
+    "unverified_reference": {
+      "fail": "{citation}, yayımlanmış metinle henüz karşılaştırılmamış örnek verilerden geliyor.",
+      "suggestion": "Güvenmeden önce numarayı ve başlığı resmî baskıyla karşılaştırın."
+    },
+    "effective_dates": {
+      "fail": "{document} {end} tarihinde sona eriyor; bu, {start} başlangıç tarihinden önce.",
+      "suggestion": "Belgenin yürürlük tarihlerini düzeltin."
+    }
   }
 }

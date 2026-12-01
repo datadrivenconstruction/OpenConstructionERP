@@ -3134,5 +3134,23 @@
       "fail": "El elemento soporte tiene resistencia al fuego ({rating}) pero no se prevé sellado cortafuego.",
       "suggestion": "Marque que el hueco necesita sellado cortafuego e indique el sistema de sellado."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} figura como aplicable a este proyecto pero ya no está vigente (sustituido por {successor}).",
+      "suggestion": "Seleccione la edición vigente en la configuración de normas del proyecto o indique por qué sigue rigiendo la edición anterior."
+    },
+    "superseded_reference": {
+      "fail": "Un registro de tipo {record} cita {citation}, de una norma que ya no está vigente (sustituida por {successor}).",
+      "suggestion": "Compruebe el apartado en la edición vigente y actualice la referencia."
+    },
+    "unverified_reference": {
+      "fail": "{citation} procede de datos de ejemplo aún no cotejados con el texto publicado.",
+      "suggestion": "Coteje el número y el título con la edición oficial antes de basarse en ellos."
+    },
+    "effective_dates": {
+      "fail": "{document} deja de aplicarse el {end}, antes de entrar en vigor el {start}.",
+      "suggestion": "Corrija las fechas de vigencia del documento."
+    }
   }
 }

@@ -3124,5 +3124,23 @@
       "fail": "Bygningsdelen er brandklassificeret ({rating}), men der er ikke foreskrevet brandlukning.",
       "suggestion": "Markér, at udsparingen kræver brandlukning, og angiv systemet."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} er angivet som gældende for projektet, men er ikke længere gyldig (erstattet af {successor}).",
+      "suggestion": "Vælg den gældende udgave i projektets normindstillinger, eller noter hvorfor den ældre udgave stadig gælder."
+    },
+    "superseded_reference": {
+      "fail": "En post af typen {record} henviser til {citation} fra en norm, der ikke længere er gyldig (erstattet af {successor}).",
+      "suggestion": "Kontrollér afsnittet i den gældende udgave, og opdater henvisningen."
+    },
+    "unverified_reference": {
+      "fail": "{citation} stammer fra eksempeldata, der endnu ikke er kontrolleret mod den udgivne tekst.",
+      "suggestion": "Kontrollér nummer og titel mod den officielle udgave, før du stoler på dem."
+    },
+    "effective_dates": {
+      "fail": "{document} ophører med at gælde {end}, før den træder i kraft {start}.",
+      "suggestion": "Ret dokumentets gyldighedsdatoer."
+    }
   }
 }

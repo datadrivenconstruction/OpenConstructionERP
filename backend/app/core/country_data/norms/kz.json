@@ -1,0 +1,12 @@
+{
+  "format": "oe-norms-pack/1",
+  "preset": "kz",
+  "label": "Казахстан: строительные нормы (обозначения и названия)",
+  "countries": ["KZ"],
+  "licence_note": "Обозначения и названия для поиска и ссылок. Все записи требуют сверки с официальным реестром нормативно-технических документов перед применением.",
+  "documents": [
+    {"country": "KZ", "issuing_body": "КДСЖКХ МИИР РК", "code": "СП РК EN 1990:2002+A1:2005/2011", "title": "Основы проектирования несущих конструкций", "language": "ru", "licence_mode": "reference", "disciplines": ["structural"], "verification": "to_verify"},
+    {"country": "KZ", "issuing_body": "КДСЖКХ МИИР РК", "code": "СП РК EN 1992-1-1:2004/2011", "title": "Проектирование железобетонных конструкций. Часть 1-1. Общие правила и правила для зданий", "language": "ru", "licence_mode": "reference", "disciplines": ["structural", "concrete"], "verification": "to_verify"},
+    {"country": "KZ", "issuing_body": "КДСЖКХ МИИР РК", "code": "СН РК 1.02-03-2011", "title": "Порядок разработки, согласования, утверждения и состав проектной документации на строительство", "language": "ru", "licence_mode": "reference", "disciplines": ["design_management"], "verification": "to_verify"}
+  ]
+}

@@ -3124,5 +3124,23 @@
       "fail": "Asosiy elementning olovbardoshlik chegarasi ({rating}) bor, lekin yong'inga qarshi germetiklash ko'zda tutilmagan.",
       "suggestion": "Teshikka yong'inga qarshi germetiklash kerakligini belgilang va tizimini ko'rsating."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} loyiha uchun qo'llaniladigan deb belgilangan, lekin endi amalda emas ({successor} bilan almashtirilgan).",
+      "suggestion": "Loyihaning me'yorlar sozlamalarida amaldagi nashrni tanlang yoki eski nashr nima uchun qo'llanilishini qayd eting."
+    },
+    "superseded_reference": {
+      "fail": "{record} turidagi yozuv amalda bo'lmagan me'yordagi {citation} bandiga havola qiladi ({successor} bilan almashtirilgan).",
+      "suggestion": "Bandni amaldagi nashrda tekshirib, havolani yangilang."
+    },
+    "unverified_reference": {
+      "fail": "{citation} nashr etilgan matn bilan hali solishtirilmagan namunaviy ma'lumotlardan olingan.",
+      "suggestion": "Tayanishdan oldin raqam va nomini rasmiy nashr bilan solishtiring."
+    },
+    "effective_dates": {
+      "fail": "{document} {end} sanasida tugaydi, bu boshlanish sanasidan ({start}) oldin.",
+      "suggestion": "Hujjatning amal qilish sanalarini tuzating."
+    }
   }
 }

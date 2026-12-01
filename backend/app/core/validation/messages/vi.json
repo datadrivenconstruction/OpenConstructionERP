@@ -3124,5 +3124,23 @@
       "fail": "Cấu kiện chủ có giới hạn chịu lửa ({rating}) nhưng không yêu cầu chèn chống cháy.",
       "suggestion": "Đánh dấu lỗ mở cần chèn chống cháy và nêu hệ thống."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} được khai báo là áp dụng cho dự án này nhưng không còn hiệu lực (thay thế bởi {successor}).",
+      "suggestion": "Chọn phiên bản đang có hiệu lực trong cài đặt tiêu chuẩn của dự án, hoặc ghi lại lý do phiên bản cũ vẫn được áp dụng."
+    },
+    "superseded_reference": {
+      "fail": "Một bản ghi loại {record} trích dẫn {citation} từ tiêu chuẩn không còn hiệu lực (thay thế bởi {successor}).",
+      "suggestion": "Kiểm tra điều khoản trong phiên bản có hiệu lực và cập nhật tham chiếu."
+    },
+    "unverified_reference": {
+      "fail": "{citation} lấy từ dữ liệu mẫu chưa được đối chiếu với văn bản đã công bố.",
+      "suggestion": "Đối chiếu số hiệu và tiêu đề với phiên bản chính thức trước khi sử dụng."
+    },
+    "effective_dates": {
+      "fail": "{document} hết hiệu lực ngày {end}, trước ngày bắt đầu hiệu lực {start}.",
+      "suggestion": "Sửa ngày hiệu lực của tài liệu."
+    }
   }
 }

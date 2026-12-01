@@ -1,0 +1,28 @@
+{
+  "format": "oe-norms-pack/1",
+  "preset": "gb",
+  "label": "United Kingdom (England): Approved Documents",
+  "countries": ["GB"],
+  "licence_note": "Titles of the Approved Documents under the Building Regulations 2010 (England). The documents are published by the government under the Open Government Licence; this pack ships titles and short summaries only. Editions change often: confirm the current edition before relying on it.",
+  "documents": [
+    {"country": "GB", "jurisdiction": "England", "issuing_body": "Ministry of Housing, Communities and Local Government", "code": "Building Regulations", "edition": "2010", "title": "The Building Regulations 2010", "language": "en", "licence_mode": "reference", "disciplines": ["general"], "verification": "verified"},
+    {"country": "GB", "jurisdiction": "England", "issuing_body": "Ministry of Housing, Communities and Local Government", "code": "Approved Document A", "title": "Structure", "language": "en", "licence_mode": "reference", "disciplines": ["structural"], "verification": "to_verify"},
+    {
+      "country": "GB", "jurisdiction": "England", "issuing_body": "Ministry of Housing, Communities and Local Government", "code": "Approved Document B", "title": "Fire safety", "language": "en", "licence_mode": "summary", "disciplines": ["fire"], "verification": "to_verify",
+      "clauses": [
+        {"number": "B1", "title": "Means of warning and escape", "summary": "Fire detection, alarm and escape routes to a place of safety."},
+        {"number": "B2", "title": "Internal fire spread (linings)", "summary": "Linings resist the spread of flame over their surfaces."},
+        {"number": "B3", "title": "Internal fire spread (structure)", "summary": "Stability in fire, compartmentation and fire-stopping of concealed spaces."},
+        {"number": "B4", "title": "External fire spread", "summary": "External walls and roofs resist fire spread to and from other buildings."},
+        {"number": "B5", "title": "Access and facilities for the fire service", "summary": "Fire service vehicle access and firefighting facilities."}
+      ]
+    },
+    {"country": "GB", "jurisdiction": "England", "issuing_body": "Ministry of Housing, Communities and Local Government", "code": "Approved Document C", "title": "Site preparation and resistance to contaminants and moisture", "language": "en", "licence_mode": "reference", "disciplines": ["building_envelope"], "verification": "to_verify"},
+    {"country": "GB", "jurisdiction": "England", "issuing_body": "Ministry of Housing, Communities and Local Government", "code": "Approved Document E", "title": "Resistance to the passage of sound", "language": "en", "licence_mode": "reference", "disciplines": ["acoustics"], "verification": "to_verify"},
+    {"country": "GB", "jurisdiction": "England", "issuing_body": "Ministry of Housing, Communities and Local Government", "code": "Approved Document F", "title": "Ventilation", "language": "en", "licence_mode": "reference", "disciplines": ["mep"], "verification": "to_verify"},
+    {"country": "GB", "jurisdiction": "England", "issuing_body": "Ministry of Housing, Communities and Local Government", "code": "Approved Document K", "title": "Protection from falling, collision and impact", "language": "en", "licence_mode": "reference", "disciplines": ["safety"], "verification": "to_verify"},
+    {"country": "GB", "jurisdiction": "England", "issuing_body": "Ministry of Housing, Communities and Local Government", "code": "Approved Document L", "title": "Conservation of fuel and power", "language": "en", "licence_mode": "reference", "disciplines": ["energy"], "verification": "to_verify"},
+    {"country": "GB", "jurisdiction": "England", "issuing_body": "Ministry of Housing, Communities and Local Government", "code": "Approved Document M", "title": "Access to and use of buildings", "language": "en", "licence_mode": "reference", "disciplines": ["accessibility"], "verification": "to_verify"},
+    {"country": "GB", "jurisdiction": "England", "issuing_body": "Ministry of Housing, Communities and Local Government", "code": "Approved Document O", "title": "Overheating", "language": "en", "licence_mode": "reference", "disciplines": ["energy"], "verification": "to_verify"}
+  ]
+}

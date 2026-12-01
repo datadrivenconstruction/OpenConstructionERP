@@ -3124,5 +3124,23 @@
       "fail": "Elementul gazdă este rezistent la foc ({rating}), dar nu este prevăzută etanșare antifoc.",
       "suggestion": "Marcați că golul necesită etanșare antifoc și indicați sistemul."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} este declarat aplicabil acestui proiect, dar nu mai este în vigoare (înlocuit de {successor}).",
+      "suggestion": "Alegeți ediția în vigoare în setările de norme ale proiectului sau notați de ce ediția veche se aplică în continuare."
+    },
+    "superseded_reference": {
+      "fail": "O înregistrare de tip {record} citează {citation}, dintr-o normă care nu mai este în vigoare (înlocuită de {successor}).",
+      "suggestion": "Verificați punctul în ediția în vigoare și actualizați referința."
+    },
+    "unverified_reference": {
+      "fail": "{citation} provine din date de exemplu încă neverificate cu textul publicat.",
+      "suggestion": "Verificați numărul și titlul cu ediția oficială înainte de a vă baza pe ele."
+    },
+    "effective_dates": {
+      "fail": "{document} încetează să se aplice la {end}, înainte de intrarea în vigoare la {start}.",
+      "suggestion": "Corectați datele de aplicare ale documentului."
+    }
   }
 }

@@ -3124,5 +3124,23 @@
       "fail": "Nosný prvek má požární odolnost ({rating}), ale není navržena požární ucpávka.",
       "suggestion": "Označte, že prostup vyžaduje požární ucpávku, a uveďte její systém."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} je pro tento projekt uveden jako platný, ale již neplatí (nahrazen {successor}).",
+      "suggestion": "V nastavení norem projektu vyberte platné vydání, nebo zaznamenejte, proč stále platí starší vydání."
+    },
+    "superseded_reference": {
+      "fail": "Záznam typu {record} cituje {citation} z normy, která již neplatí (nahrazena {successor}).",
+      "suggestion": "Ověřte článek v platném vydání a aktualizujte odkaz."
+    },
+    "unverified_reference": {
+      "fail": "{citation} pochází z ukázkových dat dosud neověřených proti zveřejněnému textu.",
+      "suggestion": "Než se na ně spolehnete, ověřte číslo a název podle oficiálního vydání."
+    },
+    "effective_dates": {
+      "fail": "{document} přestává platit {end}, dříve než začne platit {start}.",
+      "suggestion": "Opravte data platnosti dokumentu."
+    }
   }
 }

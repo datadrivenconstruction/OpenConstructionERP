@@ -3134,5 +3134,23 @@
       "fail": "L'élément support est coupe-feu ({rating}) mais aucun calfeutrement coupe-feu n'est prévu.",
       "suggestion": "Indiquez que la réservation doit être calfeutrée et nommez le système de calfeutrement."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} est déclaré applicable à ce projet mais n'est plus en vigueur (remplacé par {successor}).",
+      "suggestion": "Choisissez l'édition en vigueur dans les paramètres de normes du projet, ou indiquez pourquoi l'ancienne édition s'applique encore."
+    },
+    "superseded_reference": {
+      "fail": "Un enregistrement de type {record} cite {citation}, issu d'une norme qui n'est plus en vigueur (remplacée par {successor}).",
+      "suggestion": "Vérifiez l'article dans l'édition en vigueur et mettez la référence à jour."
+    },
+    "unverified_reference": {
+      "fail": "{citation} provient de données d'exemple pas encore vérifiées sur le texte publié.",
+      "suggestion": "Vérifiez le numéro et le titre sur l'édition officielle avant de vous y fier."
+    },
+    "effective_dates": {
+      "fail": "{document} cesse de s'appliquer le {end}, avant son entrée en vigueur le {start}.",
+      "suggestion": "Corrigez les dates d'application du document."
+    }
   }
 }

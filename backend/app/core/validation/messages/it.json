@@ -3124,5 +3124,23 @@
       "fail": "L'elemento ospitante è resistente al fuoco ({rating}) ma non è prevista alcuna sigillatura antincendio.",
       "suggestion": "Indica che il foro richiede una sigillatura antincendio e specifica il sistema."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} è dichiarato applicabile a questo progetto ma non è più in vigore (sostituito da {successor}).",
+      "suggestion": "Selezionate l'edizione in vigore nelle impostazioni norme del progetto o annotate perché vale ancora l'edizione precedente."
+    },
+    "superseded_reference": {
+      "fail": "Un record di tipo {record} cita {citation}, da una norma non più in vigore (sostituita da {successor}).",
+      "suggestion": "Verificate il punto nell'edizione in vigore e aggiornate il riferimento."
+    },
+    "unverified_reference": {
+      "fail": "{citation} proviene da dati di esempio non ancora verificati sul testo pubblicato.",
+      "suggestion": "Verificate numero e titolo sull'edizione ufficiale prima di farvi affidamento."
+    },
+    "effective_dates": {
+      "fail": "{document} cessa di applicarsi il {end}, prima di entrare in vigore il {start}.",
+      "suggestion": "Correggete le date di validità del documento."
+    }
   }
 }

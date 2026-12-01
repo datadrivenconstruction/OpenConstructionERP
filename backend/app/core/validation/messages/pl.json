@@ -3124,5 +3124,23 @@
       "fail": "Element ma odporność ogniową ({rating}), ale nie przewidziano uszczelnienia ogniochronnego.",
       "suggestion": "Zaznacz, że otwór wymaga uszczelnienia ogniochronnego, i podaj system."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} wskazano jako obowiązujący w projekcie, ale nie jest już aktualny (zastąpiony przez {successor}).",
+      "suggestion": "Wybierz aktualne wydanie w ustawieniach norm projektu lub zapisz, dlaczego nadal obowiązuje starsze wydanie."
+    },
+    "superseded_reference": {
+      "fail": "Rekord typu {record} powołuje się na {citation} z normy, która nie jest już aktualna (zastąpiona przez {successor}).",
+      "suggestion": "Sprawdź punkt w aktualnym wydaniu i zaktualizuj odwołanie."
+    },
+    "unverified_reference": {
+      "fail": "{citation} pochodzi z danych przykładowych jeszcze niesprawdzonych z opublikowanym tekstem.",
+      "suggestion": "Sprawdź numer i tytuł z oficjalnym wydaniem, zanim się na nich oprzesz."
+    },
+    "effective_dates": {
+      "fail": "{document} przestaje obowiązywać {end}, przed datą wejścia w życie {start}.",
+      "suggestion": "Popraw daty obowiązywania dokumentu."
+    }
   }
 }

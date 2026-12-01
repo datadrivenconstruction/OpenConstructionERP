@@ -3124,5 +3124,23 @@
       "fail": "Bygningsdelen har brannklasse ({rating}), men ingen branntetting er foreskrevet.",
       "suggestion": "Merk at utsparingen krever branntetting, og angi systemet."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} er oppgitt som gjeldende for prosjektet, men gjelder ikke lenger (erstattet av {successor}).",
+      "suggestion": "Velg gjeldende utgave i prosjektets norminnstillinger, eller noter hvorfor den eldre utgaven fortsatt gjelder."
+    },
+    "superseded_reference": {
+      "fail": "En post av typen {record} viser til {citation} fra en norm som ikke lenger gjelder (erstattet av {successor}).",
+      "suggestion": "Kontroller punktet i gjeldende utgave og oppdater henvisningen."
+    },
+    "unverified_reference": {
+      "fail": "{citation} kommer fra eksempeldata som ennå ikke er kontrollert mot den publiserte teksten.",
+      "suggestion": "Kontroller nummer og tittel mot den offisielle utgaven før du stoler på dem."
+    },
+    "effective_dates": {
+      "fail": "{document} slutter å gjelde {end}, før den trer i kraft {start}.",
+      "suggestion": "Rett dokumentets gyldighetsdatoer."
+    }
   }
 }

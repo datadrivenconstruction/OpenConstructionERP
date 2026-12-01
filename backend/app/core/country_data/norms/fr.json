@@ -1,0 +1,21 @@
+{
+  "format": "oe-norms-pack/1",
+  "preset": "fr",
+  "label": "France : normes et réglementation (titres)",
+  "countries": ["FR"],
+  "licence_note": "Références, titres et résumés rédigés pour ce pack. Les normes NF et NF DTU sont protégées (AFNOR) ; n'importez le texte intégral que si votre licence l'autorise.",
+  "documents": [
+    {"country": "FR", "issuing_body": "AFNOR", "code": "NF EN 1992-1-1", "edition": "2005", "title": "Eurocode 2 - Calcul des structures en béton - Partie 1-1 : règles générales et règles pour les bâtiments", "language": "fr", "licence_mode": "reference", "disciplines": ["structural", "concrete"], "verification": "to_verify"},
+    {
+      "country": "FR", "issuing_body": "AFNOR", "code": "NF DTU 21", "title": "Exécution des ouvrages en béton",
+      "language": "fr", "licence_mode": "summary", "disciplines": ["concrete"], "verification": "to_verify",
+      "clauses": [
+        {"number": "1", "title": "Domaine d'application", "summary": "Ouvrages en béton armé et non armé coulés en place pour le bâtiment."}
+      ]
+    },
+    {"country": "FR", "issuing_body": "AFNOR", "code": "NF DTU 20.1", "title": "Ouvrages en maçonnerie de petits éléments - Parois et murs", "language": "fr", "licence_mode": "reference", "disciplines": ["masonry"], "verification": "to_verify"},
+    {"country": "FR", "issuing_body": "AFNOR", "code": "NF DTU 13.11", "title": "Fondations superficielles", "language": "fr", "licence_mode": "reference", "disciplines": ["geotechnical"], "verification": "to_verify"},
+    {"country": "FR", "issuing_body": "République française", "code": "RE2020", "edition": "2022", "title": "Réglementation environnementale des bâtiments neufs", "language": "fr", "licence_mode": "reference", "disciplines": ["energy", "environment"], "verification": "to_verify"},
+    {"country": "FR", "issuing_body": "République française", "code": "CCH", "title": "Code de la construction et de l'habitation", "language": "fr", "licence_mode": "reference", "disciplines": ["general"], "source_url": "https://www.legifrance.gouv.fr/", "verification": "verified"}
+  ]
+}

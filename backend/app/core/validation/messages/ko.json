@@ -3124,5 +3124,23 @@
       "fail": "호스트 부재에 내화 등급({rating})이 있으나 내화 충전이 지정되지 않았습니다.",
       "suggestion": "개구부에 내화 충전이 필요함을 표시하고 시스템을 지정하세요."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document}은(는) 이 프로젝트에 적용으로 지정되었지만 더 이상 유효하지 않습니다(대체: {successor}).",
+      "suggestion": "프로젝트 기준 설정에서 현행판을 선택하거나, 이전 판이 계속 적용되는 이유를 기록하세요."
+    },
+    "superseded_reference": {
+      "fail": "{record} 유형의 레코드가 더 이상 유효하지 않은 기준의 {citation}을(를) 인용합니다(대체: {successor}).",
+      "suggestion": "현행판에서 해당 조항을 확인하고 참조를 갱신하세요."
+    },
+    "unverified_reference": {
+      "fail": "{citation}은(는) 아직 공표 원문과 대조하지 않은 예시 데이터에서 왔습니다.",
+      "suggestion": "의존하기 전에 번호와 제목을 공식판과 대조하세요."
+    },
+    "effective_dates": {
+      "fail": "{document}의 적용 종료일 {end}이(가) 시작일 {start}보다 앞섭니다.",
+      "suggestion": "문서의 적용 기간을 수정하세요."
+    }
   }
 }

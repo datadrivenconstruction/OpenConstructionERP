@@ -3124,5 +3124,23 @@
       "fail": "May fire rating ({rating}) ang host na elemento pero walang hinihinging firestop.",
       "suggestion": "Markahan na kailangan ng firestop ang butas at pangalanan ang sistema."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "Ang {document} ay idineklarang naaangkop sa proyektong ito ngunit hindi na umiiral (pinalitan ng {successor}).",
+      "suggestion": "Piliin ang umiiral na edisyon sa mga setting ng pamantayan ng proyekto, o itala kung bakit umiiral pa ang lumang edisyon."
+    },
+    "superseded_reference": {
+      "fail": "Isang rekord na uri {record} ang bumabanggit sa {citation} mula sa pamantayang hindi na umiiral (pinalitan ng {successor}).",
+      "suggestion": "Suriin ang probisyon sa umiiral na edisyon at i-update ang sanggunian."
+    },
+    "unverified_reference": {
+      "fail": "Ang {citation} ay mula sa halimbawang datos na hindi pa naitutugma sa nailathalang teksto.",
+      "suggestion": "Itugma ang numero at pamagat sa opisyal na edisyon bago umasa rito."
+    },
+    "effective_dates": {
+      "fail": "Ang {document} ay titigil sa {end}, bago ito magsimula sa {start}.",
+      "suggestion": "Itama ang mga petsa ng bisa ng dokumento."
+    }
   }
 }

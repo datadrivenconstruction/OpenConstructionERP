@@ -3124,5 +3124,23 @@
       "fail": "Elemen induk memiliki ketahanan api ({rating}) tetapi tidak ada penyekat api yang disyaratkan.",
       "suggestion": "Tandai bahwa bukaan memerlukan penyekat api dan sebutkan sistemnya."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} dinyatakan berlaku untuk proyek ini tetapi sudah tidak berlaku lagi (diganti oleh {successor}).",
+      "suggestion": "Pilih edisi yang berlaku di pengaturan standar proyek, atau catat alasan edisi lama masih berlaku."
+    },
+    "superseded_reference": {
+      "fail": "Catatan jenis {record} mengutip {citation} dari standar yang sudah tidak berlaku (diganti oleh {successor}).",
+      "suggestion": "Periksa pasal di edisi yang berlaku dan perbarui rujukannya."
+    },
+    "unverified_reference": {
+      "fail": "{citation} berasal dari data contoh yang belum dicocokkan dengan teks terbitan.",
+      "suggestion": "Cocokkan nomor dan judul dengan edisi resmi sebelum mengandalkannya."
+    },
+    "effective_dates": {
+      "fail": "{document} berhenti berlaku pada {end}, sebelum mulai berlaku pada {start}.",
+      "suggestion": "Perbaiki tanggal berlaku dokumen."
+    }
   }
 }

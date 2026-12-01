@@ -1,0 +1,27 @@
+{
+  "format": "oe-norms-pack/1",
+  "preset": "us",
+  "label": "United States: model codes and standards (titles)",
+  "countries": ["US"],
+  "licence_note": "References, chapter titles and summaries written for this pack. Model codes and standards are copyrighted by their publishers; the adopting state or city sets the edition in force. Import full text only if your licence allows.",
+  "documents": [
+    {
+      "country": "US", "issuing_body": "ICC", "code": "IBC", "edition": "2021", "title": "International Building Code",
+      "language": "en", "licence_mode": "summary", "disciplines": ["general"], "verification": "to_verify",
+      "clauses": [
+        {"number": "9", "title": "Fire Protection and Life Safety Systems", "summary": "Sprinklers, standpipes, fire alarm and detection systems.", "discipline": "fire"},
+        {"number": "10", "title": "Means of Egress", "summary": "Occupant load, exit access, exits and exit discharge.", "discipline": "fire"},
+        {"number": "11", "title": "Accessibility", "summary": "Accessible routes, entrances and facilities.", "discipline": "accessibility"},
+        {"number": "16", "title": "Structural Design", "summary": "Load combinations, dead, live, snow, wind and earthquake loads.", "discipline": "structural"},
+        {"number": "17", "title": "Special Inspections and Tests", "summary": "Special inspections, structural observations and testing during construction.", "discipline": "quality"},
+        {"number": "18", "title": "Soils and Foundations", "summary": "Geotechnical investigations, footings and deep foundations.", "discipline": "geotechnical"},
+        {"number": "19", "title": "Concrete", "summary": "Structural concrete design and construction by reference to ACI 318.", "discipline": "concrete"}
+      ]
+    },
+    {"country": "US", "issuing_body": "ACI", "code": "ACI 318", "edition": "19", "title": "Building Code Requirements for Structural Concrete", "language": "en", "licence_mode": "reference", "disciplines": ["structural", "concrete"], "verification": "verified"},
+    {"country": "US", "issuing_body": "ASCE", "code": "ASCE 7", "edition": "22", "title": "Minimum Design Loads and Associated Criteria for Buildings and Other Structures", "language": "en", "licence_mode": "reference", "disciplines": ["structural"], "verification": "verified"},
+    {"country": "US", "issuing_body": "AISC", "code": "AISC 360", "edition": "22", "title": "Specification for Structural Steel Buildings", "language": "en", "licence_mode": "reference", "disciplines": ["structural", "steel"], "verification": "verified"},
+    {"country": "US", "issuing_body": "NFPA", "code": "NFPA 101", "title": "Life Safety Code", "language": "en", "licence_mode": "reference", "disciplines": ["fire"], "verification": "verified"},
+    {"country": "US", "issuing_body": "U.S. Department of Justice", "code": "ADA Standards", "edition": "2010", "title": "ADA Standards for Accessible Design", "language": "en", "licence_mode": "reference", "disciplines": ["accessibility"], "verification": "verified"}
+  ]
+}

@@ -3435,6 +3435,31 @@ async def design_missing_sheets_kpi(
     )
 
 
+@register_kpi(
+    "norm_superseded_references",
+    name="References to Superseded Norms",
+    unit="count",
+    category="quality",
+    source_modules=["norms_registry"],
+    target_default=Decimal("0"),
+    description="Clause citations and applicable-norm selections that point at a superseded or withdrawn norm.",
+)
+async def norm_superseded_references_kpi(
+    session: AsyncSession,
+    project_id: uuid.UUID | None = None,
+    allowed_project_ids: set[uuid.UUID] | None = None,
+    **_: Any,
+) -> KPIComputation:
+    """References to building codes and standards that are no longer current."""
+    try:
+        from app.modules.norms_registry.service import superseded_reference_count
+
+        count, breakdown = await superseded_reference_count(session, project_id, allowed_project_ids)
+    except ImportError:
+        return KPIComputation(value=Decimal("0"), unit="count", source_record_count=0)
+    return KPIComputation(value=Decimal(count), unit="count", source_record_count=count, breakdown=breakdown)
+
+
 # ── Bootstrap ──────────────────────────────────────────────────────────
 
 

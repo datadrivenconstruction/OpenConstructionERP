@@ -3124,5 +3124,23 @@
       "fail": "ホスト部材に耐火性能 ({rating}) がありますが、防火区画処理が指定されていません。",
       "suggestion": "開口に防火区画処理が必要であることを示し、工法を記入してください。"
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} はこのプロジェクトに適用と指定されていますが、すでに失効しています（後継: {successor}）。",
+      "suggestion": "プロジェクトの基準設定で現行版を選ぶか、旧版を引き続き適用する理由を記録してください。"
+    },
+    "superseded_reference": {
+      "fail": "{record} の記録が、失効した基準の {citation} を引用しています（後継: {successor}）。",
+      "suggestion": "現行版で該当条項を確認し、参照を更新してください。"
+    },
+    "unverified_reference": {
+      "fail": "{citation} は公表本文とまだ照合していないサンプルデータに基づいています。",
+      "suggestion": "利用する前に、番号と表題を公式版と照合してください。"
+    },
+    "effective_dates": {
+      "fail": "{document} の適用終了日 {end} が開始日 {start} より前です。",
+      "suggestion": "文書の適用期間を修正してください。"
+    }
   }
 }

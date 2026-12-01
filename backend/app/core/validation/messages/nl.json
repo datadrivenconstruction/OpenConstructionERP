@@ -3124,5 +3124,23 @@
       "fail": "Het dragende element is brandwerend ({rating}) maar er is geen brandwerende afdichting voorzien.",
       "suggestion": "Markeer dat de sparing een brandwerende afdichting nodig heeft en noem het systeem."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} is van toepassing verklaard op dit project maar is niet meer geldig (vervangen door {successor}).",
+      "suggestion": "Kies de geldige uitgave in de norminstellingen van het project, of leg vast waarom de oudere uitgave nog geldt."
+    },
+    "superseded_reference": {
+      "fail": "Een record van type {record} verwijst naar {citation}, uit een norm die niet meer geldig is (vervangen door {successor}).",
+      "suggestion": "Controleer het artikel in de geldige uitgave en werk de verwijzing bij."
+    },
+    "unverified_reference": {
+      "fail": "{citation} komt uit voorbeeldgegevens die nog niet met de gepubliceerde tekst zijn vergeleken.",
+      "suggestion": "Controleer nummer en titel aan de hand van de officiële uitgave voordat u erop vertrouwt."
+    },
+    "effective_dates": {
+      "fail": "{document} vervalt op {end}, vóór de ingangsdatum {start}.",
+      "suggestion": "Corrigeer de geldigheidsdata van het document."
+    }
   }
 }

@@ -3124,5 +3124,23 @@
       "fail": "Byggdelen har brandklass ({rating}) men ingen brandtätning är föreskriven.",
       "suggestion": "Markera att håltagningen kräver brandtätning och ange systemet."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} anges som tillämplig för projektet men gäller inte längre (ersatt av {successor}).",
+      "suggestion": "Välj den gällande utgåvan i projektets norminställningar, eller notera varför den äldre utgåvan fortfarande gäller."
+    },
+    "superseded_reference": {
+      "fail": "En post av typen {record} hänvisar till {citation} från en norm som inte längre gäller (ersatt av {successor}).",
+      "suggestion": "Kontrollera avsnittet i den gällande utgåvan och uppdatera hänvisningen."
+    },
+    "unverified_reference": {
+      "fail": "{citation} kommer från exempeldata som ännu inte kontrollerats mot den publicerade texten.",
+      "suggestion": "Kontrollera nummer och titel mot den officiella utgåvan innan du förlitar dig på dem."
+    },
+    "effective_dates": {
+      "fail": "{document} upphör att gälla {end}, innan den börjar gälla {start}.",
+      "suggestion": "Rätta dokumentets giltighetsdatum."
+    }
   }
 }

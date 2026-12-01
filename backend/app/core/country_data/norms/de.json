@@ -1,0 +1,32 @@
+{
+  "format": "oe-norms-pack/1",
+  "preset": "de",
+  "label": "Deutschland: Normen und Regelwerke (Titel)",
+  "countries": ["DE"],
+  "licence_note": "Nur Nummern, Titel und eigene Kurzfassungen. DIN-Normen sind urheberrechtlich geschützt; Volltext nur importieren, wenn die Lizenz es erlaubt. Gesetze (GEG) sind amtliche Werke.",
+  "documents": [
+    {
+      "country": "DE", "issuing_body": "DIN", "code": "DIN 276", "edition": "2018-12", "title": "Kosten im Bauwesen",
+      "language": "de", "licence_mode": "summary", "disciplines": ["cost"], "verification": "verified",
+      "clauses": [
+        {"number": "3", "title": "Begriffe", "summary": "Begriffe der Kostenplanung: Kostenrahmen, Kostenschätzung, Kostenberechnung, Kostenanschlag, Kostenfeststellung."},
+        {"number": "4", "title": "Grundsätze der Kostenplanung", "summary": "Stufen der Kostenermittlung und Kostenkontrolle über die Projektphasen."},
+        {"number": "5", "title": "Kostengliederung", "summary": "Gliederung in Kostengruppen 100 bis 800 in drei Ebenen."}
+      ]
+    },
+    {"country": "DE", "issuing_body": "DIN", "code": "DIN 18202", "edition": "2019-07", "title": "Toleranzen im Hochbau - Bauwerke", "language": "de", "licence_mode": "reference", "disciplines": ["quality"], "verification": "verified"},
+    {"country": "DE", "issuing_body": "DIN", "code": "DIN 4109-1", "edition": "2018-01", "title": "Schallschutz im Hochbau - Teil 1: Mindestanforderungen", "language": "de", "licence_mode": "reference", "disciplines": ["acoustics"], "verification": "to_verify"},
+    {
+      "country": "DE", "issuing_body": "DIN", "code": "DIN EN 1992-1-1", "edition": "2011-01", "title": "Eurocode 2: Bemessung und Konstruktion von Stahlbeton- und Spannbetontragwerken - Teil 1-1: Allgemeine Bemessungsregeln und Regeln für den Hochbau",
+      "language": "de", "licence_mode": "summary", "disciplines": ["structural", "concrete"], "verification": "to_verify",
+      "clauses": [
+        {"number": "4", "title": "Dauerhaftigkeit und Betondeckung", "summary": "Expositionsklassen und Mindestbetondeckung der Bewehrung für Verbund und Dauerhaftigkeit."},
+        {"number": "7", "title": "Nachweise in den Grenzzuständen der Gebrauchstauglichkeit (GZG)", "summary": "Spannungsbegrenzung, Begrenzung der Rissbreiten und der Verformungen."},
+        {"number": "8", "title": "Allgemeine Bewehrungsregeln", "summary": "Stababstände, Biegerollendurchmesser, Verankerung und Übergreifungsstöße der Bewehrung."},
+        {"number": "9", "title": "Konstruktionsregeln", "summary": "Mindest- und Höchstbewehrung von Balken, Platten, Stützen und Wänden."}
+      ]
+    },
+    {"country": "DE", "issuing_body": "DVA", "code": "VOB/B", "edition": "2016", "title": "Vergabe- und Vertragsordnung für Bauleistungen - Teil B: Allgemeine Vertragsbedingungen für die Ausführung von Bauleistungen", "language": "de", "licence_mode": "reference", "disciplines": ["contract"], "verification": "verified"},
+    {"country": "DE", "issuing_body": "Bundesrepublik Deutschland", "code": "GEG", "edition": "2020", "title": "Gebäudeenergiegesetz", "language": "de", "licence_mode": "reference", "disciplines": ["energy"], "source_url": "https://www.gesetze-im-internet.de/geg/", "verification": "to_verify"}
+  ]
+}

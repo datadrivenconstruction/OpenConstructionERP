@@ -3124,5 +3124,23 @@
       "fail": "O elemento hospedeiro tem resistência ao fogo ({rating}) mas não está prevista selagem corta-fogo.",
       "suggestion": "Assinale que a abertura precisa de selagem corta-fogo e indique o sistema."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} está declarado como aplicável a este projeto, mas já não está em vigor (substituído por {successor}).",
+      "suggestion": "Selecione a edição em vigor nas definições de normas do projeto ou registe porque a edição anterior ainda se aplica."
+    },
+    "superseded_reference": {
+      "fail": "Um registo do tipo {record} cita {citation}, de uma norma que já não está em vigor (substituída por {successor}).",
+      "suggestion": "Verifique a cláusula na edição em vigor e atualize a referência."
+    },
+    "unverified_reference": {
+      "fail": "{citation} provém de dados de exemplo ainda não conferidos com o texto publicado.",
+      "suggestion": "Confira o número e o título com a edição oficial antes de confiar neles."
+    },
+    "effective_dates": {
+      "fail": "{document} deixa de se aplicar em {end}, antes de entrar em vigor em {start}.",
+      "suggestion": "Corrija as datas de vigência do documento."
+    }
   }
 }

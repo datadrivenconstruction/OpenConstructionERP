@@ -1,0 +1,79 @@
+{
+  "format": "oe-norms-pack/1",
+  "preset": "iso19650",
+  "label": "ISO 19650 information management (generic)",
+  "countries": ["INT"],
+  "licence_note": "Titles, numbers and summaries written for this pack only. The standard text is copyrighted by ISO; buy it from ISO or your national body and import it only if your licence allows.",
+  "documents": [
+    {
+      "country": "INT",
+      "issuing_body": "ISO",
+      "code": "ISO 19650-1",
+      "edition": "2018",
+      "title": "Organization and digitization of information about buildings and civil engineering works, including BIM - Information management using building information modelling - Part 1: Concepts and principles",
+      "language": "en",
+      "licence_mode": "summary",
+      "disciplines": ["information_management"],
+      "verification": "to_verify",
+      "clauses": [
+        {"number": "3", "title": "Terms, definitions and abbreviated terms", "summary": "Vocabulary used across the ISO 19650 series: appointing party, lead appointed party, information model, common data environment."},
+        {"number": "12", "title": "Common data environment (CDE) solution and workflow", "summary": "Information containers move through work in progress, shared, published and archived states inside a common data environment."}
+      ]
+    },
+    {
+      "country": "INT",
+      "issuing_body": "ISO",
+      "code": "ISO 19650-2",
+      "edition": "2018",
+      "title": "Organization and digitization of information about buildings and civil engineering works, including BIM - Information management using building information modelling - Part 2: Delivery phase of the assets",
+      "language": "en",
+      "licence_mode": "summary",
+      "disciplines": ["information_management"],
+      "verification": "to_verify",
+      "clauses": [
+        {"number": "5", "title": "Information management process during the delivery phase of assets", "summary": "The eight activities from assessment and need to project close-out."},
+        {"number": "5.1", "title": "Assessment and need", "summary": "The appointing party sets information requirements, standards, methods and the project information protocol."},
+        {"number": "5.2", "title": "Invitation to tender", "summary": "Exchange information requirements and reference information are issued to prospective lead appointed parties."},
+        {"number": "5.3", "title": "Tender response", "summary": "Prospective delivery teams state their BIM execution plan and capability."},
+        {"number": "5.4", "title": "Appointment", "summary": "The delivery team confirms the BIM execution plan and the master information delivery plan."},
+        {"number": "5.5", "title": "Mobilization", "summary": "Resources, IT and the common data environment are tested before production starts."},
+        {"number": "5.6", "title": "Collaborative production of information", "summary": "Information is produced, checked and shared in the common data environment."},
+        {"number": "5.7", "title": "Information model delivery", "summary": "The lead appointed party authorizes and the appointing party accepts the information model."},
+        {"number": "5.8", "title": "Project close-out", "summary": "The project information model is archived and lessons learnt are captured."}
+      ]
+    },
+    {
+      "country": "INT",
+      "issuing_body": "ISO",
+      "code": "ISO 19650-3",
+      "edition": "2020",
+      "title": "Organization and digitization of information about buildings and civil engineering works, including BIM - Information management using building information modelling - Part 3: Operational phase of the assets",
+      "language": "en",
+      "licence_mode": "reference",
+      "disciplines": ["information_management", "facility_management"],
+      "verification": "verified"
+    },
+    {
+      "country": "INT",
+      "issuing_body": "ISO",
+      "code": "ISO 19650-4",
+      "edition": "2022",
+      "title": "Organization and digitization of information about buildings and civil engineering works, including BIM - Information management using building information modelling - Part 4: Information exchange",
+      "language": "en",
+      "licence_mode": "reference",
+      "disciplines": ["information_management"],
+      "verification": "verified"
+    },
+    {
+      "country": "INT",
+      "issuing_body": "ISO",
+      "code": "ISO 19650-5",
+      "edition": "2020",
+      "title": "Organization and digitization of information about buildings and civil engineering works, including BIM - Information management using building information modelling - Part 5: Security-minded approach to information management",
+      "language": "en",
+      "licence_mode": "reference",
+      "disciplines": ["information_management", "security"],
+      "verification": "verified"
+    }
+  ]
+}

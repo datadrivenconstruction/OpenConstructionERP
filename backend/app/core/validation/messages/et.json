@@ -3124,5 +3124,23 @@
       "fail": "Kandval elemendil on tulepüsivus ({rating}), kuid tuletõket pole ette nähtud.",
       "suggestion": "Märkige, et ava vajab tuletõket, ja nimetage süsteem."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} on projektis märgitud kohaldatavaks, kuid see ei kehti enam (asendaja: {successor}).",
+      "suggestion": "Valige projekti normiseadetes kehtiv väljaanne või märkige, miks vanem väljaanne endiselt kehtib."
+    },
+    "superseded_reference": {
+      "fail": "Tüübi {record} kirje viitab punktile {citation} normist, mis enam ei kehti (asendaja: {successor}).",
+      "suggestion": "Kontrollige punkti kehtivas väljaandes ja uuendage viidet."
+    },
+    "unverified_reference": {
+      "fail": "{citation} pärineb näidisandmetest, mida pole veel avaldatud tekstiga võrreldud.",
+      "suggestion": "Enne neile tuginemist kontrollige numbrit ja pealkirja ametliku väljaande järgi."
+    },
+    "effective_dates": {
+      "fail": "{document} lõpetab kehtimise {end}, enne kehtima hakkamist {start}.",
+      "suggestion": "Parandage dokumendi kehtivuskuupäevad."
+    }
   }
 }

@@ -3134,5 +3134,23 @@
       "fail": "Das Wirtsbauteil hat eine Feuerwiderstandsklasse ({rating}), aber es ist keine Brandschutzabschottung vorgesehen.",
       "suggestion": "Kennzeichnen Sie die Öffnung als abschottungspflichtig und nennen Sie das Abschottungssystem."
     }
+  },
+  "norms_registry": {
+    "superseded_selected": {
+      "fail": "{document} ist für dieses Projekt als anzuwenden erklärt, gilt aber nicht mehr (ersetzt durch {successor}).",
+      "suggestion": "Wählen Sie in den Normeinstellungen des Projekts die gültige Ausgabe oder halten Sie fest, warum die ältere Ausgabe weiter gilt."
+    },
+    "superseded_reference": {
+      "fail": "Ein Datensatz vom Typ {record} zitiert {citation} aus einer nicht mehr gültigen Norm (ersetzt durch {successor}).",
+      "suggestion": "Prüfen Sie den Abschnitt in der gültigen Ausgabe und aktualisieren Sie den Verweis."
+    },
+    "unverified_reference": {
+      "fail": "{citation} stammt aus Beispieldaten, die noch nicht mit dem veröffentlichten Text abgeglichen sind.",
+      "suggestion": "Prüfen Sie Nummer und Titel anhand der amtlichen Ausgabe, bevor Sie sich darauf stützen."
+    },
+    "effective_dates": {
+      "fail": "{document} endet am {end}, bevor es am {start} beginnt.",
+      "suggestion": "Korrigieren Sie die Geltungsdaten des Dokuments."
+    }
   }
 }
