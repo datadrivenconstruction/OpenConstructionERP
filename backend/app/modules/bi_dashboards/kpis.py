@@ -4214,6 +4214,27 @@ _ISSUE_SOURCE_MODULES = ["issues", "punchlist", "ncr", "rfi", "inspections", "cl
 _ISSUE_PORTFOLIO_CAP = 200
 
 
+async def _issue_kpi_viewer(session: AsyncSession, viewer_cls: Any) -> Any:
+    """The register reader for a KPI: the requesting user's role, so a source they
+    may not read is not counted; a system run outside a request reads as admin."""
+    from app.core.audit_log import get_audit_context
+
+    ctx = get_audit_context()
+    actor = ctx.actor_id if ctx is not None else None
+    if not actor:
+        return viewer_cls()
+    try:
+        from app.modules.users.models import User
+
+        user = await session.get(User, uuid.UUID(str(actor)))
+    except Exception:
+        logger.exception("issues KPI: viewer lookup failed")
+        return None
+    if user is None:
+        return None
+    return viewer_cls(user_id=str(user.id), role=str(user.role or ""))
+
+
 async def _issue_register_totals(
     session: AsyncSession,
     project_id: uuid.UUID | None,
@@ -4246,9 +4267,12 @@ async def _issue_register_totals(
         slot["closed"] += k.closed
         slot["days"] += (k.avg_days_to_close or 0) * k.closed
 
+    viewer = await _issue_kpi_viewer(session, issues_svc.Viewer)
+    if viewer is None:
+        return None
     for pid in project_ids:
         try:
-            res = await issues_svc.kpis(session, pid, issues_svc.Viewer())
+            res = await issues_svc.kpis(session, pid, viewer)
         except Exception:
             logger.exception("issues KPI: project %s failed", pid)
             continue

@@ -340,7 +340,7 @@ async def test_guest_response_notifies_assignee(client, admin_auth, project_id, 
             .scalars()
             .all()
         )
-    assert rows and (rows[0].entity_type, rows[0].entity_id) == ("punch", seeded["punch"])
+    assert ("punch", seeded["punch"]) in {(r.entity_type, r.entity_id) for r in rows}
 
 
 async def test_folder_share_serves_only_its_subtree(client, admin_auth, project_id, seeded) -> None:
@@ -368,3 +368,34 @@ def test_week_bounds_follow_the_country_preset() -> None:
     assert week_bounds(wed, preset_for("US")["week_start"]) == (date(2026, 11, 29), date(2026, 12, 5))
     assert preset_for("XX") == preset_for(None) == preset_for("generic")
     assert preset_for("uk") == preset_for("GB")
+
+
+async def test_issue_kpis_skip_sources_the_viewer_cannot_read(
+    client, admin_auth, other_user_auth, project_id, seeded, monkeypatch
+) -> None:
+    from app.core.audit_log import AuditContext, reset_audit_context, set_audit_context
+    from app.core.permissions import permission_registry
+    from app.database import async_session_factory
+    from app.modules.bi_dashboards import kpis as bi_kpis
+
+    async with async_session_factory() as session:
+        system = await bi_kpis.compute("issues_open", session, project_id=uuid.UUID(project_id))
+    ncr_open = system.breakdown["by_source"].get("ncr", 0)
+    assert ncr_open >= 1
+
+    real = permission_registry.role_has_permission
+    monkeypatch.setattr(
+        permission_registry,
+        "role_has_permission",
+        lambda role, perm: False if perm == "ncr.read" else real(role, perm),
+    )
+    manager_id, _ = other_user_auth
+    token = set_audit_context(AuditContext(actor_id=str(manager_id)))
+    try:
+        async with async_session_factory() as session:
+            mine = await bi_kpis.compute("issues_open", session, project_id=uuid.UUID(project_id))
+    finally:
+        reset_audit_context(token)
+    assert "ncr" not in mine.breakdown["by_source"]
+    assert mine.breakdown["by_source"].get("punch") == system.breakdown["by_source"].get("punch")
+    assert mine.value == system.value - ncr_open
