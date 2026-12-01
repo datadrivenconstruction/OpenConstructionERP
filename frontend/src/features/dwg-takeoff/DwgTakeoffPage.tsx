@@ -3678,11 +3678,10 @@ export function DwgTakeoffPage() {
               filename={selectedDrawingFromList?.filename || ''}
               converterAvailable={!!offlineReadiness?.converter_available}
               onConverted={() => {
-                // The converter just installed. Re-upload semantics match the
-                // error card: the backend has no in-place reconvert endpoint,
-                // so the user re-picks the file (or a fresh one) and the new
-                // upload runs through the now-present converter.
-                if (selectedDrawingId) deleteMutation.mutate(selectedDrawingId);
+                // The converter just installed. The backend has no in-place
+                // reconvert endpoint, so the user re-picks the file. The old
+                // row is kept: deleting it would also delete every earlier
+                // version of the drawing, which only the confirmed Delete may do.
                 setShowUpload(true);
               }}
               onUploadAnother={() => setShowUpload(true)}
@@ -3705,11 +3704,9 @@ export function DwgTakeoffPage() {
               errorCode={drawingErrorCode}
               converterError={drawingConverterError}
               onRetry={() => {
-                // Backend has no reconvert endpoint; "retry" means
-                // delete the failed row and reopen the upload modal
-                // so the user can pick the file again (or pick a
-                // different one).
-                if (selectedDrawingId) deleteMutation.mutate(selectedDrawingId);
+                // Backend has no reconvert endpoint; "retry" reopens the upload
+                // modal. The failed row is kept: deleting it would also delete
+                // every earlier version of the drawing without asking.
                 setShowUpload(true);
               }}
               onDelete={() => setConfirmDeleteId(selectedDrawingId)}
