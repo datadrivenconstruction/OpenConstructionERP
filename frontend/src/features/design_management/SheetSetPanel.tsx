@@ -94,6 +94,29 @@ export function CompletenessBadge({ t, line }: { t: TFn; line: Deliverable }) {
   );
 }
 
+/** In the release list: whether the packages this release covers are complete. */
+export function ReleaseCompletenessBadge({ projectId, releaseId }: { projectId: string; releaseId: string }) {
+  const { t: rawT } = useTranslation();
+  const t = rawT as TFn;
+  const { data } = useQuery({
+    queryKey: designKeys.list(projectId, `release-completeness-${releaseId}`),
+    queryFn: () => getReleaseCompleteness(projectId, releaseId),
+  });
+  if (!data || data.mode === 'off' || data.packages.length === 0) return null;
+  if (data.incomplete.length === 0) {
+    return (
+      <ToneBadge tone="success" testId="release-completeness-badge">
+        {ui(t, 'design.ui.sheets.verdict.complete')}
+      </ToneBadge>
+    );
+  }
+  return (
+    <ToneBadge tone="warning" testId="release-completeness-badge">
+      {ui(t, 'design.ui.issue.incomplete', { codes: data.incomplete.map((p) => p.code).join(', ') })}
+    </ToneBadge>
+  );
+}
+
 /** In the issue dialog: the packages this release would ship short, and whether that blocks it. */
 export function ReleaseCompletenessNote({ projectId, releaseId }: { projectId: string; releaseId: string }) {
   const { t: rawT } = useTranslation();

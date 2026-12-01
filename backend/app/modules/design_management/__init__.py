@@ -20,6 +20,7 @@ async def on_startup() -> None:
     from app.modules.design_management.events import (
         register_design_subscribers,
         register_issue_checker,
+        register_late_sweep,
         register_numbering_hook,
     )
     from app.modules.design_management.evidence import register_gate_evidence
@@ -36,3 +37,4 @@ async def on_startup() -> None:
     register_gate_evidence()
     register_numbering_hook()
     register_issue_checker()
+    register_late_sweep()

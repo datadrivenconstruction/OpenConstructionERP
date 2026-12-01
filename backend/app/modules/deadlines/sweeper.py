@@ -65,6 +65,16 @@ from app.modules.users.models import User
 
 logger = logging.getLogger(__name__)
 
+#: Date-driven upkeep other modules run on the sweeper's clock: ``(session, now)``.
+SweepHook = Callable[[AsyncSession, datetime], Awaitable[None]]
+_SWEEP_HOOKS: dict[str, SweepHook] = {}
+
+
+def register_sweep_hook(name: str, hook: SweepHook) -> None:
+    """Run ``hook`` on every sweep tick, in its own savepoint; re-registering a name replaces it."""
+    _SWEEP_HOOKS[name] = hook
+
+
 # Deadlines are day-grained, so an hourly cadence is ample and cheaper than the
 # approval SLA's 30-minute tick.
 POLL_INTERVAL_SECONDS = 3600
@@ -626,6 +636,12 @@ async def sweep_overdue(session: AsyncSession, *, now: datetime | None = None) -
             await deadlines_service.heal_stale_plan_forecasts(session)
     except Exception:
         logger.exception("Payment-plan forecast heal failed")
+    for name, hook in list(_SWEEP_HOOKS.items()):
+        try:
+            async with session.begin_nested():
+                await hook(session, now)
+        except Exception:
+            logger.exception("Sweep hook %s failed", name)
     actioned = 0
     for item in overdue:
         if item.days_overdue > ESCALATE_GRACE_DAYS + NUDGE_HORIZON_DAYS:

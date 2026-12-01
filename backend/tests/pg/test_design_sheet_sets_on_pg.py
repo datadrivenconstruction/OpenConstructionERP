@@ -254,3 +254,31 @@ async def test_the_kpis_count_complete_packages_and_missing_sheets(world: Design
     assert (pct.value, pct.breakdown) == (50, {"packages": 2, "complete": 1})
     assert missing.value == 3
     assert nobody.value == 0
+
+
+async def test_the_daily_sweep_marks_sheets_late_once_their_date_passes(world: DesignWorld) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from app.modules.deadlines import sweeper
+    from app.modules.design_management import events
+
+    assert "design_management.late_sheets" in sweeper._SWEEP_HOOKS
+    did = await _package(world, "DL-1")
+    async with world.factory() as s:
+        await SheetSetService(s).add_sheet(
+            world.project_id, did, {"code": "001", "due_date": "2099-01-10"}, actor_id=world.editor
+        )
+        await s.commit()
+    async with world.factory() as s:
+        assert (await s.get(DesignDeliverable, did)).completeness["late"] == []
+    events._LATE_SWEPT_ON.clear()
+    later = datetime(2099, 1, 11, 6, tzinfo=UTC)
+    async with world.factory() as s:
+        await events.refresh_late_sheets(s, later)
+        await s.commit()
+    async with world.factory() as s:
+        assert (await s.get(DesignDeliverable, did)).completeness["late"] == ["001"]
+    # Same day again: nothing re-evaluated.
+    assert events._LATE_SWEPT_ON["day"] == later.date()
+    async with world.factory() as s:
+        await events.refresh_late_sheets(s, later + timedelta(hours=1))

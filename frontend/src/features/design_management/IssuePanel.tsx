@@ -53,7 +53,7 @@ import { FormDialog, flag, list, str, type FieldOption, type FieldSpec, type For
 import { refusalText, useDesignAction, useDesignList, useDesignOptions } from './hooks';
 import { DIST_FORMAT, PURPOSE, RELEASE_STATE, errorText, phaseName, ui, uiCount, vocab, vocabOptions, type TFn } from './labels';
 import { STEP_LABEL, offered, changedFields, filledFields, recipientName, releasable, wholeNumber } from './rules';
-import { ReleaseCompletenessNote } from './SheetSetPanel';
+import { ReleaseCompletenessBadge, ReleaseCompletenessNote } from './SheetSetPanel';
 
 type Dialog =
   | { kind: 'release'; release: Release | null }
@@ -239,6 +239,7 @@ export function IssuePanel({ ctx }: { ctx: DesignContext }) {
                 <ToneBadge tone={RELEASE_TONE[release.state]}>{vocab(t, RELEASE_STATE, release.state)}</ToneBadge>
                 <span className="text-xs text-content-secondary">{vocab(t, PURPOSE, release.purpose)}</span>
                 <span className="text-xs text-content-secondary">{uiCount(t, 'design.ui.issue.revision_count', release.revision_ids.length)}</span>
+                {(release.state === 'draft' || release.state === 'ready') && <ReleaseCompletenessBadge projectId={ctx.projectId} releaseId={release.id} />}
                 {release.state === 'ready' && release.approval_status && release.approval_status !== 'none' && (
                   <ToneBadge tone={APPROVAL_TONE[release.approval_status]} testId="release-approval">
                     {ui(t, APPROVAL_STATUS[release.approval_status])}

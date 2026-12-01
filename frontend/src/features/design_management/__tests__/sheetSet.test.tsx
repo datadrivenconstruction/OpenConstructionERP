@@ -18,7 +18,13 @@ vi.mock('../api', async (importOriginal) => {
 
 import * as api from '../api';
 import type { CompletenessSummary, PackageSheets, SheetResult } from '../api';
-import { CompletenessBadge, ReleaseCompletenessNote, SheetSetPanel, completenessHeadline } from '../SheetSetPanel';
+import {
+  CompletenessBadge,
+  ReleaseCompletenessBadge,
+  ReleaseCompletenessNote,
+  SheetSetPanel,
+  completenessHeadline,
+} from '../SheetSetPanel';
 import { context, deliverable } from './fixtures';
 import { enT } from './i18nMock';
 
@@ -140,5 +146,20 @@ describe('ReleaseCompletenessNote', () => {
     wrap(<ReleaseCompletenessNote projectId="p1" releaseId="r2" />);
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryByTestId('release-completeness')).toBeNull();
+  });
+});
+
+describe('ReleaseCompletenessBadge', () => {
+  it('marks a release complete or names its incomplete packages', async () => {
+    const pkg = { ...summary(), deliverable_id: 'd1', code: 'DL-001', title: 'Permit drawings' };
+    mocked.getReleaseCompleteness.mockResolvedValue({ mode: 'warn', packages: [pkg], incomplete: [pkg] });
+    wrap(<ReleaseCompletenessBadge projectId="p1" releaseId="r1" />);
+    expect(await screen.findByTestId('release-completeness-badge')).toHaveTextContent('Incomplete packages: DL-001');
+    cleanup();
+
+    const done = { ...pkg, state: 'complete' as const, missing: [] };
+    mocked.getReleaseCompleteness.mockResolvedValue({ mode: 'warn', packages: [done], incomplete: [] });
+    wrap(<ReleaseCompletenessBadge projectId="p1" releaseId="r2" />);
+    expect(await screen.findByTestId('release-completeness-badge')).toHaveTextContent('Complete');
   });
 });

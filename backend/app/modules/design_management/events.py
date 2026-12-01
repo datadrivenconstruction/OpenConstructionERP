@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -189,6 +190,32 @@ async def completeness_issue_checker(session: Any, project_id: uuid.UUID, revisi
         )
         for p in result["incomplete"]
     ]
+
+
+_LATE_SWEPT_ON: dict[str, date] = {}
+
+
+async def refresh_late_sheets(session, now: datetime) -> None:
+    """Once a day, re-evaluate projects with a sheet due by today so the cached ``late`` and the KPI follow the calendar."""
+    day = now.date()
+    if _LATE_SWEPT_ON.get("day") == day:
+        return
+    from app.modules.design_management.models import DesignExpectedSheet
+    from app.modules.design_management.sheets import SheetSetService
+
+    stmt = select(DesignExpectedSheet.project_id).where(DesignExpectedSheet.due_date <= day.isoformat()).distinct()
+    for project_id in (await session.execute(stmt)).scalars().all():
+        async with session.begin_nested():
+            await SheetSetService(session).refresh(project_id, today=day)
+    _LATE_SWEPT_ON["day"] = day
+
+
+def register_late_sweep() -> None:
+    try:
+        from app.modules.deadlines.sweeper import register_sweep_hook
+    except ImportError:  # deadlines module not installed
+        return
+    register_sweep_hook("design_management.late_sheets", refresh_late_sheets)
 
 
 def register_issue_checker() -> None:
