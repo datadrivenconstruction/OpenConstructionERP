@@ -3304,8 +3304,8 @@ class ProcurementService:
         and their line items, then hands the arithmetic to the pure
         :func:`app.modules.procurement.otif.compute_project_delivery_performance`
         helper. Promised date is the PO ``delivery_date``; received date is the
-        goods-receipt ``receipt_date``; ordered and received quantities are
-        summed per receipt from its line items. Only confirmed receipts count -
+        goods-receipt ``receipt_date``; ordered and accepted (received minus
+        rejected) quantities are summed per receipt from its line items. Only confirmed receipts count -
         a draft receipt is not yet an accepted delivery. Vendor display names
         are left to the router (the same lookup the PO list uses).
         """
@@ -3352,13 +3352,15 @@ class ProcurementService:
                             GoodsReceiptItem.receipt_id,
                             GoodsReceiptItem.quantity_ordered,
                             GoodsReceiptItem.quantity_received,
+                            GoodsReceiptItem.quantity_rejected,
                         ).where(GoodsReceiptItem.receipt_id.in_(gr_ids))
                     )
                 ).all()
-                for receipt_id, ordered_raw, received_raw in item_rows:
+                # "In full" counts accepted goods: what was rejected is not delivered.
+                for receipt_id, ordered_raw, received_raw, rejected_raw in item_rows:
                     ordered_by_gr[receipt_id] = ordered_by_gr.get(receipt_id, Decimal("0")) + _to_decimal(ordered_raw)
-                    received_by_gr[receipt_id] = received_by_gr.get(receipt_id, Decimal("0")) + _to_decimal(
-                        received_raw
+                    received_by_gr[receipt_id] = received_by_gr.get(receipt_id, Decimal("0")) + accepted_quantity(
+                        received_raw, rejected_raw
                     )
 
             for gr_id, gr_po_id, receipt_date in gr_rows:
