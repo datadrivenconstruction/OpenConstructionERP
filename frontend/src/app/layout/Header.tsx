@@ -281,6 +281,7 @@ export const TITLE_I18N_MAP: Record<string, string> = {
   'Capacity Planning': 'nav.capacity_planning',
   'Resource Leveling': 'nav.resource_leveling',
   'Progress': 'nav.progress',
+  'Progress by zone': 'nav.progress_zones',
   'Construction Control': 'construction_control.title',
   // Field & site
   'Field Time': 'nav.field_time',

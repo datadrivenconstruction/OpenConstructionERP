@@ -193,6 +193,9 @@ const PlanRoomPage = lazy(() =>
 const ProgressPage = lazy(() =>
   import('@/features/progress/ProgressPage').then((m) => ({ default: m.ProgressPage }))
 );
+const LocationsPage = lazy(() =>
+  import('@/features/locations/LocationsPage').then((m) => ({ default: m.LocationsPage }))
+);
 const CloseoutPage = lazy(() => import('@/features/closeout/CloseoutPage'));
 const InboxPage = lazy(() =>
   import('@/features/inbox').then((m) => ({ default: m.InboxPage })),
@@ -1519,6 +1522,7 @@ export default function App() {
         <Route path="/plan-room" element={<P title="Plan Room"><PlanRoomPage /></P>} />
         <Route path="/drawing-compare" element={<P title="Revision Compare"><DrawingComparePage /></P>} />
         <Route path="/progress" element={<P title="Progress"><ProgressPage /></P>} />
+        <Route path="/progress/zones" element={<P title="Progress by zone"><LocationsPage /></P>} />
         <Route path="/assets" element={<P title="Asset Register"><AssetsPage /></P>} />
         <Route path="/bim/:modelId" element={<P title="BIM Viewer"><BIMPage /></P>} />
         <Route path="/projects/:projectId/bim" element={<P title="BIM Viewer"><BIMPage /></P>} />

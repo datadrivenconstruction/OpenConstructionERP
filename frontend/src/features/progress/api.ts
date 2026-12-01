@@ -193,6 +193,8 @@ export interface ProgressEntryCreate {
   /** Percent in [0, 100]; the server rejects anything outside it. */
   percent_complete: number;
   notes?: string | null;
+  /** Project location (zone) the reading is for; routed through progress by zone. */
+  location_id?: string | null;
 }
 
 /** The stored observation, as echoed back. */
