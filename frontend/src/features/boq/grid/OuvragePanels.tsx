@@ -6,7 +6,7 @@
  * with its element count that opens {@link SectionElementsPopover}; a line
  * opens {@link InheritQuantityPopover}, the formula panel in inherit mode.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -17,6 +17,7 @@ import type { QuantityLink } from '../api';
 import { LinkedFormulaPanel, invalidateAfterQuantityWrite } from './LinkedFormulaPanel';
 import type { FormulaElementInput } from './formula/linkedFormula';
 import type { LinkWarning } from './formula/ouvrage';
+import { placePopover } from './popoverPlacement';
 
 /** Elements of a position with their sidecar rows merged in, as the formula panel reads them. */
 export function useFormulaElements(modelId: string | null | undefined, elementIds: string[]) {
@@ -81,13 +82,32 @@ function AnchoredPopover({
       document.removeEventListener('mousedown', onDown);
     };
   }, [onClose]);
-  const left = Math.max(8, Math.min(anchorRect.left, window.innerWidth - width - 8));
-  const top = Math.min(anchorRect.bottom + 4, Math.max(8, window.innerHeight - 420));
+  const [height, setHeight] = useState(420);
+  const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      setHeight(el.scrollHeight);
+      setViewport({ width: window.innerWidth, height: window.innerHeight });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    // The panel grows once the elements load.
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    return () => {
+      window.removeEventListener('resize', measure);
+      ro?.disconnect();
+    };
+  }, []);
+  const effectiveWidth = Math.min(width, viewport.width - 16);
+  const { top, left, maxHeight } = placePopover(anchorRect, height, viewport, effectiveWidth);
   return createPortal(
     <div
       ref={ref}
-      style={{ position: 'fixed', top, left, width }}
-      className="z-popover max-h-[70vh] overflow-y-auto rounded-lg border border-border-light bg-surface-elevated shadow-xl"
+      style={{ position: 'fixed', top, left, width: effectiveWidth, maxHeight }}
+      className="z-popover overflow-y-auto rounded-lg border border-border-light bg-surface-elevated shadow-xl"
       data-testid={testId}
       onClick={(e) => e.stopPropagation()}
     >
@@ -153,7 +173,7 @@ export function InheritQuantityPopover({
   const { formulaElements, loading } = useFormulaElements(section.cad_model_id, section.cad_element_ids);
   const sectionLabel = `${section.ordinal ?? ''} ${section.description ?? ''}`.trim();
   return (
-    <AnchoredPopover anchorRect={anchorRect} onClose={onClose} width={360} testId="inherit-quantity-popover">
+    <AnchoredPopover anchorRect={anchorRect} onClose={onClose} width={440} testId="inherit-quantity-popover">
       <div className="flex items-center justify-between border-b border-border-light px-3 py-2">
         <span className="text-xs font-semibold text-content-primary">
           {t('boq.ouvrage_take_from_section', { defaultValue: 'Take the quantity from the section' })}

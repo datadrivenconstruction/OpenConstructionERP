@@ -195,7 +195,7 @@ export function LinkedFormulaPanel({
           data-testid="formula-input"
         />
       </label>
-      <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto" data-testid="formula-chips">
+      <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto rounded border border-border-light p-1" data-testid="formula-chips">
         {chips.length === 0 && (
           <span className="text-content-tertiary">
             {t('boq.formula_no_vars', { defaultValue: 'No numeric properties on the linked elements' })}
@@ -217,9 +217,9 @@ export function LinkedFormulaPanel({
         <ul className="flex flex-col gap-1" data-testid="formula-coverage">
           {coverage.map((c) => (
             <li key={c.name} className="flex items-center gap-2">
-              <span className="w-24 truncate font-mono" title={c.name}>{c.name}</span>
+              <span className="w-28 shrink-0 truncate font-mono" title={c.name}>{c.name}</span>
               <span
-                className={`w-28 shrink-0 ${
+                className={`min-w-0 flex-1 ${
                   c.imposed !== null
                     ? 'text-content-tertiary line-through'
                     : c.fromModel < c.total
@@ -245,7 +245,7 @@ export function LinkedFormulaPanel({
                   defaultValue: 'Impose a value for {{name}} on every element',
                   name: c.name,
                 })}
-                className={`oe-input-sm w-20 font-mono ${
+                className={`oe-input-sm w-28 shrink-0 font-mono ${
                   (imposedText[c.name] ?? '').trim() !== '' && c.imposed === null ? 'border-semantic-error' : ''
                 }`}
                 data-testid={`formula-impose-${c.name}`}
@@ -254,7 +254,7 @@ export function LinkedFormulaPanel({
           ))}
         </ul>
       )}
-      <label className="flex items-center gap-2 text-content-secondary">
+      <label className="flex items-center gap-2 whitespace-nowrap text-content-secondary">
         {t('boq.formula_aggregation', { defaultValue: 'Combine elements' })}
         <select
           value={agg}
@@ -262,7 +262,7 @@ export function LinkedFormulaPanel({
             setAgg(e.target.value as QuantityAggregation);
             setPending(null);
           }}
-          className="oe-select-sm"
+          className="oe-select-sm min-w-0 flex-1"
           data-testid="formula-agg"
         >
           {AGGREGATIONS.map((a) => (
