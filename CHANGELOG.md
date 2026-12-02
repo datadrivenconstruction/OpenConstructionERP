@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
+## [20.7.0] - 2026-12-02
+
+A full ISO 19650 common data environment and site-control workflow: organisations with private work in progress, naming masks, an issues register across every source, building codes you can cite, site notices, zones and progress, openings, federation, and signed links.
+
+### Added
+
+- Project organisations with task-team work in progress: a container stays private to its organisation until it is shared, in lists, search, dashboards and the issues register.
+- Structured document naming masks per project and folder, with suggestions when an upload is refused and a naming compliance figure.
+- A server-side issues register that gathers punch items, NCRs, RFIs, inspections, clashes, BCF topics, opening requests and site notices, with saved views, export and guest links.
+- Issue anchors: pin a record onto a drawing sheet or a model and open it from either side.
+- A clause-level registry of building codes and standards with search, and citations from NCR, inspection and punch item details.
+- Site instructions and notices built from country presets, drafted from site photos with cited clauses, issued as PDF or Word and filed in the CDE.
+- A project location tree shared by records, zones drawn over plan sheets, the location at a point on a sheet filled into pinned punch items, and progress by zone in plan, 3D and table views.
+- An opening and penetration request register with clash hand-off.
+- Expected sheet sets per design package with a completeness check and late-sheet refresh.
+- 360 panorama detection, dated site walks on plans and comparison across dates.
+- A versioned federation workspace for model coordination with update notices, validation rules and coordination figures.
+- Document tables: extract tables to Excel, upload them back as a new version, and push rows into a draft material requisition.
+- Project rules read by every assistant, with a document controller in the catalogue.
+- Issued meeting minutes are filed as a CDE document revision.
+- Grouped event digests to mail and chat messengers, in every language.
+- Signed, expiring file links for local and S3 storage, and folder share links.
+- Optional SAML 2.0 sign-in.
+- Dashboard widget registry, project dashboard templates, scheduled PDF snapshots and site-control and CDE figures.
+- Word output beside PDF for document templates.
+
+### Changed
+
+- New list endpoints return pages with a total, and share-link downloads go through a signed link instead of carrying the password.
+- Overdue sweeps now cover NCR, clash, BCF and issue tasks.
+
 ## [20.6.2] - 2026-11-30
 
 The schedule end date is right again, and every "show in model" link opens the model on the linked elements.

@@ -67,6 +67,13 @@ const UNRELEASED: ChangelogEntry | null = null;
 // carry the long form and are left alone as the record of what shipped.
 const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '20.7.0',
+    date: '2026-12-02',
+    tag: 'NEW',
+    summary:
+      'A full common data environment for site and design teams: organisations with private work in progress, naming masks, one issues register for every source, citable building codes, site notices, zones with progress, opening requests and model federation. Files are shared through signed links, and SAML sign-in is optional.',
+  },
+  {
     version: '20.6.2',
     date: '2026-11-30',
     tag: 'FIX',
