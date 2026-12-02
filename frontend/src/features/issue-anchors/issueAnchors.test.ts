@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parseIssueRef, sheetPinLink } from './api';
+import { attachLink, ndcToScreen, toViewerFrame } from './anchorGeometry';
 import { CLOSED_COLOR, KIND_META, issueColor, isAnchorKind } from './issueKinds';
 import { pinColor, pinLayer } from '../plan-room/layers';
 import type { OverlayPin } from '../plan-room/api';
@@ -54,7 +55,6 @@ describe('anchored deep links and model projection', () => {
   });
 
   it('maps Z-up model points into the viewer frame and NDC to pixels', async () => {
-    const { toViewerFrame, ndcToScreen } = await import('./IssueMarkersLayer');
     expect(toViewerFrame({ x: 1, y: 2, z: 3 })).toEqual({ x: 1, y: 3, z: -2 });
     expect(ndcToScreen({ x: 0, y: 0, z: 0.5 }, 200, 100)).toEqual({ x: 100, y: 50 });
     expect(ndcToScreen({ x: 0, y: 0, z: 1.5 }, 200, 100)).toBeNull();
@@ -63,7 +63,6 @@ describe('anchored deep links and model projection', () => {
 
 describe('pinning an existing record', () => {
   it('builds the plan room attach link', async () => {
-    const { attachLink } = await import('./PinToSheetButton');
     expect(attachLink('ncr', 'n9')).toBe('/plan-room?attach=ncr%3An9');
     expect(attachLink('task', 't1', 'd7')).toBe('/plan-room?attach=task%3At1&doc=d7');
   });

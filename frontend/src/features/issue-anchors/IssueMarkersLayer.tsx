@@ -18,6 +18,7 @@ import { Button } from '@/shared/ui';
 import { fetchModelMarkers, type AnchoredRecord, type ModelMarker, type Vec3 } from './api';
 import { CreateAnchoredIssueModal } from './CreateAnchoredIssueModal';
 import { KIND_META, MODEL_KINDS, issueColor } from './issueKinds';
+import { toViewerFrame, ndcToScreen } from './anchorGeometry';
 
 interface ViewerBridge {
   getViewpoint: () => { position: Vec3; target: Vec3 } | null;
@@ -30,16 +31,6 @@ function bridge(): ViewerBridge | undefined {
   return (window as unknown as { __oeBim?: ViewerBridge }).__oeBim;
 }
 
-/** Canonical Z-up model point to the viewer's Y-up frame (same rule as the clash focus). */
-export function toViewerFrame(p: Vec3): Vec3 {
-  return { x: p.x, y: p.z, z: -p.y };
-}
-
-/** Normalised device coordinates to pixels inside a `w` x `h` box; null when behind the camera. */
-export function ndcToScreen(ndc: Vec3, w: number, h: number): { x: number; y: number } | null {
-  if (ndc.z > 1 || ndc.z < -1) return null;
-  return { x: ((ndc.x + 1) / 2) * w, y: ((1 - ndc.y) / 2) * h };
-}
 
 export interface IssueMarkersLayerProps {
   modelId: string;

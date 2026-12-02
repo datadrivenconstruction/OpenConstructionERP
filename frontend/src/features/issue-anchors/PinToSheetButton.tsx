@@ -14,13 +14,8 @@ import { useNavigate } from 'react-router-dom';
 import { Box, MapPin } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import { fetchRecordAnchor, type AnchorKind } from './api';
+import { attachLink } from './anchorGeometry';
 
-/** Plan Room route that pins ``kind:id`` on the next sheet click. */
-export function attachLink(kind: AnchorKind, id: string, documentId?: string | null): string {
-  const params = new URLSearchParams({ attach: `${kind}:${id}` });
-  if (documentId) params.set('doc', documentId);
-  return `/plan-room?${params.toString()}`;
-}
 
 export function PinToSheetButton({ kind, id, canWrite }: { kind: AnchorKind; id: string; canWrite: boolean }) {
   const { t } = useTranslation();
