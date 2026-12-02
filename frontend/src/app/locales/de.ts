@@ -66024,6 +66024,8 @@ const resource = {
     "boq.peer_propagated_msg": "Die Änderung gilt auch für {{count}} verknüpfte(s) Vorkommen dieser Position. Deren Mengen bleiben unverändert.",
     "boq.linked_peers_count": "{{total}} Vorkommen dieser Position sind verknüpft. Eine Änderung an einem gilt für alle; jedes behält seine eigene Menge.",
     "boq.link_role_peer": "Verknüpftes Vorkommen",
+    "boq.section_link_from_model": "Mit Elementen im 3D-Modell verknüpfen",
+    "boq.section_add_from_model": "Elemente aus dem 3D-Modell hinzufügen",
     "guide.cost_control.title": "Kostenkontrolle",
     "guide.cost_control.intro": "Die Kostenkontrolle beantwortet eine Frage: Was kostet das Projekt am Ende, und warum. Sie liest Budget, Kostenschätzung, Verträge, Änderungen, aufgemessene Leistungen und Rechnungen aus den Modulen, in denen sie ohnehin liegen. Nichts wird doppelt erfasst.",
     "guide.cost_control.methods.title": "Vier Arten, die Prognose zu lesen",

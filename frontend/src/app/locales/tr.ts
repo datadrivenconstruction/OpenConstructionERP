@@ -64266,6 +64266,8 @@ const resource = {
     "boq.peer_propagated_msg": "Değişiklik bu satırın {{count}} bağlı tekrarına da ulaştı. Miktarları değişmedi.",
     "boq.linked_peers_count": "Bu satırın {{total}} tekrarı bağlı. Herhangi birindeki değişiklik diğerlerine ulaşır; her biri kendi miktarını korur.",
     "boq.link_role_peer": "Bağlı tekrar",
+    "boq.section_link_from_model": "3B modeldeki öğelere bağla",
+    "boq.section_add_from_model": "3B modelden öğe ekle",
     "guide.cost_control.title": "Maliyet kontrolü",
     "guide.cost_control.intro": "Maliyet kontrolü tek bir soruya cevap verir: proje sonunda neye mal olacak ve neden. Bütçeyi, keşfi, sözleşmeleri, değişiklikleri, ölçülen işi ve faturaları, zaten kendi modüllerinde durdukları yerden okur; böylece hiçbir şey iki kez girilmez.",
     "guide.cost_control.methods.title": "Tahmini okumanın dört yolu",

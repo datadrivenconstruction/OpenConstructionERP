@@ -232,6 +232,8 @@ const resource = {
     "boq.peer_propagated_msg": "The change also reached {{count}} linked occurrence(s) of this line. Their quantities stay as they were.",
     "boq.linked_peers_count": "{{total}} occurrences of this line are linked. An edit of any of them reaches the others; each keeps its own quantity.",
     "boq.link_role_peer": "Linked occurrence",
+    "boq.section_link_from_model": "Link to elements in the 3D model",
+    "boq.section_add_from_model": "Add elements from the 3D model",
     "auth.or": "or",
     "auth.sso_login": "Sign in with SSO",
     "auth.oidc_errors.no_code": "No authorisation code received from the identity provider.",

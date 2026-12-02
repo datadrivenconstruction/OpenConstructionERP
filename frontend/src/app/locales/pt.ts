@@ -66293,6 +66293,8 @@ const resource = {
     "boq.peer_propagated_msg": "A alteração também chegou a {{count}} ocorrência(s) ligada(s) desta linha. As quantidades delas não mudam.",
     "boq.linked_peers_count": "{{total}} ocorrências desta linha estão ligadas. Uma alteração em qualquer uma chega às outras; cada uma mantém a sua quantidade.",
     "boq.link_role_peer": "Ocorrência ligada",
+    "boq.section_link_from_model": "Associar a elementos do modelo 3D",
+    "boq.section_add_from_model": "Adicionar elementos do modelo 3D",
     "guide.cost_control.title": "Controlo de custos",
     "guide.cost_control.intro": "O controlo de custos responde a uma pergunta: quanto vai custar o projeto no fim e porquê. Lê o orçamento, a estimativa, os contratos, as alterações, o trabalho medido e as faturas que já vivem nos seus módulos, por isso nada é escrito duas vezes.",
     "guide.cost_control.methods.title": "Quatro formas de ler a previsão",

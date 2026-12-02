@@ -64925,6 +64925,8 @@ const resource = {
     "boq.peer_propagated_msg": "Zmiana trafiła też do połączonych wystąpień tej pozycji: {{count}}. Ich ilości się nie zmieniły.",
     "boq.linked_peers_count": "Połączone wystąpienia tej pozycji: {{total}}. Zmiana dowolnego trafia do pozostałych; każde zachowuje własną ilość.",
     "boq.link_role_peer": "Połączone wystąpienie",
+    "boq.section_link_from_model": "Powiąż z elementami modelu 3D",
+    "boq.section_add_from_model": "Dodaj elementy z modelu 3D",
     "guide.cost_control.title": "Kontrola kosztów",
     "guide.cost_control.intro": "Kontrola kosztów odpowiada na jedno pytanie: ile projekt będzie kosztował na koniec i dlaczego. Czyta budżet, kosztorys, umowy, zmiany, roboty obmierzone i faktury, które już są w swoich modułach, więc nic nie jest wpisywane dwa razy.",
     "guide.cost_control.methods.title": "Cztery sposoby odczytu prognozy",

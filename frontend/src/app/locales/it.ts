@@ -64601,6 +64601,8 @@ const resource = {
     "boq.peer_propagated_msg": "La modifica vale anche per {{count}} occorrenza/e collegata/e di questa riga. Le loro quantità non cambiano.",
     "boq.linked_peers_count": "{{total}} occorrenze di questa riga sono collegate. Una modifica di una vale per le altre; ognuna mantiene la propria quantità.",
     "boq.link_role_peer": "Occorrenza collegata",
+    "boq.section_link_from_model": "Collega a elementi del modello 3D",
+    "boq.section_add_from_model": "Aggiungi elementi dal modello 3D",
     "guide.cost_control.title": "Controllo dei costi",
     "guide.cost_control.intro": "Il controllo dei costi risponde a una domanda: quanto costerà il progetto alla fine e perché. Legge budget, stima, contratti, varianti, lavori misurati e fatture che vivono già nei loro moduli, così nulla viene scritto due volte.",
     "guide.cost_control.methods.title": "Quattro modi di leggere la previsione",

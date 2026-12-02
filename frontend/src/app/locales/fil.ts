@@ -63343,6 +63343,8 @@ const resource = {
     "boq.peer_propagated_msg": "Umabot din ang pagbabago sa {{count}} naka-ugnay na pag-ulit ng linyang ito. Hindi nagbago ang kanilang dami.",
     "boq.linked_peers_count": "{{total}} pag-ulit ng linyang ito ang naka-ugnay. Ang pagbabago sa alinman ay aabot sa iba; may sariling dami ang bawat isa.",
     "boq.link_role_peer": "Naka-ugnay na pag-ulit",
+    "boq.section_link_from_model": "I-link sa mga elemento sa 3D na modelo",
+    "boq.section_add_from_model": "Magdagdag ng mga elemento mula sa 3D na modelo",
     "guide.cost_control.title": "Cost control",
     "guide.cost_control.intro": "Isang tanong ang sinasagot ng cost control: magkano ang aabutin ng proyekto sa huli, at bakit. Binabasa nito ang budget, estimate, mga kontrata, mga pagbabago, nasukat na trabaho at mga invoice na nasa sarili nilang module na, kaya walang tina-type nang dalawang beses.",
     "guide.cost_control.methods.title": "Apat na paraan ng pagbasa sa forecast",

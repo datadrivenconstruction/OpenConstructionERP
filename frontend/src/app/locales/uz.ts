@@ -64317,6 +64317,8 @@ const resource = {
     "boq.peer_propagated_msg": "Oʻzgarish ushbu qatorning {{count}} ta bogʻlangan takroriga ham yetdi. Ularning hajmlari oʻzgarmadi.",
     "boq.linked_peers_count": "Ushbu qatorning {{total}} ta takrori bogʻlangan. Istalgan biridagi oʻzgarish qolganlariga yetadi; har biri oʻz hajmini saqlaydi.",
     "boq.link_role_peer": "Bogʻlangan takror",
+    "boq.section_link_from_model": "3D modeldagi elementlarga bog'lash",
+    "boq.section_add_from_model": "3D modeldan elementlar qo'shish",
     "guide.cost_control.title": "Xarajatlarni nazorat qilish",
     "guide.cost_control.intro": "Xarajatlarni nazorat qilish bitta savolga javob beradi: loyiha oxirida qancha turadi va nima uchun. U oʻz modullarida allaqachon turgan byudjet, smeta, shartnomalar, oʻzgartirishlar, oʻlchangan ish va hisob-fakturalarni oʻqiydi, shuning uchun hech narsa ikki marta kiritilmaydi.",
     "guide.cost_control.methods.title": "Prognozni oʻqishning toʻrt usuli",

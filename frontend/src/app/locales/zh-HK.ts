@@ -69938,6 +69938,8 @@ const resource = {
     "boq.peer_propagated_msg": "此修改也同步到了該行的 {{count}} 個已連結重複項目，它們的工程量不變。",
     "boq.linked_peers_count": "該行有 {{total}} 個重複項目已連結。修改任何一項會同步到其他項目；各項保留自己的工程量。",
     "boq.link_role_peer": "已連結的重複項目",
+    "boq.section_link_from_model": "連結到 3D 模型中的構件",
+    "boq.section_add_from_model": "從 3D 模型新增構件",
     "cases.attest_the_boletim_de_medicao_and_invoice_the_period.step.atestar.in.boletim": "本期計量單",
     "cases.attest_the_boletim_de_medicao_and_invoice_the_period.step.atestar.in.fiscal": "指定負責核證的合約監督（fiscal do contrato）",
     "cases.attest_the_boletim_de_medicao_and_invoice_the_period.step.atestar.out.attested": "已核證的計量單",

@@ -63752,6 +63752,8 @@ const resource = {
     "boq.peer_propagated_msg": "변경 사항이 이 행의 연결된 반복 항목 {{count}}개에도 적용되었습니다. 수량은 바뀌지 않습니다.",
     "boq.linked_peers_count": "이 행의 반복 항목 {{total}}개가 연결되어 있습니다. 하나를 변경하면 나머지에도 적용되며, 각각 자체 수량을 유지합니다.",
     "boq.link_role_peer": "연결된 반복 항목",
+    "boq.section_link_from_model": "3D 모델의 요소에 연결",
+    "boq.section_add_from_model": "3D 모델에서 요소 추가",
     "guide.cost_control.title": "원가 관리",
     "guide.cost_control.intro": "원가 관리는 한 가지 질문에 답합니다. 프로젝트가 결국 얼마가 들고, 그 이유는 무엇인가. 예산, 견적, 계약, 변경, 실측 물량, 청구서는 각자의 모듈에 이미 있는 것을 읽어 오므로 두 번 입력할 필요가 없습니다.",
     "guide.cost_control.methods.title": "예측을 보는 네 가지 방법",

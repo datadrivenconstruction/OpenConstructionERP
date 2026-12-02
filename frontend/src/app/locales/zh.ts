@@ -65605,6 +65605,8 @@ const resource = {
     "boq.peer_propagated_msg": "此修改也同步到了该行的 {{count}} 个已关联重复项，它们的工程量不变。",
     "boq.linked_peers_count": "该行有 {{total}} 个重复项已关联。修改任意一项会同步到其他项；各项保留自己的工程量。",
     "boq.link_role_peer": "已关联的重复项",
+    "boq.section_link_from_model": "关联到 3D 模型中的构件",
+    "boq.section_add_from_model": "从 3D 模型添加构件",
     "guide.cost_control.title": "成本控制",
     "guide.cost_control.intro": "成本控制回答一个问题：项目最终要花多少钱，为什么。它直接读取各模块中已有的预算、估算、合同、变更、实测工程量和发票，不需要重复录入。",
     "guide.cost_control.methods.title": "四种预测口径",

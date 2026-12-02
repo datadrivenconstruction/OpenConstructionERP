@@ -63135,6 +63135,8 @@ const resource = {
     "boq.peer_propagated_msg": "Perubahan juga sampai ke {{count}} kemunculan tertaut dari baris ini. Volumenya tidak berubah.",
     "boq.linked_peers_count": "{{total}} kemunculan baris ini tertaut. Perubahan pada salah satunya sampai ke yang lain; masing-masing mempertahankan volumenya.",
     "boq.link_role_peer": "Kemunculan tertaut",
+    "boq.section_link_from_model": "Tautkan ke elemen di model 3D",
+    "boq.section_add_from_model": "Tambahkan elemen dari model 3D",
     "guide.cost_control.title": "Pengendalian biaya",
     "guide.cost_control.intro": "Pengendalian biaya menjawab satu pertanyaan: berapa biaya proyek pada akhirnya, dan mengapa. Modul ini membaca anggaran, estimasi, kontrak, perubahan, pekerjaan terukur, dan faktur yang sudah ada di modulnya masing-masing, sehingga tidak ada yang diketik dua kali.",
     "guide.cost_control.methods.title": "Empat cara membaca prakiraan",

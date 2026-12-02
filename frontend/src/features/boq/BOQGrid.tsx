@@ -1,5 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+import { sectionModelLinkItem } from './grid/sectionLinkMenu';
 import { useState, useMemo, useCallback, useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -3882,6 +3883,18 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
                     onClick={() => { onScaleSection(d.id as string); closeContextMenu(); }}
                   />
                 )}
+                {(() => {
+                  const ids = d.cad_element_ids as unknown;
+                  const count = Array.isArray(ids) ? ids.filter((x) => typeof x === 'string' && x.length > 0).length : 0;
+                  const item = sectionModelLinkItem({ elementCount: count, canLink: !!onLinkFromModel && !!bimModelId });
+                  if (!item) return null;
+                  return (
+                    <CtxItem icon={<Cuboid size={14}/>}
+                      label={t(item.key, { defaultValue: item.defaultValue })}
+                      onClick={() => { onLinkFromModel!(d.id as string); closeContextMenu(); }}
+                    />
+                  );
+                })()}
                 </>}
                 <CtxItem icon={isCollapsed ? <ChevronDown size={14}/> : <ChevronRight size={14}/>}
                   label={isCollapsed ? t('boq.expand_section', { defaultValue: 'Expand Section' }) : t('boq.collapse_section', { defaultValue: 'Collapse Section' })}

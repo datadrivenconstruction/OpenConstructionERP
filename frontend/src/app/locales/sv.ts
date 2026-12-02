@@ -64000,6 +64000,8 @@ const resource = {
     "boq.peer_propagated_msg": "Ändringen nådde också {{count}} länkade förekomst(er) av den här raden. Deras mängder är oförändrade.",
     "boq.linked_peers_count": "{{total}} förekomster av den här raden är länkade. En ändring av någon når de andra; var och en behåller sin egen mängd.",
     "boq.link_role_peer": "Länkad förekomst",
+    "boq.section_link_from_model": "Länka till element i 3D-modellen",
+    "boq.section_add_from_model": "Lägg till element från 3D-modellen",
     "guide.cost_control.title": "Kostnadsstyrning",
     "guide.cost_control.intro": "Kostnadsstyrningen svarar på en fråga: vad kommer projektet att kosta till slut, och varför. Den läser budget, kalkyl, kontrakt, ändringar, uppmätt arbete och fakturor som redan finns i sina egna moduler, så ingenting skrivs in två gånger.",
     "guide.cost_control.methods.title": "Fyra sätt att läsa prognosen",

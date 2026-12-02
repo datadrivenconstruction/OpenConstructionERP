@@ -63389,6 +63389,8 @@ const resource = {
     "boq.peer_propagated_msg": "Muutos koski myös tämän rivin linkitettyjä esiintymiä: {{count}}. Niiden määrät eivät muuttuneet.",
     "boq.linked_peers_count": "Tämän rivin linkitettyjä esiintymiä: {{total}}. Minkä tahansa muutos koskee muita; kukin säilyttää oman määränsä.",
     "boq.link_role_peer": "Linkitetty esiintymä",
+    "boq.section_link_from_model": "Linkitä 3D-mallin elementteihin",
+    "boq.section_add_from_model": "Lisää elementtejä 3D-mallista",
     "guide.cost_control.title": "Kustannusseuranta",
     "guide.cost_control.intro": "Kustannusseuranta vastaa yhteen kysymykseen: paljonko hanke maksaa lopulta ja miksi. Se lukee budjetin, kustannusarvion, sopimukset, muutokset, mitatun työn ja laskut, jotka ovat jo omissa moduuleissaan, joten mitään ei kirjata kahdesti.",
     "guide.cost_control.methods.title": "Neljä tapaa lukea ennuste",

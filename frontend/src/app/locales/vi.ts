@@ -63144,6 +63144,8 @@ const resource = {
     "boq.peer_propagated_msg": "Thay đổi cũng đã áp dụng cho {{count}} lần xuất hiện được liên kết của dòng này. Khối lượng của chúng không đổi.",
     "boq.linked_peers_count": "{{total}} lần xuất hiện của dòng này đã được liên kết. Thay đổi một dòng sẽ áp dụng cho các dòng khác; mỗi dòng giữ khối lượng riêng.",
     "boq.link_role_peer": "Lần xuất hiện được liên kết",
+    "boq.section_link_from_model": "Liên kết với các phần tử trong mô hình 3D",
+    "boq.section_add_from_model": "Thêm phần tử từ mô hình 3D",
     "guide.cost_control.title": "Kiểm soát chi phí",
     "guide.cost_control.intro": "Kiểm soát chi phí trả lời một câu hỏi: cuối cùng dự án sẽ tốn bao nhiêu, và vì sao. Nó đọc ngân sách, dự toán, hợp đồng, thay đổi, khối lượng đã đo và hóa đơn vốn đã nằm trong các module riêng, nên không phải nhập hai lần.",
     "guide.cost_control.methods.title": "Bốn cách đọc dự báo",

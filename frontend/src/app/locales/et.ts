@@ -63335,6 +63335,8 @@ const resource = {
     "boq.peer_propagated_msg": "Muudatus jõudis ka selle rea lingitud esinemisteni: {{count}}. Nende kogused ei muutunud.",
     "boq.linked_peers_count": "Selle rea lingitud esinemisi: {{total}}. Ühe muudatus jõuab teisteni; igaüks säilitab oma koguse.",
     "boq.link_role_peer": "Lingitud esinemine",
+    "boq.section_link_from_model": "Seo 3D-mudeli elementidega",
+    "boq.section_add_from_model": "Lisa elemente 3D-mudelist",
     "guide.cost_control.title": "Kuluseire",
     "guide.cost_control.intro": "Kuluseire vastab ühele küsimusele: mis saab projekt lõpuks maksma ja miks. See loeb eelarvet, hinnangut, lepinguid, muudatusi, mõõdetud tööd ja arveid, mis juba asuvad oma moodulites, nii et midagi ei sisestata kaks korda.",
     "guide.cost_control.methods.title": "Neli viisi prognoosi lugeda",

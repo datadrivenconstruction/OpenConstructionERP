@@ -51846,6 +51846,8 @@ const resource = {
     "boq.peer_propagated_msg": "A alteração também chegou a {{count}} ocorrência(s) vinculada(s) desta linha. As quantidades delas não mudam.",
     "boq.linked_peers_count": "{{total}} ocorrências desta linha estão vinculadas. Uma alteração em qualquer uma chega às outras; cada uma mantém sua quantidade.",
     "boq.link_role_peer": "Ocorrência vinculada",
+    "boq.section_link_from_model": "Vincular a elementos do modelo 3D",
+    "boq.section_add_from_model": "Adicionar elementos do modelo 3D",
     // --- /Learn ---
     "schedule.calendar.week_fallback": "A semana de trabalho regional não está disponível. É utilizada uma semana de planejamento padrão.",
     "schedule.calendar.holidays_missing": "Os feriados não estão disponíveis para {{years}}. Verifique o calendário antes de se basear nestas datas.",

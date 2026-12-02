@@ -65950,6 +65950,8 @@ const resource = {
     "boq.peer_propagated_msg": "A módosítás e tétel {{count}} összekapcsolt előfordulására is érvényes lett. Mennyiségeik nem változtak.",
     "boq.linked_peers_count": "E tétel {{total}} előfordulása összekapcsolva. Bármelyik módosítása a többire is érvényes; mindegyik megtartja saját mennyiségét.",
     "boq.link_role_peer": "Összekapcsolt előfordulás",
+    "boq.section_link_from_model": "Összekapcsolás a 3D modell elemeivel",
+    "boq.section_add_from_model": "Elemek hozzáadása a 3D modellből",
     "guide.cost_control.title": "Költségkövetés",
     "guide.cost_control.intro": "A költségkövetés egy kérdésre válaszol: mennyibe fog kerülni a projekt a végén, és miért. A költségvetést, a költségbecslést, a szerződéseket, a módosításokat, a felmért munkát és a számlákat olvassa, amelyek már a saját moduljukban vannak, így semmit nem kell kétszer beírni.",
     "guide.cost_control.methods.title": "Az előrejelzés négy olvasata",

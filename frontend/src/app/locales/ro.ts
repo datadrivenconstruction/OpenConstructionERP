@@ -63717,6 +63717,8 @@ const resource = {
     "boq.peer_propagated_msg": "Modificarea a ajuns și la {{count}} apariție(i) legată(e) a(le) acestei linii. Cantitățile lor nu se schimbă.",
     "boq.linked_peers_count": "{{total}} apariții ale acestei linii sunt legate. O modificare a oricăreia ajunge la celelalte; fiecare își păstrează cantitatea.",
     "boq.link_role_peer": "Apariție legată",
+    "boq.section_link_from_model": "Leagă de elemente din modelul 3D",
+    "boq.section_add_from_model": "Adaugă elemente din modelul 3D",
     "guide.cost_control.title": "Controlul costurilor",
     "guide.cost_control.intro": "Controlul costurilor răspunde la o singură întrebare: cât va costa proiectul la final și de ce. Citește bugetul, devizul, contractele, modificările, lucrările măsurate și facturile care există deja în modulele lor, așa că nimic nu se introduce de două ori.",
     "guide.cost_control.methods.title": "Patru moduri de a citi prognoza",

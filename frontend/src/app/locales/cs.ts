@@ -64664,6 +64664,8 @@ const resource = {
     "boq.peer_propagated_msg": "Změna se projevila i u propojených výskytů této položky: {{count}}. Jejich množství se nemění.",
     "boq.linked_peers_count": "Propojené výskyty této položky: {{total}}. Změna kteréhokoli se projeví u ostatních; každý si ponechává své množství.",
     "boq.link_role_peer": "Propojený výskyt",
+    "boq.section_link_from_model": "Propojit s prvky 3D modelu",
+    "boq.section_add_from_model": "Přidat prvky z 3D modelu",
     "guide.cost_control.title": "Řízení nákladů",
     "guide.cost_control.intro": "Řízení nákladů odpovídá na jednu otázku: kolik bude projekt nakonec stát a proč. Čte rozpočet, odhad, smlouvy, změny, naměřené práce a faktury, které už jsou ve svých modulech, takže se nic nezadává dvakrát.",
     "guide.cost_control.methods.title": "Čtyři způsoby, jak číst prognózu",

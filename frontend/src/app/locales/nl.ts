@@ -64266,6 +64266,8 @@ const resource = {
     "boq.peer_propagated_msg": "De wijziging geldt ook voor {{count}} gekoppelde herhaling(en) van deze regel. Hun hoeveelheden blijven gelijk.",
     "boq.linked_peers_count": "{{total}} herhalingen van deze regel zijn gekoppeld. Een wijziging van een ervan geldt voor de andere; elk houdt zijn eigen hoeveelheid.",
     "boq.link_role_peer": "Gekoppelde herhaling",
+    "boq.section_link_from_model": "Koppelen aan elementen in het 3D-model",
+    "boq.section_add_from_model": "Elementen toevoegen vanuit het 3D-model",
     "guide.cost_control.title": "Kostenbeheersing",
     "guide.cost_control.intro": "Kostenbeheersing beantwoordt één vraag: wat gaat het project uiteindelijk kosten, en waarom. Het leest budget, raming, contracten, wijzigingen, opgemeten werk en facturen uit de modules waar ze al staan, dus niets wordt dubbel ingevoerd.",
     "guide.cost_control.methods.title": "Vier manieren om de prognose te lezen",
