@@ -17955,6 +17955,7 @@
         "costs",
         "deadlines",
         "design_management",
+        "documents",
         "equipment",
         "field_time",
         "file_references",
@@ -361032,10 +361033,10 @@
     },
     {
       "name": "projects",
-      "ts_files": 47,
+      "ts_files": 51,
       "css_files": 0,
-      "test_files": 20,
-      "total_files": 47
+      "test_files": 21,
+      "total_files": 51
     },
     {
       "name": "property-dev",
@@ -361643,6 +361644,7 @@
       "costs",
       "deadlines",
       "design_management",
+      "documents",
       "equipment",
       "field_time",
       "file_references",
@@ -363806,7 +363808,7 @@
     "total_schemas": 5481,
     "total_python_files": 4242,
     "frontend_features": 261,
-    "frontend_ts_files": 4702,
+    "frontend_ts_files": 4706,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
