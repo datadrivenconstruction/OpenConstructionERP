@@ -31,6 +31,7 @@ interface ProjectMapProps {
   className?: string;
   label?: string;
   onResolved?: (coords: LatLng) => void;
+  onUnresolved?: () => void;
 }
 
 export function ProjectMap(props: ProjectMapProps) {

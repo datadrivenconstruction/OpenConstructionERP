@@ -25,9 +25,9 @@ const DECIMAL_PAIR_RE = new RegExp(`^\\s*\\(?\\s*(${NUM.replace('[.,]', '\\.')})
 
 function fromDms(m: RegExpMatchArray, offset: number): { value: number; hemi: string | null; marked: boolean } {
   const hemi = (m[offset] || m[offset + 4] || '').toUpperCase() || null;
-  const deg = parseFloat(m[offset + 1]);
-  const min = m[offset + 2] ? parseFloat(m[offset + 2]) : 0;
-  const sec = m[offset + 3] ? parseFloat(m[offset + 3]) : 0;
+  const deg = parseFloat(m[offset + 1] ?? '0');
+  const min = m[offset + 2] ? parseFloat(m[offset + 2] ?? '0') : 0;
+  const sec = m[offset + 3] ? parseFloat(m[offset + 3] ?? '0') : 0;
   let value = Math.abs(deg) + min / 60 + sec / 3600;
   if (deg < 0 || hemi === 'S' || hemi === 'W') value = -value;
   return { value, hemi, marked: hemi !== null || !!m[offset + 2] };
@@ -51,10 +51,10 @@ function parseFromUrl(text: string): LatLng | null {
   ];
   for (const re of patterns) {
     const m = decoded.match(re);
-    if (m) return point(parseFloat(m[1]), parseFloat(m[2]));
+    if (m) return point(parseFloat(m[1] ?? ''), parseFloat(m[2] ?? ''));
   }
   const osm = decoded.match(/[?&]mlat=([-+]?\d+(?:\.\d+)?)&mlon=([-+]?\d+(?:\.\d+)?)/i) ?? decoded.match(/#map=\d+\/([-+]?\d+(?:\.\d+)?)\/([-+]?\d+(?:\.\d+)?)/);
-  return osm ? point(parseFloat(osm[1]), parseFloat(osm[2])) : null;
+  return osm ? point(parseFloat(osm[1] ?? ''), parseFloat(osm[2] ?? '')) : null;
 }
 
 /**
@@ -71,8 +71,8 @@ export function parseCoordinates(input: string | null | undefined): LatLng | nul
   const dec = text.match(DECIMAL_PAIR_RE);
   if (dec) {
     // Two bare integers separated by a space read like a house number; need a comma or a decimal.
-    if (dec[2].trim() === '' && !dec[1].includes('.') && !dec[3].includes('.')) return null;
-    return point(parseFloat(dec[1]), parseFloat(dec[3]));
+    if ((dec[2] ?? '').trim() === '' && !(dec[1] ?? '').includes('.') && !(dec[3] ?? '').includes('.')) return null;
+    return point(parseFloat(dec[1] ?? ''), parseFloat(dec[3] ?? ''));
   }
   const m = text.match(DMS_RE);
   if (!m) return null;
