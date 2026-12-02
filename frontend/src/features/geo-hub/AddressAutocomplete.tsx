@@ -35,6 +35,7 @@ import { ApiError } from '@/shared/lib/api';
 import { geocodeSuggest } from './api';
 import type { GeocodeSuggestion } from './types';
 import { GeocodingConsentPrompt } from './GeocodingConsent';
+import { isShortMapsLink, parseCoordinates } from '@/features/projects/siteLocation';
 
 export interface AddressAutocompleteSelection {
   display_name: string;
@@ -126,7 +127,8 @@ export function AddressAutocomplete({
   const runFetch = useCallback(
     async (query: string) => {
       const trimmed = query.trim();
-      if (trimmed.length < 3) {
+      // Pasted coordinates or a map link are the answer already; the form reads them.
+      if (trimmed.length < 3 || parseCoordinates(trimmed) || isShortMapsLink(trimmed)) {
         setSuggestions([]);
         setIsOpen(false);
         setIsLoading(false);
@@ -453,9 +455,9 @@ export function AddressAutocomplete({
             value.trim().length >= 3 &&
             !isLoading && (
               <li className="px-3 py-2 text-xs text-content-tertiary">
-                {t('geo_hub.autocomplete.no_results', {
+                {t('geo_hub.autocomplete.no_results_paste', {
                   defaultValue:
-                    'No matches - check spelling or paste coordinates below.',
+                    'No matches. Check the spelling, or paste coordinates or a map link.',
                 })}
               </li>
             )}

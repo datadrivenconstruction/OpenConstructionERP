@@ -597,6 +597,10 @@ export function ProjectSettingsPage() {
     if (!project) return;
     const id = location.hash.replace(/^#/, '');
     if (!id) return;
+    if (id === 'site-location') {
+      setEditSetupOpen(true);
+      return;
+    }
     requestAnimationFrame(() => {
       const el = document.getElementById(id);
       if (!el) return;
@@ -904,6 +908,7 @@ export function ProjectSettingsPage() {
         open={editSetupOpen}
         onClose={() => setEditSetupOpen(false)}
         editProjectId={project.id}
+        initialStep={location.hash === '#site-location' ? 5 : undefined}
       />
 
       {/* Company and site; renders only once the group has two companies. */}

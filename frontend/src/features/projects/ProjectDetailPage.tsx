@@ -6,7 +6,7 @@ import type { ErrorInfo, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/app/i18n';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Table2,
   DollarSign,
@@ -750,8 +750,10 @@ function ProjectLocationPanel({ project }: { project: Project }) {
 
   const hasAddress = !!(
     project.address &&
-    (project.address.street || project.address.city || project.address.country)
+    (project.address.street || project.address.city || project.address.country || project.address.postal_code)
   );
+  const [geocodeFailed, setGeocodeFailed] = useState(false);
+  const setLocationHref = `/projects/${project.id}/settings#site-location`;
   const hasCoords = storedPoint !== null;
 
   if (!mapEnabled && !weatherEnabled) return null;
@@ -764,6 +766,9 @@ function ProjectLocationPanel({ project }: { project: Project }) {
       <div className="flex items-center gap-3 rounded-lg border border-dashed border-border-medium p-3 text-sm text-content-secondary">
         <MapPin size={16} className="shrink-0 text-content-tertiary" />
         <span>{t('projects.map_no_location', { defaultValue: 'No location set' })}</span>
+        <Link to={setLocationHref} className="ml-auto text-xs font-medium text-oe-blue hover:underline">
+          {t('projects.set_location', { defaultValue: 'Set location' })}
+        </Link>
       </div>
     );
   }
@@ -815,6 +820,22 @@ function ProjectLocationPanel({ project }: { project: Project }) {
         </button>
       </div>
     )}
+    {mapEnabled && geocodeFailed && !hasCoords && (
+      <div
+        role="alert"
+        className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-semantic-warning/40 bg-semantic-warning-bg p-3 text-sm text-content-primary"
+      >
+        <span className="min-w-0 flex-1">
+          {t('projects.location_not_found', {
+            defaultValue:
+              'The address is saved, but it could not be found on the map. Paste coordinates or a map link to set the pin.',
+          })}
+        </span>
+        <Link to={setLocationHref} className="rounded-md bg-oe-blue px-3 py-1.5 text-xs font-medium text-white">
+          {t('projects.set_pin', { defaultValue: 'Set pin' })}
+        </Link>
+      </div>
+    )}
     <div
       className={clsx(
         'grid gap-3 items-stretch',
@@ -833,6 +854,7 @@ function ProjectLocationPanel({ project }: { project: Project }) {
           country={project.address?.country}
           label={addressLabel}
           onResolved={handleResolved}
+          onUnresolved={() => setGeocodeFailed(true)}
           className={clsx(
             // When weather is also visible, let the grid stretch the map
             // to match the (now 3-row) weather block. When the map is

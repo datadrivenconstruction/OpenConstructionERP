@@ -37,6 +37,7 @@ import { regionOptionLabel, type RegionOption } from './regionLabel';
 import { onlyChangedFields } from '@/shared/lib/apiHelpers';
 import { fmtFixed } from '@/shared/lib/formatters';
 import { PROJECT_LANGUAGES } from './projectLanguages';
+import { addressPatch, buildAddressPayload, isShortMapsLink, parseCoordinates } from './siteLocation';
 
 // English fallbacks for the computed `project_wizard.activity_opt.*` keys. The default used to be
 // the raw value, so until the key lands in a locale the screen shows the bare
@@ -412,6 +413,8 @@ type CreateMode = 'choose' | 'wizard' | 'classic';
 interface CreateProjectModalProps {
   open: boolean;
   onClose: () => void;
+  /** Edit mode only: open on this wizard step (5 = site address). */
+  initialStep?: number;
   /**
    * Slice 4 — edit mode. When set, the modal re-opens the SAME wizard
    * for an existing project: name/region/standard/currency/locale and
@@ -471,6 +474,7 @@ export function CreateProjectModal({
   open,
   onClose,
   editProjectId,
+  initialStep,
 }: CreateProjectModalProps) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -548,6 +552,13 @@ export function CreateProjectModal({
   const [company, setCompany] = useState<ProjectCompanyValue>({ entityId: null, branchId: null });
   // OC-11: precision of the geocoded location.
   const [locationPrecision, setLocationPrecision] = useState<string | null>(null);
+
+  // Typing over a picked suggestion drops its point; a new pick sets it again.
+  function onAddressSearchChange(value: string) {
+    setAddressSearchQuery(value);
+    setAddressLat(null);
+    setAddressLon(null);
+  }
 
   function applyAutocompleteSelection(sel: AddressAutocompleteSelection) {
     const parts = sel.address_parts ?? {};
@@ -680,6 +691,11 @@ export function CreateProjectModal({
       setAddressCity('');
       setAddressCountry('');
       setAddressPostal('');
+      setAddressSearchQuery('');
+      setAddressLat(null);
+      setAddressLon(null);
+      setCountryCode(null);
+      setLocationPrecision(null);
       setProjectCode('');
       setProjectType('');
       setWorks(null);
@@ -738,6 +754,15 @@ export function CreateProjectModal({
     if (!open || !isEdit || !editProject) return;
     if (prefilledFor === editProject.id) return;
     setForm(projectCoreForm(editProject, defaultCurrency));
+    // The site step shows the stored address so an edit starts from it.
+    const addr = editProject.address ?? null;
+    setAddressStreet(addr?.street ?? '');
+    setAddressCity(addr?.city ?? '');
+    setAddressCountry(addr?.country ?? '');
+    setAddressPostal(addr?.postal_code ?? '');
+    setAddressLat(typeof addr?.lat === 'number' ? addr.lat : null);
+    setAddressLon(typeof addr?.lng === 'number' ? addr.lng : null);
+    setLocationPrecision(addr?.location_precision ?? null);
     if (editProfile) {
       setPreset(editProfile.profile.preset || 'custom');
       setActivity(editProfile.profile.activity ?? []);
@@ -749,11 +774,11 @@ export function CreateProjectModal({
     // Skip the chooser — jump straight into the guided wizard with
     // every visited step navigable for step-back editing.
     setMode('wizard');
-    setStep(1);
+    setStep(initialStep && initialStep >= 1 && initialStep <= STEP_COUNT ? initialStep : 1);
     setMaxStep(STEP_COUNT);
     setPrefilledFor(editProject.id);
     track('setup_rerun', { project_id: editProject.id });
-  }, [open, isEdit, editProject, editProfile, prefilledFor, track, defaultCurrency]);
+  }, [open, isEdit, editProject, editProfile, prefilledFor, track, defaultCurrency, initialStep]);
 
   const trimmedName = form.name.trim();
   const duplicateExists =
@@ -879,30 +904,16 @@ export function CreateProjectModal({
 
   const mutation = useMutation({
     mutationFn: async () => {
-      const addressParts = {
-        street: addressStreet.trim() || null,
-        city: addressCity.trim() || null,
-        country: addressCountry.trim() || null,
-        postal_code: addressPostal.trim() || null,
-        // Geocoded coordinates from the address autocomplete pick. The Geo
-        // Hub derives the project map anchor straight from these (keys
-        // ``lat``/``lng``) so a located project shows on the map with no
-        // extra geocoding (#284). Omitted (null) for hand-typed addresses.
+      const addressPayload = buildAddressPayload({
+        search: addressSearchQuery,
+        street: addressStreet,
+        city: addressCity,
+        country: addressCountry,
+        postal: addressPostal,
         lat: addressLat,
         lng: addressLon,
-        coord_source: addressLat != null && addressLon != null ? 'suggestion' : null,
-        location_precision: locationPrecision as ProjectAddress['location_precision'] ?? null,
-      };
-      // Coordinates alone shouldn't count as "has an address" for the
-      // null-vs-object decision; only the text parts do. (Coords are never
-      // present without a picked suggestion, which also fills the text, but
-      // keep the guard explicit so the contract is obvious.)
-      const hasAnyAddress = [
-        addressParts.street,
-        addressParts.city,
-        addressParts.country,
-        addressParts.postal_code,
-      ].some((v) => !!v);
+        precision: locationPrecision as ProjectAddress['location_precision'] ?? null,
+      });
 
       // Custom picks send the normalized effective values (trimmed, and
       // uppercased for the currency code) instead of the raw input text.
@@ -916,7 +927,7 @@ export function CreateProjectModal({
         currency:
           form.currency === '__custom__' ? effectiveCurrency.toUpperCase() : form.currency,
         regional_factor: clampFactor(regionalFactorStr),
-        address: hasAnyAddress ? addressParts : null,
+        address: addressPayload,
         // Optional Phase-12 expansion fields — only include when filled
         // so an untouched Quick-create form still posts a minimal body.
         project_code: projectCode.trim() || null,
@@ -936,9 +947,11 @@ export function CreateProjectModal({
       if (isEdit && editProjectId) {
         // Rebuild the baseline the wizard was seeded with, so the save carries
         // only what the user actually edited. See `projectCoreForm`.
-        await projectsApi.update(
-          editProjectId,
-          onlyChangedFields(
+        // Prefilled from the stored address; an unchanged one is left out of the PATCH.
+        const addrPatch = addressPatch(editProject?.address, addressPayload);
+        await projectsApi.update(editProjectId, {
+          ...(addrPatch !== undefined ? { address: addrPatch } : {}),
+          ...onlyChangedFields(
             {
               name: data.name,
               description: data.description,
@@ -950,7 +963,7 @@ export function CreateProjectModal({
             form,
             projectCoreForm(editProject, defaultCurrency),
           ),
-        );
+        });
         await projectsApi.applyProfile(editProjectId, buildSpec());
         return { id: editProjectId } as Project;
       }
@@ -1679,10 +1692,11 @@ export function CreateProjectModal({
                       can still type/edit each part manually. */}
                   <AddressAutocomplete
                     value={addressSearchQuery}
-                    onChange={setAddressSearchQuery}
+                    onChange={onAddressSearchChange}
                     onSelect={applyAutocompleteSelection}
                     ariaLabel={t('projects.address_search', { defaultValue: 'Search address' })}
                   />
+                  <SiteSearchHint query={addressSearchQuery} />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <input type="text" value={addressStreet} onChange={(e) => setAddressStreet(e.target.value)} aria-label={t('projects.address_street', { defaultValue: 'Street & number' })} placeholder={t('projects.address_street', { defaultValue: 'Street & number' })} className="oe-input oe-input-lg" />
                     <input type="text" value={addressCity} onChange={(e) => setAddressCity(e.target.value)} aria-label={t('projects.address_city', { defaultValue: 'City' })} placeholder={t('projects.address_city', { defaultValue: 'City' })} className="oe-input oe-input-lg" />
@@ -2138,10 +2152,11 @@ export function CreateProjectModal({
                     handler fills the structured inputs on pick. */}
                 <AddressAutocomplete
                   value={addressSearchQuery}
-                  onChange={setAddressSearchQuery}
+                  onChange={onAddressSearchChange}
                   onSelect={applyAutocompleteSelection}
                   ariaLabel={t('projects.address_search', { defaultValue: 'Search address' })}
                 />
+                <SiteSearchHint query={addressSearchQuery} />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input type="text" value={addressStreet} onChange={(e) => setAddressStreet(e.target.value)} placeholder={t('projects.address_street', { defaultValue: 'Street & number' })} className="oe-input oe-input-lg" />
                   <input type="text" value={addressCity} onChange={(e) => setAddressCity(e.target.value)} placeholder={t('projects.address_city', { defaultValue: 'City' })} className="oe-input oe-input-lg" />
@@ -2584,4 +2599,33 @@ function SelectField({
       </select>
     </div>
   );
+}
+
+/** Says what the site search box will save when no suggestion is picked. */
+function SiteSearchHint({ query }: { query: string }) {
+  const { t } = useTranslation();
+  const q = query.trim();
+  if (!q) return null;
+  const pt = parseCoordinates(q);
+  if (pt) {
+    return (
+      <p className="text-xs text-semantic-success" role="status">
+        {t('projects.site_coords_recognised', {
+          defaultValue: 'Coordinates recognised: {{lat}}, {{lng}}. They are saved as the site pin.',
+          lat: pt.lat.toFixed(6),
+          lng: pt.lng.toFixed(6),
+        })}
+      </p>
+    );
+  }
+  if (isShortMapsLink(q)) {
+    return (
+      <p className="text-xs text-semantic-warning" role="status">
+        {t('projects.site_short_link', {
+          defaultValue: 'Short map links cannot be read. Open the link and copy the coordinates or the full address bar link.',
+        })}
+      </p>
+    );
+  }
+  return null;
 }

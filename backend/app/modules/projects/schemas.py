@@ -293,6 +293,32 @@ def _validate_percentage(value: str | None, field_name: str) -> str | None:
 # ── Create / Update ───────────────────────────────────────────────────────
 
 
+def _normalise_address(value: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Store the site point as numeric ``lat``/``lng``, the keys every reader uses.
+
+    Numeric strings are coerced, ``lon`` is renamed to ``lng`` and a point out of the
+    WGS-84 range is refused, so an API write cannot leave a point no map can show.
+    """
+    if value is None:
+        return None
+    out = dict(value)
+    if "lng" not in out and "lon" in out:
+        out["lng"] = out.pop("lon")
+    lat, lng = out.get("lat"), out.get("lng")
+    if lat in (None, "") and lng in (None, ""):
+        if "lat" in out or "lng" in out:
+            out["lat"] = out["lng"] = None
+        return out
+    try:
+        lat_f, lng_f = float(lat), float(lng)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        raise ValueError("address lat and lng must both be numbers") from None
+    if not (-90 <= lat_f <= 90 and -180 <= lng_f <= 180) or lat_f != lat_f or lng_f != lng_f:
+        raise ValueError("address lat must be within -90..90 and lng within -180..180")
+    out["lat"], out["lng"] = lat_f, lng_f
+    return out
+
+
 def _checked_subdivision(value: str | None) -> str | None:
     """Canonical ISO 3166-2 code, or ``None`` for blank; anything else is refused."""
     from app.modules.i18n_foundation.subdivisions import SUBDIVISION_CODE_RE, normalize_subdivision
@@ -420,6 +446,11 @@ class ProjectCreate(BaseModel):
     @classmethod
     def _check_external_folder_url(cls, v: str | None) -> str | None:
         return validate_external_folder_url(v)
+
+    @field_validator("address", mode="after")
+    @classmethod
+    def _check_address(cls, v: dict[str, Any] | None) -> dict[str, Any] | None:
+        return _normalise_address(v)
 
     @field_validator("color", mode="after")
     @classmethod
@@ -603,6 +634,11 @@ class ProjectUpdate(BaseModel):
     @classmethod
     def _check_external_folder_url(cls, v: str | None) -> str | None:
         return validate_external_folder_url(v)
+
+    @field_validator("address", mode="after")
+    @classmethod
+    def _check_address(cls, v: dict[str, Any] | None) -> dict[str, Any] | None:
+        return _normalise_address(v)
 
     @field_validator("color", mode="after")
     @classmethod

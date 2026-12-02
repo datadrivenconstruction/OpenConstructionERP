@@ -109,6 +109,8 @@ interface ProjectMapProps {
   /** Called once lat/lng are known.  Let the parent persist the result
    *  back to the project so subsequent renders skip geocoding. */
   onResolved?: (coords: LatLng) => void;
+  /** Called when the address could not be geocoded, so the parent can offer a manual pin. */
+  onUnresolved?: () => void;
 }
 
 interface GeocodeCacheEntry {
@@ -301,6 +303,7 @@ export function ProjectMap({
   className,
   label,
   onResolved,
+  onUnresolved,
 }: ProjectMapProps) {
   const { t } = useTranslation();
   const mapLocale = useMapLibreLocale();
@@ -349,6 +352,7 @@ export function ProjectMap({
           onResolved?.(coords);
         } else {
           setError(true);
+          onUnresolved?.();
         }
       })
       .finally(() => {

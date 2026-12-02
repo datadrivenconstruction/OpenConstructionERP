@@ -830,6 +830,11 @@ const resource = {
     "projects.phase_operation": "Operation",
     "projects.phase_concept": "Concept",
     "projects.phase_handover": "Handover",
+    "projects.site_coords_recognised": "Coordinates recognised: {{lat}}, {{lng}}. They are saved as the site pin.",
+    "projects.site_short_link": "Short map links cannot be read. Open the link and copy the coordinates or the full address bar link.",
+    "projects.set_location": "Set location",
+    "projects.location_not_found": "The address is saved, but it could not be found on the map. Paste coordinates or a map link to set the pin.",
+    "projects.set_pin": "Set pin",
     "module_packages.upload_failed": "The archive was refused",
     "module_packages.installed_active": "Module installed and active",
     "module_packages.installed_disabled": "Module installed, switched off",
@@ -4648,6 +4653,7 @@ const resource = {
     "site_notices.photo_draft.confidence": "{{pct}}% sure",
     "site_notices.photo_draft.confirm": "Create draft",
     "site_notices.photo_draft.created": "Draft notice created from the photos",
+    "geo_hub.autocomplete.no_results_paste": "No matches. Check the spelling, or paste coordinates or a map link.",
   }
 } as { translation: Record<string, string> };
 
