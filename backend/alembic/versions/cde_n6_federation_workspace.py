@@ -50,8 +50,8 @@ def upgrade() -> None:
     member = "oe_bim_federation_model"
     _add(member, sa.Column("opacity", sa.Float(), nullable=False, server_default="1.0"))
     _add(member, sa.Column("pin_mode", sa.String(10), nullable=False, server_default="pinned"))
-    _add(member, sa.Column("cde_container_id", sa.Uuid(), nullable=True))
-    _add(member, sa.Column("cde_revision_id", sa.Uuid(), nullable=True))
+    _add(member, sa.Column("cde_container_id", sa.String(36), nullable=True))
+    _add(member, sa.Column("cde_revision_id", sa.String(36), nullable=True))
     _add(member, sa.Column("cde_revision_code", sa.String(20), nullable=True))
     _add(member, sa.Column("update_notice", sa.JSON(), nullable=True))
 
@@ -64,10 +64,10 @@ def upgrade() -> None:
     if "oe_bim_federation_version" not in inspector.get_table_names():
         op.create_table(
             "oe_bim_federation_version",
-            sa.Column("id", sa.Uuid(), primary_key=True),
+            sa.Column("id", sa.String(36), primary_key=True),
             sa.Column(
                 "federation_id",
-                sa.Uuid(),
+                sa.String(36),
                 sa.ForeignKey("oe_bim_federation.id", ondelete="CASCADE"),
                 nullable=False,
             ),
@@ -82,7 +82,7 @@ def upgrade() -> None:
         )
         op.create_index("ix_bim_federation_version_fed", "oe_bim_federation_version", ["federation_id"])
 
-    _add("oe_clash_run", sa.Column("federation_id", sa.Uuid(), nullable=True))
+    _add("oe_clash_run", sa.Column("federation_id", sa.String(36), nullable=True))
     inspector = sa.inspect(op.get_bind())
     if "oe_clash_run" in inspector.get_table_names():
         existing = {i["name"] for i in inspector.get_indexes("oe_clash_run")}
