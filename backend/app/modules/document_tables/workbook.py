@@ -18,6 +18,7 @@ from collections.abc import Sequence
 from decimal import Decimal
 from typing import Any
 
+from app.core.csv_safety import neutralise_formula
 from app.modules.document_tables.tables import (
     as_decimal,
     canonical_number,
@@ -73,7 +74,7 @@ def build_workbook(
         id_col = len(columns) + 1
         ws.cell(row=1, column=id_col, value=ROW_ID_HEADER)
         for c, col in enumerate(columns, start=1):
-            cell = ws.cell(row=1, column=c, value=str(col.get("header") or ""))
+            cell = ws.cell(row=1, column=c, value=neutralise_formula(str(col.get("header") or "")))
             cell.fill = header_fill
             cell.font = header_font
             cell.alignment = Alignment(wrap_text=True, vertical="center")
@@ -86,7 +87,7 @@ def build_workbook(
                 if col.get("kind") == "number" and raw != "":
                     number = as_decimal(raw)
                     value = number if number is not None else raw
-                cell = ws.cell(row=r, column=c + 1, value=value)
+                cell = ws.cell(row=r, column=c + 1, value=neutralise_formula(value))
                 if isinstance(value, Decimal):
                     cell.number_format = "#,##0.###"
         ws.column_dimensions[get_column_letter(id_col)].hidden = True
@@ -153,6 +154,11 @@ def _find_header_row(rows: list[tuple[Any, ...]], hint: int) -> int:
     return -1
 
 
+def _unguard(raw: str) -> str:
+    """Undo the export's formula guard so a round trip keeps the original text."""
+    return raw[1:] if raw[:1] == "'" and neutralise_formula(raw[1:]) == raw else raw
+
+
 def _cell_text(value: Any, kind: str | None, mark: str | None) -> str:
     if value is None:
         return ""
@@ -163,7 +169,7 @@ def _cell_text(value: Any, kind: str | None, mark: str | None) -> str:
         return canonical_number(number) if number.is_finite() else str(value)
     if hasattr(value, "isoformat"):
         return value.isoformat()
-    text = " ".join(str(value).split())
+    text = " ".join(_unguard(str(value)).split())
     if kind == "number" and text:
         number = parse_cell_number(text, mark)
         if number is not None:
@@ -216,7 +222,7 @@ def _read_sheet(rows: list[tuple[Any, ...]], base: dict[str, Any], header_hint: 
     if not has_ids:
         # The id column is gone: the header is the first row that names a base column.
         for i, row in enumerate(rows[:60]):
-            if row and sum(1 for v in row if v is not None and str(v).strip() in base_cols) >= max(
+            if row and sum(1 for v in row if v is not None and _unguard(str(v)).strip() in base_cols) >= max(
                 1, len(base_cols) // 2
             ):
                 h = i
@@ -230,7 +236,7 @@ def _read_sheet(rows: list[tuple[Any, ...]], base: dict[str, Any], header_hint: 
     for pos in range(len(header)):
         if pos == id_pos:
             continue
-        label = " ".join(str(header[pos]).split()) if header[pos] is not None else ""
+        label = " ".join(_unguard(str(header[pos])).split()) if header[pos] is not None else ""
         if not label:
             continue
         ref = base_cols.get(label, {})

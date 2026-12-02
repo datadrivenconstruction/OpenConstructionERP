@@ -320,7 +320,7 @@ export function SharePage() {
                         {f.name}
                       </span>
                       <a
-                        href={password ? `${f.download_url}?password=${encodeURIComponent(password)}` : f.download_url}
+                        href={f.download_url}
                         className="inline-flex items-center gap-1 text-xs text-oe-blue"
                       >
                         <Download size={12} />

@@ -223,7 +223,10 @@ async def get_summary(
 ) -> DocumentSummary:
     """Aggregated document stats for a project."""
     await verify_project_access(project_id, user_id, session)
-    data = await service.get_summary(project_id)
+    from app.modules.cde.organisations import document_visible, org_scope
+
+    visible = document_visible(await org_scope(session, project_id, user_id))
+    data = await service.get_summary(project_id, visible=visible)
     return DocumentSummary(**data)
 
 
@@ -1874,27 +1877,30 @@ async def list_folder_share(
     session: SessionDep,
 ) -> FolderShareListing:
     """Public: the current files under a shared folder, read at request time."""
+    from app.modules.documents.file_links import KIND
     from app.modules.documents.models import DocumentFolder
     from app.modules.documents.share_service import folder_documents, open_link, record_event
+    from app.modules.file_links.service import signed_url
 
     _throttle_share_link(request, token)
     link = await open_link(session, token=token, password=body.password, scope="folder", request=request)
     folder = await session.get(DocumentFolder, link.folder_id) if link.folder_id else None
     docs = await folder_documents(session, link)
     await record_event(session, link, "view", request=request, target_kind="folder", target_id=str(link.folder_id))
-    return FolderShareListing(
-        folder_name=folder.name if folder is not None else (link.label or ""),
-        files=[
+    files = []
+    for d in docs:
+        # A short signed grant per file, so the password never rides in a download URL.
+        signed = await signed_url(session, (KIND, d.id), expires_in=600, audience="share_link")
+        files.append(
             FolderShareFile(
                 id=d.id,
                 name=d.name,
                 file_size=d.file_size,
                 mime_type=d.mime_type,
-                download_url=f"/api/v1/documents/share-links/{link.token}/folder/{d.id}/file/",
+                download_url=f"/api/v1/documents/share-links/{link.token}/folder/{d.id}/file/?sig={signed.token}",
             )
-            for d in docs
-        ],
-    )
+        )
+    return FolderShareListing(folder_name=folder.name if folder is not None else (link.label or ""), files=files)
 
 
 @router.get("/share-links/{token}/folder/{document_id}/file/")
@@ -1903,14 +1909,13 @@ async def serve_folder_share_file(
     document_id: uuid.UUID,
     request: Request,
     session: SessionDep,
-    password: str | None = Query(default=None),
+    sig: str = Query(..., max_length=2048),
 ) -> FileResponse:
-    """Public: one file of a shared folder; 404 for anything outside the folder's subtree."""
-    from app.modules.documents.share_service import folder_document, open_link, record_event
+    """Public: one file of a shared folder, with the ``sig`` grant the folder listing minted."""
+    from app.modules.documents.share_service import open_signed_folder_file, record_event
 
     _throttle_share_link(request, token)
-    link = await open_link(session, token=token, password=password, scope="folder", request=request)
-    doc = await folder_document(session, link, document_id)
+    link, doc = await open_signed_folder_file(session, token=token, document_id=document_id, sig=sig)
     link.download_count = (link.download_count or 0) + 1
     await record_event(session, link, "download", request=request, target_kind="document", target_id=str(doc.id))
     return _shared_file_response(doc)
@@ -2039,12 +2044,13 @@ async def create_folder_share_link(
 ) -> ShareLinkResponse:
     """Share a folder and everything below it; the subtree is re-read on every guest request."""
     from app.modules.documents.models import DocumentFolder
-    from app.modules.documents.share_service import _build_public_url, create_share_link
+    from app.modules.documents.share_service import _build_public_url, assert_folder_shareable, create_share_link
 
     folder = await session.get(DocumentFolder, folder_id)
     if folder is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Folder not found")
     await verify_project_access(folder.project_id, user_id, session)
+    await assert_folder_shareable(session, folder, user_id)
     link = await create_share_link(
         session,
         scope="folder",
@@ -2901,6 +2907,7 @@ async def documents_similar(
     # sibling /{id}/* endpoint enforces it.
     if row.project_id is not None:
         await _verify_project_membership_or_404(row.project_id, _user_id, session)
+    await _assert_org_visible(session, row, _user_id)
 
     project_id = str(row.project_id) if row.project_id is not None else None
     # Restrict cross-project hits to projects the caller may access so the
@@ -2915,6 +2922,19 @@ async def documents_similar(
         limit=limit,
         allowed_project_ids=allowed,
     )
+    from app.modules.cde.organisations import hidden_document_ids
+
+    by_project: dict[uuid.UUID, list[str]] = {}
+    for h in hits:
+        try:
+            by_project.setdefault(uuid.UUID(str(h.project_id or project_id)), []).append(str(h.id))
+        except ValueError:
+            continue
+    visible: set[str] = set()
+    for pid, ids in by_project.items():
+        hidden = await hidden_document_ids(session, pid, _user_id, ids)
+        visible |= {i for i in ids if i not in hidden}
+    hits = [h for h in hits if str(h.id) in visible]
     return {
         "source_id": str(document_id),
         "limit": limit,

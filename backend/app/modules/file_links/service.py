@@ -40,6 +40,8 @@ logger = logging.getLogger(__name__)
 
 DOWNLOAD_PATH = "/api/v1/file-links/d/"
 S3_REDIRECT_TTL_SECONDS = 60
+# Share-link grants are only good on the share link's own route, which re-checks the link is live.
+REDEEM_REFUSED_AUDIENCES = frozenset({"share_link"})
 
 
 @dataclass(frozen=True)
@@ -179,6 +181,9 @@ async def redeem(
         status = 410 if str(exc) == "expired" else 404
         await _audit_refusal(session, None, str(exc), ip_address)
         raise LinkRefused(str(exc), status) from exc
+    if claims.audience in REDEEM_REFUSED_AUDIENCES:
+        await _audit_refusal(session, claims, "wrong_audience", ip_address)
+        raise LinkRefused("wrong_audience", 404)
     ref = FileRef(claims.kind, claims.id)
     if claims.nonce != await current_nonce(session, ref):
         await _audit_refusal(session, claims, "revoked", ip_address)

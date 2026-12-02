@@ -56,7 +56,7 @@ def _tenant(payload: dict[str, Any]) -> str | None:
 
 
 def _service(session: SessionDep, payload: CurrentUserPayload) -> NormsRegistryService:
-    return NormsRegistryService(session, _tenant(payload))
+    return NormsRegistryService(session, _tenant(payload), is_admin=payload.get("role") == "admin")
 
 
 def _fail(exc: NormsError) -> HTTPException:

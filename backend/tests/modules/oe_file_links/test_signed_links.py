@@ -190,3 +190,27 @@ async def test_unknown_kind_and_oversized_ttl_are_refused(env):
             await links.signed_url(s, ("nope", "1"))
         with pytest.raises(ValueError):
             await links.signed_url(s, ("storage", KEY), expires_in=signed_urls.MAX_TTL_SECONDS + 1)
+
+
+async def test_share_link_grant_is_not_redeemable_here(env):
+    r = await _get(env, await _mint(env, audience="share_link"))
+    assert r.status_code == 404
+    async with env["factory"]() as s:
+        refused = (await s.execute(select(AuditEntry).where(AuditEntry.action == "file_link.refused"))).scalars().all()
+    assert refused and refused[0].details["reason"] == "wrong_audience"
+
+
+async def test_revoke_route_checks_access_to_the_file(env):
+    from fastapi import HTTPException
+
+    from app.modules.file_links.router import revoke
+    from app.modules.file_links.schemas import RevokeRequest
+
+    body = RevokeRequest(file_kind="storage", file_id=KEY)
+    async with env["factory"]() as s:
+        with pytest.raises(HTTPException) as exc:
+            await revoke(body, s, "00000000-0000-0000-0000-000000000001", {"role": "editor"})
+        assert exc.value.status_code == 404
+        assert (await links.current_nonce(s, signed_urls.FileRef("storage", KEY))) == ""
+        await revoke(body, s, "00000000-0000-0000-0000-000000000001", {"role": "admin"})
+        assert (await links.current_nonce(s, signed_urls.FileRef("storage", KEY))) != ""

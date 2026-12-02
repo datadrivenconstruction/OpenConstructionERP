@@ -8,12 +8,14 @@
 
 from __future__ import annotations
 
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 
 from app.core.rate_limiter import client_identifier, client_ip, share_link_limiter
 from app.core.signed_urls import FileRef, content_disposition, get_file_resolver
-from app.dependencies import CurrentUserId, RequirePermission, SessionDep
+from app.dependencies import CurrentUserId, CurrentUserPayload, RequirePermission, SessionDep, verify_project_access
 from app.modules.file_links import service
 from app.modules.file_links.schemas import RevokeRequest, RevokeResponse
 
@@ -60,9 +62,20 @@ async def download(token: str, request: Request, session: SessionDep) -> Respons
     response_model=RevokeResponse,
     dependencies=[Depends(RequirePermission("file_links.revoke"))],
 )
-async def revoke(body: RevokeRequest, session: SessionDep, user_id: CurrentUserId) -> RevokeResponse:
+async def revoke(
+    body: RevokeRequest, session: SessionDep, user_id: CurrentUserId, payload: CurrentUserPayload
+) -> RevokeResponse:
     """Invalidate every signed link issued so far for one file."""
-    if get_file_resolver(body.file_kind) is None:
+    resolver = get_file_resolver(body.file_kind)
+    if resolver is None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unknown file kind")
+    resolved = await resolver(session, body.file_id)
+    if resolved is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
+    if resolved.project_id:
+        await verify_project_access(uuid.UUID(str(resolved.project_id)), user_id, session)
+    elif payload.get("role") != "admin":
+        # A file outside any project (a raw storage key) is revocable by an admin only.
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
     await service.revoke(session, FileRef(body.file_kind, body.file_id), actor_id=user_id)
     return RevokeResponse(file_kind=body.file_kind, file_id=body.file_id, revoked=True)

@@ -164,6 +164,9 @@ class SamlService:
         )
 
     async def _validate_idp(self, idp: SamlIdentityProvider) -> None:
+        # link_by_email is still None before the first flush; the column defaults it to on.
+        if idp.enabled and idp.link_by_email is not False and not idp.email_domains:
+            raise saml_error(422, "link_needs_domains", "Linking by email needs at least one allowed email domain.")
         not_after = []
         for pem in idp.certificates or []:
             try:
@@ -311,7 +314,7 @@ class SamlService:
         try:
             await resolve_and_validate_external_url(url)
         except UnsafeUrlError as exc:
-            raise p.SamlError("metadata_invalid", "Metadata URL targets a blocked address.") from exc
+            raise p.SamlError("metadata_invalid", "Metadata URL points at a refused address.") from exc
         try:
             async with httpx.AsyncClient(timeout=10, follow_redirects=False) as client:
                 resp = await client.get(url)
@@ -464,7 +467,8 @@ class SamlService:
         created = False
         if user is None:
             user = await self.repo.user_by_email(email)
-            if user is not None and not idp.link_by_email:
+            # Linking by email without a domain allow-list would let any IdP claim any local account.
+            if user is not None and not (idp.link_by_email and idp.email_domains):
                 raise p.SamlError("account_not_linked", "An account with this email exists and linking is off.")
             if user is None:
                 if not idp.auto_create_users:

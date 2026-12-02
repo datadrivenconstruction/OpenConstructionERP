@@ -212,6 +212,17 @@ async def store_snapshot(
     return payload
 
 
+async def can_receive_snapshot(session: AsyncSession, project_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+    """A snapshot of project data only goes to a project member or a platform admin."""
+    from app.modules.documents.folder_permissions_service import is_project_member
+    from app.modules.users.models import User
+
+    if await is_project_member(session, project_id, user_id):
+        return True
+    user = await session.get(User, user_id)
+    return user is not None and user.role == "admin" and bool(user.is_active)
+
+
 async def _offer_in_digest(
     session: AsyncSession,
     dashboard: Dashboard,
@@ -228,6 +239,7 @@ async def _offer_in_digest(
     users = [u for u in (_uuid(r) for r in raw) if u is not None]
     if not users and dashboard.owner_user_id is not None:
         users = [dashboard.owner_user_id]
+    users = [u for u in users if await can_receive_snapshot(session, project_id, u)]
     outbox: list[tuple[str, dict[str, Any]]] = []
     service = NotificationService(session)
     for user in users:

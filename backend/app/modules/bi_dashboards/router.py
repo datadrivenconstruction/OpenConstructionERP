@@ -2626,6 +2626,14 @@ async def schedule_dashboard_snapshot(
     caller = _user_uuid(user_id)
     report = await _snapshot_report(session, dashboard, payload.project_id, caller, payload.include_in_digest)
     recipients = payload.recipient_user_ids or [caller]
+    from app.modules.bi_dashboards.snapshot import can_receive_snapshot
+
+    outsiders = [str(u) for u in recipients if not await can_receive_snapshot(session, payload.project_id, u)]
+    if outsiders:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={"code": "recipients_not_members", "user_ids": outsiders},
+        )
     schedule = await service.create_schedule(
         ReportScheduleCreate(
             report_definition_id=report.id,

@@ -150,6 +150,8 @@ async def world(client: AsyncClient) -> dict:
         "b1": b1,
         "b1_id": b1_id,
         "c": c,
+        "owner_id": owner_id,
+        "a2_id": a2_id,
     }
 
 
@@ -392,6 +394,104 @@ async def test_aggregates_skip_foreign_wip(client, world):
         assert r.status_code == 200, r.text
         totals[who] = r.json()["documents"]["total"]
     assert totals["a2"] == totals["b1"] + 1
+
+
+async def test_summary_hides_foreign_wip(client, world):
+    got = {}
+    for who in ("a2", "b1"):
+        r = await client.get(f"/api/v1/documents/summary/?project_id={world['pid']}", headers=world[who])
+        assert r.status_code == 200, r.text
+        got[who] = r.json()
+    assert got["a2"]["total"] == got["b1"]["total"] + 1
+    assert len(got["b1"]["recent_uploads"]) == len(got["a2"]["recent_uploads"]) - 1
+
+
+async def test_similar_refuses_foreign_wip_source(client, world):
+    did = world["revision"]["document_id"]
+    r = await client.get(f"/api/v1/documents/{did}/similar/", headers=world["b1"])
+    assert r.status_code == 404, r.text
+
+
+async def test_folder_share_is_bounded_by_creator_rights(client, world):
+    from sqlalchemy import update
+
+    from app.database import async_session_factory
+    from app.modules.documents.file_links import KIND
+    from app.modules.documents.folder_permissions_models import FolderPermission
+    from app.modules.documents.models import Document, DocumentFolder
+    from app.modules.file_links.service import signed_url
+
+    pid, did = uuid.UUID(world["pid"]), uuid.UUID(world["revision"]["document_id"])
+    async with async_session_factory() as s:
+        top = DocumentFolder(project_id=pid, code=f"SEC-{uuid.uuid4().hex[:6]}", name="Top")
+        s.add(top)
+        await s.flush()
+        sub = DocumentFolder(project_id=pid, code=f"SUB-{uuid.uuid4().hex[:6]}", name="Sub", parent_id=top.id)
+        s.add(sub)
+        await s.flush()
+        await s.execute(update(Document).where(Document.id == did).values(folder_id=sub.id))
+        contract = Document(project_id=pid, name="restricted.pdf", category="contract", folder_id=top.id)
+        s.add(contract)
+        s.add(
+            FolderPermission(
+                project_id=pid,
+                scope_kind="document",
+                scope_path="contract",
+                user_id=uuid.UUID(world["a2_id"]),
+                role="viewer",
+                granted_by=uuid.UUID(world["owner_id"]),
+            )
+        )
+        await s.commit()
+        top_id, sub_id, contract_id = top.id, sub.id, contract.id
+
+    # A member without the contract grant cannot share a folder holding a contract.
+    r = await client.post(f"/api/v1/documents/folders/{top_id}/share-links/", json={}, headers=world["c"])
+    assert r.status_code == 404, r.text
+
+    # B may share the sub folder, but A's WIP never reaches the guest.
+    r = await client.post(f"/api/v1/documents/folders/{sub_id}/share-links/", json={}, headers=world["b1"])
+    assert r.status_code == 201, r.text
+    token = r.json()["token"]
+    r = await client.post(f"/api/v1/documents/share-links/{token}/folder/", json={})
+    assert r.status_code == 200 and str(did) not in {f["id"] for f in r.json()["files"]}, r.text
+    async with async_session_factory() as s:
+        sig = (await signed_url(s, (KIND, did), expires_in=600, audience="share_link")).token
+        await s.commit()
+    r = await client.get(f"/api/v1/documents/share-links/{token}/folder/{did}/file/?sig={sig}")
+    assert r.status_code == 404
+    r = await client.get(f"/api/v1/documents/share-links/{token}/folder/{did}/file/?password=x")
+    assert r.status_code == 422
+
+    # The owner sees everything; each file URL carries a short grant, never the password.
+    r = await client.post(
+        f"/api/v1/documents/folders/{top_id}/share-links/", json={"password": "Guest-pass-1"}, headers=world["owner"]
+    )
+    assert r.status_code == 201, r.text
+    r = await client.post(
+        f"/api/v1/documents/share-links/{r.json()['token']}/folder/", json={"password": "Guest-pass-1"}
+    )
+    files = {f["id"]: f["download_url"] for f in r.json()["files"]}
+    assert {str(did), str(contract_id)} <= set(files)
+    assert all("?sig=" in u and "password" not in u for u in files.values())
+
+
+async def test_snapshot_schedule_rejects_outside_recipients(client, world):
+    outsider_id, _ = await _user("editor")
+    r = await client.post(
+        "/api/v1/bi-dashboards/dashboards",
+        json={"name": "Weekly", "scope": "project", "project_id": world["pid"]},
+        headers=world["owner"],
+    )
+    assert r.status_code in (200, 201), r.text
+    dash = r.json()["id"]
+    url = f"/api/v1/bi-dashboards/dashboards/{dash}/snapshot-schedule"
+    body = {"project_id": world["pid"], "include_in_digest": True, "recipient_user_ids": [outsider_id]}
+    r = await client.post(url, json=body, headers=world["owner"])
+    assert r.status_code == 422, r.text
+    body["recipient_user_ids"] = [world["a2_id"]]
+    r = await client.post(url, json=body, headers=world["owner"])
+    assert r.status_code == 201, r.text
 
 
 async def test_shared_is_visible_to_everyone(client, world):

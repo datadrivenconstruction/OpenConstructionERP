@@ -186,3 +186,22 @@ def test_diff_without_row_ids_aligns_by_content() -> None:
     assert diff["matched_by"] == "sequence"
     assert diff["unchanged"] == 2
     assert diff["rows_changed"][0]["changes"] == [{"column": "Qty", "old": "4", "new": "5"}]
+
+
+def test_workbook_neutralises_formulas_and_round_trips() -> None:
+    import openpyxl
+
+    base = {
+        "index": 0,
+        "page": 1,
+        "title": "T",
+        "columns": [{"key": "c0", "header": "=cmd|' /C calc'!A0", "kind": "text"}],
+        "rows": [{"id": "r1", "cells": ['=HYPERLINK("http://evil.example","x")']}],
+    }
+    content = build_workbook([base], set_id="abc", source_name="doors.pdf", brand=False)
+    ws = openpyxl.load_workbook(io.BytesIO(content))["P1 T1"]
+    assert all(cell.data_type != "f" for row in ws.iter_rows() for cell in row)
+    assert ws["A2"].value == '\'=HYPERLINK("http://evil.example","x")'
+    _, tables = read_workbook(content, [base])
+    assert tables[0]["columns"][0]["header"] == base["columns"][0]["header"]
+    assert tables[0]["rows"][0]["cells"] == base["rows"][0]["cells"]

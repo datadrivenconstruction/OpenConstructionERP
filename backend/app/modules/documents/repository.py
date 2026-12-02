@@ -8,6 +8,7 @@ No business logic - pure data access.
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import String, cast, false, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -186,32 +187,32 @@ class DocumentRepository:
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
-    async def summary_for_project(self, project_id: uuid.UUID) -> tuple[int, int, list[tuple[str, int]]]:
+    async def summary_for_project(
+        self, project_id: uuid.UUID, *, visible: Any = None
+    ) -> tuple[int, int, list[tuple[str, int]]]:
         """Return aggregated stats using SQL: (total_count, total_size, [(category, count)])."""
+        scope = [Document.project_id == project_id] + ([visible] if visible is not None else [])
         # Total count and size
         totals_stmt = select(
             func.count(Document.id),
             func.coalesce(func.sum(Document.file_size), 0),
-        ).where(Document.project_id == project_id)
+        ).where(*scope)
         totals_row = (await self.session.execute(totals_stmt)).one()
         total_count: int = totals_row[0]
         total_size: int = totals_row[1]
 
         # Count by category
-        cat_stmt = (
-            select(Document.category, func.count(Document.id))
-            .where(Document.project_id == project_id)
-            .group_by(Document.category)
-        )
+        cat_stmt = select(Document.category, func.count(Document.id)).where(*scope).group_by(Document.category)
         cat_rows = (await self.session.execute(cat_stmt)).all()
 
         return total_count, total_size, list(cat_rows)
 
-    async def recent_uploads(self, project_id: uuid.UUID, limit: int = 5) -> list[Document]:
+    async def recent_uploads(self, project_id: uuid.UUID, limit: int = 5, *, visible: Any = None) -> list[Document]:
         """Return the most recently uploaded documents for a project."""
-        stmt = (
-            select(Document).where(Document.project_id == project_id).order_by(Document.created_at.desc()).limit(limit)
-        )
+        stmt = select(Document).where(Document.project_id == project_id)
+        if visible is not None:
+            stmt = stmt.where(visible)
+        stmt = stmt.order_by(Document.created_at.desc()).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 

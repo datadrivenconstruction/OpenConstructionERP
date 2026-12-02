@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import base64
 import re
+import uuid
 from datetime import UTC, datetime
 from urllib.parse import parse_qs, quote, urlencode, urlparse
 
@@ -68,6 +69,7 @@ async def _create_idp(env, **kw):
         "metadata_xml": f.idp_metadata(),
         "group_role_map": {"Estimators": "editor", "Leads": "manager"},
         "enabled": True,
+        "email_domains": ["corp.example"],
         **kw,
     }
     r = await env["client"].post("/api/v1/saml/admin/idps/", json=body, headers=env["auth"])
@@ -260,3 +262,34 @@ async def test_extra_missing_reports_off(env, monkeypatch):
     assert body == {"available": False, "reason": "SAML needs the optional extra", "idps": []}
     r = await env["client"].get("/api/v1/saml/corp/login/")
     assert r.status_code == 503 and r.json()["detail"]["code"] == "extra_missing"
+
+
+async def test_link_by_email_needs_domains(env):
+    r = await env["client"].post(
+        "/api/v1/saml/admin/idps/",
+        json={"slug": "corp", "display_name": "Corp", "metadata_xml": f.idp_metadata(), "enabled": True},
+        headers=env["auth"],
+    )
+    assert r.status_code == 422, r.text
+    # A row saved before the rule (no domains) still never links an existing account by email.
+    idp = await _create_idp(env, allow_idp_initiated=True)
+    async with env["factory"]() as s:
+        from app.modules.saml.models import SamlIdentityProvider
+
+        row = await s.get(SamlIdentityProvider, uuid.UUID(idp["id"]))
+        row.email_domains = []
+        s.add(User(email="anna@corp.example", hashed_password="x", full_name="Anna", role="viewer"))
+        await s.commit()
+    q = await _acs(env, f.signed_response(datetime.now(UTC), in_response_to=None))
+    assert q["error"] == ["account_not_linked"]
+
+
+async def test_metadata_fetch_refuses_internal_address(env):
+    from app.modules.saml.models import SamlIdentityProvider
+    from app.modules.saml.service import SamlService
+
+    async with env["factory"]() as s:
+        idp = SamlIdentityProvider(slug="x", display_name="x", metadata_url="http://127.0.0.1:9/md")
+        with pytest.raises(p.SamlError) as exc:
+            await SamlService(s, env["settings"])._fetch_metadata(idp)
+    assert exc.value.code == "metadata_invalid"

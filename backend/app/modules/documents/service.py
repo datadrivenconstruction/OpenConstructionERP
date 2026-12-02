@@ -1603,13 +1603,14 @@ class DocumentService:
 
     # ── Summary ────────────────────────────────────────────────────────────
 
-    async def get_summary(self, project_id: uuid.UUID) -> dict[str, Any]:
+    async def get_summary(self, project_id: uuid.UUID, *, visible: Any = None) -> dict[str, Any]:
         """Get aggregated stats for a project's documents.
 
         Uses SQL COUNT/SUM aggregation instead of loading all records into memory.
+        ``visible`` is an extra row predicate (the caller's CDE organisation scope).
         """
-        total_count, total_size, cat_rows = await self.repo.summary_for_project(project_id)
-        recent_docs = await self.repo.recent_uploads(project_id, limit=5)
+        total_count, total_size, cat_rows = await self.repo.summary_for_project(project_id, visible=visible)
+        recent_docs = await self.repo.recent_uploads(project_id, limit=5, visible=visible)
 
         # Normalise to the documented whitelist (A-DOC-11). Upload coerces
         # unknown categories to ``other``, but seed rows and other raw

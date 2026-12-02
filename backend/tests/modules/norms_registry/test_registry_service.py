@@ -322,3 +322,21 @@ async def test_links_are_idempotent_and_carry_citations(session: AsyncSession) -
     await svc.delete_link(first.id, USER)
     assert await svc.list_links(target_kind="requirement", target_id=target) == []
     assert isinstance(await session.get(NormClause, uuid.UUID(str(clause))), NormClause)
+
+
+@pytest.mark.asyncio
+async def test_tenant_cannot_write_shared_documents(session: AsyncSession) -> None:
+    shared = await NormsRegistryService(session).create_document(_doc(code="SHARED 1"), USER)
+    assert shared.tenant_id is None
+    tenant = NormsRegistryService(session, "tenant-a")
+    with pytest.raises(NormsError) as exc:
+        await tenant.update_document(shared.id, DocumentUpdate(title="Hijacked"), USER)
+    assert exc.value.status == 403
+    with pytest.raises(NormsError):
+        await tenant.add_clause(shared.id, ClauseIn(number="9", title="Injected", text="x"))
+    with pytest.raises(NormsError):
+        await tenant.delete_document(shared.id)
+    own = await tenant.create_document(_doc(code="OWN 1"), USER)
+    assert (await tenant.update_document(own.id, DocumentUpdate(title="Mine"), USER)).title == "Mine"
+    admin = NormsRegistryService(session, "tenant-a", is_admin=True)
+    assert (await admin.update_document(shared.id, DocumentUpdate(title="Fixed"), USER)).title == "Fixed"

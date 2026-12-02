@@ -271,24 +271,10 @@ async def open_signed_share(session: AsyncSession, *, token: str, sig: str) -> t
 
     The unlock already counted this access, so the count is not bumped again.
     """
-    from app.core.signed_urls import FileRef, InvalidLink, verify_token
-    from app.modules.documents.file_links import KIND
-    from app.modules.file_links.service import current_nonce
-
     link = await _load_link_by_token(session, token)
     if link is None or link.revoked or _is_expired(link) or link.scope != "document":
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Share link not found")
-    try:
-        claims = verify_token(sig)
-    except InvalidLink as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Share link not found") from exc
-    ok = (
-        claims.audience == "share_link"
-        and claims.kind == KIND
-        and str(claims.id) == str(link.document_id)
-        and claims.nonce == await current_nonce(session, FileRef(claims.kind, claims.id))
-    )
-    if not ok:
+    if not await _share_grant_ok(session, sig, link.document_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Share link not found")
     link.last_accessed_at = _now()
     return link, await _load_document(session, link.document_id)
@@ -399,31 +385,99 @@ async def folder_subtree_ids(session: AsyncSession, folder_id: uuid.UUID) -> set
     return seen
 
 
-async def folder_documents(session: AsyncSession, link: DocumentShareLink) -> list[Document]:
-    """Current documents in a folder link's subtree, by name."""
-    if link.folder_id is None:
-        return []
-    ids = await folder_subtree_ids(session, link.folder_id)
+async def _subtree_documents(session: AsyncSession, project_id: uuid.UUID, folder_id: uuid.UUID) -> list[Document]:
+    ids = await folder_subtree_ids(session, folder_id)
     stmt = (
-        select(Document)
-        .where(Document.project_id == link.project_id, Document.folder_id.in_(ids))
-        .order_by(Document.name)
+        select(Document).where(Document.project_id == project_id, Document.folder_id.in_(ids)).order_by(Document.name)
     )
     docs = list((await session.execute(stmt)).scalars().all())
     return [d for d in docs if getattr(d, "is_current_revision", True) is not False]
 
 
+async def readable_for(
+    session: AsyncSession, project_id: uuid.UUID, user_id: object, docs: list[Document], *, org_wip: bool = True
+) -> list[Document]:
+    """The documents ``user_id`` may read: folder-permission grants and, with ``org_wip``, CDE org WIP."""
+    from app.modules.documents.folder_permissions_service import folder_access_for, kind_and_path_for_document
+
+    if not docs or user_id is None:
+        return []
+    uid = uuid.UUID(str(user_id))
+    roles: dict[tuple[str, str | None], str | None] = {}
+    out: list[Document] = []
+    for d in docs:
+        key = kind_and_path_for_document(d.category)
+        if key not in roles:
+            roles[key] = await folder_access_for(
+                session, project_id=project_id, user_id=uid, scope_kind=key[0], scope_path=key[1]
+            )
+        if roles[key] is not None:
+            out.append(d)
+    if org_wip and out:
+        from app.modules.cde.organisations import hidden_document_ids
+
+        hidden = await hidden_document_ids(session, project_id, uid, [str(d.id) for d in out])
+        out = [d for d in out if str(d.id) not in hidden]
+    return out
+
+
+async def assert_folder_shareable(session: AsyncSession, folder: DocumentFolder, user_id: object) -> None:
+    """404 when the subtree holds a document in a restricted folder scope the sharer cannot read."""
+    docs = await _subtree_documents(session, folder.project_id, folder.id)
+    if len(await readable_for(session, folder.project_id, user_id, docs, org_wip=False)) < len(docs):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Folder not found")
+
+
+async def folder_documents(session: AsyncSession, link: DocumentShareLink) -> list[Document]:
+    """Current documents in a folder link's subtree the link's creator may still read, by name."""
+    if link.folder_id is None or link.project_id is None:
+        return []
+    docs = await _subtree_documents(session, link.project_id, link.folder_id)
+    return await readable_for(session, link.project_id, link.created_by, docs)
+
+
 async def folder_document(session: AsyncSession, link: DocumentShareLink, document_id: uuid.UUID) -> Document:
-    """One document a folder link covers, or 404 (also for a document outside the subtree)."""
+    """One document a folder link covers, or 404 (also outside the subtree or beyond the creator's rights)."""
     doc = await session.get(Document, document_id)
     if (
         doc is None
         or link.folder_id is None
         or doc.project_id != link.project_id
         or doc.folder_id not in await folder_subtree_ids(session, link.folder_id)
+        or not await readable_for(session, doc.project_id, link.created_by, [doc])
     ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
     return doc
+
+
+async def open_signed_folder_file(
+    session: AsyncSession, *, token: str, document_id: uuid.UUID, sig: str
+) -> tuple[DocumentShareLink, Document]:
+    """The active folder link behind ``token`` and one of its files, when ``sig`` is a live grant for that file."""
+    link = await _load_link_by_token(session, token)
+    if link is None or link.revoked or _is_expired(link) or link.scope != "folder":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Share link not found")
+    if not await _share_grant_ok(session, sig, document_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Share link not found")
+    link.last_accessed_at = _now()
+    return link, await folder_document(session, link, document_id)
+
+
+async def _share_grant_ok(session: AsyncSession, sig: str, document_id: object) -> bool:
+    from app.core.signed_urls import FileRef, InvalidLink, verify_token
+    from app.modules.documents.file_links import KIND
+    from app.modules.file_links.service import current_nonce
+
+    try:
+        claims = verify_token(sig)
+    except InvalidLink:
+        return False
+    return (
+        claims.audience == "share_link"
+        and claims.kind == KIND
+        and str(claims.id) == str(document_id)
+        and claims.nonce == await current_nonce(session, FileRef(claims.kind, claims.id))
+    )
 
 
 async def list_links_for_project(
