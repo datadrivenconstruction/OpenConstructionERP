@@ -4,7 +4,8 @@
 
 Published by the service (after commit): ``site_notices.notice.created``,
 ``.issued``, ``.responded``, ``.closed``, ``.escalated``, ``.withdrawn`` and
-``site_notices.remark.verified`` / ``.rejected``.
+``site_notices.remark.verified`` / ``.rejected``; ``site_notices.draft.created_from_photo``
+when a draft is confirmed from photo suggestions (``photo_draft.py``).
 
 Subscribed: ``deadlines.site_notices.escalated``. The deadline sweep reminds
 and escalates overdue remarks on its own; this handler only marks the notice

@@ -936,7 +936,7 @@ class PhotosService:
 
     async def get_suggestion(self, suggestion_id: uuid.UUID) -> tuple[PhotoAISuggestion, ProjectPhoto]:
         suggestion = await self.repo.get_suggestion(suggestion_id)
-        if suggestion is None:
+        if suggestion is None or suggestion.kind not in AI_KINDS:
             raise _err(status.HTTP_404_NOT_FOUND, "photos.errors.suggestion_not_found")
         return suggestion, await self.get_photo(suggestion.photo_id)
 

@@ -23,6 +23,7 @@ from app.dependencies import (
 )
 from app.modules.site_notices import norms
 from app.modules.site_notices.models import SiteNotice
+from app.modules.site_notices.photo_draft import PhotoDraftService
 from app.modules.site_notices.schemas import (
     CandidateOut,
     NoticeCreate,
@@ -31,6 +32,9 @@ from app.modules.site_notices.schemas import (
     NoticeOut,
     NoticeRespond,
     NoticeUpdate,
+    PhotoDraftConfirm,
+    PhotoDraftProposalOut,
+    PhotoDraftRequest,
     RemarkIn,
     RemarkOut,
     RemarkUpdate,
@@ -168,6 +172,34 @@ async def list_candidates(
 async def create_notice(data: NoticeCreate, session: SessionDep, user_id: CurrentUserId) -> NoticeOut:
     await verify_project_access(data.project_id, user_id, session)
     notice = await SiteNoticeService(session).create(data, user_id)
+    await session.commit()
+    await session.refresh(notice)
+    return _out(notice)
+
+
+@router.post(
+    "/photo-draft/suggest",
+    response_model=PhotoDraftProposalOut,
+    dependencies=[Depends(RequirePermission("site_notices.create"))],
+)
+async def photo_draft_suggest(data: PhotoDraftRequest, session: SessionDep, user_id: CurrentUserId) -> dict[str, Any]:
+    """Proposals for a notice from photos, each with a confidence; nothing is created until confirmed."""
+    await verify_project_access(data.project_id, user_id, session)
+    proposal = await PhotoDraftService(session).suggest(data, user_id)
+    await session.commit()
+    return proposal
+
+
+@router.post(
+    "/photo-draft/confirm",
+    response_model=NoticeOut,
+    status_code=201,
+    dependencies=[Depends(RequirePermission("site_notices.create"))],
+)
+async def photo_draft_confirm(data: PhotoDraftConfirm, session: SessionDep, user_id: CurrentUserId) -> NoticeOut:
+    """Create the draft notice from the reviewed proposals and link the photos to it."""
+    await verify_project_access(data.project_id, user_id, session)
+    notice = await PhotoDraftService(session).confirm(data, user_id)
     await session.commit()
     await session.refresh(notice)
     return _out(notice)

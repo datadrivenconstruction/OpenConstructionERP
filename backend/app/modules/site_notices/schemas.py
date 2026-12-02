@@ -210,3 +210,58 @@ class StatsOut(BaseModel):
     closed: int
     avg_days_to_close: float | None = None
     by_contractor: list[dict[str, Any]] = Field(default_factory=list)
+
+
+# ── Draft from photos ───────────────────────────────────────────────────
+
+
+class PhotoDraftRequest(BaseModel):
+    """Photos (or site-walk points with a panorama) to draft a notice from."""
+
+    project_id: UUID
+    photo_ids: list[UUID] = Field(default_factory=list, max_length=24)
+    walk_point_ids: list[UUID] = Field(default_factory=list, max_length=24)
+    kind: str = Field(default="site_instruction", pattern=_KIND_PATTERN)
+    preset: str | None = Field(default=None, max_length=16)
+    use_ai: bool = True
+
+
+class PhotoDraftSuggestionOut(BaseModel):
+    id: str
+    field: str
+    value: dict[str, Any]
+    confidence: float
+    source: str | None = None
+    status: str
+
+
+class PhotoDraftProposalOut(BaseModel):
+    batch: str
+    project_id: str
+    preset: str
+    kind: str
+    source: str
+    provider: str | None = None
+    photo_ids: list[str]
+    walk_point_ids: list[str]
+    items: list[PhotoDraftSuggestionOut]
+
+
+class PhotoDraftDecision(BaseModel):
+    """``accept`` as proposed, ``edit`` with a changed value, or ``reject``. An item left out is rejected."""
+
+    suggestion_id: UUID
+    action: str = Field(..., pattern=r"^(accept|edit|reject)$")
+    value: dict[str, Any] | None = None
+
+
+class PhotoDraftConfirm(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    project_id: UUID
+    batch: str = Field(..., min_length=8, max_length=64)
+    decisions: list[PhotoDraftDecision] = Field(..., min_length=1, max_length=200)
+    kind: str | None = Field(default=None, pattern=_KIND_PATTERN)
+    preset: str | None = Field(default=None, max_length=16)
+    subject: str | None = Field(default=None, max_length=500)
+    recipient_name: str | None = Field(default=None, max_length=255)

@@ -28,6 +28,8 @@ __all__ = [
     "get_preset",
     "kind_wording",
     "number_prefix",
+    "photo_categories",
+    "photo_remark",
     "preset_for_country",
     "preset_for_language",
     "required_fields",
@@ -116,3 +118,18 @@ def required_fields(code: str | None, kind: str) -> list[str]:
 def number_prefix(code: str | None, kind: str) -> str:
     """Register prefix of a notice kind, e.g. ``SI``."""
     return str((get_preset(code).get("number_prefix") or {}).get(kind) or "N")
+
+
+def photo_categories() -> dict[str, list[str]]:
+    """Defect categories with the lower-case words (any language) that point at them in photo tags or captions."""
+    raw = _raw().get("photo_categories") or {}
+    return {str(k): [str(w).lower() for w in v or []] for k, v in raw.items()}
+
+
+def photo_remark(code: str | None, category: str) -> dict[str, Any]:
+    """``{description, required_action, norm_terms}`` a photo of *category* drafts under preset *code*.
+
+    Unknown categories use the preset's ``general`` template.
+    """
+    templates = get_preset(code).get("photo_remarks") or {}
+    return dict(templates.get(category) or templates.get("general") or {})

@@ -34,6 +34,7 @@ import {
   type SiteWalk,
   type WalkPoint,
 } from './walksApi';
+import { DraftInstructionButton } from '@/features/site-notices/PhotoDraftButton';
 
 const Panorama360Viewer = lazy(() => import('@/shared/ui/panorama/Panorama360Viewer'));
 
@@ -380,6 +381,7 @@ function PointPanel({ walk, point, onSelect }: { walk: SiteWalk; point: WalkPoin
               <Crosshair className="h-4 w-4" aria-hidden />
               {t('photoArchive.walks.raise_issue', { defaultValue: 'Create issue in this direction' })}
             </Button>
+            <DraftInstructionButton projectId={walk.project_id} walkPointIds={[point.id]} size="md" />
             {walk.document_id && (
               <Button variant="secondary" onClick={() => pin.mutate()} disabled={pin.isPending}>
                 <MapPin className="h-4 w-4" aria-hidden />

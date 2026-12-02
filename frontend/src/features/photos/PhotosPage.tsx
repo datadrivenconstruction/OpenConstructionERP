@@ -52,6 +52,7 @@ import { PhotoLightbox } from './components/PhotoLightbox';
 import { PhotoUploadDropzone } from './components/PhotoUploadDropzone';
 import { SiteWalksPanel } from './components/SiteWalksPanel';
 import { photosGuide } from './photosGuide';
+import { DraftInstructionButton } from '@/features/site-notices/PhotoDraftButton';
 
 const VIEW_ICONS: Record<PhotoView, typeof Grid3x3> = {
   grid: Grid3x3,
@@ -536,6 +537,7 @@ function PhotosArchive({ projectId }: { projectId: string }) {
             <Upload className="h-3 w-3" aria-hidden />
             {t('photoArchive.export.selected')}
           </button>
+          <DraftInstructionButton projectId={projectId} photoIds={selected} />
         </BulkBar>
       )}
 

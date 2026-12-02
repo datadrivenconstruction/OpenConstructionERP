@@ -141,7 +141,12 @@ async def cite(session: Any, clause_id: str) -> Citation | None:
             return None
         doc = await session.get(doc_cls, clause.document_id)
         code = getattr(doc, "code", "") or ""
-        return Citation(str(clause.id), f"{code} {clause.number}".strip(), clause.title or "", code)
+        reference = f"{code} {clause.number}".strip()
+        api_cite = _fn(_module("api"), "cite")
+        if api_cite is not None:
+            # The registry prints a citation in its country's convention (edition, "clause"/"п.").
+            reference = str(await _call(api_cite, session, clause.id) or reference)
+        return Citation(str(clause.id), reference, clause.title or "", code)
     except Exception:  # noqa: BLE001 - a registry failure degrades to free text
         logger.warning("site_notices: norms registry cite failed", exc_info=True)
         return None

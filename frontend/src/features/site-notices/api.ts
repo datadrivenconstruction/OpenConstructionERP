@@ -259,3 +259,71 @@ export function problemKey(p: IssueProblem): { key: string; def: string } {
       return { key: 'site_notices.problem.missing_field', def: 'A remark misses a field the preset requires' };
   }
 }
+
+// ── Draft from photos ───────────────────────────────────────────────────
+
+export type PhotoDraftField = 'description' | 'remark' | 'location' | 'norm';
+export type PhotoDraftAction = 'accept' | 'edit' | 'reject';
+
+export interface PhotoDraftSuggestion {
+  id: string;
+  field: PhotoDraftField;
+  /** description/location: {text}; remark: {category, description, required_action, location}; norm: {clause_id, citation, title}. */
+  value: Record<string, string | null>;
+  confidence: number;
+  source: 'ai' | 'rules' | 'metadata' | 'registry' | null;
+  status: string;
+}
+
+export interface PhotoDraftProposal {
+  batch: string;
+  project_id: string;
+  preset: string;
+  kind: NoticeKind;
+  source: 'ai' | 'rules';
+  provider: string | null;
+  photo_ids: string[];
+  walk_point_ids: string[];
+  items: PhotoDraftSuggestion[];
+}
+
+export interface PhotoDraftDecision {
+  suggestion_id: string;
+  action: PhotoDraftAction;
+  value?: Record<string, string>;
+}
+
+export const suggestFromPhotos = (body: {
+  project_id: string;
+  photo_ids?: string[];
+  walk_point_ids?: string[];
+  kind?: NoticeKind;
+  preset?: string | null;
+}): Promise<PhotoDraftProposal> => apiPost(`${BASE}/photo-draft/suggest`, body);
+
+export const confirmPhotoDraft = (body: {
+  project_id: string;
+  batch: string;
+  decisions: PhotoDraftDecision[];
+  kind?: NoticeKind;
+  subject?: string;
+  recipient_name?: string;
+}): Promise<Notice> => apiPost(`${BASE}/photo-draft/confirm`, body);
+
+/**
+ * Decisions sent on confirm: an accepted item whose text was changed becomes an
+ * edit; anything not accepted is rejected.
+ */
+export function buildDecisions(
+  items: PhotoDraftSuggestion[],
+  state: Record<string, { action: PhotoDraftAction; value: Record<string, string> }>,
+): PhotoDraftDecision[] {
+  return items.map((item) => {
+    const s = state[item.id];
+    if (!s || s.action === 'reject') return { suggestion_id: item.id, action: 'reject' };
+    const changed = Object.entries(s.value).some(([k, v]) => (item.value[k] ?? '') !== v);
+    return changed
+      ? { suggestion_id: item.id, action: 'edit', value: s.value }
+      : { suggestion_id: item.id, action: 'accept' };
+  });
+}

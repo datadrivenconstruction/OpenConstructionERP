@@ -20,7 +20,8 @@ export interface WalkHotspot {
 }
 
 export interface WalkIssueRef {
-  kind: IssueKind;
+  /** ``site_notice`` when a draft instruction was raised from this point. */
+  kind: IssueKind | 'site_notice';
   id: string;
   yaw_deg?: number;
   pitch_deg?: number;

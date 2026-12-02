@@ -13,6 +13,7 @@ from sqlalchemy import and_, delete, func, insert, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.documents.models import ProjectPhoto
+from app.modules.photos.logic import AI_KINDS
 from app.modules.photos.models import (
     PhotoAISuggestion,
     PhotoAlbum,
@@ -309,20 +310,24 @@ class PhotosRepository:
     ) -> tuple[list[PhotoAISuggestion], int]:
         stmt = (
             select(PhotoAISuggestion)
-            .where(PhotoAISuggestion.photo_id == photo_id)
+            .where(PhotoAISuggestion.photo_id == photo_id, PhotoAISuggestion.kind.in_(AI_KINDS))
             .order_by(PhotoAISuggestion.created_at.desc(), PhotoAISuggestion.id)
             .offset(offset)
             .limit(limit)
         )
         rows = list((await self.session.execute(stmt)).scalars().all())
-        count = select(func.count()).select_from(PhotoAISuggestion).where(PhotoAISuggestion.photo_id == photo_id)
+        count = (
+            select(func.count())
+            .select_from(PhotoAISuggestion)
+            .where(PhotoAISuggestion.photo_id == photo_id, PhotoAISuggestion.kind.in_(AI_KINDS))
+        )
         return rows, int((await self.session.execute(count)).scalar() or 0)
 
     async def suggestions_for_project(self, project_id: uuid.UUID) -> list[PhotoAISuggestion]:
         stmt = (
             select(PhotoAISuggestion)
             .join(ProjectPhoto, ProjectPhoto.id == PhotoAISuggestion.photo_id)
-            .where(ProjectPhoto.project_id == project_id)
+            .where(ProjectPhoto.project_id == project_id, PhotoAISuggestion.kind.in_(AI_KINDS))
         )
         return list((await self.session.execute(stmt)).scalars().all())
 

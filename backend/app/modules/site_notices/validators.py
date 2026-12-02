@@ -4,7 +4,7 @@
 
 Rules run over a plain dict context::
 
-    {"notice": {"id", "status", "preset", "kind", "require_photo_evidence", "verified_by",
+    {"notice": {"id", "status", "preset", "kind", "require_photo_evidence", "verified_by", "from_photos",
                 "remarks": [{"ordinal", "status", "due_date", "evidence_count", <preset fields>}]}}
 
 ``metadata["today"]`` (ISO date) overrides the reference day for the overdue check.
@@ -133,12 +133,37 @@ class NoticeNotOverdueRule(QualityRule):
         return out or [self.ok(ref)]
 
 
+class PhotoDraftCitesNormRule(QualityRule):
+    """A notice drafted from photos cites a requirement on every remark before it is sent."""
+
+    rule_id = "site_notices.photo_draft_norm"
+    name = "Notice drafted from photos cites its requirements"
+    standard = SITE_NOTICE_RULE_SET
+    severity = Severity.WARNING
+    description = "a remark proposed from a photo should cite the clause it breaches before the notice is issued"
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        notice = section(context, "notice")
+        ref = str(notice.get("id", ""))
+        if not notice.get("from_photos") or notice.get("status") not in _SENT:
+            return [self.ok(ref)]
+        out = [
+            self.fail(
+                context, "field_required_for_state", ref=f"{ref}#{r.get('ordinal')}", state="issued", field="norm_ref"
+            )
+            for r in _remarks(notice)
+            if blank(r.get("norm_ref"))
+        ]
+        return out or [self.ok(ref)]
+
+
 SITE_NOTICE_RULES = (
     NoticeHasRemarksRule,
     NoticePresetFieldsRule,
     NoticeClosureEvidenceRule,
     NoticeClosureVerifiedRule,
     NoticeNotOverdueRule,
+    PhotoDraftCitesNormRule,
 )
 
 
@@ -157,6 +182,7 @@ def notice_state(notice: Any) -> dict[str, Any]:
         "kind": notice.kind,
         "require_photo_evidence": bool(notice.require_photo_evidence),
         "verified_by": notice.verified_by,
+        "from_photos": bool((getattr(notice, "metadata_", None) or {}).get("from_photos")),
         "remarks": [
             {
                 "ordinal": r.ordinal,
