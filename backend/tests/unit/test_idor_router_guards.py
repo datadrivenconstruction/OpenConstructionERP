@@ -482,6 +482,9 @@ ROUTER_HANDLERS: dict[str, list[str]] = {
         "issue_meeting_minutes",
         "list_attendance",
         "list_meeting_actions",
+        "list_minutes_revisions",
+        "preview_minutes_issue",
+        "revise_meeting_minutes",
         "materialize_meeting_series",
         "record_external_attendee",
         "series_action_register",
@@ -699,6 +702,11 @@ ROUTER_HANDLERS: dict[str, list[str]] = {
         "upload_document_revision",
         # Route census (test_object_scoped_routes_are_all_pinned)
         "create_document_share_link",
+        "create_document_signed_link",
+        "create_folder_share_link",
+        "list_folder_share_links",
+        "list_share_link_events",
+        "revoke_share_link_by_id",
         "delete_bim_link",
         "delete_photo",
         "delete_sheet",
@@ -850,6 +858,16 @@ ROUTER_HANDLERS: dict[str, list[str]] = {
         "validate_package_parties",
     ],
     "design_management": [
+        # Sheets and completeness: every service call is scoped by project_id (_get filters on it, 404 otherwise).
+        "completeness_gate",
+        "completeness_overview",
+        "release_completeness",
+        "sheets_add",
+        "sheets_delete",
+        "sheets_generate",
+        "sheets_import",
+        "sheets_list",
+        "sheets_patch",
         "get_setup",
         "put_setup",
         "patch_setup",
@@ -1347,6 +1365,9 @@ _GUARD_WRAPPERS = frozenset(
         # takeoff.router: _boq_project_for loads the bill and awaits verify_project_access on its
         # project before the drawing-ref handlers read or write a position.
         "_boq_project_for",
+        # documents.router: loads the share link and awaits verify_project_access on its project
+        # (404 when the link is unknown or has no project) before the handler touches it.
+        "_owned_link",
     }
 )
 
@@ -1606,6 +1627,14 @@ _NOT_ROUTER_GATED: dict[str, str] = {
         "project membership here would defeat the point of an external share link."
     ),
     "documents.serve_share_link_file": ("Public by design, serves the bytes behind a redeemed share token."),
+    "documents.list_folder_share": (
+        "Public by design, the folder share token is the capability. open_link checks the password, "
+        "expiry and revocation, and the listing is limited to the shared folder's subtree."
+    ),
+    "documents.serve_folder_share_file": (
+        "Public by design, serves one file behind a redeemed folder share token; folder_document "
+        "answers 404 for anything outside the shared subtree."
+    ),
     # teams.router gates one layer down instead. Every handler below hands
     # actor_id= to TeamService, which funnels through get_team_in_project /
     # _assert_team_access and answers 404 for a team in a project the caller
