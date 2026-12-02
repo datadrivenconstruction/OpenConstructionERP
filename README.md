@@ -23,7 +23,7 @@ pip install --upgrade openconstructionerp && openconstructionerp
   <img src="docs/screenshots/hero-light.png" alt="OpenConstructionERP: BIM 3D takeoff, 4D schedule, project dashboard, BOQ editor, cost databases, DWG takeoff and validation in one workspace" width="880" />
 </picture>
 
-[Deutsch](README.de.md) · [Русский](README.ru.md) · [Build on it](DEVELOPING.md) · [Community chat (Telegram)](https://t.me/datadrivenconstruction) · [Report a bug](https://github.com/datadrivenconstruction/OpenConstructionERP/issues)
+[Build on it](DEVELOPING.md) · [Community chat (Telegram)](https://t.me/datadrivenconstruction) · [Report a bug](https://github.com/datadrivenconstruction/OpenConstructionERP/issues)
 
 <!-- Each badge row is one source line on purpose. A newline between two badges
      renders as a line break here, which stacks them into a single column. -->
@@ -382,7 +382,7 @@ The platform also includes 3D globe visualization (Cesium), property development
 
 ### Capital plan
 
-Rank projects against a limited yearly budget and see what happens if one is delayed. Guide: [English](docs/capital-plan.md) · [Deutsch](docs/capital-plan.de.md) · [Русский](docs/capital-plan.ru.md).
+Rank projects against a limited yearly budget and see what happens if one is delayed. Guide: [docs/capital-plan.md](docs/capital-plan.md).
 
 - **Yearly budget** - Funding per year and source, against the cost of each project spread over its years
 - **What-if scenarios** - Copy a scenario, move a start year, compare the two. The baseline is never changed
@@ -390,7 +390,7 @@ Rank projects against a limited yearly budget and see what happens if one is del
 
 ## Quick Start
 
-> **Problem while installing or starting?** See the **[installation help page](https://openconstructionerp.com/install-help)** or the same guide in the repo: [English](docs/INSTALL_TROUBLESHOOTING.md), [Deutsch](docs/INSTALL_TROUBLESHOOTING.de.md), [Русский](docs/INSTALL_TROUBLESHOOTING.ru.md).
+> **Problem while installing or starting?** See the **[installation help page](https://openconstructionerp.com/install-help)** or the same guide in the repo: [docs/INSTALL_TROUBLESHOOTING.md](docs/INSTALL_TROUBLESHOOTING.md).
 
 ### Easiest: download the desktop app (no Python, no setup)
 
