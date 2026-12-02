@@ -682,7 +682,7 @@ class CDEService:
                     version=rev_number,
                     uploaded_by=str(user_id) if user_id else "",
                     tags=["cde", container.container_code],
-                    owner_org_id=container.owner_org_id,
+                    owner_org_id=getattr(container, "owner_org_id", None),
                 )
                 self.session.add(doc)
                 await self.session.flush()

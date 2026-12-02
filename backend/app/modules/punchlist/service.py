@@ -328,7 +328,7 @@ class PunchListService:
             trade=trade_filter,
             area=area,
             asset_ref=asset_ref,
-            location_id=location_id,
+            **({"location_id": location_id} if location_id is not None else {}),
         )
 
     # ── Update ────────────────────────────────────────────────────────────

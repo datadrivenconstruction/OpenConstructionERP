@@ -127,7 +127,7 @@ async def send_test_digest(user_id: CurrentUserId, session: SessionDep) -> Diges
     service = DigestService(session)
     row = await service.get_setting(uid) or await service.upsert_setting(uid)
     if not row.channels:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="No digest channel selected")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="No digest channel selected")
     now = datetime.now(UTC)
     digest, _rows = await service.build_user_digest(row, now=now, test=True)
     result = await service.deliver_user(row, now=now, test=True)
@@ -212,7 +212,7 @@ async def test_project_digest(
     service = DigestService(session)
     row = await service.get_project_setting(project_id)
     if row is None or not row.integration_ids:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="No project connector selected")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="No project connector selected")
     result = await service.deliver_project(row, test=True)
     from app.modules.notifications.digest_content import render_digest
 

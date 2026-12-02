@@ -358,7 +358,7 @@ class NCRService:
             ncr_type=ncr_type,
             status=status_filter,
             severity=severity,
-            location_id=location_id,
+            **({"location_id": location_id} if location_id is not None else {}),
         )
 
     async def update_ncr(

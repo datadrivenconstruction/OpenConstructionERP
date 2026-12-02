@@ -637,7 +637,7 @@ def freeze_filters(filters: IssueFilters, viewer: Viewer, directory: Directory) 
     data = filters.model_dump()
     if filters.my_team:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="A guest link can not use the 'my team' filter; pick an assignee or a company instead",
         )
     if filters.assigned_to_me:

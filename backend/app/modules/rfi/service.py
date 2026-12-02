@@ -322,7 +322,7 @@ class RFIService:
             search=search,
             with_total=with_total,
             request_type=request_type,
-            location_id=location_id,
+            **({"location_id": location_id} if location_id is not None else {}),
         )
 
     async def update_rfi(

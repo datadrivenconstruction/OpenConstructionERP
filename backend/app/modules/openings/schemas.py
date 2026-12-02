@@ -11,6 +11,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer
 
+from app.core.decimal_types import Decimal10_1, Decimal12_3
+
 OpeningStatus = Literal[
     "draft",
     "submitted",
@@ -42,23 +44,23 @@ class _OpeningFields(BaseModel):
     host_stable_id: str | None = Field(default=None, max_length=255)
     host_element_name: str | None = Field(default=None, max_length=500)
     host_element_type: str | None = Field(default=None, max_length=100)
-    host_thickness_mm: Decimal | None = _DIM
+    host_thickness_mm: Decimal10_1 | None = _DIM
     host_fire_rating: str | None = Field(default=None, max_length=60)
     penetrating_model_id: str | None = Field(default=None, max_length=36)
     penetrating_stable_id: str | None = Field(default=None, max_length=255)
     penetrating_element_name: str | None = Field(default=None, max_length=500)
     penetrating_system: PenetratingSystem | None = None
     shape: OpeningShape | None = None
-    width_mm: Decimal | None = _DIM
-    height_mm: Decimal | None = _DIM
-    diameter_mm: Decimal | None = _DIM
-    clearance_mm: Decimal | None = _DIM
+    width_mm: Decimal10_1 | None = _DIM
+    height_mm: Decimal10_1 | None = _DIM
+    diameter_mm: Decimal10_1 | None = _DIM
+    clearance_mm: Decimal10_1 | None = _DIM
     fire_rating_required: str | None = Field(default=None, max_length=60)
     seal_system: str | None = Field(default=None, max_length=200)
     sleeve_required: bool | None = None
     firestop_required: bool | None = None
     level: str | None = Field(default=None, max_length=255)
-    elevation_m: Decimal | None = Field(default=None, ge=-10000, le=10000)
+    elevation_m: Decimal12_3 | None = Field(default=None, ge=-10000, le=10000)
     x: float | None = None
     y: float | None = None
     z: float | None = None

@@ -51,7 +51,7 @@ GUEST_PAGE_CAP = 500
 async def create_issue_share(session: AsyncSession, data: IssueShareCreate, viewer: Viewer) -> DocumentShareLink:
     """Mint a guest link over a saved view or an explicit filter."""
     if data.view_id is None and data.filters is None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="view_id or filters is required")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="view_id or filters is required")
     directory = await load_directory(session, data.project_id, viewer.user_id)
     filters = data.filters or IssueFilters()
     if data.view_id is not None:

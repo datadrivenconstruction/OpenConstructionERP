@@ -11,6 +11,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.decimal_types import Decimal18_4
+
 # ── Progress Entry ────────────────────────────────────────────────────────────
 
 
@@ -33,7 +35,7 @@ class ProgressEntryCreate(BaseModel):
     location_id: UUID | None = None
     activity_id: UUID | None = None
     work_package: str | None = Field(default=None, max_length=64)
-    quantity_done: Decimal | None = Field(default=None, ge=0)
+    quantity_done: Decimal18_4 | None = Field(default=None, ge=0)
 
     @field_validator("photos")
     @classmethod
@@ -276,7 +278,7 @@ class ZoneSummaryRow(BaseModel):
     actual_pct: float | None = None
     planned_pct: float | None = None
     behind_plan: bool = False
-    quantity_done: Decimal | None = None
+    quantity_done: Decimal18_4 | None = None
     readings: int = 0
     readings_without_evidence: int = 0
     last_recorded_at: str | None = None

@@ -315,7 +315,9 @@ class ResumableUploadService:
                 user_id,
             )
 
-            await record_document_name(self.session, record.project_id, "document", document.id, document.name, naming)
+            await record_document_name(
+                self.session, record.project_id, "document", document.id, record.filename, naming
+            )
             record.status = "complete"
             record.document_id = document.id
             record.storage_key = str(getattr(document, "file_path", "") or "")

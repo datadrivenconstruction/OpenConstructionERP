@@ -218,7 +218,7 @@ async def hidden_document_ids(session: AsyncSession, project_id: uuid.UUID, user
 
     wanted = [i for i in (_uuid(x) for x in ids) if i is not None]
     stmt = select(Document.id).where(Document.project_id == project_id, Document.id.in_(wanted), clause)
-    visible = {str(i) for i in (await session.execute(stmt)).scalars().all()}
+    visible = {str(row[0]) for row in (await session.execute(stmt)).all()}
     return {i for i in ids if i not in visible}
 
 
@@ -459,7 +459,7 @@ async def _notify_lead(session: AsyncSession, org: ProjectOrganisation, actor: A
 async def _check_code(session: AsyncSession, project_id: uuid.UUID, code: str, exclude: uuid.UUID | None) -> None:
     problems = code_problems(code, await _project_scheme(session, project_id))
     if problems:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=problems[0])
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=problems[0])
     stmt = select(ProjectOrganisation.id).where(
         ProjectOrganisation.project_id == project_id,
         func.upper(ProjectOrganisation.code) == code.upper(),
@@ -503,7 +503,7 @@ async def invite_org(session: AsyncSession, data: Any, actor: Any) -> ProjectOrg
     """Add an organisation to the project, create its team, seat and notify its lead."""
     await _require_manage(session, data.project_id, actor)
     if data.role not in ORG_ROLES:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="org_role")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="org_role")
     code = data.code.strip().upper()
     await _check_code(session, data.project_id, code, None)
     team = Team(project_id=data.project_id, name=data.name[:255], metadata_={"cde_org_code": code})

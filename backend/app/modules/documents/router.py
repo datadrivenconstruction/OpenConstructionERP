@@ -2423,10 +2423,13 @@ async def upload_document_revision(
         )
 
     # A revision keeps the document's name, so that stored name is what the mask checks.
-    naming = await check_document_name(session, existing.project_id, existing.name, folder_id=existing.folder_id)
+    stored_name = getattr(existing, "name", None) or file.filename or ""
+    naming = await check_document_name(
+        session, existing.project_id, stored_name, folder_id=getattr(existing, "folder_id", None)
+    )
     try:
         doc = await service.upload_document_revision(document_id, file, str(user_id) if user_id else "", notes=notes)
-        await record_document_name(session, doc.project_id, "document", doc.id, doc.name, naming)
+        await record_document_name(session, doc.project_id, "document", doc.id, stored_name, naming)
         if revision_code is not None:
             doc.revision_code = revision_code
             session.add(doc)
@@ -2815,7 +2818,7 @@ async def create_document_signed_link(
             one_time=body.one_time,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
     return SignedLinkResponse(url=signed.url, expires_at=signed.expires_at, one_time=signed.one_time)
 
 

@@ -164,19 +164,19 @@ async def create_share_link(
     """
     if scope not in SHARE_SCOPES or permission not in SHARE_PERMISSIONS:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unknown share scope or permission"
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Unknown share scope or permission"
         )
     if scope == "document":
         if document_id is None:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="document_id is required")
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="document_id is required")
         # Also surfaces a clean 404 if the document was deleted after the access check.
         project_id = (await _load_document(session, document_id)).project_id
     elif scope == "folder":
         if folder_id is None:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="folder_id is required")
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="folder_id is required")
         project_id = (await _load_folder(session, folder_id)).project_id
     elif project_id is None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="project_id is required")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="project_id is required")
 
     token = secrets.token_urlsafe(_TOKEN_BYTES)
     pw_hash: str | None = None

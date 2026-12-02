@@ -251,7 +251,7 @@ class InspectionService:
             limit=limit,
             inspection_type=inspection_type,
             status=status_filter,
-            location_id=location_id,
+            **({"location_id": location_id} if location_id is not None else {}),
         )
 
     async def update_inspection(

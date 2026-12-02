@@ -11,6 +11,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.decimal_types import Decimal12_2
+
 KIND_PATTERN = r"^(site|building|level|zone|room|grid_area)$"
 
 
@@ -45,7 +47,7 @@ class LocationCreate(BaseModel):
     bim_storey: str | None = Field(default=None, max_length=255)
     bim_group_id: UUID | None = None
     bim_element_ids: list[str] = Field(default_factory=list, max_length=20000)
-    area_sqm: Decimal | None = Field(default=None, ge=0)
+    area_sqm: Decimal12_2 | None = Field(default=None, ge=0)
     metadata: dict[str, Any] = Field(default_factory=dict)
 
     @field_validator("polygon")
@@ -71,7 +73,7 @@ class LocationUpdate(BaseModel):
     bim_storey: str | None = Field(default=None, max_length=255)
     bim_group_id: UUID | None = None
     bim_element_ids: list[str] | None = Field(default=None, max_length=20000)
-    area_sqm: Decimal | None = Field(default=None, ge=0)
+    area_sqm: Decimal12_2 | None = Field(default=None, ge=0)
     metadata: dict[str, Any] | None = None
 
     @field_validator("polygon")
