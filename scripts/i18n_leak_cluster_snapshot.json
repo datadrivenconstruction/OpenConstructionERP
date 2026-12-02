@@ -2497,5 +2497,43 @@
     ],
     "key_count_at_seed": 4,
     "note": "Platform is the native word in Danish, Hungarian, Indonesian, Dutch and Turkish (platform, platform, platform, platform, platform), the same spelling as English."
+  },
+  {
+    "locale_set": [
+      "da",
+      "de",
+      "en-GB",
+      "hr",
+      "id",
+      "nl",
+      "no",
+      "pl",
+      "pt-BR",
+      "sv"
+    ],
+    "key_count_at_seed": 4,
+    "note": "Status is the native word in each of these languages, so the identical cells are a shared word and not English showing through."
+  },
+  {
+    "locale_set": [
+      "da",
+      "de",
+      "en-GB",
+      "fr",
+      "nl"
+    ],
+    "key_count_at_seed": 3,
+    "note": "Zone is the native word in these languages."
+  },
+  {
+    "locale_set": [
+      "da",
+      "de",
+      "en-GB",
+      "fr",
+      "sv"
+    ],
+    "key_count_at_seed": 3,
+    "note": "Organisation and Version are the native words in these languages."
   }
 ]

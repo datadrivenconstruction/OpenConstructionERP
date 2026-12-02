@@ -193,7 +193,7 @@ export function DigestSettingsCard(): JSX.Element {
               onChange={(e) =>
                 patch(e.target.checked ? { quiet_start: 22, quiet_end: 7 } : { quiet_start: null, quiet_end: null })
               }
-              aria-label="quiet hours"
+              aria-label={t('notifications.grouped_digest.quiet_hours', { defaultValue: 'Quiet hours (no digest)' })}
             />
             {t('notifications.grouped_digest.quiet_hours', { defaultValue: 'Quiet hours (no digest)' })}
           </label>
@@ -203,7 +203,7 @@ export function DigestSettingsCard(): JSX.Element {
                 className="oe-select oe-input-sm"
                 value={s.quiet_start ?? 22}
                 onChange={(e) => patch({ quiet_start: Number(e.target.value) })}
-                aria-label="quiet from"
+                aria-label={t('notifications.grouped_digest.quiet_from', { defaultValue: 'Quiet hours start' })}
               >
                 {HOURS.map((h) => (
                   <option key={h} value={h}>
@@ -216,7 +216,7 @@ export function DigestSettingsCard(): JSX.Element {
                 className="oe-select oe-input-sm"
                 value={s.quiet_end ?? 7}
                 onChange={(e) => patch({ quiet_end: Number(e.target.value) })}
-                aria-label="quiet until"
+                aria-label={t('notifications.grouped_digest.quiet_until', { defaultValue: 'Quiet hours end' })}
               >
                 {HOURS.map((h) => (
                   <option key={h} value={h}>
@@ -273,7 +273,7 @@ export function DigestSettingsCard(): JSX.Element {
             type="checkbox"
             checked={s.ai_summary}
             onChange={(e) => patch({ ai_summary: e.target.checked })}
-            aria-label="ai summary"
+            aria-label={t('notifications.grouped_digest.ai_summary', { defaultValue: 'Add an AI summary on top' })}
           />
           <span>
             {t('notifications.grouped_digest.ai_summary', {

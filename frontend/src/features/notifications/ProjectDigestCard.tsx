@@ -87,7 +87,7 @@ export function ProjectDigestCard(): JSX.Element | null {
             type="checkbox"
             checked={d.enabled}
             onChange={(e) => save.mutate({ enabled: e.target.checked })}
-            aria-label="project digest enabled"
+            aria-label={t('notifications.grouped_digest.project_enabled', { defaultValue: 'Post the project digest' })}
           />
           {t('notifications.grouped_digest.project_enabled', { defaultValue: 'Post the project digest' })}
         </label>
@@ -190,7 +190,7 @@ export function ProjectDigestCard(): JSX.Element | null {
             type="checkbox"
             checked={d.ai_summary}
             onChange={(e) => save.mutate({ ai_summary: e.target.checked })}
-            aria-label="project ai summary"
+            aria-label={t('notifications.grouped_digest.ai_summary', { defaultValue: 'Add an AI summary on top' })}
           />
           {t('notifications.grouped_digest.ai_summary', { defaultValue: 'Add an AI summary on top' })}
         </label>

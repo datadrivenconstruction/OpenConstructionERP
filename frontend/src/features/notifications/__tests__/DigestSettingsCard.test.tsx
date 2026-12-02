@@ -83,7 +83,7 @@ describe('<DigestSettingsCard />', () => {
   it('turning quiet hours on sends a window, off clears both bounds', async () => {
     apiMocks.apiPut.mockResolvedValue({ ...SETTINGS, quiet_start: 22, quiet_end: 7 });
     renderCard();
-    fireEvent.click(await screen.findByLabelText('quiet hours'));
+    fireEvent.click(await screen.findByLabelText('Quiet hours (no digest)'));
     await waitFor(() =>
       expect(apiMocks.apiPut).toHaveBeenCalledWith('/v1/notifications/digest/settings/', {
         quiet_start: 22,

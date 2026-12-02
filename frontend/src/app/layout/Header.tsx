@@ -119,6 +119,8 @@ export const TITLE_I18N_MAP: Record<string, string> = {
   'CAD-BIM BI Explorer': 'nav.cad_bim_explorer',
   'BIM Viewer': 'nav.bim_viewer',
   'BIM Federations': 'nav.bim_federations',
+  'Federation workspace': 'nav.bim_federations',
+  'Site walk': 'photoArchive.walks.page_title',
   'BIM Rules': 'nav.bim_rules',
   'Quantity Rules': 'nav.quantity_rules',
   'Clash Detection': 'nav.clash_detection',
