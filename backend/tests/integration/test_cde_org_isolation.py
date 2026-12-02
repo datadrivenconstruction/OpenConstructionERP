@@ -152,7 +152,6 @@ async def world(client: AsyncClient) -> dict:
         "b1_id": b1_id,
         "c": c,
         "owner_id": owner_id,
-        "a2_id": a2_id,
     }
 
 
