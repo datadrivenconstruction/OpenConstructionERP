@@ -124,12 +124,18 @@ async def test_gin_indexes_use_jsonb_path_ops(pg_session) -> None:
     ``jsonb_path_ops`` is smaller and faster than the default ``jsonb_ops`` for
     the ``@>`` containment queries the app runs on these columns. The only GIN
     indexes in the schema are the ones ``pg_optimizations`` builds on the
-    path-queried JSON columns, so all of them must carry the opclass.
+    path-queried JSON columns; full-text GIN indexes on ``tsvector`` columns
+    take no JSONB opclass and are excluded.
     """
     rows = (
         await pg_session.execute(
             text(
-                "SELECT indexname, indexdef FROM pg_indexes WHERE schemaname='public' AND indexdef ILIKE '%USING gin%'"
+                "SELECT i.indexname, i.indexdef FROM pg_indexes i"
+                " JOIN pg_class c ON c.relname = i.indexname"
+                " JOIN pg_index x ON x.indexrelid = c.oid"
+                " JOIN pg_attribute a ON a.attrelid = x.indrelid AND a.attnum = x.indkey[0]"
+                " WHERE i.schemaname='public' AND i.indexdef ILIKE '%USING gin%'"
+                " AND a.atttypid = 'jsonb'::regtype"
             )
         )
     ).all()
