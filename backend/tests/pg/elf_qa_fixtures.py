@@ -241,6 +241,11 @@ async def boot_world(pg_async_url: str, data_dir: str):
             collector.active = False
             install_logs = list(collector.records)
             collector.records.clear()
+            # OE_TEST_FAST_STARTUP skips the boot-time route-table warm-up, so the first walked route
+            # (commitment-release/abort-bases) paid FastAPI's lazy build of every route instead.
+            from app.main import warm_route_table
+
+            await warm_route_table(application)
 
             from app.modules.projects.models import Project
 
