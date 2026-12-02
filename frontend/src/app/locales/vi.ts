@@ -52771,6 +52771,7 @@ const resource = {
     "cde.org_owner_badge": "Thuộc về {{name}}",
     "cde.org_notif_invited_title": "Tổ chức của bạn đã được mời vào một dự án",
     "cde.org_notif_invited_body": "{{organisation}} ({{code}}) được mời với vai trò {{role}}. Mở cài đặt dự án để chấp nhận và chỉ định nhóm của bạn.",
+    "cde.org_code": "Mã đơn vị khởi tạo",
     "closeout.project_type.commercial": "Thương mại",
     "closeout.project_type.custom": "Tùy chỉnh",
     "closeout.project_type.fitout": "Hoàn thiện nội thất",

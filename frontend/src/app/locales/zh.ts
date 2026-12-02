@@ -55232,6 +55232,7 @@ const resource = {
     "cde.org_owner_badge": "所有者：{{name}}",
     "cde.org_notif_invited_title": "您的组织被邀请加入项目",
     "cde.org_notif_invited_body": "{{organisation}}（{{code}}）被邀请担任{{role}}。请打开项目设置以接受邀请并指派您的团队。",
+    "cde.org_code": "创建者代码",
     "closeout.project_type.commercial": "商业类",
     "closeout.project_type.custom": "自定义",
     "closeout.project_type.fitout": "精装修工程",

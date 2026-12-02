@@ -55214,6 +55214,7 @@ const resource = {
     "cde.org_owner_badge": "擁有者：{{name}}",
     "cde.org_notif_invited_title": "你的組織獲邀加入項目",
     "cde.org_notif_invited_body": "{{organisation}}（{{code}}）獲邀擔任{{role}}。請開啟項目設定以接受邀請並指派你的團隊。",
+    "cde.org_code": "創建者代碼",
     "closeout.project_type.commercial": "商業類",
     "closeout.project_type.custom": "自定義",
     "closeout.project_type.fitout": "精裝修工程",
