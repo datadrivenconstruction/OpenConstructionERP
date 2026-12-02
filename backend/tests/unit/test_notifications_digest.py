@@ -154,7 +154,7 @@ def test_digest_is_rendered_in_the_users_language_with_english_fallback():
     de = render_digest(_items(), locale="de", today=TODAY)
     assert "Freigaben, die auf Sie warten" in de.text
     assert "3 T überfällig" in de.text
-    pl = render_digest(_items(), locale="xx", today=TODAY)  # no Polish wording: English
+    pl = render_digest(_items(), locale="xx", today=TODAY)  # unknown locale: English
     assert "Approvals waiting for you" in pl.text
 
 
