@@ -217,9 +217,16 @@ class PunchListService:
             from app.modules.locations.service import ensure_location_in_project  # noqa: PLC0415
 
             await ensure_location_in_project(self.session, data.project_id, data.location_id)
+        location_id = data.location_id
+        if location_id is None:
+            from app.modules.locations.service import location_id_at_point  # noqa: PLC0415
+
+            location_id = await location_id_at_point(
+                self.session, data.project_id, data.document_id, data.page, data.location_x, data.location_y
+            )
         item = PunchItem(
             project_id=data.project_id,
-            location_id=data.location_id,
+            location_id=location_id,
             contract_id=data.contract_id,
             title=data.title,
             description=data.description,
@@ -751,6 +758,14 @@ class PunchListService:
             "location_x": location_x,
             "location_y": location_y,
         }
+        if item.location_id is None:
+            from app.modules.locations.service import location_id_at_point  # noqa: PLC0415
+
+            found = await location_id_at_point(
+                self.session, item.project_id, effective_doc_id, page, location_x, location_y
+            )
+            if found is not None:
+                update_fields["location_id"] = found
 
         await self.repo.update_fields(item_id, **update_fields)
         await self.session.refresh(item)

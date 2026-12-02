@@ -176,3 +176,10 @@ class LocationReference(BaseModel):
 
     target_kind: str
     count: int
+
+
+class LocationAtPoint(BaseModel):
+    """The deepest location under a point on a sheet, plus every location that contains it."""
+
+    location: LocationResponse | None = None
+    matches: list[LocationResponse] = Field(default_factory=list)

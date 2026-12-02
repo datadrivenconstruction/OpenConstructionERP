@@ -21,6 +21,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import publish_after_commit
+from app.modules.locations.geometry import point_in_polygon, polygon_area
 from app.modules.locations.models import KIND_RANK, LocationSettings, ProjectLocation
 from app.modules.locations.presets import get_preset, level_code, load_presets
 from app.modules.locations.repository import LocationRepository
@@ -103,6 +104,51 @@ async def resolve_location(
         if hits:
             return max(hits, key=lambda loc: KIND_RANK.get(loc.kind, 0))
     return None
+
+
+def locations_at_point(
+    locations: list[ProjectLocation], document_id: str, page: int, x: float, y: float
+) -> list[ProjectLocation]:
+    """Locations whose outline on the sheet contains the point, deepest first.
+
+    Depth is the position in the parent chain; equal depth goes to the smaller outline, then the code.
+    """
+    by_id = {loc.id: loc for loc in locations}
+
+    def depth(loc: ProjectLocation) -> int:
+        n, seen, cur = 0, {loc.id}, loc
+        while cur.parent_id in by_id and cur.parent_id not in seen:
+            cur = by_id[cur.parent_id]
+            seen.add(cur.id)
+            n += 1
+        return n
+
+    hits = [
+        loc
+        for loc in locations
+        if loc.polygon
+        and loc.sheet_document_id == document_id
+        and (loc.sheet_page or 1) == page
+        and point_in_polygon(x, y, loc.polygon)
+    ]
+    return sorted(hits, key=lambda loc: (-depth(loc), polygon_area(loc.polygon or []), loc.code))
+
+
+async def location_id_at_point(
+    session: AsyncSession,
+    project_id: uuid.UUID,
+    document_id: str | None,
+    page: int | None,
+    x: float | None,
+    y: float | None,
+) -> uuid.UUID | None:
+    """Deepest location under a sheet pin, or ``None`` when the pin is incomplete or hits nothing."""
+    if not document_id or x is None or y is None:
+        return None
+    hits = locations_at_point(
+        await LocationRepository(session).list_for_project(project_id), document_id, page or 1, x, y
+    )
+    return hits[0].id if hits else None
 
 
 async def ensure_location_in_project(

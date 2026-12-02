@@ -8,6 +8,7 @@ Endpoints:
     GET    /presets                       - location coding presets
     GET    /settings?project_id=X         - project location policy
     PUT    /settings?project_id=X         - change the policy
+    GET    /at-point?project_id&document_id&page&x&y - deepest location containing a sheet point
     POST   /resolve                       - find a location by id, code, name or storey
     GET    /element-map?project_id=X      - model element -> locations
     POST   /import/bim-storeys            - one level per model storey
@@ -31,6 +32,7 @@ from app.modules.locations.schemas import (
     ImportResult,
     ImportStoreysRequest,
     ImportTaktRequest,
+    LocationAtPoint,
     LocationCreate,
     LocationReference,
     LocationResponse,
@@ -40,7 +42,7 @@ from app.modules.locations.schemas import (
     PresetResponse,
     ResolveRequest,
 )
-from app.modules.locations.service import LocationService, descendants, resolve_location
+from app.modules.locations.service import LocationService, descendants, locations_at_point, resolve_location
 
 router = APIRouter(tags=["locations"])
 
@@ -129,6 +131,26 @@ async def update_settings(
     row = await service.update_settings(project_id, data)
     await session.commit()
     return LocationSettingsResponse.model_validate(row)
+
+
+@router.get("/at-point", response_model=LocationAtPoint)
+async def location_at_point(
+    user_id: CurrentUserId,
+    session: SessionDep,
+    project_id: uuid.UUID = Query(...),
+    document_id: str = Query(..., min_length=1, max_length=36),
+    page: int = Query(default=1, ge=1),
+    x: float = Query(..., ge=0.0, le=1.0),
+    y: float = Query(..., ge=0.0, le=1.0),
+    _perm: None = Depends(RequirePermission("locations.read")),
+    service: LocationService = Depends(_service),
+) -> LocationAtPoint:
+    """Deepest zone outline containing the point (x, y normalised 0..1 on the sheet); ``location`` is null on no match."""
+    await verify_project_access(project_id, user_id, session)
+    locations, paths = await service.list_locations(project_id)
+    hits = locations_at_point(locations, document_id, page, x, y)
+    matches = [_out(loc, paths.get(loc.id, "")) for loc in hits]
+    return LocationAtPoint(location=matches[0] if matches else None, matches=matches)
 
 
 @router.post("/resolve", response_model=LocationResponse | None)
