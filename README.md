@@ -618,6 +618,9 @@ The right-hand side of the diagram is the **automatic data retrieval** layer tha
 
 [![Downloads (pepy · per month)](https://static.pepy.tech/personalized-badge/openconstructionerp?period=month&units=international_system&left_color=grey&right_color=blue&left_text=downloads%20(pepy%20%C2%B7%20per%20month))](https://pepy.tech/project/openconstructionerp)
 
+<!-- clones-chart:start -->
+<!-- clones-chart:end -->
+
 ### Release downloads
 
 <sub>GitHub release assets only, accumulated by release date.</sub>

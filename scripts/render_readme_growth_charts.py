@@ -51,6 +51,7 @@ THEMES = {
 ACCENTS = {
     "stars": {"light": "#bf8700", "dark": "#e3b341"},
     "downloads": {"light": "#0969da", "dark": "#4493f8"},
+    "clones": {"light": "#1a7f37", "dark": "#3fb950"},
 }
 
 W, H = 720, 320
@@ -218,16 +219,11 @@ def render(
     series: list[tuple[date, int]], start: date, end: date, theme: str, kind: str
 ) -> str:
     c, accent = THEMES[theme], ACCENTS[kind][theme]
-    title, unit = (
-        ("Star history", "stars")
-        if kind == "stars"
-        else ("Release downloads", "downloads")
-    )
-    note = (
-        "Current stargazers by the day they starred"
-        if kind == "stars"
-        else "GitHub release assets, accumulated by release date"
-    )
+    title, unit, note = {
+        "stars": ("Star history", "stars", "Current stargazers by the day they starred"),
+        "downloads": ("Release downloads", "downloads", "GitHub release assets, accumulated by release date"),
+        "clones": ("Git clones", "clones", "Daily git clone counts as GitHub reports them, accumulated"),
+    }[kind]
     total = series[-1][1]
     step = _nice_step(total)
     y_max = step * -(-total // step)

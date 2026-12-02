@@ -1,0 +1,42 @@
+# Daily archive of GitHub clones and views into docs/traffic/*.csv.
+#
+# GitHub keeps traffic for 14 days only; this run saves each day before it
+# expires. The traffic API refuses the default Actions token, so the read uses
+# the TRAFFIC_TOKEN secret (a fine-grained token with "Administration: read" on
+# this repository); the commit itself uses the default token. From 9 Dec 2026
+# the run also redraws the clones chart and its README block.
+name: Traffic archive
+
+on:
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: traffic-archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Merge the last 14 days into the archive
+        env:
+          GH_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
+        run: python scripts/archive_github_traffic.py
+      - name: Commit when anything changed
+        run: |
+          git add docs/traffic docs/readme-charts README.md
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "chore(traffic): archive clones and views [skip ci]"
+          git push
