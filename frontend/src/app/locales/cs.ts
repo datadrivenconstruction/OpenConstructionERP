@@ -38341,6 +38341,7 @@ const resource = {
   "punch.asset_tag": "Štítek nebo ID zařízení",
   "punch.all_areas": "Všechny oblasti",
   "punch.all_assets": "Všechna zařízení",
+  "punch.pin_location_set": "Umístění nastaveno podle špendlíku: {{path}}",
     "punchlist.confirm_delete": "Odstranit tuto položku seznamu prací k opravě? Toto nelze vrátit zpět.",
     "qdrant_health.down_title": "Databáze vektorů není spuštěna",
     "qdrant_health.download_manual": "Ruční stažení",

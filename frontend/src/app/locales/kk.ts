@@ -36718,6 +36718,7 @@ const resource = {
     "punch.asset_tag": "Нысан тегі немесе идентификаторы",
     "punch.all_areas": "Барлық аймақтар",
     "punch.all_assets": "Барлық нысандар",
+    "punch.pin_location_set": "Орын түйреуіш бойынша орнатылды: {{path}}",
     "punchlist.confirm_delete": "Бұл ақаулар тізімі бабы жойылсын ба? Бұл әрекетті болдырмау мүмкін емес.",
     "qdrant_health.down_title": "Векторлық дерекқор жұмыс істемей тұр",
     "qdrant_health.download_manual": "Қолмен жүктеп алу",

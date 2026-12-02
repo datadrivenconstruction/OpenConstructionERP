@@ -38363,6 +38363,7 @@ const resource = {
   "punch.asset_tag": "Varlık etiketi veya kimliği",
   "punch.all_areas": "Tüm Alanlar",
   "punch.all_assets": "Tüm Varlıklar",
+  "punch.pin_location_set": "Konum iğneden ayarlandı: {{path}}",
     "punchlist.confirm_delete": "Bu punch listesi öğesini sil? Bu geri alınamaz.",
     "qdrant_health.down_title": "Vektör veritabanı çalışmıyor",
     "qdrant_health.download_manual": "Elle indirme",

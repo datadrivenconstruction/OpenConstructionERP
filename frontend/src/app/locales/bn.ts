@@ -36761,6 +36761,7 @@ const resource = {
     "punch.asset_tag": "সম্পদ ট্যাগ বা আইডি",
     "punch.all_areas": "সব এলাকা",
     "punch.all_assets": "সব সম্পদ",
+    "punch.pin_location_set": "পিন থেকে অবস্থান নির্ধারিত: {{path}}",
     "punchlist.confirm_delete": "এই পাঞ্চ লিস্ট আইটেমটি ডিলিট করবেন? এটি পূর্বাবস্থায় ফেরানো যাবে না।",
     "qdrant_health.down_title": "ভেক্টর ডেটাবেস চলছে না",
     "qdrant_health.download_manual": "ম্যানুয়াল ডাউনলোড",

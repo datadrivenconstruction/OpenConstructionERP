@@ -38326,6 +38326,7 @@ const resource = {
   "punch.asset_tag": "Метка или ID актива",
   "punch.all_areas": "Все зоны",
   "punch.all_assets": "Все активы",
+  "punch.pin_location_set": "Расположение задано по метке: {{path}}",
     "punchlist.confirm_delete": "Удалить этот элемент списка работ? Это не может быть отменено.",
     "qdrant_health.down_title": "Векторная база данных не запущена",
     "qdrant_health.download_manual": "Скачать вручную",

@@ -37812,6 +37812,7 @@ const resource = {
   "punch.asset_tag": "Kohteen tunniste tai ID",
   "punch.all_areas": "Kaikki alueet",
   "punch.all_assets": "Kaikki kohteet",
+  "punch.pin_location_set": "Sijainti asetettu nastasta: {{path}}",
     "punchlist.confirm_delete": "Poistaa tämän puutteluettelon kohteen? Tätä ei voi kumota.",
     "qdrant_health.down_title": "Vektoritietokanta ei ole käynnissä",
     "qdrant_health.download_manual": "Manuaalinen lataus",

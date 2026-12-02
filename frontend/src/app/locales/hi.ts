@@ -37386,6 +37386,7 @@ const resource = {
   "punch.asset_tag": "संपत्ति टैग या आईडी",
   "punch.all_areas": "सभी क्षेत्र",
   "punch.all_assets": "सभी संपत्तियाँ",
+  "punch.pin_location_set": "पिन से स्थान सेट किया गया: {{path}}",
     "punchlist.confirm_delete": "इस पंच सूची आइटम को हटाएं? इसे पूर्ववत नहीं किया जा सकता।",
     "qdrant_health.down_title": "वेक्टर डेटाबेस चल नहीं रहा है",
     "qdrant_health.download_manual": "मैन्युअल डाउनलोड",

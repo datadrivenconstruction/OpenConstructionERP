@@ -36868,6 +36868,7 @@ const resource = {
     "punch.asset_tag": "اثاثے کا ٹیگ یا آئی ڈی",
     "punch.all_areas": "تمام علاقے",
     "punch.all_assets": "تمام اثاثے",
+    "punch.pin_location_set": "پن سے مقام مقرر کیا گیا: {{path}}",
     "punchlist.confirm_delete": "یہ punch list آئٹم حذف کریں؟ یہ واپس نہیں ہو سکتا۔",
     "qdrant_health.down_title": "Vector database نہیں چل رہا",
     "qdrant_health.download_manual": "دستی ڈاؤن لوڈ",

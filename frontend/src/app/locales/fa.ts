@@ -36808,6 +36808,7 @@ const resource = {
     "punch.asset_tag": "برچسب یا شناسه دارایی",
     "punch.all_areas": "همه بخش‌ها",
     "punch.all_assets": "همه دارایی‌ها",
+    "punch.pin_location_set": "مکان از روی پین تنظیم شد: {{path}}",
     "punchlist.confirm_delete": "این مورد فهرست نواقص حذف شود؟ این کار قابل بازگشت نیست.",
     "qdrant_health.down_title": "پایگاه‌داده برداری در حال اجرا نیست",
     "qdrant_health.download_manual": "دانلود دستی",

@@ -37232,6 +37232,7 @@ const resource = {
   "punch.asset_tag": "Төхөөрөмжийн тэмдэг эсвэл ID",
   "punch.all_areas": "Бүх талбай",
   "punch.all_assets": "Бүх төхөөрөмж",
+  "punch.pin_location_set": "Байршлыг тэмдэглэгээнээс тогтоолоо: {{path}}",
     "punchlist.confirm_delete": "Энэ гүйцэтгэлийн зүйлийг устгах уу? Энэ үйлдлийг буцаах боломжгүй.",
     "qdrant_health.down_title": "Векторын мэдээллийн сан ажиллахгүй байна",
     "qdrant_health.download_manual": "Гараар татах",

@@ -37889,6 +37889,7 @@ const resource = {
   "punch.asset_tag": "Tillgångsetikett eller id",
   "punch.all_areas": "Alla områden",
   "punch.all_assets": "Alla tillgångar",
+  "punch.pin_location_set": "Plats inställd från nålen: {{path}}",
     "punchlist.confirm_delete": "Ta bort denna punktlista-artikel? Detta kan inte ångras.",
     "qdrant_health.down_title": "Vektordatabasen körs inte",
     "qdrant_health.download_manual": "Manuell nedladdning",

@@ -37761,6 +37761,7 @@ const resource = {
   "punch.asset_tag": "设备标签或编号",
   "punch.all_areas": "所有区域",
   "punch.all_assets": "所有设备",
+  "punch.pin_location_set": "已根据图钉设置位置:{{path}}",
     "punchlist.confirm_delete": "删除此打孔清单项？这无法撤销。",
     "qdrant_health.down_title": "向量数据库未在运行",
     "qdrant_health.download_manual": "手动下载",

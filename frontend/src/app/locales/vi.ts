@@ -37753,6 +37753,7 @@ const resource = {
   "punch.asset_tag": "Thẻ hoặc mã tài sản",
   "punch.all_areas": "Tất cả khu vực",
   "punch.all_assets": "Tất cả tài sản",
+  "punch.pin_location_set": "Đã đặt vị trí từ ghim: {{path}}",
     "punchlist.confirm_delete": "Xóa mục danh sách sửa chữa này? Không thể hoàn tác.",
     "qdrant_health.down_title": "Cơ sở dữ liệu vectơ không chạy",
     "qdrant_health.download_manual": "Tải xuống thủ công",

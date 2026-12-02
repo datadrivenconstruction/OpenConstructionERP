@@ -36680,6 +36680,7 @@ const resource = {
   "punch.asset_tag": "Etiqueta ou ID do ativo",
   "punch.all_areas": "Todas as áreas",
   "punch.all_assets": "Todos os ativos",
+  "punch.pin_location_set": "Local definido a partir do marcador: {{path}}",
     "punchlist.confirm_delete": "Deletar este item da lista de tarefas? Isso não pode ser desfeito.",
     "qdrant_health.down_title": "O banco de dados vetorial não está em execução",
     "qdrant_health.download_manual": "Descarregamento manual",

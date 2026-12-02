@@ -36606,6 +36606,7 @@ const resource = {
   "punch.asset_tag": "Etiqueta o ID del activo",
   "punch.all_areas": "Todas las zonas",
   "punch.all_assets": "Todos los activos",
+  "punch.pin_location_set": "Ubicación asignada desde el marcador: {{path}}",
     "punchlist.confirm_delete": "¿Eliminar este artículo de lista de trabajos pendientes? Esto no se puede deshacer.",
     "qdrant_health.down_title": "La base de datos vectorial no está en ejecución",
     "qdrant_health.download_manual": "Descarga manual",

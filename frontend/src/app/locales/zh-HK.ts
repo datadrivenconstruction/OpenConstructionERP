@@ -37820,6 +37820,7 @@ const resource = {
     "punch.asset_tag": "設備標籤或編號",
     "punch.all_areas": "所有區域",
     "punch.all_assets": "所有設備",
+    "punch.pin_location_set": "已根據圖釘設定位置:{{path}}",
     "punchlist.confirm_delete": "刪除此打孔清單項？這無法撤銷。",
     "qdrant_health.down_title": "向量數據庫未在運行",
     "qdrant_health.download_manual": "手動下載",

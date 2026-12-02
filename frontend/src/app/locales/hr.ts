@@ -37980,6 +37980,7 @@ const resource = {
   "punch.asset_tag": "Oznaka ili ID imovine",
   "punch.all_areas": "Sva područja",
   "punch.all_assets": "Sva imovina",
+  "punch.pin_location_set": "Lokacija postavljena prema pribadači: {{path}}",
     "punchlist.confirm_delete": "Obrisati ovu stavku popis grešaka? Ovo se ne može poništiti.",
     "qdrant_health.down_title": "Vektorska baza podataka nije pokrenuta",
     "qdrant_health.download_manual": "Ručno preuzimanje",

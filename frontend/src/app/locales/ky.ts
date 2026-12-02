@@ -35177,6 +35177,7 @@ const resource = {
   "punch.asset_tag": "Объекттин тегі же ID",
   "punch.all_areas": "Бардык аймактар",
   "punch.all_assets": "Бардык объекттер",
+  "punch.pin_location_set": "Жайгашкан жер түйүнгүч боюнча коюлду: {{path}}",
     "qms.evidence_attached": "Жагдайлар байланыштырылды",
     "qms.evidence": "Күбөлүк",
     "qms.link_evidence": "Күбөлүккө шилтеме берүү",

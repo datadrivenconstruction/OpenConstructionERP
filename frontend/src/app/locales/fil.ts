@@ -36761,6 +36761,7 @@ const resource = {
     "punch.asset_tag": "Asset tag o id",
     "punch.all_areas": "Lahat ng Area",
     "punch.all_assets": "Lahat ng Asset",
+    "punch.pin_location_set": "Itinakda ang lokasyon mula sa pin: {{path}}",
     "punchlist.confirm_delete": "Burahin ang punch list item na ito? Hindi na ito mababawi.",
     "qdrant_health.down_title": "Hindi tumatakbo ang vector database",
     "qdrant_health.download_manual": "Manu-manong pag-download",

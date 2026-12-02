@@ -37770,6 +37770,7 @@ const resource = {
     "punch.asset_tag": "Objekti silt või ID",
     "punch.all_areas": "Kõik alad",
     "punch.all_assets": "Kõik objektid",
+    "punch.pin_location_set": "Asukoht määrati nööpnõela järgi: {{path}}",
     "punchlist.confirm_delete": "Kustutada see puuduste nimekirja kirje? Seda ei saa tagasi võtta.",
     "qdrant_health.down_title": "Vektorandmebaas ei tööta",
     "qdrant_health.download_manual": "Käsitsi allalaadimine",

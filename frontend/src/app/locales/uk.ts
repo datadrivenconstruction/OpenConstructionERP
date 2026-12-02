@@ -45096,6 +45096,7 @@ const resource = {
     "punch.asset_tag": "Мітка або ідентифікатор активу",
     "punch.all_areas": "Усі ділянки",
     "punch.all_assets": "Усі активи",
+    "punch.pin_location_set": "Розташування задано за міткою: {{path}}",
     "reporting.schedule_none": "—",
     "reporting.tab_reports": "Звіти",
     "reporting.tab_finance": "Фінанси",

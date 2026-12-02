@@ -44549,6 +44549,7 @@ const resource = {
   "punch.asset_tag": "Étiquette ou identifiant de l'équipement",
   "punch.all_areas": "Toutes les zones",
   "punch.all_assets": "Tous les équipements",
+  "punch.pin_location_set": "Emplacement défini à partir de l'épingle : {{path}}",
     "reporting.schedule_none": "-",
   "reporting.tab_reports": "Rapports",
   "reporting.tab_finance": "Finances",

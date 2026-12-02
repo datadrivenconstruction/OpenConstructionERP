@@ -38827,6 +38827,7 @@ const resource = {
   "punch.asset_tag": "Etykieta lub ID obiektu",
   "punch.all_areas": "Wszystkie obszary",
   "punch.all_assets": "Wszystkie obiekty",
+  "punch.pin_location_set": "Lokalizacja ustawiona z pinezki: {{path}}",
     "punchlist.confirm_delete": "Usunąć ten element listy napraw? Nie można tego cofnąć.",
     "qdrant_health.down_title": "Baza danych wektorów nie jest uruchomiona",
     "qdrant_health.download_manual": "Pobieranie ręczne",

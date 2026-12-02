@@ -36658,6 +36658,7 @@ const resource = {
   "punch.asset_tag": "Etiqueta o ID del activo",
   "punch.all_areas": "Todas las zonas",
   "punch.all_assets": "Todos los activos",
+  "punch.pin_location_set": "Ubicación asignada desde el marcador: {{path}}",
     "punchlist.confirm_delete": "¿Eliminar este elemento de la lista de defectos? Esto no se puede deshacer.",
     "qdrant_health.down_title": "La base de datos de vectores no está en funcionamiento",
     "qdrant_health.download_manual": "Descarga manual",

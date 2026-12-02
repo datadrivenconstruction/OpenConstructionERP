@@ -44458,6 +44458,7 @@ const resource = {
   "punch.asset_tag": "Anlagenkennzeichen oder ID",
   "punch.all_areas": "Alle Bereiche",
   "punch.all_assets": "Alle Anlagen",
+  "punch.pin_location_set": "Standort aus der Markierung übernommen: {{path}}",
     "reporting.schedule_none": "-",
   "reporting.tab_reports": "Berichte",
   "reporting.tab_finance": "Finanzen",

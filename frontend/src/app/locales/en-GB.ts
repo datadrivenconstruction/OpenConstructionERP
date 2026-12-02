@@ -711,6 +711,7 @@ const resource = {
     "punch.description_saved": "Description saved",
     "punch.no_description": "No description yet.",
     "punch.edit_description": "Edit description",
+    "punch.pin_location_set": "Location set from the pin: {{path}}",
     "packages.estimate_quote.name": "Estimate & Quote",
     "packages.estimate_quote.value": "Price work from cost databases into a checked BoQ and a quote.",
     "packages.estimate_quote.audience": "Estimators, quantity surveyors, contractors pricing jobs",

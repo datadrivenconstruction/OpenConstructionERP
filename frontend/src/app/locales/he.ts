@@ -37037,6 +37037,7 @@ const resource = {
     "punch.asset_tag": "תג או מזהה נכס",
     "punch.all_areas": "כל האזורים",
     "punch.all_assets": "כל הנכסים",
+    "punch.pin_location_set": "המיקום נקבע לפי הסיכה: {{path}}",
     "punchlist.confirm_delete": "למחוק פריט זה ברשימת התיקונים? לא ניתן לבטל פעולה זו.",
     "qdrant_health.down_title": "מאגר הנתונים הווקטורי אינו פעיל",
     "qdrant_health.download_manual": "הורדה ידנית",

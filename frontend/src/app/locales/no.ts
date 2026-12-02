@@ -37842,6 +37842,7 @@ const resource = {
   "punch.asset_tag": "Eiendelsmerkelapp eller id",
   "punch.all_areas": "Alle områder",
   "punch.all_assets": "Alle eiendeler",
+  "punch.pin_location_set": "Plassering satt fra nålen: {{path}}",
     "punchlist.confirm_delete": "Slette dette punchliste-elementet? Dette kan ikke angres.",
     "qdrant_health.down_title": "Vektordatabasen kjører ikke",
     "qdrant_health.download_manual": "Manuell nedlasting",

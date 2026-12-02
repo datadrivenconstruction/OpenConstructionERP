@@ -35270,6 +35270,7 @@ const resource = {
   "punch.asset_tag": "Asset tag or id",
   "punch.all_areas": "All Areas",
   "punch.all_assets": "All Assets",
+  "punch.pin_location_set": "Location set from the pin: {{path}}",
     "qms.evidence_attached": "Evidence linked",
     "qms.evidence": "Evidence",
     "qms.link_evidence": "Link evidence",

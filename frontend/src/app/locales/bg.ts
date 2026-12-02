@@ -37911,6 +37911,7 @@ const resource = {
   "punch.asset_tag": "Етикет или идентификатор на актив",
   "punch.all_areas": "Всички зони",
   "punch.all_assets": "Всички активи",
+  "punch.pin_location_set": "Местоположението е зададено по маркера: {{path}}",
     "punchlist.confirm_delete": "Изтрийте този елемент от списъка за пробивка? Това не може да бъде отменено.",
     "qdrant_health.down_title": "Векторната база данни не работи",
     "qdrant_health.download_manual": "Ръчно изтегляне",

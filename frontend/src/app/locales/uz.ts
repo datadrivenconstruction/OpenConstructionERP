@@ -52730,6 +52730,7 @@ const resource = {
     "punch.asset_tag": "Obyekt belgisi yoki ID",
     "punch.all_areas": "Barcha hududlar",
     "punch.all_assets": "Barcha obyektlar",
+    "punch.pin_location_set": "Joylashuv belgidan o'rnatildi: {{path}}",
     "settings.number_format_preview": "Ilova boʻylab summalar endi {{example}} koʻrinishida oʻqiladi",
     "settings.digit_system": "Raqamlar",
     "settings.digit_system_auto": "Avtomatik",

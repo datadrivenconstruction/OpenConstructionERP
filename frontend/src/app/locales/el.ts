@@ -36749,6 +36749,7 @@ const resource = {
     "punch.asset_tag": "Ετικέτα ή αναγνωριστικό στοιχείου",
     "punch.all_areas": "Όλες οι περιοχές",
     "punch.all_assets": "Όλα τα στοιχεία",
+    "punch.pin_location_set": "Η τοποθεσία ορίστηκε από την καρφίτσα: {{path}}",
     "punchlist.confirm_delete": "Διαγραφή αυτού του στοιχείου λίστας εκκρεμοτήτων; Αυτό δεν μπορεί να αναιρεθεί.",
     "qdrant_health.down_title": "Η βάση δεδομένων διανυσμάτων δεν εκτελείται",
     "qdrant_health.download_manual": "Χειροκίνητη λήψη",

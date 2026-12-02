@@ -38732,6 +38732,7 @@ const resource = {
   "punch.asset_tag": "رمز الأصل أو المعرّف",
   "punch.all_areas": "كل المناطق",
   "punch.all_assets": "كل الأصول",
+  "punch.pin_location_set": "تم تعيين الموقع من الدبوس: {{path}}",
     "punchlist.confirm_delete": "حذف عنصر قائمة المهام هذا؟ لا يمكن التراجع عن هذا.",
     "qdrant_health.down_title": "قاعدة بيانات المتجهات لا تعمل",
     "qdrant_health.download_manual": "تنزيل يدوي",

@@ -38233,6 +38233,7 @@ const resource = {
   "punch.asset_tag": "Tag o ID dell'asset",
   "punch.all_areas": "Tutte le aree",
   "punch.all_assets": "Tutti gli asset",
+  "punch.pin_location_set": "Posizione impostata dal segnaposto: {{path}}",
     "punchlist.confirm_delete": "Eliminare questo elemento dell'elenco punch? Questo non può essere annullato.",
     "qdrant_health.down_title": "Il database vettoriale non è in esecuzione",
     "qdrant_health.download_manual": "Download manuale",

@@ -38104,6 +38104,7 @@ const resource = {
   "punch.asset_tag": "Etichetă sau ID echipament",
   "punch.all_areas": "Toate zonele",
   "punch.all_assets": "Toate echipamentele",
+  "punch.pin_location_set": "Locația a fost setată din pin: {{path}}",
     "punchlist.confirm_delete": "Ștergeți acest articol din lista de verificare? Aceasta nu poate fi anulată.",
     "qdrant_health.down_title": "Baza de date vectorială nu este în execuție",
     "qdrant_health.download_manual": "Descărcare manuală",

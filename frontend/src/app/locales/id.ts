@@ -37596,6 +37596,7 @@ const resource = {
   "punch.asset_tag": "Tag atau ID aset",
   "punch.all_areas": "Semua Area",
   "punch.all_assets": "Semua Aset",
+  "punch.pin_location_set": "Lokasi diatur dari pin: {{path}}",
     "punchlist.confirm_delete": "Hapus item daftar punch ini? Ini tidak dapat dibatalkan.",
     "qdrant_health.down_title": "Database vektor tidak berjalan",
     "qdrant_health.download_manual": "Unduh manual",

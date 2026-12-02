@@ -37953,6 +37953,7 @@ const resource = {
   "punch.asset_tag": "Aktivmærke eller id",
   "punch.all_areas": "Alle områder",
   "punch.all_assets": "Alle aktiver",
+  "punch.pin_location_set": "Placering sat fra nålen: {{path}}",
     "punchlist.confirm_delete": "Slet dette punch list-element? Dette kan ikke fortrydes.",
     "qdrant_health.down_title": "Vektordatabasen kører ikke",
     "qdrant_health.download_manual": "Manuel download",

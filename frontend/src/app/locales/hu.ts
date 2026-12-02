@@ -37731,6 +37731,7 @@ const resource = {
     "punch.asset_tag": "Eszközcímke vagy azonosító",
     "punch.all_areas": "Minden terület",
     "punch.all_assets": "Minden eszköz",
+    "punch.pin_location_set": "A helyszín a kitűző alapján beállítva: {{path}}",
     "punchlist.confirm_delete": "Törli ezt a hiánylista-tételt? Ez nem vonható vissza.",
     "qdrant_health.down_title": "A vektoradatbázis nem fut",
     "qdrant_health.download_manual": "Kézi letöltés",

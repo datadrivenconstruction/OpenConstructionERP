@@ -33,6 +33,7 @@ import clsx from 'clsx';
 import { Button } from '@/shared/ui';
 import { API_BASE, getAuthToken } from '@/shared/lib/api';
 import { useToastStore } from '@/stores/useToastStore';
+import { getLocationAtPoint } from '@/features/locations/api';
 import { pinPunchToSheet, type PunchDrawing, type PunchItem, type PunchPriority } from './api';
 
 const ZOOM_LEVELS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
@@ -209,13 +210,29 @@ export function PunchPinBoard({
         location_x: x,
         location_y: y,
       }),
-    onSuccess: () => {
+    onSuccess: (pinned, vars) => {
       onPinned();
       setPlacing(false);
       addToast({
         type: 'success',
         title: t('punch.pin_placed', { defaultValue: 'Pin placed on the drawing' }),
       });
+      // The server fills an empty location from the zone under the pin; tell the user which one.
+      const hadLocation = items.find((it) => it.id === vars.id)?.location_id;
+      if (pinned.location_id && !hadLocation) {
+        getLocationAtPoint(pinned.project_id, selectedDocId, currentPage, vars.x, vars.y)
+          .then((r) => {
+            if (r.location)
+              addToast({
+                type: 'info',
+                title: t('punch.pin_location_set', {
+                  defaultValue: 'Location set from the pin: {{path}}',
+                  path: r.location.path || r.location.code,
+                }),
+              });
+          })
+          .catch(() => undefined);
+      }
     },
     onError: (e: Error) =>
       addToast({

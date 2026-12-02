@@ -37677,6 +37677,7 @@ const resource = {
   "punch.asset_tag": "자산 태그 또는 ID",
   "punch.all_areas": "모든 구역",
   "punch.all_assets": "모든 자산",
+  "punch.pin_location_set": "핀 위치에서 장소를 설정했습니다: {{path}}",
     "punchlist.confirm_delete": "이 펀치리스트 항목을 삭제하시겠습니까? 이를 실행 취소할 수 없습니다.",
     "qdrant_health.down_title": "벡터 데이터베이스가 실행되고 있지 않습니다",
     "qdrant_health.download_manual": "수동 다운로드",

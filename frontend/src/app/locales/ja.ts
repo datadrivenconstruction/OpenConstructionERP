@@ -37692,6 +37692,7 @@ const resource = {
   "punch.asset_tag": "設備のタグまたは ID",
   "punch.all_areas": "すべてのエリア",
   "punch.all_assets": "すべての設備",
+  "punch.pin_location_set": "ピンから場所を設定しました: {{path}}",
     "punchlist.confirm_delete": "このパンチリスト項目を削除しますか？これは元に戻せません。",
     "qdrant_health.down_title": "ベクトルデータベースが実行されていません",
     "qdrant_health.download_manual": "手動でダウンロード",

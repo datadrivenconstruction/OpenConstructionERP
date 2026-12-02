@@ -37743,6 +37743,7 @@ const resource = {
   "punch.asset_tag": "แท็กหรือรหัสสินทรัพย์",
   "punch.all_areas": "ทุกพื้นที่",
   "punch.all_assets": "สินทรัพย์ทั้งหมด",
+  "punch.pin_location_set": "ตั้งค่าตำแหน่งจากหมุดแล้ว: {{path}}",
     "punchlist.confirm_delete": "ลบรายการตรวจสอบนี้? ไม่สามารถเลิกทำได้",
     "qdrant_health.down_title": "ฐานข้อมูลเวกเตอร์ไม่ได้ทำงาน",
     "qdrant_health.download_manual": "ดาวน์โหลดด้วยตนเอง",

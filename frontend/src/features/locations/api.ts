@@ -67,6 +67,11 @@ export interface ImportResult {
 
 export const listLocations = (projectId: string) =>
   apiGet<ProjectLocation[]>(`${LOC}/?project_id=${q(projectId)}`);
+/** Deepest location whose zone outline contains a normalised (0..1) point of a sheet; null when none does. */
+export const getLocationAtPoint = (projectId: string, documentId: string, page: number, x: number, y: number) =>
+  apiGet<{ location: ProjectLocation | null; matches: ProjectLocation[] }>(
+    `${LOC}/at-point?project_id=${q(projectId)}&document_id=${q(documentId)}&page=${page}&x=${x}&y=${y}`,
+  );
 export const createLocation = (projectId: string, data: LocationInput) =>
   apiPost<ProjectLocation>(`${LOC}/`, { ...data, project_id: projectId });
 export const updateLocation = (id: string, data: LocationInput) =>

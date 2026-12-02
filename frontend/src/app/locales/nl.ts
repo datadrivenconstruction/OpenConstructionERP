@@ -37864,6 +37864,7 @@ const resource = {
   "punch.asset_tag": "Assettag of id",
   "punch.all_areas": "Alle gebieden",
   "punch.all_assets": "Alle assets",
+  "punch.pin_location_set": "Locatie ingesteld vanaf de pin: {{path}}",
     "punchlist.confirm_delete": "Dit controlelijstitem verwijderen? Dit kan niet ongedaan worden gemaakt.",
     "qdrant_health.down_title": "Vectordatabase wordt niet uitgevoerd",
     "qdrant_health.download_manual": "Handmatig downloaden",
