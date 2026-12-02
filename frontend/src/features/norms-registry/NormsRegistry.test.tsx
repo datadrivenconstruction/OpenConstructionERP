@@ -111,7 +111,7 @@ describe('NormsRegistryPage', () => {
     fireEvent.click(await screen.findByText('Install or import norms'));
     fireEvent.click(await screen.findByText('Install'));
     await waitFor(() => expect(install).toHaveBeenCalled());
-    expect(install.mock.calls[0][0]).toBe('eurocodes');
+    expect(install.mock.calls[0]?.[0]).toBe('eurocodes');
   });
 });
 

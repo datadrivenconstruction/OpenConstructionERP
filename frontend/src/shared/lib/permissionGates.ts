@@ -60,6 +60,7 @@ export const PERMISSION_MIN_ROLE = {
   'photos.edit': 'editor',
   'bim.create': 'editor',
   'bim.delete': 'manager',
+  'issue_anchors.write': 'editor',
   'hse_frame.edit': 'editor',
   'hse_frame.manage': 'manager',
   'hse_frame.approve': 'manager',

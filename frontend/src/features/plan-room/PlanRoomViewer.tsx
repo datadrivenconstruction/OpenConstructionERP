@@ -373,7 +373,7 @@ export function PlanRoomViewer({
     const mk = overlays.markups.find((m) => m.id === raiseFromMarkupId);
     if (!mk) return;
     markupHandled.current = raiseFromMarkupId;
-    const pts = parseOverlayPoints(mk.geometry)
+    const pts = parseOverlayPoints(Array.isArray(mk.geometry.points) ? (mk.geometry.points as unknown[]) : [])
       .map((pt) => markupToScreen(pt, mk.geometry, pageView))
       .map((pt) => ({
         x: Math.min(1, Math.max(0, pt.x / pageView.width)),

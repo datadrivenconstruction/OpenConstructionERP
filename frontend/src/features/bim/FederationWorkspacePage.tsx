@@ -58,8 +58,8 @@ export function FederationWorkspacePage() {
   const [picked, setPicked] = useState<FederatedPickResult | null>(null);
   const [override, setOverride] = useState<FederationMemberLite[] | null>(null);
   const [openTopic, setOpenTopic] = useState<string | null>(null);
-  const [runId, setRunId] = useState<string | null>(link.clashRun);
-  const [resultId, setResultId] = useState<string | null>(link.clashResult);
+  const [runId, setRunId] = useState<string | null>(link.clashRun ?? null);
+  const [resultId, setResultId] = useState<string | null>(link.clashResult ?? null);
   const [title, setTitle] = useState('');
   const [versionLabel, setVersionLabel] = useState('');
 

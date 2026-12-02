@@ -139,7 +139,7 @@ function SkillEditor({
         .filter(Boolean)
         .map((l) => {
           const [body, ...rest] = l.replace(/^[+-]\s*/, '').split(' # ');
-          return { value: body.trim(), valid: !l.startsWith('-'), note: rest.join(' # ') || undefined };
+          return { value: (body ?? '').trim(), valid: !l.startsWith('-'), note: rest.join(' # ') || undefined };
         });
       const body = { ...draft, rule: rule ?? {}, examples };
       return skill
