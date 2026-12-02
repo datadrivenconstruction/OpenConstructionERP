@@ -38,6 +38,13 @@ A full ISO 19650 common data environment and site-control workflow: organisation
 - New list endpoints return pages with a total, and share-link downloads go through a signed link instead of carrying the password.
 - Overdue sweeps now cover NCR, clash, BCF and issue tasks.
 
+### Fixed
+
+- The project location now saves the typed address and accepts coordinates or a maps link pasted from a maps app; the pin can be set by clicking or dragging on the map, and an address that cannot be found is reported instead of showing "No location set".
+- Folder share links follow the creator's folder rights, and document summaries, similar documents and dashboard figures no longer count another organisation's work in progress.
+- Shared building code presets can only be changed by an administrator, spreadsheet exports neutralise formula cells, and SAML metadata is fetched only from public addresses.
+- Scheduled dashboard snapshots go only to project members, and a file link can be revoked only by someone with access to its project.
+
 ## [20.6.2] - 2026-11-30
 
 The schedule end date is right again, and every "show in model" link opens the model on the linked elements.
