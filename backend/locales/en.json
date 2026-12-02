@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Opening request approved",
       "notification.opening_approved_with_changes_title": "Opening approved with changes",
       "notification.opening_rejected_title": "Opening request rejected",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "An issue was assigned to you",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "External reply on an issue",
+      "notifications.issues.guest_response.body": "{guest} ({company}) replied on \"{title}\"."
     },
     "schedule_headers": {
       "headers": {

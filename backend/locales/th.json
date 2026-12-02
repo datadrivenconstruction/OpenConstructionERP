@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "อนุมัติคำขอช่องเปิดแล้ว",
       "notification.opening_approved_with_changes_title": "อนุมัติช่องเปิดพร้อมแก้ไข",
       "notification.opening_rejected_title": "ปฏิเสธคำขอช่องเปิดแล้ว",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "มีปัญหาถูกมอบหมายให้คุณ",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "มีการตอบกลับจากภายนอกในปัญหา",
+      "notifications.issues.guest_response.body": "{guest} ({company}) ตอบกลับใน “{title}”"
     },
     "schedule_headers": {
       "headers": {

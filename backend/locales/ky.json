@@ -2280,7 +2280,11 @@
       "notification.opening_approved_title": "Тешик боюнча арыз макулдашылды",
       "notification.opening_approved_with_changes_title": "Тешик өзгөртүүлөр менен макулдашылды",
       "notification.opening_rejected_title": "Тешик боюнча арыз четке кагылды",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Сизге маселе дайындалды",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Маселеге тышкы жооп",
+      "notifications.issues.guest_response.body": "{guest} ({company}) «{title}» маселесине жооп берди."
     },
     "schedule_headers": {
       "headers": {

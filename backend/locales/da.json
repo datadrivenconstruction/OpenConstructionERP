@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Udsparingsanmodning godkendt",
       "notification.opening_approved_with_changes_title": "Udsparing godkendt med ændringer",
       "notification.opening_rejected_title": "Udsparingsanmodning afvist",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Et issue er blevet tildelt dig",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Ekstern svar på et issue",
+      "notifications.issues.guest_response.body": "{guest} ({company}) svarede på „{title}“."
     },
     "schedule_headers": {
       "headers": {

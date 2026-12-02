@@ -81,8 +81,8 @@ UNCONSTRAINED_DOCUMENT_REFERENCES: dict[str, tuple[str, ...]] = {
     ),
     "fieldreports": ("FieldReport.document_ids",),
     "markups": ("Markup.document_id", "ScaleConfig.document_id"),
-    "meetings": ("Meeting.document_ids",),
-    "ncr": ("NCR.linked_document_ids",),
+    "meetings": ("Meeting.document_ids", "MeetingMinutes.document_id"),
+    "ncr": ("NCR.anchor_document_id", "NCR.document_id", "NCR.linked_document_ids"),
     "plan_room": ("PlanPin.document_id",),
     "portal": ("PortalDocumentAccessLog.document_id",),
     "procurement": ("GoodsReceiptCertificate.document_id",),
@@ -104,6 +104,14 @@ UNCONSTRAINED_DOCUMENT_REFERENCES: dict[str, tuple[str, ...]] = {
     ),
     "transmittals": ("TransmittalItem.document_id",),
     "variations": ("VariationRequest.source_document_id",),
+    "document_tables": ("DocumentTableSet.schedule_document_id",),
+    "inspections": ("QualityInspection.anchor_document_id",),
+    "locations": ("ProjectLocation.sheet_document_id",),
+    "openings": ("OpeningRequest.document_id",),
+    "photos": ("PhotoSiteWalk.document_id",),
+    "rfi": ("RFI.anchor_document_id", "RFI.document_id"),
+    "site_notices": ("SiteNotice.document_id", "SiteNotice.docx_document_id"),
+    "tasks": ("Task.anchor_document_id",),
 }
 
 

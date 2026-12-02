@@ -2280,7 +2280,11 @@
       "notification.opening_approved_title": "ओपनिंग अनुरोध स्वीकृत",
       "notification.opening_approved_with_changes_title": "ओपनिंग बदलावों के साथ स्वीकृत",
       "notification.opening_rejected_title": "ओपनिंग अनुरोध अस्वीकृत",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "आपको एक इश्यू सौंपा गया है",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "किसी इश्यू पर बाहरी उत्तर",
+      "notifications.issues.guest_response.body": "{guest} ({company}) ने “{title}” पर उत्तर दिया।"
     },
     "schedule_headers": {
       "headers": {

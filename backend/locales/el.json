@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Το αίτημα ανοίγματος εγκρίθηκε",
       "notification.opening_approved_with_changes_title": "Το άνοιγμα εγκρίθηκε με αλλαγές",
       "notification.opening_rejected_title": "Το αίτημα ανοίγματος απορρίφθηκε",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Σας ανατέθηκε ένα ζήτημα",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Εξωτερική απάντηση σε ζήτημα",
+      "notifications.issues.guest_response.body": "Ο/Η {guest} ({company}) απάντησε στο «{title}»."
     },
     "schedule_headers": {
       "headers": {

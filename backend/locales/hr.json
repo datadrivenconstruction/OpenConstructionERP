@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Zahtjev za otvor odobren",
       "notification.opening_approved_with_changes_title": "Otvor odobren s izmjenama",
       "notification.opening_rejected_title": "Zahtjev za otvor odbijen",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Dodijeljen vam je problem",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Vanjski odgovor na problem",
+      "notifications.issues.guest_response.body": "{guest} ({company}) odgovorio/la je na „{title}“."
     },
     "schedule_headers": {
       "headers": {

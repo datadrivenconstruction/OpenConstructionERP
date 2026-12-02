@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Richiesta di foro approvata",
       "notification.opening_approved_with_changes_title": "Foro approvato con modifiche",
       "notification.opening_rejected_title": "Richiesta di foro respinta",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Un problema le è stato assegnato",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Risposta esterna su un problema",
+      "notifications.issues.guest_response.body": "{guest} ({company}) ha risposto su «{title}»."
     },
     "schedule_headers": {
       "headers": {

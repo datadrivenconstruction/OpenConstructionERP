@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Áttörési kérelem jóváhagyva",
       "notification.opening_approved_with_changes_title": "Áttörés módosításokkal jóváhagyva",
       "notification.opening_rejected_title": "Áttörési kérelem elutasítva",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Egy problémát hozzád rendeltek",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Külső válasz egy problémára",
+      "notifications.issues.guest_response.body": "{guest} ({company}) választ írt ide: „{title}”."
     },
     "schedule_headers": {
       "headers": {

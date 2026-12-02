@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Utsparingsforespørsel godkjent",
       "notification.opening_approved_with_changes_title": "Utsparing godkjent med endringer",
       "notification.opening_rejected_title": "Utsparingsforespørsel avvist",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Du har fått tildelt en sak",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Ekstern svar på en sak",
+      "notifications.issues.guest_response.body": "{guest} ({company}) svarte på «{title}»."
     },
     "schedule_headers": {
       "headers": {

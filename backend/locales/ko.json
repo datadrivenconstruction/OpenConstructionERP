@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "개구부 요청 승인",
       "notification.opening_approved_with_changes_title": "개구부 조건부 승인",
       "notification.opening_rejected_title": "개구부 요청 반려",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "이슈가 나에게 할당되었습니다",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "이슈에 대한 외부 답변",
+      "notifications.issues.guest_response.body": "{guest} ({company})님이 “{title}”에 답변했습니다."
     },
     "schedule_headers": {
       "headers": {

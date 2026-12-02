@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Permintaan bukaan disetujui",
       "notification.opening_approved_with_changes_title": "Bukaan disetujui dengan perubahan",
       "notification.opening_rejected_title": "Permintaan bukaan ditolak",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Sebuah isu ditugaskan kepada Anda",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Balasan eksternal pada isu",
+      "notifications.issues.guest_response.body": "{guest} ({company}) membalas di “{title}”."
     },
     "schedule_headers": {
       "headers": {

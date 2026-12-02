@@ -60,7 +60,7 @@ _CORE_MODULES: list[str] = [
 # (see _CORE_MODULES) so every profile keeps them on.
 _ESTIMATION = ["boq", "validation", "cost_match", "match"]
 _TAKEOFF = ["takeoff", "dwg_takeoff", "cad"]
-_BIM = ["bim_hub", "bim_requirements", "match_elements", "opencde_api"]
+_BIM = ["bim_hub", "bim_requirements", "match_elements", "opencde_api", "openings"]
 _AI = ["ai", "erp_chat", "compliance_ai", "ai_agents"]
 _PLANNING = ["schedule", "schedule_advanced", "tasks", "costmodel", "eac"]
 _FINANCE = ["finance", "funding", "procurement", "tendering", "changeorders"]

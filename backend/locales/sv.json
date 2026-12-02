@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Håltagningsbegäran godkänd",
       "notification.opening_approved_with_changes_title": "Håltagning godkänd med ändringar",
       "notification.opening_rejected_title": "Håltagningsbegäran avslagen",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "En ärende har tilldelats dig",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Externt svar på ett ärende",
+      "notifications.issues.guest_response.body": "{guest} ({company}) svarade i ”{title}”."
     },
     "schedule_headers": {
       "headers": {

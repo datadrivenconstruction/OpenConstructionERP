@@ -2247,7 +2247,11 @@
       "notification.opening_approved_title": "洞口申请已批准",
       "notification.opening_approved_with_changes_title": "洞口已有条件批准",
       "notification.opening_rejected_title": "洞口申请已驳回",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "一个问题已分配给您",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "外部人员回复了问题",
+      "notifications.issues.guest_response.body": "{guest}（{company}）回复了“{title}”。"
     },
     "schedule_headers": {
       "headers": {

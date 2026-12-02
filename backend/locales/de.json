@@ -2243,7 +2243,11 @@
       "notification.opening_approved_title": "Öffnungsantrag freigegeben",
       "notification.opening_approved_with_changes_title": "Öffnung mit Änderungen freigegeben",
       "notification.opening_rejected_title": "Öffnungsantrag abgelehnt",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Ihnen wurde ein Problem zugewiesen",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Externe Antwort zu einem Problem",
+      "notifications.issues.guest_response.body": "{guest} ({company}) hat zu „{title}“ geantwortet."
     },
     "schedule_headers": {
       "headers": {

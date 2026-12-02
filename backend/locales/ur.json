@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "اوپننگ کی درخواست منظور",
       "notification.opening_approved_with_changes_title": "اوپننگ تبدیلیوں کے ساتھ منظور",
       "notification.opening_rejected_title": "اوپننگ کی درخواست مسترد",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "آپ کو ایک مسئلہ تفویض کیا گیا",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "کسی مسئلے پر بیرونی جواب",
+      "notifications.issues.guest_response.body": "{guest} ({company}) نے “{title}” پر جواب دیا۔"
     },
     "schedule_headers": {
       "headers": {

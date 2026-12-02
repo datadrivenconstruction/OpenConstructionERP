@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Wniosek o otwór zatwierdzony",
       "notification.opening_approved_with_changes_title": "Otwór zatwierdzony ze zmianami",
       "notification.opening_rejected_title": "Wniosek o otwór odrzucony",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Przypisano Ci problem",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Zewnętrzna odpowiedź w zgłoszeniu",
+      "notifications.issues.guest_response.body": "{guest} ({company}) odpowiedział(a) w „{title}”."
     },
     "schedule_headers": {
       "headers": {

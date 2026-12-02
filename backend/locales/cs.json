@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Žádost o prostup schválena",
       "notification.opening_approved_with_changes_title": "Prostup schválen se změnami",
       "notification.opening_rejected_title": "Žádost o prostup zamítnuta",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Problém byl přiřazen vám",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Externí odpověď k problému",
+      "notifications.issues.guest_response.body": "{guest} ({company}) odpověděl(a) k „{title}“."
     },
     "schedule_headers": {
       "headers": {

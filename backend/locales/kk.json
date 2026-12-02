@@ -2280,7 +2280,11 @@
       "notification.opening_approved_title": "Ойық өтінімі келісілді",
       "notification.opening_approved_with_changes_title": "Ойық өзгерістермен келісілді",
       "notification.opening_rejected_title": "Ойық өтінімі қабылданбады",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Сізге мәселе тағайындалды",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Мәселеге сыртқы жауап",
+      "notifications.issues.guest_response.body": "{guest} ({company}) «{title}» мәселесіне жауап берді."
     },
     "schedule_headers": {
       "headers": {

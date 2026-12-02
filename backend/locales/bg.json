@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Заявката за отвор е одобрена",
       "notification.opening_approved_with_changes_title": "Отворът е одобрен с промени",
       "notification.opening_rejected_title": "Заявката за отвор е отхвърлена",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "На вас бе възложен проблем",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Външен отговор по проблем",
+      "notifications.issues.guest_response.body": "{guest} ({company}) отговори в „{title}“."
     },
     "schedule_headers": {
       "headers": {

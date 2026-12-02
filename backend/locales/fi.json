@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Reikäpyyntö hyväksytty",
       "notification.opening_approved_with_changes_title": "Reikä hyväksytty muutoksin",
       "notification.opening_rejected_title": "Reikäpyyntö hylätty",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Sinulle on osoitettu tehtävä",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Ulkopuolinen vastaus tehtävään",
+      "notifications.issues.guest_response.body": "{guest} ({company}) vastasi kohteeseen „{title}“."
     },
     "schedule_headers": {
       "headers": {

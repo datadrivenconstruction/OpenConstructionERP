@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Cerere de gol aprobată",
       "notification.opening_approved_with_changes_title": "Gol aprobat cu modificări",
       "notification.opening_rejected_title": "Cerere de gol respinsă",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Vi s-a atribuit o problemă",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Răspuns extern la o problemă",
+      "notifications.issues.guest_response.body": "{guest} ({company}) a răspuns la „{title}”."
     },
     "schedule_headers": {
       "headers": {

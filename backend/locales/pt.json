@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Pedido de abertura aprovado",
       "notification.opening_approved_with_changes_title": "Abertura aprovada com alterações",
       "notification.opening_rejected_title": "Pedido de abertura rejeitado",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Um problema foi atribuído a você",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Resposta externa em um problema",
+      "notifications.issues.guest_response.body": "{guest} ({company}) respondeu em “{title}”."
     },
     "schedule_headers": {
       "headers": {

@@ -60,7 +60,12 @@ def saml_available() -> tuple[bool, str | None]:
         import lxml.etree  # noqa: F401
         import signxml  # noqa: F401
     except ImportError as exc:
-        return False, f"SAML needs the optional extra: pip install 'openconstructionerp[saml]' ({exc.name} missing)"
+        from app.core.self_upgrade import DESKTOP_NO_EXTRA, repair_hint
+
+        return False, repair_hint(
+            f"SAML needs the optional extra: pip install 'openconstructionerp[saml]' ({exc.name} missing)",
+            DESKTOP_NO_EXTRA,
+        )
     return True, None
 
 

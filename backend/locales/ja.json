@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "開口申請が承認されました",
       "notification.opening_approved_with_changes_title": "開口が条件付きで承認されました",
       "notification.opening_rejected_title": "開口申請が却下されました",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "課題が割り当てられました",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "課題への外部からの返信",
+      "notifications.issues.guest_response.body": "{guest}（{company}）が「{title}」に返信しました。"
     },
     "schedule_headers": {
       "headers": {

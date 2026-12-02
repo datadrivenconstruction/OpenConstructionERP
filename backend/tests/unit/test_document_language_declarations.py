@@ -71,7 +71,7 @@ RENDERING_ROUTES: dict[str, set[str]] = {
     "modules/pointcloud/scan_design_router.py": {"export_report"},
     "modules/survey_core/calc_router.py": {"calc_traverse_report"},
     "modules/surfaces_volumes/router.py": {"report_pdf"},
-    "modules/doc_templates/router.py": {"issue_pdf", "preview"},
+    "modules/doc_templates/router.py": {"_issue_file", "preview"},
     "core/branding_router.py": {"get_document_appearance_sample", "get_document_type_sample"},
     # The Excel export is not a PDF, but it builds a document in the request, and
     # the search below finds it through a comment that mentions the PDF export.

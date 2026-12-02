@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Заявку на отвір погоджено",
       "notification.opening_approved_with_changes_title": "Отвір погоджено зі змінами",
       "notification.opening_rejected_title": "Заявку на отвір відхилено",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Вам призначено задачу",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Зовнішня відповідь щодо задачі",
+      "notifications.issues.guest_response.body": "{guest} ({company}) відповів(ла) у «{title}»."
     },
     "schedule_headers": {
       "headers": {

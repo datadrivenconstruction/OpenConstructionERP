@@ -1175,7 +1175,11 @@
       "notification.opening_approved_title": "ওপেনিং অনুরোধ অনুমোদিত",
       "notification.opening_approved_with_changes_title": "পরিবর্তনসহ ওপেনিং অনুমোদিত",
       "notification.opening_rejected_title": "ওপেনিং অনুরোধ প্রত্যাখ্যাত",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "একটি ইস্যু আপনাকে বরাদ্দ করা হয়েছে",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "একটি ইস্যুতে বাইরের উত্তর",
+      "notifications.issues.guest_response.body": "{guest} ({company}) “{title}”-এ উত্তর দিয়েছেন।"
     },
     "schedule_headers": {
       "headers": {

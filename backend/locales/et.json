@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Avataotlus kinnitatud",
       "notification.opening_approved_with_changes_title": "Ava kinnitatud muudatustega",
       "notification.opening_rejected_title": "Avataotlus tagasi lükatud",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Teile on määratud probleem",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Väline vastus probleemile",
+      "notifications.issues.guest_response.body": "{guest} ({company}) vastas teemale „{title}“."
     },
     "schedule_headers": {
       "headers": {

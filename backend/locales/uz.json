@@ -2280,7 +2280,11 @@
       "notification.opening_approved_title": "Teshik so'rovi tasdiqlandi",
       "notification.opening_approved_with_changes_title": "Teshik o'zgartirishlar bilan tasdiqlandi",
       "notification.opening_rejected_title": "Teshik so'rovi rad etildi",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Sizga muammo biriktirildi",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Muammoga tashqi javob",
+      "notifications.issues.guest_response.body": "{guest} ({company}) «{title}» bo‘yicha javob berdi."
     },
     "schedule_headers": {
       "headers": {

@@ -2243,7 +2243,11 @@
       "notification.opening_approved_title": "Заявка на проём согласована",
       "notification.opening_approved_with_changes_title": "Проём согласован с изменениями",
       "notification.opening_rejected_title": "Заявка на проём отклонена",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Вам назначена задача",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Внешний ответ по задаче",
+      "notifications.issues.guest_response.body": "{guest} ({company}) ответил(а) в «{title}»."
     },
     "schedule_headers": {
       "headers": {

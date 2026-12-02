@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Sparingsaanvraag goedgekeurd",
       "notification.opening_approved_with_changes_title": "Sparing goedgekeurd met wijzigingen",
       "notification.opening_rejected_title": "Sparingsaanvraag afgewezen",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Er is een issue aan u toegewezen",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Externe reactie op een issue",
+      "notifications.issues.guest_response.body": "{guest} ({company}) heeft gereageerd op „{title}”."
     },
     "schedule_headers": {
       "headers": {

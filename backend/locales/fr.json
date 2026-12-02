@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Demande de réservation approuvée",
       "notification.opening_approved_with_changes_title": "Réservation approuvée avec modifications",
       "notification.opening_rejected_title": "Demande de réservation refusée",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Un problème vous a été assigné",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Réponse externe sur un problème",
+      "notifications.issues.guest_response.body": "{guest} ({company}) a répondu sur « {title} »."
     },
     "schedule_headers": {
       "headers": {

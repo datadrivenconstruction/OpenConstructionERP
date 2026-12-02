@@ -351,6 +351,25 @@ DOCUMENT_REFERENCES: tuple[DocumentReference, ...] = (
         "scalar",
         "unlinks",
     ),
+    DocumentReference(
+        "document_tables", "DocumentTableSet", "oe_document_tables_set", "schedule_document_id", "scalar", "unlinks"
+    ),
+    DocumentReference(
+        "inspections", "QualityInspection", "oe_inspections_inspection", "anchor_document_id", "scalar", "unlinks"
+    ),
+    DocumentReference(
+        "locations", "ProjectLocation", "oe_locations_location", "sheet_document_id", "scalar", "unlinks"
+    ),
+    DocumentReference("meetings", "MeetingMinutes", "oe_meetings_minutes", "document_id", "scalar", "unlinks"),
+    DocumentReference("ncr", "NCR", "oe_ncr_ncr", "anchor_document_id", "scalar", "unlinks"),
+    DocumentReference("ncr", "NCR", "oe_ncr_ncr", "document_id", "scalar", "unlinks"),
+    DocumentReference("openings", "OpeningRequest", "oe_openings_request", "document_id", "scalar", "unlinks"),
+    DocumentReference("photos", "PhotoSiteWalk", "oe_photos_site_walk", "document_id", "scalar", "unlinks"),
+    DocumentReference("rfi", "RFI", "oe_rfi_rfi", "anchor_document_id", "scalar", "unlinks"),
+    DocumentReference("rfi", "RFI", "oe_rfi_rfi", "document_id", "scalar", "unlinks"),
+    DocumentReference("site_notices", "SiteNotice", "oe_site_notices_notice", "document_id", "scalar", "unlinks"),
+    DocumentReference("site_notices", "SiteNotice", "oe_site_notices_notice", "docx_document_id", "scalar", "unlinks"),
+    DocumentReference("tasks", "Task", "oe_tasks_task", "anchor_document_id", "scalar", "unlinks"),
 )
 
 

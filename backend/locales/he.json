@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "בקשת הפתח אושרה",
       "notification.opening_approved_with_changes_title": "הפתח אושר בשינויים",
       "notification.opening_rejected_title": "בקשת הפתח נדחתה",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "הוקצתה לך בעיה",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "תגובה חיצונית לבעיה",
+      "notifications.issues.guest_response.body": "{guest} ({company}) הגיב/ה ב-„{title}“."
     },
     "schedule_headers": {
       "headers": {

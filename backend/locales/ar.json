@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "تمت الموافقة على طلب الفتحة",
       "notification.opening_approved_with_changes_title": "تمت الموافقة على الفتحة مع تعديلات",
       "notification.opening_rejected_title": "تم رفض طلب الفتحة",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "تم إسناد مشكلة إليك",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "رد خارجي على مشكلة",
+      "notifications.issues.guest_response.body": "قام {guest} ({company}) بالرد على «{title}»."
     },
     "schedule_headers": {
       "headers": {

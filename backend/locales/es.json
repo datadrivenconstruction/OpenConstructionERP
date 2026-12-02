@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Solicitud de hueco aprobada",
       "notification.opening_approved_with_changes_title": "Hueco aprobado con cambios",
       "notification.opening_rejected_title": "Solicitud de hueco rechazada",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Se le ha asignado una incidencia",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Respuesta externa en una incidencia",
+      "notifications.issues.guest_response.body": "{guest} ({company}) respondió en «{title}»."
     },
     "schedule_headers": {
       "headers": {

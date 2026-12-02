@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Yêu cầu lỗ mở đã được duyệt",
       "notification.opening_approved_with_changes_title": "Lỗ mở được duyệt có điều chỉnh",
       "notification.opening_rejected_title": "Yêu cầu lỗ mở bị từ chối",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "Bạn được giao một vấn đề",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Phản hồi bên ngoài về một vấn đề",
+      "notifications.issues.guest_response.body": "{guest} ({company}) đã trả lời về “{title}”."
     },
     "schedule_headers": {
       "headers": {

@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "درخواست بازشو تأیید شد",
       "notification.opening_approved_with_changes_title": "بازشو با تغییرات تأیید شد",
       "notification.opening_rejected_title": "درخواست بازشو رد شد",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "یک موضوع به شما واگذار شد",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "پاسخ بیرونی به یک موضوع",
+      "notifications.issues.guest_response.body": "{guest} ({company}) در «{title}» پاسخ داد."
     },
     "schedule_headers": {
       "headers": {

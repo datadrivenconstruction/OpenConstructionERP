@@ -2264,7 +2264,11 @@
       "notification.opening_approved_title": "Inaprubahan ang kahilingan sa butas",
       "notification.opening_approved_with_changes_title": "Inaprubahan ang butas na may pagbabago",
       "notification.opening_rejected_title": "Tinanggihan ang kahilingan sa butas",
-      "notification.opening_decided_body": "{number} - {title}"
+      "notification.opening_decided_body": "{number} - {title}",
+      "notifications.issues.assigned.title": "May isyung itinalaga sa iyo",
+      "notifications.issues.assigned.body": "{source}: {title}",
+      "notifications.issues.guest_response.title": "Panlabas na tugon sa isyu",
+      "notifications.issues.guest_response.body": "Tumugon si {guest} ({company}) sa “{title}”."
     },
     "schedule_headers": {
       "headers": {
