@@ -135,6 +135,32 @@ def container_visible(scope: OrgScope) -> ColumnElement[bool] | None:
     return or_(*arms)
 
 
+def viewer_container_visible(viewer: Any) -> ColumnElement[bool]:
+    """Container predicate for a viewer across any number of projects, resolved in SQL.
+
+    Same rule as :func:`container_visible` per row (admin, project owner, own organisation);
+    no viewer (snapshots, alerts) sees no organisation's WIP.
+    """
+    from app.modules.projects.models import Project
+    from app.modules.users.models import User
+
+    uid = _uuid(viewer) if viewer is not None else None
+    if uid is None:
+        return container_visible(OrgScope(bypass=False))  # type: ignore[return-value]
+    own_orgs = (
+        select(ProjectOrganisation.id)
+        .join(TeamMembership, TeamMembership.team_id == ProjectOrganisation.team_id)
+        .where(ProjectOrganisation.status.in_(_LIVE), TeamMembership.user_id == uid)
+    )
+    return or_(
+        DocumentContainer.cde_state != "wip",
+        DocumentContainer.owner_org_id.is_(None),
+        DocumentContainer.owner_org_id.in_(own_orgs),
+        DocumentContainer.project_id.in_(select(Project.id).where(Project.owner_id == uid)),
+        select(User.id).where(User.id == uid, User.role == "admin").exists(),
+    )
+
+
 def _wip_container_document_ids():
     """Document ids materialised from revisions of WIP containers."""
     return (

@@ -147,6 +147,7 @@ async def world(client: AsyncClient) -> dict:
         "owner": owner,
         "a1": a1,
         "a2": a2,
+        "a2_id": a2_id,
         "b1": b1,
         "b1_id": b1_id,
         "c": c,
@@ -492,6 +493,27 @@ async def test_snapshot_schedule_rejects_outside_recipients(client, world):
     body["recipient_user_ids"] = [world["a2_id"]]
     r = await client.post(url, json=body, headers=world["owner"])
     assert r.status_code == 201, r.text
+
+
+async def _visible_containers(pid: uuid.UUID, viewer: str | None) -> set[str]:
+    from sqlalchemy import select
+
+    from app.database import async_session_factory
+    from app.modules.bi_dashboards.kpi_spec import bind_entity
+
+    box = bind_entity("cde_container", viewer=viewer)
+    async with async_session_factory() as s:
+        stmt = select(box.model.id).where(box.project_column == pid, *box.where)
+        return {str(i) for i in (await s.execute(stmt)).scalars()}
+
+
+async def test_kpi_entities_follow_the_viewer(world):
+    pid, cid, legacy = uuid.UUID(world["pid"]), world["container"]["id"], world["legacy"]["id"]
+    assert {cid, legacy} <= await _visible_containers(pid, world["a2_id"])
+    seen_b = await _visible_containers(pid, world["b1_id"])
+    assert cid not in seen_b and legacy in seen_b
+    nobody = await _visible_containers(pid, None)
+    assert cid not in nobody and legacy in nobody
 
 
 async def test_shared_is_visible_to_everyone(client, world):

@@ -1539,6 +1539,7 @@ async def compute_kpi(
             filters=payload.filters,
             persist=payload.persist,
             allowed_project_ids=allowed,
+            viewer=user_id,
         )
     except KPIScopeUnavailable as exc:
         raise HTTPException(
@@ -1669,6 +1670,7 @@ async def drill_down(
         depth=payload.depth,
         limit=payload.limit,
         allowed_project_ids=allowed,
+        viewer=user_id,
     )
     return DrillDownResponse(
         kpi_code=result["kpi_code"],
@@ -1852,6 +1854,7 @@ async def render_dashboard(
     result = await service.render_dashboard(
         dashboard_id,
         allowed_project_ids=allowed,
+        viewer=user_id,
     )
     if result is None:
         raise _not_found("Dashboard not found")
@@ -1902,6 +1905,7 @@ async def evaluate_dashboard(
         dashboard_id,
         filters=filters,
         allowed_project_ids=allowed,
+        viewer=user_id,
     )
     if result is None:
         raise _not_found("Dashboard not found")
@@ -2462,7 +2466,7 @@ async def export_widget(
     """Export a widget's value + history as CSV or SVG chart."""
     await _ensure_widget_owner(widget_id, user_id, session)
     allowed = await accessible_project_ids(session, user_id)
-    out = await service.export_widget(widget_id, format=format, allowed_project_ids=allowed)
+    out = await service.export_widget(widget_id, format=format, allowed_project_ids=allowed, viewer=user_id)
     if out is None:
         raise _not_found("Widget not found")
     path, _size = out

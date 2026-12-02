@@ -74,6 +74,7 @@ async def controls_snapshot(
         period_start=_parse_date(period_start),
         period_end=_parse_date(period_end),
         allowed_project_ids=allowed,
+        viewer=user_id,
     )
     return ControlsSnapshotResponse(**result)
 

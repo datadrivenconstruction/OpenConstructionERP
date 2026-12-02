@@ -567,6 +567,7 @@ class BIDashboardsService:
         include_trend: bool = True,
         include_benchmark: bool = True,
         allowed_project_ids: set[uuid.UUID] | None = None,
+        viewer: Any = None,
     ) -> KPIComputeResponse:
         """Compute a KPI on-demand.
 
@@ -603,6 +604,7 @@ class BIDashboardsService:
             filters=filters,
             allowed_project_ids=allowed_project_ids,
             boq_id=boq_id,
+            viewer=None if persist else viewer,
         )
         now = _now()
         # An unavailable reading is not a snapshot of anything; persisting
@@ -885,6 +887,7 @@ class BIDashboardsService:
         dashboard_id: uuid.UUID,
         *,
         allowed_project_ids: set[uuid.UUID] | None = None,
+        viewer: Any = None,
     ) -> DashboardRenderResponse | None:
         """Render every widget on a dashboard with its headline KPI value.
 
@@ -954,6 +957,7 @@ class BIDashboardsService:
                     self.session,
                     project_id=_pinned_project(dashboard, allowed_project_ids),
                     allowed_project_ids=allowed_project_ids,
+                    viewer=viewer,
                 )
                 value = result.value
                 unit = result.unit
@@ -1007,6 +1011,7 @@ class BIDashboardsService:
         *,
         filters: dict[str, Any] | None = None,
         allowed_project_ids: set[uuid.UUID] | None = None,
+        viewer: Any = None,
     ) -> DashboardEvaluateResponse | None:
         """Evaluate every widget on a dashboard, optionally cross-filtered.
 
@@ -1171,6 +1176,7 @@ class BIDashboardsService:
                         filters=kpi_filters or None,
                         allowed_project_ids=allowed_project_ids,
                         boq_id=effective_estimate,
+                        viewer=viewer,
                     )
                     value = computation.value
                     unit = computation.unit
@@ -1182,6 +1188,7 @@ class BIDashboardsService:
                         project_id=_pinned_project(dashboard, allowed_project_ids),
                         allowed_project_ids=allowed_project_ids,
                         boq_id=_widget_estimate_id(widget),
+                        viewer=viewer,
                     )
                     value = computation.value
                     unit = computation.unit
@@ -1777,6 +1784,7 @@ class BIDashboardsService:
         depth: int = 1,
         limit: int = 100,
         allowed_project_ids: set[uuid.UUID] | None = None,
+        viewer: Any = None,
     ) -> dict[str, Any]:
         """Return underlying records that fed the aggregate.
 
@@ -1805,6 +1813,7 @@ class BIDashboardsService:
             period_end=period_end,
             filters=filters,
             allowed_project_ids=allowed_project_ids,
+            viewer=viewer,
         )
         # Real records from the registered provider
         records: list[dict[str, Any]] = await _kpis.drilldown(
@@ -2083,6 +2092,7 @@ class BIDashboardsService:
         *,
         format: str,
         allowed_project_ids: set[uuid.UUID] | None = None,
+        viewer: Any = None,
     ) -> tuple[str, int] | None:
         """Render a widget as CSV or SVG. Returns ``(path, bytes)``."""
         widget = await self.repo.get_widget(widget_id)
@@ -2097,6 +2107,7 @@ class BIDashboardsService:
                 project_id=_config_project(widget, allowed_project_ids),
                 allowed_project_ids=allowed_project_ids,
                 boq_id=estimate_id,
+                viewer=viewer,
             )
             # The exported trend has to be the trend of the exported value.
             # Left project-level under an estimate-scoped headline, the CSV

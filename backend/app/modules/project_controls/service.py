@@ -203,6 +203,7 @@ class ProjectControlsService:
         period_end: _date | None = None,
         thresholds: dict[str, dict[str, Any]] | None = None,
         allowed_project_ids: set[uuid.UUID] | None = None,
+        viewer: Any = None,
     ) -> dict[str, Any]:
         """Compute the whole controls spine in one round-trip.
 
@@ -231,6 +232,7 @@ class ProjectControlsService:
                 period_start=period_start,
                 period_end=period_end,
                 allowed_project_ids=allowed_project_ids,
+                viewer=viewer,
             )
 
         results = await asyncio.gather(*[_one(code) for _, code in flat])

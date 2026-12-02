@@ -103,6 +103,8 @@ KPIFormula = Callable[..., Awaitable[KPIComputation]]
 
 # Global registry - populated by @register_kpi decorators below.
 KPI_FORMULAS: dict[str, KPIFormula] = {}
+#: Formulas whose figure depends on the requesting user (they declare a ``viewer`` parameter).
+_VIEWER_FORMULAS = frozenset({"naming_compliance"})
 
 # Metadata for system KPIs - drives the seed step that writes KPIDefinition
 # rows. Order must match @register_kpi declarations or seeding is wrong.
@@ -3319,6 +3321,7 @@ async def naming_compliance_kpi(
     session: AsyncSession,
     project_id: uuid.UUID | None = None,
     allowed_project_ids: set[uuid.UUID] | None = None,
+    viewer: Any = None,
     **_: Any,
 ) -> KPIComputation:
     """Naming compliance = names that fit the mask in force where they sit / names checked.
@@ -3331,9 +3334,9 @@ async def naming_compliance_kpi(
     try:
         from app.modules.cde.models import CdeNamingRule
         from app.modules.cde.naming_service import check_project
-        from app.modules.cde.organisations import OrgScope
+        from app.modules.cde.organisations import OrgScope, org_scope
 
-        # No requesting user reaches a KPI (snapshots and alerts share it): count no organisation's WIP.
+        # Without a viewer (snapshots, alerts sent to many) no organisation's WIP counts.
         no_wip = OrgScope(bypass=False)
 
         if project_id is not None:
@@ -3343,7 +3346,8 @@ async def naming_compliance_kpi(
             stmt = _scope_portfolio(stmt, CdeNamingRule.project_id, project_id, allowed_project_ids)
             ids = list((await session.execute(stmt)).scalars().all())
         for pid in ids:
-            result = await check_project(session, pid, no_wip)
+            scope = no_wip if viewer is None else await org_scope(session, pid, viewer)
+            result = await check_project(session, pid, scope)
             if result is None:
                 continue
             projects += 1
@@ -4497,6 +4501,7 @@ async def _compute_from_spec(
     period_end: _date | None = None,
     allowed_project_ids: set[uuid.UUID] | None = None,
     boq_id: uuid.UUID | None = None,
+    viewer: Any = None,
 ) -> KPIComputation:
     """Resolve a code with no Python formula against the custom KPI table.
 
@@ -4542,6 +4547,7 @@ async def _compute_from_spec(
             period_end=period_end,
             allowed_project_ids=allowed_project_ids,
             boq_id=boq_id,
+            viewer=viewer,
         )
     except ImportError:
         # The entity's source module is not installed. Designed condition,
@@ -4569,6 +4575,7 @@ async def compute(
     filters: dict[str, Any] | None = None,
     allowed_project_ids: set[uuid.UUID] | None = None,
     boq_id: uuid.UUID | None = None,
+    viewer: Any = None,
 ) -> KPIComputation:
     """Invoke a registered KPI safely.
 
@@ -4597,6 +4604,10 @@ async def compute(
     is a zero here because this function never raises at its callers; the
     service layer refuses the same combination loudly, which is where a
     person who asked for it finds out.
+
+    ``viewer`` is the requesting user id. Figures that depend on who looks
+    (organisation-owned WIP) use it; ``None`` (snapshots, alerts) counts no
+    organisation's WIP. Only formulas declaring a ``viewer`` parameter get it.
     """
     fn = KPI_FORMULAS.get(code)
     if fn is None:
@@ -4614,6 +4625,7 @@ async def compute(
             period_end=period_end,
             allowed_project_ids=allowed_project_ids,
             boq_id=boq_id,
+            viewer=viewer,
         )
     if boq_id is not None:
         logger.warning(
@@ -4621,6 +4633,7 @@ async def compute(
             code,
         )
         return KPIComputation()
+    extra: dict[str, Any] = {"viewer": viewer} if viewer is not None and code in _VIEWER_FORMULAS else {}
     try:
         return await fn(
             session,
@@ -4629,6 +4642,7 @@ async def compute(
             period_end=period_end,
             filters=filters or {},
             allowed_project_ids=allowed_project_ids,
+            **extra,
         )
     except Exception:
         logger.exception("compute: KPI %s formula raised", code)
