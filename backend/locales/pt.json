@@ -1945,7 +1945,9 @@
           "defect": "Defeito",
           "commissioning": "Comissionamento",
           "neighbour": "Reclamação de vizinhos",
-          "markup": "Marcação"
+          "markup": "Marcação",
+          "opening": "Pedido de abertura",
+          "site_notice": "Aviso de obra"
         },
         "status": {
           "open": "Aberta",

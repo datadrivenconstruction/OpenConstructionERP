@@ -1945,7 +1945,9 @@
           "defect": "Defekt",
           "commissioning": "Kasutuselevõtt",
           "neighbour": "Naabri kaebus",
-          "markup": "Märgistus"
+          "markup": "Märgistus",
+          "opening": "Avataotsing",
+          "site_notice": "Ehitusplatsi teade"
         },
         "status": {
           "open": "Avatud",

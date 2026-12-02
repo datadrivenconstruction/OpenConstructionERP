@@ -1961,7 +1961,9 @@
           "defect": "Nuqson",
           "commissioning": "Ishga tushirish-sozlash",
           "neighbour": "Qo'shni shikoyati",
-          "markup": "Belgilash"
+          "markup": "Belgilash",
+          "opening": "Teshik so'rovi",
+          "site_notice": "Obyekt xabarnomasi"
         },
         "status": {
           "open": "Ochiq",

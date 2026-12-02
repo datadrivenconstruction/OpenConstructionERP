@@ -10,5 +10,5 @@ DATA_PATHS = DataPaths(
         Entity("IssueSavedView", label="data_paths.entity.issue_saved_view"),
         Entity("IssueGuestResponse", label="data_paths.entity.issue_guest_response"),
     ),
-    reason="Owns no issue rows: reads the issue tables of punchlist, ncr, rfi, clash, bcf, inspections, site_supervision, tasks, defects_liability, commissioning, site_logistics and markups at request time; stores an exported register as a documents row; publishes issues.guest_response.created, issues.register.exported, issues.share_link.created, issues.share_link.revoked",
+    reason="Owns no issue rows: reads the issue tables of punchlist, ncr, rfi, clash, bcf, inspections, site_supervision, tasks, defects_liability, commissioning, site_logistics, markups, openings and site_notices at request time; stores an exported register as a documents row; publishes issues.guest_response.created, issues.register.exported, issues.share_link.created, issues.share_link.revoked",
 )

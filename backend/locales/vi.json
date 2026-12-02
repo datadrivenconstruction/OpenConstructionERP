@@ -1945,7 +1945,9 @@
           "defect": "Lỗi",
           "commissioning": "Chạy thử nghiệm thu",
           "neighbour": "Khiếu nại của hàng xóm",
-          "markup": "Đánh dấu bản vẽ"
+          "markup": "Đánh dấu bản vẽ",
+          "opening": "Yêu cầu lỗ mở",
+          "site_notice": "Thông báo công trường"
         },
         "status": {
           "open": "Mở",

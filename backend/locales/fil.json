@@ -1945,7 +1945,9 @@
           "defect": "Depekto",
           "commissioning": "Komisyoning",
           "neighbour": "Reklamo ng kapitbahay",
-          "markup": "Marka"
+          "markup": "Marka",
+          "opening": "Kahilingan sa butas",
+          "site_notice": "Abiso sa site"
         },
         "status": {
           "open": "Bukas",

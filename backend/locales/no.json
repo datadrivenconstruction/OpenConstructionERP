@@ -1945,7 +1945,9 @@
           "defect": "Mangel",
           "commissioning": "Igangkjøring",
           "neighbour": "Naboklage",
-          "markup": "Markering"
+          "markup": "Markering",
+          "opening": "Forespørsel om åpning",
+          "site_notice": "Byggeplassmelding"
         },
         "status": {
           "open": "Åpen",

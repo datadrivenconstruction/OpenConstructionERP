@@ -1928,7 +1928,9 @@
           "defect": "缺陷",
           "commissioning": "调试",
           "neighbour": "邻里投诉",
-          "markup": "批注"
+          "markup": "批注",
+          "opening": "洞口申请",
+          "site_notice": "现场通知"
         },
         "status": {
           "open": "未处理",

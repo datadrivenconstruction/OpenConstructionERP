@@ -1945,7 +1945,9 @@
           "defect": "Hiba",
           "commissioning": "Üzembe helyezés",
           "neighbour": "Szomszédi panasz",
-          "markup": "Jelölés"
+          "markup": "Jelölés",
+          "opening": "Áttörési kérelem",
+          "site_notice": "Építési napló értesítés"
         },
         "status": {
           "open": "Nyitott",

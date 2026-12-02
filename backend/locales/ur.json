@@ -1805,7 +1805,9 @@
           "defect": "نقص",
           "commissioning": "کمیشننگ",
           "neighbour": "پڑوسی کی شکایت",
-          "markup": "مارک اپ"
+          "markup": "مارک اپ",
+          "opening": "کھلی جگہ کی درخواست",
+          "site_notice": "سائٹ نوٹس"
         },
         "status": {
           "open": "کھلا",

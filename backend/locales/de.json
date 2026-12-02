@@ -1784,7 +1784,9 @@
           "defect": "Mangel",
           "commissioning": "Inbetriebnahme",
           "neighbour": "Nachbarbeschwerde",
-          "markup": "Markierung"
+          "markup": "Markierung",
+          "opening": "Durchbruchsantrag",
+          "site_notice": "Baustellenmitteilung"
         },
         "status": {
           "open": "Offen",

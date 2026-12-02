@@ -660,6 +660,112 @@ async def collect_commissioning(session: AsyncSession, ctx: SourceContext) -> li
     return out
 
 
+_OPENING = {
+    "draft": "open",
+    "rejected": "open",
+    "submitted": "in_progress",
+    "under_review": "in_progress",
+    # approved openings still have to be built and checked on site
+    "approved": "resolved",
+    "approved_with_changes": "resolved",
+    "built": "resolved",
+}
+
+
+async def collect_opening(session: AsyncSession, ctx: SourceContext) -> list[IssueRow]:
+    """Opening and penetration requests until verified on site or withdrawn."""
+    from app.modules.openings.models import OpeningRequest
+
+    stmt = select(OpeningRequest).where(OpeningRequest.project_id == ctx.project_id)
+    if (cond := _status_filter(OpeningRequest.status, set(_OPENING), ctx)) is not None:
+        stmt = stmt.where(cond)
+    if ctx.document_id:
+        stmt = stmt.where(OpeningRequest.document_id == ctx.document_id)
+    out = []
+    for o in await _rows(session, stmt.order_by(OpeningRequest.created_at.desc()).limit(ctx.cap)):
+        bucket = _OPENING.get(o.status, "closed")
+        place = [x for x in (_s(o.level), _s(o.host_element_name)) if x]
+        out.append(
+            IssueRow(
+                source="opening",
+                raw_id=str(o.id),
+                project_id=str(o.project_id),
+                title=_s(o.title) or _s(o.number) or "Opening request",
+                reference=_s(o.number),
+                status=bucket,
+                raw_status=o.status,
+                priority="high" if o.firestop_required or _s(o.fire_rating_required) else "medium",
+                assignee=_s(o.reviewer_id),
+                raised_by=_s(o.created_by),
+                due_date=to_date(o.due_date),
+                created_at=to_datetime(o.created_at),
+                closed_at=_closed_at(bucket, o.verified_at, o.decided_at, o.updated_at),
+                document_id=_s(o.document_id),
+                location=" / ".join(place) or None,
+                deep_link=f"/openings/{o.id}",
+            )
+        )
+    return out
+
+
+#: A draft notice has not been issued to anyone yet, so it is not an issue.
+_NOTICE = {"issued": "open", "escalated": "in_progress", "responded": "in_progress"}
+_NOTICE_CLOSED = ("closed", "withdrawn")
+
+
+async def collect_site_notice(session: AsyncSession, ctx: SourceContext) -> list[IssueRow]:
+    """Issued site instructions and notices until closed or withdrawn."""
+    from app.modules.site_notices.models import SiteNotice, SiteNoticeRemark
+
+    stmt = select(SiteNotice).where(SiteNotice.project_id == ctx.project_id)
+    wanted = set(_NOTICE) | (set(_NOTICE_CLOSED) if ctx.include_closed else set())
+    stmt = stmt.where(SiteNotice.status.in_(wanted))
+    if ctx.document_id:
+        if not _is_uuid(ctx.document_id):
+            return []
+        stmt = stmt.where(SiteNotice.document_id == uuid.UUID(ctx.document_id))
+    notices = await _rows(session, stmt.order_by(SiteNotice.created_at.desc()).limit(ctx.cap))
+    places: dict[uuid.UUID, str] = {}
+    if notices:
+        res = await session.execute(
+            select(SiteNoticeRemark.notice_id, SiteNoticeRemark.location)
+            .where(SiteNoticeRemark.notice_id.in_([n.id for n in notices]), SiteNoticeRemark.location != "")
+            .order_by(SiteNoticeRemark.ordinal)
+        )
+        for notice_id, location in res.all():
+            places.setdefault(notice_id, location)
+    out = []
+    for n in notices:
+        bucket = _NOTICE.get(n.status, "closed")
+        users = n.recipient_user_ids if isinstance(n.recipient_user_ids, list) else []
+        out.append(
+            IssueRow(
+                source="site_notice",
+                raw_id=str(n.id),
+                project_id=str(n.project_id),
+                title=_s(n.subject) or _s(n.notice_number) or "Site notice",
+                reference=_s(n.notice_number),
+                status=bucket,
+                raw_status=n.status,
+                priority="critical"
+                if n.kind == "stop_work_order"
+                else "high"
+                if n.status == "escalated" or (n.response_due_date and n.response_due_date < date.today())
+                else "medium",
+                assignee=_s(users[0]) if users else None,
+                raised_by=_s(n.issued_by) or _s(n.created_by),
+                due_date=to_date(n.response_due_date),
+                created_at=to_datetime(n.issued_at) or to_datetime(n.created_at),
+                closed_at=_closed_at(bucket, n.closed_at, n.updated_at),
+                document_id=_s(n.document_id),
+                location=_s(places.get(n.id)),
+                deep_link=f"/site-notices/{n.id}",
+                extra={"kind": n.kind},
+            )
+        )
+    return out
+
+
 #: The closed list of sources the register unions, in display order.
 ISSUE_SOURCES: tuple[IssueSource, ...] = (
     IssueSource("punch", "oe_punchlist", "punchlist.read", collect_punch),
@@ -674,6 +780,8 @@ ISSUE_SOURCES: tuple[IssueSource, ...] = (
     IssueSource("commissioning", "oe_commissioning", "commissioning.read", collect_commissioning),
     IssueSource("neighbour", "oe_site_logistics", "site_logistics.read", collect_neighbour),
     IssueSource("markup", "oe_markups", "markups.read", collect_markup),
+    IssueSource("opening", "oe_openings", "openings.read", collect_opening),
+    IssueSource("site_notice", "oe_site_notices", "site_notices.read", collect_site_notice),
 )
 
 SOURCE_KEYS: tuple[str, ...] = tuple(s.key for s in ISSUE_SOURCES)

@@ -1945,7 +1945,9 @@
           "defect": "Defecțiune",
           "commissioning": "Punere în funcțiune",
           "neighbour": "Reclamație de la vecini",
-          "markup": "Marcaj"
+          "markup": "Marcaj",
+          "opening": "Cerere de goluri",
+          "site_notice": "Notificare de șantier"
         },
         "status": {
           "open": "Deschisă",

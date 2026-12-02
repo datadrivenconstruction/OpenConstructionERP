@@ -42,6 +42,8 @@ const SOURCE_PAGES: Record<string, string> = {
   task: 'tasks/TasksPage.tsx',
   defect: 'defects-liability/DefectsLiabilityPage.tsx',
   commissioning: 'commissioning/CommissioningPage.tsx',
+  opening: 'openings/OpeningsPage.tsx',
+  site_notice: 'site-notices/SiteNoticesPage.tsx',
 };
 
 function declaredSources(): string[] {
@@ -67,8 +69,10 @@ describe('issue hub back-links', () => {
       'markup',
       'ncr',
       'neighbour',
+      'opening',
       'punch',
       'rfi',
+      'site_notice',
       'supervision',
       'task',
     ]);

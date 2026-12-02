@@ -103,7 +103,7 @@ describe('fromRegisterRow', () => {
 
   it('lists every server-side source once', () => {
     expect(new Set(ALL_ISSUE_SOURCES).size).toBe(ALL_ISSUE_SOURCES.length);
-    for (const s of ['rfi', 'inspection', 'supervision', 'task', 'defect', 'commissioning']) {
+    for (const s of ['rfi', 'inspection', 'supervision', 'task', 'defect', 'commissioning', 'opening', 'site_notice']) {
       expect(ALL_ISSUE_SOURCES).toContain(s);
     }
   });

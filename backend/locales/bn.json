@@ -1859,7 +1859,9 @@
           "defect": "ত্রুটি",
           "commissioning": "কমিশনিং",
           "neighbour": "প্রতিবেশীর অভিযোগ",
-          "markup": "মার্কআপ"
+          "markup": "মার্কআপ",
+          "opening": "ওপেনিং অনুরোধ",
+          "site_notice": "সাইট নোটিশ"
         },
         "status": {
           "open": "খোলা",

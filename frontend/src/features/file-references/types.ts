@@ -39,7 +39,8 @@ export type TargetType =
   | 'survey_point_set'
   | 'document'
   | 'dashboard'
-  | 'site_notice';
+  | 'site_notice'
+  | 'opening_request';
 
 export type ViolationCode =
   | 'not-iso19650'

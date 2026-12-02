@@ -1945,7 +1945,9 @@
           "defect": "不具合",
           "commissioning": "試運転",
           "neighbour": "近隣苦情",
-          "markup": "マークアップ"
+          "markup": "マークアップ",
+          "opening": "開口申請",
+          "site_notice": "現場通知"
         },
         "status": {
           "open": "未対応",

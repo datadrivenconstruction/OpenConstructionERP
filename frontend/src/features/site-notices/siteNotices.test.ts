@@ -26,6 +26,7 @@ function notice(over: Partial<Notice> = {}): Notice {
     escalation_level: 0,
     closed_at: null,
     created_at: '2026-12-01T09:00:00Z',
+    updated_at: '2026-12-01T09:00:00Z',
     is_overdue: false,
     open_remarks: 1,
     remarks: [],

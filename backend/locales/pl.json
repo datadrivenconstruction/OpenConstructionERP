@@ -1945,7 +1945,9 @@
           "defect": "Wada",
           "commissioning": "Rozruch",
           "neighbour": "Skarga sąsiadów",
-          "markup": "Adnotacja"
+          "markup": "Adnotacja",
+          "opening": "Wniosek o przejście",
+          "site_notice": "Zawiadomienie z budowy"
         },
         "status": {
           "open": "Otwarte",

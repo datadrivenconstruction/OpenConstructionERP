@@ -1924,7 +1924,9 @@
           "defect": "Kusur",
           "commissioning": "Devreye alma",
           "neighbour": "Komşu şikâyeti",
-          "markup": "İşaretleme"
+          "markup": "İşaretleme",
+          "opening": "Açıklık talebi",
+          "site_notice": "Şantiye bildirimi"
         },
         "status": {
           "open": "Açık",

@@ -22,6 +22,8 @@ import type { PunchItem } from '../punchlist/api';
 import type { NCR } from '../ncr/api';
 import type { ClashIssue } from '../clash/api';
 import type { NeighbourIssue } from '../site-logistics/api';
+import type { Opening } from '../openings/api';
+import type { Notice } from '../site-notices/api';
 
 /* --- Public types --------------------------------------------------------- */
 
@@ -38,7 +40,9 @@ export type IssueSource =
   | 'supervision'
   | 'task'
   | 'defect'
-  | 'commissioning';
+  | 'commissioning'
+  | 'opening'
+  | 'site_notice';
 
 /**
  * Every source the server-side register (`GET /v1/issues/`) unions, in display
@@ -58,6 +62,8 @@ export const ALL_ISSUE_SOURCES: IssueSource[] = [
   'commissioning',
   'neighbour',
   'markup',
+  'opening',
+  'site_notice',
 ];
 
 /** Every source status collapses into one of these four lifecycle buckets. */
@@ -277,6 +283,18 @@ const NEIGHBOUR_BUCKET: Record<string, IssueStatusBucket | undefined> = {
   // closed -> terminal
 };
 
+const OPENING_BUCKET: Record<string, IssueStatusBucket | undefined> = {
+  draft: 'open',
+  rejected: 'open',
+  submitted: 'in_progress',
+  under_review: 'in_progress',
+  // approved openings still have to be built and checked on site
+  approved: 'resolved',
+  approved_with_changes: 'resolved',
+  built: 'resolved',
+  // verified, withdrawn, resolved -> terminal
+};
+
 /** Lower-cased BCF topic statuses that mean the topic is done. */
 const BCF_CLOSED_STATUSES = new Set(['closed', 'done', 'completed']);
 
@@ -327,6 +345,29 @@ export function mapMarkup(m: Markup): UnifiedIssue | null {
     createdAt: strOrNull(m.created_at),
     deepLink: markupDeepLink(m),
   };
+}
+
+/**
+ * Deep link that opens an anchored issue where it is: the sheet pin when it has
+ * a sheet anchor, else the model viewpoint, else ``fallback`` (its own page).
+ */
+export function anchoredDeepLink(kind: string, id: string, raw: unknown, fallback: string): string {
+  const rec = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const meta = (rec.metadata && typeof rec.metadata === 'object' ? rec.metadata : {}) as Record<string, unknown>;
+  const anchor = (rec.location_anchor ?? meta.location_anchor) as
+    | { sheet?: { document_id?: string; page?: number } | null; model?: { bim_model_id?: string } | null }
+    | null
+    | undefined;
+  const ref = `${kind}:${id}`;
+  const sheetDoc = anchor?.sheet?.document_id ?? (kind === 'punch' ? str(rec.document_id) : '');
+  if (sheetDoc && (anchor?.sheet || rec.location_x != null)) {
+    const page = Number(anchor?.sheet?.page ?? rec.page ?? 1) || 1;
+    return `/plan-room?${new URLSearchParams({ doc: sheetDoc, page: String(page), pin: ref }).toString()}`;
+  }
+  if (anchor?.model?.bim_model_id) {
+    return `/bim/${encodeURIComponent(anchor.model.bim_model_id)}?issue=${encodeURIComponent(ref)}`;
+  }
+  return fallback;
 }
 
 export function mapPunch(p: PunchItem): UnifiedIssue | null {
@@ -419,6 +460,60 @@ export function mapNeighbourIssue(n: NeighbourIssue): UnifiedIssue | null {
     dueDate: n.state === 'received' ? strOrNull(n.response_due) : null,
     createdAt: strOrNull(n.created_at) ?? strOrNull(n.reported_on),
     deepLink: `/site-logistics?neighbourIssue=${encodeURIComponent(n.id)}`,
+  };
+}
+
+/**
+ * An opening / penetration request. Fire-rated openings rank high, an
+ * approved one stays on the hub until it is verified on site.
+ */
+export function mapOpening(o: Opening): UnifiedIssue | null {
+  const bucket = OPENING_BUCKET[o.status];
+  if (!bucket) return null;
+  const number = strOrNull(o.number);
+  const title = strOrNull(o.title);
+  return {
+    id: `opening:${o.id}`,
+    rawId: o.id,
+    source: 'opening',
+    title: number && title ? `${number} ${title}` : (title ?? number ?? 'Opening'),
+    status: bucket,
+    rawStatus: o.status,
+    priority: strOrNull(o.fire_rating_required) || strOrNull(o.host_fire_rating) ? 'high' : 'medium',
+    assignee: strOrNull(o.reviewer_id),
+    dueDate: o.status === 'submitted' || o.status === 'under_review' ? strOrNull(o.due_date) : null,
+    createdAt: strOrNull(o.created_at),
+    deepLink: `/openings/${encodeURIComponent(o.id)}`,
+  };
+}
+
+const NOTICE_BUCKET: Record<string, IssueStatusBucket | undefined> = {
+  issued: 'open',
+  escalated: 'in_progress',
+  responded: 'in_progress',
+  // draft, closed, withdrawn -> not live
+};
+
+/** A live site notice: stop-work orders rank critical, overdue or escalated ones high. */
+export function mapSiteNotice(n: Notice): UnifiedIssue | null {
+  const bucket = NOTICE_BUCKET[n.status];
+  if (!bucket) return null;
+  const number = strOrNull(n.notice_number);
+  const subject = strOrNull(n.subject);
+  const priority: IssuePriority =
+    n.kind === 'stop_work_order' ? 'critical' : n.is_overdue || n.status === 'escalated' ? 'high' : 'medium';
+  return {
+    id: `site_notice:${n.id}`,
+    rawId: n.id,
+    source: 'site_notice',
+    title: number && subject ? `${number} ${subject}` : (subject ?? number ?? 'Site notice'),
+    status: bucket,
+    rawStatus: n.status,
+    priority,
+    assignee: strOrNull(n.recipient_name),
+    dueDate: strOrNull(n.response_due_date),
+    createdAt: strOrNull(n.issued_at) ?? strOrNull(n.created_at),
+    deepLink: `/site-notices/${encodeURIComponent(n.id)}`,
   };
 }
 

@@ -1945,7 +1945,9 @@
           "defect": "Virhe",
           "commissioning": "Käyttöönotto",
           "neighbour": "Naapurin valitus",
-          "markup": "Merkintä"
+          "markup": "Merkintä",
+          "opening": "Aukkopyyntö",
+          "site_notice": "Työmaa-ilmoitus"
         },
         "status": {
           "open": "Avoin",

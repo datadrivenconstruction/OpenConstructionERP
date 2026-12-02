@@ -1945,7 +1945,9 @@
           "defect": "Défaut",
           "commissioning": "Mise en service",
           "neighbour": "Plainte de voisinage",
-          "markup": "Annotation"
+          "markup": "Annotation",
+          "opening": "Demande de réservation",
+          "site_notice": "Avis de chantier"
         },
         "status": {
           "open": "Ouvert",

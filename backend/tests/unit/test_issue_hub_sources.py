@@ -66,6 +66,14 @@ _SOURCE_TO_MODULE = {
     "bcf": "bcf",
     "clash": "clash",
     "neighbour": "site_logistics",
+    "rfi": "rfi",
+    "inspection": "inspections",
+    "supervision": "site_supervision",
+    "task": "tasks",
+    "defect": "defects_liability",
+    "commissioning": "commissioning",
+    "opening": "openings",
+    "site_notice": "site_notices",
 }
 
 # Modules holding a defect register the hub does not read. Each line is a work
@@ -101,17 +109,6 @@ KNOWN_ABSENT_FROM_HUB: dict[str, str] = {
         "(qms/service.py:1892). Deciding whether QMS defects belong in the same list "
         "as commercial ones is a product call, not a mechanical one"
     ),
-    "commissioning": (
-        "CxIssue, a deficiency raised against a CxSystem, carrying severity and status. "
-        "A critical issue that is still open blocks its system from being commissioned, "
-        "so this is the register with the hardest downstream consequence of any listed "
-        "here, and it is absent from the one screen that claims to show everything open"
-    ),
-    "defects_liability": (
-        "DlpDefect, a defect notice raised against a warranty during the defects "
-        "liability period, on a minor/major/critical scale. Post-handover work, which "
-        "is the phase the hub's five sources cover least"
-    ),
     "property_dev": (
         "Snag, a defect noted during or after handover, with a nullable buyer_id for "
         "snags raised by the buyer through the portal. Buyer-raised items reaching no "
@@ -128,6 +125,10 @@ KNOWN_ABSENT_FROM_HUB: dict[str, str] = {
         "equipment to a worker (recipient, ppe_type, size, serial, valid_until). It "
         "matches the census only because issue is both a noun and a verb. Do not wire "
         "it into the hub"
+    ),
+    "issues": (
+        "IssueSavedView and IssueGuestResponse are the register's own saved filters and guest replies, "
+        "not defects. The census matches them by name only; the module reads the other registers."
     ),
     "clash_ai_triage": (
         "ClashTriageResult is a derived AI triage of rows that already belong to the "

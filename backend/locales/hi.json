@@ -1961,7 +1961,9 @@
           "defect": "दोष",
           "commissioning": "कमीशनिंग",
           "neighbour": "पड़ोसी की शिकायत",
-          "markup": "मार्कअप"
+          "markup": "मार्कअप",
+          "opening": "ओपनिंग अनुरोध",
+          "site_notice": "साइट सूचना"
         },
         "status": {
           "open": "खुली",

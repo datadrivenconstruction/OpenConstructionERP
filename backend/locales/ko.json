@@ -1945,7 +1945,9 @@
           "defect": "결함",
           "commissioning": "시운전",
           "neighbour": "이웃 민원",
-          "markup": "마크업"
+          "markup": "마크업",
+          "opening": "개구부 요청",
+          "site_notice": "현장 통지"
         },
         "status": {
           "open": "열림",

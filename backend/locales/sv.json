@@ -1945,7 +1945,9 @@
           "defect": "Defekt",
           "commissioning": "Driftsättning",
           "neighbour": "Grannklagomål",
-          "markup": "Markering"
+          "markup": "Markering",
+          "opening": "Begäran om håltagning",
+          "site_notice": "Byggplatsmeddelande"
         },
         "status": {
           "open": "Öppen",

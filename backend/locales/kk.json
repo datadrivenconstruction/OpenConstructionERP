@@ -1961,7 +1961,9 @@
           "defect": "Ақау",
           "commissioning": "Іске қосу-баптау",
           "neighbour": "Көршінің шағымы",
-          "markup": "Белгілеу"
+          "markup": "Белгілеу",
+          "opening": "Ойық сұрауы",
+          "site_notice": "Нысан хабарламасы"
         },
         "status": {
           "open": "Ашық",

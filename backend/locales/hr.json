@@ -1945,7 +1945,9 @@
           "defect": "Nedostatak",
           "commissioning": "Puštanje u pogon",
           "neighbour": "Pritužba susjeda",
-          "markup": "Oznaka"
+          "markup": "Oznaka",
+          "opening": "Zahtjev za otvor",
+          "site_notice": "Obavijest gradilišta"
         },
         "status": {
           "open": "Otvoren",

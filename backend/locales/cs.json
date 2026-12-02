@@ -1945,7 +1945,9 @@
           "defect": "Vada",
           "commissioning": "Uvedení do provozu",
           "neighbour": "Stížnost souseda",
-          "markup": "Poznámka ve výkresu"
+          "markup": "Poznámka ve výkresu",
+          "opening": "Žádost o prostup",
+          "site_notice": "Stavební oznámení"
         },
         "status": {
           "open": "Otevřený",

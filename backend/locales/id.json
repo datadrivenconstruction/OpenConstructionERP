@@ -1945,7 +1945,9 @@
           "defect": "Cacat",
           "commissioning": "Komisioning",
           "neighbour": "Keluhan tetangga",
-          "markup": "Markup gambar"
+          "markup": "Markup gambar",
+          "opening": "Permintaan bukaan",
+          "site_notice": "Pemberitahuan lokasi"
         },
         "status": {
           "open": "Terbuka",

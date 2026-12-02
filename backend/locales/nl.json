@@ -1945,7 +1945,9 @@
           "defect": "Gebrek",
           "commissioning": "Inbedrijfstelling",
           "neighbour": "Klacht van buren",
-          "markup": "Markering"
+          "markup": "Markering",
+          "opening": "Aanvraag sparing",
+          "site_notice": "Bouwplaatsmelding"
         },
         "status": {
           "open": "Open",
