@@ -23,7 +23,7 @@ pip install --upgrade openconstructionerp && openconstructionerp
   <img src="docs/screenshots/hero-light.png" alt="OpenConstructionERP: BIM 3D takeoff, 4D schedule, project dashboard, BOQ editor, cost databases, DWG takeoff and validation in one workspace" width="880" />
 </picture>
 
-[Deutsch](README.de.md) · [Русский](README.ru.md) · [Build on it](DEVELOPING.md) · [Community chat (Telegram)](https://t.me/datadrivenconstruction) · [Report a bug](https://github.com/datadrivenconstruction/OpenConstructionERP/issues)
+[Build on it](DEVELOPING.md) · [Community chat (Telegram)](https://t.me/datadrivenconstruction) · [Report a bug](https://github.com/datadrivenconstruction/OpenConstructionERP/issues)
 
 <!-- Each badge row is one source line on purpose. A newline between two badges
      renders as a line break here, which stacks them into a single column. -->
@@ -382,7 +382,7 @@ The platform also includes 3D globe visualization (Cesium), property development
 
 ### Capital plan
 
-Rank projects against a limited yearly budget and see what happens if one is delayed. Guide: [English](docs/capital-plan.md) · [Deutsch](docs/capital-plan.de.md) · [Русский](docs/capital-plan.ru.md).
+Rank projects against a limited yearly budget and see what happens if one is delayed. Guide: [docs/capital-plan.md](docs/capital-plan.md).
 
 - **Yearly budget** - Funding per year and source, against the cost of each project spread over its years
 - **What-if scenarios** - Copy a scenario, move a start year, compare the two. The baseline is never changed
@@ -390,7 +390,7 @@ Rank projects against a limited yearly budget and see what happens if one is del
 
 ## Quick Start
 
-> **Problem while installing or starting?** See the **[installation help page](https://openconstructionerp.com/install-help)** or the same guide in the repo: [English](docs/INSTALL_TROUBLESHOOTING.md), [Deutsch](docs/INSTALL_TROUBLESHOOTING.de.md), [Русский](docs/INSTALL_TROUBLESHOOTING.ru.md).
+> **Problem while installing or starting?** See the **[installation help page](https://openconstructionerp.com/install-help)** or the same guide in the repo: [docs/INSTALL_TROUBLESHOOTING.md](docs/INSTALL_TROUBLESHOOTING.md).
 
 ### Easiest: download the desktop app (no Python, no setup)
 
@@ -599,16 +599,27 @@ The right-hand side of the diagram is the **automatic data retrieval** layer tha
 
 ### Downloads by source
 
+<a href="https://pepy.tech/project/openconstructionerp">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme-charts/downloads-by-source-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/readme-charts/downloads-by-source-light.svg">
+    <img alt="OpenConstructionERP downloads from every source: 202,245 as of 2 December 2026 (PyPI 167,548, GitHub releases 21,719, Docker 12,978)" src="docs/readme-charts/downloads-by-source-light.svg" width="720">
+  </picture>
+</a>
+
 | Source | Downloads | How it is counted |
 |---|---:|---|
-| PyPI, `pip install openconstructionerp` | 164,407 | all time, [pepy.tech](https://pepy.tech/project/openconstructionerp) |
-| Desktop installers and release files on GitHub | 20,857 | sum of every release asset, [GitHub releases](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) |
-| Docker image, `docker pull ghcr.io/datadrivenconstruction/openconstructionerp` | 12,100 | total pulls as the [container registry](https://github.com/datadrivenconstruction/OpenConstructionERP/pkgs/container/openconstructionerp) shows it (12.1K) |
-| **Total** | **197,000+** | |
+| PyPI, `pip install openconstructionerp` | 167,548 | all time, [pepy.tech](https://pepy.tech/project/openconstructionerp) |
+| Desktop installers and release files on GitHub | 21,719 | sum of every release asset, [GitHub releases](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) |
+| Docker image, `docker pull ghcr.io/datadrivenconstruction/openconstructionerp` | 12,978 | total pulls, [container registry](https://github.com/datadrivenconstruction/OpenConstructionERP/pkgs/container/openconstructionerp) |
+| **Total** | **202,000+** | |
 
 <sub>Not counted: `git clone` (GitHub keeps only the last 14 days: 45,984 clones by 2,334 unique cloners on 26 November 2026, much of it automated) and copies passed on inside companies.</sub>
 
 [![Downloads (pepy · per month)](https://static.pepy.tech/personalized-badge/openconstructionerp?period=month&units=international_system&left_color=grey&right_color=blue&left_text=downloads%20(pepy%20%C2%B7%20per%20month))](https://pepy.tech/project/openconstructionerp)
+
+<!-- clones-chart:start -->
+<!-- clones-chart:end -->
 
 ### Release downloads
 
@@ -618,7 +629,7 @@ The right-hand side of the diagram is the **automatic data retrieval** layer tha
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme-charts/download-history-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/readme-charts/download-history-light.svg">
-    <img alt="OpenConstructionERP release downloads: 20,857 GitHub release asset downloads as of 26 November 2026, accumulated by release date" src="docs/readme-charts/download-history-light.svg" width="720">
+    <img alt="OpenConstructionERP release downloads: 21,719 GitHub release asset downloads as of 2 December 2026, accumulated by release date" src="docs/readme-charts/download-history-light.svg" width="720">
   </picture>
 </a>
 
@@ -630,7 +641,7 @@ The right-hand side of the diagram is the **automatic data retrieval** layer tha
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme-charts/star-history-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/readme-charts/star-history-light.svg">
-    <img alt="OpenConstructionERP star history: 1,501 stars as of 26 November 2026, from 2 April 2026" src="docs/readme-charts/star-history-light.svg" width="720">
+    <img alt="OpenConstructionERP star history: 1,538 stars as of 2 December 2026, from 2 April 2026" src="docs/readme-charts/star-history-light.svg" width="720">
   </picture>
 </a>
 
