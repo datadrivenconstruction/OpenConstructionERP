@@ -31,7 +31,9 @@ jobs:
       - name: Merge the last 14 days into the archive
         env:
           GH_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
-        run: python scripts/archive_github_traffic.py
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "TRAFFIC_TOKEN not set; the archive runs from a maintainer machine"; exit 0; fi
+          python scripts/archive_github_traffic.py
       - name: Commit when anything changed
         run: |
           git add docs/traffic docs/readme-charts README.md
