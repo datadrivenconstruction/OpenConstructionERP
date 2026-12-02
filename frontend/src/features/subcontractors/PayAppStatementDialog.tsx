@@ -47,8 +47,9 @@ export function useStatementLabels(): StatementLabels {
 }
 
 export function StatementBody({ statement, labels }: { statement: PayAppStatement; labels: StatementLabels }) {
+  const { i18n } = useTranslation();
   const cur = statement.currency || 'USD';
-  const money = (v: string) => formatAmount(v, cur);
+  const money = (v: string) => formatAmount(v, cur, i18n.language);
   const s = statement.summary;
   const summary: [string, string][] = [
     [labels.original_contract_sum, s.original_contract_sum],
@@ -89,7 +90,7 @@ export function StatementBody({ statement, labels }: { statement: PayAppStatemen
                 <td className="px-2 text-right">{money(l.previous)}</td>
                 <td className="px-2 text-right">{money(l.this_period)}</td>
                 <td className="px-2 text-right">{money(l.total_completed)}</td>
-                <td className="px-2 text-right">{formatPercent(l.percent_complete)}</td>
+                <td className="px-2 text-right">{formatPercent(l.percent_complete, i18n.language)}</td>
                 <td className="px-2 text-right">{money(l.retention)}</td>
                 <td className="px-2 text-right">{money(l.balance_to_finish)}</td>
               </tr>
