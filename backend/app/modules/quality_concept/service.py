@@ -1275,9 +1275,9 @@ class QualityConceptService:
         return out
 
     async def candidates(
-        self, project_id: uuid.UUID, link_kind: str, q: str = "", limit: int = 50
+        self, project_id: uuid.UUID, link_kind: str, q: str = "", limit: int = 50, user_id: Any = None
     ) -> list[dict[str, Any]]:
-        return await links.candidates(self.session, project_id, link_kind, q, limit)
+        return await links.candidates(self.session, project_id, link_kind, q, limit, user_id)
 
     # ── stage model and progress ────────────────────────────────────────────
 

@@ -112,11 +112,18 @@ async def export_transmittal_pdf(
     await verify_project_access(transmittal.project_id, str(user_id), session)
     doc_locale = resolve_pdf_locale(locale, accept_language)
     project = await load_project_header(session, transmittal.project_id)
+    sender = None
+    if transmittal.sender_org_id:
+        from app.modules.cde.models import ProjectOrganisation
+
+        org = await session.get(ProjectOrganisation, transmittal.sender_org_id)
+        sender = org.name if org is not None and org.project_id == transmittal.project_id else None
     document = transmittal_record(
         transmittal,
         project=project,
         people=await resolve_party_names(session, _named(transmittal)),
         locale=doc_locale,
         generated=generated_now(tr(doc_locale, "datetime_format"), project),
+        sender_name=sender,
     )
     return await record_download(document, transmittal_pdf_filename(transmittal.transmittal_number), doc_locale)

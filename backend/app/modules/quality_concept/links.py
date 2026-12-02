@@ -418,7 +418,7 @@ def _candidate_specs() -> dict[str, tuple[Any, tuple[str, ...]]]:
 
 
 async def candidates(
-    session: Any, project_id: uuid.UUID, link_kind: str, q: str = "", limit: int = 50
+    session: Any, project_id: uuid.UUID, link_kind: str, q: str = "", limit: int = 50, user_id: Any = None
 ) -> list[dict[str, Any]]:
     """Rows of ``link_kind`` in this project a user may link: ``[{id, label, outcome}]``."""
     from app.modules.closeout.models import CloseoutPackage, CloseoutSlot
@@ -432,6 +432,12 @@ async def candidates(
     if link_kind in specs:
         model, attrs = specs[link_kind]
         stmt = select(model).where(model.project_id == project_id).order_by(model.created_at.desc()).limit(500)
+        if link_kind == "cde_document" and user_id is not None:
+            from app.modules.cde.organisations import container_visible, org_scope
+
+            visible = container_visible(await org_scope(session, project_id, user_id))
+            if visible is not None:
+                stmt = stmt.where(visible)
         for r in (await session.execute(stmt)).scalars():
             label = " ".join(str(getattr(r, a)) for a in attrs if getattr(r, a, None))
             rows.append((str(r.id), label or str(r.id)))

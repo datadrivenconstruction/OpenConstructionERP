@@ -164,6 +164,16 @@ def document_visible(scope: OrgScope) -> ColumnElement[bool] | None:
     return or_(*arms)
 
 
+def container_is_visible(scope: OrgScope, container: Any) -> bool:
+    """The same rule as :func:`container_visible`, for rows already in memory."""
+    return (
+        scope.bypass
+        or container.cde_state != "wip"
+        or container.owner_org_id is None
+        or container.owner_org_id in scope.org_ids
+    )
+
+
 def _not_found() -> HTTPException:
     return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
 
@@ -172,10 +182,8 @@ async def assert_container_visible(session: AsyncSession, container: Any, user_i
     """404 when a container is another organisation's WIP. Call after the project-access check."""
     if container.cde_state != "wip" or container.owner_org_id is None:
         return
-    scope = await org_scope(session, container.project_id, user_id)
-    if scope.bypass or container.owner_org_id in scope.org_ids:
-        return
-    raise _not_found()
+    if not container_is_visible(await org_scope(session, container.project_id, user_id), container):
+        raise _not_found()
 
 
 async def document_hidden(session: AsyncSession, doc: Any, user_id: Any) -> bool:
@@ -609,6 +617,7 @@ __all__ = [
     "can_manage_project",
     "code_problems",
     "code_warnings",
+    "container_is_visible",
     "container_visible",
     "document_hidden",
     "document_visible",

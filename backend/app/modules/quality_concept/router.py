@@ -988,7 +988,7 @@ async def link_candidates(
     limit: int = Query(default=50, ge=1, le=200),
 ) -> dict[str, Any]:
     svc = await _project_service(project_id, user_id, session, payload)
-    return _page(await svc.candidates(project_id, link_kind, q, limit))
+    return _page(await svc.candidates(project_id, link_kind, q, limit, user_id))
 
 
 # ── stages ─────────────────────────────────────────────────────────────────

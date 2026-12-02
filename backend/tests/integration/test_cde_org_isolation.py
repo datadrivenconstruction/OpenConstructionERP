@@ -16,7 +16,6 @@ from contextlib import asynccontextmanager
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import update as sa_update
 
 from app.main import create_app
 
@@ -299,16 +298,35 @@ async def test_transmittal_carries_sender_org(client, world):
     assert r.json()["sender_org_id"] == world["org_a"]["id"]
 
 
-async def test_shared_is_visible_to_everyone(client, world):
-    from app.database import async_session_factory
-    from app.modules.cde.models import DocumentContainer
+async def test_search_and_opencde_hide_foreign_wip(client, world):
+    pid, did, cid = world["pid"], world["revision"]["document_id"], world["container"]["id"]
+    q = {"q": "a-draft", "types": "oe_documents"}
 
+    def _ids(r) -> set[str]:
+        assert r.status_code == 200, r.text
+        return {h["id"] for h in r.json()["hits"]}
+
+    for scoped in (True, False):
+        params = {**q, "project_id": pid} if scoped else q
+        assert did in _ids(await client.get("/api/v1/search/", params=params, headers=world["a2"]))
+        assert did not in _ids(await client.get("/api/v1/search/", params=params, headers=world["b1"]))
+
+    r = await client.get(f"/api/v1/opencde/bcf/3.0/projects/{pid}/topics/", headers=world["b1"])
+    assert r.status_code in (200, 403, 404), r.text
+    assert cid not in r.text and did not in r.text
+    r = await client.get(f"/api/v1/opencde/documents/1.0/projects/{pid}/documents/{did}", headers=world["b1"])
+    assert r.status_code == 404
+
+
+async def test_shared_is_visible_to_everyone(client, world):
     cid = world["container"]["id"]
-    async with async_session_factory() as s:
-        await s.execute(
-            sa_update(DocumentContainer).where(DocumentContainer.id == uuid.UUID(cid)).values(cde_state="shared")
-        )
-        await s.commit()
+    r = await client.post(
+        f"/api/v1/cde/containers/{cid}/transition/",
+        json={"target_state": "shared", "reason": "Ready for coordination"},
+        headers=world["owner"],
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["cde_state"] == "shared"
     for who in ("b1", "c"):
         assert (await client.get(f"/api/v1/cde/containers/{cid}", headers=world[who])).status_code == 200
         did = world["revision"]["document_id"]

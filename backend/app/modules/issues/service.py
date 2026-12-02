@@ -231,6 +231,12 @@ async def collect(
             continue
         rows.extend(got)
         states.append(SourceStateOut(source=src.key, status="ok", truncated=len(got) >= ctx.cap))
+    if viewer.user_id:
+        from app.modules.cde.organisations import hidden_document_ids
+
+        linked = [r.document_id for r in rows if r.document_id]
+        hidden = await hidden_document_ids(session, project_id, viewer.user_id, linked) if linked else set()
+        rows = [r for r in rows if not r.document_id or str(r.document_id) not in hidden]
     return Collected(rows=rows, states=states)
 
 

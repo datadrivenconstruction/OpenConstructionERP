@@ -56,6 +56,11 @@ def _recipient_name(recipient: Any, people: Mapping[str, str] | None) -> str:
     return str(getattr(recipient, "recipient_email", None) or "").strip() or EMPTY
 
 
+def _stored_sender(transmittal: Any) -> str:
+    meta = getattr(transmittal, "metadata_", None)
+    return str(meta.get("sender_org_name") or "") if isinstance(meta, dict) else ""
+
+
 def _recipient_names(transmittal: Any, people: Mapping[str, str] | None) -> str:
     names = [_recipient_name(recipient, people) for recipient in (getattr(transmittal, "recipients", None) or [])]
     return ", ".join(name for name in names if name != EMPTY) or EMPTY
@@ -137,6 +142,7 @@ def transmittal_record(
     people: Mapping[str, str] | None = None,
     locale: str = DEFAULT_PDF_LOCALE,
     generated: str = "",
+    sender_name: str | None = None,
 ) -> RecordDocument:
     """Describe the printable cover sheet of one transmittal.
 
@@ -145,6 +151,7 @@ def transmittal_record(
             loaded, or any object with the same attributes.
         project: The owning project.
         people: Display names keyed by ``str(id)``.
+        sender_name: The sending organisation's name; falls back to the name stored at creation.
         locale: Document language; unsupported values fall back to English.
         generated: The timestamp printed in the footer.
 
@@ -160,7 +167,12 @@ def transmittal_record(
     # The project is in the line under the title, with the transmittal number.
     grid = grid_rows(
         [
-            (tr(locale, "sender"), person_name(getattr(transmittal, "sender_org_id", None), people)),
+            (
+                tr(locale, "sender"),
+                sender_name
+                or _stored_sender(transmittal)
+                or person_name(getattr(transmittal, "sender_org_id", None), people),
+            ),
             (tr(locale, "col_purpose"), CATALOGUE.label("purpose", getattr(transmittal, "purpose_code", None), locale)),
             (tr(locale, "col_issued"), _date(getattr(transmittal, "issued_date", None))),
             (tr(locale, "col_response_due"), _date(getattr(transmittal, "response_due_date", None))),

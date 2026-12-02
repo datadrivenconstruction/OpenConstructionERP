@@ -1601,12 +1601,21 @@ class DesignService:
         )
         return [(d, c) for d, c in (await self.session.execute(stmt)).all()]
 
-    async def register(self, project_id: uuid.UUID, filters: dict[str, Any] | None = None) -> list[dict[str, Any]]:
-        """The drawing register: number, title, revision and status from CDE, plus our attributes."""
+    async def register(
+        self, project_id: uuid.UUID, filters: dict[str, Any] | None = None, *, user_id: Any = None
+    ) -> list[dict[str, Any]]:
+        """The drawing register: number, title, revision and status from CDE, plus our attributes.
+
+        With ``user_id`` another CDE organisation's work-in-progress drawings are left out.
+        """
         from app.modules.cde.models import DocumentRevision
+        from app.modules.cde.organisations import container_is_visible, org_scope
 
         f = filters or {}
         rows = await self._drawings_with_containers(project_id)
+        if user_id is not None:
+            scope = await org_scope(self.session, project_id, user_id)
+            rows = [(d, c) for d, c in rows if container_is_visible(scope, c)]
         rev_ids = [c.current_revision_id for _d, c in rows if c.current_revision_id]
         revisions = {}
         if rev_ids:

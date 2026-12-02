@@ -947,6 +947,34 @@ async def _sql_search_collection_raw(
     return []
 
 
+async def _drop_hidden_cde_documents(
+    session: AsyncSession | None,
+    user_id: str | None,
+    chosen: list[str],
+    rankings: list[list[VectorHit]],
+) -> list[list[VectorHit]]:
+    """Drop document hits that are another CDE organisation's work in progress."""
+    if session is None or user_id is None or COLLECTION_DOCUMENTS not in chosen:
+        return rankings
+    from app.modules.cde.organisations import hidden_document_ids
+
+    out: list[list[VectorHit]] = []
+    for collection, ranking in zip(chosen, rankings, strict=False):
+        if collection != COLLECTION_DOCUMENTS or not ranking:
+            out.append(ranking)
+            continue
+        by_project: dict[uuid.UUID, list[str]] = {}
+        for h in ranking:
+            pid = _coerce_uuid(h.project_id or None)
+            if pid is not None:
+                by_project.setdefault(pid, []).append(str(h.id))
+        hidden: set[str] = set()
+        for pid, ids in by_project.items():
+            hidden |= await hidden_document_ids(session, pid, user_id, ids)
+        out.append([h for h in ranking if str(h.id) not in hidden])
+    return out
+
+
 def _filter_vector_hits_by_access(
     rankings: list[list[VectorHit]],
     allowed_project_ids: set[uuid.UUID] | None,
@@ -1068,6 +1096,8 @@ async def unified_search_service(
                 hits = []
             sql_rankings.append(hits)
         vector_rankings = await _drop_unreadable_cost_hits(session, chosen, vector_rankings)
+        vector_rankings = await _drop_hidden_cde_documents(session, user_id, chosen, vector_rankings)
+        sql_rankings = await _drop_hidden_cde_documents(session, user_id, chosen, sql_rankings)
 
     # Apply the same access fence to the vector track. For a single
     # authorised project_id the vector layer already filtered on the

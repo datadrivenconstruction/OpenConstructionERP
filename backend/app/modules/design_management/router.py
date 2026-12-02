@@ -708,6 +708,7 @@ async def drawings_list(
                 "state": state,
                 "q": q,
             },
+            user_id=user_id,
         )
     )
     return _page([_register_row(e) for e in rows], offset, limit)
@@ -1302,14 +1303,19 @@ async def validation(project_id: uuid.UUID, user_id: CurrentUserId, session: Ses
 
 
 async def _export_rows(
-    svc: DesignService, project_id: uuid.UUID, register: str, locale: str, deliverable_id: Any = None
+    svc: DesignService,
+    project_id: uuid.UUID,
+    register: str,
+    locale: str,
+    deliverable_id: Any = None,
+    user_id: Any = None,
 ) -> list[list[Any]]:
     def t(key: str) -> str:
         return translate(key, locale=locale)
 
     if register == "register":
         rows = []
-        for e in await svc.register(project_id):
+        for e in await svc.register(project_id, user_id=user_id):
             c, d, last = e["container"], e["drawing"], e["last_issue"] or {}
             rows.append(
                 [
@@ -1404,7 +1410,7 @@ async def export(
     project = await _run(svc._project(project_id))
     data = dx.render(
         register,
-        await _run(_export_rows(svc, project_id, register, locale, deliverable_id)),
+        await _run(_export_rows(svc, project_id, register, locale, deliverable_id, user_id)),
         project_name=project.name,
         locale=locale,
         fmt=format,
@@ -1439,7 +1445,7 @@ async def frame_document(
     project = await _run(svc._project(project_id))
     data = dx.render(
         register,
-        await _run(_export_rows(svc, project_id, register, locale)),
+        await _run(_export_rows(svc, project_id, register, locale, user_id=user_id)),
         project_name=project.name,
         locale=locale,
         fmt="pdf",
