@@ -1193,9 +1193,6 @@ _BINDERS: dict[str, Callable[[], BoundEntity]] = {
 }
 
 
-_VIEWER_SCOPED: set[str] = set()
-
-
 def bind_entity(name: str, *, viewer: Any = None) -> BoundEntity:
     """Resolve one catalog entity to ORM expressions.
 
@@ -1207,7 +1204,9 @@ def bind_entity(name: str, *, viewer: Any = None) -> BoundEntity:
             compute path turn this into a zero reading, the same way every
             built-in formula does.
     """
-    if viewer is not None and name in _VIEWER_SCOPED:
+    from app.modules.bi_dashboards.kpi_spec_site import VIEWER_SCOPED
+
+    if viewer is not None and name in VIEWER_SCOPED:
         return _BINDERS[name](viewer)
     return _BINDERS[name]()
 
@@ -2441,11 +2440,10 @@ __all__ = [
 def _register_site_entities() -> None:
     # Imported here rather than at the top: the site module builds on the
     # classes above, so it can only load once they exist.
-    from app.modules.bi_dashboards.kpi_spec_site import SITE_BINDERS, SITE_CATALOG, VIEWER_SCOPED
+    from app.modules.bi_dashboards.kpi_spec_site import SITE_BINDERS, SITE_CATALOG
 
     ENTITY_CATALOG.update(SITE_CATALOG)
     _BINDERS.update(SITE_BINDERS)
-    _VIEWER_SCOPED.update(VIEWER_SCOPED)
 
 
 _register_site_entities()
