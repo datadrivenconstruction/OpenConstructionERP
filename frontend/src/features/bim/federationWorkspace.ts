@@ -7,6 +7,7 @@
  * to test.
  */
 
+import { fmtList } from '@/shared/lib/formatters';
 import type { FederationMemberLite } from './useFederatedGeometryLoader';
 import type {
   FederatedCameraState,
@@ -297,9 +298,9 @@ export function updateLabel(u: FederationMemberUpdate): string {
 /** One-line description of the versions an issue was raised against. */
 export function describeContext(ctx: FederationContext | null | undefined): string {
   if (!ctx || ctx.models.length === 0) return '';
-  return ctx.models
-    .map((m) => `${m.model_name || m.model_id.slice(0, 8)}${m.model_version ? ` v${m.model_version}` : ''}${m.cde_revision_code ? ` (${m.cde_revision_code})` : ''}`)
-    .join(', ');
+  return fmtList(
+    ctx.models.map((m) => `${m.model_name || m.model_id.slice(0, 8)}${m.model_version ? ` v${m.model_version}` : ''}${m.cde_revision_code ? ` (${m.cde_revision_code})` : ''}`),
+  );
 }
 
 /** True when the issue was captured against exactly the models now loaded. */

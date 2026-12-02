@@ -77,31 +77,30 @@ export interface Preset {
   skills: { key: string; title: string }[];
 }
 
-const base = '/v1/project-skills';
 
 export const projectSkillsApi = {
   list: (projectId: string) =>
     apiGet<{ items: ProjectSkill[]; total: number; providers: string[] }>(
-      `${base}/?project_id=${encodeURIComponent(projectId)}`,
+      `/v1/project-skills/?project_id=${encodeURIComponent(projectId)}`,
     ),
-  presets: () => apiGet<{ items: Preset[] }>(`${base}/presets`).then((r) => r.items),
+  presets: () => apiGet<{ items: Preset[] }>(`/v1/project-skills/presets`).then((r) => r.items),
   seed: (projectId: string, preset: string | null, overwrite = false) =>
-    apiPost<{ preset: string; created: string[]; updated: string[]; skipped: string[] }>(`${base}/seed`, {
+    apiPost<{ preset: string; created: string[]; updated: string[]; skipped: string[] }>(`/v1/project-skills/seed`, {
       project_id: projectId,
       preset,
       overwrite,
     }),
   create: (projectId: string, draft: SkillDraft) =>
-    apiPost<ProjectSkill>(`${base}/`, { project_id: projectId, ...draft }),
+    apiPost<ProjectSkill>(`/v1/project-skills/`, { project_id: projectId, ...draft }),
   update: (id: string, draft: Partial<SkillDraft> & { change_note?: string }) =>
-    apiPatch<ProjectSkill>(`${base}/${id}`, draft),
-  remove: (id: string) => apiDelete(`${base}/${id}`),
-  versions: (id: string) => apiGet<{ items: SkillVersion[] }>(`${base}/${id}/versions`).then((r) => r.items),
+    apiPatch<ProjectSkill>(`/v1/project-skills/${id}`, draft),
+  remove: (id: string) => apiDelete(`/v1/project-skills/${id}`),
+  versions: (id: string) => apiGet<{ items: SkillVersion[] }>(`/v1/project-skills/${id}/versions`).then((r) => r.items),
   tryRule: (draft: Pick<SkillDraft, 'kind' | 'rule'>, sample: string, state?: string) =>
-    apiPost<TryResult>(`${base}/try`, { skill: draft, sample, state: state || null }),
+    apiPost<TryResult>(`/v1/project-skills/try`, { skill: draft, sample, state: state || null }),
   context: (projectId: string, q: string) =>
     apiGet<{ budget_tokens: number; estimated_tokens: number; context: string }>(
-      `${base}/context?project_id=${encodeURIComponent(projectId)}&q=${encodeURIComponent(q)}`,
+      `/v1/project-skills/context?project_id=${encodeURIComponent(projectId)}&q=${encodeURIComponent(q)}`,
     ),
 };
 

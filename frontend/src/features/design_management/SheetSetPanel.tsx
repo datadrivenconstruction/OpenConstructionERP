@@ -8,6 +8,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { fmtList } from '@/shared/lib/formatters';
 import { useQuery } from '@tanstack/react-query';
 
 import { Button } from '@/shared/ui/Button';
@@ -54,9 +55,9 @@ const VERDICT_LABEL: Record<Exclude<CompletenessState, 'no_plan'>, UiKey> = {
 };
 
 const TILE: Record<SheetResult['state'], string> = {
-  ok: 'border-green-300 bg-green-50 text-green-900 dark:border-green-700 dark:bg-green-950 dark:text-green-100',
-  missing: 'border-red-300 bg-red-50 text-red-900 dark:border-red-700 dark:bg-red-950 dark:text-red-100',
-  wrong_status: 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100',
+  ok: 'border-semantic-success/30 bg-semantic-success-bg text-semantic-success',
+  missing: 'border-semantic-error/30 bg-semantic-error-bg text-semantic-error',
+  wrong_status: 'border-semantic-warning/30 bg-semantic-warning-bg text-semantic-warning',
 };
 
 export const COMPLETENESS_TONE: Record<CompletenessState, 'success' | 'warning' | 'neutral'> = {
@@ -79,7 +80,7 @@ export function completenessHeadline(t: TFn, v: Partial<CompletenessSummary> | u
 }
 
 function shortList(codes: string[], limit = 8): string {
-  return codes.length > limit ? `${codes.slice(0, limit).join(', ')} +${codes.length - limit}` : codes.join(', ');
+  return codes.length > limit ? `${fmtList(codes.slice(0, limit))} +${codes.length - limit}` : fmtList(codes);
 }
 
 /** The small badge in the schedule row: the same headline, coloured by the verdict. */
@@ -112,7 +113,7 @@ export function ReleaseCompletenessBadge({ projectId, releaseId }: { projectId: 
   }
   return (
     <ToneBadge tone="warning" testId="release-completeness-badge">
-      {ui(t, 'design.ui.issue.incomplete', { codes: data.incomplete.map((p) => p.code).join(', ') })}
+      {ui(t, 'design.ui.issue.incomplete', { codes: fmtList(data.incomplete.map((p) => p.code)) })}
     </ToneBadge>
   );
 }
@@ -129,11 +130,11 @@ export function ReleaseCompletenessNote({ projectId, releaseId }: { projectId: s
   return (
     <div
       role={data.mode === 'block' ? 'alert' : 'status'}
-      className="mt-3 rounded border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
+      className="mt-3 rounded border border-semantic-warning/30 bg-semantic-warning-bg p-2 text-sm text-semantic-warning"
       data-testid="release-completeness"
     >
       <p className="font-medium">
-        {ui(t, 'design.ui.issue.incomplete', { codes: data.incomplete.map((p) => p.code).join(', ') })}
+        {ui(t, 'design.ui.issue.incomplete', { codes: fmtList(data.incomplete.map((p) => p.code)) })}
       </p>
       <ul className="list-disc pl-5">
         {data.incomplete.map((p) => (

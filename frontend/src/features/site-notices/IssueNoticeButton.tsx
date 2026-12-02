@@ -9,6 +9,7 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { fmtList } from '@/shared/lib/formatters';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileWarning } from 'lucide-react';
@@ -252,7 +253,7 @@ function IssueNoticeDialog({ projectId, sourceType, selectedIds, onClose }: Prop
                   <div className="text-xs text-content-tertiary">
                     {t('site_notices.already_in', {
                       defaultValue: 'Already in {{list}}',
-                      list: r.in_notices.join(', '),
+                      list: fmtList(r.in_notices),
                     })}
                   </div>
                 )}

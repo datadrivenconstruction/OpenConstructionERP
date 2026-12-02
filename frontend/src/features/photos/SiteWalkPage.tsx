@@ -123,7 +123,7 @@ function PlanBoard({
             onSelect(p.id);
           }}
           style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }}
-          className={`absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-2xs font-bold shadow ${
+          className={`absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-2xs font-semibold shadow ${
             p.id === selectedId ? 'h-8 w-8 border-oe-blue bg-oe-blue text-content-inverse' : 'h-7 w-7 border-surface-primary bg-content-primary text-content-inverse'
           } ${p.photo ? '' : 'opacity-70'}`}
           aria-label={p.station}

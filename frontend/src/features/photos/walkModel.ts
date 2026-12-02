@@ -38,7 +38,7 @@ export function sheetFraction(
 
 /** SVG path through the points in walk order, in sheet fractions scaled to ``w`` x ``h``. */
 export function routePath(points: Pick<WalkPoint, 'x' | 'y'>[], w = 1000, h = 1000): string {
-  return points.map((p, i) => `${i === 0 ? 'M' : 'L'}${(p.x * w).toFixed(1)},${(p.y * h).toFixed(1)}`).join(' ');
+  return points.map((p, i) => `${i === 0 ? 'M' : 'L'}${Math.round(p.x * w * 10) / 10},${Math.round(p.y * h * 10) / 10}`).join(' ');
 }
 
 /** Neighbour hotspots as the shared viewer draws them. */

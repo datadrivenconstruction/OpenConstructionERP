@@ -36,7 +36,7 @@ describe('sheet geometry', () => {
   });
 
   it('draws the route in walk order', () => {
-    expect(routePath([{ x: 0.1, y: 0.2 }, { x: 0.5, y: 0.5 }], 100, 100)).toBe('M10.0,20.0 L50.0,50.0');
+    expect(routePath([{ x: 0.1, y: 0.2 }, { x: 0.5, y: 0.5 }], 100, 100)).toBe('M10,20 L50,50');
   });
 });
 

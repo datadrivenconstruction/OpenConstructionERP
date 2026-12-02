@@ -2049,7 +2049,7 @@ export function RFIPage() {
     refetch,
   } = useQuery({
     queryKey: ['rfis', projectId, statusFilter, debouncedSearch, typeFilter, locationFilter],
-    queryFn: () =>
+    queryFn: (): Promise<Page<RFI>> =>
       fetchRFIs({
         project_id: projectId,
         status: statusFilter || undefined,

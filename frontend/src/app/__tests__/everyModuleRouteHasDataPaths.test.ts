@@ -27,6 +27,7 @@ const NO_MODULE: Record<string, string> = {
   '/login-next': 'authentication screen',
   '/register': 'authentication screen',
   '/auth/oidc/callback': 'authentication callback',
+  '/auth/saml/callback': 'authentication callback',
   '/forgot-password': 'authentication screen',
   '/auth/reset': 'authentication screen',
   '/auth/verify-email': 'authentication screen',

@@ -231,7 +231,7 @@ export function ParcelEditor({ projectId, canWrite, canvas }: ParcelEditorProps)
               {(register.data?.items ?? []).map((r) => {
                 const [a, b] = toDisplayOrder(r.e, r.n, conv.axis);
                 return (
-                  <tr key={r.point_no} className={r.mark_conflict ? 'text-semantic-error' : r.monumented === false ? 'text-amber-700' : ''}>
+                  <tr key={r.point_no} className={r.mark_conflict ? 'text-semantic-error' : r.monumented === false ? 'text-semantic-warning' : ''}>
                     <td>{r.point_no}</td>
                     <td className="text-right">{formatCoord(a, conv)}</td>
                     <td className="text-right">{formatCoord(b, conv)}</td>

@@ -10,6 +10,7 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { fmtList } from '@/shared/lib/formatters';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, Trash2, UserPlus } from 'lucide-react';
 
@@ -168,7 +169,7 @@ export function CDEOrganisationsCard({ projectId }: { projectId: string }) {
         )}
 
         {canManage && (
-          <div className="grid gap-2 sm:grid-cols-[1fr_8rem_14rem_1fr_auto] items-end">
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_14rem_minmax(0,1fr)_auto] items-end">
             <Input
               label={t('cde.org_name', { defaultValue: 'Organisation' })}
               value={name}
@@ -226,7 +227,7 @@ export function CDEOrganisationsCard({ projectId }: { projectId: string }) {
                         : t('cde.org_sees_all', { defaultValue: 'All' })}
                     </td>
                   ))}
-                  <td>{r.gates.join(', ')}</td>
+                  <td>{fmtList(r.gates)}</td>
                 </tr>
               ))}
             </tbody>

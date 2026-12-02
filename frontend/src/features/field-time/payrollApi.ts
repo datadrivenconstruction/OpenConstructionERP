@@ -84,27 +84,26 @@ export interface PayrollRun {
   created_at: string;
 }
 
-const BASE = '/v1/field-time/payroll-export';
 
-export const listPayrollProfiles = () => apiGet<Page<PayrollProfile>>(`${BASE}/profiles/?limit=500`);
-export const listPayrollExamples = () => apiGet<Page<PayrollExample>>(`${BASE}/examples/?limit=500`);
-export const listPayrollRuns = () => apiGet<Page<PayrollRun>>(`${BASE}/runs/`);
-export const deletePayrollProfile = (id: string) => apiDelete(`${BASE}/profiles/${id}`);
+export const listPayrollProfiles = () => apiGet<Page<PayrollProfile>>(`/v1/field-time/payroll-export/profiles/?limit=500`);
+export const listPayrollExamples = () => apiGet<Page<PayrollExample>>(`/v1/field-time/payroll-export/examples/?limit=500`);
+export const listPayrollRuns = () => apiGet<Page<PayrollRun>>(`/v1/field-time/payroll-export/runs/`);
+export const deletePayrollProfile = (id: string) => apiDelete(`/v1/field-time/payroll-export/profiles/${id}`);
 
 export const savePayrollProfile = (name: string, config: PayrollProfileConfig, isSample = false) =>
-  apiPost<PayrollProfile>(`${BASE}/profiles/`, { name, config, is_sample: isSample });
+  apiPost<PayrollProfile>(`/v1/field-time/payroll-export/profiles/`, { name, config, is_sample: isSample });
 
 export const updatePayrollProfile = (id: string, name: string, config: PayrollProfileConfig) =>
-  apiPut<PayrollProfile>(`${BASE}/profiles/${id}`, { name, config });
+  apiPut<PayrollProfile>(`/v1/field-time/payroll-export/profiles/${id}`, { name, config });
 
 export function previewPayroll(profileId: string, from: string, to: string, projectIds: string[]) {
   const qs = new URLSearchParams({ profile_id: profileId, period_from: from, period_to: to });
   projectIds.forEach((p) => qs.append('project_id', p));
-  return apiGet<PayrollPreview>(`${BASE}/preview/?${qs.toString()}`);
+  return apiGet<PayrollPreview>(`/v1/field-time/payroll-export/preview/?${qs.toString()}`);
 }
 
 export const createPayrollRun = (profileId: string, from: string, to: string, projectIds: string[]) =>
-  apiPost<PayrollRun>(`${BASE}/runs/`, {
+  apiPost<PayrollRun>(`/v1/field-time/payroll-export/runs/`, {
     profile_id: profileId,
     period_from: from,
     period_to: to,
@@ -112,7 +111,7 @@ export const createPayrollRun = (profileId: string, from: string, to: string, pr
   });
 
 export async function downloadPayrollRun(run: PayrollRun): Promise<void> {
-  const res = await fetchWithAuth(`${API_BASE}${BASE}/runs/${run.id}/file`);
+  const res = await fetchWithAuth(`${API_BASE}/v1/field-time/payroll-export/runs/${run.id}/file`);
   if (!res.ok) throw new Error(res.statusText);
   triggerDownload(await res.blob(), run.filename);
 }

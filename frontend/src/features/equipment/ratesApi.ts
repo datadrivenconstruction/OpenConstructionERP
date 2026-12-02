@@ -95,14 +95,13 @@ export interface RateImportResult {
   catalogue_id: string | null;
 }
 
-const BASE = '/v1/equipment/rate-catalogues';
 
-export const listRateCatalogues = () => apiGet<Page<RateCatalogue>>(`${BASE}/`);
-export const getRateCatalogue = (id: string) => apiGet<RateCatalogueDetail>(`${BASE}/${id}/`);
-export const loadDemoCatalogue = (currency: string) => apiPost<RateCatalogue>(`${BASE}/demo/?currency=${currency}`);
+export const listRateCatalogues = () => apiGet<Page<RateCatalogue>>(`/v1/equipment/rate-catalogues/`);
+export const getRateCatalogue = (id: string) => apiGet<RateCatalogueDetail>(`/v1/equipment/rate-catalogues/${id}/`);
+export const loadDemoCatalogue = (currency: string) => apiPost<RateCatalogue>(`/v1/equipment/rate-catalogues/demo/?currency=${currency}`);
 export const createEmptyCatalogue = (name: string, currency: string) =>
-  apiPost<RateCatalogue>(`${BASE}/`, { name, currency });
-export const previewRate = (body: Record<string, string | null>) => apiPost<RatePreview>(`${BASE}/preview/`, body);
+  apiPost<RateCatalogue>(`/v1/equipment/rate-catalogues/`, { name, currency });
+export const previewRate = (body: Record<string, string | null>) => apiPost<RatePreview>(`/v1/equipment/rate-catalogues/preview/`, body);
 
 async function upload<T>(path: string, form: FormData): Promise<T> {
   const res = await fetchWithAuth(`${API_BASE}${path}`, { method: 'POST', body: form });
@@ -114,7 +113,7 @@ async function upload<T>(path: string, form: FormData): Promise<T> {
 export function previewRateImport(file: File): Promise<RateImportPreview> {
   const form = new FormData();
   form.append('file', file);
-  return upload<RateImportPreview>(`${BASE}/import/preview/`, form);
+  return upload<RateImportPreview>(`/v1/equipment/rate-catalogues/import/preview/`, form);
 }
 
 export function importRateTable(
@@ -140,7 +139,7 @@ export function importRateTable(
   form.append('licence_note', opts.licenceNote);
   form.append('currency', opts.currency);
   form.append('interest_convention', opts.interestConvention);
-  return upload<RateImportResult>(`${BASE}/import/`, form);
+  return upload<RateImportResult>(`/v1/equipment/rate-catalogues/import/`, form);
 }
 
 /** Fractions are stored (0.06); the UI shows percent. */

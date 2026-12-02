@@ -115,34 +115,33 @@ export interface WritebackItem {
   rate: string;
 }
 
-const BASE = '/v1/norm_pricing';
 const q = (projectId: string, boqId: string) =>
   `project_id=${encodeURIComponent(projectId)}&boq_id=${encodeURIComponent(boqId)}`;
 
 export const normPricingApi = {
   profile: (projectId: string, locale?: string) =>
     apiGet<PricingProfile>(
-      `${BASE}/profile?project_id=${encodeURIComponent(projectId)}${locale ? `&locale=${encodeURIComponent(locale)}` : ''}`,
+      `/v1/norm_pricing/profile?project_id=${encodeURIComponent(projectId)}${locale ? `&locale=${encodeURIComponent(locale)}` : ''}`,
     ),
   saveSettings: (projectId: string, body: EstimatePricingSettings, locale?: string) =>
     apiPut<PricingProfile, EstimatePricingSettings>(
-      `${BASE}/settings?project_id=${encodeURIComponent(projectId)}${locale ? `&locale=${encodeURIComponent(locale)}` : ''}`,
+      `/v1/norm_pricing/settings?project_id=${encodeURIComponent(projectId)}${locale ? `&locale=${encodeURIComponent(locale)}` : ''}`,
       body,
     ),
   labourRates: (projectId: string, grades: string[]) =>
     apiGet<LabourRates>(
-      `${BASE}/labour-rates?project_id=${encodeURIComponent(projectId)}&grades=${encodeURIComponent(grades.join(','))}`,
+      `/v1/norm_pricing/labour-rates?project_id=${encodeURIComponent(projectId)}&grades=${encodeURIComponent(grades.join(','))}`,
     ),
   writebackPreview: (projectId: string, boqId: string) =>
-    apiGet<WritebackPreview>(`${BASE}/labour-writeback?${q(projectId, boqId)}`),
+    apiGet<WritebackPreview>(`/v1/norm_pricing/labour-writeback?${q(projectId, boqId)}`),
   writebackApply: (projectId: string, boqId: string, items: WritebackItem[]) =>
     apiPost<{ updated_positions: number; updated_resources: number }, { items: WritebackItem[] }>(
-      `${BASE}/labour-writeback?${q(projectId, boqId)}`,
+      `/v1/norm_pricing/labour-writeback?${q(projectId, boqId)}`,
       { items },
     ),
   exportSheet: (projectId: string, boqId: string, locale?: string) =>
     downloadWithAuth(
-      `${API_BASE}${BASE}/export/xlsx?${q(projectId, boqId)}${locale ? `&locale=${encodeURIComponent(locale)}` : ''}`,
+      `${API_BASE}/v1/norm_pricing/export/xlsx?${q(projectId, boqId)}${locale ? `&locale=${encodeURIComponent(locale)}` : ''}`,
       'estimate.xlsx',
     ),
 };

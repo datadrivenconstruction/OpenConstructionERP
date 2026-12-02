@@ -8,7 +8,6 @@
 
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut, downloadWithAuth } from '@/shared/lib/api';
 
-const BASE = '/v1/land-parcels';
 
 export type ParcelStatus = 'needed' | 'negotiating' | 'acquired' | 'expropriation';
 export const PARCEL_STATUSES: ParcelStatus[] = ['needed', 'negotiating', 'acquired', 'expropriation'];
@@ -177,7 +176,7 @@ export interface BoqRow {
   name: string;
 }
 
-const p = (projectId: string) => `${BASE}/projects/${projectId}`;
+const p = (projectId: string) => `/v1/land-parcels/projects/${projectId}`;
 const lang = (locale: string) => `locale=${encodeURIComponent(locale)}`;
 
 export const getProfile = (projectId: string) => apiGet<ParcelProfile>(`${p(projectId)}/profile`);
@@ -187,23 +186,23 @@ export const listParcels = (projectId: string, locale: string) => apiGet<{ items
 export const getSummary = (projectId: string) => apiGet<ParcelSummary>(`${p(projectId)}/summary`);
 export const getPlan = (projectId: string) => apiGet<PlanCollection>(`${p(projectId)}/plan`);
 export const listZones = (projectId: string) => apiGet<{ items: WorkZone[] }>(`${p(projectId)}/work-zones`).then((r) => r.items);
-export const deleteZone = (zoneId: string) => apiDelete(`${BASE}/work-zones/${zoneId}`);
+export const deleteZone = (zoneId: string) => apiDelete(`/v1/land-parcels/work-zones/${zoneId}`);
 export const previewImport = (projectId: string, body: ImportBody) => apiPost<ImportPreview, ImportBody>(`${p(projectId)}/import/preview`, body);
 export const importFile = (projectId: string, body: ImportBody) => apiPost<ImportResult, ImportBody>(`${p(projectId)}/import`, body);
-export const getParcel = (parcelId: string, locale: string) => apiGet<ParcelDetail>(`${BASE}/parcels/${parcelId}?${lang(locale)}`);
+export const getParcel = (parcelId: string, locale: string) => apiGet<ParcelDetail>(`/v1/land-parcels/parcels/${parcelId}?${lang(locale)}`);
 export const updateParcel = (parcelId: string, body: Record<string, unknown>, locale: string) =>
-  apiPatch<ParcelDetail, Record<string, unknown>>(`${BASE}/parcels/${parcelId}?${lang(locale)}`, body);
-export const deleteParcel = (parcelId: string) => apiDelete(`${BASE}/parcels/${parcelId}`);
+  apiPatch<ParcelDetail, Record<string, unknown>>(`/v1/land-parcels/parcels/${parcelId}?${lang(locale)}`, body);
+export const deleteParcel = (parcelId: string) => apiDelete(`/v1/land-parcels/parcels/${parcelId}`);
 export const listParties = (projectId: string) => apiGet<{ items: Party[] }>(`${p(projectId)}/parties`).then((r) => r.items);
 export const createParty = (projectId: string, body: Omit<Party, 'id'>) => apiPost<Party, Omit<Party, 'id'>>(`${p(projectId)}/parties`, body);
-export const deleteParty = (partyId: string) => apiDelete(`${BASE}/parties/${partyId}`);
+export const deleteParty = (partyId: string) => apiDelete(`/v1/land-parcels/parties/${partyId}`);
 export const listRights = (projectId: string) => apiGet<{ items: Right[] }>(`${p(projectId)}/rights`).then((r) => r.items);
-export const addRight = (parcelId: string, body: Partial<Right>) => apiPost<Right, Partial<Right>>(`${BASE}/parcels/${parcelId}/rights`, body);
-export const deleteRight = (rightId: string) => apiDelete(`${BASE}/rights/${rightId}`);
+export const addRight = (parcelId: string, body: Partial<Right>) => apiPost<Right, Partial<Right>>(`/v1/land-parcels/parcels/${parcelId}/rights`, body);
+export const deleteRight = (rightId: string) => apiDelete(`/v1/land-parcels/rights/${rightId}`);
 export const listBoqs = (projectId: string) => apiGet<BoqRow[]>(`/v1/boq/boqs/?project_id=${projectId}`);
 export const sendToBoq = (parcelId: string, body: { boq_id: string; position_id?: string | null; description: string }) =>
   apiPost<{ position_id: string; ordinal: string; total: string; mode: 'added' | 'replaced' }, typeof body>(
-    `${BASE}/parcels/${parcelId}/send-to-boq`,
+    `/v1/land-parcels/parcels/${parcelId}/send-to-boq`,
     body,
   );
 

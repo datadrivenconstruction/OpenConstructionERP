@@ -50,19 +50,18 @@ export interface OrganisationInvitePayload {
   lead_user_id?: string;
 }
 
-const BASE = '/v1/cde/organisations';
 
 export const cdeOrgApi = {
   list: (projectId: string) =>
-    apiGet<{ items: ProjectOrganisation[] }>(`${BASE}/?project_id=${projectId}`).then((r) => r.items),
-  mine: (projectId: string) => apiGet<MyOrganisation>(`${BASE}/mine/?project_id=${projectId}`),
-  roles: () => apiGet<OrgRoleEntry[]>(`${BASE}/roles/`),
-  invite: (payload: OrganisationInvitePayload) => apiPost<ProjectOrganisation, OrganisationInvitePayload>(`${BASE}/`, payload),
+    apiGet<{ items: ProjectOrganisation[] }>(`/v1/cde/organisations/?project_id=${projectId}`).then((r) => r.items),
+  mine: (projectId: string) => apiGet<MyOrganisation>(`/v1/cde/organisations/mine/?project_id=${projectId}`),
+  roles: () => apiGet<OrgRoleEntry[]>(`/v1/cde/organisations/roles/`),
+  invite: (payload: OrganisationInvitePayload) => apiPost<ProjectOrganisation, OrganisationInvitePayload>(`/v1/cde/organisations/`, payload),
   update: (id: string, payload: Partial<OrganisationInvitePayload>) =>
-    apiPatch<ProjectOrganisation, Partial<OrganisationInvitePayload>>(`${BASE}/${id}`, payload),
-  accept: (id: string) => apiPost<ProjectOrganisation>(`${BASE}/${id}/accept/`),
-  remove: (id: string) => apiDelete(`${BASE}/${id}`),
+    apiPatch<ProjectOrganisation, Partial<OrganisationInvitePayload>>(`/v1/cde/organisations/${id}`, payload),
+  accept: (id: string) => apiPost<ProjectOrganisation>(`/v1/cde/organisations/${id}/accept/`),
+  remove: (id: string) => apiDelete(`/v1/cde/organisations/${id}`),
   addMember: (id: string, userId: string, role: 'lead' | 'member' = 'member') =>
-    apiPost<ProjectOrganisation, { user_id: string; role: string }>(`${BASE}/${id}/members/`, { user_id: userId, role }),
-  removeMember: (id: string, userId: string) => apiDelete(`${BASE}/${id}/members/${userId}`),
+    apiPost<ProjectOrganisation, { user_id: string; role: string }>(`/v1/cde/organisations/${id}/members/`, { user_id: userId, role }),
+  removeMember: (id: string, userId: string) => apiDelete(`/v1/cde/organisations/${id}/members/${userId}`),
 };

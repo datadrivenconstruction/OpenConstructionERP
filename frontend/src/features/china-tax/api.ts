@@ -7,8 +7,6 @@
 
 import { apiGet, apiPost, apiPut } from '@/shared/lib/api';
 
-const PROFILE = '/v1/project-tax';
-const PACK = '/v1/china-pack';
 
 export type TaxMethod = 'general' | 'simplified' | 'exempt';
 export type TaxpayerSize = 'general' | 'small';
@@ -108,7 +106,7 @@ export interface PrepaymentResult {
 }
 
 export function fetchProfile(projectId: string): Promise<TaxProfile> {
-  return apiGet<TaxProfile>(`${PROFILE}/projects/${projectId}/profile/`);
+  return apiGet<TaxProfile>(`/v1/project-tax/projects/${projectId}/profile/`);
 }
 
 export function saveProfile(
@@ -116,20 +114,20 @@ export function saveProfile(
   body: ProfileFields,
 ): Promise<{ profile: TaxProfile; findings: Finding[] }> {
   return apiPut<{ profile: TaxProfile; findings: Finding[] }, ProfileFields>(
-    `${PROFILE}/projects/${projectId}/profile/`,
+    `/v1/project-tax/projects/${projectId}/profile/`,
     body,
   );
 }
 
 export function fetchProjectCheck(projectId: string): Promise<ProjectCheck> {
-  return apiGet<ProjectCheck>(`${PACK}/projects/${projectId}/check/`);
+  return apiGet<ProjectCheck>(`/v1/china-pack/projects/${projectId}/check/`);
 }
 
 export function computePrepayment(
   taxMethod: TaxMethod,
   periods: PrepaymentPeriodInput[],
 ): Promise<PrepaymentResult> {
-  return apiPost<PrepaymentResult>(`${PACK}/prepayment/`, {
+  return apiPost<PrepaymentResult>(`/v1/china-pack/prepayment/`, {
     tax_method: taxMethod === 'simplified' ? 'simplified' : 'general',
     periods,
   });
@@ -239,19 +237,19 @@ export interface EditionMovePreview {
 }
 
 export function fetchProjectFees(projectId: string): Promise<ProjectFees> {
-  return apiGet<ProjectFees>(`${PACK}/projects/${projectId}/fees/`);
+  return apiGet<ProjectFees>(`/v1/china-pack/projects/${projectId}/fees/`);
 }
 
 export function saveProjectFees(projectId: string, body: FeeSettings): Promise<ProjectFees> {
-  return apiPut<ProjectFees, FeeSettings>(`${PACK}/projects/${projectId}/fees/`, body);
+  return apiPut<ProjectFees, FeeSettings>(`/v1/china-pack/projects/${projectId}/fees/`, body);
 }
 
 export function fetchEditionMove(projectId: string): Promise<EditionMovePreview> {
-  return apiGet<EditionMovePreview>(`${PACK}/projects/${projectId}/edition-move/`);
+  return apiGet<EditionMovePreview>(`/v1/china-pack/projects/${projectId}/edition-move/`);
 }
 
 export function applyEditionMove(projectId: string): Promise<EditionMovePreview> {
-  return apiPost<EditionMovePreview>(`${PACK}/projects/${projectId}/edition-move/`, {});
+  return apiPost<EditionMovePreview>(`/v1/china-pack/projects/${projectId}/edition-move/`, {});
 }
 
 /** Settings a PUT sends: blank rates dropped, everything else as stated. */

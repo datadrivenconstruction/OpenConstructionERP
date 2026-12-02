@@ -120,26 +120,25 @@ export interface MarkupIssueCreate {
   sheet?: SheetAnchor | null;
 }
 
-const BASE = '/v1/issue-anchors';
 
 export function createAnchoredIssue(projectId: string, body: AnchoredIssueCreate): Promise<AnchoredRecord> {
-  return apiPost<AnchoredRecord, AnchoredIssueCreate>(`${BASE}/projects/${projectId}/issues/`, body);
+  return apiPost<AnchoredRecord, AnchoredIssueCreate>(`/v1/issue-anchors/projects/${projectId}/issues/`, body);
 }
 
 export function createIssueFromMarkup(markupId: string, body: MarkupIssueCreate): Promise<AnchoredRecord> {
-  return apiPost<AnchoredRecord, MarkupIssueCreate>(`${BASE}/markups/${markupId}/issues/`, body);
+  return apiPost<AnchoredRecord, MarkupIssueCreate>(`/v1/issue-anchors/markups/${markupId}/issues/`, body);
 }
 
 export function fetchRecordAnchor(kind: AnchorKind, id: string): Promise<AnchoredRecord> {
-  return apiGet<AnchoredRecord>(`${BASE}/records/${kind}/${encodeURIComponent(id)}`);
+  return apiGet<AnchoredRecord>(`/v1/issue-anchors/records/${kind}/${encodeURIComponent(id)}`);
 }
 
 export function setRecordAnchor(kind: AnchorKind, id: string, anchor: LocationAnchor): Promise<AnchoredRecord> {
-  return apiPut<AnchoredRecord, LocationAnchor>(`${BASE}/records/${kind}/${encodeURIComponent(id)}`, anchor);
+  return apiPut<AnchoredRecord, LocationAnchor>(`/v1/issue-anchors/records/${kind}/${encodeURIComponent(id)}`, anchor);
 }
 
 export function clearRecordAnchor(kind: AnchorKind, id: string): Promise<void> {
-  return apiDelete(`${BASE}/records/${kind}/${encodeURIComponent(id)}`);
+  return apiDelete(`/v1/issue-anchors/records/${kind}/${encodeURIComponent(id)}`);
 }
 
 export function fetchModelMarkers(
@@ -150,7 +149,7 @@ export function fetchModelMarkers(
   if (opts.kinds?.length) params.set('kinds', opts.kinds.join(','));
   if (opts.state && opts.state !== 'all') params.set('state', opts.state);
   const qs = params.toString();
-  return apiGet<ModelMarkersResponse>(`${BASE}/models/${modelId}/markers${qs ? `?${qs}` : ''}`);
+  return apiGet<ModelMarkersResponse>(`/v1/issue-anchors/models/${modelId}/markers${qs ? `?${qs}` : ''}`);
 }
 
 export interface RecordCandidate {
@@ -169,7 +168,7 @@ export async function searchRecords(projectId: string, opts: { kinds?: AnchorKin
   if (opts.kinds?.length) params.set('kinds', opts.kinds.join(','));
   if (opts.q?.trim()) params.set('q', opts.q.trim());
   const qs = params.toString();
-  const page = await apiGet<{ items: RecordCandidate[] }>(`${BASE}/projects/${projectId}/records${qs ? `?${qs}` : ''}`);
+  const page = await apiGet<{ items: RecordCandidate[] }>(`/v1/issue-anchors/projects/${projectId}/records${qs ? `?${qs}` : ''}`);
   return page.items;
 }
 

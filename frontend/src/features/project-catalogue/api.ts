@@ -8,7 +8,6 @@
 
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/shared/lib/api';
 
-const BASE = '/v1/project-catalogue';
 
 export type CatalogueStatus = 'in_sync' | 'overridden' | 'source_changed' | 'source_missing' | 'manual';
 export type CatalogueSourceType = 'cost_item' | 'catalog_resource';
@@ -106,42 +105,42 @@ export interface OwnRatePayload {
 }
 
 export const listItems = (projectId: string, status = '') =>
-  apiGet<CatalogueList>(`${BASE}/projects/${projectId}/items?limit=500&status=${encodeURIComponent(status)}`);
+  apiGet<CatalogueList>(`/v1/project-catalogue/projects/${projectId}/items?limit=500&status=${encodeURIComponent(status)}`);
 
 export const createItem = (projectId: string, payload: OwnRatePayload) =>
-  apiPost<CatalogueItem>(`${BASE}/projects/${projectId}/items`, payload);
+  apiPost<CatalogueItem>(`/v1/project-catalogue/projects/${projectId}/items`, payload);
 
 export const importItems = (projectId: string, sourceType: CatalogueSourceType, sourceIds: string[]) =>
-  apiPost<{ added: number; skipped: number }>(`${BASE}/projects/${projectId}/items/import`, {
+  apiPost<{ added: number; skipped: number }>(`/v1/project-catalogue/projects/${projectId}/items/import`, {
     source_type: sourceType,
     source_ids: sourceIds,
   });
 
 export const syncItems = (projectId: string, action: SyncAction, itemIds?: string[]) =>
-  apiPost<{ updated: number; skipped: number }>(`${BASE}/projects/${projectId}/items/sync`, {
+  apiPost<{ updated: number; skipped: number }>(`/v1/project-catalogue/projects/${projectId}/items/sync`, {
     action,
     item_ids: itemIds ?? null,
   });
 
 export const searchSources = (projectId: string, sourceType: CatalogueSourceType, q: string) =>
   apiGet<Paged<SourceHit>>(
-    `${BASE}/projects/${projectId}/sources?source_type=${sourceType}&limit=50&q=${encodeURIComponent(q)}`,
+    `/v1/project-catalogue/projects/${projectId}/sources?source_type=${sourceType}&limit=50&q=${encodeURIComponent(q)}`,
   );
 
 export const updateItem = (itemId: string, patch: Partial<OwnRatePayload> & { note?: string }) =>
-  apiPatch<CatalogueItem>(`${BASE}/items/${itemId}`, patch);
+  apiPatch<CatalogueItem>(`/v1/project-catalogue/items/${itemId}`, patch);
 
-export const deleteItem = (itemId: string) => apiDelete<void>(`${BASE}/items/${itemId}`);
+export const deleteItem = (itemId: string) => apiDelete<void>(`/v1/project-catalogue/items/${itemId}`);
 
 export const listCandidates = (itemId: string, q: string, sameUnit: boolean) =>
   apiGet<Paged<PositionCandidate>>(
-    `${BASE}/items/${itemId}/positions?limit=200&same_unit=${sameUnit}&q=${encodeURIComponent(q)}`,
+    `/v1/project-catalogue/items/${itemId}/positions?limit=200&same_unit=${sameUnit}&q=${encodeURIComponent(q)}`,
   );
 
 export const applyItem = (itemId: string, positionIds: string[]) =>
-  apiPost<ApplyResult>(`${BASE}/items/${itemId}/apply`, { position_ids: positionIds });
+  apiPost<ApplyResult>(`/v1/project-catalogue/items/${itemId}/apply`, { position_ids: positionIds });
 
-export const pushItem = (itemId: string) => apiPost<ApplyResult>(`${BASE}/items/${itemId}/push`, {});
+export const pushItem = (itemId: string) => apiPost<ApplyResult>(`/v1/project-catalogue/items/${itemId}/push`, {});
 
 /* -- Pure helpers (unit-tested) ------------------------------------------ */
 

@@ -180,6 +180,9 @@ const REVIEWED_OPAQUE: string[] = [
   'backend/app/modules/integrations/notification_bridge.py: action_url',
   'backend/app/modules/integrations/router.py: None',
   'backend/app/modules/integrations/router.py: action_url',
+  // Parameters of the module's own senders; every caller passes a literal route (/ncr, /clash, /bcf, /tasks, /punchlist, /issues).
+  'backend/app/modules/issues/deadlines.py: url',
+  'backend/app/modules/issues/events.py: action_url',
   'backend/app/modules/notifications/_collaboration_subscribers.py: action_url',
   // One sender shared by the register events; every caller passes a literal route.
   'backend/app/modules/notifications/_site_register_subscribers.py: action_url',

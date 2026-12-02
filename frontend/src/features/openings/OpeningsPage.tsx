@@ -8,6 +8,7 @@
 
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { fmtFixed } from '@/shared/lib/formatters';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Clock, FileDown, FolderUp, Gauge, Plus, Share2, SquareDashed } from 'lucide-react';
@@ -343,7 +344,7 @@ export default function OpeningsPage() {
     {
       key: 'avg',
       label: t('openings.kpi.avg_days', { defaultValue: 'Avg. days to decision' }),
-      value: s?.avg_approval_days != null ? s.avg_approval_days.toFixed(1) : '-',
+      value: s?.avg_approval_days != null ? fmtFixed(s.avg_approval_days, 1) : '-',
       icon: Gauge,
     },
   ];

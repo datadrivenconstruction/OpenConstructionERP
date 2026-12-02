@@ -43,6 +43,7 @@ interface FakeScene {
   isolateClass: ReturnType<typeof vi.fn>;
   setDisciplineColoringEnabled: ReturnType<typeof vi.fn>;
   setMemberVisible: ReturnType<typeof vi.fn>;
+  setMemberStyle: ReturnType<typeof vi.fn>;
   setDarkMode: ReturnType<typeof vi.fn>;
   setOnPick: ReturnType<typeof vi.fn>;
   setOnMeasure: ReturnType<typeof vi.fn>;
@@ -66,6 +67,7 @@ function makeFakeScene(): FakeScene {
     isolateClass: vi.fn(),
     setDisciplineColoringEnabled: vi.fn(),
     setMemberVisible: vi.fn(),
+    setMemberStyle: vi.fn(),
     setDarkMode: vi.fn(),
     setOnPick: vi.fn((cb) => {
       lastOnPick = cb;

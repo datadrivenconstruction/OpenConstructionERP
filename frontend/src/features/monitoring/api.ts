@@ -7,7 +7,6 @@
 
 import { API_BASE, activeLanguageTag, apiDelete, apiGet, apiPatch, apiPost, apiPut, downloadWithAuth } from '@/shared/lib/api';
 
-const BASE = '/v1/monitoring';
 
 export type Level = 'none' | 'ok' | 'alert' | 'action' | 'alarm';
 export type AckState = 'none' | 'pending' | 'done';
@@ -164,11 +163,11 @@ export interface ValidationReport {
   findings: Finding[];
 }
 
-const project = (id: string) => `${BASE}/projects/${encodeURIComponent(id)}`;
+const project = (id: string) => `/v1/monitoring/projects/${encodeURIComponent(id)}`;
 const loc = (locale: string) => `locale=${encodeURIComponent(locale)}`;
 
 export const listPoints = (projectId: string) => apiGet<{ items: MonitoringPoint[] }>(`${project(projectId)}/points`).then((r) => r.items);
-export const getPoint = (id: string) => apiGet<PointDetail>(`${BASE}/points/${encodeURIComponent(id)}`);
+export const getPoint = (id: string) => apiGet<PointDetail>(`/v1/monitoring/points/${encodeURIComponent(id)}`);
 export const getSummary = (projectId: string) => apiGet<Summary>(`${project(projectId)}/summary`);
 export const getSettings = (projectId: string) => apiGet<Settings>(`${project(projectId)}/settings`);
 export const listProfiles = (projectId: string) => apiGet<{ items: Profile[] }>(`${project(projectId)}/profiles`).then((r) => r.items);
@@ -184,11 +183,11 @@ export const importReadings = (projectId: string, text: string, filename: string
     filename,
   });
 export const acknowledge = (pointId: string, note: string, locale: string) =>
-  apiPost<PointDetail, { note: string }>(`${BASE}/points/${encodeURIComponent(pointId)}/acknowledge?${loc(locale)}`, { note });
+  apiPost<PointDetail, { note: string }>(`/v1/monitoring/points/${encodeURIComponent(pointId)}/acknowledge?${loc(locale)}`, { note });
 export const loadDemo = (projectId: string) => apiPost<MonitoringPoint[]>(`${project(projectId)}/demo/riverside?epochs=3`);
 export const updatePoint = (id: string, body: { name?: string; location?: string }) =>
-  apiPatch<MonitoringPoint, typeof body>(`${BASE}/points/${encodeURIComponent(id)}`, body);
-export const deletePoint = (id: string) => apiDelete(`${BASE}/points/${encodeURIComponent(id)}`);
+  apiPatch<MonitoringPoint, typeof body>(`/v1/monitoring/points/${encodeURIComponent(id)}`, body);
+export const deletePoint = (id: string) => apiDelete(`/v1/monitoring/points/${encodeURIComponent(id)}`);
 
 export async function downloadReport(projectId: string): Promise<void> {
   const lang = activeLanguageTag();

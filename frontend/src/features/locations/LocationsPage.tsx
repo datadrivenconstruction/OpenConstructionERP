@@ -10,6 +10,7 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { fmtFixed } from '@/shared/lib/formatters';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Gauge, MapPin, TrendingDown } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
@@ -146,7 +147,7 @@ export function LocationsPage() {
               {
                 key: 'avg',
                 label: t('locations.kpi_avg', { defaultValue: 'Average progress' }),
-                value: avg != null ? `${avg.toFixed(1)}%` : '—',
+                value: avg != null ? `${fmtFixed(avg, 1)}%` : '—',
                 icon: Gauge,
                 tone: 'blue',
               },
@@ -239,7 +240,7 @@ export function LocationsPage() {
                         </span>
                       </td>
                       <td className="px-3 py-1.5 text-right tabular-nums">
-                        {r.actual_pct != null ? r.actual_pct.toFixed(1) : '—'}
+                        {r.actual_pct != null ? fmtFixed(r.actual_pct, 1) : '—'}
                       </td>
                       <td className="px-3 py-1.5 text-right">
                         {r.is_leaf ? (

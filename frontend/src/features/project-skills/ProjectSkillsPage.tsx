@@ -3,6 +3,7 @@
 // Project skills: the agreed rules of a project, kept by document controllers and read by every agent.
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { fmtList, getIntlLocale } from '@/shared/lib/formatters';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookCheck, FlaskConical, History, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
@@ -82,16 +83,16 @@ function TryPanel({ kind, rule }: { kind: SkillKind; rule: Record<string, unknow
                 {(result.violations ?? []).map((v, i) => (
                   <li key={i}>
                     <span className="font-mono">{v.field}</span>: {v.value || '—'}
-                    {v.allowed ? ` (${v.allowed.slice(0, 8).join(', ')})` : v.pattern ? ` (${v.pattern})` : ''}
+                    {v.allowed ? ` (${fmtList(v.allowed.slice(0, 8))})` : v.pattern ? ` (${v.pattern})` : ''}
                   </li>
                 ))}
                 {(result.missing ?? []).length > 0 && (
                   <li>
-                    {t('project_skills.missing', { defaultValue: 'Missing: {{list}}', list: result.missing!.join(', ') })}
+                    {t('project_skills.missing', { defaultValue: 'Missing: {{list}}', list: fmtList(result.missing!) })}
                   </li>
                 )}
                 {result.allowed && result.allowed.length > 0 && !result.violations && (
-                  <li>{t('project_skills.allowed', { defaultValue: 'Allowed: {{list}}', list: result.allowed.join(', ') })}</li>
+                  <li>{t('project_skills.allowed', { defaultValue: 'Allowed: {{list}}', list: fmtList(result.allowed) })}</li>
                 )}
               </ul>
               {result.suggestion && (
@@ -259,7 +260,7 @@ function SkillEditor({
                 {versions.data!.map((v) => (
                   <li key={v.id}>
                     v{v.version}
-                    {v.created_at ? ` · ${new Date(v.created_at).toLocaleString()}` : ''}
+                    {v.created_at ? ` · ${new Date(v.created_at).toLocaleString(getIntlLocale())}` : ''}
                     {v.change_note ? ` · ${v.change_note}` : ''}
                   </li>
                 ))}
@@ -407,7 +408,7 @@ export function ProjectSkillsPage() {
         </Button>
         {(list.data?.providers ?? []).length > 0 && (
           <span className="text-2xs text-content-tertiary">
-            {t('project_skills.providers', { defaultValue: 'Live checks: {{list}}', list: list.data!.providers.join(', ') })}
+            {t('project_skills.providers', { defaultValue: 'Live checks: {{list}}', list: fmtList(list.data!.providers) })}
           </span>
         )}
       </section>

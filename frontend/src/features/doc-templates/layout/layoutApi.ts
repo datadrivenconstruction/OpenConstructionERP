@@ -252,7 +252,6 @@ export interface LayoutTarget {
   locale: string;
 }
 
-const base = '/v1/doc-templates/layouts';
 const k = (key: string) => encodeURIComponent(key);
 
 function query(target: LayoutTarget): string {
@@ -262,40 +261,40 @@ function query(target: LayoutTarget): string {
 }
 
 export const listLayouts = () =>
-  apiGet<{ items: LayoutSummary[]; total: number; can_edit: boolean }>(`${base}/`);
-export const getLayout = (t: LayoutTarget) => apiGet<LayoutEditorData>(`${base}/${k(t.key)}?${query(t)}`);
+  apiGet<{ items: LayoutSummary[]; total: number; can_edit: boolean }>(`/v1/doc-templates/layouts/`);
+export const getLayout = (t: LayoutTarget) => apiGet<LayoutEditorData>(`/v1/doc-templates/layouts/${k(t.key)}?${query(t)}`);
 export const saveLayoutDraft = (t: LayoutTarget, template: LayoutTemplate, name = '') =>
-  apiPut<LayoutEditorData>(`${base}/${k(t.key)}/draft?${query(t)}`, { template, name });
+  apiPut<LayoutEditorData>(`/v1/doc-templates/layouts/${k(t.key)}/draft?${query(t)}`, { template, name });
 export const discardLayoutDraft = (t: LayoutTarget) =>
-  apiDelete<LayoutEditorData>(`${base}/${k(t.key)}/draft?${query(t)}`);
+  apiDelete<LayoutEditorData>(`/v1/doc-templates/layouts/${k(t.key)}/draft?${query(t)}`);
 export const publishLayout = (t: LayoutTarget, note = '') =>
-  apiPost<LayoutEditorData>(`${base}/${k(t.key)}/publish?${query(t)}`, { note });
-export const resetLayout = (t: LayoutTarget) => apiPost<LayoutEditorData>(`${base}/${k(t.key)}/reset?${query(t)}`, {});
+  apiPost<LayoutEditorData>(`/v1/doc-templates/layouts/${k(t.key)}/publish?${query(t)}`, { note });
+export const resetLayout = (t: LayoutTarget) => apiPost<LayoutEditorData>(`/v1/doc-templates/layouts/${k(t.key)}/reset?${query(t)}`, {});
 export const makeLayoutDefault = (t: LayoutTarget) =>
-  apiPost<LayoutEditorData>(`${base}/${k(t.key)}/default?${query(t)}`, {});
+  apiPost<LayoutEditorData>(`/v1/doc-templates/layouts/${k(t.key)}/default?${query(t)}`, {});
 export const deleteLayoutVariant = (t: LayoutTarget) =>
-  apiDelete<LayoutEditorData>(`${base}/${k(t.key)}/variant?${query(t)}`);
+  apiDelete<LayoutEditorData>(`/v1/doc-templates/layouts/${k(t.key)}/variant?${query(t)}`);
 export const restoreLayoutVersion = (t: LayoutTarget, versionId: string) =>
-  apiPost<LayoutEditorData>(`${base}/${k(t.key)}/versions/${versionId}/restore?${query(t)}`, {});
+  apiPost<LayoutEditorData>(`/v1/doc-templates/layouts/${k(t.key)}/versions/${versionId}/restore?${query(t)}`, {});
 export const getLayoutVersion = (key: string, versionId: string) =>
-  apiGet<{ template: LayoutTemplate }>(`${base}/${k(key)}/versions/${versionId}`);
+  apiGet<{ template: LayoutTemplate }>(`/v1/doc-templates/layouts/${k(key)}/versions/${versionId}`);
 export const diffLayoutVersion = (key: string, versionId: string, against?: string) =>
   apiGet<{ changes: LayoutChange[] }>(
-    `${base}/${k(key)}/versions/${versionId}/diff${against ? `?against=${encodeURIComponent(against)}` : ''}`,
+    `/v1/doc-templates/layouts/${k(key)}/versions/${versionId}/diff${against ? `?against=${encodeURIComponent(against)}` : ''}`,
   );
-export const exportLayout = (t: LayoutTarget) => apiGet<Record<string, unknown>>(`${base}/${k(t.key)}/export?${query(t)}`);
+export const exportLayout = (t: LayoutTarget) => apiGet<Record<string, unknown>>(`/v1/doc-templates/layouts/${k(t.key)}/export?${query(t)}`);
 export const importLayout = (t: LayoutTarget, file: Record<string, unknown>) =>
-  apiPost<LayoutEditorData>(`${base}/${k(t.key)}/import?${query(t)}`, file);
+  apiPost<LayoutEditorData>(`/v1/doc-templates/layouts/${k(t.key)}/import?${query(t)}`, file);
 export const listLayoutRecords = (key: string) =>
-  apiGet<{ items: { id: string; label: string }[]; total: number }>(`${base}/${k(key)}/records`);
+  apiGet<{ items: { id: string; label: string }[]; total: number }>(`/v1/doc-templates/layouts/${k(key)}/records`);
 export const getLayoutValues = (key: string, locale: string, recordId: string | null) =>
   apiGet<{ values: Record<string, string>; status: string; rows: Record<string, number>; issues?: DocIssue[] }>(
-    `${base}/${k(key)}/values?locale=${encodeURIComponent(locale)}${recordId ? `&record_id=${encodeURIComponent(recordId)}` : ''}`,
+    `/v1/doc-templates/layouts/${k(key)}/values?locale=${encodeURIComponent(locale)}${recordId ? `&record_id=${encodeURIComponent(recordId)}` : ''}`,
   );
-export const listClauses = () => apiGet<{ items: Clause[]; total: number; languages?: string[]; can_edit?: boolean }>(`${base}/clauses`);
+export const listClauses = () => apiGet<{ items: Clause[]; total: number; languages?: string[]; can_edit?: boolean }>(`/v1/doc-templates/layouts/clauses`);
 export const saveClause = (key: string, clause: Pick<Clause, 'category' | 'title' | 'text'>) =>
-  apiPut<Clause>(`${base}/clauses/${encodeURIComponent(key)}`, clause);
-export const deleteClause = (key: string) => apiDelete(`${base}/clauses/${encodeURIComponent(key)}`);
+  apiPut<Clause>(`/v1/doc-templates/layouts/clauses/${encodeURIComponent(key)}`, clause);
+export const deleteClause = (key: string) => apiDelete(`/v1/doc-templates/layouts/clauses/${encodeURIComponent(key)}`);
 
 /** Server-rendered PDF of an unsaved template, on a record or on sample data. */
 export async function fetchLayoutPreview(
@@ -305,7 +304,7 @@ export async function fetchLayoutPreview(
   recordId: string | null,
   signal?: AbortSignal,
 ): Promise<Blob> {
-  const r = await fetchWithAuth(`${API_BASE}${base}/${k(key)}/preview?locale=${encodeURIComponent(locale)}`, {
+  const r = await fetchWithAuth(`${API_BASE}/v1/doc-templates/layouts/${k(key)}/preview?locale=${encodeURIComponent(locale)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ template, record_id: recordId }),

@@ -101,31 +101,30 @@ export interface DocManager {
   is_manager: boolean;
 }
 
-const base = '/v1/doc-templates';
 const k = (key: string) => encodeURIComponent(key);
 
-export const listDocKinds = () => apiGet<DocKindList>(`${base}/`);
+export const listDocKinds = () => apiGet<DocKindList>(`/v1/doc-templates/`);
 export const getEditor = (key: string, locale: string) =>
-  apiGet<EditorState>(`${base}/${k(key)}?locale=${encodeURIComponent(locale)}`);
+  apiGet<EditorState>(`/v1/doc-templates/${k(key)}?locale=${encodeURIComponent(locale)}`);
 export const saveDraft = (key: string, locale: string, blocks: Record<string, string>, options?: TemplateOptions) =>
-  apiPut<EditorState>(`${base}/${k(key)}/draft?locale=${encodeURIComponent(locale)}`, { blocks, options });
+  apiPut<EditorState>(`/v1/doc-templates/${k(key)}/draft?locale=${encodeURIComponent(locale)}`, { blocks, options });
 export const discardDraft = (key: string, locale: string) =>
-  apiDelete(`${base}/${k(key)}/draft?locale=${encodeURIComponent(locale)}`);
+  apiDelete(`/v1/doc-templates/${k(key)}/draft?locale=${encodeURIComponent(locale)}`);
 export const publishTemplate = (key: string, locale: string, note = '') =>
-  apiPost<EditorState>(`${base}/${k(key)}/publish?locale=${encodeURIComponent(locale)}`, { note });
+  apiPost<EditorState>(`/v1/doc-templates/${k(key)}/publish?locale=${encodeURIComponent(locale)}`, { note });
 export const restoreVersion = (key: string, locale: string, versionId: string) =>
-  apiPost<EditorState>(`${base}/${k(key)}/versions/${versionId}/restore?locale=${encodeURIComponent(locale)}`, {});
+  apiPost<EditorState>(`/v1/doc-templates/${k(key)}/versions/${versionId}/restore?locale=${encodeURIComponent(locale)}`, {});
 export const resetTemplate = (key: string, locale: string) =>
-  apiPost<EditorState>(`${base}/${k(key)}/reset?locale=${encodeURIComponent(locale)}`, {});
-export const listRecords = (key: string) => apiGet<Page<{ id: string; label: string }>>(`${base}/${k(key)}/records`);
+  apiPost<EditorState>(`/v1/doc-templates/${k(key)}/reset?locale=${encodeURIComponent(locale)}`, {});
+export const listRecords = (key: string) => apiGet<Page<{ id: string; label: string }>>(`/v1/doc-templates/${k(key)}/records`);
 export const sendTest = (key: string, locale: string, blocks: Record<string, string>) =>
   apiPost<{ sent: boolean; to: string; detail: string }>(
-    `${base}/${k(key)}/test-send?locale=${encodeURIComponent(locale)}`,
+    `/v1/doc-templates/${k(key)}/test-send?locale=${encodeURIComponent(locale)}`,
     { blocks },
   );
-export const listManagers = () => apiGet<Page<DocManager>>(`${base}/managers`);
+export const listManagers = () => apiGet<Page<DocManager>>(`/v1/doc-templates/managers`);
 export const setManager = (userId: string, isManager: boolean) =>
-  apiPut<DocManager>(`${base}/managers/${userId}`, { is_manager: isManager });
+  apiPut<DocManager>(`/v1/doc-templates/managers/${userId}`, { is_manager: isManager });
 
 /** Server preview of unsaved text: a PDF blob, or the email subject and HTML. */
 export async function fetchPreview(
@@ -136,7 +135,7 @@ export async function fetchPreview(
   recordId: string | null,
   signal?: AbortSignal,
 ): Promise<{ pdf: Blob } | { email: EmailPreview }> {
-  const r = await fetchWithAuth(`${API_BASE}${base}/${k(key)}/preview?locale=${encodeURIComponent(locale)}`, {
+  const r = await fetchWithAuth(`${API_BASE}/v1/doc-templates/${k(key)}/preview?locale=${encodeURIComponent(locale)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ blocks, options, record_id: recordId }),

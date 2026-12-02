@@ -118,7 +118,7 @@ NAVIGATION_CALLEES = frozenset({"href", "src", "window.open", "EventSource"})
 # survey or period id), plus the base consts of survey-plan/api.ts and screens/api.ts; every route they reach exists.
 # 265: the per-project path builders of the design module (api.ts, draftApi.ts, linksApi.ts, suggestApi.ts) and
 # the revision file URL in data/workspace.ts handed to the viewer; every call built on them is checked in full.
-MAX_PREFIX_ONLY = 265
+MAX_PREFIX_ONLY = 263
 
 # Known unmatched calls that are right as they are. Key format:
 #   "<VERDICT> <METHOD|*> <path as written> @ <file under frontend/src>"

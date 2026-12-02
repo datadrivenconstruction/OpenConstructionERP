@@ -37,7 +37,6 @@ export interface BookingBatch {
   created_at: string;
 }
 
-const BASE = '/v1/finance/booking-exports';
 
 /** Connector types whose files are produced as booking batches rather than synced. */
 export const BOOKING_CONNECTOR_TYPES: readonly string[] = ['booking_csv', 'datev_extf'];
@@ -49,12 +48,12 @@ export interface BookingRequest {
   reexport: boolean;
 }
 
-export const previewBooking = (body: BookingRequest) => apiPost<BookingPreview>(`${BASE}/preview/`, body);
-export const createBooking = (body: BookingRequest) => apiPost<BookingBatch>(`${BASE}/`, body);
-export const listBookingBatches = () => apiGet<Page<BookingBatch>>(`${BASE}/`);
+export const previewBooking = (body: BookingRequest) => apiPost<BookingPreview>(`/v1/finance/booking-exports/preview/`, body);
+export const createBooking = (body: BookingRequest) => apiPost<BookingBatch>(`/v1/finance/booking-exports/`, body);
+export const listBookingBatches = () => apiGet<Page<BookingBatch>>(`/v1/finance/booking-exports/`);
 
 export async function downloadBookingBatch(batch: BookingBatch): Promise<void> {
-  const res = await fetchWithAuth(`${API_BASE}${BASE}/${batch.id}/file`);
+  const res = await fetchWithAuth(`${API_BASE}/v1/finance/booking-exports/${batch.id}/file`);
   if (!res.ok) throw new Error(res.statusText);
   triggerDownload(await res.blob(), batch.filename);
 }

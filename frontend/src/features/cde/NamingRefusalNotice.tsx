@@ -6,6 +6,7 @@
 // the suggested name.
 
 import { useTranslation } from 'react-i18next';
+import { fmtList } from '@/shared/lib/formatters';
 import { AlertTriangle, Wand2, X } from 'lucide-react';
 
 import { Button } from '@/shared/ui';
@@ -39,7 +40,7 @@ export function NamingRefusalNotice({ refusal, onUseSuggestion, onDismiss, busy 
           <p className="text-xs text-content-secondary">
             {t('cde.naming.refused_fields', {
               defaultValue: 'Fields to fix: {{fields}}',
-              fields: fields.map((f) => t(`cde.naming.field_${f}`, { defaultValue: f })).join(', '),
+              fields: fmtList(fields.map((f) => t(`cde.naming.field_${f}`, { defaultValue: f }))),
             })}
           </p>
         )}

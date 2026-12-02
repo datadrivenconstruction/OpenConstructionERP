@@ -138,7 +138,7 @@ export function LsqPanel({ result, projectId }: { result: FieldTraverseOut; proj
             {lsq.residuals.map((r) => {
               const unit = r.kind === 'angle' ? '"' : ' mm';
               return (
-                <tr key={`${r.kind}-${r.ref}`} className={r.flagged ? 'bg-amber-50 dark:bg-amber-900/20' : undefined}>
+                <tr key={`${r.kind}-${r.ref}`} className={r.flagged ? 'bg-semantic-warning-bg' : undefined}>
                   <td>
                     {r.kind === 'angle' ? t('survey.lsq.angle_at', { defaultValue: 'Angle at {{s}}', s: r.ref }) : t('survey.lsq.distance_of', { defaultValue: 'Distance {{s}}', s: r.ref })}
                     {r.flagged && <span className="ms-1"><Badge variant={r.suspect ? 'error' : 'warning'} size="sm">{t('survey.lsq.largest', { defaultValue: 'Largest' })}</Badge></span>}

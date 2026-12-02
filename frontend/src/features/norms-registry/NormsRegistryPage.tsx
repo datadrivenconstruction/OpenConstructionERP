@@ -8,6 +8,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { fmtList } from '@/shared/lib/formatters';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, BookMarked, Copy, FileUp, Globe2, Layers, Library, Trash2 } from 'lucide-react';
@@ -619,7 +620,7 @@ function ImportTab() {
               <div>
                 <div className="text-sm font-medium text-content-primary">{p.label}</div>
                 <div className="text-xs text-content-tertiary">
-                  {p.countries.join(', ')} ·{' '}
+                  {fmtList(p.countries)} ·{' '}
                   {t('norms_registry.import.preset_counts', {
                     defaultValue: '{{docs}} documents, {{clauses}} clauses',
                     docs: p.document_count,

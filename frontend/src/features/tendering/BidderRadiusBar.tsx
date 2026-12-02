@@ -136,7 +136,7 @@ export function BidderRadiusBar({
         )}
       </div>
       {noSite && (
-        <p className="text-xs text-amber-700 dark:text-amber-400" data-testid="bidder-no-site">
+        <p className="text-xs text-semantic-warning" data-testid="bidder-no-site">
           {t('tendering.bidder_no_site_coords', {
             defaultValue:
               'The project site has no coordinates yet, so distances cannot be measured. Set the site location in the project map.',
@@ -196,7 +196,7 @@ export function BidderRowMeta({ row, trade }: { row: BidderRow | undefined; trad
           }}
           className="cursor-pointer"
         >
-          <Star size={14} className={row.is_favourite ? 'fill-amber-400 text-amber-500' : ''} />
+          <Star size={14} className={row.is_favourite ? 'fill-semantic-warning text-semantic-warning' : ''} />
         </span>
       )}
     </span>

@@ -37,7 +37,7 @@ function presetLabel(p: NamingPreset, lang: string): string {
 
 /** Comma list of a field's codes; labels survive for codes that stay. */
 function codesText(f: NamingField): string {
-  return (f.code_list ?? []).map((c) => c.code).join(', ');
+  return (f.code_list ?? []).map((c) => c.code).join(',');
 }
 
 function withCodes(f: NamingField, text: string): NamingField {

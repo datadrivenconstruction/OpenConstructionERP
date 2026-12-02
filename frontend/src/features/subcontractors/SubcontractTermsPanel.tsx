@@ -119,7 +119,7 @@ export function StatementTable({ statement }: { statement: DeductionStatement })
         </p>
       )}
       {failed.map((v) => (
-        <p key={v.rule_id} className="text-xs text-amber-700 dark:text-amber-400">
+        <p key={v.rule_id} className="text-xs text-semantic-warning">
           {v.message}
         </p>
       ))}
@@ -217,7 +217,7 @@ function CatalogueSection() {
               type="button"
               aria-label={t('common.delete', 'Delete')}
               onClick={() => remove.mutate(item.id)}
-              className="text-content-tertiary hover:text-red-600"
+              className="text-content-tertiary hover:text-semantic-error"
             >
               <Trash2 size={14} />
             </button>
@@ -408,7 +408,7 @@ function TermsForm({ agreement }: { agreement: Agreement }) {
               type="button"
               aria-label={t('common.delete', 'Delete')}
               onClick={() => set({ levies: draft.levies.filter((_, j) => j !== i) })}
-              className="text-content-tertiary hover:text-red-600"
+              className="text-content-tertiary hover:text-semantic-error"
             >
               <Trash2 size={14} />
             </button>

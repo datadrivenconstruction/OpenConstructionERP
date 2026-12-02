@@ -93,6 +93,7 @@ function routeGet(rows: unknown[], projects: unknown[] = [PROJECT]): void {
         schedule_impact_count: 0,
       });
     }
+    if (path.startsWith('/v1/locations')) return Promise.resolve([]);
     if (path.includes('?')) return Promise.resolve({ items: [], total: 0, offset: 0, limit: 100 });
     return Promise.resolve([]);
   });

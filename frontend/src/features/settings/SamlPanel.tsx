@@ -119,7 +119,7 @@ function IdpCard({ idp, disabled }: { idp: SamlIdp; disabled: boolean }) {
   const queryClient = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
   const [groups, setGroups] = useState(formatGroupMap(idp.group_role_map));
-  const [domains, setDomains] = useState(idp.email_domains.join(', '));
+  const [domains, setDomains] = useState(idp.email_domains.join(','));
   const invalidate = () => void queryClient.invalidateQueries({ queryKey: STATUS_KEY });
   const onError = (e: unknown) => addToast({ type: 'error', title: errorText(e, t) });
 

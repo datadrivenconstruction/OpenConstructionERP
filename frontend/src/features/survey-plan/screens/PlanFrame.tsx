@@ -34,7 +34,7 @@ export interface PlanFrameProps {
 }
 
 const sevIcon = { error: CircleAlert, warning: AlertTriangle, info: Info } as const;
-const sevClass = { error: 'text-semantic-error', warning: 'text-amber-600', info: 'text-content-tertiary' } as const;
+const sevClass = { error: 'text-semantic-error', warning: 'text-semantic-warning', info: 'text-content-tertiary' } as const;
 
 export function PlanFrame({ projectId, layers, findings = [], selected, onSelect, toolbar, side, canvas, canvasProps, relief, testId }: PlanFrameProps) {
   const { t } = useTranslation();

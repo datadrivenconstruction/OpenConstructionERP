@@ -12,10 +12,12 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { fmtList } from '@/shared/lib/formatters';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { Button } from '@/shared/ui';
+import { PageHeader } from '@/shared/ui/PageHeader';
 import { useToastStore } from '@/stores/useToastStore';
 import { bcfApi } from '@/features/bcf';
 import type { Topic } from '@/features/bcf/api';
@@ -325,12 +327,17 @@ export function FederationWorkspacePage() {
   );
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] flex-col gap-2 p-3">
+    <div className="flex h-[calc(100vh-6.5rem)] flex-col gap-2">
+      <PageHeader
+        srTitle={t('nav.bim_federations', { defaultValue: 'BIM Federations' })}
+        subtitle={detail?.name ?? ''}
+        actions={
+          <Link to="/bim/federations" className="text-sm text-oe-blue">
+            {t('federation_workspace.back', { defaultValue: 'Federations' })}
+          </Link>
+        }
+      />
       <div className="flex flex-wrap items-center gap-3">
-        <Link to="/bim/federations" className="text-sm text-oe-blue">
-          {t('federation_workspace.back', { defaultValue: 'Federations' })}
-        </Link>
-        <h1 className="text-lg font-semibold text-content-primary">{detail?.name ?? ''}</h1>
         {viewingHistory && (
           <span className="rounded bg-surface-secondary px-2 py-0.5 text-xs text-content-secondary">
             {link.version
@@ -461,7 +468,7 @@ export function FederationWorkspacePage() {
                       )}
                       {flags.length > 0 && (
                         <div className="text-xs text-semantic-error">
-                          {flags.map((f) => t(`federation_workspace.flag_${f}`, { defaultValue: f.replace(/_/g, ' ') })).join(', ')}
+                          {fmtList(flags.map((f) => t(`federation_workspace.flag_${f}`, { defaultValue: f.replace(/_/g, ' ') })))}
                         </div>
                       )}
                     </li>

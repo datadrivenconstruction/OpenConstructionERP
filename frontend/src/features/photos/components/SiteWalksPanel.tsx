@@ -3,6 +3,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { fmtNumber } from '@/shared/lib/formatters';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Footprints, Loader2, Plus, Repeat } from 'lucide-react';
@@ -123,7 +124,7 @@ export function SiteWalksPanel({ projectId }: { projectId: string }) {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatCard
           label={t('photoArchive.walks.kpi_per_week', { defaultValue: 'Walks per week' })}
-          value={kpis.data ? kpis.data.walks_per_week.toLocaleString() : '-'}
+          value={kpis.data ? fmtNumber(kpis.data.walks_per_week, 1) : '-'}
           sub={t('photoArchive.walks.kpi_weeks', { defaultValue: 'last {{count}} weeks', count: kpis.data?.weeks ?? 8 })}
           icon={Footprints}
         />

@@ -26,6 +26,7 @@ const ALLOWED: Record<string, string> = {
   'field/FieldAuthPage.tsx': 'rendered outside AppLayout (field app sign-in)',
   'field/FieldShellPage.tsx': 'rendered outside AppLayout (field app, phone-width column)',
   'file-manager/SharePage.tsx': 'rendered outside AppLayout (public share link)',
+  'issues/GuestIssuesPage.tsx': 'rendered outside AppLayout (public guest issue link)',
 };
 
 // Root-level padding, width cap, centring or card skin. `pb-*` stays allowed: it
