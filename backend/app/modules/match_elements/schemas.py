@@ -362,14 +362,50 @@ class ApplyPositionPreview(BaseModel):
         return _serialise_money(v)
 
 
+class ApplySkippedGroup(BaseModel):
+    group_key: str
+    reason: str  # e.g. "unit_mismatch:t" - the group cannot supply the item's unit
+
+
 class ApplyToBoqResponse(BaseModel):
     dry_run: bool
     boq_id: uuid.UUID | None
     positions_created: int
     positions: list[ApplyPositionPreview]
+    skipped: list[ApplySkippedGroup] = Field(default_factory=list)
     # v3 §10 - money as Decimal, serialised to JSON as a plain string.
     grand_total: Decimal = Decimal("0")
     currency: str | None = None
+
+    @field_serializer("grand_total", when_used="json")
+    def _ser_grand_total(self, v: Decimal) -> str | None:
+        return _serialise_money(v)
+
+
+class AutoEstimateRequest(BaseModel):
+    # None = the session's own auto-confirm threshold.
+    threshold: float | None = Field(default=None, ge=0.0, le=1.0)
+    method: Literal["vector", "lexical"] = "vector"
+    target_boq_id: uuid.UUID | None = None
+    top_k: int = Field(default=10, ge=1, le=50)
+
+
+class AutoEstimateResponse(BaseModel):
+    boq_id: uuid.UUID | None
+    groups_total: int
+    groups_matched: int
+    groups_confirmed: int
+    groups_applied: int
+    groups_needing_review: int
+    positions_created: int
+    # Share of source elements whose group landed in the BOQ.
+    coverage_pct: float
+    currency: str | None = None
+    grand_total: Decimal = Decimal("0")
+    # Resource type (labor/material/machinery/...) -> money in base currency.
+    resource_totals: dict[str, float] = Field(default_factory=dict)
+    skipped: list[ApplySkippedGroup] = Field(default_factory=list)
+    error: str | None = None
 
     @field_serializer("grand_total", when_used="json")
     def _ser_grand_total(self, v: Decimal) -> str | None:

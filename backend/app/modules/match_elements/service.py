@@ -347,6 +347,134 @@ def _quantity_for_unit(quantities: dict[str, float], unit: str) -> float:
     }.get(unit, quantities.get("count", 0.0))
 
 
+def _canonical_unit(unit: str | None) -> str:
+    from app.core.match_service.boosts.unit import _normalise_unit  # noqa: PLC0415
+
+    return _normalise_unit_cross_locale(unit) or _normalise_unit(unit or "")
+
+
+# Canonical unit -> (aggregated quantity key, divisor). Units outside this map
+# (h, lsum, ...) have no geometric quantity a group could supply.
+_UNIT_QUANTITY_SOURCE: dict[str, tuple[str, float]] = {
+    "m3": ("volume_m3", 1.0),
+    "m2": ("area_m2", 1.0),
+    "m": ("length_m", 1.0),
+    "lm": ("length_m", 1.0),
+    "kg": ("mass_kg", 1.0),
+    "t": ("mass_kg", 1000.0),
+    "pcs": ("count", 1.0),
+}
+
+
+def _group_quantity_in(quantities: dict[str, Any] | None, unit: str | None) -> float | None:
+    """The group's quantity measured in ``unit``, or None when it has none.
+
+    ``unit`` may carry a catalogue multiplier ("100 m3"); the quantity is in
+    the base unit. None means the group cannot honestly be priced in it.
+    """
+    _, base = _split_unit_multiplier(unit)
+    src = _UNIT_QUANTITY_SOURCE.get(_canonical_unit(base))
+    if src is None:
+        return None
+    try:
+        v = float((quantities or {}).get(src[0]) or 0.0) / src[1]
+    except (TypeError, ValueError):
+        return None
+    return v if v > 0 else None
+
+
+def _best_quantifiable_candidate(methods: Any, quantities: dict[str, Any] | None) -> uuid.UUID | None:
+    """Highest-scored candidate across matcher runs whose unit the group can supply.
+
+    Falls back to the overall top candidate when none fits, so apply can
+    report the mismatch rather than the group losing its suggestion.
+    """
+    fitting: tuple[float, uuid.UUID] | None = None
+    top: tuple[float, uuid.UUID] | None = None
+    if not isinstance(methods, dict):
+        return None
+    for cands in methods.values():
+        if not isinstance(cands, list):
+            continue
+        for c in cands:
+            if not isinstance(c, dict) or not c.get("id"):
+                continue
+            try:
+                cid = uuid.UUID(str(c["id"]))
+                score = float(c.get("score") or 0.0)
+            except (TypeError, ValueError):
+                continue
+            if top is None or score > top[0]:
+                top = (score, cid)
+            if _group_quantity_in(quantities, str(c.get("unit") or "")) is not None and (
+                fitting is None or score > fitting[0]
+            ):
+                fitting = (score, cid)
+    best = fitting or top
+    return best[1] if best else None
+
+
+def _provenance(sess: Any, g: Any, ci: Any) -> dict[str, Any]:
+    """Where a BOQ line came from, independent of the source kind.
+
+    ``type_key`` / ``layer_function`` come from the group's metadata when a
+    source adapter sets them; an adapter's own ``metadata["provenance"]`` dict
+    is merged in so a new source adds keys without a schema change.
+    """
+    meta = g.metadata_ if isinstance(g.metadata_, dict) else {}
+    out: dict[str, Any] = {
+        "source": str(getattr(sess, "source", "") or ""),
+        "session_id": str(sess.id),
+        "group_key": g.group_key,
+        "type_key": meta.get("type_key"),
+        "layer_function": meta.get("layer_function"),
+        "element_ids": [str(e) for e in (g.element_ids or [])],
+        "cost_item_code": (str(ci.code) if ci is not None and ci.code else None),
+        "confidence": g.confidence or "",
+        "confirmed_by": str(g.confirmed_by) if g.confirmed_by else "auto",
+    }
+    extra = meta.get("provenance")
+    if isinstance(extra, dict):
+        out.update({k: v for k, v in extra.items() if out.get(k) is None})
+    return out
+
+
+def _resources_from_components(components: Any, mult: float, currency: str) -> list[dict[str, Any]]:
+    """BOQ ``metadata.resources`` rows (per-unit norms) from catalogue components.
+
+    Component quantities are per catalogue unit; a "100 m3" row divides them
+    by 100 so ``sum(quantity * unit_rate)`` is the rate per position unit.
+    """
+    from app.modules.boq.service import BOQService  # noqa: PLC0415
+
+    rows: list[dict[str, Any]] = []
+    if not isinstance(components, list):
+        return rows
+    div = Decimal(str(mult)) if mult and mult > 0 else Decimal("1")
+    for comp in components:
+        if not isinstance(comp, dict):
+            continue
+        qty = _decimal_or_zero(comp.get("quantity", comp.get("factor", 0))) / div
+        rate = _decimal_or_zero(comp.get("unit_rate", comp.get("rate", 0)))
+        raw_type = str(comp.get("type") or "other").strip().lower()
+        rtype = BOQService._normalize_resource_category(raw_type)
+        if rtype == "other":
+            rtype = raw_type or "other"
+        rows.append(
+            {
+                "name": str(comp.get("name") or comp.get("description") or comp.get("code") or ""),
+                "code": str(comp.get("code") or ""),
+                "type": rtype,
+                "unit": str(comp.get("unit") or ""),
+                "quantity": float(qty),
+                "unit_rate": float(rate),
+                "total": float((qty * rate).quantize(_Q4, rounding=ROUND_HALF_UP)),
+                "currency": str(comp.get("currency") or currency or ""),
+            }
+        )
+    return rows
+
+
 # Per-request safety caps. These protect the request thread on
 # pathologically large sessions (10k+ groups). The frontend just
 # repeats the action to progress through the full set; status counters
@@ -2760,23 +2888,9 @@ class MatchElementsService:
                 continue
             # Pick the top candidate from the best matcher run so the
             # apply step has a CostItem to read the rate from.
-            if r.chosen_candidate_id is None and isinstance(r.methods, dict):
-                best_id: uuid.UUID | None = None
-                best_score = -1.0
-                for cands in r.methods.values():
-                    if not isinstance(cands, list) or not cands:
-                        continue
-                    top = cands[0]
-                    if not isinstance(top, dict):
-                        continue
-                    score = float(top.get("score") or 0.0)
-                    cid_raw = top.get("id")
-                    if cid_raw and score > best_score:
-                        try:
-                            best_id = uuid.UUID(str(cid_raw))
-                            best_score = score
-                        except (TypeError, ValueError):
-                            continue
+            # Prefer a candidate priced in a unit the group can measure.
+            if r.chosen_candidate_id is None:
+                best_id = _best_quantifiable_candidate(r.methods, r.quantities)
                 if best_id is not None:
                     r.chosen_candidate_id = best_id
             r.status = "confirmed"
@@ -3232,7 +3346,12 @@ class MatchElementsService:
         from fastapi import HTTPException
 
         from app.modules.boq.models import BOQ, Position
-        from app.modules.boq.service import _project_fx_map
+        from app.modules.boq.service import (
+            _derived_unit_rate_str,
+            _has_contributing_resources,
+            _project_fx_map,
+            _stamp_resource_breakdown,
+        )
         from app.modules.costs.models import CostItem
         from app.modules.projects.models import Project
 
@@ -3329,6 +3448,7 @@ class MatchElementsService:
                 cost_items[ci.id] = ci
 
         positions_preview: list[schemas.ApplyPositionPreview] = []
+        skipped: list[schemas.ApplySkippedGroup] = []
         positions_created = 0
 
         # Track ordinal counter for new positions.
@@ -3395,6 +3515,7 @@ class MatchElementsService:
                         "custom_position": True,
                         "currency": currency,
                     }
+                    metadata["provenance"] = _provenance(sess, g, None)
                     pos = Position(
                         boq_id=boq_id,
                         parent_id=None,
@@ -3431,6 +3552,19 @@ class MatchElementsService:
             # dimensionally honest.
             raw_unit = (ci.unit if ci else unit) or unit
             mult, position_unit = _split_unit_multiplier(raw_unit)
+            if ci is not None:
+                # Measure the group in the matched item's unit (an m2 item on a
+                # wall group takes its area). A group with no quantity in that
+                # unit goes back to review instead of becoming a zero-rate line.
+                item_qty = _group_quantity_in(g.quantities, position_unit)
+                if item_qty is None:
+                    skipped.append(
+                        schemas.ApplySkippedGroup(group_key=g.group_key, reason=f"unit_mismatch:{position_unit}")
+                    )
+                    if not spec.dry_run:
+                        g.status = "suggested"
+                    continue
+                qty = item_qty
             # v3 §10 - keep the rate as Decimal from the catalogue value so
             # the stored Position.unit_rate / .total never round-trip
             # through a lossy float (mirrors boq.service._compute_total).
@@ -3449,10 +3583,15 @@ class MatchElementsService:
             cand_unit_canon = _normalise_unit_cross_locale(position_unit) or _normalise_unit(position_unit)
             env_dim = _DIMENSION_GROUP.get(env_unit_canon, "")
             cand_dim = _DIMENSION_GROUP.get(cand_unit_canon, "")
-            if env_dim and cand_dim and env_dim != cand_dim:
+            if ci is None and env_dim and cand_dim and env_dim != cand_dim:
                 unit_rate = Decimal("0")
 
             currency = (ci.currency if ci else base_currency) or base_currency
+            resources = _resources_from_components(ci.components, mult, currency) if ci else []
+            if _has_contributing_resources(resources):
+                # The BOQ derives a resourced line's rate from its rows; store
+                # that same figure so the line does not change on first edit.
+                unit_rate = Decimal(_derived_unit_rate_str(resources, {}, qty, fx_map, currency))
             classification = ci.classification if ci else {}
             section_path = []
             if isinstance(classification, dict):
@@ -3472,21 +3611,16 @@ class MatchElementsService:
                         break
 
             # Build resource previews from CostItem.components when present.
-            resource_previews: list[schemas.ApplyResourcePreview] = []
-            if ci and isinstance(ci.components, list):
-                for comp in ci.components:
-                    if not isinstance(comp, dict):
-                        continue
-                    factor = float(comp.get("factor", 1.0) or 1.0)
-                    resource_previews.append(
-                        schemas.ApplyResourcePreview(
-                            description=str(comp.get("description") or comp.get("name") or comp.get("code") or ""),
-                            factor=factor,
-                            quantity=factor * qty,
-                            unit=str(comp.get("unit") or ""),
-                            unit_rate=float(comp.get("unit_rate") or comp.get("rate") or 0),
-                        )
-                    )
+            resource_previews = [
+                schemas.ApplyResourcePreview(
+                    description=r["name"],
+                    factor=r["quantity"],
+                    quantity=r["quantity"] * qty,
+                    unit=r["unit"],
+                    unit_rate=Decimal(str(r["unit_rate"])),
+                )
+                for r in resources
+            ]
 
             positions_preview.append(
                 schemas.ApplyPositionPreview(
@@ -3515,12 +3649,15 @@ class MatchElementsService:
                 }
                 if ci:
                     metadata["cost_item_id"] = str(ci.id)
+                    metadata["cost_item_code"] = str(ci.code or "")
                     # A regional price-list voce keeps saying which list it is from.
                     from app.modules.boq.price_list_carry import carry_block
 
                     carry_block(metadata, ci)
-                if resource_previews:
-                    metadata["match_components"] = [rp.model_dump(mode="json") for rp in resource_previews]
+                if resources:
+                    metadata["resources"] = resources
+                    _stamp_resource_breakdown(metadata)
+                metadata["provenance"] = _provenance(sess, g, ci)
 
                 pos = Position(
                     boq_id=boq_id,
@@ -3591,9 +3728,217 @@ class MatchElementsService:
             boq_id=boq_id,
             positions_created=reported_positions_created,
             positions=positions_preview,
+            skipped=skipped,
             grand_total=grand_total.quantize(_Q2, rounding=ROUND_HALF_UP),
             currency=currency,
         )
+
+    # ── Auto-estimate: group -> match -> confirm -> apply in one call ──
+
+    _auto_running: set[str] = set()
+    _AUTO_MATCH_BATCH = 50
+
+    @classmethod
+    def _write_auto_progress(cls, session_id: uuid.UUID, **fields: Any) -> None:
+        key = f"{session_id}:auto"
+        progress = dict(cls._progress.get(key) or {})
+        progress.update(fields)
+        progress["updated_at"] = datetime.now(UTC).isoformat()
+        cls._progress[key] = progress
+
+    async def get_auto_estimate_progress(self, session_id: uuid.UUID) -> dict[str, Any]:
+        """Progress of the auto-estimate job, kept apart from the per-run match
+        progress (each match batch marks that one ``done``)."""
+        progress = dict(self._progress.get(f"{session_id}:auto") or {})
+        return {
+            "status": progress.get("status", "idle"),
+            "stage": progress.get("stage", "idle"),
+            "done": int(progress.get("done") or 0),
+            "total": int(progress.get("total") or 0),
+            "started_at": progress.get("started_at"),
+            "updated_at": progress.get("updated_at"),
+            "error": progress.get("error"),
+        }
+
+    async def auto_estimate(
+        self,
+        db: AsyncSession,
+        session_id: uuid.UUID,
+        spec: schemas.AutoEstimateRequest,
+        user_id: uuid.UUID | None,
+    ) -> schemas.AutoEstimateResponse:
+        """Group, match, confirm above the threshold and apply, batch by batch.
+
+        Groups below the threshold stay ``suggested`` for review. Each batch is
+        committed so a long run never holds one transaction and the progress
+        poll sees real counts. One run per session at a time (409 otherwise).
+        """
+        from fastapi import HTTPException
+
+        sess = await db.get(MatchSession, session_id)
+        if sess is None:
+            raise HTTPException(status_code=404, detail=translate("errors.session_not_found", locale=get_locale()))
+        key = str(session_id)
+        if key in self._auto_running:
+            raise HTTPException(status_code=409, detail="auto_estimate_running")
+        self._auto_running.add(key)
+        self._write_auto_progress(
+            session_id, status="running", stage="init", done=0, total=0, error=None,
+            started_at=datetime.now(UTC).isoformat(),
+        )  # fmt: skip
+        try:
+            result = await self._run_auto_estimate(db, sess, spec, user_id)
+        except Exception as exc:
+            self._write_auto_progress(session_id, status="error", stage="error", error=str(exc)[:300])
+            raise
+        finally:
+            self._auto_running.discard(key)
+        self._write_auto_progress(session_id, status="done", stage="done", error=result.error)
+        return result
+
+    async def _run_auto_estimate(
+        self,
+        db: AsyncSession,
+        sess: MatchSession,
+        spec: schemas.AutoEstimateRequest,
+        user_id: uuid.UUID | None,
+    ) -> schemas.AutoEstimateResponse:
+        session_id = sess.id
+        threshold = (
+            spec.threshold
+            if spec.threshold is not None
+            else float(_to_decimal(sess.auto_confirm_threshold, DEFAULT_AUTO_CONFIRM_THRESHOLD))
+        )
+        # Refuse an ambiguous target bill before minutes of matching.
+        await self.apply_to_boq(
+            db,
+            session_id,
+            schemas.ApplyToBoqRequest(
+                dry_run=True, target_boq_id=spec.target_boq_id, group_keys=["__auto_estimate_probe__"]
+            ),
+            user_id,
+        )
+
+        count = (
+            await db.execute(select(func.count(MatchGroup.id)).where(MatchGroup.session_id == session_id))
+        ).scalar_one()
+        if count == 0:
+            await self.rebuild_groups(db, session_id)
+            await db.commit()
+
+        # ── match: snapshot the unmatched keys once, drive by explicit batches
+        keys = list(
+            (
+                await db.execute(
+                    select(MatchGroup.group_key)
+                    .where(MatchGroup.session_id == session_id, MatchGroup.status == "unmatched")
+                    .order_by(MatchGroup.element_count.desc())
+                )
+            ).scalars()
+        )
+        error: str | None = None
+        self._write_auto_progress(session_id, stage="match", done=0, total=len(keys))
+        for i in range(0, len(keys), self._AUTO_MATCH_BATCH):
+            batch = keys[i : i + self._AUTO_MATCH_BATCH]
+            await self.run_match(
+                db,
+                session_id,
+                schemas.RunMatchRequest(method=spec.method, group_keys=batch, max_groups=200, top_k=spec.top_k),
+                user_id=user_id,
+            )
+            await db.commit()
+            run_err = str((self._progress.get(str(session_id)) or {}).get("error") or "")
+            if run_err.startswith(("no_catalogue_rows", "catalog_not_vectorized")):
+                error = run_err
+                break
+            self._write_auto_progress(session_id, done=i + len(batch))
+
+        # ── confirm: repeat the capped bulk confirm until nothing is left
+        confirmed = 0
+        if error is None:
+            self._write_auto_progress(session_id, stage="confirm", done=0, total=0)
+            while True:
+                n = await self.bulk_confirm(db, session_id, schemas.BulkConfirmRequest(threshold=threshold), None)
+                await db.commit()
+                confirmed += n
+                self._write_auto_progress(session_id, done=confirmed)
+                if n == 0:
+                    break
+
+        # ── apply: each call drains up to the apply cap; skipped groups leave
+        # ``confirmed`` (back to review), so the loop always shrinks the set.
+        boq_id = spec.target_boq_id
+        positions_created = 0
+        grand_total = Decimal("0")
+        currency: str | None = None
+        skipped: list[schemas.ApplySkippedGroup] = []
+        if error is None:
+            self._write_auto_progress(session_id, stage="apply", done=0, total=confirmed)
+            while True:
+                out = await self.apply_to_boq(db, session_id, schemas.ApplyToBoqRequest(target_boq_id=boq_id), user_id)
+                await db.commit()
+                boq_id = out.boq_id or boq_id
+                currency = out.currency or currency
+                positions_created += out.positions_created
+                grand_total += out.grand_total
+                skipped.extend(out.skipped)
+                self._write_auto_progress(session_id, done=positions_created)
+                if out.positions_created == 0 and not out.skipped:
+                    break
+
+        # ── summary
+        rows = (
+            await db.execute(
+                select(MatchGroup.status, MatchGroup.element_count, MatchGroup.chosen_candidate_id).where(
+                    MatchGroup.session_id == session_id
+                )
+            )
+        ).all()
+        total_groups = len(rows)
+        elements_total = sum(int(r[1] or 0) for r in rows)
+        elements_applied = sum(int(r[1] or 0) for r in rows if r[0] == "applied")
+        applied = sum(1 for r in rows if r[0] == "applied")
+        matched = sum(1 for r in rows if r[0] != "unmatched")
+        review = sum(1 for r in rows if r[0] in ("unmatched", "suggested", "confirmed", "tbd"))
+        resource_totals = await self._session_resource_totals(db, session_id, boq_id)
+        return schemas.AutoEstimateResponse(
+            boq_id=boq_id,
+            groups_total=total_groups,
+            groups_matched=matched,
+            groups_confirmed=confirmed,
+            groups_applied=applied,
+            groups_needing_review=review,
+            positions_created=positions_created,
+            coverage_pct=round(100.0 * elements_applied / elements_total, 1) if elements_total else 0.0,
+            currency=currency,
+            grand_total=grand_total,
+            resource_totals=resource_totals,
+            skipped=skipped,
+            error=error,
+        )
+
+    async def _session_resource_totals(
+        self, db: AsyncSession, session_id: uuid.UUID, boq_id: uuid.UUID | None
+    ) -> dict[str, float]:
+        """Money per resource type over the BOQ lines this session wrote."""
+        from app.modules.boq.models import Position  # noqa: PLC0415
+
+        if boq_id is None:
+            return {}
+        totals: dict[str, Decimal] = {}
+        positions = (await db.execute(select(Position).where(Position.boq_id == boq_id))).scalars().all()
+        for pos in positions:
+            meta = pos.metadata_ if isinstance(pos.metadata_, dict) else {}
+            if meta.get("match_session_id") != str(session_id):
+                continue
+            qty = _decimal_or_zero(pos.quantity)
+            for r in meta.get("resources") or []:
+                if not isinstance(r, dict):
+                    continue
+                line = _decimal_or_zero(r.get("quantity")) * _decimal_or_zero(r.get("unit_rate")) * qty
+                rtype = str(r.get("type") or "other")
+                totals[rtype] = totals.get(rtype, Decimal("0")) + line
+        return {k: float(v.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)) for k, v in totals.items()}
 
     async def no_match(
         self,

@@ -921,6 +921,35 @@ async def bulk_confirm(
 
 
 @router.post(
+    "/sessions/{session_id}/auto-estimate",
+    response_model=schemas.AutoEstimateResponse,
+    dependencies=[Depends(RequirePermission("match_elements.update"))],
+)
+async def auto_estimate(
+    session_id: uuid.UUID,
+    spec: schemas.AutoEstimateRequest,
+    session: SessionDep,
+    current_user_id: CurrentUserId,
+) -> schemas.AutoEstimateResponse:
+    """Group, match, confirm above the threshold and apply to the BOQ in one call.
+
+    Poll ``/auto-estimate/progress`` while it runs.
+    """
+    await _assert_session_access(session, session_id, current_user_id)
+    return await get_service().auto_estimate(session, session_id, spec, _u(current_user_id))
+
+
+@router.get("/sessions/{session_id}/auto-estimate/progress")
+async def auto_estimate_progress(
+    session_id: uuid.UUID,
+    session: SessionDep,
+    current_user_id: CurrentUserId,
+) -> dict[str, object]:
+    await _assert_session_access(session, session_id, current_user_id)
+    return await get_service().get_auto_estimate_progress(session_id)
+
+
+@router.post(
     "/sessions/{session_id}/apply",
     response_model=schemas.ApplyToBoqResponse,
     dependencies=[Depends(RequirePermission("match_elements.update"))],
