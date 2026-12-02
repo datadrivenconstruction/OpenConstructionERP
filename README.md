@@ -599,12 +599,20 @@ The right-hand side of the diagram is the **automatic data retrieval** layer tha
 
 ### Downloads by source
 
+<a href="https://pepy.tech/project/openconstructionerp">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme-charts/downloads-by-source-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/readme-charts/downloads-by-source-light.svg">
+    <img alt="OpenConstructionERP downloads from every source: 202,245 as of 2 December 2026 (PyPI 167,548, GitHub releases 21,719, Docker 12,978)" src="docs/readme-charts/downloads-by-source-light.svg" width="720">
+  </picture>
+</a>
+
 | Source | Downloads | How it is counted |
 |---|---:|---|
-| PyPI, `pip install openconstructionerp` | 164,407 | all time, [pepy.tech](https://pepy.tech/project/openconstructionerp) |
-| Desktop installers and release files on GitHub | 20,857 | sum of every release asset, [GitHub releases](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) |
-| Docker image, `docker pull ghcr.io/datadrivenconstruction/openconstructionerp` | 12,100 | total pulls as the [container registry](https://github.com/datadrivenconstruction/OpenConstructionERP/pkgs/container/openconstructionerp) shows it (12.1K) |
-| **Total** | **197,000+** | |
+| PyPI, `pip install openconstructionerp` | 167,548 | all time, [pepy.tech](https://pepy.tech/project/openconstructionerp) |
+| Desktop installers and release files on GitHub | 21,719 | sum of every release asset, [GitHub releases](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) |
+| Docker image, `docker pull ghcr.io/datadrivenconstruction/openconstructionerp` | 12,978 | total pulls, [container registry](https://github.com/datadrivenconstruction/OpenConstructionERP/pkgs/container/openconstructionerp) |
+| **Total** | **202,000+** | |
 
 <sub>Not counted: `git clone` (GitHub keeps only the last 14 days: 45,984 clones by 2,334 unique cloners on 26 November 2026, much of it automated) and copies passed on inside companies.</sub>
 
@@ -618,7 +626,7 @@ The right-hand side of the diagram is the **automatic data retrieval** layer tha
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme-charts/download-history-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/readme-charts/download-history-light.svg">
-    <img alt="OpenConstructionERP release downloads: 20,857 GitHub release asset downloads as of 26 November 2026, accumulated by release date" src="docs/readme-charts/download-history-light.svg" width="720">
+    <img alt="OpenConstructionERP release downloads: 21,719 GitHub release asset downloads as of 2 December 2026, accumulated by release date" src="docs/readme-charts/download-history-light.svg" width="720">
   </picture>
 </a>
 
@@ -630,7 +638,7 @@ The right-hand side of the diagram is the **automatic data retrieval** layer tha
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme-charts/star-history-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/readme-charts/star-history-light.svg">
-    <img alt="OpenConstructionERP star history: 1,501 stars as of 26 November 2026, from 2 April 2026" src="docs/readme-charts/star-history-light.svg" width="720">
+    <img alt="OpenConstructionERP star history: 1,538 stars as of 2 December 2026, from 2 April 2026" src="docs/readme-charts/star-history-light.svg" width="720">
   </picture>
 </a>
 

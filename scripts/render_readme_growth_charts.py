@@ -35,6 +35,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import urllib.request
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -54,12 +55,29 @@ ACCENTS = {
 
 W, H = 720, 320
 PAD_L, PAD_R, PAD_T, PAD_B = 64, 28, 52, 40
-MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+MONTHS = (
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+)
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 
 
-def _get(url: str, accept: str = "application/vnd.github+json") -> tuple[list | dict, str]:
-    req = urllib.request.Request(url, headers={"Accept": accept, "X-GitHub-Api-Version": "2022-11-28"})
+def _get(
+    url: str, accept: str = "application/vnd.github+json"
+) -> tuple[list | dict, str]:
+    req = urllib.request.Request(
+        url, headers={"Accept": accept, "X-GitHub-Api-Version": "2022-11-28"}
+    )
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if token:
         req.add_header("Authorization", f"Bearer {token}")
@@ -86,7 +104,9 @@ def _day(ts: str) -> date:
 
 def star_series() -> list[tuple[date, int]]:
     """Cumulative stars at the end of each day that had at least one."""
-    stars = _paginate(f"{API}/stargazers?per_page=100", "application/vnd.github.star+json")
+    stars = _paginate(
+        f"{API}/stargazers?per_page=100", "application/vnd.github.star+json"
+    )
     per_day: dict[date, int] = {}
     for s in stars:
         d = _day(s["starred_at"])
@@ -100,7 +120,11 @@ def star_series() -> list[tuple[date, int]]:
 
 def download_series() -> list[tuple[date, int]]:
     """Cumulative asset downloads of the releases published up to each release date."""
-    releases = [r for r in _paginate(f"{API}/releases?per_page=100") if not r["draft"] and r["published_at"]]
+    releases = [
+        r
+        for r in _paginate(f"{API}/releases?per_page=100")
+        if not r["draft"] and r["published_at"]
+    ]
     per_day: dict[date, int] = {}
     for r in releases:
         d = _day(r["published_at"])
@@ -110,6 +134,63 @@ def download_series() -> list[tuple[date, int]]:
         total += per_day[d]
         series.append((d, total))
     return series
+
+
+PEPY = "https://pepy.tech/api/v2/projects/openconstructionerp"
+GHCR_PAGE = f"https://github.com/{REPO}/pkgs/container/openconstructionerp"
+
+
+def downloads_by_source() -> list[tuple[str, str, int]]:
+    """(label, how it is counted, total) for every source that publishes a count."""
+    req = urllib.request.Request(PEPY, headers={"User-Agent": "readme-charts"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        pypi = int(json.loads(resp.read())["total_downloads"])
+    with urllib.request.urlopen(GHCR_PAGE, timeout=30) as resp:
+        page = resp.read().decode("utf-8", "replace")
+    # The package page shows "13K" but carries the exact pull count in a title attribute.
+    m = re.search(r'Total downloads.{0,400}?title="(\d+)"', page, re.DOTALL)
+    if not m:
+        raise SystemExit("container pull count not found on the package page")
+    releases = [r for r in _paginate(f"{API}/releases?per_page=100") if not r["draft"]]
+    assets = sum(a["download_count"] for r in releases for a in r["assets"])
+    return [
+        ("PyPI", "pip install openconstructionerp", pypi),
+        ("GitHub releases", "desktop installers and release files", assets),
+        ("Docker", "ghcr.io container pulls", int(m.group(1))),
+    ]
+
+
+def render_sources(sources: list[tuple[str, str, int]], end: date, theme: str) -> str:
+    """Big total on top, one bar per source with its own count printed large."""
+    c, accent = THEMES[theme], ACCENTS["downloads"][theme]
+    total = sum(n for _, _, n in sources)
+    w, row = 720, 64
+    h = 120 + row * len(sources)
+    bar_x, bar_w = 250, w - 250 - 28
+    top = max(n for _, _, n in sources)
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
+        f'font-family="{FONT}" role="img" aria-label="Downloads from every source: {total:,} as of {end.isoformat()}">',
+        f'<rect width="{w}" height="{h}" rx="8" fill="{c["bg"]}"/>',
+        f'<text x="28" y="62" fill="{c["text"]}" font-size="44" font-weight="700">{total:,}</text>',
+        f'<text x="28" y="88" fill="{c["sub"]}" font-size="13">downloads from every source, as of '
+        f"{end.day} {MONTHS[end.month - 1]} {end.year}</text>",
+    ]
+    for i, (label, how, n) in enumerate(sources):
+        y0 = 112 + i * row
+        bw = max(n / top * bar_w, 2)
+        parts += [
+            f'<text x="28" y="{y0 + 22}" fill="{c["text"]}" font-size="16" font-weight="600">{label}</text>',
+            f'<text x="28" y="{y0 + 42}" fill="{c["sub"]}" font-size="11">{how}</text>',
+            f'<rect x="{bar_x}" y="{y0 + 6}" width="{bw:.1f}" height="40" rx="4" fill="{accent}" '
+            f'fill-opacity="{0.9 - 0.25 * i:.2f}"/>',
+            f'<text x="{bar_x + 12}" y="{y0 + 34}" fill="#ffffff" font-size="22" font-weight="700">{n:,}</text>'
+            if bw > 140
+            else f'<text x="{bar_x + bw + 10:.1f}" y="{y0 + 34}" fill="{c["text"]}" font-size="22" '
+            f'font-weight="700">{n:,}</text>',
+        ]
+    parts.append("</svg>")
+    return "\n".join(parts) + "\n"
 
 
 def _nice_step(max_val: int) -> int:
@@ -133,9 +214,15 @@ def _month_ticks(start: date, end: date) -> list[date]:
         m += 1
 
 
-def render(series: list[tuple[date, int]], start: date, end: date, theme: str, kind: str) -> str:
+def render(
+    series: list[tuple[date, int]], start: date, end: date, theme: str, kind: str
+) -> str:
     c, accent = THEMES[theme], ACCENTS[kind][theme]
-    title, unit = ("Star history", "stars") if kind == "stars" else ("Release downloads", "downloads")
+    title, unit = (
+        ("Star history", "stars")
+        if kind == "stars"
+        else ("Release downloads", "downloads")
+    )
     note = (
         "Current stargazers by the day they starred"
         if kind == "stars"
@@ -175,7 +262,9 @@ def render(series: list[tuple[date, int]], start: date, end: date, theme: str, k
     ticks = _month_ticks(start, end)
     for t in ticks:
         tx = x(t)
-        label = MONTHS[t.month - 1] + (f" {t.year}" if t.month == 1 or t == ticks[0] else "")
+        label = MONTHS[t.month - 1] + (
+            f" {t.year}" if t.month == 1 or t == ticks[0] else ""
+        )
         parts.append(
             f'<line x1="{tx:.1f}" y1="{PAD_T + ch:.1f}" x2="{tx:.1f}" y2="{PAD_T + ch + 4:.1f}" stroke="{c["sub"]}"/>'
         )
@@ -198,8 +287,12 @@ def render(series: list[tuple[date, int]], start: date, end: date, theme: str, k
     parts.append(
         f'<polygon points="{x(start):.1f},{base:.1f} {line} {x(end):.1f},{base:.1f}" fill="{accent}" fill-opacity="0.12"/>'
     )
-    parts.append(f'<polyline points="{line}" fill="none" stroke="{accent}" stroke-width="2" stroke-linejoin="round"/>')
-    parts.append(f'<circle cx="{x(end):.1f}" cy="{y(total):.1f}" r="3.5" fill="{accent}"/>')
+    parts.append(
+        f'<polyline points="{line}" fill="none" stroke="{accent}" stroke-width="2" stroke-linejoin="round"/>'
+    )
+    parts.append(
+        f'<circle cx="{x(end):.1f}" cy="{y(total):.1f}" r="3.5" fill="{accent}"/>'
+    )
     parts.append("</svg>")
     return "\n".join(parts) + "\n"
 
@@ -220,7 +313,16 @@ def main() -> None:
         for theme in THEMES:
             path = args.out / f"{name}-{theme}.svg"
             path.write_text(render(series, start, end, theme, kind), encoding="utf-8")
-        print(f"{name}: {series[-1][1]:,} {kind} over {len(series)} days with changes, as of {end}")
+        print(
+            f"{name}: {series[-1][1]:,} {kind} over {len(series)} days with changes, as of {end}"
+        )
+    sources = downloads_by_source()
+    for theme in THEMES:
+        path = args.out / f"downloads-by-source-{theme}.svg"
+        path.write_text(render_sources(sources, end, theme), encoding="utf-8")
+    print(
+        "downloads-by-source: " + ", ".join(f"{label} {n:,}" for label, _, n in sources)
+    )
 
 
 if __name__ == "__main__":
