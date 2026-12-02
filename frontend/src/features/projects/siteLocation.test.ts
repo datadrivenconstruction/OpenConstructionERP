@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addressPatch, buildAddressPayload, isShortMapsLink, parseCoordinates, type SiteAddressFields } from './siteLocation';
+import { addressPatch, buildAddressPayload, formatCoordinates, formatPinText, isShortMapsLink, nudgePin, normalizePin, parseCoordinates, pinView, type SiteAddressFields } from './siteLocation';
 
 const empty: SiteAddressFields = {
   search: '',
@@ -98,5 +98,48 @@ describe('addressPatch', () => {
   it('drops the stale point when the text changed without a new point, keeping other keys', () => {
     const next = buildAddressPayload({ ...empty, street: '6545 W 400 N', city: 'Franklin', country: 'United States' });
     expect(addressPatch(stored, next)).toMatchObject({ street: '6545 W 400 N', lat: null, lng: null, state: 'IN' });
+  });
+});
+
+describe('map pin logic', () => {
+  it('marks a dragged point as a manual pin with address precision', () => {
+    const out = buildAddressPayload({ ...empty, lat: 1.5, lng: 2.5, pinned: true, precision: 'city' });
+    expect(out).toMatchObject({ lat: 1.5, lng: 2.5, coord_source: 'pin', location_precision: 'address' });
+  });
+
+  it('keeps suggestion source and precision when not pinned', () => {
+    const out = buildAddressPayload({ ...empty, lat: 1.5, lng: 2.5, precision: 'city' });
+    expect(out).toMatchObject({ coord_source: 'suggestion', location_precision: 'city' });
+  });
+
+  it('wraps longitude, clamps latitude and rounds to 6 decimals', () => {
+    expect(normalizePin(95, 190.1234567)).toEqual({ lat: 90, lng: -169.876543 });
+    expect(normalizePin(10, -190)).toEqual({ lat: 10, lng: 170 });
+    expect(normalizePin(NaN, 0)).toBeNull();
+  });
+
+  it('writes pin text that parses back to the same point', () => {
+    const pt = { lat: -33.8688, lng: 151.2093 };
+    expect(parseCoordinates(formatPinText(pt))).toEqual(pt);
+  });
+
+  it('shows hemispheres without any geocoder', () => {
+    expect(formatCoordinates({ lat: 39.6213, lng: -86.0577 })).toBe('39.621300° N, 86.057700° W');
+    expect(formatCoordinates({ lat: -1, lng: 2 })).toBe('1.000000° S, 2.000000° E');
+  });
+
+  it('opens on the pin or on the world', () => {
+    expect(pinView({ lat: 1, lng: 2 })).toEqual({ latitude: 1, longitude: 2, zoom: 15 });
+    expect(pinView(null).zoom).toBeLessThan(3);
+  });
+
+  it('nudges with arrow keys and ignores other keys', () => {
+    const pt = { lat: 10, lng: 10 };
+    const up = nudgePin(pt, 'ArrowUp', 15);
+    expect(up!.lat).toBeGreaterThan(10);
+    expect(up!.lng).toBe(10);
+    expect(nudgePin(pt, 'ArrowRight', 15)!.lng).toBeGreaterThan(10);
+    expect(nudgePin(pt, 'a', 15)).toBeNull();
+    expect(nudgePin(pt, 'ArrowUp', 15, true)!.lat - 10).toBeGreaterThan(up!.lat - 10);
   });
 });

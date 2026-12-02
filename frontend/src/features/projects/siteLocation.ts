@@ -100,6 +100,8 @@ export interface SiteAddressFields {
   lat: number | null;
   lng: number | null;
   precision: ProjectAddress['location_precision'] | null;
+  /** True when lat/lng were set by clicking or dragging the pin, not by a suggestion. */
+  pinned?: boolean;
 }
 
 /**
@@ -132,8 +134,8 @@ export function buildAddressPayload(f: SiteAddressFields): ProjectAddress | null
     postal_code: postal || null,
     lat: pt?.lat ?? null,
     lng: pt?.lng ?? null,
-    coord_source: picked ? 'suggestion' : pasted ? 'pin' : null,
-    location_precision: picked ? (f.precision ?? null) : pasted ? 'address' : (f.precision ?? null),
+    coord_source: picked ? (f.pinned ? 'pin' : 'suggestion') : pasted ? 'pin' : null,
+    location_precision: picked && !f.pinned ? (f.precision ?? null) : picked || pasted ? 'address' : (f.precision ?? null),
   };
 }
 
@@ -174,4 +176,43 @@ export function addressPatch(
     merged.coord_conflict = null;
   }
   return merged;
+}
+
+/** A point from the map (click, drag end or arrow nudge): longitude wrapped, latitude clamped, 6 decimals. */
+export function normalizePin(lat: number, lng: number): LatLng | null {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  const wrapped = ((((lng + 180) % 360) + 360) % 360) - 180;
+  const r = (v: number) => Math.round(v * 1e6) / 1e6;
+  return { lat: r(Math.max(-90, Math.min(90, lat))), lng: r(wrapped === -180 && lng > 0 ? 180 : wrapped) };
+}
+
+/** Text for the search box that parseCoordinates reads back: "39.621300, -86.057700". */
+export function formatPinText(pt: LatLng): string {
+  return `${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}`;
+}
+
+/** Offline readout of a point with hemispheres: "39.621300° N, 86.057700° W". */
+export function formatCoordinates(pt: LatLng): string {
+  const part = (v: number, pos: string, neg: string) => `${Math.abs(v).toFixed(6)}° ${v < 0 ? neg : pos}`;
+  return `${part(pt.lat, 'N', 'S')}, ${part(pt.lng, 'E', 'W')}`;
+}
+
+/** Where the picker map opens: on the pin when there is one, else on the whole world. */
+export function pinView(pt: LatLng | null): { latitude: number; longitude: number; zoom: number } {
+  return pt ? { latitude: pt.lat, longitude: pt.lng, zoom: 15 } : { latitude: 20, longitude: 0, zoom: 1.5 };
+}
+
+const ARROWS: Record<string, [number, number]> = {
+  ArrowUp: [1, 0],
+  ArrowDown: [-1, 0],
+  ArrowLeft: [0, -1],
+  ArrowRight: [0, 1],
+};
+
+/** Keyboard move of the pin by about a quarter of the visible span; null for other keys. */
+export function nudgePin(pt: LatLng, key: string, zoom: number, big = false): LatLng | null {
+  const dir = ARROWS[key];
+  if (!dir) return null;
+  const step = (180 / 2 ** zoom / 8) * (big ? 4 : 1);
+  return normalizePin(pt.lat + dir[0] * step, pt.lng + dir[1] * step);
 }

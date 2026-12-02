@@ -37,7 +37,8 @@ import { regionOptionLabel, type RegionOption } from './regionLabel';
 import { onlyChangedFields } from '@/shared/lib/apiHelpers';
 import { fmtFixed } from '@/shared/lib/formatters';
 import { PROJECT_LANGUAGES } from './projectLanguages';
-import { addressPatch, buildAddressPayload, isShortMapsLink, parseCoordinates } from './siteLocation';
+import { addressPatch, buildAddressPayload, formatPinText, isShortMapsLink, parseCoordinates } from './siteLocation';
+import { SitePinPicker } from './SitePinPicker';
 
 // English fallbacks for the computed `project_wizard.activity_opt.*` keys. The default used to be
 // the raw value, so until the key lands in a locale the screen shows the bare
@@ -554,10 +555,30 @@ export function CreateProjectModal({
   const [locationPrecision, setLocationPrecision] = useState<string | null>(null);
 
   // Typing over a picked suggestion drops its point; a new pick sets it again.
+  // A map pin survives plain text but gives way to pasted coordinates.
+  const [addressPinned, setAddressPinned] = useState(false);
   function onAddressSearchChange(value: string) {
     setAddressSearchQuery(value);
+    if (addressPinned && !parseCoordinates(value)) return;
     setAddressLat(null);
     setAddressLon(null);
+    setAddressPinned(false);
+  }
+
+  function onMapPin(pt: { lat: number; lng: number }) {
+    setAddressLat(pt.lat);
+    setAddressLon(pt.lng);
+    setAddressPinned(true);
+    if (!addressSearchQuery.trim() || parseCoordinates(addressSearchQuery)) {
+      setAddressSearchQuery(formatPinText(pt));
+    }
+  }
+
+  function onClearPin() {
+    setAddressLat(null);
+    setAddressLon(null);
+    setAddressPinned(false);
+    if (parseCoordinates(addressSearchQuery)) setAddressSearchQuery('');
   }
 
   function applyAutocompleteSelection(sel: AddressAutocompleteSelection) {
@@ -624,6 +645,7 @@ export function CreateProjectModal({
     // Keep the search field in sync with the picked display name so the
     // dropdown closes cleanly and the user sees what they accepted.
     setAddressSearchQuery(sel.display_name);
+    setAddressPinned(false);
   }
 
   // Quick-create extras — all optional Phase-12 expansion fields the
@@ -762,6 +784,7 @@ export function CreateProjectModal({
     setAddressPostal(addr?.postal_code ?? '');
     setAddressLat(typeof addr?.lat === 'number' ? addr.lat : null);
     setAddressLon(typeof addr?.lng === 'number' ? addr.lng : null);
+    setAddressPinned(addr?.coord_source === 'pin');
     setLocationPrecision(addr?.location_precision ?? null);
     if (editProfile) {
       setPreset(editProfile.profile.preset || 'custom');
@@ -912,6 +935,7 @@ export function CreateProjectModal({
         postal: addressPostal,
         lat: addressLat,
         lng: addressLon,
+        pinned: addressPinned,
         precision: locationPrecision as ProjectAddress['location_precision'] ?? null,
       });
 
@@ -1697,6 +1721,12 @@ export function CreateProjectModal({
                     ariaLabel={t('projects.address_search', { defaultValue: 'Search address' })}
                   />
                   <SiteSearchHint query={addressSearchQuery} />
+                <SitePinPicker
+                  pin={addressLat != null && addressLon != null ? { lat: addressLat, lng: addressLon } : null}
+                  onPin={onMapPin}
+                  onClear={onClearPin}
+                  defaultOpen={initialStep === 5}
+                />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <input type="text" value={addressStreet} onChange={(e) => setAddressStreet(e.target.value)} aria-label={t('projects.address_street', { defaultValue: 'Street & number' })} placeholder={t('projects.address_street', { defaultValue: 'Street & number' })} className="oe-input oe-input-lg" />
                     <input type="text" value={addressCity} onChange={(e) => setAddressCity(e.target.value)} aria-label={t('projects.address_city', { defaultValue: 'City' })} placeholder={t('projects.address_city', { defaultValue: 'City' })} className="oe-input oe-input-lg" />
@@ -2157,6 +2187,12 @@ export function CreateProjectModal({
                   ariaLabel={t('projects.address_search', { defaultValue: 'Search address' })}
                 />
                 <SiteSearchHint query={addressSearchQuery} />
+                <SitePinPicker
+                  pin={addressLat != null && addressLon != null ? { lat: addressLat, lng: addressLon } : null}
+                  onPin={onMapPin}
+                  onClear={onClearPin}
+                  defaultOpen={initialStep === 5}
+                />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input type="text" value={addressStreet} onChange={(e) => setAddressStreet(e.target.value)} placeholder={t('projects.address_street', { defaultValue: 'Street & number' })} className="oe-input oe-input-lg" />
                   <input type="text" value={addressCity} onChange={(e) => setAddressCity(e.target.value)} placeholder={t('projects.address_city', { defaultValue: 'City' })} className="oe-input oe-input-lg" />
