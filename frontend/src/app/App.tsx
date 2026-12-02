@@ -24,6 +24,7 @@ import { syncCustomUnitsFromServer } from '@/features/boq/boqHelpers';
 import { rulesTabFromParams } from '@/features/bim/quantityRuleLinks';
 import { NlRuleBuilderPanel } from '@/features/compliance';
 import { useModuleRouteElements } from '@/modules/ModuleRoutes';
+import { heavyLazy } from '@/shared/ui/DemoHeavyGate';
 import { DatabaseSetupPage } from '@/features/setup';
 import { ModuleVideosSlot } from '@/features/videos/ModuleVideosSlot';
 import { BrandLockup, SkeletonTable, ShortcutsDialog, CommandPalette, ToastContainer, GlobalTitleTooltip, DemoReadOnlyDialog, BackgroundInstallBanner, ErrorBoundary, NotFoundPage, ProductTour, OfflineBanner, DesktopPortBanner, PWAInstallPrompt } from '@/shared/ui';
@@ -72,7 +73,7 @@ const TakeoffPage = lazy(() =>
 const CadDataExplorerPage = lazy(() =>
   import('@/features/cad-explorer/CadDataExplorerPage').then((m) => ({ default: m.CadDataExplorerPage }))
 );
-const PointCloudPage = lazy(() =>
+const PointCloudPage = heavyLazy(() =>
   import('@/features/pointcloud/PointCloudPage').then((m) => ({ default: m.PointCloudPage }))
 );
 const PipelinesPage = lazy(() =>
@@ -181,7 +182,7 @@ const DeadlinesPage = lazy(() =>
   import('@/features/deadlines/DeadlinesPage').then((m) => ({ default: m.DeadlinesPage }))
 );
 const BcfPage = lazy(() => import('@/features/bcf/BcfPage').then((m) => ({ default: m.BcfPage })));
-const ModelReviewPage = lazy(() =>
+const ModelReviewPage = heavyLazy(() =>
   import('@/features/bim/ModelReviewPage').then((m) => ({ default: m.ModelReviewPage }))
 );
 const DrawingComparePage = lazy(() =>
@@ -411,7 +412,7 @@ const DwgTakeoffPage = lazy(() =>
 const AssetsPage = lazy(() =>
   import('@/features/bim/AssetsPage').then((m) => ({ default: m.AssetsPage }))
 );
-const BIMPage = lazy(() =>
+const BIMPage = heavyLazy(() =>
   import('@/features/bim/BIMPage').then((m) => ({ default: m.BIMPage }))
 );
 const BIMQuantityRulesPage = lazy(() =>
@@ -754,7 +755,7 @@ const RetrievalPage = lazy(() => import('@/features/retrieval').then((m) => ({ d
 // (Assembly Library was already eagerly imported by the assemblies feature
 // index in its Slice-1 PR). Pages are net-new so they pile on the end of
 // the lazy-import block to keep diffs surgical.
-const FederationWorkspacePage = lazy(() =>
+const FederationWorkspacePage = heavyLazy(() =>
   import('@/features/bim/FederationWorkspacePage').then((m) => ({ default: m.FederationWorkspacePage }))
 );
 const FederationsPage = lazy(() =>

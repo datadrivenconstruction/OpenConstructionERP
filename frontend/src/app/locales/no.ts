@@ -71842,6 +71842,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "{{pct}} % sikker",
     "site_notices.photo_draft.confirm": "Opprett utkast",
     "site_notices.photo_draft.created": "Utkast opprettet fra bildene",
+    "demo_heavy.title": "3D- og CAD-funksjoner er slått av i nettdemoen",
+    "demo_heavy.body": "Den offentlige demoen kjører på en liten delt server, derfor er 3D-modeller, designredigeringsprogrammet, punktskyer og CAD-konvertering slått av her. Installer OpenConstructionERP på din egen datamaskin (pip, Docker eller skrivebordsinstallasjonsprogrammet), så fungerer alt, også 3D.",
+    "demo_heavy.cta": "Installer lokalt",
   }
 } as { translation: Record<string, string> };
 

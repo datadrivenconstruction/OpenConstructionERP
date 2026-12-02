@@ -71839,6 +71839,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "{{pct}}% निश्चित",
     "site_notices.photo_draft.confirm": "मसौदा बनाएँ",
     "site_notices.photo_draft.created": "फ़ोटो से मसौदा बनाया गया",
+    "demo_heavy.title": "ऑनलाइन डेमो में 3D और CAD सुविधाएँ बंद हैं",
+    "demo_heavy.body": "सार्वजनिक डेमो एक छोटे साझा सर्वर पर चलता है, इसलिए यहाँ 3D मॉडल, डिज़ाइन एडिटर, पॉइंट क्लाउड और CAD रूपांतरण बंद हैं। OpenConstructionERP को अपने कंप्यूटर पर इंस्टॉल करें (pip, Docker या डेस्कटॉप इंस्टॉलर), और 3D सहित सब कुछ काम करेगा।",
+    "demo_heavy.cta": "स्थानीय रूप से इंस्टॉल करें",
   }
 } as { translation: Record<string, string> };
 

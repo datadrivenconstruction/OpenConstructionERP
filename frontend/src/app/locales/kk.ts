@@ -71797,6 +71797,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "Сенімділік {{pct}}%",
     "site_notices.photo_draft.confirm": "Жоба жасау",
     "site_notices.photo_draft.created": "Фото бойынша жоба жасалды",
+    "demo_heavy.title": "Онлайн-демода 3D және CAD мүмкіндіктері өшірулі",
+    "demo_heavy.body": "Жалпыға ортақ демо шағын ортақ серверде жұмыс істейді, сондықтан мұнда 3D модельдер, жобалау редакторы, нүктелер бұлты және CAD түрлендіру өшірілген. OpenConstructionERP-ті өз компьютеріңізге орнатыңыз (pip, Docker немесе жұмыс үстеліне арналған орнатқыш), сонда барлығы, соның ішінде 3D те жұмыс істейді.",
+    "demo_heavy.cta": "Жергілікті орнату",
   }
 } as { translation: Record<string, string> };
 

@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useDemoHeavy } from '@/shared/lib/demoHeavy';
 
 /* ── Props ──────────────────────────────────────────────────────────────── */
 
@@ -122,7 +123,14 @@ function loadModelScene(modelId: string): Promise<THREE.Group> {
 
 /* ── Component ──────────────────────────────────────────────────────────── */
 
-export function MiniGeometryPreview({
+/** Element thumbnail; nothing is fetched or rendered on the hosted demo. */
+export function MiniGeometryPreview(props: MiniGeometryPreviewProps) {
+  const heavy = useDemoHeavy();
+  if (heavy.pending || heavy.disabled) return null;
+  return <MiniGeometryPreviewInner {...props} />;
+}
+
+function MiniGeometryPreviewInner({
   modelId,
   elementIds,
   width = 200,

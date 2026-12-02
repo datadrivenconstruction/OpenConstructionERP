@@ -71846,6 +71846,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "{{pct}} % varma",
     "site_notices.photo_draft.confirm": "Luo luonnos",
     "site_notices.photo_draft.created": "Luonnos luotu valokuvista",
+    "demo_heavy.title": "3D- ja CAD-toiminnot ovat pois päältä verkkodemossa",
+    "demo_heavy.body": "Julkinen demo toimii pienellä jaetulla palvelimella, joten 3D-mallit, suunnitteluditori, pistepilvet ja CAD-muunnos on poistettu käytöstä. Asenna OpenConstructionERP omalle tietokoneellesi (pip, Docker tai työpöytäasennusohjelma), niin kaikki toimii, myös 3D.",
+    "demo_heavy.cta": "Asenna paikallisesti",
   }
 } as { translation: Record<string, string> };
 

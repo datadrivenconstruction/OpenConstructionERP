@@ -71796,6 +71796,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "اطمینان {{pct}}٪",
     "site_notices.photo_draft.confirm": "ایجاد پیش‌نویس",
     "site_notices.photo_draft.created": "پیش‌نویس از عکس‌ها ایجاد شد",
+    "demo_heavy.title": "قابلیت‌های سه‌بعدی و CAD در نسخه نمایشی آنلاین غیرفعال است",
+    "demo_heavy.body": "نسخه نمایشی عمومی روی یک سرور کوچک مشترک اجرا می‌شود، بنابراین مدل‌های سه‌بعدی، ویرایشگر طراحی، ابرهای نقطه و تبدیل CAD در اینجا غیرفعال‌اند. OpenConstructionERP را روی رایانه خود نصب کنید (pip، Docker یا نصب‌کننده دسکتاپ) تا همه‌چیز، از جمله سه‌بعدی، کار کند.",
+    "demo_heavy.cta": "نصب محلی",
   }
 } as { translation: Record<string, string> };
 

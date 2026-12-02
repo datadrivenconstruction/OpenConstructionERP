@@ -19,6 +19,7 @@ import { fetchRights } from './draftApi';
 import { fetchModel, generateModel, perFloor, rangeProblem, type ModelParam, type ModelValue } from './modelApi';
 import { noWorkerText, tr } from './BriefFields';
 import { ModelPreview, usePreview } from './ModelPreview';
+import { useDemoHeavy } from '@/shared/lib/demoHeavy';
 
 export const ACTIVE = ['queued', 'running'];
 const inputClass = (bad: boolean) => clsx(
@@ -101,8 +102,9 @@ export function useModelEditor(projectId: string) {
     ? Math.min(view.apartments_top ?? Infinity, 2 * Math.max(1, Math.floor(width / view.apartment_frontage)))
     : view?.max_units_per_floor ?? null;
   const tooMany = !!maxPerFloor && unitsPerFloor > maxPerFloor;
+  const heavy = useDemoHeavy();
   const preview = usePreview(projectId, view?.brief_version, draft,
-    !!view?.typology && Object.keys(problems).length === 0 && !tooMany);
+    !heavy.pending && !heavy.disabled && !!view?.typology && Object.keys(problems).length === 0 && !tooMany);
 
   const start = useMutation({
     mutationFn: () => generateModel(projectId, view!.brief_version, draft),

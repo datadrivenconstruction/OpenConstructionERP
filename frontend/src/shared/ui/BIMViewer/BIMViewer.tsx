@@ -108,6 +108,7 @@ import { useDisplayQuantity } from '@/shared/hooks/useDisplayQuantity';
 import { useIsTouch } from '@/shared/hooks/useIsTouch';
 import { fmtList, getIntlLocale } from '@/shared/lib/formatters';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
+import { HeavyGate } from '@/shared/ui/DemoHeavyGate';
 
 /**
  * One entry of the selection summary, rendered in the reader's language.
@@ -723,7 +724,16 @@ interface BuiltViewer {
   disposeNow: () => void;
 }
 
-export function BIMViewer({
+/** The 3D viewer; on the hosted demo the install notice stands in for it. */
+export function BIMViewer(props: BIMViewerProps) {
+  return (
+    <HeavyGate compact>
+      <BIMViewerInner {...props} />
+    </HeavyGate>
+  );
+}
+
+function BIMViewerInner({
   modelId,
   projectId,
   selectedElementIds,

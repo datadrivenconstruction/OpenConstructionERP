@@ -74801,6 +74801,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "Sûr à {{pct}} %",
     "site_notices.photo_draft.confirm": "Créer le brouillon",
     "site_notices.photo_draft.created": "Brouillon créé à partir des photos",
+    "demo_heavy.title": "Les fonctions 3D et CAO sont désactivées dans la démo en ligne",
+    "demo_heavy.body": "La démo publique tourne sur un petit serveur partagé : les modèles 3D, l'éditeur de conception, les nuages de points et la conversion CAO y sont donc désactivés. Installez OpenConstructionERP sur votre ordinateur (pip, Docker ou l'installateur de bureau) et tout fonctionne, y compris la 3D.",
+    "demo_heavy.cta": "Installer en local",
   }
 } as { translation: Record<string, string> };
 

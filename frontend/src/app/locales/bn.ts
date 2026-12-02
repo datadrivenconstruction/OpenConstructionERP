@@ -72106,6 +72106,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "{{pct}}% নিশ্চিত",
     "site_notices.photo_draft.confirm": "খসড়া তৈরি করুন",
     "site_notices.photo_draft.created": "ছবি থেকে খসড়া তৈরি হয়েছে",
+    "demo_heavy.title": "অনলাইন ডেমোতে 3D ও CAD ফিচার বন্ধ আছে",
+    "demo_heavy.body": "পাবলিক ডেমো একটি ছোট শেয়ার্ড সার্ভারে চলে, তাই এখানে 3D মডেল, ডিজাইন এডিটর, পয়েন্ট ক্লাউড ও CAD রূপান্তর বন্ধ রাখা হয়েছে। নিজের কম্পিউটারে OpenConstructionERP ইনস্টল করুন (pip, Docker বা ডেস্কটপ ইনস্টলার), তাহলে 3D সহ সবকিছু কাজ করবে।",
+    "demo_heavy.cta": "লোকালি ইনস্টল করুন",
   }
 } as { translation: Record<string, string> };
 

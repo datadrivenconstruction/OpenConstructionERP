@@ -21,6 +21,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Gauge, X, Download, ExternalLink, UploadCloud } from 'lucide-react';
 import { apiGet } from '@/shared/lib/api';
+import { useDemoHeavy } from '@/shared/lib/demoHeavy';
 import { markDemoReadOnly } from '@/stores/useDemoReadOnlyStore';
 import { useDismiss } from '@/shared/hooks/useDismiss';
 
@@ -40,6 +41,8 @@ export function DemoBanner() {
     retry: false,
     staleTime: Infinity,
   });
+  // Keeps the heavy-feature flag current for hover preload and background downloads.
+  useDemoHeavy();
   const demoMode = data?.demo_mode === true;
   const uploadsDisabled = data?.demo_uploads_disabled === true;
   const readOnly = data?.demo_read_only === true;

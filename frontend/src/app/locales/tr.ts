@@ -72717,6 +72717,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "%{{pct}} emin",
     "site_notices.photo_draft.confirm": "Taslak oluştur",
     "site_notices.photo_draft.created": "Fotoğraflardan taslak oluşturuldu",
+    "demo_heavy.title": "3D ve CAD özellikleri çevrimiçi demoda kapalı",
+    "demo_heavy.body": "Herkese açık demo küçük, paylaşılan bir sunucuda çalışır; bu yüzden 3D modeller, tasarım düzenleyici, nokta bulutları ve CAD dönüştürme burada kapalıdır. OpenConstructionERP'yi kendi bilgisayarınıza kurun (pip, Docker veya masaüstü yükleyici), 3D dahil her şey çalışır.",
+    "demo_heavy.cta": "Yerel olarak kur",
   }
 } as { translation: Record<string, string> };
 

@@ -9,6 +9,7 @@
  */
 
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { heavyLazy } from '@/shared/ui/DemoHeavyGate';
 import { DataPathsButton } from '@/shared/ui/DataPaths/DataPathsButton';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
@@ -32,8 +33,9 @@ interface DevelopmentSummary {
   name: string;
 }
 
-const CesiumViewer = lazy(() =>
+const CesiumViewer = heavyLazy(() =>
   import('./CesiumViewer').then((m) => ({ default: m.CesiumViewer })),
+  { compact: true },
 );
 
 // Shared with ``ProjectGeoPage`` so a single user preference covers

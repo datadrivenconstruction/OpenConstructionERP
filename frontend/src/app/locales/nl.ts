@@ -72723,6 +72723,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "{{pct}}% zeker",
     "site_notices.photo_draft.confirm": "Concept aanmaken",
     "site_notices.photo_draft.created": "Concept aangemaakt uit de foto's",
+    "demo_heavy.title": "3D- en CAD-functies staan uit in de online demo",
+    "demo_heavy.body": "De openbare demo draait op een kleine gedeelde server, daarom zijn 3D-modellen, de ontwerpeditor, puntenwolken en CAD-conversie hier uitgeschakeld. Installeer OpenConstructionERP op je eigen computer (pip, Docker of het desktopinstallatieprogramma) en alles werkt, ook 3D.",
+    "demo_heavy.cta": "Lokaal installeren",
   }
 } as { translation: Record<string, string> };
 

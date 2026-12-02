@@ -71792,6 +71792,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "{{pct}}% kindel",
     "site_notices.photo_draft.confirm": "Loo mustand",
     "site_notices.photo_draft.created": "Mustand loodi fotodest",
+    "demo_heavy.title": "3D- ja CAD-funktsioonid on veebidemos välja lülitatud",
+    "demo_heavy.body": "Avalik demo töötab väikesel jagatud serveril, seetõttu on 3D-mudelid, projekteerimisredaktor, punktipilved ja CAD-teisendus siin välja lülitatud. Paigaldage OpenConstructionERP oma arvutisse (pip, Docker või töölauapaigaldaja) ja kõik töötab, ka 3D.",
+    "demo_heavy.cta": "Paigalda kohalikult",
   }
 } as { translation: Record<string, string> };
 

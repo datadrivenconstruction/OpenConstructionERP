@@ -72221,6 +72221,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "Sigurnost {{pct}} %",
     "site_notices.photo_draft.confirm": "Izradi nacrt",
     "site_notices.photo_draft.created": "Nacrt izrađen iz fotografija",
+    "demo_heavy.title": "3D i CAD značajke isključene su u online demonstraciji",
+    "demo_heavy.body": "Javna demonstracija radi na malom dijeljenom poslužitelju, pa su ovdje isključeni 3D modeli, uređivač dizajna, oblaci točaka i CAD pretvorba. Instalirajte OpenConstructionERP na vlastito računalo (pip, Docker ili instalacijski program za radnu površinu) i sve radi, uključujući 3D.",
+    "demo_heavy.cta": "Instaliraj lokalno",
   }
 } as { translation: Record<string, string> };
 

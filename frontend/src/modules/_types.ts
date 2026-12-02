@@ -26,6 +26,8 @@ export interface ModuleRoute {
   title: string;
   /** React.lazy(() => import('./Page')) — loaded only when navigated to */
   component: LazyExoticComponent<ComponentType<unknown>>;
+  /** 3D/wasm page: replaced by the install notice on the hosted demo before its chunk loads. */
+  heavy?: boolean;
 }
 
 /* ── Sidebar navigation item ───────────────────────────────────────── */

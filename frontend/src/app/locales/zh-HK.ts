@@ -74452,6 +74452,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "置信度 {{pct}}%",
     "site_notices.photo_draft.confirm": "建立草稿",
     "site_notices.photo_draft.created": "已根據照片建立草稿",
+    "demo_heavy.title": "網上示範已關閉 3D 及 CAD 功能",
+    "demo_heavy.body": "公開示範運行於一部小型共用伺服器，因此這裏關閉了 3D 模型、設計編輯器、點雲及 CAD 轉換。在您自己的電腦安裝 OpenConstructionERP（pip、Docker 或桌面安裝程式），包括 3D 在內的所有功能均可使用。",
+    "demo_heavy.cta": "本機安裝",
   }
 } as { translation: Record<string, string> };
 

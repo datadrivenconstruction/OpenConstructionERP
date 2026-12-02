@@ -72220,6 +72220,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "Sigur {{pct}}%",
     "site_notices.photo_draft.confirm": "Creează ciorna",
     "site_notices.photo_draft.created": "Ciornă creată din fotografii",
+    "demo_heavy.title": "Funcțiile 3D și CAD sunt dezactivate în demo-ul online",
+    "demo_heavy.body": "Demo-ul public rulează pe un server mic, partajat, așa că modelele 3D, editorul de proiectare, norii de puncte și conversia CAD sunt dezactivate aici. Instalați OpenConstructionERP pe propriul computer (pip, Docker sau programul de instalare desktop) și totul funcționează, inclusiv 3D.",
+    "demo_heavy.cta": "Instalează local",
   }
 } as { translation: Record<string, string> };
 

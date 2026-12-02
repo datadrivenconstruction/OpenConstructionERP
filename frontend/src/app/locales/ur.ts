@@ -71802,6 +71802,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "{{pct}}% یقین",
     "site_notices.photo_draft.confirm": "مسودہ بنائیں",
     "site_notices.photo_draft.created": "تصاویر سے مسودہ بن گیا",
+    "demo_heavy.title": "آن لائن ڈیمو میں 3D اور CAD فیچرز بند ہیں",
+    "demo_heavy.body": "عوامی ڈیمو ایک چھوٹے مشترکہ سرور پر چلتا ہے، اس لیے یہاں 3D ماڈلز، ڈیزائن ایڈیٹر، پوائنٹ کلاؤڈز اور CAD کنورژن بند ہیں۔ OpenConstructionERP اپنے کمپیوٹر پر انسٹال کریں (pip، Docker یا ڈیسک ٹاپ انسٹالر) اور 3D سمیت سب کچھ کام کرے گا۔",
+    "demo_heavy.cta": "مقامی طور پر انسٹال کریں",
   }
 } as { translation: Record<string, string> };
 

@@ -74054,6 +74054,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "置信度 {{pct}}%",
     "site_notices.photo_draft.confirm": "创建草稿",
     "site_notices.photo_draft.created": "已根据照片创建草稿",
+    "demo_heavy.title": "在线演示中已关闭 3D 和 CAD 功能",
+    "demo_heavy.body": "公共演示运行在一台小型共享服务器上，因此这里关闭了 3D 模型、设计编辑器、点云和 CAD 转换。在您自己的电脑上安装 OpenConstructionERP（pip、Docker 或桌面安装程序），包括 3D 在内的所有功能都可使用。",
+    "demo_heavy.cta": "本地安装",
   }
 } as { translation: Record<string, string> };
 

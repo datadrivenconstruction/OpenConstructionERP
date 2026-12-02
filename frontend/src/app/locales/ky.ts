@@ -71953,6 +71953,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "Ишеним {{pct}}%",
     "site_notices.photo_draft.confirm": "Долбоор түзүү",
     "site_notices.photo_draft.created": "Сүрөттөр боюнча долбоор түзүлдү",
+    "demo_heavy.title": "Онлайн демодо 3D жана CAD функциялары өчүрүлгөн",
+    "demo_heavy.body": "Коомдук демо чакан жалпы серверде иштейт, ошондуктан бул жерде 3D моделдер, долбоорлоо редактору, чекиттер булуту жана CAD айландыруу өчүрүлгөн. OpenConstructionERPти өз компьютериңизге орнотуңуз (pip, Docker же иш тактасы үчүн орноткуч), ошондо баары, анын ичинде 3D да иштейт.",
+    "demo_heavy.cta": "Жергиликтүү орнотуу",
   }
 } as { translation: Record<string, string> };
 

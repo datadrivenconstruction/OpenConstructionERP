@@ -24,6 +24,7 @@
  */
 
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { heavyLazy } from '@/shared/ui/DemoHeavyGate';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
@@ -104,8 +105,9 @@ function readEngine(): GeoEngine {
   return '2d';
 }
 
-const CesiumViewer = lazy(() =>
+const CesiumViewer = heavyLazy(() =>
   import('./CesiumViewer').then((m) => ({ default: m.CesiumViewer })),
+  { compact: true },
 );
 
 // MapLibre is lazy-loaded too: keeping it off the page chunk means the

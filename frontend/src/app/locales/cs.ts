@@ -73201,6 +73201,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "Jistota {{pct}} %",
     "site_notices.photo_draft.confirm": "Vytvořit návrh",
     "site_notices.photo_draft.created": "Návrh vytvořen z fotografií",
+    "demo_heavy.title": "Funkce 3D a CAD jsou v online demu vypnuté",
+    "demo_heavy.body": "Veřejné demo běží na malém sdíleném serveru, proto jsou zde vypnuté 3D modely, návrhový editor, mračna bodů a převod CAD. Nainstalujte OpenConstructionERP na vlastní počítač (pip, Docker nebo desktopový instalátor) a vše, včetně 3D, funguje.",
+    "demo_heavy.cta": "Nainstalovat lokálně",
   }
 } as { translation: Record<string, string> };
 

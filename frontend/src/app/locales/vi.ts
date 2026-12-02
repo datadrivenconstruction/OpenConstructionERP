@@ -71569,6 +71569,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "Chắc chắn {{pct}}%",
     "site_notices.photo_draft.confirm": "Tạo bản nháp",
     "site_notices.photo_draft.created": "Đã tạo bản nháp từ ảnh",
+    "demo_heavy.title": "Tính năng 3D và CAD bị tắt trên bản demo trực tuyến",
+    "demo_heavy.body": "Bản demo công khai chạy trên một máy chủ dùng chung nhỏ, nên mô hình 3D, trình soạn thảo thiết kế, đám mây điểm và chuyển đổi CAD bị tắt tại đây. Hãy cài OpenConstructionERP trên máy tính của bạn (pip, Docker hoặc trình cài đặt cho máy tính) và mọi thứ, kể cả 3D, đều hoạt động.",
+    "demo_heavy.cta": "Cài đặt cục bộ",
   }
 } as { translation: Record<string, string> };
 

@@ -23,6 +23,7 @@
  */
 
 import { Fragment, useState, useMemo, useCallback, useEffect, lazy, Suspense, type ReactNode } from 'react';
+import { heavyLazy } from '@/shared/ui/DemoHeavyGate';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
@@ -78,7 +79,7 @@ import { getNumberLocale } from '@/stores/usePreferencesStore';
 
 // The federated 3D viewer pulls in Three.js, so it is code-split and only
 // fetched when a user actually opens the "3D" tab of a federation.
-const FederatedViewer = lazy(() => import('./FederatedViewer'));
+const FederatedViewer = heavyLazy(() => import('./FederatedViewer'), { compact: true });
 
 /* ── Types ─────────────────────────────────────────────────────────── */
 

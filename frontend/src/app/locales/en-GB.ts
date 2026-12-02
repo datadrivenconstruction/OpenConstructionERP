@@ -4681,6 +4681,9 @@ const resource = {
     "match.autoEstimate.type.material": "Materials",
     "match.autoEstimate.type.machinery": "Machinery",
     "match.autoEstimate.type.equipment": "Equipment",
+    "demo_heavy.title": "3D and CAD features are off on the online demo",
+    "demo_heavy.body": "The public demo runs on a small shared server, so 3D models, the design editor, point clouds and CAD conversion are switched off here. Install OpenConstructionERP on your own computer (pip, Docker or the desktop installer) and everything, including 3D, works.",
+    "demo_heavy.cta": "Install locally",
   }
 } as { translation: Record<string, string> };
 

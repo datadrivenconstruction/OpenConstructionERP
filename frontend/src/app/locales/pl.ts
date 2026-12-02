@@ -73462,6 +73462,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "Pewność {{pct}}%",
     "site_notices.photo_draft.confirm": "Utwórz projekt",
     "site_notices.photo_draft.created": "Utworzono projekt na podstawie zdjęć",
+    "demo_heavy.title": "Funkcje 3D i CAD są wyłączone w demo online",
+    "demo_heavy.body": "Publiczne demo działa na małym współdzielonym serwerze, dlatego modele 3D, edytor projektu, chmury punktów i konwersja CAD są tu wyłączone. Zainstaluj OpenConstructionERP na własnym komputerze (pip, Docker lub instalator desktopowy), a wszystko, łącznie z 3D, będzie działać.",
+    "demo_heavy.cta": "Zainstaluj lokalnie",
   }
 } as { translation: Record<string, string> };
 

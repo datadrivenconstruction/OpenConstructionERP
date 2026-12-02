@@ -72768,6 +72768,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "{{pct}}% ishonch",
     "site_notices.photo_draft.confirm": "Loyiha yaratish",
     "site_notices.photo_draft.created": "Fotosuratlardan loyiha yaratildi",
+    "demo_heavy.title": "Onlayn demoda 3D va CAD funksiyalari o'chirilgan",
+    "demo_heavy.body": "Ommaviy demo kichik umumiy serverda ishlaydi, shuning uchun bu yerda 3D modellar, loyihalash muharriri, nuqtalar buluti va CAD konvertatsiyasi o'chirilgan. OpenConstructionERP'ni o'z kompyuteringizga o'rnating (pip, Docker yoki ish stoli o'rnatuvchisi) va hammasi, jumladan 3D ham ishlaydi.",
+    "demo_heavy.cta": "Mahalliy o'rnatish",
   }
 } as { translation: Record<string, string> };
 

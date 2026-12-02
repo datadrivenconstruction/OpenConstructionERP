@@ -71560,6 +71560,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "Yakin {{pct}}%",
     "site_notices.photo_draft.confirm": "Buat draf",
     "site_notices.photo_draft.created": "Draf dibuat dari foto",
+    "demo_heavy.title": "Fitur 3D dan CAD dimatikan di demo online",
+    "demo_heavy.body": "Demo publik berjalan di server bersama yang kecil, sehingga model 3D, editor desain, point cloud, dan konversi CAD dimatikan di sini. Pasang OpenConstructionERP di komputer Anda sendiri (pip, Docker, atau penginstal desktop) dan semuanya berfungsi, termasuk 3D.",
+    "demo_heavy.cta": "Pasang secara lokal",
   }
 } as { translation: Record<string, string> };
 

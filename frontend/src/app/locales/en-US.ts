@@ -1751,6 +1751,9 @@ const resource = {
     "design.panel.none.procurement": "No bid package holds this selection.",
     "design.quick.subtitle": "Type, floor area and storeys give a first model, a priced breakdown and a schedule. Nothing is saved.",
     "design.quick.kpi.programme": "Schedule",
+    "demo_heavy.title": "3D and CAD features are off on the online demo",
+    "demo_heavy.body": "The public demo runs on a small shared server, so 3D models, the design editor, point clouds and CAD conversion are switched off here. Install OpenConstructionERP on your own computer (pip, Docker or the desktop installer) and everything, including 3D, works.",
+    "demo_heavy.cta": "Install locally",
   }
 } as { translation: Record<string, string> };
 

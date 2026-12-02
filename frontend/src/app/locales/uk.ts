@@ -74009,6 +74009,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "Впевненість {{pct}}%",
     "site_notices.photo_draft.confirm": "Створити чернетку",
     "site_notices.photo_draft.created": "Чернетку створено за фото",
+    "demo_heavy.title": "3D та CAD-функції вимкнено в онлайн-демо",
+    "demo_heavy.body": "Публічне демо працює на невеликому спільному сервері, тому 3D-моделі, редактор проєктування, хмари точок і конвертацію CAD тут вимкнено. Встановіть OpenConstructionERP на свій комп'ютер (pip, Docker або інсталятор для ПК) — і все, зокрема 3D, працюватиме.",
+    "demo_heavy.cta": "Встановити локально",
   }
 } as { translation: Record<string, string> };
 

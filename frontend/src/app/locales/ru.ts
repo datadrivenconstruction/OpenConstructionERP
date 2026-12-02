@@ -75165,6 +75165,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "Уверенность {{pct}}%",
     "site_notices.photo_draft.confirm": "Создать черновик",
     "site_notices.photo_draft.created": "Черновик предписания создан по фото",
+    "demo_heavy.title": "3D и CAD-функции отключены в онлайн-демо",
+    "demo_heavy.body": "Публичное демо работает на небольшом общем сервере, поэтому 3D-модели, редактор проектирования, облака точек и конвертация CAD здесь отключены. Установите OpenConstructionERP на свой компьютер (pip, Docker или установщик для ПК) — и всё, включая 3D, заработает.",
+    "demo_heavy.cta": "Установить локально",
   }
 } as { translation: Record<string, string> };
 

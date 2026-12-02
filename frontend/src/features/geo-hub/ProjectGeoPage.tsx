@@ -34,6 +34,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { heavyLazy } from '@/shared/ui/DemoHeavyGate';
 import { DataPathsButton } from '@/shared/ui/DataPaths/DataPathsButton';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -79,8 +80,9 @@ import { SurveysPanel } from './SurveysPanel';
 import { TilesetSidebar } from './TilesetSidebar';
 import type { GeoPinBundle, Tileset } from './types';
 
-const CesiumViewer = lazy(() =>
+const CesiumViewer = heavyLazy(() =>
   import('./CesiumViewer').then((m) => ({ default: m.CesiumViewer })),
+  { compact: true },
 );
 
 const MapLibreViewer = lazy(() =>

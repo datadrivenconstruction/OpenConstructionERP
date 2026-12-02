@@ -73093,6 +73093,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "確信度 {{pct}}%",
     "site_notices.photo_draft.confirm": "下書きを作成",
     "site_notices.photo_draft.created": "写真から下書きを作成しました",
+    "demo_heavy.title": "オンラインデモでは3DとCAD機能が無効です",
+    "demo_heavy.body": "公開デモは小規模な共有サーバーで動作しているため、3Dモデル、設計エディター、点群、CAD変換はここでは無効になっています。OpenConstructionERPをご自身のコンピューターにインストールすると（pip、Docker、またはデスクトップインストーラー）、3Dを含むすべての機能が使えます。",
+    "demo_heavy.cta": "ローカルにインストール",
   }
 } as { translation: Record<string, string> };
 

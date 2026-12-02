@@ -1,5 +1,6 @@
 // Design module (ERP side of the design editor link).
 import { lazy } from 'react';
+import { whenHeavyAllowed } from '@/shared/lib/demoHeavy';
 import { Boxes, Calculator, ClipboardCheck, DraftingCompass, LayoutList, PencilRuler } from 'lucide-react';
 import type { ModuleManifest } from '../_types';
 import { CONSENT_KEY } from './data/webEditor';
@@ -30,7 +31,7 @@ export const manifest: ModuleManifest = {
     { path: '/design/revisions', title: 'design.revisions.title', component: RevisionsPage },
     { path: '/design/acceptance', title: 'design.acceptance.title', component: AcceptancePage },
     { path: '/design/estimate', title: 'design.estimate.title', component: EstimatePage },
-    { path: '/design/editor', title: 'design.editor.title', component: EditorWorkspace },
+    { path: '/design/editor', title: 'design.editor.title', component: EditorWorkspace, heavy: true },
     { path: '/design/editor/desktop', title: 'design.editor.desktop_title', component: EditorLinkPage },
   ],
   // Own sidebar section "Design" (grp_design, core patch 0008), in the order a project is designed:
@@ -48,6 +49,6 @@ export const manifest: ModuleManifest = {
 // Someone who said yes to the design offer gets the editor loaded in idle time at start-up; nobody else downloads it.
 try {
   if (typeof window !== 'undefined' && window.localStorage.getItem(CONSENT_KEY) === 'yes') {
-    void import('./editorPayload').then((m) => m.startBackgroundLoad('yes'));
+    void whenHeavyAllowed().then(() => import('./editorPayload')).then((m) => m.startBackgroundLoad('yes'));
   }
 } catch { /* storage blocked: no background load */ }

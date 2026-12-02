@@ -73102,6 +73102,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "Sicuro al {{pct}}%",
     "site_notices.photo_draft.confirm": "Crea bozza",
     "site_notices.photo_draft.created": "Bozza creata dalle foto",
+    "demo_heavy.title": "Le funzioni 3D e CAD sono disattivate nella demo online",
+    "demo_heavy.body": "La demo pubblica gira su un piccolo server condiviso, quindi qui modelli 3D, editor di progettazione, nuvole di punti e conversione CAD sono disattivati. Installa OpenConstructionERP sul tuo computer (pip, Docker o il programma di installazione desktop) e funziona tutto, anche il 3D.",
+    "demo_heavy.cta": "Installa in locale",
   }
 } as { translation: Record<string, string> };
 

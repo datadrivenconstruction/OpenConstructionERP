@@ -71840,6 +71840,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "Сигурност {{pct}}%",
     "site_notices.photo_draft.confirm": "Създай проект",
     "site_notices.photo_draft.created": "Проектът е създаден от снимките",
+    "demo_heavy.title": "3D и CAD функциите са изключени в онлайн демото",
+    "demo_heavy.body": "Публичното демо работи на малък споделен сървър, затова 3D моделите, редакторът за проектиране, облаците от точки и CAD конвертирането са изключени тук. Инсталирайте OpenConstructionERP на своя компютър (pip, Docker или настолния инсталатор) и всичко, включително 3D, работи.",
+    "demo_heavy.cta": "Инсталиране локално",
   }
 } as { translation: Record<string, string> };
 

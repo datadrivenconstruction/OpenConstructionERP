@@ -71855,6 +71855,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "{{pct}}% итгэлтэй",
     "site_notices.photo_draft.confirm": "Төсөл үүсгэх",
     "site_notices.photo_draft.created": "Зургаас төсөл үүслээ",
+    "demo_heavy.title": "Онлайн демо дээр 3D болон CAD функцууд унтраалттай",
+    "demo_heavy.body": "Нийтийн демо жижиг дундын сервер дээр ажилладаг тул энд 3D загвар, зураг төслийн засварлагч, цэгэн үүл болон CAD хөрвүүлэлтийг унтраасан. OpenConstructionERP-г өөрийн компьютерт суулгавал (pip, Docker эсвэл ширээний суулгагч) 3D зэрэг бүх зүйл ажиллана.",
+    "demo_heavy.cta": "Дотооддоо суулгах",
   }
 } as { translation: Record<string, string> };
 

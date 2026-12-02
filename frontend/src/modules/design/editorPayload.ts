@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 import wasmUrl from './wasm/ddc_web.wasm?url';
 import { findPayload, scheduleBackgroundLoad, type Consent, type Payload } from './data/webEditor';
 import { installedManifestUrl } from './webEditorApi';
+import { heavyAllowedNow } from '@/shared/lib/demoHeavy';
 
 let found: Promise<Payload & { fallback?: string }> | null = null;
 let generation = 0;
@@ -33,5 +34,6 @@ export function usePayloadGeneration(): number {
 
 /** Called after the person says yes, on the editor page, and at start-up; does nothing without that yes. */
 export function startBackgroundLoad(consent?: Consent): Promise<void> | null {
+  if (!heavyAllowedNow()) return null;
   return scheduleBackgroundLoad({ payload: currentPayload, consent });
 }

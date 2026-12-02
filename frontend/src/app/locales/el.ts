@@ -71802,6 +71802,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "Βεβαιότητα {{pct}}%",
     "site_notices.photo_draft.confirm": "Δημιουργία σχεδίου",
     "site_notices.photo_draft.created": "Το σχέδιο δημιουργήθηκε από τις φωτογραφίες",
+    "demo_heavy.title": "Οι λειτουργίες 3D και CAD είναι απενεργοποιημένες στο online demo",
+    "demo_heavy.body": "Το δημόσιο demo τρέχει σε έναν μικρό κοινόχρηστο διακομιστή, γι' αυτό τα μοντέλα 3D, ο επεξεργαστής σχεδίασης, τα νέφη σημείων και η μετατροπή CAD είναι απενεργοποιημένα εδώ. Εγκαταστήστε το OpenConstructionERP στον υπολογιστή σας (pip, Docker ή το πρόγραμμα εγκατάστασης για υπολογιστή) και όλα λειτουργούν, μαζί και το 3D.",
+    "demo_heavy.cta": "Τοπική εγκατάσταση",
   }
 } as { translation: Record<string, string> };
 

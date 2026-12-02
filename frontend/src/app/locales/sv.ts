@@ -72457,6 +72457,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "{{pct}} % säker",
     "site_notices.photo_draft.confirm": "Skapa utkast",
     "site_notices.photo_draft.created": "Utkast skapat från fotona",
+    "demo_heavy.title": "3D- och CAD-funktioner är avstängda i onlinedemon",
+    "demo_heavy.body": "Den publika demon körs på en liten delad server, därför är 3D-modeller, designredigeraren, punktmoln och CAD-konvertering avstängda här. Installera OpenConstructionERP på din egen dator (pip, Docker eller skrivbordsinstallationsprogrammet) så fungerar allt, även 3D.",
+    "demo_heavy.cta": "Installera lokalt",
   }
 } as { translation: Record<string, string> };
 

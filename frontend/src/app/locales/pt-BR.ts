@@ -64597,6 +64597,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "{{pct}}% de certeza",
     "site_notices.photo_draft.confirm": "Criar rascunho",
     "site_notices.photo_draft.created": "Rascunho criado a partir das fotos",
+    "demo_heavy.title": "Os recursos 3D e CAD estão desativados na demo online",
+    "demo_heavy.body": "A demo pública roda em um servidor compartilhado pequeno, por isso modelos 3D, o editor de projeto, nuvens de pontos e a conversão CAD estão desativados aqui. Instale o OpenConstructionERP no seu computador (pip, Docker ou o instalador para desktop) e tudo funciona, inclusive o 3D.",
+    "demo_heavy.cta": "Instalar localmente",
     // --- /Draft lender preparation ---
   }
 } as { translation: Record<string, string> };

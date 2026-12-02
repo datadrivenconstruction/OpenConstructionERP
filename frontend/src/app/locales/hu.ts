@@ -74401,6 +74401,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "{{pct}}% biztos",
     "site_notices.photo_draft.confirm": "Tervezet létrehozása",
     "site_notices.photo_draft.created": "Tervezet létrehozva a fotókból",
+    "demo_heavy.title": "A 3D és CAD funkciók ki vannak kapcsolva az online demóban",
+    "demo_heavy.body": "A nyilvános demó egy kis megosztott szerveren fut, ezért itt a 3D modellek, a tervezőszerkesztő, a pontfelhők és a CAD-konvertálás ki vannak kapcsolva. Telepítse az OpenConstructionERP-t a saját gépére (pip, Docker vagy asztali telepítő), és minden működik, a 3D is.",
+    "demo_heavy.cta": "Telepítés helyben",
   }
 } as { translation: Record<string, string> };
 

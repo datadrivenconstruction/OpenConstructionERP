@@ -72182,6 +72182,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "ודאות {{pct}}%",
     "site_notices.photo_draft.confirm": "יצירת טיוטה",
     "site_notices.photo_draft.created": "הטיוטה נוצרה מהתמונות",
+    "demo_heavy.title": "תכונות תלת־ממד ו־CAD כבויות בהדגמה המקוונת",
+    "demo_heavy.body": "ההדגמה הציבורית רצה על שרת משותף קטן, ולכן מודלים בתלת־ממד, עורך התכנון, ענני נקודות והמרת CAD כבויים כאן. התקינו את OpenConstructionERP במחשב שלכם (pip, Docker או מתקין שולחני) והכול יעבוד, כולל תלת־ממד.",
+    "demo_heavy.cta": "התקנה מקומית",
   }
 } as { translation: Record<string, string> };
 

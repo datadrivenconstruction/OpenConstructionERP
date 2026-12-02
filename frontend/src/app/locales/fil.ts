@@ -71800,6 +71800,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "{{pct}}% sigurado",
     "site_notices.photo_draft.confirm": "Gumawa ng draft",
     "site_notices.photo_draft.created": "Nagawa ang draft mula sa mga larawan",
+    "demo_heavy.title": "Naka-off ang mga feature na 3D at CAD sa online demo",
+    "demo_heavy.body": "Tumatakbo ang pampublikong demo sa isang maliit na shared server, kaya naka-off dito ang mga 3D model, ang design editor, mga point cloud at ang CAD conversion. I-install ang OpenConstructionERP sa sarili mong computer (pip, Docker o ang desktop installer) at gagana ang lahat, kasama ang 3D.",
+    "demo_heavy.cta": "I-install nang lokal",
   }
 } as { translation: Record<string, string> };
 

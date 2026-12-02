@@ -72177,6 +72177,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "확신도 {{pct}}%",
     "site_notices.photo_draft.confirm": "초안 만들기",
     "site_notices.photo_draft.created": "사진으로 초안을 만들었습니다",
+    "demo_heavy.title": "온라인 데모에서는 3D 및 CAD 기능이 꺼져 있습니다",
+    "demo_heavy.body": "공개 데모는 작은 공유 서버에서 실행되므로 3D 모델, 설계 편집기, 포인트 클라우드, CAD 변환이 여기서는 꺼져 있습니다. OpenConstructionERP를 내 컴퓨터에 설치하면(pip, Docker 또는 데스크톱 설치 프로그램) 3D를 포함한 모든 기능이 작동합니다.",
+    "demo_heavy.cta": "로컬에 설치",
   }
 } as { translation: Record<string, string> };
 

@@ -71561,6 +71561,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "มั่นใจ {{pct}}%",
     "site_notices.photo_draft.confirm": "สร้างร่าง",
     "site_notices.photo_draft.created": "สร้างร่างจากรูปถ่ายแล้ว",
+    "demo_heavy.title": "ฟีเจอร์ 3D และ CAD ถูกปิดในเดโมออนไลน์",
+    "demo_heavy.body": "เดโมสาธารณะทำงานบนเซิร์ฟเวอร์ขนาดเล็กที่ใช้ร่วมกัน จึงปิดโมเดล 3D ตัวแก้ไขงานออกแบบ พอยต์คลาวด์ และการแปลง CAD ไว้ที่นี่ ติดตั้ง OpenConstructionERP บนคอมพิวเตอร์ของคุณ (pip, Docker หรือตัวติดตั้งเดสก์ท็อป) แล้วทุกอย่างรวมถึง 3D จะใช้งานได้",
+    "demo_heavy.cta": "ติดตั้งในเครื่อง",
   }
 } as { translation: Record<string, string> };
 

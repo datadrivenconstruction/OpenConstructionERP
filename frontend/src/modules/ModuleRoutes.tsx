@@ -14,6 +14,7 @@ import { useModuleStore } from '@/stores/useModuleStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { ModuleManifest, ModuleRoute } from './_types';
 import { Loader2 } from 'lucide-react';
+import { HeavyGate } from '@/shared/ui/DemoHeavyGate';
 
 /* ── Fallback spinner shown while a module chunk loads ─────────────── */
 
@@ -71,7 +72,13 @@ export function useModuleRouteElements({ Wrapper }: ModuleRoutesProps) {
               <ModuleLoading />
             ) : (
               <Suspense fallback={<ModuleLoading />}>
-                <route.component />
+                {route.heavy ? (
+                  <HeavyGate>
+                    <route.component />
+                  </HeavyGate>
+                ) : (
+                  <route.component />
+                )}
               </Suspense>
             )}
           </Wrapper>

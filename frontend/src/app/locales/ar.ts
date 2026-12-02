@@ -75094,6 +75094,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "ثقة {{pct}}%",
     "site_notices.photo_draft.confirm": "إنشاء مسودة",
     "site_notices.photo_draft.created": "تم إنشاء المسودة من الصور",
+    "demo_heavy.title": "ميزات ثلاثية الأبعاد و CAD معطّلة في العرض التجريبي عبر الإنترنت",
+    "demo_heavy.body": "يعمل العرض التجريبي العام على خادم مشترك صغير، لذلك تم إيقاف النماذج ثلاثية الأبعاد ومحرر التصميم وسحب النقاط وتحويل CAD هنا. ثبّت OpenConstructionERP على جهازك (pip أو Docker أو مثبّت سطح المكتب) وسيعمل كل شيء، بما في ذلك العرض ثلاثي الأبعاد.",
+    "demo_heavy.cta": "التثبيت محليًا",
   }
 } as { translation: Record<string, string> };
 
