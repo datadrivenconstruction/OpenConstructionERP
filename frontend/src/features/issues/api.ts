@@ -224,12 +224,14 @@ export const createIssueShare = (body: {
 }) => apiPost<IssueShareLink>('/v1/issues/share-links/', body);
 
 export const fetchIssueShares = (projectId: string) =>
-  apiGet<IssueShareLink[]>(`/v1/issues/share-links/?project_id=${encodeURIComponent(projectId)}`);
+  apiGet<{ items: IssueShareLink[] }>(`/v1/issues/share-links/?project_id=${encodeURIComponent(projectId)}`).then(
+    (r) => r.items,
+  );
 
 export const revokeIssueShare = (id: string) => apiDelete(`/v1/issues/share-links/${id}/`);
 
 export const fetchIssueShareEvents = (id: string) =>
-  apiGet<ShareLinkEvent[]>(`/v1/issues/share-links/${id}/events/`);
+  apiGet<{ items: ShareLinkEvent[] }>(`/v1/issues/share-links/${id}/events/`).then((r) => r.items);
 
 /* --- guest routes (public, no session) ------------------------------------ */
 

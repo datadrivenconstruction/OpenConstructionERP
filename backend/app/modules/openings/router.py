@@ -182,13 +182,20 @@ async def opening_stats(
     return OpeningStats(**await OpeningService(session).stats(project_id))
 
 
-@router.get("/register/", response_model=list[OpeningResponse], dependencies=_READ)
+@router.get("/register/", response_model=OpeningListResponse, dependencies=_READ)
 async def approved_register(
-    session: SessionDep, user_id: CurrentUserId, project_id: uuid.UUID = Query(...)
-) -> list[OpeningResponse]:
+    session: SessionDep,
+    user_id: CurrentUserId,
+    project_id: uuid.UUID = Query(...),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=500),
+) -> OpeningListResponse:
     """Approved, built and verified openings ordered by level, then host element."""
     await verify_project_access(project_id, user_id, session)
-    return [_out(r) for r in await OpeningService(session).approved_register(project_id)]
+    rows = await OpeningService(session).approved_register(project_id)
+    return OpeningListResponse(
+        items=[_out(r) for r in rows[offset : offset + limit]], total=len(rows), offset=offset, limit=limit
+    )
 
 
 async def _register_document(session: SessionDep, project_id: uuid.UUID, doc_locale: str):  # noqa: ANN202

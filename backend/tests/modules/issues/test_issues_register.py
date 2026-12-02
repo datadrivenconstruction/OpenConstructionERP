@@ -260,7 +260,7 @@ async def test_issue_set_share_view_only(client, admin_auth, project_id, seeded)
     # A document route never serves an issue-set token.
     assert (await client.get(f"/api/v1/documents/share-links/{token}/file/?password=s3cret!")).status_code == 404
     events = await client.get(f"/api/v1/issues/share-links/{link['id']}/events/", headers=h)
-    assert {"view", "denied"} <= {e["action"] for e in events.json()}
+    assert {"view", "denied"} <= {e["action"] for e in events.json()["items"]}
     assert (await client.delete(f"/api/v1/issues/share-links/{link['id']}/", headers=h)).status_code == 204
     gone = await client.post(f"/api/v1/issues/public/{token}/issues/", json={"password": "s3cret!"})
     assert gone.status_code == 404
@@ -288,11 +288,11 @@ async def test_guest_response_is_recorded_and_scoped(client, admin_auth, project
     )
     assert outside.status_code == 404, "an issue outside the shared set"
     team = await client.get(f"/api/v1/issues/guest-responses/?project_id={project_id}&issue_id={issue}", headers=h)
-    row = team.json()[0]
+    row = team.json()["items"][0]
     assert row["guest_email"] == "ann@ext.io" and row["guest_company"] == "Hardware Ltd"
     listed = (await client.get(f"/api/v1/issues/?project_id={project_id}&source=rfi", headers=h)).json()
     assert listed["items"][0]["guest_responses"] == 1
-    events = (await client.get(f"/api/v1/issues/share-links/{link['id']}/events/", headers=h)).json()
+    events = (await client.get(f"/api/v1/issues/share-links/{link['id']}/events/", headers=h)).json()["items"]
     respond = next(e for e in events if e["action"] == "respond")
     assert respond["guest_email"] == "ann@ext.io" and respond["target_id"] == issue
     ack = await client.post(f"/api/v1/issues/guest-responses/{row['id']}/acknowledge/", headers=h)
@@ -357,7 +357,7 @@ async def test_folder_share_serves_only_its_subtree(client, admin_auth, project_
     # The single-document routes refuse a folder token.
     assert (await client.post(f"/api/v1/documents/share-links/{token}/access/", json={})).status_code == 404
     events = await client.get(f"/api/v1/documents/share-links/by-id/{r.json()['id']}/events/", headers=h)
-    assert [e["action"] for e in events.json()] == ["view"]
+    assert [e["action"] for e in events.json()["items"]] == ["view"]
 
 
 def test_week_bounds_follow_the_country_preset() -> None:

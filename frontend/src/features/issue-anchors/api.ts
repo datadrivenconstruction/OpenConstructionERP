@@ -164,12 +164,13 @@ export interface RecordCandidate {
 }
 
 /** Existing records of a project to pin (searched by title). */
-export function searchRecords(projectId: string, opts: { kinds?: AnchorKind[]; q?: string } = {}): Promise<RecordCandidate[]> {
+export async function searchRecords(projectId: string, opts: { kinds?: AnchorKind[]; q?: string } = {}): Promise<RecordCandidate[]> {
   const params = new URLSearchParams();
   if (opts.kinds?.length) params.set('kinds', opts.kinds.join(','));
   if (opts.q?.trim()) params.set('q', opts.q.trim());
   const qs = params.toString();
-  return apiGet<RecordCandidate[]>(`${BASE}/projects/${projectId}/records${qs ? `?${qs}` : ''}`);
+  const page = await apiGet<{ items: RecordCandidate[] }>(`${BASE}/projects/${projectId}/records${qs ? `?${qs}` : ''}`);
+  return page.items;
 }
 
 /** Parse a `kind:id` pin reference from a deep link (`?pin=` / `?issue=`). */

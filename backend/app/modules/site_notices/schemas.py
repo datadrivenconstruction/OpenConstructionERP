@@ -265,3 +265,10 @@ class PhotoDraftConfirm(BaseModel):
     preset: str | None = Field(default=None, max_length=16)
     subject: str | None = Field(default=None, max_length=500)
     recipient_name: str | None = Field(default=None, max_length=255)
+
+
+class CandidateListResponse(BaseModel):
+    items: list[CandidateOut]
+    total: int
+    offset: int = 0
+    limit: int = 500

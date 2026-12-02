@@ -96,7 +96,7 @@ export const projectSkillsApi = {
   update: (id: string, draft: Partial<SkillDraft> & { change_note?: string }) =>
     apiPatch<ProjectSkill>(`${base}/${id}`, draft),
   remove: (id: string) => apiDelete(`${base}/${id}`),
-  versions: (id: string) => apiGet<SkillVersion[]>(`${base}/${id}/versions`),
+  versions: (id: string) => apiGet<{ items: SkillVersion[] }>(`${base}/${id}/versions`).then((r) => r.items),
   tryRule: (draft: Pick<SkillDraft, 'kind' | 'rule'>, sample: string, state?: string) =>
     apiPost<TryResult>(`${base}/try`, { skill: draft, sample, state: state || null }),
   context: (projectId: string, q: string) =>

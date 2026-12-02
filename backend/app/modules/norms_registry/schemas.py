@@ -373,3 +373,17 @@ class StatsOut(BaseModel):
     superseded: int
     links: int
     pending_drafts: int
+
+
+class DraftListResponse(BaseModel):
+    items: list[DraftOut]
+    total: int
+    offset: int = 0
+    limit: int = 500
+
+
+class LinkListResponse(BaseModel):
+    items: list[LinkOut]
+    total: int
+    offset: int = 0
+    limit: int = 500

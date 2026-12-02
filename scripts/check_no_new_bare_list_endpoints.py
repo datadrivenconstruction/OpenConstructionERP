@@ -208,6 +208,37 @@ CANNOT_TRUNCATE: frozenset[str] = frozenset(
         # a register of rows. A short answer would read as a cleaner catalogue
         # than the one stored, so an error would pass unseen.
         "equipment/rate_router.py::validate_catalogue",
+        # The widget type registry compiled into the release, each with the JSON
+        # schema of its config; the dashboard builder must offer every type.
+        "bi_dashboards/router.py::get_widget_types",
+        # The prebuilt dashboard templates shipped with the release, no query; a
+        # template cut from the picker could not be installed.
+        "bi_dashboards/router.py::get_dashboard_templates",
+        # ORG_ROLE_MATRIX, the fixed ISO 19650 party roles with their permissions;
+        # an invite form that misses a role could not assign it.
+        "cde/org_router.py::organisation_roles",
+        # The project's location tree: each row's code path and hierarchy need every
+        # ancestor, so a page would break paths and parent pickers.
+        "locations/router.py::list_locations",
+        # Location coding presets read from the shipped country data, no query; the
+        # picker must offer every convention.
+        "locations/router.py::list_presets",
+        # Reference counts per record kind, one row per kind of a closed
+        # vocabulary; a missing kind would read as no references, blocking a delete
+        # that should be refused.
+        "locations/router.py::location_references",
+        # Every clause of one document as a nested tree; cutting rows would orphan
+        # children and drop whole branches of the standard.
+        "norms_registry/router.py::clause_tree",
+        # Standard presets shipped as data files, no query; the install picker
+        # must list each one.
+        "norms_registry/router.py::list_presets",
+        # Opening schedule presets from the shipped country data, no query; the
+        # picker must offer each one.
+        "openings/router.py::presets",
+        # The saved-view picker of one project. The user chooses among every view
+        # they may use, so a short answer would hide a view that exists.
+        "issues/router.py::list_views",
     }
 )
 

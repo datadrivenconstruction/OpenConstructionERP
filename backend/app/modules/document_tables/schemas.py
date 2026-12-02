@@ -174,3 +174,17 @@ class PushResponse(BaseModel):
     created: int
     skipped: list[dict[str, Any]] = Field(default_factory=list)
     template_id: UUID | None = None
+
+
+class MappingTemplateListResponse(BaseModel):
+    items: list[MappingTemplateResponse]
+    total: int
+    offset: int = 0
+    limit: int = 500
+
+
+class TableSetListResponse(BaseModel):
+    items: list[TableSetSummary]
+    total: int
+    offset: int = 0
+    limit: int = 500

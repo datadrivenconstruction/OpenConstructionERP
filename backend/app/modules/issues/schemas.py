@@ -307,3 +307,24 @@ class GuestResponseInternalOut(GuestResponseOut):
 
 
 GuestIssueOut.model_rebuild()
+
+
+class ShareLinkListResponse(BaseModel):
+    items: list[ShareLinkOut]
+    total: int
+    offset: int = 0
+    limit: int = 500
+
+
+class ShareLinkEventListResponse(BaseModel):
+    items: list[ShareLinkEventOut]
+    total: int
+    offset: int = 0
+    limit: int = 500
+
+
+class GuestResponseListResponse(BaseModel):
+    items: list[GuestResponseInternalOut]
+    total: int
+    offset: int = 0
+    limit: int = 500

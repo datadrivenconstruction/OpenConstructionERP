@@ -244,3 +244,10 @@ class AnchorValidateRequest(BaseModel):
 
     project_id: str
     anchor: LocationAnchor
+
+
+class RecordCandidateListResponse(BaseModel):
+    items: list[RecordCandidate]
+    total: int
+    offset: int = 0
+    limit: int = 500

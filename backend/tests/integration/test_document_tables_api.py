@@ -245,8 +245,8 @@ async def test_round_trip(http_client: AsyncClient) -> None:
     assert float(by_ordinal["01.02"].unit_rate) == 1480.5
 
     templates = await http_client.get(f"{_BASE}/mappings/", params={"project_id": ids["project"]}, headers=auth)
-    assert [t["name"] for t in templates.json()] == ["Door schedule"]
-    assert templates.json()[0]["column_map"] == mapping
+    assert [t["name"] for t in templates.json()["items"]] == ["Door schedule"]
+    assert templates.json()["items"][0]["column_map"] == mapping
 
     # 4b. The same table into a requirement set and into a new draft requisition.
     from app.modules.procurement.models import MaterialRequisitionItem
@@ -292,7 +292,7 @@ async def test_round_trip(http_client: AsyncClient) -> None:
     procurement_templates = await http_client.get(
         f"{_BASE}/mappings/", params={"project_id": ids["project"], "target": "procurement"}, headers=auth
     )
-    assert [t["name"] for t in procurement_templates.json()] == ["Doors MR"]
+    assert [t["name"] for t in procurement_templates.json()["items"]] == ["Doors MR"]
 
     # 5. Model quantities, one table per category.
     body = {"project_id": ids["project"], "model_id": ids["model"]}

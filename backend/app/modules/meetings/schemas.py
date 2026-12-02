@@ -569,3 +569,17 @@ class MinutesDistributeResponse(BaseModel):
     minutes_id: UUID
     recipients: int = 0
     notified_user_ids: list[str] = Field(default_factory=list)
+
+
+class MeetingSeriesListResponse(BaseModel):
+    items: list[MeetingSeriesSummary]
+    total: int
+    offset: int = 0
+    limit: int = 500
+
+
+class MinutesRevisionListResponse(BaseModel):
+    items: list[MinutesRevisionResponse]
+    total: int
+    offset: int = 0
+    limit: int = 500

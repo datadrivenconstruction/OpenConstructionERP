@@ -341,3 +341,17 @@ class ZonePlanResponse(BaseModel):
     location_id: UUID | None = None
     period_label: str
     planned_pct: float
+
+
+class ZonePlanListResponse(BaseModel):
+    items: list[ZonePlanResponse]
+    total: int
+    offset: int = 0
+    limit: int = 500
+
+
+class ProgressEntryListResponse(BaseModel):
+    items: list[ProgressEntryResponse]
+    total: int
+    offset: int = 0
+    limit: int = 500

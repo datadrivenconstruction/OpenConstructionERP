@@ -82,7 +82,8 @@ export async function fetchMinutesIssuePreview(
 }
 
 export async function fetchMinutesRevisions(meetingId: string): Promise<MinutesRevision[]> {
-  return apiGet<MinutesRevision[]>(`/v1/meetings/${meetingId}/minutes/revisions/`);
+  const page = await apiGet<{ items: MinutesRevision[] }>(`/v1/meetings/${meetingId}/minutes/revisions/`);
+  return page.items;
 }
 
 export async function reviseMinutes(meetingId: string, changeSummary?: string): Promise<Minutes> {
@@ -105,7 +106,8 @@ export async function saveMinutesSettings(
 }
 
 export async function fetchMeetingSeries(projectId: string): Promise<MeetingSeriesSummary[]> {
-  return apiGet<MeetingSeriesSummary[]>(`/v1/meetings/series/?project_id=${projectId}`);
+  const page = await apiGet<{ items: MeetingSeriesSummary[] }>(`/v1/meetings/series/?project_id=${projectId}`);
+  return page.items;
 }
 
 /** Where the stored minutes document lives in the CDE. */

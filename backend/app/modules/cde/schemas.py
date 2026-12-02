@@ -580,3 +580,10 @@ class MyOrganisationResponse(BaseModel):
     organisation: OrganisationResponse | None = None
     bypass: bool = False
     can_manage: bool = False
+
+
+class OrganisationListResponse(BaseModel):
+    items: list[OrganisationResponse]
+    total: int
+    offset: int = 0
+    limit: int = 500

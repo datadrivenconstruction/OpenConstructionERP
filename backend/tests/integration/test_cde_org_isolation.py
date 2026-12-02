@@ -234,7 +234,7 @@ async def test_b_cannot_join_or_manage_a(client, world):
 async def test_org_listing_roles_and_mine(client, world):
     r = await client.get(f"/api/v1/cde/organisations/?project_id={world['pid']}", headers=world["c"])
     assert r.status_code == 200
-    by_code = {o["code"]: o for o in r.json()}
+    by_code = {o["code"]: o for o in r.json()["items"]}
     assert by_code["ORGA"]["container_count"] == 1 and len(by_code["ORGA"]["members"]) == 2
     r = await client.get("/api/v1/cde/organisations/roles/", headers=world["c"])
     assert {x["key"] for x in r.json()} == {"appointing_party", "lead_appointed_party", "appointed_party"}

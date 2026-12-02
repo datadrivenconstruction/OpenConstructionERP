@@ -26,6 +26,7 @@ from app.modules.cde.models import ProjectOrganisation
 from app.modules.cde.schemas import (
     MyOrganisationResponse,
     OrganisationInvite,
+    OrganisationListResponse,
     OrganisationMemberAdd,
     OrganisationResponse,
     OrganisationRoleEntry,
@@ -64,18 +65,21 @@ async def organisation_roles() -> list[OrganisationRoleEntry]:
     return [OrganisationRoleEntry(**r) for r in orgs.ORG_ROLE_MATRIX]
 
 
-@router.get("/", response_model=list[OrganisationResponse], dependencies=[READ])
+@router.get("/", response_model=OrganisationListResponse, dependencies=[READ])
 async def list_organisations(
     user_id: CurrentUserId,
     session: SessionDep,
     project_id: uuid.UUID = Query(...),
     include_removed: bool = Query(default=False),
-) -> list[OrganisationResponse]:
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=500),
+) -> OrganisationListResponse:
     await verify_project_access(project_id, user_id, session)
     counts = await orgs.container_counts(session, project_id)
     scheme = await orgs._project_scheme(session, project_id)
     rows = await orgs.list_orgs(session, project_id, live_only=not include_removed)
-    return [await _response(session, o, counts, scheme) for o in rows]
+    items = [await _response(session, o, counts, scheme) for o in rows[offset : offset + limit]]
+    return OrganisationListResponse(items=items, total=len(rows), offset=offset, limit=limit)
 
 
 @router.get("/mine/", response_model=MyOrganisationResponse, dependencies=[READ])

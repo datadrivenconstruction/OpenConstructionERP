@@ -40,9 +40,11 @@ from app.modules.document_tables.schemas import (
     ExportResponse,
     ExtractRequest,
     MappingTemplateCreate,
+    MappingTemplateListResponse,
     MappingTemplateResponse,
     PushRequest,
     PushResponse,
+    TableSetListResponse,
     TableSetResponse,
     TableSetSummary,
     VersionResponse,
@@ -148,18 +150,22 @@ async def build_bim_schedule(
 # ── Sets ────────────────────────────────────────────────────────────────
 
 
-@router.get("/sets/", response_model=list[TableSetSummary], dependencies=[_READ])
+@router.get("/sets/", response_model=TableSetListResponse, dependencies=[_READ])
 async def list_sets(
     session: SessionDep,
     user_id: CurrentUserId,
     project_id: uuid.UUID = Query(...),
     source_id: str | None = Query(default=None, max_length=64),
     schedule_document_id: uuid.UUID | None = Query(default=None),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=500),
     svc: DocumentTablesService = Depends(_service),
-) -> list[TableSetSummary]:
+) -> TableSetListResponse:
     await verify_project_access(project_id, user_id, session)
     rows = await svc.list(project_id, source_id=source_id, schedule_document_id=schedule_document_id)
-    return [_summary(r) for r in rows]
+    return TableSetListResponse(
+        items=[_summary(r) for r in rows[offset : offset + limit]], total=len(rows), offset=offset, limit=limit
+    )
 
 
 @router.get("/sets/{set_id}", response_model=TableSetResponse, dependencies=[_READ])
@@ -280,16 +286,24 @@ _TARGET_PERMISSION = {
 # ── Mapping templates ───────────────────────────────────────────────────
 
 
-@router.get("/mappings/", response_model=list[MappingTemplateResponse], dependencies=[_READ])
+@router.get("/mappings/", response_model=MappingTemplateListResponse, dependencies=[_READ])
 async def list_mappings(
     session: SessionDep,
     user_id: CurrentUserId,
     project_id: uuid.UUID = Query(...),
     target: str | None = Query(default=None, pattern=r"^(boq|requirements|procurement)$"),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=500),
     svc: DocumentTablesService = Depends(_service),
-) -> list[MappingTemplateResponse]:
+) -> MappingTemplateListResponse:
     await verify_project_access(project_id, user_id, session)
-    return [MappingTemplateResponse.model_validate(r) for r in await svc.list_templates(project_id, target)]
+    rows = await svc.list_templates(project_id, target)
+    return MappingTemplateListResponse(
+        items=[MappingTemplateResponse.model_validate(r) for r in rows[offset : offset + limit]],
+        total=len(rows),
+        offset=offset,
+        limit=limit,
+    )
 
 
 @router.post("/mappings/", response_model=MappingTemplateResponse, status_code=201, dependencies=[_CREATE])

@@ -388,9 +388,9 @@ async def test_pin_existing_record_and_unpin(db, events) -> None:
             f"/v1/issue-anchors/projects/{project_id}/records", params={"kinds": "rfi", "q": "slab"}
         )
         assert found.status_code == 200, found.text
-        assert [(c["id"], c["anchored"]) for c in found.json()] == [(str(rfi.id), False)]
+        assert [(c["id"], c["anchored"]) for c in found.json()["items"]] == [(str(rfi.id), False)]
         none = await client.get(f"/v1/issue-anchors/projects/{project_id}/records", params={"q": "nothing-like-it"})
-        assert none.json() == []
+        assert none.json()["items"] == []
         put = await client.put(
             f"/v1/issue-anchors/records/rfi/{rfi.id}",
             json={"sheet": {"document_id": str(doc.id), "page": 1, "x": 0.5, "y": 0.5}},
@@ -398,7 +398,7 @@ async def test_pin_existing_record_and_unpin(db, events) -> None:
         assert put.status_code == 200, put.text
         assert rfi.anchor_document_id == str(doc.id)
         again = await client.get(f"/v1/issue-anchors/projects/{project_id}/records", params={"kinds": "rfi"})
-        assert again.json()[0]["anchored"] is True
+        assert again.json()["items"][0]["anchored"] is True
         gone = await client.delete(f"/v1/issue-anchors/records/rfi/{rfi.id}")
         assert gone.status_code == 204
     assert rfi.anchor_document_id is None

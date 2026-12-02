@@ -907,3 +907,17 @@ class SignedLinkResponse(BaseModel):
     url: str
     expires_at: datetime
     one_time: bool
+
+
+class ShareLinkListResponse(BaseModel):
+    items: list[ShareLinkListItem]
+    total: int
+    offset: int = 0
+    limit: int = 500
+
+
+class ShareLinkEventListResponse(BaseModel):
+    items: list[ShareLinkEventItem]
+    total: int
+    offset: int = 0
+    limit: int = 500

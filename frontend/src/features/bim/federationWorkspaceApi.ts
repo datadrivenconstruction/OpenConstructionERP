@@ -68,14 +68,14 @@ export const federationWorkspaceApi = {
       `${BASE}/${id}/models/${modelId}/switch`,
       { target_model_id: targetModelId },
     ),
-  versions: (id: string) => apiGet<FederationVersionSummary[]>(`${BASE}/${id}/versions`),
+  versions: (id: string) => apiGet<{ items: FederationVersionSummary[] }>(`${BASE}/${id}/versions`).then((r) => r.items),
   version: (id: string, n: number) =>
     apiGet<FederationVersionDetail>(`${BASE}/${id}/versions/${n}`),
   saveVersion: (id: string, body: { label?: string; note?: string }) =>
     apiPost<FederationVersionSummary, typeof body>(`${BASE}/${id}/versions`, body),
   restoreVersion: (id: string, n: number) =>
     apiPost<unknown, Record<string, never>>(`${BASE}/${id}/versions/${n}/restore`, {}),
-  clashRuns: (id: string) => apiGet<FederationClashRun[]>(`${BASE}/${id}/clash-runs`),
+  clashRuns: (id: string) => apiGet<{ items: FederationClashRun[] }>(`${BASE}/${id}/clash-runs`).then((r) => r.items),
   runClash: (id: string, body: { name?: string; clash_type?: 'hard' | 'clearance' | 'both' }) =>
     apiPost<FederationClashRun, typeof body>(`${BASE}/${id}/clash-runs`, body),
 };

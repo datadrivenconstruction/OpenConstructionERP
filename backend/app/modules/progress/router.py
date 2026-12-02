@@ -28,6 +28,7 @@ from app.modules.progress.schemas import (
     ElementStatus,
     PositionProgressSummary,
     ProgressEntryCreate,
+    ProgressEntryListResponse,
     ProgressEntryResponse,
     ProgressPlanCreate,
     ProgressPlanResponse,
@@ -35,6 +36,7 @@ from app.modules.progress.schemas import (
     SCurveResponse,
     WritebackResponse,
     ZonePlanCreate,
+    ZonePlanListResponse,
     ZonePlanResponse,
     ZoneProgressMark,
     ZoneProgressMarkResponse,
@@ -333,18 +335,26 @@ async def zone_summary(
     return ZoneSummaryResponse(**await zones.summary(project_id, as_of=as_of, period=period))
 
 
-@router.get("/zones/entries", response_model=list[ProgressEntryResponse])
+@router.get("/zones/entries", response_model=ProgressEntryListResponse)
 async def zone_entries(
     user_id: CurrentUserId,
     session: SessionDep,
     project_id: uuid.UUID = Query(...),
     location_id: uuid.UUID = Query(...),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=500),
     _perm: None = Depends(RequirePermission("progress.read")),
     zones: ZoneProgressService = Depends(_zones),
-) -> list[ProgressEntryResponse]:
+) -> ProgressEntryListResponse:
     """Readings of one zone, newest first, with their photo evidence."""
     await verify_project_access(project_id, user_id, session)
-    return [_entry_to_response(e) for e in await zones.entries(project_id, location_id)]
+    entries = await zones.entries(project_id, location_id, limit=limit, offset=offset)
+    return ProgressEntryListResponse(
+        items=[_entry_to_response(e) for e in entries],
+        total=await zones.count_entries(project_id, location_id),
+        offset=offset,
+        limit=limit,
+    )
 
 
 @router.get("/zones/timeline", response_model=ZoneTimelineResponse)
@@ -411,23 +421,31 @@ async def upsert_zone_plan(
     )
 
 
-@router.get("/zones/plan", response_model=list[ZonePlanResponse])
+@router.get("/zones/plan", response_model=ZonePlanListResponse)
 async def list_zone_plan(
     user_id: CurrentUserId,
     session: SessionDep,
     project_id: uuid.UUID = Query(...),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=500),
     _perm: None = Depends(RequirePermission("progress.read")),
     zones: ZoneProgressService = Depends(_zones),
-) -> list[ZonePlanResponse]:
-    """Every zone plan point of the project."""
+) -> ZonePlanListResponse:
+    """Zone plan points of the project."""
     await verify_project_access(project_id, user_id, session)
-    return [
-        ZonePlanResponse(
-            id=r.id,
-            project_id=r.project_id,
-            location_id=r.location_id,
-            period_label=r.period_label,
-            planned_pct=float(r.planned_pct),
-        )
-        for r in await zones.list_plan(project_id)
-    ]
+    plan = await zones.list_plan(project_id)
+    return ZonePlanListResponse(
+        items=[
+            ZonePlanResponse(
+                id=r.id,
+                project_id=r.project_id,
+                location_id=r.location_id,
+                period_label=r.period_label,
+                planned_pct=float(r.planned_pct),
+            )
+            for r in plan[offset : offset + limit]
+        ],
+        total=len(plan),
+        offset=offset,
+        limit=limit,
+    )

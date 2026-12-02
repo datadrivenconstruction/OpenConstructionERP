@@ -40,7 +40,7 @@ from decimal import Decimal
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import publish_after_commit
@@ -802,14 +802,25 @@ class ZoneProgressService:
         )
         return list((await self.session.execute(stmt)).scalars().all())
 
-    async def entries(self, project_id: uuid.UUID, location_id: uuid.UUID, limit: int = 200) -> list[ProgressEntry]:
+    async def entries(
+        self, project_id: uuid.UUID, location_id: uuid.UUID, limit: int = 200, offset: int = 0
+    ) -> list[ProgressEntry]:
         stmt = (
             select(ProgressEntry)
             .where(ProgressEntry.project_id == project_id, ProgressEntry.location_id == location_id)
             .order_by(ProgressEntry.seq.desc())
+            .offset(offset)
             .limit(limit)
         )
         return list((await self.session.execute(stmt)).scalars().all())
+
+    async def count_entries(self, project_id: uuid.UUID, location_id: uuid.UUID) -> int:
+        stmt = (
+            select(func.count())
+            .select_from(ProgressEntry)
+            .where(ProgressEntry.project_id == project_id, ProgressEntry.location_id == location_id)
+        )
+        return int((await self.session.execute(stmt)).scalar_one())
 
 
 def _depth(by_id: dict[uuid.UUID, Any], loc: Any) -> int:

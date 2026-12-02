@@ -102,7 +102,7 @@ async def test_full_workflow_to_verified(client, admin_auth, project_id) -> None
     assert stats["verified"] >= 1
     assert stats["avg_approval_days"] is not None
 
-    register = (await client.get(f"{BASE}/register/", params={"project_id": project_id}, headers=h)).json()
+    register = (await client.get(f"{BASE}/register/", params={"project_id": project_id}, headers=h)).json()["items"]
     assert created["id"] in [r["id"] for r in register]
 
 

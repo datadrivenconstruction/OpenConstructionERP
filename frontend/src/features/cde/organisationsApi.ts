@@ -53,7 +53,8 @@ export interface OrganisationInvitePayload {
 const BASE = '/v1/cde/organisations';
 
 export const cdeOrgApi = {
-  list: (projectId: string) => apiGet<ProjectOrganisation[]>(`${BASE}/?project_id=${projectId}`),
+  list: (projectId: string) =>
+    apiGet<{ items: ProjectOrganisation[] }>(`${BASE}/?project_id=${projectId}`).then((r) => r.items),
   mine: (projectId: string) => apiGet<MyOrganisation>(`${BASE}/mine/?project_id=${projectId}`),
   roles: () => apiGet<OrgRoleEntry[]>(`${BASE}/roles/`),
   invite: (payload: OrganisationInvitePayload) => apiPost<ProjectOrganisation, OrganisationInvitePayload>(`${BASE}/`, payload),

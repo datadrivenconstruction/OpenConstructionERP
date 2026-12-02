@@ -32,6 +32,7 @@ from app.modules.project_skills.schemas import (
     SkillListResponse,
     SkillOut,
     SkillUpdate,
+    SkillVersionListResponse,
     SkillVersionOut,
     TrySkillRequest,
 )
@@ -184,14 +185,24 @@ async def delete_skill(skill_id: uuid.UUID, payload: CurrentUserPayload, session
 
 @router.get(
     "/{skill_id}/versions",
-    response_model=list[SkillVersionOut],
+    response_model=SkillVersionListResponse,
     dependencies=[Depends(RequirePermission("project_skills.read"))],
 )
 async def skill_versions(
-    skill_id: uuid.UUID, payload: CurrentUserPayload, session: SessionDep
-) -> list[SkillVersionOut]:
+    skill_id: uuid.UUID,
+    payload: CurrentUserPayload,
+    session: SessionDep,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=500),
+) -> SkillVersionListResponse:
     await _skill_in_reach(skill_id, payload, session)
-    return [SkillVersionOut.model_validate(v) for v in await ProjectSkillService(session).versions(skill_id)]
+    versions = await ProjectSkillService(session).versions(skill_id)
+    return SkillVersionListResponse(
+        items=[SkillVersionOut.model_validate(v) for v in versions[offset : offset + limit]],
+        total=len(versions),
+        offset=offset,
+        limit=limit,
+    )
 
 
 @router.post("/{skill_id}/try", dependencies=[Depends(RequirePermission("project_skills.read"))])

@@ -177,10 +177,11 @@ export const getNotice = (id: string): Promise<Notice> => apiGet(`${BASE}/${id}`
 export const noticeStats = (projectId?: string): Promise<NoticeStats> =>
   apiGet(`${BASE}/stats${projectId ? `?project_id=${projectId}` : ''}`);
 
-export function listCandidates(projectId: string, sourceType: RemarkSource, ids?: string[]): Promise<Candidate[]> {
+export async function listCandidates(projectId: string, sourceType: RemarkSource, ids?: string[]): Promise<Candidate[]> {
   const q = new URLSearchParams({ project_id: projectId, source_type: sourceType });
   if (ids && ids.length) q.set('ids', ids.join(','));
-  return apiGet(`${BASE}/candidates?${q.toString()}`);
+  const page = await apiGet<{ items: Candidate[] }>(`${BASE}/candidates?${q.toString()}`);
+  return page.items;
 }
 
 export const createNotice = (body: NoticeCreateBody): Promise<Notice> => apiPost(`${BASE}/`, body);

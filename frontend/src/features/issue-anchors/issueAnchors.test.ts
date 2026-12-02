@@ -69,7 +69,7 @@ describe('pinning an existing record', () => {
 
   it('searches candidates with kinds and a trimmed query', async () => {
     const api = await import('@/shared/lib/api');
-    const spy = vi.spyOn(api, 'apiGet').mockResolvedValue([]);
+    const spy = vi.spyOn(api, 'apiGet').mockResolvedValue({ items: [] });
     const { searchRecords } = await import('./api');
     await searchRecords('p1', { kinds: ['rfi', 'ncr'], q: '  slab ' });
     expect(spy).toHaveBeenCalledWith('/v1/issue-anchors/projects/p1/records?kinds=rfi%2Cncr&q=slab');

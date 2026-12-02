@@ -75,7 +75,9 @@ from app.modules.documents.schemas import (
     ShareLinkAccessResponse,
     ShareLinkCreate,
     ShareLinkEventItem,
+    ShareLinkEventListResponse,
     ShareLinkListItem,
+    ShareLinkListResponse,
     ShareLinkPublicInfo,
     ShareLinkResponse,
     SheetBulkUpdate,
@@ -1825,7 +1827,10 @@ async def access_share_link_endpoint(
     await record_event(session, link, "view", request=request, target_kind="document", target_id=str(doc.id))
     # A short signed link instead of the password riding along in a query string.
     signed = await signed_url(session, (KIND, doc.id), expires_in=600, audience="share_link")
-    return ShareLinkAccessResponse(download_url=signed.url, filename=doc.name)
+    # Downloads go through the share link's own route so each one lands in its audit log.
+    return ShareLinkAccessResponse(
+        download_url=f"/api/v1/documents/share-links/{token}/file/?sig={signed.token}", filename=doc.name
+    )
 
 
 @router.get(
@@ -1836,13 +1841,14 @@ async def serve_share_link_file(
     request: Request,
     session: SessionDep,
     password: str | None = Query(default=None),
+    sig: str | None = Query(default=None),
 ) -> FileResponse:
     """Stream the actual file bytes for a share link.
 
-    This is the URL we return from :func:`access_share_link_endpoint`.
-    Because share-link recipients are unauthenticated, we re-verify
-    the token + password here on every download rather than trusting
-    a short-lived signed URL.
+    :func:`access_share_link_endpoint` returns this URL with ``sig``, a short
+    signed grant minted after the password check, so no password rides in the
+    query string. Without ``sig`` the token + password are re-verified (and
+    the download counted) as before.
 
     Security: re-uses the same containment / symlink rules as the
     authenticated ``/{document_id}/download/`` route.
@@ -1850,7 +1856,12 @@ async def serve_share_link_file(
     from app.modules.documents.share_service import access_share_link, record_event
 
     _throttle_share_link(request, token)
-    link, doc = await access_share_link(session, token=token, password=password, request=request)
+    if sig is not None:
+        from app.modules.documents.share_service import open_signed_share
+
+        link, doc = await open_signed_share(session, token=token, sig=sig)
+    else:
+        link, doc = await access_share_link(session, token=token, password=password, request=request)
     await record_event(session, link, "download", request=request, target_kind="document", target_id=str(doc.id))
     return _shared_file_response(doc)
 
@@ -2047,13 +2058,15 @@ async def create_folder_share_link(
     return _link_to_response(link, _build_public_url(link.token))
 
 
-@router.get("/folders/{folder_id}/share-links/", response_model=list[ShareLinkListItem])
+@router.get("/folders/{folder_id}/share-links/", response_model=ShareLinkListResponse)
 async def list_folder_share_links(
     folder_id: uuid.UUID,
     user_id: CurrentUserId,
     session: SessionDep,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=500),
     _perm: None = Depends(RequirePermission("documents.read")),
-) -> list[ShareLinkListItem]:
+) -> ShareLinkListResponse:
     """Active links of one folder."""
     from sqlalchemy import select as _select
 
@@ -2065,27 +2078,44 @@ async def list_folder_share_links(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Folder not found")
     await verify_project_access(folder.project_id, user_id, session)
     rows = (
-        await session.execute(
-            _select(DocumentShareLink)
-            .where(DocumentShareLink.folder_id == folder_id, DocumentShareLink.revoked.is_(False))
-            .order_by(DocumentShareLink.created_at.desc())
+        (
+            await session.execute(
+                _select(DocumentShareLink)
+                .where(DocumentShareLink.folder_id == folder_id, DocumentShareLink.revoked.is_(False))
+                .order_by(DocumentShareLink.created_at.desc())
+            )
         )
-    ).scalars()
-    return [_link_list_item(link) for link in rows]
+        .scalars()
+        .all()
+    )
+    return ShareLinkListResponse(
+        items=[_link_list_item(link) for link in rows[offset : offset + limit]],
+        total=len(rows),
+        offset=offset,
+        limit=limit,
+    )
 
 
-@router.get("/share-links/by-id/{link_id}/events/", response_model=list[ShareLinkEventItem])
+@router.get("/share-links/by-id/{link_id}/events/", response_model=ShareLinkEventListResponse)
 async def list_share_link_events(
     link_id: uuid.UUID,
     user_id: CurrentUserId,
     session: SessionDep,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=500),
     _perm: None = Depends(RequirePermission("documents.read")),
-) -> list[ShareLinkEventItem]:
+) -> ShareLinkEventListResponse:
     """Audit log of any share link (views, downloads, guest replies, refused passwords, revocation)."""
     from app.modules.documents.share_service import list_link_events
 
     link = await _owned_link(session, link_id, user_id)
-    return [ShareLinkEventItem.model_validate(e) for e in await list_link_events(session, link.id)]
+    events = await list_link_events(session, link.id)
+    return ShareLinkEventListResponse(
+        items=[ShareLinkEventItem.model_validate(e) for e in events[offset : offset + limit]],
+        total=len(events),
+        offset=offset,
+        limit=limit,
+    )
 
 
 @router.delete("/share-links/by-id/{link_id}/", status_code=204)

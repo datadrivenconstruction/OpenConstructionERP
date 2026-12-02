@@ -220,9 +220,22 @@ async def test_access_with_right_password_returns_url_and_bumps_count(
     )
     assert resp.status_code == 200, resp.text
     body = resp.json()
-    assert body["download_url"], "download_url must be returned"
-    assert token in body["download_url"]
+    url = body["download_url"]
+    assert url.startswith(f"/api/v1/documents/share-links/{token}/file/?sig="), url
+    assert "letmein" not in url, "the password must not ride in the download URL"
     assert body["filename"] == "share_me.pdf"
+
+    # The signed URL streams the file and the download lands in the link's audit log.
+    dl = await client.get(url)
+    assert dl.status_code == 200, dl.text
+    events = await client.get(f"/api/v1/documents/share-links/by-id/{link_id}/events/", headers=auth_headers)
+    assert events.status_code == 200, events.text
+    kinds = [e["action"] for e in events.json()["items"]]
+    assert "download" in kinds and "view" in kinds, kinds
+
+    # A forged grant is refused.
+    bad = await client.get(f"/api/v1/documents/share-links/{token}/file/?sig=forged")
+    assert bad.status_code == 404
 
     # Hit it twice more — count must be 3 after.
     for _ in range(2):

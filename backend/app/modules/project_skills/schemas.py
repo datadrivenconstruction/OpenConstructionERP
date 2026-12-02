@@ -114,3 +114,10 @@ class TrySkillRequest(BaseModel):
     sample: str = Field(max_length=4000)
     state: str | None = Field(default=None, max_length=20)
     skill: dict[str, Any] | None = None
+
+
+class SkillVersionListResponse(BaseModel):
+    items: list[SkillVersionOut]
+    total: int
+    offset: int = 0
+    limit: int = 500

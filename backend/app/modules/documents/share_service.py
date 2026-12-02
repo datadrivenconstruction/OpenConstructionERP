@@ -266,6 +266,34 @@ async def access_share_link(
     return link, doc
 
 
+async def open_signed_share(session: AsyncSession, *, token: str, sig: str) -> tuple[DocumentShareLink, Document]:
+    """The active document link behind ``token`` plus its file, when ``sig`` is a live share grant for that file.
+
+    The unlock already counted this access, so the count is not bumped again.
+    """
+    from app.core.signed_urls import FileRef, InvalidLink, verify_token
+    from app.modules.documents.file_links import KIND
+    from app.modules.file_links.service import current_nonce
+
+    link = await _load_link_by_token(session, token)
+    if link is None or link.revoked or _is_expired(link) or link.scope != "document":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Share link not found")
+    try:
+        claims = verify_token(sig)
+    except InvalidLink as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Share link not found") from exc
+    ok = (
+        claims.audience == "share_link"
+        and claims.kind == KIND
+        and str(claims.id) == str(link.document_id)
+        and claims.nonce == await current_nonce(session, FileRef(claims.kind, claims.id))
+    )
+    if not ok:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Share link not found")
+    link.last_accessed_at = _now()
+    return link, await _load_document(session, link.document_id)
+
+
 async def open_link(
     session: AsyncSession,
     *,

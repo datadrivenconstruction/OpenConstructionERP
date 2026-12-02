@@ -14,7 +14,7 @@ import uuid
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.events import publish_after_commit
 from app.core.i18n import get_locale
@@ -32,6 +32,7 @@ from app.modules.issues.schemas import (
     GuestLinkInfo,
     GuestResponseCreate,
     GuestResponseInternalOut,
+    GuestResponseListResponse,
     GuestResponseOut,
     IssueFilters,
     IssueKpisResponse,
@@ -40,7 +41,9 @@ from app.modules.issues.schemas import (
     SavedViewCreate,
     SavedViewOut,
     SavedViewUpdate,
+    ShareLinkEventListResponse,
     ShareLinkEventOut,
+    ShareLinkListResponse,
     ShareLinkOut,
 )
 
@@ -292,13 +295,22 @@ async def create_issue_share(
 
 
 @router.get(
-    "/share-links/", response_model=list[ShareLinkOut], dependencies=[Depends(RequirePermission("issues.read"))]
+    "/share-links/", response_model=ShareLinkListResponse, dependencies=[Depends(RequirePermission("issues.read"))]
 )
-async def list_issue_shares(session: SessionDep, user_id: CurrentUserId, project_id: uuid.UUID = Query(...)) -> list:
+async def list_issue_shares(
+    session: SessionDep,
+    user_id: CurrentUserId,
+    project_id: uuid.UUID = Query(...),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=500),
+) -> ShareLinkListResponse:
     from app.modules.documents.share_service import list_links_for_project
 
     await verify_project_access(project_id, user_id, session)
-    return [_link_out(link) for link in await list_links_for_project(session, project_id, scope="issue_set")]
+    links = await list_links_for_project(session, project_id, scope="issue_set")
+    return ShareLinkListResponse(
+        items=[_link_out(link) for link in links[offset : offset + limit]], total=len(links), offset=offset, limit=limit
+    )
 
 
 @router.delete("/share-links/{link_id}/", status_code=204, dependencies=[Depends(RequirePermission("issues.share"))])
@@ -317,19 +329,31 @@ async def revoke_issue_share(link_id: uuid.UUID, request: Request, session: Sess
 
 @router.get(
     "/share-links/{link_id}/events/",
-    response_model=list[ShareLinkEventOut],
+    response_model=ShareLinkEventListResponse,
     dependencies=[Depends(RequirePermission("issues.read"))],
 )
-async def issue_share_events(link_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> list:
+async def issue_share_events(
+    link_id: uuid.UUID,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=500),
+) -> ShareLinkEventListResponse:
     from app.modules.documents.share_service import list_link_events
 
     link = await _issue_link(session, link_id, user_id)
-    return [ShareLinkEventOut.model_validate(e) for e in await list_link_events(session, link.id)]
+    events = await list_link_events(session, link.id)
+    return ShareLinkEventListResponse(
+        items=[ShareLinkEventOut.model_validate(e) for e in events[offset : offset + limit]],
+        total=len(events),
+        offset=offset,
+        limit=limit,
+    )
 
 
 @router.get(
     "/guest-responses/",
-    response_model=list[GuestResponseInternalOut],
+    response_model=GuestResponseListResponse,
     dependencies=[Depends(RequirePermission("issues.read"))],
 )
 async def list_guest_responses(
@@ -338,7 +362,9 @@ async def list_guest_responses(
     project_id: uuid.UUID = Query(...),
     issue_id: str | None = Query(default=None, max_length=80, description="'<source>:<id>'"),
     unacknowledged: bool = False,
-) -> list:
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=500),
+) -> GuestResponseListResponse:
     await verify_project_access(project_id, user_id, session)
     stmt = select(IssueGuestResponse).where(IssueGuestResponse.project_id == project_id)
     if issue_id and ":" in issue_id:
@@ -346,8 +372,13 @@ async def list_guest_responses(
         stmt = stmt.where(IssueGuestResponse.source == source, IssueGuestResponse.source_id == source_id)
     if unacknowledged:
         stmt = stmt.where(IssueGuestResponse.acknowledged.is_(False))
-    rows = (await session.execute(stmt.order_by(IssueGuestResponse.created_at.desc()).limit(500))).scalars()
-    return [GuestResponseInternalOut.model_validate(r) for r in rows]
+    total = (await session.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
+    rows = (
+        await session.execute(stmt.order_by(IssueGuestResponse.created_at.desc()).offset(offset).limit(limit))
+    ).scalars()
+    return GuestResponseListResponse(
+        items=[GuestResponseInternalOut.model_validate(r) for r in rows], total=total, offset=offset, limit=limit
+    )
 
 
 @router.post(

@@ -143,3 +143,10 @@ class FederationClashRunCreate(BaseModel):
     tolerance_m: float = Field(default=0.01, ge=0.0, le=10.0)
     clearance_m: float = Field(default=0.0, ge=0.0, le=50.0)
     ignore_same_model: bool = True
+
+
+class FederationVersionListResponse(BaseModel):
+    items: list[FederationVersionSummary]
+    total: int
+    offset: int = 0
+    limit: int = 500

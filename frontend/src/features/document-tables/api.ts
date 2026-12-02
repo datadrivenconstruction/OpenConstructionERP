@@ -127,9 +127,9 @@ async function postFile<T>(path: string, file: File, extra?: Record<string, stri
 
 export const documentTablesApi = {
   listSets: (projectId: string, sourceId: string) =>
-    apiGet<TableSetSummary[]>(
+    apiGet<{ items: TableSetSummary[] }>(
       `${BASE}/sets/?project_id=${encodeURIComponent(projectId)}&source_id=${encodeURIComponent(sourceId)}`,
-    ),
+    ).then((r) => r.items),
   getSet: (id: string) => apiGet<TableSet>(`${BASE}/sets/${id}`),
   extract: (documentId: string) => apiPost<TableSet>(`${BASE}/documents/${documentId}/extract/`, {}),
   bimSchedule: (projectId: string, modelId: string) =>
@@ -147,9 +147,9 @@ export const documentTablesApi = {
       notes ? { notes } : undefined,
     ),
   listMappings: (projectId: string, target: string) =>
-    apiGet<MappingTemplate[]>(
+    apiGet<{ items: MappingTemplate[] }>(
       `${BASE}/mappings/?project_id=${encodeURIComponent(projectId)}&target=${encodeURIComponent(target)}`,
-    ),
+    ).then((r) => r.items),
   push: (
     id: string,
     body: {

@@ -47,6 +47,7 @@ from app.modules.meetings.schemas import (
     MeetingCreate,
     MeetingResponse,
     MeetingSeriesCreate,
+    MeetingSeriesListResponse,
     MeetingSeriesResponse,
     MeetingSeriesSummary,
     MeetingStatsResponse,
@@ -56,6 +57,7 @@ from app.modules.meetings.schemas import (
     MinutesGenerateRequest,
     MinutesIssueRequest,
     MinutesResponse,
+    MinutesRevisionListResponse,
     MinutesRevisionResponse,
     MinutesSettings,
     MinutesUpdate,
@@ -1743,15 +1745,17 @@ async def preview_minutes_issue(
 
 @router.get(
     "/{meeting_id}/minutes/revisions/",
-    response_model=list[MinutesRevisionResponse],
+    response_model=MinutesRevisionListResponse,
     dependencies=[Depends(RequirePermission("meetings.read"))],
 )
 async def list_minutes_revisions(
     meeting_id: uuid.UUID,
     session: SessionDep,
     user_id: CurrentUserId = None,  # type: ignore[assignment]
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=500),
     service: MeetingService = Depends(_get_service),
-) -> list[MinutesRevisionResponse]:
+) -> MinutesRevisionListResponse:
     """Every revision of the minutes, newest first, with the stored CDE document of each."""
     from sqlalchemy import select
 
@@ -1759,7 +1763,8 @@ async def list_minutes_revisions(
 
     meeting = await service.get_meeting(meeting_id)
     await verify_project_access(meeting.project_id, str(user_id), session)
-    rows = await service.list_minutes_revisions(meeting_id)
+    all_rows = await service.list_minutes_revisions(meeting_id)
+    rows = all_rows[offset : offset + limit]
     rev_ids = [r.cde_revision_id for r in rows if r.cde_revision_id]
     codes: dict[uuid.UUID, str] = {}
     if rev_ids:
@@ -1767,10 +1772,17 @@ async def list_minutes_revisions(
             select(DocumentRevision.id, DocumentRevision.revision_code).where(DocumentRevision.id.in_(rev_ids))
         )
         codes = {i: c for i, c in found.all()}
-    return [
-        MinutesRevisionResponse.model_validate(r).model_copy(update={"cde_revision_code": codes.get(r.cde_revision_id)})
-        for r in rows
-    ]
+    return MinutesRevisionListResponse(
+        items=[
+            MinutesRevisionResponse.model_validate(r).model_copy(
+                update={"cde_revision_code": codes.get(r.cde_revision_id)}
+            )
+            for r in rows
+        ],
+        total=len(all_rows),
+        offset=offset,
+        limit=limit,
+    )
 
 
 @router.post(
@@ -1876,18 +1888,26 @@ async def put_minutes_settings(
 
 @router.get(
     "/series/",
-    response_model=list[MeetingSeriesSummary],
+    response_model=MeetingSeriesListResponse,
     dependencies=[Depends(RequirePermission("meetings.read"))],
 )
 async def list_meeting_series(
     project_id: uuid.UUID,
     session: SessionDep,
     user_id: CurrentUserId = None,  # type: ignore[assignment]
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=500),
     service: MeetingService = Depends(_get_service),
-) -> list[MeetingSeriesSummary]:
+) -> MeetingSeriesListResponse:
     """The meeting series register: each series with its meetings, next date and open actions."""
     await verify_project_access(project_id, str(user_id), session)
-    return [MeetingSeriesSummary.model_validate(r) for r in await service.list_series(project_id)]
+    series = await service.list_series(project_id)
+    return MeetingSeriesListResponse(
+        items=[MeetingSeriesSummary.model_validate(r) for r in series[offset : offset + limit]],
+        total=len(series),
+        offset=offset,
+        limit=limit,
+    )
 
 
 # ── PDF Export ───────────────────────────────────────────────────────────────

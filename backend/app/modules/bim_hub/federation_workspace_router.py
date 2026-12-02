@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep
 from app.modules.bim_hub.federation_workspace import FederationWorkspaceService
@@ -25,6 +25,7 @@ from app.modules.bim_hub.federation_workspace_schemas import (
     FederationUpdatesResponse,
     FederationVersionCreate,
     FederationVersionDetail,
+    FederationVersionListResponse,
     FederationVersionSummary,
 )
 from app.modules.bim_hub.schemas import FederationFullResponse, FederationModelResponse
@@ -76,14 +77,21 @@ async def autolink_federation_cde(
 
 @workspace_router.get(
     "/federations/{federation_id}/versions",
-    response_model=list[FederationVersionSummary],
+    response_model=FederationVersionListResponse,
     dependencies=[Depends(RequirePermission("bim.read"))],
 )
 async def list_federation_versions(
-    federation_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId
-) -> list[FederationVersionSummary]:
+    federation_id: uuid.UUID,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=500),
+) -> FederationVersionListResponse:
     svc = await _guard(session, federation_id, user_id)
-    return await svc.list_versions(federation_id)
+    versions = await svc.list_versions(federation_id)
+    return FederationVersionListResponse(
+        items=versions[offset : offset + limit], total=len(versions), offset=offset, limit=limit
+    )
 
 
 @workspace_router.post(
@@ -242,11 +250,16 @@ async def create_federation_clash_run(
     dependencies=[Depends(RequirePermission("clash.read"))],
 )
 async def list_federation_clash_runs(
-    federation_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId
-) -> list[dict]:
+    federation_id: uuid.UUID,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=500),
+) -> dict:
     """Clash runs launched from this federation, newest first."""
     from app.modules.clash.schemas import ClashRunListItem
 
     svc = await _guard(session, federation_id, user_id)
     runs = await svc.list_clash_runs(federation_id)
-    return [ClashRunListItem.model_validate(r).model_dump(mode="json") for r in runs]
+    items = [ClashRunListItem.model_validate(r).model_dump(mode="json") for r in runs[offset : offset + limit]]
+    return {"items": items, "total": len(runs), "offset": offset, "limit": limit}

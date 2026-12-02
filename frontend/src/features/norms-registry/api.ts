@@ -231,7 +231,7 @@ export const normsApi = {
     upload<ImportResult>(`${BASE}/import/pack-file`, file, document),
   importFile: (file: File, document: DocumentMeta) =>
     upload<ImportDraft>(`${BASE}/import/file`, file, document),
-  drafts: (status = 'pending') => apiGet<ImportDraft[]>(`${BASE}/drafts${query({ status })}`),
+  drafts: (status = 'pending') => apiGet<{ items: ImportDraft[] }>(`${BASE}/drafts${query({ status })}`).then((r) => r.items),
   reviewDraft: (id: string, decision: 'accepted' | 'rejected', document?: DocumentMeta & { clauses: object[] }) =>
     apiPost<ImportDraft>(`${BASE}/drafts/${id}/review`, { decision, document }),
   applicability: (projectId: string) => apiGet<Applicability>(`${BASE}/projects/${projectId}/applicability`),
@@ -239,7 +239,7 @@ export const normsApi = {
     apiPut<Applicability>(`${BASE}/projects/${projectId}/applicability`, { selections }),
   validation: (projectId: string) => apiGet<ValidationReport>(`${BASE}/projects/${projectId}/validation`),
   links: (params: { target_kind?: string; target_id?: string; project_id?: string }) =>
-    apiGet<ClauseLink[]>(`${BASE}/links${query(params)}`),
+    apiGet<{ items: ClauseLink[] }>(`${BASE}/links${query(params)}`).then((r) => r.items),
   createLink: (data: { clause_id: string; target_kind: string; target_id: string; project_id?: string | null }) =>
     apiPost<ClauseLink>(`${BASE}/links`, data),
   deleteLink: (id: string) => apiDelete(`${BASE}/links/${id}`),

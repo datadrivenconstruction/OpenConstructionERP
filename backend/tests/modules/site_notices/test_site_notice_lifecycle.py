@@ -205,7 +205,7 @@ async def test_candidates_from_punch_item(client, admin_auth, project_id):
         f"{BASE}candidates", params={"project_id": project_id, "source_type": "punch_item"}, headers=header
     )
     assert cands.status_code == 200
-    assert pid in {c["source_id"] for c in cands.json()}
+    assert pid in {c["source_id"] for c in cands.json()["items"]}
     notice = await _draft(
         client, header, project_id, kind="defect_notice", remarks=[{"source_type": "punch_item", "source_id": pid}]
     )

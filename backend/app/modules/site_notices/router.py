@@ -25,6 +25,7 @@ from app.modules.site_notices import norms
 from app.modules.site_notices.models import SiteNotice
 from app.modules.site_notices.photo_draft import PhotoDraftService
 from app.modules.site_notices.schemas import (
+    CandidateListResponse,
     CandidateOut,
     NoticeCreate,
     NoticeEscalate,
@@ -149,7 +150,7 @@ async def notice_stats(
 
 
 @router.get(
-    "/candidates", response_model=list[CandidateOut], dependencies=[Depends(RequirePermission("site_notices.read"))]
+    "/candidates", response_model=CandidateListResponse, dependencies=[Depends(RequirePermission("site_notices.read"))]
 )
 async def list_candidates(
     session: SessionDep,
@@ -157,13 +158,20 @@ async def list_candidates(
     project_id: uuid.UUID = Query(...),
     source_type: str = Query(..., max_length=40),
     ids: str | None = Query(default=None, max_length=10000, description="Comma-separated source ids"),
-) -> list[CandidateOut]:
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=500),
+) -> CandidateListResponse:
     """Remarks a notice can be drafted from: open records of a register, or exactly the ones named."""
     await verify_project_access(project_id, user_id, session)
     wanted = [i.strip() for i in ids.split(",") if i.strip()] if ids else None
     rows = await candidates(session, project_id, source_type, wanted)
     cited = await SiteNoticeService(session).notices_citing(project_id, source_type)
-    return [CandidateOut(**r, in_notices=cited.get(r["source_id"], [])) for r in rows]
+    return CandidateListResponse(
+        items=[CandidateOut(**r, in_notices=cited.get(r["source_id"], [])) for r in rows[offset : offset + limit]],
+        total=len(rows),
+        offset=offset,
+        limit=limit,
+    )
 
 
 @router.post(

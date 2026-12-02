@@ -29,10 +29,12 @@ from app.modules.norms_registry.schemas import (
     DocumentIn,
     DocumentOut,
     DocumentUpdate,
+    DraftListResponse,
     DraftOut,
     DraftReview,
     ImportResult,
     LinkIn,
+    LinkListResponse,
     LinkOut,
     PackIn,
     PresetOut,
@@ -302,13 +304,21 @@ async def import_file(
     return DraftOut.model_validate(draft)
 
 
-@router.get("/drafts", response_model=list[DraftOut])
+@router.get("/drafts", response_model=DraftListResponse)
 async def list_drafts(
     status: str | None = Query(default=None, max_length=20),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=200, ge=1, le=200),
     _perm: None = _read_perm(),
     svc: NormsRegistryService = Depends(_service),
-) -> list[DraftOut]:
-    return [DraftOut.model_validate(d) for d in await svc.list_drafts(status)]
+) -> DraftListResponse:
+    drafts = await svc.list_drafts(status)
+    return DraftListResponse(
+        items=[DraftOut.model_validate(d) for d in drafts[offset : offset + limit]],
+        total=len(drafts),
+        offset=offset,
+        limit=limit,
+    )
 
 
 @router.get("/drafts/{draft_id}", response_model=DraftOut)
@@ -381,7 +391,7 @@ async def validate_project(
 # ── clause links ───────────────────────────────────────────────────────────
 
 
-@router.get("/links", response_model=list[LinkOut])
+@router.get("/links", response_model=LinkListResponse)
 async def list_links(
     session: SessionDep,
     user_id: CurrentUserId,
@@ -389,19 +399,22 @@ async def list_links(
     target_id: uuid.UUID | None = Query(default=None),
     project_id: uuid.UUID | None = Query(default=None),
     clause_id: uuid.UUID | None = Query(default=None),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=500),
     _perm: None = _read_perm(),
     svc: NormsRegistryService = Depends(_service),
-) -> list[LinkOut]:
+) -> LinkListResponse:
     if project_id is not None:
         await verify_project_access(project_id, user_id, session)
     allowed = await accessible_project_ids(session, user_id)
-    return await svc.list_links(
+    links = await svc.list_links(
         target_kind=target_kind,
         target_id=target_id,
         project_id=project_id,
         clause_id=clause_id,
         project_ids=allowed,
     )
+    return LinkListResponse(items=links[offset : offset + limit], total=len(links), offset=offset, limit=limit)
 
 
 @router.post("/links", response_model=LinkOut, status_code=201)
