@@ -56,6 +56,7 @@ import { convertToBase } from '@/features/boq/boqHelpers';
 import { aiApi } from '@/features/ai/api';
 import { hasLlmKey } from '@/features/ai-estimator/useAiReadiness';
 import { Button } from '@/shared/ui/Button';
+import { AutoEstimatePanel } from './AutoEstimatePanel';
 import { Card } from '@/shared/ui/Card';
 import { BIMModelPicker } from '@/shared/ui/BIMModelPicker';
 import { DismissibleInfo, Breadcrumb, ModuleGuideButton } from '@/shared/ui';
@@ -1796,11 +1797,14 @@ export function MatchWizardFlow() {
 
               {/* ── 5. Grouping ─────────────────────────────────────── */}
               {stage === 'grouping' && sessionId && (
-                <GroupingPanel
-                  sessionId={sessionId}
-                  groupsQ={groupsQ}
-                  updateSessionM={updateSessionM}
-                />
+                <div className="space-y-4">
+                  <AutoEstimatePanel sessionId={sessionId} threshold={autoThreshold} />
+                  <GroupingPanel
+                    sessionId={sessionId}
+                    groupsQ={groupsQ}
+                    updateSessionM={updateSessionM}
+                  />
+                </div>
               )}
               {stage === 'grouping' && !sessionId && (
                 <div className="flex items-center gap-2 text-sm text-content-secondary">

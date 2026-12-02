@@ -424,6 +424,36 @@ export interface ApplyToBoqResponse {
   positions: ApplyPositionPreview[];
   grand_total: number;
   currency: string | null;
+  skipped?: ApplySkippedGroup[];
+}
+
+export interface ApplySkippedGroup {
+  group_key: string;
+  reason: string;
+}
+
+export interface AutoEstimateResponse {
+  boq_id: string | null;
+  groups_total: number;
+  groups_matched: number;
+  groups_confirmed: number;
+  groups_applied: number;
+  groups_needing_review: number;
+  positions_created: number;
+  coverage_pct: number;
+  currency: string | null;
+  grand_total: string | number;
+  resource_totals: Record<string, number>;
+  skipped: ApplySkippedGroup[];
+  error: string | null;
+}
+
+export interface AutoEstimateProgress {
+  status: 'idle' | 'running' | 'done' | 'error';
+  stage: 'idle' | 'init' | 'match' | 'confirm' | 'apply' | 'done' | 'error';
+  done: number;
+  total: number;
+  error: string | null;
 }
 
 export interface MatchTemplate {
@@ -770,6 +800,16 @@ export const matchElementsApi = {
         ...spec,
       }),
     }),
+
+  autoEstimate: (sessionId: string, spec: { threshold?: number; target_boq_id?: string } = {}) =>
+    call<AutoEstimateResponse>(`/sessions/${sessionId}/auto-estimate`, {
+      method: 'POST',
+      body: JSON.stringify(spec),
+      longRunning: true,
+    }),
+
+  autoEstimateProgress: (sessionId: string) =>
+    call<AutoEstimateProgress>(`/sessions/${sessionId}/auto-estimate/progress`),
 
   listAttributes: (sessionId: string) =>
     call<AttributeKey[]>(`/sessions/${sessionId}/attributes`),
