@@ -7,6 +7,7 @@ Tables:
     oe_cde_revision          - document revisions within containers
     oe_cde_state_transition  - audit log of every CDE state transition
     oe_cde_settings          - one-row-per-project CDE setup configuration
+    oe_cde_project_org       - organisations appointed on a project (ISO 19650 parties)
 """
 
 import uuid
@@ -68,6 +69,9 @@ class DocumentContainer(Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     security_classification: Mapped[str | None] = mapped_column(String(50), nullable=True)
     created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    # The task team that produces this container; WIP is visible to that organisation only.
+    # NULL keeps the container open to every project member, as before organisations existed.
+    owner_org_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
     metadata_: Mapped[dict] = mapped_column(  # type: ignore[assignment]
         "metadata",
         JSON,
@@ -269,3 +273,50 @@ class CdeNamingRule(Base):
 
     def __repr__(self) -> str:
         return f"<CdeNamingRule {self.project_id}:{self.scope_key} {self.mode}>"
+
+
+#: ISO 19650-2 parties an organisation can play on a project.
+ORG_ROLES: tuple[str, ...] = ("appointing_party", "lead_appointed_party", "appointed_party")
+ORG_STATUSES: tuple[str, ...] = ("invited", "active", "removed")
+
+
+class ProjectOrganisation(Base):
+    """An organisation taking part in a project, with its ISO 19650 party role.
+
+    Its people are the members of ``team_id`` (a teams-module team created for it), so
+    project access, team pickers and visibility grants keep working unchanged. ``code``
+    is the organisation's originator code: it feeds the naming mask and transmittals.
+    ``contact_id`` optionally points at the company record in contacts.
+    """
+
+    __tablename__ = "oe_cde_project_org"
+    __table_args__ = (UniqueConstraint("project_id", "code", name="uq_oe_cde_project_org_code"),)
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(),
+        ForeignKey("oe_projects_project.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    code: Mapped[str] = mapped_column(String(20), nullable=False)
+    role: Mapped[str] = mapped_column(String(30), nullable=False, default="appointed_party")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="invited", server_default="invited")
+    contact_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
+    team_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID(),
+        ForeignKey("oe_teams_team.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    lead_user_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
+    invited_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    metadata_: Mapped[dict] = mapped_column(  # type: ignore[assignment]
+        "metadata",
+        JSON,
+        nullable=False,
+        default=dict,
+        server_default="{}",
+    )
+
+    def __repr__(self) -> str:
+        return f"<ProjectOrganisation {self.code} {self.role} project={self.project_id}>"

@@ -153,6 +153,20 @@ async def get_naming_rules(
     )
 
 
+async def _with_orgs(session: AsyncSession, project_id: uuid.UUID, rules: NamingRules) -> NamingRules:
+    """The rules with the project organisations' originator codes (evaluation only, never stored)."""
+    from app.modules.cde.organisations import with_org_codes
+
+    return await with_org_codes(session, project_id, rules)
+
+
+async def effective_rules(
+    session: AsyncSession, project_id: uuid.UUID, folder_id: uuid.UUID | None = None
+) -> NamingRules:
+    """The mask a name is actually checked against here, organisation codes included."""
+    return await _with_orgs(session, project_id, await get_naming_rules(session, project_id, folder_id))
+
+
 # ── the checks behind core.cde_naming ────────────────────────────────────
 
 
@@ -164,7 +178,7 @@ async def evaluate(
     file_kind: str,
 ) -> dict[str, Any] | None:
     """The verdict on one file name, or ``None`` when no mask covers this kind of file here."""
-    rules = await get_naming_rules(session, project_id, folder_id)
+    rules = await _with_orgs(session, project_id, await get_naming_rules(session, project_id, folder_id))
     if not rules.covers(file_kind) or rules.scheme is None:
         return None
     result = check_name(rules.scheme, filename, has_extension=file_kind != "container")
@@ -507,7 +521,7 @@ async def try_name(
         parsed = _parse_scheme(scheme)
         mode, source = "test", "draft"
     else:
-        rules = await get_naming_rules(session, project_id, folder_id)
+        rules = await _with_orgs(session, project_id, await get_naming_rules(session, project_id, folder_id))
         if rules.scheme is None:
             return {"valid": True, "configured": False, "filename": name, "parts": [], "violations": []}
         parsed, mode, source = rules.scheme, rules.mode, rules.source
@@ -555,7 +569,7 @@ async def check_project(session: AsyncSession, project_id: uuid.UUID) -> dict[st
     for item in await _named_files(session, project_id):
         folder = item["folder_id"]
         if folder not in cache:
-            cache[folder] = await get_naming_rules(session, project_id, folder)
+            cache[folder] = await _with_orgs(session, project_id, await get_naming_rules(session, project_id, folder))
         rules = cache[folder]
         if not rules.covers(item["kind"]) or rules.scheme is None or not item["name"]:
             continue
@@ -580,7 +594,14 @@ async def check_project(session: AsyncSession, project_id: uuid.UUID) -> dict[st
         "valid": valid,
         "compliance": round(valid / len(files), 4) if files else 1.0,
         "files": files,
+        "originator_mismatches": await _originator_mismatches(session, project_id),
     }
+
+
+async def _originator_mismatches(session: AsyncSession, project_id: uuid.UUID) -> list[dict[str, Any]]:
+    from app.modules.cde.organisations import originator_mismatches
+
+    return await originator_mismatches(session, project_id)
 
 
 __all__ = [

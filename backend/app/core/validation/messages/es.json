@@ -3065,6 +3065,10 @@
     "mask_configured": {
       "fail": "El proyecto no tiene máscara de nombres de documentos, por lo que no se comprueban los nombres.",
       "suggestion": "Elija una plantilla en los ajustes del CDE y ponga el modo en avisar o bloquear."
+    },
+    "originator_matches_org": {
+      "fail": "El contenedor {name} tiene el código de originador {originator}, pero pertenece a la organización {org_code}.",
+      "suggestion": "Use el código de la organización propietaria como originador o asigne el contenedor a la organización correcta."
     }
   },
   "project_skills": {

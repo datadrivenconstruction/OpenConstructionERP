@@ -70,7 +70,7 @@ async def effective_naming(
     folder_id: uuid.UUID | None = Query(default=None),
 ) -> dict[str, Any]:
     await verify_project_access(project_id, user_id, session)
-    return (await svc.get_naming_rules(session, project_id, folder_id)).as_dict()
+    return (await svc.effective_rules(session, project_id, folder_id)).as_dict()
 
 
 @router.get("/folders/", dependencies=[READ])

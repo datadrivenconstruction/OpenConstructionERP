@@ -3065,6 +3065,10 @@
     "mask_configured": {
       "fail": "The project has no document naming mask, so file names are not checked.",
       "suggestion": "Pick a naming preset in the CDE settings and set the mode to warn or block."
+    },
+    "originator_matches_org": {
+      "fail": "Container {name} has originator code {originator}, but it is owned by organisation {org_code}.",
+      "suggestion": "Set the originator field to the owning organisation's code, or move the container to the right organisation."
     }
   },
   "project_skills": {

@@ -3065,6 +3065,10 @@
     "mask_configured": {
       "fail": "Das Projekt hat keinen Namensschlüssel für Dokumente, Dateinamen werden nicht geprüft.",
       "suggestion": "Wählen Sie in den CDE-Einstellungen eine Vorlage und stellen Sie den Modus auf Warnen oder Sperren."
+    },
+    "originator_matches_org": {
+      "fail": "Container {name} hat den Urheberschlüssel {originator}, gehört aber der Organisation {org_code}.",
+      "suggestion": "Setzen Sie den Urheberschlüssel auf den Code der besitzenden Organisation oder ordnen Sie den Container der richtigen Organisation zu."
     }
   },
   "project_skills": {

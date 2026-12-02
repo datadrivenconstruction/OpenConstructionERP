@@ -71,6 +71,9 @@ class Document(Base):
         nullable=True,
         default=None,
     )  # wip / shared / published / archived
+    # CDE project organisation (task team) that owns this file; while the file is WIP only
+    # that organisation sees it. Soft reference so documents stays independent of cde.
+    owner_org_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
     suitability_code: Mapped[str | None] = mapped_column(
         String(10),
         nullable=True,

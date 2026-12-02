@@ -28,6 +28,12 @@ from app.dependencies import (
     SessionDep,
     verify_project_access,
 )
+from app.modules.cde.organisations import (
+    assert_container_visible,
+    container_visible,
+    org_scope,
+    orgs_by_id,
+)
 from app.modules.cde.roles import (
     CDE_STATE_ORDER,
     FUNCTIONAL_ROLES,
@@ -66,6 +72,29 @@ def _get_service(session: SessionDep) -> CDEService:
     return CDEService(session)
 
 
+async def _visible_container(
+    service: CDEService, container_id: uuid.UUID, user_id: str | None, session: SessionDep
+) -> object:
+    """Load a container the caller may see: project access, then organisation WIP isolation (404)."""
+    container = await service.get_container(container_id)
+    await verify_project_access(container.project_id, user_id, session)
+    await assert_container_visible(session, container, user_id)
+    return container
+
+
+async def _with_orgs(session: SessionDep, containers: list) -> list[ContainerResponse]:
+    """Responses carrying the owning organisation badge."""
+    owners = await orgs_by_id(session, {c.owner_org_id for c in containers if c.owner_org_id})
+    out = []
+    for c in containers:
+        resp = _container_to_response(c)
+        org = owners.get(c.owner_org_id) if c.owner_org_id else None
+        if org is not None:
+            resp.owner_org_code, resp.owner_org_name = org.code, org.name
+        out.append(resp)
+    return out
+
+
 def _container_to_response(container: object) -> ContainerResponse:
     """Build a ContainerResponse from a DocumentContainer ORM object."""
     return ContainerResponse(
@@ -89,6 +118,7 @@ def _container_to_response(container: object) -> ContainerResponse:
         description=container.description,  # type: ignore[attr-defined]
         security_classification=container.security_classification,  # type: ignore[attr-defined]
         created_by=container.created_by,  # type: ignore[attr-defined]
+        owner_org_id=getattr(container, "owner_org_id", None),
         metadata=getattr(container, "metadata_", {}),
         created_at=container.created_at,  # type: ignore[attr-defined]
         updated_at=container.updated_at,  # type: ignore[attr-defined]
@@ -200,7 +230,7 @@ async def cde_stats(
     and count of containers with at least one revision.
     """
     await verify_project_access(project_id, user_id, session)
-    return await service.get_stats(project_id)
+    return await service.get_stats(project_id, visible=container_visible(await org_scope(session, project_id, user_id)))
 
 
 # ── Go-live readiness ─────────────────────────────────────────────────────────
@@ -412,8 +442,9 @@ async def list_containers(
         limit=limit,
         cde_state=cde_state,
         discipline_code=discipline,
+        visible=container_visible(await org_scope(session, project_id, user_id)),
     )
-    return [_container_to_response(c) for c in containers]
+    return await _with_orgs(session, containers)
 
 
 # ── Container Create ──────────────────────────────────────────────────────────
@@ -468,7 +499,7 @@ async def create_container(
             status_code=_status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=detail,
         ) from exc
-    return _container_to_response(container)
+    return (await _with_orgs(session, [container]))[0]
 
 
 # ── Container Get ─────────────────────────────────────────────────────────────
@@ -486,9 +517,8 @@ async def get_container(
     service: CDEService = Depends(_get_service),
 ) -> ContainerResponse:
     """Get a single document container."""
-    container = await service.get_container(container_id)
-    await verify_project_access(container.project_id, user_id, session)
-    return _container_to_response(container)
+    container = await _visible_container(service, container_id, user_id, session)
+    return (await _with_orgs(session, [container]))[0]
 
 
 # ── Container Update ──────────────────────────────────────────────────────────
@@ -507,10 +537,9 @@ async def update_container(
     service: CDEService = Depends(_get_service),
 ) -> ContainerResponse:
     """Update a document container."""
-    existing = await service.get_container(container_id)
-    await verify_project_access(existing.project_id, user_id, session)
+    existing = await _visible_container(service, container_id, user_id, session)
     container = await service.update_container(container_id, data)
-    return _container_to_response(container)
+    return (await _with_orgs(session, [container]))[0]
 
 
 # ── State Transition ──────────────────────────────────────────────────────────
@@ -536,15 +565,14 @@ async def transition_state(
     """
     user_role = user_payload.get("role", "editor")
     user_id = user_payload.get("sub")
-    existing = await service.get_container(container_id)
-    await verify_project_access(existing.project_id, user_id, session)
+    existing = await _visible_container(service, container_id, user_id, session)
     container = await service.transition_state(
         container_id,
         data,
         user_role=user_role,
         user_id=user_id,
     )
-    return _container_to_response(container)
+    return (await _with_orgs(session, [container]))[0]
 
 
 # ── Container History (audit log) ────────────────────────────────────────────
@@ -562,8 +590,7 @@ async def get_container_history(
     service: CDEService = Depends(_get_service),
 ) -> list[StateTransitionEntry]:
     """Return the state-transition audit log for a container, newest first."""
-    container = await service.get_container(container_id)
-    await verify_project_access(container.project_id, user_id, session)
+    container = await _visible_container(service, container_id, user_id, session)
     rows = await service.get_container_history(container_id)
     return [StateTransitionEntry.model_validate(r) for r in rows]
 
@@ -583,8 +610,7 @@ async def get_container_transmittals(
     service: CDEService = Depends(_get_service),
 ) -> list[ContainerTransmittalLink]:
     """Return transmittals that carry any revision from this container."""
-    container = await service.get_container(container_id)
-    await verify_project_access(container.project_id, user_id, session)
+    container = await _visible_container(service, container_id, user_id, session)
     return await service.get_container_transmittals(container_id)
 
 
@@ -605,8 +631,7 @@ async def list_revisions(
     service: CDEService = Depends(_get_service),
 ) -> list[RevisionResponse]:
     """List revisions for a document container."""
-    container = await service.get_container(container_id)
-    await verify_project_access(container.project_id, user_id, session)
+    container = await _visible_container(service, container_id, user_id, session)
     revisions, _ = await service.list_revisions(
         container_id,
         offset=offset,
@@ -632,8 +657,7 @@ async def create_revision(
     service: CDEService = Depends(_get_service),
 ) -> RevisionResponse:
     """Create a new revision within a container."""
-    container = await service.get_container(container_id)
-    await verify_project_access(container.project_id, user_id, session)
+    container = await _visible_container(service, container_id, user_id, session)
     revision = await service.create_revision(container_id, data, user_id=user_id)
     return _revision_to_response(revision)
 
@@ -654,8 +678,7 @@ async def get_revision(
 ) -> RevisionResponse:
     """Get a single document revision."""
     revision = await service.get_revision(revision_id)
-    container = await service.get_container(revision.container_id)
-    await verify_project_access(container.project_id, user_id, session)
+    await _visible_container(service, revision.container_id, user_id, session)
     return _revision_to_response(revision)
 
 
@@ -664,3 +687,7 @@ async def get_revision(
 from app.modules.cde.naming_router import router as _naming_router  # noqa: E402
 
 router.include_router(_naming_router)
+
+from app.modules.cde.org_router import router as _org_router  # noqa: E402
+
+router.include_router(_org_router)

@@ -152,6 +152,20 @@ class TransmittalService:
             target_type="transmittal",
         )
 
+        # The issuing CDE organisation is the sender; its originator code travels with the transmittal.
+        sender_org_id = data.sender_org_id
+        stored_metadata = data.metadata
+        from app.modules.cde.organisations import org_of_user
+
+        sender_org = await org_of_user(self.session, data.project_id, user_id) if sender_org_id is None else None
+        if sender_org is not None:
+            sender_org_id = sender_org.id
+            stored_metadata = {
+                **(data.metadata or {}),
+                "originator_code": sender_org.code,
+                "sender_org_name": sender_org.name,
+            }
+
         last_exc: Exception | None = None
         transmittal: Transmittal | None = None
         number = ""
@@ -161,13 +175,13 @@ class TransmittalService:
                 project_id=data.project_id,
                 transmittal_number=number,
                 subject=data.subject,
-                sender_org_id=data.sender_org_id,
+                sender_org_id=sender_org_id,
                 purpose_code=data.purpose_code,
                 issued_date=data.issued_date,
                 response_due_date=response_due_date,
                 cover_note=data.cover_note,
                 created_by=uuid.UUID(user_id) if user_id else None,
-                metadata_=data.metadata,
+                metadata_=stored_metadata,
             )
             try:
                 # A savepoint, so a collision undoes this insert only and not the caller's

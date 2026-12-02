@@ -8,7 +8,7 @@ No business logic - pure data access.
 
 import uuid
 
-from sqlalchemy import func, select, update
+from sqlalchemy import and_, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 from sqlalchemy.orm.util import identity_key
@@ -48,9 +48,15 @@ class ContainerRepository:
         limit: int = 50,
         cde_state: str | None = None,
         discipline_code: str | None = None,
+        visible: ClauseElement | None = None,
     ) -> tuple[list[DocumentContainer], int]:
-        """List containers for a project with pagination and filters."""
+        """List containers for a project with pagination and filters.
+
+        ``visible`` is the caller's organisation visibility predicate; it narrows page and total alike.
+        """
         base = select(DocumentContainer).where(DocumentContainer.project_id == project_id)
+        if visible is not None:
+            base = base.where(visible)
         if cde_state is not None:
             base = base.where(DocumentContainer.cde_state == cde_state)
         if discipline_code is not None:
@@ -86,22 +92,22 @@ class ContainerRepository:
         if computed:
             self.session.expire(instance, computed)
 
-    async def stats_for_project(self, project_id: uuid.UUID) -> dict:
+    async def stats_for_project(self, project_id: uuid.UUID, visible: ClauseElement | None = None) -> dict:
         """Compute aggregate statistics for a project's CDE containers.
 
         Returns dict with keys: total, by_state, by_discipline, latest_revisions.
+        ``visible`` restricts every figure to the containers the caller may see.
         """
+        scope = DocumentContainer.project_id == project_id
+        if visible is not None:
+            scope = and_(scope, visible)
         # Total count
-        total_stmt = (
-            select(func.count()).select_from(DocumentContainer).where(DocumentContainer.project_id == project_id)
-        )
+        total_stmt = select(func.count()).select_from(DocumentContainer).where(scope)
         total = (await self.session.execute(total_stmt)).scalar_one()
 
         # Count by state
         state_stmt = (
-            select(DocumentContainer.cde_state, func.count())
-            .where(DocumentContainer.project_id == project_id)
-            .group_by(DocumentContainer.cde_state)
+            select(DocumentContainer.cde_state, func.count()).where(scope).group_by(DocumentContainer.cde_state)
         )
         state_rows = (await self.session.execute(state_stmt)).all()
         by_state = {row[0]: row[1] for row in state_rows}
@@ -118,7 +124,7 @@ class ContainerRepository:
                 func.coalesce(DocumentContainer.discipline_code, "other"),
                 func.count(),
             )
-            .where(DocumentContainer.project_id == project_id)
+            .where(scope)
             .group_by(DocumentContainer.discipline_code)
         )
         disc_rows = (await self.session.execute(disc_stmt)).all()
@@ -132,7 +138,7 @@ class ContainerRepository:
                 DocumentContainer,
                 DocumentRevision.container_id == DocumentContainer.id,
             )
-            .where(DocumentContainer.project_id == project_id)
+            .where(scope)
         )
         latest_revisions = (await self.session.execute(rev_stmt)).scalar_one()
 

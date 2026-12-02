@@ -3065,6 +3065,10 @@
     "mask_configured": {
       "fail": "Le projet n'a pas de convention de nommage des documents, les noms de fichiers ne sont pas contrôlés.",
       "suggestion": "Choisissez un modèle dans les paramètres du CDE et réglez le mode sur avertir ou bloquer."
+    },
+    "originator_matches_org": {
+      "fail": "Le conteneur {name} porte le code d'émetteur {originator}, mais il appartient à l'organisation {org_code}.",
+      "suggestion": "Indiquez le code de l'organisation propriétaire comme émetteur ou rattachez le conteneur à la bonne organisation."
     }
   },
   "project_skills": {

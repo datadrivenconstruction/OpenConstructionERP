@@ -785,6 +785,11 @@ class DocumentService:
         if reality_capture_ext is not None:
             doc_tags = ["reality-capture", "point-cloud", reality_capture_ext.lstrip(".")]
 
+        # The uploader's CDE organisation owns the file, so its WIP stays inside that task team.
+        from app.modules.cde.organisations import org_of_user
+
+        owner_org = await org_of_user(self.session, project_id, user_id)
+
         # Create DB record FIRST - if this fails we haven't written a file
         document = Document(
             project_id=project_id,
@@ -795,6 +800,7 @@ class DocumentService:
             file_path=str(file_path),
             uploaded_by=user_id,
             tags=doc_tags,
+            owner_org_id=owner_org.id if owner_org is not None else None,
         )
         document = await self.repo.create(document)
 
@@ -1108,8 +1114,11 @@ class DocumentService:
         sort_by: str | None = None,
         sort_order: str = "desc",
         visible_categories: frozenset[str | None] | None = None,
+        org_visible: Any = None,
     ) -> tuple[list[Document], int]:
         """List documents for a project.
+
+        ``org_visible`` is the CDE organisation predicate: it narrows page and total.
 
         ``visible_categories`` narrows the total to the folders the caller may
         read; it does not touch the page, which the route filters itself. See
@@ -1124,6 +1133,7 @@ class DocumentService:
             sort_by=sort_by,
             sort_order=sort_order,
             visible_categories=visible_categories,
+            org_visible=org_visible,
         )
 
     # ── Update ─────────────────────────────────────────────────────────────

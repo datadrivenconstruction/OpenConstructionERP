@@ -74,7 +74,33 @@ class MaskConfiguredRule(_NamingRule):
         return [self.fail(context, "mask_configured", ref="")]
 
 
-CDE_NAMING_RULES = (NameMatchesMaskRule, MaskConfiguredRule)
+class OriginatorMatchesOrganisationRule(_NamingRule):
+    """A container's originator code is the code of the organisation that owns it."""
+
+    rule_id = "cde_naming.originator_matches_org"
+    name = "Originator code matches the owning organisation"
+    severity = Severity.WARNING
+    description = "ISO 19650 originator field names the organisation producing the information container"
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        naming = section(context, "naming")
+        rows = [r for r in naming.get("originator_mismatches") or [] if isinstance(r, dict)]
+        if not rows:
+            return [self.ok("")]
+        return [
+            self.fail(
+                context,
+                "originator_matches_org",
+                ref=f"container:{r.get('id')}",
+                name=r.get("name") or "",
+                originator=r.get("originator") or "-",
+                org_code=r.get("org_code") or "",
+            )
+            for r in rows
+        ]
+
+
+CDE_NAMING_RULES = (NameMatchesMaskRule, MaskConfiguredRule, OriginatorMatchesOrganisationRule)
 
 
 def register_cde_validation_rules() -> None:

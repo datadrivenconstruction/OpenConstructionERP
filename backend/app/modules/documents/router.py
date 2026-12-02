@@ -173,6 +173,13 @@ async def _verify_project_membership_or_404(
         )
 
 
+async def _assert_org_visible(session: Any, doc: Any, user_id: Any) -> None:
+    """404 when the document is another organisation's work in progress (CDE task-team isolation)."""
+    from app.modules.cde.organisations import assert_document_visible
+
+    await assert_document_visible(session, doc, user_id)
+
+
 def _doc_to_response(doc: object) -> DocumentResponse:
     """Build a DocumentResponse from a Document ORM object."""
     return DocumentResponse(
@@ -198,6 +205,7 @@ def _doc_to_response(doc: object) -> DocumentResponse:
         parent_document_id=getattr(doc, "parent_document_id", None),  # type: ignore[attr-defined]
         security_classification=getattr(doc, "security_classification", None),  # type: ignore[attr-defined]
         discipline=getattr(doc, "discipline", None),  # type: ignore[attr-defined]
+        owner_org_id=getattr(doc, "owner_org_id", None),
     )
 
 
@@ -356,6 +364,7 @@ async def list_documents(
     here; ``total`` at least makes it visible.
     """
     await _verify_project_membership_or_404(project_id, user_id, session)
+    from app.modules.cde.organisations import document_visible, org_scope
 
     # Owners and admins bypass folder filtering entirely.
     from app.modules.documents.folder_permissions_service import (
@@ -396,6 +405,7 @@ async def list_documents(
         sort_by=sort_by,
         sort_order=sort_order,
         visible_categories=visible_categories,
+        org_visible=document_visible(await org_scope(session, project_id, user_id)),
     )
 
     if filtered:
@@ -1616,6 +1626,17 @@ async def _readable_document_ids(
             if role == "editor" and uploaded_by and str(uploaded_by) != str(user_id):
                 continue
         readable.append(doc_id)
+    # Another organisation's work in progress stays out of a batch too.
+    from app.modules.cde.organisations import hidden_document_ids
+
+    by_project: dict[uuid.UUID, list[str]] = {}
+    for doc_id, project_id, _category, _uploaded_by in rows:
+        if doc_id in readable:
+            by_project.setdefault(project_id, []).append(str(doc_id))
+    hidden: set[str] = set()
+    for project_id, doc_ids in by_project.items():
+        hidden |= await hidden_document_ids(session, project_id, user_id, doc_ids)
+    readable = [d for d in readable if str(d) not in hidden]
     # Keep the caller's order, which is the order the selection was made in.
     order = {doc_id: index for index, doc_id in enumerate(ids)}
     readable.sort(key=lambda doc_id: order.get(doc_id, len(order)))
@@ -2105,6 +2126,7 @@ async def get_document(
     """
     doc = await service.get_document(document_id)
     await _verify_project_membership_or_404(doc.project_id, user_id, session)
+    await _assert_org_visible(session, doc, user_id)
 
     from app.modules.documents.folder_permissions_service import (
         folder_access_for,
@@ -2156,6 +2178,7 @@ async def download_document(
     """
     doc = await service.get_document(document_id)
     await verify_project_access(doc.project_id, user_id, session)
+    await _assert_org_visible(session, doc, user_id)
     upload_base = Path(UPLOAD_BASE).resolve()
     meta = getattr(doc, "metadata_", None) or {}
     is_demo = bool(meta.get("is_demo"))
@@ -2309,6 +2332,7 @@ async def update_document(
     """
     existing = await service.get_document(document_id)
     await verify_project_access(existing.project_id, user_id, session)
+    await _assert_org_visible(session, existing, user_id)
     # Only a rename is checked: retagging or a state change must not trip over a legacy name.
     renamed = data.name is not None and data.name != existing.name
     naming = (
@@ -2357,6 +2381,7 @@ async def upload_document_revision(
     """
     existing = await service.get_document(document_id)
     await verify_project_access(existing.project_id, user_id, session)
+    await _assert_org_visible(session, existing, user_id)
 
     # Folder-level write gate. Uploading a revision replaces the served
     # file bytes, so it must require the same write capability as
@@ -2440,6 +2465,7 @@ async def get_document_references(
     """
     doc = await service.get_document(document_id)
     await _verify_project_membership_or_404(doc.project_id, user_id, session)
+    await _assert_org_visible(session, doc, user_id)
 
     from app.modules.documents.folder_permissions_service import (
         folder_access_for,
@@ -2476,6 +2502,7 @@ async def _readable_document(
     """
     doc = await service.get_document(document_id)
     await _verify_project_membership_or_404(doc.project_id, user_id, session)
+    await _assert_org_visible(session, doc, user_id)
     from app.modules.documents.folder_permissions_service import (
         can_write,
         folder_access_for,
@@ -2575,6 +2602,7 @@ async def delete_document(
     """
     existing = await service.get_document(document_id)
     await _verify_project_membership_or_404(existing.project_id, user_id, session)
+    await _assert_org_visible(session, existing, user_id)
 
     from app.modules.documents.folder_permissions_service import (
         can_write,
@@ -2642,6 +2670,7 @@ async def list_document_activity(
 
     existing = await service.get_document(document_id)
     await verify_project_access(existing.project_id, user_id, session)
+    await _assert_org_visible(session, existing, user_id)
     rows, total = await list_activity(session, document_id, limit=limit)
     return DocumentActivityListResponse(
         items=[DocumentActivityResponse.model_validate(r) for r in rows],
@@ -2679,6 +2708,7 @@ async def create_document_share_link(
 
     existing = await service.get_document(document_id)
     await verify_project_access(existing.project_id, user_id, session)
+    await _assert_org_visible(session, existing, user_id)
 
     try:
         created_by_uuid = uuid.UUID(str(user_id))
@@ -2722,6 +2752,7 @@ async def list_document_share_links(
 
     existing = await service.get_document(document_id)
     await verify_project_access(existing.project_id, user_id, session)
+    await _assert_org_visible(session, existing, user_id)
     links = await list_share_links_for_document(session, document_id)
     return [_link_list_item(link) for link in links]
 
@@ -2749,6 +2780,7 @@ async def revoke_document_share_link(
 
     existing = await service.get_document(document_id)
     await verify_project_access(existing.project_id, user_id, session)
+    await _assert_org_visible(session, existing, user_id)
     await revoke_share_link(session, link_id=link_id, document_id=document_id)
     # Signed links already handed out through this share link die with it.
     await revoke_signed_links(session, (KIND, document_id), actor_id=user_id)
@@ -2772,6 +2804,7 @@ async def create_document_signed_link(
 
     doc = await service.get_document(document_id)
     await verify_project_access(doc.project_id, user_id, session)
+    await _assert_org_visible(session, doc, user_id)
     try:
         signed = await signed_url(
             session,

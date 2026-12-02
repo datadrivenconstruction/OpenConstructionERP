@@ -104,6 +104,13 @@ async def search_files(
         mode=mode,
         limit=limit,
     )
+    # Another organisation's work-in-progress documents never surface, not even as a snippet.
+    from app.modules.cde.organisations import hidden_document_ids
+
+    hidden = await hidden_document_ids(
+        session, project_id, user_id, [str(h.file_id) for h in hits if h.kind == "document"]
+    )
+    hits = [h for h in hits if not (h.kind == "document" and str(h.file_id) in hidden)]
     return SearchResponse(
         project_id=project_id,
         q=q,

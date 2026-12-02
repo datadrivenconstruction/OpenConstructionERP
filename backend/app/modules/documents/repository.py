@@ -51,6 +51,7 @@ class DocumentRepository:
         sort_by: str | None = None,
         sort_order: str = "desc",
         visible_categories: frozenset[str | None] | None = None,
+        org_visible: ClauseElement | None = None,
     ) -> tuple[list[Document], int]:
         """List documents for a project with pagination and filters.
 
@@ -79,6 +80,8 @@ class DocumentRepository:
         set stands for documents whose category is not folder-scoped.
         """
         base = select(Document).where(Document.project_id == project_id)
+        if org_visible is not None:
+            base = base.where(org_visible)
         if category is not None:
             base = base.where(Document.category == category)
         if search is not None:

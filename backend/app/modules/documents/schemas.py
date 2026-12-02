@@ -120,6 +120,8 @@ class DocumentResponse(BaseModel):
     parent_document_id: UUID | None = None
     security_classification: str | None = None
     discipline: str | None = None
+    # CDE organisation that owns the file (task-team badge).
+    owner_org_id: UUID | None = None
 
 
 class DocumentListResponse(BaseModel):
