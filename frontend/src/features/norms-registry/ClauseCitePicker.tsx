@@ -56,7 +56,7 @@ export function ClauseCitePicker({ onSelect, projectId, currentOnly, autoFocus }
   return (
     <div className="space-y-2" data-testid="clause-cite-picker">
       <label className="relative block">
-        <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-content-tertiary" />
+        <Search className="pointer-events-none absolute start-2.5 top-2.5 h-4 w-4 text-content-tertiary" />
         <input
           type="search"
           autoFocus={autoFocus}
@@ -66,7 +66,7 @@ export function ClauseCitePicker({ onSelect, projectId, currentOnly, autoFocus }
             defaultValue: 'Search norms by words or clause number, e.g. 5.2 or EN 1992-1-1 4.4',
           })}
           aria-label={t('norms_registry.picker.label', { defaultValue: 'Cite a clause' })}
-          className="w-full rounded-md border border-border bg-surface-primary py-2 pl-8 pr-3 text-sm text-content-primary focus:border-oe-blue focus:outline-none"
+          className="w-full rounded-md border border-border bg-surface-primary py-2 ps-8 pe-3 text-sm text-content-primary focus:border-oe-blue focus:outline-none"
         />
       </label>
       {q && !isFetching && data && data.items.length === 0 && (
