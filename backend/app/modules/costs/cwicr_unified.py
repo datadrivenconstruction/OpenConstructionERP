@@ -211,6 +211,22 @@ def _schema_from_info(info: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], 
     return dense, sorted((params.get("sparse_vectors") or {}).keys())
 
 
+class SchemaMismatchError(RuntimeError):
+    """The source vectors do not fit the unified collection (e.g. a 3072-dim legacy snapshot)."""
+
+
+def _check_schema(
+    rest: QdrantRest, target: str, schema: tuple[dict[str, dict[str, Any]], list[str]], source: str
+) -> None:
+    have = _schema_from_info(rest.collection_info(target) or {})
+    want_dense = {k: int(v["size"]) for k, v in schema[0].items()}
+    have_dense = {k: int(v["size"]) for k, v in have[0].items()}
+    if want_dense != have_dense or set(schema[1]) - set(have[1]):
+        raise SchemaMismatchError(
+            f"{source} vectors {want_dense}/{schema[1]} do not match {target} {have_dense}/{have[1]}"
+        )
+
+
 def ensure_unified_collection(
     rest: QdrantRest,
     *,
@@ -242,7 +258,9 @@ def copy_region_points(rest: QdrantRest, *, source: str, region: str, target: st
     info = rest.collection_info(source)
     if info is None:
         raise RuntimeError(f"source collection {source!r} not found")
-    ensure_unified_collection(rest, name=target, schema=_schema_from_info(info))
+    schema = _schema_from_info(info)
+    ensure_unified_collection(rest, name=target, schema=schema)
+    _check_schema(rest, target, schema, source)
     rest.request("POST", f"/collections/{target}/points/delete?wait=true", json={"filter": region_filter(region)})
 
     copied = 0
@@ -359,6 +377,7 @@ __all__ = [
     "LAYOUTS",
     "POINT_ID_NAMESPACE",
     "QdrantRest",
+    "SchemaMismatchError",
     "collection_layout",
     "copy_region_points",
     "ensure_unified_collection",

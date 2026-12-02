@@ -2473,16 +2473,12 @@ async def auto_bind_dominant_catalogue(
         # as-is so behaviour is unchanged when Qdrant is down.
         if current_count == 0 and row.cost_database_id:
             try:
-                from app.modules.costs.qdrant_adapter import (  # noqa: PLC0415
-                    _qdrant_collection_points as _qpoints,
-                )
-                from app.modules.costs.qdrant_adapter import (  # noqa: PLC0415
-                    country_to_collection,
-                )
+                from app.modules.costs.qdrant_adapter import scoped_point_count  # noqa: PLC0415
 
-                coll = country_to_collection(row.cost_database_id)
-                if _qpoints(coll) > 0:
-                    current_count = _qpoints(coll)
+                # Scoped so a shared all-regions collection counts only this catalogue.
+                vec_count = scoped_point_count(row.cost_database_id)
+                if vec_count > 0:
+                    current_count = vec_count
             except Exception:  # noqa: BLE001 - degrade to SQL-only signal
                 pass
 
@@ -2600,20 +2596,12 @@ async def auto_bind_dominant_catalogue(
                 # country. Cheap (single call) and only runs in this
                 # cold-bind path.
                 from app.modules.costs.qdrant_adapter import (
-                    _get_client,
-                    country_filter_for,
                     country_to_collection,
+                    scoped_point_count,
                 )
 
-                client = _get_client()
                 coll = country_to_collection(fallback_region)
-                cf = country_filter_for(fallback_region)
-                try:
-                    info = client.get_collection(coll)
-                except Exception:
-                    base = coll.rsplit("_v", 1)[0] if "_v" in coll else coll
-                    info = client.get_collection(base) if base != coll else None
-                vec_present = bool(info and (getattr(info, "points_count", 0) or getattr(info, "vectors_count", 0)))
+                vec_present = scoped_point_count(fallback_region) > 0
                 if vec_present:
                     logger.info(
                         "auto_bind: SQL has no %s catalogue - binding language fallback %r so Qdrant %r is searched",
@@ -2625,9 +2613,6 @@ async def auto_bind_dominant_catalogue(
                     await db.flush()
                     await db.refresh(row)
                     return bound
-                # cf reference keeps the helper imported even when
-                # the collection probe short-circuits.
-                _ = cf
             except Exception as exc:  # pragma: no cover - defensive
                 logger.debug("auto_bind: language fallback probe failed: %s", exc)
 

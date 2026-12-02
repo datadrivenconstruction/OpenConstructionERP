@@ -314,3 +314,25 @@ def test_reindex_unified_writes_bge_points_and_exports(tmp_path: Path) -> None:
     assert set(p["vector"]) == {"dense", "sparse"}
     assert p["payload"]["currency"] == "GBP"
     assert (tmp_path / cwicr_unified.COMBINED_SNAPSHOT_NAME).read_bytes() == b"SNAPSHOT-BYTES"
+
+
+def test_legacy_3072_snapshot_is_refused_by_the_unified_collection(tmp_path: Path) -> None:
+    fake = FakeQdrant()
+    rest = fake.rest()
+    cwicr_unified.ensure_unified_collection(rest)
+    snap = tmp_path / "x.snapshot"
+    snap.write_bytes(b"x")
+
+    def _restore(*, collection_name: str, **_: Any) -> bool:
+        fake.collections[collection_name] = {
+            "config": {"params": {"vectors": {"size": 3072, "distance": "Cosine"}}},
+            "points": {},
+            "indexes": [],
+        }
+        return True
+
+    with pytest.raises(cwicr_unified.SchemaMismatchError):
+        cwicr_unified.install_region_snapshot(
+            qdrant_url="http://q", region="DE_BERLIN", snapshot_path=snap, rest=rest, restore=_restore
+        )
+    assert "cwicr_tmp_de_berlin" not in fake.collections
