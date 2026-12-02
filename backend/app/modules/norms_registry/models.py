@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date
+from typing import Any
 
 from sqlalchemy import (
     JSON,
@@ -35,6 +36,7 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import TSVECTOR
+from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.text_search import FOLD_FROM, FOLD_TO
@@ -84,6 +86,17 @@ SEARCH_VECTOR_SQL = (
 
 DOCUMENT_STATUSES = ("current", "superseded", "withdrawn")
 LICENCE_MODES = ("full_text", "summary", "reference")
+
+
+# Metadata-only SQLite engines (schema probes) cannot parse the PostgreSQL expression; the column stays plain there.
+@compiles(TSVECTOR, "sqlite")
+def _tsvector_sqlite(_type: TSVECTOR, _compiler: Any, **_kw: Any) -> str:
+    return "TEXT"
+
+
+@compiles(Computed, "sqlite")
+def _computed_sqlite(_computed: Computed, _compiler: Any, **_kw: Any) -> str:
+    return ""
 
 
 class NormDocument(Base):
