@@ -36,13 +36,11 @@ DDC snapshot filename convention
   skipped - restoring one would corrupt the v3 collection vector
   schema.
 
-Multiple regions sharing a language (``USA_USD`` and ``GB_LONDON`` →
-``cwicr_en_v3``) collide on restore. The current implementation logs a
-WARNING and proceeds - last-write-wins. Operator workflow: restore the
-canonical English variant (typically USA_USD) **last** so its rates
-end up in the live collection. A per-region collection layout is
-tracked as a v4 candidate; do not change it here without updating
-:func:`country_to_collection` in lockstep.
+Unless ``CWICR_COLLECTION_LAYOUT=legacy``, every per-region snapshot is
+merged into the unified collection (:mod:`cwicr_unified`), so ``USA_USD``
+and ``GB_LONDON`` coexist. A combined ``CWICR_ALL_*.snapshot`` restores the
+whole unified collection at once. In the legacy layout, regions sharing a
+language collide on restore (last-write-wins, with a WARNING).
 """
 
 from __future__ import annotations
@@ -53,6 +51,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from app.modules.costs import cwicr_unified
 from app.modules.costs.qdrant_adapter import country_to_collection, resolve_cwicr_target
 
 logger = logging.getLogger(__name__)
@@ -96,12 +95,23 @@ def cwicr_snapshot_target_for(snapshot_filename: str | Path) -> str | None:
     """
 
     name = Path(str(snapshot_filename)).name
-    if not _V3_MARKER_RE.search(name):
+    if cwicr_unified.is_combined_snapshot(name):
+        return cwicr_unified.unified_collection_name()
+    region = snapshot_region_for(name)
+    if region is None:
+        return None
+    if cwicr_unified.writes_unified():
+        return cwicr_unified.unified_collection_name()
+    return country_to_collection(region)
+
+
+def snapshot_region_for(snapshot_filename: str | Path) -> str | None:
+    """Region id of a per-region DDC v3 snapshot, ``None`` for anything else."""
+    name = Path(str(snapshot_filename)).name
+    if cwicr_unified.is_combined_snapshot(name) or not _V3_MARKER_RE.search(name):
         return None
     match = _REGION_RE.match(name)
-    if not match:
-        return None
-    return country_to_collection(match.group("region"))
+    return match.group("region") if match else None
 
 
 # ── REST snapshot upload ─────────────────────────────────────────────────
@@ -432,14 +442,18 @@ def load_ddc_snapshot_dir(
     summary = SnapshotLoadSummary()
     seen_collections: dict[str, str] = {}
 
-    for snap in sorted(snapshots_dir.rglob("*.snapshot")):
+    unified = cwicr_unified.writes_unified()
+    # A combined snapshot replaces the whole unified collection, so it goes first.
+    snaps = sorted(snapshots_dir.rglob("*.snapshot"), key=lambda p: (not cwicr_unified.is_combined_snapshot(p), p))
+    for snap in snaps:
         target = cwicr_snapshot_target_for(snap.name)
         if target is None:
             summary.skipped.append(f"{snap.name}: not a BGE-M3 v3 DDC snapshot")
             continue
+        region = snapshot_region_for(snap.name)
 
         prior = seen_collections.get(target)
-        if prior is not None:
+        if prior is not None and not unified:
             logger.warning(
                 "Two snapshots map to %s - %s will overwrite %s "
                 "(last-write-wins). Operator: re-order or use a "
@@ -456,13 +470,19 @@ def load_ddc_snapshot_dir(
             continue
 
         try:
+            if unified and region is not None:
+                copied = cwicr_unified.install_region_snapshot(
+                    qdrant_url=qdrant_url, region=region, snapshot_path=snap, api_key=api_key
+                )
+                summary.loaded.append(f"{snap.name} -> {target} [{region}: {copied} points]")
+                continue
             ok = restore_snapshot_file(
                 qdrant_url=qdrant_url,
                 collection_name=target,
                 snapshot_path=snap,
                 api_key=api_key,
             )
-        except (FileNotFoundError, RuntimeError) as exc:
+        except (FileNotFoundError, RuntimeError, ValueError) as exc:
             summary.errors.append(f"{snap.name} -> {target}: {type(exc).__name__}: {str(exc)[:200]}")
             continue
 
@@ -565,7 +585,8 @@ def enumerate_qdrant_v3_collections(
         api_key=api_key,
         timeout_s=timeout_s,
     )
-    return sorted(c for c in all_collections if c.startswith("cwicr_") and c.endswith("_v3"))
+    unified = cwicr_unified.unified_collection_name()
+    return sorted(c for c in all_collections if c.startswith("cwicr_") and (c.endswith("_v3") or c == unified))
 
 
 __all__ = [
@@ -577,4 +598,5 @@ __all__ = [
     "restore_snapshot_file",
     "restore_snapshot_from_url",
     "server_collections",
+    "snapshot_region_for",
 ]

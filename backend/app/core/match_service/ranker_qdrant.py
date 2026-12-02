@@ -435,10 +435,12 @@ async def _qdrant_vector_count(catalog_id: str) -> int:
     """
 
     try:
-        from app.modules.costs.qdrant_adapter import _get_client
+        from app.modules.costs.qdrant_adapter import _get_client, is_unified_collection, scoped_point_count
 
-        client = _get_client()
         collection = country_to_collection(catalog_id)
+        if is_unified_collection(collection):
+            return scoped_point_count(catalog_id)
+        client = _get_client()
         try:
             info = client.get_collection(collection)
         except Exception:

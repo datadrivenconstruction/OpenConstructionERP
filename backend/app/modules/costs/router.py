@@ -3398,12 +3398,23 @@ async def list_v3_catalogues() -> dict:
         except Exception as exc:  # pragma: no cover - defensive
             logger.debug("v3 catalogues: server probe failed: %s", exc)
 
+    from app.modules.costs import cwicr_unified
+
+    unified_name = cwicr_unified.unified_collection_name()
+    unified_regions: set[str] = set()
+    if qdrant_url and unified_name in server_collections:
+        rest = cwicr_unified.QdrantRest(qdrant_url, timeout_s=30)
+        unified_regions = await asyncio.to_thread(cwicr_unified.regions_present, rest, unified_name)
+
     catalogues: list[dict] = []
     for cat in CWICR_V3_CATALOGUES:
         cache_path = _v3_snapshot_cache_path(cat.region)
         snapshot_cached = cache_path.exists() and cache_path.stat().st_size > 1_000_000
+        collection = unified_name if cat.region in unified_regions else cat.collection
 
-        if cat.collection in server_collections:
+        if cat.region in unified_regions or (
+            cat.collection in server_collections and cwicr_unified.collection_layout() != "unified"
+        ):
             install_status = "loaded"
         elif not cat.available:
             install_status = "coming_soon"
@@ -3417,7 +3428,7 @@ async def list_v3_catalogues() -> dict:
                 "city": cat.city,
                 "language": cat.language,
                 "currency": cat.currency,
-                "collection": cat.collection,
+                "collection": collection,
                 "size_mb": cat.size_mb,
                 "available": cat.available,
                 "snapshot_cached": snapshot_cached,
@@ -3442,6 +3453,52 @@ async def list_v3_catalogues() -> dict:
             "total_collections": len(server_collections),
             "v3_collections": sorted(c for c in server_collections if c.endswith("_v3")),
         },
+    }
+
+
+async def _install_v3_region_unified(cat: Any, qdrant_url: str, snapshot_url: str, start: float) -> dict:
+    """Install one region into the unified collection, leaving other regions in place."""
+    import time
+
+    from app.modules.costs import cwicr_unified
+    from app.modules.costs.qdrant_snapshot_loader import SnapshotRestoreError
+
+    try:
+        copied = await asyncio.to_thread(
+            cwicr_unified.install_region_snapshot,
+            qdrant_url=qdrant_url,
+            region=cat.region,
+            snapshot_url=snapshot_url,
+            timeout_s=1500,
+        )
+    except SnapshotRestoreError as exc:
+        hint = _snapshot_error_hint(str(exc))
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            (
+                f"Qdrant could not restore the snapshot from {snapshot_url}.\n"
+                f"Qdrant said: {exc}" + (f"\nHint: {hint}" if hint else "")
+            ),
+        ) from exc
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, f"Snapshot install failed: {exc}") from exc
+
+    duration = round(time.monotonic() - start, 1)
+    collection = cwicr_unified.unified_collection_name()
+    logger.info("v3 catalogue install: region=%s collection=%s points=%d", cat.region, collection, copied)
+    if copied <= 0:
+        raise HTTPException(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            f"Snapshot for {cat.region} restored but held no points. Check Qdrant logs, then retry.",
+        )
+    return {
+        "status": "ok",
+        "region": cat.region,
+        "collection": collection,
+        "snapshot_size_mb": cat.size_mb,
+        "duration_seconds": duration,
+        "collection_appeared": True,
+        "points": copied,
     }
 
 
@@ -3552,6 +3609,10 @@ async def install_v3_catalogue(
         snapshot_url,
     )
     loop = asyncio.get_event_loop()
+    from app.modules.costs import cwicr_unified
+
+    if cwicr_unified.writes_unified():
+        return await _install_v3_region_unified(cat, qdrant_url, snapshot_url, start)
     try:
         await loop.run_in_executor(
             None,

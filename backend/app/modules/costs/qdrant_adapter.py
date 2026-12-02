@@ -71,6 +71,7 @@ from pathlib import Path
 from typing import Any
 
 from app.config import get_settings
+from app.modules.costs.cwicr_unified import collection_layout, is_unified_collection, unified_collection_name
 
 logger = logging.getLogger(__name__)
 
@@ -361,6 +362,10 @@ def country_to_collection(country: str | None) -> str:
     custom = custom_collection_for(country)
     if custom is not None:
         return custom
+    if _routes_to_unified(country, available):
+        return unified_collection_name()
+    # The unified collection is never a language fallback: it would drop the pin.
+    available = available - {unified_collection_name()}
     if not available:
         # Qdrant unreachable / no cwicr_* collections discoverable -
         # keep the historical behaviour so the down-state UI is unchanged.
@@ -380,6 +385,70 @@ def country_to_collection(country: str | None) -> str:
         )
         return fallback
     return want
+
+
+def _unified_scope_key(country: str | None) -> tuple[str, str] | None:
+    """Payload key/value that scopes ``country`` inside the unified collection.
+
+    A region id (``GB_LONDON``) pins that region; a bare code (``DE``) keeps
+    the language-wide meaning it has in the v3 layout.
+    """
+    from app.core.match_service.region_language import language_for
+
+    if not country or not country.strip():
+        return None
+    raw = country.strip().upper()
+    if "_" in raw:
+        from app.modules.costs.cwicr_v3_catalogue import get_catalogue
+
+        cat = get_catalogue(raw)
+        return ("region", cat.region if cat is not None else raw)
+    return ("language", language_for(raw))
+
+
+def _routes_to_unified(country: str | None, available: frozenset[str]) -> bool:
+    """True when ``country`` should be served from the unified collection."""
+    layout = collection_layout()
+    if layout == "legacy":
+        return False
+    if layout == "unified":
+        return True
+    name = unified_collection_name()
+    if name not in available:
+        return False
+    scope = _unified_scope_key(country)
+    if scope is None:
+        return False
+    return _payload_value_present(name, scope[0], scope[1])
+
+
+def scope_filters_for(country: str | None, *, all_regions: bool = False) -> dict[str, Any]:
+    """Payload filters that keep a search inside ``country``'s catalogue.
+
+    Unified collection: ``{"region": ...}`` or ``{"language": ...}``; legacy
+    language collection: the ``country`` pin from :func:`country_filter_for`.
+    ``all_regions=True`` searches every region the collection holds.
+    """
+    if all_regions:
+        return {}
+    if is_unified_collection(country_to_collection(country)):
+        scope = _unified_scope_key(country)
+        return {scope[0]: scope[1]} if scope else {}
+    pin = country_filter_for(country)
+    return {"country": pin} if pin else {}
+
+
+def scoped_point_count(country: str | None) -> int:
+    """Points serving ``country``: the region's share of the unified collection, else the whole collection."""
+    collection = country_to_collection(country)
+    if not is_unified_collection(collection):
+        return _qdrant_collection_points(collection)
+    try:
+        flt = _build_filter(scope_filters_for(country))
+        return int(_get_client().count(collection_name=collection, count_filter=flt, exact=False).count or 0)
+    except Exception as exc:  # noqa: BLE001 - count is a signal, never a failure
+        logger.debug("qdrant_adapter: scoped count for %s failed: %s", country, exc)
+        return 0
 
 
 # Region-id heads DDC ships that differ from the 2-letter ISO-3166
@@ -512,6 +581,8 @@ def _language_fallback_active(country: str) -> bool:
         ):
             naive = f"{naive}_enriched"
         resolved = country_to_collection(country)
+        if is_unified_collection(resolved):
+            return False
         # Treat enriched/plain of the same language as "not a fallback".
         return resolved.rsplit("_v", 1)[0].removesuffix("_enriched") != naive.rsplit("_v", 1)[0].removesuffix(
             "_enriched"
@@ -551,6 +622,11 @@ _country_presence_cache: dict[tuple[str, str], bool] = {}
 
 
 def _country_head_present(collection: str, head: str) -> bool:
+    """True when ``collection`` carries at least one point with ``country==head``."""
+    return _payload_value_present(collection, "country", head)
+
+
+def _payload_value_present(collection: str, key_name: str, head: str) -> bool:
     """True when ``collection`` carries at least one point with ``country==head``.
 
     Cached per ``(collection, head)``. Best-effort: any probe failure
@@ -567,14 +643,14 @@ def _country_head_present(collection: str, head: str) -> bool:
     if not getattr(get_settings(), "cwicr_collection_probe", True):
         return True
 
-    key = (collection, head)
+    key = (collection, head) if key_name == "country" else (collection, f"{key_name}={head}")
     cached = _country_presence_cache.get(key)
     if cached is not None:
         return cached
 
     def _probe(coll: str) -> bool:
         client = _get_client()
-        flt = _build_filter({"country": head})
+        flt = _build_filter({key_name: head})
         points, _ = client.scroll(
             collection_name=coll,
             scroll_filter=flt,
@@ -1130,6 +1206,9 @@ def _build_filter(filters: dict[str, Any]) -> Any | None:
     # so the next maintainer can compare visually with MAPPING_PROCESS.md.
     _SCALAR_KEYS = (
         "country",
+        "region",
+        "language",
+        "currency",
         "ifc_class",
         "ifc_predefined_type",
         "ost_category",
@@ -1166,6 +1245,14 @@ def _build_filter(filters: dict[str, Any]) -> Any | None:
     return Filter(must=must)
 
 
+def _with_scope(filters: dict[str, Any] | None, country: str, *, all_regions: bool = False) -> dict[str, Any]:
+    """Add the catalogue scope unless the caller already pinned one."""
+    merged: dict[str, Any] = dict(filters or {})
+    if not {"country", "region", "language"} & merged.keys():
+        merged.update(scope_filters_for(country, all_regions=all_regions))
+    return merged
+
+
 async def search(
     *,
     country: str,
@@ -1174,6 +1261,7 @@ async def search(
     filters: dict[str, Any] | None = None,
     limit: int = 30,
     prefetch_limit: int = 50,
+    all_regions: bool = False,
 ) -> list[QdrantHit]:
     """Hybrid CWICR search across dense + sparse (+ optional resources).
 
@@ -1194,11 +1282,7 @@ async def search(
     # ``country`` already in ``filters`` so callers can override the
     # auto-pin (e.g. cross-language search where they want all the
     # German rates regardless of region).
-    merged_filters: dict[str, Any] = dict(filters or {})
-    if "country" not in merged_filters:
-        auto_country = country_filter_for(country)
-        if auto_country:
-            merged_filters["country"] = auto_country
+    merged_filters = _with_scope(filters, country, all_regions=all_regions)
     qdrant_filter = _build_filter(merged_filters)
 
     # Probe the collection's named-vector set BEFORE encoding the
@@ -1344,11 +1428,7 @@ async def search_by_filter(
     """
 
     collection = country_to_collection(country)
-    merged_filters: dict[str, Any] = dict(filters or {})
-    if "country" not in merged_filters:
-        auto_country = country_filter_for(country)
-        if auto_country:
-            merged_filters["country"] = auto_country
+    merged_filters = _with_scope(filters, country)
     qdrant_filter = _build_filter(merged_filters)
 
     client = _get_client()
@@ -1513,12 +1593,14 @@ def _dedup_hits(hits: list[QdrantHit]) -> list[QdrantHit]:
     sort order is respected.
     """
 
-    seen: set[str] = set()
+    seen: set[tuple[str, str]] = set()
     out: list[QdrantHit] = []
     for h in hits:
-        if h.rate_code in seen:
+        # Same code in two regions of the unified collection is two rates.
+        key = (str((h.payload or {}).get("region") or ""), h.rate_code)
+        if key in seen:
             continue
-        seen.add(h.rate_code)
+        seen.add(key)
         out.append(h)
     return out
 
@@ -1702,8 +1784,10 @@ async def cross_language_search(
     unique_countries: list[str] = []
     for c in countries:
         coll = country_to_collection(c) if c else ""
-        if coll and coll not in seen_countries:
-            seen_countries.add(coll)
+        # One unified collection serves many regions, so the scope is part of the key.
+        key = f"{coll}|{sorted(scope_filters_for(c).items())}" if is_unified_collection(coll) else coll
+        if coll and key not in seen_countries:
+            seen_countries.add(key)
             unique_countries.append(c)
 
     if not unique_countries:
@@ -1844,11 +1928,8 @@ async def cross_lang_lookup(
         must: list[FieldCondition] = [
             FieldCondition(key="rate_code", match=MatchAny(any=candidates)),
         ]
-        country_pin = country_filter_for(target_country)
-        if country_pin:
-            must.append(
-                FieldCondition(key="country", match=MatchValue(value=country_pin)),
-            )
+        for key, value in scope_filters_for(target_country).items():
+            must.append(FieldCondition(key=key, match=MatchValue(value=value)))
 
         # Sync qdrant_client.scroll - mirrors the pattern used by
         # :func:`search` (see ``client.query_points`` callsite).
@@ -2018,6 +2099,8 @@ __all__ = [
     "base_code",
     "country_filter_for",
     "country_to_collection",
+    "scope_filters_for",
+    "scoped_point_count",
     "cross_lang_lookup",
     "cross_language_search",
     "bind_custom_scope",

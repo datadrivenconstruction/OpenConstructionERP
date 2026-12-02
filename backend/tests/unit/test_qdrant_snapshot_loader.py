@@ -50,6 +50,8 @@ def _pure_routing(monkeypatch: pytest.MonkeyPatch):
     from app.modules.costs import qdrant_adapter
 
     monkeypatch.setattr(qdrant_adapter, "_available_cwicr_collections", lambda: frozenset())
+    # These tests pin the per-language layout; the unified one has its own file.
+    monkeypatch.setenv("CWICR_COLLECTION_LAYOUT", "legacy")
 
 
 # ── Filename routing ─────────────────────────────────────────────────────

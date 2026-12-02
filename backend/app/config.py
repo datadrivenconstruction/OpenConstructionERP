@@ -671,6 +671,11 @@ class Settings(BaseSettings):
     # collections without a code change. Empty string strips the suffix
     # for legacy installs that vectorised before the v3 cutover.
     cwicr_collection_version: str = "v3"
+    # One collection for every region (see app/modules/costs/cwicr_unified.py).
+    # auto: read a region from it when present, else the language collection;
+    # unified: only it; legacy: per-language v3 only. Env: CWICR_COLLECTION_LAYOUT.
+    cwicr_collection_layout: str = "auto"
+    cwicr_unified_collection: str = "cwicr_all_v4"
     # When True (production default), ``country_to_collection`` probes the
     # live Qdrant for the set of present ``cwicr_*`` collections and, when
     # a project's native-language collection is absent, falls back to the

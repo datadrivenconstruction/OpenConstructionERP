@@ -29,7 +29,12 @@ always lands in its own language collection:
 Which vector store this writes to
 =================================
 
-Important operational note. This script writes through the generic
+With ``--unified`` it instead embeds with BGE-M3 (dense + sparse) and writes
+into the unified all-regions collection the match path reads (replacing only
+this region), and ``--export-snapshot`` saves that collection as one combined
+snapshot file.
+
+Without ``--unified``: this script writes through the generic
 multi-collection layer in :mod:`app.core.vector`, which is the
 sentence-transformers embedder (multilingual e5-small, 384 dimensions) on
 top of the embedded LanceDB store by default, or the same shape on a Qdrant
@@ -101,12 +106,15 @@ from typing import Any
 
 import pandas as pd
 
+from app.modules.costs.cwicr_unified import POINT_ID_NAMESPACE
+
 logger = logging.getLogger("reindex_cwicr_vectors")
 
 # Deterministic namespace for work-item point ids. Fixed once so the UUID5 of
 # a given region plus rate_code is stable across runs and hosts, which is what
 # makes the upsert idempotent.
-_ID_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "openconstructionerp/cwicr/work-item")
+_ID_NAMESPACE = POINT_ID_NAMESPACE
+_UNIFIED_BATCH = 64
 
 # Short module tag stamped on every point by the generic layer.
 _MODULE_NAME = "costs"
@@ -559,6 +567,114 @@ async def _run_real(adapter: _CwicrCatalogueAdapter, items: list[_WorkItem]) -> 
     return await reindex_collection(adapter, items)
 
 
+def _unified_payload(adapter: _CwicrCatalogueAdapter, row: _WorkItem) -> dict[str, Any]:
+    """Payload for the unified BGE-M3 collection: the generic payload plus the keys the match path reads."""
+    from app.modules.costs.cwicr_unified import region_payload
+
+    payload = adapter.to_payload(row)
+    payload.update(region_payload(row.region, payload))
+    payload["rate_code"] = row.code
+    payload["rate_unit"] = row.unit
+    if row.total_cost is not None:
+        payload["unit_cost"] = row.total_cost
+    return payload
+
+
+def _default_encode(texts: list[str]) -> dict[str, Any]:
+    """BGE-M3 dense + sparse through the match path's own encoder, as REST-ready JSON."""
+    from app.modules.costs.qdrant_adapter import _encode
+
+    out = _encode(texts)
+    return {
+        "dense": out["dense"],
+        "sparse": [{"indices": list(v.indices), "values": list(v.values)} for v in out["sparse"]],
+    }
+
+
+def _run_unified(
+    items: list[_WorkItem],
+    *,
+    region: str,
+    collection: str,
+    rest: Any,
+    adapter: _CwicrCatalogueAdapter,
+    encode: Any = None,
+    batch: int = _UNIFIED_BATCH,
+) -> int:
+    """Embed with BGE-M3 and replace ``region`` in the unified collection. Returns points written."""
+    from app.modules.costs.cwicr_unified import ensure_unified_collection, region_filter
+
+    encode = encode or _default_encode
+    ensure_unified_collection(rest, name=collection)
+    rest.request("POST", f"/collections/{collection}/points/delete?wait=true", json={"filter": region_filter(region)})
+    written = 0
+    for start in range(0, len(items), batch):
+        chunk = items[start : start + batch]
+        enc = encode([adapter.to_text(r) for r in chunk])
+        points = [
+            {
+                "id": row.id,
+                "vector": {"dense": enc["dense"][i], "sparse": enc["sparse"][i]},
+                "payload": _unified_payload(adapter, row),
+            }
+            for i, row in enumerate(chunk)
+        ]
+        rest.upsert(collection, points)
+        written += len(points)
+    return written
+
+
+def _unified_main(args: argparse.Namespace, *, rest: Any = None, encode: Any = None) -> int:
+    """``--unified`` path: write BGE-M3 points into the unified collection, optionally export a snapshot."""
+    from app.modules.costs.cwicr_unified import QdrantRest, export_snapshot, unified_collection_name
+    from app.modules.costs.qdrant_adapter import resolve_cwicr_target
+
+    collection = args.collection or unified_collection_name()
+    items: list[_WorkItem] = []
+    region = (args.region or "").strip().upper()
+    adapter = _CwicrCatalogueAdapter(collection)
+    if args.parquet:
+        if not region:
+            print("error: --region is required with --parquet", file=sys.stderr)
+            return 1
+        parquet_path = Path(args.parquet).expanduser()
+        if not parquet_path.is_file():
+            print(f"error: parquet not found: {parquet_path}", file=sys.stderr)
+            return 1
+        from app.modules.costs.cwicr_unified import region_payload
+
+        try:
+            items = _load_work_items(parquet_path, region, region_payload(region)["country"], args.limit)
+        except Exception as exc:  # noqa: BLE001 - surface a clean message, never a raw trace
+            print(f"error: failed to read {parquet_path.name}: {exc}", file=sys.stderr)
+            return 1
+        if not items:
+            print(f"error: no work items with a description found in {parquet_path.name}", file=sys.stderr)
+            return 1
+        if args.dry_run:
+            print(f"dry-run: {len(items)} work items of {region} -> {collection} (BGE-M3 dense + sparse).")
+            print(json.dumps(_unified_payload(adapter, items[0]), ensure_ascii=False, indent=2, default=str))
+            return 0
+
+    if rest is None:
+        target = resolve_cwicr_target()
+        if not target.is_server:
+            print("error: --unified needs a Qdrant server; set CWICR_QDRANT_URL.", file=sys.stderr)
+            return 1
+        rest = QdrantRest(target.location)
+
+    if items:
+        written = _run_unified(items, region=region, collection=collection, rest=rest, adapter=adapter, encode=encode)
+        print(f"done: wrote {written} points of {region} into {collection}.")
+    if args.export_snapshot:
+        dest = export_snapshot(rest, Path(args.export_snapshot).expanduser(), name=collection)
+        print(f"exported {collection} to {dest}")
+    if not items and not args.export_snapshot:
+        print("error: nothing to do; pass --parquet and --region, or --export-snapshot.", file=sys.stderr)
+        return 1
+    return 0
+
+
 # ── CLI ──────────────────────────────────────────────────────────────────
 
 
@@ -573,12 +689,12 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--parquet",
-        required=True,
+        default=None,
         help="Path to a *_workitems_costs_resources_DDC_CWICR.parquet base file.",
     )
     parser.add_argument(
         "--region",
-        required=True,
+        default=None,
         help="Region id, e.g. ES_ANDALUCIA or GR_NATIONAL. Resolves the collection and region pin.",
     )
     parser.add_argument(
@@ -596,6 +712,19 @@ def _build_parser() -> argparse.ArgumentParser:
         type=int,
         default=None,
         help="Optional cap on the number of work items, for testing.",
+    )
+    parser.add_argument(
+        "--unified",
+        action="store_true",
+        help=(
+            "Write BGE-M3 dense + sparse points into the unified all-regions collection the match path "
+            "reads (replaces this region only). Needs CWICR_QDRANT_URL."
+        ),
+    )
+    parser.add_argument(
+        "--export-snapshot",
+        default=None,
+        help="With --unified: after writing, save a snapshot of the whole unified collection to this file or folder.",
     )
     return parser
 
@@ -617,6 +746,12 @@ def main(argv: list[str] | None = None) -> int:
     # Pin pure routing before the first settings read so the base lands in its
     # own language collection instead of an availability-probe fallback.
     _force_pure_collection_routing()
+
+    if args.unified:
+        return _unified_main(args)
+    if not args.parquet or not args.region:
+        print("error: --parquet and --region are required", file=sys.stderr)
+        return 1
 
     parquet_path = Path(args.parquet).expanduser()
     if not parquet_path.is_file():
