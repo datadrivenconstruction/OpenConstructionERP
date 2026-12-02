@@ -448,6 +448,13 @@ def _bind_transmittal() -> BoundEntity:
     )
 
 
+def _no_org_wip() -> list[Any]:
+    """KPIs run without a requesting user (snapshots, alerts), so no organisation's WIP is counted."""
+    from app.modules.cde.organisations import OrgScope, container_visible
+
+    return [container_visible(OrgScope(bypass=False))]
+
+
 def _bind_cde_container() -> BoundEntity:
     from app.modules.cde.models import DocumentContainer as C
 
@@ -458,6 +465,7 @@ def _bind_cde_container() -> BoundEntity:
         model=C,
         project_column=C.project_id,
         period_column=C.created_at,
+        where=_no_org_wip(),
         record_columns={"id": C.id, "ref": C.container_code, "description": C.title},
         fields={
             "cde_state": BoundField(C.cde_state, KIND_TEXT),
@@ -483,6 +491,7 @@ def _bind_cde_revision() -> BoundEntity:
         project_column=C.project_id,
         period_column=R.created_at,
         joins=[(C, R.container_id == C.id)],
+        where=_no_org_wip(),
         record_columns={"id": R.id, "ref": C.container_code, "description": R.file_name},
         fields={
             "revision_number": BoundField(R.revision_number, KIND_NUMERIC),

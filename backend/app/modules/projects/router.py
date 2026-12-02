@@ -1696,15 +1696,13 @@ async def project_dashboard(
         "pending_transmittals": 0,
     }
     try:
+        from app.modules.cde.organisations import document_visible, org_scope
         from app.modules.documents.models import Document
 
-        doc_rows = (
-            await session.execute(
-                select(Document.cde_state, func.count(Document.id))
-                .where(Document.project_id == project_id)
-                .group_by(Document.cde_state)
-            )
-        ).all()
+        doc_stmt = select(Document.cde_state, func.count(Document.id)).where(Document.project_id == project_id)
+        if (visible := document_visible(await org_scope(session, project_id, user_id))) is not None:
+            doc_stmt = doc_stmt.where(visible)
+        doc_rows = (await session.execute(doc_stmt.group_by(Document.cde_state))).all()
         doc_total = 0
         for doc_state, cnt in doc_rows:
             doc_total += cnt

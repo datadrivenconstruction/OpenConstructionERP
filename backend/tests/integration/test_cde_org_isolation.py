@@ -318,6 +318,82 @@ async def test_search_and_opencde_hide_foreign_wip(client, world):
     assert r.status_code == 404
 
 
+async def _seed_punch(world: dict) -> None:
+    """One punch item on A's WIP document, one on no document."""
+    if "punch" in world:
+        return
+    from app.database import async_session_factory
+    from app.modules.punchlist.models import PunchItem
+
+    async with async_session_factory() as s:
+        linked = PunchItem(
+            project_id=uuid.UUID(world["pid"]), title="On the draft", document_id=world["revision"]["document_id"]
+        )
+        plain = PunchItem(project_id=uuid.UUID(world["pid"]), title="Loose")
+        s.add_all([linked, plain])
+        await s.commit()
+        world["punch"] = {"linked": str(linked.id), "plain": str(plain.id)}
+
+
+async def _register(client: AsyncClient, world: dict, who: str) -> tuple[set[str], int]:
+    params = {"project_id": world["pid"], "source": "punch"}
+    r = await client.get("/api/v1/issues/", params=params, headers=world[who])
+    assert r.status_code == 200, r.text
+    raw = {i["raw_id"] for i in r.json()["items"]}
+    r = await client.get("/api/v1/issues/kpis/", params={"project_id": world["pid"]}, headers=world[who])
+    assert r.status_code == 200, r.text
+    return raw, r.json()["by_source"]["punch"]["open"]
+
+
+@pytest.mark.parametrize("who", ["b1", "c"])
+async def test_issues_register_hides_records_on_foreign_wip(client, world, who):
+    await _seed_punch(world)
+    raw, open_n = await _register(client, world, who)
+    assert world["punch"]["plain"] in raw and world["punch"]["linked"] not in raw
+    assert open_n == 1
+
+
+@pytest.mark.parametrize("who", ["a2", "owner"])
+async def test_issues_register_shows_own_wip_records(client, world, who):
+    await _seed_punch(world)
+    raw, open_n = await _register(client, world, who)
+    assert {world["punch"]["plain"], world["punch"]["linked"]} <= raw
+    assert open_n == 2
+
+
+async def test_aggregates_skip_foreign_wip(client, world):
+    from sqlalchemy import func, select
+
+    from app.database import async_session_factory
+    from app.modules.bi_dashboards.kpi_spec_site import _bind_cde_container, _bind_cde_revision
+    from app.modules.cde.naming_service import _named_files
+    from app.modules.cde.organisations import OrgScope
+
+    pid = uuid.UUID(world["pid"])
+    cid, legacy, did = world["container"]["id"], world["legacy"]["id"], world["revision"]["document_id"]
+    async with async_session_factory() as s:
+        box = _bind_cde_container()
+        ids = {
+            str(i)
+            for i in (await s.execute(select(box.model.id).where(box.project_column == pid, *box.where))).scalars()
+        }
+        assert cid not in ids and legacy in ids
+        rev = _bind_cde_revision()
+        stmt = select(func.count()).select_from(rev.model)
+        for target, on in rev.joins:
+            stmt = stmt.join(target, on)
+        assert (await s.execute(stmt.where(rev.project_column == pid, *rev.where))).scalar_one() == 0
+        names = {f["id"] for f in await _named_files(s, pid, OrgScope(bypass=False))}
+        assert cid not in names and did not in names and legacy in names
+        assert {cid, did} <= {f["id"] for f in await _named_files(s, pid)}
+    totals = {}
+    for who in ("a2", "b1"):
+        r = await client.get(f"/api/v1/projects/{world['pid']}/dashboard/", headers=world[who])
+        assert r.status_code == 200, r.text
+        totals[who] = r.json()["documents"]["total"]
+    assert totals["a2"] == totals["b1"] + 1
+
+
 async def test_shared_is_visible_to_everyone(client, world):
     cid = world["container"]["id"]
     r = await client.post(
@@ -331,3 +407,10 @@ async def test_shared_is_visible_to_everyone(client, world):
         assert (await client.get(f"/api/v1/cde/containers/{cid}", headers=world[who])).status_code == 200
         did = world["revision"]["document_id"]
         assert (await client.get(f"/api/v1/documents/{did}", headers=world[who])).status_code == 200
+
+
+async def test_issues_register_shows_shared_records(client, world):
+    await _seed_punch(world)
+    raw, open_n = await _register(client, world, "b1")
+    assert {world["punch"]["plain"], world["punch"]["linked"]} <= raw
+    assert open_n == 2

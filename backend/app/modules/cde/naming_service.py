@@ -532,29 +532,32 @@ async def try_name(
 # ── compliance (KPI and validation) ──────────────────────────────────────
 
 
-async def _named_files(session: AsyncSession, project_id: uuid.UUID) -> list[dict[str, Any]]:
-    """The project's documents and container codes, each with the folder it sits in."""
+async def _named_files(session: AsyncSession, project_id: uuid.UUID, scope: Any = None) -> list[dict[str, Any]]:
+    """The project's documents and container codes, each with the folder it sits in.
+
+    ``scope`` (an organisation ``OrgScope``) drops another organisation's WIP; ``None`` keeps all.
+    """
+    from app.modules.cde.organisations import container_visible, document_visible
     from app.modules.documents.models import Document
 
     out: list[dict[str, Any]] = []
-    docs = (
-        await session.execute(
-            select(Document.id, Document.name, Document.folder_id).where(Document.project_id == project_id)
-        )
-    ).all()
+    doc_stmt = select(Document.id, Document.name, Document.folder_id).where(Document.project_id == project_id)
+    box_stmt = select(DocumentContainer.id, DocumentContainer.container_code).where(
+        DocumentContainer.project_id == project_id
+    )
+    if scope is not None:
+        if (clause := document_visible(scope)) is not None:
+            doc_stmt = doc_stmt.where(clause)
+        if (clause := container_visible(scope)) is not None:
+            box_stmt = box_stmt.where(clause)
+    docs = (await session.execute(doc_stmt)).all()
     out.extend({"kind": "document", "id": str(i), "name": n or "", "folder_id": f} for i, n, f in docs)
-    codes = (
-        await session.execute(
-            select(DocumentContainer.id, DocumentContainer.container_code).where(
-                DocumentContainer.project_id == project_id
-            )
-        )
-    ).all()
+    codes = (await session.execute(box_stmt)).all()
     out.extend({"kind": "container", "id": str(i), "name": c or "", "folder_id": None} for i, c in codes)
     return out
 
 
-async def check_project(session: AsyncSession, project_id: uuid.UUID) -> dict[str, Any] | None:
+async def check_project(session: AsyncSession, project_id: uuid.UUID, scope: Any = None) -> dict[str, Any] | None:
     """Every named file of the project checked against the mask in force where it sits.
 
     ``None`` when the project has no active mask: compliance is not measured then,
@@ -566,7 +569,7 @@ async def check_project(session: AsyncSession, project_id: uuid.UUID) -> dict[st
         return None
     cache: dict[Any, NamingRules] = {}
     files = []
-    for item in await _named_files(session, project_id):
+    for item in await _named_files(session, project_id, scope):
         folder = item["folder_id"]
         if folder not in cache:
             cache[folder] = await _with_orgs(session, project_id, await get_naming_rules(session, project_id, folder))

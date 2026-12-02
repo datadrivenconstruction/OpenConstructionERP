@@ -24,6 +24,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.cde import naming_service as svc
 from app.modules.cde.naming import list_presets
+from app.modules.cde.organisations import org_scope
 from app.modules.cde.schemas import FolderNamingUpdate, NamingRulesUpdate, NamingTestRequest
 
 router = APIRouter(prefix="/naming", tags=["cde"])
@@ -129,7 +130,7 @@ async def naming_compliance(
     limit: int = Query(default=200, ge=0, le=2000),
 ) -> dict[str, Any]:
     await verify_project_access(project_id, user_id, session)
-    check = await svc.check_project(session, project_id)
+    check = await svc.check_project(session, project_id, await org_scope(session, project_id, user_id))
     if check is None:
         return {"configured": False, "checked": 0, "valid": 0, "compliance": None, "files": []}
     failing = [f for f in check["files"] if not f["valid"]]
@@ -146,7 +147,8 @@ async def naming_validation(
 
     await verify_project_access(project_id, user_id, session)
     context = ValidationContext(
-        data=payload(await svc.check_project(session, project_id)), metadata={"locale": get_locale() or "en"}
+        data=payload(await svc.check_project(session, project_id, await org_scope(session, project_id, user_id))),
+        metadata={"locale": get_locale() or "en"},
     )
     results = []
     for rule in rule_registry.get_rules_for_sets([CDE_NAMING_RULE_SET]):

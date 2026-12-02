@@ -3331,6 +3331,10 @@ async def naming_compliance_kpi(
     try:
         from app.modules.cde.models import CdeNamingRule
         from app.modules.cde.naming_service import check_project
+        from app.modules.cde.organisations import OrgScope
+
+        # No requesting user reaches a KPI (snapshots and alerts share it): count no organisation's WIP.
+        no_wip = OrgScope(bypass=False)
 
         if project_id is not None:
             ids = [project_id]
@@ -3339,7 +3343,7 @@ async def naming_compliance_kpi(
             stmt = _scope_portfolio(stmt, CdeNamingRule.project_id, project_id, allowed_project_ids)
             ids = list((await session.execute(stmt)).scalars().all())
         for pid in ids:
-            result = await check_project(session, pid)
+            result = await check_project(session, pid, no_wip)
             if result is None:
                 continue
             projects += 1
