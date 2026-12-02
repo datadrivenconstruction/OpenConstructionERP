@@ -3142,5 +3142,19 @@
       "fail": "{document} prestaje važiti {end}, prije početka važenja {start}.",
       "suggestion": "Ispravite datume važenja dokumenta."
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name} ne odgovara masci za imenovanje (polja: {fields}). Predloženi naziv: {suggestion}.",
+      "suggestion": "Preimenujte datoteku u predloženi naziv ili ispravite navedena polja."
+    },
+    "mask_configured": {
+      "fail": "Projekt nema masku za imenovanje dokumenata, pa se nazivi datoteka ne provjeravaju.",
+      "suggestion": "Odaberite predložak imenovanja u postavkama CDE-a i postavite način rada na upozorenje ili blokiranje."
+    },
+    "originator_matches_org": {
+      "fail": "Spremnik {name} ima kod izvora {originator}, ali pripada organizaciji {org_code}.",
+      "suggestion": "Postavite polje izvora na kod organizacije vlasnice ili premjestite spremnik u ispravnu organizaciju."
+    }
   }
 }

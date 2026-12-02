@@ -3142,5 +3142,19 @@
       "fail": "{document} hết hiệu lực ngày {end}, trước ngày bắt đầu hiệu lực {start}.",
       "suggestion": "Sửa ngày hiệu lực của tài liệu."
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name} không tuân theo mẫu đặt tên (trường: {fields}). Tên gợi ý: {suggestion}.",
+      "suggestion": "Đổi tên tệp thành tên gợi ý hoặc sửa các trường được liệt kê."
+    },
+    "mask_configured": {
+      "fail": "Dự án không có mẫu đặt tên tài liệu nên tên tệp không được kiểm tra.",
+      "suggestion": "Chọn mẫu đặt tên sẵn trong cài đặt CDE và đặt chế độ thành cảnh báo hoặc chặn."
+    },
+    "originator_matches_org": {
+      "fail": "Container {name} có mã người tạo {originator} nhưng thuộc tổ chức {org_code}.",
+      "suggestion": "Đặt trường người tạo thành mã của tổ chức sở hữu hoặc chuyển container sang đúng tổ chức."
+    }
   }
 }

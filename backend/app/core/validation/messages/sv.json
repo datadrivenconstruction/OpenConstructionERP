@@ -3142,5 +3142,19 @@
       "fail": "{document} upphör att gälla {end}, innan den börjar gälla {start}.",
       "suggestion": "Rätta dokumentets giltighetsdatum."
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name} följer inte namngivningsmasken (fält: {fields}). Föreslaget namn: {suggestion}.",
+      "suggestion": "Byt namn på filen till det föreslagna namnet eller korrigera de angivna fälten."
+    },
+    "mask_configured": {
+      "fail": "Projektet har ingen namngivningsmask för dokument, så filnamn kontrolleras inte.",
+      "suggestion": "Välj en namngivningsförinställning i CDE-inställningarna och ställ in läget på varna eller blockera."
+    },
+    "originator_matches_org": {
+      "fail": "Containern {name} har ursprungskoden {originator}, men tillhör organisationen {org_code}.",
+      "suggestion": "Ange ursprungsfältet till den ägande organisationens kod eller flytta containern till rätt organisation."
+    }
   }
 }

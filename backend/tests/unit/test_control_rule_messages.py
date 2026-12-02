@@ -27,6 +27,11 @@ KEYS = (
     "completion_unevidenced",
     "geo_incomplete",
     "plan_order",
+    "location_hierarchy",
+    "location_polygon",
+    "location_code_taken",
+    "zone_progress_regression",
+    "zone_progress_unevidenced",
 )
 
 

@@ -3142,5 +3142,19 @@
       "fail": "{document} lõpetab kehtimise {end}, enne kehtima hakkamist {start}.",
       "suggestion": "Parandage dokumendi kehtivuskuupäevad."
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name} ei vasta nimetamise maskile (väljad: {fields}). Soovitatav nimi: {suggestion}.",
+      "suggestion": "Nimetage fail soovitatud nime järgi ümber või parandage loetletud väljad."
+    },
+    "mask_configured": {
+      "fail": "Projektil puudub dokumentide nimetamise mask, seega failinimesid ei kontrollita.",
+      "suggestion": "Valige CDE seadetes nimetamise eelseade ja määrake režiimiks hoiatus või blokeerimine."
+    },
+    "originator_matches_org": {
+      "fail": "Konteineril {name} on algataja kood {originator}, kuid see kuulub organisatsioonile {org_code}.",
+      "suggestion": "Määrake algataja väljale omanikuorganisatsiooni kood või teisaldage konteiner õigesse organisatsiooni."
+    }
   }
 }

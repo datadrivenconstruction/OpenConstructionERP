@@ -3142,5 +3142,19 @@
       "fail": "{document} berhenti berlaku pada {end}, sebelum mulai berlaku pada {start}.",
       "suggestion": "Perbaiki tanggal berlaku dokumen."
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name} tidak sesuai dengan mask penamaan (kolom: {fields}). Saran nama: {suggestion}.",
+      "suggestion": "Ganti nama file menjadi nama yang disarankan atau perbaiki kolom yang tercantum."
+    },
+    "mask_configured": {
+      "fail": "Proyek tidak memiliki mask penamaan dokumen, sehingga nama file tidak diperiksa.",
+      "suggestion": "Pilih preset penamaan di pengaturan CDE dan atur mode ke peringatan atau blokir."
+    },
+    "originator_matches_org": {
+      "fail": "Kontainer {name} memiliki kode originator {originator}, tetapi dimiliki oleh organisasi {org_code}.",
+      "suggestion": "Atur kolom originator ke kode organisasi pemilik, atau pindahkan kontainer ke organisasi yang tepat."
+    }
   }
 }

@@ -3142,5 +3142,19 @@
       "fail": "{document} 的失效日期 {end} 早于生效日期 {start}。",
       "suggestion": "请更正文件的有效日期。"
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name} 不符合命名规则（字段：{fields}）。建议名称：{suggestion}。",
+      "suggestion": "将文件重命名为建议名称，或更正所列字段。"
+    },
+    "mask_configured": {
+      "fail": "项目未设置文档命名规则，因此不会检查文件名。",
+      "suggestion": "在 CDE 设置中选择一个命名预设，并将模式设为警告或阻止。"
+    },
+    "originator_matches_org": {
+      "fail": "容器 {name} 的发起方代码为 {originator}，但它归属于组织 {org_code}。",
+      "suggestion": "将发起方字段设为所属组织的代码，或将容器移至正确的组织。"
+    }
   }
 }

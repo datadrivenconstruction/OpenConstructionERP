@@ -3142,5 +3142,19 @@
       "fail": "{document} přestává platit {end}, dříve než začne platit {start}.",
       "suggestion": "Opravte data platnosti dokumentu."
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name} neodpovídá masce pojmenování (pole: {fields}). Navrhovaný název: {suggestion}.",
+      "suggestion": "Přejmenujte soubor na navrhovaný název nebo opravte uvedená pole."
+    },
+    "mask_configured": {
+      "fail": "Projekt nemá masku pojmenování dokumentů, takže názvy souborů se nekontrolují.",
+      "suggestion": "Vyberte předvolbu pojmenování v nastavení CDE a nastavte režim na upozornění nebo blokování."
+    },
+    "originator_matches_org": {
+      "fail": "Kontejner {name} má kód původce {originator}, ale patří organizaci {org_code}.",
+      "suggestion": "Nastavte pole původce na kód vlastnící organizace nebo přesuňte kontejner k správné organizaci."
+    }
   }
 }

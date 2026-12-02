@@ -3142,5 +3142,19 @@
       "fail": "{document}의 적용 종료일 {end}이(가) 시작일 {start}보다 앞섭니다.",
       "suggestion": "문서의 적용 기간을 수정하세요."
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name}이(가) 명명 마스크(필드: {fields})를 따르지 않습니다. 제안 이름: {suggestion}.",
+      "suggestion": "파일 이름을 제안된 이름으로 바꾸거나 나열된 필드를 수정하세요."
+    },
+    "mask_configured": {
+      "fail": "프로젝트에 문서 명명 마스크가 설정되어 있지 않아 파일 이름을 검사하지 않습니다.",
+      "suggestion": "CDE 설정에서 명명 프리셋을 선택하고 모드를 경고 또는 차단으로 설정하세요."
+    },
+    "originator_matches_org": {
+      "fail": "컨테이너 {name}의 originator 코드는 {originator}이지만 소유 조직은 {org_code}입니다.",
+      "suggestion": "originator 필드를 소유 조직의 코드로 설정하거나 컨테이너를 올바른 조직으로 옮기세요."
+    }
   }
 }

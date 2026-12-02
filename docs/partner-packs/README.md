@@ -455,6 +455,7 @@ teach identifiers that were never rule sets at all.
 | `project_completeness` | The project record itself: country and currency set, a priced bill in that currency, a base date on every bill, a classification standard, planned dates in order, a client, and a contract or tender once past estimating |
 | `classification_nudge` | Suggests a classification when none is set |
 | `ai_estimator` | Guards on machine-produced estimate lines |
+| `norms_registry` | Norms registry: no superseded or withdrawn norm declared applicable or cited by an active project, unverified seed citations noted, effective dates in order |
 | `field_time` | Site time capture |
 | `offline_sync` | Records captured offline and merged on sync: every conflict resolved before the merge completes |
 | `procurement` | Purchase orders and reconciliation |

@@ -3142,5 +3142,19 @@
       "fail": "{document} lakkaa olemasta voimassa {end}, ennen voimaantuloa {start}.",
       "suggestion": "Korjaa asiakirjan voimassaolopäivät."
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name} ei noudata nimeämismallia (kentät: {fields}). Ehdotettu nimi: {suggestion}.",
+      "suggestion": "Nimeä tiedosto uudelleen ehdotetulla nimellä tai korjaa mainitut kentät."
+    },
+    "mask_configured": {
+      "fail": "Projektissa ei ole asiakirjojen nimeämismallia, joten tiedostonimiä ei tarkisteta.",
+      "suggestion": "Valitse CDE-asetuksista nimeämisesitys ja aseta tilaksi varoitus tai esto."
+    },
+    "originator_matches_org": {
+      "fail": "Säiliön {name} lähdekoodi on {originator}, mutta se kuuluu organisaatiolle {org_code}.",
+      "suggestion": "Aseta lähdekenttään omistavan organisaation koodi tai siirrä säiliö oikeaan organisaatioon."
+    }
   }
 }

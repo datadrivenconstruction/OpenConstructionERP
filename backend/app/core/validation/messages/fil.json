@@ -3142,5 +3142,19 @@
       "fail": "Ang {document} ay titigil sa {end}, bago ito magsimula sa {start}.",
       "suggestion": "Itama ang mga petsa ng bisa ng dokumento."
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "Hindi sumusunod ang {name} sa naming mask (mga field: {fields}). Iminumungkahing pangalan: {suggestion}.",
+      "suggestion": "Palitan ang pangalan ng file sa iminumungkahing pangalan o itama ang mga nakalistang field."
+    },
+    "mask_configured": {
+      "fail": "Walang naming mask ng dokumento ang proyekto kaya hindi sinusuri ang mga pangalan ng file.",
+      "suggestion": "Pumili ng naming preset sa mga setting ng CDE at itakda ang mode sa babala o harang."
+    },
+    "originator_matches_org": {
+      "fail": "May originator code na {originator} ang container na {name}, pero pag-aari ito ng organisasyong {org_code}.",
+      "suggestion": "Itakda ang field ng originator sa code ng organisasyong may-ari, o ilipat ang container sa tamang organisasyon."
+    }
   }
 }

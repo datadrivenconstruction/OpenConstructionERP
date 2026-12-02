@@ -3142,5 +3142,19 @@
       "fail": "{document} slutter å gjelde {end}, før den trer i kraft {start}.",
       "suggestion": "Rett dokumentets gyldighetsdatoer."
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name} følger ikke navnemasken (felt: {fields}). Foreslått navn: {suggestion}.",
+      "suggestion": "Gi filen det foreslåtte navnet, eller korriger de oppførte feltene."
+    },
+    "mask_configured": {
+      "fail": "Prosjektet har ingen navnemaske for dokumenter, så filnavn kontrolleres ikke.",
+      "suggestion": "Velg en navneforhåndsinnstilling i CDE-innstillingene og sett modus til advarsel eller blokkering."
+    },
+    "originator_matches_org": {
+      "fail": "Containeren {name} har originatorkode {originator}, men tilhører organisasjonen {org_code}.",
+      "suggestion": "Sett originatorfeltet til eierorganisasjonens kode, eller flytt containeren til riktig organisasjon."
+    }
   }
 }

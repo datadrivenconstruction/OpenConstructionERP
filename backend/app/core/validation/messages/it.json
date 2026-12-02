@@ -3142,5 +3142,19 @@
       "fail": "{document} cessa di applicarsi il {end}, prima di entrare in vigore il {start}.",
       "suggestion": "Correggete le date di validità del documento."
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name} non rispetta la maschera di denominazione (campi: {fields}). Nome suggerito: {suggestion}.",
+      "suggestion": "Rinomina il file con il nome suggerito oppure correggi i campi indicati."
+    },
+    "mask_configured": {
+      "fail": "Il progetto non ha una maschera di denominazione dei documenti, quindi i nomi dei file non vengono verificati.",
+      "suggestion": "Scegli un preset di denominazione nelle impostazioni CDE e imposta la modalità su avviso o blocco."
+    },
+    "originator_matches_org": {
+      "fail": "Il contenitore {name} ha il codice originatore {originator}, ma appartiene all'organizzazione {org_code}.",
+      "suggestion": "Imposta il campo originatore sul codice dell'organizzazione proprietaria oppure sposta il contenitore nell'organizzazione corretta."
+    }
   }
 }

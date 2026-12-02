@@ -3142,5 +3142,19 @@
       "fail": "{document} încetează să se aplice la {end}, înainte de intrarea în vigoare la {start}.",
       "suggestion": "Corectați datele de aplicare ale documentului."
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name} nu respectă masca de denumire (câmpuri: {fields}). Nume sugerat: {suggestion}.",
+      "suggestion": "Redenumiți fișierul cu numele sugerat sau corectați câmpurile enumerate."
+    },
+    "mask_configured": {
+      "fail": "Proiectul nu are o mască de denumire a documentelor, prin urmare numele fișierelor nu sunt verificate.",
+      "suggestion": "Alegeți un preset de denumire în setările CDE și setați modul la avertizare sau blocare."
+    },
+    "originator_matches_org": {
+      "fail": "Containerul {name} are codul originatorului {originator}, dar aparține organizației {org_code}.",
+      "suggestion": "Setați câmpul originator la codul organizației proprietare sau mutați containerul în organizația corectă."
+    }
   }
 }

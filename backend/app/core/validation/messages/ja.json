@@ -3142,5 +3142,19 @@
       "fail": "{document} の適用終了日 {end} が開始日 {start} より前です。",
       "suggestion": "文書の適用期間を修正してください。"
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name} は命名マスク（フィールド: {fields}）に従っていません。推奨名: {suggestion}。",
+      "suggestion": "ファイル名を推奨名に変更するか、指定されたフィールドを修正してください。"
+    },
+    "mask_configured": {
+      "fail": "このプロジェクトには文書の命名マスクが設定されていないため、ファイル名はチェックされません。",
+      "suggestion": "CDE設定で命名プリセットを選択し、モードを警告またはブロックに設定してください。"
+    },
+    "originator_matches_org": {
+      "fail": "コンテナ {name} の発行者コードは {originator} ですが、所有組織は {org_code} です。",
+      "suggestion": "発行者フィールドを所有組織のコードに設定するか、コンテナを正しい組織に移動してください。"
+    }
   }
 }

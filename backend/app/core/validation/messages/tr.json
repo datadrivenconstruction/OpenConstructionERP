@@ -3142,5 +3142,19 @@
       "fail": "{document} {end} tarihinde sona eriyor; bu, {start} başlangıç tarihinden önce.",
       "suggestion": "Belgenin yürürlük tarihlerini düzeltin."
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name}, adlandırma maskesine uymuyor (alanlar: {fields}). Önerilen ad: {suggestion}.",
+      "suggestion": "Dosyayı önerilen ada yeniden adlandırın veya listelenen alanları düzeltin."
+    },
+    "mask_configured": {
+      "fail": "Projenin belge adlandırma maskesi yok, bu nedenle dosya adları denetlenmiyor.",
+      "suggestion": "CDE ayarlarında bir adlandırma ön ayarı seçin ve modu uyarı veya engelleme olarak ayarlayın."
+    },
+    "originator_matches_org": {
+      "fail": "{name} konteynerinin originator kodu {originator}, ancak {org_code} kuruluşuna ait.",
+      "suggestion": "Originator alanını sahip kuruluşun koduna ayarlayın veya konteyneri doğru kuruluşa taşıyın."
+    }
   }
 }

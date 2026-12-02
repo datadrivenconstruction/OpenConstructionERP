@@ -1963,8 +1963,8 @@
       "suggestion": "Rejadagi foizlarni davrdan davrga oshib borishi uchun tuzating."
     },
     "location_hierarchy": {
-      "fail": "{kind} {parent_kind} ({ref}) ostida bo'la olmaydi; ierarxiya: obyekt > bino > qavat > zona, xona yoki setka maydoni.",
-      "suggestion": "Yuqoriroq turdagi ota elementni tanlang yoki bu joylashuvning turini o'zgartiring."
+      "fail": "{kind} {parent_kind} ({ref}) ostida boʻla olmaydi; ierarxiya: obyekt > bino > qavat > zona, xona yoki setka maydoni.",
+      "suggestion": "Yuqoriroq turdagi ota elementni tanlang yoki bu joylashuvning turini oʻzgartiring."
     },
     "location_polygon": {
       "fail": "{ref} konturida {points} ta yaroqli nuqta bor; kontur uchun varaq ichida (0 dan 1 gacha) kamida 3 ta nuqta kerak.",
@@ -1976,11 +1976,11 @@
     },
     "zone_progress_regression": {
       "fail": "{ref} {previous}% dan {new}% ga tushdi; zona bajarilishi odatda faqat oshadi.",
-      "suggestion": "Ko'rsatkichni tekshiring yoki ish nega olib tashlangani yoki qayta bajarilganini yozing."
+      "suggestion": "Koʻrsatkichni tekshiring yoki ish nega olib tashlangani yoki qayta bajarilganini yozing."
     },
     "zone_progress_unevidenced": {
-      "fail": "{ref} uchun dalil sifatida surat yoki izoh yo'q, bu loyiha esa bajarilishga dalil talab qiladi.",
-      "suggestion": "Surat biriktiring yoki obyektda nima tekshirilganini tavsiflovchi izoh qo'shing."
+      "fail": "{ref} uchun dalil sifatida surat yoki izoh yoʻq, bu loyiha esa bajarilishga dalil talab qiladi.",
+      "suggestion": "Surat biriktiring yoki obyektda nima tekshirilganini tavsiflovchi izoh qoʻshing."
     }
   },
   "transmittals": {
@@ -3141,6 +3141,20 @@
     "effective_dates": {
       "fail": "{document} {end} sanasida tugaydi, bu boshlanish sanasidan ({start}) oldin.",
       "suggestion": "Hujjatning amal qilish sanalarini tuzating."
+    }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name} nomlash niqobiga mos kelmaydi (maydonlar: {fields}). Taklif etilgan nom: {suggestion}.",
+      "suggestion": "Faylni taklif etilgan nomga qayta nomlang yoki koʻrsatilgan maydonlarni tuzating."
+    },
+    "mask_configured": {
+      "fail": "Loyihada hujjatlarni nomlash niqobi yoʻq, shuning uchun fayl nomlari tekshirilmaydi.",
+      "suggestion": "CDE sozlamalarida nomlash presetini tanlang va rejimni ogohlantirish yoki bloklash holatiga oʻrnating."
+    },
+    "originator_matches_org": {
+      "fail": "{name} konteynerining muallif kodi {originator}, lekin u {org_code} tashkilotiga tegishli.",
+      "suggestion": "Originator maydonini egalik qiluvchi tashkilot kodiga oʻrnating yoki konteynerni toʻgʻri tashkilotga oʻtkazing."
     }
   }
 }

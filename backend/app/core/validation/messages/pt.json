@@ -3142,5 +3142,19 @@
       "fail": "{document} deixa de se aplicar em {end}, antes de entrar em vigor em {start}.",
       "suggestion": "Corrija as datas de vigência do documento."
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name} não segue a máscara de nomenclatura (campos: {fields}). Nome sugerido: {suggestion}.",
+      "suggestion": "Renomeie o arquivo para o nome sugerido ou corrija os campos listados."
+    },
+    "mask_configured": {
+      "fail": "O projeto não possui máscara de nomenclatura de documentos, por isso os nomes de arquivo não são verificados.",
+      "suggestion": "Escolha uma predefinição de nomenclatura nas configurações do CDE e defina o modo como aviso ou bloqueio."
+    },
+    "originator_matches_org": {
+      "fail": "O contêiner {name} tem o código de originador {originator}, mas pertence à organização {org_code}.",
+      "suggestion": "Defina o campo originador com o código da organização proprietária ou mova o contêiner para a organização correta."
+    }
   }
 }

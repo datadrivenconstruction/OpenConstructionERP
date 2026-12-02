@@ -3142,5 +3142,19 @@
       "fail": "{document} hatálya {end} napján megszűnik, még a {start} kezdőnap előtt.",
       "suggestion": "Javítsa a dokumentum hatályossági dátumait."
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name} nem felel meg az elnevezési maszknak (mezők: {fields}). Javasolt név: {suggestion}.",
+      "suggestion": "Nevezze át a fájlt a javasolt névre, vagy javítsa a felsorolt mezőket."
+    },
+    "mask_configured": {
+      "fail": "A projektben nincs dokumentum-elnevezési maszk, ezért a fájlnevek nincsenek ellenőrizve.",
+      "suggestion": "Válasszon elnevezési előbeállítást a CDE-beállításokban, és állítsa a módot figyelmeztetésre vagy blokkolásra."
+    },
+    "originator_matches_org": {
+      "fail": "A(z) {name} tároló eredetkódja {originator}, de a(z) {org_code} szervezethez tartozik.",
+      "suggestion": "Állítsa az eredet mezőt a tulajdonos szervezet kódjára, vagy helyezze át a tárolót a megfelelő szervezethez."
+    }
   }
 }

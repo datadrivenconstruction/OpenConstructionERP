@@ -3142,5 +3142,19 @@
       "fail": "{document} vervalt op {end}, vóór de ingangsdatum {start}.",
       "suggestion": "Corrigeer de geldigheidsdata van het document."
     }
+  },
+  "cde_naming": {
+    "name_matches_mask": {
+      "fail": "{name} voldoet niet aan het naamgevingsmasker (velden: {fields}). Voorgestelde naam: {suggestion}.",
+      "suggestion": "Hernoem het bestand naar de voorgestelde naam of corrigeer de genoemde velden."
+    },
+    "mask_configured": {
+      "fail": "Het project heeft geen naamgevingsmasker voor documenten, dus bestandsnamen worden niet gecontroleerd.",
+      "suggestion": "Kies een naamgevingspreset in de CDE-instellingen en zet de modus op waarschuwen of blokkeren."
+    },
+    "originator_matches_org": {
+      "fail": "Container {name} heeft originatorcode {originator}, maar hoort bij organisatie {org_code}.",
+      "suggestion": "Stel het veld originator in op de code van de eigenaarsorganisatie, of verplaats de container naar de juiste organisatie."
+    }
   }
 }
