@@ -200,6 +200,7 @@ def test_every_registered_repair_can_be_imported() -> None:
     of that check.
     """
     import importlib
+    import importlib.util
     import inspect
 
     from app.core.data_repairs import discover_data_repairs
@@ -213,4 +214,7 @@ def test_every_registered_repair_can_be_imported() -> None:
                 names = stripped.split(" import ", 1)[1]
                 imported = importlib.import_module(module)
                 for name in (n.strip() for n in names.split(",")):
+                    # `from pkg import submodule` loads the submodule, as the import statement would.
+                    if not hasattr(imported, name) and importlib.util.find_spec(f"{module}.{name}"):
+                        importlib.import_module(f"{module}.{name}")
                     assert hasattr(imported, name), f"{repair.repair_id}: {module} has no {name!r}"

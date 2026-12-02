@@ -121,7 +121,10 @@ def _link_condition(ref: Ref) -> Any:
 def _measure_expr(cls: Any, measure: Any) -> Any:
     if isinstance(measure, Sum):
         col = getattr(cls, measure.field)
-        if isinstance(col.type, Numeric | Integer | Float):
+        # A TypeDecorator (money types) reports its storage type through ``impl``.
+        if isinstance(getattr(col.type, "impl", col.type), Numeric | Integer | Float) or isinstance(
+            col.type, Numeric | Integer | Float
+        ):
             return func.sum(col)
         # Money is often stored as a decimal string; '' must not break the cast.
         return func.sum(cast(func.nullif(col, ""), Numeric))
@@ -183,6 +186,21 @@ def _iso(value: Any) -> str | None:
     return str(value)
 
 
+async def _recover(session: AsyncSession) -> None:
+    """Make the session usable again after a failed measure.
+
+    A statement-timeout cancel can leave the whole transaction aborted despite the savepoint; this
+    request only reads, so rolling back and re-applying the timeout loses nothing.
+    """
+    try:
+        await session.execute(text("SELECT 1"))
+        return
+    except Exception:
+        pass
+    await session.rollback()
+    await prepare(session)
+
+
 async def run_measure(session: AsyncSession, stmt: Any) -> dict[str, Any]:
     """Execute one aggregate inside a savepoint; failure or timeout reads as ``unknown``."""
     try:
@@ -190,6 +208,7 @@ async def run_measure(session: AsyncSession, stmt: Any) -> dict[str, Any]:
             row = (await session.execute(stmt)).one()
     except Exception as exc:
         logger.info("dataflow: path measure unavailable: %s: %s", type(exc).__name__, str(exc).splitlines()[:1])
+        await _recover(session)
         return {"state": "unknown"}
     count, value, latest = row[0], row[1], row[2]
     return {"count": int(count or 0), "value": _num(value), "latest_at": _iso(latest), "state": "ok"}
@@ -237,6 +256,7 @@ async def stale_count(
             return int((await session.execute(src_stmt)).scalar() or 0)
     except Exception as exc:
         logger.info("dataflow: stale rule unavailable: %s", type(exc).__name__)
+        await _recover(session)
         return None
 
 

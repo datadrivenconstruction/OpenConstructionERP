@@ -599,7 +599,7 @@ async def sheets_import(
     )
 
 
-@router.post("/projects/{project_id}/completeness/gate", dependencies=[READ])
+@router.post("/projects/{project_id}/completeness/gate", dependencies=[EDIT])
 async def completeness_gate(
     project_id: uuid.UUID, body: GateCheck, user_id: CurrentUserId, session: SessionDep
 ) -> dict[str, Any]:

@@ -689,6 +689,19 @@ async def _seed_project(session: AsyncSession, project_id: uuid.UUID) -> dict[st
     for d in deliverables.values():
         await svc.refresh_deliverable(d)
 
+    from app.modules.design_management.sheets import SheetSetService
+
+    # Each package's expected list names the sheets drawn for it, so the completeness views have data.
+    sheet_sets = SheetSetService(session, svc)
+    for drawing, c, _rev in drawing_rows:
+        if drawing.deliverable_id is not None:
+            await sheet_sets.add_sheet(
+                project_id,
+                drawing.deliverable_id,
+                {"code": c.container_code, "title": drawing.title, "container_id": c.id},
+                actor_id=actor,
+            )
+
     await svc.create_dist_rule(
         project_id,
         {"recipient_role_id": roles["owner"].id, "min_suitability": "S2"},

@@ -66,12 +66,15 @@ from app.modules.users.models import User
 logger = logging.getLogger(__name__)
 
 #: Date-driven upkeep other modules run on the sweeper's clock: ``(session, now)``.
-SweepHook = Callable[[AsyncSession, datetime], Awaitable[None]]
-_SWEEP_HOOKS: dict[str, SweepHook] = {}
+TickHook = Callable[[AsyncSession, datetime], Awaitable[None]]
+_SWEEP_HOOKS: dict[str, TickHook] = {}
 
 
-def register_sweep_hook(name: str, hook: SweepHook) -> None:
-    """Run ``hook`` on every sweep tick, in its own savepoint; re-registering a name replaces it."""
+def register_tick_hook(name: str, hook: TickHook) -> None:
+    """Run ``hook`` inside the overdue sweep, in its own savepoint; re-registering a name replaces it.
+
+    Distinct from :func:`register_sweep_hook`, whose hooks get their own session after the sweep commits.
+    """
     _SWEEP_HOOKS[name] = hook
 
 

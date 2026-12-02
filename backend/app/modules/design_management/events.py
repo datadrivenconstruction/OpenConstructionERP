@@ -212,10 +212,10 @@ async def refresh_late_sheets(session, now: datetime) -> None:
 
 def register_late_sweep() -> None:
     try:
-        from app.modules.deadlines.sweeper import register_sweep_hook
+        from app.modules.deadlines.sweeper import register_tick_hook
     except ImportError:  # deadlines module not installed
         return
-    register_sweep_hook("design_management.late_sheets", refresh_late_sheets)
+    register_tick_hook("design_management.late_sheets", refresh_late_sheets)
 
 
 def register_issue_checker() -> None:

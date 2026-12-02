@@ -96,6 +96,8 @@ def upgrade() -> None:
         if "ix_oe_documents_share_link_project_id" not in existing:
             op.create_index("ix_oe_documents_share_link_project_id", _SHARE, ["project_id"])
         # Existing links are all document links; record their project so project listings find them.
+        # data-rewrite-ack: table=oe_documents_share_link growth=bounded rows=hand-made share links, a few per document
+        # boot-repair: registry=documents_share_link_project
         op.execute(
             sa.text(
                 "UPDATE oe_documents_share_link SET project_id = d.project_id "

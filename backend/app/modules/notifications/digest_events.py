@@ -22,10 +22,11 @@ from __future__ import annotations
 import logging
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import select
 
-from app.core.events import Event, event_bus
+from app.core.events import Event, _log_failures, event_bus
 from app.database import async_session_factory
 from app.modules.notifications.digest_content import DigestItem, parse_due
 from app.modules.notifications.digest_service import DigestService
@@ -256,7 +257,27 @@ _SUBSCRIPTIONS = [
 ]
 
 
+_DETACHED: dict[str, Any] = {}
+
+
+def _detached(handler: Any) -> Any:
+    """One stable wrapper per feeder that runs it as its own task.
+
+    Each feeder opens a session of its own; awaited inline it would hold back every
+    subscriber registered after it on the same event.
+    """
+    key = handler.__qualname__
+    if key not in _DETACHED:
+
+        async def run(event: Event) -> None:
+            _log_failures(handler(event), name=f"digest.{key}")
+
+        run.__qualname__ = f"detached_{key}"
+        _DETACHED[key] = run
+    return _DETACHED[key]
+
+
 def register_digest_subscribers() -> None:
     """Subscribe the digest feeders. Idempotent."""
     for name, handler in _SUBSCRIPTIONS:
-        event_bus.subscribe_once(name, handler)
+        event_bus.subscribe_once(name, _detached(handler))

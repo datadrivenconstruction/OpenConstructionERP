@@ -121,6 +121,13 @@ class NormsRegistryService:
             raise NormsError("document_not_found", 404)
         return doc
 
+    async def _get_writable_document(self, document_id: uuid.UUID) -> NormDocument:
+        # A shared preset is read by every tenant, so only a tenant-less caller may change it.
+        doc = await self.get_document(document_id)
+        if doc.tenant_id is None and self.tenant_id is not None:
+            raise NormsError("shared_document_read_only", 403)
+        return doc
+
     async def get_clause(self, clause_id: uuid.UUID) -> tuple[NormClause, NormDocument]:
         row = (
             await self.session.execute(
@@ -301,7 +308,7 @@ class NormsRegistryService:
         ).scalar_one_or_none()
 
     async def update_document(self, document_id: uuid.UUID, data: DocumentUpdate, user_id: str) -> NormDocument:
-        doc = await self.get_document(document_id)
+        doc = await self._get_writable_document(document_id)
         before = doc.status
         changes = data.model_dump(exclude_unset=True)
         if "superseded_by_id" in changes and changes["superseded_by_id"] is not None:
@@ -337,7 +344,7 @@ class NormsRegistryService:
                 clause.summary = None
 
     async def delete_document(self, document_id: uuid.UUID) -> None:
-        doc = await self.get_document(document_id)
+        doc = await self._get_writable_document(document_id)
         await self.session.delete(doc)
         await self.session.flush()
 
@@ -366,7 +373,7 @@ class NormsRegistryService:
         ]
 
     async def add_clause(self, document_id: uuid.UUID, data: ClauseIn) -> NormClause:
-        doc = await self.get_document(document_id)
+        doc = await self._get_writable_document(document_id)
         number = normalize_number(data.number)
         exists = (
             await self.session.execute(

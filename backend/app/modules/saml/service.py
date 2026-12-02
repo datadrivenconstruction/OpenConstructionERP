@@ -303,9 +303,15 @@ class SamlService:
     async def _fetch_metadata(self, idp: SamlIdentityProvider) -> None:
         import httpx
 
+        from app.core.url_safety import UnsafeUrlError, resolve_and_validate_external_url
+
         url = idp.metadata_url or ""
         if not url.lower().startswith(("https://", "http://")):
             raise p.SamlError("metadata_invalid", "Metadata URL must be http(s).")
+        try:
+            await resolve_and_validate_external_url(url)
+        except UnsafeUrlError as exc:
+            raise p.SamlError("metadata_invalid", "Metadata URL targets a blocked address.") from exc
         try:
             async with httpx.AsyncClient(timeout=10, follow_redirects=False) as client:
                 resp = await client.get(url)

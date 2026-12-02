@@ -63,8 +63,7 @@ def _fail(exc: NormsError) -> HTTPException:
     return HTTPException(status_code=exc.status, detail=exc.code)
 
 
-def _read_perm() -> Any:
-    return Depends(RequirePermission("norms_registry.read"))
+_READ = Depends(RequirePermission("norms_registry.read"))
 
 
 async def _read_upload(file: UploadFile) -> bytes:
@@ -82,7 +81,7 @@ def _document_form(raw: str) -> DocumentIn:
 
 
 @router.get("/stats", response_model=StatsOut)
-async def stats(_perm: None = _read_perm(), svc: NormsRegistryService = Depends(_service)) -> StatsOut:
+async def stats(_perm: None = _READ, svc: NormsRegistryService = Depends(_service)) -> StatsOut:
     return await svc.stats()
 
 
@@ -90,7 +89,7 @@ async def stats(_perm: None = _read_perm(), svc: NormsRegistryService = Depends(
 
 
 @router.get("/presets", response_model=list[PresetOut])
-async def list_presets(_perm: None = _read_perm(), svc: NormsRegistryService = Depends(_service)) -> list[PresetOut]:
+async def list_presets(_perm: None = _READ, svc: NormsRegistryService = Depends(_service)) -> list[PresetOut]:
     return await svc.list_presets()
 
 
@@ -118,7 +117,7 @@ async def list_documents(
     q: str | None = Query(default=None, max_length=200),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=200, ge=1, le=1000),
-    _perm: None = _read_perm(),
+    _perm: None = _READ,
     svc: NormsRegistryService = Depends(_service),
 ) -> dict[str, Any]:
     items, total = await svc.list_documents(
@@ -142,7 +141,7 @@ async def create_document(
 
 @router.get("/documents/{document_id}", response_model=DocumentOut)
 async def get_document(
-    document_id: uuid.UUID, _perm: None = _read_perm(), svc: NormsRegistryService = Depends(_service)
+    document_id: uuid.UUID, _perm: None = _READ, svc: NormsRegistryService = Depends(_service)
 ) -> DocumentOut:
     try:
         return await svc.document_out(await svc.get_document(document_id))
@@ -178,7 +177,7 @@ async def delete_document(
 
 @router.get("/documents/{document_id}/clauses", response_model=list[ClauseNode])
 async def clause_tree(
-    document_id: uuid.UUID, _perm: None = _read_perm(), svc: NormsRegistryService = Depends(_service)
+    document_id: uuid.UUID, _perm: None = _READ, svc: NormsRegistryService = Depends(_service)
 ) -> list[ClauseNode]:
     try:
         return await svc.clause_tree(document_id)
@@ -202,7 +201,7 @@ async def add_clause(
 
 @router.get("/clauses/{clause_id}", response_model=ClauseOut)
 async def get_clause(
-    clause_id: uuid.UUID, _perm: None = _read_perm(), svc: NormsRegistryService = Depends(_service)
+    clause_id: uuid.UUID, _perm: None = _READ, svc: NormsRegistryService = Depends(_service)
 ) -> ClauseOut:
     try:
         return svc.clause_out(*await svc.get_clause(clause_id))
@@ -212,7 +211,7 @@ async def get_clause(
 
 @router.get("/clauses/{clause_id}/cite", response_model=dict)
 async def cite_clause(
-    clause_id: uuid.UUID, _perm: None = _read_perm(), svc: NormsRegistryService = Depends(_service)
+    clause_id: uuid.UUID, _perm: None = _READ, svc: NormsRegistryService = Depends(_service)
 ) -> dict[str, str]:
     try:
         return {"citation": await svc.cite(clause_id)}
@@ -234,7 +233,7 @@ async def search(
     language: str | None = Query(default=None, max_length=8),
     project_id: uuid.UUID | None = Query(default=None),
     k: int = Query(default=20, ge=1, le=100),
-    _perm: None = _read_perm(),
+    _perm: None = _READ,
     svc: NormsRegistryService = Depends(_service),
 ) -> SearchResponse:
     ids = None
@@ -309,7 +308,7 @@ async def list_drafts(
     status: str | None = Query(default=None, max_length=20),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=200, ge=1, le=200),
-    _perm: None = _read_perm(),
+    _perm: None = _READ,
     svc: NormsRegistryService = Depends(_service),
 ) -> DraftListResponse:
     drafts = await svc.list_drafts(status)
@@ -323,7 +322,7 @@ async def list_drafts(
 
 @router.get("/drafts/{draft_id}", response_model=DraftOut)
 async def get_draft(
-    draft_id: uuid.UUID, _perm: None = _read_perm(), svc: NormsRegistryService = Depends(_service)
+    draft_id: uuid.UUID, _perm: None = _READ, svc: NormsRegistryService = Depends(_service)
 ) -> DraftOut:
     try:
         return DraftOut.model_validate(await svc.get_draft(draft_id))
@@ -353,7 +352,7 @@ async def get_applicability(
     project_id: uuid.UUID,
     session: SessionDep,
     user_id: CurrentUserId,
-    _perm: None = _read_perm(),
+    _perm: None = _READ,
     svc: NormsRegistryService = Depends(_service),
 ) -> ApplicabilityOut:
     await verify_project_access(project_id, user_id, session)
@@ -381,7 +380,7 @@ async def validate_project(
     project_id: uuid.UUID,
     session: SessionDep,
     user_id: CurrentUserId,
-    _perm: None = _read_perm(),
+    _perm: None = _READ,
     svc: NormsRegistryService = Depends(_service),
 ) -> ValidationOut:
     await verify_project_access(project_id, user_id, session)
@@ -401,7 +400,7 @@ async def list_links(
     clause_id: uuid.UUID | None = Query(default=None),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=500, ge=1, le=500),
-    _perm: None = _read_perm(),
+    _perm: None = _READ,
     svc: NormsRegistryService = Depends(_service),
 ) -> LinkListResponse:
     if project_id is not None:
