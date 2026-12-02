@@ -31,6 +31,8 @@ from app.modules.resumable_uploads.models import ResumableUploadSession
 from app.modules.resumable_uploads.schemas import MAX_TOTAL_SIZE, MIN_CHUNK_SIZE
 from app.modules.resumable_uploads.service import ResumableUploadService
 
+pytestmark = pytest.mark.usefixtures("no_cde_naming_hooks")
+
 # Use the production-minimum chunk size so the service's bounds check passes.
 # A 4-chunk file: three full chunks plus a short tail.
 CHUNK = MIN_CHUNK_SIZE

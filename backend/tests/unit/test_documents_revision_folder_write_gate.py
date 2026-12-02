@@ -44,6 +44,8 @@ from fastapi import HTTPException, UploadFile
 
 from app.modules.documents import router as documents_router
 
+pytestmark = pytest.mark.usefixtures("no_cde_naming_hooks")
+
 
 def _dummy_upload() -> UploadFile:
     """A minimal UploadFile - never read before the gate rejects."""

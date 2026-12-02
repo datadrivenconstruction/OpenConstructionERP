@@ -1168,3 +1168,19 @@ def sample_cad_elements():
             "quantities": {"area": 85.0, "volume": 17.0},
         },
     ]
+
+
+@pytest.fixture
+def no_cde_naming_hooks(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run with core's naming/numbering hook registries empty.
+
+    Booting the app (any lifespan test) registers the CDE naming mask into
+    process-global registries; unit tests that hand the code under test a
+    stub session must not reach it.
+    """
+    from app.core import cde_naming
+
+    monkeypatch.setattr(cde_naming, "_NAME_EVALUATORS", {})
+    monkeypatch.setattr(cde_naming, "_CHECKERS", {})
+    monkeypatch.setattr(cde_naming, "_GOVERNS", {})
+    monkeypatch.setattr(cde_naming, "_DEFERS", set())
