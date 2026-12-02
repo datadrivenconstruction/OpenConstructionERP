@@ -624,6 +624,83 @@ def _run_unified(
     return written
 
 
+_PARQUET_SUFFIX = "_workitems_costs_resources_DDC_CWICR.parquet"
+
+
+def _batch_jobs(args: argparse.Namespace) -> list[tuple[str, Path]]:
+    """``(region, parquet)`` pairs from ``--manifest`` (``REGION,path`` lines) or ``--source-dir``."""
+    jobs: list[tuple[str, Path]] = []
+    if args.manifest:
+        for line in Path(args.manifest).read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#"):
+                region, _, path = line.replace("\t", ",").partition(",")
+                jobs.append((region.strip().upper(), Path(path.strip()).expanduser()))
+    if args.source_dir:
+        for path in sorted(Path(args.source_dir).expanduser().rglob(f"*{_PARQUET_SUFFIX}")):
+            jobs.append((path.name[: -len(_PARQUET_SUFFIX)].upper(), path))
+    return jobs
+
+
+def _ledger_done(ledger: Path) -> dict[str, dict[str, Any]]:
+    """Last ``done`` entry per region."""
+    done: dict[str, dict[str, Any]] = {}
+    if ledger.is_file():
+        for line in ledger.read_text(encoding="utf-8").splitlines():
+            try:
+                rec = json.loads(line)
+            except ValueError:
+                continue
+            if rec.get("status") == "done":
+                done[rec["region"]] = rec
+    return done
+
+
+def _unified_batch(args: argparse.Namespace, *, rest: Any, encode: Any = None) -> int:
+    """Embed every region of a manifest into the unified collection, one region at a time.
+
+    Resumable: a region whose last ledger entry is ``done`` for the same parquet and whose
+    point count in the collection still matches is skipped. One ledger line per region.
+    """
+    import time
+
+    from app.modules.costs.cwicr_unified import region_filter, region_payload, unified_collection_name
+
+    collection = args.collection or unified_collection_name()
+    ledger = Path(args.ledger or "cwicr_unified_ledger.jsonl").expanduser()
+    ledger.parent.mkdir(parents=True, exist_ok=True)
+    adapter = _CwicrCatalogueAdapter(collection)
+    done = _ledger_done(ledger)
+    failures = 0
+    for region, parquet in _batch_jobs(args):
+        prev = done.get(region)
+        if (
+            prev
+            and prev.get("parquet") == str(parquet)
+            and prev.get("limit") == args.limit
+            and rest.count(collection, region_filter(region)) == prev.get("points")
+        ):
+            print(f"skip {region}: complete ({prev['points']} points)")
+            continue
+        rec: dict[str, Any] = {"region": region, "parquet": str(parquet), "limit": args.limit, "collection": collection}
+        started = time.perf_counter()
+        try:
+            items = _load_work_items(parquet, region, region_payload(region)["country"], args.limit)
+            written = _run_unified(
+                items, region=region, collection=collection, rest=rest, adapter=adapter, encode=encode
+            )
+            secs = time.perf_counter() - started
+            rec.update(status="done", points=written, seconds=round(secs, 1), items_per_s=round(written / secs, 2))
+        except Exception as exc:  # noqa: BLE001 - one bad region must not stop the run
+            failures += 1
+            rec.update(status="error", error=f"{type(exc).__name__}: {str(exc)[:300]}")
+        rec["at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+        with ledger.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        print(json.dumps(rec, ensure_ascii=False))
+    return failures
+
+
 def _unified_main(args: argparse.Namespace, *, rest: Any = None, encode: Any = None) -> int:
     """``--unified`` path: write BGE-M3 points into the unified collection, optionally export a snapshot."""
     from app.modules.costs.cwicr_unified import QdrantRest, export_snapshot, unified_collection_name
@@ -633,6 +710,9 @@ def _unified_main(args: argparse.Namespace, *, rest: Any = None, encode: Any = N
     items: list[_WorkItem] = []
     region = (args.region or "").strip().upper()
     adapter = _CwicrCatalogueAdapter(collection)
+    if args.parquet and not args.dry_run and (args.manifest or args.source_dir):
+        print("error: use --parquet or a batch (--manifest/--source-dir), not both", file=sys.stderr)
+        return 1
     if args.parquet:
         if not region:
             print("error: --region is required with --parquet", file=sys.stderr)
@@ -663,13 +743,19 @@ def _unified_main(args: argparse.Namespace, *, rest: Any = None, encode: Any = N
             return 1
         rest = QdrantRest(target.location)
 
+    failures = 0
+    if args.manifest or args.source_dir:
+        failures = _unified_batch(args, rest=rest, encode=encode)
+        if failures:
+            print(f"error: {failures} region(s) failed, see the ledger; export skipped.", file=sys.stderr)
+            return 1
     if items:
         written = _run_unified(items, region=region, collection=collection, rest=rest, adapter=adapter, encode=encode)
         print(f"done: wrote {written} points of {region} into {collection}.")
     if args.export_snapshot:
         dest = export_snapshot(rest, Path(args.export_snapshot).expanduser(), name=collection)
         print(f"exported {collection} to {dest}")
-    if not items and not args.export_snapshot:
+    if not items and not args.export_snapshot and not (args.manifest or args.source_dir):
         print("error: nothing to do; pass --parquet and --region, or --export-snapshot.", file=sys.stderr)
         return 1
     return 0
@@ -725,6 +811,21 @@ def _build_parser() -> argparse.ArgumentParser:
         "--export-snapshot",
         default=None,
         help="With --unified: after writing, save a snapshot of the whole unified collection to this file or folder.",
+    )
+    parser.add_argument(
+        "--manifest",
+        default=None,
+        help="With --unified: file of 'REGION,parquet path' lines to embed one region after another.",
+    )
+    parser.add_argument(
+        "--source-dir",
+        default=None,
+        help="With --unified: embed every *_workitems_costs_resources_DDC_CWICR.parquet below this folder.",
+    )
+    parser.add_argument(
+        "--ledger",
+        default=None,
+        help="With a batch: JSONL ledger, one line per region; completed regions are skipped on rerun.",
     )
     return parser
 

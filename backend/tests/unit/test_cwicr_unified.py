@@ -73,6 +73,12 @@ class FakeQdrant:
                 k: p for k, p in col["points"].items() if p["payload"].get(cond["key"]) != cond["match"]["value"]
             }
             return httpx.Response(200, json={"result": {}})
+        if rest.startswith("/points/count"):
+            must = (body.get("filter") or {}).get("must") or []
+            n = sum(
+                all(p["payload"].get(c["key"]) == c["match"]["value"] for c in must) for p in col["points"].values()
+            )
+            return httpx.Response(200, json={"result": {"count": n}})
         if rest.startswith("/points/scroll"):
             pts = sorted(col["points"].values(), key=lambda p: str(p["id"]))
             start = int(body.get("offset") or 0)
@@ -336,3 +342,85 @@ def test_legacy_3072_snapshot_is_refused_by_the_unified_collection(tmp_path: Pat
             qdrant_url="http://q", region="DE_BERLIN", snapshot_path=snap, rest=rest, restore=_restore
         )
     assert "cwicr_tmp_de_berlin" not in fake.collections
+
+
+# ── HTTP endpoints ───────────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_install_and_list_endpoints_use_the_unified_collection(monkeypatch, tmp_path: Path) -> None:
+    from fastapi import FastAPI
+
+    from app.modules.costs import router
+
+    fake = FakeQdrant()
+    restored: list[str] = []
+
+    def _restore_from_url(*, collection_name: str, snapshot_url: str, **_: Any) -> bool:
+        restored.append(snapshot_url)
+        country = "GB" if "GB_LONDON" in snapshot_url else "US"
+        fake.add(collection_name, _ddc_points(["A-1", "A-2"], country))
+        return True
+
+    rest = fake.rest()
+    monkeypatch.setattr(cwicr_unified, "QdrantRest", lambda *a, **k: rest)
+    monkeypatch.setattr(qdrant_snapshot_loader, "restore_snapshot_from_url", _restore_from_url)
+    monkeypatch.setattr(qdrant_snapshot_loader, "server_collections", lambda **k: list(fake.collections))
+    monkeypatch.setattr(router, "_v3_qdrant_url", lambda: "http://q")
+    monkeypatch.setattr(router, "_v3_snapshot_cache_path", lambda region: tmp_path / region)
+    monkeypatch.setattr(router, "_demo_mode_enabled", lambda: False)
+
+    app = FastAPI()
+    app.get("/catalogues")(router.list_v3_catalogues)
+    app.post("/catalogues/{region}/install")(router.install_v3_catalogue)
+    from app.dependencies import get_current_user_id
+
+    app.dependency_overrides[get_current_user_id] = lambda: "u1"
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as client:
+        for region in ("USA_USD", "GB_LONDON"):
+            resp = await client.post(f"/catalogues/{region}/install")
+            assert resp.status_code == 200, resp.text
+            assert resp.json()["collection"] == UNIFIED
+            assert resp.json()["points"] == 2
+        listing = (await client.get("/catalogues")).json()
+
+    assert len(restored) == 2
+    assert len(fake.collections[UNIFIED]["points"]) == 4
+    by_region = {c["region"]: c for c in listing["catalogues"]}
+    for region in ("USA_USD", "GB_LONDON"):
+        assert by_region[region]["install_status"] == "loaded"
+        assert by_region[region]["collection"] == UNIFIED
+    assert by_region["DE_BERLIN"]["install_status"] != "loaded"
+
+
+def test_reindex_batch_is_resumable_and_logs_one_line_per_region(tmp_path: Path) -> None:
+    pd = pytest.importorskip("pandas")
+    pytest.importorskip("pyarrow")
+    from app.scripts import reindex_cwicr_vectors as script
+
+    for region, codes in (("USA_USD", ["A-1", "A-2"]), ("GB_LONDON", ["A-1"])):
+        pd.DataFrame({"rate_code": codes, "rate_final_name": [f"item {c}" for c in codes]}).to_parquet(
+            tmp_path / f"{region}_workitems_costs_resources_DDC_CWICR.parquet"
+        )
+    fake = FakeQdrant()
+    rest = fake.rest()
+    calls: list[int] = []
+
+    def _encode(texts: list[str]) -> dict[str, Any]:
+        calls.append(len(texts))
+        return {"dense": [[0.1, 0.2, 0.3]] * len(texts), "sparse": [{"indices": [1], "values": [0.5]}] * len(texts)}
+
+    ledger = tmp_path / "ledger.jsonl"
+    argv = ["--unified", "--source-dir", str(tmp_path), "--ledger", str(ledger)]
+    assert script._unified_main(script._build_parser().parse_args(argv), rest=rest, encode=_encode) == 0
+    lines = [json.loads(x) for x in ledger.read_text(encoding="utf-8").splitlines()]
+    assert sorted((r["region"], r["status"], r["points"]) for r in lines) == [
+        ("GB_LONDON", "done", 1),
+        ("USA_USD", "done", 2),
+    ]
+    assert len(fake.collections[UNIFIED]["points"]) == 3
+
+    calls.clear()
+    assert script._unified_main(script._build_parser().parse_args(argv), rest=rest, encode=_encode) == 0
+    assert calls == []
+    assert len(ledger.read_text(encoding="utf-8").splitlines()) == 2
