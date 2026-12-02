@@ -73,6 +73,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.content_disposition import attachment_disposition
+from app.core.demo_heavy import require_heavy_allowed
 from app.core.demo_placeholders import materialize_placeholder
 from app.core.i18n import get_locale
 from app.core.rate_limiter import upload_limiter
@@ -997,7 +998,7 @@ MAX_BIM_DATA_BYTES: int = 100 * 1024 * 1024  # 100 MB CSV/xlsx element table
 MAX_BIM_GEOMETRY_BYTES: int = 500 * 1024 * 1024  # 500 MB DAE/GLB/glTF geometry
 
 
-@router.post("/upload/", status_code=201)
+@router.post("/upload/", status_code=201, dependencies=[Depends(require_heavy_allowed)])
 async def upload_bim_data(
     background_tasks: BackgroundTasks,
     project_id: str = Query(..., description="Project UUID"),
@@ -2347,6 +2348,7 @@ async def _generate_pdf_in_background(
 
 @router.post(
     "/upload-cad/",
+    dependencies=[Depends(require_heavy_allowed)],
     status_code=201,
     responses={
         202: {
@@ -2723,7 +2725,7 @@ async def upload_cad_file(
     }
 
 
-@router.post("/models/from-document/", status_code=201)
+@router.post("/models/from-document/", status_code=201, dependencies=[Depends(require_heavy_allowed)])
 async def create_model_from_document(
     body: CreateModelFromDocumentRequest,
     background_tasks: BackgroundTasks,
@@ -2871,7 +2873,7 @@ async def create_model_from_document(
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
-@router.post("/{model_id}/generate-pdf-sheets/", status_code=202)
+@router.post("/{model_id}/generate-pdf-sheets/", status_code=202, dependencies=[Depends(require_heavy_allowed)])
 async def generate_pdf_sheets(
     model_id: uuid.UUID,
     background_tasks: BackgroundTasks,
@@ -2936,7 +2938,7 @@ async def generate_pdf_sheets(
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
-@router.post("/{model_id}/retry/", status_code=202)
+@router.post("/{model_id}/retry/", status_code=202, dependencies=[Depends(require_heavy_allowed)])
 async def retry_model_processing(
     model_id: uuid.UUID,
     background_tasks: BackgroundTasks,
@@ -3056,7 +3058,7 @@ async def get_parquet_status(
     }
 
 
-@router.post("/models/{model_id}/parquet/retry/", status_code=202)
+@router.post("/models/{model_id}/parquet/retry/", status_code=202, dependencies=[Depends(require_heavy_allowed)])
 async def retry_parquet_write(
     model_id: uuid.UUID,
     user_id: CurrentUserId,

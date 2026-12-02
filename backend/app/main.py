@@ -70,6 +70,7 @@ from app.config import (
     jwt_secret_is_too_short,
     load_or_create_dev_jwt_secret,
 )
+from app.core.demo_heavy import demo_heavy_disabled
 from app.core.demo_read_only import (
     DemoReadOnlyError,
     demo_read_only_enabled,
@@ -3389,6 +3390,7 @@ def create_app() -> FastAPI:
             "cache": {"status": "unknown"},
             "demo_mode": demo_mode,
             "demo_uploads_disabled": settings.demo_block_uploads,
+            "demo_heavy_disabled": demo_heavy_disabled(),
             "demo_read_only": demo_read_only_enabled(),
         }
 

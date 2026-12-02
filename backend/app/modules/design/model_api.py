@@ -10,9 +10,10 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from fastapi import HTTPException, status
+from fastapi import Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
+from app.core.demo_heavy import require_heavy_allowed
 from app.dependencies import SessionDep
 
 from . import jobs, model_params, worker_guard
@@ -71,7 +72,11 @@ def register(router, can_edit) -> None:
             return {"brief_version": head.version, "brief": None, "problems": problems}
         return {"brief_version": head.version, "brief": doc}
 
-    @router.post("/projects/{project_id}/model/generate", status_code=status.HTTP_202_ACCEPTED)
+    @router.post(
+        "/projects/{project_id}/model/generate",
+        status_code=status.HTTP_202_ACCEPTED,
+        dependencies=[Depends(require_heavy_allowed)],
+    )
     async def model_generate(
         project_id: uuid.UUID, body: ModelRequest, principal: PrincipalDep, session: SessionDep
     ) -> dict:

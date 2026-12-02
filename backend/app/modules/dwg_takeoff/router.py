@@ -33,6 +33,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFil
 from fastapi.responses import FileResponse, Response
 
 from app.config import get_settings
+from app.core.demo_heavy import require_heavy_allowed
 from app.core.demo_placeholders import materialize_placeholder
 from app.core.rate_limiter import upload_limiter
 from app.core.storage import is_within_safe_root
@@ -213,7 +214,12 @@ def _annotation_to_response(item: object) -> DwgAnnotationResponse:
 # ── Drawing Upload ──────────────────────────────────────────────────────────
 
 
-@router.post("/drawings/upload/", response_model=DwgDrawingResponse, status_code=201)
+@router.post(
+    "/drawings/upload/",
+    response_model=DwgDrawingResponse,
+    status_code=201,
+    dependencies=[Depends(require_heavy_allowed)],
+)
 async def upload_drawing(
     file: UploadFile,
     project_id: uuid.UUID = Query(...),

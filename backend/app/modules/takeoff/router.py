@@ -78,6 +78,7 @@ from app.core.converter_source import (
     resolve_converter_tag,
 )
 from app.core.csv_safety import neutralise_formula
+from app.core.demo_heavy import require_heavy_allowed
 from app.core.host_disclosure import without_host_fields
 from app.core.i18n import get_locale
 from app.core.rate_limiter import ai_limiter, upload_limiter
@@ -964,7 +965,7 @@ async def get_install_progress(converter_id: str, user: OptionalUserPayload = No
 
 @router.post(
     "/converters/{converter_id}/install/",
-    dependencies=[Depends(RequirePermission("takeoff.create"))],
+    dependencies=[Depends(require_heavy_allowed), Depends(RequirePermission("takeoff.create"))],
 )
 async def install_converter(
     converter_id: str,
@@ -1255,7 +1256,7 @@ async def _install_converter_impl(converter_id: str, force: bool, app: Any) -> d
 
 @router.post(
     "/converters/manifest/install/{component_name}",
-    dependencies=[Depends(RequirePermission("takeoff.create"))],
+    dependencies=[Depends(require_heavy_allowed), Depends(RequirePermission("takeoff.create"))],
 )
 async def install_from_manifest(
     component_name: str,
@@ -1412,7 +1413,7 @@ _SUPPORTED_CAD_EXTS = {"rvt", "ifc", "dwg", "rfa", "dxf"}
 
 @router.post(
     "/cad-extract/",
-    dependencies=[Depends(RequirePermission("takeoff.read"))],
+    dependencies=[Depends(require_heavy_allowed), Depends(RequirePermission("takeoff.read"))],
 )
 async def cad_extract(
     file: UploadFile = File(
@@ -1685,7 +1686,7 @@ class CadGroupRequest(BaseModel):
 
 @router.post(
     "/cad-columns/",
-    dependencies=[Depends(RequirePermission("takeoff.read"))],
+    dependencies=[Depends(require_heavy_allowed), Depends(RequirePermission("takeoff.read"))],
 )
 async def cad_columns(
     file: UploadFile = File(

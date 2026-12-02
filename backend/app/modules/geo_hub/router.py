@@ -25,6 +25,7 @@ import httpx
 from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile
 
 from app.config import get_settings
+from app.core.demo_heavy import require_heavy_allowed
 from app.core.i18n import get_locale
 from app.core.validation.messages import translate
 from app.dependencies import CurrentUserPayload, RequirePermission, SessionDep
@@ -1162,7 +1163,12 @@ async def delete_tileset(
 # ── Tile-generation jobs ─────────────────────────────────────────────────
 
 
-@router.post("/tilesets/generate/", response_model=TileJobResponse, status_code=202)
+@router.post(
+    "/tilesets/generate/",
+    response_model=TileJobResponse,
+    status_code=202,
+    dependencies=[Depends(require_heavy_allowed)],
+)
 async def enqueue_tile_job(
     data: TileGenerateRequest,
     service: GeoHubService = Depends(_svc),

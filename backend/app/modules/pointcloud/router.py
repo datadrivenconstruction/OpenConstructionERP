@@ -18,6 +18,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, Query, Response
 
+from app.core.demo_heavy import require_heavy_allowed
 from app.dependencies import CurrentUserPayload, RequirePermission, SessionDep
 from app.modules.pointcloud.schemas import (
     PresignedPart,
@@ -243,6 +244,7 @@ async def init_ingest(
 
 @router.post(
     "/scans/{scan_id}/ingest/complete",
+    dependencies=[Depends(require_heavy_allowed)],
     response_model=ScanIngestCompleteResponse,
 )
 async def complete_ingest(
