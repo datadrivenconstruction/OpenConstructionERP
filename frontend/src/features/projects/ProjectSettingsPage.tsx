@@ -45,6 +45,7 @@ import { ProjectFolderLinkCard } from './ProjectFolderLinkCard';
 import { ProjectComponentTaxCard } from './ProjectComponentTaxCard';
 import { NormPricingCard } from '../norm-pricing/NormPricingCard';
 import { ProjectCompanyCard } from '../legal-entities/ProjectCompanyCard';
+import { CDEOrganisationsCard } from '../cde/CDEOrganisationsCard';
 import { ruleSetLabel } from '../validation/ruleSetLabels';
 import {
   listComplianceRulePacks,
@@ -907,6 +908,7 @@ export function ProjectSettingsPage() {
 
       {/* Company and site; renders only once the group has two companies. */}
       <ProjectCompanyCard projectId={project.id} canEdit />
+      <CDEOrganisationsCard projectId={project.id} />
 
       {/* ── Client: public buyer or private (retention law follows it) ─── */}
       <Card padding="lg">

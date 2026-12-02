@@ -893,6 +893,16 @@ const ContainerRow = React.memo(function ContainerRow({
         <span className="flex-1 min-w-0">
           <span className="block text-sm text-content-primary truncate">
             {container.title}
+            {container.owner_org_code && (
+              <span
+                className="ms-2"
+                title={t('cde.org_owner_badge', { defaultValue: 'Owned by {{name}}', name: container.owner_org_name ?? '' })}
+              >
+                <Badge variant="neutral" size="sm" className="font-mono">
+                  {container.owner_org_code}
+                </Badge>
+              </span>
+            )}
           </span>
           {container.description && (
             <span className="block text-2xs text-content-tertiary truncate">

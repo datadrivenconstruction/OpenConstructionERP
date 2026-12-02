@@ -57,6 +57,9 @@ export interface CDEContainer {
   originator_code: string | null;
   security_classification: string | null;
   created_by: string | null;
+  owner_org_id?: string | null;
+  owner_org_code?: string | null;
+  owner_org_name?: string | null;
   metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
