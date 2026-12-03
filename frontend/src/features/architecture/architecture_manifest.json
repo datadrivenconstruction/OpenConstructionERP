@@ -85758,6 +85758,7 @@
         "base_registry.py",
         "base_state.py",
         "buildup.py",
+        "cwicr_unified.py",
         "cwicr_v3_catalogue.py",
         "cwicr_variants.py",
         "data_paths.py",
@@ -189470,6 +189471,18 @@
         },
         {
           "method": "POST",
+          "path": "/sessions/{session_id}/auto-estimate",
+          "handler": "auto_estimate",
+          "response_model": "schemas.AutoEstimateResponse",
+          "request_schema": "schemas.AutoEstimateRequest"
+        },
+        {
+          "method": "GET",
+          "path": "/sessions/{session_id}/auto-estimate/progress",
+          "handler": "auto_estimate_progress"
+        },
+        {
+          "method": "POST",
           "path": "/sessions/{session_id}/apply",
           "handler": "apply_to_boq",
           "response_model": "schemas.ApplyToBoqResponse",
@@ -190348,6 +190361,23 @@
           ]
         },
         {
+          "class_name": "ApplySkippedGroup",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "group_key",
+              "type": "str"
+            },
+            {
+              "name": "reason",
+              "type": "str"
+            }
+          ]
+        },
+        {
           "class_name": "ApplyToBoqResponse",
           "bases": [
             "BaseModel"
@@ -190371,11 +190401,105 @@
               "type": "list[ApplyPositionPreview]"
             },
             {
+              "name": "skipped",
+              "type": "list[ApplySkippedGroup]"
+            },
+            {
               "name": "grand_total",
               "type": "Decimal"
             },
             {
               "name": "currency",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "AutoEstimateRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "threshold",
+              "type": "float | None"
+            },
+            {
+              "name": "method",
+              "type": "Literal['vector', 'lexical']",
+              "default": "'vector'"
+            },
+            {
+              "name": "target_boq_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "top_k",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "class_name": "AutoEstimateResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "boq_id",
+              "type": "uuid.UUID | None"
+            },
+            {
+              "name": "groups_total",
+              "type": "int"
+            },
+            {
+              "name": "groups_matched",
+              "type": "int"
+            },
+            {
+              "name": "groups_confirmed",
+              "type": "int"
+            },
+            {
+              "name": "groups_applied",
+              "type": "int"
+            },
+            {
+              "name": "groups_needing_review",
+              "type": "int"
+            },
+            {
+              "name": "positions_created",
+              "type": "int"
+            },
+            {
+              "name": "coverage_pct",
+              "type": "float"
+            },
+            {
+              "name": "currency",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "grand_total",
+              "type": "Decimal"
+            },
+            {
+              "name": "resource_totals",
+              "type": "dict[str, float]"
+            },
+            {
+              "name": "skipped",
+              "type": "list[ApplySkippedGroup]"
+            },
+            {
+              "name": "error",
               "type": "str | None",
               "default": "None"
             }
@@ -359878,10 +360002,10 @@
     },
     {
       "name": "boq",
-      "ts_files": 305,
+      "ts_files": 309,
       "css_files": 0,
-      "test_files": 149,
-      "total_files": 305
+      "test_files": 151,
+      "total_files": 309
     },
     {
       "name": "buyer-portal",
@@ -360725,10 +360849,10 @@
     },
     {
       "name": "match-elements",
-      "ts_files": 41,
+      "ts_files": 42,
       "css_files": 0,
       "test_files": 14,
-      "total_files": 41
+      "total_files": 42
     },
     {
       "name": "mcp",
@@ -363804,11 +363928,11 @@
     "total_models": 1025,
     "total_columns": 12063,
     "total_relationships": 266,
-    "total_routes": 5817,
-    "total_schemas": 5481,
-    "total_python_files": 4242,
+    "total_routes": 5819,
+    "total_schemas": 5484,
+    "total_python_files": 4243,
     "frontend_features": 261,
-    "frontend_ts_files": 4706,
+    "frontend_ts_files": 4711,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

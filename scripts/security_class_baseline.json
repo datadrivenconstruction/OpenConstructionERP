@@ -507,6 +507,7 @@
     "backend/app/modules/accounting_sync/providers/base.py",
     "backend/app/modules/accounting_sync/service.py",
     "backend/app/modules/catalog/router.py",
+    "backend/app/modules/costs/cwicr_unified.py",
     "backend/app/modules/costs/qdrant_snapshot_loader.py",
     "backend/app/modules/costs/router.py",
     "backend/app/modules/daily_diary/weather.py",
