@@ -1164,8 +1164,6 @@ const resource = {
     "boq.total_tip_resources": "Total is the sum of this position's resources (labor, material, equipment).",
     "boq.labour_grade_tip": "Average labor grade of the line, weighted by the hours of its labor resources.",
     "boq.position_cost.err_unit_mismatch": "This match is priced in a different unit from the resource row, so the quantity cannot carry over.",
-    "boq.section_link_from_model": "Link to elements in the 3D model",
-    "boq.section_add_from_model": "Add elements from the 3D model",
     "explorer.feat_pivot_desc": "Group elements by story, discipline, or type. Aggregate volumes, areas, and counts.",
     "explorer.thresholds_subtitle": "Color pivot cells by value. Add up to {{max}} rules - one per numeric column.",
     "explorer.thresholds_empty_hint": "Add a rule to color cells red / amber / green based on their value.",
@@ -1751,9 +1749,6 @@ const resource = {
     "design.panel.none.procurement": "No bid package holds this selection.",
     "design.quick.subtitle": "Type, floor area and storeys give a first model, a priced breakdown and a schedule. Nothing is saved.",
     "design.quick.kpi.programme": "Schedule",
-    "demo_heavy.title": "3D and CAD features are off on the online demo",
-    "demo_heavy.body": "The public demo runs on a small shared server, so 3D models, the design editor, point clouds and CAD conversion are switched off here. Install OpenConstructionERP on your own computer (pip, Docker or the desktop installer) and everything, including 3D, works.",
-    "demo_heavy.cta": "Install locally",
   }
 } as { translation: Record<string, string> };
 

@@ -22,7 +22,7 @@
  *   DELETE /federations/{id}/models/{model_id}    — remove member
  */
 
-import { Fragment, useState, useMemo, useCallback, useEffect, lazy, Suspense, type ReactNode } from 'react';
+import { Fragment, useState, useMemo, useCallback, useEffect, Suspense, type ReactNode } from 'react';
 import { heavyLazy } from '@/shared/ui/DemoHeavyGate';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';

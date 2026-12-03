@@ -99,7 +99,7 @@ function importTable(): Table {
     }
   }
   for (const m of app.matchAll(
-    /const\s+(\w+)\s*=\s*lazy\(\s*\(\)\s*=>\s*import\(\s*'([^']+)'\s*\)(?:\s*\.then\(\s*\(?\w+\)?\s*=>\s*\(\{\s*default:\s*\w+\.(\w+))?/g,
+    /const\s+(\w+)\s*=\s*(?:lazy|heavyLazy)\(\s*\(\)\s*=>\s*import\(\s*'([^']+)'\s*\)(?:\s*\.then\(\s*\(?\w+\)?\s*=>\s*\(\{\s*default:\s*\w+\.(\w+))?/g,
   )) {
     table.set(m[1] ?? '', { spec: m[2] ?? '', exp: m[3] ?? 'default' });
   }

@@ -8,7 +8,7 @@
  * page is mostly a convenience entry point inside the property_dev UX.
  */
 
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { heavyLazy } from '@/shared/ui/DemoHeavyGate';
 import { DataPathsButton } from '@/shared/ui/DataPaths/DataPathsButton';
 import { useTranslation } from 'react-i18next';

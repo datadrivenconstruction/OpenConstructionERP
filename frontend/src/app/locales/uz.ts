@@ -64317,8 +64317,8 @@ const resource = {
     "boq.peer_propagated_msg": "Oʻzgarish ushbu qatorning {{count}} ta bogʻlangan takroriga ham yetdi. Ularning hajmlari oʻzgarmadi.",
     "boq.linked_peers_count": "Ushbu qatorning {{total}} ta takrori bogʻlangan. Istalgan biridagi oʻzgarish qolganlariga yetadi; har biri oʻz hajmini saqlaydi.",
     "boq.link_role_peer": "Bogʻlangan takror",
-    "boq.section_link_from_model": "3D modeldagi elementlarga bog'lash",
-    "boq.section_add_from_model": "3D modeldan elementlar qo'shish",
+    "boq.section_link_from_model": "3D modeldagi elementlarga bogʻlash",
+    "boq.section_add_from_model": "3D modeldan elementlar qoʻshish",
     "guide.cost_control.title": "Xarajatlarni nazorat qilish",
     "guide.cost_control.intro": "Xarajatlarni nazorat qilish bitta savolga javob beradi: loyiha oxirida qancha turadi va nima uchun. U oʻz modullarida allaqachon turgan byudjet, smeta, shartnomalar, oʻzgartirishlar, oʻlchangan ish va hisob-fakturalarni oʻqiydi, shuning uchun hech narsa ikki marta kiritilmaydi.",
     "guide.cost_control.methods.title": "Prognozni oʻqishning toʻrt usuli",
@@ -72768,9 +72768,9 @@ const resource = {
     "site_notices.photo_draft.confidence": "{{pct}}% ishonch",
     "site_notices.photo_draft.confirm": "Loyiha yaratish",
     "site_notices.photo_draft.created": "Fotosuratlardan loyiha yaratildi",
-    "demo_heavy.title": "Onlayn demoda 3D va CAD funksiyalari o'chirilgan",
-    "demo_heavy.body": "Ommaviy demo kichik umumiy serverda ishlaydi, shuning uchun bu yerda 3D modellar, loyihalash muharriri, nuqtalar buluti va CAD konvertatsiyasi o'chirilgan. OpenConstructionERP'ni o'z kompyuteringizga o'rnating (pip, Docker yoki ish stoli o'rnatuvchisi) va hammasi, jumladan 3D ham ishlaydi.",
-    "demo_heavy.cta": "Mahalliy o'rnatish",
+    "demo_heavy.title": "Onlayn demoda 3D va CAD funksiyalari oʻchirilgan",
+    "demo_heavy.body": "Ommaviy demo kichik umumiy serverda ishlaydi, shuning uchun bu yerda 3D modellar, loyihalash muharriri, nuqtalar buluti va CAD konvertatsiyasi oʻchirilgan. OpenConstructionERPʼni oʻz kompyuteringizga oʻrnating (pip, Docker yoki ish stoli oʻrnatuvchisi) va hammasi, jumladan 3D ham ishlaydi.",
+    "demo_heavy.cta": "Mahalliy oʻrnatish",
   }
 } as { translation: Record<string, string> };
 
