@@ -66302,6 +66302,8 @@ const resource = {
     "boq.link_role_peer": "Occurrence liée",
     "boq.section_link_from_model": "Lier à des éléments du modèle 3D",
     "boq.section_add_from_model": "Ajouter des éléments depuis le modèle 3D",
+    "boq.provenance_design_short": "Conception",
+    "boq.provenance_design": "Créé à partir du modèle de conception : {{count}} éléments.",
     "guide.cost_control.title": "Contrôle des coûts",
     "guide.cost_control.intro": "Le contrôle des coûts répond à une question : combien le projet coûtera-t-il à la fin, et pourquoi. Il lit le budget, l'estimation, les contrats, les avenants, les travaux métrés et les factures qui vivent déjà dans leurs propres modules, rien n'est saisi deux fois.",
     "guide.cost_control.methods.title": "Quatre façons de lire la prévision",

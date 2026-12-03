@@ -63387,6 +63387,8 @@ const resource = {
     "boq.link_role_peer": "Koblet forekomst",
     "boq.section_link_from_model": "Koble til elementer i 3D-modellen",
     "boq.section_add_from_model": "Legg til elementer fra 3D-modellen",
+    "boq.provenance_design_short": "Design",
+    "boq.provenance_design": "Opprettet fra designmodellen: {{count}} elementer.",
     "guide.cost_control.title": "Kostnadsstyring",
     "guide.cost_control.intro": "Kostnadsstyring svarer på ett spørsmål: hva kommer prosjektet til å koste til slutt, og hvorfor. Den leser budsjett, kalkyle, kontrakter, endringer, målt arbeid og fakturaer som allerede ligger i sine egne moduler, så ingenting skrives inn to ganger.",
     "guide.cost_control.methods.title": "Fire måter å lese prognosen på",

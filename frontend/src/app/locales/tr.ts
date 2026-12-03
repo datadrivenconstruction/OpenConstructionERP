@@ -64268,6 +64268,8 @@ const resource = {
     "boq.link_role_peer": "Bağlı tekrar",
     "boq.section_link_from_model": "3B modeldeki öğelere bağla",
     "boq.section_add_from_model": "3B modelden öğe ekle",
+    "boq.provenance_design_short": "Tasarım",
+    "boq.provenance_design": "Tasarım modelinden oluşturuldu: {{count}} öğe.",
     "guide.cost_control.title": "Maliyet kontrolü",
     "guide.cost_control.intro": "Maliyet kontrolü tek bir soruya cevap verir: proje sonunda neye mal olacak ve neden. Bütçeyi, keşfi, sözleşmeleri, değişiklikleri, ölçülen işi ve faturaları, zaten kendi modüllerinde durdukları yerden okur; böylece hiçbir şey iki kez girilmez.",
     "guide.cost_control.methods.title": "Tahmini okumanın dört yolu",

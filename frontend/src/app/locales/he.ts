@@ -63678,6 +63678,8 @@ const resource = {
     "boq.link_role_peer": "מופע מקושר",
     "boq.section_link_from_model": "קישור לרכיבים במודל התלת־ממדי",
     "boq.section_add_from_model": "הוספת רכיבים מהמודל התלת־ממדי",
+    "boq.provenance_design_short": "תכנון",
+    "boq.provenance_design": "נוצר ממודל התכנון: {{count}} רכיבים.",
     "guide.cost_control.title": "בקרת עלויות",
     "guide.cost_control.intro": "בקרת עלויות עונה על שאלה אחת: כמה הפרויקט יעלה בסוף, ולמה. היא קוראת את התקציב, האומדן, החוזים, השינויים, העבודה שנמדדה והחשבוניות שכבר נמצאים במודולים שלהם, כך שאין הקלדה כפולה.",
     "guide.cost_control.methods.title": "ארבע דרכים לקרוא את התחזית",

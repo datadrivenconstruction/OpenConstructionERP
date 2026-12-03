@@ -66473,6 +66473,8 @@ const resource = {
     "boq.link_role_peer": "تكرار مرتبط",
     "boq.section_link_from_model": "الربط بعناصر في النموذج ثلاثي الأبعاد",
     "boq.section_add_from_model": "إضافة عناصر من النموذج ثلاثي الأبعاد",
+    "boq.provenance_design_short": "التصميم",
+    "boq.provenance_design": "أُنشئ من نموذج التصميم: {{count}} عنصر.",
     "guide.cost_control.title": "ضبط التكاليف",
     "guide.cost_control.intro": "يجيب ضبط التكاليف عن سؤال واحد: كم سيكلّف المشروع في النهاية، ولماذا. يقرأ الميزانية والتقدير والعقود والتغييرات والأعمال المقاسة والفواتير الموجودة أصلًا في وحداتها، فلا يُدخل شيء مرتين.",
     "guide.cost_control.methods.title": "أربع طرق لقراءة التوقع",

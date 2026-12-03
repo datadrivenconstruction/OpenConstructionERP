@@ -1550,8 +1550,17 @@ export function DescriptionCellRenderer(params: ICellRendererParams) {
       ? ((meta as { cost_item_code?: string }).cost_item_code as string)
       : '') ||
     (typeof data.reference_code === 'string' ? (data.reference_code as string) : '');
+  const lineage = (meta as { provenance?: { source?: unknown; element_ids?: unknown } }).provenance;
   let provenance: { label: string; tip: string } | null = null;
-  if (posSource === 'cost_database') {
+  if (lineage && lineage.source === 'design') {
+    provenance = {
+      label: t('boq.provenance_design_short', { defaultValue: 'Design' }),
+      tip: t('boq.provenance_design', {
+        defaultValue: 'Created from the design model: {{count}} elements.',
+        count: Array.isArray(lineage.element_ids) ? lineage.element_ids.length : 0,
+      }),
+    };
+  } else if (posSource === 'cost_database') {
     provenance = costItemCode
       ? {
           label: costItemCode,

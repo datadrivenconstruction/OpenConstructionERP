@@ -63138,6 +63138,8 @@ const resource = {
     "boq.link_role_peer": "รายการที่เชื่อมโยง",
     "boq.section_link_from_model": "เชื่อมโยงกับองค์ประกอบในโมเดล 3D",
     "boq.section_add_from_model": "เพิ่มองค์ประกอบจากโมเดล 3D",
+    "boq.provenance_design_short": "การออกแบบ",
+    "boq.provenance_design": "สร้างจากแบบจำลองการออกแบบ: {{count}} องค์ประกอบ",
     "guide.cost_control.title": "การควบคุมต้นทุน",
     "guide.cost_control.intro": "การควบคุมต้นทุนตอบคำถามเดียวว่าโครงการจะมีต้นทุนเท่าไรในที่สุด และเพราะอะไร โดยอ่านงบประมาณ ประมาณการ สัญญา การเปลี่ยนแปลง งานที่วัดแล้ว และใบแจ้งหนี้ที่อยู่ในโมดูลของตัวเองอยู่แล้ว จึงไม่ต้องกรอกซ้ำ",
     "guide.cost_control.methods.title": "สี่วิธีอ่านค่าคาดการณ์",

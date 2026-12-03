@@ -64268,6 +64268,8 @@ const resource = {
     "boq.link_role_peer": "Gekoppelde herhaling",
     "boq.section_link_from_model": "Koppelen aan elementen in het 3D-model",
     "boq.section_add_from_model": "Elementen toevoegen vanuit het 3D-model",
+    "boq.provenance_design_short": "Ontwerp",
+    "boq.provenance_design": "Gemaakt vanuit het ontwerpmodel: {{count}} elementen.",
     "guide.cost_control.title": "Kostenbeheersing",
     "guide.cost_control.intro": "Kostenbeheersing beantwoordt één vraag: wat gaat het project uiteindelijk kosten, en waarom. Het leest budget, raming, contracten, wijzigingen, opgemeten werk en facturen uit de modules waar ze al staan, dus niets wordt dubbel ingevoerd.",
     "guide.cost_control.methods.title": "Vier manieren om de prognose te lezen",

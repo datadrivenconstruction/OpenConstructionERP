@@ -57593,6 +57593,8 @@ const resource = {
     "boq.link_role_peer": "Linked occurrence",
     "boq.section_link_from_model": "Link to elements in the 3D model",
     "boq.section_add_from_model": "Add elements from the 3D model",
+    "boq.provenance_design_short": "Design",
+    "boq.provenance_design": "Created from the design model: {{count}} elements.",
     "guide.cost_control.title": "Cost control",
     "guide.cost_control.intro": "Cost control answers one question: what will the project cost in the end, and why. It reads the budget, the estimate, contracts, changes, measured work and invoices that already live in their own modules, so nothing is typed in twice.",
     "guide.cost_control.methods.title": "Four ways to read the forecast",

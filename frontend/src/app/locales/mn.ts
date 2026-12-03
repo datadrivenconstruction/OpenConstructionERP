@@ -63375,6 +63375,8 @@ const resource = {
     "boq.link_role_peer": "Холбогдсон давталт",
     "boq.section_link_from_model": "3D загварын элементүүдтэй холбох",
     "boq.section_add_from_model": "3D загвараас элемент нэмэх",
+    "boq.provenance_design_short": "Зураг төсөл",
+    "boq.provenance_design": "Зураг төслийн загвараас үүсгэсэн: {{count}} элемент.",
     "guide.cost_control.title": "Зардлын хяналт",
     "guide.cost_control.intro": "Зардлын хяналт нэг асуултад хариулна: төсөл эцэст нь хэдэд өртөх вэ, яагаад. Энэ нь төсөв, тооцоо, гэрээ, өөрчлөлт, хэмжсэн ажил, нэхэмжлэхийг өөрсдийн модуль дээрээс нь уншдаг тул юу ч хоёр удаа оруулахгүй.",
     "guide.cost_control.methods.title": "Таамаглалыг унших дөрвөн арга",

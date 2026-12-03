@@ -64319,6 +64319,8 @@ const resource = {
     "boq.link_role_peer": "Bogʻlangan takror",
     "boq.section_link_from_model": "3D modeldagi elementlarga bogʻlash",
     "boq.section_add_from_model": "3D modeldan elementlar qoʻshish",
+    "boq.provenance_design_short": "Loyiha",
+    "boq.provenance_design": "Loyiha modelidan yaratilgan: {{count}} element.",
     "guide.cost_control.title": "Xarajatlarni nazorat qilish",
     "guide.cost_control.intro": "Xarajatlarni nazorat qilish bitta savolga javob beradi: loyiha oxirida qancha turadi va nima uchun. U oʻz modullarida allaqachon turgan byudjet, smeta, shartnomalar, oʻzgartirishlar, oʻlchangan ish va hisob-fakturalarni oʻqiydi, shuning uchun hech narsa ikki marta kiritilmaydi.",
     "guide.cost_control.methods.title": "Prognozni oʻqishning toʻrt usuli",

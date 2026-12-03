@@ -64002,6 +64002,8 @@ const resource = {
     "boq.link_role_peer": "Länkad förekomst",
     "boq.section_link_from_model": "Länka till element i 3D-modellen",
     "boq.section_add_from_model": "Lägg till element från 3D-modellen",
+    "boq.provenance_design_short": "Design",
+    "boq.provenance_design": "Skapad från designmodellen: {{count}} element.",
     "guide.cost_control.title": "Kostnadsstyrning",
     "guide.cost_control.intro": "Kostnadsstyrningen svarar på en fråga: vad kommer projektet att kosta till slut, och varför. Den läser budget, kalkyl, kontrakt, ändringar, uppmätt arbete och fakturor som redan finns i sina egna moduler, så ingenting skrivs in två gånger.",
     "guide.cost_control.methods.title": "Fyra sätt att läsa prognosen",

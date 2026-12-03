@@ -51848,6 +51848,8 @@ const resource = {
     "boq.link_role_peer": "Ocorrência vinculada",
     "boq.section_link_from_model": "Vincular a elementos do modelo 3D",
     "boq.section_add_from_model": "Adicionar elementos do modelo 3D",
+    "boq.provenance_design_short": "Projeto",
+    "boq.provenance_design": "Criado a partir do modelo de projeto: {{count}} elementos.",
     // --- /Learn ---
     "schedule.calendar.week_fallback": "A semana de trabalho regional não está disponível. É utilizada uma semana de planejamento padrão.",
     "schedule.calendar.holidays_missing": "Os feriados não estão disponíveis para {{years}}. Verifique o calendário antes de se basear nestas datas.",

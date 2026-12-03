@@ -64670,6 +64670,8 @@ const resource = {
     "boq.link_role_peer": "リンクされた繰り返し行",
     "boq.section_link_from_model": "3Dモデルの要素にリンク",
     "boq.section_add_from_model": "3Dモデルから要素を追加",
+    "boq.provenance_design_short": "設計",
+    "boq.provenance_design": "設計モデルから作成: {{count}} 要素。",
     "guide.cost_control.title": "原価管理",
     "guide.cost_control.intro": "原価管理が答えるのは一つの問いです。最終的にプロジェクトはいくらかかるのか、そしてなぜか。予算、見積、契約、変更、実測した出来高、請求書は、それぞれのモジュールにすでにあるものを読み込むので、二重に入力する必要はありません。",
     "guide.cost_control.methods.title": "予測の見方は4通り",

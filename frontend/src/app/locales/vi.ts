@@ -63146,6 +63146,8 @@ const resource = {
     "boq.link_role_peer": "Lần xuất hiện được liên kết",
     "boq.section_link_from_model": "Liên kết với các phần tử trong mô hình 3D",
     "boq.section_add_from_model": "Thêm phần tử từ mô hình 3D",
+    "boq.provenance_design_short": "Thiết kế",
+    "boq.provenance_design": "Tạo từ mô hình thiết kế: {{count}} phần tử.",
     "guide.cost_control.title": "Kiểm soát chi phí",
     "guide.cost_control.intro": "Kiểm soát chi phí trả lời một câu hỏi: cuối cùng dự án sẽ tốn bao nhiêu, và vì sao. Nó đọc ngân sách, dự toán, hợp đồng, thay đổi, khối lượng đã đo và hóa đơn vốn đã nằm trong các module riêng, nên không phải nhập hai lần.",
     "guide.cost_control.methods.title": "Bốn cách đọc dự báo",
