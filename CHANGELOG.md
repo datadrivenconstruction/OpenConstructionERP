@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
+## [20.7.1] - 2026-12-03
+
+Element groups now turn into a resource-based estimate in one step, all cost regions can share one vector collection, and the hosted demo no longer stalls on 3D.
+
+### Added
+
+- Build an estimate automatically from the match wizard: groups are matched in batches, confident matches become bill positions with labour, material and machine rows per unit, and the rest wait for review. Each position records where it came from, the group, the matched work item, the confidence and who confirmed it.
+- One vector collection for all cost regions: installing a region adds it beside the others, and search can run across every installed region.
+- A bill section can get its first model elements from its right-click menu (#597).
+
+### Fixed
+
+- Matched positions take the quantity in the unit of the work item, and a group that cannot measure that unit goes to review instead of being priced at zero.
+- The inherit-quantity panel fits on short windows (#597).
+- Pay application statements format amounts in the interface language.
+
+### Changed
+
+- The hosted demo shows an install notice instead of loading 3D, model, point cloud and CAD conversion features, and refuses those jobs on the server. Local installs are unchanged.
+
 ## [20.7.0] - 2026-12-02
 
 A full ISO 19650 common data environment and site-control workflow: organisations with private work in progress, naming masks, an issues register across every source, building codes you can cite, site notices, zones and progress, openings, federation, and signed links.
