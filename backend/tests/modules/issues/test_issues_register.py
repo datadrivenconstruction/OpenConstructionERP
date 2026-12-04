@@ -352,8 +352,12 @@ async def test_folder_share_serves_only_its_subtree(client, admin_auth, project_
     assert info.json()["scope"] == "folder" and info.json()["filename"] == "Work in progress"
     listing = await client.post(f"/api/v1/documents/share-links/{token}/folder/", json={})
     assert [f["id"] for f in listing.json()["files"]] == [seeded["new_doc"]]
-    outside = await client.get(f"/api/v1/documents/share-links/{token}/folder/{seeded['old_doc']}/file/")
-    assert outside.status_code == 404
+    inside_url = listing.json()["files"][0]["download_url"]
+    sig = inside_url.rsplit("sig=", 1)[-1]
+    outside_url = f"/api/v1/documents/share-links/{token}/folder/{seeded['old_doc']}/file/"
+    # The file route needs a grant, and a grant minted for one file opens no other.
+    assert (await client.get(outside_url)).status_code == 422
+    assert (await client.get(outside_url, params={"sig": sig})).status_code == 404
     # The single-document routes refuse a folder token.
     assert (await client.post(f"/api/v1/documents/share-links/{token}/access/", json={})).status_code == 404
     events = await client.get(f"/api/v1/documents/share-links/by-id/{r.json()['id']}/events/", headers=h)

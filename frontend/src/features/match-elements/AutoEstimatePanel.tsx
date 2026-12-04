@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom';
 import { Wand2 } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
+import { fmtNumber } from '@/shared/lib/formatters';
 import { useToastStore } from '@/stores/useToastStore';
 import { matchElementsApi, type AutoEstimateResponse } from './api';
 
@@ -18,7 +19,7 @@ interface Props {
 
 function money(v: number | string, currency: string | null): string {
   const n = Number(v) || 0;
-  return `${n.toLocaleString(undefined, { maximumFractionDigits: 2 })}${currency ? ` ${currency}` : ''}`;
+  return `${fmtNumber(n)}${currency ? ` ${currency}` : ''}`;
 }
 
 export function AutoEstimatePanel({ sessionId, threshold }: Props) {
