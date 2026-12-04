@@ -307,3 +307,37 @@ class DesignAiChoice(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(GUID(), nullable=False, unique=True)
     preferred_model: Mapped[str | None] = mapped_column(String(100), nullable=True)
     model: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
+class DesignIntent(Base):
+    """One shared text of work wanted, edited from the editor and the ERP; ``version`` guards against lost words."""
+
+    __tablename__ = "oe_design_intent"
+    __table_args__ = (UniqueConstraint("project_id", "uid", name="uq_design_intent_project_uid"),)
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(), ForeignKey("oe_projects_project.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    uid: Mapped[str] = mapped_column(String(64), nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    lang: Mapped[str] = mapped_column(String(16), nullable=False, default="")
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    author: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    author_user_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
+    edited_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    subject: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)  # type: ignore[assignment]
+
+
+class DesignSaveProblem(Base):
+    """Why the editor of one person could not save a draft; cleared by the next draft that saves."""
+
+    __tablename__ = "oe_design_save_problem"
+    __table_args__ = (UniqueConstraint("project_id", "user_id", name="uq_design_save_problem_project_user"),)
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(), ForeignKey("oe_projects_project.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(GUID(), nullable=False)
+    code: Mapped[str] = mapped_column(String(16), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    reported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
