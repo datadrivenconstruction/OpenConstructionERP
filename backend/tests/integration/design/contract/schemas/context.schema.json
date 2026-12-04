@@ -133,6 +133,10 @@
             },
             "status": {
               "$ref": "#/$defs/status"
+            },
+            "imported": {
+              "type": "boolean",
+              "description": "A converter-made model (ddc-import/1); the editor cannot open it."
             }
           }
         }
