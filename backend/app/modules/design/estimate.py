@@ -492,6 +492,7 @@ async def recompute(
     counter: dict[str, int] = {}
     rows: list[Row] = []
     to_apply: list[Row] = []
+    apply_meta: dict[uuid.UUID, dict[str, Any]] = {}
     for rule in rule_rows:
         group = rule.body["cost_group"]
         counter[group] = counter.get(group, 0) + 1
@@ -519,16 +520,20 @@ async def recompute(
         )
         if rule.kind == "model" and c.element_keys:
             await _sync_link(svc, b, model_id, c, rule.body["quantity"], user_id)
-            await svc.position_repo.update_fields(pos.id, metadata_=meta)
-            pos.metadata_ = meta
-            if not row.override:
+            if row.override:
+                await svc.position_repo.update_fields(pos.id, metadata_=meta)
+            else:  # the link apply writes quantity, total and this metadata in one UPDATE
                 to_apply.append(row)
+                apply_meta[pos.id] = meta
+            pos.metadata_ = meta
             continue
         if rule.kind == "model" and b.link_id is not None:
             await svc.quantity_link_repo.update_fields(b.link_id, element_stable_ids=[], status="broken")
         await _write_position(svc, b, pos, c, meta, apply=not row.override)
     if to_apply:
-        res = await svc.apply_quantity_links(est.boq_id, [r.binding.link_id for r in to_apply], applied_by=user_id)
+        res = await svc.apply_quantity_links(
+            est.boq_id, [r.binding.link_id for r in to_apply], applied_by=user_id, metadata_by_position=apply_meta
+        )
         skipped = [r for r in res.results if not r.applied]
         if skipped:
             raise HTTPException(
