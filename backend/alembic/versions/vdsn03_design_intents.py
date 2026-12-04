@@ -2,8 +2,8 @@
 
 Guarded: tables built from the models on first start are left alone.
 
-Revision ID: vdsn02_design_intents
-Revises: cde_n18_project_organisations
+Revision ID: vdsn03_design_intents
+Revises: vdsn02_design_session_unique
 """
 
 from __future__ import annotations
@@ -13,8 +13,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "vdsn02_design_intents"
-down_revision: str | Sequence[str] | None = "cde_n18_project_organisations"
+revision: str = "vdsn03_design_intents"
+down_revision: str | Sequence[str] | None = "vdsn02_design_session_unique"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

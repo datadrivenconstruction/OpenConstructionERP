@@ -17,7 +17,7 @@ from sqlalchemy import inspect
 
 from tests._pg import transactional_session
 
-_PATH = Path(__file__).resolve().parents[2] / "alembic/versions/vdsn02_design_intents.py"
+_PATH = Path(__file__).resolve().parents[2] / "alembic/versions/vdsn03_design_intents.py"
 _TABLES = ("oe_design_intent", "oe_design_save_problem")
 
 

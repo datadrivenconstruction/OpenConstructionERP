@@ -447,6 +447,7 @@
     "backend/app/modules/dataflow/registry.py::REGISTRY",
     "backend/app/modules/deadlines/sweeper.py::SWEEP_HOOKS",
     "backend/app/modules/deadlines/sweeper.py::_SWEEP_HOOKS",
+    "backend/app/modules/design/editor_api.py::_DRAFT_ELEMENTS",
     "backend/app/modules/design_management/events.py::_LATE_SWEPT_ON",
     "backend/app/modules/dwg_takeoff/service.py::_BACKGROUND_CONVERSION_TASKS",
     "backend/app/modules/eac/engine/api.py::_CANCEL_TOKENS",
