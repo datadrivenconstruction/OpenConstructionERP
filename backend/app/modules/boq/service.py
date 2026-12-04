@@ -11231,6 +11231,7 @@ class BOQService:
         link_ids: list[uuid.UUID],
         *,
         applied_by: uuid.UUID | None = None,
+        metadata_by_position: dict[uuid.UUID, dict[str, Any]] | None = None,
     ) -> QuantityLinkApplyResponse:
         """Apply re-pulled quantities to the chosen positions (human gate).
 
@@ -11240,7 +11241,8 @@ class BOQService:
         position's ``target_field`` (with ``total`` recomputed exactly via
         ``quantity * unit_rate``), and a provenance record is appended to
         ``position.metadata.model_quantity_pull`` so the figure's origin
-        is auditable and never silently overwritten.
+        is auditable and never silently overwritten. ``metadata_by_position``
+        lets a caller fold its own metadata keys into that same single write.
 
         Raises:
             HTTPException 404: BOQ not found.
@@ -11353,6 +11355,7 @@ class BOQService:
             # Append (never replace) a provenance record so the history of
             # model-driven pulls on this position is fully auditable.
             meta = dict(position.metadata_ or {})
+            meta.update((metadata_by_position or {}).get(position_id) or {})
             history = list(meta.get("model_quantity_pull_history") or [])
             provenance = {
                 "link_id": str(snap["id"]),
