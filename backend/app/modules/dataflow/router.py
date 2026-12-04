@@ -134,7 +134,7 @@ async def module_paths(
     """Where the module's data comes from and goes to, with live numbers for the project."""
     if project_id is not None:
         await verify_project_access(project_id, user_id, session)
-    graph = graph_holder.get()
+    graph = await graph_holder.aget()
     visible = make_visible(graph, markets)
     if module not in graph.manifests or not visible(module):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Module not found")
@@ -155,7 +155,7 @@ async def platform_map(
     """Whole-platform map: modules, declared and derived links, live counts for the project."""
     if project_id is not None:
         await verify_project_access(project_id, user_id, session)
-    graph = graph_holder.get()
+    graph = await graph_holder.aget()
     result = await service.platform_map(session, graph, project_id, make_reader(payload), make_visible(graph, markets))
     result.currency = await _currency(session, project_id)
     return result
@@ -171,7 +171,7 @@ async def project_parties(
 ) -> ProjectParties:
     """Parties on the project, in three zones; role placeholders when there are none yet."""
     await verify_project_access(project_id, user_id, session)
-    graph = graph_holder.get()
+    graph = await graph_holder.aget()
     reader = make_reader(payload)
     sources = frozenset(n for n in graph.loaded if reader(n))
     parties = await collect_parties(session, project_id, graph.manifests, sources)
@@ -202,7 +202,7 @@ async def module_focus(
     _perm: None = Depends(RequirePermission("dataflow.read")),
 ) -> ModuleFocus:
     """Who works here, what enters from outside, which rules guard it and which traces pass through."""
-    graph = graph_holder.get()
+    graph = await graph_holder.aget()
     visible = _visible_module(graph, markets, module)
     decl = graph.declaration(module)
     shown = {n for n in graph.manifests if visible(n)}
@@ -231,7 +231,7 @@ async def module_chips(
     """Headline count and status chips of one module; no read access to the module means no chips."""
     if project_id is not None:
         await verify_project_access(project_id, user_id, session)
-    graph = graph_holder.get()
+    graph = await graph_holder.aget()
     _visible_module(graph, markets, module)
     chips: list[dict] = []
     if module in graph.loaded and make_reader(payload)(module):
@@ -253,7 +253,7 @@ async def module_changes(
 ) -> ModuleChanges:
     """What changed here and downstream (who, when, what), only in modules the caller may read."""
     await verify_project_access(project_id, user_id, session)
-    graph = graph_holder.get()
+    graph = await graph_holder.aget()
     visible = _visible_module(graph, markets, module)
     reader = make_reader(payload)
     wanted = [module, *[m for m in downstream.split(",") if m and m != module][:MAX_DOWNSTREAM]]
@@ -268,7 +268,7 @@ async def list_traces(
     _perm: None = Depends(RequirePermission("dataflow.read")),
 ) -> TraceList:
     """Every data trace whose modules serve the caller's markets."""
-    graph = graph_holder.get()
+    graph = await graph_holder.aget()
     visible = make_visible(graph, markets)
     shown = {n for n in graph.manifests if visible(n)}
     return TraceList(traces=[_trace_out(t) for t in all_visible(graph, shown)])
@@ -280,7 +280,7 @@ async def module_coverage(
     _perm: None = Depends(RequirePermission("dataflow.read")),
 ) -> CoverageOut:
     """How each visible module's data paths are known: declared by hand, derived from code, or not at all."""
-    graph = graph_holder.get()
+    graph = await graph_holder.aget()
     visible = make_visible(graph, markets)
     cov = {k: v for k, v in focus.coverage(graph).items() if visible(k)}
     tally = {kind: sum(1 for v in cov.values() if v == kind) for kind in ("declared", "derived", "none")}

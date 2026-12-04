@@ -1,3 +1,4 @@
+import { fmtFixed } from '@/shared/lib/formatters';
 import type { ProjectAddress } from './api';
 
 export interface LatLng {
@@ -193,7 +194,7 @@ export function formatPinText(pt: LatLng): string {
 
 /** Offline readout of a point with hemispheres: "39.621300° N, 86.057700° W". */
 export function formatCoordinates(pt: LatLng): string {
-  const part = (v: number, pos: string, neg: string) => `${Math.abs(v).toFixed(6)}° ${v < 0 ? neg : pos}`;
+  const part = (v: number, pos: string, neg: string) => `${fmtFixed(Math.abs(v), 6)}° ${v < 0 ? neg : pos}`;
   return `${part(pt.lat, 'N', 'S')}, ${part(pt.lng, 'E', 'W')}`;
 }
 
