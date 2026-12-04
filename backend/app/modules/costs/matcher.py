@@ -61,6 +61,7 @@ unit. Capped well below 1.0 so it can only nudge ordering - not flip a
 clearly-irrelevant row to the top."""
 
 _LANG_BONUS = 0.05
+_NO_WHOLE_WORD_FACTOR = 0.3  # only fragments of words in common ("plaster" in "Kipplaster"): not a match
 """Score boost when the candidate has a localized description in the
 requested language. Smaller than the unit bonus because language hits
 are common in multilingual CWICR data and shouldn't dominate."""
@@ -267,11 +268,9 @@ async def _load_candidates(
         conditions.append(CostItem.description.ilike(pattern))
         conditions.append(CostItem.code.ilike(pattern))
 
-    if conditions:
-        base = base.where(or_(*conditions))
-    # If no usable tokens (single-char query, etc.) we still do a bounded
-    # scan rather than returning empty - caller may still want a unit-only
-    # filter to surface something.
+    if not conditions:
+        return []  # no word to look for: "not found", never an unfiltered scan
+    base = base.where(or_(*conditions))
 
     stmt = base.limit(cap)
     result = await session.execute(stmt)
@@ -283,7 +282,7 @@ def _query_tokens(query: str) -> list[str]:
     """Split a query into lower-case alphanumeric tokens, dedup, len>=3."""
     import re
 
-    raw = [t for t in re.findall(r"[a-z0-9]+", query.lower()) if len(t) >= 3]
+    raw = [t for t in re.findall(r"[^\W_]+", query.casefold()) if len(t) >= 3]
     seen: set[str] = set()
     out: list[str] = []
     for t in raw:
@@ -294,6 +293,12 @@ def _query_tokens(query: str) -> list[str]:
 
 
 # ── Lexical scoring ────────────────────────────────────────────────────────
+
+
+def _whole_words(text: str) -> set[str]:
+    import re
+
+    return {w for w in re.findall(r"[^\W_]{3,}", (text or "").casefold())}
 
 
 def _score_lexical(
@@ -321,6 +326,7 @@ def _score_lexical(
         return candidates
 
     q = query.strip().lower()
+    q_words = _whole_words(q)
     unit_norm = (unit or "").strip().lower() or None
     lang_norm = (lang or "").strip().lower() or None
 
@@ -345,6 +351,12 @@ def _score_lexical(
         # because codes are sparse signal.
         code_ratio = float(fuzz.token_set_ratio(q, (item.code or "").lower())) * 0.6
         raw = max(best, code_ratio) / 100.0  # Normalize 0..1.
+        if (
+            q_words
+            and not any(q_words & _whole_words(d) for d in descs)
+            and q_words.isdisjoint(_whole_words(item.code or ""))
+        ):
+            raw *= _NO_WHOLE_WORD_FACTOR
 
         bonus = 0.0
         if unit_norm and (item.unit or "").strip().lower() == unit_norm:
