@@ -70,7 +70,7 @@ async def test_profile_is_the_users_own_and_not_cacheable(client):
     from app.modules.ai import ai_client
 
     assert ai["protocol"] == "chat-completions" and ai["endpoint"] == ai_client._OPENAI_COMPAT_CONFIG[provider]["url"]
-    assert ai["api_key"] == SECRET and ai["local_only"] is False and ai["model"]
+    assert ai["api_key"] is None and SECRET not in r.text and ai["local_only"] is False and ai["model"]
     assert set(ai) <= {"protocol", "endpoint", "model", "api_key", "local_only", "expires_at"}
     from datetime import datetime
 
@@ -145,7 +145,7 @@ async def test_public_endpoint_is_given_to_a_remote_client_too(client, app_insta
         transport=ASGITransport(app=app_instance, client=("10.20.30.40", 5000)), base_url="http://test"
     ) as remote:
         r = await _context(client, pid, tok, remote)
-    assert r.json()["ai"]["api_key"] == SECRET and r.headers["cache-control"] == "no-store"
+    assert r.json()["ai"]["api_key"] is None and SECRET not in r.text and r.headers["cache-control"] == "no-store"
 
 
 async def test_token_of_project_a_gets_nothing_from_project_b(client):
@@ -185,9 +185,8 @@ async def test_the_key_stays_out_of_tables_files_logs_and_other_responses(client
         f"/projects/{pid}/estimate/rules",
     ):
         seen.append(await client.get(f"{BASE}{url}", headers=tok))
-    # only the first response (the context) may carry the key
-    assert SECRET in seen[0].text
-    assert all(SECRET not in r.text and SECRET not in json.dumps(dict(r.headers)) for r in seen[1:])
+    # no response carries the key, the context included
+    assert all(SECRET not in r.text and SECRET not in json.dumps(dict(r.headers)) for r in seen)
 
     from sqlalchemy import text
 
