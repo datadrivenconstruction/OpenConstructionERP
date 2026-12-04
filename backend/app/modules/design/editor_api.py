@@ -17,6 +17,7 @@ import asyncio
 import math
 import tempfile
 import uuid
+from collections import OrderedDict
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -271,6 +272,29 @@ class SaveProblem(BaseModel):
     message: str = Field(default="", max_length=2000)
 
 
+# Parsed draft rows by (project, package hash): paging re-reads the same package, so unpack it once.
+_DRAFT_ELEMENTS: OrderedDict[tuple[uuid.UUID, str], list] = OrderedDict()
+_DRAFT_ELEMENTS_MAX = 4
+
+
+async def store_problem(session, project_id: uuid.UUID, user_id: uuid.UUID, body: SaveProblem) -> DesignSaveProblem:
+    """Insert or update the person's save problem; a parallel first write loses the insert and updates instead."""
+    where = (DesignSaveProblem.project_id == project_id, DesignSaveProblem.user_id == user_id)
+    for _ in range(2):
+        p = (await session.execute(select(DesignSaveProblem).where(*where))).scalar_one_or_none()
+        if p is None:
+            p = DesignSaveProblem(project_id=project_id, user_id=user_id)
+            session.add(p)
+        p.code, p.message, p.reported_at = body.code, body.message, datetime.now(UTC)
+        try:
+            await session.commit()
+        except IntegrityError:
+            await session.rollback()
+            continue
+        return p
+    raise HTTPException(status.HTTP_409_CONFLICT, "Could not store the problem, retry")
+
+
 def _problem(p: DesignSaveProblem | None) -> dict[str, Any] | None:
     if p is None:
         return None
@@ -333,16 +357,24 @@ def register(router) -> None:
         ).scalar_one_or_none()
         if d is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "No draft")
-        with tempfile.TemporaryDirectory(prefix="oe-ddclines-") as tmp:
-            src = Path(tmp) / "draft.ddcrev"
-            src.write_bytes(d.package)
-            try:
-                pkg = await asyncio.to_thread(
-                    verify_package, src, Path(tmp) / "pkg", project_id=str(project_id), limits=_limits()
-                )
-            except PackageRejected as exc:
-                raise HTTPException(exc.status_code, exc.detail) from exc
-            elements = await asyncio.to_thread(draft_elements, pkg)
+        key = (project_id, d.package_sha256)
+        elements = _DRAFT_ELEMENTS.get(key)
+        if elements is None:
+            with tempfile.TemporaryDirectory(prefix="oe-ddclines-") as tmp:
+                src = Path(tmp) / "draft.ddcrev"
+                src.write_bytes(d.package)
+                try:
+                    pkg = await asyncio.to_thread(
+                        verify_package, src, Path(tmp) / "pkg", project_id=str(project_id), limits=_limits()
+                    )
+                except PackageRejected as exc:
+                    raise HTTPException(exc.status_code, exc.detail) from exc
+                elements = await asyncio.to_thread(draft_elements, pkg)
+            _DRAFT_ELEMENTS[key] = elements
+            while len(_DRAFT_ELEMENTS) > _DRAFT_ELEMENTS_MAX:
+                _DRAFT_ELEMENTS.popitem(last=False)
+        else:
+            _DRAFT_ELEMENTS.move_to_end(key)
         current = await summary(session, project_id)
         est = draft_estimate(elements, await _rule_rows(session, project_id), current, keys_limit=None)
         rows = draft_lines(est, current) if current.get("estimate") else []
@@ -385,18 +417,7 @@ def register(router) -> None:
     ) -> dict[str, Any] | None:
         await require_project(principal, project_id, session)
         await require_writer(session, principal)
-        p = (
-            await session.execute(
-                select(DesignSaveProblem).where(
-                    DesignSaveProblem.project_id == project_id, DesignSaveProblem.user_id == principal.user_id
-                )
-            )
-        ).scalar_one_or_none()
-        if p is None:
-            p = DesignSaveProblem(project_id=project_id, user_id=principal.user_id)
-            session.add(p)
-        p.code, p.message, p.reported_at = body.code, body.message, datetime.now(UTC)
-        await session.commit()
+        p = await store_problem(session, project_id, principal.user_id, body)
         return _problem(p)
 
     @router.get("/revisions/{revision_id}/scope-diff")

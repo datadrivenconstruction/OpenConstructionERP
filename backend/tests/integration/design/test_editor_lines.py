@@ -4,10 +4,14 @@ the scope compare and the reasons of empty values."""
 from __future__ import annotations
 
 import json
+import uuid
+from types import SimpleNamespace
 
 import pytest
+from sqlalchemy import select
 
 from app.modules.design import editor_api, scope
+from app.modules.design.models import DesignSaveProblem
 from app.modules.design.revisions import empty_reasons
 
 from .conftest import make_user
@@ -384,3 +388,51 @@ async def test_empty_reasons_in_element_context():
         SimpleNamespace(properties=None, quantities=None),
     ]
     assert empty(els) == [{"kind": "volume_m3", "reason": "no body", "elements": 2}]
+
+
+async def test_first_problem_write_race_updates_instead_of_failing(client):
+    from app.database import async_session_factory
+
+    owner, h, pid, _ = await _project_with_estimate(client)
+    url = f"{BASE}/projects/{pid}/draft/problem"
+    assert (await client.put(url, json={"code": "checks", "message": "one"}, headers=h)).status_code == 200
+    async with async_session_factory() as s:
+        row = (
+            await s.execute(select(DesignSaveProblem).where(DesignSaveProblem.project_id == uuid.UUID(str(pid))))
+        ).scalar_one()
+        uid = row.user_id
+        real, seen = s.execute, []
+
+        async def blind_once(*a, **k):  # the first look finds nothing, as a parallel first write would
+            res = await real(*a, **k)
+            if not seen:
+                seen.append(1)
+                return SimpleNamespace(scalar_one_or_none=lambda: None)
+            return res
+
+        s.execute = blind_once
+        out = await editor_api.store_problem(
+            s,
+            pid if isinstance(pid, uuid.UUID) else uuid.UUID(pid),
+            uid,
+            editor_api.SaveProblem(code="build", message="two"),
+        )
+    assert out.code == "build"
+    assert (await client.get(url, headers=h)).json()["message"] == "two"
+
+
+async def test_draft_lines_paging_unpacks_the_package_once(client, monkeypatch):
+    from app.modules.design import intake
+
+    owner, h, pid, rev1 = await _project_with_estimate(client)
+    member, hm = await make_user(client)
+    await _member(pid, member)
+    data, _ = package(pid, _rev2_rows(), parent_id=rev1["revision_id"], parent_rows=example_rows())
+    assert (await _put(client, pid, hm, data)).status_code == 200
+    editor_api._DRAFT_ELEMENTS.clear()
+    calls = []
+    real = intake.verify_package
+    monkeypatch.setattr(intake, "verify_package", lambda *a, **k: (calls.append(1), real(*a, **k))[1])
+    for part in (1, 1, 1):
+        assert (await client.get(f"{BASE}/projects/{pid}/draft/lines?part={part}", headers=hm)).status_code == 200
+    assert len(calls) == 1
