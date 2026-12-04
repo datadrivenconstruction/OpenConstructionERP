@@ -282,6 +282,11 @@ def _photo(tmp_path: Path, content: bytes, **extra) -> SimpleNamespace:
         "source_module": "documents",
         "source_id": None,
         "zone": None,
+        "is_panorama": False,
+        "projection": None,
+        "is_archived": False,
+        "created_by": None,
+        "location_id": None,
         "metadata_": {},
     }
     base.update(extra)
