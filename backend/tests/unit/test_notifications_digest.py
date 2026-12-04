@@ -425,6 +425,12 @@ async def test_ai_summary_with_an_invented_number_falls_back(ctx):
     assert out is None
 
 
+def test_digits_inside_an_id_do_not_ground_a_number():
+    facts = '{"ref": "a17f-0017-4c17-x17", "count": 1}'
+    assert digest_ai.grounding_score("There are 17 approvals waiting.", facts) == 0.0
+    assert digest_ai.grounding_score("1 approval waiting.", facts) == 1.0
+
+
 @pytest.mark.asyncio
 async def test_ai_summary_without_a_provider_falls_back_and_digest_stays_deterministic(ctx, sent, monkeypatch):
     s, user, project = ctx["s"], ctx["user"], ctx["project"]
