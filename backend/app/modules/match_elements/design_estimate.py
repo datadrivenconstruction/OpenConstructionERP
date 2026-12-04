@@ -20,6 +20,7 @@ from typing import Any
 
 from fastapi import HTTPException
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.match_elements import schemas
@@ -30,6 +31,7 @@ logger = logging.getLogger(__name__)
 JOB_KIND = "match_elements.design_auto_estimate"
 # Above this many match groups the estimate runs as a background job.
 BACKGROUND_GROUPS = 150
+ACTIVE_JOB_STATUSES = frozenset({"pending", "started", "retry", "running"})
 
 
 def _dec(v: Any) -> Decimal | None:
@@ -70,6 +72,31 @@ async def design_session(db: AsyncSession, project_id: uuid.UUID) -> MatchSessio
     )
 
 
+async def _lock_project(db: AsyncSession, project_id: uuid.UUID) -> None:
+    """Serialize design estimates per project until commit (row lock; a no-op on SQLite)."""
+    from app.modules.projects.models import Project
+
+    await db.execute(select(Project.id).where(Project.id == project_id).with_for_update())
+
+
+async def running_job_id(db: AsyncSession, sess: MatchSession) -> str | None:
+    """The session's background auto-estimate job while it is pending or running."""
+    from app.core.job_run import JobRun
+
+    job_id = (sess.metadata_ or {}).get("auto_estimate_job_id")
+    if not job_id:
+        return None
+    job = await db.get(JobRun, uuid.UUID(str(job_id)))
+    return str(job_id) if job is not None and job.status in ACTIVE_JOB_STATUSES else None
+
+
+def clear_job_id(sess: MatchSession, job_id: str | None = None) -> None:
+    meta = dict(sess.metadata_ or {})
+    if "auto_estimate_job_id" in meta and (job_id is None or meta["auto_estimate_job_id"] == job_id):
+        meta.pop("auto_estimate_job_id")
+        sess.metadata_ = meta
+
+
 async def sync_positions(db: AsyncSession, sess: MatchSession, live_keys: set[str]) -> dict[str, int]:
     """Move applied positions to the session's current revision; overrides are kept."""
     from app.modules.boq.models import Position
@@ -103,6 +130,8 @@ async def sync_positions(db: AsyncSession, sess: MatchSession, live_keys: set[st
         if g.group_key in live_keys:
             new_q = _group_quantity_in(g.quantities, pos.unit)
             if new_q is None:
+                # No quantity to carry: drop to zero like a missing type, keep the flag.
+                new_q = 0.0
                 flags.add("unit_unmeasurable")
                 stats["unmeasurable"] += 1
         else:
@@ -146,24 +175,34 @@ async def prepare(
 
     rev = await _revision(db, project_id, revision_id)
     service = get_service()
+    await _lock_project(db, project_id)
     sess = await design_session(db, project_id)
     if sess is None:
-        read = await service.create_session(
-            db,
-            schemas.SessionCreate(
-                project_id=project_id,
-                bim_model_id=rev.bim_model_id,
-                source="design",
-                design_revision_id=rev.id,
-                name=f"Design revision {rev.number}",
-            ),
-            created_by=user_id,
-        )
-        sess = await db.get(MatchSession, read.id)
-    else:
-        sess.metadata_ = {**(sess.metadata_ or {}), "design_revision_id": str(rev.id)}
-        sess.bim_model_id = rev.bim_model_id
-        sess.name = f"Design revision {rev.number}"
+        try:
+            async with db.begin_nested():
+                read = await service.create_session(
+                    db,
+                    schemas.SessionCreate(
+                        project_id=project_id,
+                        bim_model_id=rev.bim_model_id,
+                        source="design",
+                        design_revision_id=rev.id,
+                        name=f"Design revision {rev.number}",
+                    ),
+                    created_by=user_id,
+                )
+            sess = await db.get(MatchSession, read.id)
+        except IntegrityError:
+            # Another request created it first (unique per project): follow that one.
+            sess = await design_session(db, project_id)
+            if sess is None:
+                raise
+    if await running_job_id(db, sess):
+        # rebuild_groups would delete groups under the running auto-estimate.
+        raise HTTPException(status_code=409, detail="design_estimate_running")
+    sess.metadata_ = {**(sess.metadata_ or {}), "design_revision_id": str(rev.id)}
+    sess.bim_model_id = rev.bim_model_id
+    sess.name = f"Design revision {rev.number}"
     try:
         await service.rebuild_groups(db, sess.id)
         live = {e.id for e in await service._adapter("design", db, sess).iter_elements(project_id=project_id)}
@@ -174,15 +213,25 @@ async def prepare(
     return sess, stats
 
 
-async def run_job(session_id: uuid.UUID, user_id: uuid.UUID | None, request: dict[str, Any]) -> dict[str, Any]:
+async def run_job(
+    session_id: uuid.UUID, user_id: uuid.UUID | None, request: dict[str, Any], job_id: str | None = None
+) -> dict[str, Any]:
     from app.database import async_session_factory
     from app.modules.match_elements.service import get_service
 
-    async with async_session_factory() as db:
-        out = await get_service().auto_estimate(
-            db, session_id, schemas.AutoEstimateRequest(**request), user_id
-        )  # fmt: skip
-        await db.commit()
+    try:
+        async with async_session_factory() as db:
+            out = await get_service().auto_estimate(
+                db, session_id, schemas.AutoEstimateRequest(**request), user_id
+            )  # fmt: skip
+            await db.commit()
+    finally:
+        if job_id:
+            async with async_session_factory() as db:
+                sess = await db.get(MatchSession, session_id)
+                if sess is not None:
+                    clear_job_id(sess, job_id)
+                    await db.commit()
     return out.model_dump(mode="json")
 
 
@@ -190,7 +239,10 @@ async def handle_job(job_run, payload: dict[str, Any]) -> dict[str, Any]:
     """Job-queue handler; progress is the service's auto-estimate progress."""
     user = payload.get("user_id")
     return await run_job(
-        uuid.UUID(payload["session_id"]), uuid.UUID(user) if user else None, dict(payload.get("request") or {})
+        uuid.UUID(payload["session_id"]),
+        uuid.UUID(user) if user else None,
+        dict(payload.get("request") or {}),
+        str(job_run.id) if getattr(job_run, "id", None) else None,
     )
 
 

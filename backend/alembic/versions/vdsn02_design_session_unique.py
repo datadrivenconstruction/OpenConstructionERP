@@ -1,0 +1,56 @@
+"""One design match session per project.
+
+Adds a partial unique index on ``oe_match_elements_session (project_id) WHERE
+source = 'design'``. Older duplicates (from concurrent estimates) are archived
+under source ``design_dup`` so the index can be built; the newest stays.
+
+Revision ID: vdsn02_design_session_unique
+Revises: cde_n18_project_organisations
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+import sqlalchemy as sa
+from alembic import op
+
+revision: str = "vdsn02_design_session_unique"
+down_revision: str | Sequence[str] | None = "cde_n18_project_organisations"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
+
+_TABLE = "oe_match_elements_session"
+_INDEX = "uq_match_session_design_project"
+_WHERE = sa.text("source = 'design'")
+
+
+def _present(inspector: sa.engine.reflection.Inspector) -> tuple[bool, bool]:
+    if _TABLE not in inspector.get_table_names():
+        return False, False
+    return True, any(i["name"] == _INDEX for i in inspector.get_indexes(_TABLE))
+
+
+def upgrade() -> None:
+    bind = op.get_bind()
+    has_table, has_index = _present(sa.inspect(bind))
+    if not has_table or has_index:
+        return
+    rows = bind.execute(
+        sa.text(f"SELECT id, project_id FROM {_TABLE} WHERE source = 'design' ORDER BY created_at DESC, id DESC")
+    ).fetchall()
+    seen: set = set()
+    for row_id, project_id in rows:
+        if project_id in seen:
+            bind.execute(
+                sa.text(f"UPDATE {_TABLE} SET source = 'design_dup', is_archived = :t WHERE id = :id"),
+                {"id": row_id, "t": True},
+            )
+        seen.add(project_id)
+    op.create_index(_INDEX, _TABLE, ["project_id"], unique=True, postgresql_where=_WHERE, sqlite_where=_WHERE)
+
+
+def downgrade() -> None:
+    has_table, has_index = _present(sa.inspect(op.get_bind()))
+    if has_table and has_index:
+        op.drop_index(_INDEX, table_name=_TABLE)

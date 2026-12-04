@@ -955,7 +955,13 @@ async def auto_estimate_progress(
         job_id = (sess.metadata_ or {}).get("auto_estimate_job_id") if sess else None
         job = await session.get(JobRun, uuid.UUID(job_id)) if job_id else None
         if job is not None:
-            status = {"pending": "running", "running": "running", "success": "done"}.get(job.status, "error")
+            status = {
+                "pending": "running",
+                "started": "running",
+                "retry": "running",
+                "running": "running",
+                "success": "done",
+            }.get(job.status, "error")
             progress.update(status=status, stage=job.status, job_id=job_id)
     return progress
 
@@ -998,6 +1004,7 @@ async def estimate_design_revision(
         sess.metadata_ = {**(sess.metadata_ or {}), "auto_estimate_job_id": out.job_id}
         await session.commit()
         return out
+    design_estimate.clear_job_id(sess)
     out.result = await get_service().auto_estimate(
         session, sess.id, schemas.AutoEstimateRequest(threshold=spec.threshold, target_boq_id=spec.target_boq_id), user
     )

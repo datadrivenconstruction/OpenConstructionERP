@@ -193,7 +193,7 @@ async def test_unit_the_model_cannot_measure_is_flagged_and_kept(monkeypatch):
     assert stats["unmeasurable"] == 1
     p2 = (await _positions(out.boq_id))[SLAB]
     assert "unit_unmeasurable" in p2.metadata_["design_flags"]
-    assert Decimal(p2.quantity) == Decimal(pos[SLAB].quantity)
+    assert Decimal(p2.quantity) == 0
 
 
 @pytest.mark.asyncio
@@ -280,12 +280,23 @@ async def test_background_job_runs_to_done_and_progress_reports_it(monkeypatch):
     assert status == "success"
     assert (await get_service().get_auto_estimate_progress(sid))["status"] == "done"
 
-    # Another worker process: in-memory progress is idle, the job row answers.
+    async with async_session_factory() as s:
+        assert "auto_estimate_job_id" not in ((await s.get(MatchSession, sid)).metadata_ or {})
+
+    # Another worker process: in-memory progress is idle, a running job row answers.
+    async with async_session_factory() as s:
+        running = JobRun(kind=design_estimate.JOB_KIND, status="started", payload_jsonb={})
+        s.add(running)
+        await s.flush()
+        m = await s.get(MatchSession, sid)
+        m.metadata_ = {**(m.metadata_ or {}), "auto_estimate_job_id": str(running.id)}
+        await s.commit()
+        running_id = str(running.id)
     monkeypatch.setattr(get_service(), "_progress", {})
     monkeypatch.setattr(router_mod, "_assert_session_access", _allow)
     async with async_session_factory() as s:
         progress = await router_mod.auto_estimate_progress(sid, s, str(uuid.uuid4()))
-    assert progress["status"] == "done" and progress["job_id"] == job_id
+    assert progress["status"] == "running" and progress["job_id"] == running_id
 
 
 async def _allow(*_a, **_k):
