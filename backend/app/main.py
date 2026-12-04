@@ -5510,6 +5510,11 @@ def create_app() -> FastAPI:
             logger.info("Building the route table (one-off, before the port opens)")
             _warm_seconds = await warm_route_table(app)
             logger.info("Route table ready in %.1fs", _warm_seconds)
+            # Every module is loaded and subscribed by now, so the dataflow graph built here is final.
+            # Off the loop: the first /dataflow/map/ otherwise pays ~10 s on a cold process.
+            from app.modules.dataflow.graph import graph_holder as _dataflow_graph
+
+            app.state.dataflow_graph_warmup = asyncio.create_task(_dataflow_graph.aget(), name="dataflow-graph-warmup")
 
         # ── Publish the OpenAPI document ─────────────────────────────────
         # Every router this process will ever mount is mounted by now, which
