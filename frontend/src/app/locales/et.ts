@@ -63339,6 +63339,8 @@ const resource = {
     "boq.section_add_from_model": "Lisa elemente 3D-mudelist",
     "boq.provenance_design_short": "Projekt",
     "boq.provenance_design": "Loodud projekteerimismudelist: {{count}} elementi.",
+    "boq.filter_design": "Design-ist ({{count}})",
+    "boq.show_in_design_model": "Näita mudelis ({{count}})",
     "guide.cost_control.title": "Kuluseire",
     "guide.cost_control.intro": "Kuluseire vastab ühele küsimusele: mis saab projekt lõpuks maksma ja miks. See loeb eelarvet, hinnangut, lepinguid, muudatusi, mõõdetud tööd ja arveid, mis juba asuvad oma moodulites, nii et midagi ei sisestata kaks korda.",
     "guide.cost_control.methods.title": "Neli viisi prognoosi lugeda",

@@ -1166,6 +1166,8 @@ const resource = {
     "boq.position_cost.err_unit_mismatch": "This match is priced in a different unit from the resource row, so the quantity cannot carry over.",
     "boq.provenance_design_short": "Design",
     "boq.provenance_design": "Created from the design model: {{count}} elements.",
+    "boq.filter_design": "From Design ({{count}})",
+    "boq.show_in_design_model": "Show in design model ({{count}})",
     "explorer.feat_pivot_desc": "Group elements by story, discipline, or type. Aggregate volumes, areas, and counts.",
     "explorer.thresholds_subtitle": "Color pivot cells by value. Add up to {{max}} rules - one per numeric column.",
     "explorer.thresholds_empty_hint": "Add a rule to color cells red / amber / green based on their value.",

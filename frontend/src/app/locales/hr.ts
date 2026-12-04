@@ -63731,6 +63731,8 @@ const resource = {
     "boq.section_add_from_model": "Dodaj elemente iz 3D modela",
     "boq.provenance_design_short": "Projekt",
     "boq.provenance_design": "Izrađeno iz projektnog modela: {{count}} elemenata.",
+    "boq.filter_design": "Iz Designa ({{count}})",
+    "boq.show_in_design_model": "Prikaži u modelu ({{count}})",
     "guide.cost_control.title": "Kontrola troškova",
     "guide.cost_control.intro": "Kontrola troškova odgovara na jedno pitanje: koliko će projekt na kraju koštati i zašto. Čita proračun, troškovnik, ugovore, izmjene, izmjerene radove i račune koji već postoje u svojim modulima, pa se ništa ne unosi dvaput.",
     "guide.cost_control.methods.title": "Četiri načina čitanja prognoze",
