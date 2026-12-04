@@ -76,6 +76,7 @@ async def test_documents_and_open_remarks_of_the_selection(client):
         "keys": [],
         "found": 0,
         "quantities": [],
+        "empty": [],
         "documents": [],
         "remarks": [],
     }
