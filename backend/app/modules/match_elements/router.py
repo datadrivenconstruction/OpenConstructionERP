@@ -950,9 +950,13 @@ async def auto_estimate_progress(
     if progress["status"] == "idle":
         # A queued run in another worker process: report the job row instead.
         from app.core.job_run import JobRun
+        from app.modules.match_elements import design_estimate as design_estimate_mod
 
         sess = await session.get(MatchSession, session_id)
         job_id = (sess.metadata_ or {}).get("auto_estimate_job_id") if sess else None
+        if job_id == design_estimate_mod.PENDING:
+            progress.update(status="running", stage="pending", job_id=None)
+            return progress
         job = await session.get(JobRun, uuid.UUID(job_id)) if job_id else None
         if job is not None:
             status = {
@@ -997,11 +1001,23 @@ async def estimate_design_revision(
         session_id=sess.id, revision_id=revision_id, groups_total=groups, background=background, sync=stats
     )
     if background:
+        # Mark the run under the project lock before commit: a second request gets 409.
+        design_estimate.mark_pending(sess)
         # The job opens its own DB session: commit the prepared groups first.
         await session.commit()
-        out.job_id = await design_estimate.submit(sess, revision_id, user, request)
+        try:
+            out.job_id = await design_estimate.submit(sess, revision_id, user, request)
+        except Exception:
+            sess = await session.get(MatchSession, out.session_id)
+            design_estimate.clear_job_id(sess, design_estimate.PENDING)
+            await session.commit()
+            raise
         sess = await session.get(MatchSession, out.session_id)
-        sess.metadata_ = {**(sess.metadata_ or {}), "auto_estimate_job_id": out.job_id}
+        await session.refresh(sess)
+        if (sess.metadata_ or {}).get("auto_estimate_job_id") == design_estimate.PENDING:
+            # Not yet cleared by a job that already finished.
+            sess.metadata_ = {**(sess.metadata_ or {}), "auto_estimate_job_id": out.job_id}
+            sess.metadata_.pop("auto_estimate_pending_at", None)
         await session.commit()
         return out
     design_estimate.clear_job_id(sess)

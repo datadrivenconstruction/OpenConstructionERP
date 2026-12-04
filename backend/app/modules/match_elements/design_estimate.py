@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -32,6 +33,10 @@ JOB_KIND = "match_elements.design_auto_estimate"
 # Above this many match groups the estimate runs as a background job.
 BACKGROUND_GROUPS = 150
 ACTIVE_JOB_STATUSES = frozenset({"pending", "started", "retry", "running"})
+# Placeholder job id written before commit so a second request sees the run at once.
+PENDING = "pending"
+# A placeholder older than this is a crashed submit, not a run.
+PENDING_TTL = timedelta(minutes=10)
 
 
 def _dec(v: Any) -> Decimal | None:
@@ -83,17 +88,35 @@ async def running_job_id(db: AsyncSession, sess: MatchSession) -> str | None:
     """The session's background auto-estimate job while it is pending or running."""
     from app.core.job_run import JobRun
 
-    job_id = (sess.metadata_ or {}).get("auto_estimate_job_id")
+    meta = sess.metadata_ or {}
+    job_id = meta.get("auto_estimate_job_id")
     if not job_id:
         return None
+    if job_id == PENDING:
+        try:
+            since = datetime.fromisoformat(str(meta.get("auto_estimate_pending_at")))
+        except ValueError:
+            return None
+        return PENDING if datetime.now(UTC) - since < PENDING_TTL else None
     job = await db.get(JobRun, uuid.UUID(str(job_id)))
     return str(job_id) if job is not None and job.status in ACTIVE_JOB_STATUSES else None
 
 
+def mark_pending(sess: MatchSession) -> None:
+    sess.metadata_ = {
+        **(sess.metadata_ or {}),
+        "auto_estimate_job_id": PENDING,
+        "auto_estimate_pending_at": datetime.now(UTC).isoformat(),
+    }
+
+
 def clear_job_id(sess: MatchSession, job_id: str | None = None) -> None:
+    """Drop the job id; with ``job_id``, only that job's id or a placeholder."""
     meta = dict(sess.metadata_ or {})
-    if "auto_estimate_job_id" in meta and (job_id is None or meta["auto_estimate_job_id"] == job_id):
+    current = meta.get("auto_estimate_job_id")
+    if current and (job_id is None or current in (job_id, PENDING)):
         meta.pop("auto_estimate_job_id")
+        meta.pop("auto_estimate_pending_at", None)
         sess.metadata_ = meta
 
 
