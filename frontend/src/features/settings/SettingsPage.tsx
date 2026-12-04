@@ -95,9 +95,11 @@ import {
   AI_TIMEOUT_MIN_S,
   type AIProvider,
   type AIConnectionStatus,
+  type AILastTest,
   type AISettings,
   type ToolCallingMode,
 } from '@/features/ai/api';
+import { aiConnectionStatus, safeReturnPath } from '@/features/ai/status';
 import { BIMConverterStatusBanner } from '@/features/bim/BIMConverterStatusBanner';
 import { converterName, converterVersionLabel } from '@/features/bim/converterText';
 import { DataSecurityPanel } from '@/features/data-security';
@@ -344,6 +346,15 @@ function StatusIndicator({ status, lastTested }: { status: AIConnectionStatus; l
           )}
         </div>
       );
+    case 'configured':
+      return (
+        <div className="flex items-center gap-2 text-sm">
+          <AlertCircle size={16} className="text-semantic-info" />
+          <span className="text-content-secondary">
+            {t('settings.ai_key_saved_untested', { defaultValue: 'Key saved, not tested yet' })}
+          </span>
+        </div>
+      );
     case 'error':
       return (
         <div className="flex items-center gap-2 text-sm">
@@ -405,6 +416,10 @@ export function AIConfigurationCard() {
   // Per-provider timeout in seconds as typed; '' means the default.
   const [timeoutInput, setTimeoutInput] = useState('');
   const [timeoutTouched, setTimeoutTouched] = useState(false);
+
+  // Set when another page sent the person here to set up AI (the design editor).
+  const [searchParams] = useSearchParams();
+  const returnTo = safeReturnPath(searchParams.get('return'));
 
   // Fetch current settings
   const { data: settings } = useQuery({
@@ -483,6 +498,18 @@ export function AIConfigurationCard() {
   const defaultModel = settings?.default_models?.[selectedProvider] ?? '';
   const hasKeySet = isKeySetForProvider(settings, selectedProvider);
   const isSelfHosted = SELF_HOSTED_PROVIDERS.includes(selectedProvider);
+  const { data: providerModels } = useQuery({
+    queryKey: ['ai-models', selectedProvider, hasKeySet],
+    queryFn: () => aiApi.listModels(selectedProvider),
+    enabled: !isSelfHosted && (hasKeySet || selectedProvider === 'openrouter'),
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+  const lastTest = settings?.metadata_?.last_test as AILastTest | undefined;
+  const savedBaseUrl = selectedProvider === 'ollama' ? settings?.ollama_base_url : selectedProvider === 'vllm' ? settings?.vllm_base_url : null;
+  const connectionStatus = aiConnectionStatus({
+    provider: selectedProvider, lastTest, hasKey: hasKeySet, selfHosted: isSelfHosted, baseUrl: savedBaseUrl,
+  });
   // Ollama authenticates by server URL alone, so its key input is hidden and
   // no key is ever sent for it (issue #244: a key the schema does not know is
   // dropped and looks like it vanished). The OpenAI-compatible endpoint takes
@@ -569,6 +596,9 @@ export function AIConfigurationCard() {
               model: result.model,
             }),
           );
+        }
+        if (result.reply) {
+          parts.push(t('settings.ai_test_reply', { defaultValue: 'Reply: {{reply}}', reply: result.reply }));
         }
         if (result.latency_ms) {
           parts.push(
@@ -964,12 +994,18 @@ export function AIConfigurationCard() {
               }
               spellCheck={false}
               autoComplete="off"
+              list={providerModels?.models.length ? 'ai-model-choices' : undefined}
               className="oe-input oe-input-lg font-mono"
             />
+            {providerModels?.models.length ? (
+              <datalist id="ai-model-choices" data-testid="ai-model-choices">
+                {providerModels.models.map((m) => <option key={m} value={m} />)}
+              </datalist>
+            ) : null}
             <p className="mt-1.5 text-xs text-content-tertiary">
               {t('settings.ai_model_hint', {
                 defaultValue:
-                  'AI providers rename and retire models over time. If a connection fails with a "model not found" error, set the exact current model id here (e.g. gemini-2.5-flash, anthropic/claude-sonnet-4). Leave blank to use the recommended default.',
+                  'AI providers rename and retire models over time. If a connection fails with a "model not found" error, set the exact current model id here (e.g. gemini-2.5-flash, anthropic/claude-sonnet-5.5). Leave blank to use the recommended default.',
               })}
             </p>
           </div>
@@ -977,14 +1013,19 @@ export function AIConfigurationCard() {
           {/* Status */}
           <div className="rounded-lg bg-surface-secondary/50 px-4 py-3">
             <StatusIndicator
-              status={settings?.status || 'not_configured'}
-              lastTested={settings?.last_tested_at || null}
+              status={connectionStatus}
+              lastTested={lastTest?.provider === selectedProvider ? lastTest.at : null}
             />
           </div>
         </div>
       </CardContent>
 
       <CardFooter>
+        {returnTo && (
+          <Link to={returnTo} data-testid="ai-settings-return" className="me-auto text-sm text-oe-blue-text underline">
+            {t('settings.ai_return', { defaultValue: 'Back to where you came from' })}
+          </Link>
+        )}
         <Button
           variant="secondary"
           onClick={() => testMutation.mutate()}

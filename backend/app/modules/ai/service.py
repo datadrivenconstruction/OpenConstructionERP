@@ -962,6 +962,19 @@ class AIService:
                 fields["metadata_"] = _merge_base_urls(base_meta, data.ollama_base_url, data.vllm_base_url)
             if has_endpoint_options:
                 fields["metadata_"] = _merge_endpoint_options(fields.get("metadata_", settings.metadata_))
+            from app.modules.ai.models import VLLM_API_KEY_META
+
+            old_meta = settings.metadata_ if isinstance(settings.metadata_, dict) else {}
+            new_meta = fields.get("metadata_", old_meta)
+            changed = any(f in fields for f in _API_KEY_FIELDS) or any(
+                (new_meta or {}).get(k) != old_meta.get(k)
+                for k in ("model_overrides", "ollama_base_url", "vllm_base_url", VLLM_API_KEY_META)
+            )
+            if changed:
+                # A test of the old key or model says nothing about the new one.
+                meta = fields.get("metadata_", settings.metadata_)
+                if isinstance(meta, dict) and "last_test" in meta:
+                    fields["metadata_"] = {k: v for k, v in meta.items() if k != "last_test"}
 
             if fields:
                 await self.settings_repo.update_fields(settings.id, **fields)

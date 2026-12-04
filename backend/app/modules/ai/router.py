@@ -17,6 +17,7 @@ Endpoints:
 import logging
 import time
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Response, UploadFile, status
@@ -301,10 +302,33 @@ async def test_ai_connection(
     # falling back to the built-in default. Testing with the SAME model the
     # real estimate calls use is what makes "stale model name" failures
     # surface here instead of mid-estimate (issue #129).
-    from app.modules.ai.ai_client import _model_override_for
+    from app.modules.ai.ai_client import _model_override_for, resolve_anthropic_model
 
     model_override = _model_override_for(settings, provider)
+    if model_override is None and provider == "anthropic" and settings and settings.preferred_model:
+        # The dropdown alias is what real calls send for Anthropic.
+        alias = settings.preferred_model.strip()
+        model_override = alias if alias.startswith("claude") else None
     effective_model = model_override or default_model_for(provider)
+    if provider == "anthropic":
+        effective_model = resolve_anthropic_model(model_override)
+
+    async def _remember(result: dict) -> dict:
+        # The settings card shows this as the connection status until key or model change.
+        # Best effort: failing to store the outcome must not change the outcome.
+        if settings is not None:
+            meta = dict(settings.metadata_) if isinstance(settings.metadata_, dict) else {}
+            meta["last_test"] = {
+                "provider": provider,
+                "model": effective_model,
+                "ok": bool(result["success"]),
+                "at": datetime.now(UTC).isoformat(),
+            }
+            try:
+                await service.settings_repo.update_fields(settings.id, metadata_=meta)
+            except Exception:
+                logger.warning("AI test outcome for %s not stored", provider, exc_info=True)
+        return result
 
     # Self-hosted endpoints may carry a user-supplied URL in the saved
     # metadata; everything else uses the built-in URL. Read through the helper
@@ -315,12 +339,13 @@ async def test_ai_connection(
     # Make a minimal test call
     try:
         t0 = time.monotonic()
-        await call_ai(
+        reply, _tokens = await call_ai(
             provider=provider,
             api_key=api_key,
             system="You are a test assistant.",
             prompt="Reply with exactly: OK",
-            max_tokens=10,
+            max_tokens=16,
+            recover=False,
             base_url=resolved_url,
             model=model_override,
             # Cap how long a connection test can hold a server-side request to a
@@ -329,22 +354,24 @@ async def test_ai_connection(
             timeout=15.0,
         )
         latency_ms = int((time.monotonic() - t0) * 1000)
-        return {
+        reply_text = (reply or "").strip()[:200]
+        result = {
             "success": True,
-            "message": f"{provider.title()} API is working (model: {effective_model}).",
+            "message": f'{provider.title()} API is working (model: {effective_model}). Reply: "{reply_text}"',
             "latency_ms": latency_ms,
             "model": effective_model,
+            "reply": reply_text,
         }
     except ValueError as exc:
-        return {
+        result = {
             "success": False,
             "message": str(exc),
             "latency_ms": None,
             "model": effective_model,
         }
-    except Exception as exc:
+    except Exception:
         logger.warning("AI test failed for %s", provider, exc_info=True)
-        return {
+        result = {
             "success": False,
             "message": (
                 f"Connection to {provider} failed. Check the endpoint, key and model; the server log has details."
@@ -352,6 +379,39 @@ async def test_ai_connection(
             "latency_ms": None,
             "model": effective_model,
         }
+    return await _remember(result)
+
+
+@router.get(
+    "/settings/models/",
+    dependencies=[Depends(RequirePermission("ai.settings.read"))],
+)
+async def list_ai_models(
+    provider: str,
+    user_id: CurrentUserId,
+    service: AIService = Depends(_get_service),
+) -> dict:
+    """Model ids the provider offers now, for the model field of the settings card.
+
+    Uses the saved key where the provider's list needs one. An empty list means the
+    provider publishes none; the field then stays free text.
+    """
+    from app.core.crypto import decrypt_secret
+    from app.modules.ai.ai_client import list_provider_models
+
+    if provider not in DEFAULT_MODELS:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Unknown provider: {provider}")
+    settings = await service.settings_repo.get_by_user_id(uuid.UUID(user_id))
+    raw = getattr(settings, f"{provider}_api_key", None) if settings else None
+    api_key = (decrypt_secret(raw) or "") if raw else ""
+    if provider != "openrouter" and not api_key:
+        return {"provider": provider, "models": [], "default": default_model_for(provider)}
+    try:
+        models = await list_provider_models(provider, api_key)
+    except Exception:  # any provider or transport failure leaves the field free text
+        logger.warning("Model list of %s unavailable", provider)
+        models = []
+    return {"provider": provider, "models": models, "default": default_model_for(provider)}
 
 
 # ── Quick Estimate (text -> AI -> BOQ) ───────────────────────────────────────
