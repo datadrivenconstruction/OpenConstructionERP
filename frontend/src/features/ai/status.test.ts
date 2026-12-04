@@ -28,7 +28,7 @@ describe('AI settings status', () => {
 
   it('goes back only to a path on this site', () => {
     expect(safeReturnPath('/design/p1/editor?x=1')).toBe('/design/p1/editor?x=1');
-    for (const bad of ['//evil.example', 'https://evil.example', '/\\evil.example', 'javascript:alert(1)', '', null]) {
+    for (const bad of ['//evil.example', 'https://evil.example', '/\\evil.example', '/\t/evil.com', '/\n/evil.com', '/a\\b','javascript:alert(1)', '', null]) {
       expect(safeReturnPath(bad)).toBeNull();
     }
   });

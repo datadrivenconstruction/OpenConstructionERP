@@ -33,11 +33,21 @@ MAX_BODY_BYTES = 2 * 1024 * 1024
 MAX_CALLS_PER_STEP = 256
 MAX_TOOL_ARGS_BYTES = 1024 * 1024
 MAX_OUTPUT_TOKENS = 32_000
+# In-memory, per process: the effective limit is this times the worker count (no shared limiter in core).
 chat_limiter = RateLimiter(max_requests=20, window_seconds=60)
 
 ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 OPENAI_URL = "https://api.openai.com/v1/chat/completions"
 _CONTEXT_WORDS = ("context length", "context window", "maximum context", "too many tokens", "prompt is too long")
+
+
+def mask_secret(text: str, secret: str) -> str:
+    """Replace the key and any prefix of it (8+ chars) that a provider may have echoed or cut."""
+    if not secret:
+        return text
+    for n in range(len(secret), 7, -1):
+        text = text.replace(secret[:n], "***")
+    return text
 
 
 class ChatError(Exception):
@@ -49,10 +59,8 @@ class ChatError(Exception):
         self.extra = extra
 
     def envelope(self, secret: str = "") -> dict[str, Any]:
-        message = str(self)
-        if secret:
-            # Some providers echo the key they refused; it must not reach the page.
-            message = message.replace(secret, "***")
+        # Some providers echo the key they refused; mask before truncating so a cut cannot leave a prefix.
+        message = mask_secret(str(self), secret)
         return {"bridge": BRIDGE, "error": {"kind": self.kind, "message": message[:500], **self.extra}}
 
 
@@ -262,11 +270,11 @@ def from_anthropic(data: dict) -> dict:
 # ── Provider call ───────────────────────────────────────────────────────────
 
 
-def _error_from_status(exc: httpx.HTTPStatusError, provider: str, model: str) -> ChatError:
+def _error_from_status(exc: httpx.HTTPStatusError, provider: str, model: str, secret: str = "") -> ChatError:
     from app.modules.ai.ai_client import _http_error_detail, _is_tools_rejection
 
     code = exc.response.status_code
-    detail = _http_error_detail(exc.response)[:300]
+    detail = mask_secret(_http_error_detail(exc.response), secret)[:300]
     low = detail.lower()
     if code in (401, 403):
         return ChatError("auth", f"{provider} refused the key saved in the ERP AI settings: {detail}")
@@ -348,7 +356,7 @@ async def call_provider(provider: str, api_key: str, model: str | None, envelope
             )
             return from_openai(data), used
     except httpx.HTTPStatusError as exc:
-        raise _error_from_status(exc, provider, used) from None
+        raise _error_from_status(exc, provider, used, api_key) from None
     except httpx.TimeoutException:
         raise ChatError("network", f"{provider} did not answer within {int(timeout)} s") from None
     except httpx.TransportError as exc:

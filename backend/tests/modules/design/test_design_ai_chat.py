@@ -257,6 +257,13 @@ async def test_a_key_echoed_by_the_provider_is_redacted_everywhere(provider, end
         assert KEY not in text
 
 
+async def test_a_key_prefix_at_the_truncation_cut_is_masked(provider, endpoint):
+    pad = "x" * (300 - 12)
+    provider.response = httpx.Response(401, json={"error": {"message": pad + KEY}})
+    _code, reply = await endpoint(ENVELOPE)
+    assert KEY[:8] not in json.dumps(reply)
+
+
 async def test_timeout_is_network(monkeypatch, endpoint):
     real = httpx.AsyncClient
 

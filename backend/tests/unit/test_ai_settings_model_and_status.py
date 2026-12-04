@@ -267,3 +267,8 @@ async def test_saving_the_same_model_keeps_the_test_outcome() -> None:
     row = _row(last_test=LAST, model_overrides={"openrouter": "anthropic/claude-haiku-5.5"})
     fields = await _save(row, model_overrides={"openrouter": "anthropic/claude-haiku-5.5"})
     assert fields.get("metadata_", row.metadata_)["last_test"] == LAST
+
+
+async def test_a_new_preferred_provider_drops_the_old_test_outcome() -> None:
+    fields = await _save(_row(last_test=LAST), preferred_model="anthropic")
+    assert "last_test" not in fields["metadata_"]

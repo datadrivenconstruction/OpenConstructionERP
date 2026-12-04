@@ -966,7 +966,10 @@ class AIService:
 
             old_meta = settings.metadata_ if isinstance(settings.metadata_, dict) else {}
             new_meta = fields.get("metadata_", old_meta)
-            changed = any(f in fields for f in _API_KEY_FIELDS) or any(
+            changed = (
+                any(f in fields for f in _API_KEY_FIELDS)
+                or fields.get("preferred_model", settings.preferred_model) != settings.preferred_model
+            ) or any(
                 (new_meta or {}).get(k) != old_meta.get(k)
                 for k in ("model_overrides", "ollama_base_url", "vllm_base_url", VLLM_API_KEY_META)
             )
