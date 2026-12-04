@@ -4,8 +4,8 @@
  * and the host that answers the editor. Free of React and of ERP calls: the page passes the handlers.
  */
 import {
-  BRIDGE_VERSION, DRAFT_FILE, checkMessage, sha256Hex, toBytes,
-  type BridgeError, type EditorMsg, type ErrorCode, type HostMsg, type DraftRef, type OpenMsg, type SelectedElement,
+  AI_WIRE, BRIDGE_VERSION, DRAFT_FILE, checkMessage, sha256Hex, toBytes,
+  type AiErrorKind, type AiReply, type BridgeError, type EditorMsg, type ErrorCode, type HostMsg, type DraftRef, type OpenMsg, type SelectedElement,
 } from './protocol';
 
 export interface Port {
@@ -75,6 +75,8 @@ export interface HostHandlers {
   /** Autosave: store the package as the person's draft. */
   save(bytes: Uint8Array): Promise<DraftRef>;
   ai(text: string): Promise<Omit<Extract<HostMsg, { type: 'ai_result' }>, 'bridge' | 'type' | 'request_id'>>;
+  /** The editor's own AI conversation (op chat or models), answered by the ERP's AI settings. */
+  aiChat?(request: Record<string, unknown>): Promise<AiReply>;
   readFile(path: string): Promise<Uint8Array>;
   select(elements: SelectedElement[]): void;
   dirty(dirty: boolean): void;
@@ -102,6 +104,22 @@ export function bridgeError(err: unknown): BridgeError {
                 : status === 503 ? 'unavailable' : 'other';
   return { code, ...(status ? { status } : {}), message: message.slice(0, 4000) };
 }
+
+/** An ERP-side failure of the chat call, in the error shape the editor reads. */
+export function aiErrorReply(err: unknown): AiReply {
+  const status = typeof (err as { status?: unknown })?.status === 'number' ? (err as { status: number }).status : 0;
+  const message = (err instanceof Error ? err.message : String(err)).slice(0, 500);
+  const kind: AiErrorKind = status === 0 ? 'network'
+    : status === 429 ? 'rate_limited'
+      : status === 401 ? 'auth'
+        : status === 403 ? 'blocked' : 'http';
+  return {
+    bridge: AI_WIRE,
+    error: { kind, message, ...(kind === 'rate_limited' ? { retry_after_s: 60 } : {}), ...(kind === 'http' ? { status } : {}) },
+  };
+}
+
+const MAX_AI_REQUEST_BYTES = 2 * 1024 * 1024;
 
 export interface BridgeHost {
   /** Send open again: a revision was made from the draft, or the chain tip moved. */
@@ -160,9 +178,30 @@ export function connectBridge(port: Port, h: HostHandlers, opts: { readyTimeoutM
     }
   };
 
-  const onAi = async (m: Extract<EditorMsg, { type: 'ai_request' }>) => {
+  const onAiChat = async (m: Extract<EditorMsg, { type: 'ai_request'; action: 'chat' | 'models' }>) => {
+    const result = (status: 'confirmed' | 'unavailable' | 'failed', reply: AiReply) =>
+      send({ bridge: 1, type: 'ai_result', request_id: m.request_id, status, reply });
+    if (!h.aiChat || !opened?.ai.available) {
+      return result('unavailable', { bridge: AI_WIRE, error: { kind: 'blocked', message: 'No AI is set up in the ERP (Settings > AI)' } });
+    }
+    const request = m.request ?? { bridge: AI_WIRE, op: m.action };
+    if (new TextEncoder().encode(JSON.stringify(request)).byteLength > MAX_AI_REQUEST_BYTES) {
+      return result('failed', { bridge: AI_WIRE, error: { kind: 'http', status: 413, message: 'request over 2 MB' } });
+    }
     try {
-      send({ bridge: 1, type: 'ai_result', request_id: m.request_id, ...(await h.ai(m.text)) });
+      const reply = await h.aiChat({ ...request, op: m.action });
+      result(reply.error ? 'failed' : 'confirmed', reply);
+    } catch (e) {
+      result('failed', aiErrorReply(e));
+    }
+  };
+
+  const onAi = async (m: Extract<EditorMsg, { type: 'ai_request' }>) => {
+    if (m.action !== 'brief_from_text') return onAiChat(m);
+    const text = m.text;
+    try {
+      if (!text) throw new BridgeFailure({ code: 'rejected', message: 'brief_from_text needs text' });
+      send({ bridge: 1, type: 'ai_result', request_id: m.request_id, ...(await h.ai(text)) });
     } catch (e) {
       send({ bridge: 1, type: 'ai_result', request_id: m.request_id, status: 'failed', error: bridgeError(e) });
     }

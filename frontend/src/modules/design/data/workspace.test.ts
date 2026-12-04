@@ -35,6 +35,16 @@ describe('open message', () => {
       draft: null, mode: 'edit', canEdit: false, canAccept: false, ai: false }).revision).toBeNull();
   });
 
+  it('tells the editor the chat runs through the ERP and names the model, never a key', () => {
+    const base = { project: { id: PID, name: 'Haus' }, brief: null, revisions: [], locale: 'en', theme: 'light' as const,
+      draft: null, mode: 'edit' as const, canEdit: true, canAccept: false };
+    const on = openMessage({ ...base, ai: true, aiModel: 'anthropic/claude-sonnet-5.5' });
+    expect(on.ai).toEqual({ available: true, chat: true, model: 'anthropic/claude-sonnet-5.5' });
+    expect(checkMessage(on, 'host')).toEqual([]);
+    expect(JSON.stringify(on)).not.toMatch(/sk-|api_key|endpoint/);
+    expect(openMessage({ ...base, ai: false, aiModel: 'x' }).ai).toEqual({ available: false, chat: true });
+  });
+
   it('without the edit right the editor opens for viewing, whatever the device', () => {
     const msg = openMessage({ project: { id: PID, name: 'Haus' }, brief: null, revisions: [], locale: 'en', theme: 'light',
       draft: null, mode: 'edit', canEdit: false, canAccept: false, ai: false });
