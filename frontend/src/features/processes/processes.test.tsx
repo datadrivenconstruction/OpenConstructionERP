@@ -274,6 +274,35 @@ describe('ProcessesPanel', () => {
 });
 
 describe('ProcessesWizard', () => {
+  it('closes itself on Escape and on the close button without reaching the page underneath', async () => {
+    vi.mocked(apiGet).mockResolvedValue(snapshot([proc()], { first_run_done: false }));
+    vi.mocked(apiPost).mockResolvedValue(snapshot([]));
+    const pageEscape = vi.fn();
+    const pageClick = vi.fn();
+    document.addEventListener('keydown', pageEscape);
+    renderWith(
+      <div onClick={pageClick}>
+        <ProcessesButton />
+      </div>,
+    );
+    try {
+      await screen.findByTestId('processes-wizard', {}, { timeout: 5000 });
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+      await waitFor(() => expect(screen.queryByTestId('processes-wizard')).toBeNull());
+      expect(pageEscape).not.toHaveBeenCalled();
+      expect(apiPost).toHaveBeenCalledWith('/v1/processes/first-run', { module_ids: [], start_now: false });
+
+      useProcessesUi.getState().openWizard();
+      await screen.findByTestId('processes-wizard');
+      pageClick.mockClear();
+      fireEvent.click(screen.getByLabelText('Close'));
+      await waitFor(() => expect(screen.queryByTestId('processes-wizard')).toBeNull());
+      expect(pageClick).not.toHaveBeenCalled();
+    } finally {
+      document.removeEventListener('keydown', pageEscape);
+    }
+  });
+
   it('opens on first run, sums memory for the picked modules and starts them', async () => {
     vi.mocked(apiGet).mockResolvedValue(
       snapshot(
