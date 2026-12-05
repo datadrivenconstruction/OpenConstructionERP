@@ -29625,8 +29625,11 @@
         "pdf_export.py",
         "peer_lines.py",
         "permissions.py",
+        "position_image_router.py",
+        "position_images.py",
         "price_alignment.py",
         "price_list_carry.py",
+        "public.py",
         "quantity_baseline.py",
         "quantity_formula.py",
         "repairs.py",
@@ -29989,6 +29992,12 @@
               "name": "norm_work_key",
               "annotation": "Mapped[str | None]",
               "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "image_document_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
               "nullable": true
             },
             {
@@ -31206,6 +31215,12 @@
           "request_schema": "BOQService"
         },
         {
+          "method": "GET",
+          "path": "/boqs/{boq_id}/export/bc3/package",
+          "handler": "export_boq_bc3_package",
+          "request_schema": "BOQService"
+        },
+        {
           "method": "POST",
           "path": "/boqs/{boq_id}/import/excel/preview/",
           "handler": "preview_boq_excel_import",
@@ -31691,6 +31706,11 @@
               "description": "Parent position UUID for hierarchical grouping"
             },
             {
+              "name": "image_document_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
               "name": "ordinal",
               "type": "str",
               "description": "Position number / ordinal code (e.g. 01.02.003)"
@@ -31837,6 +31857,11 @@
             {
               "name": "ordinal",
               "type": "str | None"
+            },
+            {
+              "name": "image_document_id",
+              "type": "UUID | None",
+              "default": "None"
             },
             {
               "name": "description",
@@ -32457,6 +32482,11 @@
             {
               "name": "norm_work_key",
               "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "image_document_id",
+              "type": "UUID | None",
               "default": "None"
             }
           ]
@@ -246729,6 +246759,23 @@
           ]
         },
         {
+          "class_name": "BackupPositionImage",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Image bytes of a BOQ position, embedded once per distinct image.",
+          "fields": [
+            {
+              "name": "filename",
+              "type": "str"
+            },
+            {
+              "name": "data_b64",
+              "type": "str"
+            }
+          ]
+        },
+        {
           "class_name": "BackupPositionData",
           "bases": [
             "BaseModel"
@@ -246842,6 +246889,11 @@
             },
             {
               "name": "norm_work_key",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "image_ref",
               "type": "str | None",
               "default": "None"
             },
@@ -247252,6 +247304,10 @@
             {
               "name": "boqs",
               "type": "list[BackupBOQData]"
+            },
+            {
+              "name": "position_images",
+              "type": "dict[str, BackupPositionImage]"
             }
           ]
         },
@@ -360002,10 +360058,10 @@
     },
     {
       "name": "boq",
-      "ts_files": 309,
+      "ts_files": 316,
       "css_files": 0,
-      "test_files": 151,
-      "total_files": 309
+      "test_files": 153,
+      "total_files": 316
     },
     {
       "name": "buyer-portal",
@@ -363926,13 +363982,13 @@
     "backend_modules": 271,
     "modules_with_manifests": 271,
     "total_models": 1025,
-    "total_columns": 12063,
+    "total_columns": 12064,
     "total_relationships": 266,
-    "total_routes": 5819,
-    "total_schemas": 5484,
-    "total_python_files": 4243,
+    "total_routes": 5820,
+    "total_schemas": 5485,
+    "total_python_files": 4246,
     "frontend_features": 261,
-    "frontend_ts_files": 4711,
+    "frontend_ts_files": 4718,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

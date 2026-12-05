@@ -39,7 +39,6 @@ export function imageUrl(documentId: string, size: ImageSize): string {
   return `/api/v1/boq/images/${encodeURIComponent(documentId)}/?size=${size}`;
 }
 
-const base = (positionId: string) => `/api/v1/boq/positions/${encodeURIComponent(positionId)}/image/`;
 const versionQuery = (version?: number | null) => (version == null ? '' : `?version=${version}`);
 
 async function failure(res: Response): Promise<Error> {
@@ -55,7 +54,7 @@ async function failure(res: Response): Promise<Error> {
 export async function uploadPositionImage(positionId: string, file: File, version?: number | null): Promise<Position> {
   const form = new FormData();
   form.append('file', file);
-  const res = await fetchWithAuth(`${base(positionId)}${versionQuery(version)}`, { method: 'POST', body: form });
+  const res = await fetchWithAuth(`/api/v1/boq/positions/${encodeURIComponent(positionId)}/image/${versionQuery(version)}`, { method: 'POST', body: form });
   if (!res.ok) throw await failure(res);
   return (await res.json()) as Position;
 }

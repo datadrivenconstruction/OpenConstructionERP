@@ -344,9 +344,7 @@ async def test_project_backup_restore_carries_position_and_section_images(client
     backup = b.json()["backup"]
     assert len(backup["position_images"]) == 2
 
-    rr = await client.post(
-        f"/api/v1/projects/{bill['project']}/backup/restore/", json={"backup": backup}, headers=h
-    )
+    rr = await client.post(f"/api/v1/projects/{bill['project']}/backup/restore/", json={"backup": backup}, headers=h)
     assert rr.status_code == 201, rr.text
     new_project = rr.json()["project_id"]
     boqs = (await client.get(f"/api/v1/boq/boqs/?project_id={new_project}", headers=h)).json()

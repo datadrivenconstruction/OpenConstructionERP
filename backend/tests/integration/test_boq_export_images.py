@@ -237,9 +237,14 @@ async def test_xlsx_and_pdf_use_group_image_by_default(client, headers):
     off_sheet = zipfile.ZipFile(io.BytesIO(off.content))
     drawing = [n for n in on_sheet.namelist() if n.startswith("xl/drawings/") and n.endswith(".xml")]
     assert drawing
-    pics = lambda z: sum(
-        len(re.findall(rb"<(?:xdr:)?pic>", z.read(n))) for n in z.namelist() if n.startswith("xl/drawings/") and n.endswith(".xml")
-    )  # noqa: E731
+
+    def pics(z):
+        return sum(
+            len(re.findall(rb"<(?:xdr:)?pic>", z.read(n)))
+            for n in z.namelist()
+            if n.startswith("xl/drawings/") and n.endswith(".xml")
+        )
+
     assert pics(on_sheet) == 2 and pics(off_sheet) == 1
     pdf_on = await client.get(f"{B}/boqs/{boq}/export/pdf/", headers=headers)
     pdf_off = await client.get(f"{B}/boqs/{boq}/export/pdf/?use_group_image=false", headers=headers)

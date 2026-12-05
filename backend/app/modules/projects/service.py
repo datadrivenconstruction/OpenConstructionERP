@@ -2033,6 +2033,7 @@ class ProjectService:
                 for p in boq.positions or []:
                     if p.parent_id is not None:
                         children_of.setdefault(p.parent_id, []).append(p)
+
                 # Serialize positions as a nested tree
                 def _serialize_position(pos: object) -> BackupPositionData:
                     children_list = children_of.get(pos.id, [])
@@ -2127,7 +2128,11 @@ class ProjectService:
         from app.modules.projects.schemas import BackupPositionImage
 
         docs = (
-            (await self.session.execute(_select(Document).where(Document.id.in_(image_ids), Document.project_id == project_id)))
+            (
+                await self.session.execute(
+                    _select(Document).where(Document.id.in_(image_ids), Document.project_id == project_id)
+                )
+            )
             .scalars()
             .all()
         )
