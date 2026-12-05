@@ -43,6 +43,7 @@ from app.core.classification_registry import (
     classification_order,
 )
 from app.core.i18n import get_locale
+from app.core.json_merge import merge_metadata
 from app.core.match_service import catalogue_scope
 from app.core.match_service.boosts import prior_pick
 from app.core.match_service.config import (
@@ -1850,7 +1851,7 @@ class MatchElementsService:
                 existing_row.element_ids = [m.id for m in members]
                 existing_row.element_count = count
                 if group_meta:
-                    existing_row.metadata_ = {**(existing_row.metadata_ or {}), **group_meta}
+                    existing_row.metadata_ = merge_metadata(existing_row.metadata_, group_meta)
                 existing_row.quantities = qty
                 existing_row.signature = sig
                 # Refresh chosen_unit when geometry catches up. A group
