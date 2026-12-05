@@ -50,6 +50,12 @@ def element_properties(row: dict[str, Any]) -> dict[str, Any]:
     for col in ("ifc_class", "type_key", "space", "material", "phase"):
         if row.get(col) is not None:
             out[col] = row[col]
+    for col in ("layers", "classification"):
+        if row.get(col):
+            try:
+                out[col] = json.loads(row[col])
+            except ValueError:
+                pass
     for k, v in _props(row).items():
         out.setdefault(str(k), v)
     return out
@@ -57,6 +63,19 @@ def element_properties(row: dict[str, Any]) -> dict[str, Any]:
 
 def element_quantities(row: dict[str, Any]) -> dict[str, Any]:
     return {k: row[k] for k in QUANTITY_KEYS if row.get(k) is not None}
+
+
+def empty_reasons(props: dict[str, Any] | None) -> dict[str, str]:
+    """``DDC_Empty`` of an element: why a value is missing, e.g. ``{"volume_m3": "no body"}``; object or JSON text."""
+    raw = (props or {}).get("DDC_Empty")
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except ValueError:
+            return {}
+    if not isinstance(raw, dict):
+        return {}
+    return {str(k): str(v) for k, v in raw.items() if v not in (None, "")}
 
 
 def dataframe_row(row: dict[str, Any]) -> dict[str, Any]:

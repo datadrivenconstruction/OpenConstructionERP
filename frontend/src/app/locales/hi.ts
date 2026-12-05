@@ -63392,6 +63392,8 @@ const resource = {
     "boq.section_add_from_model": "3D मॉडल से तत्व जोड़ें",
     "boq.provenance_design_short": "डिज़ाइन",
     "boq.provenance_design": "डिज़ाइन मॉडल से बनाया गया: {{count}} तत्व।",
+    "boq.filter_design": "Design से ({{count}})",
+    "boq.show_in_design_model": "मॉडल में दिखाएँ ({{count}})",
     "guide.cost_control.title": "लागत नियंत्रण",
     "guide.cost_control.intro": "लागत नियंत्रण एक सवाल का जवाब देता है: अंत में प्रोजेक्ट की लागत क्या होगी, और क्यों। यह बजट, अनुमान, अनुबंध, बदलाव, मापा गया काम और चालान पढ़ता है जो पहले से अपने-अपने मॉड्यूल में हैं, इसलिए कुछ भी दो बार नहीं भरना पड़ता।",
     "guide.cost_control.methods.title": "पूर्वानुमान पढ़ने के चार तरीके",

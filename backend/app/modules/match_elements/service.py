@@ -43,6 +43,7 @@ from app.core.classification_registry import (
     classification_order,
 )
 from app.core.i18n import get_locale
+from app.core.json_merge import merge_metadata
 from app.core.match_service import catalogue_scope
 from app.core.match_service.boosts import prior_pick
 from app.core.match_service.config import (
@@ -76,6 +77,7 @@ from app.modules.match_elements.models import (
 from app.modules.match_elements.sources.base import SourceElement
 from app.modules.match_elements.sources.bim_adapter import BIMSourceAdapter
 from app.modules.match_elements.sources.boq_adapter import BoqAdapter
+from app.modules.match_elements.sources.design_adapter import DesignSourceAdapter
 from app.modules.match_elements.sources.dwg_adapter import DwgAdapter
 from app.modules.match_elements.sources.image_adapter import ImageSourceAdapter
 from app.modules.match_elements.sources.pdf_adapter import PdfAdapter
@@ -414,6 +416,25 @@ def _best_quantifiable_candidate(methods: Any, quantities: dict[str, Any] | None
     return best[1] if best else None
 
 
+def _member_count(members: list[SourceElement]) -> int:
+    """Elements behind a group; a source element may stand for many (``_count``)."""
+    return sum(int(m.attributes.get("_count") or 1) for m in members) if members else 0
+
+
+def _members_meta(members: list[SourceElement]) -> dict[str, Any]:
+    meta = members[0].attributes.get("_group_meta") if members else None
+    return dict(meta) if isinstance(meta, dict) else {}
+
+
+def _element_refs(g: Any) -> list[str]:
+    """Model element ids a group stands for: the source's element keys when it names them."""
+    meta = g.metadata_ if isinstance(g.metadata_, dict) else {}
+    keys = meta.get("element_keys")
+    if isinstance(keys, list):
+        return [str(k) for k in keys]
+    return [str(e) for e in (g.element_ids or [])]
+
+
 def _provenance(sess: Any, g: Any, ci: Any) -> dict[str, Any]:
     """Where a BOQ line came from, independent of the source kind.
 
@@ -428,11 +449,14 @@ def _provenance(sess: Any, g: Any, ci: Any) -> dict[str, Any]:
         "group_key": g.group_key,
         "type_key": meta.get("type_key"),
         "layer_function": meta.get("layer_function"),
-        "element_ids": [str(e) for e in (g.element_ids or [])],
+        "element_ids": _element_refs(g),
         "cost_item_code": (str(ci.code) if ci is not None and ci.code else None),
         "confidence": g.confidence or "",
         "confirmed_by": str(g.confirmed_by) if g.confirmed_by else "auto",
     }
+    for k in ("design_revision_id", "design_revision_number", "bim_model_id", "function_guessed", "quantity_notes"):
+        if meta.get(k) is not None:
+            out[k] = meta[k]
     extra = meta.get("provenance")
     if isinstance(extra, dict):
         out.update({k: v for k, v in extra.items() if out.get(k) is None})
@@ -1337,9 +1361,11 @@ class MatchElementsService:
             return ImageSourceAdapter(db, match_session)
         if source == "pdf":
             return PdfAdapter(db, match_session)
+        if source == "design":
+            return DesignSourceAdapter(db, match_session)
         raise ValueError(
             f"Source '{source}' is not a recognised match-elements source "
-            "(expected one of: bim, dwg, text, boq, image, photo, pdf)."
+            "(expected one of: bim, dwg, text, boq, image, photo, pdf, design)."
         )
 
     def _matcher(
@@ -1411,13 +1437,17 @@ class MatchElementsService:
             group_by = ["raw_text"]
         elif spec.source == "boq":
             group_by = ["description"]
+        elif spec.source == "design":
+            group_by = ["type_key", "layer_function"]
         else:
             group_by = ["ifc_class", "type_name"]
         # Sane subtractive default: voids/annotations/grids hidden by
         # default. Caller can pass [] to keep them visible (e.g. a QA
         # session debugging an opening deduction).
-        if spec.excluded_categories is None:
+        if spec.excluded_categories is None and spec.source != "design":
             excluded = list(ifc_labels.DEFAULT_EXCLUDED_CATEGORIES)
+        elif spec.excluded_categories is None:
+            excluded = []
         else:
             excluded = list(spec.excluded_categories)
 
@@ -1441,6 +1471,8 @@ class MatchElementsService:
             # "filename"?, "image_id"?}``; the ImageSourceAdapter reads
             # this back on iter_elements.
             metadata["image"] = dict(spec.image)
+        elif spec.source == "design" and spec.design_revision_id:
+            metadata["design_revision_id"] = str(spec.design_revision_id)
 
         # ``catalogue_id`` can arrive as either a legacy CostDatabase UUID
         # (older callers / tests) or a CWICR v3 region string from the
@@ -1777,7 +1809,8 @@ class MatchElementsService:
         # Group elements by composite key.
         bucket: dict[str, list[SourceElement]] = defaultdict(list)
         for elem in elements:
-            key = signature.derive_group_key(group_by, elem.attributes)
+            # A source may name its group itself (design: type_key + layer slot).
+            key = elem.attributes.get("_group_key") or signature.derive_group_key(group_by, elem.attributes)
             bucket[key].append(elem)
 
         # Wipe current rows that aren't in confirmed/applied state.
@@ -1812,9 +1845,13 @@ class MatchElementsService:
             sample_values = members[0].attributes if members else {}
             label, sig = signature.normalize_signature(group_by, sample_values)
             existing_row = existing_keys.get(key)
+            count = _member_count(members)
+            group_meta = _members_meta(members)
             if existing_row is not None:
                 existing_row.element_ids = [m.id for m in members]
-                existing_row.element_count = len(members)
+                existing_row.element_count = count
+                if group_meta:
+                    existing_row.metadata_ = merge_metadata(existing_row.metadata_, group_meta)
                 existing_row.quantities = qty
                 existing_row.signature = sig
                 # Refresh chosen_unit when geometry catches up. A group
@@ -1834,11 +1871,12 @@ class MatchElementsService:
                 group_key=key,
                 signature=sig,
                 element_ids=[m.id for m in members],
-                element_count=len(members),
+                element_count=count,
                 quantities=qty,
                 chosen_unit=_pick_unit(qty, ifc_class=_ifc_class_from_group_key(key)),
                 methods={},
                 status="unmatched",
+                metadata_=group_meta,
             )
             db.add(row)
         await db.flush()
@@ -2542,7 +2580,8 @@ class MatchElementsService:
                     grow.group_key,
                     members,
                     grow.quantities or {},
-                    source=sess.source or "bim",
+                    # A design group is a BIM element type to the matcher.
+                    source=("bim" if sess.source == "design" else sess.source or "bim"),
                     construction_stage=getattr(sess, "construction_stage", None),
                     project_currency=project_currency,
                     project_region=project_region,
@@ -2862,7 +2901,7 @@ class MatchElementsService:
         # Then we load only the chosen rows (bounded by the batch limit) for the
         # confirm writes, preserving the per-call cap that protects the request
         # thread on a 10k-group session (the frontend repeats to progress).
-        pick_stmt = select(MatchGroup.id, MatchGroup.confidence).where(
+        pick_stmt = select(MatchGroup.id, MatchGroup.confidence, MatchGroup.metadata_).where(
             MatchGroup.session_id == session_id,
             MatchGroup.status == "suggested",
         )
@@ -2871,7 +2910,10 @@ class MatchElementsService:
         pick_stmt = pick_stmt.order_by(MatchGroup.element_count.desc())
 
         chosen_ids: list[uuid.UUID] = []
-        for gid, gconf in (await db.execute(pick_stmt)).all():
+        for gid, gconf, gmeta in (await db.execute(pick_stmt)).all():
+            # A guessed layer function is never confirmed without a person.
+            if isinstance(gmeta, dict) and gmeta.get("needs_review"):
+                continue
             if _to_decimal(gconf, 0.0) >= spec.threshold:
                 chosen_ids.append(gid)
                 if len(chosen_ids) >= _BULK_BATCH_LIMIT:
@@ -3528,7 +3570,7 @@ class MatchElementsService:
                         classification={},
                         source="manual",
                         confidence=g.confidence or "",
-                        cad_element_ids=list(g.element_ids or []),
+                        cad_element_ids=_element_refs(g),
                         # Issue #347: the match session is scoped to a single BIM
                         # model, so bind the position to it. The picker then
                         # resolves against the right model in multi-model
@@ -3658,6 +3700,8 @@ class MatchElementsService:
                     metadata["resources"] = resources
                     _stamp_resource_breakdown(metadata)
                 metadata["provenance"] = _provenance(sess, g, ci)
+                # What the model said last; a later revision tells an override by it.
+                metadata["model_quantity"] = f"{qty:.4f}"
 
                 pos = Position(
                     boq_id=boq_id,
@@ -3671,7 +3715,7 @@ class MatchElementsService:
                     classification=classification if isinstance(classification, dict) else {},
                     source="cad_import",
                     confidence=g.confidence or "",
-                    cad_element_ids=list(g.element_ids or []),
+                    cad_element_ids=_element_refs(g),
                     # Issue #347: bind the position to the match session's model
                     # so the BIM quantity picker resolves against it.
                     cad_model_id=(str(sess.bim_model_id) if sess.bim_model_id else None),

@@ -261,6 +261,8 @@ async def project_context(
 ) -> dict:
     from app.modules.projects.models import Project
 
+    from .imported import is_import_record
+
     await require_project(principal, project_id, session)
     project = await session.get(Project, project_id)
     latest = (
@@ -280,6 +282,7 @@ async def project_context(
     return {
         "schema": "ddc-context/1",
         "link_versions": list(LINK_VERSIONS),
+        "features": ["layers/1", "groups/1"],
         "project": {
             "id": str(project.id),
             "name": project.name,
@@ -295,7 +298,12 @@ async def project_context(
         "lock": None if lock is None else lock.model_dump(mode="json"),
         "latest_revision": None
         if latest is None
-        else {"revision_id": str(latest.id), "number": latest.number, "status": latest.status},
+        else {
+            "revision_id": str(latest.id),
+            "number": latest.number,
+            "status": latest.status,
+            "imported": is_import_record(latest.manifest),
+        },
         "brief": brief,
         "ai": ai,
     }
@@ -431,6 +439,9 @@ async def _ingest(
                 "message": "parent_revision_id must be the newest revision that is neither rejected nor archived "
                 "nor an imported model",
                 "latest_published": str(latest.id) if latest else None,
+                "latest_number": latest.number if latest else None,
+                # What the editor offers the person: keep working on the draft, or open the newer revision.
+                "options": ["keep_draft", "open_new"],
             },
         )
     project = await session.get(Project, project_id)
@@ -906,3 +917,7 @@ web_release_api.register(router)
 from . import validation_api  # noqa: E402
 
 validation_api.register(router)
+
+from . import editor_api  # noqa: E402
+
+editor_api.register(router)
