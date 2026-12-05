@@ -503,7 +503,7 @@ class AgentRunner:
                     steps=steps,
                     failure_reason="llm_timeout",
                 )
-            except Exception as exc:  # pragma: no cover - defensive
+            except Exception as exc:
                 err_step = StepRecord(
                     role="error",
                     content={"reason": "llm_error", "message": _llm_error_text(exc)[:300]},

@@ -98,3 +98,45 @@ async def test_an_agent_run_records_the_refused_key_in_german() -> None:
     assert result.failure_reason == "llm_error"
     error = next(s for s in result.steps if s.role == "error")
     assert error.content["message"] == t("ai.advisor.key_invalid", "de")[:300]
+
+
+async def test_photo_estimate_400_and_job_show_the_refused_key_in_german(session: AsyncSession) -> None:
+    user = await _user_with_key(session)
+    set_locale("de")
+    with pytest.raises(HTTPException) as caught:
+        await AIService(session).photo_estimate(str(user.id), b"\xff\xd8\xff\xe0jpeg", "site.jpg")
+    assert caught.value.status_code == 400
+    assert caught.value.detail == t("ai.advisor.key_invalid", "de")
+    assert await _failed_job_error(session, user) == t("ai.advisor.key_invalid", "de")
+
+
+async def test_file_estimate_400_and_job_show_the_refused_key_in_german(session: AsyncSession) -> None:
+    user = await _user_with_key(session)
+    set_locale("de")
+    with pytest.raises(HTTPException) as caught:
+        await AIService(session).file_estimate(
+            str(user.id), b"Pos;Beschreibung\n1;Betonfundament C25/30 100 m3\n", "boq.csv", "csv", "csv"
+        )
+    assert caught.value.status_code == 400
+    assert caught.value.detail == t("ai.advisor.key_invalid", "de")
+    assert await _failed_job_error(session, user) == t("ai.advisor.key_invalid", "de")
+
+
+async def test_quick_estimate_job_shows_the_refused_key_in_german(session: AsyncSession) -> None:
+    user = await _user_with_key(session)
+    set_locale("de")
+    with pytest.raises(HTTPException):
+        await AIService(session).quick_estimate(
+            str(user.id), QuickEstimateRequest(description="Bürogebäude, drei Geschosse, 1200 m2")
+        )
+    assert await _failed_job_error(session, user) == t("ai.advisor.key_invalid", "de")
+
+
+async def _failed_job_error(session: AsyncSession, user: User) -> str | None:
+    from sqlalchemy import select
+
+    from app.modules.ai.models import AIEstimateJob
+
+    job = (await session.execute(select(AIEstimateJob).where(AIEstimateJob.user_id == user.id))).scalars().one()
+    assert job.status == "failed"
+    return job.error_message

@@ -1100,7 +1100,7 @@ class AIService:
             raise
         except ValueError as exc:
             duration_ms = int((time.monotonic() - start_time) * 1000)
-            error_msg = str(exc)
+            error_msg = ai_error_message(exc, get_locale())
             logger.warning("Quick estimate user error for %s: %s", user_id, exc)
 
             await self.job_repo.update_fields(
@@ -1282,7 +1282,7 @@ class AIService:
             raise
         except ValueError as exc:
             duration_ms = int((time.monotonic() - start_time) * 1000)
-            error_msg = str(exc)
+            error_msg = ai_error_message(exc, get_locale())
             logger.warning("Photo estimate user error for %s: %s", user_id, exc)
 
             await self.job_repo.update_fields(
@@ -1738,7 +1738,7 @@ class AIService:
             raise
         except ValueError as exc:
             duration_ms = int((time.monotonic() - start_time) * 1000)
-            error_msg = str(exc)
+            error_msg = ai_error_message(exc, get_locale())
             logger.warning("File estimate user error for %s: %s", user_id, exc)
 
             await self.job_repo.update_fields(
