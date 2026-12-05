@@ -4,7 +4,7 @@
 
 ### Estimate, plan and build on open data.
 
-<img src="docs/screenshots/hero-overview.png" alt="OpenConstructionERP: open-source construction ERP for BOQ, BIM takeoff, DWG/PDF quantification and 5D cost modeling" width="900" />
+<img src="docs/screenshots/hero.png" alt="OpenConstructionERP: open-source construction ERP for BOQ, BIM takeoff, DWG/PDF quantification and 5D cost modeling, with the OpenConstructionDesign AI editor" width="100%" />
 
 **The open-source construction ERP.** BOQ, BIM and CAD takeoff, 4D scheduling, 5D cost and tendering in one self-hosted platform. Free under AGPL-3.0, no per-seat fees, your data stays on your server.
 
