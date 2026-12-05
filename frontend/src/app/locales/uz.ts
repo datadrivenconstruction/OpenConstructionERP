@@ -54868,7 +54868,7 @@ const resource = {
     "settings.topbar_theme": "Mavzu",
     "settings.tab_letters": "Xat shablonlari",
     "settings.tab_letters_desc": "G‘olib, rad etish va taklif xatlari matni",
-    "settings.ai_key_saved_untested": "Kalit saqlandi, hali sinovdan o'tmagan",
+    "settings.ai_key_saved_untested": "Kalit saqlandi, hali sinovdan oʻtmagan",
     "settings.ai_test_reply": "Javob: {{reply}}",
     "settings.ai_return": "Oldingi sahifaga qaytish",
     // --- /Settings → Company & documents ---

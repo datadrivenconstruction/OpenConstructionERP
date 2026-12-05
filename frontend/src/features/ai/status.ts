@@ -11,5 +11,5 @@ export function aiConnectionStatus(o: {
 /** A same-site path to go back to, or null: never another origin. */
 export function safeReturnPath(raw: string | null | undefined): string | null {
   const s = raw ?? '';
-  return s.startsWith('/') && !s.startsWith('//') && !/[\x00-\x1f\\]/.test(s) ? s : null;
+  return s.startsWith('/') && !s.startsWith('//') && ![...s].some((c) => c.charCodeAt(0) < 32 || c === '\\') ? s : null;
 }

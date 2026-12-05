@@ -15,8 +15,10 @@ database) and rebuilt only when the set of loaded modules changes.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
+import threading
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path as FsPath
@@ -322,25 +324,44 @@ class GraphHolder:
     def __init__(self) -> None:
         self._key: frozenset[str] | None = None
         self._graph: Graph | None = None
+        # A build takes seconds on a cold process; the boot warm-up thread and a request must not both run one.
+        self._lock = threading.Lock()
+
+    @staticmethod
+    def _loaded() -> frozenset[str]:
+        from app.core.module_loader import module_loader
+
+        return frozenset(n for n in module_loader.loaded_modules if module_loader.is_enabled(n))
+
+    def cached(self) -> Graph | None:
+        """The graph if it is built for the modules loaded now, else None (never builds)."""
+        graph = self._graph
+        return graph if graph is not None and self._key == self._loaded() else None
 
     def get(self) -> Graph:
         from app.core.module_loader import module_loader
 
-        manifests = dict(module_loader._manifests)
-        loaded = frozenset(n for n in module_loader.loaded_modules if module_loader.is_enabled(n))
-        if self._graph is None or self._key != loaded:
-            packages = {
-                getattr(m.package, "__name__", ""): n
-                for n, m in module_loader.loaded_modules.items()
-                if getattr(m.package, "__name__", "")
-            }
-            self._graph = build_graph(manifests, loaded, packages)
-            self._key = loaded
-        return self._graph
+        with self._lock:
+            loaded = self._loaded()
+            if self._graph is None or self._key != loaded:
+                manifests = dict(module_loader._manifests)
+                packages = {
+                    getattr(m.package, "__name__", ""): n
+                    for n, m in module_loader.loaded_modules.items()
+                    if getattr(m.package, "__name__", "")
+                }
+                self._graph = build_graph(manifests, loaded, packages)
+                self._key = loaded
+            return self._graph
+
+    async def aget(self) -> Graph:
+        """``get`` that keeps a cold build off the event loop."""
+        return self.cached() or await asyncio.to_thread(self.get)
 
     def reset(self) -> None:
-        self._key = None
-        self._graph = None
+        with self._lock:
+            self._key = None
+            self._graph = None
 
 
 graph_holder = GraphHolder()
