@@ -152,3 +152,19 @@ def test_offer_pdf_prints_line_picture_from_frozen_line() -> None:
     with_img, _ = offer_pdf.render_offer(data, image_blobs={str(DOC): _blob()})
     without, _ = offer_pdf.render_offer(data)
     assert b"/Subtype /Image" in with_img and b"/Subtype /Image" not in without
+
+
+def test_simple_pdf_prints_section_picture_only_when_given() -> None:
+    from app.modules.boq.pdf_export import generate_boq_pdf_simple
+
+    boq = _boq(None)
+    section_id = boq.sections[0].id
+
+    def simple(blobs: Any, fallback: Any) -> bytes:
+        return generate_boq_pdf_simple(
+            boq, project_name="Patio", currency="USD", image_blobs=blobs, image_fallback=fallback
+        )
+
+    assert b"/Subtype /Image" in simple({DOC: _blob()}, {section_id: DOC})
+    assert b"/Subtype /Image" not in simple(None, None)
+    assert b"/Subtype /Image" not in simple({DOC: _blob()}, {})

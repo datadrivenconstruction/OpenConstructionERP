@@ -5495,6 +5495,20 @@ async def _group_fallback(session: Any, boq_id: uuid.UUID, enabled: bool) -> dic
     return await load_group_fallback(session, boq_id) if enabled else {}
 
 
+async def _section_image_ids(session: Any, section_ids: list[Any]) -> dict[Any, Any]:
+    """Section id -> its own image id, for the sections that have one."""
+    from sqlalchemy import select
+
+    from app.modules.boq.models import Position
+
+    rows = await session.execute(
+        select(Position.id, Position.image_document_id).where(
+            Position.id.in_(section_ids), Position.image_document_id.is_not(None)
+        )
+    )
+    return {pid: doc_id for pid, doc_id in rows.all()}
+
+
 async def _position_image_blobs(
     session: Any, positions: Any, fallback: Mapping[Any, Any] | None = None
 ) -> dict[Any, Any]:
@@ -6250,6 +6264,11 @@ async def export_boq_pdf(
             _country = document_country(project.country_code, project.region, _currency)
             _locale = (project.locale or "en").strip()
             _page_format = "LETTER" if _country.upper() in {"US", "CA"} else "A4"
+            section_images: dict[Any, Any] = {}
+            section_blobs: dict[Any, Any] = {}
+            if include_images and boq_data.sections:
+                section_images = await _section_image_ids(session, [sec.id for sec in boq_data.sections])
+                section_blobs = await _position_image_blobs(session, boq_data.sections, section_images)
             pdf_bytes = await asyncio.to_thread(
                 generate_boq_pdf_simple,
                 boq_data=boq_data,
@@ -6263,6 +6282,8 @@ async def export_boq_pdf(
                 base_currency=fx_base,
                 fx_rates=fx_map,
                 details=_pdf_details,
+                image_blobs=section_blobs,
+                image_fallback=section_images,
             )
         else:
             import asyncio

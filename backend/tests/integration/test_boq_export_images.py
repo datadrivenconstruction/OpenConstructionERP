@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import re
 import uuid
 import zipfile
 
@@ -237,10 +238,22 @@ async def test_xlsx_and_pdf_use_group_image_by_default(client, headers):
     drawing = [n for n in on_sheet.namelist() if n.startswith("xl/drawings/") and n.endswith(".xml")]
     assert drawing
     pics = lambda z: sum(
-        z.read(n).count(b"<xdr:pic>") for n in z.namelist() if n.startswith("xl/drawings/") and n.endswith(".xml")
+        len(re.findall(rb"<(?:xdr:)?pic>", z.read(n))) for n in z.namelist() if n.startswith("xl/drawings/") and n.endswith(".xml")
     )  # noqa: E731
     assert pics(on_sheet) == 2 and pics(off_sheet) == 1
     pdf_on = await client.get(f"{B}/boqs/{boq}/export/pdf/", headers=headers)
     pdf_off = await client.get(f"{B}/boqs/{boq}/export/pdf/?use_group_image=false", headers=headers)
     assert pdf_on.status_code == 200 and _has_image(pdf_on.content)
     assert len(pdf_on.content) > len(pdf_off.content)
+
+
+@pytest.mark.asyncio
+async def test_large_bill_summary_pdf_prints_section_picture(client, headers, monkeypatch):
+    import app.modules.boq.pdf_export as pdf_export
+
+    boq, *_ = await _group_bill(client, headers)
+    monkeypatch.setattr(pdf_export, "LARGE_BOQ_THRESHOLD", 1)
+    on = await client.get(f"{B}/boqs/{boq}/export/pdf/", headers=headers)
+    off = await client.get(f"{B}/boqs/{boq}/export/pdf/?include_images=false", headers=headers)
+    assert on.status_code == 200 and off.status_code == 200
+    assert _has_image(on.content) and not _has_image(off.content)

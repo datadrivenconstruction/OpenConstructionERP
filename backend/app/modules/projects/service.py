@@ -2012,6 +2012,7 @@ class ProjectService:
 
         # Load BOQs for this project
         boqs_data: list[BackupBOQData] = []
+        image_ids: set[uuid.UUID] = set()
         try:
             from app.modules.boq.models import BOQ
 
@@ -2019,10 +2020,22 @@ class ProjectService:
             result = await self.session.execute(stmt)
             boqs = list(result.scalars().all())
 
+            def _image_ref(pos: object) -> str | None:
+                doc_id = getattr(pos, "image_document_id", None)
+                if doc_id is None:
+                    return None
+                image_ids.add(doc_id)
+                return str(doc_id)
+
             for boq in boqs:
+                # Group by parent_id: the lazy ``children`` relationship cannot load in async.
+                children_of: dict[uuid.UUID, list] = {}
+                for p in boq.positions or []:
+                    if p.parent_id is not None:
+                        children_of.setdefault(p.parent_id, []).append(p)
                 # Serialize positions as a nested tree
                 def _serialize_position(pos: object) -> BackupPositionData:
-                    children_list = getattr(pos, "children", None) or []
+                    children_list = children_of.get(pos.id, [])
                     return BackupPositionData(
                         ordinal=pos.ordinal,
                         description=pos.description,
@@ -2047,6 +2060,7 @@ class ProjectService:
                         stage_id=getattr(pos, "stage_id", None),
                         reference_code=getattr(pos, "reference_code", None),
                         norm_work_key=getattr(pos, "norm_work_key", None),
+                        image_ref=_image_ref(pos),
                         sort_order=pos.sort_order,
                         metadata=dict(getattr(pos, "metadata_", None) or {}),
                         children=[_serialize_position(c) for c in children_list],
@@ -2097,7 +2111,57 @@ class ProjectService:
             wbs_nodes=wbs_data,
             milestones=milestones_data,
             boqs=boqs_data,
+            position_images=await self._embed_position_images(project_id, image_ids),
         )
+
+    async def _embed_position_images(self, project_id: uuid.UUID, image_ids: set[uuid.UUID]) -> dict[str, Any]:
+        """Original bytes of each position image, so a restore into a new project keeps them."""
+        if not image_ids:
+            return {}
+        import base64
+
+        from sqlalchemy import select as _select
+
+        from app.modules.boq.position_images import read_blob
+        from app.modules.documents.models import Document
+        from app.modules.projects.schemas import BackupPositionImage
+
+        docs = (
+            (await self.session.execute(_select(Document).where(Document.id.in_(image_ids), Document.project_id == project_id)))
+            .scalars()
+            .all()
+        )
+        out: dict[str, Any] = {}
+        for doc in docs:
+            blob = await asyncio.to_thread(read_blob, doc, thumb=False)
+            if blob is not None:
+                out[str(doc.id)] = BackupPositionImage(
+                    filename=doc.name, data_b64=base64.b64encode(blob.data).decode("ascii")
+                )
+        return out
+
+    async def _restore_position_images(
+        self, data: ProjectBackupData, project_id: uuid.UUID, owner_id: uuid.UUID
+    ) -> dict[str, uuid.UUID]:
+        """Store the embedded images in the new project; returns old document id -> new."""
+        if not data.position_images:
+            return {}
+        import base64
+        import binascii
+
+        from app.modules.boq.position_images import store_image
+
+        mapping: dict[str, uuid.UUID] = {}
+        for old_id, image in data.position_images.items():
+            try:
+                doc = await store_image(
+                    self.session, project_id, str(owner_id), image.filename, base64.b64decode(image.data_b64)
+                )
+            except (HTTPException, binascii.Error, ValueError):
+                logger.warning("backup image %s is not a valid image, position restored without it", old_id)
+                continue
+            mapping[old_id] = doc.id
+        return mapping
 
     async def restore_project_from_backup(
         self,
@@ -2217,6 +2281,7 @@ class ProjectService:
             milestone_count += 1
 
         # Restore BOQs with positions and markups
+        image_map = await self._restore_position_images(data, project.id, owner_id)
         try:
             from app.modules.boq.models import BOQ, BOQMarkup, Position
 
@@ -2272,6 +2337,7 @@ class ProjectService:
                             stage_id=pos_data.stage_id,
                             reference_code=pos_data.reference_code,
                             norm_work_key=pos_data.norm_work_key,
+                            image_document_id=image_map.get(pos_data.image_ref) if pos_data.image_ref else None,
                             sort_order=pos_data.sort_order,
                             metadata_=dict(pos_data.metadata or {}),
                         )

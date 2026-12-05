@@ -321,3 +321,46 @@ async def test_create_and_bulk_create_accept_image_on_section(client, owner, bil
         headers=h,
     )
     assert r.status_code in (200, 201), r.text
+
+
+@pytest.mark.asyncio
+async def test_project_backup_restore_carries_position_and_section_images(client, owner, bill):
+    h = owner["headers"]
+    png, jpg = _img("PNG"), _img("JPEG", (50, 20))
+    assert (await _upload(client, h, bill["pos"], png)).status_code == 200
+    section = {"ordinal": "S1", "description": "Section", "unit": "section", "quantity": 0, "unit_rate": 0}
+    ref = (await client.post(f"/api/v1/boq/boqs/{bill['boq']}/images/", files=_file(jpg, "s.jpg"), headers=h)).json()[
+        "image_document_id"
+    ]
+    r = await client.post(
+        f"/api/v1/boq/boqs/{bill['boq']}/positions/",
+        json={"boq_id": bill["boq"], **section, "image_document_id": ref},
+        headers=h,
+    )
+    assert r.status_code == 201, r.text
+
+    b = await client.post(f"/api/v1/projects/{bill['project']}/backup/", headers=h)
+    assert b.status_code == 200, b.text
+    backup = b.json()["backup"]
+    assert len(backup["position_images"]) == 2
+
+    rr = await client.post(
+        f"/api/v1/projects/{bill['project']}/backup/restore/", json={"backup": backup}, headers=h
+    )
+    assert rr.status_code == 201, rr.text
+    new_project = rr.json()["project_id"]
+    boqs = (await client.get(f"/api/v1/boq/boqs/?project_id={new_project}", headers=h)).json()
+    new_boq = (boqs["items"] if isinstance(boqs, dict) else boqs)[0]["id"]
+    structured = (await client.get(f"/api/v1/boq/boqs/{new_boq}", headers=h)).json()
+    flat = structured.get("positions") or []
+    stack, found = list(flat), []
+    while stack:
+        p = stack.pop()
+        stack.extend(p.get("children") or [])
+        if p.get("image_document_id"):
+            found.append(p)
+    assert len(found) == 2
+    for p in found:
+        assert p["image_document_id"] not in (ref,)
+        o = await client.get(f"/api/v1/boq/positions/{p['id']}/image/?size=original", headers=h)
+        assert o.status_code == 200 and o.content in (png, jpg)

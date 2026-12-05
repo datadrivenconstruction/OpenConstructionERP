@@ -1570,8 +1570,13 @@ def _section_summary_table(
     country_code: str = "",
     base_currency: str = "",
     fx_rates: Mapping[str, str] | None = None,
+    image_blobs: Mapping[Any, Any] | None = None,
+    image_fallback: Mapping[Any, Any] | None = None,
 ) -> Any:
     """Each section with its number of positions and its subtotal, one row each.
+
+    A section with a picture prints it under its description (``image_fallback``
+    maps the section id to its image id, ``image_blobs`` holds the thumbnails).
 
     The positions outside any section get a row of their own, summed line by
     line in the base currency the section subtotals are already in (see
@@ -1593,10 +1598,14 @@ def _section_summary_table(
     table_data: list[list[Any]] = [header_row]
 
     for section in boq_data.sections:
+        desc_cell: Any = _safe_para(section.description, styles["cell"])
+        thumb = position_thumbnail(image_blobs, section, image_fallback)
+        if thumb is not None:
+            desc_cell = [desc_cell, Spacer(1, 1 * mm), thumb]
         table_data.append(
             [
                 _safe_para(section.ordinal, styles["cell"]),
-                _safe_para(section.description, styles["cell"]),
+                desc_cell,
                 Paragraph(str(len(section.positions)), styles["cell_right"]),
                 Paragraph(_fc(section.subtotal), styles["cell_right"]),
             ]
@@ -2058,8 +2067,13 @@ def generate_boq_pdf_simple(
     base_currency: str = "",
     fx_rates: Mapping[str, str] | None = None,
     details: PdfDetails | None = None,
+    image_blobs: Mapping[Any, Any] | None = None,
+    image_fallback: Mapping[Any, Any] | None = None,
 ) -> bytes:
     """Generate a simplified PDF for large BOQs (> 500 positions).
+
+    ``image_blobs`` / ``image_fallback`` carry the section pictures (section id ->
+    image id -> thumbnail); the summary has no position rows to print them on.
 
     ``base_currency`` and ``fx_rates`` are the project's, as for
     :func:`generate_boq_pdf`: the ungrouped positions are summed in the base
@@ -2191,6 +2205,8 @@ def generate_boq_pdf_simple(
             country_code=country_code,
             base_currency=base_currency,
             fx_rates=fx_rates,
+            image_blobs=image_blobs,
+            image_fallback=image_fallback,
         )
     )
     flowables.append(Spacer(1, 6 * mm))
