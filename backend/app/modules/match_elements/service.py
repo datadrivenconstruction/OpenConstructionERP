@@ -26,6 +26,7 @@ Matchers: vector (dense+sparse fuse), resources (fuzzy catalogue), llm
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from collections import defaultdict
@@ -3840,7 +3841,7 @@ class MatchElementsService:
         )  # fmt: skip
         try:
             result = await self._run_auto_estimate(db, sess, spec, user_id)
-        except BaseException as exc:  # a cancelled run must not stay "running"
+        except (Exception, asyncio.CancelledError) as exc:  # a cancelled run must not stay "running"
             self._write_auto_progress(
                 session_id, status="error", stage="error", error=(str(exc) or type(exc).__name__)[:300]
             )

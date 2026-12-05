@@ -387,3 +387,64 @@ async def test_a_cancelled_auto_estimate_does_not_stay_running(monkeypatch):
         progress = await get_service().get_auto_estimate_progress(sess.id)
     assert progress["status"] == "error"
     assert str(sess.id) not in get_service()._auto_running
+
+
+@pytest.mark.asyncio
+async def test_second_design_session_in_a_project_is_409(monkeypatch):
+    from app.database import async_session_factory
+    from app.modules.match_elements import router as router_mod
+    from app.modules.match_elements import schemas
+
+    project_id = await _project(monkeypatch)
+    monkeypatch.setattr(router_mod, "verify_project_access", _allow)
+    spec = schemas.SessionCreate(project_id=project_id, source="design")
+    async with async_session_factory() as s:
+        await router_mod.create_session(spec, s, str(uuid.uuid4()))
+        await s.commit()
+    async with async_session_factory() as s:
+        with pytest.raises(HTTPException) as exc:
+            await router_mod.create_session(spec, s, str(uuid.uuid4()))
+    assert exc.value.status_code == 409 and exc.value.detail == "design_session_exists"
+
+
+async def _session_with_job_id(monkeypatch, job_id):
+    from app.database import async_session_factory
+    from app.modules.match_elements import design_estimate
+    from app.modules.match_elements.models import MatchSession
+
+    project_id = await _project(monkeypatch)
+    rid = await _revision(project_id, 1, _layered_rows())
+    async with async_session_factory() as s:
+        sess, _ = await design_estimate.prepare(s, project_id, rid, None)
+        await s.commit()
+        sid = sess.id
+    async with async_session_factory() as s:
+        m = await s.get(MatchSession, sid)
+        m.metadata_ = {**(m.metadata_ or {}), "auto_estimate_job_id": job_id}
+        await s.commit()
+    return project_id, rid, sid
+
+
+@pytest.mark.asyncio
+async def test_malformed_job_id_does_not_break_estimate_start(monkeypatch):
+    from app.database import async_session_factory
+    from app.modules.match_elements import design_estimate
+
+    project_id, rid, _sid = await _session_with_job_id(monkeypatch, "not-a-uuid")
+    async with async_session_factory() as s:
+        sess, _ = await design_estimate.prepare(s, project_id, rid, None)
+        assert await design_estimate.running_job_id(s, sess) is None
+
+
+@pytest.mark.asyncio
+async def test_progress_with_malformed_job_id_is_idle_not_500(monkeypatch):
+    from app.database import async_session_factory
+    from app.modules.match_elements import router as router_mod
+    from app.modules.match_elements.service import get_service
+
+    _p, _r, sid = await _session_with_job_id(monkeypatch, "not-a-uuid")
+    monkeypatch.setattr(get_service(), "_progress", {})
+    monkeypatch.setattr(router_mod, "_assert_session_access", _allow)
+    async with async_session_factory() as s:
+        progress = await router_mod.auto_estimate_progress(sid, s, str(uuid.uuid4()))
+    assert progress["status"] == "idle"

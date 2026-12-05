@@ -98,7 +98,10 @@ async def running_job_id(db: AsyncSession, sess: MatchSession) -> str | None:
         except ValueError:
             return None
         return PENDING if datetime.now(UTC) - since < PENDING_TTL else None
-    job = await db.get(JobRun, uuid.UUID(str(job_id)))
+    try:
+        job = await db.get(JobRun, uuid.UUID(str(job_id)))
+    except ValueError:
+        return None
     return str(job_id) if job is not None and job.status in ACTIVE_JOB_STATUSES else None
 
 
