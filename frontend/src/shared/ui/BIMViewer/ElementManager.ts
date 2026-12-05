@@ -2144,6 +2144,45 @@ export class ElementManager {
     return this.meshMap.get(elementId);
   }
 
+  /** Whether the element is drawn right now: not hidden, isolated away,
+   *  filtered out or switched off with its category. Batched meshes are
+   *  checked through their BatchedMesh instance (the original is hidden). */
+  isElementVisible(elementId: string): boolean {
+    const mesh = this.meshMap.get(elementId);
+    if (!mesh || this.hiddenElementIds.has(elementId)) return false;
+    const handle = (mesh.userData as { batchHandle?: { batched: THREE.BatchedMesh; instanceId: number } }).batchHandle;
+    if (handle) {
+      for (let n: THREE.Object3D | null = handle.batched; n; n = n.parent) {
+        if (!n.visible) return false;
+      }
+      return handle.batched.getVisibleAt(handle.instanceId);
+    }
+    for (let n: THREE.Object3D | null = mesh; n; n = n.parent) {
+      if (!n.visible) return false;
+    }
+    return true;
+  }
+
+  /** World-space bounding box of an element, or null without geometry. Built
+   *  from the baked world matrix because batched meshes have left the scene graph. */
+  getElementBounds(elementId: string): THREE.Box3 | null {
+    const mesh = this.meshMap.get(elementId);
+    const geom = mesh?.geometry;
+    if (!mesh || !geom) return null;
+    if (!geom.boundingBox) geom.computeBoundingBox();
+    if (!geom.boundingBox || geom.boundingBox.isEmpty()) return null;
+    return geom.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
+  }
+
+  /** Ids of every element that is visible right now. */
+  getVisibleElementIds(): string[] {
+    const out: string[] = [];
+    for (const id of this.meshMap.keys()) {
+      if (this.isElementVisible(id)) out.push(id);
+    }
+    return out;
+  }
+
   /** Get element data by ID. */
   getElementData(elementId: string): BIMElementData | undefined {
     return this.elementDataMap.get(elementId);
