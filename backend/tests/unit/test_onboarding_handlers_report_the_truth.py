@@ -105,6 +105,19 @@ async def test_a_base_that_is_already_loaded_is_complete(session: _Session, monk
     assert (result["total_items"], result["failed"], result["status"]) == (55719, 0, "already_loaded")
 
 
+async def test_a_load_that_put_nothing_in_is_a_failure_not_a_loaded_base(
+    session: _Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _load_returns(monkeypatch, {"imported": 0, "failed": 3, "failed_codes": ["A"], "status": None})
+
+    async def _count(_db_id: str) -> int:
+        return 0
+
+    monkeypatch.setattr(handlers, "_count_region_items", _count)
+    with pytest.raises(handlers.ProvisioningError, match="no positions"):
+        await handlers.load_cwicr_handler(_job(), {"db_id": "ENG_TORONTO"})
+
+
 async def test_a_missing_region_is_a_failure_not_a_skip(session: _Session) -> None:
     with pytest.raises(handlers.ProvisioningError):
         await handlers.load_cwicr_handler(_job(), {})
