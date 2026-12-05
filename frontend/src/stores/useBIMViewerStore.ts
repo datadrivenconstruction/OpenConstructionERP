@@ -95,6 +95,8 @@ interface BIMViewerState {
   rightPanelOpen: boolean;
   /** Whether the measure tool is enabled. */
   measureActive: boolean;
+  /** Whether a plain left-drag draws a selection box instead of orbiting. */
+  boxSelectActive: boolean;
   /** Which quantity the measure tool captures (distance / area / angle). */
   measureKind: BIMMeasureKind;
   /** Whether the measure tool snaps clicks to the nearest geometry vertex. */
@@ -128,6 +130,7 @@ interface BIMViewerState {
   setRightPanelTab: (tab: BIMRightPanelTab) => void;
   setRightPanelOpen: (open: boolean) => void;
   setMeasureActive: (active: boolean) => void;
+  setBoxSelectActive: (active: boolean) => void;
   setMeasureKind: (kind: BIMMeasureKind) => void;
   setMeasureSnap: (snap: boolean) => void;
   setClipMode: (mode: BIMClipMode) => void;
@@ -145,6 +148,7 @@ export const useBIMViewerStore = create<BIMViewerState>((set) => ({
   rightPanelTab: 'properties',
   rightPanelOpen: false,
   measureActive: false,
+  boxSelectActive: false,
   measureKind: 'distance',
   measureSnap: true,
   clipMode: 'none',
@@ -175,6 +179,7 @@ export const useBIMViewerStore = create<BIMViewerState>((set) => ({
   setRightPanelTab: (tab) => set({ rightPanelTab: tab, rightPanelOpen: true }),
   setRightPanelOpen: (open) => set({ rightPanelOpen: open }),
   setMeasureActive: (active) => set({ measureActive: active }),
+  setBoxSelectActive: (active) => set({ boxSelectActive: active }),
   setMeasureKind: (kind) => set({ measureKind: kind }),
   setMeasureSnap: (snap) => set({ measureSnap: snap }),
   setClipMode: (mode) => set({ clipMode: mode }),

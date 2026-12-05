@@ -11,11 +11,26 @@
  * - Right-click context menu
  * - Hover highlighting (temporary)
  * - Programmatic selection from parent
+ * - Box selection: left-to-right drag = window, right-to-left = crossing
  */
 
 import * as THREE from 'three';
 import type { SceneManager } from './SceneManager';
 import type { ElementManager, BIMElementData } from './ElementManager';
+import {
+  boxDragIsAdditive,
+  boxDragStarts,
+  dragRect,
+  isBoxDrag,
+  pickInBox,
+  screenRectOf,
+  shouldOutlineSelection,
+  type BoxCandidate,
+  type BoxSelectMode,
+  type Projected,
+  type Pt,
+  type Rect,
+} from './boxSelect';
 
 export interface SelectionCallbacks {
   onElementSelect?: (elementId: string | null) => void;
@@ -71,6 +86,23 @@ export class SelectionManager {
   private boundOnMouseMove: (e: MouseEvent) => void;
   private boundOnContextMenu: (e: MouseEvent) => void;
   private boundOnDblClick: (e: MouseEvent) => void;
+  private boundOnPointerDownCapture: (e: PointerEvent) => void;
+  private boundOnPointerMove: (e: PointerEvent) => void;
+  private boundOnPointerCancel: () => void;
+  private boundOnKeyDown: (e: KeyboardEvent) => void;
+
+  /** When true a plain left-drag draws the selection box instead of orbiting. */
+  private boxSelectActive = false;
+  private boxDrag: {
+    start: Pt;
+    additive: boolean;
+    pointerId: number;
+    /** True only if this drag switched the orbit controls off. */
+    controlsTurnedOff: boolean;
+    active: boolean;
+    mode: BoxSelectMode;
+  } | null = null;
+  private boxOverlay: HTMLDivElement | null = null;
 
   /** Track pointer down position to distinguish clicks from drags. */
   private pointerDownPos: { x: number; y: number } | null = null;
@@ -124,6 +156,169 @@ export class SelectionManager {
     this.canvas.addEventListener('mousemove', this.boundOnMouseMove);
     this.canvas.addEventListener('contextmenu', this.boundOnContextMenu);
     this.canvas.addEventListener('dblclick', this.boundOnDblClick);
+
+    // Capture phase: the orbit controls must be off before they see the press.
+    this.boundOnPointerDownCapture = this.onPointerDownCapture.bind(this);
+    this.boundOnPointerMove = this.onPointerMove.bind(this);
+    this.boundOnPointerCancel = () => this.cancelBoxDrag();
+    this.boundOnKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && this.boxDrag) this.cancelBoxDrag();
+    };
+    this.canvas.addEventListener('pointerdown', this.boundOnPointerDownCapture, true);
+    this.canvas.addEventListener('pointermove', this.boundOnPointerMove);
+    this.canvas.addEventListener('pointercancel', this.boundOnPointerCancel);
+    window.addEventListener('keydown', this.boundOnKeyDown);
+  }
+
+  /** Make a plain left-drag draw the selection box (toolbar toggle / X). */
+  setBoxSelectMode(active: boolean): void {
+    this.boxSelectActive = active;
+    if (!active) this.cancelBoxDrag();
+    this.canvas.style.cursor = active ? 'crosshair' : '';
+  }
+
+  private canvasPoint(e: MouseEvent): Pt {
+    const rect = this.canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  private onPointerDownCapture(e: PointerEvent): void {
+    // A pointerup that never arrived (window blur) must not strand the controls.
+    this.cancelBoxDrag();
+    if (this.suspended) return;
+    if (
+      !boxDragStarts({
+        button: e.button,
+        shiftKey: e.shiftKey,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        boxSelectActive: this.boxSelectActive,
+      })
+    ) {
+      return;
+    }
+    const controls = this.sceneManager.controls;
+    const turnedOff = controls.enabled;
+    if (turnedOff) controls.enabled = false;
+    this.boxDrag = {
+      start: this.canvasPoint(e),
+      additive: boxDragIsAdditive(e),
+      pointerId: e.pointerId,
+      controlsTurnedOff: turnedOff,
+      active: false,
+      mode: 'window',
+    };
+    try {
+      this.canvas.setPointerCapture(e.pointerId);
+    } catch {
+      /* synthetic events have no active pointer */
+    }
+  }
+
+  private onPointerMove(e: PointerEvent): void {
+    const d = this.boxDrag;
+    if (!d) return;
+    const end = this.canvasPoint(e);
+    if (!d.active && !isBoxDrag(d.start, end)) return;
+    d.active = true;
+    const { rect, mode } = dragRect(d.start, end);
+    d.mode = mode;
+    this.drawBoxOverlay(rect, mode);
+  }
+
+  private drawBoxOverlay(rect: Rect, mode: BoxSelectMode): void {
+    const parent = this.canvas.parentElement;
+    if (!parent) return;
+    if (!this.boxOverlay) {
+      const el = document.createElement('div');
+      el.setAttribute('data-testid', 'bim-box-select-overlay');
+      el.style.position = 'absolute';
+      el.style.pointerEvents = 'none';
+      el.style.zIndex = '25';
+      el.style.boxSizing = 'border-box';
+      parent.appendChild(el);
+      this.boxOverlay = el;
+    }
+    const c = this.canvas.getBoundingClientRect();
+    const p = parent.getBoundingClientRect();
+    const el = this.boxOverlay;
+    el.style.left = `${c.left - p.left + rect.minX}px`;
+    el.style.top = `${c.top - p.top + rect.minY}px`;
+    el.style.width = `${rect.maxX - rect.minX}px`;
+    el.style.height = `${rect.maxY - rect.minY}px`;
+    el.dataset.mode = mode;
+    const color = mode === 'window' ? '#2979ff' : '#2e7d32';
+    el.style.border = `1px ${mode === 'window' ? 'solid' : 'dashed'} ${color}`;
+    el.style.background = mode === 'window' ? 'rgba(41,121,255,0.12)' : 'rgba(46,125,50,0.12)';
+  }
+
+  /** End the box drag. Returns true when it was a real box (not a click). */
+  private finishBoxDrag(e: PointerEvent): boolean {
+    const d = this.boxDrag;
+    if (!d) return false;
+    const end = this.canvasPoint(e);
+    const wasBox = d.active || isBoxDrag(d.start, end);
+    this.releaseBoxDrag();
+    if (!wasBox) return false;
+    this.pointerDownPos = null;
+    const { rect, mode } = dragRect(d.start, end);
+    const ids = this.pickIdsInBox(rect, mode);
+    if (ids.length === 0 && d.additive) return true;
+    this.selectByIds(ids, { exclusive: !d.additive, outline: shouldOutlineSelection(ids.length) });
+    return true;
+  }
+
+  private cancelBoxDrag(): void {
+    if (!this.boxDrag) return;
+    this.releaseBoxDrag();
+    this.pointerDownPos = null;
+  }
+
+  private releaseBoxDrag(): void {
+    const d = this.boxDrag;
+    this.boxDrag = null;
+    if (this.boxOverlay) {
+      this.boxOverlay.remove();
+      this.boxOverlay = null;
+    }
+    if (!d) return;
+    // Only switch the controls back on if this drag switched them off.
+    if (d.controlsTurnedOff) this.sceneManager.controls.enabled = true;
+    try {
+      this.canvas.releasePointerCapture(d.pointerId);
+    } catch {
+      /* already released */
+    }
+  }
+
+  /** Visible elements that pass the window / crossing test against `box` (canvas px). */
+  private pickIdsInBox(box: Rect, mode: BoxSelectMode): string[] {
+    const camera = this.sceneManager.camera;
+    camera.updateMatrixWorld();
+    const w = this.canvas.clientWidth;
+    const h = this.canvas.clientHeight;
+    const viewport: Rect = { minX: 0, minY: 0, maxX: w, maxY: h };
+    const v = new THREE.Vector3();
+    const candidates: BoxCandidate[] = [];
+    for (const id of this.elementManager.getVisibleElementIds()) {
+      const bounds = this.elementManager.getElementBounds(id);
+      if (!bounds) continue;
+      const corners: Projected[] = [];
+      for (let i = 0; i < 8; i++) {
+        v.set(
+          i & 1 ? bounds.max.x : bounds.min.x,
+          i & 2 ? bounds.max.y : bounds.min.y,
+          i & 4 ? bounds.max.z : bounds.min.z,
+        ).project(camera);
+        corners.push({
+          x: ((v.x + 1) / 2) * w,
+          y: ((1 - v.y) / 2) * h,
+          inFront: v.z >= -1 && v.z <= 1,
+        });
+      }
+      candidates.push({ id, screen: screenRectOf(corners, viewport) });
+    }
+    return pickInBox(candidates, box, mode);
   }
 
   private getMouseCoords(e: MouseEvent): THREE.Vector2 {
@@ -233,6 +428,7 @@ export class SelectionManager {
   }
 
   private onPointerUp(e: PointerEvent): void {
+    if (this.boxDrag && this.finishBoxDrag(e)) return;
     if (this.suspended) return;
     if (e.button !== 0 || !this.pointerDownPos) return;
 
@@ -321,6 +517,7 @@ export class SelectionManager {
   }
 
   private onMouseMove(e: MouseEvent): void {
+    if (this.boxDrag?.active) return;
     if (this.suspended) return;
     // While any pointer button is held the user is orbiting / panning /
     // dollying the camera, not hovering geometry. Skip the (whole-scene)
@@ -418,14 +615,14 @@ export class SelectionManager {
   }
 
   /** Select an element programmatically. */
-  selectElement(elementId: string): void {
+  selectElement(elementId: string, outline = true): void {
     const mesh = this.elementManager.getMesh(elementId);
     if (!mesh) return;
 
     this.saveMaterial(elementId, mesh);
     mesh.material = this.highlightMaterial;
     this.selectedIds.add(elementId);
-    this.addBoxHelper(elementId, mesh);
+    if (outline) this.addBoxHelper(elementId, mesh);
   }
 
   /** Deselect an element. */
@@ -466,14 +663,14 @@ export class SelectionManager {
    * id in the batch (matches the click-flow contract: "most recently clicked
    * element"); pass an empty list with ``exclusive=true`` to deselect all.
    */
-  selectByIds(ids: string[], options?: { exclusive?: boolean }): void {
+  selectByIds(ids: string[], options?: { exclusive?: boolean; outline?: boolean }): void {
     const exclusive = options?.exclusive !== false;
     if (exclusive) {
       this.clearSelection();
     }
     for (const id of ids) {
       if (!this.selectedIds.has(id)) {
-        this.selectElement(id);
+        this.selectElement(id, options?.outline !== false);
       }
     }
     const last = ids.length > 0 ? ids[ids.length - 1] : null;
@@ -555,6 +752,11 @@ export class SelectionManager {
 
   /** Dispose event listeners and materials. */
   dispose(): void {
+    this.cancelBoxDrag();
+    this.canvas.removeEventListener('pointerdown', this.boundOnPointerDownCapture, true);
+    this.canvas.removeEventListener('pointermove', this.boundOnPointerMove);
+    this.canvas.removeEventListener('pointercancel', this.boundOnPointerCancel);
+    window.removeEventListener('keydown', this.boundOnKeyDown);
     this.cancelPendingHover();
     this.canvas.removeEventListener('pointerdown', this.boundOnPointerDown);
     this.canvas.removeEventListener('pointerup', this.boundOnPointerUp);
