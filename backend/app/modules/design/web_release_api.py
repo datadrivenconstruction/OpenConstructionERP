@@ -59,10 +59,13 @@ async def status_view(session, user_id: str, *, with_feed: bool = True) -> dict[
         except wr.ReleaseError as exc:
             feed = {"state": exc.code.removeprefix("feed_") if exc.code.startswith("feed_") else "invalid"}
     role = await _role(session, user_id)
+    offered = feed.get("version")
     update = (
         feed.get("state") == "available"
+        and isinstance(offered, str)
+        and bool(offered)
         and not feed.get("problem")
-        and (installed is None or wr.is_newer(str(feed.get("version")), installed.version))
+        and (installed is None or wr.is_newer(offered, installed.version))
     )
     return {
         "host_bridge": list(wr.HOST_BRIDGE),

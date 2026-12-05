@@ -453,3 +453,32 @@ async def test_a_feed_behind_the_installed_bundle_is_no_update():
     assert not wr.is_newer("1.6.2-web.1", "1.7.0-web.1")
     assert not wr.is_newer("1.7.0-web.1", "1.7.0-web.1")
     assert wr.is_newer("1.10.0-web.1", "1.9.9-web.3") and wr.is_newer("1.7.0-web.2", "1.7.0-web.1")
+
+
+@pytest.mark.asyncio
+async def test_api_older_feed_is_no_update_and_newer_is(client, server, api_settings, keys):
+    s = api_settings(keys)
+    _, h = await make_user(client, role="admin")
+    server.publish(bundle_zip(), keys)
+    inst = await wr.install(await wr.read_feed(s), wr.public_key(s), s)
+    assert inst.version == "0.10.0"
+    for offered, expected in (("0.9.0", False), ("0.10.0", False), ("0.11.0", True)):
+        server.publish(bundle_zip(), keys, version=offered)
+        wr.forget_feed()
+        body = (await client.get(f"{BASE}/web-editor", headers=h)).json()
+        assert body["feed"]["version"] == offered
+        assert body["update_available"] is expected, offered
+
+
+@pytest.mark.asyncio
+async def test_api_empty_feed_version_is_never_an_update(client, server, api_settings, monkeypatch):
+    api_settings(None)
+
+    async def empty_version(_s):
+        return wr.Feed("", "", (1,), "https://x/z", 1, "0" * 64, "https://x/s", "")
+
+    monkeypatch.setattr(wr, "read_feed", empty_version)
+    _, h = await make_user(client)
+    body = (await client.get(f"{BASE}/web-editor", headers=h)).json()
+    assert body["installed"] is None and body["feed"]["state"] == "available"
+    assert body["update_available"] is False
