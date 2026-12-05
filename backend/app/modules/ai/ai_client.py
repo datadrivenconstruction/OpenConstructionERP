@@ -1225,7 +1225,7 @@ async def _call_with_model_recovery[T](
             raise ValueError(msg) from exc
         if status_code == 401:
             msg = f"AI API key is invalid or expired ({provider}). Please update your API key in Settings."
-            raise ValueError(msg) from exc
+            raise AIKeyInvalidError(msg) from exc
         if status_code in (403,) and ("model" in low or "access" in low):
             msg = (
                 f'{provider} denied access to model "{effective_model}" with '
@@ -1239,6 +1239,20 @@ async def _call_with_model_recovery[T](
 
         msg = f"AI provider error ({provider}, HTTP {status_code}): {detail[:200]}"
         raise ValueError(msg) from exc
+
+
+class AIKeyInvalidError(ValueError):
+    """The provider refused the API key; shown to the user in their own language."""
+
+
+def ai_error_message(exc: ValueError, locale: str | None) -> str:
+    """The text to show for a ``call_ai`` failure: localized when the key was refused."""
+    if isinstance(exc, AIKeyInvalidError):
+        from app.core.i18n import t
+
+
+        return t("ai.advisor.key_invalid", locale)
+    return str(exc)
 
 
 async def call_ai_tools(

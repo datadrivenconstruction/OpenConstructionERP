@@ -2566,6 +2566,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "Cheia API pentru AI este invalidă sau a expirat. Deschideți Setări > AI și actualizați cheia.",
       "model_outdated": "Numele modelului AI este învechit sau indisponibil. Deschideți Setări > AI și introduceți un nume de model valid pentru furnizorul dvs.",
       "not_configured": "AI nu este configurat. Configurați un furnizor AI în Setări."
     }

@@ -2566,6 +2566,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "API ključ za AI nije valjan ili je istekao. Otvorite Postavke > AI i ažurirajte ključ.",
       "model_outdated": "Naziv AI modela je zastario ili nije dostupan. Otvorite Postavke > AI i unesite važeći naziv modela za svog pružatelja.",
       "not_configured": "AI nije konfiguriran. Postavite AI pružatelja u Postavkama."
     }

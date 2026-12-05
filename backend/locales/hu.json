@@ -2565,6 +2565,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "Az AI API-kulcs érvénytelen vagy lejárt. Nyissa meg a Beállítások > AI részt, és frissítse a kulcsot.",
       "model_outdated": "Az MI-modell neve elavult vagy nem elérhető. Nyissa meg a Beállítások > AI menüpontot, és adjon meg a szolgáltatójához érvényes modellnevet.",
       "not_configured": "Az MI nincs beállítva. Kérjük, állítson be MI-szolgáltatót a Beállításokban."
     }
