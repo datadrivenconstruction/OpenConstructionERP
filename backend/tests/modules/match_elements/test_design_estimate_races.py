@@ -268,3 +268,23 @@ async def test_a_dead_job_is_not_estimating_forever(monkeypatch):
     svc = get_service()
     svc._write_auto_progress(sid, status="running", stage="match")
     assert (await svc.get_auto_estimate_progress(sid))["status"] == "error"
+
+
+@pytest.mark.asyncio
+async def test_an_estimate_does_not_lock_the_project_for_writes(monkeypatch):
+    from sqlalchemy import text, update
+
+    from app.database import async_session_factory
+    from app.modules.match_elements import design_estimate
+    from app.modules.projects.models import Project
+
+    project_id = await _project(monkeypatch)
+    rid = await _revision(project_id, 1, _layered_rows())
+    async with async_session_factory() as running:
+        await design_estimate.prepare(running, project_id, rid, None)  # transaction still open
+        async with async_session_factory() as other:
+            if (await other.connection()).dialect.name == "postgresql":
+                await other.execute(text("SET LOCAL lock_timeout = '3s'"))
+            await other.execute(update(Project).where(Project.id == project_id).values(description="edited"))
+            await other.commit()
+        await running.commit()

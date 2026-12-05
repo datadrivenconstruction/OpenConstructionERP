@@ -80,10 +80,17 @@ async def design_session(db: AsyncSession, project_id: uuid.UUID) -> MatchSessio
 
 
 async def _lock_project(db: AsyncSession, project_id: uuid.UUID) -> None:
-    """Serialize design estimates per project until commit (row lock; a no-op on SQLite)."""
-    from app.modules.projects.models import Project
+    """Serialize design estimates per project until commit (a no-op on SQLite).
 
-    await db.execute(select(Project.id).where(Project.id == project_id).with_for_update())
+    An advisory lock, not a row lock on the project: other writes to the project go on meanwhile.
+    """
+    from sqlalchemy import text
+
+    if (await db.connection()).dialect.name != "postgresql":
+        return
+    await db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": f"design_estimate:{project_id}"}
+    )
 
 
 async def running_job_id(db: AsyncSession, sess: MatchSession) -> str | None:
