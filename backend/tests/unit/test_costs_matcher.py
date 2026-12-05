@@ -445,3 +445,42 @@ def test_load_sentence_encoder_raises_when_deps_missing(
 
     with pytest.raises(_SemanticDepsMissing):
         _load_sentence_encoder()
+
+
+# -- whole-word penalty ------------------------------------------------------
+
+
+def _lex(query: str, description: str, code: str = "X1") -> float:
+    from app.modules.costs.matcher import _Candidate, _score_lexical
+
+    item = SimpleNamespace(description=description, descriptions=None, code=code, unit="m2")
+    return _score_lexical([_Candidate(item=item)], query=query, unit="m2", lang=None)[0].lexical
+
+
+@pytest.mark.parametrize(
+    ("query", "description"),
+    [
+        ("window", "Windows, PVC, double glazed"),
+        ("Beton", "Betonwand 24 cm"),
+        ("Fenster", "Fenstern austauschen"),
+        ("Straße", "Strasse asphaltieren"),
+    ],
+)
+def test_word_form_of_the_query_is_not_penalised(query: str, description: str) -> None:
+    assert _lex(query, description) >= 0.5
+
+
+def test_fragment_inside_a_word_is_still_penalised() -> None:
+    assert _lex("plaster", "Kipplaster 10 t") < 0.5
+
+
+@pytest.mark.parametrize(
+    ("query", "description", "code"),
+    [
+        ("C25", "Concrete C25/30 slab", "X1"),
+        ("C25", "Beton", "C25/30"),
+        ("C25/30", "Concrete C25/30", "X1"),
+    ],
+)
+def test_short_code_matches_the_code_it_prefixes(query: str, description: str, code: str) -> None:
+    assert _lex(query, description, code) >= 0.5

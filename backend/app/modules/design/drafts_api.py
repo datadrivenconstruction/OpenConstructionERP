@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import tempfile
 import uuid
 from dataclasses import dataclass
@@ -14,7 +15,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import BackgroundTasks, File, HTTPException, Response, UploadFile, status
+from fastapi import BackgroundTasks, File, Form, HTTPException, Response, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 
@@ -22,7 +23,7 @@ from app.dependencies import SessionDep
 
 from . import rules
 from .auth import PrincipalDep, require_project
-from .estimate import _rule_rows, dstr, q4, summary
+from .estimate import _rule_rows, draft_impact, dstr, q4, summary
 from .intake import Limits, PackageRejected, verify_package
 from .models import DesignAiChoice, DesignDraft, DesignEditRights
 from .revisions import element_properties, element_quantities
@@ -46,6 +47,16 @@ def draft_elements(pkg) -> list[rules.Element]:
         rules.Element(r["element_key"], r["element_type"], r["storey"], element_properties(r), element_quantities(r))
         for r in pkg.rows()
     ]
+
+
+def estimate_stamp(rule_rows: list, current: dict[str, Any]) -> str:
+    """Version of what a draft estimate depends on (rules, current quantities and rates): a cached one is stale
+    once this changes."""
+    src = [[r.code, r.kind, r.body] for r in rule_rows] + [
+        [p.get("rule"), p.get("position_id"), str(p.get("unit_rate")), str(p.get("quantity"))]
+        for p in current.get("positions", [])
+    ]
+    return hashlib.sha256(json.dumps(src, sort_keys=True, default=str).encode()).hexdigest()[:32]
 
 
 def draft_estimate(elements: list[rules.Element], rule_rows: list, current: dict[str, Any]) -> dict[str, Any]:
@@ -96,7 +107,25 @@ def draft_estimate(elements: list[rules.Element], rule_rows: list, current: dict
                 "flags": flags,
             }
         )
-    return {"estimate": bool(positions), "lines": lines, "model_total": dstr(q4(total))}
+    return {
+        "estimate": bool(positions),
+        "lines": lines,
+        "model_total": dstr(q4(total)),
+        "stamp": estimate_stamp(rule_rows, current),
+    }
+
+
+def _read(data: bytes, project_id: uuid.UUID) -> tuple[Any, list[rules.Element], list[Any]]:
+    """Verify draft bytes: the package, its elements and the editor's per-type deltas (empty without diff.json)."""
+    with tempfile.TemporaryDirectory(prefix="oe-ddcdraft-") as tmp:
+        src = Path(tmp) / "draft.ddcrev"
+        src.write_bytes(data)
+        try:
+            pkg = verify_package(src, Path(tmp) / "pkg", project_id=str(project_id), limits=_limits())
+        except PackageRejected as exc:
+            raise HTTPException(exc.status_code, exc.detail) from exc
+        by_type = [t.model_dump(mode="json", by_alias=True) for t in pkg.diff.by_type] if pkg.diff else []
+        return pkg, draft_elements(pkg), by_type
 
 
 class DraftView(BaseModel):
@@ -209,7 +238,28 @@ def register(router, can_accept, can_publish, acquire, holds_lock, ingest) -> No
         # No draft yet is the normal state of a workspace, not an error: null, so browsers log nothing.
         await require_project(principal, project_id, session)
         d = await mine(session, project_id, principal.user_id)
-        return None if d is None else DraftView.of(d)
+        if d is None:
+            return None
+        rule_rows = await _rule_rows(session, project_id)
+        current = await summary(session, project_id)
+        if (d.estimate or {}).get("stamp") != estimate_stamp(rule_rows, current):
+            # Rates or rules changed since the save: the cached draft estimate is recomputed, not shown stale.
+            _, elements, _ = await asyncio.to_thread(_read, d.package, project_id)
+            d.estimate = draft_estimate(elements, rule_rows, current)
+            await session.commit()
+            await session.refresh(d)
+        return DraftView.of(d)
+
+    @router.get("/projects/{project_id}/draft/impact")
+    async def get_draft_impact(project_id: uuid.UUID, principal: PrincipalDep, session: SessionDep) -> dict[str, Any]:
+        """What making a revision of the person's draft would change in the estimate (``ddc-impact/1``). Writes
+        nothing."""
+        await require_project(principal, project_id, session)
+        d = await mine(session, project_id, principal.user_id)
+        if d is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "No draft")
+        _, elements, by_type = await asyncio.to_thread(_read, d.package, project_id)
+        return await draft_impact(session, project_id, d.revision_id, elements, by_type)
 
     @router.get("/projects/{project_id}/draft/package")
     async def get_draft_package(project_id: uuid.UUID, principal: PrincipalDep, session: SessionDep) -> Response:
@@ -221,30 +271,39 @@ def register(router, can_accept, can_publish, acquire, holds_lock, ingest) -> No
 
     @router.put("/projects/{project_id}/draft", response_model=DraftView)
     async def put_draft(
-        project_id: uuid.UUID, principal: PrincipalDep, session: SessionDep, package: UploadFile = File(...)
+        project_id: uuid.UUID,
+        principal: PrincipalDep,
+        session: SessionDep,
+        package: UploadFile = File(...),
+        base_sha256: str | None = Form(default=None, max_length=64),
     ) -> DraftView:
+        """``base_sha256`` = the draft the editor last saw; another stored draft (a second tab) is a 409, not
+        overwritten. The same bytes again change nothing."""
         await require_edit(session, principal, project_id)
         limit = get_design_settings().draft_max_bytes
         data = await package.read(limit + 1)
         if len(data) > limit:
             raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, f"A draft may be at most {limit} bytes")
-        with tempfile.TemporaryDirectory(prefix="oe-ddcdraft-") as tmp:
-            src = Path(tmp) / "draft.ddcrev"
-            src.write_bytes(data)
-            try:
-                pkg = await asyncio.to_thread(
-                    verify_package, src, Path(tmp) / "pkg", project_id=str(project_id), limits=_limits()
-                )
-            except PackageRejected as exc:
-                raise HTTPException(exc.status_code, exc.detail) from exc
-            elements = await asyncio.to_thread(draft_elements, pkg)
-        est = draft_estimate(elements, await _rule_rows(session, project_id), await summary(session, project_id))
+        sha = hashlib.sha256(data).hexdigest()
         d = await mine(session, project_id, principal.user_id)
+        if d is not None and d.package_sha256 == sha:
+            return DraftView.of(d)
+        if d is not None and base_sha256 and base_sha256.strip().lower() != d.package_sha256:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                {
+                    "code": "draft_changed",
+                    "message": "The draft was saved elsewhere since this editor loaded it",
+                    "package_sha256": d.package_sha256,
+                },
+            )
+        pkg, elements, _ = await asyncio.to_thread(_read, data, project_id)
+        est = draft_estimate(elements, await _rule_rows(session, project_id), await summary(session, project_id))
         if d is None:
             d = DesignDraft(project_id=project_id, user_id=principal.user_id)
             session.add(d)
         d.package, d.package_bytes = data, len(data)
-        d.package_sha256 = hashlib.sha256(data).hexdigest()
+        d.package_sha256 = sha
         d.revision_id = pkg.manifest.revision_id
         d.parent_revision_id = pkg.manifest.parent_revision_id
         d.element_count, d.estimate = pkg.element_count, est

@@ -302,6 +302,24 @@ class Limits:
     max_rows: int
 
 
+def project_uid(pkg: VerifiedPackage, max_bytes: int) -> str | None:
+    """``meta.project_uid`` of the editor's ``model.ddc`` when it is readable JSON (an optional text header line
+    before it is allowed), else None: the number is a second guard, never a reason to refuse a package."""
+    path = pkg.files.get(pkg.roles.get("source", ""))
+    if path is None or path.stat().st_size > max_bytes:
+        return None
+    raw = path.read_bytes()
+    for blob in (raw, raw.split(b"\n", 1)[-1]):
+        try:
+            doc = json.loads(blob)
+        except ValueError:
+            continue
+        meta = doc.get("meta") if isinstance(doc, dict) else None
+        uid = meta.get("project_uid") if isinstance(meta, dict) else None
+        return uid.strip() if isinstance(uid, str) and 0 < len(uid.strip()) <= 64 else None
+    return None
+
+
 def verify_package(package: Path, work_dir: Path, *, project_id: str, limits: Limits) -> VerifiedPackage:
     try:
         zf = zipfile.ZipFile(package)

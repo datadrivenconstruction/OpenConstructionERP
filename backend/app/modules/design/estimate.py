@@ -211,6 +211,15 @@ def eval_derived_rule(
     return Computed(qty, [], flags, prov, unit_rate)
 
 
+def _eval_derived(est: DesignEstimate, body: dict[str, Any], aggs: dict[str, dict[str, Any]]) -> Computed:
+    rate = body.get("rate") or {}
+    band = None
+    if "benchmark" in rate:
+        b = rate["benchmark"]
+        band = benchmarks.band(est.country, est.use, b["cost_group"], b["basis"])
+    return eval_derived_rule(body, aggs, band, True)
+
+
 async def evaluate(
     session, est: DesignEstimate, rule_rows: list[DesignEstimateRule], model_id: uuid.UUID
 ) -> tuple[dict[str, Computed], dict[str, dict[str, Any]]]:
@@ -223,13 +232,36 @@ async def evaluate(
         if r.kind == "model":
             out[r.code] = await eval_model_rule(session, r.body, elements, model_id)
         else:
-            rate = r.body.get("rate") or {}
-            band = None
-            if "benchmark" in rate:
-                b = rate["benchmark"]
-                band = benchmarks.band(est.country, est.use, b["cost_group"], b["basis"])
-            out[r.code] = eval_derived_rule(r.body, aggs, band, True)
+            out[r.code] = _eval_derived(est, r.body, aggs)
     return out, aggs
+
+
+def evaluate_local(est: DesignEstimate, rule_rows: list[DesignEstimateRule], elements: list[rules.Element]):
+    """``evaluate`` over elements in memory (a draft): field quantities only; a formula rule is flagged
+    ``formula_not_in_draft`` and returned with a None quantity for the caller to keep the current one."""
+    aggs = eval_aggregates(est.aggregates or {}, elements)
+    out: dict[str, Computed] = {}
+    for r in rule_rows:
+        if not r.enabled or r.kind == "manual":
+            continue
+        if r.kind != "model":
+            out[r.code] = _eval_derived(est, r.body, aggs)
+            continue
+        sel = rules.select(elements, r.body["select"])
+        q = r.body["quantity"]
+        prov = {"select": r.body["select"], "quantity": q, "elements": len(sel)}
+        c = Computed(ZERO, [e.key for e in sel], [] if sel else ["no_match"], prov)
+        if q.get("formula"):
+            c.quantity = None  # type: ignore[assignment]
+            c.flags.append("formula_not_in_draft")
+        elif sel:
+            vals = [v for v in (rules.read_field(e, q.get("field") or "") for e in sel) if v is not None]
+            c.quantity = rules.aggregate(vals, q.get("aggregation", "sum"))
+            if len(vals) < len(sel):
+                prov["elements_without_quantity"] = len(sel) - len(vals)
+                c.flags.append("quantity_missing")
+        out[r.code] = c
+    return out
 
 
 # ── unit rates from the ERP cost database ───────────────────────────────────
@@ -255,6 +287,34 @@ _UNIT_ALIAS = {
 def _unit_key(unit: str) -> str:
     u = (unit or "").strip().casefold()
     return _UNIT_ALIAS.get(u, u)
+
+
+def unit_factor(item_unit: str | None, pos_unit: str | None) -> Decimal | None:
+    """How many position units one catalogue unit holds ("100 m2" vs "m2" -> 100), or None when the units differ."""
+    from app.modules.match_elements.service import _split_unit_multiplier
+
+    im, ib = _split_unit_multiplier(item_unit)
+    pm, pb = _split_unit_multiplier(pos_unit)
+    if not ib or _unit_key(ib) != _unit_key(pb):
+        return None
+    return Decimal(str(im)) / Decimal(str(pm))
+
+
+def converted_rate(rate: Any, item_unit: str, pos_unit: str, currency: str | None) -> tuple[Decimal, dict | None]:
+    """The rate per position unit and, when a multiplier applied, the conversion a person sees on the line."""
+    f = unit_factor(item_unit, pos_unit)
+    if f is None or f == 1:
+        return q4(rate), None
+    per = q4(Decimal(str(rate)) / f)
+    cur = f" {currency}" if currency else ""
+    return per, {
+        "from_unit": item_unit,
+        "to_unit": pos_unit,
+        "factor": dstr(f),
+        "catalog_rate": dstr(q4(rate)),
+        "rate": dstr(per),
+        "text": f"{dstr(q4(rate))}{cur} / {item_unit} = {dstr(per)}{cur} / {pos_unit}",
+    }
 
 
 def cost_query(body: dict[str, Any], lang: str) -> str | None:
@@ -331,7 +391,7 @@ async def resolve_cost_rate(
         for m in await match_cwicr_items(
             session, query, unit=unit, lang=language_for(region), top_k=8, mode="lexical", region=region, source=None
         ):
-            if m.score < COST_MIN_SCORE or _unit_key(m.unit) != _unit_key(unit):
+            if m.score < COST_MIN_SCORE or unit_factor(m.unit, unit) is None:
                 continue
             if (m.currency or "").strip().upper() != currency or q4(m.unit_rate) <= 0:
                 continue
@@ -342,7 +402,11 @@ async def resolve_cost_rate(
     item = await cost_scope.get_cost_item(session, best[1].cost_item_id)
     if item is None or item.mass_basis:  # mass-priced items need the per-length conversion: pick by hand
         return None
-    return q4(item.rate), await cost_provenance(session, item, auto=True, score=best[0])
+    rate, conv = converted_rate(item.rate, item.unit, unit, item.currency)
+    prov = await cost_provenance(session, item, auto=True, score=best[0])
+    if conv:
+        prov["unit_conversion"] = conv
+    return rate, prov
 
 
 # ── positions and bindings ──────────────────────────────────────────────────
@@ -721,13 +785,51 @@ async def impact(session, rev: DesignRevision) -> dict[str, Any]:
     }
     if est is None or rev.bim_model_id is None:
         return out
-    svc = _svc(session)
     rule_rows = await _rule_rows(session, rev.project_id)
-    bindings = await _bindings(session, rev.project_id)
     computed, _ = await evaluate(session, est, rule_rows, rev.bim_model_id)
+    return await _impact_rows(session, rev.project_id, est, rule_rows, computed, out)
+
+
+async def draft_impact(
+    session, project_id: uuid.UUID, revision_id: str, elements: list[rules.Element], by_type: list[Any]
+) -> dict[str, Any]:
+    """``impact`` of a draft whose elements are in memory: what turning it into a revision would change. Writes
+    nothing."""
+    est = (
+        await session.execute(select(DesignEstimate).where(DesignEstimate.project_id == project_id))
+    ).scalar_one_or_none()
+    out: dict[str, Any] = {
+        "schema": "ddc-impact/1",
+        "revision_id": revision_id,
+        "estimate": est is not None,
+        "rows": [],
+        "model_delta_by_type": by_type,
+    }
+    if est is None:
+        return out
+    rule_rows = await _rule_rows(session, project_id)
+    computed = evaluate_local(est, rule_rows, elements)
+    bindings = await _bindings(session, project_id)
+    for code, c in computed.items():
+        if c.quantity is None:  # formula rule: the draft cannot evaluate it here, keep the model quantity
+            b = bindings.get(code)
+            c.quantity = Decimal(b.model_quantity) if b and b.model_quantity else ZERO
+    return await _impact_rows(session, project_id, est, rule_rows, computed, out)
+
+
+async def _impact_rows(
+    session,
+    project_id: uuid.UUID,
+    est: DesignEstimate,
+    rule_rows: list[DesignEstimateRule],
+    computed: dict[str, Computed],
+    out: dict[str, Any],
+) -> dict[str, Any]:
     from app.modules.projects.models import Project
 
-    project = await session.get(Project, rev.project_id)
+    svc = _svc(session)
+    bindings = await _bindings(session, project_id)
+    project = await session.get(Project, project_id)
     for c in computed.values():
         _drop_foreign_benchmark(est, project, c)
     out["currency"] = _project_currency(project) or None
@@ -989,13 +1091,16 @@ async def price_position(
         item = await cost_scope.get_cost_item(session, cost_item_id)
         if item is None or not item.is_active:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Cost item not found or inactive")
-        if item.unit.strip().casefold() != pos.unit.strip().casefold():
+        if unit_factor(item.unit, pos.unit) is None:
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
                 f"Cost item unit '{item.unit}' differs from the position unit '{pos.unit}'",
             )
         _same_currency(item.currency)
-        rate, prov = q4(item.rate), await cost_provenance(session, item, auto=False)
+        rate, conv = converted_rate(item.rate, item.unit, pos.unit, item.currency)
+        prov = await cost_provenance(session, item, auto=False)
+        if conv:
+            prov["unit_conversion"] = conv
         if via:
             prov["via"] = via
     elif assembly_id is not None:
@@ -1004,7 +1109,7 @@ async def price_position(
         asm = await session.get(Assembly, assembly_id)
         if asm is None or not asm.is_active:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Assembly not found or inactive")
-        if asm.unit.strip().casefold() != pos.unit.strip().casefold():
+        if unit_factor(asm.unit, pos.unit) is None:
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
                 f"Assembly unit '{asm.unit}' differs from the position unit '{pos.unit}'",
@@ -1012,7 +1117,7 @@ async def price_position(
         if not (asm.currency or "").strip():
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "The assembly names no currency")
         _same_currency(asm.currency)
-        rate = q4(asm.total_rate)
+        rate, conv = converted_rate(asm.total_rate or 0, asm.unit, pos.unit, asm.currency)
         if rate <= 0:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "The assembly has no rate")
         prov = {
@@ -1028,6 +1133,8 @@ async def price_position(
             "price_date": None,
             "auto": False,
         }
+        if conv:
+            prov["unit_conversion"] = conv
     else:
         if unit_rate is None or not source_url or not price_date:
             raise HTTPException(

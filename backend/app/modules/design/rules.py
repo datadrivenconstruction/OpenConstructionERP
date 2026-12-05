@@ -29,7 +29,20 @@ SELECT_KEYS = (
     "storey",
     "where",
     "any_of",
+    "phase",
 )
+PHASES = ("new", "existing", "demolished", "temporary")
+_PHASE_ALIAS = {"demolish": "demolished", "demolition": "demolished"}
+# Without a "phase" selector a rule prices new works only: existing elements need no work, demolished ones only
+# the demolition rules that ask for them.
+_NO_WORK_BY_DEFAULT = ("existing", "demolished")
+
+
+def norm_phase(v: Any) -> str:
+    p = str(v or "new").strip().casefold()
+    return _PHASE_ALIAS.get(p, p)
+
+
 WHERE_OPS = ("eq", "ne", "gt", "ge", "lt", "le", "in", "contains")
 _CODE = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
 _DIN = re.compile(r"^\d{3}$")
@@ -59,6 +72,9 @@ def _check_select(sel: Any, where: str) -> None:
                 raise _fail(where, "any_of must be a non-empty list of selectors")
             for i, nested in enumerate(v):
                 _check_select(nested, f"{where}.any_of[{i}]")
+        elif k == "phase":
+            if not (isinstance(v, list) and v and all(norm_phase(p) in PHASES for p in v)):
+                raise _fail(where, f"phase must be a non-empty list of {PHASES}")
         elif k == "storey":
             if not isinstance(v, str):
                 raise _fail(where, "storey must be a string")
@@ -225,7 +241,7 @@ def derive_type_key(ifc_class: str, properties: dict) -> str:
 class Element:
     """The few fields of an element the selectors read (an ERP ``BIMElement`` or a plain mapping)."""
 
-    __slots__ = ("key", "ifc_class", "type_key", "material", "storey", "quantities", "fields")
+    __slots__ = ("key", "ifc_class", "type_key", "material", "storey", "phase", "quantities", "fields")
 
     def __init__(self, key: str, element_type: str | None, storey: str | None, properties: dict, quantities: dict):
         self.key = key
@@ -239,6 +255,7 @@ class Element:
         self.type_key = str(properties.get("type_key") or "") or derive_type_key(self.ifc_class, properties)
         self.material = str(properties.get("material") or "")
         self.storey = storey or ""
+        self.phase = norm_phase(properties.get("phase"))
         self.quantities = quantities or {}
         self.fields = {**properties, "element_type": element_type, "storey": storey, "element_key": key}
 
@@ -276,8 +293,17 @@ def _predicate(e: Element, p: dict[str, Any]) -> bool:
     return {"gt": a > b, "ge": a >= b, "lt": a < b, "le": a <= b}[op]
 
 
-def matches(e: Element, sel: dict[str, Any]) -> bool:
-    if "any_of" in sel and not any(matches(e, s) for s in sel["any_of"]):
+def _names_phase(sel: dict[str, Any]) -> bool:
+    return "phase" in sel or any(_names_phase(s) for s in sel.get("any_of") or [])
+
+
+def matches(e: Element, sel: dict[str, Any], *, top: bool = True) -> bool:
+    if "phase" in sel:
+        if e.phase not in {norm_phase(p) for p in sel["phase"]}:
+            return False
+    elif top and e.phase in _NO_WORK_BY_DEFAULT and not _names_phase(sel):
+        return False
+    if "any_of" in sel and not any(matches(e, s, top=False) for s in sel["any_of"]):
         return False
     if "ifc_class" in sel and e.ifc_class not in sel["ifc_class"]:
         return False

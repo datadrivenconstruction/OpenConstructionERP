@@ -59,6 +59,10 @@
         },
         "locale": {
           "type": "string"
+        },
+        "project_uid": {
+          "type": ["string", "null"],
+          "maxLength": 64
         }
       }
     },
