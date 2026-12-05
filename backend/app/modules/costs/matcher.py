@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.costs.models import CostItem
@@ -265,8 +265,8 @@ async def _load_candidates(
         if len(tok) < 3:
             continue
         pattern = f"%{tok}%"
-        conditions.append(CostItem.description.ilike(pattern))
-        conditions.append(CostItem.code.ilike(pattern))
+        conditions.append(_sharp_s_folded(CostItem.description).ilike(pattern))
+        conditions.append(_sharp_s_folded(CostItem.code).ilike(pattern))
 
     if not conditions:
         return []  # no word to look for: "not found", never an unfiltered scan
@@ -276,6 +276,11 @@ async def _load_candidates(
     result = await session.execute(stmt)
     rows: list[CostItem] = list(result.scalars().all())
     return [_Candidate(item=r) for r in rows]
+
+
+def _sharp_s_folded(column: Any) -> Any:
+    """``column`` with German sharp s as ``ss``: query tokens are casefolded, which turns "Straße" into "strasse"."""
+    return func.replace(func.replace(column, "ß", "ss"), "ẞ", "ss")
 
 
 def _query_tokens(query: str) -> list[str]:
@@ -299,6 +304,31 @@ def _whole_words(text: str) -> set[str]:
     import re
 
     return {w for w in re.findall(r"[^\W_]{3,}", (text or "").casefold())}
+
+
+def _fuzzy_form(text: str) -> str:
+    """Words only, casefolded: "C25/30" must be the words "c25" and "30", not one token no query can equal."""
+    import re
+
+    return " ".join(re.findall(r"[^\W_]+", (text or "").casefold()))
+
+
+def _same_word(a: str, b: str) -> bool:
+    return a == b or (min(len(a), len(b)) >= 4 and (a.startswith(b) or b.startswith(a)))
+
+
+def _shares_word(q_words: set[str], text: str) -> bool:
+    """A query word is in ``text`` as a word, or as the start of one ("window" / "Windows", "Beton" / "Betonwand").
+
+    Fragments inside a word ("plaster" in "Kipplaster") do not count.
+    """
+    return any(_same_word(w, q) for w in _whole_words(text) for q in q_words)
+
+
+def _align_words(query: str, text: str) -> str:
+    """``query`` with each word that is a word form of one in ``text`` replaced by it, so the fuzzy ratio sees them equal."""
+    words = _whole_words(text)
+    return " ".join(next((w for w in sorted(words) if _same_word(w, q)), q) for q in query.split())
 
 
 def _score_lexical(
@@ -325,7 +355,7 @@ def _score_lexical(
             c.lexical = 0.0
         return candidates
 
-    q = query.strip().lower()
+    q = _fuzzy_form(query)
     q_words = _whole_words(q)
     unit_norm = (unit or "").strip().lower() or None
     lang_norm = (lang or "").strip().lower() or None
@@ -343,18 +373,19 @@ def _score_lexical(
         # short BOQ descriptions against verbose CWICR rate descriptions.
         best = 0.0
         for d in descs:
-            r = float(fuzz.token_set_ratio(q, d.lower()))
+            d_form = _fuzzy_form(d)
+            r = float(fuzz.token_set_ratio(_align_words(q, d_form), d_form))
             if r > best:
                 best = r
         # Also score against the code so codes like "C30/37" still win
         # when the user types "c30 37". Capped lower than description
         # because codes are sparse signal.
-        code_ratio = float(fuzz.token_set_ratio(q, (item.code or "").lower())) * 0.6
+        code_ratio = float(fuzz.token_set_ratio(q, _fuzzy_form(item.code or ""))) * 0.6
         raw = max(best, code_ratio) / 100.0  # Normalize 0..1.
         if (
             q_words
-            and not any(q_words & _whole_words(d) for d in descs)
-            and q_words.isdisjoint(_whole_words(item.code or ""))
+            and not any(_shares_word(q_words, d) for d in descs)
+            and not _shares_word(q_words, item.code or "")
         ):
             raw *= _NO_WHOLE_WORD_FACTOR
 

@@ -199,7 +199,19 @@ def test_query_words_are_unicode_and_never_empty_scan():
     from app.modules.costs.matcher import _query_tokens
 
     assert _query_tokens("Демонтаж чугунной ванны") == ["демонтаж", "чугунной", "ванны"]
-    assert _query_tokens("Außenwand 365") == ["außenwand", "365"]
+    assert _query_tokens("Außenwand 365") == ["aussenwand", "365"]
+
+
+async def test_sharp_s_query_finds_the_sharp_s_row():
+    from app.database import async_session_factory
+    from app.modules.costs.matcher import match_cwicr_items
+
+    region = f"DE_T{uuid.uuid4().hex[:6]}"
+    await _seed(region, "Straße")
+    async with async_session_factory() as s:
+        for q in ("Straße", "Strasse", "STRASSE"):
+            hits = await match_cwicr_items(s, q, region=region, source=None)
+            assert hits and "Straße" in hits[0].description, q
 
 
 async def test_keyword_matcher_answers_lexical_without_a_vector_index():
