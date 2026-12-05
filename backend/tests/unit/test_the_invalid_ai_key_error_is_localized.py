@@ -44,3 +44,14 @@ def test_every_locale_has_the_key() -> None:
     for code in _CODES:
         data = json.loads((_LOCALES / f"{code}.json").read_text(encoding="utf-8"))
         assert data["ai"]["advisor"].get("key_invalid"), code
+
+
+def test_no_locale_is_an_untranslated_copy_of_english() -> None:
+    texts = {
+        code: json.loads((_LOCALES / f"{code}.json").read_text(encoding="utf-8"))["ai"]["advisor"]["key_invalid"]
+        for code in _CODES
+    }
+    english = texts["en"]
+    copies = [code for code, text in texts.items() if code != "en" and text == english]
+    assert not copies, f"still English: {copies}"
+    assert len(set(texts.values())) == len(texts), "two locales share one text"

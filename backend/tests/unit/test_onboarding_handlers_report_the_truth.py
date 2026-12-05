@@ -118,6 +118,14 @@ async def test_a_load_that_put_nothing_in_is_a_failure_not_a_loaded_base(
         await handlers.load_cwicr_handler(_job(), {"db_id": "ENG_TORONTO"})
 
 
+async def test_an_already_loaded_base_with_no_positions_is_a_failure(
+    session: _Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _load_returns(monkeypatch, {"imported": 0, "total_items": 0, "status": "already_loaded"})
+    with pytest.raises(handlers.ProvisioningError, match="no positions"):
+        await handlers.load_cwicr_handler(_job(), {"db_id": "ENG_TORONTO"})
+
+
 async def test_a_missing_region_is_a_failure_not_a_skip(session: _Session) -> None:
     with pytest.raises(handlers.ProvisioningError):
         await handlers.load_cwicr_handler(_job(), {})

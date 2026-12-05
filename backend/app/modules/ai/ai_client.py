@@ -20,6 +20,8 @@ from typing import Any
 
 import httpx
 
+from app.core.i18n import t
+
 logger = logging.getLogger(__name__)
 
 # ── Model defaults ───────────────────────────────────────────────────────────
@@ -1122,6 +1124,17 @@ async def call_ai(
     return await _call_with_model_recovery(provider, _make_call, model, image_base64=image_base64)
 
 
+class AIKeyInvalidError(ValueError):
+    """The provider refused the API key; shown to the user in their own language."""
+
+
+def ai_error_message(exc: Exception, locale: str | None) -> str:
+    """The text to show for a ``call_ai`` failure: localized when the key was refused."""
+    if isinstance(exc, AIKeyInvalidError):
+        return t("ai.advisor.key_invalid", locale)
+    return str(exc)
+
+
 async def _call_with_model_recovery[T](
     provider: str,
     make_call: Callable[[str | None], Callable[[], Awaitable[T]]],
@@ -1239,20 +1252,6 @@ async def _call_with_model_recovery[T](
 
         msg = f"AI provider error ({provider}, HTTP {status_code}): {detail[:200]}"
         raise ValueError(msg) from exc
-
-
-class AIKeyInvalidError(ValueError):
-    """The provider refused the API key; shown to the user in their own language."""
-
-
-def ai_error_message(exc: ValueError, locale: str | None) -> str:
-    """The text to show for a ``call_ai`` failure: localized when the key was refused."""
-    if isinstance(exc, AIKeyInvalidError):
-        from app.core.i18n import t
-
-
-        return t("ai.advisor.key_invalid", locale)
-    return str(exc)
 
 
 async def call_ai_tools(

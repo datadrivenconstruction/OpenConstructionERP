@@ -1296,7 +1296,7 @@ class AIService:
             # instead of masking it (call_ai never echoes secrets).
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=str(exc),
+                detail=ai_error_message(exc, get_locale()),
             ) from exc
         except Exception as exc:
             duration_ms = int((time.monotonic() - start_time) * 1000)
@@ -1752,7 +1752,7 @@ class AIService:
             # instead of masking it (call_ai never echoes secrets).
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=str(exc),
+                detail=ai_error_message(exc, get_locale()),
             ) from exc
         except Exception as exc:
             duration_ms = int((time.monotonic() - start_time) * 1000)
