@@ -964,8 +964,6 @@ async def auto_estimate_progress(
             # A placeholder past its TTL is a crashed submit, not a run.
             if await design_estimate_mod.running_job_id(session, sess):
                 progress.update(status="running", stage="pending", job_id=None)
-            else:
-                progress.update(status="error", stage="stale", job_id=None, error="design_estimate_stale")
             return progress
         try:
             job = await session.get(JobRun, uuid.UUID(str(job_id))) if job_id else None
