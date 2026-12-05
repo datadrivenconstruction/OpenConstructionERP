@@ -33,6 +33,8 @@ def _present(inspector: sa.engine.reflection.Inspector) -> tuple[bool, bool]:
     return True, any(i["name"] == _INDEX for i in inspector.get_indexes(_TABLE))
 
 
+# data-rewrite-ack: table=oe_match_elements_session growth=tenure rows=at most one duplicate design session per project, archived once so the unique index can be built
+# boot-repair: gap - archives duplicate design sessions so the partial unique index can be created; the boot heal creates indexes and cannot do the archive half, so on a database already holding duplicates the index is refused
 def upgrade() -> None:
     bind = op.get_bind()
     has_table, has_index = _present(sa.inspect(bind))

@@ -106,7 +106,9 @@ def test_the_session_that_owns_boq_positions_is_the_one_kept(monkeypatch, tmp_pa
             )
         )
         connection.execute(
-            sa.text("CREATE TABLE oe_match_elements_group (id CHAR(32) PRIMARY KEY, session_id CHAR(32), boq_position_id CHAR(32))")
+            sa.text(
+                "CREATE TABLE oe_match_elements_group (id CHAR(32) PRIMARY KEY, session_id CHAR(32), boq_position_id CHAR(32))"
+            )
         )
         connection.execute(
             sa.text(
@@ -114,7 +116,9 @@ def test_the_session_that_owns_boq_positions_is_the_one_kept(monkeypatch, tmp_pa
                 " ('new', 'p1', 'design', 0, '2026-02-01'), ('lone', 'p2', 'design', 0, '2026-01-01')"
             )
         )
-        connection.execute(sa.text("INSERT INTO oe_match_elements_group VALUES ('g1', 'old', 'pos1'), ('g2', 'new', NULL)"))
+        connection.execute(
+            sa.text("INSERT INTO oe_match_elements_group VALUES ('g1', 'old', 'pos1'), ('g2', 'new', NULL)")
+        )
         _walk(migration, connection, monkeypatch)
         rows = dict(connection.execute(sa.text(f"SELECT id, source FROM {_TABLE}")).fetchall())
         assert rows == {"old": "design", "new": "design_dup", "lone": "design"}
