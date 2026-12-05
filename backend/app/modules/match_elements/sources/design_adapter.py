@@ -307,6 +307,10 @@ class DesignSourceAdapter:
         rev = await self.session.get(DesignRevision, uuid.UUID(str(rid)))
         if rev is None:
             raise DesignPackageMissing(f"design revision {rid} not found")
+        pid = getattr(self.match_session, "project_id", None)
+        if pid is not None and rev.project_id != pid:
+            # A session must never read another project's package.
+            raise DesignPackageMissing(f"design revision {rid} is not in this project")
         return rev
 
     async def load_package(self) -> tuple[dict[str, Any] | None, list[dict[str, Any]], dict[str, Any]]:

@@ -68,7 +68,7 @@ async def design_session(db: AsyncSession, project_id: uuid.UUID) -> MatchSessio
             await db.execute(
                 select(MatchSession)
                 .where(MatchSession.project_id == project_id, MatchSession.source == "design")
-                .order_by(MatchSession.created_at.desc())
+                .order_by(MatchSession.created_at.desc(), MatchSession.id.desc())
                 .limit(1)
             )
         )

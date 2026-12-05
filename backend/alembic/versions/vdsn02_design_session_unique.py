@@ -2,7 +2,8 @@
 
 Adds a partial unique index on ``oe_match_elements_session (project_id) WHERE
 source = 'design'``. Older duplicates (from concurrent estimates) are archived
-under source ``design_dup`` so the index can be built; the newest stays.
+under source ``design_dup`` so the index can be built. The session that already
+owns BOQ positions stays (the newest when several or none do).
 
 Revision ID: vdsn02_design_session_unique
 Revises: cde_n18_project_organisations
@@ -21,6 +22,7 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 _TABLE = "oe_match_elements_session"
+_GROUPS = "oe_match_elements_group"
 _INDEX = "uq_match_session_design_project"
 _WHERE = sa.text("source = 'design'")
 
@@ -39,6 +41,15 @@ def upgrade() -> None:
     rows = bind.execute(
         sa.text(f"SELECT id, project_id FROM {_TABLE} WHERE source = 'design' ORDER BY created_at DESC, id DESC")
     ).fetchall()
+    if _GROUPS in sa.inspect(bind).get_table_names():
+        used = {
+            r[0]
+            for r in bind.execute(
+                sa.text(f"SELECT DISTINCT session_id FROM {_GROUPS} WHERE boq_position_id IS NOT NULL")
+            )
+        }
+        # Stable: a session with applied positions first, newest first within each class.
+        rows = sorted(rows, key=lambda r: r[0] not in used)
     seen: set = set()
     for row_id, project_id in rows:
         if project_id in seen:

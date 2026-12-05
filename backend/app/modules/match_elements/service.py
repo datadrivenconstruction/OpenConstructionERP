@@ -1403,6 +1403,14 @@ class MatchElementsService:
         spec: schemas.SessionCreate,
         created_by: uuid.UUID | None = None,
     ) -> schemas.SessionRead:
+        if spec.source == "design" and spec.design_revision_id is not None:
+            from app.modules.design.models import DesignRevision
+
+            rev = await db.get(DesignRevision, spec.design_revision_id)
+            if rev is None or rev.project_id != spec.project_id:
+                from fastapi import HTTPException
+
+                raise HTTPException(status_code=404, detail="design_revision_not_found")
         # Auto-bind a CWICR catalogue to project match settings if none
         # is bound yet - without this the vector matcher short-circuits
         # with status="no_catalog_selected" and the user sees zero hits
@@ -3832,8 +3840,10 @@ class MatchElementsService:
         )  # fmt: skip
         try:
             result = await self._run_auto_estimate(db, sess, spec, user_id)
-        except Exception as exc:
-            self._write_auto_progress(session_id, status="error", stage="error", error=str(exc)[:300])
+        except BaseException as exc:  # a cancelled run must not stay "running"
+            self._write_auto_progress(
+                session_id, status="error", stage="error", error=(str(exc) or type(exc).__name__)[:300]
+            )
             raise
         finally:
             self._auto_running.discard(key)

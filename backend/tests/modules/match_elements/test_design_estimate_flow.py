@@ -301,3 +301,89 @@ async def test_background_job_runs_to_done_and_progress_reports_it(monkeypatch):
 
 async def _allow(*_a, **_k):
     return None
+
+
+# ── Review fixes: project isolation, stale progress ──
+
+
+@pytest.mark.asyncio
+async def test_a_session_cannot_read_another_projects_revision(monkeypatch):
+    from app.database import async_session_factory
+    from app.modules.match_elements import schemas
+    from app.modules.match_elements.models import MatchSession
+    from app.modules.match_elements.service import get_service
+    from app.modules.match_elements.sources.design_adapter import DesignPackageMissing, DesignSourceAdapter
+
+    mine = await _project(monkeypatch)
+    other = await _project(monkeypatch)
+    foreign = await _revision(other, 1, _layered_rows())
+    async with async_session_factory() as s:
+        with pytest.raises(HTTPException) as refused:
+            await get_service().create_session(
+                s, schemas.SessionCreate(project_id=mine, source="design", design_revision_id=foreign)
+            )
+        assert refused.value.status_code == 404
+        sess = MatchSession(project_id=mine, source="design", metadata_={"design_revision_id": str(foreign)})
+        with pytest.raises(DesignPackageMissing):
+            await DesignSourceAdapter(s, sess).iter_elements(project_id=mine)
+
+
+@pytest.mark.asyncio
+async def test_progress_of_a_crashed_submit_is_not_running_forever(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    from app.database import async_session_factory
+    from app.modules.match_elements import design_estimate
+    from app.modules.match_elements import router as router_mod
+    from app.modules.match_elements.models import MatchSession
+    from app.modules.match_elements.service import get_service
+
+    project_id = await _project(monkeypatch)
+    rid = await _revision(project_id, 1, _layered_rows())
+    async with async_session_factory() as s:
+        sess, _ = await design_estimate.prepare(s, project_id, rid, None)
+        design_estimate.mark_pending(sess)
+        await s.commit()
+        sid = sess.id
+    monkeypatch.setattr(get_service(), "_progress", {})
+    monkeypatch.setattr(router_mod, "_assert_session_access", _allow)
+
+    async def _status() -> str:
+        async with async_session_factory() as s:
+            return (await router_mod.auto_estimate_progress(sid, s, str(uuid.uuid4())))["status"]
+
+    assert await _status() == "running"
+    async with async_session_factory() as s:
+        m = await s.get(MatchSession, sid)
+        stale = (datetime.now(UTC) - design_estimate.PENDING_TTL - timedelta(minutes=1)).isoformat()
+        m.metadata_ = {**m.metadata_, "auto_estimate_pending_at": stale}
+        await s.commit()
+    assert await _status() == "idle"
+
+
+@pytest.mark.asyncio
+async def test_a_cancelled_auto_estimate_does_not_stay_running(monkeypatch):
+    from app.database import async_session_factory
+    from app.modules.match_elements import design_estimate, schemas
+    from app.modules.match_elements.service import MatchElementsService, get_service
+
+    project_id = await _project(monkeypatch)
+    rid = await _revision(project_id, 1, _layered_rows())
+    started = asyncio.Event()
+
+    async def _hang(self, *_a, **_k):
+        started.set()
+        await asyncio.sleep(60)
+
+    monkeypatch.setattr(MatchElementsService, "_run_auto_estimate", _hang)
+    async with async_session_factory() as s:
+        sess, _ = await design_estimate.prepare(s, project_id, rid, None)
+        await s.commit()
+        task = asyncio.create_task(get_service().auto_estimate(s, sess.id, schemas.AutoEstimateRequest(), None))
+        await started.wait()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        progress = await get_service().get_auto_estimate_progress(sess.id)
+    assert progress["status"] == "error"
+    assert str(sess.id) not in get_service()._auto_running
