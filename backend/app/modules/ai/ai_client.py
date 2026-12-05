@@ -68,7 +68,7 @@ KIMI_MODEL = "kimi-latest"
 # OpenRouter uses date-less, vendor-prefixed slugs. The dated Anthropic id
 # ("...-20250514") is NOT a valid OpenRouter model - passing it makes even a
 # perfectly valid OpenRouter key fail with HTTP 400 "not a valid model ID".
-OPENROUTER_MODEL = "anthropic/claude-sonnet-4"
+OPENROUTER_MODEL = "anthropic/claude-sonnet-5.5"
 MISTRAL_MODEL = "mistral-large-latest"
 GROQ_MODEL = "llama-3.3-70b-versatile"
 DEEPSEEK_MODEL = "deepseek-chat"
@@ -743,6 +743,7 @@ async def _post_openai_compat(
     tools: list[dict[str, Any]] | None = None,
     base_url: str | None = None,
     timeout: float | None = None,
+    temperature: float | None = None,
 ) -> dict[str, Any]:
     """POST one OpenAI-shaped chat completion and return the parsed body.
 
@@ -761,6 +762,7 @@ async def _post_openai_compat(
             when falsy, which keeps the plain-text request byte-identical.
         base_url: Endpoint override for self-hosted runtimes.
         timeout: Request timeout in seconds.
+        temperature: Sampling temperature; omitted from the payload when None.
 
     Returns:
         The parsed JSON response body.
@@ -793,6 +795,8 @@ async def _post_openai_compat(
     }
     if tools:
         payload["tools"] = tools
+    if temperature is not None:
+        payload["temperature"] = temperature
 
     endpoint = _openai_compat_endpoint(provider, base_url)
     # SSRF guard for self-hosted runtimes: their endpoint is user-supplied, so
@@ -1046,6 +1050,7 @@ async def call_ai(
     model: str | None = None,
     base_url: str | None = None,  # self-hosted endpoint override
     timeout: float | None = None,
+    recover: bool = True,
 ) -> tuple[str, int]:
     """Route an AI call to the correct provider.
 
@@ -1061,6 +1066,8 @@ async def call_ai(
             built-in default model is used.
         base_url: Optional endpoint override for self-hosted backends
             (Ollama/vLLM); takes precedence over the configured URL.
+        recover: Retry a rejected model id with the fallbacks. False for a
+            connection test, which must report on the saved model itself.
 
     Returns:
         Tuple of (response_text, tokens_used).
@@ -1119,7 +1126,7 @@ async def call_ai(
         msg = f"Unknown AI provider: {provider}"
         raise ValueError(msg)
 
-    return await _call_with_model_recovery(provider, _make_call, model, image_base64=image_base64)
+    return await _call_with_model_recovery(provider, _make_call, model, image_base64=image_base64, recover=recover)
 
 
 async def _call_with_model_recovery[T](
@@ -1128,6 +1135,7 @@ async def _call_with_model_recovery[T](
     model: str | None,
     *,
     image_base64: str | None = None,
+    recover: bool = True,
 ) -> T:
     """Run a provider call, self-healing a rejected model id, then map errors.
 
@@ -1187,8 +1195,12 @@ async def _call_with_model_recovery[T](
             "decommissioned",
             "not supported for generatecontent",
             "is not found for api version",
+            "no endpoints found",
         )
-        is_model_error = status_code in (400, 404) and any(k in low for k in model_keywords)
+        # A hosted provider's endpoint is fixed, so its 404 can only mean the model.
+        is_model_error = (status_code == 404 and provider not in SELF_HOSTED_PROVIDERS) or (
+            status_code in (400, 404) and any(k in low for k in model_keywords)
+        )
         if is_model_error:
             # ── Issue #148: self-heal instead of dead-ending the user ───────
             # Providers (notably openrouter.ai) continuously rename/retire
@@ -1196,7 +1208,7 @@ async def _call_with_model_recovery[T](
             # retry with provider-stable fallbacks - OpenRouter's auto-router
             # (``openrouter/auto``) and the shipped default - so the
             # integration is decoupled from any specific model naming.
-            for fb_model in fallback_models_for(provider, effective_model):
+            for fb_model in fallback_models_for(provider, effective_model) if recover else []:
                 try:
                     result = await make_call(fb_model)()
                 except httpx.HTTPStatusError:
@@ -1211,12 +1223,10 @@ async def _call_with_model_recovery[T](
                     fb_model,
                 )
                 return result
+            tried = " and the automatic fallbacks did not succeed" if recover else ""
             msg = (
-                f'The AI model "{effective_model}" was rejected by {provider} '
-                f"(HTTP {status_code}) and the automatic fallbacks did not "
-                f"succeed. Providers rename and retire models over time - open "
-                f"Settings > AI, set the model name to a currently valid "
-                f"{provider} model id, and save. Provider said: {detail[:200]}"
+                f'Model "{effective_model}" is not available at {provider}; set another model name in '
+                f"Settings > AI (HTTP {status_code}{tried}). Provider said: {detail[:200]}"
             )
             raise ValueError(msg) from exc
 
@@ -1308,6 +1318,57 @@ async def call_ai_tools(
         return _call
 
     return await _call_with_model_recovery(provider, _make_call, model)
+
+
+# ── Model lists ──────────────────────────────────────────────────────────────
+
+#: OpenRouter publishes its catalogue without a key.
+OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
+ANTHROPIC_MODELS_URL = "https://api.anthropic.com/v1/models"
+_MODELS_TTL_S = 600.0
+_MODELS_CACHE: dict[tuple[str, str], tuple[float, list[str]]] = {}
+
+
+def _models_url(provider: str) -> str | None:
+    if provider == "openrouter":
+        return OPENROUTER_MODELS_URL
+    if provider == "anthropic":
+        return ANTHROPIC_MODELS_URL
+    if provider in SELF_HOSTED_PROVIDERS:
+        return None  # user-supplied endpoint: not fetched from here
+    config = _OPENAI_COMPAT_CONFIG.get(provider)
+    url = config["url"] if config else ""
+    return url.removesuffix("/chat/completions") + "/models" if url.endswith("/chat/completions") else None
+
+
+async def list_provider_models(provider: str, api_key: str = "", *, timeout: float = 15.0) -> list[str]:
+    """Model ids the provider offers right now, newest catalogue first; [] when it has no list.
+
+    Cached per provider and key fingerprint for a few minutes. The key is sent only to the
+    provider's own fixed endpoint and never logged.
+    """
+    url = _models_url(provider)
+    if url is None:
+        return []
+    cache_key = (provider, str(hash(api_key)) if provider != "openrouter" else "")
+    hit = _MODELS_CACHE.get(cache_key)
+    if hit and hit[0] > time.monotonic():
+        return list(hit[1])
+    headers: dict[str, str] = {}
+    if provider == "anthropic":
+        headers = {"x-api-key": api_key, "anthropic-version": "2023-06-01"}
+    elif provider != "openrouter" and api_key:
+        headers = {"Authorization": f"Bearer {api_key}"}
+    async with httpx.AsyncClient() as client:
+        response = await client.get(url, headers=headers, timeout=timeout)
+        response.raise_for_status()
+        data = response.json()
+    rows = data.get("data") if isinstance(data, dict) else None
+    ids = [str(r["id"]) for r in rows or [] if isinstance(r, dict) and r.get("id")]
+    # Batch variants take minutes to answer; no interactive chat wants them.
+    ids = [i for i in ids if not i.endswith(":batch")]
+    _MODELS_CACHE[cache_key] = (time.monotonic() + _MODELS_TTL_S, ids)
+    return list(ids)
 
 
 # ── JSON extraction ──────────────────────────────────────────────────────────

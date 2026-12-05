@@ -27,7 +27,10 @@ export type AIProvider =
   // OpenAI-compatible endpoints (two local runtimes and a hosted one).
   | 'gigachat' | 'ollama' | 'kimi' | 'vllm';
 
-export type AIConnectionStatus = 'connected' | 'not_configured' | 'error';
+export type AIConnectionStatus = 'connected' | 'configured' | 'not_configured' | 'error';
+
+/** Outcome of the last connection test, kept in the settings metadata until key or model change. */
+export interface AILastTest { provider: string; model: string; ok: boolean; at: string }
 
 /** Whether the assistant offers its tools to a self-hosted endpoint. */
 export type ToolCallingMode = 'auto' | 'on' | 'off';
@@ -125,6 +128,8 @@ export interface AITestResult {
   latency_ms?: number;
   /** Effective model id the test call used (override or built-in default). */
   model?: string;
+  /** What the model answered, trimmed. */
+  reply?: string;
 }
 
 export interface QuickEstimateRequest {
@@ -247,6 +252,12 @@ export const aiApi = {
 
   testConnection: (provider: AIProvider) =>
     apiPost<AITestResult, { provider: AIProvider }>('/v1/ai/settings/test/', { provider }),
+
+  /** Model ids the provider offers now; [] when it publishes none or no key is saved. */
+  listModels: (provider: AIProvider) =>
+    apiGet<{ provider: string; models: string[]; default: string }>(
+      `/v1/ai/settings/models/?provider=${encodeURIComponent(provider)}`,
+    ),
 
   /**
    * Generate a BOQ estimate from a text description.

@@ -107,6 +107,10 @@ from .brief_api import router as brief_extract_router  # noqa: E402
 
 router.include_router(brief_extract_router)
 
+from .ai_chat_api import router as ai_chat_router  # noqa: E402
+
+router.include_router(ai_chat_router)
+
 CODE_TTL = timedelta(minutes=5)
 TOKEN_TTL = timedelta(days=30)
 LOCK_TTL_S = 600

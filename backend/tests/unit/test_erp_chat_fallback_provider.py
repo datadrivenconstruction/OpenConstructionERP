@@ -908,3 +908,22 @@ class TestOpenAIWireParsers:
 
         with pytest.raises(ValueError, match="no choices"):
             service._extract_text(provider, {"choices": []})
+
+
+@pytest.mark.asyncio
+async def test_a_404_names_the_model_not_the_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A retired model id is not a key problem; the text must say which model to replace."""
+    from app.modules.ai.ai_client import default_model_for
+
+    request = httpx.Request("POST", "https://api.cohere.com/v2/chat")
+    boom = httpx.HTTPStatusError("Not Found", request=request, response=httpx.Response(404, request=request))
+
+    chunks, _call_kwargs, persist = await _drive(monkeypatch, provider_error=boom)
+
+    errors = _frames(chunks, "error")
+    assert len(errors) == 1
+    message = errors[0]["message"]
+    assert f'Model "{default_model_for(FALLBACK_PROVIDER)}" is not available at {FALLBACK_PROVIDER}' in message
+    assert "key" not in message.lower()
+    assert len(_frames(chunks, "done")) == 1
+    assert "assistant_text" not in persist

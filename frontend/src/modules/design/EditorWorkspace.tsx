@@ -24,7 +24,7 @@ import { readConsent, type Payload } from './data/webEditor';
 import { currentPayload, forgetPayload, startBackgroundLoad, usePayloadGeneration } from './editorPayload';
 import { busy, fetchLocalWebEditorStatus, WEB_EDITOR_LOCAL_KEY } from './webEditorApi';
 import { statusLine } from './WebEditorPanel';
-import { fetchDraft, fetchRights, makeRevision, readDraftPackage, readRevisionFile, saveDraft, type DesignRights, type DraftView } from './draftApi';
+import { designAiChat, fetchAiChoice, fetchDraft, fetchRights, makeRevision, readDraftPackage, readRevisionFile, saveDraft, type DesignRights, type DraftView } from './draftApi';
 import type { RevisionView } from './data/revisions';
 import { ACTIVE, ModelForm, useModelEditor } from './ModelPanel';
 import { ModelPreview } from './ModelPreview';
@@ -456,15 +456,17 @@ function EditorCanvas({ projectId, payload, locale, mode, rights, starting, onLi
   live.current = { mode, rights, locale, label: tr(t, 'design.editor.title') };
 
   const open = useCallback(async () => {
-    const [project, revisions, doc, aiSettings, mine] = await Promise.all([
+    const [project, revisions, doc, aiSettings, mine, choice] = await Promise.all([
       qc.fetchQuery({ queryKey: ['projects', projectId], queryFn: () => projectsApi.get(projectId) }),
       fetchRevisions(projectId), fetchBrief(projectId), fetchAiSettings(), fetchDraft(projectId),
+      fetchAiChoice().catch(() => null),
     ]);
     const p = project as { id: string; name: string };
     const { mode: md, rights: r, locale: lc } = live.current;
     return openMessage({
       project: { id: p.id ?? projectId, name: p.name ?? '' }, brief: doc, revisions, draft: mine,
       locale: lc, theme: theme(), mode: md, canEdit: !!r?.can_edit, canAccept: !!r?.can_accept, ai: aiConfigured(aiSettings),
+      aiModel: choice?.model_in_use ?? null,
     });
   }, [projectId, qc]);
 
@@ -507,6 +509,7 @@ function EditorCanvas({ projectId, payload, locale, mode, rights, starting, onLi
             ...(o.brief ? { brief: o.brief as unknown as Record<string, unknown> } : {}),
             ...(o.confirmed ? { confirmed: o.confirmed } : {}),
           })),
+          aiChat: (request) => designAiChat(projectId, request),
           readFile: async (path) => {
             if (path === DRAFT_FILE) return readDraftPackage(projectId);
             const tip = chainTip(await fetchRevisions(projectId));

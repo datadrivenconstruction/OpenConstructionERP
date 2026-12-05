@@ -305,10 +305,21 @@ def register(router, can_accept, can_publish, acquire, holds_lock, ingest) -> No
         row = (
             await session.execute(select(DesignAiChoice).where(DesignAiChoice.user_id == principal.user_id))
         ).scalar_one_or_none()
+        from app.modules.ai.ai_client import default_model_for, resolve_anthropic_model
+
+        from .brief_api import resolve_ai
+
+        resolved = await resolve_ai(session, principal.user_id, editor=True)
+        in_use = None
+        if resolved is not None:
+            provider, _key, model = resolved
+            in_use = resolve_anthropic_model(model) if provider == "anthropic" else model or default_model_for(provider)
         return {
             "same_as_erp": row is None,
             "preferred_model": row.preferred_model if row else None,
             "model": row.model if row else None,
+            # Name only, for the editor's chat header; the key never leaves the server.
+            "model_in_use": in_use,
         }
 
     @router.put("/ai-choice")

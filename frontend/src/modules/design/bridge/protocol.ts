@@ -31,14 +31,23 @@ export interface OpenMsg {
   locale: string;
   theme: 'light' | 'dark';
   permissions: { can_edit: boolean; can_accept: boolean };
-  ai: { available: boolean };
+  /** `model` is a display name only: no key or address ever crosses the bridge. */
+  ai: { available: boolean; chat?: boolean; model?: string };
 }
+
+/** Wire of the editor's AI envelopes (host_bridge.rs). */
+export const AI_WIRE = 'ddc-web-bridge/1';
+/** Kinds the editor's host_bridge `error_of` knows; anything else reads as a generic host error. */
+export type AiErrorKind = 'auth' | 'rate_limited' | 'context_too_long' | 'no_tools' | 'blocked' | 'network' | 'http'
+  | 'cancelled';
+export type AiReply = Record<string, unknown> & { bridge: typeof AI_WIRE };
 
 export type EditorMsg =
   | { bridge: 1; type: 'ready'; versions: number[]; editor: { name: string; version: string } }
   | { bridge: 1; type: 'dirty'; dirty: boolean }
   | { bridge: 1; type: 'save'; request_id: string; package: Binary; package_bytes: number; package_sha256: string }
   | { bridge: 1; type: 'ai_request'; request_id: string; action: 'brief_from_text'; text: string }
+  | { bridge: 1; type: 'ai_request'; request_id: string; action: 'chat' | 'models'; request?: Record<string, unknown> }
   | { bridge: 1; type: 'read_file'; request_id: string; path: string }
   | { bridge: 1; type: 'select'; elements: SelectedElement[] };
 
@@ -48,7 +57,8 @@ export type HostMsg =
   | { bridge: 1; type: 'settings'; locale: string; theme: 'light' | 'dark' }
   | { bridge: 1; type: 'save_result'; request_id: string; ok: boolean; draft?: DraftRef; error?: BridgeError }
   | { bridge: 1; type: 'ai_result'; request_id: string; status: 'confirmed' | 'declined' | 'unavailable' | 'failed';
-      brief_version?: number; brief?: Record<string, unknown>; confirmed?: string[]; error?: BridgeError }
+      brief_version?: number; brief?: Record<string, unknown>; confirmed?: string[]; error?: BridgeError;
+      reply?: Record<string, unknown> }
   | { bridge: 1; type: 'file'; request_id: string; ok: boolean; bytes?: Binary; error?: BridgeError }
   | { bridge: 1; type: 'select'; elements: SelectedElement[] };
 
