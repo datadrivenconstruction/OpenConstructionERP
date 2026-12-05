@@ -232,3 +232,39 @@ async def _prepare_status(project_id, rid):
         except HTTPException as exc:
             return exc.status_code, exc.detail
         return 200, None
+
+
+@pytest.mark.asyncio
+async def test_a_dead_job_is_not_estimating_forever(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    from app.core.job_run import JobRun
+    from app.database import async_session_factory
+    from app.modules.match_elements import design_estimate
+    from app.modules.match_elements import router as me_router
+    from app.modules.match_elements.service import get_service
+
+    async def _allowed(*a, **k):
+        return None
+
+    monkeypatch.setattr(me_router, "_assert_session_access", _allowed)
+    project_id = await _project(monkeypatch)
+    rid = await _revision(project_id, 1, _layered_rows())
+    sid = await _prepare(project_id, rid)
+    job_id = await _set_job(sid, "started")
+    async with async_session_factory() as s:
+        live = await me_router.auto_estimate_progress(sid, s, str(uuid.uuid4()))
+        assert live["status"] == "running"
+        job = await s.get(JobRun, uuid.UUID(job_id))
+        job.updated_at = datetime.now(UTC) - design_estimate.JOB_STALE_AFTER - timedelta(minutes=1)
+        await s.commit()
+    async with async_session_factory() as s:
+        dead = await me_router.auto_estimate_progress(sid, s, str(uuid.uuid4()))
+        assert dead["status"] == "error" and dead["stage"] == "stale"
+        # and a new estimate may start
+        await design_estimate.prepare(s, project_id, rid, None)
+
+    # In-process: a run that vanished without writing its outcome.
+    svc = get_service()
+    svc._write_auto_progress(sid, status="running", stage="match")
+    assert (await svc.get_auto_estimate_progress(sid))["status"] == "error"

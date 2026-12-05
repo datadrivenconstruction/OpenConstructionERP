@@ -37,6 +37,8 @@ ACTIVE_JOB_STATUSES = frozenset({"pending", "started", "retry", "running"})
 PENDING = "pending"
 # A placeholder older than this is a crashed submit, not a run.
 PENDING_TTL = timedelta(minutes=10)
+# An active job row untouched for this long belongs to a worker that died.
+JOB_STALE_AFTER = timedelta(hours=1)
 
 
 def _dec(v: Any) -> Decimal | None:
@@ -102,7 +104,17 @@ async def running_job_id(db: AsyncSession, sess: MatchSession) -> str | None:
         job = await db.get(JobRun, uuid.UUID(str(job_id)))
     except ValueError:
         return None
-    return str(job_id) if job is not None and job.status in ACTIVE_JOB_STATUSES else None
+    active = job is not None and job.status in ACTIVE_JOB_STATUSES and not job_is_stale(job)
+    return str(job_id) if active else None
+
+
+def job_is_stale(job) -> bool:
+    seen = job.updated_at or job.started_at or job.created_at
+    if seen is None:
+        return False
+    if seen.tzinfo is None:
+        seen = seen.replace(tzinfo=UTC)
+    return datetime.now(UTC) - seen > JOB_STALE_AFTER
 
 
 def mark_pending(sess: MatchSession) -> None:
