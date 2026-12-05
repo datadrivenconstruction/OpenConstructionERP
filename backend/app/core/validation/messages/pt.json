@@ -3156,5 +3156,10 @@
       "fail": "O contêiner {name} tem o código de originador {originator}, mas pertence à organização {org_code}.",
       "suggestion": "Defina o campo originador com o código da organização proprietária ou mova o contêiner para a organização correta."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "O assistente de IA não está disponível: este servidor ERP não tem nenhuma chave de IA configurada. Peça ao administrador do ERP para adicionar uma ou adicione a sua própria chave em Definições > IA.",
+    "rate_limited": "Enviou demasiados pedidos de IA num curto espaço de tempo. Aguarde cerca de um minuto e tente novamente.",
+    "provider_limit": "O serviço de IA atingiu o seu limite de utilização por agora. Tente novamente dentro de alguns minutos; se continuar a acontecer, informe o administrador do ERP."
   }
 }

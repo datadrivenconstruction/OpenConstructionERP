@@ -3156,5 +3156,10 @@
       "fail": "Container {name} có mã người tạo {originator} nhưng thuộc tổ chức {org_code}.",
       "suggestion": "Đặt trường người tạo thành mã của tổ chức sở hữu hoặc chuyển container sang đúng tổ chức."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "Trợ lý AI không khả dụng: máy chủ ERP này chưa được cấu hình khóa AI. Hãy nhờ quản trị viên ERP thêm khóa, hoặc thêm khóa của riêng bạn trong Cài đặt > AI.",
+    "rate_limited": "Bạn đã gửi quá nhiều yêu cầu AI trong thời gian ngắn. Hãy đợi khoảng một phút rồi thử lại.",
+    "provider_limit": "Dịch vụ AI tạm thời đã đạt giới hạn sử dụng. Hãy thử lại sau vài phút; nếu vẫn tiếp diễn, hãy báo cho quản trị viên ERP."
   }
 }

@@ -3156,5 +3156,10 @@
       "fail": "Konteineril {name} on algataja kood {originator}, kuid see kuulub organisatsioonile {org_code}.",
       "suggestion": "Määrake algataja väljale omanikuorganisatsiooni kood või teisaldage konteiner õigesse organisatsiooni."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "Tehisintellekti assistent pole saadaval: selles ERP-serveris pole AI-võtit seadistatud. Palu ERP-administraatoril see lisada või lisa oma võti jaotises Seaded > AI.",
+    "rate_limited": "Saatsid lühikese aja jooksul liiga palju AI-päringuid. Oota umbes minut ja proovi uuesti.",
+    "provider_limit": "AI-teenus on praegu jõudnud oma kasutuspiirini. Proovi mõne minuti pärast uuesti; kui see kordub, teavita ERP-administraatorit."
   }
 }

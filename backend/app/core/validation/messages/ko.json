@@ -3156,5 +3156,10 @@
       "fail": "컨테이너 {name}의 originator 코드는 {originator}이지만 소유 조직은 {org_code}입니다.",
       "suggestion": "originator 필드를 소유 조직의 코드로 설정하거나 컨테이너를 올바른 조직으로 옮기세요."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "AI 도우미를 사용할 수 없습니다. 이 ERP 서버에 AI 키가 설정되어 있지 않습니다. ERP 관리자에게 키 추가를 요청하거나 설정 > AI에서 직접 키를 추가하세요.",
+    "rate_limited": "짧은 시간에 너무 많은 AI 요청을 보냈습니다. 1분 정도 기다린 후 다시 시도하세요.",
+    "provider_limit": "AI 서비스가 현재 사용 한도에 도달했습니다. 몇 분 후에 다시 시도하세요. 계속 발생하면 ERP 관리자에게 알려 주세요."
   }
 }

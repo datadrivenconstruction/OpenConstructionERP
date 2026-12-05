@@ -3156,5 +3156,10 @@
       "fail": "Säiliön {name} lähdekoodi on {originator}, mutta se kuuluu organisaatiolle {org_code}.",
       "suggestion": "Aseta lähdekenttään omistavan organisaation koodi tai siirrä säiliö oikeaan organisaatioon."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "Tekoälyavustaja ei ole käytettävissä: tälle ERP-palvelimelle ei ole määritetty tekoälyavainta. Pyydä ERP-ylläpitäjää lisäämään avain tai lisää oma avaimesi kohdassa Asetukset > Tekoäly.",
+    "rate_limited": "Olet lähettänyt liian monta tekoälypyyntöä lyhyessä ajassa. Odota noin minuutti ja yritä uudelleen.",
+    "provider_limit": "Tekoälypalvelu on toistaiseksi saavuttanut käyttörajansa. Yritä uudelleen muutaman minuutin kuluttua; jos tämä toistuu, ilmoita ERP-ylläpitäjälle."
   }
 }

@@ -3156,5 +3156,10 @@
       "fail": "{document} cesse de s'appliquer le {end}, avant son entrée en vigueur le {start}.",
       "suggestion": "Corrigez les dates d'application du document."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "L'assistant IA n'est pas disponible : aucune clé IA n'est configurée sur ce serveur ERP. Demandez à votre administrateur ERP d'en ajouter une, ou ajoutez votre propre clé dans Paramètres > IA.",
+    "rate_limited": "Vous avez envoyé trop de requêtes IA en peu de temps. Patientez environ une minute puis réessayez.",
+    "provider_limit": "Le service IA a atteint sa limite d'utilisation pour le moment. Réessayez dans quelques minutes ; si cela se reproduit, prévenez votre administrateur ERP."
   }
 }
