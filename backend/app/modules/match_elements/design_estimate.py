@@ -13,6 +13,8 @@ re-matches survive. Large revisions run auto-estimate on the job queue.
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import logging
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -39,6 +41,8 @@ PENDING = "pending"
 PENDING_TTL = timedelta(minutes=10)
 # An active job row untouched for this long belongs to a worker that died.
 JOB_STALE_AFTER = timedelta(hours=1)
+# The running handler touches its job row this often so a long run is never stale.
+JOB_HEARTBEAT_EVERY = 60.0
 
 
 def _dec(v: Any) -> Decimal | None:
@@ -258,12 +262,31 @@ async def prepare(
     return sess, stats
 
 
+async def _heartbeat(job_id: str) -> None:
+    from sqlalchemy import update
+
+    from app.core.job_run import JobRun
+    from app.database import async_session_factory
+
+    while True:
+        await asyncio.sleep(JOB_HEARTBEAT_EVERY)
+        try:
+            async with async_session_factory() as db:
+                await db.execute(
+                    update(JobRun).where(JobRun.id == uuid.UUID(job_id)).values(updated_at=datetime.now(UTC))
+                )
+                await db.commit()
+        except Exception:
+            logger.warning("design estimate heartbeat failed", exc_info=True)
+
+
 async def run_job(
     session_id: uuid.UUID, user_id: uuid.UUID | None, request: dict[str, Any], job_id: str | None = None
 ) -> dict[str, Any]:
     from app.database import async_session_factory
     from app.modules.match_elements.service import get_service
 
+    beat = asyncio.create_task(_heartbeat(job_id)) if job_id else None
     try:
         async with async_session_factory() as db:
             out = await get_service().auto_estimate(
@@ -271,6 +294,10 @@ async def run_job(
             )  # fmt: skip
             await db.commit()
     finally:
+        if beat is not None:
+            beat.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await beat
         if job_id:
             async with async_session_factory() as db:
                 sess = await db.get(MatchSession, session_id)

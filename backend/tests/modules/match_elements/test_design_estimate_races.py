@@ -288,3 +288,35 @@ async def test_an_estimate_does_not_lock_the_project_for_writes(monkeypatch):
             await other.execute(update(Project).where(Project.id == project_id).values(description="edited"))
             await other.commit()
         await running.commit()
+
+
+@pytest.mark.asyncio
+async def test_a_running_estimate_heartbeats_its_job_row(monkeypatch):
+    import asyncio
+    from datetime import UTC, datetime, timedelta
+
+    from app.core.job_run import JobRun
+    from app.database import async_session_factory
+    from app.modules.match_elements import design_estimate
+    from app.modules.match_elements.service import get_service
+
+    project_id = await _project(monkeypatch)
+    rid = await _revision(project_id, 1, _layered_rows())
+    sid = await _prepare(project_id, rid)
+    job_id = await _set_job(sid, "started")
+    old = datetime.now(UTC) - design_estimate.JOB_STALE_AFTER - timedelta(minutes=5)
+    async with async_session_factory() as s:
+        (await s.get(JobRun, uuid.UUID(job_id))).updated_at = old
+        await s.commit()
+
+    async def _slow(*a, **k):
+        await asyncio.sleep(0.3)
+        raise RuntimeError("stop")
+
+    monkeypatch.setattr(design_estimate, "JOB_HEARTBEAT_EVERY", 0.05)
+    monkeypatch.setattr(get_service(), "auto_estimate", _slow)
+    with pytest.raises(RuntimeError):
+        await design_estimate.run_job(sid, None, {}, job_id)
+    async with async_session_factory() as s:
+        job = await s.get(JobRun, uuid.UUID(job_id))
+        assert not design_estimate.job_is_stale(job)
