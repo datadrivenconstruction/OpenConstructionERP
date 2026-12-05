@@ -419,6 +419,12 @@ async def ai_chat(
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, f"expected a {BRIDGE} envelope with op chat or models"
         )
+    limit = envelope.get("max_output_tokens")
+    if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or limit < 1):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"max_output_tokens must be a whole number from 1 to {MAX_OUTPUT_TOKENS} (larger values are capped)",
+        )
 
     from .brief_api import resolve_ai
 

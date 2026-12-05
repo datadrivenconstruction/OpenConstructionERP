@@ -189,3 +189,17 @@ async def test_malformed_envelopes_are_422(client, provider):
         )
         assert r.status_code == 422
     assert provider == []
+
+
+async def test_an_invalid_token_limit_is_422_not_500(client, provider):
+    uid, h = await make_user(client)
+    pid = await make_project(uid)
+    await _with_key(uid)
+    for bad in ("lots", 0, -5, 1.5, True, {"n": 1}):
+        r = await client.post(f"{BASE}/projects/{pid}/ai/chat", headers=h, json={**ENVELOPE, "max_output_tokens": bad})
+        assert r.status_code == 422, bad
+        assert "max_output_tokens" in r.text
+    assert provider == []
+    big = {**ENVELOPE, "max_output_tokens": 10**9}
+    assert (await client.post(f"{BASE}/projects/{pid}/ai/chat", headers=h, json=big)).status_code == 200
+    assert json.loads(provider[-1].content)["max_tokens"] == 32_000
