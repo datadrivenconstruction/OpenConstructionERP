@@ -382,11 +382,7 @@ def _score_lexical(
         # because codes are sparse signal.
         code_ratio = float(fuzz.token_set_ratio(q, _fuzzy_form(item.code or ""))) * 0.6
         raw = max(best, code_ratio) / 100.0  # Normalize 0..1.
-        if (
-            q_words
-            and not any(_shares_word(q_words, d) for d in descs)
-            and not _shares_word(q_words, item.code or "")
-        ):
+        if q_words and not any(_shares_word(q_words, d) for d in descs) and not _shares_word(q_words, item.code or ""):
             raw *= _NO_WHOLE_WORD_FACTOR
 
         bonus = 0.0
