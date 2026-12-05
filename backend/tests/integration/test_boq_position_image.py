@@ -168,7 +168,7 @@ async def test_outsider_blocked(client, owner, outsider, bill):
 
 
 @pytest.mark.asyncio
-async def test_locked_bill_and_sections_refuse(client, owner, bill):
+async def test_sections_carry_images_and_locked_bill_refuses(client, owner, bill):
     h = owner["headers"]
     sec = await client.post(
         f"/api/v1/boq/boqs/{bill['boq']}/positions/",
@@ -183,7 +183,7 @@ async def test_locked_bill_and_sections_refuse(client, owner, bill):
         headers=h,
     )
     assert sec.status_code == 201, sec.text
-    assert (await _upload(client, h, sec.json()["id"], _img())).status_code == 422
+    assert (await _upload(client, h, sec.json()["id"], _img())).status_code == 200
     lock = await client.post(f"/api/v1/boq/boqs/{bill['boq']}/lock/", headers=h)
     assert lock.status_code == 200, lock.text
     assert (await _upload(client, h, bill["pos"], _img())).status_code == 409
@@ -302,7 +302,7 @@ async def test_select_existing_project_photo(client, owner, bill):
 
 
 @pytest.mark.asyncio
-async def test_create_and_bulk_create_refuse_image_on_section(client, owner, bill):
+async def test_create_and_bulk_create_accept_image_on_section(client, owner, bill):
     h = owner["headers"]
     ref = (await client.post(f"/api/v1/boq/boqs/{bill['boq']}/images/", files=_file(_img()), headers=h)).json()[
         "image_document_id"
@@ -313,10 +313,11 @@ async def test_create_and_bulk_create_refuse_image_on_section(client, owner, bil
         json={"boq_id": bill["boq"], **section, "image_document_id": ref},
         headers=h,
     )
-    assert r.status_code == 422, r.text
+    assert r.status_code == 201, r.text
+    assert r.json()["image_document_id"] == ref
     r = await client.post(
         f"/api/v1/boq/boqs/{bill['boq']}/positions/bulk/",
-        json={"items": [{**section, "image_document_id": ref}]},
+        json={"items": [{**section, "ordinal": "S2", "image_document_id": ref}]},
         headers=h,
     )
-    assert r.status_code in (422, 400), r.text
+    assert r.status_code in (200, 201), r.text

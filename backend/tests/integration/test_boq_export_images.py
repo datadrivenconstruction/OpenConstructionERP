@@ -171,3 +171,76 @@ async def test_offer_pdf_option_and_frozen_image(client, headers):
     async with async_session_factory() as s:
         lines = (await s.execute(select(Offer.lines).where(Offer.id == uuid.UUID(oid)))).scalar_one()
     assert next(ln["image_document_id"] for ln in lines if ln.get("kind") == "item") == frozen
+
+
+async def _group_bill(client, headers):
+    """A section with an image holding one line without and one line with its own image."""
+    pid = await _create_project(client, headers)
+    boq = await _create_boq(client, headers, pid)
+    sec = await client.post(
+        f"{B}/boqs/{boq}/positions/",
+        json={"boq_id": boq, "ordinal": "01", "description": "Walls", "unit": "section", "quantity": 0, "unit_rate": 0},
+        headers=headers,
+    )
+    assert sec.status_code == 201, sec.text
+    sid = sec.json()["id"]
+    r = await client.post(
+        f"{B}/positions/{sid}/image/", files={"file": ("g.png", _png((0, 90, 200)), "image/png")}, headers=headers
+    )
+    assert r.status_code == 200, r.text
+    group_ref = r.json()["image_document_id"]
+    lines = []
+    for ordinal in ("01.0010", "01.0020"):
+        p = await client.post(
+            f"{B}/boqs/{boq}/positions/",
+            json={
+                "boq_id": boq,
+                "parent_id": sid,
+                "ordinal": ordinal,
+                "description": "Wall",
+                "unit": "m2",
+                "quantity": 5,
+                "unit_rate": 10,
+            },
+            headers=headers,
+        )
+        assert p.status_code == 201, p.text
+        lines.append(p.json()["id"])
+    own = await client.post(
+        f"{B}/positions/{lines[1]}/image/", files={"file": ("o.png", _png((10, 200, 10)), "image/png")}, headers=headers
+    )
+    assert own.status_code == 200, own.text
+    return boq, group_ref, own.json()["image_document_id"], lines
+
+
+@pytest.mark.asyncio
+async def test_csv_reference_inherits_group_image_unless_disabled(client, headers):
+    boq, group_ref, own_ref, _ = await _group_bill(client, headers)
+    on = (await client.get(f"{B}/boqs/{boq}/export/csv/?include_image_reference=true", headers=headers)).text
+    off = (
+        await client.get(
+            f"{B}/boqs/{boq}/export/csv/?include_image_reference=true&use_group_image=false", headers=headers
+        )
+    ).text
+    assert on.count(group_ref) == 1 and own_ref in on
+    assert group_ref not in off and own_ref in off
+
+
+@pytest.mark.asyncio
+async def test_xlsx_and_pdf_use_group_image_by_default(client, headers):
+    boq, *_ = await _group_bill(client, headers)
+    on = await client.get(f"{B}/boqs/{boq}/export/excel/", headers=headers)
+    off = await client.get(f"{B}/boqs/{boq}/export/excel/?use_group_image=false", headers=headers)
+    assert on.status_code == 200 and off.status_code == 200
+    on_sheet = zipfile.ZipFile(io.BytesIO(on.content))
+    off_sheet = zipfile.ZipFile(io.BytesIO(off.content))
+    drawing = [n for n in on_sheet.namelist() if n.startswith("xl/drawings/") and n.endswith(".xml")]
+    assert drawing
+    pics = lambda z: sum(
+        z.read(n).count(b"<xdr:pic>") for n in z.namelist() if n.startswith("xl/drawings/") and n.endswith(".xml")
+    )  # noqa: E731
+    assert pics(on_sheet) == 2 and pics(off_sheet) == 1
+    pdf_on = await client.get(f"{B}/boqs/{boq}/export/pdf/", headers=headers)
+    pdf_off = await client.get(f"{B}/boqs/{boq}/export/pdf/?use_group_image=false", headers=headers)
+    assert pdf_on.status_code == 200 and _has_image(pdf_on.content)
+    assert len(pdf_on.content) > len(pdf_off.content)

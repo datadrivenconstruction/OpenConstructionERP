@@ -1064,9 +1064,9 @@ _TOTAL_ROW_KINDS = frozenset({"subtotal", "total_line", "markup", "grand_total",
 THUMB_MAX = 14 * mm
 
 
-def position_thumbnail(blobs: Mapping[Any, Any] | None, pos: Any) -> Any:
-    """A reportlab Image of the position's picture fitted into a 14 mm box, or ``None``."""
-    doc_id = getattr(pos, "image_document_id", None)
+def position_thumbnail(blobs: Mapping[Any, Any] | None, pos: Any, fallback: Mapping[Any, Any] | None = None) -> Any:
+    """A reportlab Image of the position's picture (or its group's, via ``fallback``) in a 14 mm box, or ``None``."""
+    doc_id = getattr(pos, "image_document_id", None) or (fallback or {}).get(getattr(pos, "id", None))
     blob = blobs.get(doc_id) if blobs and doc_id else None
     if blob is None:
         return None
@@ -1100,6 +1100,7 @@ def _build_boq_table(
     page_marks: dict[str, int] | None = None,
     hidden_columns: list[str] | None = None,
     image_blobs: Mapping[Any, Any] | None = None,
+    image_fallback: Mapping[Any, Any] | None = None,
 ) -> list[Any]:
     """Build the BOQ table flowables (sections, positions, totals).
 
@@ -1186,7 +1187,7 @@ def _build_boq_table(
             # Source drawing and revision the quantity was taken from.
             parts = desc_cell if isinstance(desc_cell, list) else [desc_cell]
             desc_cell = [*parts, _safe_para(f"{lb.get('drawing', 'Drawing')}: {drawing_text}", styles["resource_cell"])]
-        thumb = position_thumbnail(image_blobs, pos)
+        thumb = position_thumbnail(image_blobs, pos, image_fallback)
         if thumb is not None:
             parts = desc_cell if isinstance(desc_cell, list) else [desc_cell]
             desc_cell = [*parts, Spacer(1, 1 * mm), thumb]
@@ -1736,11 +1737,13 @@ def generate_boq_pdf(
     include_resources: bool = False,
     details: PdfDetails | None = None,
     image_blobs: Mapping[Any, Any] | None = None,
+    image_fallback: Mapping[Any, Any] | None = None,
 ) -> bytes:
     """Generate a professional PDF cost estimate report.
 
     ``image_blobs`` maps a position's ``image_document_id`` to its thumbnail
     (``position_images.ImageBlob``); lines whose image is absent print without one.
+    ``image_fallback`` maps a line without its own image to its group's image id.
 
     Args:
         boq_data: BOQWithSections schema instance with sections, positions,
@@ -1896,6 +1899,7 @@ def generate_boq_pdf(
                 page_marks=page_marks,
                 hidden_columns=details.hidden_columns if details else None,
                 image_blobs=image_blobs,
+                image_fallback=image_fallback,
             )
         )
         # The cost summary page: each section's subtotal on one page, then the

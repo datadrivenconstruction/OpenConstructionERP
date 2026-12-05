@@ -52,7 +52,7 @@ _CLASS = re.compile(r"^class (\w+)\(", re.M)
 # Keyed by owning class so that a module holding two of them stays legible and
 # so the pin does not churn every time a line moves.
 UNCONSTRAINED_DOCUMENT_REFERENCES: dict[str, tuple[str, ...]] = {
-    "boq": ("BOQExchangeSource.document_id",),
+    "boq": ("BOQExchangeSource.document_id", "Position.image_document_id"),
     "cde": ("DocumentRevision.document_id",),
     "central_purchasing": ("AwardSplit.document_id",),
     "closeout": ("CloseoutBinding.document_id", "CloseoutDossier.document_id"),

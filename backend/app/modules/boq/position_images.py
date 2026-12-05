@@ -211,3 +211,68 @@ async def load_blobs(session: AsyncSession, document_ids: set[uuid.UUID], *, thu
         if blob is not None:
             out[doc.id] = blob
     return out
+
+
+@dataclass(frozen=True)
+class ImageRow:
+    id: uuid.UUID
+    parent_id: uuid.UUID | None
+    image_document_id: uuid.UUID | None
+    is_section: bool
+
+
+def group_image_fallback(rows: list[ImageRow]) -> dict[uuid.UUID, uuid.UUID]:
+    """Position id -> image of its nearest ancestor section, for lines without their own image.
+
+    Sections and lines that carry an image are absent: their own image always wins.
+    """
+    by_id = {r.id: r for r in rows}
+    out: dict[uuid.UUID, uuid.UUID] = {}
+    for row in rows:
+        if row.is_section or row.image_document_id is not None:
+            continue
+        seen: set[uuid.UUID] = set()
+        parent = by_id.get(row.parent_id) if row.parent_id else None
+        while parent is not None and parent.id not in seen:
+            seen.add(parent.id)
+            if parent.is_section and parent.image_document_id is not None:
+                out[row.id] = parent.image_document_id
+                break
+            parent = by_id.get(parent.parent_id) if parent.parent_id else None
+    return out
+
+
+async def load_group_fallback(session: AsyncSession, boq_id: uuid.UUID) -> dict[uuid.UUID, uuid.UUID]:
+    """:func:`group_image_fallback` over every row of the bill, read in one query."""
+    from app.modules.boq.models import Position
+    from app.modules.boq.service import SECTION_UNITS, _to_decimal
+
+    cols = (
+        Position.id,
+        Position.parent_id,
+        Position.image_document_id,
+        Position.unit,
+        Position.quantity,
+        Position.unit_rate,
+    )
+    result = await session.execute(select(*cols).where(Position.boq_id == boq_id))
+    rows = [
+        ImageRow(
+            r.id,
+            r.parent_id,
+            r.image_document_id,
+            (r.unit or "").strip().lower() in SECTION_UNITS
+            and _to_decimal(r.quantity) == 0
+            and _to_decimal(r.unit_rate) == 0,
+        )
+        for r in result
+    ]
+    return group_image_fallback(rows)
+
+
+def image_id_of(pos, fallback: dict | None):
+    """The image a line exports with: its own, else its group's when ``fallback`` carries one."""
+    own = getattr(pos, "image_document_id", None)
+    if own or not fallback:
+        return own
+    return fallback.get(getattr(pos, "id", None))

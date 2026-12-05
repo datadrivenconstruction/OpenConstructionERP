@@ -132,10 +132,6 @@ async def upload_position_image(
     service = _service(session)
     position = await _position(service, session, position_id, user_id, payload)
     await service._ensure_boq_writable(position.boq_id)
-    from app.modules.boq.service import _is_section
-
-    if _is_section(position):
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Sections cannot carry an image.")
     doc = await _upload(session, service, position.boq_id, user_id, file)
     return await _apply(service, position, user_id, doc.id, version, "position_image_set")
 

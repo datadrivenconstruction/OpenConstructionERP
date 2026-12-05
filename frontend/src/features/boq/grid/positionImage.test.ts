@@ -65,19 +65,26 @@ describe('image validation', () => {
 });
 
 describe('export image params', () => {
-  const on = { includeImages: true, includeImageReference: false };
-  it('sends include_images for PDF, Excel and GAEB only', () => {
-    for (const f of ['pdf', 'excel', 'gaeb', 'gaeb_x84']) expect(imageExportParams(f, on)).toEqual({ include_images: 'true' });
-    expect(imageExportParams('pdf', { ...on, includeImages: false })).toEqual({ include_images: 'false' });
+  const on = { includeImages: true, includeImageReference: false, useGroupImage: true };
+  it('sends include_images for PDF, Excel and GAEB, the group option for PDF and Excel', () => {
+    for (const f of ['pdf', 'excel']) expect(imageExportParams(f, on)).toEqual({ include_images: 'true', use_group_image: 'true' });
+    for (const f of ['gaeb', 'gaeb_x84']) expect(imageExportParams(f, on)).toEqual({ include_images: 'true' });
+    expect(imageExportParams('pdf', { ...on, includeImages: false, useGroupImage: false })).toEqual({
+      include_images: 'false',
+      use_group_image: 'false',
+    });
     expect(imageExportParams('bc3', on)).toEqual({});
   });
 
   it('sends the CSV reference only when asked', () => {
     expect(imageExportParams('csv', on)).toEqual({});
-    expect(imageExportParams('csv', { ...on, includeImageReference: true })).toEqual({ include_image_reference: 'true' });
+    expect(imageExportParams('csv', { ...on, includeImageReference: true })).toEqual({
+      include_image_reference: 'true',
+      use_group_image: 'true',
+    });
   });
 
-  it('defaults to images on, reference off', () => {
+  it('defaults to images on, reference off, group image on', () => {
     expect(exportImagePref.read()).toEqual(on);
   });
 });

@@ -108,6 +108,8 @@ import { countComments } from './CommentDrawer';
 import { CostAllocationCellRenderer } from './grid/CostAllocationCell';
 import { DrawingRefCellRenderer } from './grid/DrawingRefCell';
 import { PositionImageCellRenderer } from './grid/PositionImageCell';
+import { groupImageDisplayPref } from './ExportImageOptions';
+import { groupImageMap } from './positionVisual';
 import {
   convertToBase,
   densityRowHeight,
@@ -1490,6 +1492,9 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
     [positions, boqQuantityLinks],
   );
 
+  const showGroupImages = groupImageDisplayPref.use();
+  const groupImages = useMemo(() => groupImageMap(positions), [positions]);
+
   const gridContext = useMemo(
     () => ({
       currencySymbol,
@@ -1515,6 +1520,8 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
       onCompareDrawingRef,
       onOpenDrawingRefs,
       onPositionImageChanged,
+      groupImages,
+      showGroupImages,
       locale,
       fmt,
       t,
@@ -1616,7 +1623,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
      onDeletePosition, onSaveToDatabase, onAddComment,
      onDuplicatePosition, showContextMenu, anomalyMap, onApplyAnomalySuggestion, bimModelId,
      onUpdatePosition, onHighlightBIMElements, onLinkFromModel, onDeleteSection, onReorderSections, onFormulaApplied,
-     positions, boqVariablesMap, customColumns, showResourceSplit, showResourceSplitPill, showCostAllocation, costAllocations, onOpenCostAllocation, drawingRefs, onOpenDrawingRef, onCompareDrawingRef, onOpenDrawingRefs, onPositionImageChanged, renderInlineCopilot, displayQuantity,
+     positions, boqVariablesMap, customColumns, showResourceSplit, showResourceSplitPill, showCostAllocation, costAllocations, onOpenCostAllocation, drawingRefs, onOpenDrawingRef, onCompareDrawingRef, onOpenDrawingRefs, onPositionImageChanged, groupImages, showGroupImages, renderInlineCopilot, displayQuantity,
      sectionTotalBasis, variationTraces, variationUntracedBadge, readOnly, canDelete, addToast, projectId, unitsSystem,
      gridBoqId, quantityLinksByPosition, quantityLinkWarnings],
   );

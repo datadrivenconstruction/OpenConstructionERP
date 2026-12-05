@@ -139,6 +139,7 @@ from app.modules.boq.importers.excel import (
 from app.modules.boq.markup_templates import DEFAULT_MARKUP_TEMPLATES
 from app.modules.boq.pdf_details_router import pdf_details_router
 from app.modules.boq.position_image_router import position_image_router
+from app.modules.boq.position_images import image_id_of
 from app.modules.boq.resource_review_router import resource_review_router
 from app.modules.boq.roundtrip import (
     EXPORT_META_SHEET,
@@ -5055,7 +5056,14 @@ class _ExtraColumnWriter:
         self._writer.writerow(row if len(row) > 14 else [*row, ""])
 
 
-def _render_boq_csv(structured: Any, base_ccy: str, fx_map: Mapping[str, Any], *, image_reference: bool = False) -> str:
+def _render_boq_csv(
+    structured: Any,
+    base_ccy: str,
+    fx_map: Mapping[str, Any],
+    *,
+    image_reference: bool = False,
+    image_fallback: Mapping[Any, Any] | None = None,
+) -> str:
     """Write the CSV export of a bill already read from the database.
 
     Pure: it touches no session and loads nothing, so the route can run it in a
@@ -5122,7 +5130,7 @@ def _render_boq_csv(structured: Any, base_ccy: str, fx_map: Mapping[str, Any], *
             neutralise_formula(getattr(pos, "wbs_code", "") or getattr(pos, "wbs_id", "") or ""),
             neutralise_formula(",".join(str(x) for x in cad_ids) if isinstance(cad_ids, list) else ""),
             neutralise_formula(_json.dumps(metadata_, ensure_ascii=False) if metadata_ else ""),
-            *([str(getattr(pos, "image_document_id", None) or "")] if image_reference else []),
+            *([str(image_id_of(pos, image_fallback) or "")] if image_reference else []),
         ]
 
     # Section positions
@@ -5312,6 +5320,9 @@ async def export_boq_csv(
         False,
         description="Append an 'Image Reference' column with each position's image document id (no image bytes).",
     ),
+    use_group_image: bool = Query(
+        True, description="A line without its own image uses the image of its nearest section that has one."
+    ),
 ) -> StreamingResponse:
     """Export BOQ positions as a CSV file.
 
@@ -5323,7 +5334,10 @@ async def export_boq_csv(
     # IDOR guard: every BOQ read endpoint scopes to project owner/member;
     # exports must do the same before fetching any priced data.
     await _verify_boq_owner(session, boq_id, _user_id, payload)
-    built = await _build_csv_export(service, boq_id, embed_markups, image_reference=include_image_reference)
+    fallback = await _group_fallback(session, boq_id, include_image_reference and use_group_image)
+    built = await _build_csv_export(
+        service, boq_id, embed_markups, image_reference=include_image_reference, image_fallback=fallback
+    )
     return await _export_response(session, service, boq_id, built, _user_id)
 
 
@@ -5344,7 +5358,12 @@ class _BuiltExport:
 
 
 async def _build_csv_export(
-    service: BOQService, boq_id: uuid.UUID, embed_markups: bool | None, *, image_reference: bool = False
+    service: BOQService,
+    boq_id: uuid.UUID,
+    embed_markups: bool | None,
+    *,
+    image_reference: bool = False,
+    image_fallback: Mapping[Any, Any] | None = None,
 ) -> _BuiltExport:
     """The CSV export of a bill, built in memory (route and fidelity check share it)."""
     # Use structured data to include markups in the grand total
@@ -5357,7 +5376,9 @@ async def _build_csv_export(
     # Writing the file walks every line of the bill and is pure CPU, so it runs in
     # a worker thread: on the event loop a large bill would hold up every other
     # request of the install until the last row is written.
-    content = await asyncio.to_thread(_render_boq_csv, structured, base_ccy, fx_map, image_reference=image_reference)
+    content = await asyncio.to_thread(
+        _render_boq_csv, structured, base_ccy, fx_map, image_reference=image_reference, image_fallback=image_fallback
+    )
     return _BuiltExport(
         content=content.encode("utf-8"),
         filename=f"{structured.name}.csv",
@@ -5467,11 +5488,20 @@ def _flat_positions(boq_data: Any) -> list[Any]:
     return [*boq_data.positions, *(p for sec in boq_data.sections for p in sec.positions)]
 
 
-async def _position_image_blobs(session: Any, positions: Any) -> dict[Any, Any]:
+async def _group_fallback(session: Any, boq_id: uuid.UUID, enabled: bool) -> dict[Any, Any]:
+    """Line id -> group image id for lines without their own image; empty when the option is off."""
+    from app.modules.boq.position_images import load_group_fallback
+
+    return await load_group_fallback(session, boq_id) if enabled else {}
+
+
+async def _position_image_blobs(
+    session: Any, positions: Any, fallback: Mapping[Any, Any] | None = None
+) -> dict[Any, Any]:
     """Thumbnails of the pictures of ``positions`` (one query); missing ones are absent."""
     from app.modules.boq import position_images
 
-    ids = {p.image_document_id for p in positions if getattr(p, "image_document_id", None)}
+    ids = {i for p in positions if (i := image_id_of(p, fallback))}
     return await position_images.load_blobs(session, ids, thumb=True)
 
 
@@ -5509,6 +5539,7 @@ def _render_boq_xlsx(
     exported_at: datetime | None = None,
     drawing_refs: Mapping[str, str] | None = None,
     image_blobs: Mapping[Any, Any] | None = None,
+    image_fallback: Mapping[Any, Any] | None = None,
 ) -> bytes:
     """Write the Excel export of a bill already read from the database.
 
@@ -5580,7 +5611,7 @@ def _render_boq_xlsx(
     xl_images: dict[Any, Any] = {}
     if image_blobs:
         for _p in exportable_positions(boq_data.positions):
-            _doc = getattr(_p, "image_document_id", None)
+            _doc = image_id_of(_p, image_fallback)
             if _doc in image_blobs and _p.unit not in ("", "section"):
                 xl_images[_p.id] = image_blobs[_doc]
     image_header = ["Image"] if xl_images else []
@@ -5984,6 +6015,9 @@ async def export_boq_excel(
         "Omitted: the bill's own export_embed_markups setting decides.",
     ),
     include_images: bool = Query(True, description="Embed each position's picture in an extra Image column."),
+    use_group_image: bool = Query(
+        True, description="A line without its own image uses the image of its nearest section that has one."
+    ),
 ) -> StreamingResponse:
     """Export BOQ positions as an Excel (xlsx) file with formatting.
 
@@ -5998,12 +6032,20 @@ async def export_boq_excel(
     # IDOR guard: scope the export to the project owner/member, matching
     # every other BOQ read endpoint.
     await _verify_boq_owner(session, boq_id, _user_id, payload)
-    built = await _build_excel_export(session, service, boq_id, embed_markups, include_images=include_images)
+    built = await _build_excel_export(
+        session, service, boq_id, embed_markups, include_images=include_images, use_group_image=use_group_image
+    )
     return await _export_response(session, service, boq_id, built, _user_id)
 
 
 async def _build_excel_export(
-    session: Any, service: BOQService, boq_id: uuid.UUID, embed_markups: bool | None, *, include_images: bool = False
+    session: Any,
+    service: BOQService,
+    boq_id: uuid.UUID,
+    embed_markups: bool | None,
+    *,
+    include_images: bool = False,
+    use_group_image: bool = True,
 ) -> _BuiltExport:
     """The Excel export of a bill, built in memory (route and fidelity check share it)."""
     from app.modules.boq.embedding import embed_enabled, embed_positions
@@ -6040,7 +6082,8 @@ async def _build_excel_export(
     # Styling the sheet cell by cell and deflating it is pure CPU that grows with
     # the bill, so it runs in a worker thread; the reads above stay on the loop
     # and hand it plain values, never a row that could lazy-load.
-    image_blobs = await _position_image_blobs(session, boq_data.positions) if include_images else None
+    image_fallback = await _group_fallback(session, boq_id, include_images and use_group_image)
+    image_blobs = await _position_image_blobs(session, boq_data.positions, image_fallback) if include_images else None
     xlsx = await asyncio.to_thread(
         _render_boq_xlsx,
         boq_data,
@@ -6051,6 +6094,7 @@ async def _build_excel_export(
         fx_map=fx_map,
         drawing_refs=await _drawing_ref_texts(session, boq_id, boq_data.project_id),
         image_blobs=image_blobs,
+        image_fallback=image_fallback,
     )
     return _BuiltExport(
         content=xlsx,
@@ -6115,6 +6159,9 @@ async def export_boq_pdf(
         "Omitted: the bill's own export_embed_markups setting decides.",
     ),
     include_images: bool = Query(True, description="Print each position's picture as a small thumbnail."),
+    use_group_image: bool = Query(
+        True, description="A line without its own image uses the image of its nearest section that has one."
+    ),
 ) -> StreamingResponse:
     """Export BOQ as a professional PDF cost estimate report.
 
@@ -6233,7 +6280,12 @@ async def export_boq_pdf(
             _country = document_country(project.country_code, project.region, _currency)
             _locale = (project.locale or "en").strip()
             _page_format = "LETTER" if _country.upper() in {"US", "CA"} else "A4"
-            image_blobs = await _position_image_blobs(session, _flat_positions(boq_data)) if include_images else None
+            image_fallback = await _group_fallback(session, boq_id, include_images and use_group_image)
+            image_blobs = (
+                await _position_image_blobs(session, _flat_positions(boq_data), image_fallback)
+                if include_images
+                else None
+            )
             pdf_bytes = await asyncio.to_thread(
                 generate_boq_pdf,
                 boq_data=boq_data,
@@ -6249,6 +6301,7 @@ async def export_boq_pdf(
                 include_resources=include_resources,
                 details=_pdf_details,
                 image_blobs=image_blobs,
+                image_fallback=image_fallback,
             )
     except Exception:
         _log.exception("PDF generation failed for BOQ %s", boq_id)
