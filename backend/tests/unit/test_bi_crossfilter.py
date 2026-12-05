@@ -59,6 +59,7 @@ class _ComputeSpy:
         filters: dict[str, Any] | None = None,
         allowed_project_ids: set[uuid.UUID] | None = None,
         boq_id: uuid.UUID | None = None,
+        viewer: Any = None,
     ) -> Any:
         self.calls.append(
             {
@@ -74,6 +75,7 @@ class _ComputeSpy:
                 # the argument and dropped it would keep these tests green
                 # while telling us nothing about where the estimate went.
                 "boq_id": boq_id,
+                "viewer": viewer,
             },
         )
         # Mirror the real KPIComputation shape just enough.
