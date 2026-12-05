@@ -188690,6 +188690,7 @@
         "__init__.py",
         "analytics.py",
         "data_paths.py",
+        "design_estimate.py",
         "events.py",
         "excel_import.py",
         "ifc_labels.py",
@@ -188715,6 +188716,7 @@
         "sources/base.py",
         "sources/bim_adapter.py",
         "sources/boq_adapter.py",
+        "sources/design_adapter.py",
         "sources/dwg_adapter.py",
         "sources/image_adapter.py",
         "sources/pdf_adapter.py",
@@ -189483,6 +189485,13 @@
         },
         {
           "method": "POST",
+          "path": "/design/revisions/{revision_id}/estimate",
+          "handler": "estimate_design_revision",
+          "response_model": "schemas.DesignEstimateResponse",
+          "request_schema": "schemas.DesignEstimateRequest"
+        },
+        {
+          "method": "POST",
           "path": "/sessions/{session_id}/apply",
           "handler": "apply_to_boq",
           "response_model": "schemas.ApplyToBoqResponse",
@@ -189602,6 +189611,11 @@
               "name": "source",
               "type": "SourceName",
               "default": "'bim'"
+            },
+            {
+              "name": "design_revision_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
             },
             {
               "name": "name",
@@ -190439,6 +190453,73 @@
             {
               "name": "top_k",
               "type": "int"
+            }
+          ]
+        },
+        {
+          "class_name": "DesignEstimateRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "project_id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "threshold",
+              "type": "float | None"
+            },
+            {
+              "name": "target_boq_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "background",
+              "type": "bool | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "DesignEstimateResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "session_id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "revision_id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "groups_total",
+              "type": "int"
+            },
+            {
+              "name": "background",
+              "type": "bool"
+            },
+            {
+              "name": "job_id",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "sync",
+              "type": "dict[str, int] | None",
+              "default": "None"
+            },
+            {
+              "name": "result",
+              "type": "AutoEstimateResponse | None",
+              "default": "None"
             }
           ]
         },
@@ -191423,6 +191504,7 @@
         "boq",
         "catalog",
         "costs",
+        "design",
         "projects",
         "rfq_bidding",
         "takeoff",
@@ -360002,10 +360084,10 @@
     },
     {
       "name": "boq",
-      "ts_files": 309,
+      "ts_files": 311,
       "css_files": 0,
-      "test_files": 151,
-      "total_files": 309
+      "test_files": 152,
+      "total_files": 311
     },
     {
       "name": "buyer-portal",
@@ -362924,6 +363006,7 @@
       "boq",
       "catalog",
       "costs",
+      "design",
       "projects",
       "rfq_bidding",
       "takeoff",
@@ -363928,11 +364011,11 @@
     "total_models": 1025,
     "total_columns": 12063,
     "total_relationships": 266,
-    "total_routes": 5819,
-    "total_schemas": 5484,
-    "total_python_files": 4243,
+    "total_routes": 5820,
+    "total_schemas": 5486,
+    "total_python_files": 4245,
     "frontend_features": 261,
-    "frontend_ts_files": 4711,
+    "frontend_ts_files": 4713,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
