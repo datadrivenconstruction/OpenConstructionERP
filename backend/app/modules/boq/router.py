@@ -60,6 +60,7 @@ Endpoints:
 """
 
 import asyncio
+import base64
 import csv
 import hashlib
 import io
@@ -137,6 +138,7 @@ from app.modules.boq.importers.excel import (
 )
 from app.modules.boq.markup_templates import DEFAULT_MARKUP_TEMPLATES
 from app.modules.boq.pdf_details_router import pdf_details_router
+from app.modules.boq.position_image_router import position_image_router
 from app.modules.boq.resource_review_router import resource_review_router
 from app.modules.boq.roundtrip import (
     EXPORT_META_SHEET,
@@ -289,6 +291,7 @@ router.include_router(gaeb_exchange_router)
 router.include_router(exchange_fidelity_router)
 router.include_router(branch_router)
 router.include_router(pdf_details_router)
+router.include_router(position_image_router)
 _log = logging.getLogger(__name__)
 
 
@@ -2296,6 +2299,7 @@ async def bulk_add_positions(
                     classification=item.get("classification", {}),
                     metadata=item.get("metadata", {}),
                     cost_item_id=raw_cost_item_id if raw_cost_item_id else None,
+                    image_document_id=item.get("image_document_id"),
                 ),
             )
         except Exception as exc:
@@ -5041,7 +5045,17 @@ def _fmt_number(value: Any) -> str:
     return text if text else "0"
 
 
-def _render_boq_csv(structured: Any, base_ccy: str, fx_map: Mapping[str, Any]) -> str:
+class _ExtraColumnWriter:
+    """Pads every 14-column row with one empty cell, so the optional image column lines up."""
+
+    def __init__(self, writer: Any) -> None:
+        self._writer = writer
+
+    def writerow(self, row: list[str]) -> None:
+        self._writer.writerow(row if len(row) > 14 else [*row, ""])
+
+
+def _render_boq_csv(structured: Any, base_ccy: str, fx_map: Mapping[str, Any], *, image_reference: bool = False) -> str:
     """Write the CSV export of a bill already read from the database.
 
     Pure: it touches no session and loads nothing, so the route can run it in a
@@ -5060,7 +5074,9 @@ def _render_boq_csv(structured: Any, base_ccy: str, fx_map: Mapping[str, Any]) -
         return base_ccy or ""
 
     output = io.StringIO()
-    writer = csv.writer(output)
+    writer: Any = csv.writer(output)
+    if image_reference:
+        writer = _ExtraColumnWriter(writer)
 
     # Header row - extended columns for lossless roundtrip
     writer.writerow(
@@ -5079,6 +5095,7 @@ def _render_boq_csv(structured: Any, base_ccy: str, fx_map: Mapping[str, Any]) -
             "WBS",
             "CAD Element IDs",
             "Metadata JSON",
+            *(["Image Reference"] if image_reference else []),
         ]
     )
 
@@ -5105,6 +5122,7 @@ def _render_boq_csv(structured: Any, base_ccy: str, fx_map: Mapping[str, Any]) -
             neutralise_formula(getattr(pos, "wbs_code", "") or getattr(pos, "wbs_id", "") or ""),
             neutralise_formula(",".join(str(x) for x in cad_ids) if isinstance(cad_ids, list) else ""),
             neutralise_formula(_json.dumps(metadata_, ensure_ascii=False) if metadata_ else ""),
+            *([str(getattr(pos, "image_document_id", None) or "")] if image_reference else []),
         ]
 
     # Section positions
@@ -5290,6 +5308,10 @@ async def export_boq_csv(
         description="Fold markups into the unit rates (sale rates); only non-embedded lines such as tax stay visible. "
         "Omitted: the bill's own export_embed_markups setting decides.",
     ),
+    include_image_reference: bool = Query(
+        False,
+        description="Append an 'Image Reference' column with each position's image document id (no image bytes).",
+    ),
 ) -> StreamingResponse:
     """Export BOQ positions as a CSV file.
 
@@ -5301,7 +5323,7 @@ async def export_boq_csv(
     # IDOR guard: every BOQ read endpoint scopes to project owner/member;
     # exports must do the same before fetching any priced data.
     await _verify_boq_owner(session, boq_id, _user_id, payload)
-    built = await _build_csv_export(service, boq_id, embed_markups)
+    built = await _build_csv_export(service, boq_id, embed_markups, image_reference=include_image_reference)
     return await _export_response(session, service, boq_id, built, _user_id)
 
 
@@ -5321,7 +5343,9 @@ class _BuiltExport:
     headers: dict[str, str] = field(default_factory=dict)
 
 
-async def _build_csv_export(service: BOQService, boq_id: uuid.UUID, embed_markups: bool | None) -> _BuiltExport:
+async def _build_csv_export(
+    service: BOQService, boq_id: uuid.UUID, embed_markups: bool | None, *, image_reference: bool = False
+) -> _BuiltExport:
     """The CSV export of a bill, built in memory (route and fidelity check share it)."""
     # Use structured data to include markups in the grand total
     structured = await service.get_boq_structured_for_export(boq_id, embed_markups)
@@ -5333,7 +5357,7 @@ async def _build_csv_export(service: BOQService, boq_id: uuid.UUID, embed_markup
     # Writing the file walks every line of the bill and is pure CPU, so it runs in
     # a worker thread: on the event loop a large bill would hold up every other
     # request of the install until the last row is written.
-    content = await asyncio.to_thread(_render_boq_csv, structured, base_ccy, fx_map)
+    content = await asyncio.to_thread(_render_boq_csv, structured, base_ccy, fx_map, image_reference=image_reference)
     return _BuiltExport(
         content=content.encode("utf-8"),
         filename=f"{structured.name}.csv",
@@ -5438,6 +5462,42 @@ def _export_details(project_line: str | None, currency: str, exported_at: dateti
     return lines
 
 
+def _flat_positions(boq_data: Any) -> list[Any]:
+    """Every position of a structured bill: the ungrouped ones, then each section's."""
+    return [*boq_data.positions, *(p for sec in boq_data.sections for p in sec.positions)]
+
+
+async def _position_image_blobs(session: Any, positions: Any) -> dict[Any, Any]:
+    """Thumbnails of the pictures of ``positions`` (one query); missing ones are absent."""
+    from app.modules.boq import position_images
+
+    ids = {p.image_document_id for p in positions if getattr(p, "image_document_id", None)}
+    return await position_images.load_blobs(session, ids, thumb=True)
+
+
+_XL_IMAGE_PX = 64  # longest side of a picture on the sheet; the row is as tall as its picture
+
+
+def _embed_xlsx_image(ws: Any, blob: Any, row: int, col: int) -> None:
+    """Anchor a position picture in its row, keeping its proportions; unreadable ones are skipped."""
+    from openpyxl.drawing.image import Image as XlImage
+    from openpyxl.utils import get_column_letter
+    from PIL import Image as PilImage
+
+    try:
+        img = XlImage(io.BytesIO(blob.data))
+        with PilImage.open(io.BytesIO(blob.data)) as im:
+            w, h = im.size
+    except Exception:  # noqa: BLE001 - a bad picture never fails the export
+        return
+    if w <= 0 or h <= 0:
+        return
+    scale = _XL_IMAGE_PX / max(w, h)
+    img.width, img.height = max(1, round(w * scale)), max(1, round(h * scale))
+    ws.add_image(img, f"{get_column_letter(col)}{row}")
+    ws.row_dimensions[row].height = max(ws.row_dimensions[row].height or 0, img.height * 0.75 + 4)
+
+
 def _render_boq_xlsx(
     boq_data: Any,
     structured_data: Any,
@@ -5448,6 +5508,7 @@ def _render_boq_xlsx(
     fx_map: Mapping[str, Any],
     exported_at: datetime | None = None,
     drawing_refs: Mapping[str, str] | None = None,
+    image_blobs: Mapping[Any, Any] | None = None,
 ) -> bytes:
     """Write the Excel export of a bill already read from the database.
 
@@ -5515,7 +5576,16 @@ def _render_boq_xlsx(
     # Source drawing (number + revision) per position, after the custom columns so the
     # round-trip column positions stay where re-import expects them.
     drawing_header = [DRAWING_COLUMN_HEADER] if drawing_refs else []
-    headers = standard_headers + custom_headers + drawing_header
+    # Picture column last, only when some line has one, so the layout re-import reads is unchanged.
+    xl_images: dict[Any, Any] = {}
+    if image_blobs:
+        for _p in exportable_positions(boq_data.positions):
+            _doc = getattr(_p, "image_document_id", None)
+            if _doc in image_blobs and _p.unit not in ("", "section"):
+                xl_images[_p.id] = image_blobs[_doc]
+    image_header = ["Image"] if xl_images else []
+    headers = standard_headers + custom_headers + drawing_header + image_header
+    image_col = len(headers)
     n_standard = len(standard_headers)
     id_col = n_standard - 1  # 1-based column index of the "Position ID" column
     version_col = n_standard
@@ -5717,6 +5787,8 @@ def _render_boq_xlsx(
                 column=n_standard + len(custom_columns) + 1,
                 value=neutralise_formula(drawing_refs.get(str(pos.id), "")),
             )
+        if pos.id in xl_images:
+            _embed_xlsx_image(ws, xl_images[pos.id], current_row, image_col)
 
         current_row += 1
 
@@ -5828,6 +5900,8 @@ def _render_boq_xlsx(
     # Same for the row-version stamp: narrow and hidden, it is only read back on import.
     ws.column_dimensions[get_column_letter(version_col)].width = 8
     ws.column_dimensions[get_column_letter(version_col)].hidden = True
+    if xl_images:
+        ws.column_dimensions[get_column_letter(image_col)].width = 12
 
     # Align numeric columns to the right
     for row in ws.iter_rows(min_row=header_row + 1, max_row=total_row, min_col=4, max_col=6):
@@ -5909,6 +5983,7 @@ async def export_boq_excel(
         description="Fold markups into the unit rates (sale rates); only non-embedded lines such as tax stay visible. "
         "Omitted: the bill's own export_embed_markups setting decides.",
     ),
+    include_images: bool = Query(True, description="Embed each position's picture in an extra Image column."),
 ) -> StreamingResponse:
     """Export BOQ positions as an Excel (xlsx) file with formatting.
 
@@ -5923,12 +5998,12 @@ async def export_boq_excel(
     # IDOR guard: scope the export to the project owner/member, matching
     # every other BOQ read endpoint.
     await _verify_boq_owner(session, boq_id, _user_id, payload)
-    built = await _build_excel_export(session, service, boq_id, embed_markups)
+    built = await _build_excel_export(session, service, boq_id, embed_markups, include_images=include_images)
     return await _export_response(session, service, boq_id, built, _user_id)
 
 
 async def _build_excel_export(
-    session: Any, service: BOQService, boq_id: uuid.UUID, embed_markups: bool | None
+    session: Any, service: BOQService, boq_id: uuid.UUID, embed_markups: bool | None, *, include_images: bool = False
 ) -> _BuiltExport:
     """The Excel export of a bill, built in memory (route and fidelity check share it)."""
     from app.modules.boq.embedding import embed_enabled, embed_positions
@@ -5965,6 +6040,7 @@ async def _build_excel_export(
     # Styling the sheet cell by cell and deflating it is pure CPU that grows with
     # the bill, so it runs in a worker thread; the reads above stay on the loop
     # and hand it plain values, never a row that could lazy-load.
+    image_blobs = await _position_image_blobs(session, boq_data.positions) if include_images else None
     xlsx = await asyncio.to_thread(
         _render_boq_xlsx,
         boq_data,
@@ -5974,6 +6050,7 @@ async def _build_excel_export(
         base_ccy=base_ccy,
         fx_map=fx_map,
         drawing_refs=await _drawing_ref_texts(session, boq_id, boq_data.project_id),
+        image_blobs=image_blobs,
     )
     return _BuiltExport(
         content=xlsx,
@@ -6037,6 +6114,7 @@ async def export_boq_pdf(
         description="Fold markups into the unit rates (sale rates); only non-embedded lines such as tax stay visible. "
         "Omitted: the bill's own export_embed_markups setting decides.",
     ),
+    include_images: bool = Query(True, description="Print each position's picture as a small thumbnail."),
 ) -> StreamingResponse:
     """Export BOQ as a professional PDF cost estimate report.
 
@@ -6155,6 +6233,7 @@ async def export_boq_pdf(
             _country = document_country(project.country_code, project.region, _currency)
             _locale = (project.locale or "en").strip()
             _page_format = "LETTER" if _country.upper() in {"US", "CA"} else "A4"
+            image_blobs = await _position_image_blobs(session, _flat_positions(boq_data)) if include_images else None
             pdf_bytes = await asyncio.to_thread(
                 generate_boq_pdf,
                 boq_data=boq_data,
@@ -6169,6 +6248,7 @@ async def export_boq_pdf(
                 fx_rates=fx_map,
                 include_resources=include_resources,
                 details=_pdf_details,
+                image_blobs=image_blobs,
             )
     except Exception:
         _log.exception("PDF generation failed for BOQ %s", boq_id)
@@ -6253,6 +6333,11 @@ async def export_boq_gaeb(
         description="Fold markups into the unit rates (sale rates); only non-embedded lines such as tax stay visible. "
         "Omitted: the bill's own export_embed_markups setting decides.",
     ),
+    include_images: bool = Query(
+        True,
+        description="Embed position images as inline graphics in the long text where the phase carries one (X83, "
+        "X86); an image the phase or a missing file keeps out is listed in the fidelity report.",
+    ),
 ) -> StreamingResponse:
     """Export BOQ as a schema-valid GAEB DA XML 3.3 file.
 
@@ -6285,7 +6370,9 @@ async def export_boq_gaeb(
     # IDOR guard: scope the export to the project owner/member, matching
     # every other BOQ read endpoint.
     await _verify_boq_owner(session, boq_id, _user_id, payload)
-    built = await _build_gaeb_export(session, service, boq_id, gaeb_format, bid_type, embed_markups)
+    built = await _build_gaeb_export(
+        session, service, boq_id, gaeb_format, bid_type, embed_markups, include_images=include_images
+    )
     return await _export_response(session, service, boq_id, built, _user_id)
 
 
@@ -6296,6 +6383,8 @@ async def _build_gaeb_export(
     gaeb_format: str,
     bid_type: str,
     embed_markups: bool | None,
+    *,
+    include_images: bool = True,
 ) -> _BuiltExport:
     """The GAEB DA XML export of a bill, built in memory with the writer's trace."""
     from app.modules.projects.repository import ProjectRepository
@@ -6314,6 +6403,7 @@ async def _build_gaeb_export(
     # Build the schema-valid document via the pure, unit-tested builder.
     # The builder walks every item of the bill and is pure CPU, so it runs in a
     # worker thread rather than holding up every other request on the loop.
+    images = await _export_image_blobs(session, boq_data, load=gaeb_format != "x84") if include_images else None
     trace: list[dict[str, Any]] = []
     xml_content = await asyncio.to_thread(
         build_gaeb_xml,
@@ -6323,6 +6413,7 @@ async def _build_gaeb_export(
         gaeb_format=gaeb_format,
         bid_type=bid_type,
         trace=trace,
+        images=images,
     )
 
     ext = gaeb_format.upper()
@@ -6337,6 +6428,22 @@ async def _build_gaeb_export(
         project_id=boq_data.project_id,
         trace=trace,
     )
+
+
+async def _export_image_blobs(session: Any, structured: Any, *, load: bool = True) -> dict[str, Any]:
+    """Position id -> original image blob for the exported bill, read in one query; gone blobs are absent."""
+    from app.modules.boq.exchange_fidelity import iter_export_positions
+    from app.modules.boq.position_images import load_blobs
+
+    by_pos = {
+        str(pos.id): pos.image_document_id
+        for _s, pos in iter_export_positions(structured)
+        if getattr(pos, "image_document_id", None)
+    }
+    if not by_pos or not load:
+        return {}
+    blobs = await load_blobs(session, set(by_pos.values()), thumb=False)
+    return {pid: blobs[doc_id] for pid, doc_id in by_pos.items() if doc_id in blobs}
 
 
 async def _refuse_changed_bill(session: Any, boq_id: uuid.UUID) -> None:
@@ -6397,10 +6504,45 @@ async def export_boq_bc3(
     return await _export_response(session, service, boq_id, built, _user_id)
 
 
+_IMAGE_EXT = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
+
+
+@router.get(
+    "/boqs/{boq_id}/export/bc3/package",
+    summary="Export BOQ as a BC3 package (no-slash alias)",
+    dependencies=[Depends(RequirePermission("boq.export"))],
+    include_in_schema=False,
+)
+@router.get(
+    "/boqs/{boq_id}/export/bc3/package/",
+    summary="Export BOQ as a ZIP of the FIEBDC-3 (BC3) file and its position images (~G records)",
+    dependencies=[Depends(RequirePermission("boq.export"))],
+)
+async def export_boq_bc3_package(
+    boq_id: uuid.UUID,
+    _user_id: CurrentUserId,
+    payload: CurrentUserPayload,
+    session: SessionDep,
+    service: BOQService = Depends(_get_service),
+    embed_markups: bool | None = Query(
+        None,
+        description="Fold markups into the unit rates (sale rates); only non-embedded lines such as tax stay visible. "
+        "Omitted: the bill's own export_embed_markups setting decides.",
+    ),
+) -> StreamingResponse:
+    """The BC3 budget plus one image file per image-bearing partida, named by its ``~G`` record."""
+    await _verify_boq_owner(session, boq_id, _user_id, payload)
+    built = await _build_bc3_export(session, service, boq_id, embed_markups, package=True)
+    return await _export_response(session, service, boq_id, built, _user_id)
+
+
 async def _build_bc3_export(
-    session: Any, service: BOQService, boq_id: uuid.UUID, embed_markups: bool | None
+    session: Any, service: BOQService, boq_id: uuid.UUID, embed_markups: bool | None, *, package: bool = False
 ) -> _BuiltExport:
-    """The BC3 export of a bill, built in memory with the writer's trace."""
+    """The BC3 export of a bill, built in memory with the writer's trace.
+
+    ``package`` builds a ZIP of the ``.bc3`` (with ``~G`` records) and the position images it names.
+    """
     from app.config import get_settings
     from app.modules.boq.exporters.bc3 import build_bc3
     from app.modules.projects.repository import ProjectRepository
@@ -6413,6 +6555,7 @@ async def _build_bc3_export(
     project_name = project.name if project else "OpenConstructionERP Project"
     project_currency = (project.currency or "").strip()[:3].upper() if project else ""
 
+    images = await _export_image_blobs(session, boq_data) if package else {}
     # The builder walks every line of the bill and is pure CPU, so it runs in a
     # worker thread rather than holding up every other request on the loop.
     trace: list[dict[str, Any]] = []
@@ -6423,7 +6566,26 @@ async def _build_bc3_export(
         project_currency=project_currency,
         program_version=getattr(get_settings(), "app_version", "") or "",
         trace=trace,
+        image_exts={pid: _IMAGE_EXT.get(b.mime, "jpg") for pid, b in images.items()},
     )
+    if package:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr(re.sub(r'[\\/:*?"<>|]+', "_", f"{boq_data.name}.bc3"), data)
+            for rec in trace:
+                if rec.get("image_file"):
+                    zf.writestr(rec["image_file"], images[rec["id"]].data)
+        return _BuiltExport(
+            content=buf.getvalue(),
+            filename=f"{boq_data.name}.zip",
+            media_type="application/zip",
+            structured=boq_data,
+            format_id="bc3",
+            variant="package",
+            project_name=project_name,
+            project_id=boq_data.project_id,
+            trace=trace,
+        )
     return _BuiltExport(
         content=data,
         filename=f"{boq_data.name}.bc3",
@@ -6445,6 +6607,7 @@ def build_gaeb_xml(
     bid_type: str = "main",
     trace: list[dict[str, Any]] | None = None,
     contractor_name: str = "",
+    images: Mapping[str, Any] | None = None,
 ) -> str:
     """Build a schema-valid GAEB DA XML 3.3 document string.
 
@@ -6745,7 +6908,7 @@ def build_gaeb_xml(
                 ET.SubElement(p, "span")
         return el
 
-    def _set_description(item: ET.Element, text: str, short_text: str = "") -> None:
+    def _set_description(item: ET.Element, text: str, short_text: str = "", image: Any = None) -> None:
         """Append a schema-valid ``Description`` block to an Item / MarkupItem.
 
         ``Description / CompleteText / DetailTxt``. In X83 the ``DetailTxt``
@@ -6764,6 +6927,13 @@ def build_gaeb_xml(
                 p = ET.SubElement(text_el, "p")
                 span = ET.SubElement(p, "span")
                 span.text = line
+            if image is not None:
+                ET.SubElement(
+                    ET.SubElement(text_el, "p"),
+                    "image",
+                    Name=image[0],
+                    Type=image[1].mime.split("/")[-1].upper(),
+                ).text = base64.b64encode(image[1].data).decode("ascii")
         # The Kurztext travels in both phases, so a returned bid keeps its names.
         short = " ".join((short_text or "").split())[:_GAEB_SHORT_TEXT_MAX]
         if short:
@@ -6911,11 +7081,24 @@ def build_gaeb_xml(
         if is_priced:
             ET.SubElement(item, "UP").text = up_s
             ET.SubElement(item, "IT").text = it_s
+        pos_id = str(getattr(pos, "id", "") or "")
+        image, image_status = None, None
+        if getattr(pos, "image_document_id", None):
+            blob = images.get(pos_id) if images is not None else None
+            if images is None:
+                image_status = "not_requested"
+            elif not full_text:
+                image_status = "phase_not_allowed"
+            elif blob is None:
+                image_status = "missing"
+            else:
+                image, image_status = (f"{pos.image_document_id}", blob), "written"
         if trace is not None:
             trace.append(
                 {
                     "type": "item",
-                    "id": str(getattr(pos, "id", "") or ""),
+                    "id": pos_id,
+                    **({"image": image_status} if image_status else {}),
                     "oz": oz_override
                     if oz_override is not None
                     else ".".join(p for p in (ctgy_part, item.get("RNoPart") or "") if p),
@@ -6940,7 +7123,7 @@ def build_gaeb_xml(
             description = f"{description}\n{ai_line}"
         if drawing_line and full_text:
             description = f"{description}\n{drawing_line}"
-        _set_description(item, description, short_text if (long_text or not full_text) else "")
+        _set_description(item, description, short_text if (long_text or not full_text) else "", image)
         # Schema order: BidComm follows Description in the X84 Item.
         comm_lines = _alt_rationale_lines(pos) if is_alternate_bid else []
         if ai_line and not full_text:
