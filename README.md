@@ -18,10 +18,6 @@ pip install --upgrade openconstructionerp && openconstructionerp
 
 **Modular like a plugin system.** Pick modules from the marketplace, drop in your own, or replace ours. Same idea for BOQ, scheduling, cost control, BIM and tendering.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/hero-dark.png" />
-  <img src="docs/screenshots/hero-light.png" alt="OpenConstructionERP: BIM 3D takeoff, 4D schedule, project dashboard, BOQ editor, cost databases, DWG takeoff and validation in one workspace" width="880" />
-</picture>
 
 [Build on it](DEVELOPING.md) · [Community chat (Telegram)](https://t.me/datadrivenconstruction) · [Report a bug](https://github.com/datadrivenconstruction/OpenConstructionERP/issues)
 
@@ -36,7 +32,7 @@ pip install --upgrade openconstructionerp && openconstructionerp
 
 <sub><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme-icons/device-camera-video-dark.svg"><img src="docs/readme-icons/device-camera-video-light.svg" width="14" align="center" alt=""></picture> <b>1-minute teaser above</b> · for the full 12-minute walkthrough → <a href="https://www.youtube.com/watch?v=X06cIaroAeI"><b>watch on YouTube</b></a> · onboarding → BOQ → BIM → DWG → PDF → AI → dashboard</sub>
 
-<img src="docs/screenshots/banner.png" alt="OpenConstructionERP: a honeycomb of the eight company types and fifteen professional roles the platform is built around, over a second honeycomb of its 240+ backend modules and the two shared libraries drawn beside them, each cell coloured by the category its own manifest declares and shaded by how many of the others it is wired to" width="800" />
+<img src="docs/screenshots/roles.png" alt="OpenConstructionERP: built for estimators, planners, site supervisors, project managers, BIM coordinators and every other role on a project, on 193 backend modules around one open core" width="800" />
 
 <br/><br/>
 
@@ -324,7 +320,7 @@ A quick tour of the main workspaces. Every screen is the real application runnin
 
 ### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme-icons/graph-dark.svg"><img src="docs/readme-icons/graph-light.svg" width="14" align="center" alt=""></picture> Bill of Quantities (BOQ) Management
 
-<img src="docs/screenshots/feature-boq.jpg" alt="BOQ Editor - Create, manage and analyze Bills of Quantities" width="800" />
+<img src="docs/screenshots/feature-boq-v2.png" alt="BOQ Editor - Create, manage and analyze Bills of Quantities" width="800" />
 
 Build professional cost estimates with a powerful BOQ editor. The full lifecycle - from first sketch to final tender submission:
 
@@ -340,7 +336,7 @@ Build professional cost estimates with a powerful BOQ editor. The full lifecycle
 
 ### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme-icons/database-dark.svg"><img src="docs/readme-icons/database-light.svg" width="14" align="center" alt=""></picture> Cost Databases & Resource Catalog
 
-<img src="docs/screenshots/feature-databases.jpg" alt="Cost Database - 120,000+ items across 9 cost bases" width="800" />
+<img src="docs/screenshots/feature-db-v2.png" alt="Cost Database - 120,000+ items across 9 cost bases" width="800" />
 
 - **Cost bases** - 120,000+ cost items across 9 bases and 40+ markets: the global CWICR database covering all major construction trades, plus 8 national bases built on each country's own norm system (China, Turkey, Brazil, Spain, Italy, Greece, Vietnam, Indonesia)
 - **Smart search** - Find items by description, code, or classification. AI-powered semantic search matches meaning, not just keywords ("concrete wall" finds "reinforced partition C30/37")
@@ -350,7 +346,7 @@ Build professional cost estimates with a powerful BOQ editor. The full lifecycle
 
 ### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme-icons/tools-dark.svg"><img src="docs/readme-icons/tools-light.svg" width="14" align="center" alt=""></picture> CAD/BIM Takeoff & AI Estimation
 
-<img src="docs/screenshots/feature-takeoff-ai.jpg" alt="CAD/BIM Takeoff and AI-powered estimation" width="800" />
+<img src="docs/screenshots/feature-takeoff-v2.png" alt="CAD/BIM Takeoff and AI-powered estimation" width="800" />
 
 Extract quantities from any source - drawings, models, text, or photos:
 
