@@ -2526,10 +2526,22 @@ class BOQService:
             )
         return boq
 
-    async def _checked_image(self, boq_id: uuid.UUID, image_id: uuid.UUID | None) -> uuid.UUID | None:
-        """``image_id`` once it is known to be an image of the BOQ's own project (422 otherwise)."""
+    async def _checked_image(
+        self, boq_id: uuid.UUID, image_id: uuid.UUID | None, *, new_row: Any = None
+    ) -> uuid.UUID | None:
+        """``image_id`` once it is known to be an image of the BOQ's own project (422 otherwise).
+
+        ``new_row`` is the create payload; a row that reads as a section cannot carry an image.
+        """
         if image_id is None:
             return None
+        if new_row is not None and _is_section(
+            Position(unit=new_row.unit, quantity=str(new_row.quantity), unit_rate=str(new_row.unit_rate))
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="Sections cannot carry an image.",
+            )
         from app.modules.boq.position_images import get_project_image
 
         project_id = (await self.session.execute(select(BOQ.project_id).where(BOQ.id == boq_id))).scalar_one_or_none()
@@ -3886,7 +3898,7 @@ class BOQService:
             confidence=str(data.confidence) if data.confidence is not None else None,
             risk_dispersion=(str(data.risk_dispersion) if data.risk_dispersion is not None else None),
             price_basis=data.price_basis,
-            image_document_id=await self._checked_image(data.boq_id, data.image_document_id),
+            image_document_id=await self._checked_image(data.boq_id, data.image_document_id, new_row=data),
             cad_element_ids=data.cad_element_ids,
             metadata_=merged_metadata,
             norm_id=norm_id,
@@ -4061,7 +4073,7 @@ class BOQService:
                     confidence=str(data.confidence) if data.confidence is not None else None,
                     risk_dispersion=(str(data.risk_dispersion) if data.risk_dispersion is not None else None),
                     price_basis=data.price_basis,
-                    image_document_id=await self._checked_image(data.boq_id, data.image_document_id),
+                    image_document_id=await self._checked_image(data.boq_id, data.image_document_id, new_row=data),
                     cad_element_ids=data.cad_element_ids,
                     metadata_=metadata,
                     norm_id=norm_id,
@@ -4399,7 +4411,7 @@ class BOQService:
                     cad_element_ids=data.cad_element_ids,
                     norm_id=_bulk_norm_id,
                     norm_work_key=_bulk_norm_key,
-                    image_document_id=await self._checked_image(boq_id, data.image_document_id),
+                    image_document_id=await self._checked_image(boq_id, data.image_document_id, new_row=data),
                     metadata_=merged_metadata,
                     validation_status="warnings" if _bulk_cost_warned else "pending",
                     sort_order=max_order + offset,

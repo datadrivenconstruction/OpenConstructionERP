@@ -299,3 +299,24 @@ async def test_select_existing_project_photo(client, owner, bill):
     from PIL import Image
 
     assert Image.open(io.BytesIO(t.content)).size == (320, 80)
+
+
+@pytest.mark.asyncio
+async def test_create_and_bulk_create_refuse_image_on_section(client, owner, bill):
+    h = owner["headers"]
+    ref = (await client.post(f"/api/v1/boq/boqs/{bill['boq']}/images/", files=_file(_img()), headers=h)).json()[
+        "image_document_id"
+    ]
+    section = {"ordinal": "S1", "description": "Section", "unit": "section", "quantity": 0, "unit_rate": 0}
+    r = await client.post(
+        f"/api/v1/boq/boqs/{bill['boq']}/positions/",
+        json={"boq_id": bill["boq"], **section, "image_document_id": ref},
+        headers=h,
+    )
+    assert r.status_code == 422, r.text
+    r = await client.post(
+        f"/api/v1/boq/boqs/{bill['boq']}/positions/bulk/",
+        json={"items": [{**section, "image_document_id": ref}]},
+        headers=h,
+    )
+    assert r.status_code in (422, 400), r.text
