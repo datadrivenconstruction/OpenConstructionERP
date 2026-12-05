@@ -313,12 +313,20 @@ def _fuzzy_form(text: str) -> str:
     return " ".join(re.findall(r"[^\W_]+", (text or "").casefold()))
 
 
+# Inflection endings only: "Betonwand" is a different thing from "Beton", so compounds stay out.
+_WORD_ENDINGS = frozenset({"s", "e", "n", "en", "es", "er", "em", "ern", "ed", "ing", "ies"})
+
+
 def _same_word(a: str, b: str) -> bool:
-    return a == b or (min(len(a), len(b)) >= 4 and (a.startswith(b) or b.startswith(a)))
+    """Equal, or one is the other plus an inflection ending ("window" / "Windows", "Fenster" / "Fenstern")."""
+    if a == b:
+        return True
+    short, long_ = sorted((a, b), key=len)
+    return len(short) >= 4 and long_.startswith(short) and long_[len(short) :] in _WORD_ENDINGS
 
 
 def _shares_word(q_words: set[str], text: str) -> bool:
-    """A query word is in ``text`` as a word, or as the start of one ("window" / "Windows", "Beton" / "Betonwand").
+    """A query word is in ``text`` as a word, or as the start of one ("window" / "Windows", "Fenster" / "Fenstern").
 
     Fragments inside a word ("plaster" in "Kipplaster") do not count.
     """
@@ -328,7 +336,12 @@ def _shares_word(q_words: set[str], text: str) -> bool:
 def _align_words(query: str, text: str) -> str:
     """``query`` with each word that is a word form of one in ``text`` replaced by it, so the fuzzy ratio sees them equal."""
     words = _whole_words(text)
-    return " ".join(next((w for w in sorted(words) if _same_word(w, q)), q) for q in query.split())
+
+    def best(q: str) -> str:
+        forms = [w for w in words if _same_word(w, q)]
+        return min(forms, key=lambda w: (w != q, abs(len(w) - len(q)), w)) if forms else q
+
+    return " ".join(best(q) for q in query.split())
 
 
 def _score_lexical(
@@ -382,11 +395,7 @@ def _score_lexical(
         # because codes are sparse signal.
         code_ratio = float(fuzz.token_set_ratio(q, _fuzzy_form(item.code or ""))) * 0.6
         raw = max(best, code_ratio) / 100.0  # Normalize 0..1.
-        if (
-            q_words
-            and not any(_shares_word(q_words, d) for d in descs)
-            and not _shares_word(q_words, item.code or "")
-        ):
+        if q_words and not any(_shares_word(q_words, d) for d in descs) and not _shares_word(q_words, item.code or ""):
             raw *= _NO_WHOLE_WORD_FACTOR
 
         bonus = 0.0

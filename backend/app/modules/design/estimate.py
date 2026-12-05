@@ -310,7 +310,7 @@ def converted_rate(rate: Any, item_unit: str, pos_unit: str, currency: str | Non
     return per, {
         "from_unit": item_unit,
         "to_unit": pos_unit,
-        "factor": dstr(f),
+        "factor": format(f.normalize(), "f"),
         "catalog_rate": dstr(q4(rate)),
         "rate": dstr(per),
         "text": f"{dstr(q4(rate))}{cur} / {item_unit} = {dstr(per)}{cur} / {pos_unit}",

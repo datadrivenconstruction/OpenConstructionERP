@@ -129,6 +129,23 @@ def parquet(rows: list[dict[str, Any]], compression: str = "zstd") -> bytes:
     return buf.getvalue()
 
 
+def _by_type(old: list[dict], new: list[dict]) -> list[dict[str, Any]]:
+    """Per (type, class) count and quantity deltas between two element lists, as the editor writes them."""
+    sums: dict[tuple[str, str], dict[str, float]] = {}
+    for sign, rows in ((-1, old), (1, new)):
+        for r in rows:
+            s = sums.setdefault((r["type_key"], r["ifc_class"]), {"count": 0})
+            s["count"] += sign
+            for col in ("length_m", "area_m2", "volume_m3", "weight_kg"):
+                s[col] = s.get(col, 0.0) + sign * (r.get(col) or 0.0)
+    return [
+        {"type_key": t, "ifc_class": c, "count_delta": v["count"]}
+        | {f"{col}_delta": round(v[col], 6) for col in ("length_m", "area_m2", "volume_m3", "weight_kg") if v.get(col)}
+        for (t, c), v in sorted(sums.items())
+        if v["count"] or any(v.get(col) for col in ("length_m", "area_m2", "volume_m3", "weight_kg"))
+    ]
+
+
 def diff_doc(revision_id: str, parent_id: str, old: list[dict], new: list[dict]) -> dict[str, Any]:
     o = {r["element_key"]: r for r in old}
     n = {r["element_key"]: r for r in new}
@@ -146,7 +163,7 @@ def diff_doc(revision_id: str, parent_id: str, old: list[dict], new: list[dict])
         "added": sorted(n.keys() - o.keys()),
         "removed": sorted(o.keys() - n.keys()),
         "changed": changed,
-        "by_type": [],
+        "by_type": _by_type(old, new),
     }
 
 

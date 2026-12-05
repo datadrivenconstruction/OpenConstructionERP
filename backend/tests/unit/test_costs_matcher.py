@@ -461,7 +461,6 @@ def _lex(query: str, description: str, code: str = "X1") -> float:
     ("query", "description"),
     [
         ("window", "Windows, PVC, double glazed"),
-        ("Beton", "Betonwand 24 cm"),
         ("Fenster", "Fenstern austauschen"),
         ("Straße", "Strasse asphaltieren"),
     ],
@@ -475,11 +474,31 @@ def test_fragment_inside_a_word_is_still_penalised() -> None:
 
 
 @pytest.mark.parametrize(
+    ("query", "description"),
+    [
+        ("Beton", "Betonwand 24 cm"),
+        ("Betonwand", "Beton"),
+        ("Stahl", "Stahlbeton"),
+        ("Stahlbeton", "Stahl"),
+    ],
+)
+def test_compound_is_not_a_word_form(query: str, description: str) -> None:
+    assert _lex(query, description) < 0.5
+
+
+def test_align_words_prefers_the_exact_form_over_the_alphabetically_first() -> None:
+    from app.modules.costs.matcher import _align_words
+
+    assert _align_words("fenstern", "fenster fenstern") == "fenstern"
+
+
+@pytest.mark.parametrize(
     ("query", "description", "code"),
     [
         ("C25", "Concrete C25/30 slab", "X1"),
         ("C25", "Beton", "C25/30"),
         ("C25/30", "Concrete C25/30", "X1"),
+        ("C25/30", "C25", "X1"),
     ],
 )
 def test_short_code_matches_the_code_it_prefixes(query: str, description: str, code: str) -> None:
