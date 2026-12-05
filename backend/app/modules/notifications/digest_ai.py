@@ -33,7 +33,8 @@ logger = logging.getLogger(__name__)
 
 AGENT_NAME = "digest_summary"
 _MAX_INPUT_CHARS = 6000
-_NUMBER = re.compile(r"\d+")
+# Whole numbers only: digit runs inside ids (uuid hex) must not vouch for an invented figure.
+_NUMBER = re.compile(r"(?<![\w.-])\d+(?:[.,]\d+)?(?![\w-])")
 
 
 @dataclass
