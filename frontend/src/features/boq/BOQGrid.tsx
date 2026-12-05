@@ -107,6 +107,9 @@ import {
 import { countComments } from './CommentDrawer';
 import { CostAllocationCellRenderer } from './grid/CostAllocationCell';
 import { DrawingRefCellRenderer } from './grid/DrawingRefCell';
+import { PositionImageCellRenderer } from './grid/PositionImageCell';
+import { groupImageDisplayPref } from './ExportImageOptions';
+import { groupImageMap } from './positionVisual';
 import {
   convertToBase,
   densityRowHeight,
@@ -661,6 +664,8 @@ export interface BOQGridProps {
   onOpenDrawingRef?: (ref: import('./drawingRefsApi').DrawingRef) => void;
   onCompareDrawingRef?: (ref: import('./drawingRefsApi').DrawingRef) => void;
   onOpenDrawingRefs?: (positionId: string) => void;
+  /** A position's image was uploaded, replaced or removed; refetch the bill. */
+  onPositionImageChanged?: (position: Position) => void;
   /**
    * BOQ-scoped named variables ($GFA, $LABOR_RATE, …). Used by `calculated`
    * custom columns; safe to omit when no calculated columns are defined.
@@ -807,6 +812,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
   onOpenDrawingRef,
   onCompareDrawingRef,
   onOpenDrawingRefs,
+  onPositionImageChanged,
   boqVariables,
   bimModelId,
   onHighlightBIMElements,
@@ -1486,6 +1492,9 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
     [positions, boqQuantityLinks],
   );
 
+  const showGroupImages = groupImageDisplayPref.use();
+  const groupImages = useMemo(() => groupImageMap(positions), [positions]);
+
   const gridContext = useMemo(
     () => ({
       currencySymbol,
@@ -1510,6 +1519,9 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
       onOpenDrawingRef,
       onCompareDrawingRef,
       onOpenDrawingRefs,
+      onPositionImageChanged,
+      groupImages,
+      showGroupImages,
       locale,
       fmt,
       t,
@@ -1611,7 +1623,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
      onDeletePosition, onSaveToDatabase, onAddComment,
      onDuplicatePosition, showContextMenu, anomalyMap, onApplyAnomalySuggestion, bimModelId,
      onUpdatePosition, onHighlightBIMElements, onLinkFromModel, onDeleteSection, onReorderSections, onFormulaApplied,
-     positions, boqVariablesMap, customColumns, showResourceSplit, showResourceSplitPill, showCostAllocation, costAllocations, onOpenCostAllocation, drawingRefs, onOpenDrawingRef, onCompareDrawingRef, onOpenDrawingRefs, renderInlineCopilot, displayQuantity,
+     positions, boqVariablesMap, customColumns, showResourceSplit, showResourceSplitPill, showCostAllocation, costAllocations, onOpenCostAllocation, drawingRefs, onOpenDrawingRef, onCompareDrawingRef, onOpenDrawingRefs, onPositionImageChanged, groupImages, showGroupImages, renderInlineCopilot, displayQuantity,
      sectionTotalBasis, variationTraces, variationUntracedBadge, readOnly, canDelete, addToast, projectId, unitsSystem,
      gridBoqId, quantityLinksByPosition, quantityLinkWarnings],
   );
@@ -2758,6 +2770,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
       descriptionCellRenderer: DescriptionCellRenderer,
       costAllocationCellRenderer: CostAllocationCellRenderer,
       drawingRefCellRenderer: DrawingRefCellRenderer,
+      positionImageCellRenderer: PositionImageCellRenderer,
     }),
     [],
   );

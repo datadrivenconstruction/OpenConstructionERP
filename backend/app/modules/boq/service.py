@@ -1196,6 +1196,7 @@ def build_position_response(pos: Position) -> PositionResponse:
         # norm predicted a price it never saw.
         norm_id=getattr(pos, "norm_id", None),
         norm_work_key=getattr(pos, "norm_work_key", None),
+        image_document_id=getattr(pos, "image_document_id", None),
     )
 
 
@@ -2525,6 +2526,20 @@ class BOQService:
             )
         return boq
 
+    async def _checked_image(self, boq_id: uuid.UUID, image_id: uuid.UUID | None) -> uuid.UUID | None:
+        """``image_id`` once it is known to be an image of the BOQ's own project (422 otherwise)."""
+        if image_id is None:
+            return None
+        from app.modules.boq.position_images import get_project_image
+
+        project_id = (await self.session.execute(select(BOQ.project_id).where(BOQ.id == boq_id))).scalar_one_or_none()
+        if project_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=translate("errors.boq_not_found", locale=get_locale()),
+            )
+        return (await get_project_image(self.session, project_id, image_id)).id
+
     async def _ensure_boq_writable(self, boq_id: uuid.UUID) -> None:
         """Raise exactly as :meth:`_ensure_not_locked` does, reading one column.
 
@@ -2917,6 +2932,7 @@ class BOQService:
             # improve the risk picture of the bill it was added to.
             risk_dispersion=getattr(source, "risk_dispersion", None),
             price_basis=getattr(source, "price_basis", None),
+            image_document_id=getattr(source, "image_document_id", None),
             cad_element_ids=list(source.cad_element_ids) if source.cad_element_ids else [],
             # Issue #347: carry the owning model so a duplicate resolves its BIM
             # links against the same model as the original.
@@ -2962,6 +2978,7 @@ class BOQService:
                     confidence=child.confidence,
                     risk_dispersion=getattr(child, "risk_dispersion", None),
                     price_basis=getattr(child, "price_basis", None),
+                    image_document_id=getattr(child, "image_document_id", None),
                     cad_element_ids=(list(child.cad_element_ids) if child.cad_element_ids else []),
                     # Issue #347: carry the owning model onto the cloned child.
                     cad_model_id=getattr(child, "cad_model_id", None),
@@ -3869,6 +3886,7 @@ class BOQService:
             confidence=str(data.confidence) if data.confidence is not None else None,
             risk_dispersion=(str(data.risk_dispersion) if data.risk_dispersion is not None else None),
             price_basis=data.price_basis,
+            image_document_id=await self._checked_image(data.boq_id, data.image_document_id),
             cad_element_ids=data.cad_element_ids,
             metadata_=merged_metadata,
             norm_id=norm_id,
@@ -4043,6 +4061,7 @@ class BOQService:
                     confidence=str(data.confidence) if data.confidence is not None else None,
                     risk_dispersion=(str(data.risk_dispersion) if data.risk_dispersion is not None else None),
                     price_basis=data.price_basis,
+                    image_document_id=await self._checked_image(data.boq_id, data.image_document_id),
                     cad_element_ids=data.cad_element_ids,
                     metadata_=metadata,
                     norm_id=norm_id,
@@ -4380,6 +4399,7 @@ class BOQService:
                     cad_element_ids=data.cad_element_ids,
                     norm_id=_bulk_norm_id,
                     norm_work_key=_bulk_norm_key,
+                    image_document_id=await self._checked_image(boq_id, data.image_document_id),
                     metadata_=merged_metadata,
                     validation_status="warnings" if _bulk_cost_warned else "pending",
                     sort_order=max_order + offset,
@@ -4537,6 +4557,8 @@ class BOQService:
         # update (PositionUpdate documents it as ignored). Drop it before it
         # reaches the column writer.
         fields.pop("link_mode", None)
+        if "image_document_id" in fields:
+            fields["image_document_id"] = await self._checked_image(position.boq_id, fields["image_document_id"])
         # Langtext lives in ``metadata.gaeb_long_text`` (GAEB export, bid portal
         # read it there); the top-level field saves it without a metadata echo.
         if "long_text" in fields:
@@ -7699,6 +7721,7 @@ class BOQService:
                 cad_model_id=pos_cad_model_id,
                 norm_id=pos_norm_id,
                 norm_work_key=pos_norm_work_key,
+                image_document_id=getattr(pos, "image_document_id", None),
                 validation_status="pending",
                 reference_code=pos_reference_code,
                 link_group_id=pos_peer_group,

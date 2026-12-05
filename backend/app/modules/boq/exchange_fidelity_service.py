@@ -77,7 +77,7 @@ async def analyze_export(
     if format_id == "gaeb_xml":
         report = analyze_gaeb_export(structured, trace or [], variant=variant, project_name=project_name, tree=tree)
     elif format_id == "bc3":
-        report = analyze_bc3_export(structured, trace or [], tree=tree)
+        report = analyze_bc3_export(structured, trace or [], tree=tree, variant=variant)
     elif format_id in ("excel", "csv"):
         report = analyze_sheet_export(structured, format_id=format_id, tree=tree)  # type: ignore[arg-type]
     else:
