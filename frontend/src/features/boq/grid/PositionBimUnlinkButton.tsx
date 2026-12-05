@@ -92,7 +92,7 @@ export function PositionBimUnlinkButton({ positionId, boqId, elementCount, onDon
         disabled={busy}
         data-testid="bim-unlink-button"
         title={t('boq.bim_unlink_title', { defaultValue: 'Remove all BIM element links of this line' })}
-        className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold
+        className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-semibold
                    text-semantic-error hover:bg-semantic-error/10 transition-colors disabled:opacity-50"
       >
         <Unlink size={12} />
