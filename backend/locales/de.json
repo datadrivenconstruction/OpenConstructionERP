@@ -2542,6 +2542,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "Der KI-API-Schlüssel ist ungültig oder abgelaufen. Öffnen Sie Einstellungen > KI und aktualisieren Sie den Schlüssel.",
       "model_outdated": "Der KI-Modellname ist veraltet oder nicht verfügbar. Öffnen Sie Einstellungen > KI und geben Sie einen aktuellen Modellnamen ein.",
       "not_configured": "KI nicht konfiguriert. Bitte fügen Sie Ihren API-Schlüssel in den Einstellungen hinzu."
     }

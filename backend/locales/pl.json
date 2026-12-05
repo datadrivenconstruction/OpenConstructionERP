@@ -2543,6 +2543,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "Klucz API AI jest nieprawidłowy lub wygasł. Otwórz Ustawienia > AI i zaktualizuj klucz.",
       "model_outdated": "Nazwa modelu AI jest nieaktualna lub niedostępna. Otwórz Ustawienia > AI i ustaw aktualnie obowiązującą nazwę modelu dla swojego dostawcy.",
       "not_configured": "AI nie jest skonfigurowane. Ustaw dostawcę AI w Ustawieniach."
     }

@@ -44,6 +44,7 @@ from app.dependencies import (
 from app.modules.ai.ai_client import (
     DEFAULT_MODELS,
     SELF_HOSTED_PROVIDERS,
+    ai_error_message,
     call_ai,
     default_model_for,
     resolve_provider_key_model,
@@ -1165,7 +1166,7 @@ async def advisor_chat(
         if is_model_problem:
             answer = t("ai.advisor.model_outdated", locale)
         else:
-            answer = str(exc)
+            answer = ai_error_message(exc, locale)
         used_db = False
     except Exception as exc:
         # Truly unexpected (non-ValueError) failure - body may carry raw

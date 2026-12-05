@@ -35,7 +35,7 @@ async def _safe_publish(name: str, data: dict, source_module: str = "") -> None:
         _logger_ev.debug("Event publish skipped: %s", name)
 
 
-from app.modules.ai.ai_client import call_ai, extract_json, resolve_provider_key_model
+from app.modules.ai.ai_client import ai_error_message, call_ai, extract_json, resolve_provider_key_model
 from app.modules.ai.models import AIEstimateJob, AISettings
 from app.modules.ai.prompts import (
     CAD_IMPORT_PROMPT,
@@ -1100,7 +1100,7 @@ class AIService:
             raise
         except ValueError as exc:
             duration_ms = int((time.monotonic() - start_time) * 1000)
-            error_msg = str(exc)
+            error_msg = ai_error_message(exc, get_locale())
             logger.warning("Quick estimate user error for %s: %s", user_id, exc)
 
             await self.job_repo.update_fields(
@@ -1116,7 +1116,7 @@ class AIService:
             # tells the user exactly what to fix.
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=str(exc),
+                detail=ai_error_message(exc, get_locale()),
             ) from exc
         except Exception as exc:
             duration_ms = int((time.monotonic() - start_time) * 1000)
@@ -1282,7 +1282,7 @@ class AIService:
             raise
         except ValueError as exc:
             duration_ms = int((time.monotonic() - start_time) * 1000)
-            error_msg = str(exc)
+            error_msg = ai_error_message(exc, get_locale())
             logger.warning("Photo estimate user error for %s: %s", user_id, exc)
 
             await self.job_repo.update_fields(
@@ -1296,7 +1296,7 @@ class AIService:
             # instead of masking it (call_ai never echoes secrets).
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=str(exc),
+                detail=ai_error_message(exc, get_locale()),
             ) from exc
         except Exception as exc:
             duration_ms = int((time.monotonic() - start_time) * 1000)
@@ -1738,7 +1738,7 @@ class AIService:
             raise
         except ValueError as exc:
             duration_ms = int((time.monotonic() - start_time) * 1000)
-            error_msg = str(exc)
+            error_msg = ai_error_message(exc, get_locale())
             logger.warning("File estimate user error for %s: %s", user_id, exc)
 
             await self.job_repo.update_fields(
@@ -1752,7 +1752,7 @@ class AIService:
             # instead of masking it (call_ai never echoes secrets).
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=str(exc),
+                detail=ai_error_message(exc, get_locale()),
             ) from exc
         except Exception as exc:
             duration_ms = int((time.monotonic() - start_time) * 1000)

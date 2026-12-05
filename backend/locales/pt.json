@@ -2545,6 +2545,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "A chave de API de IA é inválida ou expirou. Abra Configurações > IA e atualize a chave.",
       "model_outdated": "O nome do modelo de IA está desatualizado ou indisponível. Abra Configurações > IA e defina um nome de modelo válido no momento para o seu provedor.",
       "not_configured": "A IA não está configurada. Configure um provedor de IA em Configurações."
     }

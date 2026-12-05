@@ -2527,6 +2527,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "Yapay zekâ API anahtarı geçersiz veya süresi dolmuş. Ayarlar > Yapay Zekâ bölümünü açıp anahtarı güncelleyin.",
       "model_outdated": "YZ model adı eski veya kullanılamıyor. Ayarlar > YZ bölümünü açın ve sağlayıcınız için geçerli bir model adı girin.",
       "not_configured": "YZ yapılandırılmamış. Lütfen Ayarlar'dan bir YZ sağlayıcısı ayarlayın."
     }
