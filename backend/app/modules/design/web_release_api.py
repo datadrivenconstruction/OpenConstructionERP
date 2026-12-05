@@ -62,7 +62,7 @@ async def status_view(session, user_id: str, *, with_feed: bool = True) -> dict[
     update = (
         feed.get("state") == "available"
         and not feed.get("problem")
-        and (installed is None or installed.version != feed.get("version"))
+        and (installed is None or wr.is_newer(str(feed.get("version")), installed.version))
     )
     return {
         "host_bridge": list(wr.HOST_BRIDGE),

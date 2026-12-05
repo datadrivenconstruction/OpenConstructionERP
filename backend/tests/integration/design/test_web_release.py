@@ -446,3 +446,10 @@ async def test_api_install_then_serve_precompressed(client, server, api_settings
     admin_id, admin = await make_user(client, role="admin")
     assert (await client.delete(f"{BASE}/web-editor", headers=admin)).status_code == 204
     assert (await client.get(f"{BASE}/web-editor", headers=h)).json()["installed"] is None
+
+
+async def test_a_feed_behind_the_installed_bundle_is_no_update():
+    assert wr.is_newer("1.7.0-web.1", "1.6.2-web.1")
+    assert not wr.is_newer("1.6.2-web.1", "1.7.0-web.1")
+    assert not wr.is_newer("1.7.0-web.1", "1.7.0-web.1")
+    assert wr.is_newer("1.10.0-web.1", "1.9.9-web.3") and wr.is_newer("1.7.0-web.2", "1.7.0-web.1")
