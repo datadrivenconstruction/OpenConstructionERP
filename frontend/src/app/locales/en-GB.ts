@@ -4686,6 +4686,19 @@ const resource = {
     "demo_heavy.title": "3D and CAD features are off on the online demo",
     "demo_heavy.body": "The public demo runs on a small shared server, so 3D models, the design editor, point clouds and CAD conversion are switched off here. Install OpenConstructionERP on your own computer (pip, Docker or the desktop installer) and everything, including 3D, works.",
     "demo_heavy.cta": "Install locally",
+    "fieldreports.schedule_progress": "Schedule progress",
+    "fieldreports.schedule_progress_hint": "Add the schedule activities worked on today and set their new progress. It is applied to the schedule when you submit the report.",
+    "fieldreports.schedule_progress_readonly": "Progress is applied to the schedule when a report is submitted, so it can no longer be changed here.",
+    "fieldreports.schedule_progress_none": "No schedule progress was reported.",
+    "fieldreports.schedule_progress_current": "Current: {{pct}}%",
+    "fieldreports.schedule_progress_lowered": "lower than current",
+    "fieldreports.schedule_progress_note": "Note (optional)",
+    "fieldreports.schedule_progress_new": "New progress (%)",
+    "fieldreports.schedule_progress_remove": "Remove activity",
+    "fieldreports.schedule_progress_no_schedule": "This project has no schedule yet.",
+    "fieldreports.schedule_progress_schedule": "Schedule",
+    "fieldreports.schedule_progress_search": "Search activities to add",
+    "fieldreports.schedule_progress_no_match": "No activities to add.",
   }
 } as { translation: Record<string, string> };
 
