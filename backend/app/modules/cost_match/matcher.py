@@ -67,6 +67,9 @@ REVIEW_CONFIDENCE = 0.45
 _UNIT_MISMATCH_PENALTY = 0.55
 """Multiplier applied when query and candidate units differ in dimension."""
 
+_UNIT_UNKNOWN_FACTOR = 0.7
+"""Multiplier when a unit cannot be compared: keeps the confidence below the high band."""
+
 _COVERAGE_WEIGHT = 0.65
 _OVERLAP_WEIGHT = 0.35
 
@@ -600,6 +603,7 @@ def score_match(
         factors["unit_factor"] = _UNIT_MISMATCH_PENALTY
         reasons.append("unit_mismatch")
     elif query_unit or candidate_unit:
+        factors["unit_factor"] = _UNIT_UNKNOWN_FACTOR
         reasons.append("unit_unknown")
 
     if not q_tokens or not c_tokens:
