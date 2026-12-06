@@ -359981,10 +359981,10 @@
     },
     {
       "name": "bim",
-      "ts_files": 153,
+      "ts_files": 155,
       "css_files": 0,
-      "test_files": 59,
-      "total_files": 154
+      "test_files": 60,
+      "total_files": 156
     },
     {
       "name": "bim_requirements",
@@ -363932,7 +363932,7 @@
     "total_schemas": 5484,
     "total_python_files": 4243,
     "frontend_features": 261,
-    "frontend_ts_files": 4711,
+    "frontend_ts_files": 4713,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
