@@ -3,7 +3,7 @@
 /**
  * Project Settings card: which company and site a project belongs to.
  *
- * Hidden on single-company installs. Moving a project that already issued
+ * On a single-company install only the contact-list choice is offered. Moving a project that already issued
  * invoices asks first: those invoices keep the old company as seller.
  */
 
@@ -17,18 +17,15 @@ import { useToastStore } from '@/stores/useToastStore';
 
 import { LEGAL_ENTITIES_KEY, legalEntitiesApi } from './api';
 import { ProjectCompanyFields, type ProjectCompanyValue } from './ProjectCompanyFields';
-import { useCompaniesUi } from './useCompanies';
 
 export function ProjectCompanyCard({ projectId, canEdit }: { projectId: string; canEdit: boolean }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
-  const ui = useCompaniesUi();
   const key = [...LEGAL_ENTITIES_KEY, 'project', projectId];
   const entityQ = useQuery({
     queryKey: key,
     queryFn: () => legalEntitiesApi.projectEntity(projectId),
-    enabled: ui.multiCompany,
   });
   const [value, setValue] = useState<ProjectCompanyValue>({ entityId: null, branchId: null, contactId: null });
   const [confirm, setConfirm] = useState(false);
@@ -55,8 +52,6 @@ export function ProjectCompanyCard({ projectId, canEdit }: { projectId: string; 
     },
     onError: (e) => addToast({ type: 'error', title: getErrorMessage(e) }),
   });
-
-  if (!ui.multiCompany) return null;
 
   const keyOf = (c: string | null, e: string | null, b: string | null) => (c ? `c:${c}` : `e:${e}|${b}`);
   const dirty = keyOf(value.contactId ?? null, value.entityId, value.branchId) !== keyOf(savedContact, savedEntity, savedBranch);

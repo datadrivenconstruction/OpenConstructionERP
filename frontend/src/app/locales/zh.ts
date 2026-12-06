@@ -36960,6 +36960,7 @@ const resource = {
     "projects.company_group_contacts": "联系人",
     "projects.company_pick_contact": "从联系人中选择...",
     "projects.company_search_contact": "在联系人列表中搜索公司",
+    "projects.filter_contact_companies": "通讯录公司",
     "propdev.actions": "操作",
     "propdev.activate": "激活",
     "propdev.add_snag": "添加缺陷",

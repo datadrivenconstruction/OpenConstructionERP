@@ -37373,6 +37373,7 @@ const resource = {
     "projects.company_group_contacts": "Contactos",
     "projects.company_pick_contact": "Escolher dos contactos...",
     "projects.company_search_contact": "Pesquisar uma empresa na lista de contactos",
+    "projects.filter_contact_companies": "Empresas de contactos",
     "propdev.actions": "Ações",
     "propdev.activate": "Ativar",
     "propdev.add_snag": "Adicionar defeito",

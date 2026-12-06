@@ -159,3 +159,17 @@ async def test_someone_elses_contact_cannot_be_named(
         headers=other,
     )
     assert resp.status_code == 403, resp.text
+
+
+async def test_company_search_returns_companies_only(
+    client: AsyncClient, admin: dict[str, str], world: dict[str, str]
+) -> None:
+    last = (await client.get(f"/api/v1/contacts/{world['person']}", headers=admin)).json()["last_name"]
+    both = await client.get("/api/v1/contacts/search/", params={"q": last}, headers=admin)
+    assert world["person"] in {c["id"] for c in both.json()["items"]}
+    only = await client.get("/api/v1/contacts/search/", params={"q": last, "companies_only": "true"}, headers=admin)
+    assert only.status_code == 200, only.text
+    assert world["person"] not in {c["id"] for c in only.json()["items"]}
+    tag = world["company_name"].split()[1]
+    found = await client.get("/api/v1/contacts/search/", params={"q": tag, "companies_only": "true"}, headers=admin)
+    assert world["company"] in {c["id"] for c in found.json()["items"]}

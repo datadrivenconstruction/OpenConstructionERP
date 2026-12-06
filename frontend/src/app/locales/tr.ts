@@ -37560,6 +37560,7 @@ const resource = {
     "projects.company_group_contacts": "Kişiler",
     "projects.company_pick_contact": "Kişilerden seçin...",
     "projects.company_search_contact": "Kişi listesinde şirket arayın",
+    "projects.filter_contact_companies": "Kişi listesindeki şirketler",
     "propdev.actions": "İşlemler",
     "propdev.activate": "Etkinleştir",
     "propdev.add_snag": "Sorun Ekle",

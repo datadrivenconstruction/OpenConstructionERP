@@ -27,8 +27,12 @@ const own = (id: string, code: string, name: string) => ({
   branches: [],
 });
 
+let multi = true;
+const urls: string[] = [];
+
 function route(url: string): unknown {
-  if (url.includes('ui-state')) return { multi_company: true, default_entity_id: 'e1', my_entity_ids: [] };
+  urls.push(url);
+  if (url.includes('ui-state')) return { multi_company: multi, default_entity_id: 'e1', my_entity_ids: [] };
   if (url.includes('/contacts/search')) {
     return {
       items: [
@@ -64,9 +68,13 @@ function renderFields(initial: ProjectCompanyValue, allowContacts = true) {
   );
 }
 
+import { effectiveEntityId } from './api';
+
 describe('ProjectCompanyFields with contacts', () => {
   beforeEach(() => {
     apiGetMock.mockReset();
+    multi = true;
+    urls.length = 0;
     apiGetMock.mockImplementation(async (url: string) => route(url) as never);
   });
 
@@ -104,5 +112,31 @@ describe('ProjectCompanyFields with contacts', () => {
     const select = (await screen.findByTestId('project-company')).querySelector('select') as HTMLSelectElement;
     await waitFor(() => expect(select.options.length).toBe(2));
     expect(select.querySelector('optgroup')).toBeNull();
+  });
+
+  it('searches company contacts only', async () => {
+    renderFields({ entityId: 'e1', branchId: null });
+    const select = (await screen.findByTestId('project-company')).querySelector('select') as HTMLSelectElement;
+    await waitFor(() => expect(select.options.length).toBeGreaterThan(2));
+    fireEvent.change(select, { target: { value: '__contacts__' } });
+    fireEvent.change(await screen.findByPlaceholderText('Search the contact list for a company'), {
+      target: { value: 'Acme' },
+    });
+    await waitFor(() => expect(urls.some((u) => u.includes('/contacts/search/') && u.includes('companies_only=true'))).toBe(true), {
+      timeout: 3000,
+    });
+  });
+
+  it('works on a single-company install: contacts offered, no site select', async () => {
+    multi = false;
+    renderFields({ entityId: null, branchId: null });
+    const select = (await screen.findByTestId('project-company')).querySelector('select') as HTMLSelectElement;
+    await waitFor(() => expect(select.querySelector('optgroup[label="Contacts"]')).not.toBeNull());
+    expect(screen.queryByTestId('project-site')).toBeNull();
+  });
+
+  it('keeps a contact-company project out of the own-company buckets', () => {
+    expect(effectiveEntityId({ legal_entity_id: null, company_contact_id: 'c1' }, 'e1')).toBeNull();
+    expect(effectiveEntityId({ legal_entity_id: null }, 'e1')).toBe('e1');
   });
 });

@@ -36230,6 +36230,7 @@ const resource = {
     "projects.company_group_contacts": "אנשי קשר",
     "projects.company_pick_contact": "בחר מאנשי קשר...",
     "projects.company_search_contact": "חפש חברה ברשימת אנשי הקשר",
+    "projects.filter_contact_companies": "חברות מאנשי קשר",
     "propdev.actions": "פעולות",
     "propdev.activate": "הפעל",
     "propdev.add_snag": "הוסף ליקוי",

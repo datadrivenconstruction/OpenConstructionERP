@@ -35956,6 +35956,7 @@ const resource = {
     "projects.company_group_contacts": "Mga kontak",
     "projects.company_pick_contact": "Pumili mula sa mga kontak...",
     "projects.company_search_contact": "Maghanap ng kumpanya sa listahan ng mga kontak",
+    "projects.filter_contact_companies": "Mga kumpanya ng contact",
     "propdev.actions": "Mga Aksyon",
     "propdev.activate": "I-activate",
     "propdev.add_snag": "Magdagdag ng snag",

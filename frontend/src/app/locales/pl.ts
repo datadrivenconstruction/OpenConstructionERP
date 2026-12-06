@@ -38021,6 +38021,7 @@ const resource = {
     "projects.company_group_contacts": "Kontakty",
     "projects.company_pick_contact": "Wybierz z kontaktów...",
     "projects.company_search_contact": "Szukaj firmy na liście kontaktów",
+    "projects.filter_contact_companies": "Firmy z kontaktów",
     "propdev.actions": "Akcje",
     "propdev.activate": "Aktywuj",
     "propdev.add_snag": "Dodaj niedoskonałość",

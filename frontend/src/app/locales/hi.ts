@@ -36584,6 +36584,7 @@ const resource = {
     "projects.company_group_contacts": "संपर्क",
     "projects.company_pick_contact": "संपर्कों में से चुनें...",
     "projects.company_search_contact": "संपर्क सूची में कंपनी खोजें",
+    "projects.filter_contact_companies": "संपर्क कंपनियाँ",
     "propdev.actions": "कार्य",
     "propdev.activate": "सक्रिय करें",
     "propdev.add_snag": "खामी जोड़ें",

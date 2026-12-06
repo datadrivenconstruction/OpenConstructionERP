@@ -37010,6 +37010,7 @@ const resource = {
     "projects.company_group_contacts": "Yhteystiedot",
     "projects.company_pick_contact": "Valitse yhteystiedoista...",
     "projects.company_search_contact": "Hae yritystä yhteystietoluettelosta",
+    "projects.filter_contact_companies": "Kontaktiyritykset",
     "propdev.actions": "Toiminnot",
     "propdev.activate": "Aktivoi",
     "propdev.add_snag": "Lisää vika",

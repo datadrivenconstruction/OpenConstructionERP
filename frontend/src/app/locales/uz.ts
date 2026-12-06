@@ -37151,6 +37151,7 @@ const resource = {
     "projects.company_group_contacts": "Kontaktlar",
     "projects.company_pick_contact": "Kontaktlardan tanlang...",
     "projects.company_search_contact": "Kontaktlar ro‘yxatidan kompaniyani qidirish",
+    "projects.filter_contact_companies": "Kontakt kompaniyalari",
     "propdev.actions": "Amallar",
     "propdev.activate": "Faollashtirish",
     "propdev.add_snag": "Nuqson qoʻshish",

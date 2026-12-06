@@ -36965,6 +36965,7 @@ const resource = {
     "projects.company_group_contacts": "Kontaktid",
     "projects.company_pick_contact": "Vali kontaktide hulgast...",
     "projects.company_search_contact": "Otsi ettevõtet kontaktide loendist",
+    "projects.filter_contact_companies": "Kontaktide ettevõtted",
     "propdev.actions": "Toimingud",
     "propdev.activate": "Aktiveeri",
     "propdev.add_snag": "Lisa puudus",

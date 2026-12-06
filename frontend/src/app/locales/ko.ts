@@ -44123,6 +44123,7 @@ const resource = {
     "projects.company_group_contacts": "연락처",
     "projects.company_pick_contact": "연락처에서 선택...",
     "projects.company_search_contact": "연락처 목록에서 회사 검색",
+    "projects.filter_contact_companies": "연락처 회사",
     "project.settings.compliance.title": "규정 준수 규칙 팩",
     "project.settings.folder.title": "외부 폴더",
     "project.settings.folder.subtitle": "플랫폼 밖에 있는 프로젝트 파일 위치에 대한 링크입니다. 공유 드라이브나 클라우드 폴더 등. 프로젝트 페이지에 표시됩니다.",

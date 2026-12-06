@@ -37176,6 +37176,7 @@ const resource = {
     "projects.company_group_contacts": "Kontakti",
     "projects.company_pick_contact": "Odaberite iz kontakata...",
     "projects.company_search_contact": "Pretražite popis kontakata za tvrtku",
+    "projects.filter_contact_companies": "Tvrtke iz kontakata",
     "propdev.actions": "Akcije",
     "propdev.activate": "Aktiviraj",
     "propdev.add_snag": "Dodaj nedostatak",

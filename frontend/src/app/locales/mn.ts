@@ -36429,6 +36429,7 @@ const resource = {
     "projects.company_group_contacts": "Харилцагчид",
     "projects.company_pick_contact": "Харилцагчдаас сонгох...",
     "projects.company_search_contact": "Харилцагчдын жагсаалтаас компани хайх",
+    "projects.filter_contact_companies": "Харилцагчийн компаниуд",
     "propdev.actions": "Үйлсүүд",
     "propdev.activate": "Идэвхжүүлэх",
     "propdev.add_snag": "Саадыг нэмэх",

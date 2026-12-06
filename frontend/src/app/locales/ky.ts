@@ -39699,6 +39699,7 @@ const resource = {
     "projects.company_group_contacts": "Байланыштар",
     "projects.company_pick_contact": "Байланыштардан тандоо...",
     "projects.company_search_contact": "Байланыштар тизмесинен компания издөө",
+    "projects.filter_contact_companies": "Байланыш компаниялары",
     "rfi.insights.f_age": "Ачык күндөр",
     "rfi.insights.f_open": "Ачык",
     "rfi.insights.f_overdue": "Мөөнөтү өткөн",

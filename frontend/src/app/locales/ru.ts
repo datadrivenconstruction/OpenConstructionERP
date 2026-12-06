@@ -37520,6 +37520,7 @@ const resource = {
     "projects.company_group_contacts": "Контакты",
     "projects.company_pick_contact": "Выбрать из контактов...",
     "projects.company_search_contact": "Поиск компании в списке контактов",
+    "projects.filter_contact_companies": "Компании из контактов",
     "propdev.actions": "Действия",
     "propdev.activate": "Активировать",
     "propdev.add_snag": "Добавить дефект",

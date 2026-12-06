@@ -161,9 +161,11 @@ export const LEGAL_ENTITIES_UI_KEY = ['legal-entities', 'ui-state'] as const;
 
 /** The company a project belongs to when it names none: the default one. */
 export function effectiveEntityId(
-  project: { legal_entity_id?: string | null },
+  project: { legal_entity_id?: string | null; company_contact_id?: string | null },
   defaultEntityId: string | null | undefined,
 ): string | null {
+  // A project that names a contact-list company belongs to none of the group's own.
+  if (project.company_contact_id) return null;
   return project.legal_entity_id ?? defaultEntityId ?? null;
 }
 

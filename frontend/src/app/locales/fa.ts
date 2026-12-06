@@ -36003,6 +36003,7 @@ const resource = {
     "projects.company_group_contacts": "مخاطبین",
     "projects.company_pick_contact": "انتخاب از مخاطبین...",
     "projects.company_search_contact": "جستجوی شرکت در فهرست مخاطبین",
+    "projects.filter_contact_companies": "شرکت‌های مخاطبین",
     "propdev.actions": "اقدامات",
     "propdev.activate": "فعال‌سازی",
     "propdev.add_snag": "افزودن نقص",

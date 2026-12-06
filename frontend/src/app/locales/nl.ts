@@ -37061,6 +37061,7 @@ const resource = {
     "projects.company_group_contacts": "Contacten",
     "projects.company_pick_contact": "Kies uit contacten...",
     "projects.company_search_contact": "Zoek een bedrijf in de contactenlijst",
+    "projects.filter_contact_companies": "Contactbedrijven",
     "propdev.actions": "Acties",
     "propdev.activate": "Activeren",
     "propdev.add_snag": "Gebreken toevoegen",

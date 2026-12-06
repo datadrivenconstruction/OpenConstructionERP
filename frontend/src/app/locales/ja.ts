@@ -36890,6 +36890,7 @@ const resource = {
     "projects.company_group_contacts": "連絡先",
     "projects.company_pick_contact": "連絡先から選択...",
     "projects.company_search_contact": "連絡先リストから会社を検索",
+    "projects.filter_contact_companies": "連絡先の会社",
     "propdev.actions": "アクション",
     "propdev.activate": "有効化",
     "propdev.add_snag": "スナグを追加",

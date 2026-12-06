@@ -37805,6 +37805,7 @@ const resource = {
     "projects.company_group_contacts": "Контакти",
     "projects.company_pick_contact": "Вибрати з контактів...",
     "projects.company_search_contact": "Пошук компанії у списку контактів",
+    "projects.filter_contact_companies": "Компанії з контактів",
     "propdev.actions": "Дії",
     "propdev.activate": "Активувати",
     "propdev.add_snag": "Додати зауваження",

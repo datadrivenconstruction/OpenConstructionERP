@@ -37018,6 +37018,7 @@ const resource = {
     "projects.company_group_contacts": "聯絡人",
     "projects.company_pick_contact": "從聯絡人中選擇...",
     "projects.company_search_contact": "在聯絡人列表中搜尋公司",
+    "projects.filter_contact_companies": "通訊錄公司",
     "propdev.actions": "操作",
     "propdev.activate": "啟用",
     "propdev.add_snag": "添加缺陷",

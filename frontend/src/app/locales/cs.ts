@@ -37535,6 +37535,7 @@ const resource = {
     "projects.company_group_contacts": "Kontakty",
     "projects.company_pick_contact": "Vyberte z kontaktů...",
     "projects.company_search_contact": "Hledat společnost v seznamu kontaktů",
+    "projects.filter_contact_companies": "Firmy z kontaktů",
     "propdev.actions": "Akce",
     "propdev.activate": "Aktivovat",
     "propdev.add_snag": "Přidat nedostatek",

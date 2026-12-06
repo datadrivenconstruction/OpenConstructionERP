@@ -36796,6 +36796,7 @@ const resource = {
     "projects.company_group_contacts": "Kontak",
     "projects.company_pick_contact": "Pilih dari kontak...",
     "projects.company_search_contact": "Cari perusahaan di daftar kontak",
+    "projects.filter_contact_companies": "Perusahaan kontak",
     "propdev.actions": "Tindakan",
     "propdev.activate": "Aktifkan",
     "propdev.add_snag": "Tambah snag",

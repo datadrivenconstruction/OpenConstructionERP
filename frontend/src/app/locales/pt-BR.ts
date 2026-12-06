@@ -35898,6 +35898,7 @@ const resource = {
     "projects.company_group_contacts": "Contatos",
     "projects.company_pick_contact": "Escolher dos contatos...",
     "projects.company_search_contact": "Pesquisar uma empresa na lista de contatos",
+    "projects.filter_contact_companies": "Empresas de contatos",
     "propdev.actions": "Ações",
     "propdev.activate": "Ativar",
     "propdev.add_snag": "Adicionar defeito",

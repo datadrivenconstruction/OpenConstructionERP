@@ -36063,6 +36063,7 @@ const resource = {
     "projects.company_group_contacts": "رابطے",
     "projects.company_pick_contact": "رابطوں میں سے منتخب کریں...",
     "projects.company_search_contact": "رابطوں کی فہرست میں کمپنی تلاش کریں",
+    "projects.filter_contact_companies": "رابطہ کی کمپنیاں",
     "propdev.actions": "اقدامات",
     "propdev.activate": "فعال کریں",
     "propdev.add_snag": "خامی شامل کریں",

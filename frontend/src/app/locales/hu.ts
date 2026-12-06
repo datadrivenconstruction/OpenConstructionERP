@@ -36926,6 +36926,7 @@ const resource = {
     "projects.company_group_contacts": "Kapcsolatok",
     "projects.company_pick_contact": "Válasszon a kapcsolatok közül...",
     "projects.company_search_contact": "Cég keresése a kapcsolatlistában",
+    "projects.filter_contact_companies": "Kapcsolattartó cégek",
     "propdev.actions": "Műveletek",
     "propdev.activate": "Aktiválás",
     "propdev.add_snag": "Hiányosság hozzáadása",

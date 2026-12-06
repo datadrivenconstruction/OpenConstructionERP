@@ -850,6 +850,7 @@ const resource = {
     "projects.company_group_contacts": "Contacts",
     "projects.company_pick_contact": "Choose from contacts...",
     "projects.company_search_contact": "Search the contact list for a company",
+    "projects.filter_contact_companies": "Contact companies",
     "module_packages.upload_failed": "The archive was refused",
     "module_packages.installed_active": "Module installed and active",
     "module_packages.installed_disabled": "Module installed, switched off",

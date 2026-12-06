@@ -36941,6 +36941,7 @@ const resource = {
     "projects.company_group_contacts": "รายชื่อติดต่อ",
     "projects.company_pick_contact": "เลือกจากรายชื่อติดต่อ...",
     "projects.company_search_contact": "ค้นหาบริษัทในรายชื่อติดต่อ",
+    "projects.filter_contact_companies": "บริษัทในรายชื่อติดต่อ",
     "propdev.actions": "การกระทำ",
     "propdev.activate": "เปิดใช้งาน",
     "propdev.add_snag": "เพิ่มปัญหา",

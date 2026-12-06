@@ -37425,6 +37425,7 @@ const resource = {
     "projects.company_group_contacts": "Contatti",
     "projects.company_pick_contact": "Scegli dai contatti...",
     "projects.company_search_contact": "Cerca un'azienda nella rubrica",
+    "projects.filter_contact_companies": "Aziende dei contatti",
     "propdev.actions": "Azioni",
     "propdev.activate": "Attiva",
     "propdev.add_snag": "Aggiungi anomalia",

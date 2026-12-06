@@ -37084,6 +37084,7 @@ const resource = {
     "projects.company_group_contacts": "Kontakter",
     "projects.company_pick_contact": "Välj från kontakter...",
     "projects.company_search_contact": "Sök efter ett företag i kontaktlistan",
+    "projects.filter_contact_companies": "Kontaktföretag",
     "propdev.actions": "Åtgärder",
     "propdev.activate": "Aktivera",
     "propdev.add_snag": "Lägg till defekt",

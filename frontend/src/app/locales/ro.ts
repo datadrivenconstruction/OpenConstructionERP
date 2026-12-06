@@ -37298,6 +37298,7 @@ const resource = {
     "projects.company_group_contacts": "Contacte",
     "projects.company_pick_contact": "Alegeți din contacte...",
     "projects.company_search_contact": "Căutați o companie în lista de contacte",
+    "projects.filter_contact_companies": "Companii din contacte",
     "propdev.actions": "Acțiuni",
     "propdev.activate": "Activare",
     "propdev.add_snag": "Adăugați defect",

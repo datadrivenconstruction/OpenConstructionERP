@@ -35913,6 +35913,7 @@ const resource = {
     "projects.company_group_contacts": "Контактілер",
     "projects.company_pick_contact": "Контактілерден таңдау...",
     "projects.company_search_contact": "Контактілер тізімінен компания іздеу",
+    "projects.filter_contact_companies": "Байланыс компаниялары",
     "propdev.actions": "Әрекеттер",
     "propdev.activate": "Белсендіру",
     "propdev.add_snag": "Ақау қосу",

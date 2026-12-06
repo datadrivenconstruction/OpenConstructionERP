@@ -37210,6 +37210,7 @@ const resource = {
     "projects.company_group_contacts": "Kontakte",
     "projects.company_pick_contact": "Aus Kontakten auswählen...",
     "projects.company_search_contact": "Firma in der Kontaktliste suchen",
+    "projects.filter_contact_companies": "Kontaktfirmen",
     "propdev.actions": "Aktionen",
     "propdev.activate": "Aktivieren",
     "propdev.add_snag": "Mangel hinzufügen",

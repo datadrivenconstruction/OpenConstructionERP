@@ -35944,6 +35944,7 @@ const resource = {
     "projects.company_group_contacts": "Επαφές",
     "projects.company_pick_contact": "Επιλογή από τις επαφές...",
     "projects.company_search_contact": "Αναζήτηση εταιρείας στη λίστα επαφών",
+    "projects.filter_contact_companies": "Εταιρείες επαφών",
     "propdev.actions": "Ενέργειες",
     "propdev.activate": "Ενεργοποίηση",
     "propdev.add_snag": "Προσθήκη εκκρεμότητας",

@@ -37040,6 +37040,7 @@ const resource = {
     "projects.company_group_contacts": "Kontakter",
     "projects.company_pick_contact": "Velg fra kontakter...",
     "projects.company_search_contact": "Søk etter et selskap i kontaktlisten",
+    "projects.filter_contact_companies": "Kontaktselskaper",
     "propdev.actions": "Handlinger",
     "propdev.activate": "Aktivér",
     "propdev.add_snag": "Legg til mangel",

@@ -1352,6 +1352,7 @@ const resource = {
     "projects.company_group_contacts": "Contacts",
     "projects.company_pick_contact": "Choose from contacts...",
     "projects.company_search_contact": "Search the contact list for a company",
+    "projects.filter_contact_companies": "Contact companies",
     "project.settings.vat.subtitle": "Used when seeding markups for new bid schedules in this project.",
     "project.settings.vat.helper": "Used when seeding markups for new bid schedules. Leave blank to use the regional default ({{regional}}%).",
     "property_dev.house_type.preview_tip": "Tip: keep code short and stable - it appears in bid schedule rollups, plot drawers, and tender exports.",

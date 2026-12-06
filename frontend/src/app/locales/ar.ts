@@ -37919,6 +37919,7 @@ const resource = {
     "projects.company_group_contacts": "جهات الاتصال",
     "projects.company_pick_contact": "اختر من جهات الاتصال...",
     "projects.company_search_contact": "ابحث في قائمة جهات الاتصال عن شركة",
+    "projects.filter_contact_companies": "شركات جهات الاتصال",
     "propdev.actions": "الإجراءات",
     "propdev.activate": "تفعيل",
     "propdev.add_snag": "أضف عيب",

@@ -36953,6 +36953,7 @@ const resource = {
     "projects.company_group_contacts": "Danh bạ",
     "projects.company_pick_contact": "Chọn từ danh bạ...",
     "projects.company_search_contact": "Tìm công ty trong danh bạ",
+    "projects.filter_contact_companies": "Công ty trong danh bạ",
     "propdev.actions": "Hành động",
     "propdev.activate": "Kích hoạt",
     "propdev.add_snag": "Thêm khiếm khuyết",

@@ -37107,6 +37107,7 @@ const resource = {
     "projects.company_group_contacts": "Контакти",
     "projects.company_pick_contact": "Избор от контактите...",
     "projects.company_search_contact": "Търсете фирма в списъка с контакти",
+    "projects.filter_contact_companies": "Фирми от контактите",
     "propdev.actions": "Действия",
     "propdev.activate": "Активиране",
     "propdev.add_snag": "Добавяне на дефект",

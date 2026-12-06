@@ -35956,6 +35956,7 @@ const resource = {
     "projects.company_group_contacts": "পরিচিতি",
     "projects.company_pick_contact": "পরিচিতি থেকে বেছে নিন...",
     "projects.company_search_contact": "পরিচিতি তালিকায় কোম্পানি খুঁজুন",
+    "projects.filter_contact_companies": "যোগাযোগের কোম্পানি",
     "propdev.actions": "কর্ম",
     "propdev.activate": "সক্রিয় করুন",
     "propdev.add_snag": "স্ন্যাগ যোগ করুন",
