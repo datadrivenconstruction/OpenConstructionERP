@@ -205,3 +205,30 @@ def test_openapi_prime_follows_its_env_decision() -> None:
     assert reg.is_enabled("openapi_prime") is False
     builtin.register_builtin_processes(reg, openapi_prime=prime, openapi_env=lambda: True)
     assert reg.is_enabled("openapi_prime") is True
+
+
+async def test_prewarm_cost_caches_runs_under_shared_scope(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The warm-up enters a sync scope inside the async session and reads shared rows only."""
+    import contextlib
+
+    import app.database as database
+    from app.core import cost_scope
+
+    seen: list[bool] = []
+
+    class _Result:
+        def all(self) -> list:
+            return []
+
+    class _Session:
+        async def execute(self, *_a: object, **_k: object) -> _Result:
+            seen.append(cost_scope.in_request() and not cost_scope.is_system())
+            return _Result()
+
+    @contextlib.asynccontextmanager
+    async def fake_factory():
+        yield _Session()
+
+    monkeypatch.setattr(database, "async_session_factory", fake_factory)
+    await builtin.prewarm_cost_caches()
+    assert seen == [True, True, True]
