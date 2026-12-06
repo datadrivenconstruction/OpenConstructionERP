@@ -228,6 +228,7 @@ class LegalEntityService:
         project_id: uuid.UUID,
         entity_id: uuid.UUID | None,
         branch_id: uuid.UUID | None = None,
+        contact_id: uuid.UUID | None = None,
     ) -> tuple[LegalEntity | None, str, list[Issue]]:
         """Name the entity (and optionally the site) that owns a project, or clear it with None.
 
@@ -237,6 +238,11 @@ class LegalEntityService:
         """
         project = await self._project(project_id)
         before, _ = await self.project_entity(project_id)
+        if contact_id is not None and (entity_id is not None or branch_id is not None):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="A contact company replaces the own company and its site; name one or the other",
+            )
         if entity_id is not None and entity_id != project.legal_entity_id:
             entity = await self.get_entity(entity_id)
             _raise_on_errors(check_active_for_new_project(code=entity.code, is_active=entity.is_active))
@@ -251,6 +257,7 @@ class LegalEntityService:
             _raise_on_errors(check_site_entity(site_entity_id=branch.legal_entity_id, entity_id=owner))
         project.legal_entity_id = entity_id
         project.legal_entity_branch_id = branch_id
+        project.company_contact_id = contact_id
         await self.session.flush()
         entity, source = await self.project_entity(project_id)
         warnings: list[Issue] = []

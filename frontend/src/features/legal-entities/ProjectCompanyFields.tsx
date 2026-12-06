@@ -7,15 +7,22 @@
  * sibling cells, so it drops into a two-column form grid as one row.
  */
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { ContactSearchInput } from '@/shared/ui/ContactSearchInput';
 
 import { defaultCompanyFor, useCompanies, useCompaniesUi } from './useCompanies';
 
 export interface ProjectCompanyValue {
   entityId: string | null;
   branchId: string | null;
+  /** A contact-list company named instead of an own one; only where `allowContacts` is set. */
+  contactId?: string | null;
+  contactName?: string;
 }
+
+const PICK_FROM_CONTACTS = '__contacts__';
 
 interface Props {
   value: ProjectCompanyValue;
@@ -23,14 +30,18 @@ interface Props {
   /** Prefill the person's own company (or the default) when the value is empty. */
   prefill?: boolean;
   disabled?: boolean;
+  /** Offer the contact list's companies beside the group's own. */
+  allowContacts?: boolean;
 }
 
-export function ProjectCompanyFields({ value, onChange, prefill = false, disabled = false }: Props) {
+export function ProjectCompanyFields({ value, onChange, prefill = false, disabled = false, allowContacts = false }: Props) {
   const { t } = useTranslation();
+  const [picking, setPicking] = useState(false);
   const ui = useCompaniesUi();
   const companiesQ = useCompanies(ui.multiCompany);
   const companies = (companiesQ.data ?? []).filter((c) => c.is_active || c.id === value.entityId);
-  const effective = value.entityId ?? ui.defaultEntityId;
+  const contactId = allowContacts ? (value.contactId ?? null) : null;
+  const effective = value.entityId ?? (contactId ? null : ui.defaultEntityId);
   const sites = (companies.find((c) => c.id === effective)?.branches ?? []).filter(
     (b) => b.is_active || b.id === value.branchId,
   );
@@ -53,15 +64,41 @@ export function ProjectCompanyFields({ value, onChange, prefill = false, disable
         </span>
         <select
           className="oe-select w-full"
-          value={effective ?? ''}
+          value={contactId ? `contact:${contactId}` : (effective ?? '')}
           disabled={disabled}
-          onChange={(e) => onChange({ entityId: e.target.value || null, branchId: null })}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v === PICK_FROM_CONTACTS) setPicking(true);
+            else if (v.startsWith('contact:')) setPicking(false);
+            else {
+              setPicking(false);
+              onChange({ entityId: v || null, branchId: null, contactId: null, contactName: undefined });
+            }
+          }}
         >
-          {companies.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.code} · {c.legal_name || c.name}
-            </option>
-          ))}
+          {allowContacts ? (
+            <optgroup label={t('projects.company_group_own', { defaultValue: 'Your companies' })}>
+              {companies.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.code} · {c.legal_name || c.name}
+                </option>
+              ))}
+            </optgroup>
+          ) : (
+            companies.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.code} · {c.legal_name || c.name}
+              </option>
+            ))
+          )}
+          {allowContacts && (
+            <optgroup label={t('projects.company_group_contacts', { defaultValue: 'Contacts' })}>
+              {contactId && <option value={`contact:${contactId}`}>{value.contactName || contactId}</option>}
+              <option value={PICK_FROM_CONTACTS}>
+                {t('projects.company_pick_contact', { defaultValue: 'Choose from contacts...' })}
+              </option>
+            </optgroup>
+          )}
         </select>
       </label>
       <label className="block text-sm" data-testid="project-site">
@@ -71,8 +108,8 @@ export function ProjectCompanyFields({ value, onChange, prefill = false, disable
         <select
           className="oe-select w-full"
           value={value.branchId ?? ''}
-          disabled={disabled || sites.length === 0}
-          onChange={(e) => onChange({ entityId: effective, branchId: e.target.value || null })}
+          disabled={disabled || sites.length === 0 || contactId !== null}
+          onChange={(e) => onChange({ entityId: effective, branchId: e.target.value || null, contactId: null })}
         >
           <option value="">{t('projects.no_site', { defaultValue: 'No site' })}</option>
           {sites.map((b) => (
@@ -82,6 +119,19 @@ export function ProjectCompanyFields({ value, onChange, prefill = false, disable
           ))}
         </select>
       </label>
+      {allowContacts && picking && (
+        <div className="block text-sm sm:col-span-2" data-testid="project-company-contact">
+          <ContactSearchInput
+            value=""
+            placeholder={t('projects.company_search_contact', { defaultValue: 'Search the contact list for a company' })}
+            onChange={(id, name) => {
+              if (!id) return;
+              setPicking(false);
+              onChange({ entityId: null, branchId: null, contactId: id, contactName: name });
+            }}
+          />
+        </div>
+      )}
     </>
   );
 }
