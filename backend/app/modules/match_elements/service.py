@@ -1353,12 +1353,10 @@ class MatchElementsService:
         if name == "vector":
             return VectorMatcher(db)
         if name == "lexical":
-            raise NotImplementedError(
-                "The standalone lexical matcher was removed in v3. Sparse "
-                "matching is now fused into the vector matcher via the "
-                "BAAI/bge-m3 sparse vector and RRF re-ranking - call with "
-                'method="vector" instead.'
-            )
+            # Keyword fallback for installs without a vector index: whole words over the cost database.
+            from app.modules.match_elements.matchers.keyword import KeywordMatcher  # noqa: PLC0415
+
+            return KeywordMatcher(db)
         if name == "resources":
             return ResourcesMatcher(db)
         if name == "llm":

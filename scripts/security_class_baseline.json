@@ -76,6 +76,7 @@
     "backend/app/modules/design/drafts_api.py::GET /ai-choice",
     "backend/app/modules/design/drafts_api.py::GET /projects/{project_id}/design-rights",
     "backend/app/modules/design/drafts_api.py::GET /projects/{project_id}/draft",
+    "backend/app/modules/design/drafts_api.py::GET /projects/{project_id}/draft/impact",
     "backend/app/modules/design/drafts_api.py::GET /projects/{project_id}/draft/package",
     "backend/app/modules/design/drafts_api.py::POST /projects/{project_id}/draft/revision",
     "backend/app/modules/design/drafts_api.py::PUT /ai-choice",

@@ -15,7 +15,7 @@ from app.dependencies import SessionDep
 from . import cost_suggest, links, rules
 from . import estimate as est
 from .auth import PrincipalDep, require_project
-from .models import DesignRevision
+from .models import DesignEstimate, DesignRevision
 
 
 class RuleListResponse(BaseModel):
@@ -128,7 +128,16 @@ def register(router, can_accept) -> None:
         rows = await est.recompute(session, project_id, rev.id, rev.bim_model_id, principal.user_id)
         await links.sync(session, project_id)  # BOQ, viewer and 4D see the elements
         await session.commit()
-        return {"revision_id": str(rev.id), "positions": len(rows)}
+        out: dict[str, Any] = {"revision_id": str(rev.id), "positions": len(rows)}
+        e = (
+            await session.execute(select(DesignEstimate).where(DesignEstimate.project_id == project_id))
+        ).scalar_one_or_none()
+        if e is not None:
+            from app.modules.projects.models import Project
+
+            project = await session.get(Project, project_id)
+            out["price_base"] = await est.price_base(session, e.country, getattr(project, "region", None))
+        return out
 
     @router.get("/projects/{project_id}/estimate")
     async def get_estimate(project_id: uuid.UUID, principal: PrincipalDep, session: SessionDep) -> dict[str, Any]:
