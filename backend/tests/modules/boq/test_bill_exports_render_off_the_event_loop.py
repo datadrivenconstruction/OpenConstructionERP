@@ -125,6 +125,11 @@ def no_owner_check(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(drawing_refs, "drawing_refs_for_boq", AsyncMock(return_value={}))
     monkeypatch.setattr(router, "_verify_boq_owner", AsyncMock(return_value=None))
+    # The session is a stand-in, so the image reads (a query each) answer "no images".
+    monkeypatch.setattr(router, "_group_fallback", AsyncMock(return_value={}))
+    monkeypatch.setattr(router, "_position_image_blobs", AsyncMock(return_value={}))
+    monkeypatch.setattr(router, "_section_image_ids", AsyncMock(return_value={}))
+    monkeypatch.setattr(router, "_export_image_blobs", AsyncMock(return_value={}))
     monkeypatch.setattr(projects_repository, "ProjectRepository", _Projects)
 
 
