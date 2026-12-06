@@ -85,7 +85,9 @@ async def install_rules(session, project_id: uuid.UUID, doc: dict[str, Any], use
             await session.execute(select(DesignEstimateRule).where(DesignEstimateRule.project_id == project_id))
         ).scalars()
     }
+    scheme = rules.scheme_of(doc)
     for i, body in enumerate(doc["rules"]):
+        body = {**body, "classification": scheme}  # the position's classification key travels with the rule
         row = existing.get(body["id"])
         if row is None:
             session.add(
@@ -326,8 +328,41 @@ def cost_query(body: dict[str, Any], lang: str) -> str | None:
     return None
 
 
+def installable_regions(country: str) -> list[str]:
+    """CWICR databases published for a country (US -> USA_USD), loadable via POST /api/v1/costs/load-cwicr/{id}."""
+    from app.modules.costs.base_registry import iter_variants
+
+    c = country.upper()
+    return sorted({v.region for v in iter_variants() if v.variant_id == v.region and (v.flag or "").upper() == c})
+
+
+def _region_prefixes(country: str) -> tuple[str, ...]:
+    c = country.upper()
+    heads = {r.split("_", 1)[0] for r in installable_regions(c)}  # US is served by USA_* regions
+    return tuple(sorted({c, *heads}))
+
+
+async def price_base(session, country: str, project_region: str | None) -> dict[str, Any]:
+    """Whether a cost database serves the estimate; when none does, which ones can be installed. Never a $0 guess."""
+    regions = await cost_regions(session, country, project_region)
+    out: dict[str, Any] = {"country": country.upper(), "loaded": bool(regions), "regions": regions}
+    if not regions:
+        out["install"] = [
+            {"db_id": r, "endpoint": f"/api/v1/costs/load-cwicr/{r}"} for r in installable_regions(country)
+        ]
+        out["message"] = (
+            f"No price base for {country.upper()} is loaded: positions keep their quantities and stay unpriced. "
+            + (
+                f"Install {', '.join(i['db_id'] for i in out['install'])} under Costs, then run the estimate again."
+                if out["install"]
+                else "No published cost database serves this country; price the positions by hand."
+            )
+        )
+    return out
+
+
 async def cost_regions(session, country: str, project_region: str | None) -> list[str]:
-    """Regions of the loaded ERP cost databases that serve the estimate country (DE -> DE_BERLIN, DE_MUNICH, ...)."""
+    """Regions of the loaded ERP cost databases that serve the estimate country (DE -> DE_BERLIN, US -> USA_USD)."""
     from app.modules.costs.models import CostItem
 
     rows = (
@@ -342,8 +377,8 @@ async def cost_regions(session, country: str, project_region: str | None) -> lis
     loaded = sorted(r for r in rows if r)
     if project_region and project_region in loaded:
         return [project_region]
-    c = country.upper()
-    return [r for r in loaded if r.upper() == c or r.upper().startswith(c + "_")]
+    prefixes = _region_prefixes(country)
+    return [r for r in loaded if any(r.upper() == p or r.upper().startswith(p + "_") for p in prefixes)]
 
 
 async def cost_provenance(session, item, *, auto: bool, score: float | None = None) -> dict[str, Any]:
@@ -438,12 +473,12 @@ async def _ensure_binding(session, est: DesignEstimate, rule: DesignEstimateRule
     pos = await _svc(session).add_position(
         PositionCreate(
             boq_id=est.boq_id,
-            ordinal=f"{body['cost_group']}.{n:03d}",
+            ordinal=f"{body['cost_group'].replace(' ', '')}.{n:03d}",
             description=body["label"],
             unit=body["unit"],
             quantity=0,
             unit_rate=Decimal(0),
-            classification={est_classification(est): body["cost_group"]},
+            classification={**(body.get("classifications") or {}), est_classification(est, body): body["cost_group"]},
             source="cad_import",
             metadata={"design_rule": rule.code, "design_rule_kind": rule.kind},
         )
@@ -480,7 +515,10 @@ def _drop_foreign_benchmark(est: DesignEstimate, project, c: Computed) -> None:
     c.provenance["missing_code"] = "currency_mismatch"
 
 
-def est_classification(est: DesignEstimate) -> str:
+def est_classification(est: DesignEstimate, body: dict[str, Any] | None = None) -> str:
+    """The scheme the rule set declared; rules stored before schemes existed were DIN 276 (DE only)."""
+    if body and body.get("classification"):
+        return body["classification"]
     return "din276" if est.country == "DE" else "classification"
 
 
@@ -999,7 +1037,8 @@ async def summary(session, project_id: uuid.UUID) -> dict[str, Any]:
         "use": est.use,
         "currency": currency,
         "boq": boq_totals,
-        "cost_regions": await cost_regions(session, est.country, getattr(proj, "region", None)),
+        "cost_regions": (pb := await price_base(session, est.country, getattr(proj, "region", None)))["regions"],
+        "price_base": pb,
         "positions": [
             {
                 "rule": r.code,

@@ -45,7 +45,17 @@ def norm_phase(v: Any) -> str:
 
 WHERE_OPS = ("eq", "ne", "gt", "ge", "lt", "le", "in", "contains")
 _CODE = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
-_DIN = re.compile(r"^\d{3}$")
+# Code formats per classification scheme a rule set may declare (``classification``; DIN 276 when absent).
+SCHEMES: dict[str, re.Pattern[str]] = {
+    "din276": re.compile(r"^\d{3}$"),
+    "masterformat": re.compile(r"^\d{2}( \d{2}( \d{2}(\.\d{2})?)?)?$"),
+    "uniformat": re.compile(r"^[A-GZ](\d{2}(\d{2}(\.\d{2})?)?)?$"),
+}
+SCHEME_HINT = {
+    "din276": "a three-digit DIN 276 code",
+    "masterformat": "a MasterFormat code like 03 30 00",
+    "uniformat": "a UniFormat code like B2010",
+}
 
 
 class RulesError(ValueError):
@@ -93,7 +103,18 @@ def _check_select(sel: Any, where: str) -> None:
             raise _fail(where, f"{k} must be a non-empty list of strings")
 
 
-def validate_rule(rule: Any, aggregates: dict[str, Any] | None = None) -> dict[str, Any]:
+def scheme_of(doc: dict[str, Any]) -> str:
+    return str(doc.get("classification") or "din276")
+
+
+def _check_code(scheme: str, code: Any, where: str, field: str = "cost_group") -> None:
+    if scheme not in SCHEMES:
+        raise _fail(where, f"unknown classification '{scheme}'; one of {tuple(SCHEMES)}")
+    if not SCHEMES[scheme].match(str(code if code is not None else "")):
+        raise _fail(where, f"{field} must be {SCHEME_HINT[scheme]}")
+
+
+def validate_rule(rule: Any, aggregates: dict[str, Any] | None = None, scheme: str = "din276") -> dict[str, Any]:
     from app.modules.boq.quantity_formula import FormulaError, list_formula_vars, validate_formula
 
     if not isinstance(rule, dict):
@@ -104,8 +125,13 @@ def validate_rule(rule: Any, aggregates: dict[str, Any] | None = None) -> dict[s
         raise _fail(where, "id must match ^[a-z][a-z0-9_]{0,62}$")
     if kind not in KINDS:
         raise _fail(where, f"kind must be one of {KINDS}")
-    if not _DIN.match(str(rule.get("cost_group", ""))):
-        raise _fail(where, "cost_group must be a three-digit cost group code")
+    _check_code(scheme, rule.get("cost_group"), where)
+    extra = rule.get("classifications")
+    if extra is not None:  # further codes of the same position in other schemes, e.g. MasterFormat next to UniFormat
+        if not isinstance(extra, dict):
+            raise _fail(where, "classifications must be a {scheme: code} object")
+        for sch, code in extra.items():
+            _check_code(sch, code, where, f"classifications.{sch}")
     if not str(rule.get("label", "")).strip() or not str(rule.get("unit", "")).strip():
         raise _fail(where, "label and unit are required")
     cq = rule.get("cost_query")
@@ -169,6 +195,9 @@ def validate_rule(rule: Any, aggregates: dict[str, Any] | None = None) -> dict[s
 def validate_document(doc: Any) -> dict[str, Any]:
     if not isinstance(doc, dict) or doc.get("schema") != "ddc-rules/1":
         raise RulesError("schema must be ddc-rules/1")
+    scheme = scheme_of(doc)
+    if scheme not in SCHEMES:
+        raise RulesError(f"classification must be one of {tuple(SCHEMES)}")
     aggs = doc.get("aggregates") or {}
     for name, a in aggs.items():
         if not _CODE.match(name):
@@ -183,7 +212,7 @@ def validate_document(doc: Any) -> dict[str, Any]:
         raise RulesError("rules must be a non-empty list")
     seen: set[str] = set()
     for r in rules:
-        validate_rule(r, aggs)
+        validate_rule(r, aggs, scheme)
         if r["id"] in seen:
             raise _fail(f"rule {r['id']!r}", "duplicate id")
         seen.add(r["id"])
