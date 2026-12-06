@@ -13,6 +13,7 @@
  * Route: /projects/:projectId/bim  or  /bim
  */
 
+import { bimGlbUpAxis } from './bimUpAxis';
 import { DesignOffer } from '@/modules/design/DesignOffer';
 import { ImportAsk } from '@/modules/design/ImportAsk';
 import { Fragment, useState, useMemo, useCallback, useEffect, useRef } from 'react';
@@ -4174,6 +4175,7 @@ export function BIMPage() {
             projectId={projectId}
             modelName={activeModel?.name}
             modelMetadata={activeModel?.metadata ?? null}
+            glbUpAxis={bimGlbUpAxis(activeModel)}
             selectedElementIds={selectedElementIds}
             onElementSelect={handleElementSelect}
             onSelectionChange={handleViewerSelectionChange}

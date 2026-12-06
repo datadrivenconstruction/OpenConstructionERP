@@ -52,10 +52,10 @@ from .auth import (
 from .brief import current_brief
 from .brief import router as brief_router
 from .estimate import recompute_on_accept
-from .intake import Limits, PackageRejected, verify_package
+from .intake import Limits, PackageRejected, project_uid, verify_package
 from .models import DesignLinkCode, DesignLinkToken, DesignRevision
 from .procurement import recompute_on_accept as procurement_on_accept
-from .revisions import UPLOADING, VISIBLE
+from .revisions import UPLOADING, VISIBLE, bound_project_uid
 from .schedule import recompute_on_accept as schedule_on_accept
 from .schemas import (
     AcceptRequest,
@@ -287,6 +287,7 @@ async def project_context(
             "country": (project.country_code or None),
             "currency": (project.currency or None),
             "locale": project.locale or "en",
+            "project_uid": await bound_project_uid(session, project_id),
         },
         "permissions": {
             "can_publish": await _can_publish(session, principal.user_id),
@@ -434,6 +435,17 @@ async def _ingest(
                 "latest_published": str(latest.id) if latest else None,
             },
         )
+    uid = project_uid(pkg, 64 * 1024 * 1024)
+    bound = await bound_project_uid(session, project_id)
+    if uid and bound and uid != bound:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            {
+                "code": "project_uid_mismatch",
+                "message": "The model belongs to another editor project than this ERP project",
+                "project_uid": bound,
+            },
+        )
     project = await session.get(Project, project_id)
     project_name = project.name
     number = await rv.next_number(session, project_id)
@@ -454,6 +466,7 @@ async def _ingest(
             storage_prefix=prefix,
             package_sha256=upload.sha256_hex,
             package_bytes=upload.size,
+            project_uid=uid,
             author_user_id=principal.user_id,
         )
     )

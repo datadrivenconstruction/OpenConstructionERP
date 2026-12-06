@@ -96,6 +96,22 @@ async def chain_tip(session, project_id: uuid.UUID) -> DesignRevision | None:
     ).scalar_one_or_none()
 
 
+async def bound_project_uid(session, project_id: uuid.UUID) -> str | None:
+    """The editor project number of the project's first stored revision that carries one (rejected ones aside)."""
+    return (
+        await session.execute(
+            select(DesignRevision.project_uid)
+            .where(
+                DesignRevision.project_id == project_id,
+                DesignRevision.project_uid.is_not(None),
+                DesignRevision.status.not_in(("rejected", "uploading")),
+            )
+            .order_by(DesignRevision.number)
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
 async def design_tip(session, project_id: uuid.UUID) -> DesignRevision | None:
     """The parent of the next design revision (contract §8): the newest revision in play that is not a
     ``ddc-import/1`` record (no element table to diff against) and can still be accepted, i.e. its waiting
