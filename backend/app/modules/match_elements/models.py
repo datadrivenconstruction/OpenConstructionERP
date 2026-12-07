@@ -548,7 +548,7 @@ class MatchStageState(Base):
         nullable=True,
     )
     # LLM provider/model - only set when prompt_template_id is set. e.g.
-    # ``"anthropic/claude-sonnet-4-6"``, ``"openai/gpt-4o"``,
+    # ``"anthropic/claude-sonnet-5.5"``, ``"openai/gpt-4o"``,
     # ``"local/ollama-mistral"``.
     llm_provider: Mapped[str | None] = mapped_column(String(64), nullable=True)
     started_at: Mapped[datetime | None] = mapped_column(
@@ -602,7 +602,7 @@ class MatchPromptTemplate(Base):
     # surface is the same regardless of provider.
     user_template: Mapped[str] = mapped_column(Text, nullable=False)
     # Comma-separated list of allowed providers, or empty for "any". e.g.
-    # ``"anthropic/claude-sonnet-4-6,openai/gpt-4o"``.
+    # ``"anthropic/claude-sonnet-5.5,openai/gpt-4o"``.
     allowed_providers: Mapped[str | None] = mapped_column(String(512), nullable=True)
     version: Mapped[int] = mapped_column(
         Integer,

@@ -347,9 +347,11 @@ function useContextualSuggestions(pathname: string): string[] {
  * invalid" problem? If so we surface the "Configure AI" CTA in the error
  * card instead of the plain "Retry" button.
  */
-function isApiKeyError(message: string): boolean {
+export function isApiKeyError(message: string): boolean {
   if (!message) return false;
   const lc = message.toLowerCase();
+  // A retired or unknown model is not a key problem: show the server's own text.
+  if (lc.includes('is not available at') || lc.includes('model not found')) return false;
   return (
     lc.includes('api key') ||
     lc.includes('api_key') ||

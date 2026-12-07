@@ -284,6 +284,10 @@ class Position(Base):
     norm_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
     norm_work_key: Mapped[str | None] = mapped_column(String(120), nullable=True)
 
+    # One optional representative image: a Documents hub row of the same project
+    # (soft reference, no FK, so boq stays importable without documents).
+    image_document_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
+
     metadata_: Mapped[dict] = mapped_column(  # type: ignore[assignment]
         "metadata",
         JSON,

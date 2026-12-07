@@ -16,10 +16,10 @@
  * and on submit creates a single BOQ position + a link per element.
  */
 
-import { useMemo, useState, useEffect, useRef } from 'react';
+import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
-import { X, Search, Plus, CheckCircle2, Loader2, Link2, Sparkles, AlertTriangle, Sigma } from 'lucide-react';
+import { X, Search, Plus, CheckCircle2, Loader2, Link2, Sparkles, AlertTriangle, Sigma, Maximize2, Minimize2 } from 'lucide-react';
 import { apiGet, apiPost } from '@/shared/lib/api';
 import { boqApi, type BOQ, type BOQWithPositions, type Position } from '@/features/boq/api';
 import { createLinksBulk, fetchBIMElementsByIds, resolveElementUUID } from './api';
@@ -35,6 +35,18 @@ import {
 import { fmtFixed, fmtList } from '@/shared/lib/formatters';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
 import { useDismiss } from '@/shared/hooks/useDismiss';
+import { useIsRTL } from '@/shared/hooks/useIsRTL';
+import { buildBoqOutline, filterBoqOutline, hasPickable } from './boqPickerOutline';
+import {
+  clampDialogSize,
+  isMaximized,
+  maximizedDialogSize,
+  readDialogSize,
+  resizeByDrag,
+  resizeByKey,
+  writeDialogSize,
+  type DialogSize,
+} from './dialogSize';
 
 /** Backend response shape for POST /api/v1/costs/suggest-for-element/. */
 interface CostSuggestion {
@@ -347,28 +359,11 @@ export default function AddToBOQModal({
     ? positions.find((p) => p.id === targetPositionId) ?? null
     : null;
 
-  // Filter out sections (pure headers) from the pickable list - you link
-  // to real cost-bearing positions, not to their parent headers. A row is
-  // a section if EITHER the unit field is blank/dash OR the row is the
-  // parent of any other position (sections always have children, leaves
-  // never do).
-  const pickablePositions = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const parentIds = new Set<string>();
-    for (const p of positions) {
-      if (p.parent_id) parentIds.add(p.parent_id);
-    }
-    return positions.filter((p) => {
-      const unit = (p.unit ?? '').trim();
-      if (unit === '' || unit === '—' || unit === '-') return false;
-      // Position acts as a section header when other rows are nested under it.
-      if (parentIds.has(p.id)) return false;
-      if (!q) return true;
-      return (
-        p.description.toLowerCase().includes(q) ||
-        p.ordinal.toLowerCase().includes(q)
-      );
-    });
+  // The bill in reading order: chapters are context-only headers, only
+  // cost-bearing positions are linkable (see boqPickerOutline).
+  const outline = useMemo(() => {
+    const rows = filterBoqOutline(buildBoqOutline(positions), search);
+    return hasPickable(rows) ? rows : [];
   }, [positions, search]);
 
   // ── Mutation: link to an existing position ──────────────────────────
@@ -468,15 +463,82 @@ export default function AddToBOQModal({
   const busy = linkExistingMut.isPending || createNewMut.isPending || createBoqMut.isPending;
 
   const dismiss = useDismiss({ onClose });
+
+  // Resizable dialog (#602). `size === null` keeps the default width.
+  const isRTL = useIsRTL();
+  const [size, setSize] = useState<DialogSize | null>(readDialogSize);
+  const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
+  const dragRef = useRef<{ x: number; y: number; start: DialogSize } | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  // A drag that ends over the backdrop must not read as a click-to-close.
+  const suppressBackdropClick = useRef(false);
+  useEffect(() => {
+    const onResize = () => setViewport({ width: window.innerWidth, height: window.innerHeight });
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  const effSize = size ? clampDialogSize(size, viewport) : null;
+  const maximized = isMaximized(effSize, viewport);
+  const commitSize = useCallback((next: DialogSize | null) => {
+    setSize(next);
+    writeDialogSize(next);
+  }, []);
+  const currentSize = (): DialogSize => {
+    if (effSize) return effSize;
+    const r = dialogRef.current?.getBoundingClientRect();
+    return clampDialogSize({ width: r?.width ?? 672, height: r?.height ?? 600 }, viewport);
+  };
+  const onGripPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    dragRef.current = { x: e.clientX, y: e.clientY, start: currentSize() };
+    suppressBackdropClick.current = true;
+  };
+  const onGripPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = dragRef.current;
+    if (!d) return;
+    setSize(resizeByDrag(d.start, e.clientX - d.x, e.clientY - d.y, isRTL, viewport));
+  };
+  const onGripPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = dragRef.current;
+    if (!d) return;
+    dragRef.current = null;
+    // A click on the grip without movement must not pin the auto height.
+    if (e.clientX === d.x && e.clientY === d.y) {
+      suppressBackdropClick.current = false;
+      return;
+    }
+    const next = resizeByDrag(d.start, e.clientX - d.x, e.clientY - d.y, isRTL, viewport);
+    commitSize(next);
+    // The click that follows pointerup lands on the backdrop; let it pass first.
+    setTimeout(() => {
+      suppressBackdropClick.current = false;
+    }, 0);
+  };
+  const onGripKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const next = resizeByKey(e.key, currentSize(), isRTL, viewport);
+    if (!next) return;
+    e.preventDefault();
+    commitSize(next);
+  };
   return (
     <div {...dismiss}
       className="fixed inset-0 z-modal flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
-      onClick={onClose}
+      onClick={() => {
+        if (suppressBackdropClick.current) return;
+        onClose();
+      }}
     >
       <div
-        className="bg-surface-primary rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col border border-border-light"
+        ref={dialogRef}
+        data-testid="add-to-boq-dialog"
+        style={effSize ? { width: effSize.width, height: effSize.height } : undefined}
+        className={`relative bg-surface-primary rounded-2xl shadow-xl flex flex-col border border-border-light ${
+          effSize ? 'max-w-none max-h-none' : 'w-full max-w-2xl max-h-[90vh]'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -495,13 +557,33 @@ export default function AddToBOQModal({
                   })}
             </span>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1 rounded text-content-tertiary hover:text-content-primary hover:bg-surface-secondary"
-            aria-label={t('common.close', { defaultValue: 'Close' })}
-          >
-            <X size={16} />
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              data-testid="add-to-boq-maximize"
+              onClick={() => commitSize(maximized ? null : maximizedDialogSize(viewport))}
+              className="p-1 rounded text-content-tertiary hover:text-content-primary hover:bg-surface-secondary"
+              aria-label={
+                maximized
+                  ? t('bim.dialog_restore_size', { defaultValue: 'Restore size' })
+                  : t('bim.dialog_maximize', { defaultValue: 'Maximize' })
+              }
+              title={
+                maximized
+                  ? t('bim.dialog_restore_size', { defaultValue: 'Restore size' })
+                  : t('bim.dialog_maximize', { defaultValue: 'Maximize' })
+              }
+            >
+              {maximized ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+            </button>
+            <button
+              onClick={onClose}
+              className="p-1 rounded text-content-tertiary hover:text-content-primary hover:bg-surface-secondary"
+              aria-label={t('common.close', { defaultValue: 'Close' })}
+            >
+              <X size={16} />
+            </button>
+          </div>
         </div>
 
         {/* Step 1 - Target BOQ picker.  Placed above the tabs because the
@@ -617,16 +699,35 @@ export default function AddToBOQModal({
                   <Loader2 size={16} className="animate-spin mr-2" />
                   {t('common.loading', { defaultValue: 'Loading…' })}
                 </div>
-              ) : pickablePositions.length === 0 ? (
+              ) : outline.length === 0 ? (
                 <div className="text-center py-8 text-2xs text-content-tertiary italic">
                   {positions.length === 0
                     ? t('bim.boq_empty', { defaultValue: 'This BOQ has no positions yet' })
                     : t('bim.no_match', { defaultValue: 'No positions match your search' })}
                 </div>
               ) : (
-                <ul className="space-y-1 max-h-80 overflow-y-auto">
-                  {pickablePositions.map((p) => (
-                    <li key={p.id}>
+                <ul className={`space-y-1 overflow-y-auto ${effSize ? '' : 'max-h-80'}`}>
+                  {outline.map((row) => {
+                    const p = row.position;
+                    const indent = { paddingInlineStart: `${row.depth * 16}px` };
+                    if (row.kind === 'header') {
+                      // Context only: no button, no focus, no click handler.
+                      return (
+                        <li
+                          key={p.id}
+                          data-testid="add-to-boq-header"
+                          style={indent}
+                          className="px-2.5 pt-2 pb-0.5"
+                        >
+                          <div className="flex items-center gap-2 text-2xs font-semibold uppercase tracking-wide text-content-tertiary">
+                            <span className="font-mono tabular-nums">{p.ordinal}</span>
+                            <span className="truncate">{p.description}</span>
+                          </div>
+                        </li>
+                      );
+                    }
+                    return (
+                    <li key={p.id} style={indent}>
                       <button
                         type="button"
                         onClick={() => linkExistingMut.mutate(p.id)}
@@ -653,7 +754,8 @@ export default function AddToBOQModal({
                         <Plus size={12} className="text-oe-blue shrink-0" />
                       </button>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               )}
             </div>
@@ -890,6 +992,26 @@ export default function AddToBOQModal({
               {t('bim.form_create_link', { defaultValue: 'Create position and link' })}
             </button>
           )}
+        </div>
+        <div
+          role="separator"
+          tabIndex={0}
+          data-testid="add-to-boq-resize-grip"
+          aria-label={t('bim.dialog_resize', { defaultValue: 'Resize dialog' })}
+          title={t('bim.dialog_resize_hint', {
+            defaultValue: 'Drag to resize, arrow keys to adjust, double-click to reset',
+          })}
+          onPointerDown={onGripPointerDown}
+          onPointerMove={onGripPointerMove}
+          onPointerUp={onGripPointerUp}
+          onPointerCancel={onGripPointerUp}
+          onKeyDown={onGripKeyDown}
+          onDoubleClick={() => commitSize(null)}
+          className="absolute bottom-0 end-0 h-4 w-4 cursor-nwse-resize rtl:cursor-nesw-resize touch-none rounded-ee-2xl text-content-quaternary hover:text-oe-blue focus:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue"
+        >
+          <svg viewBox="0 0 16 16" className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true">
+            <path d="M14 6L6 14M14 10l-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none" />
+          </svg>
         </div>
       </div>
     </div>

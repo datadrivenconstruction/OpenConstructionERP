@@ -37,11 +37,11 @@ class AnswersRequest(BaseModel):
     answers: list[dict] = Field(min_length=1, max_length=100)
 
 
-async def provider_completer(session, user_id: uuid.UUID, *, editor: bool = False):
-    """The user's configured AI provider behind the ``Completer`` shape; ``None`` when none is set.
+async def resolve_ai(session, user_id: uuid.UUID, *, editor: bool = False) -> tuple[str, str, str | None] | None:
+    """(provider, api_key, model) of the person's AI; ``None`` when none is set.
 
     For the editor, the person's own editor choice (service and model) wins; without one it is the ERP's."""
-    from app.modules.ai.ai_client import call_ai, resolve_provider_key_model
+    from app.modules.ai.ai_client import resolve_provider_key_model
     from app.modules.ai.repository import AISettingsRepository
 
     from .drafts_api import editor_ai_choice
@@ -54,6 +54,17 @@ async def provider_completer(session, user_id: uuid.UUID, *, editor: bool = Fals
         return None
     if choice is not None and choice.model:
         model = choice.model
+    return provider, api_key, model
+
+
+async def provider_completer(session, user_id: uuid.UUID, *, editor: bool = False):
+    """The user's configured AI provider behind the ``Completer`` shape; ``None`` when none is set."""
+    from app.modules.ai.ai_client import call_ai
+
+    resolved = await resolve_ai(session, user_id, editor=editor)
+    if resolved is None:
+        return None
+    provider, api_key, model = resolved
 
     async def complete(*, system, prompt, image_base64=None, image_media_type="image/png"):
         return await call_ai(

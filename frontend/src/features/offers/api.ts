@@ -182,8 +182,9 @@ export function useOfferAction(id: string, action: 'send' | 'revise' | 'decline'
   });
 }
 
-export function fetchPreview(id: string) {
-  return apiGet<{ pdf_base64: string; page_count: number; filename: string }>(`/v1/offers/${id}/preview`);
+export function fetchPreview(id: string, includeImages = true) {
+  const query = includeImages ? '' : '?include_images=false';
+  return apiGet<{ pdf_base64: string; page_count: number; filename: string }>(`/v1/offers/${id}/preview${query}`);
 }
 
 export function numberTaken(number: string, groupId: string) {

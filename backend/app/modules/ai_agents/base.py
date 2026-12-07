@@ -36,7 +36,14 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Protocol, runtime_checkable
 
+from app.core.i18n import get_locale
+from app.modules.ai.ai_client import ai_error_message
+
 logger = logging.getLogger(__name__)
+
+
+def _llm_error_text(exc: Exception) -> str:
+    return ai_error_message(exc, get_locale())
 
 
 # ── Default safety caps ─────────────────────────────────────────────────────
@@ -496,10 +503,10 @@ class AgentRunner:
                     steps=steps,
                     failure_reason="llm_timeout",
                 )
-            except Exception as exc:  # pragma: no cover - defensive
+            except Exception as exc:
                 err_step = StepRecord(
                     role="error",
-                    content={"reason": "llm_error", "message": str(exc)[:300]},
+                    content={"reason": "llm_error", "message": _llm_error_text(exc)[:300]},
                 )
                 steps.append(err_step)
                 await self._emit(err_step)

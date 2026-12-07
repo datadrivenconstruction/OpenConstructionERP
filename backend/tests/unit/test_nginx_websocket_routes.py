@@ -24,7 +24,7 @@ def _websocket_paths() -> list[str]:
         for route in _WS_DECORATOR.findall(router.read_text(encoding="utf-8")):
             # The module loader mounts each module under its hyphenated prefix and
             # mirrors it under the legacy underscore one; browsers use either.
-            for prefix in {module, module.replace("_", "-")}:
+            for prefix in sorted({module, module.replace("_", "-")}):
                 paths.append(f"/api/v1/{prefix}{route}")
     return paths
 
