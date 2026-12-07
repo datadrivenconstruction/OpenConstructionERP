@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /** Client for /v1/takeoff/materials/*: order quantities, roll and sheet layouts, sheet stitching. */
 
-import { apiPost } from '@/shared/lib/api';
+import { apiGet, apiPost } from '@/shared/lib/api';
 
 export type Pt = [number, number];
 export type LengthUnit = 'm' | 'mm' | 'cm' | 'ft' | 'in';
@@ -67,9 +67,84 @@ export interface SeamCheck {
   unmatched: { sheet: string; at: Pt }[];
 }
 
+export interface OrderLine {
+  key: string;
+  label: string;
+  base_qty: string;
+  gross_need: string;
+  need_unit: string;
+  packs: number;
+  pack_unit: string;
+  purchased_qty: string;
+  surplus_qty: string;
+  formula: string;
+  trace: string;
+  warnings: string[];
+}
+export interface AssemblyPayload {
+  code: string;
+  name: string;
+  unit: string;
+  category: string;
+  parameters: { name: string; kind: 'input' | 'constant'; value: string; unit: string; description: string }[];
+  components: {
+    description: string;
+    unit: string;
+    quantity: number;
+    factor: number;
+    unit_cost: string;
+    resource_type: 'material';
+    quantity_formula: string;
+    sort_order: number;
+    metadata: Record<string, unknown>;
+  }[];
+  metadata: Record<string, unknown>;
+}
+export interface OrderResult {
+  lines: OrderLine[];
+  base_qty: string;
+  base_unit: string;
+  assembly?: AssemblyPayload;
+}
+export interface PresetInfo {
+  key: string;
+  label: string;
+  basis: 'area' | 'length';
+  unit: string;
+}
+export type WithAssembly<T> = T & { assembly?: AssemblyPayload };
+
+export interface StitchSheetIn {
+  id: string;
+  width: number;
+  height: number;
+  scale: number;
+  segments: { x1: number; y1: number; x2: number; y2: number }[];
+}
+export interface StitchJoinIn {
+  a: string;
+  a_side: Side;
+  b: string;
+  b_side: Side;
+  mode: 'abut' | 'overlap';
+  overlap_m?: number;
+  manual_along_m?: number | null;
+  tol_m?: number;
+}
+export type Side = 'left' | 'right' | 'top' | 'bottom';
+export interface StitchResult {
+  verified: boolean;
+  checks: SeamCheck[];
+  unplaced: string[];
+  poses: Record<string, { scale: number; theta_deg: number; tx: number; ty: number }>;
+  closure_errors: { a: string; b: string; error_m: number; ok: boolean }[];
+}
+
 const base = '/v1/takeoff/materials';
 
-export const planRolls = (body: Record<string, unknown>) => apiPost<RollPlan>(`${base}/rolls/plan/`, body);
-export const planSheets = (body: Record<string, unknown>) => apiPost<SheetPlan>(`${base}/sheets/plan/`, body);
-export const stitchSheets = (body: Record<string, unknown>) =>
-  apiPost<{ verified: boolean; checks: SeamCheck[]; unplaced: string[] }>(`${base}/stitch/`, body);
+export const listPresets = () => apiGet<{ presets: PresetInfo[] }>(`${base}/presets/`);
+export const orderQuantities = (body: Record<string, unknown>) => apiPost<OrderResult>(`${base}/order/`, body);
+
+export const planRolls = (body: Record<string, unknown>) => apiPost<WithAssembly<RollPlan>>(`${base}/rolls/plan/`, body);
+export const planSheets = (body: Record<string, unknown>) => apiPost<WithAssembly<SheetPlan>>(`${base}/sheets/plan/`, body);
+export const stitchSheets = (body: Record<string, unknown>) => apiPost<StitchResult>(`${base}/stitch/`, body);
