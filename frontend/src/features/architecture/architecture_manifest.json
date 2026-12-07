@@ -2725,6 +2725,12 @@
           "request_schema": "dict"
         },
         {
+          "method": "GET",
+          "path": "/settings/models/",
+          "handler": "list_ai_models",
+          "request_schema": "AIService"
+        },
+        {
           "method": "POST",
           "path": "/quick-estimate/",
           "handler": "quick_estimate",
@@ -106004,6 +106010,7 @@
       "module_category": "integration",
       "files": [
         "__init__.py",
+        "ai_chat_api.py",
         "ai_profile.py",
         "auth.py",
         "benchmarks.py",
@@ -359945,10 +359952,10 @@
     },
     {
       "name": "ai",
-      "ts_files": 23,
+      "ts_files": 26,
       "css_files": 0,
-      "test_files": 5,
-      "total_files": 23
+      "test_files": 6,
+      "total_files": 26
     },
     {
       "name": "ai-agents",
@@ -364020,11 +364027,11 @@
     "total_models": 1025,
     "total_columns": 12064,
     "total_relationships": 266,
-    "total_routes": 5820,
+    "total_routes": 5821,
     "total_schemas": 5486,
-    "total_python_files": 4246,
+    "total_python_files": 4247,
     "frontend_features": 261,
-    "frontend_ts_files": 4715,
+    "frontend_ts_files": 4718,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

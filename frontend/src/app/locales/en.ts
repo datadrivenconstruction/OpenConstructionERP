@@ -37394,7 +37394,7 @@ const resource = {
     "settings.ai_model_name": "Model name",
     "settings.ai_model_placeholder": "Default: {{model}}",
     "settings.ai_model_placeholder_generic": "Leave blank to use the provider default",
-    "settings.ai_model_hint": "AI providers rename and retire models over time. If a connection fails with a \"model not found\" error, set the exact current model id here (e.g. gemini-2.5-flash, anthropic/claude-sonnet-4). Leave blank to use the recommended default.",
+    "settings.ai_model_hint": "AI providers rename and retire models over time. If a connection fails with a \"model not found\" error, set the exact current model id here (e.g. gemini-2.5-flash, anthropic/claude-sonnet-5.5). Leave blank to use the recommended default.",
     "settings.governance_link_title": "Governance",
     "settings.governance_link_desc": "Permissions, approval routes and validation rules in the Governance section.",
     "settings.email_label": "Email",
@@ -48056,6 +48056,9 @@ const resource = {
     "settings.topbar_theme": "Theme",
     "settings.tab_letters": "Letter templates",
     "settings.tab_letters_desc": "Wording of award, rejection and invitation letters",
+    "settings.ai_key_saved_untested": "Key saved, not tested yet",
+    "settings.ai_test_reply": "Reply: {{reply}}",
+    "settings.ai_return": "Back to where you came from",
     // --- /Settings → Company & documents ---
     // --- AI dock: docked assistant and human-confirmed AI actions ---
     "chat.dock.choose_project": "Choose a project",
@@ -52281,6 +52284,7 @@ const resource = {
     "design.workspace.ai.questions": "Open questions in the brief: {{count}}.",
     "design.workspace.ai.apply": "Save confirmed values ({{count}})",
     "design.workspace.ai.discard": "Discard",
+    "design.workspace.ai.configure": "Configure AI",
     "design.workspace.side.title": "Selection in the estimate",
     "design.workspace.side.none": "Pick an element in the model to see its estimate lines.",
     "design.workspace.side.many": "Elements selected: {{count}}",
