@@ -179,7 +179,7 @@ def title_block(c: canvas.Canvas, number: str, title: str, rev: str = "B", scale
     c.setFont("Helvetica-Bold", 18)
     c.drawString(x0 + 5, y0 + 30, number)
     c.setFont("Helvetica", 12)
-    c.drawString(x0 + 130, y0 + 30, rev)
+    c.drawString(x0 + 130, y0 + 30, f"REV {rev}")
     c.drawString(x0 + 50, y0 + 8, scale)
 
 
@@ -335,3 +335,77 @@ def door_schedule_sheet(
         page_rotate=page_rotate,
         crop=crop,
     )
+
+
+def _tag(
+    c: canvas.Canvas,
+    sheet: Sheet,
+    text: str,
+    cx: float,
+    cy_up: float,
+    *,
+    shape: str | None = "circle",
+    swing: bool = True,
+) -> None:
+    """A door or window tag with its enclosing mark and a swing arc; cy_up is measured from the bottom."""
+    r = 9.0
+    c.setLineWidth(0.7)
+    if shape == "circle":
+        c.circle(cx, cy_up, r)
+    elif shape == "rect":
+        c.rect(cx - r, cy_up - r * 0.7, 2 * r, 1.4 * r)
+    c.setFont("Helvetica", 7)
+    tw = c.stringWidth(text, "Helvetica", 7)
+    c.drawString(cx - tw / 2, cy_up - 2.4, text)
+    if swing:
+        c.arc(cx + 14, cy_up - 12, cx + 38, cy_up + 12, 90, 90)
+    sheet.tags.append(Placed(text, cx - tw / 2, PAGE_H - (cy_up + 5.6), cx + tw / 2, PAGE_H - (cy_up - 2.4)))
+
+
+def project_set(path: Path) -> Sheet:
+    """Three sheets: a plan with tags and references, schedules, and a details sheet."""
+    sheet = Sheet(path, pages=3)
+    c = new_pdf(path)
+    # A-101: plan
+    title_block(c, "A-101", "FIRST FLOOR PLAN")
+    c.setFont("Helvetica", 9)
+    c.rect(80, 200, 700, 440)
+    c.drawString(90, 700, "FIRST FLOOR PLAN 1:100")
+    plan_tags = [
+        ("D01", 150, 300),
+        ("D01", 300, 300),
+        ("D01", 450, 300),
+        ("D02", 200, 450),
+        ("D02", 520, 450),
+        ("D03", 650, 520),
+    ]
+    for text, x, y in plan_tags:
+        _tag(c, sheet, text, x, y)
+    for text, x, y in (("W1", 120, 600), ("W1", 400, 600), ("W2", 700, 330)):
+        _tag(c, sheet, text, x, y, shape="rect", swing=False)
+    c.setFont("Helvetica", 8)
+    c.drawString(300, 560, "2100")  # a dimension
+    c.drawString(330, 520, "D04 TO BE CONFIRMED ON SITE")  # a mark in running text: not a tag
+    c.drawString(560, 250, "3/A-501")
+    c.drawString(560, 230, "SEE SHEET A-601 FOR SCHEDULES")
+    c.showPage()
+    # A-601: schedules
+    title_block(c, "A-601", "SCHEDULES")
+    sh = Sheet(path)
+    pen = Pen(c, PAGE_H, tx=60, ty=PAGE_H - 140)
+    with pen:
+        draw_table(pen, sh, 0, 0, 0, DOOR_COLS, [DOOR_HEADER_METRIC, *DOOR_ROWS_METRIC], caption="DOOR SCHEDULE")
+    pen2 = Pen(c, PAGE_H, tx=60, ty=PAGE_H - 330)
+    with pen2:
+        draw_table(
+            pen2, sh, 1, 0, 0, HARDWARE_COLS, HARDWARE_ROWS, caption="DOOR HARDWARE SCHEDULE", merges=HARDWARE_MERGES
+        )
+    sheet.cells.update(sh.cells)
+    c.showPage()
+    # A-501: details
+    title_block(c, "A-501", "DOOR DETAILS")
+    c.setFont("Helvetica", 9)
+    c.drawString(100, 600, "DETAIL 3 - HEAD")
+    c.showPage()
+    c.save()
+    return sheet
