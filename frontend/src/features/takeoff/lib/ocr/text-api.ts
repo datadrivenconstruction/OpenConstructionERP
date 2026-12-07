@@ -7,7 +7,7 @@
 
 import { boxCorners } from './geometry';
 import type { OcrLine, OcrPage, OcrWord, Pt } from './types';
-import type { TextItem } from '../takeoff-textsearch';
+import type { TextItem, TextMatch } from '../takeoff-textsearch';
 
 /** Case-, width- and accent-insensitive comparison form that keeps string length (one code unit each). */
 export function foldForSearch(s: string): string {
@@ -89,4 +89,18 @@ export function findInOcrPage(page: OcrPage, query: string): OcrHit[] {
     }
   });
   return hits;
+}
+
+/**
+ * Search hits of one page as the viewer's `TextMatch` (box in PDF units, top-left), boxing only the matched
+ * characters. `startIndex` seeds the running ordinal like `findMatchesInPage`.
+ */
+export function ocrMatchesForPage(page: OcrPage, query: string, pageNumber: number, startIndex = 0): TextMatch[] {
+  const k = page.pxPerUnit > 0 ? 1 / page.pxPerUnit : 1;
+  return findInOcrPage(page, query).map((h, i) => ({
+    page: pageNumber,
+    index: startIndex + i,
+    box: { minX: h.bbox[0] * k, minY: h.bbox[1] * k, maxX: h.bbox[2] * k, maxY: h.bbox[3] * k },
+    snippet: h.snippet,
+  }));
 }

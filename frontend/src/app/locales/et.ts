@@ -71891,6 +71891,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Seotud elemente pole enam mudelis.",
     "boq.thumbnail.model_failed": "3D-mudelit ei õnnestunud laadida.",
     "boq.thumbnail.model_truncated": "Kuvatakse esimesed {{shown}} elementi {{total}}-st.",
+    "takeoff.ocr.read_button": "Loe tekst",
+    "takeoff.ocr.read_button_hint": "Loeb skannitud lehe sel seadmes. Midagi ei laadita üles.",
+    "takeoff.ocr.read_all": "Loe kõik skannitud leheküljed ({{n}})",
+    "takeoff.ocr.preparing": "Teksti lugeja ettevalmistamine",
+    "takeoff.ocr.preparing_progress": "{{loaded}} / {{total}} MB",
+    "takeoff.ocr.reading": "Teksti lugemine",
+    "takeoff.ocr.reading_page": "Lehekülg {{page}}",
+    "takeoff.ocr.lines_found": "Leitud tekstirida: {{n}}",
+    "takeoff.ocr.done": "Tekst on otsitav",
+    "takeoff.ocr.done_server": "Loetud serveris. Tekst on otsitav",
+    "takeoff.ocr.none_found": "Sellelt leheküljelt ei leitud teksti",
+    "takeoff.ocr.error": "Teksti ei õnnestunud lugeda",
+    "takeoff.ocr.retry": "Proovi uuesti",
+    "takeoff.ocr.cancel": "Tühista",
+    "takeoff.ocr.dismiss": "Sulge",
   }
 } as { translation: Record<string, string> };
 

@@ -71941,6 +71941,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "De tilknyttede elementene finnes ikke lenger i modellen.",
     "boq.thumbnail.model_failed": "3D-modellen kunne ikke lastes inn.",
     "boq.thumbnail.model_truncated": "Viser de første {{shown}} av {{total}} elementer.",
+    "takeoff.ocr.read_button": "Les tekst",
+    "takeoff.ocr.read_button_hint": "Leser den skannede siden på denne enheten. Ingenting lastes opp.",
+    "takeoff.ocr.read_all": "Les alle skannede sider ({{n}})",
+    "takeoff.ocr.preparing": "Forbereder tekstleseren",
+    "takeoff.ocr.preparing_progress": "{{loaded}} av {{total}} MB",
+    "takeoff.ocr.reading": "Leser tekst",
+    "takeoff.ocr.reading_page": "Side {{page}}",
+    "takeoff.ocr.lines_found": "Tekstlinjer funnet: {{n}}",
+    "takeoff.ocr.done": "Teksten kan søkes i",
+    "takeoff.ocr.done_server": "Lest på serveren. Teksten kan søkes i",
+    "takeoff.ocr.none_found": "Fant ingen tekst på denne siden",
+    "takeoff.ocr.error": "Teksten kunne ikke leses",
+    "takeoff.ocr.retry": "Prøv igjen",
+    "takeoff.ocr.cancel": "Avbryt",
+    "takeoff.ocr.dismiss": "Lukk",
   }
 } as { translation: Record<string, string> };
 

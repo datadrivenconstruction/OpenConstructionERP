@@ -74108,6 +74108,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Пов'язаних елементів більше немає в моделі.",
     "boq.thumbnail.model_failed": "Не вдалося завантажити 3D-модель.",
     "boq.thumbnail.model_truncated": "Показано перші {{shown}} із {{total}} елементів.",
+    "takeoff.ocr.read_button": "Розпізнати текст",
+    "takeoff.ocr.read_button_hint": "Розпізнає відсканьовану сторінку на цьому пристрої. Нічого не завантажується.",
+    "takeoff.ocr.read_all": "Розпізнати всі відсканьовані сторінки ({{n}})",
+    "takeoff.ocr.preparing": "Підготовка засобу розпізнавання тексту",
+    "takeoff.ocr.preparing_progress": "{{loaded}} з {{total}} МБ",
+    "takeoff.ocr.reading": "Розпізнавання тексту",
+    "takeoff.ocr.reading_page": "Сторінка {{page}}",
+    "takeoff.ocr.lines_found": "Знайдено рядків тексту: {{n}}",
+    "takeoff.ocr.done": "Текст можна шукати",
+    "takeoff.ocr.done_server": "Розпізнано на сервері. Текст можна шукати",
+    "takeoff.ocr.none_found": "На цій сторінці тексту не знайдено",
+    "takeoff.ocr.error": "Не вдалося розпізнати текст",
+    "takeoff.ocr.retry": "Спробувати знову",
+    "takeoff.ocr.cancel": "Скасувати",
+    "takeoff.ocr.dismiss": "Закрити",
   }
 } as { translation: Record<string, string> };
 

@@ -64697,6 +64697,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Os elementos vinculados não estão mais no modelo.",
     "boq.thumbnail.model_failed": "Não foi possível carregar o modelo 3D.",
     "boq.thumbnail.model_truncated": "Exibindo os primeiros {{shown}} de {{total}} elementos.",
+    "takeoff.ocr.read_button": "Ler texto",
+    "takeoff.ocr.read_button_hint": "Lê a página digitalizada neste dispositivo. Nada é enviado.",
+    "takeoff.ocr.read_all": "Ler todas as páginas digitalizadas ({{n}})",
+    "takeoff.ocr.preparing": "Preparando o leitor de texto",
+    "takeoff.ocr.preparing_progress": "{{loaded}} de {{total}} MB",
+    "takeoff.ocr.reading": "Lendo texto",
+    "takeoff.ocr.reading_page": "Página {{page}}",
+    "takeoff.ocr.lines_found": "Linhas de texto encontradas: {{n}}",
+    "takeoff.ocr.done": "O texto está pesquisável",
+    "takeoff.ocr.done_server": "Lido no servidor. O texto está pesquisável",
+    "takeoff.ocr.none_found": "Nenhum texto encontrado nesta página",
+    "takeoff.ocr.error": "Não foi possível ler o texto",
+    "takeoff.ocr.retry": "Tentar novamente",
+    "takeoff.ocr.cancel": "Cancelar",
+    "takeoff.ocr.dismiss": "Dispensar",
   }
 } as { translation: Record<string, string> };
 

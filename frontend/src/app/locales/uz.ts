@@ -72867,6 +72867,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Bog‘langan elementlar endi modelda yo‘q.",
     "boq.thumbnail.model_failed": "3D modelni yuklab bo‘lmadi.",
     "boq.thumbnail.model_truncated": "{{total}} ta elementdan dastlabki {{shown}} tasi ko‘rsatilmoqda.",
+    "takeoff.ocr.read_button": "Matnni o‘qish",
+    "takeoff.ocr.read_button_hint": "Skanerlangan sahifani shu qurilmada o‘qiydi. Hech narsa yuklanmaydi.",
+    "takeoff.ocr.read_all": "Barcha skanerlangan sahifalarni o‘qish ({{n}})",
+    "takeoff.ocr.preparing": "Matn o‘quvchi tayyorlanmoqda",
+    "takeoff.ocr.preparing_progress": "{{loaded}} / {{total}} MB",
+    "takeoff.ocr.reading": "Matn o‘qilmoqda",
+    "takeoff.ocr.reading_page": "Sahifa {{page}}",
+    "takeoff.ocr.lines_found": "Topilgan matn qatorlari: {{n}}",
+    "takeoff.ocr.done": "Matnni qidirish mumkin",
+    "takeoff.ocr.done_server": "Serverda o‘qildi. Matnni qidirish mumkin",
+    "takeoff.ocr.none_found": "Bu sahifada matn topilmadi",
+    "takeoff.ocr.error": "Matnni o‘qib bo‘lmadi",
+    "takeoff.ocr.retry": "Qayta urinish",
+    "takeoff.ocr.cancel": "Bekor qilish",
+    "takeoff.ocr.dismiss": "Yopish",
   }
 } as { translation: Record<string, string> };
 

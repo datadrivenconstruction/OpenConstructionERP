@@ -71895,6 +71895,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "عناصر پیوندشده دیگر در مدل نیستند.",
     "boq.thumbnail.model_failed": "بارگذاری مدل 3D ممکن نشد.",
     "boq.thumbnail.model_truncated": "نمایش {{shown}} عنصر اول از {{total}} عنصر.",
+    "takeoff.ocr.read_button": "خواندن متن",
+    "takeoff.ocr.read_button_hint": "صفحهٔ اسکن‌شده را روی این دستگاه می‌خواند. چیزی بارگذاری نمی‌شود.",
+    "takeoff.ocr.read_all": "خواندن همهٔ صفحه‌های اسکن‌شده ({{n}})",
+    "takeoff.ocr.preparing": "در حال آماده‌سازی خواننده متن",
+    "takeoff.ocr.preparing_progress": "{{loaded}} از {{total}} مگابایت",
+    "takeoff.ocr.reading": "در حال خواندن متن",
+    "takeoff.ocr.reading_page": "صفحه {{page}}",
+    "takeoff.ocr.lines_found": "خط‌های متن پیداشده: {{n}}",
+    "takeoff.ocr.done": "متن قابل جستجو است",
+    "takeoff.ocr.done_server": "روی سرور خوانده شد. متن قابل جستجو است",
+    "takeoff.ocr.none_found": "متنی در این صفحه پیدا نشد",
+    "takeoff.ocr.error": "متن خوانده نشد",
+    "takeoff.ocr.retry": "دوباره امتحان کنید",
+    "takeoff.ocr.cancel": "لغو",
+    "takeoff.ocr.dismiss": "بستن",
   }
 } as { translation: Record<string, string> };
 

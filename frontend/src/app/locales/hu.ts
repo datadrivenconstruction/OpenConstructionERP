@@ -74500,6 +74500,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "A kapcsolt elemek már nincsenek a modellben.",
     "boq.thumbnail.model_failed": "A 3D modellt nem sikerült betölteni.",
     "boq.thumbnail.model_truncated": "Az első {{shown}} elem látható a(z) {{total}} elemből.",
+    "takeoff.ocr.read_button": "Szöveg olvasása",
+    "takeoff.ocr.read_button_hint": "A beolvasott oldalt ezen az eszközön olvassa be. Semmi nem töltődik fel.",
+    "takeoff.ocr.read_all": "Minden beolvasott oldal olvasása ({{n}})",
+    "takeoff.ocr.preparing": "Szövegolvasó előkészítése",
+    "takeoff.ocr.preparing_progress": "{{loaded}} / {{total}} MB",
+    "takeoff.ocr.reading": "Szöveg olvasása folyamatban",
+    "takeoff.ocr.reading_page": "{{page}}. oldal",
+    "takeoff.ocr.lines_found": "Talált szövegsorok: {{n}}",
+    "takeoff.ocr.done": "A szöveg kereshető",
+    "takeoff.ocr.done_server": "A szerveren olvasva. A szöveg kereshető",
+    "takeoff.ocr.none_found": "Ezen az oldalon nincs szöveg",
+    "takeoff.ocr.error": "A szöveg nem olvasható",
+    "takeoff.ocr.retry": "Próbálja újra",
+    "takeoff.ocr.cancel": "Mégse",
+    "takeoff.ocr.dismiss": "Bezárás",
   }
 } as { translation: Record<string, string> };
 

@@ -71954,6 +71954,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Холбогдсон элементүүд загварт байхаа болилоо.",
     "boq.thumbnail.model_failed": "3D загварыг ачаалж чадсангүй.",
     "boq.thumbnail.model_truncated": "Нийт {{total}} элементийн эхний {{shown}}-ийг харуулж байна.",
+    "takeoff.ocr.read_button": "Текст унших",
+    "takeoff.ocr.read_button_hint": "Скан хийсэн хуудсыг энэ төхөөрөмж дээр уншина. Юу ч илгээгдэхгүй.",
+    "takeoff.ocr.read_all": "Скан хийсэн бүх хуудсыг унших ({{n}})",
+    "takeoff.ocr.preparing": "Текст уншигчийг бэлтгэж байна",
+    "takeoff.ocr.preparing_progress": "{{loaded}} / {{total}} МБ",
+    "takeoff.ocr.reading": "Текст уншиж байна",
+    "takeoff.ocr.reading_page": "Хуудас {{page}}",
+    "takeoff.ocr.lines_found": "Олдсон текстийн мөр: {{n}}",
+    "takeoff.ocr.done": "Текстээр хайх боломжтой",
+    "takeoff.ocr.done_server": "Сервер дээр уншсан. Текстээр хайх боломжтой",
+    "takeoff.ocr.none_found": "Энэ хуудаст текст олдсонгүй",
+    "takeoff.ocr.error": "Текстийг унших боломжгүй байна",
+    "takeoff.ocr.retry": "Дахин оролдох",
+    "takeoff.ocr.cancel": "Цуцлах",
+    "takeoff.ocr.dismiss": "Хаах",
   }
 } as { translation: Record<string, string> };
 

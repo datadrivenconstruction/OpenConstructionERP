@@ -72320,6 +72320,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Povezani elementi više nisu u modelu.",
     "boq.thumbnail.model_failed": "3D model nije bilo moguće učitati.",
     "boq.thumbnail.model_truncated": "Prikazano je prvih {{shown}} od {{total}} elemenata.",
+    "takeoff.ocr.read_button": "Čitaj tekst",
+    "takeoff.ocr.read_button_hint": "Čita skenriranu stranicu na ovom uređaju. Ništa se ne učitava.",
+    "takeoff.ocr.read_all": "Čitaj sve skenirane stranice ({{n}})",
+    "takeoff.ocr.preparing": "Priprema čitača teksta",
+    "takeoff.ocr.preparing_progress": "{{loaded}} od {{total}} MB",
+    "takeoff.ocr.reading": "Čitanje teksta",
+    "takeoff.ocr.reading_page": "Stranica {{page}}",
+    "takeoff.ocr.lines_found": "Pronađeno redaka teksta: {{n}}",
+    "takeoff.ocr.done": "Tekst se može pretraživati",
+    "takeoff.ocr.done_server": "Pročitano na poslužitelju. Tekst se može pretraživati",
+    "takeoff.ocr.none_found": "Na ovoj stranici nema teksta",
+    "takeoff.ocr.error": "Tekst nije mogao biti pročitan",
+    "takeoff.ocr.retry": "Pokušaj ponovno",
+    "takeoff.ocr.cancel": "Odustani",
+    "takeoff.ocr.dismiss": "Zatvori",
   }
 } as { translation: Record<string, string> };
 

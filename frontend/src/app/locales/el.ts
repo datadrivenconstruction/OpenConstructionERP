@@ -71901,6 +71901,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Τα συνδεδεμένα στοιχεία δεν υπάρχουν πλέον στο μοντέλο.",
     "boq.thumbnail.model_failed": "Δεν ήταν δυνατή η φόρτωση του μοντέλου 3D.",
     "boq.thumbnail.model_truncated": "Εμφάνιση των πρώτων {{shown}} από {{total}} στοιχεία.",
+    "takeoff.ocr.read_button": "Ανάγνωση κειμένου",
+    "takeoff.ocr.read_button_hint": "Διαβάζει τη σαρωμένη σελίδα σε αυτή τη συσκευή. Τίποτα δεν ανεβαίνει.",
+    "takeoff.ocr.read_all": "Ανάγνωση όλων των σαρωμένων σελίδων ({{n}})",
+    "takeoff.ocr.preparing": "Προετοιμασία αναγνώστη κειμένου",
+    "takeoff.ocr.preparing_progress": "{{loaded}} από {{total}} MB",
+    "takeoff.ocr.reading": "Ανάγνωση κειμένου",
+    "takeoff.ocr.reading_page": "Σελίδα {{page}}",
+    "takeoff.ocr.lines_found": "Βρέθηκαν γραμμές κειμένου: {{n}}",
+    "takeoff.ocr.done": "Το κείμενο είναι αναζητήσιμο",
+    "takeoff.ocr.done_server": "Ανάγνωση στον διακομιστή. Το κείμενο είναι αναζητήσιμο",
+    "takeoff.ocr.none_found": "Δεν βρέθηκε κείμενο σε αυτή τη σελίδα",
+    "takeoff.ocr.error": "Το κείμενο δεν μπόρεσε να διαβαστεί",
+    "takeoff.ocr.retry": "Δοκιμάστε ξανά",
+    "takeoff.ocr.cancel": "Ακύρωση",
+    "takeoff.ocr.dismiss": "Κλείσιμο",
   }
 } as { translation: Record<string, string> };
 

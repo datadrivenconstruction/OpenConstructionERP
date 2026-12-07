@@ -75264,6 +75264,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Связанных элементов больше нет в модели.",
     "boq.thumbnail.model_failed": "Не удалось загрузить 3D-модель.",
     "boq.thumbnail.model_truncated": "Показаны первые {{shown}} из {{total}} элементов.",
+    "takeoff.ocr.read_button": "Распознать текст",
+    "takeoff.ocr.read_button_hint": "Распознаёт отсканированную страницу на этом устройстве. Ничего не загружается.",
+    "takeoff.ocr.read_all": "Распознать все отсканированные страницы ({{n}})",
+    "takeoff.ocr.preparing": "Подготовка распознавания текста",
+    "takeoff.ocr.preparing_progress": "{{loaded}} из {{total}} МБ",
+    "takeoff.ocr.reading": "Распознавание текста",
+    "takeoff.ocr.reading_page": "Страница {{page}}",
+    "takeoff.ocr.lines_found": "Найдено строк текста: {{n}}",
+    "takeoff.ocr.done": "Текст доступен для поиска",
+    "takeoff.ocr.done_server": "Распознано на сервере. Текст доступен для поиска",
+    "takeoff.ocr.none_found": "На этой странице текст не найден",
+    "takeoff.ocr.error": "Не удалось распознать текст",
+    "takeoff.ocr.retry": "Повторить",
+    "takeoff.ocr.cancel": "Отмена",
+    "takeoff.ocr.dismiss": "Скрыть",
   }
 } as { translation: Record<string, string> };
 

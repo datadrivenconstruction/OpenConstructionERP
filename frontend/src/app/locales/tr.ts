@@ -72816,6 +72816,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Bağlı öğeler artık modelde değil.",
     "boq.thumbnail.model_failed": "3D model yüklenemedi.",
     "boq.thumbnail.model_truncated": "{{total}} öğeden ilk {{shown}} tanesi gösteriliyor.",
+    "takeoff.ocr.read_button": "Metni oku",
+    "takeoff.ocr.read_button_hint": "Taranan sayfayı bu cihazda okur. Hiçbir şey yüklenmez.",
+    "takeoff.ocr.read_all": "Taranmış tüm sayfaları oku ({{n}})",
+    "takeoff.ocr.preparing": "Metin okuyucu hazırlanıyor",
+    "takeoff.ocr.preparing_progress": "{{loaded}} / {{total}} MB",
+    "takeoff.ocr.reading": "Metin okunuyor",
+    "takeoff.ocr.reading_page": "Sayfa {{page}}",
+    "takeoff.ocr.lines_found": "Bulunan metin satırı: {{n}}",
+    "takeoff.ocr.done": "Metin aranabilir",
+    "takeoff.ocr.done_server": "Sunucuda okundu. Metin aranabilir",
+    "takeoff.ocr.none_found": "Bu sayfada metin bulunamadı",
+    "takeoff.ocr.error": "Metin okunamadı",
+    "takeoff.ocr.retry": "Tekrar dene",
+    "takeoff.ocr.cancel": "İptal",
+    "takeoff.ocr.dismiss": "Kapat",
   }
 } as { translation: Record<string, string> };
 

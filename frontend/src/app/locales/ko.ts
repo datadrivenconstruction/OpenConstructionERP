@@ -72276,6 +72276,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "연결된 요소가 더 이상 모델에 없습니다.",
     "boq.thumbnail.model_failed": "3D 모델을 로드할 수 없습니다.",
     "boq.thumbnail.model_truncated": "전체 {{total}}개 중 처음 {{shown}}개 요소를 표시합니다.",
+    "takeoff.ocr.read_button": "텍스트 읽기",
+    "takeoff.ocr.read_button_hint": "이 기기에서 스캔한 페이지를 읽습니다. 아무것도 업로드되지 않습니다.",
+    "takeoff.ocr.read_all": "스캔한 모든 페이지 읽기 ({{n}})",
+    "takeoff.ocr.preparing": "텍스트 리더를 준비하는 중",
+    "takeoff.ocr.preparing_progress": "{{loaded}} / {{total}} MB",
+    "takeoff.ocr.reading": "텍스트를 읽는 중",
+    "takeoff.ocr.reading_page": "페이지 {{page}}",
+    "takeoff.ocr.lines_found": "찾은 텍스트 줄: {{n}}",
+    "takeoff.ocr.done": "텍스트를 검색할 수 있습니다",
+    "takeoff.ocr.done_server": "서버에서 읽었습니다. 텍스트를 검색할 수 있습니다",
+    "takeoff.ocr.none_found": "이 페이지에서 텍스트를 찾지 못했습니다",
+    "takeoff.ocr.error": "텍스트를 읽을 수 없습니다",
+    "takeoff.ocr.retry": "다시 시도",
+    "takeoff.ocr.cancel": "취소",
+    "takeoff.ocr.dismiss": "닫기",
   }
 } as { translation: Record<string, string> };
 

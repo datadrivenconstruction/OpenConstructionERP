@@ -72822,6 +72822,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "De gekoppelde elementen zitten niet meer in het model.",
     "boq.thumbnail.model_failed": "Het 3D-model kon niet worden geladen.",
     "boq.thumbnail.model_truncated": "De eerste {{shown}} van {{total}} elementen worden getoond.",
+    "takeoff.ocr.read_button": "Tekst lezen",
+    "takeoff.ocr.read_button_hint": "Leest de gescande pagina op dit apparaat. Er wordt niets geüpload.",
+    "takeoff.ocr.read_all": "Alle gescande pagina's lezen ({{n}})",
+    "takeoff.ocr.preparing": "Tekstlezer voorbereiden",
+    "takeoff.ocr.preparing_progress": "{{loaded}} van {{total}} MB",
+    "takeoff.ocr.reading": "Tekst lezen",
+    "takeoff.ocr.reading_page": "Pagina {{page}}",
+    "takeoff.ocr.lines_found": "Gevonden tekstregels: {{n}}",
+    "takeoff.ocr.done": "Tekst is doorzoekbaar",
+    "takeoff.ocr.done_server": "Gelezen op de server. Tekst is doorzoekbaar",
+    "takeoff.ocr.none_found": "Geen tekst gevonden op deze pagina",
+    "takeoff.ocr.error": "Tekst kon niet worden gelezen",
+    "takeoff.ocr.retry": "Opnieuw proberen",
+    "takeoff.ocr.cancel": "Annuleren",
+    "takeoff.ocr.dismiss": "Sluiten",
   }
 } as { translation: Record<string, string> };
 

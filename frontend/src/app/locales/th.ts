@@ -71660,6 +71660,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "องค์ประกอบที่เชื่อมโยงไม่อยู่ในโมเดลแล้ว",
     "boq.thumbnail.model_failed": "ไม่สามารถโหลดโมเดล 3D ได้",
     "boq.thumbnail.model_truncated": "แสดง {{shown}} องค์ประกอบแรกจากทั้งหมด {{total}}",
+    "takeoff.ocr.read_button": "อ่านข้อความ",
+    "takeoff.ocr.read_button_hint": "อ่านหน้าที่สแกนบนอุปกรณ์นี้ ไม่มีการอัปโหลดข้อมูล",
+    "takeoff.ocr.read_all": "อ่านหน้าที่สแกนทั้งหมด ({{n}})",
+    "takeoff.ocr.preparing": "กำลังเตรียมตัวอ่านข้อความ",
+    "takeoff.ocr.preparing_progress": "{{loaded}} จาก {{total}} MB",
+    "takeoff.ocr.reading": "กำลังอ่านข้อความ",
+    "takeoff.ocr.reading_page": "หน้า {{page}}",
+    "takeoff.ocr.lines_found": "พบบรรทัดข้อความ: {{n}}",
+    "takeoff.ocr.done": "ค้นหาข้อความได้แล้ว",
+    "takeoff.ocr.done_server": "อ่านบนเซิร์ฟเวอร์แล้ว ค้นหาข้อความได้แล้ว",
+    "takeoff.ocr.none_found": "ไม่พบข้อความในหน้านี้",
+    "takeoff.ocr.error": "ไม่สามารถอ่านข้อความได้",
+    "takeoff.ocr.retry": "ลองอีกครั้ง",
+    "takeoff.ocr.cancel": "ยกเลิก",
+    "takeoff.ocr.dismiss": "ปิด",
   }
 } as { translation: Record<string, string> };
 

@@ -74153,6 +74153,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "关联的构件已不在模型中。",
     "boq.thumbnail.model_failed": "无法加载 3D 模型。",
     "boq.thumbnail.model_truncated": "显示 {{total}} 个构件中的前 {{shown}} 个。",
+    "takeoff.ocr.read_button": "读取文字",
+    "takeoff.ocr.read_button_hint": "在此设备上读取扫描页面，不会上传任何内容。",
+    "takeoff.ocr.read_all": "读取所有扫描页面（{{n}}）",
+    "takeoff.ocr.preparing": "正在准备文字读取器",
+    "takeoff.ocr.preparing_progress": "{{loaded}} / {{total}} MB",
+    "takeoff.ocr.reading": "正在读取文字",
+    "takeoff.ocr.reading_page": "第 {{page}} 页",
+    "takeoff.ocr.lines_found": "已找到文字行：{{n}}",
+    "takeoff.ocr.done": "文字可搜索",
+    "takeoff.ocr.done_server": "已在服务器上读取。文字可搜索",
+    "takeoff.ocr.none_found": "此页未找到文字",
+    "takeoff.ocr.error": "无法读取文字",
+    "takeoff.ocr.retry": "重试",
+    "takeoff.ocr.cancel": "取消",
+    "takeoff.ocr.dismiss": "关闭",
   }
 } as { translation: Record<string, string> };
 

@@ -71938,6 +71938,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "जुड़े हुए तत्व अब मॉडल में नहीं हैं।",
     "boq.thumbnail.model_failed": "3D मॉडल लोड नहीं हो सका।",
     "boq.thumbnail.model_truncated": "{{total}} में से पहले {{shown}} तत्व दिखाए जा रहे हैं।",
+    "takeoff.ocr.read_button": "टेक्स्ट पढ़ें",
+    "takeoff.ocr.read_button_hint": "इस डिवाइस पर स्कैन किए गए पेज को पढ़ता है। कुछ भी अपलोड नहीं होता।",
+    "takeoff.ocr.read_all": "सभी स्कैन किए गए पेज पढ़ें ({{n}})",
+    "takeoff.ocr.preparing": "टेक्स्ट रीडर तैयार किया जा रहा है",
+    "takeoff.ocr.preparing_progress": "{{loaded}} / {{total}} MB",
+    "takeoff.ocr.reading": "टेक्स्ट पढ़ा जा रहा है",
+    "takeoff.ocr.reading_page": "पेज {{page}}",
+    "takeoff.ocr.lines_found": "मिली टेक्स्ट पंक्तियाँ: {{n}}",
+    "takeoff.ocr.done": "टेक्स्ट खोजने योग्य है",
+    "takeoff.ocr.done_server": "सर्वर पर पढ़ा गया। टेक्स्ट खोजने योग्य है",
+    "takeoff.ocr.none_found": "इस पेज पर कोई टेक्स्ट नहीं मिला",
+    "takeoff.ocr.error": "टेक्स्ट पढ़ा नहीं जा सका",
+    "takeoff.ocr.retry": "फिर से कोशिश करें",
+    "takeoff.ocr.cancel": "रद्द करें",
+    "takeoff.ocr.dismiss": "बंद करें",
   }
 } as { translation: Record<string, string> };
 

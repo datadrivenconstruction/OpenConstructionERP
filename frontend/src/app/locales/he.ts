@@ -72281,6 +72281,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "הרכיבים המקושרים אינם נמצאים עוד במודל.",
     "boq.thumbnail.model_failed": "לא ניתן היה לטעון את מודל ה-3D.",
     "boq.thumbnail.model_truncated": "מוצגים {{shown}} הרכיבים הראשונים מתוך {{total}}.",
+    "takeoff.ocr.read_button": "קרא טקסט",
+    "takeoff.ocr.read_button_hint": "קורא את הדף הסרוק במכשיר זה. דבר לא מועלה.",
+    "takeoff.ocr.read_all": "קרא את כל הדפים הסרוקים ({{n}})",
+    "takeoff.ocr.preparing": "מכין את קורא הטקסט",
+    "takeoff.ocr.preparing_progress": "{{loaded}} מתוך {{total}} MB",
+    "takeoff.ocr.reading": "קורא טקסט",
+    "takeoff.ocr.reading_page": "עמוד {{page}}",
+    "takeoff.ocr.lines_found": "שורות טקסט שנמצאו: {{n}}",
+    "takeoff.ocr.done": "הטקסט ניתן לחיפוש",
+    "takeoff.ocr.done_server": "נקרא בשרת. הטקסט ניתן לחיפוש",
+    "takeoff.ocr.none_found": "לא נמצא טקסט בעמוד זה",
+    "takeoff.ocr.error": "לא ניתן היה לקרוא את הטקסט",
+    "takeoff.ocr.retry": "נסה שוב",
+    "takeoff.ocr.cancel": "ביטול",
+    "takeoff.ocr.dismiss": "סגור",
   }
 } as { translation: Record<string, string> };
 

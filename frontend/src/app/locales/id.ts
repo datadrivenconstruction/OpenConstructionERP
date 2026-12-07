@@ -71659,6 +71659,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Elemen yang terhubung tidak lagi ada di model.",
     "boq.thumbnail.model_failed": "Model 3D tidak dapat dimuat.",
     "boq.thumbnail.model_truncated": "Menampilkan {{shown}} elemen pertama dari {{total}}.",
+    "takeoff.ocr.read_button": "Baca teks",
+    "takeoff.ocr.read_button_hint": "Membaca halaman hasil pindai di perangkat ini. Tidak ada yang diunggah.",
+    "takeoff.ocr.read_all": "Baca semua halaman hasil pindai ({{n}})",
+    "takeoff.ocr.preparing": "Menyiapkan pembaca teks",
+    "takeoff.ocr.preparing_progress": "{{loaded}} dari {{total}} MB",
+    "takeoff.ocr.reading": "Membaca teks",
+    "takeoff.ocr.reading_page": "Halaman {{page}}",
+    "takeoff.ocr.lines_found": "Baris teks ditemukan: {{n}}",
+    "takeoff.ocr.done": "Teks dapat dicari",
+    "takeoff.ocr.done_server": "Dibaca di server. Teks dapat dicari",
+    "takeoff.ocr.none_found": "Tidak ada teks di halaman ini",
+    "takeoff.ocr.error": "Teks tidak dapat dibaca",
+    "takeoff.ocr.retry": "Coba lagi",
+    "takeoff.ocr.cancel": "Batal",
+    "takeoff.ocr.dismiss": "Tutup",
   }
 } as { translation: Record<string, string> };
 

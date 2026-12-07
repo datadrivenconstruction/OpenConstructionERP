@@ -72052,6 +72052,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Байланышкан элементтер моделде мындан ары жок.",
     "boq.thumbnail.model_failed": "3D модельди жүктөө мүмкүн болгон жок.",
     "boq.thumbnail.model_truncated": "{{total}} элементтин алгачкы {{shown}} элементи көрсөтүлүп жатат.",
+    "takeoff.ocr.read_button": "Текстти окуу",
+    "takeoff.ocr.read_button_hint": "Сканерленген баракты ушул түзмөктө окуйт. Эч нерсе жүктөлбөйт.",
+    "takeoff.ocr.read_all": "Бардык сканерленген барактарды окуу ({{n}})",
+    "takeoff.ocr.preparing": "Текст окуучу даярдалууда",
+    "takeoff.ocr.preparing_progress": "{{loaded}} / {{total}} МБ",
+    "takeoff.ocr.reading": "Текст окулууда",
+    "takeoff.ocr.reading_page": "Барак {{page}}",
+    "takeoff.ocr.lines_found": "Табылган текст саптары: {{n}}",
+    "takeoff.ocr.done": "Текст издөөгө ылайыктуу",
+    "takeoff.ocr.done_server": "Серверде окулду. Текст издөөгө ылайыктуу",
+    "takeoff.ocr.none_found": "Бул бетте текст табылган жок",
+    "takeoff.ocr.error": "Текст окулган жок",
+    "takeoff.ocr.retry": "Кайра аракет кылуу",
+    "takeoff.ocr.cancel": "Жокко чыгаруу",
+    "takeoff.ocr.dismiss": "Жабуу",
   }
 } as { translation: Record<string, string> };
 
