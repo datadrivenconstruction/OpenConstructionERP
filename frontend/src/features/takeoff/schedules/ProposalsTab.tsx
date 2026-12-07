@@ -181,7 +181,7 @@ function ProposalRow({
             </span>
           )}
           {p.citations.length > 0 && (
-            <span className="inline-flex items-center gap-0.5 text-2xs text-content-tertiary">
+            <span className="inline-flex items-center gap-0.5 text-2xs text-content-tertiary" title={t('takeoff_schedules.cited_cells', { defaultValue: 'Cells on the sheet this comes from' })}>
               <FileText size={11} aria-hidden="true" />
               {p.citations.length}
             </span>

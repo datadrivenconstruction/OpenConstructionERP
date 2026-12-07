@@ -84,12 +84,13 @@ export function ScheduleReaderDock({ documentId, projectId, currentPage, onGoToP
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden w-9 shrink-0 flex-col items-center gap-2 border-s border-border-light bg-surface-primary pt-3 text-content-secondary transition-colors hover:bg-surface-secondary hover:text-content-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-oe-blue md:flex"
+        className="flex h-10 w-full shrink-0 items-center gap-2 border-t border-border-light bg-surface-primary px-3 text-xs font-medium text-content-secondary transition-colors hover:bg-surface-secondary hover:text-content-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-oe-blue md:h-auto md:w-9 md:flex-col md:justify-start md:border-s md:border-t-0 md:px-0 md:pt-3"
         aria-label={t('takeoff_schedules.open', { defaultValue: 'Open schedules and sheets' })}
         title={t('takeoff_schedules.open', { defaultValue: 'Open schedules and sheets' })}
         data-testid="schedule-dock-open"
       >
         <Table2 size={18} aria-hidden="true" />
+        <span className="md:sr-only">{t('takeoff_schedules.title', { defaultValue: 'Schedules and sheets' })}</span>
       </button>
     );
   }
