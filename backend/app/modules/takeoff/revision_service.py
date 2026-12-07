@@ -172,6 +172,10 @@ async def analyze_revisions(
     for m in rows:
         by_page.setdefault(m.page or 1, []).append(m)
 
+    labels = {
+        str(m.id): {"type": m.type, "group_name": m.group_name, "label": m.annotation, "unit": m.measurement_unit}
+        for m in rows
+    }
     pages: list[dict[str, Any]] = []
     changes: list[dict[str, Any]] = []
     for match in aligned.matches.values():
@@ -179,7 +183,7 @@ async def analyze_revisions(
         if match.new is None:
             entry["state"] = "missing"
             changes += [
-                {"measurement_id": str(m.id), "page_old": match.old, "status": rd.REMOVED, "basis": "sheet", "action": "remove", "reason": "sheet_missing", "confidence": 0.9}
+                {"measurement_id": str(m.id), "page_old": match.old, "status": rd.REMOVED, "basis": "sheet", "action": "remove", "reason": "sheet_missing", "confidence": 0.9, "points_after": []}
                 for m in by_page.get(match.old, [])
             ]
             pages.append(entry)
@@ -203,6 +207,8 @@ async def analyze_revisions(
         }
         pages.append(entry)
         changes += [{**c.as_dict(), "page_old": match.old, "page_new": match.new} for c in res["changes"]]
+    for c in changes:
+        c.update(labels.get(c["measurement_id"], {}))
 
     summary = {k: 0 for k in (rd.UNCHANGED, rd.AFFECTED, rd.MOVED, rd.REMOVED)}
     for c in changes:
