@@ -3156,5 +3156,10 @@
       "fail": "{document} endet am {end}, bevor es am {start} beginnt.",
       "suggestion": "Korrigieren Sie die Geltungsdaten des Dokuments."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "Der KI-Assistent ist nicht verfügbar: Auf diesem ERP-Server ist kein KI-Schlüssel eingerichtet. Bitten Sie Ihren ERP-Administrator, einen einzurichten, oder hinterlegen Sie Ihren eigenen Schlüssel unter Einstellungen > KI.",
+    "rate_limited": "Sie haben in kurzer Zeit zu viele KI-Anfragen gesendet. Warten Sie etwa eine Minute und versuchen Sie es erneut.",
+    "provider_limit": "Der KI-Dienst hat sein Nutzungslimit vorerst erreicht. Versuchen Sie es in einigen Minuten erneut; wenn das weiter passiert, informieren Sie Ihren ERP-Administrator."
   }
 }

@@ -189,3 +189,85 @@ async def test_malformed_envelopes_are_422(client, provider):
         )
         assert r.status_code == 422
     assert provider == []
+
+
+async def test_an_invalid_token_limit_is_422_not_500(client, provider):
+    uid, h = await make_user(client)
+    pid = await make_project(uid)
+    await _with_key(uid)
+    for bad in ("lots", 0, -5, 1.5, True, {"n": 1}):
+        r = await client.post(f"{BASE}/projects/{pid}/ai/chat", headers=h, json={**ENVELOPE, "max_output_tokens": bad})
+        assert r.status_code == 422, bad
+        assert "max_output_tokens" in r.text
+    assert provider == []
+    big = {**ENVELOPE, "max_output_tokens": 10**9}
+    assert (await client.post(f"{BASE}/projects/{pid}/ai/chat", headers=h, json=big)).status_code == 200
+    assert json.loads(provider[-1].content)["max_tokens"] == 32_000
+
+
+@pytest.fixture
+def no_server_key(monkeypatch, tmp_path):
+    from app.modules.ai import ai_client
+
+    for _prov, names in ai_client._ENV_KEY_NAMES:
+        for name in names:
+            monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+
+
+async def test_chat_works_out_of_the_box_on_the_server_key(client, provider, no_server_key, monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", KEY)
+    uid, h = await make_user(client)  # no AI settings of their own
+    pid = await make_project(uid)
+    r = await client.post(f"{BASE}/projects/{pid}/ai/chat", headers=h, json=ENVELOPE)
+    assert r.status_code == 200 and "error" not in r.json()
+    assert len(provider) == 1 and KEY not in r.text
+
+
+async def test_missing_server_key_and_limits_are_explained_in_the_users_language(client, provider, no_server_key):
+    from app.modules.design import ai_chat_api
+
+    uid, h = await make_user(client)
+    pid = await make_project(uid)
+    de = {**h, "Accept-Language": "de"}
+    err = (await client.post(f"{BASE}/projects/{pid}/ai/chat", headers=de, json=ENVELOPE)).json()["error"]
+    assert err["kind"] == "blocked" and "ERP-Administrator" in err["message"]
+    assert provider == []
+
+    for _ in range(ai_chat_api.chat_limiter.max_requests):
+        ai_chat_api.chat_limiter.is_allowed(f"design-ai:{uid}")
+    r = await client.post(f"{BASE}/projects/{pid}/ai/chat", headers=de, json=ENVELOPE)
+    assert r.status_code == 429 and "Minute" in r.json()["error"]["message"]
+
+
+async def test_provider_quota_is_explained_and_never_shows_the_key(client, monkeypatch):
+    from app.modules.design import ai_chat_api
+
+    real = httpx.AsyncClient
+
+    def handler(request):
+        return httpx.Response(429, json={"error": {"message": f"quota exceeded for key {KEY}"}})
+
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda *a, **k: real(*a, **{**k, "transport": httpx.MockTransport(handler)})
+    )
+    ai_chat_api.chat_limiter._requests.clear()
+    uid, h = await make_user(client)
+    pid = await make_project(uid)
+    await _with_key(uid)
+    r = await client.post(f"{BASE}/projects/{pid}/ai/chat", headers={**h, "Accept-Language": "fr"}, json=ENVELOPE)
+    err = r.json()["error"]
+    assert err["kind"] == "rate_limited" and "administrateur ERP" in err["message"]
+    assert KEY not in r.text and KEY[:12] not in r.text
+
+
+def test_every_locale_explains_the_chat_messages():
+    import json as _json
+    from pathlib import Path
+
+    folder = Path(__file__).resolve().parents[3] / "app/core/validation/messages"
+    for p in folder.glob("*.json"):
+        msgs = _json.loads(p.read_text(encoding="utf-8"))["design_ai_chat"]
+        assert set(msgs) == {"not_configured", "rate_limited", "provider_limit"}, p.name
+        assert all(v.strip() for v in msgs.values()), p.name

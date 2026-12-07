@@ -3156,5 +3156,10 @@
       "fail": "A(z) {name} tároló eredetkódja {originator}, de a(z) {org_code} szervezethez tartozik.",
       "suggestion": "Állítsa az eredet mezőt a tulajdonos szervezet kódjára, vagy helyezze át a tárolót a megfelelő szervezethez."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "Az MI-asszisztens nem érhető el: ezen az ERP-szerveren nincs beállítva MI-kulcs. Kérje meg az ERP-rendszergazdát, hogy adjon meg egyet, vagy adja meg a saját kulcsát a Beállítások > MI menüben.",
+    "rate_limited": "Rövid idő alatt túl sok MI-kérést küldött. Várjon körülbelül egy percet, majd próbálja újra.",
+    "provider_limit": "Az MI-szolgáltatás egyelőre elérte a használati korlátját. Próbálja újra néhány perc múlva; ha továbbra is előfordul, szóljon az ERP-rendszergazdának."
   }
 }
