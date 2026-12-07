@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isOneClickEnabled, polygonArea, roomToMeasurements, unitsPerMetre, wallToMeasurement } from '../convert';
-import { REASON_TEXT, reasonParams } from '../reasons';
+import { REASON_PLURAL, reasonParams } from '../reasons';
 import { reverseOperation, applyOperation } from '../../takeoff-undo';
 import type { RoomProposal, WallProposal } from '../types';
 
@@ -82,7 +82,7 @@ describe('convert', () => {
   it('reason params render as whole percentages and one-decimal metres', () => {
     expect(reasonParams({ share: 0.126, lengthM: 2.04, count: 3 })).toEqual({ share: 13, lengthM: '2.0', count: 3 });
     expect(reasonParams({ ratio: 0.9 })).toEqual({ share: 10 });
-    expect(Object.keys(REASON_TEXT)).toContain('closed_door');
+    expect(Object.keys(REASON_PLURAL)).toContain('closed_door');
   });
 
   it('batch add is reversed and re-applied in one step', () => {

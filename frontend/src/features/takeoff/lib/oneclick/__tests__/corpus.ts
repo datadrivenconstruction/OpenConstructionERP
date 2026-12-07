@@ -97,3 +97,25 @@ export function pct(v: number[], q: number): number {
   const s = v.slice().sort((a, b) => a - b);
   return s[Math.min(s.length - 1, Math.floor(q * s.length))]!;
 }
+
+export interface ReliabilityBin {
+  lo: number;
+  hi: number;
+  n: number;
+  meanConfidence: number;
+  meanIou: number;
+  shareGood: number;
+}
+
+/** Confidence vs outcome. A failed click counts as IoU 0 at its (zero) confidence. */
+export function reliability(results: CaseResult[], edges = [0, 0.5, 0.65, 0.75, 0.85, 0.92, 1.01]): ReliabilityBin[] {
+  const bins: ReliabilityBin[] = [];
+  for (let i = 0; i + 1 < edges.length; i++) {
+    const lo = edges[i]!, hi = edges[i + 1]!;
+    const rs = results.filter((r) => r.confidence >= lo && r.confidence < hi);
+    if (!rs.length) continue;
+    const m = (f: (r: CaseResult) => number) => rs.reduce((a, r) => a + f(r), 0) / rs.length;
+    bins.push({ lo, hi, n: rs.length, meanConfidence: m((r) => r.confidence), meanIou: m((r) => r.iou), shareGood: m((r) => (r.iou >= 0.95 ? 1 : 0)) });
+  }
+  return bins;
+}

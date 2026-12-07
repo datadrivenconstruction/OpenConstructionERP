@@ -4,22 +4,26 @@
 
 import type { FailReason, ReasonCode } from './types';
 
-export const REASON_TEXT: Record<ReasonCode, string> = {
+export const REASON_TEXT: Partial<Record<ReasonCode, string>> = {
   walls_mode: 'Boundary follows the wall network',
   all_lines_mode: 'No wall network found, boundary follows all linework',
-  closed_door: '{{count}} door opening(s) closed',
-  closed_gap: '{{count}} gap(s) bridged ({{lengthM}} m in total)',
   bridged_share: '{{share}}% of the boundary is inferred, not drawn',
-  column_subtracted: '{{count}} column(s) subtracted',
-  island_ignored: '{{count}} small object(s) ignored',
   curved_wall: 'Includes a curved wall',
-  hatch_ignored: '{{count}} hatch pattern(s) ignored',
   modes_agree: 'Two independent passes agree',
   modes_differ: 'Two independent passes differ by {{share}}%',
   small_room: 'Very small room',
   scale_estimated: 'Scale estimated from wall thickness, calibrate for exact units',
   clicked_wall: 'The click is on a wall',
   ignored_small_enclosure: 'A small enclosed shape at the click was skipped',
+};
+
+/** Counted reasons: i18n keys are `<key>_one` / `<key>_other` (plus the language's own categories). */
+export const REASON_PLURAL: Partial<Record<ReasonCode, { one: string; other: string }>> = {
+  closed_door: { one: '{{count}} door opening closed', other: '{{count}} door openings closed' },
+  closed_gap: { one: '{{count}} gap bridged ({{lengthM}} m in total)', other: '{{count}} gaps bridged ({{lengthM}} m in total)' },
+  column_subtracted: { one: '{{count}} column subtracted', other: '{{count}} columns subtracted' },
+  island_ignored: { one: '{{count}} small object ignored', other: '{{count}} small objects ignored' },
+  hatch_ignored: { one: '{{count}} hatch pattern ignored', other: '{{count}} hatch patterns ignored' },
 };
 
 export const FAIL_TEXT: Record<FailReason, string> = {

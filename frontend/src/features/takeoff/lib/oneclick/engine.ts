@@ -254,7 +254,8 @@ export class OneClickEngine {
       room.confidence = Math.max(0.05, room.confidence - 0.04);
       return;
     }
-    const a = room.area, b = other.area;
+    // Gross outline: the all-lines pass may subtract furniture the wall pass never sees.
+    const a = Math.abs(signedArea(room.outer)), b = Math.abs(signedArea(other.outer));
     const ratio = Math.min(a, b) / Math.max(a, b);
     if (ratio >= 0.97) {
       room.reasons.push({ code: 'modes_agree', tone: 1, params: { ratio } });
@@ -398,6 +399,7 @@ export class OneClickEngine {
     // Virtual edges used by this face.
     const gaps: ClosedGap[] = [];
     let bridged = 0;
+    let doorBridged = 0;
     let total = 0;
     const seen = new Set<number>();
     for (const h of f.half) {
@@ -408,6 +410,7 @@ export class OneClickEngine {
       const k = g.ekind[e]!;
       if (k !== EK_DRAWN) {
         bridged += len;
+        if (k === EK_DOOR) doorBridged += len;
         if (!seen.has(e)) {
           seen.add(e);
           gaps.push({
@@ -491,7 +494,9 @@ export class OneClickEngine {
 
     // Confidence.
     let conf = 0.97;
-    conf -= 1.1 * (1 - drawnShare);
+    // A door closed on a detected swing has symbol evidence; an unexplained gap does not.
+    const inferred = total > 0 ? (bridged - 0.7 * doorBridged) / total : 0;
+    conf -= 1.1 * inferred;
     let pen = 0;
     for (const g2 of gaps) {
       if (g2.kind === 'collinear') pen += 0.015;

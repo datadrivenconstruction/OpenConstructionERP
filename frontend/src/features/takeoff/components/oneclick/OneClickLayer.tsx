@@ -9,13 +9,14 @@
  * own undo stack stays the single source of truth.
  */
 
+import { Check, Info, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { loadVectorSheet, type VectorPageSource } from '../../lib/vector/sheet';
 import { createOneClick, type OneClickApi } from '../../lib/oneclick/client';
 import { unitsPerMetre, type ScaleLike } from '../../lib/oneclick/convert';
-import { FAIL_TEXT, REASON_TEXT, reasonParams } from '../../lib/oneclick/reasons';
-import type { FailureDiagnostics, RoomProposal, WallProposal } from '../../lib/oneclick/types';
+import { FAIL_TEXT, REASON_PLURAL, REASON_TEXT, reasonParams } from '../../lib/oneclick/reasons';
+import type { FailureDiagnostics, ReasonCode, RoomProposal, WallProposal } from '../../lib/oneclick/types';
 import { confidenceBand } from '../../lib/confidenceBand';
 import { easeOutCubic, paintOpenEnds, paintRoom, paintWall, readPalette } from './paint';
 
@@ -45,6 +46,13 @@ type Hover =
 type Status = 'loading' | 'ready' | 'empty' | 'error';
 
 const NUDGE = 6;
+
+/** Supports the boundary (check), weakens it (warning) or just informs (info). */
+function ReasonIcon({ tone }: { tone: 1 | 0 | -1 }) {
+  const Icon = tone > 0 ? Check : tone < 0 ? TriangleAlert : Info;
+  const color = tone > 0 ? 'var(--oe-success)' : tone < 0 ? 'var(--oe-warning)' : undefined;
+  return <Icon size={13} strokeWidth={2.25} aria-hidden className={`mt-[1px] shrink-0 ${tone === 0 ? 'text-content-tertiary' : ''}`} style={color ? { color } : undefined} />;
+}
 
 function prefersReducedMotion(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -263,8 +271,13 @@ export function OneClickLayer(props: OneClickLayerProps) {
   const band = room ? confidenceBand(room.confidence) : 'unknown';
   const bandColor = band === 'high' ? 'var(--oe-success)' : band === 'medium' ? 'var(--oe-warning)' : 'var(--oe-error)';
 
-  const r = (code: keyof typeof REASON_TEXT, params?: Record<string, number>) =>
-    t(`takeoff_oneclick.reason.${code}`, { defaultValue: REASON_TEXT[code], ...reasonParams(params) });
+  const r = (code: ReasonCode, params?: Record<string, number>) => {
+    const pl = REASON_PLURAL[code];
+    const base = `takeoff_oneclick.reason.${code}`;
+    return pl
+      ? t(base, { defaultValue_one: pl.one, defaultValue_other: pl.other, ...reasonParams(params) })
+      : t(base, { defaultValue: REASON_TEXT[code] ?? code, ...reasonParams(params) });
+  };
 
   return (
     <div
@@ -310,11 +323,9 @@ export function OneClickLayer(props: OneClickLayerProps) {
               </div>
               <ul className="mt-2 space-y-1 text-content-secondary">
                 {room.reasons.slice(0, 4).map((rs, i) => (
-                  <li key={i} className="flex gap-1.5">
-                    <span aria-hidden style={{ color: rs.tone > 0 ? 'var(--oe-success)' : rs.tone < 0 ? 'var(--oe-warning)' : undefined }}>
-                      {rs.tone > 0 ? '+' : rs.tone < 0 ? '!' : '·'}
-                    </span>
-                    <span>{r(rs.code, rs.params)}</span>
+                  <li key={i} className="flex items-start gap-2 leading-snug">
+                    <ReasonIcon tone={rs.tone} />
+                    <span className="min-w-0 flex-1">{r(rs.code, rs.params)}</span>
                   </li>
                 ))}
               </ul>

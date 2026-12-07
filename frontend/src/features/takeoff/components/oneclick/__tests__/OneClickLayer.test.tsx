@@ -11,8 +11,8 @@ vi.mock('../../../lib/vector/sheet', () => ({
 }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (_k: string, o?: { defaultValue?: string } & Record<string, unknown>) =>
-      (o?.defaultValue ?? _k).replace(/\{\{(\w+)\}\}/g, (_m, n) => String(o?.[n] ?? '')),
+    t: (_k: string, o?: { defaultValue?: string; defaultValue_one?: string; defaultValue_other?: string; count?: number } & Record<string, unknown>) =>
+      (o?.defaultValue ?? (o?.count === 1 ? o?.defaultValue_one : o?.defaultValue_other) ?? _k).replace(/\{\{(\w+)\}\}/g, (_m, n) => String(o?.[n] ?? '')),
   }),
 }));
 
@@ -53,6 +53,10 @@ describe('OneClickLayer', () => {
     const area = plan.rooms[0]!.areaM2;
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(new RegExp(`${area.toFixed(1)}`)));
     expect(screen.getByRole('status').textContent).toContain('Click or Enter to add');
+    const text = screen.getByRole('status').textContent ?? '';
+    expect(text).not.toMatch(/\(s\)/);
+    expect(text).toMatch(/\d+ door openings? closed/);
+    expect(screen.getByRole('status').querySelectorAll('li svg').length).toBeGreaterThan(0);
     fireEvent.click(cv, { clientX: click.x * zoom, clientY: click.y * zoom });
     expect(props.onCommitRoom).toHaveBeenCalledTimes(1);
     const room = (props.onCommitRoom as ReturnType<typeof vi.fn>).mock.calls[0]![0];
