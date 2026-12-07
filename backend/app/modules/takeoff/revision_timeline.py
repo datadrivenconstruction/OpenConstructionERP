@@ -119,7 +119,10 @@ def build_timeline(docs: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "version_count": n,
             }
         )
-    series.sort(key=lambda s: max((_when({"created_at": v["created_at"]}) for v in s["versions"]), default=datetime.min), reverse=True)
+    series.sort(
+        key=lambda s: max((_when({"created_at": v["created_at"]}) for v in s["versions"]), default=datetime.min),
+        reverse=True,
+    )
     return series
 
 

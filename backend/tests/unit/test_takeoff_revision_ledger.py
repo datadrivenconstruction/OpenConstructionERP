@@ -28,9 +28,7 @@ def pos(ledger, pid):
 
 
 def test_added_and_removed_rows_are_priced_not_only_modified():
-    led = build_ledger(
-        [row("added", None, 12.0), row("removed", 5.0, None), row("modified", 20.0, 26.0)], POS, RATES
-    )
+    led = build_ledger([row("added", None, 12.0), row("removed", 5.0, None), row("modified", 20.0, 26.0)], POS, RATES)
     p = pos(led, "p1")
     assert p["old_quantity"] == "25.0000" and p["new_quantity"] == "38.0000"
     assert p["delta_quantity"] == "13.0000"

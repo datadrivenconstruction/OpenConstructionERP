@@ -115,7 +115,9 @@ def _transform_of(aligned: Any, old_page: int) -> tuple[float, float, float] | N
     return (t.scale, t.dx, t.dy) if t is not None and t.ok else None
 
 
-async def geometry_verdicts(aligned: Any, from_doc: Any, to_doc: Any, measurements: list[Any]) -> dict[str, dict[str, Any]]:
+async def geometry_verdicts(
+    aligned: Any, from_doc: Any, to_doc: Any, measurements: list[Any]
+) -> dict[str, dict[str, Any]]:
     """``{measurement_id: verdict}`` for the measurements whose sheets have a counterpart and vector data."""
     by_page: dict[int, list[Any]] = {}
     for m in measurements:
@@ -161,7 +163,9 @@ async def analyze_revisions(
     from_source, from_doc = await co._source_document_id(session, from_document_id, project_id)  # noqa: SLF001
     to_source, to_doc = await co._source_document_id(session, to_document_id, project_id)  # noqa: SLF001
     link = await co.revision_link(session, from_source, to_source)
-    aligned = await co.build_alignment(session, from_source, from_doc, to_source, to_doc, align=align, page_map=page_map)
+    aligned = await co.build_alignment(
+        session, from_source, from_doc, to_source, to_doc, align=align, page_map=page_map
+    )
     from_file = await resolve_takeoff_doc(service, project_id, from_source, from_doc)
     to_file = await resolve_takeoff_doc(service, project_id, to_source, to_doc)
     rows = await service.measurement_repo.list_all_for_document(
@@ -179,11 +183,25 @@ async def analyze_revisions(
     pages: list[dict[str, Any]] = []
     changes: list[dict[str, Any]] = []
     for match in aligned.matches.values():
-        entry: dict[str, Any] = {"old": match.old, "new": match.new, "score": round(match.score, 3), "method": match.method}
+        entry: dict[str, Any] = {
+            "old": match.old,
+            "new": match.new,
+            "score": round(match.score, 3),
+            "method": match.method,
+        }
         if match.new is None:
             entry["state"] = "missing"
             changes += [
-                {"measurement_id": str(m.id), "page_old": match.old, "status": rd.REMOVED, "basis": "sheet", "action": "remove", "reason": "sheet_missing", "confidence": 0.9, "points_after": []}
+                {
+                    "measurement_id": str(m.id),
+                    "page_old": match.old,
+                    "status": rd.REMOVED,
+                    "basis": "sheet",
+                    "action": "remove",
+                    "reason": "sheet_missing",
+                    "confidence": 0.9,
+                    "points_after": [],
+                }
                 for m in by_page.get(match.old, [])
             ]
             pages.append(entry)
@@ -210,7 +228,7 @@ async def analyze_revisions(
     for c in changes:
         c.update(labels.get(c["measurement_id"], {}))
 
-    summary = {k: 0 for k in (rd.UNCHANGED, rd.AFFECTED, rd.MOVED, rd.REMOVED)}
+    summary = dict.fromkeys((rd.UNCHANGED, rd.AFFECTED, rd.MOVED, rd.REMOVED), 0)
     for c in changes:
         summary[c["status"]] = summary.get(c["status"], 0) + 1
     return {
@@ -238,7 +256,9 @@ async def page_diff(
     session = service.session
     from_source, from_doc = await co._source_document_id(session, from_document_id, project_id)  # noqa: SLF001
     to_source, to_doc = await co._source_document_id(session, to_document_id, project_id)  # noqa: SLF001
-    aligned = await co.build_alignment(session, from_source, from_doc, to_source, to_doc, align=align, page_map=page_map)
+    aligned = await co.build_alignment(
+        session, from_source, from_doc, to_source, to_doc, align=align, page_map=page_map
+    )
     match = aligned.matches.get(old_page)
     if match is None or match.new is None:
         return {"old": old_page, "new": None, "state": "missing"}
@@ -257,7 +277,9 @@ async def page_diff(
     }
 
 
-async def delta_ledger(service: Any, project_id: uuid.UUID, from_document_id: str, to_document_id: str) -> dict[str, Any]:
+async def delta_ledger(
+    service: Any, project_id: uuid.UUID, from_document_id: str, to_document_id: str
+) -> dict[str, Any]:
     """Quantity deltas per condition and money per BOQ position between two revisions."""
     payload = await service.compare_documents(project_id, from_document_id, to_document_id)
     rows = payload["measurement_rows"]

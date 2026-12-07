@@ -71,8 +71,12 @@ async def _seed(session, tmp_path):
     await session.flush()
     a_pdf = make_pdf(tmp_path / "a.pdf", A_LINES)
     b_pdf = make_pdf(tmp_path / "b.pdf", B_LINES)
-    t_a = TakeoffDocument(filename="Plan rev A.pdf", pages=1, project_id=project.id, owner_id=user.id, file_path=a_pdf, page_scales=SCALES)
-    t_b = TakeoffDocument(filename="Plan rev B.pdf", pages=1, project_id=project.id, owner_id=user.id, file_path=b_pdf, page_scales=SCALES)
+    t_a = TakeoffDocument(
+        filename="Plan rev A.pdf", pages=1, project_id=project.id, owner_id=user.id, file_path=a_pdf, page_scales=SCALES
+    )
+    t_b = TakeoffDocument(
+        filename="Plan rev B.pdf", pages=1, project_id=project.id, owner_id=user.id, file_path=b_pdf, page_scales=SCALES
+    )
     boq = BOQ(project_id=project.id, name="Bill", status="draft")
     session.add_all([t_a, t_b, boq])
     await session.flush()
@@ -116,9 +120,13 @@ async def test_geometry_verdicts_steer_the_carry_over(tmp_path):
 
         plain = await preview_carry(service, seed["project"], seed["a"], seed["b"], align="auto", page_map=PAGE_MAP)
         assert {i["change_status"] for i in plain["items"]} == {None}
-        assert {i["measurement_id"]: i["band"] for i in plain["items"]}[str(gone.id)] != "remeasure"  # the old blind spot
+        assert {i["measurement_id"]: i["band"] for i in plain["items"]}[
+            str(gone.id)
+        ] != "remeasure"  # the old blind spot
 
-        geo = await preview_carry(service, seed["project"], seed["a"], seed["b"], align="auto", page_map=PAGE_MAP, use_geometry=True)
+        geo = await preview_carry(
+            service, seed["project"], seed["a"], seed["b"], align="auto", page_map=PAGE_MAP, use_geometry=True
+        )
         by_id = {i["measurement_id"]: i for i in geo["items"]}
         assert by_id[str(keep.id)]["change_status"] == "unchanged"
         assert by_id[str(gone.id)]["change_status"] == "removed" and by_id[str(gone.id)]["band"] == "remeasure"
@@ -127,7 +135,14 @@ async def test_geometry_verdicts_steer_the_carry_over(tmp_path):
         assert [p["y"] for p in moved["points_after"]] == pytest.approx([340, 340], abs=1.0)
 
         report = await carry_measurements(
-            service, seed["project"], seed["a"], seed["b"], user_id=seed["user"], align="auto", page_map=PAGE_MAP, use_geometry=True
+            service,
+            seed["project"],
+            seed["a"],
+            seed["b"],
+            user_id=seed["user"],
+            align="auto",
+            page_map=PAGE_MAP,
+            use_geometry=True,
         )
         assert report["carried"] == 2 and report["remeasure_ids"] == [str(gone.id)]
         copies = await service.measurement_repo.list_all_for_document(seed["project"], seed["b"], max_rows=50)
@@ -195,7 +210,11 @@ async def test_timeline_backfills_hashes_and_flags_duplicates(tmp_path):
         copy = tmp_path / "b_copy.pdf"
         shutil.copy(tmp_path / "b.pdf", copy)
         dup = TakeoffDocument(
-            filename="Plan rev B (2).pdf", pages=1, project_id=seed["project"], owner_id=uuid.UUID(seed["user"]), file_path=str(copy)
+            filename="Plan rev B (2).pdf",
+            pages=1,
+            project_id=seed["project"],
+            owner_id=uuid.UUID(seed["user"]),
+            file_path=str(copy),
         )
         session.add(dup)
         await session.flush()

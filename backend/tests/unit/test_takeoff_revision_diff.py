@@ -19,7 +19,11 @@ def plan():
 
 
 def area(mid, x0, y0, x1, y1):
-    return {"id": mid, "type": "area", "points": [{"x": x0, "y": y0}, {"x": x1, "y": y0}, {"x": x1, "y": y1}, {"x": x0, "y": y1}]}
+    return {
+        "id": mid,
+        "type": "area",
+        "points": [{"x": x0, "y": y0}, {"x": x1, "y": y0}, {"x": x1, "y": y1}, {"x": x0, "y": y1}],
+    }
 
 
 ROOM_A = area("a", 0, 0, 500, 400)
@@ -159,7 +163,9 @@ def test_degenerate_input_never_raises(bad):
 
 
 def test_measurement_with_bad_points_is_reported_not_crashed():
-    r = rd.analyze_page(plan(), plan(), [{"id": "x", "type": "area", "points": [{"x": "n"}, None]}, {"id": "y", "type": "area"}])
+    r = rd.analyze_page(
+        plan(), plan(), [{"id": "x", "type": "area", "points": [{"x": "n"}, None]}, {"id": "y", "type": "area"}]
+    )
     assert [c.reason for c in r["changes"]] == ["no_geometry", "no_geometry"]
 
 

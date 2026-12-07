@@ -7,9 +7,9 @@ import io
 import pytest
 
 pytest.importorskip("pdfplumber")
-from reportlab.pdfgen import canvas  # noqa: E402
 from pypdf import PdfReader, PdfWriter  # noqa: E402
 from pypdf.generic import RectangleObject  # noqa: E402
+from reportlab.pdfgen import canvas  # noqa: E402
 
 from app.modules.takeoff import revision_diff as rd  # noqa: E402
 from app.modules.takeoff import revision_vectors as rv  # noqa: E402

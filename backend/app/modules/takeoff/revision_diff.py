@@ -279,7 +279,9 @@ def _one_sided(segs: list[Seg], other: SegmentIndex, tol: float, angle: float, o
     return total, kept
 
 
-def diff_linework(old: list[Seg], new: list[Seg], params: DiffParams | None = None, *, diag: float | None = None) -> LineworkDiff:
+def diff_linework(
+    old: list[Seg], new: list[Seg], params: DiffParams | None = None, *, diag: float | None = None
+) -> LineworkDiff:
     """What was removed from and added to a sheet between two revisions.
 
     ``old`` must already be mapped into the new revision's space.
@@ -336,10 +338,7 @@ def shift_candidates(
             dx, dy = sb[0] - sa[0], sb[1] - sa[1]
             bins[(round(dx / q), round(dy / q))].append((dx, dy))
     pooled = sorted(
-        (
-            [v for di in (-1, 0, 1) for dj in (-1, 0, 1) for v in bins.get((k[0] + di, k[1] + dj), [])]
-            for k in bins
-        ),
+        ([v for di in (-1, 0, 1) for dj in (-1, 0, 1) for v in bins.get((k[0] + di, k[1] + dj), [])] for k in bins),
         key=len,
         reverse=True,
     )
@@ -426,7 +425,9 @@ def _total(iv: list[list[tuple[float, float]]]) -> float:
     return sum(b - a for edge in iv for a, b in edge)
 
 
-def _kept(edges: list[Seg], old_sup: list[list[tuple[float, float]]], new_idx: SegmentIndex, band: float, angle: float) -> float:
+def _kept(
+    edges: list[Seg], old_sup: list[list[tuple[float, float]]], new_idx: SegmentIndex, band: float, angle: float
+) -> float:
     """Length of the old support that the new linework still backs."""
     kept = 0.0
     for e, sup in zip(edges, old_sup, strict=True):
@@ -597,9 +598,7 @@ def classify_measurements(
         else:
             edges = measurement_edges(mtype, pts, count_radius=0.0)
         if not edges:
-            results.append(
-                MeasurementChange(mid, UNCHANGED, BASIS_NONE, ACTION_KEEP, "no_geometry", 0.0)
-            )
+            results.append(MeasurementChange(mid, UNCHANGED, BASIS_NONE, ACTION_KEEP, "no_geometry", 0.0))
             continue
         sup = _support(edges, old_idx, band, p.edge_angle_deg)
         perimeter = sum(_len(e) for e in edges)
@@ -636,33 +635,53 @@ def classify_measurements(
         }
 
         if basis == BASIS_LINEWORK and lost_ratio >= p.keep_ratio:
-            move = _best_move(edges, sup, old_idx, added_idx, diff.added, band, radius, p, supported) if lost_ratio > 0.3 else None
+            move = (
+                _best_move(edges, sup, old_idx, added_idx, diff.added, band, radius, p, supported)
+                if lost_ratio > 0.3
+                else None
+            )
             if move is not None:
                 dx, dy, ratio, n_cand = move
                 after = [{"x": round(x + dx, 3), "y": round(y + dy, 3)} for x, y in pts]
                 results.append(
-                    MeasurementChange(mid, MOVED, basis, ACTION_MOVE, "linework_moved" if n_cand == 1 else "linework_moved_ambiguous", min(0.95, 0.5 + ratio / 2) if n_cand == 1 else 0.5, shift=(dx, dy), points_after=after, **common)
+                    MeasurementChange(
+                        mid,
+                        MOVED,
+                        basis,
+                        ACTION_MOVE,
+                        "linework_moved" if n_cand == 1 else "linework_moved_ambiguous",
+                        min(0.95, 0.5 + ratio / 2) if n_cand == 1 else 0.5,
+                        shift=(dx, dy),
+                        points_after=after,
+                        **common,
+                    )
                 )
                 continue
             if lost_ratio >= p.remove_ratio:
                 results.append(MeasurementChange(mid, REMOVED, basis, ACTION_REMOVE, "linework_gone", 0.9, **common))
                 continue
             results.append(
-                MeasurementChange(mid, AFFECTED, basis, ACTION_REMEASURE, "linework_changed", 0.5 + 0.4 * lost_ratio, **common)
+                MeasurementChange(
+                    mid, AFFECTED, basis, ACTION_REMEASURE, "linework_changed", 0.5 + 0.4 * lost_ratio, **common
+                )
             )
             continue
 
         if added_near >= min_change or interior >= p.interior_rel * diag:
             reason = "linework_added" if added_near >= min_change else "interior_changed"
             results.append(
-                MeasurementChange(mid, AFFECTED, basis, ACTION_REMEASURE, reason, 0.6 if basis == BASIS_LINEWORK else 0.4, **common)
+                MeasurementChange(
+                    mid, AFFECTED, basis, ACTION_REMEASURE, reason, 0.6 if basis == BASIS_LINEWORK else 0.4, **common
+                )
             )
             continue
 
         if basis == BASIS_NONE:
             results.append(MeasurementChange(mid, UNCHANGED, BASIS_NONE, ACTION_KEEP, "unverifiable", 0.3, **common))
         else:
-            results.append(MeasurementChange(mid, UNCHANGED, BASIS_LINEWORK, ACTION_KEEP, "linework_intact", 0.95, **common))
+            results.append(
+                MeasurementChange(mid, UNCHANGED, BASIS_LINEWORK, ACTION_KEEP, "linework_intact", 0.95, **common)
+            )
     return results
 
 
