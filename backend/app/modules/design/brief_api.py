@@ -9,7 +9,6 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-import httpx
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 
@@ -61,7 +60,7 @@ async def resolve_ai(session, user_id: uuid.UUID, *, editor: bool = False) -> tu
 async def provider_completer(session, user_id: uuid.UUID, *, editor: bool = False):
     """The user's configured AI provider behind the ``Completer`` shape; ``None`` when none is set."""
     from app.core.i18n import get_locale
-    from app.modules.ai.ai_client import ai_error_message, call_ai
+    from app.modules.ai.ai_client import AI_CALL_ERRORS, ai_error_message, call_ai
 
     resolved = await resolve_ai(session, user_id, editor=editor)
     if resolved is None:
@@ -80,7 +79,7 @@ async def provider_completer(session, user_id: uuid.UUID, *, editor: bool = Fals
                 max_tokens=3000,
                 model=model,
             )
-        except (ValueError, httpx.HTTPError) as exc:
+        except AI_CALL_ERRORS as exc:
             # Same contract as the ERP AI routes: a provider refusal is a 400 in the reader's language.
             raise HTTPException(status.HTTP_400_BAD_REQUEST, ai_error_message(exc, get_locale())) from exc
 

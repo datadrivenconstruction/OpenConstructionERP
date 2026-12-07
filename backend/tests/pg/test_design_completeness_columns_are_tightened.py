@@ -12,7 +12,6 @@ from __future__ import annotations
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-
 _SCHEMA = "oe_test_vdsn04"
 _COLUMNS = {
     "oe_design_deliverable": ("completeness_state", "completeness"),
