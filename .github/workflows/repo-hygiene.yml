@@ -1,6 +1,6 @@
 # Repo hygiene gate.
 #
-# Guards: 87. They run on every push and pull request, grouped into three
+# Guards: 87. They run on pull requests, merge queue entries and pushes to main, grouped into three
 # jobs. A guard is a named step that is not a tooling install, and that rule is
 # not a matter of taste: it is the one that reproduces both counts this header
 # carried when it was written on 2026-08-24 - twenty-one guards, over jobs of
@@ -74,8 +74,13 @@
 name: Repo hygiene
 
 on:
+  # Pull requests and queue entries run it before merge, main runs it after.
+  # Other branches are covered by their pull request run, so a commit on a
+  # branch with an open pull request is not scanned twice.
   push:
+    branches: [main]
   pull_request:
+  merge_group:
 
 # Allow supersession within the same PR merge ref. Push runs (including
 # main, feature branches and release tags) keep a unique group and never cancel.

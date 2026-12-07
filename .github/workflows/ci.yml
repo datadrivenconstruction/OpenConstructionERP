@@ -4,62 +4,72 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Heavy verification that used to run on every pull request push (Windows and
+  # macOS legs) runs here instead: once per queue entry, on main, nightly, and
+  # when release-gate.yml calls this workflow. See the `changes` job.
+  merge_group:
+  schedule:
+    - cron: "40 1 * * *"
   workflow_call:
+    inputs:
+      full_os:
+        description: Also run the Windows and macOS legs
+        type: boolean
+        default: false
   # A release candidate is assembled on a branch and gated here before any of it
   # lands on main, so the full matrix can be asked for by hand against that branch.
   workflow_dispatch:
+    inputs:
+      full_os:
+        description: Also run the Windows and macOS legs
+        type: boolean
+        default: true
 
-# We commit straight to main at a high rate, so nearly every run is a main push
-# and, with nothing superseding them, twenty jobs per commit pile up behind each
-# other. A run against a commit forty-nine behind the tip is worth less than a
-# run against the tip, and paying for both gets neither in time. This trades
-# per-commit signal for queue depth: a superseded run is cancelled, so a commit
-# in the middle of a burst may never be tested on its own. If you need a verdict
-# for one specific commit, re-run this workflow against it rather than reading
-# across a neighbour's result.
-#
-# The group is a literal prefix, not ${{ github.workflow }}, and deliberately so.
-# This file declares workflow_call, and in a called workflow that expression
-# resolves out of the CALLER's context, so adding a caller later would silently
-# rename the group. Nothing calls ci.yml today, but a tag is the one context in
-# which such a call would plausibly appear, and tags trigger PyPI, Release and
-# Desktop. A literal prefix cannot drift that way, and it matches the four
-# concurrency blocks already in this directory.
-#
-# Tags are safe here twice over: the push filter above is branches-only, so a tag
-# push never starts this workflow at all, and refs/tags/* would in any case form
-# its own group, separate from refs/heads/main.
+# The group is a literal prefix, not ${{ github.workflow }}: in a called
+# workflow that expression resolves out of the caller's context. Only pull
+# request runs are superseded by a newer push; main, queue, nightly and called
+# runs always finish, because a cancelled run has no conclusion and nothing goes
+# red. Nightly has its own group so a push to main cannot evict it.
 concurrency:
-  group: ci-${{ github.ref }}
-  # Not an unconditional true. This workflow fires on every push to main and
-  # we push straight to main without PRs, so cancelling in progress means each
-  # push kills the run from the push before it and main produces no verdict at
-  # all. Measured 2026-08-29: 28 of the last 30 ci.yml runs on main were
-  # cancelled, 19 of the last 20 consecutively. What that costs is not a wrong
-  # answer, it is NO answer. A cancelled run has no conclusion, nothing goes
-  # red, and the silence is indistinguishable from health.
-  #
-  # Remeasured 2026-09-08: this setting does what it says and main is still
-  # losing verdicts, 8 of the last 20 runs cancelled. The setting governs the
-  # run that is already executing. It does not govern the one waiting behind
-  # it: a group holds at most one pending run, so when a third push arrives
-  # the pending one is evicted. Both cancelled runs read that day had zero
-  # jobs and a run_started_at equal to their created_at, which is what being
-  # dropped from the queue looks like as opposed to being stopped mid-flight.
-  #
-  # So the guarantee here is narrower than "every push to main gets a
-  # verdict". It is "the newest push gets one, once the pushes stop". That is
-  # enough for the way we read this workflow, since we read it on a settled
-  # head, and it is not enough for anyone who reads a per-commit result. Fix
-  # it, if it ever needs fixing, by putting the sha in the group rather than
-  # by touching the line below; the cost of that is one full matrix per
-  # commit, which is why it is not the default.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ci-${{ github.ref }}-${{ github.event_name == 'schedule' && 'nightly' || 'run' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Classify the change
+    # Decides two things for the jobs below. `light`: every changed path is one
+    # that no test, build or guard reads (scripts/ci_changes.py lists them and a
+    # unit test keeps the list honest), so the heavy lanes are skipped and the
+    # gate still reports. `os_matrix`: ubuntu only on a pull request; the queue,
+    # main, nightly, manual and release runs get Windows and macOS as well.
+    runs-on: ubuntu-latest
+    outputs:
+      light: ${{ steps.classify.outputs.light }}
+      full_os: ${{ steps.classify.outputs.full_os }}
+      os_matrix: ${{ steps.classify.outputs.os_matrix }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Classify the change
+        id: classify
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          MQ_BASE: ${{ github.event.merge_group.base_sha }}
+          MQ_HEAD: ${{ github.event.merge_group.head_sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+          FULL_OS: ${{ inputs.full_os }}
+        run: python3 scripts/ci_changes.py
+
   version-sync:
     name: Version Sync Check
     runs-on: ubuntu-latest
@@ -118,6 +128,8 @@ jobs:
 
   backend:
     name: Backend CI (shard ${{ matrix.shard }}/6)
+    needs: [changes]
+    if: ${{ needs.changes.outputs.light != 'true' }}
     runs-on: ubuntu-latest
     # The unit tree has ~6300 tests and most of them touch the shared
     # PostgreSQL, so run serially it blew past even the doubled 120 minute
@@ -236,7 +248,7 @@ jobs:
     # One stable status check that is green only when every backend shard
     # passed. Keeps a single "Backend CI" check for branch protection and
     # at-a-glance status while the work is fanned across the shard matrix above.
-    needs: [backend]
+    needs: [changes, backend]
     # Not always(). always() runs this job when the run was CANCELLED too, and
     # the step below reads needs.backend.result, which is then "cancelled"
     # rather than "success", so the gate exits 1 and the one check branch
@@ -252,14 +264,17 @@ jobs:
     steps:
       - name: Require all backend shards to pass
         run: |
-          if [ "${{ needs.backend.result }}" != "success" ]; then
-            echo "Backend shards did not all pass: ${{ needs.backend.result }}"
+          r="${{ needs.backend.result }}"
+          if [ "$r" != "success" ] && ! { [ "$r" = "skipped" ] && [ "${{ needs.changes.outputs.light }}" = "true" ]; }; then
+            echo "Backend shards did not all pass: $r"
             exit 1
           fi
           echo "All backend shards passed."
 
   backend-modules:
     name: Backend module tests (shard ${{ matrix.shard }}/4)
+    needs: [changes]
+    if: ${{ needs.changes.outputs.light != 'true' }}
     runs-on: ubuntu-latest
     # tests/modules holds ~770 files and was gated only through the Tenant
     # Isolation lane's selectors, so a module test outside them could be red on
@@ -323,20 +338,30 @@ jobs:
   backend-modules-gate:
     name: Backend module tests
     # Single status check for the module shards, same shape as Backend CI above.
-    needs: [backend-modules]
+    needs: [changes, backend-modules]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - name: Require all module shards to pass
         run: |
-          if [ "${{ needs.backend-modules.result }}" != "success" ]; then
-            echo "Module shards did not all pass: ${{ needs.backend-modules.result }}"
+          r="${{ needs.backend-modules.result }}"
+          if [ "$r" != "success" ] && ! { [ "$r" = "skipped" ] && [ "${{ needs.changes.outputs.light }}" = "true" ]; }; then
+            echo "Module shards did not all pass: $r"
             exit 1
           fi
           echo "All module shards passed."
 
   tenant-isolation:
-    name: Tenant Isolation / IDOR
+    name: Tenant Isolation / IDOR (shard ${{ matrix.shard }}/4)
+    needs: [changes]
+    if: ${{ needs.changes.outputs.light != 'true' }}
+    # Four shards, each with its own PostgreSQL service. pytest-split applies
+    # after the -m / -k selection, so every selected test runs in exactly one
+    # shard; both runs below are split the same way.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     # Cross-tenant + IDOR (Insecure Direct Object Reference) regressions are the
     # highest-severity bug class in a multi-tenant app: one missing
     # verify_project_access / tenant_id filter leaks another customer's data.
@@ -493,14 +518,30 @@ jobs:
           # reader that is not a shell.
           rc=0
           echo "::group::tenant_isolation marker"
-          pytest tests/integration tests/modules -q -ra --timeout=300 --timeout-method=signal -m tenant_isolation || rc=1
+          pytest tests/integration tests/modules -q -ra --timeout=300 --timeout-method=signal -m tenant_isolation --splits 4 --group ${{ matrix.shard }} || rc=1
           echo "::endgroup::"
 
           echo "::group::frozen residue (what the old chain gated and the marker does not)"
-          pytest tests/integration tests/modules -q -ra --timeout=300 --timeout-method=signal -m "not tenant_isolation" -k "$CHAIN" || rc=1
+          pytest tests/integration tests/modules -q -ra --timeout=300 --timeout-method=signal -m "not tenant_isolation" -k "$CHAIN" --splits 4 --group ${{ matrix.shard }} || rc=1
           echo "::endgroup::"
 
           exit $rc
+
+  tenant-isolation-gate:
+    name: Tenant Isolation / IDOR
+    # Single status check for the isolation shards, same shape as Backend CI.
+    needs: [changes, tenant-isolation]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all isolation shards to pass
+        run: |
+          r="${{ needs.tenant-isolation.result }}"
+          if [ "$r" != "success" ] && ! { [ "$r" = "skipped" ] && [ "${{ needs.changes.outputs.light }}" = "true" ]; }; then
+            echo "Isolation shards did not all pass: $r"
+            exit 1
+          fi
+          echo "All isolation shards passed."
 
   zero-width-guard:
     name: Block zero-width Unicode characters
@@ -540,11 +581,15 @@ jobs:
     # the unit tests run on every OS. This catches the path-separator,
     # case-sensitivity and CRLF class of breakage before it reaches a
     # contributor or a desktop build, instead of only on the Linux runner.
+    needs: [changes]
+    if: ${{ needs.changes.outputs.light != 'true' }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # ubuntu only on a pull request; all three on queue, main, nightly,
+        # manual and release runs (see the changes job).
+        os: ${{ fromJSON(needs.changes.outputs.os_matrix) }}
     defaults:
       run:
         working-directory: frontend
@@ -593,6 +638,24 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=12288
         run: npm run build
 
+      - name: Check Tailwind class conflicts in the stylesheet the build produced
+        # Moved here from the PostgreSQL workflow's frontend job, which ran the
+        # same unit tests this workflow runs and this build for this check only.
+        # A conflict gate pointed at an absent sheet would pass having read
+        # nothing, so no stylesheet is an error.
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          set -o pipefail
+          shopt -s nullglob
+          sheets=(dist/assets/*.css)
+          if [ ${#sheets[@]} -eq 0 ]; then
+            echo "::error::vite build wrote no stylesheet under frontend/dist/assets, so this gate would have nothing to read."
+            exit 1
+          fi
+          echo "stylesheets fed to the gate: ${#sheets[@]}"
+          cat "${sheets[@]}" > "$RUNNER_TEMP/tw-built.css"
+          node scripts/check_tailwind_conflicts.cjs --css "$RUNNER_TEMP/tw-built.css"
+
       - name: Upload the built bundle
         # The bundle this job has just built, kept for a week so a smoke run or
         # a wheel size check can take it instead of building again on a machine
@@ -611,67 +674,21 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-      - name: Run tests
-        # Two steps rather than one because of the Build step above. The
-        # tests under frontend/tests/pwa read the build output, and they now
-        # FAIL on a missing artifact instead of skipping themselves, so they
-        # can only run on a runner that built. macOS deliberately does not,
-        # so it names the exclusion here. Written as an exclusion in the
-        # workflow rather than as a skip inside the test on purpose: a skip
-        # reports green having read nothing, and a green that means "I did
-        # not look" is the failure this pair of steps exists to remove.
+      - name: Run the tests that read the build output
+        # tests/pwa read the build output and fail on a missing artifact, so
+        # they run here, on the runner that built. The rest of the unit tree
+        # runs in the sharded frontend-tests job with tests/pwa excluded, and
+        # the two together are the whole tree. macOS builds nothing, so it has
+        # no tests/pwa step: it names the exclusion in frontend-tests instead
+        # of skipping inside a test.
         #
-        # Windows: the default fork heap there is about 4 GB, and with the 20.2
-        # locales one fork died at that ceiling twice while every file passed.
-        # Two forks at 6144 MB is 12 GB, inside the 16 GB runner.
+        # Windows: the default fork heap is about 4 GB and one fork died at that
+        # ceiling with the locale bundles, so two forks at 6144 MB (12 GB, inside
+        # the 16 GB runner).
         if: matrix.os != 'macos-latest'
         env:
           NODE_OPTIONS: ${{ matrix.os == 'windows-latest' && '--max-old-space-size=6144' || '' }}
-        run: npm run test -- ${{ matrix.os == 'windows-latest' && '--maxWorkers=2' || '' }}
-
-      - name: Run tests (no build output on this runner)
-        # Red before this change, run 33282669278: every test passed - 678
-        # files, 7818 tests, zero failures - and the step still exited 1,
-        # because one vitest fork died. The job log names the cause on line
-        # 3661, "FATAL ERROR: Reached heap limit Allocation failed - JavaScript
-        # heap out of memory", with the last GC at 2063 MB, and vitest surfaced
-        # it as an unhandled "Worker exited unexpectedly" rather than as a test
-        # result. A step that is red while nothing failed is the worst kind of
-        # red: it was standing across three runs, and for two of them it was
-        # carrying real failures at the same time.
-        #
-        # 2063 MB is not a limit anyone here chose. It is V8's default
-        # old-space, which scales with machine memory: about 4 GB on the 16 GB
-        # x64 runners and about 2 GB on this 7 GB arm64 one. So leaving
-        # NODE_OPTIONS unset is not one setting shared by three runners, it is a
-        # different ceiling on each, and that is the whole reason ubuntu and
-        # windows run this identical command green. Both factors of the peak
-        # were left to the machine: the fork count follows the core count and
-        # the heap follows the RAM.
-        #
-        # Pin both, so the worst case is arithmetic instead of discovered: at
-        # most 2 workers times 3072 MB is 6 GB, inside the 7 GB this runner has.
-        # 3072 and not 4096 for that reason exactly - two forks at 4096 is 8 GB
-        # and would put the ceiling back above the machine - and it still hands
-        # the fork that died half again as much as the 2063 MB it died at.
-        # Honest gap: the runner's core count is not printed in the job log, so
-        # whether maxWorkers=2 lowers the fork count or merely fixes it where it
-        # already sat is untested. What it does either way is bound the product.
-        #
-        # Do not answer a future failure here by deleting the step. macOS skips
-        # Type check and Build deliberately, for reasons on those steps, but it
-        # still runs lint and the unit tests to keep the OS-specific path, CRLF
-        # and runtime signal. That signal is why this step exists at all.
-        #
-        # Re-measured on run 38629432456: the eleven-area modules added about
-        # 370k locale lines, and two forks at 3072 MB died three times while
-        # every test passed (1130 of 1132 files ran). One fork at 6144 MB keeps
-        # the product inside the same 7 GB and doubles the heap of the fork;
-        # the cost is wall time, not signal.
-        if: matrix.os == 'macos-latest'
-        env:
-          NODE_OPTIONS: --max-old-space-size=6144
-        run: npm run test -- --exclude "tests/pwa/**" --maxWorkers=1
+        run: npm run test -- tests/pwa ${{ matrix.os == 'windows-latest' && '--maxWorkers=2' || '' }}
 
       - name: Verify every Playwright project still selects tests
         # A project whose grep matches no spec is the one kind of dead test
@@ -801,6 +818,44 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/check-case-coverage.mjs
 
+  frontend-tests:
+    name: Frontend tests (${{ matrix.os }}, shard ${{ matrix.shard }}/4)
+    # The unit tree minus tests/pwa, split with vitest's own --shard so each
+    # test file runs in exactly one shard. tests/pwa runs in the Frontend CI
+    # job above. Per-OS flags are the heap and fork limits each runner needs:
+    # Windows two forks at 6144 MB; macOS one fork at 6144 MB inside its 7 GB.
+    needs: [changes]
+    if: ${{ needs.changes.outputs.light != 'true' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.changes.outputs.os_matrix) }}
+        shard: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests (shard ${{ matrix.shard }}/4)
+        env:
+          NODE_OPTIONS: ${{ matrix.os == 'ubuntu-latest' && '' || '--max-old-space-size=6144' }}
+        run: npm run test -- --exclude "tests/pwa/**" --shard=${{ matrix.shard }}/4 ${{ matrix.os == 'windows-latest' && '--maxWorkers=2' || '' }} ${{ matrix.os == 'macos-latest' && '--maxWorkers=1' || '' }}
+
   backend-cross-os:
     name: Backend CI (${{ matrix.os }}, embedded PG, shard ${{ matrix.shard }}/3)
     # GitHub Actions service containers are Linux-only, so the Windows and macOS
@@ -811,6 +866,8 @@ jobs:
     # Windows or macOS user runs, so this gates the desktop and self-hosted build
     # on every push. e2e-cross-os.yml already proves the embedded cluster boots
     # on these runners.
+    needs: [changes]
+    if: ${{ needs.changes.outputs.light != 'true' && needs.changes.outputs.full_os == 'true' }}
     runs-on: ${{ matrix.os }}
     # This job carried continue-on-error while the unit tree was new to Windows
     # and macOS. A census of 15 completed runs on main (2026-09-07 to 09-08)
@@ -873,3 +930,33 @@ jobs:
           pytest tests/unit -q -ra --durations=25
           --timeout=300 --timeout-method=thread
           --splits 3 --group ${{ matrix.shard }}
+
+  ci-ok:
+    name: CI required checks
+    # The one check to require on main. It runs whether or not the lanes ran:
+    # a lane skipped for a recorded reason (a light change, or an event that
+    # does not ask for Windows and macOS) passes, any other skip, failure or
+    # cancellation fails. scripts/ci_gate.py holds the rule.
+    needs:
+      - changes
+      - version-sync
+      - brand-check
+      - zero-width-guard
+      - backend-gate
+      - backend-modules-gate
+      - tenant-isolation-gate
+      - frontend
+      - frontend-tests
+      - backend-cross-os
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Require every lane that had to run
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          LIGHT: ${{ needs.changes.outputs.light }}
+          FULL_OS: ${{ needs.changes.outputs.full_os }}
+        run: python3 scripts/ci_gate.py
