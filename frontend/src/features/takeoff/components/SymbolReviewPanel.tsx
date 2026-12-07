@@ -94,7 +94,7 @@ export function SymbolReviewPanel({ review, onChange, onApply, onCancel, busy }:
       aria-label={t('takeoff_viewer.symbols.title', { defaultValue: 'Review matching symbols' })}
       data-testid="symbol-review"
       onKeyDown={onKeyDown}
-      className="fixed bottom-4 end-4 top-20 z-30 flex w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border border-border bg-surface-primary shadow-xl outline-none"
+      className="fixed bottom-2 end-2 start-2 z-30 flex max-h-[58vh] flex-col sm:bottom-4 sm:end-4 sm:start-auto sm:top-20 sm:max-h-none sm:w-[22rem] overflow-hidden rounded-xl border border-border bg-surface-primary shadow-xl outline-none"
     >
       <header className="flex items-start justify-between gap-3 border-b border-border/70 px-4 pb-3 pt-4">
         <div className="min-w-0">
