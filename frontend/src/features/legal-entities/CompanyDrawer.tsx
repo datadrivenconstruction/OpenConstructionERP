@@ -19,6 +19,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react';
 
 import { apiGet, getErrorMessage } from '@/shared/lib/api';
+import { fmtList } from '@/shared/lib/formatters';
 import { Badge, Button, ConfirmDialog, Input, SearchableSelect, SideDrawer } from '@/shared/ui';
 import { useToastStore } from '@/stores/useToastStore';
 import { COMPANY_PROFILE_KEY, getCompanyProfile } from '@/features/settings/companyProfile';
@@ -167,7 +168,7 @@ export function CompanyDrawer({ company, isFirst, canEdit, onClose }: Props) {
       if (!/^[A-Za-z]{3}$/.test(form.functional_currency.trim())) setAdvanced(true);
       addToast({
         type: 'error',
-        title: t('legal_entities.fill_required', { defaultValue: 'Fill in: {{fields}}', fields: gaps.join(', ') }),
+        title: t('legal_entities.fill_required', { defaultValue: 'Fill in: {{fields}}', fields: fmtList(gaps) }),
       });
       return;
     }
