@@ -330,6 +330,15 @@
           "properties": {
             "available": {
               "type": "boolean"
+            },
+            "chat": {
+              "description": "The host answers ai_request chat and models with its own AI settings. Absent on an older host.",
+              "type": "boolean"
+            },
+            "model": {
+              "description": "Name of the model the host uses, for display only. Never a key, address or profile id.",
+              "type": "string",
+              "maxLength": 200
             }
           }
         },
@@ -519,8 +528,7 @@
         "bridge",
         "type",
         "request_id",
-        "action",
-        "text"
+        "action"
       ],
       "properties": {
         "bridge": {
@@ -535,13 +543,19 @@
         "action": {
           "type": "string",
           "enum": [
-            "brief_from_text"
+            "brief_from_text",
+            "chat",
+            "models"
           ]
         },
         "text": {
           "type": "string",
           "minLength": 1,
           "maxLength": 20000
+        },
+        "request": {
+          "description": "chat and models: the host_bridge envelope (op chat or models), at most 2 MB as JSON.",
+          "type": "object"
         }
       }
     },
@@ -589,6 +603,10 @@
         },
         "error": {
           "$ref": "#/$defs/error"
+        },
+        "reply": {
+          "description": "chat and models: the host's reply envelope, handed to the editor as is.",
+          "type": "object"
         }
       }
     },

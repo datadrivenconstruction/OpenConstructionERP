@@ -2566,6 +2566,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "AI API-nøglen er ugyldig eller udløbet. Åbn Indstillinger > AI, og opdater din API-nøgle.",
       "model_outdated": "AI-modelnavnet er forældet eller utilgængeligt. Åbn Indstillinger > AI, og angiv et aktuelt gyldigt modelnavn for din udbyder.",
       "not_configured": "AI er ikke konfigureret. Opsæt venligst en AI-udbyder under Indstillinger."
     }

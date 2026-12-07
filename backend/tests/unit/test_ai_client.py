@@ -230,7 +230,7 @@ class TestModelDefaults:
     def test_openrouter_default_is_dateless_slug(self):
         # The dated Anthropic id is NOT a valid OpenRouter slug — the
         # default must be the date-less form or every OpenRouter key fails.
-        assert OPENROUTER_MODEL == "anthropic/claude-sonnet-4"
+        assert OPENROUTER_MODEL == "anthropic/claude-sonnet-5.5"
         assert "20250514" not in OPENROUTER_MODEL
 
     def test_default_models_covers_core_providers(self):
@@ -464,9 +464,9 @@ class TestModelErrorSurfacing:
         is never returned (no infinite same-model retry)."""
         from app.modules.ai import ai_client
 
-        fbs = ai_client.fallback_models_for("openrouter", "anthropic/claude-sonnet-4")
+        fbs = ai_client.fallback_models_for("openrouter", OPENROUTER_MODEL)
         assert fbs[0] == "openrouter/auto"
-        assert "anthropic/claude-sonnet-4" not in fbs
+        assert OPENROUTER_MODEL not in fbs
         # If the auto-router itself was the failing id, it is skipped.
         assert "openrouter/auto" not in ai_client.fallback_models_for("openrouter", "openrouter/auto")
         # A provider with no special fallback still offers its built-in

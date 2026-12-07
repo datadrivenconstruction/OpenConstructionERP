@@ -5,7 +5,7 @@
  * AI chooses parameters only; nothing is filled in that the text does not say.
  */
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Sparkles } from 'lucide-react';
@@ -88,7 +88,12 @@ export function AiBriefBox({ projectId, brief, aiReady, initialText = '', onDone
       <textarea aria-label={tr(t, 'design.workspace.ai.title')} value={text} onChange={(e) => setText(e.target.value)}
         rows={4} maxLength={20000} placeholder={tr(t, 'design.workspace.ai.placeholder')}
         className="w-full rounded-lg border border-border bg-surface-primary px-3 py-2 text-sm text-content-primary" />
-      {!aiReady && <p className="text-xs text-content-tertiary" data-testid="ai-off">{tr(t, 'design.workspace.ai.no_ai')}</p>}
+      {!aiReady && (
+        <p className="flex flex-wrap items-center gap-2 text-xs text-content-tertiary" data-testid="ai-off">
+          {tr(t, 'design.workspace.ai.no_ai')}
+          <ConfigureAiLink />
+        </p>
+      )}
       <div>
         <Button size="sm" variant="secondary" loading={busy === 'read'} disabled={!text.trim() || busy !== null} onClick={() => void read()}>
           {tr(t, 'design.workspace.ai.read')}
@@ -131,5 +136,18 @@ export function AiBriefBox({ projectId, brief, aiReady, initialText = '', onDone
         </div>
       )}
     </section>
+  );
+}
+
+/** To Settings > AI and, once saved, back to this page. */
+export function ConfigureAiLink() {
+  const { t } = useTranslation();
+  const here = useLocation();
+  const back = encodeURIComponent(`${here.pathname}${here.search}`);
+  return (
+    <Link data-testid="configure-ai" to={`/settings?tab=ai&return=${back}`}
+      className="inline-flex h-7 items-center rounded-lg border border-border px-2 text-xs text-oe-blue-text hover:bg-surface-secondary">
+      {tr(t, 'design.workspace.ai.configure')}
+    </Link>
   );
 }

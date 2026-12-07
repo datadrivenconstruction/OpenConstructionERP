@@ -2569,6 +2569,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "Tekoälyn API-avain on virheellinen tai vanhentunut. Avaa Asetukset > AI ja päivitä avain.",
       "model_outdated": "Tekoälymallin nimi on vanhentunut tai ei ole käytettävissä. Avaa Asetukset > AI ja aseta palveluntarjoajallesi ajantasainen mallin nimi.",
       "not_configured": "Tekoälyä ei ole määritetty. Määritä tekoälyn palveluntarjoaja asetuksissa."
     }
