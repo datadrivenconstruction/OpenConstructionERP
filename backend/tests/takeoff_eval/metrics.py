@@ -34,8 +34,14 @@ class PRF:
         return 2 * p * r / (p + r) if p + r else 0.0
 
     def to_dict(self) -> dict[str, Any]:
-        return {"tp": self.tp, "fp": self.fp, "fn": self.fn, "precision": round(self.precision, 4),
-                "recall": round(self.recall, 4), "f1": round(self.f1, 4)}
+        return {
+            "tp": self.tp,
+            "fp": self.fp,
+            "fn": self.fn,
+            "precision": round(self.precision, 4),
+            "recall": round(self.recall, 4),
+            "f1": round(self.f1, 4),
+        }
 
 
 def match_points(pred: list[tuple[float, float]], truth: list[tuple[float, float, float]]) -> tuple[PRF, list[int]]:
@@ -86,7 +92,9 @@ def rel_err(pred: float, truth: float) -> float:
     return abs(pred - truth) / truth * 100.0 if truth else 0.0
 
 
-def score_regions(pred: list[dict[str, Any]], rooms: list[dict[str, Any]], *, area_tol_pct: float = 3.0) -> dict[str, Any]:
+def score_regions(
+    pred: list[dict[str, Any]], rooms: list[dict[str, Any]], *, area_tol_pct: float = 3.0
+) -> dict[str, Any]:
     """Match predicted regions ``{cx, cy, area_m2}`` to truth rooms by containment of the centre.
 
     A room is *found* when a prediction centred inside it has area error within

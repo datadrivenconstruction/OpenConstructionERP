@@ -137,9 +137,8 @@ def similarity_from_pairs(src: np.ndarray, dst: np.ndarray, *, mirror: bool, fit
     rot = u @ d @ vt
     var = (sc**2).sum() / len(s)
     scale = float((sv * np.diag(d)).sum() / var) if fit_scale and var > EPS else 1.0
-    a = scale * rot @ flip
-    t = md - a @ ms
-    return a, t
+    t = md - scale * rot @ ms
+    return scale * rot @ flip, t
 
 
 def pose_matrix(theta: float, scale: float, mirror: bool) -> np.ndarray:
@@ -157,3 +156,65 @@ def decompose(a: np.ndarray) -> tuple[float, float, bool]:
     if mirror:
         a = a @ np.array([[-1.0, 0.0], [0.0, 1.0]])
     return math.atan2(a[1, 0], a[0, 0]), scale, mirror
+
+
+def union_collinear(seg: np.ndarray, *, off_tol: float = 0.45, gap: float = 0.45, dir_eps: float = 0.05) -> np.ndarray:
+    """Fuse strokes lying on one line: end-to-end splits, overlaps and near-duplicates.
+
+    CAD output cuts one visual line into pieces and sometimes draws it twice.
+    Segments with the same direction (within about 1.5 degrees), the same
+    offset (``off_tol``) and overlapping or nearly touching extents become one.
+    Two bin phases are tried so a line sitting on a bin edge is still found.
+    """
+    seg = np.asarray(seg, dtype=np.float64).reshape(-1, 4)
+    if len(seg) < 2:
+        return seg
+    d = seg[:, 2:] - seg[:, :2]
+    th = np.arctan2(d[:, 1], d[:, 0])
+    c2, s2 = np.cos(2 * th), np.sin(2 * th)
+    mid = (seg[:, :2] + seg[:, 2:]) / 2
+    rho = -mid[:, 0] * np.sin(th) + mid[:, 1] * np.cos(th)
+    rho = np.where(np.cos(th) < 0, -rho, rho)  # direction-independent orientation
+    out: list[np.ndarray] = []
+    used_any = np.zeros(len(seg), dtype=bool)
+    for shift in (0.0, 0.5):
+        key = np.column_stack(
+            [np.floor(c2 / dir_eps + shift), np.floor(s2 / dir_eps + shift), np.floor(rho / off_tol + shift)]
+        ).astype(np.int64)
+        _, inv, cnt = np.unique(key, axis=0, return_inverse=True, return_counts=True)
+        inv = inv.ravel()
+        for g in np.nonzero(cnt >= 2)[0]:
+            idx = np.nonzero(inv == g)[0]
+            ang = 0.5 * math.atan2(float(s2[idx].mean()), float(c2[idx].mean()))
+            ux, uy = math.cos(ang), math.sin(ang)
+            pts = seg[idx]
+            t0 = pts[:, 0] * ux + pts[:, 1] * uy
+            t1 = pts[:, 2] * ux + pts[:, 3] * uy
+            lo, hi = np.minimum(t0, t1), np.maximum(t0, t1)
+            nrm = float(np.mean(-mid[idx, 0] * uy + mid[idx, 1] * ux))
+            order = np.argsort(lo)
+            cur_lo, cur_hi = lo[order[0]], hi[order[0]]
+            for k in order[1:]:
+                if lo[k] <= cur_hi + gap:
+                    cur_hi = max(cur_hi, hi[k])
+                else:
+                    out.append(
+                        np.array(
+                            [
+                                cur_lo * ux - nrm * uy,
+                                cur_lo * uy + nrm * ux,
+                                cur_hi * ux - nrm * uy,
+                                cur_hi * uy + nrm * ux,
+                            ]
+                        )
+                    )
+                    cur_lo, cur_hi = lo[k], hi[k]
+            out.append(
+                np.array(
+                    [cur_lo * ux - nrm * uy, cur_lo * uy + nrm * ux, cur_hi * ux - nrm * uy, cur_hi * uy + nrm * ux]
+                )
+            )
+            used_any[idx] = True
+    rest = seg[~used_any]
+    merged = np.vstack([rest, np.asarray(out).reshape(-1, 4)]) if out else rest
+    return merged[dedupe_segments(merged, 0.4)]

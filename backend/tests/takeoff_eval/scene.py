@@ -62,18 +62,32 @@ PRESETS: dict[str, Preset] = {
     "noise_hard": Preset("noise_hard", any_angle=True, sigma=0.2, split_prob=0.3, tags=("noise", "split")),
     "clutter": Preset("clutter", clutter=140, hatch=True, overdraw=14, any_angle=True, tags=("clutter", "hatch")),
     "touching": Preset("touching", touch=0.5, any_angle=False, tags=("touching",)),
-    "split_dup": Preset("split_dup", split_prob=0.5, dup_prob=0.3, merge_prob=0.4, sigma=0.05, tags=("split", "dup", "merge")),
+    "split_dup": Preset(
+        "split_dup", split_prob=0.5, dup_prob=0.3, merge_prob=0.4, sigma=0.05, tags=("split", "dup", "merge")
+    ),
     "imperial": Preset("imperial", sheet="ARCH_D", units="imperial", ratio=48, any_angle=True, tags=("imperial",)),
     "multiscale": Preset("multiscale", multiscale=True, any_angle=True, tags=("multiscale",)),
     "busy": Preset(
-        "busy", clutter=90, hatch=True, touch=0.3, overdraw=8, sigma=0.1, split_prob=0.2, any_angle=True,
-        multi_view=True, tags=("clutter", "touching", "noise", "multi_view"),
+        "busy",
+        clutter=90,
+        hatch=True,
+        touch=0.3,
+        overdraw=8,
+        sigma=0.1,
+        split_prob=0.2,
+        any_angle=True,
+        multi_view=True,
+        tags=("clutter", "touching", "noise", "multi_view"),
     ),
-    "a1_dense": Preset("a1_dense", sheet="A1", ratio=50, clutter=60, hatch=True, any_angle=True, n_classes=6, tags=("a1",)),
+    "a1_dense": Preset(
+        "a1_dense", sheet="A1", ratio=50, clutter=60, hatch=True, any_angle=True, n_classes=6, tags=("a1",)
+    ),
     "walls_only": Preset("walls_only", room_polys=False, hatch=True, any_angle=True, tags=("walls_only", "hatch")),
     "scale_de": Preset("scale_de", scale_style=0, ratio=50, multi_view=True, tags=("scale_variant",)),
     "scale_spaced": Preset("scale_spaced", scale_style=1, ratio=200, tags=("scale_variant",)),
-    "scale_imp": Preset("scale_imp", sheet="ARCH_D", units="imperial", ratio=96, scale_style=0, tags=("scale_variant", "imperial")),
+    "scale_imp": Preset(
+        "scale_imp", sheet="ARCH_D", units="imperial", ratio=96, scale_style=0, tags=("scale_variant", "imperial")
+    ),
     "scale_none": Preset("scale_none", scale_style=-2, tags=("scale_absent",)),
     "huge": Preset("huge", sheet="A1", ratio=50, fillers=120_000, clutter=60, any_angle=True, tags=("huge",)),
 }
@@ -122,7 +136,9 @@ class _Sheet:
             y += self.rng.gauss(0, sigma)
         return x, y
 
-    def path(self, ops: list, *, closed: bool, fill: bool, width: float, sigma: float = 0.0, stroke: bool = True) -> None:
+    def path(
+        self, ops: list, *, closed: bool, fill: bool, width: float, sigma: float = 0.0, stroke: bool = True
+    ) -> None:
         c = self.c
         pth = c.beginPath()
         for op in ops:
@@ -196,7 +212,7 @@ def _scale_label(preset: Preset) -> tuple[str, int]:
     if preset.units == "metric":
         variants = [f"M 1:{preset.ratio}", f"Scale 1 : {preset.ratio}", f"SCALE 1:{preset.ratio}"]
         return variants[preset.scale_style] if preset.scale_style >= 0 else variants[2], preset.ratio
-    table = {48: "1/4\" = 1'-0\"", 96: "1/8\" = 1'-0\"", 24: "1/2\" = 1'-0\""}
+    table = {48: '1/4" = 1\'-0"', 96: '1/8" = 1\'-0"', 24: '1/2" = 1\'-0"'}
     base = table[preset.ratio]
     variants = [f"SCALE: {base.replace(' ', '')}", f"SCALE: {base}"]
     return variants[preset.scale_style] if preset.scale_style >= 0 else variants[1], preset.ratio
@@ -242,7 +258,9 @@ def generate(seed: int, preset: Preset | str = "clean") -> Scene:  # noqa: C901
 
     def add_wall(a: tuple[float, float], b: tuple[float, float], t: float, with_doors: bool) -> None:
         length = math.hypot(b[0] - a[0], b[1] - a[1])
-        walls.append({"p0": list(map(float, T(*P(*a)))), "p1": list(map(float, T(*P(*b)))), "length_m": length, "thickness_m": t})
+        walls.append(
+            {"p0": list(map(float, T(*P(*a)))), "p1": list(map(float, T(*P(*b)))), "length_m": length, "thickness_m": t}
+        )
         cuts_at: list[float] = []
         if with_doors and length > 2.6:
             for _ in range(1 if length < 6 else 2):
@@ -259,7 +277,9 @@ def generate(seed: int, preset: Preset | str = "clean") -> Scene:  # noqa: C901
             hinge_left = rng.random() < 0.5
             gap0 = (a[0] + ux * s, a[1] + uy * s)
             gap1 = (a[0] + ux * (s + door_w), a[1] + uy * (s + door_w))
-            doors.append({"gap0": gap0, "gap1": gap1, "hinge_left": hinge_left, "mirror": rng.random() < 0.5, "dir": (ux, uy)})
+            doors.append(
+                {"gap0": gap0, "gap1": gap1, "hinge_left": hinge_left, "mirror": rng.random() < 0.5, "dir": (ux, uy)}
+            )
         wall_pieces.append(((a[0] + ux * pos, a[1] + uy * pos), b, t))
 
     add_wall((0, 0), (bw, 0), t_ext, False)
@@ -286,13 +306,22 @@ def generate(seed: int, preset: Preset | str = "clean") -> Scene:  # noqa: C901
     # Rooms: interior rectangle by construction (walls centred on room borders).
     rooms_truth = []
     for i, (x, y, w, h) in enumerate(rooms_m):
-        ins = [t_ext / 2 if x <= 1e-9 else t_int / 2, t_ext / 2 if y <= 1e-9 else t_int / 2,
-               t_ext / 2 if abs(x + w - bw) < 1e-9 else t_int / 2, t_ext / 2 if abs(y + h - bh) < 1e-9 else t_int / 2]
+        ins = [
+            t_ext / 2 if x <= 1e-9 else t_int / 2,
+            t_ext / 2 if y <= 1e-9 else t_int / 2,
+            t_ext / 2 if abs(x + w - bw) < 1e-9 else t_int / 2,
+            t_ext / 2 if abs(y + h - bh) < 1e-9 else t_int / 2,
+        ]
         ix0, iy0, ix1, iy1 = x + ins[0], y + ins[1], x + w - ins[2], y + h - ins[3]
         poly = [T(*P(ix0, iy0)), T(*P(ix1, iy0)), T(*P(ix1, iy1)), T(*P(ix0, iy1))]
         rooms_truth.append(
-            {"id": f"R{i + 1}", "polygon": [list(map(float, p)) for p in poly], "area_m2": (ix1 - ix0) * (iy1 - iy0),
-             "perimeter_m": 2 * ((ix1 - ix0) + (iy1 - iy0)), "bbox_m": [ix0, iy0, ix1, iy1]}
+            {
+                "id": f"R{i + 1}",
+                "polygon": [list(map(float, p)) for p in poly],
+                "area_m2": (ix1 - ix0) * (iy1 - iy0),
+                "perimeter_m": 2 * ((ix1 - ix0) + (iy1 - iy0)),
+                "bbox_m": [ix0, iy0, ix1, iy1],
+            }
         )
         if preset.room_polys:
             pts = [P(ix0, iy0), P(ix1, iy0), P(ix1, iy1), P(ix0, iy1)]
@@ -312,14 +341,28 @@ def generate(seed: int, preset: Preset | str = "clean") -> Scene:  # noqa: C901
         if k in chosen:
             continue
         chosen.append(k)
-        if preset.lookalikes and k in sl.LOOKALIKES and sl.LOOKALIKES[k] not in chosen and len(chosen) < preset.n_classes:
+        if (
+            preset.lookalikes
+            and k in sl.LOOKALIKES
+            and sl.LOOKALIKES[k] not in chosen
+            and len(chosen) < preset.n_classes
+        ):
             chosen.append(sl.LOOKALIKES[k])
     symbols: dict[str, dict[str, Any]] = {"door": {"instances": [], "ignore": [], "u": door_w * ppm}}
     for k in chosen:
         symbols[k] = {"instances": [], "ignore": [], "u": rng.uniform(5.5, 9.0)}
 
-    def draw_symbol(cls: str, ox: float, oy: float, theta: float, mirror: bool, u: float, *, ignore: bool = False,
-                    sigma: float | None = None) -> dict[str, Any]:
+    def draw_symbol(
+        cls: str,
+        ox: float,
+        oy: float,
+        theta: float,
+        mirror: bool,
+        u: float,
+        *,
+        ignore: bool = False,
+        sigma: float | None = None,
+    ) -> dict[str, Any]:
         sig = preset.sigma if sigma is None else sigma
         shape = sl.SHAPES[cls]
         mx = -1.0 if mirror else 1.0
@@ -329,7 +372,7 @@ def generate(seed: int, preset: Preset | str = "clean") -> Scene:  # noqa: C901
             return (ox + x, oy + y)
 
         width = rng.uniform(0.25, 0.5)
-        merged = rng.random() < preset.merge_prob
+        merged = rng.random() < preset.merge_prob and len({bool(f) for _, _, _, f in shape}) == 1
         repeats = 2 if rng.random() < preset.dup_prob else 1
         for _ in range(repeats):
             pieces: list[tuple[list, bool, bool]] = []
@@ -369,7 +412,10 @@ def generate(seed: int, preset: Preset | str = "clean") -> Scene:  # noqa: C901
         cx, cy = T(*cen)
         diag = math.hypot((lx1 - lx0) * u, (ly1 - ly0) * u)
         return {
-            "x": cx, "y": cy, "diag": diag, "u": u,
+            "x": cx,
+            "y": cy,
+            "diag": diag,
+            "u": u,
             "rot_deg": (math.degrees(theta) + preset.rotate) % 360.0,
             "mirror": mirror,
             "bbox": [min(p[0] for p in ex), min(p[1] for p in ex), max(p[0] for p in ex), max(p[1] for p in ex)],
@@ -451,7 +497,12 @@ def generate(seed: int, preset: Preset | str = "clean") -> Scene:  # noqa: C901
             sh.path(sl.circle(x, y, r)[1], closed=True, fill=False, width=0.3)
         else:
             s = rng.uniform(2, 9)
-            sh.path([("M", (x, y)), ("L", (x + s, y)), ("L", (x + s, y + s)), ("L", (x, y + s))], closed=True, fill=False, width=0.3)
+            sh.path(
+                [("M", (x, y)), ("L", (x + s, y)), ("L", (x + s, y + s)), ("L", (x, y + s))],
+                closed=True,
+                fill=False,
+                width=0.3,
+            )
     # Long thin lines (dimension/leader/gridline style) crossing the plan, some across symbols.
     all_inst = [i for rec in symbols.values() for i in rec["instances"] if rec is not symbols["door"]]
     for k in range(preset.overdraw):
@@ -460,7 +511,11 @@ def generate(seed: int, preset: Preset | str = "clean") -> Scene:  # noqa: C901
             a = rng.uniform(0, math.pi)
             Lh = rng.uniform(40, 120)
             c0 = _untransform(sh, tgt["x"], tgt["y"])
-            sh.line((c0[0] - Lh * math.cos(a), c0[1] - Lh * math.sin(a)), (c0[0] + Lh * math.cos(a), c0[1] + Lh * math.sin(a)), 0.2)
+            sh.line(
+                (c0[0] - Lh * math.cos(a), c0[1] - Lh * math.sin(a)),
+                (c0[0] + Lh * math.cos(a), c0[1] + Lh * math.sin(a)),
+                0.2,
+            )
         else:
             sh.line(P(0, rng.uniform(0, bh)), P(bw, rng.uniform(0, bh)), 0.2)
 
@@ -476,12 +531,28 @@ def generate(seed: int, preset: Preset | str = "clean") -> Scene:  # noqa: C901
             sh.line((p[0] - 2.5, ydim + 2.5), (p[0] + 2.5, ydim - 2.5), 0.5)
         label = _fmt_dim(b - a, preset.units)
         sh.text((pa[0] + pb[0]) / 2 - 8, ydim - 3, label, 6.5)
-        dims.append({"p0": list(map(float, T(pa[0], ydim))), "p1": list(map(float, T(pb[0], ydim))), "value_m": b - a, "text": label})
+        dims.append(
+            {
+                "p0": list(map(float, T(pa[0], ydim))),
+                "p1": list(map(float, T(pb[0], ydim))),
+                "value_m": b - a,
+                "text": label,
+            }
+        )
 
     # Title block, legend, scale labels.
     tbx = W - tb_w - margin + 10
-    sh.path([("M", (margin - 10, margin - 10)), ("L", (W - margin + 10, margin - 10)), ("L", (W - margin + 10, H - margin + 10)),
-             ("L", (margin - 10, H - margin + 10))], closed=True, fill=False, width=1.0)
+    sh.path(
+        [
+            ("M", (margin - 10, margin - 10)),
+            ("L", (W - margin + 10, margin - 10)),
+            ("L", (W - margin + 10, H - margin + 10)),
+            ("L", (margin - 10, H - margin + 10)),
+        ],
+        closed=True,
+        fill=False,
+        width=1.0,
+    )
     sh.path([("M", (tbx, margin - 10)), ("L", (tbx, H - margin + 10))], closed=False, fill=False, width=0.8)
     label, ratio = _scale_label(preset)
     sh.text(tbx + 10, H - margin - 40, f"GROUND FLOOR PLAN   {label}".rstrip(), 8, True)
@@ -503,7 +574,13 @@ def generate(seed: int, preset: Preset | str = "clean") -> Scene:  # noqa: C901
 
     # Filler segments for the huge preset (hatch-like terrain lines, outside the building).
     if preset.fillers:
-        _fillers(sh, rng, preset.fillers, (margin, margin, tbx - 10, H - margin), (bx0 - 30, by0 - 30, bx0 + bw * ppm + 30, by0 + bh * ppm + 60))
+        _fillers(
+            sh,
+            rng,
+            preset.fillers,
+            (margin, margin, tbx - 10, H - margin),
+            (bx0 - 30, by0 - 30, bx0 + bw * ppm + 30, by0 + bh * ppm + 60),
+        )
 
     pdf = sh.finish()
     page_scale = ppm
@@ -514,7 +591,13 @@ def generate(seed: int, preset: Preset | str = "clean") -> Scene:  # noqa: C901
         "tags": list(preset.tags),
         "license": "own",
         "page": {"w": sh.pw, "h": sh.ph, "rotate_sheet_deg": preset.rotate},
-        "scale": {"ratio": ratio, "text": label, "text_present": bool(label), "units": preset.units, "pt_per_m": page_scale},
+        "scale": {
+            "ratio": ratio,
+            "text": label,
+            "text_present": bool(label),
+            "units": preset.units,
+            "pt_per_m": page_scale,
+        },
         "rooms": rooms_truth,
         "walls": walls,
         "wall_length_m": sum(w["length_m"] for w in walls),

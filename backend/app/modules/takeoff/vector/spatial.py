@@ -29,10 +29,11 @@ class PointIndex:
     def __len__(self) -> int:
         return len(self.pts)
 
-    def nearest(self, q: np.ndarray, *, cap: int = 12, with_points: bool = False):
+    def nearest(self, q: np.ndarray, *, cap: int = 12, with_points: bool = False, with_payload: bool = False):
         """Distance from each query point to the nearest indexed point, ``inf`` beyond one cell.
 
-        With ``with_points`` also returns the matched points (``nan`` where none).
+        With ``with_points`` also returns the matched points (``nan`` where none);
+        with ``with_payload`` the payload of the match (``-1`` where none).
         At most ``cap`` points per grid cell are examined.
         """
         q = np.asarray(q, dtype=np.float64).reshape(-1, 2)
@@ -41,9 +42,12 @@ class PointIndex:
             best = np.full(n, np.inf)
             return (best, np.full((n, 2), np.nan)) if with_points else best
         if n > 40_000:  # bound the gather matrix
-            parts = [self.nearest(q[i : i + 40_000], cap=cap, with_points=with_points) for i in range(0, n, 40_000)]
-            if with_points:
-                return np.concatenate([p[0] for p in parts]), np.vstack([p[1] for p in parts])
+            parts = [
+                self.nearest(q[i : i + 40_000], cap=cap, with_points=with_points, with_payload=with_payload)
+                for i in range(0, n, 40_000)
+            ]
+            if with_points or with_payload:
+                return np.concatenate([p[0] for p in parts]), np.concatenate([p[1] for p in parts])
             return np.concatenate(parts)
         ix = np.floor(q[:, 0] / self.cell).astype(np.int64)
         iy = np.floor(q[:, 1] / self.cell).astype(np.int64)
@@ -62,6 +66,9 @@ class PointIndex:
         d = np.where(valid, d, np.inf).reshape(n, -1)
         j = d.argmin(axis=1)
         best = d[np.arange(n), j]
+        if with_payload:
+            sel = np.where(valid, idx, 0).reshape(n, -1)[np.arange(n), j]
+            return best, np.where(np.isfinite(best), self.payload[sel], -1)
         if not with_points:
             return best
         bp = p.reshape(n, -1, 2)[np.arange(n), j]
@@ -94,7 +101,9 @@ class BoxIndex:
         if cell is None:
             if n:
                 ext = float(max(np.ptp(self.boxes[:, [0, 2]]), np.ptp(self.boxes[:, [1, 3]]), 1.0))
-                med = float(np.median(np.maximum(self.boxes[:, 2] - self.boxes[:, 0], self.boxes[:, 3] - self.boxes[:, 1])))
+                med = float(
+                    np.median(np.maximum(self.boxes[:, 2] - self.boxes[:, 0], self.boxes[:, 3] - self.boxes[:, 1]))
+                )
                 cell = max(med * 2.0, ext / 512.0, 1.0)
             else:
                 cell = 1.0

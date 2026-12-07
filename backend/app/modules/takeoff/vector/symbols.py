@@ -34,7 +34,9 @@ from .spatial import FillIndex, PointIndex
 _MIN_FWD = 0.85
 _MIN_BWD = 0.85
 _MIN_CELL = 0.55
+_MIN_LOCAL_FWD = 0.65
 _GRID = 4
+_CELL_MIN_SAMPLES = 8
 TIER_EXACT = 0.90
 TIER_PROBABLE = 0.78
 
@@ -165,12 +167,17 @@ def seed_from_box(page: VectorPage, box: tuple[float, float, float, float]) -> S
     if len(ids) == 0:
         return None
     segs = page.seg[ids]
-    ink = (float(segs[:, [0, 2]].min()), float(segs[:, [1, 3]].min()), float(segs[:, [0, 2]].max()), float(segs[:, [1, 3]].max()))
+    ink = (
+        float(segs[:, [0, 2]].min()),
+        float(segs[:, [1, 3]].min()),
+        float(segs[:, [0, 2]].max()),
+        float(segs[:, [1, 3]].max()),
+    )
     diag = math.hypot(ink[2] - ink[0], ink[3] - ink[1])
     if diag < 1.0:
         return None
     straight = segs[~page.seg_curve[ids]]
-    lines = geo.merge_collinear(straight[geo.dedupe_segments(straight, 0.05)], gap=0.3) if len(straight) else np.zeros((0, 4))
+    lines = geo.union_collinear(straight) if len(straight) else np.zeros((0, 4))
     rows = np.unique(page.seg_path[ids])
     circ = np.zeros((0, 3))
     if len(page.circles):
@@ -231,7 +238,12 @@ def seed_from_click(page: VectorPage, x: float, y: float) -> Seed | None:
 
 
 def _bbox_of(segs: np.ndarray) -> tuple[float, float, float, float]:
-    return float(segs[:, [0, 2]].min()), float(segs[:, [1, 3]].min()), float(segs[:, [0, 2]].max()), float(segs[:, [1, 3]].max())
+    return (
+        float(segs[:, [0, 2]].min()),
+        float(segs[:, [1, 3]].min()),
+        float(segs[:, [0, 2]].max()),
+        float(segs[:, [1, 3]].max()),
+    )
 
 
 def _point_seg_dist(p: np.ndarray, s: np.ndarray) -> np.ndarray:
@@ -322,9 +334,11 @@ def find_symbols(page: VectorPage, seed: Seed, params: SearchParams | None = Non
     for lo in range(0, len(amat), chunk):
         a, t = amat[lo : lo + chunk], tvec[lo : lo + chunk]
         q = np.einsum("qj,nij->nqi", sub, a) + t[:, None, :]
-        d = ink.nearest(q.reshape(-1, 2)).reshape(len(a), k1)
-        cov = (d <= r).mean(axis=1)
-        keep_idx.append(lo + np.nonzero(cov >= 0.55)[0])
+        d, o = ink.nearest(q.reshape(-1, 2), with_payload=True)
+        hit = d.reshape(len(a), k1) <= r
+        scl = np.sqrt(np.abs(np.linalg.det(a)))[:, None]
+        short = page.seg_len[np.where(o >= 0, o, 0)].reshape(len(a), k1) <= 1.3 * seed.diag * scl
+        keep_idx.append(lo + np.nonzero((hit.mean(axis=1) >= 0.5) & ((hit & short).mean(axis=1) >= 0.35))[0])
     surv = np.concatenate(keep_idx) if keep_idx else np.zeros(0, dtype=np.int64)
     res.stats["survivors"] = int(len(surv))
 
@@ -335,18 +349,39 @@ def find_symbols(page: VectorPage, seed: Seed, params: SearchParams | None = Non
     half = np.array([(seed.bbox[2] - seed.bbox[0]) / 2.0, (seed.bbox[3] - seed.bbox[1]) / 2.0])
     center = np.array([cx, cy])
 
+    # Stage 2: batched ICP refinement, then a vectorised full-coverage gate.
+    icp_pts = s_pts[np.linspace(0, len(s_pts) - 1, min(len(s_pts), 72)).astype(np.int64)]
+    amat, tvec, mir = _refine_batch(ink, icp_pts, amat[surv], tvec[surv], mir[surv], r, (smin, smax), iters=2)
+    keep2: list[int] = []
+    qn = len(s_pts)
+    step = max(1, 40_000 // qn)
+    for lo in range(0, len(amat), step):
+        a_, t_ = amat[lo : lo + step], tvec[lo : lo + step]
+        q_ = np.einsum("qj,nij->nqi", s_pts, a_) + t_[:, None, :]
+        d_, o_ = ink.nearest(q_.reshape(-1, 2), with_payload=True)
+        hit_ = d_.reshape(len(a_), qn) <= r
+        scl = np.sqrt(np.abs(np.linalg.det(a_)))[:, None]
+        short_ = page.seg_len[np.where(o_ >= 0, o_, 0)].reshape(len(a_), qn) <= 1.3 * seed.diag * scl
+        ok_ = (hit_.mean(axis=1) >= _MIN_FWD) & ((hit_ & short_).mean(axis=1) >= _MIN_LOCAL_FWD)
+        keep2.extend((lo + np.nonzero(ok_)[0]).tolist())
+    res.stats["refined"] = len(keep2)
     cell_of = _cell_ids(s_pts - np.array([seed.bbox[0], seed.bbox[1]]), 2.0 * half)
     scored: list[tuple[float, SymbolHit]] = []
-    for pi in surv:
+    for pi in keep2:
         a, t, mirror = amat[pi], tvec[pi], bool(mir[pi])
-        a, t = _refine(ink, s_pts, a, t, mirror, r, (smin, smax), params)
         sc = math.sqrt(abs(float(np.linalg.det(a))))
         if not (smin * 0.97 <= sc <= smax * 1.03):
             continue
         q = s_pts @ a.T + t
-        hit_mask = ink.nearest(q) <= r
+        dist, owner = ink.nearest(q, with_payload=True)
+        hit_mask = dist <= r
         fwd = float(hit_mask.mean())
         if fwd < _MIN_FWD:
+            continue
+        # Credit from long background strokes (walls, grid lines) is capped: a hollow
+        # square must not be "found" in the corner where four long lines happen to meet.
+        short = page.seg_len[np.where(owner >= 0, owner, 0)] <= 1.3 * seed.diag * sc
+        if float((hit_mask & short).mean()) < _MIN_LOCAL_FWD:
             continue
         f_cells = _cell_min(hit_mask, cell_of)
         if f_cells < _MIN_CELL:
@@ -362,7 +397,14 @@ def find_symbols(page: VectorPage, seed: Seed, params: SearchParams | None = Non
             continue
         theta, _, mir_ = geo.decompose(a)
         c_page = a @ center + t
-        corners = np.array([[seed.bbox[0], seed.bbox[1]], [seed.bbox[2], seed.bbox[1]], [seed.bbox[2], seed.bbox[3]], [seed.bbox[0], seed.bbox[3]]])
+        corners = np.array(
+            [
+                [seed.bbox[0], seed.bbox[1]],
+                [seed.bbox[2], seed.bbox[1]],
+                [seed.bbox[2], seed.bbox[3]],
+                [seed.bbox[0], seed.bbox[3]],
+            ]
+        )
         quad = corners @ a.T + t
         hit = SymbolHit(
             x=float(c_page[0]),
@@ -412,17 +454,19 @@ def _candidate_poses(page, seed, params, s_pts, r, srange):
         T.append(t)
         M.append(np.full(len(a), m))
 
-    lines = seed.lines
     page_lines = page.straight_lines
+    lines = seed.lines
+    if len(lines):
+        ll = np.hypot(lines[:, 2] - lines[:, 0], lines[:, 3] - lines[:, 1])
+        # Tiny strokes (closing segments of curves) are not alignment anchors.
+        lines = lines[ll >= max(3.0 * r, 0.2 * seed.diag)]
     if len(lines) and len(page_lines):
         plen = np.hypot(page_lines[:, 2] - page_lines[:, 0], page_lines[:, 3] - page_lines[:, 1])
         order = np.argsort(plen)
         sp = plen[order]
         slen = np.hypot(lines[:, 2] - lines[:, 0], lines[:, 3] - lines[:, 1])
         counts = np.searchsorted(sp, slen * smax) - np.searchsorted(sp, slen * smin)
-        eligible = np.nonzero(slen >= max(0.3 * slen.max(), 2.5 * r))[0]
-        if len(eligible) == 0:
-            eligible = np.arange(len(lines))
+        eligible = np.nonzero(slen >= 0.3 * slen.max())[0]
         pick = eligible[np.argsort(counts[eligible], kind="stable")][:3]
         for ai in pick:
             if counts[ai] == 0 or counts[ai] * 4 > budget:
@@ -475,7 +519,12 @@ def _candidate_poses(page, seed, params, s_pts, r, srange):
         return np.zeros((0, 2, 2)), np.zeros((0, 2)), np.zeros(0, dtype=bool)
     a, t, m = np.concatenate(A), np.concatenate(T), np.concatenate(M)
     key = np.column_stack(
-        [np.round(t / max(r, 0.3)), np.round(np.arctan2(a[:, 1, 0], a[:, 0, 0]) / 0.05), np.round(np.hypot(a[:, 0, 0], a[:, 1, 0]) / 0.04), m]
+        [
+            np.round(t / max(r, 0.3)),
+            np.round(np.arctan2(a[:, 1, 0], a[:, 0, 0]) / 0.05),
+            np.round(np.hypot(a[:, 0, 0], a[:, 1, 0]) / 0.04),
+            m,
+        ]
     )
     _, uniq = np.unique(key, axis=0, return_index=True)
     uniq = np.sort(uniq)[:budget]
@@ -493,6 +542,55 @@ def _rot_symmetric(pts: np.ndarray, c, r: float) -> bool:
     return True
 
 
+def _refine_batch(ink, s_pts, a, t, mir, r, srange, iters: int = 3):
+    """Similarity ICP over many poses at once (mirror state fixed per pose)."""
+    n, q = len(a), len(s_pts)
+    if n == 0:
+        return a, t, mir
+    a, t = a.copy(), t.copy()
+    flip = np.where(mir, -1.0, 1.0)
+    sf = s_pts[None, :, :] * np.stack([flip, np.ones(n)], axis=1)[:, None, :]  # (n,q,2) flipped sources
+    step = max(1, 30_000 // q)
+    for _ in range(iters):
+        for lo in range(0, n, step):
+            sl = slice(lo, lo + step)
+            an, tn = a[sl], t[sl]
+            pts = np.einsum("qj,nij->nqi", s_pts, an) + tn[:, None, :]
+            d, nn = ink.nearest(pts.reshape(-1, 2), with_points=True)
+            d = d.reshape(len(an), q)
+            nn = nn.reshape(len(an), q, 2)
+            w = (d <= 1.6 * r).astype(np.float64)
+            cnt = w.sum(axis=1)
+            ok = cnt >= 6
+            if not ok.any():
+                continue
+            wc = np.maximum(cnt, 1.0)[:, None]
+            nn = np.nan_to_num(nn)
+            ms = (sf[sl] * w[..., None]).sum(axis=1) / wc
+            md = (nn * w[..., None]).sum(axis=1) / wc
+            sc_ = (sf[sl] - ms[:, None, :]) * w[..., None]
+            dc_ = nn - md[:, None, :]
+            cov = np.einsum("nqi,nqj->nij", dc_ * w[..., None], sc_) / wc[:, :, None]
+            u, sv, vt = np.linalg.svd(cov)
+            sgn = np.sign(np.linalg.det(u) * np.linalg.det(vt))
+            sgn = np.where(sgn == 0, 1.0, sgn)
+            dmat = np.zeros_like(cov)
+            dmat[:, 0, 0] = 1.0
+            dmat[:, 1, 1] = sgn
+            rot = u @ dmat @ vt
+            var = (sc_**2).sum(axis=(1, 2)) / cnt.clip(1)
+            scale = (sv[:, 0] + sv[:, 1] * sgn) / np.maximum(var, 1e-12)
+            good = ok & (scale >= srange[0] * 0.97) & (scale <= srange[1] * 1.03)
+            fm = np.zeros_like(cov)
+            fm[:, 0, 0] = flip[sl]
+            fm[:, 1, 1] = 1.0
+            new_a = scale[:, None, None] * (rot @ fm)
+            new_t = md - np.einsum("nij,nj->ni", scale[:, None, None] * rot, ms)
+            an[good], tn[good] = new_a[good], new_t[good]
+            a[sl], t[sl] = an, tn
+    return a, t, mir
+
+
 def _refine(ink, s_pts, a, t, mirror, r, srange, params):
     for _ in range(3):
         q = s_pts @ a.T + t
@@ -500,7 +598,9 @@ def _refine(ink, s_pts, a, t, mirror, r, srange, params):
         ok = d <= 1.6 * r
         if ok.sum() < 6:
             break
-        a2, t2 = geo.similarity_from_pairs(s_pts[ok], nn[ok], mirror=mirror, fit_scale=params.scale_mode == "any" or True)
+        a2, t2 = geo.similarity_from_pairs(
+            s_pts[ok], nn[ok], mirror=mirror, fit_scale=params.scale_mode == "any" or True
+        )
         sc = math.sqrt(abs(float(np.linalg.det(a2))))
         if not (srange[0] * 0.97 <= sc <= srange[1] * 1.03):
             break
@@ -508,7 +608,9 @@ def _refine(ink, s_pts, a, t, mirror, r, srange, params):
     return a, t
 
 
-def _backward(ink: PointIndex, page: VectorPage, seed: Seed, a, t, sc: float, r: float, center, half) -> tuple[float, float]:
+def _backward(
+    ink: PointIndex, page: VectorPage, seed: Seed, a, t, sc: float, r: float, center, half
+) -> tuple[float, float]:
     """Share of the page's local ink around the pose that the example explains."""
     inv = np.linalg.inv(a)
     rad = float(np.hypot(*half)) * sc + 2.0 * r
@@ -544,10 +646,10 @@ def _cell_ids(rel: np.ndarray, size: np.ndarray) -> np.ndarray:
 
 
 def _cell_min(ok: np.ndarray, cells: np.ndarray) -> float:
-    """Worst coverage over cells holding at least three samples (a missing sub-structure shows here)."""
+    """Worst coverage over cells holding enough samples (a missing sub-structure shows here)."""
     tot = np.bincount(cells, minlength=_GRID * _GRID)
     hit = np.bincount(cells, weights=ok.astype(np.float64), minlength=_GRID * _GRID)
-    m = tot >= 3
+    m = tot >= _CELL_MIN_SAMPLES
     return float((hit[m] / tot[m]).min()) if m.any() else 1.0
 
 
