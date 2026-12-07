@@ -227,6 +227,48 @@ const { data: positions = [] } = useQuery({
 
 > **Important:** There is no `GET /v1/boq/boqs/{id}/positions/` endpoint. Positions are returned as part of the BOQ detail response at `GET /v1/boq/boqs/{id}`.
 
+### Showing BOQ positions and their thumbnails from your module
+
+A module that needs to list or pick BOQ positions declares the dependency and
+reads through the small BOQ-owned interface `app/modules/boq/public.py`. It never
+copies images and never receives prices, costs or totals.
+
+```python
+# manifest: depends=["oe_boq"]
+from fastapi import APIRouter, Depends, Response
+from app.dependencies import CurrentUserId, CurrentUserPayload, RequirePermission, SessionDep
+from app.modules.boq import public as boq
+
+router = APIRouter()
+
+@router.get("/positions", dependencies=[Depends(RequirePermission("boq.read"))])
+async def positions(boq_id: UUID, user_id: CurrentUserId, payload: CurrentUserPayload, session: SessionDep):
+    rows = await boq.list_commercial_positions(session, boq_id, user_id, payload)
+    return [
+        {"id": r.id, "ordinal": r.ordinal, "description": r.description, "unit": r.unit,
+         "quantity": r.quantity, "has_image": r.image_document_id is not None}
+        for r in rows
+    ]
+
+@router.get("/positions/{position_id}/thumbnail")
+async def thumbnail(boq_id: UUID, position_id: UUID, user_id: CurrentUserId,
+                    payload: CurrentUserPayload, session: SessionDep):
+    blob = await boq.position_image(session, boq_id, position_id, user_id, payload)
+    if blob is None:
+        return Response(status_code=404)  # no image or file gone: the page shows a placeholder
+    return Response(blob.data, media_type=blob.mime)
+```
+
+- `resolve_positions(session, boq_id, ids, user_id, payload)` returns selected
+  positions in batches (at most 500); ids of other BOQs or sections are left out.
+- Every call checks `boq.read` and the caller's project access, so a cross-project
+  read is rejected (403/404) at the shared boundary.
+- Identify rows by `id` plus the explicit `boq_id` (a revision is its own BOQ), not by
+  row number. `image_document_id` is version-specific: replacing an image never
+  changes what an earlier revision shows.
+- The hosted page calls your module's own routes with its module-scoped token; the
+  page needs no access to the shell token or to BOQ routes.
+
 ### Using toasts
 
 ```tsx

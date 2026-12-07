@@ -147,6 +147,8 @@ export interface Position {
   validation_status: string;
   /** Optimistic concurrency token; the sheet edit sends it back unchanged. */
   version?: number;
+  /** Representative image of a commercial position; null or absent = none. */
+  image_document_id?: string | null;
   /** BIM element IDs linked to this position (cross-highlight source). */
   cad_element_ids?: string[];
   /**
@@ -431,6 +433,7 @@ export interface CreatePositionData {
    *  linked instance (own ordinal + own quantity) instead of a 409. */
   reference_code?: string | null;
   link_mode?: LinkMode | null;
+  image_document_id?: string | null;
   /** Issue #139 — UUID of the row the user had selected when they hit
    *  "Add position". The new partida slots in directly *after* that
    *  sibling (sort_order = anchor + 1, later rows shift down) instead of
@@ -531,11 +534,15 @@ export interface UpdatePositionData {
   classification?: Record<string, string>;
   parent_id?: string | null;
   source?: string;
+  /** Rewrites the line's mirrored BIM element ids (the unlink action sends []). */
+  cad_element_ids?: string[];
   metadata?: Record<string, unknown>;
   sort_order?: number;
   /** Issue #127 — set/change the reusable code on an existing position. */
   reference_code?: string | null;
   link_mode?: LinkMode | null;
+  /** Omitted = unchanged, null = remove the image. */
+  image_document_id?: string | null;
   /** Langtext of a position or section, stored as metadata.gaeb_long_text;
    *  an empty string removes it. */
   long_text?: string;

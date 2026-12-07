@@ -80,7 +80,7 @@ class AISettingsUpdate(BaseModel):
     timeouts: dict[str, int | None] | None = None
     preferred_model: str | None = Field(default=None, max_length=100)
     # Per-provider model-id override, e.g. {"gemini": "gemini-2.5-flash",
-    # "openrouter": "anthropic/claude-sonnet-4"}. Lets users track provider
+    # "openrouter": "anthropic/claude-sonnet-5.5"}. Lets users track provider
     # model renames/retirements without an app release (issue #129). A blank
     # value for a provider clears the override (falls back to the default).
     model_overrides: dict[str, str] | None = Field(

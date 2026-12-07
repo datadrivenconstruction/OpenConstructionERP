@@ -2725,6 +2725,12 @@
           "request_schema": "dict"
         },
         {
+          "method": "GET",
+          "path": "/settings/models/",
+          "handler": "list_ai_models",
+          "request_schema": "AIService"
+        },
+        {
           "method": "POST",
           "path": "/quick-estimate/",
           "handler": "quick_estimate",
@@ -29625,8 +29631,11 @@
         "pdf_export.py",
         "peer_lines.py",
         "permissions.py",
+        "position_image_router.py",
+        "position_images.py",
         "price_alignment.py",
         "price_list_carry.py",
+        "public.py",
         "quantity_baseline.py",
         "quantity_formula.py",
         "repairs.py",
@@ -29989,6 +29998,12 @@
               "name": "norm_work_key",
               "annotation": "Mapped[str | None]",
               "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "image_document_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
               "nullable": true
             },
             {
@@ -31206,6 +31221,12 @@
           "request_schema": "BOQService"
         },
         {
+          "method": "GET",
+          "path": "/boqs/{boq_id}/export/bc3/package",
+          "handler": "export_boq_bc3_package",
+          "request_schema": "BOQService"
+        },
+        {
           "method": "POST",
           "path": "/boqs/{boq_id}/import/excel/preview/",
           "handler": "preview_boq_excel_import",
@@ -31691,6 +31712,11 @@
               "description": "Parent position UUID for hierarchical grouping"
             },
             {
+              "name": "image_document_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
               "name": "ordinal",
               "type": "str",
               "description": "Position number / ordinal code (e.g. 01.02.003)"
@@ -31837,6 +31863,11 @@
             {
               "name": "ordinal",
               "type": "str | None"
+            },
+            {
+              "name": "image_document_id",
+              "type": "UUID | None",
+              "default": "None"
             },
             {
               "name": "description",
@@ -32457,6 +32488,11 @@
             {
               "name": "norm_work_key",
               "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "image_document_id",
+              "type": "UUID | None",
               "default": "None"
             }
           ]
@@ -106004,6 +106040,7 @@
       "module_category": "integration",
       "files": [
         "__init__.py",
+        "ai_chat_api.py",
         "ai_profile.py",
         "auth.py",
         "benchmarks.py",
@@ -106023,7 +106060,6 @@
         "cost_suggest.py",
         "data_paths.py",
         "drafts_api.py",
-        "editor_api.py",
         "element_context.py",
         "estimate.py",
         "estimate_api.py",
@@ -106056,7 +106092,6 @@
         "schedule_api.py",
         "schema_check.py",
         "schemas.py",
-        "scope.py",
         "seed.py",
         "settings.py",
         "start_api.py",
@@ -106891,110 +106926,6 @@
             }
           ],
           "relationships": []
-        },
-        {
-          "class_name": "DesignIntent",
-          "tablename": "oe_design_intent",
-          "docstring": "One shared text of work wanted, edited from the editor and the ERP; ``version`` guards against lost words.",
-          "columns": [
-            {
-              "name": "project_id",
-              "annotation": "Mapped[uuid.UUID]",
-              "sql_type": "GUID",
-              "nullable": false,
-              "is_fk": true,
-              "fk_target": "oe_projects_project.id"
-            },
-            {
-              "name": "uid",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "text",
-              "annotation": "Mapped[str]",
-              "sql_type": "Text",
-              "nullable": false
-            },
-            {
-              "name": "lang",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "version",
-              "annotation": "Mapped[int]",
-              "sql_type": "Integer",
-              "nullable": false
-            },
-            {
-              "name": "author",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "author_user_id",
-              "annotation": "Mapped[uuid.UUID | None]",
-              "sql_type": "GUID",
-              "nullable": true
-            },
-            {
-              "name": "edited_at",
-              "annotation": "Mapped[datetime]",
-              "sql_type": "DateTime",
-              "nullable": false
-            },
-            {
-              "name": "subject",
-              "annotation": "Mapped[dict]",
-              "sql_type": "JSON",
-              "nullable": false
-            }
-          ],
-          "relationships": []
-        },
-        {
-          "class_name": "DesignSaveProblem",
-          "tablename": "oe_design_save_problem",
-          "docstring": "Why the editor of one person could not save a draft; cleared by the next draft that saves.",
-          "columns": [
-            {
-              "name": "project_id",
-              "annotation": "Mapped[uuid.UUID]",
-              "sql_type": "GUID",
-              "nullable": false,
-              "is_fk": true,
-              "fk_target": "oe_projects_project.id"
-            },
-            {
-              "name": "user_id",
-              "annotation": "Mapped[uuid.UUID]",
-              "sql_type": "GUID",
-              "nullable": false
-            },
-            {
-              "name": "code",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "message",
-              "annotation": "Mapped[str]",
-              "sql_type": "Text",
-              "nullable": false
-            },
-            {
-              "name": "reported_at",
-              "annotation": "Mapped[datetime]",
-              "sql_type": "DateTime",
-              "nullable": false
-            }
-          ],
-          "relationships": []
         }
       ],
       "routes": [
@@ -107339,11 +107270,6 @@
             {
               "name": "manifest",
               "type": "dict"
-            },
-            {
-              "name": "imported",
-              "type": "bool",
-              "default": "False"
             }
           ]
         },
@@ -246930,6 +246856,23 @@
           ]
         },
         {
+          "class_name": "BackupPositionImage",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Image bytes of a BOQ position, embedded once per distinct image.",
+          "fields": [
+            {
+              "name": "filename",
+              "type": "str"
+            },
+            {
+              "name": "data_b64",
+              "type": "str"
+            }
+          ]
+        },
+        {
           "class_name": "BackupPositionData",
           "bases": [
             "BaseModel"
@@ -247043,6 +246986,11 @@
             },
             {
               "name": "norm_work_key",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "image_ref",
               "type": "str | None",
               "default": "None"
             },
@@ -247453,6 +247401,10 @@
             {
               "name": "boqs",
               "type": "list[BackupBOQData]"
+            },
+            {
+              "name": "position_images",
+              "type": "dict[str, BackupPositionImage]"
             }
           ]
         },
@@ -360056,10 +360008,10 @@
     },
     {
       "name": "ai",
-      "ts_files": 23,
+      "ts_files": 26,
       "css_files": 0,
-      "test_files": 5,
-      "total_files": 23
+      "test_files": 6,
+      "total_files": 26
     },
     {
       "name": "ai-agents",
@@ -360182,10 +360134,10 @@
     },
     {
       "name": "bim",
-      "ts_files": 155,
+      "ts_files": 162,
       "css_files": 0,
-      "test_files": 60,
-      "total_files": 156
+      "test_files": 64,
+      "total_files": 163
     },
     {
       "name": "bim_requirements",
@@ -360203,10 +360155,10 @@
     },
     {
       "name": "boq",
-      "ts_files": 311,
+      "ts_files": 322,
       "css_files": 0,
-      "test_files": 152,
-      "total_files": 311
+      "test_files": 156,
+      "total_files": 322
     },
     {
       "name": "buyer-portal",
@@ -360714,10 +360666,10 @@
     },
     {
       "name": "fieldreports",
-      "ts_files": 11,
+      "ts_files": 15,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 11
+      "test_files": 3,
+      "total_files": 15
     },
     {
       "name": "file-approvals",
@@ -364128,14 +364080,14 @@
   "statistics": {
     "backend_modules": 271,
     "modules_with_manifests": 271,
-    "total_models": 1027,
-    "total_columns": 12078,
+    "total_models": 1025,
+    "total_columns": 12065,
     "total_relationships": 266,
-    "total_routes": 5820,
-    "total_schemas": 5486,
-    "total_python_files": 4248,
+    "total_routes": 5822,
+    "total_schemas": 5487,
+    "total_python_files": 4250,
     "frontend_features": 261,
-    "frontend_ts_files": 4715,
+    "frontend_ts_files": 4740,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

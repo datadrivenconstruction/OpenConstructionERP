@@ -59,6 +59,7 @@ import { buildLinkFromModelUrl, buildQuantityRulesUrl } from '@/features/bim/qua
 import { AIChatPanel } from './AIChatPanel';
 import { importFidelityNotice, importLanded, importToastText, type ImportToastResult } from './importToastText';
 import { editorErrorText } from './editorErrorText';
+import { exportImagePref, imageExportParams } from './ExportImageOptions';
 import { BOQRenameTitle } from './BOQRenameTitle';
 import { TemplateFromBoqDialog } from './TemplateFromBoqDialog';
 import { carriesPriceList, saveImportedPriceList } from './saveImportedPriceList';
@@ -3497,6 +3498,7 @@ export function BOQEditorPage() {
         params.set('measurement_system', measurementSystem);
         params.set('include_resources', 'true');
       }
+      for (const [k, v] of Object.entries(imageExportParams(format, exportImagePref.read()))) params.set(k, v);
       const query = params.toString();
       let r: Response;
       try {
@@ -6036,6 +6038,7 @@ export function BOQEditorPage() {
           onOpenDrawingRef={openDrawingRef}
           onCompareDrawingRef={compareDrawingRef}
           onOpenDrawingRefs={setDrawingPositionId}
+          onPositionImageChanged={invalidateAll}
           boqVariables={boqVariables}
           bimModelId={bimModelId}
           onHighlightBIMElements={handleHighlightBIMElements}

@@ -2421,6 +2421,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "La clé API de l'IA est invalide ou expirée. Ouvrez Paramètres > IA et mettez la clé à jour.",
       "model_outdated": "Le nom du modèle d'IA est obsolète ou indisponible. Ouvrez Paramètres > IA et indiquez un nom de modèle valide.",
       "not_configured": "IA non configurée. Veuillez ajouter votre clé API dans les Paramètres."
     }

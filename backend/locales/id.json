@@ -2569,6 +2569,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "Kunci API AI tidak valid atau kedaluwarsa. Buka Pengaturan > AI dan perbarui kunci API Anda.",
       "model_outdated": "Nama model AI sudah usang atau tidak tersedia. Buka Pengaturan > AI dan atur nama model yang valid saat ini untuk penyedia Anda.",
       "not_configured": "AI belum dikonfigurasi. Silakan atur penyedia AI di Pengaturan."
     }

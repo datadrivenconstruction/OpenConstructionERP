@@ -102,6 +102,12 @@ import { ManageTemplatesModal } from './ManageTemplatesModal';
 import { SiteLogEditor } from './SiteLogEditor';
 import { SignaturePad } from './SignaturePad';
 import { fieldreportsGuide } from './fieldreportsGuide';
+import { ScheduleProgressPicker } from './ScheduleProgressPicker';
+import {
+  readScheduleProgress,
+  writeScheduleProgress,
+  type ScheduleProgressRow,
+} from './scheduleProgress';
 import { InsightsPanel, InsightsToggleButton, useModuleInsights } from '@/features/insights';
 import { buildFieldReportsInsights } from './fieldReportsInsights';
 import { fmtFixed, fmtList, getIntlLocale } from '@/shared/lib/formatters';
@@ -1318,6 +1324,8 @@ export interface FieldReportFormState {
   signatureData: string | null;
   templateId: string;
   templateValues: TemplateFieldValues;
+  /** Rows of `metadata.schedule_progress`, applied to the schedule on submit. */
+  scheduleProgress: ScheduleProgressRow[];
 }
 
 /**
@@ -1361,6 +1369,7 @@ export function fieldReportFormState(
     signatureData: report?.signature_data ?? null,
     templateId: typeof meta.template_id === 'string' ? meta.template_id : '',
     templateValues: (meta.template_fields as TemplateFieldValues) ?? {},
+    scheduleProgress: readScheduleProgress(meta),
   };
 }
 
@@ -1412,7 +1421,8 @@ export function buildFieldReportPatch(
   if (!sameContent(form.workforce, base.workforce)) patch.workforce = full.workforce;
   if (
     form.templateId !== base.templateId ||
-    !sameContent(form.templateValues, base.templateValues)
+    !sameContent(form.templateValues, base.templateValues) ||
+    !sameContent(form.scheduleProgress, base.scheduleProgress)
   ) {
     patch.metadata = full.metadata;
   }
@@ -1512,6 +1522,9 @@ function ReportModal({
     useState<FieldReportTemplate | null>(null);
   const [templateValues, setTemplateValues] = useState<TemplateFieldValues>(
     seed.templateValues,
+  );
+  const [scheduleProgress, setScheduleProgress] = useState<ScheduleProgressRow[]>(
+    seed.scheduleProgress,
   );
 
   const handleTemplateChange = useCallback(
@@ -1680,13 +1693,17 @@ function ReportModal({
         .filter((line) => line !== '');
     // Preserve any pre-existing metadata keys; only (re)write the
     // template binding so nothing else (e.g. imported flags) is lost.
-    const baseMeta = { ...reportMeta } as Record<string, unknown>;
+    let baseMeta = { ...reportMeta } as Record<string, unknown>;
     if (templateId) {
       baseMeta.template_id = templateId;
       baseMeta.template_fields = templateValues;
     } else {
       delete baseMeta.template_id;
       delete baseMeta.template_fields;
+    }
+    // Only a draft carries editable progress rows; once submitted they were applied.
+    if (!effectiveReport || effectiveReport.status === 'draft') {
+      baseMeta = writeScheduleProgress(baseMeta, scheduleProgress);
     }
     const payload = {
       report_date: reportDate,
@@ -1741,6 +1758,7 @@ function ReportModal({
             signatureData,
             templateId,
             templateValues,
+            scheduleProgress,
           },
           fieldReportFormState(effectiveReport, prefillDate),
           payload,
@@ -1776,6 +1794,7 @@ function ReportModal({
     reportMeta,
     templateId,
     templateValues,
+    scheduleProgress,
     selectedTemplate,
     addToast,
     t,
@@ -1953,6 +1972,18 @@ function ReportModal({
           onChange={handleTemplateValueChange}
         />
       )}
+
+      <WideModalSection
+        title={t('fieldreports.schedule_progress', { defaultValue: 'Schedule progress' })}
+        columns={1}
+      >
+        <ScheduleProgressPicker
+          projectId={projectId}
+          rows={scheduleProgress}
+          onChange={setScheduleProgress}
+          readOnly={!!effectiveReport && effectiveReport.status !== 'draft'}
+        />
+      </WideModalSection>
 
       {effectiveReport ? (
         // A report (existing or just-created draft) exists, so its id can

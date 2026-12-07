@@ -7,6 +7,7 @@
 import { API_BASE, ApiError, apiGet, apiPost, apiPut, apiDelete, fetchWithAuth } from '@/shared/lib/api';
 import { LINK_VERSION } from './api';
 import type { RevisionView } from './data/revisions';
+import type { AiReply } from './bridge/protocol';
 
 const HEADERS = { 'X-DDC-Link': LINK_VERSION };
 const P = (id: string) => `/v1/design/projects/${id}`;
@@ -24,7 +25,11 @@ export interface DraftView {
 }
 
 export interface DesignRights { edit: 'members' | 'managers'; can_edit: boolean; can_accept: boolean }
-export interface AiChoice { same_as_erp: boolean; preferred_model: string | null; model: string | null }
+export interface AiChoice {
+  same_as_erp: boolean; preferred_model: string | null; model: string | null;
+  /** Name of the model the editor's chat runs on; null when no AI is set up. */
+  model_in_use?: string | null;
+}
 
 async function failure(r: Response): Promise<ApiError> {
   let body: unknown = null;
@@ -67,6 +72,10 @@ export const putRights = (projectId: string, edit: DesignRights['edit']) =>
   apiPut<{ edit: DesignRights['edit'] }>(`${P(projectId)}/design-rights`, { edit }, { headers: HEADERS });
 
 export const fetchAiChoice = () => apiGet<AiChoice>('/v1/design/ai-choice', { headers: HEADERS });
+/** One editor AI envelope (op chat or models) answered with the person's ERP AI settings. */
+export const designAiChat = (projectId: string, request: Record<string, unknown>) =>
+  apiPost<AiReply>(`${P(projectId)}/ai/chat`, request, { headers: HEADERS });
+
 export const putAiChoice = (c: { preferred_model: string | null; model: string | null }) =>
   apiPut<AiChoice>('/v1/design/ai-choice', c, { headers: HEADERS });
 

@@ -2584,6 +2584,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "The AI API key is invalid or expired. Open Settings > AI and update your API key.",
       "model_outdated": "The AI model name is outdated or unavailable. Open Settings > AI and set a currently valid model name for your provider.",
       "not_configured": "AI is not configured. Please set up an AI provider in Settings."
     }
