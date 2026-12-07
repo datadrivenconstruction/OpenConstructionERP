@@ -285,11 +285,7 @@ def _error_from_status(exc: httpx.HTTPStatusError, provider: str, model: str, se
     detail = mask_secret(_http_error_detail(exc.response), secret)[:300]
     low = detail.lower()
     if code in (401, 403):
-        from app.core.i18n import t
-
-        # The provider's own wording stays in the server log; the person reads the ERP's localized text.
-        logger.info("design ai chat: %s refused the saved key (HTTP %s): %s", provider, code, detail)
-        return ChatError("auth", t("ai.advisor.key_invalid"))
+        return ChatError("auth", f"{provider} refused the key saved in the ERP AI settings: {detail}")
     if code == 429:
         try:
             retry = int(float(exc.response.headers.get("retry-after", "")))
@@ -453,6 +449,10 @@ async def ai_chat(
         reply, used = await call_provider(provider, api_key, model, envelope)
         usage = reply["usage"]
     except ChatError as exc:
+        if exc.kind == "auth":
+            # The provider's wording (key masked) stays in the log; the person reads their own language.
+            logger.info("design ai chat: provider refused the saved key: %s", mask_secret(str(exc), api_key)[:300])
+            exc = ChatError(exc.kind, _say("key_refused"))
         if exc.kind == "rate_limited":
             # The provider's quota (the server key's, for most people): say what to do, in their language.
             exc = ChatError(exc.kind, _say("provider_limit"), **exc.extra)

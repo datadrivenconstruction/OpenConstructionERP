@@ -3160,6 +3160,7 @@
   "design_ai_chat": {
     "not_configured": "L'assistente IA non è disponibile: su questo server ERP non è configurata alcuna chiave IA. Chiedi all'amministratore dell'ERP di aggiungerne una, oppure aggiungi la tua chiave in Impostazioni > IA.",
     "rate_limited": "Hai inviato troppe richieste IA in poco tempo. Attendi circa un minuto e riprova.",
-    "provider_limit": "Il servizio IA ha raggiunto per ora il suo limite di utilizzo. Riprova tra qualche minuto; se continua a succedere, avvisa l'amministratore dell'ERP."
+    "provider_limit": "Il servizio IA ha raggiunto per ora il suo limite di utilizzo. Riprova tra qualche minuto; se continua a succedere, avvisa l'amministratore dell'ERP.",
+    "key_refused": "Il fornitore di IA ha rifiutato la chiave API salvata nelle impostazioni. Apri Impostazioni > IA e controlla la chiave."
   }
 }

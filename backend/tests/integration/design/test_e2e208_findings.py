@@ -50,7 +50,7 @@ async def test_brief_extract_with_a_refused_key_is_a_localized_400_not_a_500(cli
 
 
 async def test_chat_key_refusal_message_follows_the_locale(client, refused):
-    from app.core.i18n import t
+    from app.core.validation.messages import translate
 
     uid, h = await make_user(client)
     pid = await make_project(uid)
@@ -58,9 +58,10 @@ async def test_chat_key_refusal_message_follows_the_locale(client, refused):
     r = await client.post(f"{BASE}/projects/{pid}/ai/chat", headers={**h, **DE}, json=ENVELOPE)
     err = r.json()["error"]
     assert err["kind"] == "auth"
-    assert err["message"] == t("ai.advisor.key_invalid", "de")
+    assert err["message"] == translate("design_ai_chat.key_refused", locale="de")
+    assert err["message"] != translate("design_ai_chat.key_refused", locale="en")
     r = await client.post(f"{BASE}/projects/{pid}/ai/chat", headers=h, json=ENVELOPE)
-    assert r.json()["error"]["message"] == t("ai.advisor.key_invalid", "en")
+    assert r.json()["error"]["message"] == translate("design_ai_chat.key_refused", locale="en")
 
 
 async def test_estimate_lines_from_rules_carry_the_link_to_the_model(client):
