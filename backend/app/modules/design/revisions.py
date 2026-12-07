@@ -50,6 +50,12 @@ def element_properties(row: dict[str, Any]) -> dict[str, Any]:
     for col in ("ifc_class", "type_key", "space", "material", "phase"):
         if row.get(col) is not None:
             out[col] = row[col]
+    for col in ("layers", "classification"):
+        if row.get(col):
+            try:
+                out[col] = json.loads(row[col])
+            except ValueError:
+                pass
     for k, v in _props(row).items():
         out.setdefault(str(k), v)
     return out
@@ -85,6 +91,22 @@ async def chain_tip(session, project_id: uuid.UUID) -> DesignRevision | None:
             select(DesignRevision)
             .where(DesignRevision.project_id == project_id, DesignRevision.status.in_(("shared", "published")))
             .order_by(DesignRevision.number.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
+async def bound_project_uid(session, project_id: uuid.UUID) -> str | None:
+    """The editor project number of the project's first stored revision that carries one (rejected ones aside)."""
+    return (
+        await session.execute(
+            select(DesignRevision.project_uid)
+            .where(
+                DesignRevision.project_id == project_id,
+                DesignRevision.project_uid.is_not(None),
+                DesignRevision.status.not_in(("rejected", "uploading")),
+            )
+            .order_by(DesignRevision.number)
             .limit(1)
         )
     ).scalar_one_or_none()

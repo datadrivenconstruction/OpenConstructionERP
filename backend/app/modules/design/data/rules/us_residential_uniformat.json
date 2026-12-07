@@ -1,0 +1,63 @@
+{
+  "schema": "ddc-rules/1",
+  "country": "US",
+  "use": "residential_multi",
+  "classification": "uniformat",
+  "notes": "Same coverage as the DE starter set, classified by UniFormat II elements (cost_group) with the matching MasterFormat section under classifications.masterformat. Selectors read the contract columns of a revision (ifc_class, type_key, element_key, material, storey, quantities); the type_key prefixes follow the editor type library and are data, edit them per project. Quantities stay metric as the model states them. Model rules ship without unit rates: a position stays unpriced (flag unpriced) until a cost item from the loaded US cost database or a sourced rate is assigned. No open published US benchmark is shipped, so every derived rule has a null rate and says why (rate_missing), never a guess. cost_query is the search text for Cost Match against the cost database of the project region; no match leaves the position unpriced and flagged cost_no_match.",
+  "aggregates": {
+    "living_area_m2": {
+      "label": "Dwelling floor area",
+      "select": {"ifc_class": ["IfcSpace"], "key_matches": "/u[^/]+/"},
+      "field": "area_m2",
+      "aggregation": "sum",
+      "assumption": "Dwelling spaces = IfcSpace elements whose key has a unit segment (u<id>). Model floor area of those spaces, without any ANSI Z765 measurement adjustments."
+    },
+    "concrete_volume_m3": {
+      "label": "Reinforced concrete volume",
+      "select": {"ifc_class": ["IfcSlab", "IfcWall", "IfcFooting", "IfcColumn", "IfcBeam"], "material_contains": ["Reinforced concrete", "Stahlbeton"]},
+      "field": "volume_m3",
+      "aggregation": "sum",
+      "assumption": "Elements whose material name contains 'Reinforced concrete' (or 'Stahlbeton' from the editor library)."
+    },
+    "wall_area_m2": {
+      "label": "Wall area (net)",
+      "select": {"ifc_class": ["IfcWall"]},
+      "field": "area_m2",
+      "aggregation": "sum",
+      "assumption": "Net wall area of all walls."
+    }
+  },
+  "rules": [
+    {"id": "foundation", "kind": "model", "cost_group": "A1010", "classifications": {"masterformat": "03 30 00"}, "label": "Foundations", "cost_query": {"en": "concrete footing foundation"}, "unit": "m3",
+     "select": {"any_of": [{"ifc_class": ["IfcFooting", "IfcPile"]}, {"ifc_class": ["IfcSlab"], "type_key_prefix": ["slab/foundation"]}]}, "quantity": {"field": "volume_m3", "aggregation": "sum"}},
+    {"id": "wall_ext", "kind": "model", "cost_group": "B2010", "classifications": {"masterformat": "04 20 00"}, "label": "Exterior walls", "cost_query": {"en": "exterior wall masonry"}, "unit": "m2",
+     "select": {"ifc_class": ["IfcWall"], "type_key_prefix": ["wall/ext", "wall/gen-exterior"]}, "quantity": {"field": "area_m2", "aggregation": "sum"}},
+    {"id": "window", "kind": "model", "cost_group": "B2020", "classifications": {"masterformat": "08 50 00"}, "label": "Exterior windows", "cost_query": {"en": "window"}, "unit": "m2",
+     "select": {"ifc_class": ["IfcWindow"]}, "quantity": {"field": "area_m2", "aggregation": "sum"}},
+    {"id": "wall_int", "kind": "model", "cost_group": "C1010", "classifications": {"masterformat": "09 21 00"}, "label": "Partitions", "cost_query": {"en": "interior partition wall"}, "unit": "m2",
+     "select": {"ifc_class": ["IfcWall"], "type_key_not_prefix": ["wall/ext", "wall/gen-exterior"]}, "quantity": {"field": "area_m2", "aggregation": "sum"}},
+    {"id": "door", "kind": "model", "cost_group": "C1020", "classifications": {"masterformat": "08 10 00"}, "label": "Interior doors", "cost_query": {"en": "interior door"}, "unit": "pcs",
+     "select": {"ifc_class": ["IfcDoor"]}, "quantity": {"field": "count", "aggregation": "sum"}},
+    {"id": "slab", "kind": "model", "cost_group": "B1010", "classifications": {"masterformat": "03 30 00"}, "label": "Floor construction", "cost_query": {"en": "concrete floor slab"}, "unit": "m2",
+     "select": {"ifc_class": ["IfcSlab"], "type_key_not_prefix": ["slab/foundation", "slab/roof"]}, "quantity": {"field": "area_m2", "aggregation": "sum"}},
+    {"id": "stair", "kind": "model", "cost_group": "C2010", "classifications": {"masterformat": "03 30 00"}, "label": "Stair construction", "cost_query": {"en": "stair"}, "unit": "pcs",
+     "select": {"ifc_class": ["IfcStair", "IfcStairFlight"]}, "quantity": {"field": "count", "aggregation": "sum"}},
+    {"id": "roof", "kind": "model", "cost_group": "B3010", "classifications": {"masterformat": "07 30 00"}, "label": "Roof coverings", "cost_query": {"en": "roofing"}, "unit": "m2",
+     "select": {"ifc_class": ["IfcRoof"]}, "quantity": {"field": "area_m2", "aggregation": "sum"}},
+
+    {"id": "reinforcement", "kind": "derived", "cost_group": "B1010", "classifications": {"masterformat": "03 20 00"}, "label": "Concrete reinforcing", "cost_query": {"en": "reinforcing steel rebar"}, "unit": "kg",
+     "formula": "concrete_volume_m3 * reinforcement_kg_per_m3",
+     "inputs": {"reinforcement_kg_per_m3": {"value": null, "unit": "kg/m3", "source": null}},
+     "rate": null, "missing": "No open published reinforcement ratio found."},
+    {"id": "finishes", "kind": "derived", "cost_group": "C3010", "classifications": {"masterformat": "09 90 00"}, "label": "Wall finishes (both sides)", "cost_query": {"en": "interior wall painting"}, "unit": "m2",
+     "formula": "wall_area_m2 * 2", "rate": null, "missing": "No open published finish unit rate found."},
+    {"id": "services", "kind": "derived", "cost_group": "D", "classifications": {"masterformat": "23 00 00"}, "label": "Services (per m2 dwelling area)", "cost_query": {"en": "HVAC plumbing electrical"}, "unit": "m2",
+     "formula": "living_area_m2", "rate": null, "missing": "No open published US unit rate for building services per floor area found."},
+    {"id": "site_prep", "kind": "derived", "cost_group": "G10", "classifications": {"masterformat": "31 10 00"}, "label": "Site preparation (per m2 dwelling area)", "unit": "m2",
+     "formula": "living_area_m2", "rate": null, "missing": "No open published US benchmark for site preparation found."},
+    {"id": "site_works", "kind": "derived", "cost_group": "G20", "classifications": {"masterformat": "32 00 00"}, "label": "Site improvements (per m2 dwelling area)", "unit": "m2",
+     "formula": "living_area_m2", "rate": null, "missing": "No open published US benchmark for site improvements found."},
+    {"id": "ancillary", "kind": "derived", "cost_group": "Z10", "classifications": {"masterformat": "01 00 00"}, "label": "General requirements and fees (per m2 dwelling area)", "unit": "m2",
+     "formula": "living_area_m2", "rate": null, "missing": "No open published US benchmark for soft costs found."}
+  ]
+}

@@ -435,7 +435,8 @@ async def test_api_install_then_serve_precompressed(client, server, api_settings
     w = await client.get(f"{BASE}/web-editor/files/0.10.0/ddc_web_editor_bg.wasm", headers={"Accept-Encoding": "br"})
     assert w.status_code == 200
     assert w.headers["content-encoding"] == "br" and w.headers["content-type"] == "application/wasm"
-    assert w.headers["vary"] == "Accept-Encoding" and "immutable" in w.headers["cache-control"]
+    assert "Accept-Encoding" in [t.strip() for t in w.headers["vary"].split(",")]  # CORS adds Origin
+    assert "immutable" in w.headers["cache-control"]
     js = await client.get(f"{BASE}/web-editor/files/0.10.0/ddc-editor.js", headers={"Accept-Encoding": "identity"})
     assert js.content == ENTRY_JS and "content-encoding" not in js.headers
     assert (await client.get(f"{BASE}/web-editor/files/0.10.0/../current.json")).status_code == 404
