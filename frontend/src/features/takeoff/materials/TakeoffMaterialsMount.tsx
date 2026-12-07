@@ -8,6 +8,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/shared/ui/Button';
 import { Layers, PackageCheck } from 'lucide-react';
 import { WideModal } from '@/shared/ui/WideModal';
 import { MaterialsPanel } from './MaterialsPanel';
@@ -57,14 +58,14 @@ export function TakeoffMaterialsMount({
       <p className="oe-overline">{t('takeoff_materials.section', { defaultValue: 'Materials and sheets' })}</p>
       <div className="flex flex-wrap gap-1.5">
         {base && (
-          <button type="button" onClick={() => setOpen('order')} className="oe-btn oe-btn-secondary oe-btn-sm inline-flex items-center gap-1.5" data-testid="open-materials">
+          <Button variant="secondary" size="sm" type="button" onClick={() => setOpen('order')} data-testid="open-materials">
             <PackageCheck size={14} aria-hidden /> {t('takeoff_materials.open', { defaultValue: 'Order quantities' })}
-          </button>
+          </Button>
         )}
         {canStitch && (
-          <button type="button" onClick={() => setOpen('stitch')} className="oe-btn oe-btn-secondary oe-btn-sm inline-flex items-center gap-1.5" data-testid="open-stitch">
+          <Button variant="secondary" size="sm" type="button" onClick={() => setOpen('stitch')} data-testid="open-stitch">
             <Layers size={14} aria-hidden /> {t('takeoff_materials.stitch_open', { defaultValue: 'Join sheets' })}
-          </button>
+          </Button>
         )}
       </div>
       {open === 'order' && base && (

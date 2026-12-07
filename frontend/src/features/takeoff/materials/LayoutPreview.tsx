@@ -38,7 +38,7 @@ export function LayoutPreview({ kind, plan, label }: Plan & { label: string }) {
       viewBox={vb}
       role="img"
       aria-label={label}
-      className="h-full w-full max-h-[70vh] rounded-lg border border-border bg-surface-secondary/40"
+      className="h-auto w-full max-h-[70vh] rounded-lg border border-border bg-surface-secondary/40"
       data-testid="layout-preview"
     >
       <defs>

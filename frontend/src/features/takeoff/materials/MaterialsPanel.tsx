@@ -10,6 +10,7 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/shared/ui/Button';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Check, FileSpreadsheet } from 'lucide-react';
 import { boqApi } from '@/features/boq/api';
@@ -157,13 +158,13 @@ export function MaterialsPanel({ region, base, projectId }: { region: Region | n
           </div>
         )}
 
-        <button disabled={!ready || run.isPending} onClick={() => run.mutate()} className="oe-btn oe-btn-primary w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue disabled:opacity-50" data-testid="materials-run">
+        <Button variant="primary" className="w-full" disabled={!ready || run.isPending} onClick={() => run.mutate()} data-testid="materials-run">
           {run.isPending
             ? t('takeoff_materials.optimising', { defaultValue: 'Working it out' })
             : mode === 'supporting'
               ? t('takeoff_materials.calculate', { defaultValue: 'Calculate order' })
               : t('takeoff_materials.optimise', { defaultValue: 'Optimise layout' })}
-        </button>
+        </Button>
         {needsRegion && !region && (
           <p className="text-sm text-content-tertiary" data-testid="materials-empty">
             {t('takeoff_materials.need_region', { defaultValue: 'This needs an area measurement on a sheet with a calibrated scale.' })}
@@ -202,7 +203,7 @@ function BillBar({ payload, projectId, measured }: { payload: AssemblyPayload; p
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface-secondary/40 p-3" data-testid="bill-bar">
       <FileSpreadsheet size={16} className="text-content-tertiary" aria-hidden />
-      <div className="min-w-0 flex-1 text-sm text-content-secondary">
+      <div className="min-w-[12rem] flex-1 basis-full text-sm text-content-secondary sm:basis-0">
         {t('takeoff_materials.to_bill', { defaultValue: 'Add to bill as an assembly. Quantities stay formulas you can edit there.' })}
       </div>
       {!projectId || (boqs.isSuccess && !boqs.data?.length) ? (
@@ -218,7 +219,7 @@ function BillBar({ payload, projectId, measured }: { payload: AssemblyPayload; p
               </option>
             ))}
           </select>
-          <button disabled={!target || add.isPending || add.isSuccess} onClick={() => add.mutate()} className="oe-btn oe-btn-primary oe-btn-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue disabled:opacity-60" data-testid="bill-add">
+          <Button variant="primary" size="sm" disabled={!target || add.isPending || add.isSuccess} onClick={() => add.mutate()} data-testid="bill-add">
             {add.isSuccess ? (
               <span className="inline-flex items-center gap-1">
                 <Check size={14} aria-hidden /> {t('takeoff_materials.added', { defaultValue: 'Added' })}
@@ -226,7 +227,7 @@ function BillBar({ payload, projectId, measured }: { payload: AssemblyPayload; p
             ) : (
               t('takeoff_materials.add_to_bill', { defaultValue: 'Add to bill' })
             )}
-          </button>
+          </Button>
         </>
       )}
       {err && (

@@ -10,6 +10,7 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/shared/ui/Button';
 import { useMutation } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
 import { SeamPreview } from './SeamPreview';
@@ -71,6 +72,7 @@ export function StitchPanel({ sheets, projectId }: { sheets: StitchSheetSource[]
     },
   });
   const data = run.data;
+  const labels = useMemo(() => Object.fromEntries(sheets.map((s) => [s.id, s.label])), [sheets]);
   const err = run.error as { message?: string } | null;
 
   return (
@@ -125,9 +127,9 @@ export function StitchPanel({ sheets, projectId }: { sheets: StitchSheetSource[]
           );
         })}
 
-        <button disabled={picked.length < 2 || run.isPending} onClick={() => run.mutate(undefined)} className="oe-btn oe-btn-primary w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue disabled:opacity-50" data-testid="stitch-run">
+        <Button variant="primary" className="w-full" disabled={picked.length < 2 || run.isPending} onClick={() => run.mutate(undefined)} data-testid="stitch-run">
           {run.isPending ? t('takeoff_materials.stitching', { defaultValue: 'Reading seams' }) : t('takeoff_materials.stitch_run', { defaultValue: 'Join and check seams' })}
-        </button>
+        </Button>
         {picked.length < 2 && sheets.length > 0 && <p className="text-sm text-content-tertiary">{t('takeoff_materials.stitch_need_two', { defaultValue: 'Pick at least two sheets.' })}</p>}
         {err && (
           <p role="alert" className="text-sm text-semantic-error" data-testid="stitch-error">
@@ -143,7 +145,7 @@ export function StitchPanel({ sheets, projectId }: { sheets: StitchSheetSource[]
             {t('takeoff_materials.stitch_idle', { defaultValue: 'Each seam is checked here.' })}
           </div>
         )}
-        {!run.isPending && data && <StitchResultView result={data.res} sheets={data.sheets} onManual={(index, metres) => run.mutate({ index, metres })} />}
+        {!run.isPending && data && <StitchResultView result={data.res} sheets={data.sheets} labels={labels} onManual={(index, metres) => run.mutate({ index, metres })} />}
       </div>
     </section>
   );
@@ -165,7 +167,7 @@ function SideSelect({ label, value, onChange }: { label: string; value: Side; on
   );
 }
 
-function StitchResultView({ result, sheets, onManual }: { result: StitchResult; sheets: StitchSheetIn[]; onManual: (index: number, metres: number) => void }) {
+function StitchResultView({ result, sheets, labels, onManual }: { result: StitchResult; sheets: StitchSheetIn[]; labels: Record<string, string>; onManual: (index: number, metres: number) => void }) {
   const { t } = useTranslation();
   const allOk = result.verified;
   return (
@@ -178,17 +180,17 @@ function StitchResultView({ result, sheets, onManual }: { result: StitchResult; 
       </div>
       {result.unplaced.length > 0 && (
         <p className="text-sm text-semantic-warning" data-testid="stitch-unplaced">
-          {t('takeoff_materials.unplaced', { defaultValue: 'Not joined: {{ids}}', ids: result.unplaced.join(', ') })}
+          {t('takeoff_materials.unplaced', { defaultValue: 'Not joined: {{ids}}', ids: result.unplaced.map((u) => labels[u] ?? u).join(', ') })}
         </p>
       )}
       {result.checks.map((c, i) => (
-        <SeamCard key={`${c.a}-${c.b}`} check={c} index={i} result={result} sheets={sheets} onManual={onManual} />
+        <SeamCard key={`${c.a}-${c.b}`} check={c} index={i} result={result} sheets={sheets} labels={labels} onManual={onManual} />
       ))}
     </>
   );
 }
 
-function SeamCard({ check, index, result, sheets, onManual }: { check: SeamCheck; index: number; result: StitchResult; sheets: StitchSheetIn[]; onManual: (i: number, m: number) => void }) {
+function SeamCard({ check, index, result, sheets, labels, onManual }: { check: SeamCheck; index: number; result: StitchResult; sheets: StitchSheetIn[]; labels: Record<string, string>; onManual: (i: number, m: number) => void }) {
   const { t } = useTranslation();
   const [shift, setShift] = useState('0');
   const st = STATUS[check.status];
@@ -201,7 +203,7 @@ function SeamCard({ check, index, result, sheets, onManual }: { check: SeamCheck
           <st.Icon size={14} aria-hidden /> {label}
         </span>
         <span className="text-sm font-medium text-content-primary">
-          {check.a} → {check.b}
+          {labels[check.a] ?? check.a} → {labels[check.b] ?? check.b}
         </span>
         {check.placed_by !== 'geometry' && (
           <span className="text-2xs text-content-tertiary">
@@ -212,7 +214,7 @@ function SeamCard({ check, index, result, sheets, onManual }: { check: SeamCheck
       <p className="text-sm text-content-secondary" data-testid="seam-message">
         {t(`takeoff_materials.reason_${check.reason}`, { defaultValue: check.message })}
       </p>
-      <SeamPreview sheets={sheets} poses={result.poses} check={check} label={`${check.a} → ${check.b}`} />
+      <SeamPreview sheets={sheets} poses={result.poses} check={check} label={`${labels[check.a] ?? check.a} → ${labels[check.b] ?? check.b}`} />
       <dl className="flex flex-wrap gap-x-6 gap-y-1 text-2xs text-content-tertiary tabular-nums">
         <div>
           <dt className="inline">{t('takeoff_materials.matches', { defaultValue: 'Matches' })}: </dt>
@@ -233,9 +235,9 @@ function SeamCard({ check, index, result, sheets, onManual }: { check: SeamCheck
             <span className="mb-0.5 block text-2xs text-content-tertiary">{t('takeoff_materials.manual_shift', { defaultValue: 'Shift along the seam (m)' })}</span>
             <input inputMode="decimal" value={shift} onChange={(e) => setShift(e.target.value)} className="oe-input oe-input-sm w-28 text-right tabular-nums" />
           </label>
-          <button disabled={!shiftOk} onClick={() => onManual(index, Number(shift))} className="oe-btn oe-btn-secondary oe-btn-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue disabled:opacity-50" data-testid="seam-manual-run">
+          <Button variant="secondary" size="sm" disabled={!shiftOk} onClick={() => onManual(index, Number(shift))} data-testid="seam-manual-run">
             {t('takeoff_materials.manual_check', { defaultValue: 'Place and check' })}
-          </button>
+          </Button>
         </div>
       )}
     </article>
