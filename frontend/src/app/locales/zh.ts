@@ -11311,6 +11311,7 @@ const resource = {
     "legal_entities.col_projects": "项目",
     "legal_entities.col_status": "状态",
     "legal_entities.saved": "公司已保存",
+    "legal_entities.fill_required": "请填写：{{fields}}",
     "legal_entities.display_name": "显示名称",
     "legal_entities.legal_name": "法定名称",
     "legal_entities.section_identity": "身份信息",

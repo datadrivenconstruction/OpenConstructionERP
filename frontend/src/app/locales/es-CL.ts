@@ -9819,6 +9819,7 @@ const resource = {
     "legal_entities.col_projects": "Proyectos",
     "legal_entities.col_status": "Estado",
     "legal_entities.saved": "Empresa guardada",
+    "legal_entities.fill_required": "Completa: {{fields}}",
     "legal_entities.display_name": "Nombre visible",
     "legal_entities.legal_name": "Razón social",
     "legal_entities.section_identity": "Identidad",

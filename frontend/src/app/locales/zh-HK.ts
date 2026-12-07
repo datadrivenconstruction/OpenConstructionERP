@@ -11544,6 +11544,7 @@ const resource = {
     "legal_entities.col_projects": "項目",
     "legal_entities.col_status": "狀態",
     "legal_entities.saved": "公司已儲存",
+    "legal_entities.fill_required": "請填寫：{{fields}}",
     "legal_entities.display_name": "顯示名稱",
     "legal_entities.legal_name": "法定名稱",
     "legal_entities.section_identity": "身份資訊",

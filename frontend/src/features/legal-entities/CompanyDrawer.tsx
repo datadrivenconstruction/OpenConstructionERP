@@ -62,6 +62,17 @@ interface Form {
 
 const ROLES: MemberRole[] = ['viewer', 'member', 'admin'];
 
+/** A company code from its name: letters, digits, dots, dashes and underscores, at most 32. */
+export function codeFromName(name: string): string {
+  return name
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9._-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 32);
+}
+
 function formOf(c: LegalEntity | null): Form {
   return {
     code: c?.code ?? '',
@@ -140,12 +151,35 @@ export function CompanyDrawer({ company, isFirst, canEdit, onClose }: Props) {
   };
   const fail = (e: unknown) => addToast({ type: 'error', title: getErrorMessage(e) });
 
+  // The server requires these; the currency sits under Advanced, so check before sending.
+  const codeOf = () => form.code.trim() || codeFromName(form.name.trim() || form.legal_name.trim());
+  const missing = (): string[] => {
+    const out: string[] = [];
+    if (!codeOf()) out.push(t('legal_entities.display_name', { defaultValue: 'Display name' }));
+    if (!/^[A-Z]{2}$/.test(country)) out.push(t('legal_entities.field_country', { defaultValue: 'Country' }));
+    if (!/^[A-Za-z]{3}$/.test(form.functional_currency.trim()))
+      out.push(t('legal_entities.field_currency', { defaultValue: 'Currency' }));
+    return out;
+  };
+  const save = () => {
+    const gaps = missing();
+    if (gaps.length) {
+      if (!/^[A-Za-z]{3}$/.test(form.functional_currency.trim())) setAdvanced(true);
+      addToast({
+        type: 'error',
+        title: t('legal_entities.fill_required', { defaultValue: 'Fill in: {{fields}}', fields: gaps.join(', ') }),
+      });
+      return;
+    }
+    saveM.mutate();
+  };
+
   const body = (): LegalEntityInput => {
     const tax_ids: TaxIdValue[] = Object.entries(form.tax_ids)
       .map(([scheme, value]) => ({ scheme, value: value.trim() }))
       .filter((r) => r.value);
     return {
-      code: form.code.trim(),
+      code: codeOf(),
       name: form.name.trim() || form.legal_name.trim(),
       legal_name: form.legal_name.trim() || null,
       country_code: country,
@@ -256,7 +290,7 @@ export function CompanyDrawer({ company, isFirst, canEdit, onClose }: Props) {
       busy={saveM.isPending}
       headerActions={
         canEdit ? (
-          <Button size="sm" onClick={() => saveM.mutate()} loading={saveM.isPending}>
+          <Button size="sm" onClick={save} loading={saveM.isPending} data-testid="company-drawer-save">
             {t('common.save', { defaultValue: 'Save' })}
           </Button>
         ) : undefined

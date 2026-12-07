@@ -11428,6 +11428,7 @@ const resource = {
     "legal_entities.col_projects": "Proyek",
     "legal_entities.col_status": "Status",
     "legal_entities.saved": "Perusahaan disimpan",
+    "legal_entities.fill_required": "Isi: {{fields}}",
     "legal_entities.display_name": "Nama tampilan",
     "legal_entities.legal_name": "Nama resmi",
     "legal_entities.section_identity": "Identitas",

@@ -48252,6 +48252,7 @@ const resource = {
     "legal_entities.col_projects": "Mga proyekto",
     "legal_entities.col_status": "Status",
     "legal_entities.saved": "Na-save ang kumpanya",
+    "legal_entities.fill_required": "Punan: {{fields}}",
     "legal_entities.display_name": "Pangalang ipinapakita",
     "legal_entities.legal_name": "Legal na pangalan",
     "legal_entities.section_identity": "Pagkakakilanlan",

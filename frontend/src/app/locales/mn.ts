@@ -14865,6 +14865,7 @@ const resource = {
     "legal_entities.col_projects": "Төслүүд",
     "legal_entities.col_status": "Төлөв",
     "legal_entities.saved": "Компани хадгалагдлаа",
+    "legal_entities.fill_required": "Бөглөнө үү: {{fields}}",
     "legal_entities.display_name": "Харагдах нэр",
     "legal_entities.legal_name": "Хуулийн нэр",
     "legal_entities.section_identity": "Таних мэдээлэл",

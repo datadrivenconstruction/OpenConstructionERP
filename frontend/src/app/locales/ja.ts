@@ -11274,6 +11274,7 @@ const resource = {
     "legal_entities.col_projects": "プロジェクト",
     "legal_entities.col_status": "状態",
     "legal_entities.saved": "会社を保存しました",
+    "legal_entities.fill_required": "入力してください: {{fields}}",
     "legal_entities.display_name": "表示名",
     "legal_entities.legal_name": "正式名称",
     "legal_entities.section_identity": "識別情報",

@@ -11682,6 +11682,7 @@ const resource = {
     "legal_entities.col_projects": "Proiecte",
     "legal_entities.col_status": "Stare",
     "legal_entities.saved": "Companie salvată",
+    "legal_entities.fill_required": "Completați: {{fields}}",
     "legal_entities.display_name": "Nume afișat",
     "legal_entities.legal_name": "Denumire legală",
     "legal_entities.section_identity": "Identitate",

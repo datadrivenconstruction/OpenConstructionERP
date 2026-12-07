@@ -11566,6 +11566,7 @@ const resource = {
     "legal_entities.col_projects": "Проекти",
     "legal_entities.col_status": "Статус",
     "legal_entities.saved": "Дружеството е запазено",
+    "legal_entities.fill_required": "Попълнете: {{fields}}",
     "legal_entities.display_name": "Показвано име",
     "legal_entities.legal_name": "Юридическо наименование",
     "legal_entities.section_identity": "Идентичност",

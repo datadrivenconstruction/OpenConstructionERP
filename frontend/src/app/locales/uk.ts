@@ -10778,6 +10778,7 @@ const resource = {
     "legal_entities.col_projects": "Проєкти",
     "legal_entities.col_status": "Статус",
     "legal_entities.saved": "Компанію збережено",
+    "legal_entities.fill_required": "Заповніть: {{fields}}",
     "legal_entities.display_name": "Відображувана назва",
     "legal_entities.legal_name": "Юридична назва",
     "legal_entities.section_identity": "Реквізити",

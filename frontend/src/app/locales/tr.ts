@@ -12313,6 +12313,7 @@ const resource = {
     "legal_entities.col_projects": "Projeler",
     "legal_entities.col_status": "Durum",
     "legal_entities.saved": "Şirket kaydedildi",
+    "legal_entities.fill_required": "Doldurun: {{fields}}",
     "legal_entities.display_name": "Görünen ad",
     "legal_entities.legal_name": "Ticari unvan",
     "legal_entities.section_identity": "Kimlik",

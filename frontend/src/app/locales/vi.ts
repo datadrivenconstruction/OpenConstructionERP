@@ -11428,6 +11428,7 @@ const resource = {
     "legal_entities.col_projects": "Dự án",
     "legal_entities.col_status": "Trạng thái",
     "legal_entities.saved": "Đã lưu công ty",
+    "legal_entities.fill_required": "Điền: {{fields}}",
     "legal_entities.display_name": "Tên hiển thị",
     "legal_entities.legal_name": "Tên pháp lý",
     "legal_entities.section_identity": "Định danh",

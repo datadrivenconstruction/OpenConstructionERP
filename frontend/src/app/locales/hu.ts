@@ -9931,6 +9931,7 @@ const resource = {
     "legal_entities.col_projects": "Projektek",
     "legal_entities.col_status": "Állapot",
     "legal_entities.saved": "Cég mentve",
+    "legal_entities.fill_required": "Töltse ki: {{fields}}",
     "legal_entities.display_name": "Megjelenített név",
     "legal_entities.legal_name": "Hivatalos cégnév",
     "legal_entities.section_identity": "Azonosítás",

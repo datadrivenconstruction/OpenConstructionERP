@@ -48365,6 +48365,7 @@ const resource = {
     "legal_entities.col_projects": "پروجیکٹس",
     "legal_entities.col_status": "حیثیت",
     "legal_entities.saved": "کمپنی محفوظ ہو گئی",
+    "legal_entities.fill_required": "پُر کریں: {{fields}}",
     "legal_entities.display_name": "ڈسپلے نام",
     "legal_entities.legal_name": "قانونی نام",
     "legal_entities.section_identity": "شناخت",

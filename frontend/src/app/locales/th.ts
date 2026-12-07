@@ -11522,6 +11522,7 @@ const resource = {
     "legal_entities.col_projects": "โครงการ",
     "legal_entities.col_status": "สถานะ",
     "legal_entities.saved": "บันทึกบริษัทแล้ว",
+    "legal_entities.fill_required": "กรอก: {{fields}}",
     "legal_entities.display_name": "ชื่อที่แสดง",
     "legal_entities.legal_name": "ชื่อตามกฎหมาย",
     "legal_entities.section_identity": "ข้อมูลประจำตัว",

@@ -24602,6 +24602,7 @@
         "federation_workspace_schemas.py",
         "file_storage.py",
         "glb_cache.py",
+        "ifc_geometry.py",
         "ifc_processor.py",
         "link_quantity.py",
         "manifest.py",
@@ -364236,7 +364237,7 @@
     "total_relationships": 266,
     "total_routes": 5822,
     "total_schemas": 5488,
-    "total_python_files": 4252,
+    "total_python_files": 4253,
     "frontend_features": 261,
     "frontend_ts_files": 4741,
     "frontend_backend_mapped": 232

@@ -14773,6 +14773,7 @@ const resource = {
     "legal_entities.col_projects": "Projektid",
     "legal_entities.col_status": "Olek",
     "legal_entities.saved": "Ettevõte salvestatud",
+    "legal_entities.fill_required": "Täitke: {{fields}}",
     "legal_entities.display_name": "Kuvatav nimi",
     "legal_entities.legal_name": "Juriidiline nimi",
     "legal_entities.section_identity": "Andmed",

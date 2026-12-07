@@ -10233,6 +10233,7 @@ const resource = {
     "legal_entities.col_projects": "Projecten",
     "legal_entities.col_status": "Status",
     "legal_entities.saved": "Bedrijf opgeslagen",
+    "legal_entities.fill_required": "Vul in: {{fields}}",
     "legal_entities.display_name": "Weergavenaam",
     "legal_entities.legal_name": "Statutaire naam",
     "legal_entities.section_identity": "Identiteit",
