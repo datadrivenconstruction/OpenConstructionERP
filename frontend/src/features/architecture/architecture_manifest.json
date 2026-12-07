@@ -360134,10 +360134,10 @@
     },
     {
       "name": "bim",
-      "ts_files": 155,
+      "ts_files": 162,
       "css_files": 0,
-      "test_files": 60,
-      "total_files": 156
+      "test_files": 64,
+      "total_files": 163
     },
     {
       "name": "bim_requirements",
@@ -360155,10 +360155,10 @@
     },
     {
       "name": "boq",
-      "ts_files": 318,
+      "ts_files": 322,
       "css_files": 0,
-      "test_files": 154,
-      "total_files": 318
+      "test_files": 156,
+      "total_files": 322
     },
     {
       "name": "buyer-portal",
@@ -364087,7 +364087,7 @@
     "total_schemas": 5487,
     "total_python_files": 4250,
     "frontend_features": 261,
-    "frontend_ts_files": 4725,
+    "frontend_ts_files": 4736,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

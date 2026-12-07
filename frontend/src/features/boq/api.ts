@@ -534,6 +534,8 @@ export interface UpdatePositionData {
   classification?: Record<string, string>;
   parent_id?: string | null;
   source?: string;
+  /** Rewrites the line's mirrored BIM element ids (the unlink action sends []). */
+  cad_element_ids?: string[];
   metadata?: Record<string, unknown>;
   sort_order?: number;
   /** Issue #127 — set/change the reusable code on an existing position. */

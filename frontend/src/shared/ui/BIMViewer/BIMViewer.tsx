@@ -54,6 +54,7 @@ import {
   RotateCcw,
   Move3d,
   LocateFixed,
+  BoxSelect,
 } from 'lucide-react';
 import { fetchBIMElementContext, fetchBIMElementProperties } from '@/features/bim/api';
 import { prettifyCategoryName } from '@/features/bim/bimCategoryTaxonomy';
@@ -100,6 +101,16 @@ import { isWithinBounds, modelPointFromGeo } from './geoLocate';
 import SimilarItemsPanel from '@/shared/ui/SimilarItemsPanel';
 import { Slider } from '@/shared/ui/Slider';
 import { useBIMViewerStore } from '@/stores/useBIMViewerStore';
+import { useIsRTL } from '@/shared/hooks/useIsRTL';
+import {
+  PANEL_KEY_STEP,
+  PANEL_MAX_WIDTH,
+  PANEL_MIN_WIDTH,
+  clampPanelWidth,
+  panelWidthAfterDrag,
+  readPanelWidth,
+  writePanelWidth,
+} from '@/features/bim/panelWidth';
 import { useBIMGeometryCache } from '@/stores/useBIMGeometryCache';
 import { useBIMMeasurementsStore } from '@/stores/useBIMMeasurementsStore';
 import { useToastStore } from '@/stores/useToastStore';
@@ -872,6 +883,58 @@ function BIMViewerInner({
   const hiddenCategories = useBIMViewerStore((s) => s.hiddenCategories);
   const resetHiddenCategories = useBIMViewerStore((s) => s.resetHiddenCategories);
   const measureActive = useBIMViewerStore((s) => s.measureActive);
+  const boxSelectActive = useBIMViewerStore((s) => s.boxSelectActive);
+  const setBoxSelectActive = useBIMViewerStore((s) => s.setBoxSelectActive);
+  const isRTL = useIsRTL();
+  const [panelWidth, setPanelWidth] = useState<number>(readPanelWidth);
+  const panelDragRef = useRef<{ x: number; width: number } | null>(null);
+  const onPanelGripDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    panelDragRef.current = { x: e.clientX, width: panelWidth };
+  };
+  const onPanelGripMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = panelDragRef.current;
+    if (!d) return;
+    setPanelWidth(panelWidthAfterDrag(d.width, e.clientX - d.x, isRTL, containerRef.current?.clientWidth));
+  };
+  const onPanelGripUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = panelDragRef.current;
+    if (!d) return;
+    panelDragRef.current = null;
+    const next = panelWidthAfterDrag(d.width, e.clientX - d.x, isRTL, containerRef.current?.clientWidth);
+    setPanelWidth(next);
+    writePanelWidth(next);
+  };
+  const onPanelGripKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const grow = isRTL ? 'ArrowRight' : 'ArrowLeft';
+    const shrink = isRTL ? 'ArrowLeft' : 'ArrowRight';
+    const delta = e.key === grow ? PANEL_KEY_STEP : e.key === shrink ? -PANEL_KEY_STEP : 0;
+    if (!delta) return;
+    e.preventDefault();
+    const next = clampPanelWidth(panelWidth + delta, containerRef.current?.clientWidth);
+    setPanelWidth(next);
+    writePanelWidth(next);
+  };
+  const panelGrip = (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      tabIndex={0}
+      aria-valuemin={PANEL_MIN_WIDTH}
+      aria-valuemax={PANEL_MAX_WIDTH}
+      aria-valuenow={panelWidth}
+      aria-label={t('bim.resize_properties_panel', { defaultValue: 'Resize properties panel' })}
+      title={t('bim.resize_properties_panel', { defaultValue: 'Resize properties panel' })}
+      data-testid="bim-panel-resize-grip"
+      onPointerDown={onPanelGripDown}
+      onPointerMove={onPanelGripMove}
+      onPointerUp={onPanelGripUp}
+      onPointerCancel={onPanelGripUp}
+      onKeyDown={onPanelGripKey}
+      className="absolute inset-y-0 start-0 w-1.5 -ms-0.5 cursor-col-resize touch-none rounded-s-lg hover:bg-oe-blue/30 focus:bg-oe-blue/40 focus:outline-none z-10"
+    />
+  );
   const setMeasureActive = useBIMViewerStore((s) => s.setMeasureActive);
   const measureKind = useBIMViewerStore((s) => s.measureKind);
   const setMeasureKind = useBIMViewerStore((s) => s.setMeasureKind);
@@ -1413,6 +1476,7 @@ function BIMViewerInner({
       },
     });
     selectionMgrRef.current = selectionMgr;
+    selectionMgr.setBoxSelectMode(useBIMViewerStore.getState().boxSelectActive);
 
     // Measure / Section box / Walk mode are authoring-adjacent tools with no
     // place in the view-only portal viewer - skip constructing them entirely
@@ -2301,6 +2365,11 @@ function BIMViewerInner({
     selectionMgrRef.current?.setSuspended(measureActive);
   }, [measureActive]);
 
+  // Box select: a plain left-drag draws the rectangle instead of orbiting.
+  useEffect(() => {
+    selectionMgrRef.current?.setBoxSelectMode(boxSelectActive);
+  }, [boxSelectActive]);
+
   // Sync measure kind (distance / area / angle) + vertex snapping from the
   // shared store. Changing the kind clears any half-traced measurement.
   useEffect(() => {
@@ -3174,6 +3243,10 @@ function BIMViewerInner({
           if (readOnly) break;
           e.preventDefault();
           setMeasureActive(!useBIMViewerStore.getState().measureActive);
+          break;
+        case 'x':
+          e.preventDefault();
+          setBoxSelectActive(!useBIMViewerStore.getState().boxSelectActive);
           break;
         case 's':
           // Toggle Tools tab on the right panel (RFC 19 §4.5).
@@ -4130,6 +4203,14 @@ function BIMViewerInner({
           <>
             <div className="w-px h-5 bg-border-light mx-1.5" />
             <ToolbarButton
+              icon={BoxSelect}
+              label={t('bim.box_select_toggle', { defaultValue: 'Box select (X)' })}
+              onClick={() => setBoxSelectActive(!boxSelectActive)}
+              active={boxSelectActive}
+              variant="group"
+              testId="bim-box-select-toggle"
+            />
+            <ToolbarButton
               icon={Ruler}
               label={t('bim.measure_toggle', { defaultValue: 'Measure distance (M)' })}
               onClick={() => setMeasureActive(!measureActive)}
@@ -4919,6 +5000,8 @@ function BIMViewerInner({
                 ['Click', t('bim.shortcut_desc_click', { defaultValue: 'Select element' })],
                 ['Ctrl+Click', t('bim.shortcut_desc_multi', { defaultValue: 'Multi-select (toggle)' })],
                 ['Shift+Click', t('bim.shortcut_desc_add', { defaultValue: 'Add to selection' })],
+                ['X', t('bim.shortcut_desc_box', { defaultValue: 'Toggle box select' })],
+                ['Shift+Drag', t('bim.shortcut_desc_box_drag', { defaultValue: 'Box select: right = inside, left = touching' })],
                 ['DblClick', t('bim.shortcut_desc_dblclick', { defaultValue: 'Isolate element' })],
                 ['DblClick empty', t('bim.shortcut_desc_dblclick_empty', { defaultValue: 'Exit isolation' })],
                 ['Right-click', t('bim.shortcut_desc_context', { defaultValue: 'Context menu' })],
@@ -4943,7 +5026,8 @@ function BIMViewerInner({
           A single selected element still shows the Properties panel
           (handled above). */}
       {summaryPanelOpen && (!selectedElement || (selectedElementIds && selectedElementIds.length > 1)) && modelSummary && elementCount > 0 && (
-        <div className="absolute top-12 end-3 w-72 bg-surface-primary/95 backdrop-blur-sm border border-border-light rounded-lg shadow-lg z-20 max-h-[calc(100%-6rem)] overflow-y-auto">
+        <div style={{ width: panelWidth }} className="absolute top-12 end-3 max-w-[calc(100%-1.5rem)] bg-surface-primary/95 backdrop-blur-sm border border-border-light rounded-lg shadow-lg z-20 max-h-[calc(100%-6rem)] overflow-y-auto">
+          {panelGrip}
           <div className="px-4 py-3 border-b border-border-light">
             <div className="flex items-center gap-2">
               {modelSummary.scope === 'selection' ? (
@@ -5316,7 +5400,8 @@ function BIMViewerInner({
           summary aggregates the multi-pick, which is what the user
           actually wants in that case. */}
       {selectedElement && (!selectedElementIds || selectedElementIds.length <= 1) && (
-        <div data-testid="bim-properties-panel" className="absolute top-12 end-3 w-72 bg-surface-primary/95 backdrop-blur-sm border border-border-light rounded-lg shadow-lg z-20 max-h-[calc(100%-6rem)] flex flex-col">
+        <div data-testid="bim-properties-panel" style={{ width: panelWidth }} className="absolute top-12 end-3 max-w-[calc(100%-1.5rem)] bg-surface-primary/95 backdrop-blur-sm border border-border-light rounded-lg shadow-lg z-20 max-h-[calc(100%-6rem)] flex flex-col">
+          {panelGrip}
           <div className="p-3 border-b border-border-light shrink-0">
             {(() => {
               // Is the element an "Unmatched" stub (mesh has no BIMElement
