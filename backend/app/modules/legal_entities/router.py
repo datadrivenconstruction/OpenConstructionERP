@@ -324,7 +324,7 @@ async def _require_company_contact(session, contact_id: uuid.UUID, user_id: str)
     contact = await _require_contact_access(session, contact_id, user_id)
     if not contact.is_active or contact.party_kind == "natural_person" or not (contact.company_name or "").strip():
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="The contact is not an active company"
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="The contact is not an active company"
         )
 
 

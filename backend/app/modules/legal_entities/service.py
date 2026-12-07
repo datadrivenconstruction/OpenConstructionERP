@@ -240,7 +240,7 @@ class LegalEntityService:
         before, _ = await self.project_entity(project_id)
         if contact_id is not None and (entity_id is not None or branch_id is not None):
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="A contact company replaces the own company and its site; name one or the other",
             )
         if entity_id is not None and entity_id != project.legal_entity_id:
