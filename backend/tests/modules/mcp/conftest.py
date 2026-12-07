@@ -49,7 +49,9 @@ def _mcp_module_registered() -> None:
     from app.modules.punchlist.permissions import register_punchlist_permissions
     from app.modules.rfi.permissions import register_rfi_permissions
     from app.modules.risk.permissions import register_risk_permissions
+    from app.modules.bim_hub.permissions import register_bim_hub_permissions
     from app.modules.schedule.permissions import register_schedule_permissions
+    from app.modules.takeoff.permissions import register_takeoff_permissions
     from app.modules.submittals.permissions import register_submittals_permissions
     from app.modules.tasks.permissions import register_tasks_permissions
     from app.modules.validation.permissions import register_validation_permissions
@@ -65,6 +67,8 @@ def _mcp_module_registered() -> None:
         register_risk_permissions,
         register_schedule_permissions,
         register_submittals_permissions,
+        register_takeoff_permissions,
+        register_bim_hub_permissions,
         register_tasks_permissions,
         register_validation_permissions,
     ):
@@ -114,13 +118,31 @@ async def enable_mcp(session: AsyncSession, user_id: uuid.UUID, *, rate_limit: i
     return row
 
 
-async def issue_token(session: AsyncSession, user_id: uuid.UUID, *, can_propose: bool = True) -> tuple[str, str]:
-    """Create an MCP token through the service; returns (secret, token id)."""
+async def issue_token(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    *,
+    can_propose: bool = True,
+    agent_role: str = "coordinator",
+    project_ids: list[uuid.UUID] | None = None,
+) -> tuple[str, str]:
+    """Create an MCP token through the service; returns (secret, token id).
+
+    The role defaults to ``coordinator`` here (what a token without a scope row gets) so the older tests keep
+    their reach; the new tests pass the role they mean.
+    """
     from app.modules.mcp.schemas import McpTokenCreate
     from app.modules.mcp.service import McpService
 
     created = await McpService(session).create_token(
-        user_id, McpTokenCreate(name="Desktop client", expires_in_days=30, can_propose=can_propose)
+        user_id,
+        McpTokenCreate(
+            name="Desktop client",
+            expires_in_days=30,
+            can_propose=can_propose,
+            agent_role=agent_role,
+            project_ids=project_ids,
+        ),
     )
     return created.token, str(created.id)
 
