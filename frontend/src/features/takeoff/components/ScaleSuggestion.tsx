@@ -181,11 +181,11 @@ export function ScaleSuggestion({ analysis, onApply, onCheckDimension, onCalibra
                         onMouseLeave={() => onHighlight?.(null)}
                         onFocus={() => onHighlight?.(choiceBox(c))}
                         onBlur={() => onHighlight?.(null)}
-                        className="flex w-full items-center gap-3 rounded-lg border border-border px-3 py-2 text-left transition-colors hover:border-oe-blue hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue"
+                        className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-border px-3 py-2 text-left transition-colors hover:border-oe-blue hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue"
                         data-testid="scale-choice"
                       >
                         <span className="w-16 shrink-0 text-base font-semibold tabular-nums text-content-primary">{c.label}</span>
-                        <span className="flex min-w-0 flex-1 flex-col gap-1">
+                        <span className="order-last flex min-w-0 basis-full flex-col gap-1 sm:order-none sm:basis-0 sm:flex-1">
                           <span className="flex flex-wrap items-center gap-2">
                             <KindChips kinds={c.kinds} />
                             {c.regions.length > 0 && (
