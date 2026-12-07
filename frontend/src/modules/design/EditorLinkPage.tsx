@@ -20,6 +20,7 @@ import { EDITOR_SITE, INSTALLER_SEEN_KEY, installerUrl, linkExpired, linkFileNam
 import { linkFailure, minutesLeft, type LinkFailure } from './data/linkErrors';
 import { tr } from './BriefFields';
 import { desktopEditor, errorText, type Install, type Launch } from './desktopEditor';
+import { useProjectFromUrl } from './useProjectFromUrl';
 
 const read = (key: string): string | null => {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -42,6 +43,7 @@ export function saveText(name: string, text: string): void {
 
 export default function EditorLinkPage() {
   const { t } = useTranslation();
+  useProjectFromUrl();
   const projectId = useProjectContextStore((s) => s.activeProjectId);
   if (!projectId) {
     return (
