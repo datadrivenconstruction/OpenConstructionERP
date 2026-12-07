@@ -40,6 +40,7 @@ PROTOCOL_VERSION = LATEST_PROTOCOL_VERSION
 @pytest.fixture(scope="session", autouse=True)
 def _mcp_module_registered() -> None:
     """Register the permissions the tools check and the module's validation rules."""
+    from app.modules.bim_hub.permissions import register_bim_hub_permissions
     from app.modules.boq.permissions import register_boq_permissions
     from app.modules.costs.permissions import register_cost_permissions
     from app.modules.documents.permissions import register_document_permissions
@@ -49,10 +50,9 @@ def _mcp_module_registered() -> None:
     from app.modules.punchlist.permissions import register_punchlist_permissions
     from app.modules.rfi.permissions import register_rfi_permissions
     from app.modules.risk.permissions import register_risk_permissions
-    from app.modules.bim_hub.permissions import register_bim_hub_permissions
     from app.modules.schedule.permissions import register_schedule_permissions
-    from app.modules.takeoff.permissions import register_takeoff_permissions
     from app.modules.submittals.permissions import register_submittals_permissions
+    from app.modules.takeoff.permissions import register_takeoff_permissions
     from app.modules.tasks.permissions import register_tasks_permissions
     from app.modules.validation.permissions import register_validation_permissions
 

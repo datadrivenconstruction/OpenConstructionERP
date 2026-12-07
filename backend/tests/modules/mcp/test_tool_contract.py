@@ -49,7 +49,9 @@ async def _noop(session, args, principal) -> ToolOutcome:
 
 
 def _read(name: str, **kw) -> McpTool:
-    return McpTool(name=name, title=name, description="x", input_schema={"type": "object"}, kind="read", handler=_noop, **kw)
+    return McpTool(
+        name=name, title=name, description="x", input_schema={"type": "object"}, kind="read", handler=_noop, **kw
+    )
 
 
 def test_register_read_tool_refuses_writes_duplicates_and_unknown_stages() -> None:

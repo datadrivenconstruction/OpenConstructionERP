@@ -35,6 +35,7 @@ from app.modules.mcp.protocol import (
     SUPPORTED_PROTOCOL_VERSIONS,
     error_message,
 )
+from app.modules.mcp.registry import parse_stages
 from app.modules.mcp.schemas import (
     McpSettingsResponse,
     McpSettingsUpdate,
@@ -45,7 +46,6 @@ from app.modules.mcp.schemas import (
     McpToolInfo,
     McpValidationReport,
 )
-from app.modules.mcp.registry import parse_stages
 from app.modules.mcp.service import McpServer, McpService
 
 logger = logging.getLogger(__name__)
