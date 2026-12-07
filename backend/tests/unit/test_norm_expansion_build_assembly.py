@@ -355,7 +355,7 @@ async def test_exact_normalized_cost_item_wins_over_a_higher_fuzzy_score(session
 
     fuzzy = await match_cwicr_items(session, _BOARD_MATERIAL, unit="m2", top_k=2, source=None)
     assert fuzzy[0].cost_item_id == str(wrong.id)
-    assert fuzzy[0].score > fuzzy[1].score
+    assert fuzzy[0].score >= fuzzy[1].score  # a tie still lets the wrong product lead (code AA < ZZ)
 
     assembly = await build_assembly_from_norm(session, norm.id)
 

@@ -63144,6 +63144,8 @@ const resource = {
     "boq.section_add_from_model": "Tambahkan elemen dari model 3D",
     "boq.provenance_design_short": "Desain",
     "boq.provenance_design": "Dibuat dari model desain: {{count}} elemen.",
+    "boq.filter_design": "Dari Design ({{count}})",
+    "boq.show_in_design_model": "Tampilkan di model ({{count}})",
     "guide.cost_control.title": "Pengendalian biaya",
     "guide.cost_control.intro": "Pengendalian biaya menjawab satu pertanyaan: berapa biaya proyek pada akhirnya, dan mengapa. Modul ini membaca anggaran, estimasi, kontrak, perubahan, pekerjaan terukur, dan faktur yang sudah ada di modulnya masing-masing, sehingga tidak ada yang diketik dua kali.",
     "guide.cost_control.methods.title": "Empat cara membaca prakiraan",

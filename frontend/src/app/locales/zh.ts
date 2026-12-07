@@ -65614,6 +65614,8 @@ const resource = {
     "boq.section_add_from_model": "从 3D 模型添加构件",
     "boq.provenance_design_short": "设计",
     "boq.provenance_design": "由设计模型生成：{{count}} 个构件。",
+    "boq.filter_design": "来自 Design ({{count}})",
+    "boq.show_in_design_model": "在模型中显示 ({{count}})",
     "guide.cost_control.title": "成本控制",
     "guide.cost_control.intro": "成本控制回答一个问题：项目最终要花多少钱，为什么。它直接读取各模块中已有的预算、估算、合同、变更、实测工程量和发票，不需要重复录入。",
     "guide.cost_control.methods.title": "四种预测口径",
