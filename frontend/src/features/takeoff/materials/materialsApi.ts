@@ -144,11 +144,9 @@ export interface StitchResult {
   closure_errors: { a: string; b: string; error_m: number; ok: boolean }[];
 }
 
-const base = '/v1/takeoff/materials';
+export const listPresets = () => apiGet<{ presets: PresetInfo[] }>('/v1/takeoff/materials/presets/');
+export const orderQuantities = (body: Record<string, unknown>) => apiPost<OrderResult>('/v1/takeoff/materials/order/', body);
 
-export const listPresets = () => apiGet<{ presets: PresetInfo[] }>(`${base}/presets/`);
-export const orderQuantities = (body: Record<string, unknown>) => apiPost<OrderResult>(`${base}/order/`, body);
-
-export const planRolls = (body: Record<string, unknown>) => apiPost<WithAssembly<RollPlan>>(`${base}/rolls/plan/`, body);
-export const planSheets = (body: Record<string, unknown>) => apiPost<WithAssembly<SheetPlan>>(`${base}/sheets/plan/`, body);
-export const stitchSheets = (body: Record<string, unknown>) => apiPost<StitchResult>(`${base}/stitch/`, body);
+export const planRolls = (body: Record<string, unknown>) => apiPost<WithAssembly<RollPlan>>('/v1/takeoff/materials/rolls/plan/', body);
+export const planSheets = (body: Record<string, unknown>) => apiPost<WithAssembly<SheetPlan>>('/v1/takeoff/materials/sheets/plan/', body);
+export const stitchSheets = (body: Record<string, unknown>) => apiPost<StitchResult>('/v1/takeoff/materials/stitch/', body);

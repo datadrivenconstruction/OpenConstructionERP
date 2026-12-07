@@ -16,8 +16,8 @@ from app.modules.takeoff.materials.stitch import (
     Pose,
     Segment,
     Sheet,
-    split_polygon,
     sheet_outline,
+    split_polygon,
     split_polyline,
     stitch,
 )
