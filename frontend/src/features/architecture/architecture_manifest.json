@@ -106060,6 +106060,7 @@
         "cost_suggest.py",
         "data_paths.py",
         "drafts_api.py",
+        "editor_api.py",
         "element_context.py",
         "estimate.py",
         "estimate_api.py",
@@ -106092,6 +106093,7 @@
         "schedule_api.py",
         "schema_check.py",
         "schemas.py",
+        "scope.py",
         "seed.py",
         "settings.py",
         "start_api.py",
@@ -106926,6 +106928,110 @@
             }
           ],
           "relationships": []
+        },
+        {
+          "class_name": "DesignIntent",
+          "tablename": "oe_design_intent",
+          "docstring": "One shared text of work wanted, edited from the editor and the ERP; ``version`` guards against lost words.",
+          "columns": [
+            {
+              "name": "project_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_projects_project.id"
+            },
+            {
+              "name": "uid",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "text",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "lang",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "version",
+              "annotation": "Mapped[int]",
+              "sql_type": "Integer",
+              "nullable": false
+            },
+            {
+              "name": "author",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "author_user_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "edited_at",
+              "annotation": "Mapped[datetime]",
+              "sql_type": "DateTime",
+              "nullable": false
+            },
+            {
+              "name": "subject",
+              "annotation": "Mapped[dict]",
+              "sql_type": "JSON",
+              "nullable": false
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "DesignSaveProblem",
+          "tablename": "oe_design_save_problem",
+          "docstring": "Why the editor of one person could not save a draft; cleared by the next draft that saves.",
+          "columns": [
+            {
+              "name": "project_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_projects_project.id"
+            },
+            {
+              "name": "user_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false
+            },
+            {
+              "name": "code",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "message",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "reported_at",
+              "annotation": "Mapped[datetime]",
+              "sql_type": "DateTime",
+              "nullable": false
+            }
+          ],
+          "relationships": []
         }
       ],
       "routes": [
@@ -107270,6 +107376,11 @@
             {
               "name": "manifest",
               "type": "dict"
+            },
+            {
+              "name": "imported",
+              "type": "bool",
+              "default": "False"
             }
           ]
         },
@@ -364120,12 +364231,12 @@
   "statistics": {
     "backend_modules": 271,
     "modules_with_manifests": 271,
-    "total_models": 1025,
-    "total_columns": 12066,
+    "total_models": 1027,
+    "total_columns": 12080,
     "total_relationships": 266,
     "total_routes": 5822,
     "total_schemas": 5488,
-    "total_python_files": 4250,
+    "total_python_files": 4252,
     "frontend_features": 261,
     "frontend_ts_files": 4741,
     "frontend_backend_mapped": 232
