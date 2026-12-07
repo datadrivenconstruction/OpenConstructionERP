@@ -140,6 +140,16 @@
     "bbox_max_z": {
       "type": "number"
     },
+    "layers": {
+      "type": ["string", "null"],
+      "contentMediaType": "application/json",
+      "description": "JSON array text: one entry per material layer (function, material, thickness_m, area_m2, volume_m3, function_source)."
+    },
+    "classification": {
+      "type": ["string", "null"],
+      "contentMediaType": "application/json",
+      "description": "JSON object text of classification codes (din276, uniformat, omniclass, cwicr_hint)."
+    },
     "props": {
       "type": [
         "string",

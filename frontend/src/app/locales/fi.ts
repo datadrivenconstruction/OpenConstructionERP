@@ -63407,6 +63407,8 @@ const resource = {
     "boq.section_add_from_model": "Lisää elementtejä 3D-mallista",
     "boq.provenance_design_short": "Suunnittelu",
     "boq.provenance_design": "Luotu suunnittelumallista: {{count}} elementtiä.",
+    "boq.filter_design": "Designista ({{count}})",
+    "boq.show_in_design_model": "Näytä mallissa ({{count}})",
     "guide.cost_control.title": "Kustannusseuranta",
     "guide.cost_control.intro": "Kustannusseuranta vastaa yhteen kysymykseen: paljonko hanke maksaa lopulta ja miksi. Se lukee budjetin, kustannusarvion, sopimukset, muutokset, mitatun työn ja laskut, jotka ovat jo omissa moduuleissaan, joten mitään ei kirjata kahdesti.",
     "guide.cost_control.methods.title": "Neljä tapaa lukea ennuste",

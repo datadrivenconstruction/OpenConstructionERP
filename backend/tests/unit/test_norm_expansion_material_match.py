@@ -1128,24 +1128,7 @@ async def test_a_placeholder_material_name_is_never_priced(session, name) -> Non
 
 
 @pytest.mark.asyncio
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "'n/a' is a placeholder that carries a comparison key, so neither the "
-        "keyless guard nor the exact tier holds it: normalize_material_name "
-        "reduces it to 'na', a real key that simply matches nothing. It reaches "
-        "the lexical matcher and scores 0.35 against 'Sand - washed' at unit m3 "
-        "- above the shipped 0.30 floor - so sand's rate prices a material "
-        "nobody named. Holding it needs a decision this module cannot make on "
-        "its own: raising the floor is the lever the module docstring rules out "
-        "(it only moves which wrong answers appear), and the alternative is a "
-        "vocabulary of placeholder names, which has to be settled across the "
-        "platform's locales ('n/a', 's/d', and their siblings) before it can be "
-        "written down. Left standing rather than closed with a guess, because "
-        "the line still costs real money: a wrong rate, flagged needs_review."
-    ),
-)
-async def test_a_placeholder_that_carries_a_key_is_still_priced(session) -> None:
+async def test_a_placeholder_that_carries_a_key_is_not_priced(session) -> None:
     await _seed(session, code="SND-001", description="Sand - washed", unit="m3", rate="18.00")
 
     assert await resolve_material_cost_item(session, "n/a", unit="m3", min_fuzzy_score=0.30) is None

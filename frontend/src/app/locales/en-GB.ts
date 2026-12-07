@@ -250,6 +250,8 @@ const resource = {
     "boq.bim_unlink_failed": "Could not unlink the line",
     "boq.provenance_design_short": "Design",
     "boq.provenance_design": "Created from the design model: {{count}} elements.",
+    "boq.filter_design": "From Design ({{count}})",
+    "boq.show_in_design_model": "Show in design model ({{count}})",
     "auth.or": "or",
     "auth.sso_login": "Sign in with SSO",
     "auth.oidc_errors.no_code": "No authorisation code received from the identity provider.",

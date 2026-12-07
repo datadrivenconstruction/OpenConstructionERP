@@ -14,9 +14,9 @@
 
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search, X, AlertTriangle, CircleDollarSign, Hash, Sparkles, FileClock } from 'lucide-react';
+import { Search, X, AlertTriangle, CircleDollarSign, Hash, Sparkles, FileClock, Box } from 'lucide-react';
 
-export type BoqFilterKind = 'all' | 'errors' | 'no_price' | 'zero_qty' | 'ai' | 'drawing_revised';
+export type BoqFilterKind = 'all' | 'errors' | 'no_price' | 'zero_qty' | 'ai' | 'drawing_revised' | 'design';
 
 export interface BOQFilterBarProps {
   search: string;
@@ -31,6 +31,8 @@ export interface BOQFilterBarProps {
   onClear: () => void;
   /** Positions measured from a drawing that has since been revised; the chip shows only when above zero. */
   outdatedDrawingCount?: number;
+  /** Lines built from a design revision; the "from Design" chip shows only when above zero. */
+  designCount?: number;
   /** Visibility of the grid's Drawing column and its toggle. */
   showDrawingColumn?: boolean;
   onToggleDrawingColumn?: () => void;
@@ -46,6 +48,7 @@ export function BOQFilterBar({
   active,
   onClear,
   outdatedDrawingCount = 0,
+  designCount = 0,
   showDrawingColumn,
   onToggleDrawingColumn,
 }: BOQFilterBarProps) {
@@ -72,6 +75,15 @@ export function BOQFilterBar({
       label: t('boq.filter_ai', { defaultValue: 'AI added' }),
       icon: <Sparkles size={12} />,
     },
+    ...(designCount > 0 || filter === 'design'
+      ? [
+          {
+            key: 'design' as const,
+            label: t('boq.filter_design', { defaultValue: 'From Design ({{count}})', count: designCount }),
+            icon: <Box size={12} />,
+          },
+        ]
+      : []),
     ...(outdatedDrawingCount > 0 || filter === 'drawing_revised'
       ? [
           {

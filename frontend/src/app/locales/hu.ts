@@ -65968,6 +65968,8 @@ const resource = {
     "boq.section_add_from_model": "Elemek hozzáadása a 3D modellből",
     "boq.provenance_design_short": "Tervezés",
     "boq.provenance_design": "A tervezési modellből létrehozva: {{count}} elem.",
+    "boq.filter_design": "Design-ból ({{count}})",
+    "boq.show_in_design_model": "Megjelenítés a modellben ({{count}})",
     "guide.cost_control.title": "Költségkövetés",
     "guide.cost_control.intro": "A költségkövetés egy kérdésre válaszol: mennyibe fog kerülni a projekt a végén, és miért. A költségvetést, a költségbecslést, a szerződéseket, a módosításokat, a felmért munkát és a számlákat olvassa, amelyek már a saját moduljukban vannak, így semmit nem kell kétszer beírni.",
     "guide.cost_control.methods.title": "Az előrejelzés négy olvasata",

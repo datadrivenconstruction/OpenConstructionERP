@@ -63735,6 +63735,8 @@ const resource = {
     "boq.section_add_from_model": "Adaugă elemente din modelul 3D",
     "boq.provenance_design_short": "Proiectare",
     "boq.provenance_design": "Creat din modelul de proiectare: {{count}} elemente.",
+    "boq.filter_design": "Din Design ({{count}})",
+    "boq.show_in_design_model": "Arată în model ({{count}})",
     "guide.cost_control.title": "Controlul costurilor",
     "guide.cost_control.intro": "Controlul costurilor răspunde la o singură întrebare: cât va costa proiectul la final și de ce. Citește bugetul, devizul, contractele, modificările, lucrările măsurate și facturile care există deja în modulele lor, așa că nimic nu se introduce de două ori.",
     "guide.cost_control.methods.title": "Patru moduri de a citi prognoza",

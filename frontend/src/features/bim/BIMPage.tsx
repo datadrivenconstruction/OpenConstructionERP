@@ -13,6 +13,7 @@
  * Route: /projects/:projectId/bim  or  /bim
  */
 
+import { bimGlbUpAxis } from './bimUpAxis';
 import { DesignOffer } from '@/modules/design/DesignOffer';
 import { ImportAsk } from '@/modules/design/ImportAsk';
 import { Fragment, useState, useMemo, useCallback, useEffect, useRef } from 'react';
@@ -2540,6 +2541,18 @@ export function BIMPage() {
   const isolateParam = searchParams.get('isolate') ?? searchParams.get('highlight');
   const clashParam = searchParams.get('clash');
   const focusParam = searchParams.get('focus');
+  // Design lines pass element keys (stable ids) in router state: a type can hold thousands.
+  const stateIsolate = (location.state as { isolate?: unknown } | null)?.isolate;
+  useEffect(() => {
+    if (!Array.isArray(stateIsolate) || elements.length === 0) return;
+    const wanted = new Set(stateIsolate.filter((x): x is string => typeof x === 'string'));
+    const ids = elements
+      .filter((e) => wanted.has(e.id) || (!!e.stable_id && wanted.has(e.stable_id)) || (!!e.mesh_ref && wanted.has(e.mesh_ref)))
+      .map((e) => e.id);
+    if (ids.length === 0) return;
+    setIsolatedIds(ids);
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  }, [stateIsolate, elements, navigate, location.pathname, location.search]);
   useEffect(() => {
     if (!isolateParam || elements.length === 0) return;
     const ids = isolateParam.split(',').filter((id) => id.length > 0);
@@ -4162,6 +4175,7 @@ export function BIMPage() {
             projectId={projectId}
             modelName={activeModel?.name}
             modelMetadata={activeModel?.metadata ?? null}
+            glbUpAxis={bimGlbUpAxis(activeModel)}
             selectedElementIds={selectedElementIds}
             onElementSelect={handleElementSelect}
             onSelectionChange={handleViewerSelectionChange}

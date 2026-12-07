@@ -65490,6 +65490,8 @@ const resource = {
     "boq.section_add_from_model": "Додати елементи з 3D-моделі",
     "boq.provenance_design_short": "Дизайн",
     "boq.provenance_design": "Створено з моделі дизайну: {{count}} елементів.",
+    "boq.filter_design": "З Design ({{count}})",
+    "boq.show_in_design_model": "Показати в моделі ({{count}})",
     "guide.cost_control.title": "Контроль витрат",
     "guide.cost_control.intro": "Контроль витрат відповідає на одне питання: скільки проєкт коштуватиме в підсумку і чому. Він бере бюджет, кошторис, договори, зміни, виконані за обмірами роботи та рахунки з тих модулів, де вони вже є, тож нічого не вводиться двічі.",
     "guide.cost_control.methods.title": "Чотири способи читати прогноз",
