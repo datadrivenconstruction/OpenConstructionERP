@@ -51,7 +51,7 @@ export function LayoutPreview({ kind, plan, label }: Plan & { label: string }) {
         {kind === 'rolls' &&
           (plan as RollPlan).strips.map((s) => (
             <path
-              key={`${s.strip}-${s.rect[0][0]}`}
+              key={`${s.strip}-${s.rect[0]?.[0]}`}
               d={path(s.rect)}
               className={s.strip % 2 ? 'fill-oe-blue/15' : 'fill-oe-blue/30'}
               data-testid="roll-strip"

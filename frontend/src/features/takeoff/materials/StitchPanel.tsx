@@ -59,7 +59,7 @@ export function StitchPanel({ sheets, projectId }: { sheets: StitchSheetSource[]
       const joins: StitchJoinIn[] = used.slice(1).map((b, i) => {
         const c = joinCfg(i);
         const man = manualFor?.index === i ? manualFor.metres : c.manual.trim() !== '' && Number.isFinite(Number(c.manual)) ? Number(c.manual) : null;
-        return { a: used[i].id, a_side: c.aSide, b: b.id, b_side: c.bSide, mode: c.mode, overlap_m: c.mode === 'overlap' ? Number(c.overlap) || 0 : 0, manual_along_m: man };
+        return { a: used[i]!.id, a_side: c.aSide, b: b.id, b_side: c.bSide, mode: c.mode, overlap_m: c.mode === 'overlap' ? Number(c.overlap) || 0 : 0, manual_along_m: man };
       });
       const payloadSheets: StitchSheetIn[] = [];
       for (const s of used) {
@@ -102,7 +102,7 @@ export function StitchPanel({ sheets, projectId }: { sheets: StitchSheetSource[]
           return (
             <div key={id} className="space-y-2 rounded-lg border border-border p-3" data-testid={`join-cfg-${i}`}>
               <div className="text-sm font-medium text-content-primary">
-                {byId.get(picked[i])?.label} → {byId.get(id)?.label}
+                {byId.get(picked[i] ?? '')?.label} → {byId.get(id)?.label}
               </div>
               <div className="grid grid-cols-2 gap-2 text-sm">
                 <SideSelect label={t('takeoff_materials.side_a', { defaultValue: 'First sheet edge' })} value={c.aSide} onChange={(v) => setJoin(i, { aSide: v })} />

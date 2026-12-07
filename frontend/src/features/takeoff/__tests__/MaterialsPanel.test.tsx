@@ -98,7 +98,7 @@ describe('MaterialsPanel flow: measurement -> order quantities -> bill', () => {
     fireEvent.change(screen.getByLabelText(/roll width/i), { target: { value: '2' } });
     fireEvent.click(screen.getByTestId('materials-run'));
     await waitFor(() => expect(api.planRolls).toHaveBeenCalled());
-    expect(api.planRolls.mock.calls[0][0]).toEqual(expect.objectContaining({ length_unit: 'm', polygon: region.polygon, roll: expect.objectContaining({ width: 2 }) }));
+    expect(api.planRolls.mock.calls[0]![0]).toEqual(expect.objectContaining({ length_unit: 'm', polygon: region.polygon, roll: expect.objectContaining({ width: 2 }) }));
   });
 });
 
@@ -122,7 +122,7 @@ describe('TakeoffMaterialsMount', () => {
     fireEvent.click(screen.getByTestId('materials-tab-rolls'));
     fireEvent.click(screen.getByTestId('materials-run'));
     await waitFor(() => expect(api.planRolls).toHaveBeenCalled());
-    expect(api.planRolls.mock.calls[0][0].polygon).toEqual([[0, 0], [6, 0], [6, 4], [0, 4]]);
+    expect(api.planRolls.mock.calls[0]![0].polygon).toEqual([[0, 0], [6, 0], [6, 4], [0, 4]]);
   });
 
   it('offers joining only for multi-sheet documents', () => {

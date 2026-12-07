@@ -40,7 +40,7 @@ export function SeamPreview({ sheets, poses, check, label }: { sheets: StitchShe
         <path key={s.id} d={d(s.pts)} className={i === 0 ? 'fill-oe-blue/10 stroke-oe-blue' : 'fill-semantic-success/10 stroke-semantic-success'} strokeWidth={hair * 2} />
       ))}
       {check.seam.length === 2 && (
-        <line x1={check.seam[0][0]} y1={check.seam[0][1]} x2={check.seam[1][0]} y2={check.seam[1][1]} className={bad ? 'stroke-semantic-warning' : 'stroke-content-primary'} strokeWidth={hair * 3} strokeDasharray={`${hair * 10} ${hair * 6}`} />
+        <line x1={check.seam[0]![0]} y1={check.seam[0]![1]} x2={check.seam[1]![0]} y2={check.seam[1]![1]} className={bad ? 'stroke-semantic-warning' : 'stroke-content-primary'} strokeWidth={hair * 3} strokeDasharray={`${hair * 10} ${hair * 6}`} />
       )}
       {check.pairs.map((p, i) => (
         <g key={i} data-testid="seam-pair">

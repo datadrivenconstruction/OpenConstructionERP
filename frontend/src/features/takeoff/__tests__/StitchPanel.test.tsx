@@ -55,7 +55,7 @@ describe('StitchPanel', () => {
     expect((screen.getByTestId('stitch-run') as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByTestId('stitch-run'));
     await waitFor(() => expect(stitch).toHaveBeenCalledTimes(1));
-    const body = stitch.mock.calls[0][0];
+    const body = stitch.mock.calls[0]![0];
     expect(body.joins).toEqual([expect.objectContaining({ a: 'b', b: 'a', a_side: 'right', b_side: 'left', mode: 'abut', manual_along_m: null })]);
     const a = body.sheets.find((s: { id: string }) => s.id === 'a');
     expect(a.segments).toEqual([]); // left side of a: neither the mid line nor the right-edge line is near the left edge
@@ -68,7 +68,7 @@ describe('StitchPanel', () => {
     mount([sheet('a', []), sheet('b', [])]);
     pick('Sheet a', 'Sheet b');
     fireEvent.click(screen.getByTestId('stitch-run'));
-    expect(await screen.findByTestId('seam-0')).toHaveAttribute('data-status', 'verified');
+    expect((await screen.findByTestId('seam-0')).getAttribute('data-status')).toBe('verified');
     expect(screen.getByTestId('stitch-summary').textContent).toMatch(/verified/i);
     expect(screen.getByTestId('seam-preview')).toBeTruthy();
     expect(screen.getAllByTestId('seam-pair')).toHaveLength(1);
@@ -81,8 +81,8 @@ describe('StitchPanel', () => {
     pick('Sheet a', 'Sheet b', 'Sheet c');
     fireEvent.click(screen.getByTestId('stitch-run'));
     await screen.findByTestId('seam-1');
-    expect(screen.getByTestId('seam-0')).toHaveAttribute('data-status', 'unverified');
-    expect(screen.getByTestId('seam-1')).toHaveAttribute('data-status', 'failed');
+    expect(screen.getByTestId('seam-0').getAttribute('data-status')).toBe('unverified');
+    expect(screen.getByTestId('seam-1').getAttribute('data-status')).toBe('failed');
     expect(screen.getByTestId('stitch-summary').textContent).toMatch(/not every seam/i);
     expect(screen.getByTestId('stitch-unplaced').textContent).toContain('d');
     expect(screen.getAllByTestId('seam-manual')).toHaveLength(2);
@@ -98,7 +98,7 @@ describe('StitchPanel', () => {
     fireEvent.change(screen.getByLabelText(/shift along the seam/i), { target: { value: '0.25' } });
     fireEvent.click(screen.getByTestId('seam-manual-run'));
     await waitFor(() => expect(stitch).toHaveBeenCalledTimes(2));
-    expect(stitch.mock.calls[1][0].joins[0].manual_along_m).toBe(0.25);
+    expect(stitch.mock.calls[1]![0].joins[0].manual_along_m).toBe(0.25);
     expect(await screen.findByText(/placed by hand/i)).toBeTruthy();
   });
 
@@ -121,6 +121,6 @@ describe('StitchPanel', () => {
     fireEvent.click(screen.getByTestId('stitch-run'));
     const el = await screen.findByTestId('stitch-error');
     expect(el.textContent).toBe('boom');
-    expect(stitch.mock.calls[0][0].joins[0]).toEqual(expect.objectContaining({ mode: 'overlap', overlap_m: 0.5 }));
+    expect(stitch.mock.calls[0]![0].joins[0]).toEqual(expect.objectContaining({ mode: 'overlap', overlap_m: 0.5 }));
   });
 });

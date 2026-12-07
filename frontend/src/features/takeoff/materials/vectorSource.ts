@@ -29,6 +29,6 @@ export async function pageSegments(page: unknown): Promise<Seg[] | null> {
   const mod = (await load()) as VectorLayer;
   const { coords, count } = (await mod.loadVectorSheet(page)).data;
   const out: Seg[] = new Array(count);
-  for (let i = 0; i < count; i++) out[i] = { x1: coords[4 * i], y1: coords[4 * i + 1], x2: coords[4 * i + 2], y2: coords[4 * i + 3] };
+  for (let i = 0; i < count; i++) out[i] = { x1: coords[4 * i]!, y1: coords[4 * i + 1]!, x2: coords[4 * i + 2]!, y2: coords[4 * i + 3]! };
   return out;
 }
