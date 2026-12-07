@@ -271,6 +271,7 @@ async def test_a_field_report_keeps_the_marker_its_progress_wrote(
         name="fieldreports.report.submitted",
         data={
             "report_id": report_id,
+            "project_id": str(schedule.project_id),
             "schedule_progress": [
                 {"task_id": str(ms.id), "progress_percent": 100, "actual_finish_date": "2026-07-04"},
             ],
@@ -284,6 +285,77 @@ async def test_a_field_report_keeps_the_marker_its_progress_wrote(
     assert ms.metadata_[REACHED_AT_KEY] == "2026-07-04"
     assert ms.metadata_["field_report_progress"] == [report_id]
     assert ms.metadata_["milestone_event"] == "topping_out"
+
+
+async def _submit_report(
+    session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    project_id: uuid.UUID,
+    rows: list[dict[str, Any]],
+    report_date: str = "2026-07-04",
+) -> None:
+    @contextlib.asynccontextmanager
+    async def _same_session() -> AsyncIterator[AsyncSession]:
+        yield session
+
+    monkeypatch.setattr(schedule_events, "async_session_factory", _same_session)
+    event = Event(
+        name="fieldreports.report.submitted",
+        data={
+            "report_id": str(uuid.uuid4()),
+            "project_id": str(project_id),
+            "report_date": report_date,
+            "schedule_progress": rows,
+        },
+    )
+    await schedule_events._record_schedule_progress(event)
+
+
+@pytest.mark.asyncio
+async def test_a_report_cannot_move_an_activity_of_another_project(
+    session: AsyncSession, published: list[tuple[str, dict[str, Any]]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    schedule = await _schedule(session)
+    other = await _activity(session, schedule, activity_type="task", progress="10", status="in_progress")
+
+    await _submit_report(
+        session, monkeypatch, project_id=uuid.uuid4(), rows=[{"task_id": str(other.id), "progress_percent": 90}]
+    )
+
+    await session.refresh(other)
+    assert other.progress_pct == "10"
+    assert "field_report_progress" not in other.metadata_
+
+
+@pytest.mark.asyncio
+async def test_a_report_moves_an_activity_of_its_own_project_and_dates_it(
+    session: AsyncSession, published: list[tuple[str, dict[str, Any]]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    schedule = await _schedule(session)
+    started = await _activity(session, schedule, activity_type="task")
+    finished = await _activity(session, schedule, activity_type="task", progress="40", status="in_progress")
+
+    await _submit_report(
+        session,
+        monkeypatch,
+        project_id=schedule.project_id,
+        rows=[
+            {"task_id": str(started.id), "progress_percent": 25},
+            {"task_id": str(finished.id), "progress_percent": 100},
+        ],
+    )
+
+    await session.refresh(started)
+    await session.refresh(finished)
+    assert started.progress_pct == "25.0"
+    assert finished.progress_pct == "100.0"
+    entries = {e.task_id: e for e in await ScheduleProgressService(session).history(started.id)}
+    assert entries[started.id].actual_start_date == "2026-07-04"
+    assert entries[started.id].actual_finish_date is None
+    done = (await ScheduleProgressService(session).history(finished.id))[0]
+    assert done.actual_start_date is None
+    assert done.actual_finish_date == "2026-07-04"
 
 
 @pytest.mark.asyncio

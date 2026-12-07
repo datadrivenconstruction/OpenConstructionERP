@@ -360705,10 +360705,10 @@
     },
     {
       "name": "fieldreports",
-      "ts_files": 11,
+      "ts_files": 15,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 11
+      "test_files": 3,
+      "total_files": 15
     },
     {
       "name": "file-approvals",
@@ -364127,7 +364127,7 @@
     "total_schemas": 5488,
     "total_python_files": 4250,
     "frontend_features": 261,
-    "frontend_ts_files": 4737,
+    "frontend_ts_files": 4741,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

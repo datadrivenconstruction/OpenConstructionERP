@@ -36,7 +36,7 @@ from typing import Any
 
 from app.core.events import Event, _log_failures, event_bus
 from app.database import async_session_factory
-from app.modules.schedule.models import Activity
+from app.modules.schedule.models import Activity, Schedule
 from app.modules.schedule.service_4d import ScheduleProgressService
 
 logger = logging.getLogger(__name__)
@@ -78,6 +78,8 @@ async def _record_schedule_progress(event: Event) -> None:
     report_id_raw = data.get("report_id")
     progress = data.get("schedule_progress")
     submitted_by_raw = data.get("submitted_by")
+    report_project_id = str(data.get("project_id") or "")
+    report_date = str(data.get("report_date") or "") or None
 
     if not report_id_raw or not isinstance(progress, list) or not progress:
         return
@@ -128,6 +130,16 @@ async def _record_schedule_progress(event: Event) -> None:
                     )
                     continue
 
+                # A report may only move activities of its own project: the
+                # task ids come from a metadata blob the author typed.
+                owner = await session.get(Schedule, activity.schedule_id)
+                if owner is None or str(owner.project_id) != report_project_id:
+                    logger.warning(
+                        "fieldreports.report.submitted: activity %s is outside the report's project - skipped",
+                        task_id,
+                    )
+                    continue
+
                 act_md: dict[str, Any] = activity.metadata_ if isinstance(activity.metadata_, dict) else {}
                 accepted_reports = act_md.get("field_report_progress") or []
                 if not isinstance(accepted_reports, list):
@@ -136,6 +148,13 @@ async def _record_schedule_progress(event: Event) -> None:
                     skipped_idempotent += 1
                     continue
 
+                # Actual dates default to the report date: the day work first
+                # showed progress, and the day it reached 100 %.
+                start_date = raw.get("actual_start_date")
+                if not start_date and pct > 0 and _coerce_percent(activity.progress_pct) in (None, 0.0):
+                    start_date = report_date
+                finish_date = raw.get("actual_finish_date") or (report_date if pct >= 100 else None)
+
                 try:
                     await service.record(
                         task_id=task_id,
@@ -143,8 +162,8 @@ async def _record_schedule_progress(event: Event) -> None:
                         notes=str(raw.get("notes") or "") or None,
                         device="api",
                         recorded_by_user_id=submitted_by,
-                        actual_start_date=raw.get("actual_start_date"),
-                        actual_finish_date=raw.get("actual_finish_date"),
+                        actual_start_date=start_date,
+                        actual_finish_date=finish_date,
                     )
                 except (LookupError, ValueError) as exc:
                     logger.warning(
