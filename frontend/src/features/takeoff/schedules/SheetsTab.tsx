@@ -119,7 +119,7 @@ function SheetRow({
             )}
             {nSched > 0 && (
               <span className="text-2xs text-content-tertiary">
-                {t('takeoff_schedules.n_schedules', { defaultValue: '{{count}} schedules', count: nSched })}
+                {t('takeoff_schedules.n_schedules', { defaultValue: 'Tables: {{n}}', n: nSched })}
               </span>
             )}
           </span>

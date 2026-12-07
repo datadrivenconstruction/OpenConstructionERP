@@ -925,8 +925,12 @@ def match_roles(header: str) -> list[tuple[str, float]]:
 
 
 @lru_cache(maxsize=1)
-def _kind_compiled() -> dict[str, list[tuple[str, int]]]:
-    return {k: sorted(((norm(t), len(norm(t))) for t in v), key=lambda x: -x[1]) for k, v in KIND_TERMS.items()}
+def _kind_compiled() -> dict[str, list[tuple[str, int, re.Pattern[str] | None]]]:
+    out: dict[str, list[tuple[str, int, re.Pattern[str] | None]]] = {}
+    for k, v in KIND_TERMS.items():
+        terms = sorted(((norm(t), len(norm(t))) for t in v), key=lambda x: -x[1])
+        out[k] = [(t, n, re.compile(rf"(?<!\w){re.escape(t)}(?!\w)") if t else None) for t, n in terms]
+    return out
 
 
 def match_kind(caption: str | None) -> tuple[str, float] | None:
@@ -936,8 +940,8 @@ def match_kind(caption: str | None) -> tuple[str, float] | None:
         return None
     best: tuple[str, int, int] | None = None
     for kind, terms in _kind_compiled().items():
-        for t, n in terms:
-            if t and re.search(rf"(?<!\w){re.escape(t)}(?!\w)", c) or (len(t) >= 8 and t in c):
+        for t, n, pat in terms:
+            if t and pat is not None and pat.search(c) or (len(t) >= 8 and t in c):
                 if best is None or n > best[1]:
                     best = (kind, n, 1)
                 break

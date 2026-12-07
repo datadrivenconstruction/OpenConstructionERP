@@ -24,7 +24,10 @@ function mount(over = {}) {
   return props;
 }
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  Element.prototype.scrollIntoView = vi.fn();
+});
 
 describe('ScheduleReaderDock', () => {
   it('offers to read a set that was never read, then shows the result', async () => {
@@ -32,7 +35,7 @@ describe('ScheduleReaderDock', () => {
     scheduleApi.analyze.mockResolvedValue(fixture);
     mount();
     fireEvent.click(await screen.findByTestId('schedule-analyze'));
-    expect(await screen.findByTestId('schedule-summary')).toHaveTextContent(/3 sheets, 1 tables/);
+    expect(await screen.findByTestId('schedule-summary')).toHaveTextContent(/Sheets 3 · tables 1/);
     expect(scheduleApi.analyze).toHaveBeenCalledWith('d1');
   });
 
@@ -65,17 +68,41 @@ describe('ScheduleReaderDock', () => {
     expect(hits.every((h) => h.page === 1)).toBe(true);
   });
 
-  it('sends a changed column role and keeps the control locked while rebuilding', async () => {
+  it('sends a changed column role chosen in the column editor', async () => {
     scheduleApi.get.mockResolvedValue(fixture);
     scheduleApi.override.mockResolvedValue({ ...fixture, overrides: { 'p2-t0': { columns: { '1': 'name' } } } });
     mount();
     fireEvent.click(await screen.findByRole('tab', { name: /Tables/ }));
-    const selects = await screen.findAllByLabelText(/Meaning of column/);
-    fireEvent.change(selects[1], { target: { value: 'name' } });
+    expect(screen.queryByTestId('column-editor')).toBeNull();
+    fireEvent.click((await screen.findAllByRole('button', { pressed: false, name: /TYPE/ }))[0]);
+    fireEvent.click(await screen.findByTestId('column-role'));
+    fireEvent.click(await screen.findByRole('option', { name: /^Name/ }));
     await waitFor(() => expect(scheduleApi.override).toHaveBeenCalled());
     const body = scheduleApi.override.mock.calls[0][1];
     expect(body.schedule_id).toBe('p2-t0');
     expect(body.columns['1']).toBe('name');
+  });
+
+  it('lets the panel widen for wide tables', async () => {
+    scheduleApi.get.mockResolvedValue(fixture);
+    mount();
+    const dock = await screen.findByTestId('schedule-dock');
+    expect(dock.className).toContain('md:w-[400px]');
+    fireEvent.click(screen.getByTestId('schedule-dock-wide'));
+    expect(dock.className).toContain('md:w-[min(960px,72vw)]');
+  });
+
+  it('resolves a plan against schedule mismatch with one click', async () => {
+    scheduleApi.get.mockResolvedValue(fixture);
+    scheduleApi.apply.mockResolvedValue({ created: [{ proposal_id: 'x', position_id: 'y', ordinal: '1' }], skipped: [] });
+    const p = mount();
+    fireEvent.click(await screen.findByRole('tab', { name: /Proposals/ }));
+    fireEvent.click((await screen.findAllByRole('button', { name: /Use schedule count \(12\)/ }))[0]);
+    expect(screen.getAllByRole('textbox')[0]).toHaveValue('12');
+    fireEvent.click(screen.getAllByRole('button', { name: /Show tags on the sheet/ })[0]);
+    expect(p.onCite.mock.calls.at(-1)[0].every((c) => c.page === 1)).toBe(true);
+    fireEvent.click(screen.getAllByRole('button', { name: /Use plan count \(3\)/ })[0]);
+    expect(screen.getAllByRole('textbox')[0]).toHaveValue('3');
   });
 
   it('adds only the selected proposals with the typed quantity', async () => {

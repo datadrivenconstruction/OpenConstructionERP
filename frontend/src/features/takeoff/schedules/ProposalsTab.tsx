@@ -16,9 +16,11 @@ import {
   humanize,
   isActionable,
   parseQuantity,
+  tagCites,
+  tagFor,
 } from './lib';
 import type { ApplyBody } from './api';
-import type { Cite, Proposal, ScheduleAnalysis } from './types';
+import type { Cite, MarkCount, Proposal, ScheduleAnalysis } from './types';
 
 interface Props {
   analysis: ScheduleAnalysis;
@@ -89,10 +91,13 @@ export function ProposalsTab({ analysis, projectId, canApply: mayApply, applying
                     selectable={ids.includes(p.id)}
                     checked={selected.has(p.id)}
                     focused={focus === p.id}
+                    tag={p.mark ? tagFor(analysis.tags, p.mark) : undefined}
                     edit={edits[p.id]}
                     onToggle={(on) => toggle(p.id, on)}
                     onEdit={(v) => setEdits((e) => ({ ...e, [p.id]: v }))}
+                    onResetEdit={() => setEdits((e) => { const n = { ...e }; delete n[p.id]; return n; })}
                     onFocus={() => { setFocus(p.id); onCite(p.citations); }}
+                    onCite={onCite}
                   />
                 ))}
               </ul>
@@ -117,7 +122,7 @@ export function ProposalsTab({ analysis, projectId, canApply: mayApply, applying
           onClick={() => boqId && onApply(buildApplyBody(boqId, null, chosen, analysis.proposals, applied, edits))}
           data-testid="proposals-apply"
         >
-          {t('takeoff_schedules.add_to_bill', { defaultValue: 'Add {{count}} to the bill', count: chosen.length })}
+          {t('takeoff_schedules.add_to_bill', { defaultValue: 'Add to the bill ({{n}})', n: chosen.length })}
         </Button>
       </footer>
     </div>
@@ -125,8 +130,11 @@ export function ProposalsTab({ analysis, projectId, canApply: mayApply, applying
 }
 
 function ProposalRow({
-  p, done, selectable, checked, focused, edit, onToggle, onEdit, onFocus,
+  p, done, selectable, checked, focused, tag, edit, onToggle, onEdit, onResetEdit, onFocus, onCite,
 }: {
+  tag: MarkCount | undefined;
+  onResetEdit: () => void;
+  onCite: (cites: Cite[]) => void;
   p: Proposal;
   done: boolean;
   selectable: boolean;
@@ -181,20 +189,52 @@ function ProposalRow({
             </span>
           )}
           {p.citations.length > 0 && (
-            <span className="inline-flex items-center gap-0.5 text-2xs text-content-tertiary" title={t('takeoff_schedules.cited_cells', { defaultValue: 'Cells on the sheet this comes from' })}>
+            <button
+              type="button"
+              onClick={onFocus}
+              title={t('takeoff_schedules.cited_cells', { defaultValue: 'Show the schedule cells this comes from' })}
+              className="inline-flex items-center gap-1 rounded px-1 text-2xs text-content-tertiary hover:text-oe-blue-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue"
+            >
               <FileText size={11} aria-hidden="true" />
-              {p.citations.length}
-            </span>
+              {t('takeoff_schedules.evidence', { defaultValue: 'Evidence: {{n}}', n: p.citations.length })}
+            </button>
           )}
           {done && (
             <Badge size="sm" variant="success"><Check size={10} aria-hidden="true" />{t('takeoff_schedules.in_bill', { defaultValue: 'In the bill' })}</Badge>
           )}
         </div>
         {p.warnings.map((w) => (
-          <p key={w} className="mt-1 flex items-center gap-1 text-2xs text-semantic-warning">
-            <AlertTriangle size={11} className="shrink-0" aria-hidden="true" />
-            {warn(w)}
-          </p>
+          <div key={w} className="mt-1">
+            <p className="flex items-center gap-1 text-2xs text-semantic-warning">
+              <AlertTriangle size={11} className="shrink-0" aria-hidden="true" />
+              {warn(w)}
+            </p>
+            {!done && w === 'qty_mismatch' && p.plan_quantity != null && p.schedule_quantity != null && (
+              <div className="mt-1 flex flex-wrap gap-1" role="group" aria-label={t('takeoff_schedules.resolve', { defaultValue: 'Resolve the difference' })}>
+                <ResolveChip active={q === p.plan_quantity} onClick={() => onEdit(String(p.plan_quantity))}>
+                  {t('takeoff_schedules.use_plan', { defaultValue: 'Use plan count ({{n}})', n: p.plan_quantity })}
+                </ResolveChip>
+                <ResolveChip active={q === p.schedule_quantity} onClick={() => onEdit(String(p.schedule_quantity))}>
+                  {t('takeoff_schedules.use_schedule', { defaultValue: 'Use schedule count ({{n}})', n: p.schedule_quantity })}
+                </ResolveChip>
+                {tag && tag.hits.length > 0 && (
+                  <ResolveChip onClick={() => onCite(tagCites(tag))}>
+                    {t('takeoff_schedules.show_tags_short', { defaultValue: 'Show tags on the sheet' })}
+                  </ResolveChip>
+                )}
+                {edit !== undefined && (
+                  <ResolveChip onClick={onResetEdit}>{t('takeoff_schedules.undo_choice', { defaultValue: 'Undo' })}</ResolveChip>
+                )}
+              </div>
+            )}
+            {w === 'uncertain_tags' && tag && tag.hits.some((h) => !h.counted) && (
+              <div className="mt-1">
+                <ResolveChip onClick={() => onCite(tag.hits.filter((h) => !h.counted).map((h) => ({ page: h.page, box: h.box, text: h.text })))}>
+                  {t('takeoff_schedules.show_unsure', { defaultValue: 'Show unsure tags' })}
+                </ResolveChip>
+              </div>
+            )}
+          </div>
         ))}
       </div>
       {actionable && (
@@ -216,5 +256,21 @@ function ProposalRow({
         </label>
       )}
     </li>
+  );
+}
+
+function ResolveChip({ children, onClick, active }: { children: React.ReactNode; onClick: () => void; active?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={clsx(
+        'h-6 rounded-full px-2 text-2xs ring-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue',
+        active ? 'bg-oe-blue text-content-inverse ring-oe-blue' : 'bg-surface-primary text-content-secondary ring-border hover:text-oe-blue-text',
+      )}
+    >
+      {children}
+    </button>
   );
 }

@@ -9,7 +9,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { AlertTriangle, Loader2, PanelRightClose, RefreshCw, Table2, X } from 'lucide-react';
+import { AlertTriangle, Loader2, Maximize2, Minimize2, PanelRightClose, RefreshCw, Table2, X } from 'lucide-react';
 import { Button, EmptyState, Skeleton, TabBar } from '@/shared/ui';
 import { useToastStore } from '@/stores/useToastStore';
 import { scheduleApi, type ApplyBody, type OverrideBody } from './api';
@@ -39,6 +39,7 @@ export function ScheduleReaderDock({ documentId, projectId, currentPage, onGoToP
   const qc = useQueryClient();
   const toast = useToastStore((s) => s.addToast);
   const [open, setOpen] = useState(false);
+  const [wide, setWide] = useState(false);
   const [tab, setTab] = useState<Tab>('sheets');
   const [schedId, setSchedId] = useState<string | null>(null);
 
@@ -61,9 +62,9 @@ export function ScheduleReaderDock({ documentId, projectId, currentPage, onGoToP
       void qc.invalidateQueries({ queryKey: ['boq'] });
       toast({
         type: r.skipped.length ? 'warning' : 'success',
-        title: t('takeoff_schedules.added', { defaultValue: '{{count}} positions added to the bill', count: r.created.length }),
+        title: t('takeoff_schedules.added', { defaultValue: 'Added to the bill: {{n}}', n: r.created.length }),
         message: r.skipped.length
-          ? t('takeoff_schedules.skipped', { defaultValue: '{{count}} skipped', count: r.skipped.length })
+          ? t('takeoff_schedules.skipped', { defaultValue: 'Skipped: {{n}}', n: r.skipped.length })
           : undefined,
       });
     },
@@ -97,7 +98,7 @@ export function ScheduleReaderDock({ documentId, projectId, currentPage, onGoToP
 
   return (
     <aside
-      className="flex h-[55%] w-full shrink-0 min-h-0 flex-col border-t border-border-light bg-surface-primary md:h-auto md:w-[400px] md:border-s md:border-t-0"
+      className={clsx('flex h-[55%] w-full shrink-0 min-h-0 flex-col border-t border-border-light bg-surface-primary md:h-auto md:border-s md:border-t-0 ', wide ? 'md:w-[min(960px,72vw)]' : 'md:w-[400px]')}
       aria-label={t('takeoff_schedules.title', { defaultValue: 'Schedules and sheets' })}
       data-testid="schedule-dock"
     >
@@ -110,7 +111,7 @@ export function ScheduleReaderDock({ documentId, projectId, currentPage, onGoToP
           {counts && (
             <p className="truncate text-2xs text-content-tertiary" data-testid="schedule-summary">
               {t('takeoff_schedules.summary', {
-                defaultValue: '{{sheets}} sheets, {{schedules}} tables, {{proposals}} proposals',
+                defaultValue: 'Sheets {{sheets}} · tables {{schedules}} · proposals {{proposals}}',
                 ...counts,
               })}
             </p>
@@ -128,6 +129,17 @@ export function ScheduleReaderDock({ documentId, projectId, currentPage, onGoToP
             title={t('takeoff_schedules.reread', { defaultValue: 'Read again' })}
           />
         )}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="hidden md:inline-flex"
+          onClick={() => setWide((w) => !w)}
+          icon={wide ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+          aria-pressed={wide}
+          aria-label={wide ? t('takeoff_schedules.narrow', { defaultValue: 'Narrow panel' }) : t('takeoff_schedules.widen', { defaultValue: 'Widen panel' })}
+          title={wide ? t('takeoff_schedules.narrow', { defaultValue: 'Narrow panel' }) : t('takeoff_schedules.widen', { defaultValue: 'Widen panel' })}
+          data-testid="schedule-dock-wide"
+        />
         <Button
           variant="ghost"
           size="sm"
