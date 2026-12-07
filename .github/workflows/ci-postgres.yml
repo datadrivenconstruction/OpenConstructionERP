@@ -90,9 +90,30 @@ jobs:
           HEAD_SHA: ${{ github.sha }}
         run: python3 scripts/ci_changes.py
 
+  durations:
+    name: Load recorded test durations
+    # Read once per run and handed to every shard as an artifact, so all shards
+    # of a run split with the same file. Without a recorded file pytest-split
+    # falls back to splitting by test count. The nightly full suite writes it.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Restore the newest recording
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .test_durations
+          key: pytest-durations-none
+          restore-keys: pytest-durations-
+      - name: Share it with the shards
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: test-durations
+          path: .test_durations
+          if-no-files-found: ignore
+          retention-days: 1
+
   backend-postgres-shard:
     name: Backend PostgreSQL suite (${{ matrix.shard }})
-    needs: [changes]
+    needs: [changes, durations]
     if: ${{ needs.changes.outputs.light != 'true' }}
     # tests/pg is split four ways with pytest-split (every test in exactly one
     # group); shard `misc` runs every other step of the old single job.
@@ -154,6 +175,17 @@ jobs:
       # fails on the first name it cannot back. It executes the spec with
       # PyInstaller's symbols stubbed out and stats what the spec declares, so
       # it runs anywhere the suite is collected and never builds anything.
+      - name: Fetch the recorded test durations
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: test-durations
+          path: backend
+      - name: Use the recorded durations when there are any
+        run: |
+          if [ -s .test_durations ] && python -c "import json; json.load(open('.test_durations'))"; then
+            echo "DURATIONS=--durations-path .test_durations" >> "$GITHUB_ENV"
+          fi
       - name: Run the desktop sidecar hidden-import guard
         if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: pytest tests/unit/test_desktop_hidden_imports_resolve.py -q -p no:cacheprovider
@@ -164,7 +196,7 @@ jobs:
         # thread method because signal based timeouts are Unix-only and this
         # suite is expected to stay runnable on Windows developer machines.
         # -rs prints every skip with its reason, so a new module whose tests were skipped shows up by name.
-        run: pytest tests/pg -q -rs -p no:cacheprovider --timeout=300 --timeout-method=thread --splits 4 --group ${{ matrix.shard }}
+        run: pytest tests/pg -q -rs -p no:cacheprovider --timeout=300 --timeout-method=thread --splits 4 --group ${{ matrix.shard }} $DURATIONS
       # Checks on what the demo seeder writes. Two families so far. Vocabulary:
       # the places where one list of allowed values is written down in a second
       # place that can drift from it. The seeder builds ORM rows directly, so

@@ -70,6 +70,27 @@ jobs:
           FULL_OS: ${{ inputs.full_os }}
         run: python3 scripts/ci_changes.py
 
+  durations:
+    name: Load recorded test durations
+    # Read once per run and handed to every shard as an artifact, so all shards
+    # of a run split with the same file. Without a recorded file pytest-split
+    # falls back to splitting by test count.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Restore the newest recording
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .test_durations
+          key: pytest-durations-none
+          restore-keys: pytest-durations-
+      - name: Share it with the shards
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: test-durations
+          path: .test_durations
+          if-no-files-found: ignore
+          retention-days: 1
+
   version-sync:
     name: Version Sync Check
     runs-on: ubuntu-latest
@@ -128,7 +149,7 @@ jobs:
 
   backend:
     name: Backend CI (shard ${{ matrix.shard }}/6)
-    needs: [changes]
+    needs: [changes, durations]
     if: ${{ needs.changes.outputs.light != 'true' }}
     runs-on: ubuntu-latest
     # The unit tree has ~6300 tests and most of them touch the shared
@@ -195,6 +216,19 @@ jobs:
           mkdir -p ../frontend/dist
           touch ../frontend/dist/.gitkeep
 
+      - name: Fetch the recorded test durations
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: test-durations
+          path: backend
+
+      - name: Use the recorded durations when there are any
+        run: |
+          if [ -s .test_durations ] && python -c "import json; json.load(open('.test_durations'))"; then
+            echo "DURATIONS=--durations-path .test_durations" >> "$GITHUB_ENV"
+          fi
+
       - name: Install dependencies
         # Identified so the steps below can ask whether the environment
         # actually came up. They run after a red step, so their own result
@@ -241,7 +275,7 @@ jobs:
         run: >-
           pytest tests/unit -q -ra --durations=25
           --timeout=300 --timeout-method=signal
-          --splits 6 --group ${{ matrix.shard }}
+          --splits 6 --group ${{ matrix.shard }} $DURATIONS
 
   backend-gate:
     name: Backend CI
@@ -273,7 +307,7 @@ jobs:
 
   backend-modules:
     name: Backend module tests (shard ${{ matrix.shard }}/4)
-    needs: [changes]
+    needs: [changes, durations]
     if: ${{ needs.changes.outputs.light != 'true' }}
     runs-on: ubuntu-latest
     # tests/modules holds ~770 files and was gated only through the Tenant
@@ -321,6 +355,19 @@ jobs:
           mkdir -p ../frontend/dist
           touch ../frontend/dist/.gitkeep
 
+      - name: Fetch the recorded test durations
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: test-durations
+          path: backend
+
+      - name: Use the recorded durations when there are any
+        run: |
+          if [ -s .test_durations ] && python -c "import json; json.load(open('.test_durations'))"; then
+            echo "DURATIONS=--durations-path .test_durations" >> "$GITHUB_ENV"
+          fi
+
       - name: Install dependencies
         id: install
         run: pip install -e ".[dev]"
@@ -333,7 +380,7 @@ jobs:
         run: >-
           pytest tests/modules -q -ra --durations=25
           --timeout=300 --timeout-method=signal
-          --splits 4 --group ${{ matrix.shard }}
+          --splits 4 --group ${{ matrix.shard }} $DURATIONS
 
   backend-modules-gate:
     name: Backend module tests
@@ -353,7 +400,7 @@ jobs:
 
   tenant-isolation:
     name: Tenant Isolation / IDOR (shard ${{ matrix.shard }}/4)
-    needs: [changes]
+    needs: [changes, durations]
     if: ${{ needs.changes.outputs.light != 'true' }}
     # Four shards, each with its own PostgreSQL service. pytest-split applies
     # after the -m / -k selection, so every selected test runs in exactly one
@@ -422,6 +469,19 @@ jobs:
         run: |
           mkdir -p ../frontend/dist
           touch ../frontend/dist/.gitkeep
+
+      - name: Fetch the recorded test durations
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: test-durations
+          path: backend
+
+      - name: Use the recorded durations when there are any
+        run: |
+          if [ -s .test_durations ] && python -c "import json; json.load(open('.test_durations'))"; then
+            echo "DURATIONS=--durations-path .test_durations" >> "$GITHUB_ENV"
+          fi
 
       - name: Install dependencies
         run: pip install -e ".[dev]"
@@ -518,11 +578,11 @@ jobs:
           # reader that is not a shell.
           rc=0
           echo "::group::tenant_isolation marker"
-          pytest tests/integration tests/modules -q -ra --timeout=300 --timeout-method=signal -m tenant_isolation --splits 4 --group ${{ matrix.shard }} || rc=1
+          pytest tests/integration tests/modules -q -ra --timeout=300 --timeout-method=signal -m tenant_isolation --splits 4 --group ${{ matrix.shard }} $DURATIONS || rc=1
           echo "::endgroup::"
 
           echo "::group::frozen residue (what the old chain gated and the marker does not)"
-          pytest tests/integration tests/modules -q -ra --timeout=300 --timeout-method=signal -m "not tenant_isolation" -k "$CHAIN" --splits 4 --group ${{ matrix.shard }} || rc=1
+          pytest tests/integration tests/modules -q -ra --timeout=300 --timeout-method=signal -m "not tenant_isolation" -k "$CHAIN" --splits 4 --group ${{ matrix.shard }} $DURATIONS || rc=1
           echo "::endgroup::"
 
           exit $rc
