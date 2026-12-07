@@ -2540,6 +2540,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "De AI-API-sleutel is ongeldig of verlopen. Open Instellingen > AI en werk de sleutel bij.",
       "model_outdated": "De naam van het AI-model is verouderd of niet beschikbaar. Open Instellingen > AI en stel een actueel geldige modelnaam in voor uw provider.",
       "not_configured": "AI is niet ingesteld. Stel een AI-provider in via Instellingen."
     }

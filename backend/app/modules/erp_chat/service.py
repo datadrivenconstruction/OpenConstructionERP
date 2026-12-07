@@ -652,6 +652,16 @@ class ERPChatService:
                     # an unattributed "AI API error" leaves the user with no
                     # idea which of their configured providers refused.
                     logger.exception("AI API call failed (provider=%s round=%d)", provider, _round)
+                    if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 404:
+                        from app.modules.ai.ai_client import default_model_for
+
+                        model_id = preferred_model or default_model_for(provider)
+                        text = (
+                            f'Model "{model_id}" is not available at {provider}; choose another one in Settings > AI.'
+                        )
+                        yield _sse("error", {"message": text})
+                        yield _sse("done", {})
+                        return
                     yield _sse("error", {"message": f"AI API error ({provider}): {exc}"})
                     yield _sse("done", {})
                     return

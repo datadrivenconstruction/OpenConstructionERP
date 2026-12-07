@@ -2570,6 +2570,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "Klíč API pro AI je neplatný nebo vypršel. Otevřete Nastavení > AI a klíč aktualizujte.",
       "model_outdated": "Název modelu AI je zastaralý nebo nedostupný. Otevřete Nastavení > AI a zadejte aktuálně platný název modelu pro svého poskytovatele.",
       "not_configured": "AI není nakonfigurována. Nastavte prosím poskytovatele AI v Nastavení."
     }

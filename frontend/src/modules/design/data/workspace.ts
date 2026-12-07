@@ -38,6 +38,8 @@ export function openMessage(o: {
   canEdit: boolean;
   canAccept: boolean;
   ai: boolean;
+  /** Display name of the model the ERP runs the editor's chat with. */
+  aiModel?: string | null;
 }): OpenMsg {
   const tip = chainTip(o.revisions);
   const files = ((tip?.manifest as { files?: ManifestFile[] } | undefined)?.files ?? []).map((f) => ({
@@ -55,7 +57,7 @@ export function openMessage(o: {
     mode: o.canEdit ? o.mode : 'view',
     locale: o.locale, theme: o.theme,
     permissions: { can_edit: o.canEdit, can_accept: o.canAccept },
-    ai: { available: o.ai },
+    ai: { available: o.ai, chat: true, ...(o.ai && o.aiModel ? { model: o.aiModel.slice(0, 200) } : {}) },
   };
 }
 
