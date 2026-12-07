@@ -60,7 +60,12 @@ class VectorPage:
     def seg_bbox(self) -> np.ndarray:
         s = self.seg
         return np.column_stack(
-            [np.minimum(s[:, 0], s[:, 2]), np.minimum(s[:, 1], s[:, 3]), np.maximum(s[:, 0], s[:, 2]), np.maximum(s[:, 1], s[:, 3])]
+            [
+                np.minimum(s[:, 0], s[:, 2]),
+                np.minimum(s[:, 1], s[:, 3]),
+                np.maximum(s[:, 0], s[:, 2]),
+                np.maximum(s[:, 1], s[:, 3]),
+            ]
         )
 
     @cached_property
@@ -89,8 +94,7 @@ class VectorPage:
         lines = lines[np.hypot(lines[:, 2] - lines[:, 0], lines[:, 3] - lines[:, 1]) > 1e-6]
         if len(lines) == 0:
             return lines.reshape(0, 4)
-        lines = lines[geo.dedupe_segments(lines, 0.05)]
-        return geo.merge_collinear(lines, gap=0.3)
+        return geo.union_collinear(lines)
 
     def bounds(self) -> tuple[float, float, float, float]:
         if not len(self.path_bbox):

@@ -208,6 +208,15 @@ import {
 } from '../../features/takeoff/lib/takeoff-quantity';
 import type { WallOpening } from '../../features/takeoff/lib/takeoff-types';
 import { WallAreaPanel } from '../../features/takeoff/components/WallAreaPanel';
+import { SymbolReviewPanel } from '../../features/takeoff/components/SymbolReviewPanel';
+import { searchSymbols } from '../../features/takeoff/symbolSearchApi';
+import {
+  drawSymbolReview,
+  includedPoints,
+  startReview,
+  worstIncludedConfidence,
+  type SymbolReview,
+} from '../../features/takeoff/lib/symbol-review';
 import {
   defaultSectionId,
   positionQuantityFor,
@@ -2581,6 +2590,7 @@ export default function TakeoffViewerModule({
     // on top of measurements. Boxes are in the same top-left PDF-unit space as
     // measurement points, so the same `* dpr * zoom` transform applies. The
     // active match is a stronger orange; the rest are a translucent yellow.
+    if (symbolReview) drawSymbolReview(ctx, symbolReview, currentPage, dpr, zoom);
     if (searchMatches.length > 0) {
       ctx.save();
       for (let k = 0; k < searchMatches.length; k++) {
@@ -2619,7 +2629,7 @@ export default function TakeoffViewerModule({
       ctx.stroke();
       ctx.restore();
     }
-  }, [measurements, orderedMeasurements, activePoints, currentPage, zoom, settingScale, scalePoints, activeTool, hiddenGroups, hiddenMeasurements, scale, pageScales, annotationColor, rectStartPoint, isDraggingRect, selectedMeasurementId, dragPreview, liveCursor, panning, searchMatches, activeMatchIdx, measurementSystem, snapPoint, showLabels, showDimensions, renderNonce, groupColorMap]);
+  }, [measurements, orderedMeasurements, activePoints, currentPage, zoom, settingScale, scalePoints, activeTool, hiddenGroups, hiddenMeasurements, scale, pageScales, annotationColor, rectStartPoint, isDraggingRect, selectedMeasurementId, dragPreview, liveCursor, panning, searchMatches, activeMatchIdx, measurementSystem, snapPoint, showLabels, showDimensions, renderNonce, groupColorMap, symbolReview]);
 
   /* ── Canvas click handler ────────────────────────────────────────── */
 
@@ -5097,6 +5107,7 @@ export default function TakeoffViewerModule({
   // armCountSimilarRef (declared up by handleCanvasClick) to avoid stale reads.
   const [armCountSimilar, setArmCountSimilar] = useState(false);
   const [countSimilarBusy, setCountSimilarBusy] = useState(false);
+  const [symbolReview, setSymbolReview] = useState<SymbolReview | null>(null);
 
   /** The server's own confidence cut points, so a suggestion is described in
    *  the viewer exactly as the server counts it. Null until /plan-read/meta
@@ -5228,9 +5239,10 @@ export default function TakeoffViewerModule({
       }
       setCountSimilarBusy(true);
       try {
-        const result = await takeoffApi.similarSymbols(docId, currentPage, seed.x, seed.y);
+        const result = await searchSymbols(docId, currentPage, { click: [seed.x, seed.y] });
+        // The seed itself is the example the user clicked: it is always one of the hits.
         const hits = result.hits ?? [];
-        if (hits.length === 0) {
+        if (hits.length <= 1) {
           addToast({
             type: 'info',
             title: t('takeoff_viewer.count_similar.none_title', { defaultValue: 'No matching symbols' }),
@@ -5251,39 +5263,7 @@ export default function TakeoffViewerModule({
           });
           return;
         }
-        const points = hits.map((h) => ({ x: h.x, y: h.y }));
-        // The weakest match in the set, matching what the server stores: the
-        // count is only as trustworthy as its worst hit, and an average lets
-        // one bad match hide behind several good ones.
-        const worstConfidence = hits.reduce((lo, h) => Math.min(lo, h.confidence ?? 0), 1);
-        const suggestion: Measurement = {
-          id: `sug_${Date.now()}_cnt`,
-          // The whole hit set is one stored `proposed` row; keeping its id
-          // means accepting or rejecting the count is a server decision.
-          serverId: result.measurement_id ?? undefined,
-          type: 'count',
-          points,
-          value: points.length,
-          unit: 'pcs',
-          label: String(points.length),
-          annotation: nextAnnotation('count'),
-          page: currentPage,
-          group: activeGroup,
-          suggested: true,
-          confidence: Math.round(worstConfidence * 100) / 100,
-        };
-        setMeasurements((prev) => [...prev, suggestion]);
-        addToast({
-          type: 'success',
-          title: t('takeoff_viewer.count_similar.added_title', {
-            defaultValue: '{{n}} matching symbols counted',
-            n: points.length,
-          }),
-          message: t('takeoff_viewer.count_similar.added_msg', {
-            defaultValue:
-              'Review the highlighted symbols on the drawing, then accept or dismiss the count.',
-          }),
-        });
+        setSymbolReview(startReview(result));
       } catch (err) {
         addToast({
           type: 'error',
@@ -5300,6 +5280,37 @@ export default function TakeoffViewerModule({
   );
   // Keep the ref handleCanvasClick reads in sync with the latest closure.
   handleCountByExampleSeedRef.current = handleCountByExampleSeed;
+
+  /** Turn the kept candidates into ONE suggested count, which then follows the
+   *  ordinary accept / dismiss flow (nothing is stored before that). */
+  const applySymbolReview = useCallback(() => {
+    const review = symbolReview;
+    if (!review) return;
+    const points = includedPoints(review);
+    if (points.length === 0) return;
+    const suggestion: Measurement = {
+      id: `sug_${Date.now()}_cnt`,
+      type: 'count',
+      points,
+      value: points.length,
+      unit: 'pcs',
+      label: String(points.length),
+      annotation: nextAnnotation('count'),
+      page: review.page,
+      group: activeGroup,
+      suggested: true,
+      confidence: Math.round((worstIncludedConfidence(review) ?? 0) * 100) / 100,
+    };
+    setMeasurements((prev) => [...prev, suggestion]);
+    setSymbolReview(null);
+    addToast({
+      type: 'success',
+      title: t('takeoff_viewer.count_similar.added_title', { defaultValue: '{{n}} matching symbols counted', n: points.length }),
+      message: t('takeoff_viewer.count_similar.added_msg', {
+        defaultValue: 'Review the highlighted symbols on the drawing, then accept or dismiss the count.',
+      }),
+    });
+  }, [symbolReview, nextAnnotation, activeGroup, addToast, t]);
 
   /** Toggle the "Count similar" arm. Arming switches to the select tool (so a
    *  half-drawn shape never swallows the seed click) and prompts the user to
@@ -8147,6 +8158,14 @@ export default function TakeoffViewerModule({
 
   return (
     <div className="relative flex flex-1 min-h-0 flex-col">
+      {symbolReview && (
+        <SymbolReviewPanel
+          review={symbolReview}
+          onChange={setSymbolReview}
+          onApply={applySymbolReview}
+          onCancel={() => setSymbolReview(null)}
+        />
+      )}
       {/* Opening a document: a skeleton in the shape of the workspace
           (toolbar, sheet, panel) so nothing jumps when it arrives. */}
       {!pdfDoc && isLoading && (

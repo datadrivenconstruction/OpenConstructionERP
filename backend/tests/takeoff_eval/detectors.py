@@ -51,7 +51,9 @@ def load_sheet(pdf: bytes, truth: dict[str, Any]) -> SheetCtx:
 # ── symbols ─────────────────────────────────────────────────────────────────
 
 
-def symbols_search(ctx: SheetCtx, seed_inst: dict[str, Any], *, mode: str = "box", params: symbol_search.SearchParams | None = None):
+def symbols_search(
+    ctx: SheetCtx, seed_inst: dict[str, Any], *, mode: str = "box", params: symbol_search.SearchParams | None = None
+):
     assert ctx.page is not None
     if mode == "click":
         seed = symbol_search.seed_from_click(ctx.page, seed_inst["x"], seed_inst["y"])

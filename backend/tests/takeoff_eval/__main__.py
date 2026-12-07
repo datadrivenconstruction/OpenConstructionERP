@@ -9,6 +9,8 @@ import json
 import sys
 from pathlib import Path
 
+from app.modules.takeoff.vector.symbols import SearchParams
+
 from . import runner, scene
 
 
@@ -24,6 +26,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--baseline", action="store_true", help="also score the shipped size-signature search")
     r.add_argument("--no-real", action="store_true")
     r.add_argument("--classes", default="", help="comma list of symbol classes")
+    r.add_argument("--presets", default="", help="comma list of presets")
+    r.add_argument("--tol", type=float, default=0.0, help="match radius multiplier override")
     r.add_argument("--ledger", action="store_true", help="append the result to ledger.jsonl")
     r.add_argument("--label", default="")
     r.add_argument("--json", default="", help="write full result here")
@@ -46,13 +50,23 @@ def main(argv: list[str] | None = None) -> int:
         print(out / f"{a.preset}-{a.seed}.pdf")
         return 0
     res = runner.run(
-        suite=a.suite, split=a.split, tasks=tuple(t for t in a.tasks.split(",") if t), modes=tuple(m for m in a.modes.split(",") if m),
-        scale_mode=a.scale_mode, baseline=a.baseline, real=not a.no_real, classes=set(filter(None, a.classes.split(","))) or None,
+        suite=a.suite,
+        split=a.split,
+        tasks=tuple(t for t in a.tasks.split(",") if t),
+        modes=tuple(m for m in a.modes.split(",") if m),
+        scale_mode=a.scale_mode,
+        baseline=a.baseline,
+        real=not a.no_real,
+        classes=set(filter(None, a.classes.split(","))) or None,
+        presets=set(filter(None, a.presets.split(","))) or None,
+        params=SearchParams(scale_mode=a.scale_mode, tolerance=a.tol) if a.tol else None,
     )
     if a.ledger:
         runner.append_ledger(res, a.label)
     if a.json:
         Path(a.json).write_text(json.dumps(res, indent=1), encoding="utf-8")
+    print(json.dumps({k: v for k, v in res.items() if k != "symbol_failures"}, indent=1))
+    return 0
     print(json.dumps({k: v for k, v in res.items() if k != "symbol_failures"}, indent=1))
     for f in res.get("symbol_failures", [])[:15]:
         print("miss", f)

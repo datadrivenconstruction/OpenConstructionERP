@@ -22,13 +22,17 @@ ALL_TASKS = ("symbols", "scale", "areas", "lengths")
 
 def _git_sha() -> str:
     try:
-        return subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, timeout=10, check=False).stdout.strip()
+        return subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, timeout=10, check=False
+        ).stdout.strip()
     except OSError:
         return ""
 
 
-def _sheets(suite: str, split: str, real: bool):
+def _sheets(suite: str, split: str, real: bool, presets: set[str] | None = None):
     for preset, seed in corpus.suite_items(suite, split):
+        if presets and preset not in presets:
+            continue
         sc = scene.generate(seed, preset)
         yield f"{preset}-{seed}", preset, sc.pdf, sc.truth
     if real:
@@ -54,6 +58,7 @@ def run(
     real: bool = True,
     params: SearchParams | None = None,
     classes: set[str] | None = None,
+    presets: set[str] | None = None,
 ) -> dict[str, Any]:
     params = params or SearchParams(scale_mode=scale_mode)
     sym = {m: metrics.Agg() for m in modes}
@@ -68,7 +73,7 @@ def run(
     extract_secs: list[float] = []
     failures: list[dict[str, Any]] = []
     n_sheets = 0
-    for sid, preset, pdf, truth in _sheets(suite, split, real):
+    for sid, preset, pdf, truth in _sheets(suite, split, real, presets):
         n_sheets += 1
         ctx = detectors.load_sheet(pdf, truth)
         extract_secs.append(ctx.seconds_extract)
@@ -79,7 +84,9 @@ def run(
                 seed_inst = pick_seed(truth, cls, sid)
                 if seed_inst is None:
                     continue
-                want, ignore = metrics.symbol_truth(truth, cls, seed_inst, scale_mode=params.scale_mode, scale_tol=params.scale_tol)
+                want, ignore = metrics.symbol_truth(
+                    truth, cls, seed_inst, scale_mode=params.scale_mode, scale_tol=params.scale_tol
+                )
                 for mode in modes:
                     t0 = time.perf_counter()
                     res, hits = detectors.symbols_search(ctx, seed_inst, mode=mode, params=params)
@@ -87,9 +94,13 @@ def run(
                     prf = metrics.score_symbol_hits(hits, want, ignore)
                     sym[mode].add(preset, prf)
                     if prf.fp or prf.fn:
-                        failures.append({"scene": sid, "class": cls, "mode": mode, "tp": prf.tp, "fp": prf.fp, "fn": prf.fn})
+                        failures.append(
+                            {"scene": sid, "class": cls, "mode": mode, "tp": prf.tp, "fp": prf.fp, "fn": prf.fn}
+                        )
                 if baseline:
-                    base.add(preset, metrics.score_symbol_hits(detectors.symbols_baseline(ctx, seed_inst), want, ignore))
+                    base.add(
+                        preset, metrics.score_symbol_hits(detectors.symbols_baseline(ctx, seed_inst), want, ignore)
+                    )
         if "scale" in tasks:
             got = detectors.scale_from_text(ctx)
             want_ratio = truth["scale"]["ratio"]
@@ -117,21 +128,39 @@ def run(
         if baseline:
             out["symbols_baseline"] = base.to_dict()
         if secs:
-            out["symbol_search_seconds"] = {"median": round(statistics.median(secs), 3), "p95": round(sorted(secs)[int(0.95 * (len(secs) - 1))], 3),
-                                            "max": round(max(secs), 3), "n": len(secs)}
+            out["symbol_search_seconds"] = {
+                "median": round(statistics.median(secs), 3),
+                "p95": round(sorted(secs)[int(0.95 * (len(secs) - 1))], 3),
+                "max": round(max(secs), 3),
+                "n": len(secs),
+            }
         out["symbol_failures"] = failures[:40]
     if "scale" in tasks:
-        out["scale"] = {"exact_rate": round(scale_ok / scale_n, 4) if scale_n else None, "mean_err_pct": round(statistics.mean(scale_errs), 3) if scale_errs else None, "n": scale_n}
+        out["scale"] = {
+            "exact_rate": round(scale_ok / scale_n, 4) if scale_n else None,
+            "mean_err_pct": round(statistics.mean(scale_errs), 3) if scale_errs else None,
+            "n": scale_n,
+        }
     if "areas" in tasks:
-        out["areas_baseline"] = {**area_tot.to_dict(), "area_err_pct_mean": round(statistics.mean(area_errs), 3) if area_errs else None}
+        out["areas_baseline"] = {
+            **area_tot.to_dict(),
+            "area_err_pct_mean": round(statistics.mean(area_errs), 3) if area_errs else None,
+        }
     if "lengths" in tasks:
-        out["lengths_baseline"] = {**len_tot.to_dict(), "length_err_pct_mean": round(statistics.mean(len_errs), 3) if len_errs else None}
+        out["lengths_baseline"] = {
+            **len_tot.to_dict(),
+            "length_err_pct_mean": round(statistics.mean(len_errs), 3) if len_errs else None,
+        }
     out["extract_seconds_median"] = round(statistics.median(extract_secs), 3) if extract_secs else None
     return out
 
 
 def append_ledger(result: dict[str, Any], label: str, path: Path | None = None) -> None:
-    line = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "git": _git_sha(), "label": label,
-            **{k: v for k, v in result.items() if k != "symbol_failures"}}
+    line = {
+        "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "git": _git_sha(),
+        "label": label,
+        **{k: v for k, v in result.items() if k != "symbol_failures"},
+    }
     with (path or LEDGER).open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(line, sort_keys=True) + "\n")

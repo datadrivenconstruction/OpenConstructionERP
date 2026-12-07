@@ -90,10 +90,7 @@ def local_points(shape: list, per_curve: int = 12) -> list[tuple[float, float]]:
     for _, segs, _closed, _fill in shape:
         cur = (0.0, 0.0)
         for s in segs:
-            if s[0] == "M":
-                cur = s[1]
-                out.append(cur)
-            elif s[0] == "L":
+            if s[0] == "M" or s[0] == "L":
                 cur = s[1]
                 out.append(cur)
             else:
