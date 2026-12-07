@@ -142,31 +142,57 @@ def _route(template: str, project_id: uuid.UUID | None) -> str:
     return template.replace("{project}", str(project_id) if project_id else "")
 
 
+async def _raw_modules(
+    session: AsyncSession, graph: Graph, modules: list[str], project_id: uuid.UUID | None
+) -> dict[str, dict[str, dict[str, Any]]]:
+    """Live numbers for every entity, path and stale rule of each module (cached, unmasked).
+
+    The aggregates of all modules that miss the cache travel together, so a whole map costs a few
+    round trips instead of one (and a savepoint) per path.
+    """
+    result: dict[str, dict[str, dict[str, Any]]] = {}
+    todo: list[tuple[str, dict[str, dict[str, Any]], list[str]]] = []
+    plans: list[live.Plan] = []
+    for module in modules:
+        hit = live.path_cache.get(("paths", project_id, module))
+        decl = graph.declaration(module)
+        if hit is not None:
+            result[module] = hit
+            continue
+        out: dict[str, dict[str, Any]] = {}
+        result[module] = out
+        if decl is None:
+            continue
+        mine: list[str] = []
+        for ent in decl.entities:
+            mine.append(live.entity_id(ent))
+            plans.append(live.plan_entity(graph, module, ent, project_id))
+        for direction, path in decl.paths()[: decl.MAX_PATHS]:
+            pid = live.path_id(direction, path)
+            if path.module not in graph.loaded:
+                out[pid] = {"state": "not_installed"}
+                continue
+            mine.append(pid)
+            plans.append(live.plan_path(graph, module, path, project_id))
+        todo.append((module, out, mine))
+    answers = iter(await live.measure_batch(session, plans))
+    if project_id is not None and any(graph.declaration(m).stale for m, _o, _k in todo):
+        await live.prepare(session)
+    for module, out, mine in todo:
+        for key in mine:
+            out[key] = next(answers)
+        decl = graph.declaration(module)
+        if project_id is not None and decl is not None:
+            for idx, rule in enumerate(decl.stale):
+                out[f"stale:{idx}"] = {"count": await live.stale_count(session, graph, module, rule, project_id)}
+        live.path_cache.put(("paths", project_id, module), out)
+    return result
+
+
 async def _raw_module(
     session: AsyncSession, graph: Graph, module: str, project_id: uuid.UUID | None
 ) -> dict[str, dict[str, Any]]:
-    """Live numbers for every entity, path and stale rule of one module (cached, unmasked)."""
-    key = ("paths", project_id, module)
-    hit = live.path_cache.get(key)
-    if hit is not None:
-        return hit
-    decl = graph.declaration(module)
-    out: dict[str, dict[str, Any]] = {}
-    if decl is None:
-        return out
-    await live.prepare(session)
-    for ent in decl.entities:
-        out[live.entity_id(ent)] = await live.measure_entity(session, graph, module, ent, project_id)
-    for direction, path in decl.paths()[: decl.MAX_PATHS]:
-        if path.module not in graph.loaded:
-            out[live.path_id(direction, path)] = {"state": "not_installed"}
-            continue
-        out[live.path_id(direction, path)] = await live.measure_path(session, graph, module, path, project_id)
-    if project_id is not None:
-        for idx, rule in enumerate(decl.stale):
-            out[f"stale:{idx}"] = {"count": await live.stale_count(session, graph, module, rule, project_id)}
-    live.path_cache.put(key, out)
-    return out
+    return (await _raw_modules(session, graph, [module], project_id))[module]
 
 
 def _live(raw: dict[str, Any] | None, *, readable: bool, project_id: uuid.UUID | None) -> Live:
@@ -312,6 +338,14 @@ async def platform_map(
     edge_counts: dict[tuple[str, str], tuple[int | None, bool, str]] = {}
     health: list[HealthItem] = []
     health_pairs: set[tuple[str, str]] = set()
+    raws: dict[str, dict[str, dict[str, Any]]] = {}
+    if project_id is not None:
+        wanted = [
+            n
+            for n in sorted(graph.manifests)
+            if visible(n) and graph.declaration(n) is not None and n in graph.loaded and reader(n)
+        ]
+        raws = await _raw_modules(session, graph, wanted, project_id)
     for name, manifest in sorted(graph.manifests.items()):
         if not visible(name):
             continue
@@ -327,7 +361,7 @@ async def platform_map(
             roles=list(decl.roles) if decl else [],
         )
         if decl is not None and project_id is not None and item.installed and reader(name):
-            raw = await _raw_module(session, graph, name, project_id)
+            raw = raws[name]
             total = 0
             for ent in decl.entities:
                 cnt = (raw.get(live.entity_id(ent)) or {}).get("count")

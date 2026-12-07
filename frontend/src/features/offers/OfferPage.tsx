@@ -81,6 +81,7 @@ export function OfferPage() {
   const create = useCreateOffer();
   const latest = ctxQ.data?.offers.find((o) => o.status !== 'superseded') ?? ctxQ.data?.offers[0];
   const [offerId, setOfferId] = useState<string | undefined>();
+  const [includeImages, setIncludeImages] = useState(true);
   const requested = useRef(false);
 
   useEffect(() => {
@@ -190,10 +191,14 @@ export function OfferPage() {
                 canSend={valQ.data?.can_send !== false}
                 firstError={valQ.data?.first_error ?? null}
                 pending={send.isPending}
-                onSend={() => run(send, t('offers.send', { defaultValue: 'Send offer' }), (r) => void downloadPdf(r as Offer))}
+                onSend={() => run(send, t('offers.send', { defaultValue: 'Send offer' }), (r) => void downloadPdf(r as Offer, includeImages))}
               />
             )}
-            <Button variant="secondary" icon={<Download size={16} />} onClick={() => void downloadPdf(offer)}>
+            <label className="flex items-center gap-1.5 text-xs text-content-secondary">
+              <input type="checkbox" checked={includeImages} onChange={(e) => setIncludeImages(e.target.checked)} />
+              {t('boq.thumbnail.export_include_short', { defaultValue: 'Include position images' })}
+            </label>
+            <Button variant="secondary" icon={<Download size={16} />} onClick={() => void downloadPdf(offer, includeImages)}>
               {offer.status === 'draft' ? t('offers.download_draft', { defaultValue: 'Download draft' }) : t('offers.download', { defaultValue: 'Download' })}
             </Button>
           </>
@@ -333,7 +338,7 @@ export function OfferPage() {
             }
           />
         )}
-        <OfferPreview offerId={offer.id} version={`${offer.totals.gross}|${JSON.stringify(offer.texts)}|${offer.status}|${offer.number}|${offer.valid_until}|${offer.locale}|${offer.instalments.length}`} />
+        <OfferPreview offerId={offer.id} includeImages={includeImages} version={`${offer.totals.gross}|${JSON.stringify(offer.texts)}|${offer.status}|${offer.number}|${offer.valid_until}|${offer.locale}|${offer.instalments.length}`} />
       </div>
     </div>
   );
@@ -466,7 +471,7 @@ function TextCard({ offer, kind, readOnly, onSave }: { offer: Offer; kind: strin
   );
 }
 
-function OfferPreview({ offerId, version }: { offerId: string; version: string }) {
+function OfferPreview({ offerId, version, includeImages }: { offerId: string; version: string; includeImages: boolean }) {
   const { t } = useTranslation();
   const [url, setUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -479,7 +484,7 @@ function OfferPreview({ offerId, version }: { offerId: string; version: string }
     const timer = window.setTimeout(async () => {
       setBusy(true);
       try {
-        const res = await fetchPreview(offerId);
+        const res = await fetchPreview(offerId, includeImages);
         if (!live) return;
         const bytes = Uint8Array.from(atob(res.pdf_base64), (c) => c.charCodeAt(0));
         const next = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
@@ -499,7 +504,7 @@ function OfferPreview({ offerId, version }: { offerId: string; version: string }
       live = false;
       window.clearTimeout(timer);
     };
-  }, [offerId, version, retry]);
+  }, [offerId, version, retry, includeImages]);
 
   return (
     <div className="sticky top-4 h-[calc(100vh-6rem)] rounded-lg border border-border-light bg-surface-secondary">
@@ -517,8 +522,8 @@ function OfferPreview({ offerId, version }: { offerId: string; version: string }
   );
 }
 
-async function downloadPdf(offer: Offer) {
-  const res = await fetchPreview(offer.id);
+async function downloadPdf(offer: Offer, includeImages: boolean) {
+  const res = await fetchPreview(offer.id, includeImages);
   const bytes = Uint8Array.from(atob(res.pdf_base64), (c) => c.charCodeAt(0));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));

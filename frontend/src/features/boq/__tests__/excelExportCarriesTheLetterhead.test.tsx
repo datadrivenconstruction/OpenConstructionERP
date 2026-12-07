@@ -246,7 +246,7 @@ describe('exporting a bill of quantities to Excel', () => {
     await chooseExport('Excel (.xlsx)');
 
     await waitFor(() =>
-      expect(serverExportCalls()).toContain(`/api/v1/boq/boqs/${BOQ_ID}/export/excel/`),
+      expect(serverExportCalls()).toEqual(expect.arrayContaining([expect.stringContaining(`/api/v1/boq/boqs/${BOQ_ID}/export/excel/`)])),
     );
     await waitFor(() =>
       expect(triggerDownload).toHaveBeenCalledWith(SERVER_FILE, 'Riverside HQ Bill.xlsx'),
@@ -265,7 +265,7 @@ describe('exporting a bill of quantities to Excel', () => {
     await chooseExport('Excel (.xlsx)');
 
     await waitFor(() =>
-      expect(serverExportCalls()).toContain(`/api/v1/boq/boqs/${BOQ_ID}/export/excel/`),
+      expect(serverExportCalls()).toEqual(expect.arrayContaining([expect.stringContaining(`/api/v1/boq/boqs/${BOQ_ID}/export/excel/`)])),
     );
   });
 });

@@ -30,6 +30,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ExportEmbeddingPanel } from './ExportEmbeddingPanel';
 import { PdfDetailsPanel } from './PdfDetailsPanel';
+import { ExportImageOptions } from './ExportImageOptions';
 import { BOQColumnPicker } from './BOQColumnPicker';
 import {
   Plus,
@@ -549,6 +550,7 @@ export function BOQToolbar({
                 >
                   <ExportEmbeddingPanel t={t} boqId={boqId} enabled={exportEmbedMarkups} currency={summary?.currencyCode} readOnly={readOnly} />
                   <PdfDetailsPanel t={t} projectId={projectId} readOnly={readOnly} />
+                  <ExportImageOptions t={t} />
                   <button role="menuitem" onClick={() => handleExportItem('excel')} className="flex w-full items-center gap-2 px-3 py-2.5 text-sm text-content-primary hover:bg-surface-secondary transition-colors">
                     <FileSpreadsheet size={16} className="text-content-tertiary" />
                     {t('boq.export_format_excel', { defaultValue: 'Excel (.xlsx)' })}

@@ -172,6 +172,7 @@ class OfferService:
                     "alternative_of": str(meta.get("offer_alternative_of") or ""),
                     "by_others": bool(meta.get("offer_by_others")),
                     "section": section,
+                    "image_document_id": str(pos.image_document_id) if getattr(pos, "image_document_id", None) else "",
                 }
             )
 
@@ -923,8 +924,12 @@ class OfferService:
         out.editable = offer.status == "draft"
         return out
 
-    async def render(self, offer: Offer) -> tuple[bytes, int]:
-        """The PDF of the stored record. Drafts and previews carry the DRAFT watermark; a sent offer never does."""
+    async def render(self, offer: Offer, *, include_images: bool = True) -> tuple[bytes, int]:
+        """The PDF of the stored record. Drafts and previews carry the DRAFT watermark; a sent offer never does.
+
+        Line pictures come from the ``image_document_id`` stored on the lines, never from the live BOQ.
+        """
+        from app.modules.boq import position_images
         from app.modules.offers import pdf as offer_pdf
 
         project = await self._project(offer.project_id)
@@ -939,7 +944,17 @@ class OfferService:
             }
         )  # fmt: skip
         basis = await self._exclusions(offer)
-        return offer_pdf.render_offer(data, exclusions=basis, draft=offer.status == "draft")
+        blobs: dict[Any, Any] = {}
+        if include_images:
+            ids = set()
+            for ln in offer.lines or []:
+                try:
+                    if ln.get("kind") != "section" and ln.get("image_document_id"):
+                        ids.add(uuid.UUID(str(ln["image_document_id"])))
+                except ValueError:
+                    continue
+            blobs = {str(k): v for k, v in (await position_images.load_blobs(self.session, ids, thumb=True)).items()}
+        return offer_pdf.render_offer(data, exclusions=basis, draft=offer.status == "draft", image_blobs=blobs)
 
     async def _exclusions(self, offer: Offer) -> dict[str, list[str]]:
         """Exclusions and assumptions come from the estimate basis, never from a second list."""

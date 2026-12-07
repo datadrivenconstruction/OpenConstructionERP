@@ -1081,6 +1081,20 @@ export function getColumnDefs(context: BOQColumnContext): ColDef[] {
       headerClass: 'ag-right-aligned-header',
       type: 'numericColumn',
     },
+    {
+      headerName: t('boq.thumbnail.column', { defaultValue: 'Image' }),
+      headerTooltip: t('boq.thumbnail.column_tip', { defaultValue: 'Representative image of the position. Click to enlarge or change it.' }),
+      colId: 'thumbnail',
+      width: 64,
+      hide: true,
+      editable: false,
+      sortable: false,
+      filter: false,
+      suppressHeaderMenuButton: true,
+      cellRenderer: 'positionImageCellRenderer',
+      cellClass: '!px-1',
+    },
+
     // ── Resource cost-driver split (Material / Labor / Equipment %) ──────
     // Hidden until the user enables "Resource split" in the Grid Settings
     // menu. Each reads the per-type ``pct`` from the position's

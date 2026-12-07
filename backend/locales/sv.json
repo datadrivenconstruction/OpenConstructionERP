@@ -2565,6 +2565,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "AI API-nyckeln är ogiltig eller har gått ut. Öppna Inställningar > AI och uppdatera nyckeln.",
       "model_outdated": "Namnet på AI-modellen är föråldrat eller inte tillgängligt. Öppna Inställningar > AI och ange ett aktuellt giltigt modellnamn för din leverantör.",
       "not_configured": "AI är inte konfigurerat. Ange en AI-leverantör i Inställningar."
     }
