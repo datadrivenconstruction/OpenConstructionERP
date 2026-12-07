@@ -35,6 +35,7 @@ import {
 import { Button, Card, Badge, Input, Skeleton, DismissibleInfo, IntroRichText, Breadcrumb, ModuleGuideButton, ProjectFilePicker, TabBar, tabIds, ErrorState, EmptyState, ConfirmDialog, type PickedProjectFile } from '@/shared/ui';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { PageHeader } from '@/shared/ui/PageHeader';
+import { TakeoffIoMenu } from './components/io/TakeoffIoMenu';
 import { PDF_TAKEOFF_FORMATS } from '@/shared/lib/projectFileFormats';
 import type { FileKind } from '@/features/file-manager/types';
 import { PdfCompareDrawer } from './PdfCompareDrawer';
@@ -2129,6 +2130,12 @@ export function TakeoffPage() {
             >
               {t('takeoff_compare.compare_short', { defaultValue: 'Compare' })}
             </Button>
+            <TakeoffIoMenu
+              projectId={selectedProjectId}
+              documents={serverDocuments ?? []}
+              currentDocumentId={activeDocId}
+              onChanged={() => void refetchServerDocuments()}
+            />
             <ModuleGuideButton content={takeoffGuide} onCta={() => setActiveTab('documents')} />
           </>
         }
