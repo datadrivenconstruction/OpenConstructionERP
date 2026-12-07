@@ -100,6 +100,9 @@ async def load_cwicr_handler(job_run: JobRun, payload: dict[str, Any]) -> dict[s
     total = result.get("total_items")
     if total is None:
         total = await _count_region_items(db_id)
+    if not imported and not total:
+        # Nothing landed and nothing was there before: not a loaded base.
+        raise ProvisioningError(f"Cost base {db_id} was imported with no positions ({failed} failed).")
     await update_progress(job_run.id, percent=100, message=f"Cost base {db_id} loaded")
     return {
         "db_id": db_id,

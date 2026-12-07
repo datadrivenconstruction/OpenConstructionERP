@@ -2543,6 +2543,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "AI API 密钥无效或已过期。请打开“设置 > AI”并更新 API 密钥。",
       "model_outdated": "AI 模型名称已过期或不可用。请打开 设置 > AI，为您的服务商填写当前有效的模型名称。",
       "not_configured": "尚未配置 AI。请在设置中配置 AI 服务商。"
     }

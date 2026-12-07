@@ -2566,6 +2566,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "AI API-nøkkelen er ugyldig eller utløpt. Åpne Innstillinger > AI og oppdater nøkkelen.",
       "model_outdated": "Navnet på KI-modellen er utdatert eller utilgjengelig. Åpne Innstillinger > KI og angi et gjeldende gyldig modellnavn for leverandøren din.",
       "not_configured": "KI er ikke konfigurert. Angi en KI-leverandør under Innstillinger."
     }

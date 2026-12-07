@@ -2581,6 +2581,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "AI API kaliti yaroqsiz yoki muddati tugagan. Sozlamalar > AI bo'limini ochib, kalitni yangilang.",
       "model_outdated": "AI model nomi eskirgan yoki mavjud emas. Sozlamalar > AI ni oching va provayderingiz uchun joriy amaldagi model nomini kiriting.",
       "not_configured": "AI sozlanmagan. Iltimos, Sozlamalarda AI provayderini belgilang."
     }

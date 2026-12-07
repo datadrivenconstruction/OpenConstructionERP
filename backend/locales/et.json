@@ -2567,6 +2567,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "AI API võti on kehtetu või aegunud. Avage Seaded > AI ja värskendage võtit.",
       "model_outdated": "AI mudeli nimi on aegunud või pole saadaval. Avage Seaded > AI ja määrake oma teenusepakkuja jaoks kehtiv mudeli nimi.",
       "not_configured": "AI pole seadistatud. Seadistage seadetes AI teenusepakkuja."
     }
