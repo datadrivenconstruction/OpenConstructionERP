@@ -29,7 +29,7 @@ def _words(text: str) -> set[str]:
 
 
 def _same_unit(a: str, b: str) -> bool:
-    return (a or "").strip().casefold() == (b or "").strip().casefold()
+    return est.unit_factor(a, b) is not None
 
 
 def _rate(v: Any) -> Decimal | None:
@@ -116,18 +116,21 @@ async def cost_match(
         )
     ).scalar_one_or_none() or "cwicr"
     svc = CostMatchService(session)
-    run = await svc.create_run(
-        MatchRunCreate(
-            project_id=project_id,
-            name=f"Design estimate {pos.ordinal}",
-            source_label="design estimate",
-            source_locale=language_for(region) or "en",
-            cost_source=source,
-            region=region,
-            lines=[MatchLineInput(description=pos.description, unit=pos.unit, quantity=None, source_ref="")],
-        ),
-        created_by=user_id,
-    )
+    try:
+        run = await svc.create_run(
+            MatchRunCreate(
+                project_id=project_id,
+                name=f"Design estimate {pos.ordinal}",
+                source_label="design estimate",
+                source_locale=language_for(region) or "en",
+                cost_source=source,
+                region=region,
+                lines=[MatchLineInput(description=pos.description, unit=pos.unit, quantity=None, source_ref="")],
+            ),
+            created_by=user_id,
+        )
+    except (RuntimeError, ImportError, NotImplementedError) as exc:  # no search index: words still match
+        return await keyword_match(session, pos, region, project_currency, str(exc))
     result = (await session.execute(select(MatchResult).where(MatchResult.run_id == run.id))).scalars().first()
     cands = []
     if result.suggested_cost_item_id is not None:
@@ -147,6 +150,8 @@ async def cost_match(
     for a in result.alternatives or []:
         if a.get("cost_item_id") and a["cost_item_id"] != str(result.suggested_cost_item_id):
             cands.append({**a, "suggested": False})
+    if not cands:
+        return await keyword_match(session, pos, region, project_currency, None)
     for c in cands:
         c["usable"], c["unusable_reason"] = _usable(
             c.get("unit", ""), c.get("rate"), c.get("currency", ""), pos, project_currency
@@ -158,6 +163,54 @@ async def cost_match(
         "tier": result.tier,
         "tie": bool(result.tie),
         "hint": result.hint_code,
+        "candidates": cands,
+    }
+
+
+async def keyword_match(session, pos, region: str, project_currency: str, why: str | None) -> dict[str, Any]:
+    """Whole-word search of the cost database when Cost Match has nothing (or no search index). An empty list is
+    an honest "not found", never a weak guess."""
+    from app.core.match_service.region_language import language_for
+    from app.modules.costs.matcher import match_cwicr_items
+
+    hits = await match_cwicr_items(
+        session,
+        pos.description,
+        unit=pos.unit,
+        lang=language_for(region),
+        top_k=8,
+        mode="lexical",
+        region=region,
+        source=None,
+    )
+    cands = []
+    for m in hits:
+        if m.score < est.COST_MIN_SCORE:
+            continue
+        ok, reason = _usable(m.unit, m.unit_rate, m.currency, pos, project_currency)
+        cands.append(
+            {
+                "cost_item_id": str(m.cost_item_id),
+                "code": m.code,
+                "description": m.description,
+                "unit": m.unit,
+                "rate": format(m.unit_rate, "f") if m.unit_rate is not None else None,
+                "currency": m.currency,
+                "confidence": f"{m.score:.4f}",
+                "suggested": False,
+                "reason_codes": ["keyword_match"],
+                "usable": ok,
+                "unusable_reason": reason,
+            }
+        )
+    return {
+        "run_id": None,
+        "result_id": None,
+        "region": region,
+        "tier": "keyword",
+        "tie": False,
+        "hint": None if cands else "not_found",
+        "fallback_reason": why,
         "candidates": cands,
     }
 
