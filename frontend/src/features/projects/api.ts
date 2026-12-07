@@ -136,6 +136,8 @@ export interface UpdateProjectData extends Partial<CreateProjectData> {
   fx_rates?: ProjectFxRate[];
   default_vat_rate?: string | null;
   custom_units?: string[];
+  /** Merged into the stored metadata; ``unit_system`` is 'metric' or 'imperial'. */
+  metadata?: Record<string, unknown>;
   /** Free-form lifecycle status (<=50 chars), e.g. active/waiting/on_hold/finished. */
   status?: string;
 }

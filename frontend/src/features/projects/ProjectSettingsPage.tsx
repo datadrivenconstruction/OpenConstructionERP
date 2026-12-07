@@ -43,6 +43,7 @@ import { MethodologyActiveCard } from '../methodology/MethodologyActiveCard';
 import { ProjectSubdivisionCard } from './ProjectSubdivisionCard';
 import { ProjectFolderLinkCard } from './ProjectFolderLinkCard';
 import { ProjectComponentTaxCard } from './ProjectComponentTaxCard';
+import { ProjectUnitSystemCard } from './ProjectUnitSystemCard';
 import { NormPricingCard } from '../norm-pricing/NormPricingCard';
 import { ProjectCompanyCard } from '../legal-entities/ProjectCompanyCard';
 import { CDEOrganisationsCard } from '../cde/CDEOrganisationsCard';
@@ -1226,6 +1227,8 @@ export function ProjectSettingsPage() {
       {/* The id="methodology" anchor is the deep-link target from the
           methodologies hub ("set which one a project uses in Settings"). */}
       <MethodologyActiveCard projectId={project.id} />
+
+      <ProjectUnitSystemCard project={project} />
 
       {/* ── Custom units (#93 item 3) ───────────────────────────────────── */}
       <Card padding="lg">

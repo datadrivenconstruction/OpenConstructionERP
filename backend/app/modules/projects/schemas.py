@@ -146,6 +146,9 @@ def _validate_vat_rate(value: str | None) -> str | None:
     return cleaned
 
 
+UNIT_SYSTEMS = ("metric", "imperial")
+
+
 def _validate_custom_units(value: list[str] | None) -> list[str] | None:
     """Validate ``custom_units`` list (Issue #93 item 3).
 
@@ -603,6 +606,15 @@ class ProjectUpdate(BaseModel):
     validation_rule_sets: list[str] | None = None
     compliance_rule_packs: list[str] | None = None
     metadata: dict[str, Any] | None = None
+
+    @field_validator("metadata", mode="after")
+    @classmethod
+    def _check_unit_system(cls, v: dict[str, Any] | None) -> dict[str, Any] | None:
+        # ``metadata.unit_system`` is the project's display unit system. It never
+        # rewrites stored quantities, so only the two known values are accepted.
+        if v and "unit_system" in v and v["unit_system"] not in UNIT_SYSTEMS:
+            raise ValueError("metadata.unit_system must be 'metric' or 'imperial'")
+        return v
 
     # Phase 12 expansion fields
     project_code: str | None = Field(default=None, max_length=50)
