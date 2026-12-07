@@ -76,11 +76,19 @@ class McpTool:
     permissions: tuple[str, ...] = ()
     modules: tuple[str, ...] = ()
     annotations: dict[str, Any] = field(default_factory=dict)
+    # Empty means "decided by registry.stage_of" (a table for the built-ins, the action type for proposals).
+    stage: str = ""
+    keywords: tuple[str, ...] = ()
+    # For a proposal tool: the ActionSpec action type it stores (``boq.add_position``).
+    action_type: str = ""
 
     def definition(self) -> dict[str, Any]:
         """The tool as ``tools/list`` returns it."""
+        from app.modules.mcp.registry import stage_of
+
         read = self.kind == "read"
         return {
+            "_meta": {"stage": stage_of(self)},
             "name": self.name,
             "title": self.title,
             "description": self.description,
@@ -666,42 +674,15 @@ READ_TOOLS: tuple[McpTool, ...] = (
 
 _PROPOSE_NOTE = (
     " This only creates a proposal: nothing changes until a person reviews it in the app and clicks Apply. "
-    "Always give your confidence (0 to 1) and a one-line rationale."
+    "Always give your confidence (0 to 1), a one-line rationale, and the evidence (sources) behind every number."
 )
 
 
-def _propose_handler(tool_name: str) -> Handler:
+def _propose_handler(tool_name: str, action_type: str) -> Handler:
     async def run(session: AsyncSession, args: dict[str, Any], principal: McpPrincipal) -> ToolOutcome:
-        from app.modules.erp_chat.actions.service import propose_tool_result
+        from app.modules.mcp.proposals import agent_propose
 
-        if args.get("confidence") is None or not str(args.get("rationale") or "").strip():
-            raise ToolError("invalid_arguments", "'confidence' and 'rationale' are required for every proposal.")
-        result = await propose_tool_result(
-            session,
-            tool_name=tool_name,
-            args=dict(args),
-            user_id=principal.user_id,
-            batch_id=f"mcp:{uuid.uuid4().hex}",
-            source="mcp",
-        )
-        data = result.get("data") or {}
-        if result.get("renderer") == "error":
-            code = str(data.get("error") or "proposal_refused")
-            return ToolOutcome(data=data, summary=str(result.get("summary") or code), is_error=True, error_code=code)
-        project_id = data.get("project_id")
-        return ToolOutcome(
-            data={
-                "action_id": data.get("id"),
-                "status": data.get("status"),
-                "title": data.get("title"),
-                "project_id": project_id,
-                "confidence": data.get("confidence"),
-                "fields": data.get("fields", []),
-            },
-            summary=str(result.get("summary") or ""),
-            project_id=str(project_id) if project_id else None,
-            action_id=str(data.get("id")) if data.get("id") else None,
-        )
+        return await agent_propose(session, tool_name, action_type, args, principal)
 
     return run
 
@@ -712,8 +693,9 @@ def propose_tools() -> list[McpTool]:
 
     tools = []
     for spec in all_specs(available_only=True):
-        schema = spec.input_schema()
-        schema["required"] = sorted({*schema.get("required", []), "confidence", "rationale"})
+        from app.modules.mcp.proposals import with_agent_schema
+
+        schema = with_agent_schema(spec.input_schema(), spec.action_type)
         tools.append(
             McpTool(
                 name=spec.tool_name,
@@ -721,8 +703,9 @@ def propose_tools() -> list[McpTool]:
                 description=spec.tool_description.rstrip() + _PROPOSE_NOTE,
                 input_schema=schema,
                 kind="propose",
-                handler=_propose_handler(spec.tool_name),
+                handler=_propose_handler(spec.tool_name, spec.action_type),
                 modules=tuple(spec.modules),
+                action_type=spec.action_type,
             )
         )
     return tools
@@ -819,7 +802,10 @@ SKILL_TOOLS: tuple[McpTool, ...] = (
 
 def all_tools() -> list[McpTool]:
     """Every tool this build knows, read tools first."""
-    return [*READ_TOOLS, *SKILL_TOOLS, *propose_tools()]
+    from app.modules.mcp.meta_tools import META_TOOLS
+    from app.modules.mcp.registry import registered_tools
+
+    return [*META_TOOLS, *READ_TOOLS, *SKILL_TOOLS, *registered_tools(), *propose_tools()]
 
 
 def tool_is_available(tool: McpTool) -> bool:
@@ -831,7 +817,7 @@ def tool_allowed(tool: McpTool, principal: McpPrincipal) -> bool:
     """Whether this caller may see and call ``tool``: scope, role permission and module state."""
     from app.core.permissions import permission_registry
 
-    if tool.kind == "propose" and not principal.can_propose:
+    if tool.kind == "propose" and not principal.may_propose(tool.action_type):
         return False
     if not tool_is_available(tool):
         return False

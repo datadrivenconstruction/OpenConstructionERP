@@ -231,6 +231,17 @@ class ChatAction(Base):
     batch_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     # Where the proposal came from: ``chat`` (the in-app assistant) or ``mcp`` (an external client).
     source: Mapped[str] = mapped_column(String(16), nullable=False, default="chat", server_default="chat", index=True)
+    # Who or what produced the change and on what evidence (see app.modules.mcp.provenance); NULL for
+    # proposals made before provenance existed, which honestly reads as "not recorded".
+    provenance: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # A client-chosen key making a retried proposal a no-op; unique per requester.
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    # The MCP token that made the proposal (no FK: revoking or deleting a token must not touch history).
+    token_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint("requested_by", "idempotency_key", name="uq_erp_chat_action_idempotency"),
+    )
 
     def __repr__(self) -> str:
         return f"<ChatAction {self.id} {self.action_type} {self.status}>"
