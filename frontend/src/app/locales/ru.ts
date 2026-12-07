@@ -11815,6 +11815,7 @@ const resource = {
     "coordination.threshold_level_error": "Ошибка",
     "coordination.threshold_alert_banner": "Превышено порогов: {{n}}",
     "nav.erp_chat": "ИИ-чат",
+    "agent_proposals.title": "Предложения агентов",
     "nav.cad_takeoff": "CAD/BIM Обмеры",
     "nav.group_planning": "Планирование",
     "nav.group_planning_desc": "4D-график и стоимостное управление 5D",

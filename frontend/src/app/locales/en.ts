@@ -7499,6 +7499,7 @@ const resource = {
     "coordination.threshold_level_error": "Error",
     "coordination.threshold_alert_banner": "{{n}} threshold breach(es)",
     "nav.erp_chat": "AI Chat",
+    "agent_proposals.title": "Agent proposals",
     "nav.cad_takeoff": "CAD/BIM Takeoff",
     "nav.cad_bim_explorer": "CAD-BIM BI Explorer",
     "nav.match_elements": "CAD-BIM Match → Cost",

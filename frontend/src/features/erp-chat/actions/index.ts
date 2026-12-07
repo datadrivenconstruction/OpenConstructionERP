@@ -11,6 +11,10 @@ export { ActionsReviewTray, revealFirstWaitingAction } from './ActionsReviewTray
 export type { ActionsReviewTrayProps } from './ActionsReviewTray';
 export { ChangesView } from './ChangesView';
 export type { ChangesViewProps } from './ChangesView';
+export { ActionButton, ActionConfirmDialog } from './ActionControls';
+export { actionTitle, blockedReason, decisionLine, undoConfirmMessage } from './ActionProposalCard';
+export { describeFailure } from './actionErrors';
+export { performActionOp } from './useChatActions';
 export { ActionStatusPill } from './ActionStatusPill';
 export type { ActionStatusPillProps } from './ActionStatusPill';
 export { ActionFieldTable } from './ActionFieldTable';
@@ -21,9 +25,20 @@ export {
   pendingActions,
   useChatAction,
   useChatActionStore,
+  useActionPending,
+  useActionRequestError,
+  useApplyChatActionsBatch,
   useChatActionsList,
   useLiveChatActions,
+  useRejectChatActionsBatch,
+  useRevertChatAction,
+  performBatchApply,
+  performBatchReject,
+  BATCH_APPLY_LIMIT,
 } from './useChatActions';
+export { rejectChatActionsBatch } from './api';
+export { describeRequestError } from './actionErrors';
+export { formatActionTime, formatDayHeading } from './actionFormat';
 export { isChatAction, normalizeChatAction } from './types';
 export type {
   ActionField,
@@ -31,6 +46,7 @@ export type {
   ActionNote,
   ActionStatus,
   ChatAction,
+  ChatActionBatchResponse,
   ChatActionCounts,
   ChatActionListFilters,
   ChatActionListResponse,
