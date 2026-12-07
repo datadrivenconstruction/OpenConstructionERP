@@ -2426,6 +2426,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "La clave de API de IA no es válida o ha caducado. Abra Configuración > IA y actualice la clave.",
       "model_outdated": "El nombre del modelo de IA está desactualizado o no disponible. Abra Configuración > IA e indique un nombre de modelo válido.",
       "not_configured": "IA no configurada. Agregue su clave API en Configuración."
     }

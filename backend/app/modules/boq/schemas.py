@@ -495,6 +495,9 @@ class PositionCreate(BaseModel):
 
     boq_id: UUID = Field(..., description="UUID of the parent BOQ")
     parent_id: UUID | None = Field(default=None, description="Parent position UUID for hierarchical grouping")
+    # Issue #601: Documents hub image of the same project. On update an omitted
+    # field leaves the association alone and an explicit null removes it.
+    image_document_id: UUID | None = None
     ordinal: str = Field(
         ...,
         min_length=1,
@@ -690,6 +693,9 @@ class PositionUpdate(BaseModel):
 
     parent_id: UUID | None = None
     ordinal: str | None = Field(default=None, min_length=1, max_length=50)
+    # Issue #601: Documents hub image of the same project. On update an omitted
+    # field leaves the association alone and an explicit null removes it.
+    image_document_id: UUID | None = None
     description: str | None = Field(default=None, max_length=5000)
     unit: str | None = Field(default=None, min_length=1, max_length=20)
     quantity: float | None = Field(default=None, ge=0.0)
@@ -1214,6 +1220,7 @@ class PositionResponse(BaseModel):
     # of a real bill, which is typed or imported and priced from no norm.
     norm_id: UUID | None = None
     norm_work_key: str | None = None
+    image_document_id: UUID | None = None
 
     # BUG-MATH04: response-side HTML strip. Position descriptions are the
     # most-rendered free-text field in the product (BOQ grid, exports,

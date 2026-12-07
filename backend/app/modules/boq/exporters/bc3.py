@@ -48,6 +48,7 @@ correctly.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -185,6 +186,7 @@ def build_bc3(
     project_currency: str,
     program_version: str = "",
     trace: list[dict[str, Any]] | None = None,
+    image_exts: Mapping[str, str] | None = None,
 ) -> tuple[bytes, str]:
     """Build a FIEBDC-3 (BC3) budget document from a ``BOQWithSections``.
 
@@ -197,6 +199,10 @@ def build_bc3(
     ``trace``, when given, receives one record per chapter and partida
     stating the code, unit, summary and quantity actually written, for the
     exchange fidelity report (``exchange_fidelity.analyze_bc3_export``).
+
+    ``image_exts`` maps a position id to its image's file extension: such a
+    partida gets a ``~G`` record naming ``<code>.<ext>``, which the caller
+    ships beside the file (``image_file`` in the trace).
 
     Returns ``(file_bytes, http_charset)``.
     """
@@ -220,6 +226,7 @@ def build_bc3(
     decomps: list[str] = []
     texts: list[str] = []
     measures: list[str] = []
+    graphics: list[str] = []
     root_children: list[str] = []  # "code\\factor\\yield" triplets
 
     # Reserve the root code first so a chapter/partida sharing the BOQ name
@@ -258,11 +265,17 @@ def build_bc3(
 
         if qty_dec > 0:
             measures.append(f"~M|{parent_code}\\{code}|1|{qty}||")
+        pos_id = str(getattr(pos, "id", "") or "")
+        image_file = None
+        if image_exts and pos_id in image_exts:
+            image_file = f"{code}.{image_exts[pos_id]}"
+            graphics.append(f"~G|{code}|{image_file}\\||")
         if trace is not None:
             trace.append(
                 {
                     "type": "item",
-                    "id": str(getattr(pos, "id", "") or ""),
+                    "id": pos_id,
+                    **({"image_file": image_file} if image_file else {}),
                     "code": code,
                     "unit": _clean_text(unit),
                     "summary": _clean_text(description),
@@ -321,6 +334,6 @@ def build_bc3(
         f"{_clean_text(project_name) or _PROGRAM}|{{{{CHARSET}}}}|2||{currency}|"
     )
 
-    body = [header, *concepts, *decomps, *texts, *measures]
+    body = [header, *concepts, *decomps, *texts, *measures, *graphics]
     text = "\r\n".join(body) + "\r\n"
     return _encode_bc3(text)

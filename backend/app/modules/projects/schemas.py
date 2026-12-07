@@ -1499,6 +1499,13 @@ class ProjectCardMetrics(BaseModel):
 # ── Project backup / restore schemas ────────────────────────────────────
 
 
+class BackupPositionImage(BaseModel):
+    """Image bytes of a BOQ position, embedded once per distinct image."""
+
+    filename: str
+    data_b64: str
+
+
 class BackupPositionData(BaseModel):
     """Single BOQ position inside a project backup archive."""
 
@@ -1525,6 +1532,7 @@ class BackupPositionData(BaseModel):
     stage_id: str | None = None
     reference_code: str | None = None
     norm_work_key: str | None = None
+    image_ref: str | None = None
     sort_order: int = 0
     metadata: dict[str, Any] = Field(default_factory=dict)
     children: list["BackupPositionData"] = Field(default_factory=list)
@@ -1641,6 +1649,7 @@ class ProjectBackupData(BaseModel):
     wbs_nodes: list[BackupWBSData] = Field(default_factory=list)
     milestones: list[BackupMilestoneData] = Field(default_factory=list)
     boqs: list[BackupBOQData] = Field(default_factory=list)
+    position_images: dict[str, BackupPositionImage] = Field(default_factory=dict)
 
 
 class ProjectBackupResponse(BaseModel):

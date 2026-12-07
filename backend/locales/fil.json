@@ -2577,6 +2577,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "Hindi wasto o nag-expire na ang AI API key. Buksan ang Settings > AI at i-update ang iyong API key.",
       "model_outdated": "Luma na o hindi available ang pangalan ng AI model. Buksan ang Settings > AI at itakda ang kasalukuyang valid na pangalan ng model para sa iyong provider.",
       "not_configured": "Hindi pa naka-configure ang AI. Mangyaring mag-set up ng AI provider sa Settings."
     }

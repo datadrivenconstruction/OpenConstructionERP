@@ -164,6 +164,8 @@ def build_lines(
                 if tax_rate not in (None, "")
                 else plain(default_tax_rate),
                 "position_id": str(it.get("position_id") or ""),
+                # Frozen with the line, so an issued offer keeps the picture it was sent with.
+                "image_document_id": str(it.get("image_document_id") or ""),
             }
         )
 

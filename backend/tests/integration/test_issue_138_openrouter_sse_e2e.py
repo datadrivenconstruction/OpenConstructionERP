@@ -131,7 +131,7 @@ def _render_like_frontend(raw: str) -> dict[str, Any]:
 
 _OPENROUTER_PLAIN = {
     "id": "gen-or-1",
-    "model": "anthropic/claude-sonnet-4",
+    "model": "anthropic/claude-sonnet-5.5",
     "choices": [
         {
             "message": {
@@ -268,7 +268,7 @@ async def openrouter_user(http_client):
                 user_id=uuid.UUID(user_id),
                 openrouter_api_key=encrypt_secret("sk-or-v1-EXAMPLE-not-real"),
                 preferred_model="openrouter",
-                metadata_={"model_overrides": {"openrouter": "anthropic/claude-sonnet-4"}},
+                metadata_={"model_overrides": {"openrouter": "anthropic/claude-sonnet-5.5"}},
             )
         )
         await s.commit()
@@ -320,7 +320,7 @@ class TestOpenRouterChatRendersEndToEnd:
         assert body, "SSE body is EMPTY — this is the v3.6.1 #138 regression"
         # The OpenRouter HTTP call really happened (tokens would be billed).
         assert "openrouter.ai" in captured["url"]
-        assert captured["json"]["model"] == "anthropic/claude-sonnet-4"
+        assert captured["json"]["model"] == "anthropic/claude-sonnet-5.5"
         # Backend SSE framing is intact through every middleware layer.
         assert "event: session_id" in body
         assert "event: text" in body

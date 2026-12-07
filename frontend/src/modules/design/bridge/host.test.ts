@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
-import { BridgeFailure, connectBridge, framePort, modulePort, type HostHandlers, type Port } from './host';
+import { BridgeFailure, aiErrorReply, connectBridge, framePort, modulePort, type HostHandlers, type Port } from './host';
 import { checkMessage, type HostMsg, type OpenMsg } from './protocol';
 
 const PID = '746402cb-14a8-430c-b3b9-9c6908fa75d7';
@@ -204,6 +204,97 @@ describe('connectBridge', () => {
     emit({ bridge: 1, type: 'ai_request', request_id: 'a2', action: 'brief_from_text', text: 'x' });
     await vi.waitFor(() => expect(sent).toHaveLength(2));
     expect(sent[1]).toMatchObject({ request_id: 'a2', status: 'failed', error: { code: 'unavailable' } });
+  });
+});
+
+describe('editor AI chat through the ERP', () => {
+  const AI_OPEN: OpenMsg = { ...OPEN, ai: { available: true, chat: true, model: 'anthropic/claude-sonnet-5.5' } };
+  const CHAT = {
+    bridge: 'ddc-web-bridge/1', op: 'chat', model: 'm', max_output_tokens: 4096, temperature: null,
+    messages: [{ role: 'user', parts: [{ type: 'text', text: 'build a 6x6 m carport' }] }],
+    tools: [{ name: 'add_wall', description: 'd', input_schema: { type: 'object' } }],
+  };
+
+  async function asked(over: Partial<HostHandlers>, msg: Record<string, unknown>) {
+    const { port, sent, emit } = memoryPort();
+    connectBridge(port, handlers(over));
+    emit(READY);
+    await flush();
+    emit({ bridge: 1, type: 'ai_request', request_id: 'c1', ...msg });
+    await vi.waitFor(() => expect(sent).toHaveLength(2));
+    return sent[1] as Extract<HostMsg, { type: 'ai_result' }>;
+  }
+
+  it('open carries the model name and the chat flag, never a key', () => {
+    expect(checkMessage(AI_OPEN, 'host')).toEqual([]);
+    expect(checkMessage({ ...AI_OPEN, ai: { ...AI_OPEN.ai, key: 'sk-x' } }, 'host')).not.toEqual([]);
+    expect(checkMessage({ bridge: 1, type: 'ai_request', request_id: 'c1', action: 'chat', request: CHAT }, 'editor')).toEqual([]);
+  });
+
+  it('hands the envelope to the ERP and returns the reply with tool calls as is', async () => {
+    const reply = {
+      bridge: 'ddc-web-bridge/1', text: '', finish: 'tool_calls', usage: { input_tokens: 10, output_tokens: 5 },
+      tool_calls: [{ id: 't1', name: 'add_wall', args: { length_m: 6 } }],
+    } as const;
+    const aiChat = vi.fn(async () => ({ ...reply }));
+    const r = await asked({ open: vi.fn(async () => AI_OPEN), aiChat }, { action: 'chat', request: CHAT });
+    expect(aiChat).toHaveBeenCalledWith(CHAT);
+    expect(r).toEqual({ bridge: 1, type: 'ai_result', request_id: 'c1', status: 'confirmed', reply });
+    expect(checkMessage(r, 'host')).toEqual([]);
+  });
+
+  it('passes a provider auth error through, and maps an ERP refusal to an editor error kind', async () => {
+    const authReply = { bridge: 'ddc-web-bridge/1', error: { kind: 'auth', message: 'key refused' } } as const;
+    const r1 = await asked({ open: vi.fn(async () => AI_OPEN), aiChat: vi.fn(async () => ({ ...authReply })) },
+      { action: 'chat', request: CHAT });
+    expect(r1).toMatchObject({ status: 'failed', reply: authReply });
+    const limited = Object.assign(new Error('slow down'), { status: 429 });
+    const r2 = await asked({ open: vi.fn(async () => AI_OPEN), aiChat: vi.fn(async () => { throw limited; }) },
+      { action: 'models' });
+    expect(r2).toMatchObject({ status: 'failed', reply: { error: { kind: 'rate_limited', retry_after_s: 60 } } });
+  });
+
+  it('answers unavailable without calling the ERP when no AI is set up', async () => {
+    const aiChat = vi.fn();
+    const r = await asked({ aiChat }, { action: 'chat', request: CHAT });
+    expect(aiChat).not.toHaveBeenCalled();
+    expect(r).toMatchObject({ status: 'unavailable', reply: { bridge: 'ddc-web-bridge/1', error: { kind: 'blocked' } } });
+  });
+
+  it('models goes to the ERP as an op models envelope and returns the list', async () => {
+    const aiChat = vi.fn(async () => ({ bridge: 'ddc-web-bridge/1' as const, models: ['a/b', 'c/d'] }));
+    const r = await asked({ open: vi.fn(async () => AI_OPEN), aiChat }, { action: 'models' });
+    expect(aiChat).toHaveBeenCalledWith({ bridge: 'ddc-web-bridge/1', op: 'models' });
+    expect(r).toMatchObject({ status: 'confirmed', reply: { models: ['a/b', 'c/d'] } });
+  });
+
+  it('a request over 2 MB never leaves the page', async () => {
+    const aiChat = vi.fn();
+    const big = { ...CHAT, messages: [{ role: 'user', parts: [{ type: 'text', text: 'x'.repeat(2 * 1024 * 1024) }] }] };
+    const r = await asked({ open: vi.fn(async () => AI_OPEN), aiChat }, { action: 'chat', request: big });
+    expect(aiChat).not.toHaveBeenCalled();
+    expect(r).toMatchObject({ status: 'failed', reply: { error: { kind: 'http', status: 413 } } });
+  });
+
+  it('the old brief_from_text path still goes to the brief handler', async () => {
+    const ai = vi.fn(async () => ({ status: 'declined' as const }));
+    const aiChat = vi.fn();
+    const r = await asked({ open: vi.fn(async () => AI_OPEN), ai, aiChat }, { action: 'brief_from_text', text: 'hotel' });
+    expect(ai).toHaveBeenCalledWith('hotel');
+    expect(aiChat).not.toHaveBeenCalled();
+    expect(r).toMatchObject({ status: 'declined' });
+  });
+});
+
+describe('aiErrorReply', () => {
+  it('maps ERP refusals to the kinds the editor knows', () => {
+    const err = (status?: number) => Object.assign(new Error('m'), status ? { status } : {});
+    expect(aiErrorReply(err()).error).toMatchObject({ kind: 'network' });
+    expect(aiErrorReply(err(401)).error).toMatchObject({ kind: 'auth' });
+    expect(aiErrorReply(err(403)).error).toMatchObject({ kind: 'blocked' });
+    expect(aiErrorReply(err(429)).error).toEqual({ kind: 'rate_limited', message: 'm', retry_after_s: 60 });
+    expect(aiErrorReply(err(502)).error).toEqual({ kind: 'http', message: 'm', status: 502 });
+    expect(aiErrorReply(err(502)).bridge).toBe('ddc-web-bridge/1');
   });
 });
 

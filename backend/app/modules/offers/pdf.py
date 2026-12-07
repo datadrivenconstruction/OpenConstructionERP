@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any
 
 from app.modules.offers import pricing
@@ -130,7 +131,11 @@ def _body_paras(text: str, style: Any) -> list[Any]:
 
 
 def render_offer(
-    data: dict[str, Any], *, exclusions: dict[str, list[str]] | None = None, draft: bool = False
+    data: dict[str, Any],
+    *,
+    exclusions: dict[str, list[str]] | None = None,
+    draft: bool = False,
+    image_blobs: dict[str, Any] | None = None,
 ) -> tuple[bytes, int]:
     """Render the offer record to PDF bytes. Returns ``(pdf, page_count)``."""
     from reportlab.lib import colors
@@ -148,6 +153,7 @@ def render_offer(
 
     from app.core import pdf_branding
     from app.core.pdf_fonts import BODY_FONT, BOLD_FONT, pdf_font_for_text
+    from app.modules.boq.pdf_export import position_thumbnail
 
     locale = str(data.get("locale") or "en")
     labels = _labels(locale)
@@ -339,6 +345,13 @@ def render_offer(
         cell_desc = [_para(desc, cell)]
         if tag:
             cell_desc.append(_para(tag, style("OfferTag", 7.5, textColor=muted)))
+        thumb = (
+            position_thumbnail(image_blobs, SimpleNamespace(image_document_id=ln.get("image_document_id")))
+            if image_blobs
+            else None
+        )
+        if thumb is not None:
+            cell_desc += [Spacer(1, 1 * MM), thumb]
         qty = "" if role == "lump_sum" else _fmt_money(ln.get("quantity"), locale)
         rows.append(
             [

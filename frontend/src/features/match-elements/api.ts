@@ -6,6 +6,7 @@
 // extrapolation, no kludges.
 
 import { apiGet } from '@/shared/lib/api';
+import { DEFAULT_OPENROUTER_MODEL } from '@/features/ai/models';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { withLongRunningDeadline } from '@/shared/lib/longRunningDeadline';
 
@@ -1028,7 +1029,7 @@ export interface PromptTemplateUpdate {
  *  provider string as opaque (``vendor/model``); this list is the UI
  *  default — a deploy can offer more by typing a custom value. */
 export const LLM_PROVIDERS: { id: string; label: string }[] = [
-  { id: 'anthropic/claude-sonnet-4-6', label: 'Claude Sonnet 4.6' },
+  { id: DEFAULT_OPENROUTER_MODEL, label: 'Claude Sonnet 5.5' },
   { id: 'anthropic/claude-opus-4-7', label: 'Claude Opus 4.7' },
   { id: 'openai/gpt-4o', label: 'OpenAI GPT-4o' },
   { id: 'openai/gpt-4o-mini', label: 'OpenAI GPT-4o mini' },
