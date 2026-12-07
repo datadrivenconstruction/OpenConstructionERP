@@ -68,7 +68,7 @@ async def design_session(db: AsyncSession, project_id: uuid.UUID) -> MatchSessio
             await db.execute(
                 select(MatchSession)
                 .where(MatchSession.project_id == project_id, MatchSession.source == "design")
-                .order_by(MatchSession.created_at.desc())
+                .order_by(MatchSession.created_at.desc(), MatchSession.id.desc())
                 .limit(1)
             )
         )
@@ -98,7 +98,10 @@ async def running_job_id(db: AsyncSession, sess: MatchSession) -> str | None:
         except ValueError:
             return None
         return PENDING if datetime.now(UTC) - since < PENDING_TTL else None
-    job = await db.get(JobRun, uuid.UUID(str(job_id)))
+    try:
+        job = await db.get(JobRun, uuid.UUID(str(job_id)))
+    except ValueError:
+        return None
     return str(job_id) if job is not None and job.status in ACTIVE_JOB_STATUSES else None
 
 

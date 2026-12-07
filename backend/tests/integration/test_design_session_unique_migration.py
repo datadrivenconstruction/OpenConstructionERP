@@ -58,8 +58,8 @@ def test_the_revision_is_the_single_head() -> None:
     cfg = Config()
     cfg.set_main_option("script_location", str(_BACKEND / "alembic"))
     script = ScriptDirectory.from_config(cfg)
-    assert len(script.get_heads()) == 1
-    assert _load().down_revision == "cde_n18_project_organisations"
+    assert script.get_heads() == ["vdsn02_design_session_unique"]
+    assert _load().down_revision == "vdsn02_design_revision_project_uid"
 
 
 @pytest.mark.asyncio
@@ -92,4 +92,34 @@ def test_upgrade_dedupes_and_enforces_on_sqlite(monkeypatch, tmp_path) -> None:
         with pytest.raises(sa.exc.IntegrityError):
             with connection.begin_nested():
                 connection.execute(sa.text(f"INSERT INTO {_TABLE} VALUES ('d2', 'p1', 'design', 0, '2026-04-01')"))
+    engine.dispose()
+
+
+def test_the_session_that_owns_boq_positions_is_the_one_kept(monkeypatch, tmp_path) -> None:
+    migration = _load()
+    engine = sa.create_engine(f"sqlite:///{tmp_path / 'design_used.db'}")
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text(
+                f"CREATE TABLE {_TABLE} (id CHAR(32) PRIMARY KEY, project_id CHAR(32), source VARCHAR(20),"
+                " is_archived BOOLEAN DEFAULT 0, created_at TIMESTAMP)"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "CREATE TABLE oe_match_elements_group (id CHAR(32) PRIMARY KEY, session_id CHAR(32), boq_position_id CHAR(32))"
+            )
+        )
+        connection.execute(
+            sa.text(
+                f"INSERT INTO {_TABLE} VALUES ('old', 'p1', 'design', 0, '2026-01-01'),"
+                " ('new', 'p1', 'design', 0, '2026-02-01'), ('lone', 'p2', 'design', 0, '2026-01-01')"
+            )
+        )
+        connection.execute(
+            sa.text("INSERT INTO oe_match_elements_group VALUES ('g1', 'old', 'pos1'), ('g2', 'new', NULL)")
+        )
+        _walk(migration, connection, monkeypatch)
+        rows = dict(connection.execute(sa.text(f"SELECT id, source FROM {_TABLE}")).fetchall())
+        assert rows == {"old": "design", "new": "design_dup", "lone": "design"}
     engine.dispose()

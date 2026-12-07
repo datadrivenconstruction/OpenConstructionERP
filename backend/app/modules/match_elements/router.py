@@ -41,6 +41,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.i18n import get_locale
@@ -255,6 +256,11 @@ async def create_session(
         )
     except NotImplementedError as exc:
         raise HTTPException(status_code=501, detail=str(exc)) from exc
+    except IntegrityError as exc:
+        if spec.source != "design":
+            raise
+        # One design session per project (unique index): estimate the revision instead.
+        raise HTTPException(status_code=409, detail="design_session_exists") from exc
 
 
 @router.post(
@@ -955,9 +961,14 @@ async def auto_estimate_progress(
         sess = await session.get(MatchSession, session_id)
         job_id = (sess.metadata_ or {}).get("auto_estimate_job_id") if sess else None
         if job_id == design_estimate_mod.PENDING:
-            progress.update(status="running", stage="pending", job_id=None)
+            # A placeholder past its TTL is a crashed submit, not a run.
+            if await design_estimate_mod.running_job_id(session, sess):
+                progress.update(status="running", stage="pending", job_id=None)
             return progress
-        job = await session.get(JobRun, uuid.UUID(job_id)) if job_id else None
+        try:
+            job = await session.get(JobRun, uuid.UUID(str(job_id))) if job_id else None
+        except ValueError:
+            job = None
         if job is not None:
             status = {
                 "pending": "running",

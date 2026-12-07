@@ -106157,6 +106157,12 @@
               "nullable": false
             },
             {
+              "name": "project_uid",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
               "name": "bim_model_id",
               "annotation": "Mapped[uuid.UUID | None]",
               "sql_type": "GUID",
@@ -107415,6 +107421,7 @@
         "erp_chat",
         "fieldreports",
         "file_search",
+        "match_elements",
         "mcp",
         "notifications",
         "projects",
@@ -188808,6 +188815,7 @@
         "manifest.py",
         "matchers/__init__.py",
         "matchers/base.py",
+        "matchers/keyword.py",
         "matchers/llm.py",
         "matchers/resources.py",
         "matchers/vector.py",
@@ -360174,10 +360182,10 @@
     },
     {
       "name": "bim",
-      "ts_files": 153,
+      "ts_files": 155,
       "css_files": 0,
-      "test_files": 59,
-      "total_files": 154
+      "test_files": 60,
+      "total_files": 156
     },
     {
       "name": "bim_requirements",
@@ -362556,6 +362564,7 @@
       "erp_chat",
       "fieldreports",
       "file_search",
+      "match_elements",
       "mcp",
       "notifications",
       "projects",
@@ -364120,13 +364129,13 @@
     "backend_modules": 271,
     "modules_with_manifests": 271,
     "total_models": 1027,
-    "total_columns": 12077,
+    "total_columns": 12078,
     "total_relationships": 266,
     "total_routes": 5820,
     "total_schemas": 5486,
-    "total_python_files": 4247,
+    "total_python_files": 4248,
     "frontend_features": 261,
-    "frontend_ts_files": 4713,
+    "frontend_ts_files": 4715,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

@@ -61,6 +61,8 @@ class DesignRevision(Base):
     storage_prefix: Mapped[str] = mapped_column(String(255), nullable=False)
     package_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     package_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    # The editor's own project number (model.ddc meta.project_uid); the first one stored binds the project.
+    project_uid: Mapped[str | None] = mapped_column(String(64), nullable=True)
     bim_model_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
     author_user_id: Mapped[uuid.UUID] = mapped_column(GUID(), nullable=False)
     decided_by: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
