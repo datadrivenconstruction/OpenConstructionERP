@@ -63406,6 +63406,8 @@ const resource = {
     "boq.section_add_from_model": "Добавяне на елементи от 3D модела",
     "boq.provenance_design_short": "Проект",
     "boq.provenance_design": "Създадено от проектния модел: {{count}} елемента.",
+    "boq.filter_design": "От Design ({{count}})",
+    "boq.show_in_design_model": "Покажи в модела ({{count}})",
     "guide.cost_control.title": "Контрол на разходите",
     "guide.cost_control.intro": "Контролът на разходите отговаря на един въпрос: колко ще струва проектът накрая и защо. Чете бюджета, количествено-стойностната сметка, договорите, промените, измерените работи и фактурите, които вече са в своите модули, така че нищо не се въвежда два пъти.",
     "guide.cost_control.methods.title": "Четири начина да се чете прогнозата",

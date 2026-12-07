@@ -66322,6 +66322,8 @@ const resource = {
     "boq.section_add_from_model": "Añadir elementos desde el modelo 3D",
     "boq.provenance_design_short": "Diseño",
     "boq.provenance_design": "Creado desde el modelo de diseño: {{count}} elementos.",
+    "boq.filter_design": "Desde Design ({{count}})",
+    "boq.show_in_design_model": "Mostrar en el modelo ({{count}})",
     "guide.cost_control.title": "Control de costes",
     "guide.cost_control.intro": "El control de costes responde a una pregunta: cuánto costará el proyecto al final y por qué. Lee el presupuesto, la estimación, los contratos, los cambios, la obra medida y las facturas que ya viven en sus propios módulos, así que nada se escribe dos veces.",
     "guide.cost_control.methods.title": "Cuatro formas de leer la previsión",

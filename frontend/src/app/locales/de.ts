@@ -66041,6 +66041,8 @@ const resource = {
     "boq.section_add_from_model": "Elemente aus dem 3D-Modell hinzufügen",
     "boq.provenance_design_short": "Entwurf",
     "boq.provenance_design": "Aus dem Entwurfsmodell erstellt: {{count}} Elemente.",
+    "boq.filter_design": "Aus Design ({{count}})",
+    "boq.show_in_design_model": "Im Designmodell zeigen ({{count}})",
     "guide.cost_control.title": "Kostenkontrolle",
     "guide.cost_control.intro": "Die Kostenkontrolle beantwortet eine Frage: Was kostet das Projekt am Ende, und warum. Sie liest Budget, Kostenschätzung, Verträge, Änderungen, aufgemessene Leistungen und Rechnungen aus den Modulen, in denen sie ohnehin liegen. Nichts wird doppelt erfasst.",
     "guide.cost_control.methods.title": "Vier Arten, die Prognose zu lesen",

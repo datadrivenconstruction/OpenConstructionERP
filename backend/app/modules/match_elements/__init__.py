@@ -25,3 +25,9 @@ async def on_startup() -> None:
     )
 
     register_match_elements_permissions()
+    try:  # the job queue is core; a missing one only disables background estimates
+        from app.modules.match_elements import design_estimate
+
+        design_estimate.register_handler()
+    except ImportError:
+        pass
