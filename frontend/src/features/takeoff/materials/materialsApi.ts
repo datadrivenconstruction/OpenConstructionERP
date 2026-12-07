@@ -11,6 +11,8 @@ export interface RollStrip {
   strip: number;
   v1: number;
   v2: number;
+  lo: number;
+  hi: number;
   rect: Pt[];
   area: number;
   parts: number;

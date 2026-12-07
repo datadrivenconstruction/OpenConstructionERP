@@ -110,7 +110,7 @@ describe('seam preview geometry (real server output)', () => {
   const check = res.checks[0]!;
 
   it('puts the sheets edge to edge on the seam and every marker on the seam line', () => {
-    const [[sx]] = check.seam as [number, number][];
+    const sx = (check.seam as [number, number][])[0]![0];
     const [oa, ob] = [outline(sheets[0]!, res.poses.A!), outline(sheets[1]!, res.poses.B!)];
     expect(Math.max(...oa.map((p) => p[0]))).toBeCloseTo(sx, 6);
     expect(Math.min(...ob.map((p) => p[0]))).toBeCloseTo(sx, 6);

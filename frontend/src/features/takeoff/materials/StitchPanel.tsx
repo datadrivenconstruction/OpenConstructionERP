@@ -11,6 +11,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/Button';
+import { fmtList } from '@/shared/lib/formatters';
 import { useMutation } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
 import { SeamPreview } from './SeamPreview';
@@ -180,7 +181,7 @@ function StitchResultView({ result, sheets, labels, onManual }: { result: Stitch
       </div>
       {result.unplaced.length > 0 && (
         <p className="text-sm text-semantic-warning" data-testid="stitch-unplaced">
-          {t('takeoff_materials.unplaced', { defaultValue: 'Not joined: {{ids}}', ids: result.unplaced.map((u) => labels[u] ?? u).join(', ') })}
+          {t('takeoff_materials.unplaced', { defaultValue: 'Not joined: {{ids}}', ids: fmtList(result.unplaced.map((u) => labels[u] ?? u)) })}
         </p>
       )}
       {result.checks.map((c, i) => (
