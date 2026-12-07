@@ -1,8 +1,8 @@
 """AI profile handoff (R14): what the linked editor may use for the session, from the user's own ERP settings.
 
 The profile is built per request from the settings the caller saved in the ERP (Settings > AI). It is never stored
-by this module, never logged, and sent only with ``Cache-Control: no-store``. A key the user did not save themselves
-(a server-wide key from the environment) is never handed out. Endpoints come from the ERP's own provider table; a
+by this module, never logged, and sent only with ``Cache-Control: no-store``. No API key is ever handed out:
+``api_key`` is always null and the editor reaches the model through ``POST /design/projects/{id}/ai/chat``. Endpoints come from the ERP's own provider table; a
 provider the table does not name needs an entry in ``OE_DESIGN_AI_ENDPOINTS`` or it yields no profile.
 """
 
@@ -72,7 +72,8 @@ async def build_profile(session, user_id: uuid.UUID, client_host: str | None) ->
         "protocol": protocol,
         "endpoint": endpoint,
         "model": model or ai_client.default_model_for(provider) or provider,
-        "api_key": key or None,
+        # Never handed out: the editor calls the model through POST /design/projects/{id}/ai/chat.
+        "api_key": None,
         "local_only": loopback,
         "expires_at": (now_utc() + timedelta(seconds=ttl)).isoformat().replace("+00:00", "Z"),
     }
