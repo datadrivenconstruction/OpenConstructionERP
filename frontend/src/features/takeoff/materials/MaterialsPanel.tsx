@@ -332,11 +332,22 @@ function OrderResultView({ result }: { result: OrderResult }) {
 /** Waste of the material that is cut: strip area laid out minus the net area, over the net area. The rest of each roll is shown apart. */
 export const cutWastePct = (p: RollPlan, rollWidth: number) => (p.net_area > 0 ? Math.max(0, ((p.cut_length_total * rollWidth - p.net_area) / p.net_area) * 100) : 0);
 
+/**
+ * Pieces cut from a roll's remainder out of strip order: a later strip fills the end of an earlier roll while a
+ * lower-numbered strip had to start a further roll. Consecutive cuts from one roll are not reuse.
+ */
+export function reusedPieces(cuts: RollPlan['cut_list']): Set<RollPlan['cut_list'][number]> {
+  const out = new Set<RollPlan['cut_list'][number]>();
+  for (const c of cuts) if (c.start > 1e-9 && cuts.some((o) => o.roll > c.roll && o.strip < c.strip)) out.add(c);
+  return out;
+}
+
 const nf = (n: number, d = 1, lang?: string) => new Intl.NumberFormat(lang, { minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
 
 function RollResult({ plan, unit, rollLength, rollWidth, alt, onRotate }: { plan: WithAssembly<RollPlan>; unit: string; rollLength: number; rollWidth: number; alt: RollPlan | null; onRotate: () => void }) {
   const { t, i18n } = useTranslation();
   const f = (n: number, d = 1) => nf(n, d, i18n.language);
+  const reused = reusedPieces(plan.cut_list);
   const groups = new Map<number, RollPlan['cut_list']>();
   for (const c of plan.cut_list) groups.set(c.roll, [...(groups.get(c.roll) ?? []), c]);
   const waste = cutWastePct(plan, rollWidth);
@@ -402,7 +413,7 @@ function RollResult({ plan, unit, rollLength, rollWidth, alt, onRotate }: { plan
                   </td>
                   <td className="text-right">{f(c.start, 2)} {unit}</td>
                   <td className="text-right">{f(c.length, 2)} {unit}</td>
-                  <td className="px-3 text-right text-2xs text-content-tertiary">{c.start > 0 ? t('takeoff_materials.from_leftover', { defaultValue: 'from leftover' }) : ''}</td>
+                  <td className="px-3 text-right text-2xs text-content-tertiary">{reused.has(c) ? t('takeoff_materials.from_leftover', { defaultValue: 'from leftover' }) : ''}</td>
                 </tr>
               ))}
             </tbody>

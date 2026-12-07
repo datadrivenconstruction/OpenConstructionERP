@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MaterialsPanel, cutWastePct } from '../materials/MaterialsPanel';
+import { MaterialsPanel, cutWastePct, reusedPieces } from '../materials/MaterialsPanel';
 import { LayoutPreview } from '../materials/LayoutPreview';
 import { SeamPreview, outline, applyPose } from '../materials/SeamPreview';
 import { StitchPanel, type StitchSheetSource } from '../materials/StitchPanel';
@@ -34,7 +34,7 @@ describe('roll result', () => {
     expect(screen.getAllByTestId('cut-row')).toHaveLength(room.cut_list.length);
     expect(screen.queryByText('0')).toBeNull();
     for (const r of new Set(room.cut_list.map((c) => c.roll))) expect(within(screen.getByTestId(`cut-roll-${r}`)).getByText(/left on the roll/)).toBeTruthy();
-    expect(screen.getAllByText('from leftover').length).toBeGreaterThan(0);
+    expect(screen.queryAllByText('from leftover').length).toBe(reusedPieces(room.cut_list).size);
   });
 
   it('explains the direction instead of a bare angle and gives every card a hint line', async () => {
@@ -71,6 +71,24 @@ describe('roll result', () => {
     fireEvent.click(screen.getByTestId('materials-run'));
     await screen.findByTestId('cut-list');
     expect(api.planRolls.mock.calls[0]![0].roll.min_strip_width).toBe(0.5);
+  });
+});
+
+describe('offcut reuse tag', () => {
+  const cut = (roll: number, strip: number, start: number) => ({ roll, strip, part: 1, start, length: 2 });
+  it('does not tag consecutive cuts from the same roll', () => {
+    expect(reusedPieces([cut(1, 1, 0), cut(1, 2, 2), cut(1, 3, 4)]).size).toBe(0);
+  });
+  it('tags a piece that fills an earlier roll while a lower strip went to a later roll', () => {
+    const list = [cut(1, 1, 0), cut(1, 4, 2), cut(2, 2, 0), cut(2, 3, 2)];
+    expect([...reusedPieces(list)].map((c) => c.strip)).toEqual([4]);
+  });
+  it('shows no tag in the list for a layout of consecutive cuts', async () => {
+    api.planRolls.mockResolvedValue({ ...room, cut_list: [cut(1, 1, 0), cut(1, 2, 2), cut(1, 3, 4)] });
+    wrap(<MaterialsPanel region={region} base={null} projectId="p" />);
+    fireEvent.click(screen.getByTestId('materials-run'));
+    await screen.findByTestId('cut-list');
+    expect(screen.queryByText('from leftover')).toBeNull();
   });
 });
 
