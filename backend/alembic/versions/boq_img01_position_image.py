@@ -17,7 +17,7 @@ from alembic import op
 from app.database import GUID
 
 revision: str = "boq_img01_position_image"
-down_revision: str | Sequence[str] | None = "cde_n18_project_organisations"
+down_revision: str | Sequence[str] | None = "vdsn02_design_session_unique"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
