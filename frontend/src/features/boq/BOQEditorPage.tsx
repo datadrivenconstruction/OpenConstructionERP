@@ -115,6 +115,7 @@ import { ResourceScalingDialog, type ResourceScalingScope } from './ResourceScal
 import { reportFromHeaders } from './exchangeFidelityApi';
 import type { ScaleMetric } from './resourceScalingApi';
 import { BOQFilterBar, type BoqFilterKind } from './BOQFilterBar';
+import { isFromDesign } from './designProvenance';
 import { BOQOutline } from './BOQOutline';
 import { EstimateCheckBadge } from '@/features/estimate-checks/EstimateCheckBadge';
 import { SeenOnBadge } from '@/features/lessons-learned/SeenOnBadge';
@@ -1397,6 +1398,11 @@ export function BOQEditorPage() {
     enabled: drawingCompare !== null && !!boq?.project_id,
   });
 
+  const designLineCount = useMemo(
+    () => (boq?.positions ?? []).filter((p) => !isSection(p) && isFromDesign(p)).length,
+    [boq?.positions],
+  );
+
   const totalLeafCount = useMemo(
     () => (boq?.positions ?? []).filter((p) => !isSection(p)).length,
     [boq?.positions],
@@ -1430,6 +1436,8 @@ export function BOQEditorPage() {
           return typeof p.source === 'string' && p.source.toLowerCase().includes('ai');
         case 'drawing_revised':
           return !isSection(p) && isOnOutdatedDrawing(drawingRefs, p.id);
+        case 'design':
+          return !isSection(p) && isFromDesign(p);
         default:
           return true;
       }
@@ -5908,6 +5916,7 @@ export function BOQEditorPage() {
           total={totalLeafCount}
           active={filterActive}
           outdatedDrawingCount={outdatedDrawingCount}
+          designCount={designLineCount}
           showDrawingColumn={showDrawingRefs}
           onToggleDrawingColumn={toggleDrawingColumn}
           onClear={() => {

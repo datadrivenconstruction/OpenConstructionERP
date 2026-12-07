@@ -39,7 +39,7 @@ ErpUrl = Annotated[
 IfcClass = Annotated[str, StringConstraints(pattern=r"^Ifc[A-Za-z]+$")]
 Qty = Annotated[float | None, Field(ge=0)]
 
-ROLES = ("source", "geometry", "elements", "diff", "sheet", "issues", "ifc", "brief", "thumbnail")
+ROLES = ("source", "geometry", "elements", "diff", "sheet", "issues", "ifc", "brief", "thumbnail", "groups", "scope")
 FIXED_PATHS = {
     "source": "model.ddc",
     "geometry": "geometry.glb",
@@ -48,6 +48,8 @@ FIXED_PATHS = {
     "brief": "brief.json",
     "issues": "issues.bcfzip",
     "ifc": "model.ifc",
+    "groups": "groups.json",
+    "scope": "scope.json",
 }
 
 
@@ -192,6 +194,8 @@ TEXT_COLUMNS = (
     "geometry_hash",
     "props",
     "space_usage",
+    "layers",
+    "classification",
 )
 QTY_COLUMNS = ("length_m", "area_m2", "area_gross_m2", "volume_m3", "volume_gross_m3", "weight_kg")
 BBOX_COLUMNS = ("bbox_min_x", "bbox_min_y", "bbox_min_z", "bbox_max_x", "bbox_max_y", "bbox_max_z")
@@ -232,6 +236,9 @@ class ElementRow(_Strict):
         | None
     ) = None
     props: str | None = None
+    # JSON text (contract: layers/1, classification); optional, additive.
+    layers: str | None = None
+    classification: str | None = None
 
 
 ALL_COLUMNS = tuple(ElementRow.model_fields)
