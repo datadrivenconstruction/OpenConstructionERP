@@ -1,0 +1,40 @@
+name: Architecture manifest
+
+# Strict equality between the committed manifest and the tree. Pull requests are
+# held to "no new drift" in repo-hygiene.yml; this keeps the file itself honest.
+# When it is red, run `python scripts/generate_architecture_manifest.py` and
+# commit the result, or download the regenerated file from this run's artifact.
+
+on:
+  schedule:
+    - cron: "10 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  strict:
+    name: Manifest equals the tree
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Regenerate into the artifact directory
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p regenerated
+          python scripts/generate_architecture_manifest.py --root . >/dev/null
+          cp frontend/src/features/architecture/architecture_manifest.json regenerated/
+          git checkout -- frontend/src/features/architecture/architecture_manifest.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() }}
+        with:
+          name: architecture-manifest
+          path: regenerated/architecture_manifest.json
+          retention-days: 7
+      - name: Check the architecture manifest against the tree it describes
+        if: ${{ !cancelled() }}
+        run: python scripts/check_architecture_manifest.py
