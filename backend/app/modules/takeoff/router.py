@@ -101,6 +101,7 @@ from app.modules.takeoff.manifest_verifier import (
     verify_downloaded_file,
 )
 from app.modules.takeoff.models import CadExtractionSession
+from app.modules.takeoff.ocr_router import router as ocr_router
 from app.modules.takeoff.schemas import (
     AiTakeoffRunResponse,
     CarryOverRequest,
@@ -141,6 +142,7 @@ logger = logging.getLogger(__name__)
 maybe_warn_disabled()
 
 router = APIRouter(tags=["takeoff"])
+router.include_router(ocr_router)
 
 
 # ── Converter status ─────────────────────────────────────────────────────
