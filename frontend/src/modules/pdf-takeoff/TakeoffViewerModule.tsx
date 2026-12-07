@@ -155,7 +155,7 @@ import {
   capThumbCache,
   countMeasurementsByPage,
 } from '../../features/takeoff/lib/takeoff-thumbnails';
-import { OcrReadAction, getOcrTextItems, useOcrStoreVersion } from '../../features/takeoff/ocr';
+import { OcrReadAction, findPagesWithoutText, searchItemsForPage, useOcrStoreVersion } from '../../features/takeoff/ocr';
 import {
   itemsFromTextContent,
   findMatchesInPage,
@@ -1498,6 +1498,19 @@ export default function TakeoffViewerModule({
     })();
     return () => { cancelled = true; };
   }, [documentId]);
+
+  // A file that is not stored yet has no server verdict: probe its text layers here so the same banner and
+  // the OCR action work for a freshly dropped scan.
+  useEffect(() => {
+    if (documentId) return;
+    setNoTextLayer(null);
+    if (!pdfDoc) return;
+    const ac = new AbortController();
+    void findPagesWithoutText(pdfDoc, ac.signal).then((pages) => {
+      if (!ac.signal.aborted && pages.length > 0) setNoTextLayer({ count: pages.length, pages });
+    });
+    return () => ac.abort();
+  }, [documentId, pdfDoc]);
 
   /* ── Track the stable document UUID (issue #238) ──────────────────────
    * Measurement identity is projectId + this id, never the filename. The id
@@ -4053,7 +4066,7 @@ export default function TakeoffViewerModule({
               textLayerCacheRef.current.set(n, items);
             }
             // a scanned page has no text layer: search what the on-device reader found instead
-            const hits = findMatchesInPage(items.length === 0 ? (getOcrTextItems(ocrDocKey, n) ?? items) : items, q, n, all.length);
+            const hits = findMatchesInPage(searchItemsForPage(items, ocrDocKey, n), q, n, all.length);
             for (const h of hits) {
               all.push(h);
               if (all.length >= FIND_MATCH_CAP) break;

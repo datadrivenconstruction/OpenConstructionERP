@@ -49,3 +49,8 @@ export function getOcrTextItems(doc: string, page: number): TextItem[] | null {
   const p = ocrPageStore.get(doc, page);
   return p ? ocrPageToTextItems(p) : null;
 }
+
+/** What search reads on a page: its text layer, or the on-device reading when the layer is empty. */
+export function searchItemsForPage(layerItems: TextItem[], doc: string, page: number): TextItem[] {
+  return layerItems.length > 0 ? layerItems : (getOcrTextItems(doc, page) ?? layerItems);
+}

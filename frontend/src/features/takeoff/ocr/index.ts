@@ -10,3 +10,4 @@ export { sheetOcr } from '../lib/ocr/client';
 export { ocrWords, ocrText, ocrPageToTextItems, ocrMatchesForPage, findInOcrPage } from '../lib/ocr/text-api';
 export { preprocessScan, estimateSkew } from '../lib/ocr/preprocess';
 export type { OcrPage, OcrLine, OcrWord, OcrProgress, RasterSource } from '../lib/ocr/types';
+export { findPagesWithoutText } from './scanDetect';

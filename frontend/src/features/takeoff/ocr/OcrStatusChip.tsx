@@ -74,7 +74,7 @@ function OcrStatusChipImpl({ state, onCancel, onRetry, onDismiss, className = ''
           <AlertCircle size={14} className="text-semantic-error" />
         )}
       </span>
-      <span className="min-w-0 flex-1 truncate">
+      <span className="min-w-0 flex-1 break-words sm:truncate">
         <span className="font-medium text-content-primary">{label}</span>
         {detail && <span className="ms-1.5 tabular-nums text-content-tertiary">{detail}</span>}
       </span>
