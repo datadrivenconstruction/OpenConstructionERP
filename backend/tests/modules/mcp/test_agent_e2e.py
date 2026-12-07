@@ -10,7 +10,16 @@ from sqlalchemy import func, select
 
 from app.modules.erp_chat.models import ChatAction
 from app.modules.takeoff.models import TakeoffMeasurement
-from tests.modules.mcp.conftest import API_PREFIX, auth, build_app, enable_mcp, http_client, issue_token, make_project, make_user
+from tests.modules.mcp.conftest import (
+    API_PREFIX,
+    auth,
+    build_app,
+    enable_mcp,
+    http_client,
+    issue_token,
+    make_project,
+    make_user,
+)
 from tests.modules.mcp.test_agent_proposals import _sheet
 
 SCRIPT = Path(__file__).resolve().parents[4] / "scripts" / "mcp_agent_e2e.py"
@@ -45,7 +54,9 @@ async def test_scripted_agent_discovers_measures_cites_retries_and_commits_nothi
     assert {"find_tools", "propose_measurement", "list_takeoff_sheets"} <= set(facts["tools_called"])
     # Only a proposal exists; the measurement table is untouched until a person approves.
     assert (await session.execute(select(func.count(TakeoffMeasurement.id)))).scalar_one() == 0
-    assert (await session.execute(select(func.count(ChatAction.id)).where(ChatAction.source == "mcp"))).scalar_one() == 1
+    assert (
+        await session.execute(select(func.count(ChatAction.id)).where(ChatAction.source == "mcp"))
+    ).scalar_one() == 1
 
 
 async def test_the_driver_refuses_an_undiscovered_tool_name() -> None:

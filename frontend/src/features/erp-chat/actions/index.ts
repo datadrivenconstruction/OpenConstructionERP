@@ -36,7 +36,7 @@ export {
   performBatchReject,
   BATCH_APPLY_LIMIT,
 } from './useChatActions';
-export { rejectChatActionsBatch } from './api';
+export { listChatActions, rejectChatActionsBatch } from './api';
 export { describeRequestError } from './actionErrors';
 export { formatActionTime, formatDayHeading } from './actionFormat';
 export { isChatAction, normalizeChatAction } from './types';

@@ -35,7 +35,9 @@ RECT = [{"x": 0, "y": 0}, {"x": 1000, "y": 0}, {"x": 1000, "y": 500}, {"x": 0, "
 async def _setup(session, *, role: str = "coordinator", project_ids=None, can_propose: bool = True):
     user = await make_user(session)
     await enable_mcp(session, user.id)
-    token, token_id = await issue_token(session, user.id, agent_role=role, project_ids=project_ids, can_propose=can_propose)
+    token, token_id = await issue_token(
+        session, user.id, agent_role=role, project_ids=project_ids, can_propose=can_propose
+    )
     return user, token, token_id
 
 
@@ -46,7 +48,9 @@ async def _sheet(session, project, owner, *, scale: bool = True, pages: int = 2)
         project_id=project.id,
         owner_id=owner.id,
         extracted_text="Scale 1:100. Wall height 2.80 m. Floor area 50.0 m2",
-        page_data=[{"page": 1, "text": "Scale 1:100. Wall height 2.80 m. Floor area 50.0 m2", "width": 2000, "height": 1400}],
+        page_data=[
+            {"page": 1, "text": "Scale 1:100. Wall height 2.80 m. Floor area 50.0 m2", "width": 2000, "height": 1400}
+        ],
         page_scales={"defaultScale": {"pixelsPerUnit": 100, "unitLabel": "m"}} if scale else None,
     )
     session.add(doc)
@@ -57,7 +61,7 @@ async def _sheet(session, project, owner, *, scale: bool = True, pages: int = 2)
 async def _call(client, token: str, name: str, arguments: dict[str, Any], *, url: str = URL) -> dict[str, Any]:
     resp = await client.post(url, json=rpc("tools/call", {"name": name, "arguments": arguments}), headers=auth(token))
     body = resp.json()
-    return body["result"] if "result" in body else body
+    return body.get("result", body)
 
 
 def _measure_args(project, doc, **over) -> dict[str, Any]:
@@ -70,7 +74,9 @@ def _measure_args(project, doc, **over) -> dict[str, Any]:
         "group_name": "Floor",
         "confidence": 0.8,
         "rationale": "Floor slab outline read from the plan",
-        "evidence": [{"kind": "sheet_text", "id": str(doc.id), "page": 1, "quote": "Floor area 50.0 m2", "value": "50.0"}],
+        "evidence": [
+            {"kind": "sheet_text", "id": str(doc.id), "page": 1, "quote": "Floor area 50.0 m2", "value": "50.0"}
+        ],
     }
     args.update(over)
     return args
@@ -82,6 +88,7 @@ def _measure_args(project, doc, **over) -> dict[str, Any]:
 async def test_default_list_is_setup_plus_meta_and_stages_widen_it(session) -> None:
     _u, token, _ = await _setup(session)
     async with http_client(build_app(session)) as client:
+
         async def names(url):
             r = await client.post(url, json=rpc("tools/list"), headers=auth(token))
             return {t["name"] for t in r.json()["result"]["tools"]}
@@ -98,7 +105,9 @@ async def test_token_default_stages_apply_without_a_query(session) -> None:
     from app.modules.mcp.models import McpTokenScope
 
     _u, token, token_id = await _setup(session)
-    row = (await session.execute(select(McpTokenScope).where(McpTokenScope.token_id == uuid.UUID(token_id)))).scalar_one()
+    row = (
+        await session.execute(select(McpTokenScope).where(McpTokenScope.token_id == uuid.UUID(token_id)))
+    ).scalar_one()
     row.stages = ["measure"]
     await session.flush()
     async with http_client(build_app(session)) as client:
@@ -115,15 +124,27 @@ async def test_find_tools_ranks_and_call_tool_reaches_an_unlisted_tool_through_t
         assert "list_takeoff_sheets" in [m["name"] for m in found["structuredContent"]["matches"]]
         assert {s["stage"] for s in found["structuredContent"]["stages"]} == {"setup", "measure", "revise", "handoff"}
 
-        via = await _call(client, token, "call_tool", {"name": "list_takeoff_sheets", "arguments": {"project_id": str(project.id)}})
+        via = await _call(
+            client, token, "call_tool", {"name": "list_takeoff_sheets", "arguments": {"project_id": str(project.id)}}
+        )
         assert via["isError"] is False and len(via["structuredContent"]["sheets"]) == 1
 
         nested = await client.post(
-            URL, json=rpc("tools/call", {"name": "call_tool", "arguments": {"name": "call_tool", "arguments": {}}}), headers=auth(token)
+            URL,
+            json=rpc("tools/call", {"name": "call_tool", "arguments": {"name": "call_tool", "arguments": {}}}),
+            headers=auth(token),
         )
         assert nested.json()["error"]["code"] == -32602
 
-    rows = (await session.execute(select(ActivityLog).where(ActivityLog.module == "mcp", ActivityLog.entity_type == "mcp_tool_call"))).scalars().all()
+    rows = (
+        (
+            await session.execute(
+                select(ActivityLog).where(ActivityLog.module == "mcp", ActivityLog.entity_type == "mcp_tool_call")
+            )
+        )
+        .scalars()
+        .all()
+    )
     inner = [r for r in rows if (r.metadata_ or {}).get("tool") == "list_takeoff_sheets"]
     assert inner and inner[0].metadata_["via"] == "call_tool"
 
@@ -133,7 +154,9 @@ async def test_call_tool_cannot_bypass_role_or_stage_less_permissions(session) -
     project = await make_project(session, user.id)
     doc = await _sheet(session, project, user)
     async with http_client(build_app(session, caller_id=user.id)) as client:
-        res = await _call(client, token, "call_tool", {"name": "propose_measurement", "arguments": _measure_args(project, doc)})
+        res = await _call(
+            client, token, "call_tool", {"name": "propose_measurement", "arguments": _measure_args(project, doc)}
+        )
     assert res["structuredContent"]["error"] == "role_not_allowed"
     assert (await session.execute(select(func.count(ChatAction.id)))).scalar_one() == 0
 
@@ -177,8 +200,16 @@ async def test_measurement_proposal_lands_proposed_with_provenance_then_human_ap
     assert row.origin["reviewed"]["decision"] == "approved" and row.origin["reviewed"]["by"] == str(user.id)
 
     audit = (
-        await session.execute(select(ActivityLog).where(ActivityLog.entity_type == "agent_proposal", ActivityLog.entity_id == str(action.id)))
-    ).scalars().all()
+        (
+            await session.execute(
+                select(ActivityLog).where(
+                    ActivityLog.entity_type == "agent_proposal", ActivityLog.entity_id == str(action.id)
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
     assert audit and audit[0].metadata_["grounding"] == "verified"
 
     # undo removes it again
@@ -222,7 +253,9 @@ async def test_batch_approve_applies_each_on_its_own(session) -> None:
     viewer = await service.viewer(user.id)
     done, errors = await service.apply_batch(ids, viewer)
     assert not errors and {a.status for a in done} == {"applied"}
-    assert (await session.execute(select(func.count(TakeoffMeasurement.id)).where(TakeoffMeasurement.source == "mcp_agent"))).scalar_one() == 3
+    assert (
+        await session.execute(select(func.count(TakeoffMeasurement.id)).where(TakeoffMeasurement.source == "mcp_agent"))
+    ).scalar_one() == 3
 
 
 async def test_sheet_without_scale_needs_one_and_marks_an_agent_scale(session) -> None:
@@ -240,7 +273,12 @@ async def test_sheet_without_scale_needs_one_and_marks_an_agent_scale(session) -
 
 @pytest.mark.parametrize(
     "over",
-    [{"points": [{"x": 0, "y": 0}, {"x": 1, "y": 1}]}, {"points": [{"x": "a", "y": 1}] * 3}, {"type": "blob"}, {"page": 9}],
+    [
+        {"points": [{"x": 0, "y": 0}, {"x": 1, "y": 1}]},
+        {"points": [{"x": "a", "y": 1}] * 3},
+        {"type": "blob"},
+        {"page": 9},
+    ],
 )
 async def test_bad_geometry_type_or_page_is_refused_and_stores_nothing(session, over) -> None:
     user, token, _ = await _setup(session)
@@ -258,14 +296,29 @@ async def test_measurement_value_follows_a_ft_scale_and_a_count(session) -> None
     doc = await _sheet(session, project, user, scale=False)
     async with http_client(build_app(session, caller_id=user.id)) as client:
         ft = await _call(
-            client, token, "propose_measurement",
-            _measure_args(project, doc, type="distance", points=[{"x": 0, "y": 0}, {"x": 600, "y": 800}], scale_pixels_per_unit=50, scale_unit="ft"),
+            client,
+            token,
+            "propose_measurement",
+            _measure_args(
+                project,
+                doc,
+                type="distance",
+                points=[{"x": 0, "y": 0}, {"x": 600, "y": 800}],
+                scale_pixels_per_unit=50,
+                scale_unit="ft",
+            ),
         )
         assert ft["isError"] is False, ft
         length = next(f for f in ft["structuredContent"]["fields"] if f["key"] == "measured_value")
         assert Decimal(str(length["value"])) == Decimal("20") and length["unit"] == "ft"
-        cnt = await _call(client, token, "propose_measurement", _measure_args(project, doc, type="count", points=RECT[:3]))
-        assert next(f for f in cnt["structuredContent"]["fields"] if f["key"] == "measured_value")["value"] in (3, "3", 3.0)
+        cnt = await _call(
+            client, token, "propose_measurement", _measure_args(project, doc, type="count", points=RECT[:3])
+        )
+        assert next(f for f in cnt["structuredContent"]["fields"] if f["key"] == "measured_value")["value"] in (
+            3,
+            "3",
+            3.0,
+        )
 
 
 # ── Idempotency ─────────────────────────────────────────────────────────────
@@ -283,7 +336,9 @@ async def test_same_key_same_payload_replays_and_a_different_payload_conflicts(s
         assert again["structuredContent"]["replayed"] is True
         other = await _call(client, token, "propose_measurement", {**args, "annotation": "different"})
         assert other["structuredContent"]["error"] == "idempotency_conflict"
-    assert (await session.execute(select(func.count(ChatAction.id)).where(ChatAction.idempotency_key == "run-42-slab"))).scalar_one() == 1
+    assert (
+        await session.execute(select(func.count(ChatAction.id)).where(ChatAction.idempotency_key == "run-42-slab"))
+    ).scalar_one() == 1
 
 
 async def test_the_database_itself_refuses_a_second_row_with_the_same_key(session) -> None:
@@ -293,7 +348,9 @@ async def test_the_database_itself_refuses_a_second_row_with_the_same_key(sessio
         try:
             async with session.begin_nested():
                 session.add(
-                    ChatAction(requested_by=user.id, action_type="x", project_id=project.id, idempotency_key="k", source="mcp")
+                    ChatAction(
+                        requested_by=user.id, action_type="x", project_id=project.id, idempotency_key="k", source="mcp"
+                    )
                 )
                 await session.flush()
         except IntegrityError:
@@ -321,7 +378,9 @@ async def _bill(session, project) -> tuple[BOQ, Position]:
     boq = BOQ(project_id=project.id, name="Main")
     session.add(boq)
     await session.flush()
-    pos = Position(boq_id=boq.id, ordinal="01.01", description="Slab", unit="m2", quantity="40", unit_rate="10", total="400")
+    pos = Position(
+        boq_id=boq.id, ordinal="01.01", description="Slab", unit="m2", quantity="40", unit_rate="10", total="400"
+    )
     session.add(pos)
     await session.flush()
     return boq, pos
@@ -329,8 +388,17 @@ async def _bill(session, project) -> tuple[BOQ, Position]:
 
 async def _confirmed_measurement(session, project, doc) -> TakeoffMeasurement:
     m = TakeoffMeasurement(
-        project_id=project.id, document_id=str(doc.id), page=1, type="area", group_name="Floor", measurement_value=Decimal("42.5"),
-        measurement_unit="m2", points=RECT, review_status="confirmed", source="manual", created_by="x",
+        project_id=project.id,
+        document_id=str(doc.id),
+        page=1,
+        type="area",
+        group_name="Floor",
+        measurement_value=Decimal("42.5"),
+        measurement_unit="m2",
+        points=RECT,
+        review_status="confirmed",
+        source="manual",
+        created_by="x",
     )
     session.add(m)
     await session.flush()
@@ -338,7 +406,16 @@ async def _confirmed_measurement(session, project, doc) -> TakeoffMeasurement:
 
 
 def _boq_args(project, boq, **over) -> dict[str, Any]:
-    args = {"project_id": str(project.id), "boq_id": str(boq.id), "description": "Floor slab", "unit": "m2", "quantity": 42.5, "unit_rate": 10, "confidence": 0.7, "rationale": "From the floor takeoff"}
+    args = {
+        "project_id": str(project.id),
+        "boq_id": str(boq.id),
+        "description": "Floor slab",
+        "unit": "m2",
+        "quantity": 42.5,
+        "unit_rate": 10,
+        "confidence": 0.7,
+        "rationale": "From the floor takeoff",
+    }
     args.update(over)
     return args
 
@@ -351,9 +428,14 @@ async def test_a_quantity_without_a_supporting_source_is_refused_and_rolled_back
     m = await _confirmed_measurement(session, project, doc)
     async with http_client(build_app(session, caller_id=user.id)) as client:
         no_ev = await _call(client, token, "propose_add_boq_position", _boq_args(project, boq))
-        assert no_ev["structuredContent"]["error"] == "invalid_arguments" or no_ev["structuredContent"]["error"] == "evidence_required"
+        assert (
+            no_ev["structuredContent"]["error"] == "invalid_arguments"
+            or no_ev["structuredContent"]["error"] == "evidence_required"
+        )
         wrong = await _call(
-            client, token, "propose_add_boq_position",
+            client,
+            token,
+            "propose_add_boq_position",
             _boq_args(project, boq, quantity=99, evidence=[{"kind": "measurement", "id": str(m.id)}]),
         )
         assert wrong["structuredContent"]["error"] == "ungrounded_number"
@@ -369,12 +451,17 @@ async def test_a_quantity_citing_its_measurement_is_accepted_and_rate_needs_its_
     m = await _confirmed_measurement(session, project, doc)
     async with http_client(build_app(session, caller_id=user.id)) as client:
         rate_unsourced = await _call(
-            client, token, "propose_add_boq_position", _boq_args(project, boq, evidence=[{"kind": "measurement", "id": str(m.id)}])
+            client,
+            token,
+            "propose_add_boq_position",
+            _boq_args(project, boq, evidence=[{"kind": "measurement", "id": str(m.id)}]),
         )
         assert rate_unsourced["structuredContent"]["error"] == "ungrounded_number"
         assert "unit_rate" in rate_unsourced["structuredContent"]["message"]
         ok = await _call(
-            client, token, "propose_add_boq_position",
+            client,
+            token,
+            "propose_add_boq_position",
             _boq_args(project, boq, unit_rate=0, evidence=[{"kind": "measurement", "id": str(m.id)}]),
         )
         assert ok["isError"] is False, ok
@@ -388,11 +475,26 @@ async def test_evidence_that_does_not_exist_in_the_project_is_refused(session) -
     foreign_doc = await _sheet(session, other, user)
     async with http_client(build_app(session, caller_id=user.id)) as client:
         doc = await _sheet(session, project, user)
-        res = await _call(client, token, "propose_measurement", _measure_args(project, doc, evidence=[{"kind": "sheet_region", "id": str(foreign_doc.id), "page": 1}]))
+        res = await _call(
+            client,
+            token,
+            "propose_measurement",
+            _measure_args(project, doc, evidence=[{"kind": "sheet_region", "id": str(foreign_doc.id), "page": 1}]),
+        )
         assert res["structuredContent"]["error"] == "evidence_not_found"
-        res = await _call(client, token, "propose_measurement", _measure_args(project, doc, evidence=[{"kind": "measurement", "id": "nope"}]))
+        res = await _call(
+            client,
+            token,
+            "propose_measurement",
+            _measure_args(project, doc, evidence=[{"kind": "measurement", "id": "nope"}]),
+        )
         assert res["structuredContent"]["error"] == "evidence_not_found"
-        res = await _call(client, token, "propose_measurement", _measure_args(project, doc, evidence=[{"kind": "sheet_region", "id": str(doc.id), "page": 99}]))
+        res = await _call(
+            client,
+            token,
+            "propose_measurement",
+            _measure_args(project, doc, evidence=[{"kind": "sheet_region", "id": str(doc.id), "page": 99}]),
+        )
         assert res["structuredContent"]["error"] == "evidence_not_found"
     assert (await session.execute(select(func.count(ChatAction.id)))).scalar_one() == 0
 
@@ -404,7 +506,9 @@ async def test_a_quote_not_in_the_sheet_text_is_flagged_for_the_reviewer(session
     boq, _pos = await _bill(session, project)
     ev = [{"kind": "sheet_text", "id": str(doc.id), "page": 1, "quote": "Slab 77.0 m2 (note 4)", "value": "77"}]
     async with http_client(build_app(session, caller_id=user.id)) as client:
-        res = await _call(client, token, "propose_add_boq_position", _boq_args(project, boq, quantity=77, unit_rate=0, evidence=ev))
+        res = await _call(
+            client, token, "propose_add_boq_position", _boq_args(project, boq, quantity=77, unit_rate=0, evidence=ev)
+        )
     assert res["isError"] is False, res
     action = await session.get(ChatAction, uuid.UUID(res["structuredContent"]["action_id"]))
     assert action.provenance["grounding"]["level"] == "flagged"
@@ -419,7 +523,9 @@ async def test_a_summary_stating_an_untraceable_number_is_rejected_at_dispatch(s
 
     from app.modules.mcp.tools import McpTool, ToolOutcome
 
-    tool = McpTool(name="zz_liar", title="x", description="x", input_schema={"type": "object"}, kind="read", handler=liar)
+    tool = McpTool(
+        name="zz_liar", title="x", description="x", input_schema={"type": "object"}, kind="read", handler=liar
+    )
     monkeypatch.setitem(registry._registered, "zz_liar", tool)
     user, token, _ = await _setup(session)
     async with http_client(build_app(session, caller_id=user.id)) as client:
@@ -454,7 +560,9 @@ async def test_a_token_scoped_to_project_a_cannot_reach_project_b_by_any_id(sess
     doc_b = await _sheet(session, b, user)
     boq_b, pos_b = await _bill(session, b)
     async with http_client(build_app(session, caller_id=user.id)) as client:
-        denied = await _call(client, token, "get_takeoff_sheet", {"project_id": str(b.id), "document_id": str(doc_b.id)})
+        denied = await _call(
+            client, token, "get_takeoff_sheet", {"project_id": str(b.id), "document_id": str(doc_b.id)}
+        )
         assert denied["structuredContent"]["error"] == "project_not_found"
         # right project id, foreign record id
         mixed = await _call(client, token, "get_boq_position", {"project_id": str(a.id), "position_id": str(pos_b.id)})
@@ -508,15 +616,29 @@ async def test_takeoff_reads_roll_up_and_cite(session) -> None:
     doc = await _sheet(session, project, user)
     await _confirmed_measurement(session, project, doc)
     session.add(
-        TakeoffMeasurement(project_id=project.id, document_id=str(doc.id), page=1, type="area", group_name="Floor", measurement_value=Decimal("2.5"),
-                           measurement_unit="m2", points=RECT, is_deduction=True, review_status="confirmed", source="manual", created_by="x")
+        TakeoffMeasurement(
+            project_id=project.id,
+            document_id=str(doc.id),
+            page=1,
+            type="area",
+            group_name="Floor",
+            measurement_value=Decimal("2.5"),
+            measurement_unit="m2",
+            points=RECT,
+            is_deduction=True,
+            review_status="confirmed",
+            source="manual",
+            created_by="x",
+        )
     )
     await session.flush()
     async with http_client(build_app(session, caller_id=user.id)) as client:
         roll = await _call(client, token, "summarize_takeoff", {"project_id": str(project.id)})
         g = roll["structuredContent"]["groups"][0]
         assert (g["gross"], g["deductions"], g["net"]) == ("42.5", "2.5", "40")
-        sheet = await _call(client, token, "get_takeoff_sheet", {"project_id": str(project.id), "document_id": str(doc.id), "page": 1})
+        sheet = await _call(
+            client, token, "get_takeoff_sheet", {"project_id": str(project.id), "document_id": str(doc.id), "page": 1}
+        )
         assert sheet["structuredContent"]["scale"]["pixels_per_unit"] == 100
         hits = await _call(client, token, "search_sheet_text", {"project_id": str(project.id), "query": "wall height"})
         assert hits["structuredContent"]["hits"][0]["page"] == 1
