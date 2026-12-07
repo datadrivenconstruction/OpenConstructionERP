@@ -238,7 +238,7 @@ export function ExportDialog({ open, onClose, projectId, currentDocumentId }: Ex
             <div className={clsx('rounded-xl bg-surface-secondary px-4 py-3 text-sm', loading && 'opacity-60')} aria-live="polite">
               <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 tabular-nums">
                 <span className="font-semibold text-content">
-                  {t('takeoff.io.pf_total', { defaultValue: '{{count}} measurements', count: pre.total })}
+                  {t('takeoff.io.pf_total', { defaultValue_one: '{{count}} measurement', defaultValue_other: '{{count}} measurements', count: pre.total })}
                 </span>
                 {format !== 'xlsx' && (
                   <span className="text-content-secondary">
@@ -256,7 +256,7 @@ export function ExportDialog({ open, onClose, projectId, currentDocumentId }: Ex
                   {caveats.map((c) => (
                     <li key={c.code} className="flex gap-2">
                       <AlertTriangle size={13} className="mt-0.5 shrink-0" />
-                      {t(`takeoff.io.caveat_${c.code}`, { defaultValue: CAVEAT_TEXT[c.code] ?? c.code, count: c.count })}
+                      {t(`takeoff.io.caveat_${c.code}`, { ...CAVEAT_TEXT[c.code], count: c.count })}
                     </li>
                   ))}
                 </ul>
@@ -276,10 +276,19 @@ export function ExportDialog({ open, onClose, projectId, currentDocumentId }: Ex
   );
 }
 
-const CAVEAT_TEXT: Record<string, string> = {
-  no_geometry: '{{count}} rows were measured outside and have no drawing geometry; they are listed in the workbook only.',
-  uncalibrated: '{{count}} drawn measurements are on sheets without a scale and cannot be placed in real units.',
-  no_source_pdf: 'The source PDF of some drawings is no longer stored; those sheets are left out of the PDF.',
+const CAVEAT_TEXT: Record<string, { defaultValue_one: string; defaultValue_other: string }> = {
+  no_geometry: {
+    defaultValue_one: '{{count}} row was measured outside and has no drawing geometry; it is listed in the workbook only.',
+    defaultValue_other: '{{count}} rows were measured outside and have no drawing geometry; they are listed in the workbook only.',
+  },
+  uncalibrated: {
+    defaultValue_one: '{{count}} drawn measurement is on a sheet without a scale and cannot be placed in real units.',
+    defaultValue_other: '{{count}} drawn measurements are on sheets without a scale and cannot be placed in real units.',
+  },
+  no_source_pdf: {
+    defaultValue_one: 'The source PDF of {{count}} drawing is no longer stored; that sheet is left out of the PDF.',
+    defaultValue_other: 'The source PDFs of {{count}} drawings are no longer stored; those sheets are left out of the PDF.',
+  },
 };
 
 function Picker({

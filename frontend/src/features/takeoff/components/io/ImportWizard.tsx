@@ -266,7 +266,7 @@ export function ImportWizard({ open, onClose, projectId, documents = [], onChang
             icon={busy === 'commit' ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
             data-testid="takeoff-import-commit"
           >
-            {t('takeoff.io.commit', { defaultValue: 'Import {{count}} rows', count: importable })}
+            {t('takeoff.io.commit', { defaultValue_one: 'Import {{count}} row', defaultValue_other: 'Import {{count}} rows', count: importable })}
           </Button>
         ) : step !== 'file' ? (
           <Button variant="primary" onClick={next} disabled={!canContinue} icon={<ArrowRight size={16} />} data-testid="takeoff-import-next">
@@ -487,7 +487,7 @@ function ColumnsStep({
             <option value="comma">{t('takeoff.io.decimal_comma', { defaultValue: '1.234,56 (comma)' })}</option>
           </select>
         </Field>
-        <Field label={t('takeoff.io.default_page', { defaultValue: 'Sheet when none given' })}>
+        <Field label={t('takeoff.io.default_page', { defaultValue: 'Default sheet for rows without one' })}>
           <input
             type="number"
             min={1}
@@ -535,7 +535,10 @@ function ColumnsStep({
                     {c.unit_hint && <div className="text-2xs text-content-tertiary">{c.unit_hint}</div>}
                   </td>
                   <td className="max-w-[280px] px-3 py-2 align-top text-xs text-content-secondary">
-                    <span className="line-clamp-2 break-words">{c.samples.slice(0, 4).join('  ·  ') || '—'}</span>
+                    <span className="line-clamp-2 break-words">{(() => {
+                      const shown = c.samples.map((x) => x.trim()).filter(Boolean).slice(0, 4);
+                      return shown.length ? shown.join('  ·  ') : <span className="text-content-quaternary">{t('takeoff.io.empty_value', { defaultValue: '(empty)' })}</span>;
+                    })()}</span>
                   </td>
                   <td className="px-3 py-2 align-top">
                     <select
@@ -609,7 +612,7 @@ function ConditionsStep({
                   {c.name || t('takeoff.io.unnamed', { defaultValue: '(no name)' })}
                 </div>
                 <div className="mt-0.5 text-xs text-content-tertiary">
-                  {t('takeoff.io.rows_total', { defaultValue: '{{count}} rows', count: c.rows })}
+                  {t('takeoff.io.rows_total', { defaultValue_one: '{{count}} row', defaultValue_other: '{{count}} rows', count: c.rows })}
                   {total && <span className="ml-2 tabular-nums">{total}</span>}
                 </div>
               </div>
@@ -699,8 +702,9 @@ function ReviewStep({
           <input type="checkbox" className="mt-0.5 h-4 w-4 accent-oe-blue" checked={allowDuplicate} onChange={(e) => onAllowDuplicate(e.target.checked)} />
           <span>
             {t('takeoff.io.duplicate', {
-              defaultValue: 'This exact file was already imported ({{rows}} rows). Tick to import it again.',
-              rows: preview.duplicate_of.rows,
+              defaultValue_one: 'This exact file was already imported ({{count}} row). Tick to import it again.',
+              defaultValue_other: 'This exact file was already imported ({{count}} rows). Tick to import it again.',
+              count: preview.duplicate_of.rows,
             })}
           </span>
         </label>
@@ -790,13 +794,14 @@ function DoneStep({ result, undone }: { result: CommitResult; undone: boolean })
       <h3 className="text-lg font-semibold text-content">
         {undone
           ? t('takeoff.io.done_undone', { defaultValue: 'Import undone' })
-          : t('takeoff.io.done_title', { defaultValue: '{{count}} measurements imported', count: result.created })}
+          : t('takeoff.io.done_title', { defaultValue_one: '{{count}} measurement imported', defaultValue_other: '{{count}} measurements imported', count: result.created })}
       </h3>
       {!undone && (
         <p className="max-w-md text-sm text-content-secondary">
           {t('takeoff.io.done_body', {
-            defaultValue: '{{linked}} linked to BOQ positions. They appear in the quantity summary marked as measured outside, and the BOQ itself was not changed.',
-            linked: result.linked,
+            defaultValue_one: '{{count}} linked to a BOQ position. They appear in the quantity summary marked as measured outside, and the BOQ itself was not changed.',
+            defaultValue_other: '{{count}} linked to BOQ positions. They appear in the quantity summary marked as measured outside, and the BOQ itself was not changed.',
+            count: result.linked,
           })}
         </p>
       )}

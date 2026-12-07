@@ -118,6 +118,30 @@ describe('ImportWizard', () => {
     expect(screen.getByTestId('takeoff-import-next')).toBeDisabled();
   });
 
+  it('uses the singular for one row and one measurement', async () => {
+    previewImport.mockResolvedValue({ ...preview, stats: { ...preview.stats, importable: 1, rows: 1 } });
+    render(<ImportWizard open onClose={() => {}} projectId="p1" />);
+    await reachReview();
+    expect(screen.getByTestId('takeoff-import-commit')).toHaveTextContent('Import 1 row');
+    expect(screen.getByTestId('takeoff-import-commit')).not.toHaveTextContent('rows');
+  });
+
+  it('joins only non-empty sample values and marks an all-empty column', async () => {
+    previewImport.mockResolvedValue({
+      ...preview,
+      columns: [
+        ...preview.columns,
+        { index: 2, header: 'Remarks', role: 'ignore', confidence: 0.1, samples: ['verify on site', '', '  '], unit_hint: null },
+        { index: 3, header: 'Spare', role: 'ignore', confidence: 0.1, samples: ['', ''], unit_hint: null },
+      ],
+    });
+    render(<ImportWizard open onClose={() => {}} projectId="p1" />);
+    fireEvent.change(screen.getByTestId('takeoff-import-file'), { target: { files: [new File(['x'], 'r.csv')] } });
+    expect(await screen.findByText('verify on site')).toBeInTheDocument();
+    expect(screen.getByText('(empty)')).toBeInTheDocument();
+    expect(screen.getByText('Default sheet for rows without one')).toBeInTheDocument();
+  });
+
   it('a duplicate file needs an explicit tick before commit', async () => {
     previewImport.mockResolvedValue({ ...preview, duplicate_of: { batch_id: 'old', created_at: '', rows: 2 } });
     render(<ImportWizard open onClose={() => {}} projectId="p1" />);
@@ -163,6 +187,14 @@ describe('ExportDialog', () => {
     render(<ExportDialog open onClose={() => {}} projectId="p1" />);
     expect(await screen.findByText(/no measurements to export/i)).toBeInTheDocument();
     expect(screen.getByTestId('takeoff-export-run')).toBeDisabled();
+  });
+
+  it('says one row and one drawn measurement in the singular', async () => {
+    exportPreflight.mockResolvedValue({ ...pre, total: 1, drawable: 0, measured_outside: 1, uncalibrated: 0, groups: [], documents: [] });
+    render(<ExportDialog open onClose={() => {}} projectId="p1" />);
+    fireEvent.click(await screen.findByTestId('takeoff-export-fmt-dxf'));
+    expect(await screen.findByText('1 measurement')).toBeInTheDocument();
+    expect(screen.getByText(/1 row was measured outside/)).toBeInTheDocument();
   });
 
   it('preselects the open drawing', async () => {
