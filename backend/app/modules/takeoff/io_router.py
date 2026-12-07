@@ -11,12 +11,18 @@ from __future__ import annotations
 import json
 import logging
 import uuid as _uuid
-from typing import Any
+from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
+from pydantic import BaseModel, Field
+from sqlalchemy import select
 
+from app.core.content_disposition import attachment_disposition
 from app.core.rate_limiter import upload_limiter
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
+from app.modules.takeoff.export_dxf import DxfOptions
+from app.modules.takeoff.export_pdf import PdfOptions
+from app.modules.takeoff.io_export_service import ExportScope, TakeoffExportService, report_header
 from app.modules.takeoff.io_import_service import TakeoffImportService
 from app.modules.takeoff.table_import import MAX_FILE_BYTES
 
@@ -139,3 +145,96 @@ async def import_undo(batch_id: str, project_id: str, user_id: CurrentUserId, se
     except ValueError as exc:
         raise HTTPException(status_code=400, detail="Invalid batch id") from exc
     return await TakeoffImportService(session).undo(pid, batch_id)
+
+
+# ── Export ───────────────────────────────────────────────────────────────
+
+
+class _ScopeBody(BaseModel):
+    project_id: str
+    document_ids: list[str] | None = Field(default=None, max_length=500)
+    groups: list[str] | None = Field(default=None, max_length=500)
+    pages: list[int] | None = Field(default=None, max_length=5000)
+
+    def scope(self) -> ExportScope:
+        return ExportScope(self.document_ids, self.groups, self.pages)
+
+
+class _DxfBody(_ScopeBody):
+    unit: Literal["m", "mm", "cm", "ft", "in"] = "m"
+    uncalibrated: Literal["skip", "paper"] = "skip"
+    hatch: bool = True
+    labels: bool = True
+    sheet_frames: bool = True
+
+
+class _PdfBody(_ScopeBody):
+    labels: bool = True
+    legend: bool = True
+    summary_page: bool = True
+    only_marked_pages: bool = False
+
+
+async def _project_name(session: Any, pid: _uuid.UUID) -> str:
+    from app.modules.projects.models import Project  # noqa: PLC0415
+
+    return (await session.execute(select(Project.name).where(Project.id == pid))).scalar_one_or_none() or "project"
+
+
+def _file_response(result: Any) -> Response:
+    return Response(
+        content=result.data,
+        media_type=result.media_type,
+        headers={
+            "Content-Disposition": attachment_disposition(result.filename),
+            "X-Export-Report": report_header(result.report),
+            "Access-Control-Expose-Headers": "X-Export-Report, Content-Disposition",
+        },
+    )
+
+
+@io_router.post("/export/preflight/", dependencies=[Depends(RequirePermission("takeoff.read"))])
+async def export_preflight(body: _ScopeBody, user_id: CurrentUserId, session: SessionDep) -> dict[str, Any]:
+    """What an export would contain and what it cannot: rows without geometry, uncalibrated sheets."""
+    pid = _project_uuid(body.project_id)
+    await verify_project_access(pid, str(user_id), session)
+    return await TakeoffExportService(session).preflight(pid, body.scope())
+
+
+@io_router.post("/export/dxf/", dependencies=[Depends(RequirePermission("takeoff.read"))])
+async def export_dxf(body: _DxfBody, user_id: CurrentUserId, session: SessionDep) -> Response:
+    pid = _project_uuid(body.project_id)
+    await verify_project_access(pid, str(user_id), session)
+    opts = DxfOptions(
+        unit=body.unit,
+        uncalibrated=body.uncalibrated,
+        hatch=body.hatch,
+        labels=body.labels,
+        sheet_frames=body.sheet_frames,
+    )
+    result = await TakeoffExportService(session).dxf(pid, body.scope(), opts, await _project_name(session, pid))
+    logger.info("takeoff dxf export by %s project %s: %s", user_id, pid, result.report)
+    return _file_response(result)
+
+
+@io_router.post("/export/xlsx/", dependencies=[Depends(RequirePermission("takeoff.read"))])
+async def export_xlsx(body: _ScopeBody, user_id: CurrentUserId, session: SessionDep) -> Response:
+    pid = _project_uuid(body.project_id)
+    await verify_project_access(pid, str(user_id), session)
+    result = await TakeoffExportService(session).xlsx(
+        pid, body.scope(), await _project_name(session, pid), str(user_id)
+    )
+    logger.info("takeoff xlsx export by %s project %s: %s", user_id, pid, result.report)
+    return _file_response(result)
+
+
+@io_router.post("/export/pdf/", dependencies=[Depends(RequirePermission("takeoff.read"))])
+async def export_pdf(body: _PdfBody, user_id: CurrentUserId, session: SessionDep) -> Response:
+    pid = _project_uuid(body.project_id)
+    await verify_project_access(pid, str(user_id), session)
+    opts = PdfOptions(
+        labels=body.labels, legend=body.legend, summary_page=body.summary_page, only_marked_pages=body.only_marked_pages
+    )
+    result = await TakeoffExportService(session).pdf(pid, body.scope(), opts, await _project_name(session, pid))
+    logger.info("takeoff pdf export by %s project %s: %s", user_id, pid, result.report)
+    return _file_response(result)
