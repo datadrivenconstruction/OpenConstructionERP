@@ -117,6 +117,16 @@ def calendar_day_iso(value: object) -> str | None:
     return day.isoformat() if day is not None else None
 
 
+def utc_today() -> date:
+    """Today's date in UTC.
+
+    ``date.today()`` reads the server's local zone, so it names a different day
+    from ``datetime.now(UTC)`` for part of every day on any server not set to UTC,
+    and a test that reads one while the code reads the other fails around midnight.
+    """
+    return datetime.now(UTC).date()
+
+
 def start_of_today_utc(now: datetime | None = None) -> datetime:
     """Midnight UTC of today: a calendar day is overdue once it is before this.
 
