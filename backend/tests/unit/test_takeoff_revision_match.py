@@ -85,3 +85,15 @@ def test_confidence_falls_with_residual_and_unaligned_never_high() -> None:
 
 def test_bands() -> None:
     assert (rm.band(0.85), rm.band(0.84), rm.band(0.6), rm.band(0.59)) == ("high", "review", "review", "remeasure")
+
+
+def test_geometry_verdict_caps_confidence_and_never_raises_it():
+    from app.modules.takeoff import revision_match as rm
+
+    assert rm.apply_geometry(0.95, "unchanged", "linework") == 0.95
+    assert rm.band(rm.apply_geometry(0.95, "affected")) == rm.BAND_REVIEW
+    assert rm.band(rm.apply_geometry(0.95, "moved")) == rm.BAND_REVIEW
+    assert rm.band(rm.apply_geometry(0.95, "removed")) == rm.BAND_REMEASURE
+    assert rm.band(rm.apply_geometry(0.95, "unchanged", "none")) == rm.BAND_REVIEW  # unverifiable is not "high"
+    assert rm.apply_geometry(0.4, "affected") == 0.4
+    assert rm.apply_geometry(0.9, None) == 0.9

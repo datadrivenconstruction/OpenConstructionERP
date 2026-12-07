@@ -259,15 +259,26 @@ class Alignment:
             else:
                 self.diagonals[m.old] = None
 
-    def propose(self, old: Any, scale_check: str) -> dict[str, Any] | None:
-        """The proposal for one measurement, or None when its sheet has no counterpart."""
+    def propose(self, old: Any, scale_check: str, geometry: dict[str, Any] | None = None) -> dict[str, Any] | None:
+        """The proposal for one measurement, or None when its sheet has no counterpart.
+
+        ``geometry`` is the linework verdict for this measurement
+        (:class:`revision_diff.MeasurementChange` as a dict): it caps the
+        confidence and, when the linework moved, supplies the new points.
+        """
         match = self.matches.get(old.page or 1)
         if match is None or match.new is None:
             return None
         transform = self.transforms[match.old]
         conf = rm.confidence(match.score, transform, self.diagonals.get(match.old), scale_check)
         moved = rm.apply_transform(list(old.points or []), transform) if self.auto and transform.ok else None
-        return {
+        extra: dict[str, Any] = {}
+        if geometry is not None:
+            conf = rm.apply_geometry(conf, geometry.get("status"), geometry.get("basis"))
+            if geometry.get("points_after"):
+                moved = list(geometry["points_after"])
+            extra = {"geometry": geometry}
+        return extra | {
             "page": match.new,
             "from_page": match.old,
             "page_method": match.method,
@@ -332,6 +343,7 @@ async def carry_measurements(
     measurement_ids: list[str] | None = None,
     align: str = ALIGN_NONE,
     page_map: dict[int, int] | None = None,
+    use_geometry: bool = False,
 ) -> dict[str, Any]:
     """Copy the confirmed measurements of ``from`` onto ``to``, flagged for review.
 
@@ -340,6 +352,9 @@ async def carry_measurements(
     fitted to anchor pairs; ``page_map`` (old page -> new page) overrides the
     match. Proposals under the review band are not copied and are listed in
     ``remeasure_ids``. The default ``none`` keeps the same page, same pixels.
+    ``use_geometry`` also compares the linework of the two sheets: affected and
+    moved measurements fall out of the bulk-accept band, removed ones are not
+    copied, and each copy records the verdict that sent it to review.
     """
     from app.modules.takeoff.models import TakeoffMeasurement  # noqa: PLC0415
     from app.modules.takeoff.service import MAX_COMPARE_MEASUREMENTS  # noqa: PLC0415
@@ -375,6 +390,19 @@ async def carry_measurements(
             session, from_source, from_doc, to_source, to_doc, align=align, page_map=page_map
         )
 
+    verdicts: dict[str, dict[str, Any]] = {}
+    if use_geometry and aligned is not None:
+        from app.modules.takeoff.revision_service import geometry_verdicts  # noqa: PLC0415
+
+        eligible = [
+            m
+            for m in old_rows
+            if (wanted is None or str(m.id) in wanted)
+            and (m.review_status or CONFIRMED) == CONFIRMED
+            and not is_carried_pending(m)
+        ]
+        verdicts = await geometry_verdicts(aligned, from_doc, to_doc, eligible)
+
     copies: list[tuple[Any, Any]] = []
     for old in sorted(old_rows, key=lambda m: (m.page or 1, str(m.id))):
         if wanted is not None and str(old.id) not in wanted:
@@ -401,7 +429,7 @@ async def carry_measurements(
         new_scale = page_scale(scales, target_page)
         verdict = scale_verdict(old.type, old.scale_pixels_per_unit, new_scale)
         if aligned is not None:
-            proposal = aligned.propose(old, verdict)
+            proposal = aligned.propose(old, verdict, verdicts.get(str(old.id)))
             if proposal is not None and align == ALIGN_AUTO and proposal["band"] == rm.BAND_REMEASURE:
                 report.remeasure_ids.append(str(old.id))
                 continue
@@ -432,6 +460,11 @@ async def carry_measurements(
                 transform=proposal["transform"],
                 from_page=proposal["from_page"],
             )
+            geo = proposal.get("geometry")
+            if geo:
+                base_meta[CARRY_KEY]["geometry"] = {
+                    k: geo.get(k) for k in ("status", "basis", "action", "reason", "lost_ratio", "shift")
+                }
         copy = TakeoffMeasurement(
             project_id=project_id,
             document_id=to_document_id,
@@ -478,6 +511,7 @@ async def preview_carry(
     *,
     align: str = ALIGN_AUTO,
     page_map: dict[int, int] | None = None,
+    use_geometry: bool = False,
 ) -> dict[str, Any]:
     """What a carry-over would do, with zero writes: page matches, fit and per-item confidence."""
     from app.modules.takeoff.service import MAX_COMPARE_MEASUREMENTS  # noqa: PLC0415
@@ -505,6 +539,16 @@ async def preview_carry(
     }
     scales = getattr(to_doc, "page_scales", None)
     items: list[dict[str, Any]] = []
+    verdicts: dict[str, dict[str, Any]] = {}
+    if use_geometry:
+        from app.modules.takeoff.revision_service import geometry_verdicts  # noqa: PLC0415
+
+        eligible = [
+            m
+            for m in old_rows
+            if str(m.id) not in already and (m.review_status or CONFIRMED) == CONFIRMED and not is_carried_pending(m)
+        ]
+        verdicts = await geometry_verdicts(aligned, from_doc, to_doc, eligible)
     for old in sorted(old_rows, key=lambda m: (m.page or 1, str(m.id))):
         if str(old.id) in already or (old.review_status or CONFIRMED) != CONFIRMED or is_carried_pending(old):
             continue
@@ -516,9 +560,10 @@ async def preview_carry(
             )
             continue
         verdict = scale_verdict(old.type, old.scale_pixels_per_unit, page_scale(scales, match.new))
-        proposal = aligned.propose(old, verdict)
+        proposal = aligned.propose(old, verdict, verdicts.get(str(old.id)))
         if proposal is None:
             continue
+        geo = proposal.get("geometry") or {}
         items.append(
             {
                 "measurement_id": str(old.id),
@@ -527,6 +572,10 @@ async def preview_carry(
                 "confidence": proposal["match_confidence"],
                 "band": proposal["band"],
                 "points_after": proposal["points"],
+                "change_status": geo.get("status"),
+                "change_reason": geo.get("reason"),
+                "change_basis": geo.get("basis"),
+                "regions": geo.get("regions") or [],
             }
         )
     first = next((t for t in aligned.transforms.values() if t.ok), rm.Transform())

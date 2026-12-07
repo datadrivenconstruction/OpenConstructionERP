@@ -73,7 +73,7 @@ class DiffParams:
     #: A translation must re-cover this share of the old support to count as a move.
     move_ratio: float = 0.85
     #: Search radius of a local move, as a fraction of the diagonal.
-    move_radius_rel: float = 0.15
+    move_radius_rel: float = 0.08
     shift_votes_min: int = 3
 
 
@@ -520,8 +520,8 @@ def _best_move(
     radius: float,
     p: DiffParams,
     supported: float,
-) -> tuple[float, float, float] | None:
-    """Translation that re-covers the old support with *added* linework: ``(dx, dy, ratio)``.
+) -> tuple[float, float, float, int] | None:
+    """Translation that re-covers the old support with *added* linework: ``(dx, dy, ratio, candidates)``.
 
     Landing on ink that is new in this revision (not on ink that was already
     there) is what separates a wall that moved from a wall that merely has a
@@ -543,16 +543,20 @@ def _best_move(
     cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
     reach = radius + max(max(xs) - min(xs), max(ys) - min(ys))
     local_new = [s for s in added if math.hypot((s[0] + s[2]) / 2 - cx, (s[1] + s[3]) / 2 - cy) <= reach]
-    best: tuple[float, float, float] | None = None
+    passing: list[tuple[float, float, float]] = []
     for dx, dy, votes in shift_candidates(local_old, local_new, band / 2, sample=200, top=5):
         dist = math.hypot(dx, dy)
         if votes < 1 or dist <= band or dist > radius:
             continue
         moved = [(e[0] + dx, e[1] + dy, e[2] + dx, e[3] + dy) for e in edges]
         ratio = _kept(moved, old_sup, added_idx, band, p.edge_angle_deg) / supported if supported > 0 else 0.0
-        if ratio >= p.move_ratio and (best is None or ratio > best[2]):
-            best = (dx, dy, ratio)
-    return best
+        if ratio >= p.move_ratio:
+            passing.append((dx, dy, ratio))
+    if not passing:
+        return None
+    # The nearest landing is the likelier one; several equally good landings make the proposal ambiguous.
+    dx, dy, ratio = min(passing, key=lambda c: math.hypot(c[0], c[1]))
+    return dx, dy, ratio, len(passing)
 
 
 def classify_measurements(
@@ -634,10 +638,10 @@ def classify_measurements(
         if basis == BASIS_LINEWORK and lost_ratio >= p.keep_ratio:
             move = _best_move(edges, sup, old_idx, added_idx, diff.added, band, radius, p, supported) if lost_ratio > 0.3 else None
             if move is not None:
-                dx, dy, ratio = move
+                dx, dy, ratio, n_cand = move
                 after = [{"x": round(x + dx, 3), "y": round(y + dy, 3)} for x, y in pts]
                 results.append(
-                    MeasurementChange(mid, MOVED, basis, ACTION_MOVE, "linework_moved", min(0.95, 0.5 + ratio / 2), shift=(dx, dy), points_after=after, **common)
+                    MeasurementChange(mid, MOVED, basis, ACTION_MOVE, "linework_moved" if n_cand == 1 else "linework_moved_ambiguous", min(0.95, 0.5 + ratio / 2) if n_cand == 1 else 0.5, shift=(dx, dy), points_after=after, **common)
                 )
                 continue
             if lost_ratio >= p.remove_ratio:
@@ -701,6 +705,9 @@ def analyze_page(
         pts = [{"x": scale * x + dx, "y": scale * y + dy} for x, y in _xy_points(m.get("points"))]
         mapped_ms.append({**m, "points": pts})
     verdicts = classify_measurements(o_mapped, n, diff, mapped_ms, p, diag=diag)
+    for v, m in zip(verdicts, mapped_ms, strict=True):
+        if not v.points_after:  # the sheet-level alignment still applies when the measurement itself stayed put
+            v.points_after = [{"x": round(x, 3), "y": round(y, 3)} for x, y in _xy_points(m["points"])]
     return {
         "vector": bool(o and n),
         "transform": {"scale": scale, "dx": round(dx, 3), "dy": round(dy, 3), "votes": votes},
