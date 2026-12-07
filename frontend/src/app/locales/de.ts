@@ -11290,6 +11290,7 @@ const resource = {
     "coordination.threshold_level_error": "Fehler",
     "coordination.threshold_alert_banner": "{{n}} Schwellwert-Überschreitung(en)",
     "nav.erp_chat": "KI-Chat",
+    "agent_proposals.title": "Vorschläge von KI-Agenten",
     "nav.cad_takeoff": "CAD/BIM Aufmaß",
     "nav.cad_bim_explorer": "CAD-BIM BI-Explorer",
     "nav.bim_viewer": "BIM 3D-Aufmaß",
