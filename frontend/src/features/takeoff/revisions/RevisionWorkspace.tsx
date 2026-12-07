@@ -113,10 +113,10 @@ export function RevisionWorkspace({ open, onClose, projectId, fromId: initialFro
       tabIndex={-1}
       className="fixed inset-0 z-[60] flex flex-col bg-surface-primary outline-none"
     >
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border-light px-4">
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b sm:gap-3 border-border-light px-4">
         <GitCompare size={18} className="text-oe-blue" aria-hidden="true" />
-        <h2 className="text-sm font-semibold text-content-primary">{t('takeoff_revisions.title', { defaultValue: 'Revision workspace' })}</h2>
-        <div role="radiogroup" aria-label={t('takeoff_revisions.mode', { defaultValue: 'View' })} className="ms-4 inline-flex rounded-lg bg-surface-secondary p-0.5">
+        <h2 className="hidden text-sm font-semibold text-content-primary sm:block">{t('takeoff_revisions.title', { defaultValue: 'Revision workspace' })}</h2>
+        <div role="radiogroup" aria-label={t('takeoff_revisions.mode', { defaultValue: 'View' })} className="inline-flex rounded-lg sm:ms-4 bg-surface-secondary p-0.5">
           {modes.map((m) => (
             <button
               key={m.id}
@@ -130,13 +130,15 @@ export function RevisionWorkspace({ open, onClose, projectId, fromId: initialFro
               )}
             >
               <m.icon size={13} aria-hidden="true" />
-              {m.label}
+              <span className="hidden sm:inline">{m.label}</span>
+              <span className="sr-only sm:hidden">{m.label}</span>
             </button>
           ))}
         </div>
         <label className="ms-2 flex items-center gap-2 text-xs text-content-secondary">
           <input type="checkbox" checked={showMeasurements} onChange={(e) => setShowMeasurements(e.target.checked)} className="h-3.5 w-3.5 rounded accent-oe-blue" />
-          {t('takeoff_revisions.show_measurements', { defaultValue: 'Measurements' })}
+          <span className="hidden sm:inline">{t('takeoff_revisions.show_measurements', { defaultValue: 'Measurements' })}</span>
+          <span className="sr-only sm:hidden">{t('takeoff_revisions.show_measurements', { defaultValue: 'Measurements' })}</span>
         </label>
         <button
           type="button"

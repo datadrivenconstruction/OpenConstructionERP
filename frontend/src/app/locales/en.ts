@@ -66291,7 +66291,7 @@ const resource = {
     "takeoff_revisions.timeline_empty_desc": "Upload a drawing and its later issues land here as numbered versions.",
     "takeoff_revisions.timeline": "Revision timeline",
     "takeoff_revisions.single_versions": "Every drawing has a single issue so far. Upload the next revision and it joins the same series automatically.",
-    "takeoff_revisions.single_n": "{{n}} drawings have one issue.",
+    "takeoff_revisions.single_n": "Drawings with a single issue: {{n}}",
     "takeoff_revisions.carried": "{{n}} measurements carried to review",
     "takeoff_revisions.carried_remeasure": "{{n}} were not copied: measure them again.",
     "takeoff_revisions.mode_overlay": "Changes",

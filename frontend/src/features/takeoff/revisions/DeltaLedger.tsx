@@ -92,7 +92,7 @@ export function DeltaLedger({ body }: { body: PairBody }) {
             <tbody>
               {led.conditions.map((c) => (
                 <tr key={`${c.group_name}|${c.unit}`} className="border-t border-border-light">
-                  <td className="px-3 py-2">
+                  <td className="min-w-[7rem] px-3 py-2">
                     <span className="font-medium text-content-primary">{c.group_name}</span>
                     <span className="ms-1.5 text-content-tertiary">{c.unit}</span>
                     <span className="mt-0.5 block text-2xs text-content-tertiary">
@@ -101,8 +101,8 @@ export function DeltaLedger({ body }: { body: PairBody }) {
                   </td>
                   <td className="px-3 py-2 text-end tabular-nums text-content-secondary">{signed(c.old_quantity).replace(/^\+/, '')}</td>
                   <td className="px-3 py-2 text-end tabular-nums text-content-secondary">{signed(c.new_quantity).replace(/^\+/, '')}</td>
-                  <td className={clsx('px-3 py-2 text-end font-medium tabular-nums', tone(c.delta_quantity))}>{signed(c.delta_quantity)}</td>
-                  <td className={clsx('px-3 py-2 text-end tabular-nums', c.cost_impact ? tone(c.cost_impact) : 'text-content-tertiary')}>
+                  <td className={clsx('whitespace-nowrap px-3 py-2 text-end font-medium tabular-nums', tone(c.delta_quantity))}>{signed(c.delta_quantity)}</td>
+                  <td className={clsx('whitespace-nowrap px-3 py-2 text-end tabular-nums', c.cost_impact ? tone(c.cost_impact) : 'text-content-tertiary')}>
                     {c.cost_impact ? money(c.cost_impact, c.cost_currency, loc) : '-'}
                   </td>
                 </tr>

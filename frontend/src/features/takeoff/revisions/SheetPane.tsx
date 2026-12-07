@@ -39,7 +39,7 @@ export function PageCanvas({ page, view, box, align = IDENTITY, className }: Pag
       const ty = (view.panY + view.zoom * align.dy) * dpr;
       // White sheet only under the page itself, so panning past the edge shows the pane background.
       ctx.fillRect(tx, ty, viewport.width, viewport.height);
-      task = page.render({ canvasContext: ctx, viewport, transform: [1, 0, 0, 1, tx, ty], canvas: off });
+      task = page.render({ canvasContext: ctx, viewport, transform: [1, 0, 0, 1, tx, ty], canvas: off, background: 'rgba(0,0,0,0)' });
       task.promise
         .then(() => {
           if (cancelled) return;

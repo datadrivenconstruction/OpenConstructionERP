@@ -45,12 +45,6 @@ function ChangeOverlay({ view, diff, changes, selectedId, showChanges, showMeasu
   return (
     <svg className="pointer-events-none absolute inset-0" width={box.w} height={box.h} aria-hidden="true">
       <g transform={`translate(${view.panX} ${view.panY}) scale(${view.zoom})`}>
-        {showChanges && (
-          <>
-            <path d={removed} fill="none" stroke="rgb(220 38 38)" strokeWidth={3} strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity={0.9} />
-            <path d={added} fill="none" stroke="rgb(22 163 74)" strokeWidth={3} strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity={0.9} />
-          </>
-        )}
         {showMeasurements &&
           changes.map((c) => {
             if (c.points_after.length < 1) return null;
@@ -73,6 +67,12 @@ function ChangeOverlay({ view, diff, changes, selectedId, showChanges, showMeasu
               <polyline key={c.measurement_id} points={pts} {...common} />
             );
           })}
+        {showChanges && (
+          <>
+            <path d={removed} fill="none" stroke="rgb(220 38 38)" strokeWidth={3} strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity={0.9} />
+            <path d={added} fill="none" stroke="rgb(22 163 74)" strokeWidth={3} strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity={0.9} />
+          </>
+        )}
       </g>
     </svg>
   );

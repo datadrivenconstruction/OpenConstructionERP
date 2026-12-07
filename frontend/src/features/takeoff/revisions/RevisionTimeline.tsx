@@ -114,7 +114,7 @@ export function RevisionTimeline({ projectId, fromId, toId, onPick }: Props) {
         </p>
       )}
       {rest.length > 0 && multi.length > 0 && (
-        <p className="px-2 text-2xs text-content-tertiary">{t('takeoff_revisions.single_n', { defaultValue: '{{n}} drawings have one issue.', n: rest.length })}</p>
+        <p className="px-2 text-2xs text-content-tertiary">{t('takeoff_revisions.single_n', { defaultValue: 'Drawings with a single issue: {{n}}', n: rest.length })}</p>
       )}
     </nav>
   );
