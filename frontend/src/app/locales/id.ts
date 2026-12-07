@@ -71809,6 +71809,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "PDF sumber dari {{count}} gambar tidak lagi tersimpan; lembar tersebut tidak disertakan dalam PDF.",
     "takeoff.io.default_page": "Lembar default untuk baris tanpa lembar",
     "takeoff.io.empty_value": "(kosong)",
+    "takeoff.io.writing": "Menulis pengukuran",
   }
 } as { translation: Record<string, string> };
 

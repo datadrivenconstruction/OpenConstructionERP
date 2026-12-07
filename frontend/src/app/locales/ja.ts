@@ -73342,6 +73342,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "{{count}} 件の図面の元 PDF は保存されていないため、そのシートは PDF から除外されています。",
     "takeoff.io.default_page": "シートが指定されていない行の既定シート",
     "takeoff.io.empty_value": "(空)",
+    "takeoff.io.writing": "測定値を書き込み中",
   }
 } as { translation: Record<string, string> };
 

@@ -72981,6 +72981,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "De bron-PDF's van {{count}} tekeningen zijn niet meer opgeslagen; die bladen zijn uit de PDF weggelaten.",
     "takeoff.io.default_page": "Standaardblad voor rijen zonder blad",
     "takeoff.io.empty_value": "(leeg)",
+    "takeoff.io.writing": "Metingen schrijven",
   }
 } as { translation: Record<string, string> };
 

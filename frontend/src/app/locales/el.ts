@@ -72060,6 +72060,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "Τα αρχικά PDF των {{count}} σχεδίων δεν αποθηκεύονται πια· αυτά τα φύλλα παραλείπονται από το PDF.",
     "takeoff.io.default_page": "Προεπιλεγμένο φύλλο για γραμμές χωρίς φύλλο",
     "takeoff.io.empty_value": "(κενό)",
+    "takeoff.io.writing": "Εγγραφή μετρήσεων",
   }
 } as { translation: Record<string, string> };
 

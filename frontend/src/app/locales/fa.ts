@@ -72054,6 +72054,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "فایل‌های PDF منبع {{count}} نقشه دیگر ذخیره نشده‌اند؛ آن برگه‌ها از PDF حذف شده‌اند.",
     "takeoff.io.default_page": "برگه پیش‌فرض برای ردیف‌های بدون برگه",
     "takeoff.io.empty_value": "(خالی)",
+    "takeoff.io.writing": "در حال نوشتن اندازه‌گیری‌ها",
   }
 } as { translation: Record<string, string> };
 

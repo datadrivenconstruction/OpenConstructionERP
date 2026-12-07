@@ -72104,6 +72104,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "{{count}} piirustuksen lähde-PDF-tiedostoja ei ole enää tallessa; nämä arkit on jätetty PDF:stä pois.",
     "takeoff.io.default_page": "Oletusarkki riveille ilman arkkia",
     "takeoff.io.empty_value": "(tyhjä)",
+    "takeoff.io.writing": "Mittaustietojen kirjoitus",
   }
 } as { translation: Record<string, string> };
 

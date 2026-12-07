@@ -74303,6 +74303,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "{{count}} 张图纸的源 PDF 已不再保存，该图纸已从 PDF 中剔除。",
     "takeoff.io.default_page": "未指定图纸的行所使用的默认图纸",
     "takeoff.io.empty_value": "（空）",
+    "takeoff.io.writing": "正在写入测量数据",
   }
 } as { translation: Record<string, string> };
 

@@ -21,6 +21,7 @@ import zipfile
 from collections import Counter
 from dataclasses import asdict, dataclass, field
 from decimal import Decimal
+from functools import lru_cache
 from typing import Any
 
 from app.modules.takeoff.qty_parse import (
@@ -171,6 +172,7 @@ def _trim(rows: list[list[Cell]]) -> None:
         rows.pop()
 
 
+_FORMAT_SCAN_ROWS = 200
 _FMT_LITERAL = re.compile(r'"([^"]+)"|\\(.)')
 
 
@@ -184,6 +186,43 @@ def _format_unit(number_format: str | None) -> str | None:
     return None
 
 
+def _read_xlsx_fast(data: bytes) -> list[SheetTable] | None:
+    """Streaming reader; ``None`` when the workbook needs the full reader instead."""
+    from app.modules.takeoff import xlsx_fast  # noqa: PLC0415
+
+    if not xlsx_fast.available():
+        return None
+
+    def too_many() -> Exception:
+        return ImportFileError("too_many_rows")
+
+    try:
+        sheets = xlsx_fast.read_workbook(
+            data,
+            max_cols=MAX_COLS,
+            max_rows=MAX_ROWS,
+            format_scan_rows=_FORMAT_SCAN_ROWS,
+            clean=_cell,
+            unit_of_format=_format_unit,
+            too_many_rows=too_many,
+        )
+    except xlsx_fast.FastXlsxUnsupported:
+        return None
+    tables = []
+    for sh in sheets:
+        rows = sh["rows"]
+        _trim(rows)
+        tables.append(
+            SheetTable(
+                name=sh["name"],
+                rows=rows,
+                format_units={c: max(v, key=v.get) for c, v in sh["votes"].items()},
+                hidden=sh["hidden"],
+            )
+        )
+    return tables
+
+
 def _read_xlsx(data: bytes) -> list[SheetTable]:
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as zf:
@@ -192,6 +231,9 @@ def _read_xlsx(data: bytes) -> list[SheetTable]:
                 raise ImportFileError("file_too_large")
     except zipfile.BadZipFile as exc:
         raise ImportFileError("bad_xlsx") from exc
+    fast = _read_xlsx_fast(data)
+    if fast is not None:
+        return fast
     try:
         from openpyxl import load_workbook  # noqa: PLC0415 - heavy import, only on this path
 
@@ -205,18 +247,30 @@ def _read_xlsx(data: bytes) -> list[SheetTable]:
         for ws in wb.worksheets:
             rows: list[list[Cell]] = []
             fmt_votes: dict[int, Counter[str]] = {}
-            for r_idx, row in enumerate(ws.iter_rows(max_col=MAX_COLS)):
+            # Padding every row to MAX_COLS made a 50k-row sheet build 6M empty cells.
+            width = min(ws.max_column or MAX_COLS, MAX_COLS)
+            # Cell objects (needed for number formats) cost ~10x a plain value in read-only
+            # mode, and the unit vote only looks at the first rows, so the rest streams as values.
+            for r_idx, row in enumerate(ws.iter_rows(max_col=width, max_row=_FORMAT_SCAN_ROWS)):
                 if r_idx >= MAX_ROWS:
                     raise ImportFileError("too_many_rows")
                 out: list[Cell] = []
                 for c_idx, cell in enumerate(row):
                     value = _cell(getattr(cell, "value", None))
                     out.append(value)
-                    if isinstance(value, int | float | Decimal) and r_idx < 200:
+                    if isinstance(value, int | float | Decimal):
                         unit = _format_unit(getattr(cell, "number_format", None))
                         if unit:
                             fmt_votes.setdefault(c_idx, Counter())[unit] += 1
                 rows.append(out)
+            if len(rows) >= _FORMAT_SCAN_ROWS:
+                for r_idx, raw in enumerate(
+                    ws.iter_rows(min_row=_FORMAT_SCAN_ROWS + 1, max_col=width, values_only=True),
+                    start=_FORMAT_SCAN_ROWS,
+                ):
+                    if r_idx >= MAX_ROWS:
+                        raise ImportFileError("too_many_rows")
+                    rows.append([_cell(v) for v in raw])
             _trim(rows)
             hidden = getattr(ws, "sheet_state", "visible") != "visible"
             tables.append(
@@ -504,9 +558,13 @@ _TOTAL_ROW = re.compile(
 )
 
 
+_FOLD_SEP = re.compile(r"[\s_\-./:#]+")
+
+
+@lru_cache(maxsize=16384)
 def _fold(text: str) -> str:
     out = unicodedata.normalize("NFKC", text).lower().strip()
-    out = re.sub(r"[\s_\-./:#]+", " ", out)
+    out = _FOLD_SEP.sub(" ", out)
     return out.strip()
 
 

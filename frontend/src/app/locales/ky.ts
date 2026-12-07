@@ -72211,6 +72211,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "{{count}} чиймелердин булак PDF файлдары сакталбай калган; ал барактар PDF'тен чыгарылган.",
     "takeoff.io.default_page": "Барак көрсөтүлбөгөн саптар үчүн демейки барак",
     "takeoff.io.empty_value": "(бош)",
+    "takeoff.io.writing": "Өлчөмдөрдү жазуу",
   }
 } as { translation: Record<string, string> };
 

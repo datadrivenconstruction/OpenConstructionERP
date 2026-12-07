@@ -73477,6 +73477,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "Zdrojové PDF pro {{count}} výkresů se již neukládá; tyto listy jsou z PDF vynechány.",
     "takeoff.io.default_page": "Výchozí list pro řádky bez listu",
     "takeoff.io.empty_value": "(prázdné)",
+    "takeoff.io.writing": "Zapisování měření",
   }
 } as { translation: Record<string, string> };
 

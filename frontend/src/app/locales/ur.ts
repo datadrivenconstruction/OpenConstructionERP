@@ -72060,6 +72060,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "{{count}} ڈرائنگز کی اصل PDFs اب محفوظ نہیں ہیں؛ وہ شیٹس PDF سے نکال دی گئی ہیں۔",
     "takeoff.io.default_page": "جن قطاروں میں شیٹ نہیں، ان کے لیے ڈیفالٹ شیٹ",
     "takeoff.io.empty_value": "(خالی)",
+    "takeoff.io.writing": "پیمائشیں لکھی جا رہی ہیں",
   }
 } as { translation: Record<string, string> };
 

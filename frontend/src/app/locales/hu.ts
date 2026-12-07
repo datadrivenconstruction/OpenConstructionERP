@@ -74659,6 +74659,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "{{count}} rajz forrás-PDF-je már nincs tárolva; ez a lap kimarad a PDF-ből.",
     "takeoff.io.default_page": "Alapértelmezett lap a lap nélküli sorokhoz",
     "takeoff.io.empty_value": "(üres)",
+    "takeoff.io.writing": "Mérések írása",
   }
 } as { translation: Record<string, string> };
 

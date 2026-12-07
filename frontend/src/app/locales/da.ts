@@ -72100,6 +72100,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "Kilde-PDF'erne til {{count}} tegninger er ikke længere gemt; disse ark er udeladt af PDF'en.",
     "takeoff.io.default_page": "Standardark for rækker uden ark",
     "takeoff.io.empty_value": "(tom)",
+    "takeoff.io.writing": "Skriver målinger",
   }
 } as { translation: Record<string, string> };
 

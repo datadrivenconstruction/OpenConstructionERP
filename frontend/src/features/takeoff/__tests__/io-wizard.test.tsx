@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const previewImport = vi.fn();
 const commitImport = vi.fn();
+const importProgress = vi.fn();
 const undoImport = vi.fn();
 const exportPreflight = vi.fn();
 const runExport = vi.fn();
@@ -13,6 +14,7 @@ vi.mock('../lib/io/ioApi', async () => {
     ...actual,
     previewImport: (...a: unknown[]) => previewImport(...a),
     commitImport: (...a: unknown[]) => commitImport(...a),
+    importProgress: (...a: unknown[]) => importProgress(...a),
     undoImport: (...a: unknown[]) => undoImport(...a),
     exportPreflight: (...a: unknown[]) => exportPreflight(...a),
     runExport: (...a: unknown[]) => runExport(...a),
@@ -82,6 +84,21 @@ describe('ImportWizard', () => {
     expect(args.conditions['Slab'].boq_position_id).toBe('pos-1');
     expect(args.conditions['Wall'].boq_position_id).toBeNull();
     expect(onChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows how far a large commit got while it runs and sends a job id', async () => {
+    importProgress.mockResolvedValue({ done: 500, total: 1000, state: 'running' });
+    commitImport.mockImplementation(
+      () => new Promise((resolve) => setTimeout(() => resolve({ batch_id: 'b1', created: 2, skipped: 0, errors: 0, totals: {}, linked: 0 }), 1800)),
+    );
+    render(<ImportWizard open onClose={() => {}} projectId="p1" />);
+    await reachReview();
+    fireEvent.click(screen.getByTestId('takeoff-import-commit'));
+    expect(await screen.findByText('500 / 1000', undefined, { timeout: 3000 })).toBeInTheDocument();
+    const jobId = commitImport.mock.calls[0]![0].jobId as string;
+    expect(jobId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(importProgress).toHaveBeenCalledWith(jobId);
+    await screen.findByTestId('takeoff-import-done', undefined, { timeout: 4000 });
   });
 
   it('undo removes the batch and reports it', async () => {

@@ -75073,6 +75073,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "Los PDF originales de {{count}} planos ya no están guardados; esas hojas se omiten del PDF.",
     "takeoff.io.default_page": "Hoja predeterminada para filas sin hoja",
     "takeoff.io.empty_value": "(vacío)",
+    "takeoff.io.writing": "Escribiendo mediciones",
   }
 } as { translation: Record<string, string> };
 

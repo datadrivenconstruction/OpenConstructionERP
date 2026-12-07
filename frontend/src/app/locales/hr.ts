@@ -72488,6 +72488,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "Izvorni PDF-ovi za {{count}} crteža više nisu pohranjeni; ti listovi nisu uključeni u PDF.",
     "takeoff.io.default_page": "Zadani list za retke bez lista",
     "takeoff.io.empty_value": "(prazno)",
+    "takeoff.io.writing": "Zapisivanje mjerenja",
   }
 } as { translation: Record<string, string> };
 

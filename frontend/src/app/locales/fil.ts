@@ -72058,6 +72058,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "Hindi na nakaimbak ang mga source PDF ng {{count}} na drowing; wala sa PDF ang mga sheet na iyon.",
     "takeoff.io.default_page": "Default na sheet para sa mga row na walang sheet",
     "takeoff.io.empty_value": "(walang laman)",
+    "takeoff.io.writing": "Isinusulat ang mga sukat",
   }
 } as { translation: Record<string, string> };
 

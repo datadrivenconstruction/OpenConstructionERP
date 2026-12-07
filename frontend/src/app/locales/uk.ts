@@ -74285,6 +74285,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "Вихідні PDF для {{count}} креслення більше не зберігаються; ці аркуші виключено з PDF.",
     "takeoff.io.default_page": "Аркуш за замовчуванням для рядків без аркуша",
     "takeoff.io.empty_value": "(порожньо)",
+    "takeoff.io.writing": "Запис вимірювань",
   }
 } as { translation: Record<string, string> };
 

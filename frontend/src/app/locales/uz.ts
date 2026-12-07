@@ -73026,6 +73026,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "{{count}} ta chizmaning asl PDF fayllari endi saqlanmagan; bu varoqlar PDF dan chiqarib tashlangan.",
     "takeoff.io.default_page": "Varaqsiz qatorlar uchun standart varaq",
     "takeoff.io.empty_value": "(bo'sh)",
+    "takeoff.io.writing": "O'lchovlar yozilmoqda",
   }
 } as { translation: Record<string, string> };
 

@@ -72113,6 +72113,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "{{count}} зургийн эх PDF хадгалагдаагүй; тэр хуудсыг PDF-ээс хасав.",
     "takeoff.io.default_page": "Хуудасгүй мөрүүдэд зориулсан үндсэн хуудас",
     "takeoff.io.empty_value": "(хоосон)",
+    "takeoff.io.writing": "Хэмжилтүүдийг бичиж байна",
   }
 } as { translation: Record<string, string> };
 

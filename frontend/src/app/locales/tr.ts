@@ -72975,6 +72975,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "{{count}} çizimin kaynak PDF'leri artık saklanmıyor; bu sayfalar PDF'ten çıkarıldı.",
     "takeoff.io.default_page": "Sayfası olmayan satırlar için varsayılan sayfa",
     "takeoff.io.empty_value": "(boş)",
+    "takeoff.io.writing": "Ölçümler yazılıyor",
   }
 } as { translation: Record<string, string> };
 

@@ -73369,6 +73369,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "I PDF di origine di {{count}} disegni non sono più archiviati; quei fogli sono esclusi dal PDF.",
     "takeoff.io.default_page": "Foglio predefinito per le righe senza foglio",
     "takeoff.io.empty_value": "(vuoto)",
+    "takeoff.io.writing": "Scrittura misurazioni",
   }
 } as { translation: Record<string, string> };
 

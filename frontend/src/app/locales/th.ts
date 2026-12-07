@@ -71810,6 +71810,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "ไม่มี PDF ต้นฉบับของแบบ {{count}} แบบแล้ว แผ่นนั้นจึงไม่รวมอยู่ใน PDF",
     "takeoff.io.default_page": "แผ่นงานเริ่มต้นสำหรับแถวที่ไม่มีแผ่นงาน",
     "takeoff.io.empty_value": "(ว่าง)",
+    "takeoff.io.writing": "กำลังเขียนการวัด",
   }
 } as { translation: Record<string, string> };
 

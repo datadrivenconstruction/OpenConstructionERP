@@ -74,15 +74,30 @@ export async function commitImport(args: {
   digest: string;
   documentId?: string | null;
   allowDuplicate?: boolean;
+  /** Lets the caller poll {@link importProgress} while a large import is written. */
+  jobId?: string;
 }): Promise<CommitResult> {
   const form = importForm(args.projectId, args.file, args.mapping);
   form.set('conditions', JSON.stringify(args.conditions));
   form.set('digest', args.digest);
   form.set('document_id', args.documentId ?? '');
   form.set('allow_duplicate', args.allowDuplicate ? 'true' : 'false');
+  form.set('job_id', args.jobId ?? '');
   const res = await fetchWithAuth(`${BASE}/import/commit/`, { method: 'POST', body: form });
   if (!res.ok) throw await failure(res);
   return (await res.json()) as CommitResult;
+}
+
+export interface ImportProgress {
+  done: number;
+  total: number;
+  state: 'running' | 'done' | 'unknown';
+}
+
+export async function importProgress(jobId: string): Promise<ImportProgress> {
+  const res = await fetchWithAuth(`${BASE}/import/progress/${encodeURIComponent(jobId)}/`);
+  if (!res.ok) throw await failure(res);
+  return (await res.json()) as ImportProgress;
 }
 
 export async function undoImport(

@@ -74771,6 +74771,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "Die Quell-PDFs von {{count}} Zeichnungen sind nicht mehr gespeichert; diese Blätter fehlen im PDF.",
     "takeoff.io.default_page": "Standardblatt für Zeilen ohne Blatt",
     "takeoff.io.empty_value": "(leer)",
+    "takeoff.io.writing": "Messwerte werden geschrieben",
   }
 } as { translation: Record<string, string> };
 

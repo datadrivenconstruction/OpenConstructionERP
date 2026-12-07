@@ -72364,6 +72364,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "{{count}}টি অঙ্কনের মূল PDF আর সংরক্ষিত নেই; ওই শিটটি PDF থেকে বাদ দেওয়া হয়েছে।",
     "takeoff.io.default_page": "যেসব সারির শিট নেই তাদের ডিফল্ট শিট",
     "takeoff.io.empty_value": "(খালি)",
+    "takeoff.io.writing": "পরিমাপ লেখা হচ্ছে",
   }
 } as { translation: Record<string, string> };
 

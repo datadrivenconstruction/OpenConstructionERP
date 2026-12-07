@@ -72097,6 +72097,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "{{count}} ड्रॉइंग के स्रोत PDF अब संग्रहीत नहीं हैं; वे शीटें PDF से बाहर हैं।",
     "takeoff.io.default_page": "जिन पंक्तियों में शीट नहीं है, उनके लिए डिफ़ॉल्ट शीट",
     "takeoff.io.empty_value": "(खाली)",
+    "takeoff.io.writing": "माप लिखे जा रहे हैं",
   }
 } as { translation: Record<string, string> };
 

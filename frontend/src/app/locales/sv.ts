@@ -72715,6 +72715,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "PDF-källorna för {{count}} ritningar finns inte längre sparade; de bladen utelämnas i PDF:en.",
     "takeoff.io.default_page": "Standardblad för rader utan blad",
     "takeoff.io.empty_value": "(tom)",
+    "takeoff.io.writing": "Skriver mätvärden",
   }
 } as { translation: Record<string, string> };
 

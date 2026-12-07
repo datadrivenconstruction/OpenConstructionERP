@@ -75388,6 +75388,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "لم تعد ملفات PDF المصدر لـ{{count}} مخطط محفوظة؛ لذلك استُبعدت تلك الأوراق من ملف PDF.",
     "takeoff.io.default_page": "الورقة الافتراضية للصفوف التي لا ورقة لها",
     "takeoff.io.empty_value": "(فارغ)",
+    "takeoff.io.writing": "جارٍ كتابة القياسات",
   }
 } as { translation: Record<string, string> };
 

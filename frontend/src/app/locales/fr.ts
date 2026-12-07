@@ -75068,6 +75068,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "Les PDF sources de {{count}} plans ne sont plus conservés ; ces feuilles sont exclues du PDF.",
     "takeoff.io.default_page": "Feuille par défaut pour les lignes sans feuille",
     "takeoff.io.empty_value": "(vide)",
+    "takeoff.io.writing": "Écriture des mesures",
   }
 } as { translation: Record<string, string> };
 

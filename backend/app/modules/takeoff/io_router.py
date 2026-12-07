@@ -20,6 +20,7 @@ from sqlalchemy import select
 from app.core.content_disposition import attachment_disposition
 from app.core.rate_limiter import upload_limiter
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
+from app.modules.takeoff import import_cache
 from app.modules.takeoff.export_dxf import DxfOptions
 from app.modules.takeoff.export_pdf import PdfOptions
 from app.modules.takeoff.io_export_service import ExportScope, TakeoffExportService, report_header
@@ -48,6 +49,15 @@ def _json_field(raw: str, name: str) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise HTTPException(status_code=422, detail=f"{name} must be a JSON object")
     return value
+
+
+def _job_id(raw: str) -> str | None:
+    if not raw:
+        return None
+    try:
+        return str(_uuid.UUID(raw))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid job_id (must be a UUID)") from exc
 
 
 async def _read_upload(file: UploadFile) -> bytes:
@@ -83,6 +93,7 @@ async def import_preview(
         filename=file.filename or "import.csv",
         data=data,
         mapping_raw=_json_field(mapping, "mapping") or None,
+        user_id=str(user_id),
     )
 
 
@@ -100,6 +111,7 @@ async def import_commit(
     digest: str = Form(...),
     document_id: str = Form(""),
     allow_duplicate: bool = Form(False),
+    job_id: str = Form(""),
     file: UploadFile = File(...),
 ) -> dict[str, Any]:
     """Write the previewed rows. ``digest`` must match what preview returned for this file and mapping."""
@@ -116,9 +128,17 @@ async def import_commit(
         document_id=document_id or None,
         digest=digest,
         allow_duplicate=allow_duplicate,
+        job_id=_job_id(job_id),
     )
     logger.info("takeoff import batch %s: %d rows into project %s", result["batch_id"], result["created"], pid)
     return result
+
+
+@io_router.get("/import/progress/{job_id}/", dependencies=[Depends(RequirePermission("takeoff.create"))])
+async def import_progress(job_id: str, user_id: CurrentUserId) -> dict[str, Any]:
+    """How far a running commit got. Scoped to the caller: another user's job id reads as unknown."""
+    found = import_cache.get_progress(str(user_id), _job_id(job_id) or "")
+    return found or {"done": 0, "total": 0, "state": "unknown"}
 
 
 @io_router.get(

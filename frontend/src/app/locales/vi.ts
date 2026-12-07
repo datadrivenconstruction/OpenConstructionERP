@@ -71818,6 +71818,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "Không còn lưu PDF gốc của {{count}} bản vẽ; trang đó bị bỏ khỏi PDF.",
     "takeoff.io.default_page": "Trang mặc định cho dòng không có trang",
     "takeoff.io.empty_value": "(trống)",
+    "takeoff.io.writing": "Đang ghi số đo",
   }
 } as { translation: Record<string, string> };
 

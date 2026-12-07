@@ -72055,6 +72055,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "{{count}} сызбаның бастапқы PDF файлдары сақталмаған; ол парақтар PDF-тен алынып тасталған.",
     "takeoff.io.default_page": "Парақ көрсетілмеген жолдар үшін әдепкі парақ",
     "takeoff.io.empty_value": "(бос)",
+    "takeoff.io.writing": "Өлшемдерді жазу",
   }
 } as { translation: Record<string, string> };
 

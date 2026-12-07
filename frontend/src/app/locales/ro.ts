@@ -72487,6 +72487,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "PDF-urile sursă ale {{count}} de desene nu mai sunt stocate; foile sunt omise din PDF.",
     "takeoff.io.default_page": "Foaie implicită pentru rândurile fără foaie",
     "takeoff.io.empty_value": "(gol)",
+    "takeoff.io.writing": "Se scriu măsurătorile",
   }
 } as { translation: Record<string, string> };
 

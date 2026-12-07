@@ -72050,6 +72050,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "{{count}} joonise lähte-PDF-e ei ole enam salvestatud; need lehed on PDF-ist välja jäetud.",
     "takeoff.io.default_page": "Vaikimisi leht ridadele, millel lehte pole",
     "takeoff.io.empty_value": "(tühi)",
+    "takeoff.io.writing": "Mõõtmiste kirjutamine",
   }
 } as { translation: Record<string, string> };
 

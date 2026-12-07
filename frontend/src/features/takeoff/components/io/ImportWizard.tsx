@@ -16,7 +16,7 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Check, FileSpreadsheet, Loader2, 
 import { WideModal } from '@/shared/ui/WideModal';
 import { Button } from '@/shared/ui';
 import { useToastStore } from '@/stores/useToastStore';
-import { commitImport, IoError, previewImport, undoImport, type CommitResult } from '../../lib/io/ioApi';
+import { commitImport, importProgress, IoError, previewImport, undoImport, type CommitResult } from '../../lib/io/ioApi';
 import {
   CONDITION_PALETTE,
   defaultUnitOf,
@@ -63,6 +63,7 @@ export function ImportWizard({ open, onClose, projectId, documents = [], onChang
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CommitResult | null>(null);
   const [undone, setUndone] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const seqRef = useRef(0);
 
@@ -81,6 +82,7 @@ export function ImportWizard({ open, onClose, projectId, documents = [], onChang
     setError(null);
     setResult(null);
     setUndone(false);
+    setProgress(null);
   }, [open]);
 
   const errorText = useCallback(
@@ -180,6 +182,13 @@ export function ImportWizard({ open, onClose, projectId, documents = [], onChang
     if (!file || !preview || !mapping) return;
     setBusy('commit');
     setError(null);
+    const jobId = crypto.randomUUID();
+    // Large imports are written in chunks; poll how far the server got so the wait is not a blank spinner.
+    const poll = setInterval(() => {
+      void importProgress(jobId)
+        .then((p) => { if (p.state !== 'unknown') setProgress({ done: p.done, total: p.total }); })
+        .catch(() => undefined);
+    }, 700);
     try {
       const r = await commitImport({
         projectId,
@@ -189,6 +198,7 @@ export function ImportWizard({ open, onClose, projectId, documents = [], onChang
         digest: preview.digest,
         documentId: documentId || null,
         allowDuplicate,
+        jobId,
       });
       setResult(r);
       setStep('done');
@@ -196,6 +206,8 @@ export function ImportWizard({ open, onClose, projectId, documents = [], onChang
     } catch (e) {
       setError(errorText(e));
     } finally {
+      clearInterval(poll);
+      setProgress(null);
       setBusy(null);
     }
   }, [file, preview, mapping, choices, projectId, documentId, allowDuplicate, onChanged, errorText]);
@@ -321,6 +333,7 @@ export function ImportWizard({ open, onClose, projectId, documents = [], onChang
           onDocument={setDocumentId}
           allowDuplicate={allowDuplicate}
           onAllowDuplicate={setAllowDuplicate}
+          progress={busy === 'commit' ? (progress ?? { done: 0, total: importable }) : null}
         />
       )}
 
@@ -662,6 +675,7 @@ function ReviewStep({
   onDocument,
   allowDuplicate,
   onAllowDuplicate,
+  progress,
 }: {
   preview: ImportPreview;
   choices: Record<string, ConditionChoice>;
@@ -670,6 +684,7 @@ function ReviewStep({
   onDocument: (id: string) => void;
   allowDuplicate: boolean;
   onAllowDuplicate: (v: boolean) => void;
+  progress: { done: number; total: number } | null;
 }) {
   const { t } = useTranslation();
   const counts = statusCounts(preview.rows);
@@ -677,6 +692,20 @@ function ReviewStep({
   const totals = preview.stats.totals as Record<string, string> | undefined;
   return (
     <div className="space-y-4">
+      {progress && (
+        <div role="status" aria-live="polite" className="rounded-lg bg-surface-secondary px-4 py-3">
+          <div className="mb-2 flex justify-between text-xs tabular-nums text-content-secondary">
+            <span>{t('takeoff.io.writing', { defaultValue: 'Writing measurements' })}</span>
+            <span>{progress.done} / {progress.total}</span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-border-light">
+            <div
+              className="h-full rounded-full bg-oe-blue transition-[width] duration-300 motion-reduce:transition-none"
+              style={{ width: `${progress.total ? Math.min(100, (progress.done / progress.total) * 100) : 0}%` }}
+            />
+          </div>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Tile value={preview.stats.importable} label={t('takeoff.io.tile_rows', { defaultValue: 'rows to import' })} />
         <Tile value={preview.conditions.length} label={t('takeoff.io.tile_conditions', { defaultValue: 'conditions' })} />

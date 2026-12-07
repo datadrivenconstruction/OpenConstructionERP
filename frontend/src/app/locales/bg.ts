@@ -72098,6 +72098,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "Изходните PDF файлове на {{count}} чертежа вече не се съхраняват; тези листове са пропуснати от PDF файла.",
     "takeoff.io.default_page": "Листът по подразбиране за редове без такъв",
     "takeoff.io.empty_value": "(празно)",
+    "takeoff.io.writing": "Запис на измерванията",
   }
 } as { translation: Record<string, string> };
 

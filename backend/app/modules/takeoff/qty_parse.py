@@ -193,6 +193,8 @@ _QUOTES = str.maketrans({"′": "'", "’": "'", "‘": "'", "″": '"', "”": 
 
 
 def _clean(text: str) -> str:
+    if text.isascii():  # no quote, space, dash or width variants can be present
+        return text.strip()
     out = text.translate(_QUOTES)
     if not any(c in _VULGAR for c in out):
         out = unicodedata.normalize("NFKC", out)
@@ -253,6 +255,9 @@ def infer_decimal_style(samples: list[str]) -> tuple[DecimalStyle, bool]:
     return "dot", False
 
 
+_PLAIN_NUMBER = re.compile(r"[\d.,' ]+")
+
+
 def parse_number(text: str, style: DecimalStyle = "dot") -> Decimal:
     """Parse a plain number in the given decimal convention.
 
@@ -274,7 +279,7 @@ def parse_number(text: str, style: DecimalStyle = "dot") -> Decimal:
     if raw.endswith("-"):  # trailing minus (some exports)
         negative = True
         raw = raw[:-1].strip()
-    if not raw or not re.fullmatch(r"[\d.,' ]+", raw) or not any(c.isdigit() for c in raw):
+    if not raw or not _PLAIN_NUMBER.fullmatch(raw) or not any(c.isdigit() for c in raw):
         raise QtyParseError("bad_number", text)
     dec_sep, thou_sep = (".", ",") if style == "dot" else (",", ".")
     body = raw.replace("'", "").replace(" ", "")

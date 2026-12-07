@@ -66395,6 +66395,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "The source PDFs of {{count}} drawings are no longer stored; those sheets are left out of the PDF.",
     "takeoff.io.default_page": "Default sheet for rows without one",
     "takeoff.io.empty_value": "(empty)",
+    "takeoff.io.writing": "Writing measurements",
   }
 } as { translation: Record<string, string> };
 

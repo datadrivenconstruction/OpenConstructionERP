@@ -23,16 +23,18 @@ from decimal import Decimal
 from typing import Any
 
 from fastapi import HTTPException
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.takeoff import import_cache as cache
 from app.modules.takeoff import table_import as ti
 from app.modules.takeoff.models import TakeoffMeasurement
 from app.modules.takeoff.qty_parse import fmt_decimal, lookup_unit
 from app.modules.takeoff.service import TakeoffService
 
 IMPORT_SOURCE = "table_import"
-MAX_IMPORT_ROWS = 20_000
+MAX_IMPORT_ROWS = 100_000
+INSERT_CHUNK = 2_000  # rows per INSERT; one transaction, so the import stays undoable as one batch
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 _WORD = re.compile(r"[^\W_]{3,}", re.UNICODE)
 
@@ -71,14 +73,12 @@ class TakeoffImportService:
         filename: str,
         data: bytes,
         mapping_raw: dict[str, Any] | None,
+        user_id: str = "",
     ) -> dict[str, Any]:
-        try:
-            tables = await asyncio.to_thread(ti.read_tables, filename, data)
-        except ti.ImportFileError as exc:
-            raise _file_error(exc) from exc
+        file_sha = ti.sha256_hex(data)
+        tables = await self._tables(user_id, project_id, filename, data, file_sha)
         mapping_in = ti.ImportMapping.from_dict(mapping_raw or {}) if mapping_raw else None
         sheet = _pick_sheet(tables, mapping_in.sheet if mapping_in else None)
-        file_sha = ti.sha256_hex(data)
 
         suggested = False
         if mapping_in is None or not mapping_in.columns:
@@ -108,7 +108,7 @@ class TakeoffImportService:
             for c in cols:  # report the roles the user chose, keep the guess as a hint
                 c.role = mapping.columns.get(c.index, "ignore")
 
-        result = await asyncio.to_thread(ti.parse_rows, sheet, mapping)
+        result, digest = await self._parsed(user_id, project_id, file_sha, sheet, mapping)
         conditions = ti.condition_summary(result.rows)
         groups = await self._existing_groups(project_id)
         suggestions = await self._boq_suggestions(project_id, conditions)
@@ -147,8 +147,32 @@ class TakeoffImportService:
             "existing_groups": groups,
             "duplicate_of": duplicate,
             "over_limit": result.stats["importable"] > MAX_IMPORT_ROWS,
-            "digest": result.digest(mapping, file_sha),
+            "digest": digest,
         }
+
+    async def _tables(
+        self, user_id: str, project_id: uuid.UUID, filename: str, data: bytes, file_sha: str
+    ) -> list[ti.SheetTable]:
+        tables = cache.get_tables(user_id, str(project_id), file_sha)
+        if tables is None:
+            try:
+                tables = await asyncio.to_thread(ti.read_tables, filename, data)
+            except ti.ImportFileError as exc:
+                raise _file_error(exc) from exc
+            cache.put_tables(user_id, str(project_id), file_sha, tables)
+        return tables
+
+    async def _parsed(
+        self, user_id: str, project_id: uuid.UUID, file_sha: str, sheet: ti.SheetTable, mapping: ti.ImportMapping
+    ) -> tuple[ti.ParseResult, str]:
+        signature = cache.mapping_signature(mapping)
+        hit = cache.get_parse(user_id, str(project_id), file_sha, sheet.name, signature)
+        if hit is not None:
+            return hit
+        result = await asyncio.to_thread(ti.parse_rows, sheet, mapping)
+        digest = await asyncio.to_thread(result.digest, mapping, file_sha)
+        cache.put_parse(user_id, str(project_id), file_sha, sheet.name, signature, result, digest)
+        return result, digest
 
     async def _existing_groups(self, project_id: uuid.UUID) -> list[dict[str, Any]]:
         stmt = select(TakeoffMeasurement.group_name, TakeoffMeasurement.group_color).where(
@@ -217,14 +241,11 @@ class TakeoffImportService:
             ]
         return out
 
-    async def _import_rows(self, project_id: uuid.UUID) -> list[TakeoffMeasurement]:
-        stmt = select(TakeoffMeasurement).where(
-            TakeoffMeasurement.project_id == project_id, TakeoffMeasurement.source == IMPORT_SOURCE
-        )
-        return list((await self.session.execute(stmt)).scalars().all())
+    def _batch_expr(self, key: str) -> Any:
+        return TakeoffMeasurement.metadata_["import"][key].as_string()
 
     async def _duplicate_batch(self, project_id: uuid.UUID, file_sha: str) -> dict[str, Any] | None:
-        for batch in _group_batches(await self._import_rows(project_id)):
+        for batch in await self.batches(project_id):
             if batch["file_sha256"] == file_sha:
                 return {"batch_id": batch["batch_id"], "created_at": batch["created_at"], "rows": batch["rows"]}
         return None
@@ -243,19 +264,17 @@ class TakeoffImportService:
         document_id: str | None,
         digest: str,
         allow_duplicate: bool,
+        job_id: str | None = None,
     ) -> dict[str, Any]:
-        try:
-            tables = await asyncio.to_thread(ti.read_tables, filename, data)
-        except ti.ImportFileError as exc:
-            raise _file_error(exc) from exc
+        file_sha = ti.sha256_hex(data)
+        tables = await self._tables(user_id, project_id, filename, data, file_sha)
         mapping = ti.ImportMapping.from_dict(mapping_raw)
         sheet = _pick_sheet(tables, mapping.sheet)
         mapping.sheet = sheet.name
         if not mapping.columns:
             raise _http(422, "import_file:no_columns")
-        file_sha = ti.sha256_hex(data)
-        result = await asyncio.to_thread(ti.parse_rows, sheet, mapping)
-        if result.digest(mapping, file_sha) != digest:
+        result, result_digest = await self._parsed(user_id, project_id, file_sha, sheet, mapping)
+        if result_digest != digest:
             raise _http(409, "import_changed")
         importable = [r for r in result.rows if r.status in ("ok", "warning") and r.value is not None and r.type]
         if not importable:
@@ -274,7 +293,15 @@ class TakeoffImportService:
 
         batch_id = str(uuid.uuid4())
         stamp = datetime.now(UTC).isoformat()
-        rows: list[TakeoffMeasurement] = []
+        from app.modules.boq.drawing_refs import resolve_provenance  # noqa: PLC0415
+
+        provenance: dict[int, dict[str, Any]] = {}
+        total = len(importable)
+        linked = 0
+        batch: list[dict[str, Any]] = []
+        written = 0
+        if job_id:
+            cache.set_progress(user_id, job_id, 0, total)
         for r in importable:
             entry = cond_map.get(r.condition.strip(), {})
             group = (entry.get("group") or r.condition.strip() or "Imported")[:100]
@@ -303,33 +330,50 @@ class TakeoffImportService:
                 meta["room"] = r.room[:150]
             if r.document:
                 meta["import"]["document"] = r.document[:200]
-            rows.append(
-                TakeoffMeasurement(
-                    project_id=project_id,
-                    document_id=document_id or None,
-                    page=r.page or 1,
-                    type=r.type,
-                    group_name=group,
-                    group_color=entry.get("color"),
-                    annotation=(r.label or None),
-                    points=[],
-                    measurement_value=value,
-                    measurement_unit=r.unit or "m",
-                    depth=float(r.depth) if r.depth is not None else None,
-                    volume=value if is_vol else None,
-                    perimeter=float(r.perimeter) if r.perimeter is not None else None,
-                    count_value=int(r.value) if is_cnt and r.value is not None else None,
-                    is_deduction=r.is_deduction and r.type == "area",
-                    linked_boq_position_id=entry.get("boq_position_id"),
-                    source=IMPORT_SOURCE,
-                    review_status="confirmed",
-                    metadata_=meta,
-                    created_by=user_id,
-                )
+            page = r.page or 1
+            if page not in provenance:
+                provenance[page] = (
+                    await resolve_provenance(self.session, project_id, document_id or None, page)
+                ).as_columns()
+            if entry.get("boq_position_id"):
+                linked += 1
+            batch.append(
+                {
+                    "project_id": project_id,
+                    "document_id": document_id or None,
+                    "page": page,
+                    "type": r.type,
+                    "group_name": group,
+                    "group_color": entry.get("color"),
+                    "annotation": (r.label or None),
+                    "points": [],
+                    "measurement_value": value,
+                    "measurement_unit": r.unit or "m",
+                    "depth": float(r.depth) if r.depth is not None else None,
+                    "volume": value if is_vol else None,
+                    "perimeter": float(r.perimeter) if r.perimeter is not None else None,
+                    "count_value": int(r.value) if is_cnt and r.value is not None else None,
+                    "is_deduction": r.is_deduction and r.type == "area",
+                    "linked_boq_position_id": entry.get("boq_position_id"),
+                    "source": IMPORT_SOURCE,
+                    "review_status": "confirmed",
+                    "metadata": meta,  # Core insert: column names, not attribute names
+                    "created_by": user_id,
+                    **provenance[page],
+                }
             )
-        for m in rows:
-            await self.takeoff._stamp_drawing(m)  # noqa: SLF001 - same provenance stamp every create path applies
-        await self.takeoff.measurement_repo.create_bulk(rows)
+            if len(batch) >= INSERT_CHUNK:
+                await self.session.execute(insert(TakeoffMeasurement.__table__), batch)
+                written += len(batch)
+                batch = []
+                if job_id:
+                    cache.set_progress(user_id, job_id, written, total)
+        if batch:
+            await self.session.execute(insert(TakeoffMeasurement.__table__), batch)
+            written += len(batch)
+        await self.session.flush()
+        if job_id:
+            cache.set_progress(user_id, job_id, written, total, "done")
 
         totals: dict[str, Decimal] = {}
         for r in importable:
@@ -338,11 +382,11 @@ class TakeoffImportService:
             )  # type: ignore[operator]
         return {
             "batch_id": batch_id,
-            "created": len(rows),
+            "created": written,
             "skipped": result.stats["skipped"],
             "errors": result.stats["error"],
             "totals": {k: fmt_decimal(v) for k, v in totals.items()},
-            "linked": sum(1 for m in rows if m.linked_boq_position_id),
+            "linked": linked,
         }
 
     @staticmethod
@@ -368,53 +412,61 @@ class TakeoffImportService:
     # ── history and undo ─────────────────────────────────────────────────
 
     async def batches(self, project_id: uuid.UUID) -> list[dict[str, Any]]:
-        return _group_batches(await self._import_rows(project_id))
+        bid = self._batch_expr("batch_id")
+        base = (TakeoffMeasurement.project_id == project_id, TakeoffMeasurement.source == IMPORT_SOURCE)
+        stmt = (
+            select(
+                bid.label("bid"),
+                func.count().label("rows"),
+                func.count(TakeoffMeasurement.linked_boq_position_id).label("linked"),
+                func.max(self._batch_expr("file_name")).label("file_name"),
+                func.max(self._batch_expr("file_sha256")).label("sha"),
+                func.max(self._batch_expr("imported_at")).label("at"),
+            )
+            .where(*base, bid.is_not(None))
+            .group_by(bid)
+        )
+        found = (await self.session.execute(stmt)).all()
+        if not found:
+            return []
+        group_rows = (
+            await self.session.execute(
+                select(bid, TakeoffMeasurement.group_name).where(*base, bid.is_not(None)).distinct()
+            )
+        ).all()
+        groups: dict[str, set[str]] = {}
+        for b, g in group_rows:
+            groups.setdefault(b, set()).add(g)
+        out = [
+            {
+                "batch_id": r.bid,
+                "file_name": r.file_name or "",
+                "file_sha256": r.sha or "",
+                "created_at": r.at or "",
+                "rows": r.rows,
+                "groups": sorted(groups.get(r.bid, ())),
+                "linked": r.linked,
+            }
+            for r in found
+        ]
+        return sorted(out, key=lambda b: b["created_at"], reverse=True)
 
     async def undo(self, project_id: uuid.UUID, batch_id: str) -> dict[str, Any]:
-        rows = [m for m in await self._import_rows(project_id) if _batch_of(m) == batch_id]
-        if not rows:
-            raise _http(404, "import_batch_not_found")
-        linked = sum(1 for m in rows if m.linked_boq_position_id)
-        ids = [m.id for m in rows]
-        for i in range(0, len(ids), 500):
-            await self.session.execute(delete(TakeoffMeasurement).where(TakeoffMeasurement.id.in_(ids[i : i + 500])))
-        await self.session.flush()
-        return {"batch_id": batch_id, "removed": len(rows), "was_linked": linked}
-
-
-def _batch_of(m: TakeoffMeasurement) -> str | None:
-    meta = m.metadata_ if isinstance(m.metadata_, dict) else {}
-    imp = meta.get("import")
-    return imp.get("batch_id") if isinstance(imp, dict) else None
-
-
-def _group_batches(rows: list[TakeoffMeasurement]) -> list[dict[str, Any]]:
-    agg: dict[str, dict[str, Any]] = {}
-    for m in rows:
-        bid = _batch_of(m)
-        if not bid:
-            continue
-        imp = m.metadata_["import"]
-        slot = agg.setdefault(
-            bid,
-            {
-                "batch_id": bid,
-                "file_name": imp.get("file_name", ""),
-                "file_sha256": imp.get("file_sha256", ""),
-                "created_at": imp.get("imported_at", ""),
-                "rows": 0,
-                "groups": set(),
-                "linked": 0,
-            },
+        where = (
+            TakeoffMeasurement.project_id == project_id,
+            TakeoffMeasurement.source == IMPORT_SOURCE,
+            self._batch_expr("batch_id") == batch_id,
         )
-        slot["rows"] += 1
-        slot["groups"].add(m.group_name)
-        slot["linked"] += 1 if m.linked_boq_position_id else 0
-    out = []
-    for slot in sorted(agg.values(), key=lambda s: s["created_at"], reverse=True):
-        slot["groups"] = sorted(slot["groups"])
-        out.append(slot)
-    return out
+        count, linked = (
+            await self.session.execute(
+                select(func.count(), func.count(TakeoffMeasurement.linked_boq_position_id)).where(*where)
+            )
+        ).one()
+        if not count:
+            raise _http(404, "import_batch_not_found")
+        await self.session.execute(delete(TakeoffMeasurement).where(*where))
+        await self.session.flush()
+        return {"batch_id": batch_id, "removed": count, "was_linked": linked}
 
 
 def _match_group(name: str, groups: list[dict[str, Any]]) -> dict[str, Any] | None:

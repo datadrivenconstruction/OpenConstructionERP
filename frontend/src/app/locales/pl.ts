@@ -73738,6 +73738,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "Nie zachowano źródłowego pliku PDF dla {{count}} rysunku; te arkusze pominięto w PDF.",
     "takeoff.io.default_page": "Domyślny arkusz dla wierszy bez arkusza",
     "takeoff.io.empty_value": "(pusto)",
+    "takeoff.io.writing": "Zapisywanie pomiarów",
   }
 } as { translation: Record<string, string> };
 

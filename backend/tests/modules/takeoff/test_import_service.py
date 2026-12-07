@@ -73,7 +73,11 @@ async def session():
 
 async def _preview(svc, mapping=None):
     return await svc.preview(
-        project_id=PROJECT, filename="r.csv", data=CSV, mapping_raw=mapping or {"negative_as_deduction": True}
+        project_id=PROJECT,
+        filename="r.csv",
+        data=CSV,
+        mapping_raw=mapping or {"negative_as_deduction": True},
+        user_id=str(USER),
     )
 
 
@@ -295,3 +299,109 @@ async def test_endpoints_check_project_access(session, monkeypatch) -> None:
         assert err.value.status_code == 404
     assert seen == [str(OTHER)] * 3
     assert ti.MAX_FILE_BYTES > 0
+
+
+BIG_ROWS = 20_500  # above the former 20k cap
+
+
+def _big_csv(n: int = BIG_ROWS) -> bytes:
+    lines = ["Subject,Type,Page,Area (m2)"]
+    lines += [f"Slab {i % 7},Polygon,{1 + i % 4},{i % 500}.5" for i in range(n)]
+    return chr(10).join([*lines, ""]).encode()
+
+
+@pytest.mark.asyncio
+async def test_large_import_parses_once_commits_in_chunks_and_undoes_as_one(session, monkeypatch) -> None:
+    from app.modules.takeoff import import_cache, io_import_service
+
+    import_cache.clear()
+    calls = {"read": 0, "parse": 0}
+    real_read, real_parse = ti.read_tables, ti.parse_rows
+
+    def counting_read(*a, **k):
+        calls["read"] += 1
+        return real_read(*a, **k)
+
+    def counting_parse(*a, **k):
+        calls["parse"] += 1
+        return real_parse(*a, **k)
+
+    monkeypatch.setattr(ti, "read_tables", counting_read)
+    monkeypatch.setattr(ti, "parse_rows", counting_parse)
+    monkeypatch.setattr(io_import_service, "INSERT_CHUNK", 1000)
+    data = _big_csv()
+    svc = TakeoffImportService(session)
+    keep = TakeoffMeasurement(
+        project_id=PROJECT, type="distance", group_name="Drawn", points=[], measurement_value=1.0, measurement_unit="m"
+    )
+    session.add(keep)
+    await session.flush()
+
+    prev = await svc.preview(project_id=PROJECT, filename="big.csv", data=data, mapping_raw=None, user_id=str(USER))
+    assert prev["stats"]["importable"] == BIG_ROWS
+    assert prev["over_limit"] is False
+    assert (calls["read"], calls["parse"]) == (1, 1)
+
+    job = str(uuid.uuid4())
+    res = await svc.commit(
+        project_id=PROJECT,
+        user_id=str(USER),
+        filename="big.csv",
+        data=data,
+        mapping_raw=prev["mapping"],
+        conditions_raw={},
+        document_id=None,
+        digest=prev["digest"],
+        allow_duplicate=False,
+        job_id=job,
+    )
+    # the commit reused the preview's read and parse
+    assert (calls["read"], calls["parse"]) == (1, 1)
+    assert res["created"] == BIG_ROWS
+    assert import_cache.get_progress(str(USER), job) == {"done": BIG_ROWS, "total": BIG_ROWS, "state": "done"}
+    assert import_cache.get_progress("someone-else", job) is None
+
+    total = (
+        await session.execute(
+            select(func.count()).select_from(TakeoffMeasurement).where(TakeoffMeasurement.source == "table_import")
+        )
+    ).scalar_one()
+    assert total == BIG_ROWS
+    batches = await svc.batches(PROJECT)
+    assert [(b["batch_id"], b["rows"]) for b in batches] == [(res["batch_id"], BIG_ROWS)]
+    assert batches[0]["file_name"] == "big.csv"
+
+    undone = await svc.undo(PROJECT, res["batch_id"])
+    assert undone["removed"] == BIG_ROWS
+    left = (
+        (await session.execute(select(TakeoffMeasurement.id).where(TakeoffMeasurement.project_id == PROJECT)))
+        .scalars()
+        .all()
+    )
+    assert left == [keep.id]  # only the drawn measurement survives
+
+
+@pytest.mark.asyncio
+async def test_cache_is_per_user_and_a_changed_mapping_reparses_only_the_rows(session, monkeypatch) -> None:
+    from app.modules.takeoff import import_cache
+
+    import_cache.clear()
+    calls = {"read": 0, "parse": 0}
+    real_read, real_parse = ti.read_tables, ti.parse_rows
+    monkeypatch.setattr(
+        ti, "read_tables", lambda *a, **k: (calls.__setitem__("read", calls["read"] + 1), real_read(*a, **k))[1]
+    )
+    monkeypatch.setattr(
+        ti, "parse_rows", lambda *a, **k: (calls.__setitem__("parse", calls["parse"] + 1), real_parse(*a, **k))[1]
+    )
+    svc = TakeoffImportService(session)
+    data = _big_csv(300)
+    kw = {"project_id": PROJECT, "filename": "b.csv", "data": data}
+    first = await svc.preview(**kw, mapping_raw=None, user_id="u1")
+    await svc.preview(**kw, mapping_raw=first["mapping"], user_id="u1")  # same mapping: pure cache hit
+    assert (calls["read"], calls["parse"]) == (1, 1)
+    tweaked = dict(first["mapping"], default_page=3)
+    await svc.preview(**kw, mapping_raw=tweaked, user_id="u1")  # new mapping: parse again, no re-read
+    assert (calls["read"], calls["parse"]) == (1, 2)
+    await svc.preview(**kw, mapping_raw=first["mapping"], user_id="u2")  # another user never sees u1's cache
+    assert calls["read"] == 2

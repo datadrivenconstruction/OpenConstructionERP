@@ -72426,6 +72426,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "{{count}}개 도면의 원본 PDF가 더 이상 저장되어 있지 않아 해당 시트는 PDF에서 제외됩니다.",
     "takeoff.io.default_page": "시트가 지정되지 않은 행의 기본 시트",
     "takeoff.io.empty_value": "(비어 있음)",
+    "takeoff.io.writing": "측정값 쓰는 중",
   }
 } as { translation: Record<string, string> };
 

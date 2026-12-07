@@ -75061,6 +75061,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "Os PDFs de origem de {{count}} desenhos não estão mais armazenados; essas folhas foram omitidas do PDF.",
     "takeoff.io.default_page": "Planilha padrão para linhas sem planilha",
     "takeoff.io.empty_value": "(vazio)",
+    "takeoff.io.writing": "Gravando medições",
   }
 } as { translation: Record<string, string> };
 

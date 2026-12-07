@@ -72449,6 +72449,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "קובצי ה-PDF המקוריים של {{count}} שרטוטים כבר אינם שמורים; הגיליונות האלה לא נכללים ב-PDF.",
     "takeoff.io.default_page": "גיליון ברירת מחדל לשורות ללא גיליון",
     "takeoff.io.empty_value": "(ריק)",
+    "takeoff.io.writing": "כותב מדידות",
   }
 } as { translation: Record<string, string> };
 

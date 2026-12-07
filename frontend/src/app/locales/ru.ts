@@ -75441,6 +75441,7 @@ const resource = {
     "takeoff.io.caveat_no_source_pdf_other": "Исходные PDF для {{count}} чертежа не сохранены; эти листы исключены из PDF.",
     "takeoff.io.default_page": "Лист по умолчанию для строк без листа",
     "takeoff.io.empty_value": "(пусто)",
+    "takeoff.io.writing": "Запись измерений",
   }
 } as { translation: Record<string, string> };
 
