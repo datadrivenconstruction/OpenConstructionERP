@@ -2563,6 +2563,7 @@
   },
   "ai": {
     "advisor": {
+      "key_invalid": "Khóa API AI không hợp lệ hoặc đã hết hạn. Mở Cài đặt > AI và cập nhật khóa API.",
       "model_outdated": "Tên mô hình AI đã cũ hoặc không khả dụng. Hãy mở Cài đặt > AI và nhập tên mô hình hợp lệ hiện tại của nhà cung cấp.",
       "not_configured": "AI chưa được cấu hình. Vui lòng thiết lập nhà cung cấp AI trong Cài đặt."
     }

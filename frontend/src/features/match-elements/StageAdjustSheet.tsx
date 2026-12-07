@@ -10,6 +10,7 @@
 // done-stage stale so the user always sees what still needs a re-run.
 
 import { useEffect, useRef, useState } from 'react';
+import { DEFAULT_OPENROUTER_MODEL } from '@/features/ai/models';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Play, Sparkles, X } from 'lucide-react';
@@ -71,7 +72,7 @@ export function StageAdjustSheet({
     stage.prompt_template_id,
   );
   const [provider, setProvider] = useState<string>(
-    stage.llm_provider ?? LLM_PROVIDERS[0]?.id ?? 'anthropic/claude-sonnet-4-6',
+    stage.llm_provider ?? LLM_PROVIDERS[0]?.id ?? DEFAULT_OPENROUTER_MODEL,
   );
 
   const panelRef = useRef<HTMLDivElement>(null);
