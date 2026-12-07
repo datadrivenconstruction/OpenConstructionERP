@@ -185369,6 +185369,28 @@
               "name": "legal_entity_branch_id",
               "type": "UUID | None",
               "default": "None"
+            },
+            {
+              "name": "company_contact_id",
+              "type": "UUID | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "ProjectCompanyContact",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The contact-list company a project names as its company.",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "name",
+              "type": "str"
             }
           ]
         },
@@ -185394,6 +185416,11 @@
             {
               "name": "legal_entity_branch_id",
               "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "company_contact",
+              "type": "ProjectCompanyContact | None",
               "default": "None"
             },
             {
@@ -185607,6 +185634,7 @@
         }
       ],
       "import_dependencies": [
+        "contacts",
         "finance",
         "projects",
         "users"
@@ -244168,6 +244196,12 @@
               "nullable": true
             },
             {
+              "name": "company_contact_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
               "name": "works",
               "annotation": "Mapped[str | None]",
               "sql_type": "String",
@@ -245681,6 +245715,11 @@
             },
             {
               "name": "legal_entity_branch_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "company_contact_id",
               "type": "UUID | None",
               "default": "None"
             },
@@ -360953,10 +360992,10 @@
     },
     {
       "name": "legal-entities",
-      "ts_files": 12,
+      "ts_files": 13,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 12
+      "test_files": 3,
+      "total_files": 13
     },
     {
       "name": "lessons-learned",
@@ -363036,6 +363075,7 @@
       "property_dev"
     ],
     "legal_entities": [
+      "contacts",
       "finance",
       "projects",
       "users"
@@ -364081,13 +364121,13 @@
     "backend_modules": 271,
     "modules_with_manifests": 271,
     "total_models": 1025,
-    "total_columns": 12065,
+    "total_columns": 12066,
     "total_relationships": 266,
     "total_routes": 5822,
-    "total_schemas": 5487,
+    "total_schemas": 5488,
     "total_python_files": 4250,
     "frontend_features": 261,
-    "frontend_ts_files": 4740,
+    "frontend_ts_files": 4741,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

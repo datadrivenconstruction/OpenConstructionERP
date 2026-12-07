@@ -178,6 +178,7 @@ class ContactRepository:
         offset: int = 0,
         sort_by: str | None = None,
         sort_order: str = "desc",
+        companies_only: bool = False,
     ) -> tuple[list[Contact], int]:
         """List contacts with filters and pagination.
 
@@ -197,6 +198,12 @@ class ContactRepository:
             tags=tags,
             project_id=project_id,
         )
+        if companies_only:
+            # A company is a row that names one and is not recorded as a person.
+            base = base.where(
+                func.trim(func.coalesce(Contact.company_name, "")) != "",
+                or_(Contact.party_kind.is_(None), Contact.party_kind != "natural_person"),
+            )
 
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
