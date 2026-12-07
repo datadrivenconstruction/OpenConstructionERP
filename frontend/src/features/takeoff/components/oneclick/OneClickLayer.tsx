@@ -261,7 +261,7 @@ export function OneClickLayer(props: OneClickLayerProps) {
   const room = hover?.kind === 'room' ? hover.room : null;
   const already = room ? ((id) => !!id && existingIds.has(id))(added.current.get(room.key)) : false;
   const band = room ? confidenceBand(room.confidence) : 'unknown';
-  const bandColor = band === 'high' ? 'bg-oe-success' : band === 'medium' ? 'bg-oe-warning' : 'bg-oe-error';
+  const bandColor = band === 'high' ? 'var(--oe-success)' : band === 'medium' ? 'var(--oe-warning)' : 'var(--oe-error)';
 
   const r = (code: keyof typeof REASON_TEXT, params?: Record<string, number>) =>
     t(`takeoff_oneclick.reason.${code}`, { defaultValue: REASON_TEXT[code], ...reasonParams(params) });
@@ -303,7 +303,7 @@ export function OneClickLayer(props: OneClickLayerProps) {
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-base font-semibold tabular-nums text-content-primary">{props.formatArea(room.area)}</span>
                 <span className="flex items-center gap-1.5 text-content-secondary">
-                  <span className={`inline-block h-2 w-2 rounded-full ${bandColor}`} aria-hidden />
+                  <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: bandColor }} aria-hidden />
                   <span className="tabular-nums">{Math.round(room.confidence * 100)}%</span>
                   <span className="sr-only">{t(`takeoff_oneclick.band.${band}`, { defaultValue: band })}</span>
                 </span>
@@ -311,7 +311,7 @@ export function OneClickLayer(props: OneClickLayerProps) {
               <ul className="mt-2 space-y-1 text-content-secondary">
                 {room.reasons.slice(0, 4).map((rs, i) => (
                   <li key={i} className="flex gap-1.5">
-                    <span aria-hidden className={rs.tone > 0 ? 'text-oe-success' : rs.tone < 0 ? 'text-oe-warning' : 'text-content-tertiary'}>
+                    <span aria-hidden style={{ color: rs.tone > 0 ? 'var(--oe-success)' : rs.tone < 0 ? 'var(--oe-warning)' : undefined }}>
                       {rs.tone > 0 ? '+' : rs.tone < 0 ? '!' : '·'}
                     </span>
                     <span>{r(rs.code, rs.params)}</span>
