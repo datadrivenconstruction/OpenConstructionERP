@@ -50,6 +50,8 @@ describe('MaterialsPanel flow: measurement -> order quantities -> bill', () => {
     expect(asm.create).toHaveBeenCalledWith(expect.objectContaining({ unit: 'set', project_id: 'p1' }));
     expect(asm.addComponent).toHaveBeenCalledWith('asm1', expect.objectContaining({ quantity_formula: 'ceil(base * 12)', unit_cost: 0 }));
     expect(asm.applyToBoq).toHaveBeenCalledWith('asm1', 'b1', 1, { base: 100 });
+    expect((await screen.findByTestId('bill-added')).textContent).toMatch(/Added/);
+    expect(screen.queryByTestId('bill-add')).toBeNull();
   });
 
   it('shows a bill error and keeps the button usable', async () => {

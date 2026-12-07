@@ -135,6 +135,7 @@ class SeamCheck:
     seam: list[list[float]] = field(default_factory=list)  # world endpoints of the seam line
     pairs: list[dict[str, Any]] = field(default_factory=list)
     unmatched: list[dict[str, Any]] = field(default_factory=list)
+    candidates: list[dict[str, Any]] = field(default_factory=list)  # best shifts along the seam, strongest first
 
     @property
     def verified(self) -> bool:
@@ -147,7 +148,7 @@ class SeamCheck:
             "extra_rotation_deg": self.extra_rotation_deg, "matches": self.matches,
             "features_a": self.features_a, "features_b": self.features_b, "coverage": self.coverage,
             "rms_m": self.rms_m, "rival_matches": self.rival_matches, "seam": self.seam,
-            "pairs": self.pairs, "unmatched": self.unmatched,
+            "pairs": self.pairs, "unmatched": self.unmatched, "candidates": self.candidates,
         }  # fmt: skip
 
 
@@ -425,6 +426,7 @@ def place_sheet(
         window = (0.0, 0.0, join.search_m + tol)
 
     seam_world = [list(ea0), list(ea1)]
+    cand_out: list[dict[str, Any]] = []
 
     def in_scope(t: tuple[float, float]) -> tuple[list[int], list[int]]:
         """Features that the other sheet must explain: all of them when abutting, the shared strip when overlapping."""
@@ -460,7 +462,7 @@ def place_sheet(
             a=join.a, b=join.b, status=status, reason=reason, message=msg, placed_by=by,  # type: ignore[arg-type]
             translation=(pb.tx, pb.ty), extra_rotation_deg=extra, matches=len(m), features_a=len(fa),
             features_b=len(fb), coverage=coverage, rms_m=rms, rival_matches=rival, seam=seam_world,
-            pairs=pairs, unmatched=un[:200],
+            pairs=pairs, unmatched=un[:200], candidates=list(cand_out),
         )  # fmt: skip
 
     if join.manual_along_m is not None:
@@ -490,6 +492,8 @@ def place_sheet(
         )  # fmt: skip
 
     cands = _vote(fa, fb, tol, free, window)
+    if free is not None:
+        cand_out.extend({"along_m": round(t[0] * u[0] + t[1] * u[1], 4), "matches": c} for t, c in cands[:4])
     if not cands:
         if len(fa) >= min_matches and len(fb) >= min_matches:
             return result(

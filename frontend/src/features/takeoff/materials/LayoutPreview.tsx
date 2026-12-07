@@ -22,7 +22,7 @@ export function viewBoxFor(poly: Pt[]): string {
   return `${x0 - pad} ${y0 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}`;
 }
 
-export function LayoutPreview({ kind, plan, label }: Plan & { label: string }) {
+export function LayoutPreview({ kind, plan, label, unit = 'm' }: Plan & { label: string; unit?: string }) {
   const clip = useId();
   const poly = plan.polygon;
   const vb = useMemo(() => viewBoxFor(poly), [poly]);
@@ -50,12 +50,7 @@ export function LayoutPreview({ kind, plan, label }: Plan & { label: string }) {
       <g clipPath={`url(#${clip})`}>
         {kind === 'rolls' &&
           (plan as RollPlan).strips.map((s) => (
-            <path
-              key={`${s.strip}-${s.rect[0]?.[0]}`}
-              d={path(s.rect)}
-              className={s.strip % 2 ? 'fill-oe-blue/15' : 'fill-oe-blue/30'}
-              data-testid="roll-strip"
-            />
+            <path key={s.strip} d={path(s.rect)} className={s.strip % 2 ? 'fill-oe-blue/10' : 'fill-oe-blue/25'} data-testid="roll-strip" />
           ))}
         {grid && <SheetGrid grid={grid} poly={poly} hair={hair} />}
         {kind === 'sheets' &&
@@ -70,20 +65,7 @@ export function LayoutPreview({ kind, plan, label }: Plan & { label: string }) {
             />
           ))}
       </g>
-      {kind === 'rolls' &&
-        (plan as RollPlan).seams.map((m, i) => (
-          <line
-            key={i}
-            x1={m.a[0]}
-            y1={m.a[1]}
-            x2={m.b[0]}
-            y2={m.b[1]}
-            className="stroke-semantic-error"
-            strokeWidth={hair * 2.5}
-            strokeDasharray={`${hair * 8} ${hair * 5}`}
-            data-testid="roll-seam"
-          />
-        ))}
+      {kind === 'rolls' && <RollAnnotations plan={plan as RollPlan} hair={hair} span={span} unit={unit} />}
       {(kind === 'sheets' ? (plan as SheetPlan).holes : []).map((h, i) => (
         <path key={i} d={path(h)} className="fill-surface-secondary stroke-content-tertiary" strokeWidth={hair} />
       ))}
@@ -114,6 +96,56 @@ function SheetGrid({ grid, poly, hair }: { grid: SheetPlan['grid']; poly: Pt[]; 
         </pattern>
       </defs>
       <rect x={-reach} y={-reach} width={reach * 2} height={reach * 2} fill={`url(#${id})`} data-testid="sheet-grid" />
+    </>
+  );
+}
+
+const fmt = (n: number) => (n >= 10 ? n.toFixed(1) : n.toFixed(2));
+const halo = { paintOrder: 'stroke', strokeLinejoin: 'round', letterSpacing: 'normal', wordSpacing: 'normal', direction: 'ltr', unicodeBidi: 'plaintext' } as const;
+
+/** Seams as fine lines with their lengths, roll numbers inside strips, and the width of any narrow strip. */
+function RollAnnotations({ plan, hair, span, unit }: { plan: RollPlan; hair: number; span: number; unit: string }) {
+  const fs = span / 42;
+  const rollOf = new Map<number, number[]>();
+  for (const c of plan.cut_list ?? []) rollOf.set(c.strip, [...new Set([...(rollOf.get(c.strip) ?? []), c.roll])]);
+  const rad = (plan.direction_deg * Math.PI) / 180;
+  const vs = plan.polygon.map(([x, y]) => -x * Math.sin(rad) + y * Math.cos(rad)); // across-strip coordinate
+  const [vLo, vHi] = [Math.min(...vs), Math.max(...vs)];
+  const widest = Math.max(...plan.strips.map((s) => Math.abs(s.v2 - s.v1)), 0);
+  return (
+    <>
+      {plan.seams.map((m, i) => {
+        const len = Math.hypot(m.b[0] - m.a[0], m.b[1] - m.a[1]);
+        return (
+          <g key={i} data-testid="roll-seam">
+            <line x1={m.a[0]} y1={m.a[1]} x2={m.b[0]} y2={m.b[1]} className="stroke-content-secondary" strokeOpacity={0.75} strokeWidth={hair * 1.1} strokeDasharray={`${hair * 5} ${hair * 3}`} />
+            <text x={(m.a[0] + m.b[0]) / 2} y={(m.a[1] + m.b[1]) / 2 - fs * 0.5} fontSize={fs * 0.85} textAnchor="middle" className="fill-content-secondary stroke-surface-primary" strokeWidth={fs * 0.35} style={halo} data-testid="roll-seam-label">
+              {fmt(len)} {unit}
+            </text>
+          </g>
+        );
+      })}
+      {plan.strips.map((s) => {
+        const w = Math.max(0, Math.min(Math.max(s.v1, s.v2), vHi) - Math.max(Math.min(s.v1, s.v2), vLo)); // the part inside the room
+        const vMid = (Math.max(Math.min(s.v1, s.v2), vLo) + Math.min(Math.max(s.v1, s.v2), vHi)) / 2;
+        const aMid = (s.lo + s.hi) / 2;
+        const cx = aMid * Math.cos(rad) - vMid * Math.sin(rad);
+        const cy = aMid * Math.sin(rad) + vMid * Math.cos(rad);
+        const narrow = widest > 0 && w < widest * 0.6;
+        const rolls = rollOf.get(s.strip + 1) ?? [];
+        return (
+          <g key={s.strip} data-testid="roll-strip-label">
+            <text x={cx} y={cy} fontSize={narrow ? fs * 0.8 : fs} textAnchor="middle" dominantBaseline="middle" className="fill-content-primary stroke-surface-primary" strokeWidth={fs * 0.35} style={halo}>
+              {`${rolls.length ? `R${rolls.join('/')} · ` : ''}S${s.strip + 1}`}
+              {narrow && (
+                <tspan className="fill-semantic-warning" data-testid="roll-narrow-width">
+                  {` · ${fmt(w)} ${unit}`}
+                </tspan>
+              )}
+            </text>
+          </g>
+        );
+      })}
     </>
   );
 }

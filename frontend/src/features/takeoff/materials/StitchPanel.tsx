@@ -230,14 +230,41 @@ function SeamCard({ check, index, result, sheets, labels, onManual }: { check: S
         </div>
       </dl>
       {check.status !== 'verified' && (
-        <div className="flex flex-wrap items-end gap-2 border-t border-border/60 pt-3" data-testid="seam-manual">
-          <label className="text-sm text-content-secondary">
-            <span className="mb-0.5 block text-2xs text-content-tertiary">{t('takeoff_materials.manual_shift', { defaultValue: 'Shift along the seam (m)' })}</span>
-            <input inputMode="decimal" value={shift} onChange={(e) => setShift(e.target.value)} className="oe-input oe-input-sm w-28 text-right tabular-nums" />
-          </label>
-          <Button variant="secondary" size="sm" disabled={!shiftOk} onClick={() => onManual(index, Number(shift))} data-testid="seam-manual-run">
-            {t('takeoff_materials.manual_check', { defaultValue: 'Place and check' })}
-          </Button>
+        <div className="space-y-2 border-t border-border/60 pt-3" data-testid="seam-manual">
+          <p className="text-sm font-medium text-content-primary" data-testid="seam-next">
+            {check.status === 'failed'
+              ? t('takeoff_materials.next_failed', { defaultValue: 'Check that these are the right sheets and edges, or place the seam by hand.' })
+              : t('takeoff_materials.next_unverified', { defaultValue: 'Pick the shift that looks right, or enter your own.' })}
+          </p>
+          {(check.candidates?.length ?? 0) > 0 && (
+            <ul className="flex flex-wrap gap-1.5" aria-label={t('takeoff_materials.candidates', { defaultValue: 'Likely shifts along the seam' })}>
+              {check.candidates!.map((c) => (
+                <li key={c.along_m}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShift(String(c.along_m));
+                      onManual(index, c.along_m);
+                    }}
+                    className="rounded-full border border-border bg-surface-primary px-2.5 py-1 text-xs tabular-nums text-content-primary transition-colors hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue"
+                    data-testid="seam-candidate"
+                  >
+                    {`${c.along_m > 0 ? '+' : ''}${c.along_m.toFixed(2)} m`}
+                    <span className="ml-1.5 text-content-tertiary">{t('takeoff_materials.candidate_matches', { defaultValue: '{{n}} matches', n: c.matches })}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="text-sm text-content-secondary">
+              <span className="mb-0.5 block text-2xs text-content-tertiary">{t('takeoff_materials.manual_shift', { defaultValue: 'Shift along the seam (m)' })}</span>
+              <input inputMode="decimal" value={shift} onChange={(e) => setShift(e.target.value)} className="oe-input oe-input-sm w-28 text-right tabular-nums" />
+            </label>
+            <Button variant="secondary" size="sm" disabled={!shiftOk} onClick={() => onManual(index, Number(shift))} data-testid="seam-manual-run">
+              {t('takeoff_materials.manual_check', { defaultValue: 'Place and check' })}
+            </Button>
+          </div>
         </div>
       )}
     </article>

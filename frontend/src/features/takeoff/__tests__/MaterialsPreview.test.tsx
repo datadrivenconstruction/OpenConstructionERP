@@ -17,8 +17,10 @@ describe('LayoutPreview', () => {
   it('draws one band per strip and one dashed line per seam', () => {
     const plan = {
       polygon: poly,
-      strips: [0, 1].map((k) => ({ strip: k, area: 12, parts: 1, rect: [[0, 2 * k], [6, 2 * k], [6, 2 * k + 2], [0, 2 * k + 2]] })),
+      strips: [0, 1].map((k) => ({ strip: k, v1: 2 * k, v2: 2 * k + 2, lo: 0, hi: 6, area: 12, parts: 1, rect: [[0, 2 * k], [6, 2 * k], [6, 2 * k + 2], [0, 2 * k + 2]] })),
       seams: [{ a: [0, 2], b: [6, 2] }],
+      direction_deg: 0,
+      cut_list: [],
       trace: 'two strips',
     } as unknown as RollPlan;
     render(<LayoutPreview kind="rolls" plan={plan} label="Roll layout" />);

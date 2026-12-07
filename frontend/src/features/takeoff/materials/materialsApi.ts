@@ -9,6 +9,8 @@ export type LengthUnit = 'm' | 'mm' | 'cm' | 'ft' | 'in';
 
 export interface RollStrip {
   strip: number;
+  v1: number;
+  v2: number;
   rect: Pt[];
   area: number;
   parts: number;
@@ -21,6 +23,7 @@ export interface RollPlan {
   rolls: number;
   roll_area: number;
   waste_pct: number;
+  waste_area?: number;
   seam_length: number;
   cut_length_total: number;
   sliver_strips: number;
@@ -65,6 +68,7 @@ export interface SeamCheck {
   seam: Pt[];
   pairs: { a: Pt; b: Pt; gap_m: number }[];
   unmatched: { sheet: string; at: Pt }[];
+  candidates?: { along_m: number; matches: number }[];
 }
 
 export interface OrderLine {

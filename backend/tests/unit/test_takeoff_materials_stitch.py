@@ -17,6 +17,7 @@ from app.modules.takeoff.materials.stitch import (
     Segment,
     Sheet,
     split_polygon,
+    sheet_outline,
     split_polyline,
     stitch,
 )
@@ -147,6 +148,30 @@ class TestHonestVerdicts:
         ).checks[0]
         assert c.status == "unverified" and c.reason == "ambiguous"
         assert c.rival_matches > 0
+
+    def test_ambiguous_seam_offers_candidate_shifts_that_can_be_picked(self):
+        a_segs = tuple(Segment(10, y, 50, y) for y in range(5, 60, 5))
+        b_segs = tuple(Segment(0, y, 30, y) for y in range(10, 60, 5))
+        sheets = [Sheet("A", 50, 60, 1.0, a_segs), Sheet("B", 50, 60, 1.0, b_segs)]
+        c = stitch(sheets, [Join("A", "right", "B", "left")]).checks[0]
+        assert len(c.candidates) >= 2
+        assert [x["matches"] for x in c.candidates] == sorted((x["matches"] for x in c.candidates), reverse=True)
+        assert len({x["along_m"] for x in c.candidates}) == len(c.candidates)
+        pick = c.candidates[1]["along_m"]
+        d = stitch(sheets, [Join("A", "right", "B", "left", manual_along_m=pick)]).checks[0]
+        assert d.placed_by == "manual" and d.translation[1] == pytest.approx(pick, abs=1e-6)
+
+    def test_preview_geometry_markers_lie_on_the_seam_and_sheets_abut(self):
+        _, a, b = two_sheets()
+        res = stitch([a, b], [Join("A", "right", "B", "left")])
+        c = res.checks[0]
+        (sx0, sy0), (sx1, sy1) = c.seam
+        assert sx0 == pytest.approx(sx1) and c.pairs
+        for p in c.pairs:
+            assert p["a"][0] == pytest.approx(sx0, abs=1e-6) and p["b"][0] == pytest.approx(sx0, abs=1e-6)
+            assert p["a"][1] == pytest.approx(p["b"][1], abs=1e-6)
+        outline_b = sheet_outline(b, res.poses["B"])
+        assert min(x for x, _ in outline_b) == pytest.approx(sx0, abs=1e-6)
 
     def test_conflicting_geometry_fails(self):
         world = make_world(seed=3)

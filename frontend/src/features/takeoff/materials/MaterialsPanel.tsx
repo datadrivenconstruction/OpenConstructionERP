@@ -12,7 +12,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/Button';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Check, FileSpreadsheet } from 'lucide-react';
+import { AlertTriangle, Check, FileSpreadsheet, Info, RotateCw } from 'lucide-react';
 import { boqApi } from '@/features/boq/api';
 import { LayoutPreview } from './LayoutPreview';
 import { addOrderToBill } from './bill';
@@ -63,11 +63,13 @@ export function MaterialsPanel({ region, base, projectId }: { region: Region | n
   const [w, setW] = useState('1.83');
   const [l, setL] = useState('25');
   const [lap, setLap] = useState('0');
+  const [minW, setMinW] = useState(() => ({ m: '0.3', mm: '300', cm: '30', ft: '1', in: '12' })[region?.lengthUnit ?? 'm']);
   const [uw, setUw] = useState('0.6');
   const [uh, setUh] = useState('0.3');
   const [gap, setGap] = useState('0.003');
   const [reserve, setReserve] = useState('5');
   const [running, setRunning] = useState(true);
+  const [dir, setDir] = useState<'auto' | '0' | '90'>('auto');
   const code = useState(() => `TKM-${Date.now().toString(36).toUpperCase()}`)[0];
 
   const presets = useQuery({ queryKey: ['takeoff-material-presets'], queryFn: listPresets, staleTime: Infinity });
@@ -79,10 +81,21 @@ export function MaterialsPanel({ region, base, projectId }: { region: Region | n
     mutationFn: () =>
       orderQuantities({ project_id: projectId, base_qty: base?.qty, base_unit: base?.unit, preset: chosen, assembly_code: code, assembly_name: usable.find((p) => p.key === chosen)?.label }),
   });
-  const rolls = useMutation({
-    mutationFn: () =>
-      planRolls({ project_id: projectId, length_unit: lu, polygon: region?.polygon, roll: { width: num(w), length: num(l), overlap: num(lap) }, direction_deg: null, assembly_code: code, description: t('takeoff_materials.rolls', { defaultValue: 'Roll goods' }) }),
+  const rollBody = (d: number | null) => ({ project_id: projectId, length_unit: lu, polygon: region?.polygon, roll: { width: num(w), length: num(l), overlap: num(lap), min_strip_width: num(minW) }, direction_deg: d, assembly_code: code, description: t('takeoff_materials.rolls', { defaultValue: 'Roll goods' }) });
+  const dirValue = dir === 'auto' ? null : Number(dir);
+  const rolls = useMutation({ mutationFn: (d?: number | null) => planRolls(rollBody(d === undefined ? dirValue : d)) });
+  const altDir = rolls.data ? (rolls.data.direction_deg + 90) % 180 : null;
+  const alt = useQuery({
+    queryKey: ['takeoff-roll-alt', rollBody(altDir).polygon, w, l, lap, minW, lu, altDir],
+    queryFn: () => planRolls(rollBody(altDir)),
+    enabled: mode === 'rolls' && !!rolls.data && rolls.data.sliver_strips > 0 && !!region,
+    staleTime: 60_000,
   });
+  const rotate = () => {
+    if (altDir == null) return;
+    setDir(altDir === 0 ? '0' : '90');
+    rolls.mutate(altDir);
+  };
   const sheets = useMutation({
     mutationFn: () =>
       planSheets({
@@ -100,7 +113,7 @@ export function MaterialsPanel({ region, base, projectId }: { region: Region | n
   const ready =
     mode === 'supporting'
       ? !!base && !!chosen
-      : !!region && (mode === 'rolls' ? ok(w, l, lap) && num(w) > 0 && num(l) > 0 : ok(uw, uh, gap, reserve) && num(uw) > 0 && num(uh) > 0);
+      : !!region && (mode === 'rolls' ? ok(w, l, lap, minW) && num(w) > 0 && num(l) > 0 : ok(uw, uh, gap, reserve) && num(uw) > 0 && num(uh) > 0);
   const err = run.error as { message?: string } | null;
   const payload: AssemblyPayload | undefined = (mode === 'supporting' ? order.data : mode === 'rolls' ? rolls.data : sheets.data)?.assembly;
 
@@ -143,6 +156,17 @@ export function MaterialsPanel({ region, base, projectId }: { region: Region | n
             <Field id="mat-w" label={t('takeoff_materials.roll_width', { defaultValue: 'Roll width' })} value={w} onChange={setW} suffix={lu} />
             <Field id="mat-l" label={t('takeoff_materials.roll_length', { defaultValue: 'Roll length' })} value={l} onChange={setL} suffix={lu} />
             <Field id="mat-lap" label={t('takeoff_materials.overlap', { defaultValue: 'Seam overlap' })} value={lap} onChange={setLap} suffix={lu} />
+            <Field id="mat-minw" label={t('takeoff_materials.min_strip', { defaultValue: 'Narrowest strip' })} value={minW} onChange={setMinW} suffix={lu} />
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="mat-dir" className="text-sm text-content-secondary">
+                {t('takeoff_materials.direction', { defaultValue: 'Roll direction' })}
+              </label>
+              <select id="mat-dir" value={dir} onChange={(e) => setDir(e.target.value as 'auto' | '0' | '90')} className="oe-input oe-input-sm w-[8.5rem]">
+                <option value="auto">{t('takeoff_materials.direction_auto', { defaultValue: 'Best fit' })}</option>
+                <option value="0">{t('takeoff_materials.direction_along', { defaultValue: 'Along {{deg}}°', deg: 0 })}</option>
+                <option value="90">{t('takeoff_materials.direction_along', { defaultValue: 'Along {{deg}}°', deg: 90 })}</option>
+              </select>
+            </div>
           </div>
         )}
         {mode === 'sheets' && (
@@ -185,7 +209,7 @@ export function MaterialsPanel({ region, base, projectId }: { region: Region | n
           </div>
         )}
         {!run.isPending && mode === 'supporting' && order.data && <OrderResultView result={order.data} />}
-        {!run.isPending && mode === 'rolls' && rolls.data && <RollResult plan={rolls.data} />}
+        {!run.isPending && mode === 'rolls' && rolls.data && <RollResult plan={rolls.data} unit={lu} rollLength={num(l)} rollWidth={num(w)} alt={alt.data ?? null} onRotate={rotate} />}
         {!run.isPending && mode === 'sheets' && sheets.data && <SheetResult plan={sheets.data} />}
         {!run.isPending && payload && <BillBar payload={payload} projectId={projectId} measured={mode === 'supporting' ? base?.qty : undefined} />}
       </div>
@@ -219,15 +243,15 @@ function BillBar({ payload, projectId, measured }: { payload: AssemblyPayload; p
               </option>
             ))}
           </select>
-          <Button variant="primary" size="sm" disabled={!target || add.isPending || add.isSuccess} onClick={() => add.mutate()} data-testid="bill-add">
-            {add.isSuccess ? (
-              <span className="inline-flex items-center gap-1">
-                <Check size={14} aria-hidden /> {t('takeoff_materials.added', { defaultValue: 'Added' })}
-              </span>
-            ) : (
-              t('takeoff_materials.add_to_bill', { defaultValue: 'Add to bill' })
-            )}
-          </Button>
+          {add.isSuccess ? (
+            <span role="status" className="inline-flex items-center gap-1.5 rounded-full border border-semantic-success/40 bg-semantic-success/10 px-3 py-1 text-sm font-medium text-semantic-success" data-testid="bill-added">
+              <Check size={14} aria-hidden /> {t('takeoff_materials.added', { defaultValue: 'Added' })}
+            </span>
+          ) : (
+            <Button variant="primary" size="sm" disabled={!target || add.isPending} onClick={() => add.mutate()} data-testid="bill-add">
+              {t('takeoff_materials.add_to_bill', { defaultValue: 'Add to bill' })}
+            </Button>
+          )}
         </>
       )}
       {err && (
@@ -239,12 +263,22 @@ function BillBar({ payload, projectId, measured }: { payload: AssemblyPayload; p
   );
 }
 
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Stat({ label, value, unit, hint, info }: { label: string; value: string; unit?: string; hint?: string; info?: string }) {
   return (
-    <div className="rounded-lg border border-border px-3 py-2">
-      <div className="text-2xs uppercase tracking-wide text-content-tertiary">{label}</div>
-      <div className="text-xl font-semibold tabular-nums text-content-primary">{value}</div>
-      {hint && <div className="text-2xs text-content-tertiary">{hint}</div>}
+    <div className="flex min-h-[5.25rem] flex-col rounded-lg border border-border px-3 py-2">
+      <div className="flex items-center gap-1 text-2xs uppercase tracking-wide text-content-tertiary">
+        {label}
+        {info && (
+          <span title={info} aria-label={info} tabIndex={0} role="img" className="inline-flex cursor-help rounded text-content-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue" data-testid="stat-info">
+            <Info size={12} aria-hidden />
+          </span>
+        )}
+      </div>
+      <div className="mt-0.5 flex items-baseline gap-1 tabular-nums">
+        <span className="text-xl font-semibold text-content-primary">{value}</span>
+        {unit && <span className="text-sm text-content-tertiary">{unit}</span>}
+      </div>
+      <div className="mt-auto text-2xs text-content-tertiary">{hint ?? '\u00a0'}</div>
     </div>
   );
 }
@@ -295,46 +329,84 @@ function OrderResultView({ result }: { result: OrderResult }) {
   );
 }
 
-function RollResult({ plan }: { plan: WithAssembly<RollPlan> }) {
-  const { t } = useTranslation();
+/** Waste of the material that is cut: strip area laid out minus the net area, over the net area. The rest of each roll is shown apart. */
+export const cutWastePct = (p: RollPlan, rollWidth: number) => (p.net_area > 0 ? Math.max(0, ((p.cut_length_total * rollWidth - p.net_area) / p.net_area) * 100) : 0);
+
+const nf = (n: number, d = 1, lang?: string) => new Intl.NumberFormat(lang, { minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
+
+function RollResult({ plan, unit, rollLength, rollWidth, alt, onRotate }: { plan: WithAssembly<RollPlan>; unit: string; rollLength: number; rollWidth: number; alt: RollPlan | null; onRotate: () => void }) {
+  const { t, i18n } = useTranslation();
+  const f = (n: number, d = 1) => nf(n, d, i18n.language);
+  const groups = new Map<number, RollPlan['cut_list']>();
+  for (const c of plan.cut_list) groups.set(c.roll, [...(groups.get(c.roll) ?? []), c]);
+  const waste = cutWastePct(plan, rollWidth);
+  const altWaste = alt ? cutWastePct(alt, rollWidth) : 0;
+  const delta = alt ? altWaste - waste : null;
   return (
     <>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="roll-stats">
-        <Stat label={t('takeoff_materials.rolls_to_order', { defaultValue: 'Rolls to order' })} value={String(plan.rolls)} />
-        <Stat label={t('takeoff_materials.strips', { defaultValue: 'Strips' })} value={String(plan.strip_count)} hint={`${plan.direction_deg.toFixed(0)}°`} />
-        <Stat label={t('takeoff_materials.seams', { defaultValue: 'Seam length' })} value={`${plan.seam_length.toFixed(1)} m`} />
-        <Stat label={t('takeoff_materials.waste', { defaultValue: 'Waste' })} value={`${plan.waste_pct.toFixed(1)} %`} />
+        <Stat label={t('takeoff_materials.rolls_to_order', { defaultValue: 'Rolls to order' })} value={String(plan.rolls)} hint={t('takeoff_materials.rolls_of', { defaultValue: 'of {{len}} {{unit}} each', len: f(rollLength, 0), unit })} />
+        <Stat label={t('takeoff_materials.strips', { defaultValue: 'Strips' })} value={String(plan.strip_count)} hint={t('takeoff_materials.strips_hint', { defaultValue: '{{w}} {{unit}} wide, along {{deg}}°', w: f(rollWidth, 2), unit, deg: f(plan.direction_deg, 0) })} />
+        <Stat label={t('takeoff_materials.seams', { defaultValue: 'Seam length' })} value={f(plan.seam_length)} unit={unit} hint={t('takeoff_materials.seam_count', { defaultValue: '{{n}} seams', n: plan.seams.length })} />
+        <Stat
+          label={t('takeoff_materials.waste', { defaultValue: 'Waste' })}
+          value={f(waste)}
+          unit="%"
+          hint={t('takeoff_materials.waste_hint', { defaultValue: '{{a}} {{unit}} of roll left over', a: f(plan.offcuts.reduce((a, b) => a + b, 0), 1), unit })}
+          info={t('takeoff_materials.waste_formula', { defaultValue: 'Waste = (cut strip area − net area) ÷ net area. The unused rest of each roll is not counted.' })}
+        />
       </div>
       {plan.sliver_strips > 0 && (
-        <p className="text-sm text-semantic-warning" role="status">
-          {t('takeoff_materials.slivers', { defaultValue: 'A narrow strip remains at one edge; consider changing the roll direction.' })}
-        </p>
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-semantic-warning/40 bg-semantic-warning/10 p-3" role="status" data-testid="sliver-callout">
+          <AlertTriangle size={18} className="shrink-0 text-semantic-warning" aria-hidden />
+          <div className="min-w-[14rem] flex-1 text-sm text-content-primary">
+            <p className="font-medium">{t('takeoff_materials.sliver_title', { defaultValue: 'A narrow strip remains at one edge' })}</p>
+            <p className="text-content-secondary" data-testid="sliver-delta">
+              {alt && delta != null
+                ? t('takeoff_materials.sliver_delta', { defaultValue: 'Rotating the rolls by 90° changes waste from {{from}} % to {{to}} % ({{delta}} points).', from: f(waste), to: f(altWaste), delta: `${delta > 0 ? '+' : '−'}${f(Math.abs(delta))}` })
+                : t('takeoff_materials.sliver_checking', { defaultValue: 'Checking the other direction.' })}
+            </p>
+          </div>
+          <Button variant="secondary" size="sm" onClick={onRotate} disabled={!alt} icon={<RotateCw size={14} aria-hidden />} data-testid="rotate-90">
+            {t('takeoff_materials.rotate', { defaultValue: 'Rotate 90°' })}
+          </Button>
+        </div>
       )}
-      <LayoutPreview kind="rolls" plan={plan} label={plan.trace} />
-      <Legend items={[['bg-oe-blue/30', t('takeoff_materials.legend_strip', { defaultValue: 'Roll strip' })], ['bg-semantic-error', t('takeoff_materials.legend_seam', { defaultValue: 'Seam' })]]} />
+      <LayoutPreview kind="rolls" plan={plan} label={plan.trace} unit={unit} />
+      <Legend items={[['bg-oe-blue/25', t('takeoff_materials.legend_strip', { defaultValue: 'Roll strip' })], ['bg-content-secondary !h-px !w-3', t('takeoff_materials.legend_seam', { defaultValue: 'Seam' })]]} />
       <div className="overflow-x-auto rounded-lg border border-border">
         <table className="w-full text-sm tabular-nums" data-testid="cut-list">
           <thead className="bg-surface-secondary/50 text-left text-2xs uppercase tracking-wide text-content-tertiary">
             <tr>
-              <th className="px-3 py-2">{t('takeoff_materials.roll', { defaultValue: 'Roll' })}</th>
-              <th>{t('takeoff_materials.strip', { defaultValue: 'Strip' })}</th>
+              <th className="px-3 py-2">{t('takeoff_materials.strip', { defaultValue: 'Strip' })}</th>
               <th className="text-right">{t('takeoff_materials.from', { defaultValue: 'From' })}</th>
-              <th className="px-3 text-right">{t('takeoff_materials.cut', { defaultValue: 'Cut' })}</th>
+              <th className="text-right">{t('takeoff_materials.cut', { defaultValue: 'Cut' })}</th>
+              <th className="px-3" />
             </tr>
           </thead>
-          <tbody>
-            {plan.cut_list.map((c, i) => (
-              <tr key={i} className="border-t border-border/60">
-                <td className="px-3 py-1.5">{c.roll}</td>
-                <td>
-                  {c.strip}
-                  {c.part > 1 ? `.${c.part}` : ''}
-                </td>
-                <td className="text-right">{c.start.toFixed(2)} m</td>
-                <td className="px-3 text-right">{c.length.toFixed(2)} m</td>
+          {[...groups.entries()].map(([roll, rows]) => (
+            <tbody key={roll} data-testid={`cut-roll-${roll}`}>
+              <tr className="bg-surface-secondary/30 text-xs font-medium text-content-secondary">
+                <th colSpan={4} className="px-3 py-1.5 text-left">
+                  {t('takeoff_materials.roll_n', { defaultValue: 'Roll {{n}}', n: roll })}
+                  <span className="ml-2 font-normal text-content-tertiary">
+                    {t('takeoff_materials.roll_left', { defaultValue: '{{len}} {{unit}} left on the roll', len: f(Math.max(0, rollLength - rows.reduce((a, c) => a + c.length, 0)), 2), unit })}
+                  </span>
+                </th>
               </tr>
-            ))}
-          </tbody>
+              {rows.map((c, i) => (
+                <tr key={i} className="border-t border-border/60" data-testid="cut-row">
+                  <td className="px-3 py-1.5">
+                    {c.strip}
+                    {c.part > 1 ? `.${c.part}` : ''}
+                  </td>
+                  <td className="text-right">{f(c.start, 2)} {unit}</td>
+                  <td className="text-right">{f(c.length, 2)} {unit}</td>
+                  <td className="px-3 text-right text-2xs text-content-tertiary">{c.start > 0 ? t('takeoff_materials.from_leftover', { defaultValue: 'from leftover' }) : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
         </table>
       </div>
     </>
