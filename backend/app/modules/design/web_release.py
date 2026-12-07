@@ -116,6 +116,15 @@ def parse_feed(doc: Any, max_bytes: int) -> Feed:
     )
 
 
+def is_newer(offered: str, installed: str) -> bool:
+    """``1.7.0-web.1`` > ``1.6.2-web.1``; a feed that lags behind the installed bundle is no update."""
+
+    def key(v: str) -> tuple[int, ...]:
+        return tuple(int(n) for n in re.findall(r"\d+", v))
+
+    return key(offered) > key(installed)
+
+
 def bridge_ok(majors: tuple[int, ...] | list[int]) -> bool:
     return any(m in HOST_BRIDGE for m in majors)
 
