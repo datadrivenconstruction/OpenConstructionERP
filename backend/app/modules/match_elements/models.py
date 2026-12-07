@@ -28,6 +28,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -47,6 +48,14 @@ class MatchSession(Base):
         Index("ix_match_session_project", "project_id"),
         Index("ix_match_session_project_active", "project_id", "is_archived"),
         Index("ix_match_session_bim_model", "bim_model_id"),
+        # One design session per project: it follows the revision chain.
+        Index(
+            "uq_match_session_design_project",
+            "project_id",
+            unique=True,
+            postgresql_where=text("source = 'design'"),
+            sqlite_where=text("source = 'design'"),
+        ),
     )
 
     project_id: Mapped[uuid.UUID] = mapped_column(

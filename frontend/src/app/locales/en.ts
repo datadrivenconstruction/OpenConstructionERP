@@ -57599,6 +57599,8 @@ const resource = {
     "boq.section_add_from_model": "Add elements from the 3D model",
     "boq.provenance_design_short": "Design",
     "boq.provenance_design": "Created from the design model: {{count}} elements.",
+    "boq.filter_design": "From Design ({{count}})",
+    "boq.show_in_design_model": "Show in design model ({{count}})",
     "guide.cost_control.title": "Cost control",
     "guide.cost_control.intro": "Cost control answers one question: what will the project cost in the end, and why. It reads the budget, the estimate, contracts, changes, measured work and invoices that already live in their own modules, so nothing is typed in twice.",
     "guide.cost_control.methods.title": "Four ways to read the forecast",

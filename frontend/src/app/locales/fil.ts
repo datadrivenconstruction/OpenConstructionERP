@@ -63351,6 +63351,8 @@ const resource = {
     "boq.section_add_from_model": "Magdagdag ng mga elemento mula sa 3D na modelo",
     "boq.provenance_design_short": "Disenyo",
     "boq.provenance_design": "Ginawa mula sa disenyong modelo: {{count}} elemento.",
+    "boq.filter_design": "Mula sa Design ({{count}})",
+    "boq.show_in_design_model": "Ipakita sa modelo ({{count}})",
     "guide.cost_control.title": "Cost control",
     "guide.cost_control.intro": "Isang tanong ang sinasagot ng cost control: magkano ang aabutin ng proyekto sa huli, at bakit. Binabasa nito ang budget, estimate, mga kontrata, mga pagbabago, nasukat na trabaho at mga invoice na nasa sarili nilang module na, kaya walang tina-type nang dalawang beses.",
     "guide.cost_control.methods.title": "Apat na paraan ng pagbasa sa forecast",

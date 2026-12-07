@@ -40,7 +40,8 @@ import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.i18n import get_locale
@@ -255,6 +256,11 @@ async def create_session(
         )
     except NotImplementedError as exc:
         raise HTTPException(status_code=501, detail=str(exc)) from exc
+    except IntegrityError as exc:
+        if spec.source != "design":
+            raise
+        # One design session per project (unique index): estimate the revision instead.
+        raise HTTPException(status_code=409, detail="design_session_exists") from exc
 
 
 @router.post(
@@ -946,7 +952,90 @@ async def auto_estimate_progress(
     current_user_id: CurrentUserId,
 ) -> dict[str, object]:
     await _assert_session_access(session, session_id, current_user_id)
-    return await get_service().get_auto_estimate_progress(session_id)
+    progress = await get_service().get_auto_estimate_progress(session_id)
+    if progress["status"] == "idle":
+        # A queued run in another worker process: report the job row instead.
+        from app.core.job_run import JobRun
+        from app.modules.match_elements import design_estimate as design_estimate_mod
+
+        sess = await session.get(MatchSession, session_id)
+        job_id = (sess.metadata_ or {}).get("auto_estimate_job_id") if sess else None
+        if job_id == design_estimate_mod.PENDING:
+            # A placeholder past its TTL is a crashed submit, not a run.
+            if await design_estimate_mod.running_job_id(session, sess):
+                progress.update(status="running", stage="pending", job_id=None)
+            return progress
+        try:
+            job = await session.get(JobRun, uuid.UUID(str(job_id))) if job_id else None
+        except ValueError:
+            job = None
+        if job is not None:
+            status = {
+                "pending": "running",
+                "started": "running",
+                "retry": "running",
+                "running": "running",
+                "success": "done",
+            }.get(job.status, "error")
+            progress.update(status=status, stage=job.status, job_id=job_id)
+    return progress
+
+
+@router.post(
+    "/design/revisions/{revision_id}/estimate",
+    response_model=schemas.DesignEstimateResponse,
+    dependencies=[Depends(RequirePermission("match_elements.update"))],
+)
+async def estimate_design_revision(
+    revision_id: uuid.UUID,
+    spec: schemas.DesignEstimateRequest,
+    session: SessionDep,
+    current_user_id: CurrentUserId,
+) -> schemas.DesignEstimateResponse:
+    """Estimate a design revision: groups by type and layer, match, confirm, apply.
+
+    The project's design session follows the revision chain: positions keep their
+    identity per type_key + layer, quantities move, overrides and re-matches stay.
+    Large revisions run as a background job; poll ``/auto-estimate/progress``.
+    """
+    from app.modules.match_elements import design_estimate
+
+    await verify_project_access(spec.project_id, current_user_id, session)
+    user = _u(current_user_id)
+    sess, stats = await design_estimate.prepare(session, spec.project_id, revision_id, user)
+    groups = (
+        await session.execute(select(func.count(MatchGroup.id)).where(MatchGroup.session_id == sess.id))
+    ).scalar_one()
+    background = spec.background if spec.background is not None else groups > design_estimate.BACKGROUND_GROUPS
+    request = {"threshold": spec.threshold, "target_boq_id": str(spec.target_boq_id) if spec.target_boq_id else None}
+    out = schemas.DesignEstimateResponse(
+        session_id=sess.id, revision_id=revision_id, groups_total=groups, background=background, sync=stats
+    )
+    if background:
+        # Mark the run under the project lock before commit: a second request gets 409.
+        design_estimate.mark_pending(sess)
+        # The job opens its own DB session: commit the prepared groups first.
+        await session.commit()
+        try:
+            out.job_id = await design_estimate.submit(sess, revision_id, user, request)
+        except Exception:
+            sess = await session.get(MatchSession, out.session_id)
+            design_estimate.clear_job_id(sess, design_estimate.PENDING)
+            await session.commit()
+            raise
+        sess = await session.get(MatchSession, out.session_id)
+        await session.refresh(sess)
+        if (sess.metadata_ or {}).get("auto_estimate_job_id") == design_estimate.PENDING:
+            # Not yet cleared by a job that already finished.
+            sess.metadata_ = {**(sess.metadata_ or {}), "auto_estimate_job_id": out.job_id}
+            sess.metadata_.pop("auto_estimate_pending_at", None)
+        await session.commit()
+        return out
+    design_estimate.clear_job_id(sess)
+    out.result = await get_service().auto_estimate(
+        session, sess.id, schemas.AutoEstimateRequest(threshold=spec.threshold, target_boq_id=spec.target_boq_id), user
+    )
+    return out
 
 
 @router.post(

@@ -42,6 +42,8 @@ FIXED_PATHS = {
     "brief": "brief.json",
     "issues": "issues.bcfzip",
     "ifc": "model.ifc",
+    "groups": "groups.json",
+    "scope": "scope.json",
 }
 SHEET_PATH = re.compile(r"^sheets/[A-Za-z0-9._-]+\.pdf$")
 _CHUNK = 1024 * 1024

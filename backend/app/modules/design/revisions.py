@@ -50,6 +50,12 @@ def element_properties(row: dict[str, Any]) -> dict[str, Any]:
     for col in ("ifc_class", "type_key", "space", "material", "phase"):
         if row.get(col) is not None:
             out[col] = row[col]
+    for col in ("layers", "classification"):
+        if row.get(col):
+            try:
+                out[col] = json.loads(row[col])
+            except ValueError:
+                pass
     for k, v in _props(row).items():
         out.setdefault(str(k), v)
     return out

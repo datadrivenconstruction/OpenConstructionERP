@@ -64933,6 +64933,8 @@ const resource = {
     "boq.section_add_from_model": "Dodaj elementy z modelu 3D",
     "boq.provenance_design_short": "Projekt",
     "boq.provenance_design": "Utworzono z modelu projektu: {{count}} elementów.",
+    "boq.filter_design": "Z Design ({{count}})",
+    "boq.show_in_design_model": "Pokaż w modelu ({{count}})",
     "guide.cost_control.title": "Kontrola kosztów",
     "guide.cost_control.intro": "Kontrola kosztów odpowiada na jedno pytanie: ile projekt będzie kosztował na koniec i dlaczego. Czyta budżet, kosztorys, umowy, zmiany, roboty obmierzone i faktury, które już są w swoich modułach, więc nic nie jest wpisywane dwa razy.",
     "guide.cost_control.methods.title": "Cztery sposoby odczytu prognozy",

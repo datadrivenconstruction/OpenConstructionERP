@@ -64672,6 +64672,8 @@ const resource = {
     "boq.section_add_from_model": "Přidat prvky z 3D modelu",
     "boq.provenance_design_short": "Návrh",
     "boq.provenance_design": "Vytvořeno z modelu návrhu: {{count}} prvků.",
+    "boq.filter_design": "Z Design ({{count}})",
+    "boq.show_in_design_model": "Zobrazit v modelu ({{count}})",
     "guide.cost_control.title": "Řízení nákladů",
     "guide.cost_control.intro": "Řízení nákladů odpovídá na jednu otázku: kolik bude projekt nakonec stát a proč. Čte rozpočet, odhad, smlouvy, změny, naměřené práce a faktury, které už jsou ve svých modulech, takže se nic nezadává dvakrát.",
     "guide.cost_control.methods.title": "Čtyři způsoby, jak číst prognózu",

@@ -63663,6 +63663,8 @@ const resource = {
     "boq.section_add_from_model": "3D মডেল থেকে উপাদান যোগ করুন",
     "boq.provenance_design_short": "ডিজাইন",
     "boq.provenance_design": "ডিজাইন মডেল থেকে তৈরি: {{count}}টি উপাদান।",
+    "boq.filter_design": "Design থেকে ({{count}})",
+    "boq.show_in_design_model": "মডেলে দেখান ({{count}})",
     "guide.cost_control.title": "খরচ নিয়ন্ত্রণ",
     "guide.cost_control.intro": "খরচ নিয়ন্ত্রণ একটি প্রশ্নের উত্তর দেয়: শেষে প্রকল্পের খরচ কত হবে, এবং কেন। এটি বাজেট, প্রাক্কলন, চুক্তি, পরিবর্তন, মাপা কাজ ও চালান পড়ে, যা আগে থেকেই নিজ নিজ মডিউলে আছে, তাই কিছু দুবার লিখতে হয় না।",
     "guide.cost_control.methods.title": "পূর্বাভাস পড়ার চারটি উপায়",

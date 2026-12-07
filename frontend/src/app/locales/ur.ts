@@ -63359,6 +63359,8 @@ const resource = {
     "boq.section_add_from_model": "تھری ڈی ماڈل سے عناصر شامل کریں",
     "boq.provenance_design_short": "ڈیزائن",
     "boq.provenance_design": "ڈیزائن ماڈل سے بنایا گیا: {{count}} عناصر۔",
+    "boq.filter_design": "Design سے ({{count}})",
+    "boq.show_in_design_model": "ماڈل میں دکھائیں ({{count}})",
     "guide.cost_control.title": "لاگت کنٹرول",
     "guide.cost_control.intro": "لاگت کنٹرول ایک سوال کا جواب دیتا ہے: پروجیکٹ کی آخر میں لاگت کیا ہوگی، اور کیوں۔ یہ بجٹ، تخمینہ، کنٹریکٹس، تبدیلیاں، ناپا ہوا کام اور انوائسز پڑھتا ہے جو پہلے ہی اپنے ماڈیولز میں موجود ہیں، اس لیے کچھ دو بار نہیں لکھنا پڑتا۔",
     "guide.cost_control.methods.title": "پیش گوئی پڑھنے کے چار طریقے",

@@ -63354,6 +63354,8 @@ const resource = {
     "boq.section_add_from_model": "3D модельден элементтерді қосу",
     "boq.provenance_design_short": "Жобалау",
     "boq.provenance_design": "Жобалау моделінен жасалған: {{count}} элемент.",
+    "boq.filter_design": "Design-нан ({{count}})",
+    "boq.show_in_design_model": "Модельде көрсету ({{count}})",
     "guide.cost_control.title": "Шығындарды бақылау",
     "guide.cost_control.intro": "Шығындарды бақылау бір сұраққа жауап береді: жоба соңында қанша тұрады және неліктен. Ол өз модульдерінде бұрыннан тұрған бюджетті, сметаны, шарттарды, өзгерістерді, өлшенген жұмысты және шот-фактураларды оқиды, сондықтан ештеңе екі рет енгізілмейді.",
     "guide.cost_control.methods.title": "Болжамды оқудың төрт тәсілі",

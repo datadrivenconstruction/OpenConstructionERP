@@ -63353,6 +63353,8 @@ const resource = {
     "boq.section_add_from_model": "افزودن عناصر از مدل سه‌بعدی",
     "boq.provenance_design_short": "طراحی",
     "boq.provenance_design": "ایجادشده از مدل طراحی: {{count}} عنصر.",
+    "boq.filter_design": "از Design ({{count}})",
+    "boq.show_in_design_model": "نمایش در مدل ({{count}})",
     "guide.cost_control.title": "کنترل هزینه",
     "guide.cost_control.intro": "کنترل هزینه به یک پرسش پاسخ می‌دهد: پروژه در پایان چقدر هزینه خواهد داشت و چرا. بودجه، برآورد، قراردادها، تغییرات، کار اندازه‌گیری‌شده و صورتحساب‌هایی را می‌خواند که از پیش در ماژول‌های خودشان هستند، پس چیزی دوبار وارد نمی‌شود.",
     "guide.cost_control.methods.title": "چهار روش برای خواندن پیش‌بینی",

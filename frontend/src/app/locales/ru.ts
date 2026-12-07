@@ -66604,6 +66604,8 @@ const resource = {
     "boq.section_add_from_model": "Добавить элементы из 3D-модели",
     "boq.provenance_design_short": "Дизайн",
     "boq.provenance_design": "Создано из модели дизайна: {{count}} элементов.",
+    "boq.filter_design": "Из проекта Design ({{count}})",
+    "boq.show_in_design_model": "Показать в модели ({{count}})",
     "guide.cost_control.title": "Контроль затрат",
     "guide.cost_control.intro": "Контроль затрат отвечает на один вопрос: во сколько проект обойдётся в итоге и почему. Он берёт бюджет, смету, договоры, изменения, выполненные по обмерам работы и счета из тех модулей, где они уже есть, поэтому ничего не вводится дважды.",
     "guide.cost_control.methods.title": "Четыре способа читать прогноз",

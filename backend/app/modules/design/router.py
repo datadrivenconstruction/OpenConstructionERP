@@ -284,6 +284,7 @@ async def project_context(
     return {
         "schema": "ddc-context/1",
         "link_versions": list(LINK_VERSIONS),
+        "features": ["layers/1", "groups/1"],
         "project": {
             "id": str(project.id),
             "name": project.name,
