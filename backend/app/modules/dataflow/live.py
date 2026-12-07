@@ -15,18 +15,37 @@ import logging
 import time
 import uuid
 from collections import OrderedDict
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import Float, Integer, Numeric, cast, func, select, text
+from sqlalchemy import (
+    DateTime,
+    Float,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    cast,
+    func,
+    literal_column,
+    null,
+    select,
+    text,
+    union_all,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.data_paths import Count, DataPath, Entity, Latest, Stale, Sum, Where
+from app.core.db_types import MoneyType
 from app.modules.dataflow.graph import Graph, ModelInfo, Ref, resolve_ref
 
 logger = logging.getLogger(__name__)
 
 STATEMENT_TIMEOUT_MS = 500
+# One round trip answers this many aggregates; each keeps its own share of the timeout.
+BATCH_SIZE = 40
+BATCH_TIMEOUT_CAP_MS = 5000
 
 
 class TTLCache:
@@ -121,7 +140,10 @@ def _link_condition(ref: Ref) -> Any:
 def _measure_expr(cls: Any, measure: Any) -> Any:
     if isinstance(measure, Sum):
         col = getattr(cls, measure.field)
-        # A TypeDecorator (money types) reports its storage type through ``impl``.
+        # MoneyType declares a string impl but is NUMERIC in the database: casting it again fails there.
+        if isinstance(col.type, MoneyType):
+            return func.sum(col)
+        # Other TypeDecorators report their storage type through ``impl``.
         if isinstance(getattr(col.type, "impl", col.type), Numeric | Integer | Float) or isinstance(
             col.type, Numeric | Integer | Float
         ):
@@ -131,6 +153,11 @@ def _measure_expr(cls: Any, measure: Any) -> Any:
     if isinstance(measure, Latest):
         return func.max(getattr(cls, measure.field))
     return None
+
+
+def _id_equals(col: Any, value: uuid.UUID) -> Any:
+    """``col == value``, as text when the column stores ids as strings (PostgreSQL will not compare varchar to uuid)."""
+    return col == (str(value) if isinstance(getattr(col.type, "impl", col.type), String) else value)
 
 
 def build_statement(
@@ -146,30 +173,34 @@ def build_statement(
     cls = info.cls
     cols = [func.count()]
     extra = _measure_expr(cls, measure)
-    cols.append(extra if extra is not None else text("NULL"))
-    cols.append(func.max(cls.updated_at) if "updated_at" in info.attr_keys() else text("NULL"))
+    cols.append(extra if extra is not None else null())
+    cols.append(func.max(cls.updated_at) if "updated_at" in info.attr_keys() else null())
     stmt = select(*cols).select_from(cls)
     if scope == "global":
         pass
     elif project_id is None:
         return None
     elif info.has_project_id():
-        stmt = stmt.where(cls.project_id == project_id)
+        stmt = stmt.where(_id_equals(cls.project_id, project_id))
     else:
         chain = _project_scope(info, graph)
         if chain is None:
             return None
         for parent, condition in chain:
             stmt = stmt.join(parent, condition)
-        stmt = stmt.where(chain[-1][0].project_id == project_id)
+        stmt = stmt.where(_id_equals(chain[-1][0].project_id, project_id))
     if link is not None and link.model.cls is cls:
         stmt = stmt.where(_link_condition(link))
     return _apply_where(stmt, cls, where)
 
 
-async def _set_timeout(session: AsyncSession) -> None:
-    if session.bind is not None and session.bind.dialect.name == "postgresql":
-        await session.execute(text(f"SET LOCAL statement_timeout = {STATEMENT_TIMEOUT_MS}"))
+async def _set_timeout(session: AsyncSession, ms: int = STATEMENT_TIMEOUT_MS) -> None:
+    if _is_postgres(session):
+        await session.execute(text(f"SET LOCAL statement_timeout = {int(ms)}"))
+
+
+def _is_postgres(session: AsyncSession) -> bool:
+    return session.bind is not None and session.bind.dialect.name == "postgresql"
 
 
 def _num(value: Any) -> str | None:
@@ -189,8 +220,8 @@ def _iso(value: Any) -> str | None:
 async def _recover(session: AsyncSession) -> None:
     """Make the session usable again after a failed measure.
 
-    A statement-timeout cancel can leave the whole transaction aborted despite the savepoint; this
-    request only reads, so rolling back and re-applying the timeout loses nothing.
+    A failed or cancelled statement leaves the transaction aborted; this request only reads,
+    so rolling back and re-applying the timeout loses nothing.
     """
     try:
         await session.execute(text("SELECT 1"))
@@ -201,17 +232,103 @@ async def _recover(session: AsyncSession) -> None:
     await prepare(session)
 
 
+def _ok(count: Any, value: Any, latest: Any) -> dict[str, Any]:
+    return {"count": int(count or 0), "value": _num(value), "latest_at": _iso(latest), "state": "ok"}
+
+
 async def run_measure(session: AsyncSession, stmt: Any) -> dict[str, Any]:
-    """Execute one aggregate inside a savepoint; failure or timeout reads as ``unknown``."""
+    """Execute one aggregate; failure or timeout reads as ``unknown``.
+
+    No savepoint per statement: it tripled the round trips of a map on a fresh install,
+    and a failure is repaired by ``_recover`` instead.
+    """
     try:
-        async with session.begin_nested():
-            row = (await session.execute(stmt)).one()
+        row = (await session.execute(stmt)).one()
     except Exception as exc:
         logger.info("dataflow: path measure unavailable: %s: %s", type(exc).__name__, str(exc).splitlines()[:1])
         await _recover(session)
         return {"state": "unknown"}
-    count, value, latest = row[0], row[1], row[2]
-    return {"count": int(count or 0), "value": _num(value), "latest_at": _iso(latest), "state": "ok"}
+    return _ok(row[0], row[1], row[2])
+
+
+@dataclass(frozen=True)
+class Plan:
+    """One measure ready to run: a statement, or an answer already known without a query."""
+
+    stmt: Any | None
+    answer: dict[str, Any] | None = None
+    value_is_time: bool = False
+    latest_is_time: bool = False
+
+
+def _is_time(col: Any) -> bool:
+    return isinstance(getattr(col.type, "impl", col.type), DateTime)
+
+
+def _plan(stmt: Any | None, cls: Any, measure: Any, project_id: uuid.UUID | None) -> Plan:
+    if stmt is None:
+        return Plan(None, {"state": "ok" if project_id is None else "unknown"})
+    value_is_time = isinstance(measure, Latest) and _is_time(getattr(cls, measure.field))
+    latest_is_time = "updated_at" in cls.__mapper__.column_attrs and _is_time(cls.updated_at)
+    return Plan(stmt, None, value_is_time, latest_is_time)
+
+
+def _from_text(raw: str | None, is_time: bool) -> Any:
+    """Undo the CAST(.. AS TEXT) a batched aggregate goes through."""
+    if raw is None or not is_time:
+        return raw
+    parsed = datetime.fromisoformat(raw)
+    return parsed.astimezone(UTC) if parsed.tzinfo else parsed
+
+
+def _tagged(stmt: Any, tag: int) -> Any:
+    count, value, latest = stmt.selected_columns
+    return stmt.with_only_columns(
+        literal_column(str(tag), Integer).label("k"),
+        count.label("c"),
+        cast(value, Text).label("v"),
+        cast(latest, Text).label("l"),
+    )
+
+
+async def measure_batch(session: AsyncSession, plans: list[Plan]) -> list[dict[str, Any]]:
+    """Answer many plans in one round trip per ``BATCH_SIZE`` (PostgreSQL), one by one elsewhere.
+
+    A statement that fails takes its whole batch down, so a failed batch is halved and re-run until the
+    failing measure stands alone: it reads ``unknown`` exactly as it always did, the rest stay exact.
+    """
+    out: list[dict[str, Any]] = [p.answer or {"state": "unknown"} for p in plans]
+    pending = [(i, p) for i, p in enumerate(plans) if p.stmt is not None]
+    if len(pending) > 1 and _is_postgres(session):
+        for start in range(0, len(pending), BATCH_SIZE):
+            await _run_chunk(session, pending[start : start + BATCH_SIZE], out)
+        return out
+    if pending:
+        await prepare(session)
+    for i, p in pending:
+        out[i] = await run_measure(session, p.stmt)
+    return out
+
+
+async def _run_chunk(session: AsyncSession, chunk: list[tuple[int, Plan]], out: list[dict[str, Any]]) -> None:
+    if len(chunk) == 1:
+        await prepare(session)
+        out[chunk[0][0]] = await run_measure(session, chunk[0][1].stmt)
+        return
+    union = union_all(*(_tagged(p.stmt, n) for n, (_i, p) in enumerate(chunk)))
+    try:
+        await _set_timeout(session, min(STATEMENT_TIMEOUT_MS * len(chunk), BATCH_TIMEOUT_CAP_MS))
+        rows = (await session.execute(union)).all()
+    except Exception as exc:
+        logger.info("dataflow: batch measure unavailable: %s: %s", type(exc).__name__, str(exc).splitlines()[:1])
+        await _recover(session)
+        half = len(chunk) // 2
+        await _run_chunk(session, chunk[:half], out)
+        await _run_chunk(session, chunk[half:], out)
+        return
+    for tag, count, value, latest in rows:
+        i, plan = chunk[tag]
+        out[i] = _ok(count, _from_text(value, plan.value_is_time), _from_text(latest, plan.latest_is_time))
 
 
 def _parse_stamp(raw: Any) -> datetime | None:
@@ -268,32 +385,36 @@ def entity_id(entity: Entity) -> str:
     return f"entity:{entity.model}"
 
 
-async def measure_path(
-    session: AsyncSession, graph: Graph, module: str, path: DataPath, project_id: uuid.UUID | None
-) -> dict[str, Any]:
-    """Live numbers for one declared path (no permission or install check here)."""
+def plan_path(graph: Graph, module: str, path: DataPath, project_id: uuid.UUID | None) -> Plan:
+    """Plan the live numbers of one declared path (no permission or install check here)."""
     info_ref = resolve_ref(f"{path.entity}.id", (path.module, module), graph.models)
     if isinstance(info_ref, str):
-        return {"state": "broken", "reason": "model_missing"}
+        return Plan(None, {"state": "broken", "reason": "model_missing"})
     link = resolve_ref(path.via, (path.module, module), graph.models)
     link_ref = None if isinstance(link, str) else link
     stmt = build_statement(graph, info_ref.model, project_id, path.measure, path.where, link_ref, path.scope)
-    if stmt is None:
-        return {"state": "ok" if project_id is None else "unknown"}
-    return await run_measure(session, stmt)
+    return _plan(stmt, info_ref.model.cls, path.measure, project_id)
+
+
+def plan_entity(graph: Graph, module: str, entity: Entity, project_id: uuid.UUID | None) -> Plan:
+    """Plan the live numbers of one centre-card entity."""
+    ref = resolve_ref(f"{entity.model}.id", (module,), graph.models)
+    if isinstance(ref, str):
+        return Plan(None, {"state": "broken", "reason": "model_missing"})
+    stmt = build_statement(graph, ref.model, project_id, entity.measure, entity.where, scope=entity.scope)
+    return _plan(stmt, ref.model.cls, entity.measure, project_id)
+
+
+async def measure_path(
+    session: AsyncSession, graph: Graph, module: str, path: DataPath, project_id: uuid.UUID | None
+) -> dict[str, Any]:
+    return (await measure_batch(session, [plan_path(graph, module, path, project_id)]))[0]
 
 
 async def measure_entity(
     session: AsyncSession, graph: Graph, module: str, entity: Entity, project_id: uuid.UUID | None
 ) -> dict[str, Any]:
-    """Live numbers for one centre-card entity."""
-    ref = resolve_ref(f"{entity.model}.id", (module,), graph.models)
-    if isinstance(ref, str):
-        return {"state": "broken", "reason": "model_missing"}
-    stmt = build_statement(graph, ref.model, project_id, entity.measure, entity.where, scope=entity.scope)
-    if stmt is None:
-        return {"state": "ok" if project_id is None else "unknown"}
-    return await run_measure(session, stmt)
+    return (await measure_batch(session, [plan_entity(graph, module, entity, project_id)]))[0]
 
 
 async def prepare(session: AsyncSession) -> None:
