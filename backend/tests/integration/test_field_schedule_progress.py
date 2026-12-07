@@ -249,7 +249,7 @@ async def test_field_progress_records_actuals_on_progress_entry(app_and_client) 
 
     This is the table EVM / 4D dashboards and the S-curve actual series read, so
     without the entry a phone-captured actual_start / actual_finish never reached
-    earned-value reporting (the activity row has no actual-date columns).
+    earned-value reporting (the activity carries the rolled-up dates too).
     """
     _app, client, SessionFactory = app_and_client
     project_id = await _seed_project(SessionFactory)
@@ -282,6 +282,62 @@ async def test_field_progress_records_actuals_on_progress_entry(app_and_client) 
     r2 = await client.post("/v1/field-diary/capture/schedule-progress/", json=payload, headers=headers)
     assert r2.status_code == 201, r2.text
     assert len(await _progress_entries(SessionFactory, activity_id)) == 1
+
+
+async def test_field_progress_rolls_actual_dates_onto_the_activity(app_and_client) -> None:
+    """The activity (and so the Gantt) shows the dates: earliest start and latest finish win, empty is filled."""
+    from app.modules.schedule.models import Activity
+
+    _app, client, SessionFactory = app_and_client
+    project_id = await _seed_project(SessionFactory)
+    activity_id = await _seed_activity(SessionFactory, project_id)
+    headers = await _session_for(client, SessionFactory, project_id, "+491700000106")
+
+    async def post(pct: int, **dates: str) -> None:
+        payload = {
+            "client_op_id": str(uuid.uuid4()),
+            "captured_at": (datetime.now(UTC) - timedelta(hours=2)).isoformat(),
+            "activity_id": str(activity_id),
+            "percent_complete": pct,
+            **dates,
+        }
+        r = await client.post("/v1/field-diary/capture/schedule-progress/", json=payload, headers=headers)
+        assert r.status_code == 201, r.text
+
+    async def dates() -> tuple[str | None, str | None]:
+        async with SessionFactory() as s:
+            a = await s.get(Activity, activity_id)
+            return a.actual_start, a.actual_end
+
+    await post(30, actual_start="2026-06-03")
+    assert await dates() == ("2026-06-03", None)
+    await post(50, actual_start="2026-06-05")  # a later start does not move it forward
+    assert await dates() == ("2026-06-03", None)
+    await post(60, actual_start="2026-06-01")  # an earlier one does
+    assert await dates() == ("2026-06-01", None)
+    await post(100, actual_finish="2026-06-20")
+    await post(100, actual_finish="2026-06-10")  # a later finish wins, an earlier one does not
+    assert await dates() == ("2026-06-01", "2026-06-20")
+
+
+async def test_progress_service_record_rolls_actual_dates_onto_the_activity(app_and_client) -> None:
+    """The report-form path (#626) records through the service; the activity gets the dates as well."""
+    from app.modules.schedule.models import Activity
+    from app.modules.schedule.service_4d import ScheduleProgressService
+
+    _app, _client, SessionFactory = app_and_client
+    project_id = await _seed_project(SessionFactory)
+    activity_id = await _seed_activity(SessionFactory, project_id)
+    async with SessionFactory() as s:
+        svc = ScheduleProgressService(s)
+        await svc.record(task_id=activity_id, progress_percent=40, actual_start_date="2026-06-03")
+        await svc.record(
+            task_id=activity_id, progress_percent=100, actual_start_date="2026-06-09", actual_finish_date="2026-06-12"
+        )
+        await s.commit()
+    async with SessionFactory() as s:
+        a = await s.get(Activity, activity_id)
+        assert (a.actual_start, a.actual_end) == ("2026-06-03", "2026-06-12")
 
 
 @pytest.mark.tenant_isolation

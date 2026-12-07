@@ -285,7 +285,11 @@ def _error_from_status(exc: httpx.HTTPStatusError, provider: str, model: str, se
     detail = mask_secret(_http_error_detail(exc.response), secret)[:300]
     low = detail.lower()
     if code in (401, 403):
-        return ChatError("auth", f"{provider} refused the key saved in the ERP AI settings: {detail}")
+        from app.core.i18n import t
+
+        # The provider's own wording stays in the server log; the person reads the ERP's localized text.
+        logger.info("design ai chat: %s refused the saved key (HTTP %s): %s", provider, code, detail)
+        return ChatError("auth", t("ai.advisor.key_invalid"))
     if code == 429:
         try:
             retry = int(float(exc.response.headers.get("retry-after", "")))
