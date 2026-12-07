@@ -412,7 +412,10 @@ export function ProjectsPage() {
 
     // Company filter: a project naming no company belongs to the default one.
     if (companiesUi.multiCompany && companyFilter !== 'all') {
-      list = list.filter((p) => effectiveEntityId(p, companiesUi.defaultEntityId) === companyFilter);
+      list =
+        companyFilter === 'contacts'
+          ? list.filter((p) => !!p.company_contact_id)
+          : list.filter((p) => effectiveEntityId(p, companiesUi.defaultEntityId) === companyFilter);
     }
     list = applyProjectFacets(list, facetFilters);
 

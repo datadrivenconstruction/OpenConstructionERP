@@ -35,6 +35,8 @@ export interface Project {
   /** The company the project belongs to; null means the default company. */
   legal_entity_id?: string | null;
   legal_entity_branch_id?: string | null;
+  /** A contact-list company named as the project's company instead of an own one. */
+  company_contact_id?: string | null;
   name: string;
   description: string;
   region: string;

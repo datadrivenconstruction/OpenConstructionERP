@@ -911,7 +911,7 @@ export function ProjectSettingsPage() {
         initialStep={location.hash === '#site-location' ? 5 : undefined}
       />
 
-      {/* Company and site; renders only once the group has two companies. */}
+      {/* Company (own or from contacts) and, with two own companies, the site. */}
       <ProjectCompanyCard projectId={project.id} canEdit />
       <CDEOrganisationsCard projectId={project.id} />
 
