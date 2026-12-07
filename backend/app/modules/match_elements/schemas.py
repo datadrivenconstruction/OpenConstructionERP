@@ -35,7 +35,7 @@ def _serialise_money(v: Decimal | None) -> str | None:
     return format(v, "f")
 
 
-SourceName = Literal["bim", "dwg", "boq", "text", "pdf", "photo", "image"]
+SourceName = Literal["bim", "dwg", "boq", "text", "pdf", "photo", "image", "design"]
 
 # Per MAPPING_PROCESS.md v3 §4.2 the 12 OmniClass-aligned construction
 # stages. These pin the SearchPlan ``construction_stage`` hard filter
@@ -79,6 +79,8 @@ class SessionCreate(BaseModel):
     project_id: uuid.UUID
     bim_model_id: uuid.UUID | None = None
     source: SourceName = "bim"
+    # Design source: the revision whose package (groups.json / elements.parquet) is read.
+    design_revision_id: uuid.UUID | None = None
     name: str | None = None
     group_by: list[str] = Field(default_factory=list)
     filters: dict[str, list[Any]] = Field(default_factory=dict)
@@ -388,6 +390,24 @@ class AutoEstimateRequest(BaseModel):
     method: Literal["vector", "lexical"] = "vector"
     target_boq_id: uuid.UUID | None = None
     top_k: int = Field(default=10, ge=1, le=50)
+
+
+class DesignEstimateRequest(BaseModel):
+    project_id: uuid.UUID
+    threshold: float | None = Field(default=None, ge=0.0, le=1.0)
+    target_boq_id: uuid.UUID | None = None
+    # None = decide by size (background above the group threshold).
+    background: bool | None = None
+
+
+class DesignEstimateResponse(BaseModel):
+    session_id: uuid.UUID
+    revision_id: uuid.UUID
+    groups_total: int
+    background: bool
+    job_id: str | None = None
+    sync: dict[str, int] | None = None
+    result: AutoEstimateResponse | None = None
 
 
 class AutoEstimateResponse(BaseModel):
@@ -785,3 +805,6 @@ class MatchReadiness(BaseModel):
     # admin, the rule the match-settings PATCH enforces). The card offers
     # the catalogue switch only then.
     can_change_catalogue: bool = False
+
+
+DesignEstimateResponse.model_rebuild()

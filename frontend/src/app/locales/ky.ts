@@ -63506,6 +63506,8 @@ const resource = {
     "boq.section_add_from_model": "3D моделден элементтерди кошуу",
     "boq.provenance_design_short": "Долбоорлоо",
     "boq.provenance_design": "Долбоорлоо моделинен түзүлгөн: {{count}} элемент.",
+    "boq.filter_design": "Design-дан ({{count}})",
+    "boq.show_in_design_model": "Моделде көрсөтүү ({{count}})",
     "guide.cost_control.title": "Чыгымдарды көзөмөлдөө",
     "guide.cost_control.intro": "Чыгымдарды көзөмөлдөө бир суроого жооп берет: долбоор акырында канча турат жана эмне үчүн. Ал өз модулдарында мурунтан турган бюджетти, сметаны, келишимдерди, өзгөртүүлөрдү, өлчөнгөн ишти жана эсеп-фактураларды окуйт, ошондуктан эч нерсе эки жолу киргизилбейт.",
     "guide.cost_control.methods.title": "Божомолду окуунун төрт жолу",

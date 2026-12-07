@@ -555,6 +555,7 @@ async def test_live_responses_validate_against_the_contract(client):
     assert _valid("lock.schema.json", lock) == []
     ctx = (await client.get(f"{BASE}/projects/{pid}/context", headers=tok)).json()
     assert _valid("context.schema.json", ctx) == []
+    assert ctx["features"] == ["layers/1", "groups/1"]
     data, _ = package(pid, example_rows())
     rev = await _upload(client, pid, tok, data)
     assert _valid("revision-view.schema.json", rev.json()) == []
