@@ -67,6 +67,7 @@ import { getNumberLocale } from '@/stores/usePreferencesStore';
 import { quantityFractionDigits } from './quantityFormat';
 import { bimLinkState, bimLinkTooltip, readBimLinkRecord } from './bimLinkProvenance';
 import { RestoreModelQuantityButton } from './RestoreModelQuantityButton';
+import { PositionBimUnlinkButton, KEEP_POPOVER_ATTR } from './PositionBimUnlinkButton';
 import { localizedUnitCode } from '@/shared/lib/unitLabels';
 import type { DisplayQuantityApi } from '@/shared/hooks/useDisplayQuantity';
 import { useFxRatesStore, getFxRate } from '@/stores/useFxRatesStore';
@@ -2122,6 +2123,8 @@ const BimLinkPopover = forwardRef<
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
+      const target = e.target as Element | null;
+      if (target?.closest?.(`[${KEEP_POPOVER_ATTR}]`)) return;
       if (innerRef.current && !innerRef.current.contains(e.target as Node)) {
         onClose();
       }
@@ -2434,6 +2437,14 @@ const BimLinkPopover = forwardRef<
             <ExternalLink size={12} />
             {t('boq.open_in_bim', { defaultValue: 'Open in BIM' })}
           </button>
+          {canApply && (
+            <PositionBimUnlinkButton
+              positionId={positionData!.id as string}
+              boqId={(positionData?.boq_id as string | undefined) ?? null}
+              elementCount={elementIds.length}
+              onDone={onClose}
+            />
+          )}
           <button
             onClick={onClose}
             aria-label={t('common.close', { defaultValue: 'Close' })}
