@@ -358,7 +358,9 @@
               "issues",
               "ifc",
               "brief",
-              "thumbnail"
+              "thumbnail",
+              "groups",
+              "scope"
             ]
           },
           "sha256": {

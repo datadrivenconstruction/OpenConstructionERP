@@ -59,6 +59,10 @@
         },
         "locale": {
           "type": "string"
+        },
+        "project_uid": {
+          "type": ["string", "null"],
+          "maxLength": 64
         }
       }
     },
@@ -169,6 +173,11 @@
           "description": "The latest saved brief, whole (same required fields as brief.schema.json)."
         }
       ]
+    },
+    "features": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Optional package features the ERP reads (layers/1, groups/1)."
     },
     "ai": {
       "anyOf": [
