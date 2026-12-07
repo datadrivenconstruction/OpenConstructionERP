@@ -59,6 +59,7 @@ import { resolveRowModelId } from './resolveRowModelId';
 import { bimHighlightUrl } from '@/features/bim/bimModelPath';
 import { MiniGeometryPreview } from '@/shared/ui/MiniGeometryPreview';
 import { fetchBIMElementsByIds, fetchBIMElementProperties } from '@/features/bim/api';
+import { SectionImageButton } from './PositionImageCell';
 import type { BIMElementData } from '@/shared/ui/BIMViewer/ElementManager';
 import { fmtList, fmtFixed } from '@/shared/lib/formatters';
 import { reuseNumberFormat } from '@/shared/lib/money';
@@ -457,6 +458,8 @@ export function SectionFullWidthRenderer(params: ICellRendererParams) {
           </>
         );
       })()}
+
+      <SectionImageButton {...params} />
 
       <div className="flex-1" />
 

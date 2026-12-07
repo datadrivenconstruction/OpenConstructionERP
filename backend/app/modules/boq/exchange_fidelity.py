@@ -362,6 +362,34 @@ def _add_dropped_classifications(report: FidelityReport, structured: Any, keep: 
 # ── GAEB DA XML export ─────────────────────────────────────────────────────
 
 
+_IMAGE_OMISSION: dict[str, tuple[Severity, str]] = {
+    "phase_not_allowed": ("info", "This exchange phase carries no long text, so no inline graphic."),
+    "missing": ("warning", "The image file is missing or was removed."),
+    "not_requested": ("info", "Images were not included in this export (a BC3 carries them in the package export)."),
+}
+
+
+def _add_omitted_images(report: FidelityReport, structured: Any, status: Mapping[str, str | None]) -> None:
+    """One ``attachment_skipped`` item (field ``image``) per written position whose image did not travel."""
+    for _section, pos in iter_export_positions(structured):
+        pid = _pid(pos)
+        doc_id = getattr(pos, "image_document_id", None)
+        if not doc_id or pid not in status or status[pid] == "written":
+            continue
+        reason = status[pid] or "not_requested"
+        severity, detail = _IMAGE_OMISSION.get(reason, _IMAGE_OMISSION["missing"])
+        report.add(
+            severity,
+            "attachment_skipped",
+            "image",
+            position_ref=_ordinal(pos),
+            position_id=pid,
+            original=str(doc_id),
+            detail=detail,
+            params={"reason": reason},
+        )
+
+
 def _oz_key(oz: str) -> tuple[str, ...]:
     """Compare OZ segments ignoring zero padding (``01.0010`` == ``1.10``)."""
     parts = []
@@ -543,6 +571,7 @@ def analyze_gaeb_export(
     _add_dropped_resources(report, structured, "warning")
     _add_dropped_classifications(report, structured, keep=frozenset())
     _add_hierarchy(report, tree, "warning")
+    _add_omitted_images(report, structured, {rid: rec.get("image") for rid, rec in written_items.items()})
     return report
 
 
@@ -554,6 +583,7 @@ def analyze_bc3_export(
     trace: list[dict[str, Any]],
     *,
     tree: Iterable[TreeRow] | None = None,
+    variant: str = "",
 ) -> FidelityReport:
     """What a FIEBDC-3 (BC3) export of ``structured`` lost, from the writer's trace."""
     from app.modules.boq.exporters.bc3 import _UNIT_TO_BC3
@@ -635,6 +665,10 @@ def analyze_bc3_export(
     _add_dropped_resources(report, structured, "warning")
     _add_dropped_classifications(report, structured, keep=frozenset({"bc3_code"}))
     _add_hierarchy(report, tree, "warning")
+    images = {rid: ("written" if rec.get("image_file") else "missing") for rid, rec in written_items.items()}
+    if variant != "package":
+        images = dict.fromkeys(written_items, "not_requested")
+    _add_omitted_images(report, structured, images)
     return report
 
 

@@ -211,9 +211,11 @@ async def validate_offer(offer_id: uuid.UUID, session: SessionDep, user_id: Curr
 
 
 @router.get("/{offer_id}/preview", response_model=PreviewResponse, dependencies=[_READ])
-async def preview_offer(offer_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> PreviewResponse:
+async def preview_offer(
+    offer_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId, include_images: bool = Query(True)
+) -> PreviewResponse:
     service, offer = await _load(session, user_id, offer_id)
-    pdf_bytes, pages = await service.render(offer)
+    pdf_bytes, pages = await service.render(offer, include_images=include_images)
     return PreviewResponse(
         pdf_base64=base64.b64encode(pdf_bytes).decode("ascii"),
         page_count=pages,
@@ -222,9 +224,11 @@ async def preview_offer(offer_id: uuid.UUID, session: SessionDep, user_id: Curre
 
 
 @router.get("/{offer_id}/pdf", dependencies=[_READ])
-async def download_pdf(offer_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> Response:
+async def download_pdf(
+    offer_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId, include_images: bool = Query(True)
+) -> Response:
     service, offer = await _load(session, user_id, offer_id)
-    pdf_bytes, _ = await service.render(offer)
+    pdf_bytes, _ = await service.render(offer, include_images=include_images)
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
