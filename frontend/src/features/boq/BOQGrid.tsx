@@ -1,6 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { sectionModelLinkItem } from './grid/sectionLinkMenu';
+import { designModelLink } from './designProvenance';
 import { useState, useMemo, useCallback, useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -3737,6 +3738,20 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
                     onClick={() => { navigate(`/costs?highlight=${costItemId}`); closeContextMenu(); }}
                   />
                 )}
+                {(() => {
+                  const link = designModelLink(d as { metadata?: Record<string, unknown> | null; cad_model_id?: string | null });
+                  if (!link) return null;
+                  return (
+                    <CtxItem icon={<Cuboid size={14}/>}
+                      label={t('boq.show_in_design_model', { defaultValue: 'Show in design model ({{count}})', count: link.elementIds.length })}
+                      onClick={() => {
+                        // Element keys go in router state: a type can hold thousands of them.
+                        navigate(`/bim/${encodeURIComponent(link.modelId)}`, { state: { isolate: link.elementIds } });
+                        closeContextMenu();
+                      }}
+                    />
+                  );
+                })()}
                 {(() => {
                   const cadIds = d.cad_element_ids as string[] | undefined;
                   const bimIds = Array.isArray(cadIds) ? cadIds.filter((x) => typeof x === 'string' && x.length > 0) : [];
