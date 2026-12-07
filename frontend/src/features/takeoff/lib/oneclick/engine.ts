@@ -197,8 +197,39 @@ export class OneClickEngine {
     return 'ok';
   }
 
+  /** Recent answers: hovering inside a room already solved costs a point-in-polygon test. */
+  private readonly recent: { close: boolean; room: RoomProposal; box: [number, number, number, number] }[] = [];
+
+  private fromRecent(x: number, y: number, close: boolean): RoomProposal | null {
+    for (const r of this.recent) {
+      if (r.close !== close) continue;
+      const b = r.box;
+      if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue;
+      if (!pointInPolygon(x, y, r.room.outer)) continue;
+      // Inside a hole or any island the answer may differ (nested room, ignored object).
+      if (r.room.holes.some((h) => pointInPolygon(x, y, h))) continue;
+      if (r.room.islands.some((i) => pointInPolygon(x, y, i.polygon))) continue;
+      return r.room;
+    }
+    return null;
+  }
+
   roomAt(x: number, y: number, over: Partial<OneClickOptions> = {}): RoomResult {
     const close = over.closeGaps ?? this.opts.closeGaps;
+    const cacheable = Object.keys(over).every((k) => k === 'closeGaps');
+    if (cacheable) {
+      const hit = this.fromRecent(x, y, close);
+      if (hit) return { ok: true, room: hit };
+    }
+    const res = this.solve(x, y, over, close);
+    if (cacheable && res.ok) {
+      this.recent.unshift({ close, room: res.room, box: bboxOf(res.room.outer) });
+      if (this.recent.length > 48) this.recent.pop();
+    }
+    return res;
+  }
+
+  private solve(x: number, y: number, over: Partial<OneClickOptions>, close: boolean): RoomResult {
     const modes: Mode[] = this.hasWalls ? ['walls', 'all'] : ['all'];
     let lastDiag: FailureDiagnostics | null = null;
     for (const mode of modes) {

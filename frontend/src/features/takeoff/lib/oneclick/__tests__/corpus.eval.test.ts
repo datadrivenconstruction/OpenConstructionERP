@@ -28,7 +28,16 @@ describe('synthetic corpus', () => {
       const bad = results.filter((r) => !r.ok || r.iou < 0.9).slice(0, 12);
       console.log('BAD', JSON.stringify(bad.map((b) => [b.seed, b.kind, b.ok, +b.iou.toFixed(3), b.reason, b.nested])));
       if (process.env.ONECLICK_LEDGER) appendFileSync(process.env.ONECLICK_LEDGER, JSON.stringify(summary) + '\n');
-      expect(summary.solved).toBeGreaterThan(0);
+      // Bar for shipping behind the flag: geometry within a few percent of truth on the
+      // synthetic corpus, and no high-confidence answer that is badly wrong.
+      expect(summary.solved).toBeGreaterThanOrEqual(given ? 0.99 : 0.97);
+      expect(summary.iouMedian).toBeGreaterThanOrEqual(0.99);
+      expect(summary.iouP10).toBeGreaterThanOrEqual(0.97);
+      expect(summary.errP95Pct).toBeLessThanOrEqual(3);
+      expect(summary.highConfidenceBad).toBe(0);
+      expect(summary.allRoomsRecall).toBeGreaterThanOrEqual(given ? 0.97 : 0.95);
+      expect(summary.allRoomsExtraPerSheet).toBeLessThanOrEqual(0.5);
+      expect(summary.p95Ms).toBeLessThan(250);
     });
   }
 });
