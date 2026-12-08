@@ -1,0 +1,149 @@
+{
+  "license": "CC0-1.0",
+  "provenance": "Fictional rates written for this benchmark; not taken from any price book.",
+  "database": "OE benchmark fixture",
+  "version": "2026.1",
+  "currency": "EUR",
+  "rows": [
+    {
+      "id": "fx-wall-ext",
+      "code": "BM-0101",
+      "description": "External wall, masonry, rendered",
+      "unit": "m2",
+      "rate": "96.40"
+    },
+    {
+      "id": "fx-wall-int",
+      "code": "BM-0102",
+      "description": "Internal partition, drywall",
+      "unit": "m2",
+      "rate": "48.15"
+    },
+    {
+      "id": "fx-slab",
+      "code": "BM-0201",
+      "description": "Floor slab, reinforced concrete",
+      "unit": "m3",
+      "rate": "214.00"
+    },
+    {
+      "id": "fx-column",
+      "code": "BM-0202",
+      "description": "Column, reinforced concrete",
+      "unit": "10 m3",
+      "rate": "3260.00"
+    },
+    {
+      "id": "fx-door",
+      "code": "BM-0301",
+      "description": "Internal door set",
+      "unit": "pcs",
+      "rate": "455.00"
+    },
+    {
+      "id": "fx-window",
+      "code": "BM-0302",
+      "description": "Window, double glazed",
+      "unit": "pcs",
+      "rate": "382.50"
+    },
+    {
+      "id": "fx-light",
+      "code": "BM-0401",
+      "description": "Ceiling light point",
+      "unit": "pcs",
+      "rate": "86.00"
+    },
+    {
+      "id": "fx-light-diag",
+      "code": "BM-0402",
+      "description": "Emergency light",
+      "unit": "pcs",
+      "rate": "142.00"
+    },
+    {
+      "id": "fx-sprinkler",
+      "code": "BM-0403",
+      "description": "Sprinkler head, pendent",
+      "unit": "pcs",
+      "rate": "57.00"
+    },
+    {
+      "id": "fx-sprinkler-hollow",
+      "code": "BM-0404",
+      "description": "Sprinkler head, concealed",
+      "unit": "pcs",
+      "rate": "74.00"
+    },
+    {
+      "id": "fx-wc",
+      "code": "BM-0501",
+      "description": "WC suite",
+      "unit": "pcs",
+      "rate": "640.00"
+    },
+    {
+      "id": "fx-floor",
+      "code": "BM-0601",
+      "description": "Floor finish",
+      "unit": "m2",
+      "rate": "32.80"
+    },
+    {
+      "id": "fx-wall-run",
+      "code": "BM-0602",
+      "description": "Wall run (plan length)",
+      "unit": "m",
+      "rate": "121.00"
+    },
+    {
+      "id": "fx-socket",
+      "code": "BM-0405",
+      "description": "Socket outlet",
+      "unit": "pcs",
+      "rate": "64.00"
+    },
+    {
+      "id": "fx-switch",
+      "code": "BM-0406",
+      "description": "Light switch",
+      "unit": "pcs",
+      "rate": "38.50"
+    },
+    {
+      "id": "fx-steel-col",
+      "code": "BM-0203",
+      "description": "Steel column, rolled section",
+      "unit": "pcs",
+      "rate": "1180.00"
+    },
+    {
+      "id": "fx-casing",
+      "code": "BM-0204",
+      "description": "Column fire casing",
+      "unit": "pcs",
+      "rate": "265.00"
+    },
+    {
+      "id": "fx-drain",
+      "code": "BM-0503",
+      "description": "Floor drain",
+      "unit": "pcs",
+      "rate": "152.00"
+    },
+    {
+      "id": "fx-vent",
+      "code": "BM-0504",
+      "description": "Ventilation outlet",
+      "unit": "pcs",
+      "rate": "118.00"
+    },
+    {
+      "id": "fx-sign",
+      "code": "BM-0701",
+      "description": "Escape route sign",
+      "unit": "pcs",
+      "rate": "46.00"
+    }
+  ]
+}

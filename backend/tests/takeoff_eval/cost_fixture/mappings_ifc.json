@@ -1,0 +1,11 @@
+{
+  "about": "Reference class-to-rate mappings for the IFC buildings, as an estimator would write them.",
+  "mappings": [
+    {"code": "ext_walls", "description": "External walls", "select": {"ifc_class": ["IfcWall"], "where": [{"field": "Width", "op": "ge", "value": 0.2}]}, "unit": "m2", "quantity_key": "NetSideArea", "cost_item_id": "fx-wall-ext"},
+    {"code": "int_walls", "description": "Internal partitions", "select": {"ifc_class": ["IfcWall"], "where": [{"field": "Width", "op": "lt", "value": 0.2}]}, "unit": "m2", "quantity_key": "NetSideArea", "cost_item_id": "fx-wall-int"},
+    {"code": "slabs", "description": "Floor slabs", "select": {"ifc_class": ["IfcSlab"]}, "unit": "m3", "quantity_key": "NetVolume", "cost_item_id": "fx-slab"},
+    {"code": "columns", "description": "Columns", "select": {"ifc_class": ["IfcColumn"]}, "unit": "m3", "quantity_key": "NetVolume", "cost_item_id": "fx-column"},
+    {"code": "doors", "description": "Doors", "select": {"ifc_class": ["IfcDoor"]}, "unit": "pcs", "cost_item_id": "fx-door"},
+    {"code": "windows", "description": "Windows", "select": {"ifc_class": ["IfcWindow"]}, "unit": "pcs", "cost_item_id": "fx-window"}
+  ]
+}

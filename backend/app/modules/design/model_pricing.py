@@ -262,6 +262,7 @@ def price(
 
     currency = (currency or "").strip().upper()
     els = sorted(elements, key=lambda e: e.key)
+    mappings = sorted(mappings, key=lambda m: m["code"])
     ihash = input_hash(els, mappings, prices, currency)
     claimed: Counter[str] = Counter()
     priced_keys: set[str] = set()
