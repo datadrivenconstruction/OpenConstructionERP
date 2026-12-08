@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import { resolveElementStatus, type FourDActivity } from '../4dStatus';
+import { FOURD_STATUS_BY_CODE, FourDTimeIndex } from '../fourDTimeIndex';
+
+const DAY = 86_400_000;
+const T0 = Date.UTC(2026, 0, 1);
+const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+function rng(seed: number) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+}
+
+function randomScene(seed: number, nEl: number, nAct: number) {
+  const r = rng(seed);
+  const acts = new Map<string, FourDActivity>();
+  for (let a = 0; a < nAct; a++) {
+    const s = T0 + Math.floor(r() * 60) * DAY;
+    const e = s + Math.floor(r() * 10) * DAY;
+    const kind = r();
+    acts.set(`a${a}`, {
+      id: `a${a}`,
+      name: `A${a}`,
+      start_date: kind < 0.08 ? null : iso(s),
+      end_date: kind > 0.92 ? null : kind > 0.88 ? 'not-a-date' : iso(e),
+    });
+  }
+  const links = new Map<string, string[]>();
+  for (let e = 0; e < nEl; e++) {
+    const k = Math.floor(r() * 4); // 0..3 links, sometimes to missing activities
+    const ids: string[] = [];
+    for (let i = 0; i < k; i++) ids.push(r() < 0.1 ? `missing${i}` : `a${Math.floor(r() * nAct)}`);
+    links.set(`e${e}`, ids);
+  }
+  return { acts, links };
+}
+
+describe('FourDTimeIndex', () => {
+  it('matches resolveElementStatus at random, boundary and out-of-range times, in any seek order', () => {
+    for (const seed of [1, 2, 3]) {
+      const { acts, links } = randomScene(seed, 400, 60);
+      const index = new FourDTimeIndex(links, acts);
+      const r = rng(seed * 7);
+      const times: number[] = [T0 - 5 * DAY, T0 + 200 * DAY];
+      for (let i = 0; i < 60; i++) {
+        const d = T0 + Math.floor(r() * 75) * DAY;
+        times.push(d, d - 1, d + 1, d + 0.5, d + DAY / 2);
+      }
+      for (let i = times.length - 1; i > 0; i--) {
+        const j = Math.floor(r() * (i + 1));
+        [times[i], times[j]] = [times[j]!, times[i]!];
+      }
+      for (const t of times) {
+        index.seek(t);
+        for (const [elId] of links) {
+          const want = resolveElementStatus(elId, t, links, acts);
+          expect(FOURD_STATUS_BY_CODE[index.stateOf(elId)], `${elId}@${t}`).toBe(want);
+        }
+      }
+    }
+  });
+
+  it('returns exactly the rows whose state changed between two seeks', () => {
+    const { acts, links } = randomScene(11, 500, 80);
+    const index = new FourDTimeIndex(links, acts);
+    let prev = new Map(index.ids.map((id) => [id, index.stateOf(id)]));
+    const r = rng(99);
+    for (let i = 0; i < 60; i++) {
+      const t = T0 + (r() * 80 - 5) * DAY;
+      const changed = new Set(Array.from(index.seek(t), (row) => index.ids[row]!));
+      for (const id of index.ids) {
+        const moved = index.stateOf(id) !== prev.get(id);
+        expect(changed.has(id), id).toBe(moved);
+      }
+      prev = new Map(index.ids.map((id) => [id, index.stateOf(id)]));
+    }
+  });
+
+  it('a one-day scrub step touches only the elements of activities starting or ending that day', () => {
+    const acts = new Map<string, FourDActivity>();
+    const links = new Map<string, string[]>();
+    for (let a = 0; a < 1000; a++) {
+      acts.set(`a${a}`, { id: `a${a}`, name: '', start_date: iso(T0 + a * DAY), end_date: iso(T0 + a * DAY + 2 * DAY) });
+      for (let k = 0; k < 50; k++) links.set(`e${a}_${k}`, [`a${a}`]);
+    }
+    const index = new FourDTimeIndex(links, acts);
+    index.seek(T0 + 500 * DAY);
+    // Day 501: a501 starts (50 elements), a498 ended after day 500 (50 elements).
+    expect(index.seek(T0 + 501 * DAY).length).toBe(100);
+    // One hour later a499 (inclusive end on day 501) completes: 50 elements.
+    expect(index.seek(T0 + 501 * DAY + 3600_000).length).toBe(50);
+    expect(index.seek(T0 + 501 * DAY + 7200_000).length).toBe(0);
+  });
+
+  it('keeps elements with no valid linked activity unlinked and skips empty link lists', () => {
+    const acts = new Map<string, FourDActivity>([['a', { id: 'a', name: '', start_date: iso(T0), end_date: iso(T0 + DAY) }]]);
+    const links = new Map<string, string[]>([['x', ['nope']], ['y', []], ['z', ['a', 'nope']]]);
+    const index = new FourDTimeIndex(links, acts);
+    index.seek(T0);
+    expect(index.stateOf('x')).toBe(0);
+    expect(index.stateOf('y')).toBe(0);
+    expect(FOURD_STATUS_BY_CODE[index.stateOf('z')]).toBe('in_progress');
+  });
+});

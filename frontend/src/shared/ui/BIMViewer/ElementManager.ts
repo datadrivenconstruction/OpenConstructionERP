@@ -650,6 +650,12 @@ export class ElementManager {
    * switch — visible as VRAM growth in long sessions.
    */
   private createdMaterials = new Set<THREE.Material>();
+  /** Shared per-(base material, 4D state) variants, so a 4D scrub never clones per mesh. */
+  private fourDVariants = new Map<string, THREE.Material>();
+  /** BatchedMeshes whose per-instance colour was tinted by a 4D pass. */
+  private tintedBatches = new Set<THREE.BatchedMesh>();
+  /** Bumped whenever colour overrides are cleared, so incremental 4D callers know to repaint fully. */
+  colorEpoch = 0;
   /**
    * Per-category materials cloned from the base material when the user
    * drags a transparency slider in the Layers tab.  Tracked separately from
@@ -3083,6 +3089,15 @@ export class ElementManager {
       mat.dispose();
     }
     this.createdMaterials.clear();
+    this.fourDVariants.clear();
+    this.colorEpoch++;
+    if (this.tintedBatches.size > 0) {
+      const white = new THREE.Color(1, 1, 1);
+      for (const b of this.tintedBatches) {
+        for (let i = 0; i < b.instanceCount; i++) b.setColorAt(i, white);
+      }
+      this.tintedBatches.clear();
+    }
     // Reset customMaterial flag on all meshes so the next colorBy pass
     // knows it needs to clone again from the original material.
     for (const [, mesh] of this.meshMap) {
@@ -3237,6 +3252,61 @@ export class ElementManager {
       if (mat && mat.color) {
         mat.color.copy(color);
       }
+    }
+    this.sceneManager.requestRender();
+  }
+
+  /**
+   * Paint 4D states onto elements. `rows` limits the pass to changed rows
+   * (null = every row). Individually rendered meshes share one material per
+   * (base material, state); batched instances get a per-instance tint, which
+   * cannot carry opacity, so not-started batched elements show as grey.
+   */
+  apply4dStates(
+    ids: readonly string[],
+    states: Uint8Array,
+    rows: ArrayLike<number> | null,
+    style: { notStarted: THREE.Color; inProgress: THREE.Color; notStartedOpacity: number },
+  ): void {
+    const white = new THREE.Color(1, 1, 1);
+    const n = rows ? rows.length : ids.length;
+    for (let k = 0; k < n; k++) {
+      const row = rows ? rows[k]! : k;
+      const mesh = this.meshMap.get(ids[row]!);
+      if (!mesh) continue;
+      const state = states[row]!;
+      // 1 = not started, 2 = in progress; unlinked/completed keep their own look.
+      const tint = state === 1 ? style.notStarted : state === 2 ? style.inProgress : null;
+      const ud = mesh.userData as {
+        customMaterial?: boolean;
+        originalMaterial?: THREE.Material | THREE.Material[];
+        batchHandle?: { batched: THREE.BatchedMesh; instanceId: number };
+      };
+      if (ud.batchHandle) {
+        ud.batchHandle.batched.setColorAt(ud.batchHandle.instanceId, tint ?? white);
+        this.tintedBatches.add(ud.batchHandle.batched);
+        continue;
+      }
+      if (ud.customMaterial && ud.originalMaterial) mesh.material = ud.originalMaterial;
+      ud.customMaterial = false;
+      if (!tint) continue;
+      const base = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+      if (!base || !('clone' in base)) continue;
+      const key = `${base.uuid}:${state}`;
+      let variant = this.fourDVariants.get(key);
+      if (!variant) {
+        variant = base.clone();
+        const v = variant as THREE.Material & { color?: THREE.Color };
+        if (v.color) v.color.copy(tint);
+        const opacity = state === 1 ? style.notStartedOpacity : 1;
+        variant.opacity = opacity;
+        variant.transparent = opacity < 1;
+        this.fourDVariants.set(key, variant);
+        this.createdMaterials.add(variant);
+      }
+      ud.originalMaterial ??= mesh.material;
+      mesh.material = variant;
+      ud.customMaterial = true;
     }
     this.sceneManager.requestRender();
   }
