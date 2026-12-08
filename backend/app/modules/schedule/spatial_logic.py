@@ -22,8 +22,9 @@ Relations (predecessor -> dependent):
   a wall or slab;
 * ``substrate`` - a finish or covering is applied onto a wall, slab or ceiling.
 
-Pure Python, no I/O. Candidate pairs come from a uniform XY grid over the host
-elements, so the cost is linear in elements for realistic models.
+No I/O. Candidate pairs come from a uniform 3D grid joined with sorted cell
+keys in NumPy, and the relation tests run on whole arrays, so the cost is
+linear in element pairs with a small constant.
 """
 
 from __future__ import annotations
@@ -32,6 +33,9 @@ import re
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from datetime import date
+from functools import lru_cache
+
+import numpy as np
 
 TOUCH_TOL = 0.05  # metres: faces closer than this count as touching
 CELL = 4.0  # metres: grid cell for candidate search
@@ -58,6 +62,7 @@ HOST_ROLES = frozenset({"wall", "slab", "beam", "foundation", "column", "ceiling
 RULE_CONFIDENCE = {"supports": 0.8, "penetrates": 0.7, "hosts": 0.75, "substrate": 0.6}
 
 
+@lru_cache(maxsize=4096)
 def element_role(element_type: str | None) -> str | None:
     """Coarse construction role of an element, or ``None`` when unknown."""
     if not element_type:
@@ -210,95 +215,281 @@ def _reachable(succs: dict[str, set[str]], src: str, dst: str, cache: dict[str, 
     return dst in seen
 
 
+_ROLE_CODE = {r: i + 1 for i, (r, _) in enumerate(_ROLE_PATTERNS)}  # 0 = unknown
+_C = _ROLE_CODE
+
+
+def _explode_cells(boxes: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(row, cell key, first cell per box) for every grid cell each box overlaps."""
+    lo = np.floor((boxes[:, :3] - TOUCH_TOL) / CELL).astype(np.int64)
+    hi = np.floor((boxes[:, 3:] + TOUCH_TOL) / CELL).astype(np.int64)
+    n = hi - lo + 1
+    counts = n[:, 0] * n[:, 1] * n[:, 2]
+    rows = np.repeat(np.arange(len(boxes)), counts)
+    offs = np.arange(counts.sum()) - np.repeat(np.cumsum(counts) - counts, counts)
+    nx, ny = n[rows, 0], n[rows, 1]
+    i = lo[rows, 0] + offs % nx
+    j = lo[rows, 1] + (offs // nx) % ny
+    k = lo[rows, 2] + offs // (nx * ny)
+    key = ((i + (1 << 20)) << 42) | ((j + (1 << 20)) << 21) | (k + (1 << 20))
+    return rows, key, lo
+
+
+def _join(left_key: np.ndarray, right_key: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Index pairs (l, r) with equal keys."""
+    order = np.argsort(right_key, kind="stable")
+    rk = right_key[order]
+    a = np.searchsorted(rk, left_key, "left")
+    b = np.searchsorted(rk, left_key, "right")
+    cnt = b - a
+    li = np.repeat(np.arange(len(left_key)), cnt)
+    pos = np.arange(cnt.sum()) - np.repeat(np.cumsum(cnt) - cnt, cnt) + np.repeat(a, cnt)
+    return li, order[pos]
+
+
+def _relations(hb: np.ndarray, hr: np.ndarray, ob: np.ndarray, orole: np.ndarray) -> np.ndarray:
+    """Rule code per pair: 0 none, 1 supports, 2 penetrates, 3 hosts, 4 substrate (same order as ``relation``)."""
+    t = TOUCH_TOL
+    xy = (hb[:, 0] < ob[:, 3]) & (ob[:, 0] < hb[:, 3]) & (hb[:, 1] < ob[:, 4]) & (ob[:, 1] < hb[:, 4])
+    xy_t = (hb[:, 0] < ob[:, 3] + t) & (ob[:, 0] < hb[:, 3] + t) & (hb[:, 1] < ob[:, 4] + t) & (ob[:, 1] < hb[:, 4] + t)
+    inter = xy & (hb[:, 2] < ob[:, 5]) & (ob[:, 2] < hb[:, 5])
+    inter_t = xy_t & (hb[:, 2] < ob[:, 5] + t) & (ob[:, 2] < hb[:, 5] + t)
+    on_top = (np.abs(ob[:, 2] - hb[:, 5]) <= t) & xy
+    isin = np.isin
+    r1 = (
+        isin(hr, [_C["slab"], _C["beam"], _C["foundation"]])
+        & isin(orole, [_C["wall"], _C["column"], _C["insert"], _C["slab"], _C["beam"]])
+        & on_top
+    )
+    r2 = isin(hr, [_C["wall"], _C["column"]]) & isin(orole, [_C["slab"], _C["beam"]]) & on_top
+    mep = (orole == _C["mep"]) & isin(hr, [_C["wall"], _C["slab"]]) & inter
+    ext = hb[:, 3:] - hb[:, :3]
+    axis = np.argmin(ext, axis=1)
+    rows = np.arange(len(hb))
+    h0, h1 = hb[rows, axis], hb[rows, axis + 3]
+    o0, o1 = ob[rows, axis], ob[rows, axis + 3]
+    through = (o0 < h0 - t / 2) & (o1 > h1 + t / 2)
+    r4 = (orole == _C["insert"]) & isin(hr, [_C["wall"], _C["slab"]]) & inter_t
+    r5 = (orole == _C["finish"]) & isin(hr, [_C["wall"], _C["slab"], _C["ceiling"], _C["column"]]) & inter_t
+    out = np.zeros(len(hb), dtype=np.int8)
+    out = np.where(r5, 4, out)
+    out = np.where(r4, 3, out)
+    out = np.where(mep, np.where(through, 2, 0), out)
+    out = np.where(r2 | r1, 1, out)
+    return out
+
+
+_RULE_NAMES = ("", "supports", "penetrates", "hosts", "substrate")
+
+
+def _compat() -> np.ndarray:
+    """[host role, dependent role] -> can any rule relate them (prunes candidates before geometry)."""
+    m = np.zeros((len(_ROLE_CODE) + 1, len(_ROLE_CODE) + 1), dtype=bool)
+    pairs = {
+        ("slab", "wall"),
+        ("slab", "column"),
+        ("slab", "insert"),
+        ("slab", "slab"),
+        ("slab", "beam"),
+        ("beam", "wall"),
+        ("beam", "column"),
+        ("beam", "insert"),
+        ("beam", "slab"),
+        ("beam", "beam"),
+        ("foundation", "wall"),
+        ("foundation", "column"),
+        ("foundation", "insert"),
+        ("foundation", "slab"),
+        ("foundation", "beam"),
+        ("wall", "slab"),
+        ("wall", "beam"),
+        ("column", "slab"),
+        ("column", "beam"),
+        ("wall", "mep"),
+        ("slab", "mep"),
+        ("wall", "insert"),
+        ("wall", "finish"),
+        ("slab", "finish"),
+        ("ceiling", "finish"),
+        ("column", "finish"),
+    }
+    for h, o in pairs:
+        m[_ROLE_CODE[h], _ROLE_CODE[o]] = True
+    return m
+
+
+_COMPAT = _compat()
+
+
+@dataclass(frozen=True)
+class ModelPairs:
+    """Physical dependencies of one model: depends only on geometry, so it is cached per model version."""
+
+    ids: list[str]
+    host: np.ndarray  # element row of the element that must come first
+    other: np.ndarray  # element row of the dependent element
+    rule: np.ndarray  # 1 supports, 2 penetrates, 3 hosts, 4 substrate
+    room_code: np.ndarray  # room per element row (valid for dependent rows)
+    room_names: list[str]
+
+    @property
+    def size(self) -> int:
+        return len(self.host)
+
+
+def derive_pairs(elements: list[Element]) -> ModelPairs:
+    """Every (host, dependent) element pair and its rule, with the dependent element's room."""
+    rows = [e for e in elements if e.box is not None]
+    ids = [e.id for e in rows]
+    empty = np.zeros(0, dtype=np.int64)
+    if not rows:
+        return ModelPairs(ids, empty, empty, np.zeros(0, dtype=np.int8), empty, [])
+    roles = np.array([_ROLE_CODE.get(element_role(e.element_type) or "", 0) for e in rows], dtype=np.int16)
+    boxes = np.array([(e.box.x0, e.box.y0, e.box.z0, e.box.x1, e.box.y1, e.box.z1) for e in rows], dtype=np.float64)  # type: ignore[union-attr]
+    host_idx = np.flatnonzero(np.isin(roles, [_ROLE_CODE[r] for r in HOST_ROLES]))
+    other_idx = np.flatnonzero((roles != 0) & (roles != _ROLE_CODE["space"]))
+    room_code = np.zeros(len(rows), dtype=np.int64)
+    if len(host_idx) == 0 or len(other_idx) == 0:
+        return ModelPairs(ids, empty, empty, np.zeros(0, dtype=np.int8), room_code, [])
+    h_rows, h_key, h_lo = _explode_cells(boxes[host_idx])
+    o_rows, o_key, o_lo = _explode_cells(boxes[other_idx])
+    li, ri = _join(o_key, h_key)
+    other = other_idx[o_rows[li]]
+    host = host_idx[h_rows[ri]]
+    ok = _COMPAT[roles[host], roles[other]]
+    li, ri, other, host = li[ok], ri[ok], other[ok], host[ok]
+    # A pair shares several cells; keep it only in the first shared one (no global dedupe sort).
+    key = o_key[li]
+    mask21 = (1 << 21) - 1
+    cell = np.stack(((key >> 42) - (1 << 20), ((key >> 21) & mask21) - (1 << 20), (key & mask21) - (1 << 20)), 1)
+    first = np.maximum(o_lo[o_rows[li]], h_lo[h_rows[ri]])
+    keep = (other != host) & (cell == first).all(axis=1)
+    other, host = other[keep], host[keep]
+    rule = _relations(boxes[host], roles[host], boxes[other], roles[other])
+    hit = rule > 0
+    other, host, rule = other[hit], host[hit], rule[hit]
+
+    # Room of each dependent element: the space containing its centre, else its level.
+    deps = np.unique(other)
+    room_label = [rows[o].storey or "" for o in deps.tolist()]
+    space_idx = np.flatnonzero(roles == _ROLE_CODE["space"])
+    if len(space_idx):
+        s_rows, s_key, _ = _explode_cells(boxes[space_idx])
+        centre = (boxes[deps, :3] + boxes[deps, 3:]) / 2
+        c = np.floor(centre / CELL).astype(np.int64)
+        c_key = ((c[:, 0] + (1 << 20)) << 42) | ((c[:, 1] + (1 << 20)) << 21) | (c[:, 2] + (1 << 20))
+        di, si = _join(c_key, s_key)
+        sb = boxes[space_idx[s_rows[si]]]
+        cc = centre[di]
+        inside = np.all((sb[:, :3] <= cc) & (cc <= sb[:, 3:]), axis=1)
+        di, si = di[inside], si[inside]
+        # first containing space in input order, like the scalar resolver
+        order = np.lexsort((space_idx[s_rows[si]], di))
+        di, si = di[order], si[order]
+        firsts = np.flatnonzero(np.r_[True, di[1:] != di[:-1]]) if len(di) else np.zeros(0, dtype=np.int64)
+        for d, sp in zip(di[firsts].tolist(), space_idx[s_rows[si[firsts]]].tolist(), strict=True):
+            room_label[d] = rows[sp].name or rows[sp].id
+    room_names: list[str] = []
+    room_id: dict[str, int] = {}
+    for d, name in zip(deps.tolist(), room_label, strict=True):
+        code = room_id.get(name)
+        if code is None:
+            code = room_id[name] = len(room_names)
+            room_names.append(name)
+        room_code[d] = code
+    return ModelPairs(ids, host.astype(np.int64), other.astype(np.int64), rule, room_code, room_names)
+
+
 def check_logic(
     elements: list[Element],
     element_activities: dict[str, list[str]],
     activities: dict[str, ActivityWindow],
     relationships: list[tuple[str, str]],
 ) -> list[Finding]:
-    """All findings, most severe first (conflicts by overlap, then missing logic)."""
-    linked = [e for e in elements if element_activities.get(e.id) and e.box is not None]
-    roles = {e.id: element_role(e.element_type) for e in linked}
-    grid: dict[tuple[int, int, int], list[Element]] = defaultdict(list)
-    for e in linked:
-        if roles[e.id] in HOST_ROLES:
-            for c in _cells(e.box):  # type: ignore[arg-type]
-                grid[c].append(e)
-
-    room_of = _room_resolver(elements)
-    succs: dict[str, set[str]] = defaultdict(set)
-    for p, s in relationships:
-        succs[p].add(s)
-    reach_cache: dict[str, set[str]] = {}
-    found: dict[str, Finding] = {}
-
-    for other in linked:
-        o_role = roles[other.id]
-        if o_role is None or o_role == "space":
-            continue
-        seen_hosts: set[str] = set()
-        room: str | None = None
-        for c in _cells(other.box):  # type: ignore[arg-type]
-            for host in grid.get(c, ()):
-                if host.id == other.id or host.id in seen_hosts:
-                    continue
-                seen_hosts.add(host.id)
-                rule = relation(host, roles[host.id], other, o_role)  # type: ignore[arg-type]
-                if rule is None:
-                    continue
-                if room is None:
-                    room = room_of(other)
-                for pa in element_activities[host.id]:
-                    for sa in element_activities[other.id]:
-                        if pa == sa:
-                            continue
-                        _record(found, rule, room, pa, sa, host.id, other.id, activities, succs, reach_cache)
-
-    out = list(found.values())
-    out.sort(key=lambda f: (f.kind != "sequence_conflict", -f.days_early, -f.element_pairs, f.key))
-    return out
+    """All findings, most severe first (conflicts by days early, then missing logic)."""
+    return check_pairs(derive_pairs(elements), element_activities, activities, relationships)
 
 
-def _record(
-    found: dict[str, Finding],
-    rule: str,
-    room: str,
-    pa: str,
-    sa: str,
-    host_id: str,
-    other_id: str,
+def check_pairs(
+    pairs: ModelPairs,
+    element_activities: dict[str, list[str]],
     activities: dict[str, ActivityWindow],
-    succs: dict[str, set[str]],
-    reach_cache: dict[str, set[str]],
-) -> None:
-    key = f"{pa}>{sa}@{room}"
-    f = found.get(key)
-    if f is None:
-        p, s = activities.get(pa), activities.get(sa)
-        if p is None or s is None:
-            return
-        logic = _reachable(succs, pa, sa, reach_cache)
-        overlap = (p.end - s.start).days + 1 if p.end and s.start and s.start <= p.end else 0
-        if overlap > 0:
+    relationships: list[tuple[str, str]],
+) -> list[Finding]:
+    """Findings for one schedule over a model's cached pairs; cost is linear in pairs, no geometry."""
+    if pairs.size == 0:
+        return []
+    act_ids = list(activities)
+    act_index = {a: i for i, a in enumerate(act_ids)}
+    ea_elem: list[int] = []
+    ea_act: list[int] = []
+    for i, eid in enumerate(pairs.ids):
+        acts = element_activities.get(eid)
+        if acts:
+            for a in acts:
+                j = act_index.get(a)
+                if j is not None:
+                    ea_elem.append(i)
+                    ea_act.append(j)
+    if not ea_elem:
+        return []
+    ea_elem_arr = np.array(ea_elem, dtype=np.int64)
+    ea_act_arr = np.array(ea_act, dtype=np.int64)
+    host, other, rule = pairs.host, pairs.other, pairs.rule
+    pair_ix = np.arange(pairs.size)
+    p, he = _join(host, ea_elem_arr)
+    host_act = ea_act_arr[he]
+    q, oe = _join(other[p], ea_elem_arr)
+    pa, sa = host_act[q], ea_act_arr[oe]
+    pair3 = pair_ix[p][q]
+    same = pa != sa
+    pa, sa, pair3 = pa[same], sa[same], pair3[same]
+    if len(pa) == 0:
+        return []
+    other3 = other[pair3]
+    n_act, n_room = len(act_ids), max(1, len(pairs.room_names))
+    group = (pa * n_act + sa) * n_room + pairs.room_code[other3]
+    order = np.lexsort((pair3, group))
+    group_sorted = group[order]
+    starts = np.flatnonzero(np.r_[True, group_sorted[1:] != group_sorted[:-1]])
+    counts = np.diff(np.r_[starts, len(group_sorted)])
+
+    succs: dict[str, set[str]] = defaultdict(set)
+    for a, b in relationships:
+        succs[a].add(b)
+    reach_cache: dict[str, set[str]] = {}
+    ids = pairs.ids
+    out: list[Finding] = []
+    for st, cnt in zip(starts.tolist(), counts.tolist(), strict=True):
+        first = int(order[st])
+        pa_id, sa_id = act_ids[int(pa[first])], act_ids[int(sa[first])]
+        pw, sw = activities[pa_id], activities[sa_id]
+        days = (pw.end - sw.start).days + 1 if pw.end and sw.start and sw.start <= pw.end else 0
+        if days > 0:
             kind = "sequence_conflict"
-        elif not logic:
+        elif not _reachable(succs, pa_id, sa_id, reach_cache):
             kind = "missing_logic"
         else:
-            return
-        f = Finding(
-            kind=kind,
-            rule=rule,
-            room=room,
-            predecessor_activity_id=pa,
-            successor_activity_id=sa,
-            predecessor_activity_name=p.name,
-            successor_activity_name=s.name,
-            predecessor_finish=p.end.isoformat() if p.end else None,
-            successor_start=s.start.isoformat() if s.start else None,
-            days_early=overlap,
-            confidence=RULE_CONFIDENCE[rule],
+            continue
+        k0 = int(pair3[first])
+        rule_name = _RULE_NAMES[int(rule[k0])]
+        ex = [(ids[int(host[k])], ids[int(other[k])]) for k in pair3[order[st : st + min(cnt, MAX_EXAMPLES)]].tolist()]
+        out.append(
+            Finding(
+                kind=kind,
+                rule=rule_name,
+                room=pairs.room_names[int(pairs.room_code[other[k0]])],
+                predecessor_activity_id=pa_id,
+                successor_activity_id=sa_id,
+                predecessor_activity_name=pw.name,
+                successor_activity_name=sw.name,
+                predecessor_finish=pw.end.isoformat() if pw.end else None,
+                successor_start=sw.start.isoformat() if sw.start else None,
+                days_early=days,
+                confidence=RULE_CONFIDENCE[rule_name],
+                element_pairs=cnt,
+                examples=ex,
+            )
         )
-        found[key] = f
-    f.element_pairs += 1
-    if len(f.examples) < MAX_EXAMPLES:
-        f.examples.append((host_id, other_id))
+    out.sort(key=lambda f: (f.kind != "sequence_conflict", -f.days_early, -f.element_pairs, f.key))
+    return out

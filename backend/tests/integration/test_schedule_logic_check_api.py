@@ -160,3 +160,61 @@ async def test_undo_restores_a_link_that_existed_before() -> None:
         assert tuple(await _edge(session, schedule.id, walls, pipes)) == ("FS", 0)
         await svc.revert(proposed.action_id, viewer)
         assert tuple(await _edge(session, schedule.id, walls, pipes)) == ("SS", 2)
+
+
+@pytest.mark.asyncio
+async def test_reviewed_rooms_are_shared_audited_and_reversible() -> None:
+    from app.core.audit_log import ActivityLog
+    from app.modules.schedule.logic_check_router import ReviewMarkRequest, mark_reviewed
+
+    async with transactional_session(disable_fks=True) as session:
+        user, schedule, model, foreign, _walls, _pipes = await _site(session)
+        marked = await mark_reviewed(
+            schedule.id, ReviewMarkRequest(model_version_id=model.id, room="L1"), session, str(user.id)
+        )
+        assert [(r.room, r.reviewed_by, r.reviewed_by_name) for r in marked] == [("L1", user.id, "Planner")]
+        again = await mark_reviewed(
+            schedule.id, ReviewMarkRequest(model_version_id=model.id, room="L1"), session, str(user.id)
+        )
+        assert len(again) == 1  # idempotent
+
+        res = await get_logic_check(schedule.id, session, str(user.id), model_version_id=model.id)
+        assert [r.room for r in res.reviewed] == ["L1"]
+
+        cleared = await mark_reviewed(
+            schedule.id, ReviewMarkRequest(model_version_id=model.id, room="L1", reviewed=False), session, str(user.id)
+        )
+        assert cleared == []
+        actions = (
+            (
+                await session.execute(
+                    select(ActivityLog.action).where(ActivityLog.entity_type == "schedule_logic_review")
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert sorted(actions) == ["created", "deleted"]
+        with pytest.raises(HTTPException) as exc:
+            await mark_reviewed(
+                schedule.id, ReviewMarkRequest(model_version_id=foreign.id, room="L1"), session, str(user.id)
+            )
+        assert exc.value.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_a_schedule_change_reuses_the_model_pass() -> None:
+    from app.modules.schedule import logic_check_router as lcr
+
+    lcr._PAIRS_CACHE.clear()
+    async with transactional_session(disable_fks=True) as session:
+        user, schedule, model, _foreign, walls, pipes = await _site(session)
+        first = await get_logic_check(schedule.id, session, str(user.id), model_version_id=model.id)
+        assert first.model_pass_cached is False
+        row = await session.get(Activity, pipes)
+        row.start_date = "2027-03-25"
+        row.end_date = "2027-03-26"
+        await session.flush()
+        second = await get_logic_check(schedule.id, session, str(user.id), model_version_id=model.id)
+        assert second.model_pass_cached is True
+        assert [f.kind for f in second.findings] == ["missing_logic"]

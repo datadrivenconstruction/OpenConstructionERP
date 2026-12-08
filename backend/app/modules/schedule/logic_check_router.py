@@ -13,15 +13,24 @@ from __future__ import annotations
 import asyncio
 import time
 import uuid
-from datetime import date
+from collections import OrderedDict
+from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep
 from app.modules.schedule.router_4d import _verify_model_in_project, _verify_schedule_access
-from app.modules.schedule.spatial_logic import ActivityWindow, Box, Element, Finding, check_logic
+from app.modules.schedule.spatial_logic import (
+    ActivityWindow,
+    Box,
+    Element,
+    Finding,
+    ModelPairs,
+    check_pairs,
+    derive_pairs,
+)
 
 logic_check_router = APIRouter(prefix="/schedules", tags=["4D Schedules"])
 
@@ -51,6 +60,13 @@ class RoomSummary(BaseModel):
     missing: int
 
 
+class ReviewedRoom(BaseModel):
+    room: str
+    reviewed_by: uuid.UUID | None
+    reviewed_by_name: str | None
+    reviewed_at: datetime
+
+
 class LogicCheckResponse(BaseModel):
     schedule_id: uuid.UUID
     model_version_id: uuid.UUID
@@ -60,6 +76,54 @@ class LogicCheckResponse(BaseModel):
     elements: int
     linked_elements: int
     elapsed_ms: int
+    model_pass_cached: bool
+    reviewed: list[ReviewedRoom]
+
+
+class ReviewMarkRequest(BaseModel):
+    model_version_id: uuid.UUID
+    room: str = Field(max_length=255)
+    reviewed: bool = True
+
+
+# Model pairs depend only on geometry: cached per model version so a schedule
+# change re-checks in the cheap pass. Small LRU: each entry holds a few arrays.
+_PAIRS_CACHE: OrderedDict[tuple[str, int, str], ModelPairs] = OrderedDict()
+_PAIRS_CACHE_SIZE = 4
+
+
+def _cached_pairs(key: tuple[str, int, str]) -> ModelPairs | None:
+    hit = _PAIRS_CACHE.get(key)
+    if hit is not None:
+        _PAIRS_CACHE.move_to_end(key)
+    return hit
+
+
+def _store_pairs(key: tuple[str, int, str], pairs: ModelPairs) -> None:
+    _PAIRS_CACHE[key] = pairs
+    _PAIRS_CACHE.move_to_end(key)
+    while len(_PAIRS_CACHE) > _PAIRS_CACHE_SIZE:
+        _PAIRS_CACHE.popitem(last=False)
+
+
+async def _reviewed(session, schedule_id: uuid.UUID, model_id: uuid.UUID) -> list[ReviewedRoom]:  # noqa: ANN001
+    from app.modules.schedule.logic_review_models import ScheduleLogicReview
+    from app.modules.users.models import User
+
+    rows = (
+        await session.execute(
+            select(
+                ScheduleLogicReview.room,
+                ScheduleLogicReview.reviewed_by,
+                User.full_name,
+                ScheduleLogicReview.reviewed_at,
+            )
+            .outerjoin(User, User.id == ScheduleLogicReview.reviewed_by)
+            .where(ScheduleLogicReview.schedule_id == schedule_id, ScheduleLogicReview.model_id == model_id)
+            .order_by(ScheduleLogicReview.reviewed_at)
+        )
+    ).all()
+    return [ReviewedRoom(room=r, reviewed_by=b, reviewed_by_name=n, reviewed_at=a) for r, b, n, a in rows]
 
 
 class ProposeLinkRequest(BaseModel):
@@ -144,14 +208,28 @@ async def get_logic_check(
             for el in element_ids:
                 element_activities.setdefault(str(el), []).append(key)
 
-    el_rows = (
+    from app.modules.bim_hub.models import BIMModel
+
+    model = await session.get(BIMModel, model_version_id)
+    count = (
         await session.execute(
-            select(
-                BIMElement.id, BIMElement.element_type, BIMElement.bounding_box, BIMElement.storey, BIMElement.name
-            ).where(BIMElement.model_id == model_version_id)
+            select(func.count()).select_from(BIMElement).where(BIMElement.model_id == model_version_id)
         )
-    ).all()
-    elements = [Element(str(i), t, Box.parse(b), s, n) for i, t, b, s, n in el_rows]
+    ).scalar_one()
+    cache_key = (str(model_version_id), int(count), str(getattr(model, "updated_at", "")))
+    pairs = _cached_pairs(cache_key)
+    cached = pairs is not None
+    if pairs is None:
+        el_rows = (
+            await session.execute(
+                select(
+                    BIMElement.id, BIMElement.element_type, BIMElement.bounding_box, BIMElement.storey, BIMElement.name
+                ).where(BIMElement.model_id == model_version_id)
+            )
+        ).all()
+        elements = [Element(str(i), t, Box.parse(b), s, n) for i, t, b, s, n in el_rows]
+        pairs = await asyncio.to_thread(derive_pairs, elements)
+        _store_pairs(cache_key, pairs)
     rel_rows = (
         await session.execute(
             select(ScheduleRelationship.predecessor_id, ScheduleRelationship.successor_id).where(
@@ -161,17 +239,19 @@ async def get_logic_check(
     ).all()
     relationships = [(str(p), str(s)) for p, s in rel_rows]
 
-    findings = await asyncio.to_thread(check_logic, elements, element_activities, activities, relationships)
-    linked = sum(1 for e in elements if e.id in element_activities)
+    findings = await asyncio.to_thread(check_pairs, pairs, element_activities, activities, relationships)
+    linked = sum(1 for e in pairs.ids if e in element_activities)
     return LogicCheckResponse(
         schedule_id=schedule_id,
         model_version_id=model_version_id,
         findings=[_out(f) for f in findings[:MAX_FINDINGS]],
         total_findings=len(findings),
         rooms=rooms_of(findings),
-        elements=len(elements),
+        elements=int(count),
         linked_elements=linked,
         elapsed_ms=int((time.perf_counter() - started) * 1000),
+        model_pass_cached=cached,
+        reviewed=await _reviewed(session, schedule_id, model_version_id),
     )
 
 
@@ -220,3 +300,64 @@ async def propose_link(
         raise exc.to_http() from exc
     await session.commit()
     return ProposeLinkResponse(action_id=action.id, status=action.status)
+
+
+@logic_check_router.put(
+    "/{schedule_id}/logic-check/reviewed",
+    response_model=list[ReviewedRoom],
+    dependencies=[Depends(RequirePermission("schedule.update"))],
+)
+async def mark_reviewed(
+    schedule_id: uuid.UUID,
+    body: ReviewMarkRequest,
+    session: SessionDep,
+    user_id: CurrentUserId,
+) -> list[ReviewedRoom]:
+    """Mark a room reviewed (or clear the mark) for the whole team; both directions are audited."""
+    from app.core.audit_log import log_activity
+    from app.modules.schedule.logic_review_models import ScheduleLogicReview
+
+    schedule = await _verify_schedule_access(session, schedule_id, user_id)
+    await _verify_model_in_project(session, schedule, body.model_version_id)
+    room = body.room.strip()
+    existing = (
+        await session.execute(
+            select(ScheduleLogicReview).where(
+                ScheduleLogicReview.schedule_id == schedule_id,
+                ScheduleLogicReview.model_id == body.model_version_id,
+                ScheduleLogicReview.room == room,
+            )
+        )
+    ).scalar_one_or_none()
+    if body.reviewed and existing is None:
+        row = ScheduleLogicReview(
+            schedule_id=schedule_id,
+            project_id=schedule.project_id,
+            model_id=body.model_version_id,
+            room=room,
+            reviewed_by=uuid.UUID(str(user_id)),
+        )
+        session.add(row)
+        await session.flush()
+        await log_activity(
+            session,
+            actor_id=user_id,
+            entity_type="schedule_logic_review",
+            entity_id=row.id,
+            action="created",
+            module="oe_schedule",
+            metadata={"schedule_id": str(schedule_id), "model_id": str(body.model_version_id), "room": room},
+        )
+    elif not body.reviewed and existing is not None:
+        await session.execute(delete(ScheduleLogicReview).where(ScheduleLogicReview.id == existing.id))
+        await log_activity(
+            session,
+            actor_id=user_id,
+            entity_type="schedule_logic_review",
+            entity_id=existing.id,
+            action="deleted",
+            module="oe_schedule",
+            metadata={"schedule_id": str(schedule_id), "model_id": str(body.model_version_id), "room": room},
+        )
+    await session.flush()
+    return await _reviewed(session, schedule_id, body.model_version_id)

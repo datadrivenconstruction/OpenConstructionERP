@@ -150,3 +150,53 @@ def test_bad_box_is_rejected():
     assert Box.parse({"min_x": 1, "min_y": 0, "min_z": 0, "max_x": 0, "max_y": 1, "max_z": 1}) is None
     assert Box.parse({"min_x": "a"}) is None
     assert Box.parse(None) is None
+
+
+def _random_scene(seed: int):
+    import random
+
+    rnd = random.Random(seed)
+    types = [
+        "IfcWall",
+        "IfcSlab",
+        "IfcBeam",
+        "IfcColumn",
+        "IfcPipeSegment",
+        "IfcDoor",
+        "IfcCovering",
+        "IfcSpace",
+        "Proxy",
+    ]
+    els, links = [], {}
+    acts = {}
+    for a in range(12):
+        s = date(2027, 1, 1).toordinal() + rnd.randint(0, 60)
+        acts[f"a{a}"] = ActivityWindow(f"a{a}", f"A{a}", date.fromordinal(s), date.fromordinal(s + rnd.randint(0, 15)))
+    for i in range(300):
+        x, y, z = rnd.uniform(0, 20), rnd.uniform(0, 20), rnd.choice([0.0, 3.0, 6.0])
+        dx, dy, dz = rnd.choice([(6, 0.2, 3), (0.2, 6, 3), (6, 6, 0.3), (0.1, 1.2, 0.1), (1, 0.2, 2), (0.4, 0.4, 3)])
+        e = Element(
+            f"e{i}", rnd.choice(types), box(x, y, z, x + dx, y + dy, z + dz), storey=f"L{int(z // 3)}", name=f"S{i}"
+        )
+        els.append(e)
+        if rnd.random() < 0.9:
+            links[e.id] = rnd.sample(list(acts), rnd.choice([1, 1, 1, 2]))
+    rels = [(f"a{rnd.randint(0, 11)}", f"a{rnd.randint(0, 11)}") for _ in range(10)]
+    return els, links, acts, rels
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_vectorised_engine_matches_the_scalar_reference(seed):
+    from tests.unit._spatial_logic_reference import check_logic_reference
+
+    els, links, acts, rels = _random_scene(seed)
+
+    def summary(found):
+        return sorted(
+            (f.kind, f.predecessor_activity_id, f.successor_activity_id, f.room, f.days_early, f.element_pairs)
+            for f in found
+        )
+
+    want = summary(check_logic_reference(els, links, acts, rels))
+    assert want, "scene too sparse to compare"
+    assert summary(check_logic(els, links, acts, rels)) == want
