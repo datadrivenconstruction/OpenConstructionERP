@@ -1,5 +1,5 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
-// Copyright (c) 2026 Artem Boio / DataDrivenConstruction
+// Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /**
  * Scale suggestion card. Shows what the sheet says about its own scale, how many
  * independent readings back it, and lets the person confirm in one click. It

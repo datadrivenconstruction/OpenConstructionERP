@@ -1,5 +1,5 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
-// Copyright (c) 2026 Artem Boio / DataDrivenConstruction
+// Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { describe, expect, it } from 'vitest';
 import { OP } from '../vector/extract';
 import { buildVectorSheet, type VectorSheet } from '../vector/sheet';
