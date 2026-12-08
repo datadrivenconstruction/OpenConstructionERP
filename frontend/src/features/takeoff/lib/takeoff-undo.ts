@@ -63,6 +63,11 @@ export function reverseOperation(
         measurements: [...state.measurements, op.measurement],
       };
 
+    case 'add_measurements': {
+      const ids = new Set(op.measurements.map((m) => m.id));
+      return { ...state, measurements: state.measurements.filter((m) => !ids.has(m.id)) };
+    }
+
     case 'change_annotation':
       return {
         ...state,
@@ -150,6 +155,9 @@ export function applyOperation(
           (m) => m.id !== op.measurement.id,
         ),
       };
+
+    case 'add_measurements':
+      return { ...state, measurements: [...state.measurements, ...op.measurements] };
 
     case 'change_annotation':
       // Without a "newAnnotation" field we can't deterministically redo
