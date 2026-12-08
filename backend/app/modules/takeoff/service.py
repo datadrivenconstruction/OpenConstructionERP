@@ -4,6 +4,7 @@
 
 import asyncio
 import contextlib
+import dataclasses
 import json
 import logging
 import math
@@ -13,7 +14,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import dataclasses
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime

@@ -11,7 +11,7 @@ import { VECTOR_SNAP_SCREEN_PX } from '../lib/vector/snap';
 import type { SnapHit, SnapKind } from '../lib/vector/types';
 
 export const ALL_SNAP_KINDS: readonly SnapKind[] = ['endpoint', 'intersection', 'midpoint', 'perpendicular', 'nearest'];
-const PREFS_KEY = 'oe.takeoff.vectorSnap.v1';
+const PREFS_STORAGE_NAME = 'oe.takeoff.vectorSnap.v1';
 const HINT_KEY = 'oe.takeoff.vectorSnap.hint.v1';
 
 export interface VectorSnapPrefs {
@@ -21,7 +21,7 @@ export interface VectorSnapPrefs {
 
 function readPrefs(): VectorSnapPrefs {
   try {
-    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(PREFS_KEY) : null;
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(PREFS_STORAGE_NAME) : null;
     if (raw) {
       const p = JSON.parse(raw) as Partial<VectorSnapPrefs>;
       const kinds = (p.kinds ?? []).filter((k): k is SnapKind => (ALL_SNAP_KINDS as readonly string[]).includes(k));
@@ -98,7 +98,7 @@ export function useVectorSnap(doc: PdfDocLike | null, pageNumber: number, active
   const persist = useCallback((next: VectorSnapPrefs) => {
     setPrefs(next);
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+      localStorage.setItem(PREFS_STORAGE_NAME, JSON.stringify(next));
     } catch {
       /* private mode */
     }

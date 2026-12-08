@@ -157,13 +157,27 @@ class ScaleCandidate:
     detail: dict[str, object] = field(default_factory=dict)
 
 
-
 # Words that make a nearby "1:N" a gradient / probability, never a drawing scale.
 _NOT_SCALE_WORDS: tuple[str, ...] = (
-    "slope", "fall", "falls", "gradient", "pitch", "grade", "ramp", "incline",
-    "gefalle", "gef\u00e4lle", "neigung", "pente", "pendiente", "pendenza", "\u0443\u043a\u043b\u043e\u043d",
+    "slope",
+    "fall",
+    "falls",
+    "gradient",
+    "pitch",
+    "grade",
+    "ramp",
+    "incline",
+    "gefalle",
+    "gef\u00e4lle",
+    "neigung",
+    "pente",
+    "pendiente",
+    "pendenza",
+    "\u0443\u043a\u043b\u043e\u043d",
 )
-_NOT_SCALE_AFTER_RE = re.compile(r"^\s*(?:year|yr|yrs|jahr|ans|a\u00f1os|\u043b\u0435\u0442|slope|fall|gradient)", re.IGNORECASE)
+_NOT_SCALE_AFTER_RE = re.compile(
+    r"^\s*(?:year|yr|yrs|jahr|ans|a\u00f1os|\u043b\u0435\u0442|slope|fall|gradient)", re.IGNORECASE
+)
 
 # "1/100" and "1=100" are only trusted right after a scale word.
 _SLASH_RE = re.compile(r"(?<![\d./])1\s*/\s*(\d{2,5})(?![\d/.])")
@@ -178,12 +192,21 @@ _METRIC_EQ_RE = re.compile(
 
 # Paper size a scale was printed for: "1:100 @ A1", "1:50 (A3)", "1:100 bei A1".
 _PAPER_MM = {
-    "A0": (841.0, 1189.0), "A1": (594.0, 841.0), "A2": (420.0, 594.0),
-    "A3": (297.0, 420.0), "A4": (210.0, 297.0),
-    "ARCH A": (229.0, 305.0), "ARCH B": (305.0, 457.0), "ARCH C": (457.0, 610.0),
-    "ARCH D": (610.0, 914.0), "ARCH E": (914.0, 1219.0),
-    "ANSI A": (216.0, 279.0), "ANSI B": (279.0, 432.0), "ANSI C": (432.0, 559.0),
-    "ANSI D": (559.0, 864.0), "ANSI E": (864.0, 1118.0),
+    "A0": (841.0, 1189.0),
+    "A1": (594.0, 841.0),
+    "A2": (420.0, 594.0),
+    "A3": (297.0, 420.0),
+    "A4": (210.0, 297.0),
+    "ARCH A": (229.0, 305.0),
+    "ARCH B": (305.0, 457.0),
+    "ARCH C": (457.0, 610.0),
+    "ARCH D": (610.0, 914.0),
+    "ARCH E": (914.0, 1219.0),
+    "ANSI A": (216.0, 279.0),
+    "ANSI B": (279.0, 432.0),
+    "ANSI C": (432.0, 559.0),
+    "ANSI D": (559.0, 864.0),
+    "ANSI E": (864.0, 1118.0),
 }
 _PAPER_AFTER_RE = re.compile(
     r"^\s*[(\[@]\s*(?:at\s+|bei\s+|en\s+|paper\s+)?(?P<p>A[0-4]|(?:ARCH|ANSI)\s?[A-E])\b", re.IGNORECASE
@@ -198,7 +221,10 @@ _NTS_RE = re.compile(
     r"\u043c\u0430\u0441\u0448\u0442\u0430\u0431\u0430\s+\u043d\u0435\s+\u0441\u043e\u0431\u043b\u044e\u0434\u0430\u0435\u0442\u0441\u044f)(?![A-Za-z])",
     re.IGNORECASE,
 )
-_VARIES_RE = re.compile(r"(?<![A-Za-z])(?:as\s+shown|scales?\s+as\s+noted|various\s+scales|varies|verschiedene\s+ma(?:ss|\u00df)st\u00e4be)(?![A-Za-z])", re.IGNORECASE)
+_VARIES_RE = re.compile(
+    r"(?<![A-Za-z])(?:as\s+shown|scales?\s+as\s+noted|various\s+scales|varies|verschiedene\s+ma(?:ss|\u00df)st\u00e4be)(?![A-Za-z])",
+    re.IGNORECASE,
+)
 
 
 def detect_nts(text: str) -> str | None:
@@ -222,14 +248,33 @@ def _paper_after(text: str, end: int) -> str | None:
     m = _PAPER_AFTER_RE.match(tail) or _PAPER_AFTER_AT_RE.match(tail)
     if not m:
         return None
-    return re.sub(r"\s+", " ", m.group("p").upper()).replace("ARCH", "ARCH ").replace("ANSI", "ANSI ").replace("  ", " ").strip()
+    return (
+        re.sub(r"\s+", " ", m.group("p").upper())
+        .replace("ARCH", "ARCH ")
+        .replace("ANSI", "ANSI ")
+        .replace("  ", " ")
+        .strip()
+    )
 
 
 def _keyword_before(text: str, start: int) -> bool:
     if _word_before(text, start) in _SCALE_WORDS:
         return True
     window = text[max(0, start - _SCALE_KEYWORD_WINDOW) : start].lower()
-    return any(w in window for w in ("scale", "\u00e9chelle", "echelle", "massstab", "ma\u00dfstab", "escala", "schaal", "skala", "\u043c\u0430\u0441\u0448\u0442\u0430\u0431"))
+    return any(
+        w in window
+        for w in (
+            "scale",
+            "\u00e9chelle",
+            "echelle",
+            "massstab",
+            "ma\u00dfstab",
+            "escala",
+            "schaal",
+            "skala",
+            "\u043c\u0430\u0441\u0448\u0442\u0430\u0431",
+        )
+    )
 
 
 def _is_gradient(text: str, start: int, end: int) -> bool:
@@ -245,7 +290,9 @@ def paper_dims_mm(paper: str) -> tuple[float, float] | None:
     return _PAPER_MM.get(paper.upper())
 
 
-def effective_ratio(ratio: int, paper: str | None, page_w_pt: float | None, page_h_pt: float | None) -> tuple[int, bool]:
+def effective_ratio(
+    ratio: int, paper: str | None, page_w_pt: float | None, page_h_pt: float | None
+) -> tuple[int, bool]:
     """Ratio that is true for the page as stored when the note names a paper size.
 
     A ``1:100 @ A1`` note on an A3 export is really ``1:200``. Returns
@@ -310,9 +357,7 @@ def _scan_ratios(text: str, page: int) -> list[ScaleCandidate]:
         if _is_gradient(text, m.start(), m.end()):
             continue
         near_keyword = _keyword_before(text, m.start())
-        out.append(
-            _ratio_candidate(right, page, m.group(0).strip(), near_keyword, text, m.end(), "ratio")
-        )
+        out.append(_ratio_candidate(right, page, m.group(0).strip(), near_keyword, text, m.end(), "ratio"))
     for rx, kind in ((_SLASH_RE, "ratio"), (_EQUALS_RE, "ratio")):
         for m in rx.finditer(text):
             right = _normalize_group(m.group(1))
@@ -530,10 +575,46 @@ SIGNAL_KINDS = ("printed_note", "title_block", "dimension", "scale_bar")
 
 # Preferred metric ratios; a measured ratio within ``_SNAP_TOL`` of one is snapped.
 STANDARD_RATIOS: tuple[int, ...] = (
-    1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 150, 200, 250, 300, 400, 500,
-    750, 1000, 1250, 1500, 2000, 2500, 5000, 10000,
+    1,
+    2,
+    5,
+    10,
+    20,
+    25,
+    50,
+    75,
+    100,
+    125,
+    150,
+    200,
+    250,
+    300,
+    400,
+    500,
+    750,
+    1000,
+    1250,
+    1500,
+    2000,
+    2500,
+    5000,
+    10000,
     # imperial architectural / engineering equivalents
-    12, 16, 24, 32, 48, 64, 96, 128, 192, 240, 360, 480, 600, 720, 960,
+    12,
+    16,
+    24,
+    32,
+    48,
+    64,
+    96,
+    128,
+    192,
+    240,
+    360,
+    480,
+    600,
+    720,
+    960,
 )
 _SNAP_TOL = 0.04
 # Two ratios agree when within this relative distance.
@@ -657,9 +738,14 @@ def decide_scale(
         strong_other = [c for c in choices if c is not match and (len(c.kinds) >= 2 or c.confidence >= 0.9)]
         if match is not None or not strong_other:
             return ScaleDecision(
-                "keep", "matches_manual" if match else "manual_no_evidence",
-                snap_ratio(human_ratio), f"1:{snap_ratio(human_ratio)}",
-                match.confidence if match else 1.0, match.kinds if match else [], choices, nts,
+                "keep",
+                "matches_manual" if match else "manual_no_evidence",
+                snap_ratio(human_ratio),
+                f"1:{snap_ratio(human_ratio)}",
+                match.confidence if match else 1.0,
+                match.kinds if match else [],
+                choices,
+                nts,
             )
         return ScaleDecision(
             "ask", "conflict_with_manual", None, None, 0.0, [], choices, nts, conflicts_with_human=True
@@ -685,7 +771,9 @@ def decide_scale(
             return ScaleDecision("ask", "conflict", None, None, top.confidence, [], choices, nts)
         if len(top.kinds) < 2:
             return ScaleDecision("ask", "conflict", None, None, top.confidence, [], choices, nts)
-        return ScaleDecision("apply", "agree_over_minority", top.ratio, top.label, top.confidence, top.kinds, choices, nts)
+        return ScaleDecision(
+            "apply", "agree_over_minority", top.ratio, top.label, top.confidence, top.kinds, choices, nts
+        )
     if len(top.kinds) >= 2:
         return ScaleDecision("apply", "agree", top.ratio, top.label, top.confidence, top.kinds, choices, nts)
     if top.confidence >= 0.85:
@@ -717,8 +805,7 @@ def analyze_document(
     scale-bar readings) so they join the same agreement logic.
     """
     selected = [
-        p for i, p in enumerate(pages or [])
-        if isinstance(p, dict) and (page is None or _page_no(p, i) == page)
+        p for i, p in enumerate(pages or []) if isinstance(p, dict) and (page is None or _page_no(p, i) == page)
     ]
     _best, ranked = detect_best_scale(selected)
     nts = any(detect_nts(str(p.get("text") or "")) for p in selected)
