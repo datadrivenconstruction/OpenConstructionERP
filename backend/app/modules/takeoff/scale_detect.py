@@ -569,7 +569,7 @@ def detect_best_scale(
 # graphic scale bar. The first two are text-only (this module); the dimension and
 # bar signals are measured in the browser against vector geometry and posted
 # back as ``ScaleSignal`` objects, so one function decides for both. Policy
-# (CLAUDE.md rule 7): the result is only ever a suggestion the human confirms.
+# (confirm-before-apply rule): the result is only ever a suggestion the human confirms.
 
 SIGNAL_KINDS = ("printed_note", "title_block", "dimension", "scale_bar")
 
