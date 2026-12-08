@@ -73,6 +73,8 @@ export interface GanttProps {
   onActivityClick?: (id: string) => void;
   onActivityDrag?: (id: string, newStart: string, newEnd: string) => void;
   onActivityResize?: (id: string, newStart: string, newEnd: string) => void | Promise<void>;
+  /** A duration typed in the table's Days column, in working days. Without it the column is read-only. */
+  onActivityDuration?: (id: string, days: number) => void;
   /**
    * Called when the user drags from one bar's end handle onto another bar.
    * Without it no link handles are drawn and the chart behaves as before.
@@ -168,6 +170,7 @@ export function GanttChart({
   onActivityClick,
   onActivityDrag,
   onActivityResize,
+  onActivityDuration,
   onCreateLink,
   onDeleteLink,
   className = '',
@@ -1187,6 +1190,7 @@ export function GanttChart({
         dateColWidth={dateColWidth}
         formatDate={(iso) => fmtShort(iso, showYear)}
         onActivityClick={onActivityClick}
+        onActivityDuration={onActivityDuration}
         bodyRef={tableBodyRef}
         onBodyScroll={handleTableScroll}
       />

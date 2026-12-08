@@ -56,6 +56,7 @@ from app.modules.schedule.import_source import ImportSourceService, stable_expor
 from app.modules.schedule.schemas import (
     ActivityBimLinkRequest,
     ActivityCreate,
+    ActivityEditPreview,
     ActivityListResponse,
     ActivityMove,
     ActivityResponse,
@@ -826,6 +827,26 @@ async def update_activity(
     await _verify_schedule_owner(service, session, existing.schedule_id, _user_id, payload)
     activity = await service.update_activity(activity_id, data, actor_id=str(_user_id))
     return _activity_to_response(activity)
+
+
+@router.post(
+    "/activities/{activity_id}/edit-preview/",
+    response_model=ActivityEditPreview,
+    summary="Preview a date, duration or constraint edit",
+    description="Settles the edit the way saving it would and lists the activities a reschedule would then move. Writes nothing.",
+    dependencies=[Depends(RequirePermission("schedule.update"))],
+)
+async def preview_activity_edit(
+    activity_id: uuid.UUID,
+    data: ActivityUpdate,
+    _user_id: CurrentUserId,
+    payload: CurrentUserPayload,
+    session: SessionDep,
+    service: ScheduleService = Depends(_get_service),
+) -> ActivityEditPreview:
+    existing = await service.get_activity(activity_id)
+    await _verify_schedule_owner(service, session, existing.schedule_id, _user_id, payload)
+    return ActivityEditPreview(**await service.preview_activity_edit(activity_id, data))
 
 
 @router.post(

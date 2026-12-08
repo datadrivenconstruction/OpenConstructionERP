@@ -334,6 +334,30 @@ class ActivityCreate(BaseModel):
         return self
 
 
+class ActivityEditSuccessor(BaseModel):
+    """A later activity the network would move if an edit were saved."""
+
+    id: UUID
+    name: str
+    wbs_code: str | None = None
+    start_date: str | None = None
+    end_date: str | None = None
+    new_start_date: str | None = None
+    new_end_date: str | None = None
+
+
+class ActivityEditPreview(BaseModel):
+    """The dates an edit settles on and what it moves, before it is saved."""
+
+    start_date: str | None = None
+    end_date: str | None = None
+    duration_days: int | None = None
+    is_milestone: bool = False
+    successors: list[ActivityEditSuccessor] = Field(default_factory=list)
+    project_end_before: str | None = None
+    project_end_after: str | None = None
+
+
 class ActivityMove(BaseModel):
     """Move an activity, with its subtree, among its siblings or into another section.
 
