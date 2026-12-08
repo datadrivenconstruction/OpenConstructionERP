@@ -1221,6 +1221,8 @@ const resource = {
     "einvoice.rule.BR-Z-10": "Die USt-Kategorie Z darf keinen Befreiungsgrund tragen. Entfernen Sie den Grund auf dieser Rechnung oder wählen Sie eine befreiende Kategorie wie E.",
     "einvoice.rule.OCE-PAY-01": "Es ist keine Bankverbindung angegeben, der Käufer kann diese Rechnung daher nicht automatisch bezahlen. Ergänzen Sie die IBAN in den E-Rechnungs-Einstellungen.",
     "einvoice.rule.OCE-VAT-01": "Diese Rechnung enthält keine Angaben zur Umsatzsteuer und würde daher als steuerfrei mit Nullsatz (Kategorie Z) ausgestellt. Tragen Sie den USt-Betrag oder -Satz auf dieser Rechnung ein, oder erklären Sie Nullsatz oder Befreiung ausdrücklich.",
+    "einvoice.rule.PEPPOL-EN16931-R010": "Ergänzen Sie die elektronische Adresse des Käufers (BT-49) am Kontakt, an den diese Rechnung geht; die XRechnung verlangt sie.",
+    "einvoice.rule.PEPPOL-EN16931-R020": "Ergänzen Sie die elektronische Adresse des Verkäufers (BT-34) in den E-Rechnungs-Einstellungen; die XRechnung verlangt sie.",
     "einvoice.rule.PEPPOL-EN16931-R003": "Ergänzen Sie eine Käuferreferenz (BT-10) oder eine Bestellreferenz (BT-13) auf dieser Rechnung; {{label}} verlangt eine davon.",
     "einvoice.rule.TR-PROFILE-01": "Das Szenario {{profile}} ist ungültig oder wird noch nicht unterstützt. Verwenden Sie TEMELFATURA, TICARIFATURA oder EARSIVFATURA.",
     "einvoice.rule.TR-PROFILE-02": "Im Szenario {{profile}} kann keine Rückrechnung (IADE) ausgestellt werden. Verwenden Sie TEMELFATURA.",

@@ -162,7 +162,7 @@ def test_unwritable_ordinals_are_left_out_and_reported() -> None:
 
 _X31_BY_HAND = b"""<?xml version="1.0" encoding="UTF-8"?>
 <GAEB xmlns="http://www.gaeb.de/GAEB_DA_XML/DA31/3.3">
-  <GAEBInfo><Version>3.3</Version><VersDate>2021-05</VersDate><Date>2026-09-30</Date></GAEBInfo>
+  <GAEBInfo><Version>3.3</Version><VersDate>2023-01</VersDate><Date>2026-09-30</Date></GAEBInfo>
   <QtyDeterm>
     <PrjInfo><RefPrjName>Neubau Kita</RefPrjName></PrjInfo>
     <QtyDetermInfo>
@@ -374,12 +374,12 @@ def test_published_x31_schema_accepts_the_export() -> None:
     """Validated against GAEB's own X31 schema when a local copy is provided.
 
     Set ``GAEB_XSD_DIR`` to a directory holding
-    ``GAEB_DA_XML_31_3.3_2021-05.xsd`` and its ``GAEB_DA_XML_Lib_3.3_2021-05.xsd``.
+    ``GAEB_DA_XML_31_3.3_2023-01.xsd`` and its ``GAEB_DA_XML_Lib_3.3_2021-05.xsd``.
     The schema is not redistributed with this repository.
     """
     etree = pytest.importorskip("lxml.etree")
     directory = os.environ.get("GAEB_XSD_DIR", "")
-    xsd = Path(directory) / "GAEB_DA_XML_31_3.3_2021-05.xsd"
+    xsd = Path(directory) / "GAEB_DA_XML_31_3.3_2023-01.xsd"
     if not directory or not xsd.exists():
         pytest.skip("GAEB_XSD_DIR does not hold the published X31 schema")
     parser = etree.XMLParser(load_dtd=False, no_network=True)

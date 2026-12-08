@@ -44,6 +44,7 @@ from typing import Any
 from app.modules.boq.gaeb_common import (
     PositionIndex,
     append_bkdn,
+    GAEB_VERS_DATE_X31,
     append_gaeb_info,
     dec,
     exchange_phase,
@@ -124,7 +125,7 @@ def build_x31_xml(
     skipped.extend(layout.rejected)
 
     root = ET.Element("GAEB", xmlns=namespace_for("31"))
-    append_gaeb_info(root, today)
+    append_gaeb_info(root, today, vers_date=GAEB_VERS_DATE_X31)
     qd = ET.SubElement(root, "QtyDeterm")
     prj = ET.SubElement(qd, "PrjInfo")
     ET.SubElement(prj, "RefPrjName").text = (project_name or "")[:60]

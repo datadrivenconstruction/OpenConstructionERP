@@ -6682,6 +6682,7 @@ def build_gaeb_xml(
     trace: list[dict[str, Any]] | None = None,
     contractor_name: str = "",
     images: Mapping[str, Any] | None = None,
+    owner_name: str = "",
 ) -> str:
     """Build a schema-valid GAEB DA XML 3.3 document string.
 
@@ -6793,6 +6794,15 @@ def build_gaeb_xml(
     # exporting org and leave the postal fields as placeholders the user
     # completes in their AVA tool (the values are not load-bearing for the
     # BoQ money, which is what this export carries).
+    # The award (X86) names both parties: the owner (OWN) comes before the
+    # contractor, and the schema requires it there.
+    if dp_code == "86":
+        own = ET.SubElement(award, "OWN")
+        own_addr = ET.SubElement(own, "Address")
+        ET.SubElement(own_addr, "Name1").text = (owner_name.strip() or "-")[:40]
+        ET.SubElement(own_addr, "Street").text = "-"
+        ET.SubElement(own_addr, "PCode").text = "-"
+        ET.SubElement(own_addr, "City").text = "-"
     if is_priced:
         ctr = ET.SubElement(award, "CTR")
         addr = ET.SubElement(ctr, "Address")
@@ -7008,8 +7018,9 @@ def build_gaeb_xml(
                     Name=image[0],
                     Type=image[1].mime.split("/")[-1].upper(),
                 ).text = base64.b64encode(image[1].data).decode("ascii")
-        # The Kurztext travels in both phases, so a returned bid keeps its names.
-        short = " ".join((short_text or "").split())[:_GAEB_SHORT_TEXT_MAX]
+        # The published X84 schema allows only DetailTxt inside CompleteText, so
+        # the Kurztext (OutlineText) belongs to the call for bids alone.
+        short = " ".join((short_text or "").split())[:_GAEB_SHORT_TEXT_MAX] if not is_priced else ""
         if short:
             outline = ET.SubElement(complete, "OutlineText")
             outl_txt = ET.SubElement(outline, "OutlTxt")
@@ -7143,12 +7154,14 @@ def build_gaeb_xml(
             RNoPart=_rnopart(leaf, 9),
         )
         provis = str(meta.get("gaeb_provis") or "").strip()
-        if provis in ("WithTotal", "WithoutTotal"):
+        # The published X84 schema restricts the item to Qty, UP, IT, VAT and
+        # the texts: Provis and QU belong to the call for bids (X83) only.
+        if provis in ("WithTotal", "WithoutTotal") and not is_priced:
             ET.SubElement(item, "Provis").text = provis
         qty_s, up_s, it_s = _gaeb_line_prices(pos.quantity, pos.unit_rate, pos.total)
         ET.SubElement(item, "Qty").text = qty_s
         qu_written: str | None = None
-        if not _unit_was_invented(pos):
+        if not is_priced and not _unit_was_invented(pos):
             qu_written = _unit_for_export(pos) or None
             if qu_written:
                 ET.SubElement(item, "QU").text = qu_written
@@ -7230,9 +7243,17 @@ def build_gaeb_xml(
             ID=_mint_id("oeMarkup"),
             RNoPart=_rnopart(f"Z{idx}", 9),
         )
+        # The award schema (X86) makes MarkupType and Markup mandatory; the bid
+        # return (X84) allows both to be absent.
+        award = full_text
+        if award:
+            ET.SubElement(mk, "MarkupType").text = "IdentAsMark"
         ET.SubElement(mk, "ITMarkup").text = _fmt_price(base)
         pct = getattr(m, "percentage", 0) or 0
-        if pct:
+        if not pct and award:
+            amount_dec = _to_dec(getattr(m, "amount", 0)) or Decimal("0")
+            pct = (amount_dec * 100 / base) if base else Decimal("0")
+        if pct or award:
             pct_dec = _to_dec(pct)
             ET.SubElement(mk, "Markup").text = str(
                 pct_dec.quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP) if pct_dec is not None else Decimal("0")
@@ -7343,6 +7364,8 @@ def build_gaeb_xml(
         )
         if is_priced and active_markups:
             mk_ctgy = ET.SubElement(boq_body, "BoQCtgy", ID=_mint_id("oeCtgy"), RNoPart=_rnopart("Z", 0))
+            if full_text:
+                _set_ml_text(mk_ctgy, "LblTx", "Markups")
             mk_body = ET.SubElement(mk_ctgy, "BoQBody")
             mk_list = ET.SubElement(mk_body, "Itemlist")
             running_subtotal = _to_dec(boq_data.direct_cost) or Decimal("0")
@@ -7405,6 +7428,8 @@ def build_gaeb_xml(
         # Markups → their own category (priced phase only).
         if is_priced and active_markups:
             mk_ctgy = ET.SubElement(boq_body, "BoQCtgy", ID=_mint_id("oeCtgy"), RNoPart=_rnopart("Z", 0))
+            if full_text:
+                _set_ml_text(mk_ctgy, "LblTx", "Markups")
             mk_body = ET.SubElement(mk_ctgy, "BoQBody")
             mk_list = ET.SubElement(mk_body, "Itemlist")
             running_subtotal = _to_dec(boq_data.direct_cost) or Decimal("0")
