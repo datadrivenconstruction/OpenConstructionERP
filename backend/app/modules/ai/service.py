@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.ai.pricing import estimate_cost_usd
 from app.core.events import event_bus
-from app.core.i18n import get_locale
+from app.core.i18n import get_locale, with_response_language
 from app.core.validation.messages import translate
 
 _logger_ev = __import__("logging").getLogger(__name__ + ".events")
@@ -1071,7 +1071,7 @@ class AIService:
             raw_response, tokens = await call_ai(
                 provider=provider,
                 api_key=api_key,
-                system=SYSTEM_PROMPT,
+                system=with_response_language(SYSTEM_PROMPT),
                 prompt=prompt,
                 model=model_override,
             )
@@ -1253,7 +1253,7 @@ class AIService:
             raw_response, tokens = await call_ai(
                 provider=provider,
                 api_key=api_key,
-                system=SYSTEM_PROMPT,
+                system=with_response_language(SYSTEM_PROMPT),
                 prompt=prompt,
                 image_base64=image_b64,
                 image_media_type=media_type,
@@ -1674,7 +1674,7 @@ class AIService:
                 raw_response, tokens = await call_ai(
                     provider=provider,
                     api_key=api_key,
-                    system=SYSTEM_PROMPT,
+                    system=with_response_language(SYSTEM_PROMPT),
                     prompt=prompt,
                     model=model_override,
                 )
@@ -1687,7 +1687,7 @@ class AIService:
                 raw_response, tokens = await call_ai(
                     provider=provider,
                     api_key=api_key,
-                    system=SYSTEM_PROMPT,
+                    system=with_response_language(SYSTEM_PROMPT),
                     prompt=prompt,
                     image_base64=image_b64,
                     image_media_type=image_mime or "image/jpeg",
@@ -1705,7 +1705,7 @@ class AIService:
                 raw_response, tokens = await call_ai(
                     provider=provider,
                     api_key=api_key,
-                    system=SYSTEM_PROMPT,
+                    system=with_response_language(SYSTEM_PROMPT),
                     prompt=prompt,
                     model=model_override,
                 )
