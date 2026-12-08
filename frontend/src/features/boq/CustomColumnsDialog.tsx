@@ -45,6 +45,7 @@ import {
   getUniversalPresets,
   getRegionalPresets,
 } from './presets';
+import { presetDescription, presetName } from './presets/labels';
 import {
   buildFormulaContext,
   evaluateFormulaRaw,
@@ -295,7 +296,7 @@ export function CustomColumnsDialog({
           title: t('boq.preset_applied', {
             defaultValue: '{{count}} columns added from "{{name}}" preset',
             count: added,
-            name: preset.name,
+            name: presetName(t, preset),
           }),
         });
       }
@@ -325,7 +326,7 @@ export function CustomColumnsDialog({
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <p className="text-sm font-semibold text-content-primary">{preset.name}</p>
+              <p className="text-sm font-semibold text-content-primary">{presetName(t, preset)}</p>
               {allApplied && (
                 <span className="inline-flex items-center gap-0.5 text-2xs font-medium text-semantic-success">
                   <Check size={12} />
@@ -339,7 +340,7 @@ export function CustomColumnsDialog({
               )}
             </div>
             <p className="text-2xs text-content-tertiary mt-0.5 line-clamp-2">
-              {preset.description}
+              {presetDescription(t, preset)}
             </p>
             <div className="mt-1.5 flex flex-wrap gap-1">
               {preset.columns.map((c) => (

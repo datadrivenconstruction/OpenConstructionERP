@@ -153,7 +153,7 @@ function DomainContent({
   onAction: (actionId: string) => void;
   actions: ActionDef[];
 }) {
-
+  const { t } = useTranslation();
   const rows: { label: string; value: string | number; status?: 'ok' | 'warn' | 'error' }[] = [];
 
   // Build metrics rows based on domain
@@ -161,27 +161,27 @@ function DomainContent({
     case 'boq': {
       const b = state.boq || {};
       rows.push(
-        { label: 'Total items', value: n(b.total_items) },
-        { label: 'Sections', value: n(b.sections_count) },
+        { label: t('project_intelligence.row.total_items', { defaultValue: 'Total items' }), value: n(b.total_items) },
+        { label: t('project_intelligence.row.sections', { defaultValue: 'Sections' }), value: n(b.sections_count) },
         {
-          label: 'With prices',
+          label: t('project_intelligence.row.with_prices', { defaultValue: 'With prices' }),
           value: n(b.total_items) - n(b.items_with_zero_price),
           status: n(b.items_with_zero_price) === 0 ? 'ok' : 'warn',
         },
         {
-          label: 'Zero price',
+          label: t('project_intelligence.row.zero_price', { defaultValue: 'Zero price' }),
           value: n(b.items_with_zero_price),
           status: n(b.items_with_zero_price) === 0 ? 'ok' : 'warn',
         },
         {
-          label: 'Zero quantity',
+          label: t('project_intelligence.row.zero_quantity', { defaultValue: 'Zero quantity' }),
           value: n(b.items_with_zero_quantity),
           status: n(b.items_with_zero_quantity) === 0 ? 'ok' : 'warn',
         },
-        { label: 'Last modified', value: s(b.last_modified) ? _formatDate(s(b.last_modified)) : 'Never' },
+        { label: t('project_intelligence.row.last_modified', { defaultValue: 'Last modified' }), value: s(b.last_modified) ? _formatDate(s(b.last_modified)) : t('project_intelligence.row.never', { defaultValue: 'Never' }) },
         {
-          label: 'Export ready',
-          value: b.export_ready ? 'Yes' : 'No',
+          label: t('project_intelligence.row.export_ready', { defaultValue: 'Export ready' }),
+          value: b.export_ready ? t('common.yes', { defaultValue: 'Yes' }) : t('common.no', { defaultValue: 'No' }),
           status: b.export_ready ? 'ok' : 'warn',
         }
       );
@@ -190,18 +190,18 @@ function DomainContent({
     case 'schedule': {
       const sc = state.schedule || {};
       rows.push(
-        { label: 'Activities', value: n(sc.activities_count) },
-        { label: 'Start date', value: s(sc.start_date) || 'Not set' },
-        { label: 'End date', value: s(sc.end_date) || 'Not set' },
-        { label: 'Duration', value: sc.duration_days != null ? `${sc.duration_days} days` : 'Unknown' },
+        { label: t('project_intelligence.row.activities', { defaultValue: 'Activities' }), value: n(sc.activities_count) },
+        { label: t('project_intelligence.row.start_date', { defaultValue: 'Start date' }), value: s(sc.start_date) || 'Not set' },
+        { label: t('project_intelligence.row.end_date', { defaultValue: 'End date' }), value: s(sc.end_date) || 'Not set' },
+        { label: t('project_intelligence.row.duration', { defaultValue: 'Duration' }), value: sc.duration_days != null ? `${sc.duration_days} days` : 'Unknown' },
         {
-          label: 'Baseline set',
-          value: sc.baseline_set ? 'Yes' : 'No',
+          label: t('project_intelligence.row.baseline_set', { defaultValue: 'Baseline set' }),
+          value: sc.baseline_set ? t('common.yes', { defaultValue: 'Yes' }) : t('common.no', { defaultValue: 'No' }),
           status: sc.baseline_set ? 'ok' : 'warn',
         },
         {
-          label: 'Critical path',
-          value: sc.has_critical_path ? 'Yes' : 'No',
+          label: t('project_intelligence.row.critical_path', { defaultValue: 'Critical path' }),
+          value: sc.has_critical_path ? t('common.yes', { defaultValue: 'Yes' }) : t('common.no', { defaultValue: 'No' }),
           status: sc.has_critical_path ? 'ok' : undefined,
         }
       );
@@ -210,34 +210,34 @@ function DomainContent({
     case 'validation': {
       const v = state.validation || {};
       rows.push(
-        { label: 'Last run', value: s(v.last_run) ? _formatDate(s(v.last_run)) : 'Never' },
+        { label: t('project_intelligence.row.last_run', { defaultValue: 'Last run' }), value: s(v.last_run) ? _formatDate(s(v.last_run)) : 'Never' },
         {
-          label: 'Errors',
+          label: t('project_intelligence.row.errors', { defaultValue: 'Errors' }),
           value: n(v.total_errors),
           status: n(v.total_errors) === 0 ? 'ok' : 'error',
         },
         {
-          label: 'Warnings',
+          label: t('project_intelligence.row.warnings', { defaultValue: 'Warnings' }),
           value: n(v.warnings),
           status: n(v.warnings) === 0 ? 'ok' : 'warn',
         },
-        { label: 'Passed rules', value: n(v.passed_rules), status: 'ok' },
-        { label: 'Total rules', value: n(v.total_rules) }
+        { label: t('project_intelligence.row.passed_rules', { defaultValue: 'Passed rules' }), value: n(v.passed_rules), status: 'ok' },
+        { label: t('project_intelligence.row.total_rules', { defaultValue: 'Total rules' }), value: n(v.total_rules) }
       );
       break;
     }
     case 'risk': {
       const r = state.risk || {};
       rows.push(
-        { label: 'Total risks', value: n(r.total_risks) },
+        { label: t('project_intelligence.row.total_risks', { defaultValue: 'Total risks' }), value: n(r.total_risks) },
         {
-          label: 'High unmitigated',
+          label: t('project_intelligence.row.high_unmitigated', { defaultValue: 'High unmitigated' }),
           value: n(r.high_severity_unmitigated),
           status: n(r.high_severity_unmitigated) === 0 ? 'ok' : 'error',
         },
         {
-          label: 'Contingency set',
-          value: r.contingency_set ? 'Yes' : 'No',
+          label: t('project_intelligence.row.contingency_set', { defaultValue: 'Contingency set' }),
+          value: r.contingency_set ? t('common.yes', { defaultValue: 'Yes' }) : t('common.no', { defaultValue: 'No' }),
           status: r.contingency_set ? 'ok' : 'warn',
         }
       );
@@ -246,10 +246,10 @@ function DomainContent({
     case 'takeoff': {
       const tk = state.takeoff || {};
       rows.push(
-        { label: 'Files uploaded', value: n(tk.files_uploaded) },
-        { label: 'Files processed', value: n(tk.files_processed) },
-        { label: 'Formats', value: fmtList(arr(tk.formats)) || 'None' },
-        { label: 'Quantities extracted', value: n(tk.quantities_extracted) }
+        { label: t('project_intelligence.row.files_uploaded', { defaultValue: 'Files uploaded' }), value: n(tk.files_uploaded) },
+        { label: t('project_intelligence.row.files_processed', { defaultValue: 'Files processed' }), value: n(tk.files_processed) },
+        { label: t('project_intelligence.row.formats', { defaultValue: 'Formats' }), value: fmtList(arr(tk.formats)) || t('project_intelligence.row.none', { defaultValue: 'None' }) },
+        { label: t('project_intelligence.row.quantities_extracted', { defaultValue: 'Quantities extracted' }), value: n(tk.quantities_extracted) }
       );
       break;
     }
@@ -257,23 +257,23 @@ function DomainContent({
       const cm = state.cost_model || {};
       rows.push(
         {
-          label: 'Budget set',
-          value: cm.budget_set ? 'Yes' : 'No',
+          label: t('project_intelligence.row.budget_set', { defaultValue: 'Budget set' }),
+          value: cm.budget_set ? t('common.yes', { defaultValue: 'Yes' }) : t('common.no', { defaultValue: 'No' }),
           status: cm.budget_set ? 'ok' : 'warn',
         },
         {
-          label: 'Baseline exists',
-          value: cm.baseline_exists ? 'Yes' : 'No',
+          label: t('project_intelligence.row.baseline_exists', { defaultValue: 'Baseline exists' }),
+          value: cm.baseline_exists ? t('common.yes', { defaultValue: 'Yes' }) : t('common.no', { defaultValue: 'No' }),
           status: cm.baseline_exists ? 'ok' : 'warn',
         },
         {
-          label: 'Actuals linked',
-          value: cm.actuals_linked ? 'Yes' : 'No',
+          label: t('project_intelligence.row.actuals_linked', { defaultValue: 'Actuals linked' }),
+          value: cm.actuals_linked ? t('common.yes', { defaultValue: 'Yes' }) : t('common.no', { defaultValue: 'No' }),
           status: cm.actuals_linked ? 'ok' : undefined,
         },
         {
-          label: 'Earned value',
-          value: cm.earned_value_active ? 'Active' : 'Inactive',
+          label: t('project_intelligence.row.earned_value', { defaultValue: 'Earned value' }),
+          value: cm.earned_value_active ? t('project_intelligence.row.active', { defaultValue: 'Active' }) : t('project_intelligence.row.inactive', { defaultValue: 'Inactive' }),
           status: cm.earned_value_active ? 'ok' : undefined,
         }
       );
@@ -282,11 +282,11 @@ function DomainContent({
     case 'tendering': {
       const td = state.tendering || {};
       rows.push(
-        { label: 'Bid packages', value: n(td.bid_packages) },
-        { label: 'Bids received', value: n(td.bids_received) },
+        { label: t('project_intelligence.row.bid_packages', { defaultValue: 'Bid packages' }), value: n(td.bid_packages) },
+        { label: t('project_intelligence.row.bids_received', { defaultValue: 'Bids received' }), value: n(td.bids_received) },
         {
-          label: 'Bids compared',
-          value: td.bids_compared ? 'Yes' : 'No',
+          label: t('project_intelligence.row.bids_compared', { defaultValue: 'Bids compared' }),
+          value: td.bids_compared ? t('common.yes', { defaultValue: 'Yes' }) : t('common.no', { defaultValue: 'No' }),
           status: td.bids_compared ? 'ok' : undefined,
         }
       );
@@ -295,10 +295,10 @@ function DomainContent({
     case 'documents': {
       const doc = state.documents || {};
       rows.push(
-        { label: 'Total files', value: n(doc.total_files) },
+        { label: t('project_intelligence.row.total_files', { defaultValue: 'Total files' }), value: n(doc.total_files) },
         {
-          label: 'Categories',
-          value: fmtList(arr(doc.categories_covered)) || 'None',
+          label: t('project_intelligence.row.categories', { defaultValue: 'Categories' }),
+          value: fmtList(arr(doc.categories_covered)) || t('project_intelligence.row.none', { defaultValue: 'None' }),
         }
       );
       break;
@@ -306,8 +306,8 @@ function DomainContent({
     case 'reports': {
       const rep = state.reports || {};
       rows.push(
-        { label: 'Reports generated', value: n(rep.reports_generated) },
-        { label: 'Last report', value: s(rep.last_report) ? _formatDate(s(rep.last_report)) : 'Never' }
+        { label: t('project_intelligence.row.reports_generated', { defaultValue: 'Reports generated' }), value: n(rep.reports_generated) },
+        { label: t('project_intelligence.row.last_report', { defaultValue: 'Last report' }), value: s(rep.last_report) ? _formatDate(s(rep.last_report)) : 'Never' }
       );
       break;
     }
