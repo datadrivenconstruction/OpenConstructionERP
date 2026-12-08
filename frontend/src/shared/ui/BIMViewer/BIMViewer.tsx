@@ -248,6 +248,8 @@ export interface BIMViewerProps {
   showBoundingBoxes?: boolean;
   /** Element IDs to isolate (hide everything else). Empty = show all. */
   isolatedIds?: string[] | null;
+  /** Moves the 4D timeline cursor to this time (ms) when it changes; the scrubber stays live. */
+  fourDTimeMs?: number | null;
   /** Fired when the user changes isolation from inside the viewer
    *  (keyboard `I`, context menu, "Isolate selection" button, "Show
    *  all" button).  Pass through to the parent so the filter panel
@@ -769,6 +771,7 @@ function BIMViewerInner({
   progressDateByElementId,
   statusColorByElementId,
   isolatedIds = null,
+  fourDTimeMs = null,
   onIsolationChange,
   highlightedIds = null,
   onGeometryLoaded,
@@ -1230,6 +1233,10 @@ function BIMViewerInner({
         : null,
     [fourD.isAvailable, fourD.elementToActivities, fourD.activitiesById],
   );
+  const setFourDTime = fourD.setCurrentMs;
+  useEffect(() => {
+    if (fourDTimeMs != null) setFourDTime(fourDTimeMs);
+  }, [fourDTimeMs, setFourDTime]);
   const fourDPaintRef = useRef<{ index: FourDTimeIndex | null; epoch: number; mgr: unknown }>({
     index: null,
     epoch: -1,

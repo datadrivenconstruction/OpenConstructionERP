@@ -1,0 +1,135 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import type { LogicCheckResult } from './api';
+
+const fetchLogicCheck = vi.fn();
+const proposeLogicLink = vi.fn();
+const listSchedules = vi.fn();
+vi.mock('./api', () => ({
+  fetchLogicCheck: (...a: unknown[]) => fetchLogicCheck(...a),
+  proposeLogicLink: (...a: unknown[]) => proposeLogicLink(...a),
+}));
+vi.mock('../api', () => ({ scheduleApi: { listSchedules: (...a: unknown[]) => listSchedules(...a) } }));
+vi.mock('@/features/erp-chat/actions/api', () => ({ getChatAction: vi.fn(() => new Promise(() => {})) }));
+vi.mock('@/features/erp-chat/actions', () => ({ ActionProposalCard: () => <div>proposal card</div> }));
+
+import { LogicReviewPanel } from './LogicReviewPanel';
+
+const RESULT: LogicCheckResult = {
+  schedule_id: 's1',
+  model_version_id: 'm1',
+  total_findings: 2,
+  elements: 10,
+  linked_elements: 8,
+  elapsed_ms: 3,
+  rooms: [
+    { room: 'Room 101', conflicts: 1, missing: 0 },
+    { room: 'L2', conflicts: 0, missing: 1 },
+  ],
+  findings: [
+    {
+      key: 'w>p@Room 101',
+      kind: 'sequence_conflict',
+      rule: 'penetrates',
+      room: 'Room 101',
+      predecessor_activity_id: 'w',
+      successor_activity_id: 'p',
+      predecessor_activity_name: 'Walls L1',
+      successor_activity_name: 'Pipes L1',
+      predecessor_finish: '2027-03-20',
+      successor_start: '2027-03-10',
+      days_early: 11,
+      confidence: 0.7,
+      element_pairs: 3,
+      examples: [['e-wall', 'e-pipe']],
+    },
+    {
+      key: 's>w@L2',
+      kind: 'missing_logic',
+      rule: 'supports',
+      room: 'L2',
+      predecessor_activity_id: 's',
+      successor_activity_id: 'w2',
+      predecessor_activity_name: 'Slab L2',
+      successor_activity_name: 'Walls L2',
+      predecessor_finish: '2027-02-01',
+      successor_start: '2027-02-02',
+      days_early: 0,
+      confidence: 0.8,
+      element_pairs: 1,
+      examples: [['e-slab', 'e-wall2']],
+    },
+  ],
+};
+
+function wrap(ui: ReactNode) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  fetchLogicCheck.mockReset();
+  proposeLogicLink.mockReset();
+  listSchedules.mockReset();
+  listSchedules.mockResolvedValue({ items: [{ id: 's1', name: 'Main' }], total: 1 });
+});
+
+describe('LogicReviewPanel', () => {
+  it('lists rooms with counts, opens a room and shows the finding in 3D at the start date', async () => {
+    fetchLogicCheck.mockResolvedValue(RESULT);
+    const onFocus = vi.fn();
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={onFocus} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByText('Room 101'));
+    const card = await screen.findByText('Pipes L1');
+    fireEvent.click(card);
+    expect(onFocus).toHaveBeenLastCalledWith({ elementIds: ['e-wall', 'e-pipe'], timeMs: Date.UTC(2027, 2, 10) });
+    expect(screen.getByText(/Starts 11 days before/)).toBeTruthy();
+  });
+
+  it('proposes the missing link through the review gate and shows the proposal', async () => {
+    fetchLogicCheck.mockResolvedValue(RESULT);
+    proposeLogicLink.mockResolvedValue({ action_id: 'act-1', status: 'proposed' });
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByText('Room 101'));
+    fireEvent.click(await screen.findByText('Pipes L1'));
+    fireEvent.click(screen.getByRole('button', { name: /Propose link/ }));
+    await waitFor(() => expect(proposeLogicLink).toHaveBeenCalledWith('s1', expect.objectContaining({ successor_activity_id: 'p' }), expect.any(String)));
+  });
+
+  it('marks a room reviewed with M, remembers it, and moves to the next open room', async () => {
+    fetchLogicCheck.mockResolvedValue(RESULT);
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByText('Room 101'));
+    const row = await screen.findByText('Pipes L1');
+    fireEvent.keyDown(row, { key: 'm' });
+    expect(await screen.findByText('Walls L2')).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem('oe.logicReview.reviewed.s1.m1')!)).toEqual(['Room 101']);
+  });
+
+  it('says so when the schedule already follows the model', async () => {
+    fetchLogicCheck.mockResolvedValue({ ...RESULT, findings: [], rooms: [], total_findings: 0 });
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    expect(await screen.findByText('The schedule follows the model')).toBeTruthy();
+  });
+
+  it('explains that elements must be linked first', async () => {
+    fetchLogicCheck.mockResolvedValue({ ...RESULT, linked_elements: 0, findings: [], rooms: [], total_findings: 0 });
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    expect(await screen.findByText('No model elements are linked to activities')).toBeTruthy();
+  });
+
+  it('offers a retry when the check fails', async () => {
+    fetchLogicCheck.mockRejectedValueOnce(new Error('boom')).mockResolvedValue(RESULT);
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /retry|try again/i }));
+    expect(await screen.findByText('Room 101')).toBeTruthy();
+  });
+});

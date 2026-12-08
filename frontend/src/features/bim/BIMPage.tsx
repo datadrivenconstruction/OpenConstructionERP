@@ -131,7 +131,7 @@ import {
 } from './uploadFormats';
 import type { BIMGroupFilterCriteria } from './api';
 import { useConverterRanges } from './useConverterRanges';
-import { Filter, Search } from 'lucide-react';
+import { Filter, ScanSearch, Search } from 'lucide-react';
 import { SmartViewsPanel } from '@/features/smart_views/SmartViewsPanel';
 import { useSmartViewState } from '@/features/smart_views/useSmartViewState';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
@@ -183,6 +183,7 @@ import {
   type BIMElementGroup,
 } from './api';
 import { fmtFixed } from '@/shared/lib/formatters';
+import { LogicReviewPanel, type LogicFocus } from '@/features/schedule/logicReview/LogicReviewPanel';
 
 /* ── Helpers ─────────────────────────────────────────────────────────── */
 
@@ -2086,6 +2087,29 @@ export function BIMPage() {
   const [clashHighlightIds, setClashHighlightIds] = useState<string[] | null>(
     null,
   );
+  const [logicReviewOpen, setLogicReviewOpen] = useState(false);
+  const [logicFocusTimeMs, setLogicFocusTimeMs] = useState<number | null>(null);
+  const handleLogicFocus = useCallback((focus: LogicFocus | null) => {
+    setIsolatedIds(focus && focus.elementIds.length > 0 ? focus.elementIds : null);
+    setClashHighlightIds(focus && focus.elementIds.length > 0 ? focus.elementIds : null);
+    if (focus?.timeMs != null) setLogicFocusTimeMs(focus.timeMs);
+  }, []);
+  useEffect(() => {
+    if (colorByMode !== '4d_schedule') setLogicReviewOpen(false);
+  }, [colorByMode]);
+  useEffect(() => {
+    if (colorByMode !== '4d_schedule') return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.ctrlKey || e.metaKey || e.altKey || !el || el.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        setLogicReviewOpen((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [colorByMode]);
   const [clashFocusPoint, setClashFocusPoint] = useState<{
     x: number;
     y: number;
@@ -3770,6 +3794,22 @@ export function BIMPage() {
               </option>
             </optgroup>
           </select>
+          {colorByMode === '4d_schedule' && projectId && (
+            <button
+              type="button"
+              onClick={() => setLogicReviewOpen((o) => !o)}
+              aria-pressed={logicReviewOpen}
+              aria-keyshortcuts="R"
+              data-testid="bim-logic-review-toggle"
+              className={clsx(
+                'flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue motion-reduce:transition-none',
+                logicReviewOpen ? 'bg-oe-blue-subtle text-oe-blue-text' : 'text-content-secondary hover:bg-surface-secondary',
+              )}
+            >
+              <ScanSearch className="h-3.5 w-3.5" aria-hidden />
+              {t('schedule.logic_review.title', { defaultValue: 'Logic review' })}
+            </button>
+          )}
           {/* Render-quality segment: 4 presets for pixel ratio, lighting and
               transparency, persisted by useBIMViewerStore. */}
           <div
@@ -4192,6 +4232,7 @@ export function BIMPage() {
             progressByElementId={progressByElementId}
             progressDateByElementId={progressDateByElementId}
             isolatedIds={isolatedIds}
+            fourDTimeMs={logicFocusTimeMs}
             onIsolationChange={(ids) => {
               setIsolatedIds(ids);
               // Clearing isolation (e.g. viewer "Show all") also drops the
@@ -4223,6 +4264,18 @@ export function BIMPage() {
             smartViewEvalResult={smartViewEvalStates}
             className="h-full"
           />
+
+          {logicReviewOpen && projectId && colorByMode === '4d_schedule' && (
+            <div className="pointer-events-none absolute inset-x-2 bottom-2 top-12 z-20 flex justify-end sm:inset-x-auto sm:end-3 sm:top-3 sm:bottom-16">
+              <LogicReviewPanel
+                className="pointer-events-auto"
+                projectId={projectId}
+                modelId={activeModelId}
+                onFocus={handleLogicFocus}
+                onClose={() => setLogicReviewOpen(false)}
+              />
+            </div>
+          )}
 
           {projectId && (
             <IssueMarkersLayer
