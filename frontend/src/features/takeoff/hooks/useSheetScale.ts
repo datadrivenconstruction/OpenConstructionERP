@@ -7,7 +7,7 @@ import type { VectorSheet } from '../lib/vector/sheet';
 
 interface TextPage {
   getViewport(p: { scale: number }): { transform: number[]; width: number; height: number };
-  getTextContent(): Promise<{ items: Array<Partial<PdfTextItemLike> & { str?: string }> }>;
+  getTextContent(): Promise<{ items: ReadonlyArray<object> }>;
 }
 
 export interface SheetScaleDoc {
@@ -46,7 +46,8 @@ export function useSheetScale(args: {
         const tc = await page.getTextContent();
         if (cancelled) return;
         const items = tc.items.filter(
-          (i): i is PdfTextItemLike => typeof i.str === 'string' && Array.isArray(i.transform),
+          (i): i is PdfTextItemLike =>
+            typeof (i as { str?: unknown }).str === 'string' && Array.isArray((i as { transform?: unknown }).transform),
         );
         const lines = buildLines(runsFromTextItems(items, vp.transform as [number, number, number, number, number, number]));
         await new Promise((r) => setTimeout(r, 0));

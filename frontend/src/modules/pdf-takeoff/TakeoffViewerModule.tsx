@@ -941,7 +941,7 @@ export default function TakeoffViewerModule({
   useEffect(() => {
     if (!settingScale) setScaleCheckMode(false);
   }, [settingScale]);
-  const scaleVector = useVectorSheet(pdfDoc, currentPage, !!documentId);
+  const scaleVector = useVectorSheet(pdfDoc, currentPage, !!pdfDoc);
   const humanRatio = isCalibrated && scale.pixelsPerUnit > 0 ? ratioFromScale(scale) : null;
   const sheetScale = useSheetScale({
     doc: pdfDoc,
@@ -949,7 +949,7 @@ export default function TakeoffViewerModule({
     sheet: scaleVector.sheet,
     sheetSettled: scaleVector.status !== 'idle' && scaleVector.status !== 'loading',
     humanRatio,
-    enabled: !!documentId,
+    enabled: !!pdfDoc,
   });
 
   /** Space-drag / middle-mouse pan transient. Lives in a ref so the
