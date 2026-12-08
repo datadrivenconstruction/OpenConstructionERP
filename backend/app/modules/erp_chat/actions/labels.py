@@ -31,9 +31,14 @@ TITLES: dict[str, str] = {
     "schedule.update_progress": "Update schedule progress",
     "schedule.shift_activity": "Move schedule activity",
     "takeoff.add_measurement": "Add takeoff measurement",
+    "boq.model_pricing": "Bill lines from model",
 }
 
 FIELDS: dict[str, str] = {
+    # boq.model_pricing
+    "lines": "Lines",
+    "priced_lines": "Priced lines",
+    "coverage": "Elements priced",
     # takeoff.add_measurement
     "sheet": "Sheet",
     "page": "Page",
@@ -158,6 +163,10 @@ OPTIONS: dict[str, dict[str, str]] = {
 }
 
 NOTES: dict[str, str] = {
+    "unpriced_lines": (
+        "Some lines have no rate: the cost row is missing or its unit or currency does not fit. They are added "
+        "with a zero rate for you to price."
+    ),
     "scale_from_agent": (
         "The scale was read by the agent, not taken from a calibrated sheet. Check it against a known dimension."
     ),
