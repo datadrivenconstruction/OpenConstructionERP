@@ -56499,6 +56499,7 @@ const resource = {
     "schedule.start_floor_clear": "Vymazat",
     "schedule.edit.dialog_title": "Podrobnosti aktivity",
     "schedule.edit.title": "Termíny a trvání",
+    "schedule.edit.network_pull": "Její vazby ji při příštím přepočtu umístí na {{from}} až {{to}}.",
     "schedule.edit.start": "Začátek",
     "schedule.edit.finish": "Konec",
     "schedule.edit.duration": "Trvání",

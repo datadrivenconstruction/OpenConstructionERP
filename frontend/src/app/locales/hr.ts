@@ -55600,6 +55600,7 @@ const resource = {
     "schedule.start_floor_clear": "Očisti",
     "schedule.edit.dialog_title": "Pojedinosti aktivnosti",
     "schedule.edit.title": "Datumi i trajanje",
+    "schedule.edit.network_pull": "Njezine veze će je pri sljedećem preračunavanju smjestiti na {{from}} do {{to}}.",
     "schedule.edit.start": "Početak",
     "schedule.edit.finish": "Završetak",
     "schedule.edit.duration": "Trajanje",

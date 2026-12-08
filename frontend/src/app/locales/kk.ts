@@ -55256,6 +55256,7 @@ const resource = {
     "schedule.start_floor_clear": "Тазалау",
     "schedule.edit.dialog_title": "Әрекет мәліметтері",
     "schedule.edit.title": "Күндер мен ұзақтық",
+    "schedule.edit.network_pull": "Оның байланыстары келесі қайта есептеуде оны {{from}} мен {{to}} аралығына орналастырады.",
     "schedule.edit.start": "Басталуы",
     "schedule.edit.finish": "Аяқталуы",
     "schedule.edit.duration": "Ұзақтық",

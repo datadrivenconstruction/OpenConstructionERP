@@ -55271,6 +55271,7 @@ const resource = {
     "schedule.start_floor_clear": "Цэвэрлэх",
     "schedule.edit.dialog_title": "Ажлын дэлгэрэнгүй",
     "schedule.edit.title": "Огноо ба үргэлжлэх хугацаа",
+    "schedule.edit.network_pull": "Холбоосууд нь дараагийн дахин тооцоололтод түүнийг {{from}}-с {{to}} хүртэл байрлуулна.",
     "schedule.edit.start": "Эхлэх",
     "schedule.edit.finish": "Дуусах",
     "schedule.edit.duration": "Үргэлжлэх хугацаа",

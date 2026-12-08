@@ -45,12 +45,23 @@ export function editBody(
 ): Partial<Activity> {
   const start = activity.start_date.slice(0, 10);
   if (edit.field === 'duration') return { start_date: start, duration_days: Number(edit.value) };
-  if (edit.field === 'end') return { start_date: start, end_date: edit.value };
+  if (edit.field === 'end') {
+    // A milestone given a later finish has a length now, so it is a task.
+    return activity.activity_type === 'milestone' && edit.value > start
+      ? { start_date: start, end_date: edit.value, activity_type: 'task' }
+      : { start_date: start, end_date: edit.value };
+  }
   const body: Partial<Activity> =
     activity.activity_type === 'milestone'
       ? { start_date: edit.value, end_date: edit.value }
       : { start_date: edit.value, duration_days: activity.duration_days };
   return { ...body, ...(startFloorPatch({ ...activity, start_date: start }, edit.value) ?? {}) };
+}
+
+/** What Undo puts back: the edited activity's own fields and the dates of every later activity the save moved. */
+interface PreviousDates {
+  own: Partial<Activity>;
+  moved: Array<{ id: string; start: string; end: string }>;
 }
 
 const INPUT_CLS = 'oe-input w-full tabular-nums';
@@ -111,38 +122,51 @@ export function ActivityDatesEditor({
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['gantt', scheduleId] });
 
   const restore = useMutation({
-    mutationFn: async (previous: { body: Partial<Activity>; rescheduled: boolean }) => {
-      await scheduleApi.updateActivity(activity.id, previous.body);
-      if (previous.rescheduled) await scheduleApi.reschedule(scheduleId);
+    mutationFn: async (previous: PreviousDates) => {
+      await scheduleApi.updateActivity(activity.id, previous.own);
+      // Each later activity goes back to the dates it had, not to wherever the network now puts it.
+      for (const moved of previous.moved) {
+        await scheduleApi.updateActivity(moved.id, { start_date: moved.start, end_date: moved.end });
+      }
     },
     onSuccess: () => {
       void invalidate();
       addToast({ type: 'success', title: t('schedule.edit.undone', { defaultValue: 'Dates restored' }) });
     },
-    onError: (error: unknown) =>
+    onError: (error: unknown) => {
+      void invalidate();
       addToast({
         type: 'error',
         title: t('toasts.update_failed', { defaultValue: 'Update failed' }),
         message: getErrorMessage(error),
-      }),
+      });
+    },
   });
 
   const save = useMutation({
     mutationFn: async () => {
       if (!body) throw new Error('nothing to save');
       const rescheduled = moveSuccessors && (shown?.successors.length ?? 0) > 0;
+      // Read before anything is written: these are the dates Undo puts back.
+      const previous: PreviousDates = {
+        own: {
+          start_date: activity.start_date.slice(0, 10),
+          end_date: activity.end_date.slice(0, 10),
+          activity_type: activity.activity_type,
+          constraint_type: activity.constraint_type ?? null,
+          constraint_date: activity.constraint_date ?? null,
+        },
+        moved: rescheduled
+          ? (shown?.successors ?? [])
+              .filter((s) => s.start_date && s.end_date)
+              .map((s) => ({ id: s.id, start: s.start_date as string, end: s.end_date as string }))
+          : [],
+      };
       await scheduleApi.updateActivity(activity.id, body);
       if (rescheduled) await scheduleApi.reschedule(scheduleId);
-      return rescheduled;
+      return previous;
     },
-    onSuccess: (rescheduled) => {
-      const previous: Partial<Activity> = {
-        start_date: activity.start_date.slice(0, 10),
-        end_date: activity.end_date.slice(0, 10),
-        activity_type: activity.activity_type,
-        constraint_type: activity.constraint_type ?? null,
-        constraint_date: activity.constraint_date ?? null,
-      };
+    onSuccess: (previous) => {
       setEdit(null);
       void invalidate();
       addToast({
@@ -150,7 +174,7 @@ export function ActivityDatesEditor({
         title: t('schedule.edit.saved', { defaultValue: 'Dates saved' }),
         action: {
           label: t('schedule.edit.undo', { defaultValue: 'Undo' }),
-          onClick: () => restore.mutate({ body: previous, rescheduled }),
+          onClick: () => restore.mutate(previous),
         },
       });
     },
@@ -309,6 +333,15 @@ export function ActivityDatesEditor({
                     </li>
                   ))}
                 </ul>
+              )}
+              {shown.network_start_date && shown.network_end_date && (
+                <p data-testid="activity-dates-network-pull" className="text-semantic-warning">
+                  {t('schedule.edit.network_pull', {
+                    defaultValue: 'Its links would place it at {{from}} to {{to}} on the next reschedule.',
+                    from: day(shown.network_start_date),
+                    to: day(shown.network_end_date),
+                  })}
+                </p>
               )}
               {shown.project_end_before && shown.project_end_after && shown.project_end_before !== shown.project_end_after && (
                 <p className="tabular-nums text-content-secondary">

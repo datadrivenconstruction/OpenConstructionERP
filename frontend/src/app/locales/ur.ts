@@ -55261,6 +55261,7 @@ const resource = {
     "schedule.start_floor_clear": "صاف کریں",
     "schedule.edit.dialog_title": "سرگرمی کی تفصیلات",
     "schedule.edit.title": "تاریخیں اور دورانیہ",
+    "schedule.edit.network_pull": "اس کے لنکس اگلے ری شیڈول پر اسے {{from}} سے {{to}} تک رکھ دیں گے۔",
     "schedule.edit.start": "آغاز",
     "schedule.edit.finish": "اختتام",
     "schedule.edit.duration": "دورانیہ",

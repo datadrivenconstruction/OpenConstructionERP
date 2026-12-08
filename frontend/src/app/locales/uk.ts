@@ -57307,6 +57307,7 @@ const resource = {
     "schedule.start_floor_clear": "Зняти",
     "schedule.edit.dialog_title": "Деталі роботи",
     "schedule.edit.title": "Дати та тривалість",
+    "schedule.edit.network_pull": "Її зв'язки при наступному перерахунку поставлять її на {{from}}–{{to}}.",
     "schedule.edit.start": "Початок",
     "schedule.edit.finish": "Завершення",
     "schedule.edit.duration": "Тривалість",

@@ -56473,6 +56473,7 @@ const resource = {
     "schedule.start_floor_clear": "Rimuovi",
     "schedule.edit.dialog_title": "Dettagli attività",
     "schedule.edit.title": "Date e durata",
+    "schedule.edit.network_pull": "I suoi collegamenti la collocherebbero tra {{from}} e {{to}} al prossimo ricalcolo.",
     "schedule.edit.start": "Inizio",
     "schedule.edit.finish": "Fine",
     "schedule.edit.duration": "Durata",

@@ -56176,6 +56176,7 @@ const resource = {
     "schedule.start_floor_clear": "Temizle",
     "schedule.edit.dialog_title": "Etkinlik ayrıntıları",
     "schedule.edit.title": "Tarihler ve süre",
+    "schedule.edit.network_pull": "Bağlantıları, bir sonraki yeniden hesaplamada onu {{from}} ile {{to}} arasına yerleştirir.",
     "schedule.edit.start": "Başlangıç",
     "schedule.edit.finish": "Bitiş",
     "schedule.edit.duration": "Süre",

@@ -58217,6 +58217,7 @@ const resource = {
     "schedule.start_floor_clear": "Снять",
     "schedule.edit.dialog_title": "Детали работы",
     "schedule.edit.title": "Даты и длительность",
+    "schedule.edit.network_pull": "Её связи при следующем пересчёте поставят её на {{from}}–{{to}}.",
     "schedule.edit.start": "Начало",
     "schedule.edit.finish": "Окончание",
     "schedule.edit.duration": "Длительность",

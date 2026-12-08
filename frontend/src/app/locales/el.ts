@@ -55255,6 +55255,7 @@ const resource = {
     "schedule.start_floor_clear": "Εκκαθάριση",
     "schedule.edit.dialog_title": "Λεπτομέρειες δραστηριότητας",
     "schedule.edit.title": "Ημερομηνίες και διάρκεια",
+    "schedule.edit.network_pull": "Οι συνδέσεις της θα την τοποθετήσουν στο {{from}} έως {{to}} στον επόμενο επανυπολογισμό.",
     "schedule.edit.start": "Έναρξη",
     "schedule.edit.finish": "Λήξη",
     "schedule.edit.duration": "Διάρκεια",

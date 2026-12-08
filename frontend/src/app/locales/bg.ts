@@ -55299,6 +55299,7 @@ const resource = {
     "schedule.start_floor_clear": "Изчисти",
     "schedule.edit.dialog_title": "Подробности за дейността",
     "schedule.edit.title": "Дати и продължителност",
+    "schedule.edit.network_pull": "Връзките ѝ ще я поставят между {{from}} и {{to}} при следващото преизчисляване.",
     "schedule.edit.start": "Начало",
     "schedule.edit.finish": "Край",
     "schedule.edit.duration": "Продължителност",

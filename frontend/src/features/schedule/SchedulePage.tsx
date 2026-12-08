@@ -1647,8 +1647,8 @@ export function ScheduleDetail({
   const handleActivityDuration = useCallback(
     (id: string, days: number) => {
       const current = ganttData?.activities.find((a) => a.id === id);
-      if (!current) return;
-      resizeActivity.mutate({
+      if (!current) return Promise.resolve();
+      return resizeActivity.mutateAsync({
         activityId: id,
         start_date: current.start_date.slice(0, 10),
         duration_days: days,
@@ -1780,6 +1780,7 @@ export function ScheduleDetail({
       isCritical: criticalActivityIds?.has(a.id) ?? false,
       isMilestone: a.activity_type === 'milestone',
       isGroup: a.activity_type === 'summary',
+      durationReadOnly: sectionIds.has(a.id),
       parentId: a.parent_id,
       dependencies: a.dependencies?.map((d) => d.activity_id) ?? [],
       // So the chart anchors each arrow by its type; an unknown type is left

@@ -55546,6 +55546,7 @@ const resource = {
     "schedule.start_floor_clear": "נקה",
     "schedule.edit.dialog_title": "פרטי פעילות",
     "schedule.edit.title": "תאריכים ומשך",
+    "schedule.edit.network_pull": "הקישורים שלה ימקמו אותה בין {{from}} ל-{{to}} בחישוב המחדש הבא.",
     "schedule.edit.start": "התחלה",
     "schedule.edit.finish": "סיום",
     "schedule.edit.duration": "משך",

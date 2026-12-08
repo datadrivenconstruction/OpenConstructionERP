@@ -55667,6 +55667,7 @@ const resource = {
     "schedule.start_floor_clear": "지우기",
     "schedule.edit.dialog_title": "작업 세부 정보",
     "schedule.edit.title": "날짜 및 기간",
+    "schedule.edit.network_pull": "링크에 따라 다음 재계산 시 {{from}}~{{to}}에 배치됩니다.",
     "schedule.edit.start": "시작",
     "schedule.edit.finish": "종료",
     "schedule.edit.duration": "기간",

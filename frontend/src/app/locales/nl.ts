@@ -56176,6 +56176,7 @@ const resource = {
     "schedule.start_floor_clear": "Wissen",
     "schedule.edit.dialog_title": "Activiteitdetails",
     "schedule.edit.title": "Datums en duur",
+    "schedule.edit.network_pull": "De koppelingen plaatsen het bij de volgende herberekening op {{from}} tot {{to}}.",
     "schedule.edit.start": "Start",
     "schedule.edit.finish": "Einde",
     "schedule.edit.duration": "Duur",

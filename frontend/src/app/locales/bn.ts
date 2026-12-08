@@ -55565,6 +55565,7 @@ const resource = {
     "schedule.start_floor_clear": "মুছুন",
     "schedule.edit.dialog_title": "কার্যকলাপের বিবরণ",
     "schedule.edit.title": "তারিখ ও সময়কাল",
+    "schedule.edit.network_pull": "পরবর্তী পুনর্নির্ধারণে এর লিংকগুলো একে {{from}} থেকে {{to}} এর মধ্যে বসাবে।",
     "schedule.edit.start": "শুরু",
     "schedule.edit.finish": "শেষ",
     "schedule.edit.duration": "সময়কাল",

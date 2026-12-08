@@ -55910,6 +55910,7 @@ const resource = {
     "schedule.start_floor_clear": "Rensa",
     "schedule.edit.dialog_title": "Aktivitetsdetaljer",
     "schedule.edit.title": "Datum och varaktighet",
+    "schedule.edit.network_pull": "Dess länkar placerar den mellan {{from}} och {{to}} vid nästa omberäkning.",
     "schedule.edit.start": "Start",
     "schedule.edit.finish": "Slut",
     "schedule.edit.duration": "Varaktighet",

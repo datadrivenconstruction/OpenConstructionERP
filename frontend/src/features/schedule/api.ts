@@ -314,6 +314,9 @@ export interface ActivityEditPreview {
   end_date: string | null;
   duration_days: number | null;
   is_milestone: boolean;
+  /** Where the dependency network would put the activity on the next reschedule, when that differs from the edit. */
+  network_start_date?: string | null;
+  network_end_date?: string | null;
   successors: ActivityEditSuccessor[];
   project_end_before: string | null;
   project_end_after: string | null;

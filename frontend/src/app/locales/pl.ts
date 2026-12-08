@@ -56760,6 +56760,7 @@ const resource = {
     "schedule.start_floor_clear": "Wyczyść",
     "schedule.edit.dialog_title": "Szczegóły czynności",
     "schedule.edit.title": "Daty i czas trwania",
+    "schedule.edit.network_pull": "Jej powiązania umieszczą ją w zakresie {{from}}–{{to}} przy następnym przeliczeniu.",
     "schedule.edit.start": "Początek",
     "schedule.edit.finish": "Koniec",
     "schedule.edit.duration": "Czas trwania",

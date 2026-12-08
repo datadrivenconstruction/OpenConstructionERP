@@ -353,6 +353,9 @@ class ActivityEditPreview(BaseModel):
     end_date: str | None = None
     duration_days: int | None = None
     is_milestone: bool = False
+    # Where the dependency network would put this activity on the next reschedule, when that is not where the edit puts it.
+    network_start_date: str | None = None
+    network_end_date: str | None = None
     successors: list[ActivityEditSuccessor] = Field(default_factory=list)
     project_end_before: str | None = None
     project_end_after: str | None = None

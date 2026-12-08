@@ -57860,6 +57860,7 @@ const resource = {
     "schedule.start_floor_clear": "Törlés",
     "schedule.edit.dialog_title": "Tevékenység részletei",
     "schedule.edit.title": "Dátumok és időtartam",
+    "schedule.edit.network_pull": "Kapcsolatai a következő újratervezéskor {{from}} és {{to}} közé helyeznék.",
     "schedule.edit.start": "Kezdés",
     "schedule.edit.finish": "Befejezés",
     "schedule.edit.duration": "Időtartam",

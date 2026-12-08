@@ -57401,6 +57401,7 @@ const resource = {
     "schedule.start_floor_clear": "清除",
     "schedule.edit.dialog_title": "活動詳情",
     "schedule.edit.title": "日期及工期",
+    "schedule.edit.network_pull": "其關聯會令其在下次重新排程時落在 {{from}} 至 {{to}}。",
     "schedule.edit.start": "開始",
     "schedule.edit.finish": "完成",
     "schedule.edit.duration": "工期",

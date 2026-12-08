@@ -55590,6 +55590,7 @@ const resource = {
     "schedule.start_floor_clear": "Șterge",
     "schedule.edit.dialog_title": "Detalii activitate",
     "schedule.edit.title": "Date și durată",
+    "schedule.edit.network_pull": "Legăturile sale o vor plasa între {{from}} și {{to}} la următoarea recalculare.",
     "schedule.edit.start": "Început",
     "schedule.edit.finish": "Sfârșit",
     "schedule.edit.duration": "Durată",

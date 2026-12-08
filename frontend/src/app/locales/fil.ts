@@ -55253,6 +55253,7 @@ const resource = {
     "schedule.start_floor_clear": "I-clear",
     "schedule.edit.dialog_title": "Mga detalye ng aktibidad",
     "schedule.edit.title": "Mga petsa at tagal",
+    "schedule.edit.network_pull": "Ilalagay ito ng mga link nito sa {{from}} hanggang {{to}} sa susunod na reschedule.",
     "schedule.edit.start": "Simula",
     "schedule.edit.finish": "Tapos",
     "schedule.edit.duration": "Tagal",

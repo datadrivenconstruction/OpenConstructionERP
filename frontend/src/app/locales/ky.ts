@@ -55412,6 +55412,7 @@ const resource = {
     "schedule.start_floor_clear": "Тазалоо",
     "schedule.edit.dialog_title": "Иш-аракеттин чоо-жайы",
     "schedule.edit.title": "Даталар жана узактык",
+    "schedule.edit.network_pull": "Анын байланыштары кийинки кайра эсептөөдө аны {{from}} менен {{to}} аралыгына коёт.",
     "schedule.edit.start": "Башталышы",
     "schedule.edit.finish": "Аяктоосу",
     "schedule.edit.duration": "Узактык",

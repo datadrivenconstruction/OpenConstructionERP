@@ -55299,6 +55299,7 @@ const resource = {
     "schedule.start_floor_clear": "Tyhjennä",
     "schedule.edit.dialog_title": "Toiminnan tiedot",
     "schedule.edit.title": "Päivämäärät ja kesto",
+    "schedule.edit.network_pull": "Sen linkit sijoittavat sen seuraavassa uudelleenlaskennassa kohtaan {{from}}–{{to}}.",
     "schedule.edit.start": "Alku",
     "schedule.edit.finish": "Loppu",
     "schedule.edit.duration": "Kesto",

@@ -49277,6 +49277,7 @@ const resource = {
     "schedule.start_floor_clear": "Clear",
     "schedule.edit.dialog_title": "Activity details",
     "schedule.edit.title": "Dates and duration",
+    "schedule.edit.network_pull": "Its links would place it at {{from}} to {{to}} on the next reschedule.",
     "schedule.edit.start": "Start",
     "schedule.edit.finish": "Finish",
     "schedule.edit.duration": "Duration",

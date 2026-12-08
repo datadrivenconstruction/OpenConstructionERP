@@ -55295,6 +55295,7 @@ const resource = {
     "schedule.start_floor_clear": "Ryd",
     "schedule.edit.dialog_title": "Aktivitetsdetaljer",
     "schedule.edit.title": "Datoer og varighed",
+    "schedule.edit.network_pull": "Dens forbindelser placerer den på {{from}} til {{to}} ved næste genberegning.",
     "schedule.edit.start": "Start",
     "schedule.edit.finish": "Slut",
     "schedule.edit.duration": "Varighed",

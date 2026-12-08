@@ -56583,6 +56583,7 @@ const resource = {
     "schedule.start_floor_clear": "解除",
     "schedule.edit.dialog_title": "作業の詳細",
     "schedule.edit.title": "日付と期間",
+    "schedule.edit.network_pull": "リンクにより、次回の再計算時には {{from}} から {{to}} に配置されます。",
     "schedule.edit.start": "開始",
     "schedule.edit.finish": "終了",
     "schedule.edit.duration": "期間",

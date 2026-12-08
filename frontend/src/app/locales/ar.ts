@@ -58225,6 +58225,7 @@ const resource = {
     "schedule.start_floor_clear": "مسح",
     "schedule.edit.dialog_title": "تفاصيل النشاط",
     "schedule.edit.title": "التواريخ والمدة",
+    "schedule.edit.network_pull": "روابطها ستضعها بين {{from}} و{{to}} عند إعادة الجدولة التالية.",
     "schedule.edit.start": "البداية",
     "schedule.edit.finish": "النهاية",
     "schedule.edit.duration": "المدة",

@@ -88,6 +88,12 @@ describe('editBody / editProblem', () => {
     });
   });
 
+  it('a milestone given a later finish becomes a task', () => {
+    const ms = { ...TASK, activity_type: 'milestone', duration_days: 0, end_date: '2024-01-01' };
+    expect(editBody(ms, { field: 'end', value: '2024-01-04' })).toMatchObject({ activity_type: 'task' });
+    expect(editBody(ms, { field: 'end', value: '2024-01-01' })).not.toHaveProperty('activity_type');
+  });
+
   it('refuses what the server would only reject', () => {
     expect(editProblem(TASK, { field: 'duration', value: '2.5' })).toBe('duration');
     expect(editProblem(TASK, { field: 'duration', value: '-1' })).toBe('duration');
@@ -127,15 +133,17 @@ describe('ActivityDatesEditor', () => {
     const toast = useToastStore.getState().toasts.at(-1);
     expect(toast.action.label).toBe('Undo');
     await act(async () => toast.action.onClick());
-    await waitFor(() => expect(scheduleApi.updateActivity).toHaveBeenCalledTimes(2));
-    expect(scheduleApi.updateActivity).toHaveBeenLastCalledWith('a1', {
+    await waitFor(() => expect(scheduleApi.updateActivity).toHaveBeenCalledTimes(3));
+    expect(scheduleApi.updateActivity).toHaveBeenNthCalledWith(2, 'a1', {
       start_date: '2024-01-01',
       end_date: '2024-01-05',
       activity_type: 'task',
       constraint_type: null,
       constraint_date: null,
     });
-    expect(scheduleApi.reschedule).toHaveBeenCalledTimes(2);
+    // The later activity goes back to the dates the window listed for it, not to wherever the network puts it.
+    expect(scheduleApi.updateActivity).toHaveBeenNthCalledWith(3, 'a2', { start_date: '2024-01-08', end_date: '2024-01-10' });
+    expect(scheduleApi.reschedule).toHaveBeenCalledTimes(1);
   });
 
   it('leaving the later activities where they are skips the reschedule', async () => {
@@ -155,6 +163,19 @@ describe('ActivityDatesEditor', () => {
     await new Promise((r) => setTimeout(r, 400));
     expect(scheduleApi.previewActivityEdit).not.toHaveBeenCalled();
     expect((screen.getByTestId('activity-dates-save') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('says where the links would put the activity when that is not where the edit does', async () => {
+    scheduleApi.previewActivityEdit.mockResolvedValue({
+      ...PREVIEW,
+      successors: [],
+      network_start_date: '2024-01-08',
+      network_end_date: '2024-01-10',
+    });
+    renderEditor();
+    await type('activity-start-input', '2024-01-02');
+    await waitFor(() => expect(screen.getByTestId('activity-dates-network-pull').textContent).toMatch(/Jan 08, 2024/));
+    expect(screen.getByTestId('activity-dates-effect').textContent).toContain('No later activities move');
   });
 
   it('a server refusal is shown and Save stays off', async () => {

@@ -55298,6 +55298,7 @@ const resource = {
     "schedule.start_floor_clear": "हटाएँ",
     "schedule.edit.dialog_title": "गतिविधि का विवरण",
     "schedule.edit.title": "तिथियाँ और अवधि",
+    "schedule.edit.network_pull": "इसके लिंक इसे अगले रीशेड्यूल पर {{from}} से {{to}} तक रख देंगे।",
     "schedule.edit.start": "प्रारंभ",
     "schedule.edit.finish": "समाप्ति",
     "schedule.edit.duration": "अवधि",

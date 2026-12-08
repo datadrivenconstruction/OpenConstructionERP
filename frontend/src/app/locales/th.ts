@@ -55051,6 +55051,7 @@ const resource = {
     "schedule.start_floor_clear": "ล้าง",
     "schedule.edit.dialog_title": "รายละเอียดกิจกรรม",
     "schedule.edit.title": "วันที่และระยะเวลา",
+    "schedule.edit.network_pull": "ลิงก์ของมันจะวางไว้ที่ {{from}} ถึง {{to}} เมื่อคำนวณใหม่ครั้งถัดไป",
     "schedule.edit.start": "เริ่มต้น",
     "schedule.edit.finish": "สิ้นสุด",
     "schedule.edit.duration": "ระยะเวลา",

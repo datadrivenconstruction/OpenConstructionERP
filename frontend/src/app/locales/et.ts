@@ -55245,6 +55245,7 @@ const resource = {
     "schedule.start_floor_clear": "Tühjenda",
     "schedule.edit.dialog_title": "Tegevuse üksikasjad",
     "schedule.edit.title": "Kuupäevad ja kestus",
+    "schedule.edit.network_pull": "Selle seosed paigutavad selle järgmisel ümberarvutamisel ajavahemikku {{from}} kuni {{to}}.",
     "schedule.edit.start": "Algus",
     "schedule.edit.finish": "Lõpp",
     "schedule.edit.duration": "Kestus",

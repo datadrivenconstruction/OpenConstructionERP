@@ -1,7 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useGanttTablePrefsStore } from '@/stores/useGanttTablePrefsStore';
 import { GanttTablePanel } from './GanttTablePanel';
 import type { GanttActivity } from './ganttUtils';
@@ -97,9 +97,20 @@ describe('GanttTablePanel', () => {
     renderPanel();
     expect(screen.queryByTestId('gantt-duration-input-a1')).toBeNull();
     cleanup();
-    renderPanel(vi.fn(), [{ ...ROWS[0], isGroup: true }]);
+    renderPanel(vi.fn(), ROWS.map((r) => ({ ...r, isGroup: true })));
     expect(screen.queryByTestId('gantt-duration-input-a1')).toBeNull();
     expect(screen.getByTestId('gantt-col-duration-a1').textContent).toBe('5');
+    cleanup();
+    renderPanel(vi.fn(), ROWS.map((r) => ({ ...r, durationReadOnly: true })));
+    expect(screen.queryByTestId('gantt-duration-input-a1')).toBeNull();
+  });
+
+  it('puts the old duration back when the save is refused', async () => {
+    renderPanel(() => Promise.reject(new Error('refused')));
+    const input = screen.getByTestId('gantt-duration-input-a1') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '9' } });
+    fireEvent.blur(input);
+    await waitFor(() => expect(input.value).toBe('5'));
   });
 
   it('picks a column from the menu', () => {

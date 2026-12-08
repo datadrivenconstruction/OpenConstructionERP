@@ -55050,6 +55050,7 @@ const resource = {
     "schedule.start_floor_clear": "Hapus",
     "schedule.edit.dialog_title": "Detail aktivitas",
     "schedule.edit.title": "Tanggal dan durasi",
+    "schedule.edit.network_pull": "Tautannya akan menempatkannya di {{from}} hingga {{to}} pada penjadwalan ulang berikutnya.",
     "schedule.edit.start": "Mulai",
     "schedule.edit.finish": "Selesai",
     "schedule.edit.duration": "Durasi",

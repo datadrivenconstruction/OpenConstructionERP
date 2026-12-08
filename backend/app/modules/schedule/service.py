@@ -2490,46 +2490,60 @@ class ScheduleService:
         raw = data.model_dump(exclude_unset=True)
         edit = {
             k: raw[k]
-            for k in ("start_date", "end_date", "duration_days", "constraint_type", "constraint_date")
+            for k in ("start_date", "end_date", "duration_days", "activity_type", "constraint_type", "constraint_date")
             if k in raw
         }
         await self.derive_edit_dates(activity, edit)
         schedule_id = activity.schedule_id
-        before = {str(r["id"]): r for r in await self.plan_reschedule(schedule_id)}
-        after = {str(r["id"]): r for r in await self.plan_reschedule(schedule_id, {activity.id: edit})}
-        names, _ = await self.list_activities_for_schedule(schedule_id, limit=10_000)
+        plan = {str(r["id"]): r for r in await self.plan_reschedule(schedule_id, {activity.id: edit})}
+        stored, _ = await self.list_activities_for_schedule(schedule_id, limit=10_000)
+        # Against the stored rows, so a schedule nobody has rescheduled lists every
+        # bar a reschedule after this save would move, not only the ones the edit reaches.
         moved = []
-        for other in names:
-            key = str(other.id)
-            if other.id == activity.id or key not in before or key not in after:
+        for other in stored:
+            row = plan.get(str(other.id))
+            if other.id == activity.id or row is None:
                 continue
-            old, new = before[key], after[key]
-            if (old["start_date"], old["end_date"]) == (new["start_date"], new["end_date"]):
+            if (row["start_date"], row["end_date"]) == (other.start_date, other.end_date):
                 continue
             moved.append(
                 {
                     "id": other.id,
                     "name": other.name,
                     "wbs_code": other.wbs_code,
-                    "start_date": old["start_date"],
-                    "end_date": old["end_date"],
-                    "new_start_date": new["start_date"],
-                    "new_end_date": new["end_date"],
+                    "start_date": other.start_date,
+                    "end_date": other.end_date,
+                    "new_start_date": row["start_date"],
+                    "new_end_date": row["end_date"],
                 }
             )
 
-        def finish(plan: dict[str, dict]) -> str | None:
-            ends = [str(r["end_date"]) for r in plan.values() if r.get("end_date")]
+        def finish(rows: list[tuple[str | None, str]]) -> str | None:
+            """The latest end, milestones counting only when nothing else is dated (as the schedule's own end)."""
+            ends = [end for end, kind in rows if end and kind != "milestone"] or [end for end, _ in rows if end]
             return max(ends) if ends else None
 
+        end_before = finish([(o.end_date, o.activity_type) for o in stored])
+        end_after = finish(
+            [
+                (plan[str(o.id)]["end_date"] if str(o.id) in plan else o.end_date, o.activity_type)
+                for o in stored
+            ]
+        )
+        own = plan.get(str(activity.id))
+        edited_start = edit.get("start_date", activity.start_date)
+        edited_end = edit.get("end_date", activity.end_date)
+        pulled = own is not None and (own["start_date"], own["end_date"]) != (edited_start, edited_end)
         return {
-            "start_date": edit.get("start_date", activity.start_date),
-            "end_date": edit.get("end_date", activity.end_date),
+            "start_date": edited_start,
+            "end_date": edited_end,
             "duration_days": edit.get("duration_days", activity.duration_days),
             "is_milestone": edit.get("activity_type", activity.activity_type) == "milestone",
+            "network_start_date": own["start_date"] if pulled and own else None,
+            "network_end_date": own["end_date"] if pulled and own else None,
             "successors": moved,
-            "project_end_before": finish(before),
-            "project_end_after": finish(after),
+            "project_end_before": end_before,
+            "project_end_after": end_after,
         }
 
     async def derive_edit_dates(self, activity: Activity, fields: dict) -> tuple[bool, uuid.UUID | None]:

@@ -56227,6 +56227,7 @@ const resource = {
     "schedule.start_floor_clear": "Tozalash",
     "schedule.edit.dialog_title": "Faoliyat tafsilotlari",
     "schedule.edit.title": "Sanalar va davomiylik",
+    "schedule.edit.network_pull": "Uning bog'lanishlari keyingi qayta hisoblashda uni {{from}} dan {{to}} gacha joylashtiradi.",
     "schedule.edit.start": "Boshlanish",
     "schedule.edit.finish": "Tugash",
     "schedule.edit.duration": "Davomiylik",

@@ -57718,6 +57718,7 @@ const resource = {
     "schedule.start_floor_clear": "Löschen",
     "schedule.edit.dialog_title": "Aktivitätsdetails",
     "schedule.edit.title": "Termine und Dauer",
+    "schedule.edit.network_pull": "Ihre Verknüpfungen setzen sie bei der nächsten Neuberechnung auf {{from}} bis {{to}}.",
     "schedule.edit.start": "Start",
     "schedule.edit.finish": "Ende",
     "schedule.edit.duration": "Dauer",

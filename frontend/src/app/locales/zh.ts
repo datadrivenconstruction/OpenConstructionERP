@@ -57520,6 +57520,7 @@ const resource = {
     "schedule.start_floor_clear": "清除",
     "schedule.edit.dialog_title": "活动详情",
     "schedule.edit.title": "日期和工期",
+    "schedule.edit.network_pull": "其链接会使其在下次重新计算时位于 {{from}} 至 {{to}}。",
     "schedule.edit.start": "开始",
     "schedule.edit.finish": "完成",
     "schedule.edit.duration": "工期",

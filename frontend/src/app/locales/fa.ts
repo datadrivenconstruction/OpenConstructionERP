@@ -55255,6 +55255,7 @@ const resource = {
     "schedule.start_floor_clear": "پاک کردن",
     "schedule.edit.dialog_title": "جزئیات فعالیت",
     "schedule.edit.title": "تاریخ‌ها و مدت",
+    "schedule.edit.network_pull": "پیوندهای آن در بازبرنامه‌ریزی بعدی آن را در {{from}} تا {{to}} قرار می‌دهند.",
     "schedule.edit.start": "شروع",
     "schedule.edit.finish": "پایان",
     "schedule.edit.duration": "مدت",

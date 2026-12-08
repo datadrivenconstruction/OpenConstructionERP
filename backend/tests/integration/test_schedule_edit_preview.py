@@ -29,8 +29,10 @@ def _no_owner_check(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(schedule_router, "_verify_schedule_owner", _noop)
 
 
-async def _chain(service: ScheduleService):
-    """A (Mon-Fri) -> B (3 days) -> C (2 days), finish-to-start, scheduled."""
+async def _chain(
+    service: ScheduleService, *, scheduled: bool = True, c_start: str = "2024-01-11", c_end: str = "2024-01-12"
+):
+    """A (Mon-Fri) -> B (3 days) -> C (2 days), finish-to-start; scheduled unless a bar is left drifted."""
     schedule = await service.create_schedule(
         ScheduleCreate(project_id=uuid.uuid4(), name="Preview QA", start_date="2024-01-01")
     )
@@ -39,7 +41,7 @@ async def _chain(service: ScheduleService):
     for name, start, end in (
         ("A", "2024-01-01", "2024-01-05"),
         ("B", "2024-01-08", "2024-01-10"),
-        ("C", "2024-01-11", "2024-01-12"),
+        ("C", c_start, c_end),
     ):
         act = await service.create_activity(
             ActivityCreate(schedule_id=schedule_id, name=name, start_date=start, end_date=end)
@@ -54,7 +56,8 @@ async def _chain(service: ScheduleService):
             payload={"role": "admin"},
             service=service,
         )
-    await service.reschedule(schedule_id)
+    if scheduled:
+        await service.reschedule(schedule_id)
     return schedule_id, ids
 
 
@@ -159,3 +162,43 @@ async def test_preview_route_returns_the_same_answer() -> None:
         )
         assert out.end_date == "2024-01-09"
         assert b in {s.id for s in out.successors}
+
+
+@pytest.mark.asyncio
+async def test_on_a_schedule_nobody_rescheduled_the_preview_lists_what_saving_will_move() -> None:
+    async with transactional_session(disable_fks=True) as session:
+        service = ScheduleService(session)
+        # C was typed in two weeks later than its network position and never rescheduled.
+        schedule_id, (a, b, c) = await _chain(service, scheduled=False, c_start="2024-01-22", c_end="2024-01-23")
+
+        preview = await service.preview_activity_edit(a, ActivityUpdate(duration_days=7))
+        moved = {m["id"]: m for m in preview["successors"]}
+        assert set(moved) == {b, c}
+        assert moved[c]["start_date"] == "2024-01-22"  # the stored date, not a recomputed one
+        assert moved[c]["new_start_date"] == "2024-01-15"
+
+        before = {}
+        for x in (b, c):
+            row = await service.get_activity(x)
+            before[x] = (row.start_date, row.end_date)  # plain values: the ORM row mutates in place
+        await service.update_activity(a, ActivityUpdate(duration_days=7))
+        await service.reschedule(schedule_id)
+        for m in preview["successors"]:
+            after = await service.get_activity(m["id"])
+            assert before[m["id"]] == (m["start_date"], m["end_date"])
+            assert (after.start_date, after.end_date) == (m["new_start_date"], m["new_end_date"])
+
+
+@pytest.mark.asyncio
+async def test_a_start_earlier_than_the_predecessors_allow_is_reported_not_silently_saved() -> None:
+    async with transactional_session(disable_fks=True) as session:
+        service = ScheduleService(session)
+        _, (_a, b, _c) = await _chain(service)
+
+        preview = await service.preview_activity_edit(b, ActivityUpdate(start_date="2024-01-02", duration_days=3))
+        assert preview["start_date"] == "2024-01-02"
+        assert (preview["network_start_date"], preview["network_end_date"]) == ("2024-01-08", "2024-01-10")
+        assert preview["successors"] == []
+
+        fits = await service.preview_activity_edit(b, ActivityUpdate(duration_days=3))
+        assert fits["network_start_date"] is None

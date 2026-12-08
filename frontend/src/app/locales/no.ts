@@ -55295,6 +55295,7 @@ const resource = {
     "schedule.start_floor_clear": "Fjern",
     "schedule.edit.dialog_title": "Aktivitetsdetaljer",
     "schedule.edit.title": "Datoer og varighet",
+    "schedule.edit.network_pull": "Koblingene plasserer den på {{from}} til {{to}} ved neste omberegning.",
     "schedule.edit.start": "Start",
     "schedule.edit.finish": "Slutt",
     "schedule.edit.duration": "Varighet",

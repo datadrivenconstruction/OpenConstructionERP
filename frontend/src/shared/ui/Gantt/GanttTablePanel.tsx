@@ -182,13 +182,15 @@ function DurationCell({
   value: number;
   label: string;
   testId: string;
-  onCommit: (days: number) => void;
+  onCommit: (days: number) => void | Promise<unknown>;
 }) {
   const [draft, setDraft] = useState(String(value));
   const commit = () => {
     if (draft === String(value)) return;
-    if (/^\d+$/.test(draft) && Number(draft) <= MAX_DURATION_DAYS) onCommit(Number(draft));
-    else setDraft(String(value));
+    if (/^\d+$/.test(draft) && Number(draft) <= MAX_DURATION_DAYS) {
+      // A refused save puts the old value back; a saved one arrives as the new `value`.
+      void Promise.resolve(onCommit(Number(draft))).catch(() => setDraft(String(value)));
+    } else setDraft(String(value));
   };
   return (
     <input
@@ -226,7 +228,7 @@ export interface GanttTablePanelProps {
   formatDate: (iso: string) => string;
   onActivityClick?: (id: string) => void;
   /** Makes the duration cell of a task or milestone editable; the value is whole working days. */
-  onActivityDuration?: (id: string, days: number) => void;
+  onActivityDuration?: (id: string, days: number) => void | Promise<unknown>;
   bodyRef: Ref<HTMLDivElement>;
   onBodyScroll: UIEventHandler<HTMLDivElement>;
 }
@@ -335,7 +337,7 @@ export function GanttTablePanel({
           </div>
         );
       default: {
-        if (c.id === 'duration' && onActivityDuration && !a.isGroup && a.durationDays != null) {
+        if (c.id === 'duration' && onActivityDuration && !a.isGroup && !a.durationReadOnly && a.durationDays != null) {
           return (
             <div key={c.id} className={`${base} !px-1`} data-testid={testId} style={style}>
               <DurationCell

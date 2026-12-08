@@ -55059,6 +55059,7 @@ const resource = {
     "schedule.start_floor_clear": "Xóa",
     "schedule.edit.dialog_title": "Chi tiết hoạt động",
     "schedule.edit.title": "Ngày và thời lượng",
+    "schedule.edit.network_pull": "Các liên kết của nó sẽ đặt nó vào khoảng {{from}} đến {{to}} khi lên lịch lại lần tới.",
     "schedule.edit.start": "Bắt đầu",
     "schedule.edit.finish": "Kết thúc",
     "schedule.edit.duration": "Thời lượng",
