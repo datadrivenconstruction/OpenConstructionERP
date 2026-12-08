@@ -7,6 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
+## [20.8.0] - 2026-12-08
+
+The Design editor works with estimates end to end: a design revision becomes a bill, the editor chats through your own AI settings, and estimates stay inside their project.
+
+### Added
+
+- Estimate a design revision from the match wizard's new design source: layers become groups, positions keep their identity when a new revision arrives, manual quantities and re-matches stay, and types missing from the revision drop to zero and are flagged. Large revisions run as a background job. The bill has a "From Design" filter and a "Show in design model" action (#609).
+- US starter estimate rules on UniFormat with MasterFormat codes beside them; a rule set declares its classification. When no cost database serves the country, the estimate names the one to load instead of showing a zero total (#607).
+- Priced lines of a revision or draft for the editor, with shared works split exactly across their lines and an unpriced total reported as empty, never zero; shared change intents with conflict detection; a draft problem report; and a scope comparison between revisions (#611).
+- Draft changes can be checked before saving: a draft impact view that writes nothing, and a save that refuses to overwrite a newer draft (#606).
+- The Design editor's AI chat runs on your own AI settings, or on the server key, and the key is never sent to the browser. Settings > AI lists the models the provider offers, defaults to Claude Sonnet 5.5 and tests the saved model (#610, #613).
+- Project settings: pick the project company from your contact list as well as your own legal entities (#623).
+- Field reports can set the progress of schedule tasks from the report form (#626, issue #621).
+- Project settings has a Metric / Imperial control; it changes how quantities are displayed and the default unit of new positions, and never converts stored quantities (#638).
+- Progress entries roll the earliest actual start and the latest finish onto the activity (#637).
+
+### Changed
+
+- A cost item priced per "100 m2" now prices an m2 position (rate divided by 100), and the conversion is recorded on the line (#606).
+- Element rules skip existing and demolished elements unless the rule names the phase (#606).
+- The AI chat answers failures with a clear message: no key, rate limit, blocked, text too long, network (#616, #636).
+- The first dataflow map opens in seconds on a fresh install (#627).
+
+### Fixed
+
+- IFC models without converter geometry no longer show stand-in boxes in rows: bodies are tessellated on the server and every element sits at its real placement; the add-company drawer no longer fails with a bare 422 (#639).
+- Estimates no longer show lines from another project, and design sessions created before the latest update open again (#609).
+- Matching finds German words with ß, compounds and plurals, and short codes; an unknown unit no longer produces a high-confidence match, and keyword search needs a whole word in common (#606).
+- A failed price-base import is no longer reported as loaded, and an invalid AI key gives a localized error (#616).
+- Design estimate jobs report liveness correctly and take an advisory lock; the editor chat no longer answers 422 and a refused key is explained (#636).
+- The cost cache prewarm no longer fails with a TypeError on desktop (#624, issue #620).
+- Arabic spelling of "databases" and "rules" corrected (#625, issue #622).
+- Rules-based estimate lines carry their source, model and element ids, so "Show in design model" works; brief extraction with a refused AI key returns a localized 400 instead of 500; reading the brief of an empty project returns 200 with version 0; design sheet-set completeness columns are enforced NOT NULL again, with a repair at boot; the editor chat key-refused message is localized in all catalogues (#637).
+- Design revisions stand upright in the model viewer instead of lying on their side (#604).
+- The first-run dialog of Processes closes only itself on Escape and no longer takes you off the page (#605).
+- A model-linked position is written once on recompute (#612).
+- The AI digest no longer accepts a number that appears only inside an id, and the CI suite is green again (#608).
+- The project number from the editor binds the project, and a different number is refused (#606).
+
+### Known issues
+
+- Four app routes (/norms-registry, /openings, /project-skills, /site-notices) return 404 on the public demo origin until the proxy allowlist is updated.
+
 ## [20.7.1] - 2026-12-03
 
 Element groups now turn into a resource-based estimate in one step, all cost regions can share one vector collection, and the hosted demo no longer stalls on 3D.

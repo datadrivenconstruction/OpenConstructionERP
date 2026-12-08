@@ -67,6 +67,13 @@ const UNRELEASED: ChangelogEntry | null = null;
 // carry the long form and are left alone as the record of what shipped.
 const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '20.8.0',
+    date: '2026-12-08',
+    tag: 'FEAT',
+    summary:
+      'A design revision turns into a bill in one step, the Design editor chats through your AI settings, IFC models sit at their real positions, and estimates stay inside their project.',
+  },
+  {
     version: '20.7.1',
     date: '2026-12-03',
     tag: 'NEW',

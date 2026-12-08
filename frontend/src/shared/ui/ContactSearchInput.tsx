@@ -118,7 +118,9 @@ export function ContactSearchInput({
     setIsLoading(true);
     try {
       const data = await apiGet<ContactSearchResponse>(
-        `/v1/contacts/search/?q=${encodeURIComponent(q)}&limit=10${companiesOnly ? '&companies_only=true' : ''}`,
+        companiesOnly
+          ? `/v1/contacts/search/?q=${encodeURIComponent(q)}&limit=10&companies_only=true`
+          : `/v1/contacts/search/?q=${encodeURIComponent(q)}&limit=10`,
       );
       setResults(data.items || []);
       setIsOpen(true);
