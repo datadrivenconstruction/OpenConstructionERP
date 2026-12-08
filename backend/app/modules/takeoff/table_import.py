@@ -61,7 +61,7 @@ class ImportFileError(ValueError):
 class SheetTable:
     name: str
     rows: list[list[Cell]]
-    #: unit spelled in the Excel number format of a column (``0.00 "m²"``), by column index
+    #: unit spelled in the spreadsheet number format of a column (``0.00 "m²"``), by column index
     format_units: dict[int, str] = field(default_factory=dict)
     hidden: bool = False
 
@@ -651,7 +651,7 @@ class ColumnSuggestion:
     role: str
     confidence: float
     samples: list[str]
-    unit_hint: str | None = None  # from the header or the Excel number format
+    unit_hint: str | None = None  # from the header or the spreadsheet number format
     numeric_ratio: float = 0.0
 
 

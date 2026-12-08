@@ -93,7 +93,7 @@ export function ImportWizard({ open, onClose, projectId, documents = [], onChang
         file_too_large: t('takeoff.io.err_too_large', { defaultValue: 'The file is larger than 25 MB.' }),
         too_many_rows: t('takeoff.io.err_too_many_rows', { defaultValue: 'The sheet has more rows than one import can take. Split it and import in parts.' }),
         empty_file: t('takeoff.io.err_empty', { defaultValue: 'The file is empty.' }),
-        bad_xlsx: t('takeoff.io.err_bad_xlsx', { defaultValue: 'This does not look like a valid Excel workbook.' }),
+        bad_xlsx: t('takeoff.io.err_bad_xlsx', { defaultValue: 'This does not look like a valid XLSX spreadsheet.' }),
         bad_csv: t('takeoff.io.err_bad_csv', { defaultValue: 'The text file could not be read as a table.' }),
         legacy_xls: t('takeoff.io.err_legacy_xls', { defaultValue: 'Old .xls files are not supported. Save the report as .xlsx or .csv.' }),
         unsupported_format: t('takeoff.io.err_unsupported', { defaultValue: 'Use a .csv, .tsv or .xlsx file.' }),
@@ -403,7 +403,7 @@ function FileStep({ busy, fileName, onPick }: { busy: boolean; fileName?: string
         </span>
         <span className="max-w-md text-sm text-content-secondary">
           {t('takeoff.io.drop_hint', {
-            defaultValue: 'or choose a file. CSV, TSV and Excel (.xlsx) reports are read; columns are detected for you.',
+            defaultValue: 'or choose a file. CSV, TSV and spreadsheet (.xlsx) reports are read; columns are detected for you.',
           })}
         </span>
       </button>

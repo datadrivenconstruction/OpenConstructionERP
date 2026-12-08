@@ -124,7 +124,7 @@ export function ExportDialog({ open, onClose, projectId, currentDocumentId }: Ex
 
   const label: Record<ExportFormat, { name: string; hint: string }> = {
     xlsx: {
-      name: t('takeoff.io.fmt_xlsx', { defaultValue: 'Excel workbook' }),
+      name: t('takeoff.io.fmt_xlsx', { defaultValue: 'Spreadsheet (XLSX)' }),
       hint: t('takeoff.io.fmt_xlsx_hint', { defaultValue: 'Summary, by sheet, floor and room, materials and a provenance audit.' }),
     },
     pdf: {
