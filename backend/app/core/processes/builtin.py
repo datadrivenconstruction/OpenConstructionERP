@@ -152,6 +152,13 @@ async def ai_agents_tick() -> None:
     await fire_due_runs()
 
 
+async def agent_rules_tick() -> None:
+    """Run the enabled schedule-triggered agent rules that are due."""
+    from app.modules.agent_rules.scheduler import fire_due_rules
+
+    await fire_due_rules()
+
+
 async def webhook_retry_tick() -> None:
     """Send the webhook deliveries whose retry time has come."""
     from app.modules.integrations.service import run_retry_tick
@@ -311,6 +318,12 @@ def register_builtin_processes(
             start_mode="lazy",
             default_enabled=False,
             logger_names=["app.modules.ai_agents.scheduler"],
+        ),
+        _spec(
+            "agent_rules_scheduler",
+            _loop(60, agent_rules_tick, 60),
+            ["agent_rules"],
+            logger_names=["app.modules.agent_rules.scheduler"],
         ),
         _spec(
             "approval_sla_monitor",

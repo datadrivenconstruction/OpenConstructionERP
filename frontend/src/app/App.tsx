@@ -778,6 +778,12 @@ const AgentsPage = lazy(() =>
 const ProjectAgentsPage = lazy(() =>
   import('@/features/ai-agents/ProjectAgentsPage').then((m) => ({ default: m.ProjectAgentsPage }))
 );
+const AgentRulesPage = lazy(() =>
+  import('@/features/agent-rules/AgentRulesPage').then((m) => ({ default: m.AgentRulesPage }))
+);
+const DocumentAgentPage = lazy(() =>
+  import('@/features/document-agent/DocumentAgentPage').then((m) => ({ default: m.DocumentAgentPage }))
+);
 const DocAssistantPage = lazy(() =>
   import('@/features/doc-assistant/DocAssistantPage').then((m) => ({ default: m.DocAssistantPage }))
 );
@@ -1497,6 +1503,8 @@ export default function App() {
         <Route path="/ai-estimator" element={<P title="AI Estimate Builder"><AiEstimatorPage /></P>} />
         <Route path="/ai-agents" element={<P title="AI Agents"><AgentsPage /></P>} />
         <Route path="/ai-agents/catalogue" element={<P title="Project Agents"><ProjectAgentsPage /></P>} />
+        <Route path="/agent-rules" element={<P title="Agent rules"><AgentRulesPage /></P>} />
+        <Route path="/document-agent" element={<P title="Document agent"><DocumentAgentPage /></P>} />
         <Route path="/document-assistant" element={<P title="Document Assistant"><DocAssistantPage /></P>} />
         <Route path="/project-skills" element={<P title="Project Skills"><ProjectSkillsPage /></P>} />
         <Route path="/advisor" element={<P title="AI Cost Advisor"><AdvisorPage /></P>} />
