@@ -200,3 +200,29 @@ def test_vectorised_engine_matches_the_scalar_reference(seed):
     want = summary(check_logic_reference(els, links, acts, rels))
     assert want, "scene too sparse to compare"
     assert summary(check_logic(els, links, acts, rels)) == want
+
+
+@pytest.mark.parametrize(
+    ("factor", "declared", "expected"),
+    [(1.0, None, 1.0), (1000.0, None, 0.001), (1 / 0.3048, None, 0.3048), (1000.0, "m", 1.0), (1.0, "mm", 0.001)],
+)
+def test_model_units_are_declared_or_inferred_from_wall_height(factor, declared, expected):
+    from app.modules.schedule.spatial_logic import metres_per_unit
+
+    walls = [
+        Element(f"w{i}", "IfcWall", box(0, 0, 0, 5 * factor, 0.2 * factor, (2.8 + i * 0.1) * factor)) for i in range(5)
+    ]
+    assert metres_per_unit(walls, declared) == pytest.approx(expected)
+
+
+def test_a_millimetre_model_finds_the_same_findings_as_metres():
+    from app.modules.schedule.spatial_logic import check_pairs, derive_pairs
+
+    def mm(e):
+        b = e.box
+        return Element(e.id, e.element_type, box(*(v * 1000 for v in (b.x0, b.y0, b.z0, b.x1, b.y1, b.z1))), e.storey)
+
+    links = {"wall": ["w"], "pipe": ["p"]}
+    windows = acts(w=("2027-03-01", "2027-03-20"), p=("2027-03-10", "2027-03-15"))
+    found = check_pairs(derive_pairs([mm(WALL), mm(PIPE)], 0.001), links, windows, [])
+    assert [(f.kind, f.rule) for f in found] == [("sequence_conflict", "penetrates")]

@@ -30,6 +30,7 @@ from app.modules.schedule.spatial_logic import (
     ModelPairs,
     check_pairs,
     derive_pairs,
+    metres_per_unit,
 )
 
 logic_check_router = APIRouter(prefix="/schedules", tags=["4D Schedules"])
@@ -228,7 +229,10 @@ async def get_logic_check(
             )
         ).all()
         elements = [Element(str(i), t, Box.parse(b), s, n) for i, t, b, s, n in el_rows]
-        pairs = await asyncio.to_thread(derive_pairs, elements)
+        meta = getattr(model, "metadata_", None) or {}
+        declared = meta.get("units") if isinstance(meta, dict) else None
+        scale = metres_per_unit(elements, declared if isinstance(declared, str) else None)
+        pairs = await asyncio.to_thread(derive_pairs, elements, scale)
         _store_pairs(cache_key, pairs)
     rel_rows = (
         await session.execute(

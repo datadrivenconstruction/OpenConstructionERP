@@ -337,8 +337,50 @@ class ModelPairs:
         return len(self.host)
 
 
-def derive_pairs(elements: list[Element]) -> ModelPairs:
-    """Every (host, dependent) element pair and its rule, with the dependent element's room."""
+_DECLARED_UNITS = {
+    "m": 1.0,
+    "metre": 1.0,
+    "meter": 1.0,
+    "mm": 0.001,
+    "millimetre": 0.001,
+    "millimeter": 0.001,
+    "cm": 0.01,
+    "centimetre": 0.01,
+    "centimeter": 0.01,
+    "ft": 0.3048,
+    "foot": 0.3048,
+    "feet": 0.3048,
+    "in": 0.0254,
+    "inch": 0.0254,
+}
+
+
+def metres_per_unit(elements: list[Element], declared: str | None = None) -> float:
+    """Model length unit in metres: the declared unit, else inferred from typical wall/column height."""
+    if declared and declared.strip().lower() in _DECLARED_UNITS:
+        return _DECLARED_UNITS[declared.strip().lower()]
+    heights = sorted(
+        e.box.z1 - e.box.z0  # type: ignore[union-attr]
+        for e in elements
+        if e.box is not None and element_role(e.element_type) in {"wall", "column"} and e.box.z1 > e.box.z0
+    )
+    if not heights:
+        return 1.0
+    h = heights[len(heights) // 2]
+    if h > 1000:
+        return 0.001
+    if h > 60:
+        return 0.01
+    if h > 6.5:
+        return 0.3048
+    return 1.0
+
+
+def derive_pairs(elements: list[Element], scale: float = 1.0) -> ModelPairs:
+    """Every (host, dependent) element pair and its rule, with the dependent element's room.
+
+    ``scale`` converts model units to metres (see :func:`metres_per_unit`).
+    """
     rows = [e for e in elements if e.box is not None]
     ids = [e.id for e in rows]
     empty = np.zeros(0, dtype=np.int64)
@@ -346,6 +388,7 @@ def derive_pairs(elements: list[Element]) -> ModelPairs:
         return ModelPairs(ids, empty, empty, np.zeros(0, dtype=np.int8), empty, [])
     roles = np.array([_ROLE_CODE.get(element_role(e.element_type) or "", 0) for e in rows], dtype=np.int16)
     boxes = np.array([(e.box.x0, e.box.y0, e.box.z0, e.box.x1, e.box.y1, e.box.z1) for e in rows], dtype=np.float64)  # type: ignore[union-attr]
+    boxes *= scale
     host_idx = np.flatnonzero(np.isin(roles, [_ROLE_CODE[r] for r in HOST_ROLES]))
     other_idx = np.flatnonzero((roles != 0) & (roles != _ROLE_CODE["space"]))
     room_code = np.zeros(len(rows), dtype=np.int64)
@@ -407,7 +450,7 @@ def check_logic(
     relationships: list[tuple[str, str]],
 ) -> list[Finding]:
     """All findings, most severe first (conflicts by days early, then missing logic)."""
-    return check_pairs(derive_pairs(elements), element_activities, activities, relationships)
+    return check_pairs(derive_pairs(elements, metres_per_unit(elements)), element_activities, activities, relationships)
 
 
 def check_pairs(
