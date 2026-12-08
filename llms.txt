@@ -31,6 +31,11 @@
 - DIN 276 (DACH cost groups), NRM 1/2 (UK), MasterFormat (US)
 - DPGF (FR), VOB/B (DE)
 
+## AI agents
+
+- MCP endpoint `/api/v1/mcp` (token auth, proposals only): docs/api/mcp.md; stdio bridge `npx -y openconstructionerp-mcp` (packages/mcp-client)
+- No-code agent rules and the cited document agent: docs/llms.txt
+
 ## Links
 
 - Website: https://openconstructionerp.com
