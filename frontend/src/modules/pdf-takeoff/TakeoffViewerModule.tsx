@@ -16,6 +16,7 @@ import {
   Hand,
   Spline,
   Magnet,
+  Crosshair,
   Copy,
   ChevronLeft,
   ChevronRight,
@@ -48,7 +49,6 @@ import {
   Loader2,
   Link2,
   FileUp,
-  Crosshair,
   Scan,
   FileText,
   Sparkles,
@@ -107,6 +107,7 @@ import {
   deriveScale,
   presetScale,
   formatScaleRatio,
+  ratioFromScale,
   toMeters,
   fromMeters,
 } from './data/scale-helpers';
@@ -218,6 +219,12 @@ import { linkedQuantityDrift } from '../../features/takeoff/lib/takeoff-linked-d
 import { replicateMeasurementsToPages } from '../../features/takeoff/lib/takeoff-replicate';
 import { CalibrationDialog } from '../../features/takeoff/components/CalibrationDialog';
 import { ScaleAutoDetect } from '../../features/takeoff/components/ScaleAutoDetect';
+import { ScaleCheckDialog } from '../../features/takeoff/components/ScaleCheckDialog';
+import { useVectorSheet, useVectorSnap } from '../../features/takeoff/hooks/useVectorSnap';
+import { useSheetScale } from '../../features/takeoff/hooks/useSheetScale';
+import { drawSnapMarker } from '../../features/takeoff/lib/vector/marker';
+import type { SnapHit } from '../../features/takeoff/lib/vector/types';
+import type { Box as ScaleBox } from '../../features/takeoff/lib/scale/regions';
 import { MeasurementLedger } from '../../features/takeoff/components/MeasurementLedger';
 import { CreateRfiFromMeasurementDialog } from '../../features/takeoff/components/CreateRfiFromMeasurementDialog';
 import { ReferencedInPanel } from '../../features/file-references/ReferencedInPanel';
@@ -919,6 +926,31 @@ export default function TakeoffViewerModule({
   /** The existing vertex the in-progress point is currently snapping to, in PDF
    *  units, or null. Drives the on-canvas snap ring cue. */
   const [snapPoint, setSnapPoint] = useState<Point | null>(null);
+
+  // Vector snap (PDF geometry) + scale intelligence. All logic lives in
+  // features/takeoff; this block only wires the hooks to the viewer state.
+  const vectorTool =
+    activeTool === 'distance' || activeTool === 'polyline' || activeTool === 'area' || activeTool === 'volume';
+  const [scaleCheckMode, setScaleCheckMode] = useState(false);
+  const [scaleCheckPixels, setScaleCheckPixels] = useState(0);
+  const [scaleHighlight, setScaleHighlight] = useState<ScaleBox | null>(null);
+  const vectorSnap = useVectorSnap(pdfDoc, currentPage, vectorTool || settingScale);
+  const vectorSnapRef = useRef(vectorSnap);
+  vectorSnapRef.current = vectorSnap;
+  const [vectorHit, setVectorHit] = useState<SnapHit | null>(null);
+  useEffect(() => {
+    if (!settingScale) setScaleCheckMode(false);
+  }, [settingScale]);
+  const scaleVector = useVectorSheet(pdfDoc, currentPage, !!pdfDoc);
+  const humanRatio = isCalibrated && scale.pixelsPerUnit > 0 ? ratioFromScale(scale) : null;
+  const sheetScale = useSheetScale({
+    doc: pdfDoc,
+    pageNumber: currentPage,
+    sheet: scaleVector.sheet,
+    sheetSettled: scaleVector.status !== 'idle' && scaleVector.status !== 'loading',
+    humanRatio,
+    enabled: !!pdfDoc,
+  });
 
   /** Space-drag / middle-mouse pan transient. Lives in a ref so the
    *  mid-pan mousemove never triggers a re-render storm; `panning` state
@@ -2619,7 +2651,34 @@ export default function TakeoffViewerModule({
       ctx.stroke();
       ctx.restore();
     }
-  }, [measurements, orderedMeasurements, activePoints, currentPage, zoom, settingScale, scalePoints, activeTool, hiddenGroups, hiddenMeasurements, scale, pageScales, annotationColor, rectStartPoint, isDraggingRect, selectedMeasurementId, dragPreview, liveCursor, panning, searchMatches, activeMatchIdx, measurementSystem, snapPoint, showLabels, showDimensions, renderNonce, groupColorMap]);
+
+    // Region the hovered scale reading was found in (scale suggestion card).
+    if (scaleHighlight) {
+      ctx.save();
+      ctx.setLineDash([8 * dpr, 5 * dpr]);
+      ctx.strokeStyle = '#7C3AED';
+      ctx.fillStyle = 'rgba(124,58,237,0.06)';
+      ctx.lineWidth = 2 * dpr;
+      const hx = scaleHighlight[0] * dpr * zoom;
+      const hy = scaleHighlight[1] * dpr * zoom;
+      const hw = (scaleHighlight[2] - scaleHighlight[0]) * dpr * zoom;
+      const hh = (scaleHighlight[3] - scaleHighlight[1]) * dpr * zoom;
+      ctx.fillRect(hx, hy, hw, hh);
+      ctx.strokeRect(hx, hy, hw, hh);
+      ctx.restore();
+    }
+
+    // Magnetic cursor: glyph + label for the PDF-geometry snap in range.
+    if (vectorHit) {
+      drawSnapMarker(ctx, vectorHit, zoom, dpr, {
+        endpoint: t('takeoff.snap_endpoint', { defaultValue: 'Endpoint' }),
+        intersection: t('takeoff.snap_intersection', { defaultValue: 'Intersection' }),
+        midpoint: t('takeoff.snap_midpoint', { defaultValue: 'Midpoint' }),
+        perpendicular: t('takeoff.snap_perpendicular', { defaultValue: 'Perpendicular' }),
+        nearest: t('takeoff.snap_nearest', { defaultValue: 'On line' }),
+      });
+    }
+  }, [measurements, orderedMeasurements, activePoints, currentPage, zoom, settingScale, scalePoints, activeTool, hiddenGroups, hiddenMeasurements, scale, pageScales, annotationColor, rectStartPoint, isDraggingRect, selectedMeasurementId, dragPreview, liveCursor, panning, searchMatches, activeMatchIdx, measurementSystem, snapPoint, vectorHit, scaleHighlight, showLabels, showDimensions, renderNonce, groupColorMap]);
 
   /* ── Canvas click handler ────────────────────────────────────────── */
 
@@ -2867,6 +2926,20 @@ export default function TakeoffViewerModule({
         point = orthoSnap(activePoints[activePoints.length - 1]!, point);
       }
 
+      // Vector snap (PDF geometry): wins over the ortho lock, yields to a snap
+      // onto an existing measurement vertex. Alt places the point freely.
+      if (!vsnap && !e.altKey && (canVertexSnap || settingScale)) {
+        const vhit = vectorSnapRef.current.resolve(
+          { x, y },
+          zoom,
+          settingScale ? (scalePoints[0] ?? null) : activePoints[activePoints.length - 1],
+        );
+        if (vhit) {
+          point = { x: vhit.x, y: vhit.y };
+          if (vectorSnapRef.current.hintPending) vectorSnapRef.current.dismissHint();
+        }
+      }
+
       // Setting scale mode (legacy meters-only dialog OR new calibration).
       if (settingScale) {
         // Square the second calibration point against the first when the ortho
@@ -2887,7 +2960,11 @@ export default function TakeoffViewerModule({
           // ring is left frozen behind the calibration dialog (#367).
           setLiveCursor(null);
           setSnapPoint(null);
-          if (calibrationMode) {
+          setVectorHit(null);
+          if (scaleCheckMode) {
+            setScaleCheckMode(false);
+            setScaleCheckPixels(dist);
+          } else if (calibrationMode) {
             // Route to the new multi-unit calibration dialog.
             setCalibrationPixels(dist);
             setCalibrationMode(false);
@@ -3106,7 +3183,7 @@ export default function TakeoffViewerModule({
         return;
       }
     },
-    [activeTool, activePoints, scale, currentPage, countLabel, settingScale, scalePoints, zoom, pushUndo, nextAnnotation, activeGroup, annotationColor, rectStartPoint, orthoLock],
+    [activeTool, activePoints, scale, currentPage, countLabel, settingScale, scalePoints, zoom, pushUndo, nextAnnotation, activeGroup, annotationColor, rectStartPoint, orthoLock, scaleCheckMode],
   );
 
   // Keep the ref in sync so touch handler can call it
@@ -3606,9 +3683,19 @@ export default function TakeoffViewerModule({
       // is WYSIWYG. Calibration owns the cursor, so skip the measure-tool
       // readout and hover below.
       if (settingScale) {
-        if (pt && scalePoints.length === 1) {
-          const a = scalePoints[0]!;
-          setLiveCursor(orthoLock || shiftHeldRef.current ? orthoSnap(a, pt) : pt);
+        if (pt) {
+          const vhit = e.altKey
+            ? null
+            : vectorSnapRef.current.resolve(pt, zoomRef.current || 1, scalePoints[0] ?? null);
+          setVectorHit((cur) => (cur || vhit ? vhit : cur));
+          if (vhit) {
+            setLiveCursor({ x: vhit.x, y: vhit.y });
+          } else if (scalePoints.length === 1) {
+            const a = scalePoints[0]!;
+            setLiveCursor(orthoLock || shiftHeldRef.current ? orthoSnap(a, pt) : pt);
+          } else if (liveCursor) {
+            setLiveCursor(null);
+          }
         } else if (liveCursor) {
           setLiveCursor(null);
         }
@@ -3645,9 +3732,17 @@ export default function TakeoffViewerModule({
         const vsnap = vertexSnapRef.current
           ? snapToVertex(pt, hoverSnapPool, zoomRef.current || 1, VERTEX_SNAP_SCREEN_PX)
           : null;
+        const vhit =
+          !vsnap && !e.altKey
+            ? vectorSnapRef.current.resolve(pt, zoomRef.current || 1, activePoints[activePoints.length - 1])
+            : null;
+        setVectorHit((cur) => (cur || vhit ? vhit : cur));
         if (vsnap) {
           setSnapPoint(vsnap);
           setLiveCursor(vsnap);
+        } else if (vhit) {
+          setSnapPoint((cur) => (cur ? null : cur));
+          setLiveCursor({ x: vhit.x, y: vhit.y });
         } else {
           setSnapPoint((cur) => (cur ? null : cur));
           const anchor = activePoints[activePoints.length - 1];
@@ -3658,6 +3753,7 @@ export default function TakeoffViewerModule({
       } else {
         if (liveCursor) setLiveCursor(null);
         setSnapPoint((cur) => (cur ? null : cur));
+        setVectorHit((cur) => (cur ? null : cur));
       }
 
       // Hover tooltip: in select mode, surface the topmost measurement under
@@ -6990,6 +7086,14 @@ export default function TakeoffViewerModule({
         return;
       }
 
+      // F3: toggle snapping to the drawing's own geometry.
+      if (e.key === 'F3') {
+        e.preventDefault();
+        vectorSnapRef.current.setEnabled(!vectorSnapRef.current.prefs.enabled);
+        setVectorHit(null);
+        return;
+      }
+
       // Esc: cancel any in-progress drawing + deselect any selected measurement
       if (e.key === 'Escape') {
         // Close an open context menu first (issue #302).
@@ -8419,6 +8523,54 @@ export default function TakeoffViewerModule({
                   <Magnet size={16} />
                 </button>
                 <button
+                  onClick={() => { vectorSnap.setEnabled(!vectorSnap.prefs.enabled); setVectorHit(null); }}
+                  className={`${tbBtn(vectorSnap.prefs.enabled, 'blue')} relative`}
+                  title={t('takeoff.vector_snap_hint', { defaultValue: 'Snap to the drawing: endpoints, intersections, midpoints, perpendicular (F3, hold Alt to place freely)' })}
+                  aria-label={t('takeoff.vector_snap', { defaultValue: 'Snap to drawing geometry' })}
+                  aria-pressed={vectorSnap.prefs.enabled}
+                  data-testid="vector-snap-toggle"
+                  data-status={vectorSnap.status}
+                >
+                  <Crosshair size={16} />
+                  {vectorSnap.prefs.enabled && vectorSnap.status === 'loading' && (
+                    <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-oe-blue motion-safe:animate-pulse" aria-hidden="true" />
+                  )}
+                </button>
+                <details className="relative shrink-0" data-tb-menu data-testid="vector-snap-kinds">
+                  <summary
+                    className={`${tbBtn(false)} cursor-pointer list-none !min-w-5 !px-0.5`}
+                    aria-label={t('takeoff.vector_snap_kinds', { defaultValue: 'Snap types' })}
+                    title={t('takeoff.vector_snap_kinds', { defaultValue: 'Snap types' })}
+                  >
+                    <ChevronDown size={12} />
+                  </summary>
+                  <div className={`${TB_MENU} left-0`}>
+                    <p className="oe-overline px-2 pb-1 pt-1.5">
+                      {t('takeoff.vector_snap_kinds', { defaultValue: 'Snap types' })}
+                    </p>
+                    {(['endpoint', 'intersection', 'midpoint', 'perpendicular', 'nearest'] as const).map((k) => (
+                      <label key={k} className={`${TB_MENU_ITEM} cursor-pointer`}>
+                        <input
+                          type="checkbox"
+                          checked={vectorSnap.prefs.kinds.includes(k)}
+                          onChange={() => vectorSnap.toggleKind(k)}
+                          className="h-3.5 w-3.5 accent-oe-blue"
+                        />
+                        {{
+                          endpoint: t('takeoff.snap_endpoint', { defaultValue: 'Endpoint' }),
+                          intersection: t('takeoff.snap_intersection', { defaultValue: 'Intersection' }),
+                          midpoint: t('takeoff.snap_midpoint', { defaultValue: 'Midpoint' }),
+                          perpendicular: t('takeoff.snap_perpendicular', { defaultValue: 'Perpendicular' }),
+                          nearest: t('takeoff.snap_nearest', { defaultValue: 'On line' }),
+                        }[k]}
+                      </label>
+                    ))}
+                    <p className="px-2 pb-1.5 pt-1 text-2xs text-content-tertiary">
+                      {t('takeoff.vector_snap_keys', { defaultValue: 'F3 toggles. Hold Alt to place a point freely.' })}
+                    </p>
+                  </div>
+                </details>
+                <button
                   onClick={() => setPanLock((v) => !v)}
                   className={tbBtn(panLock || spaceHeld || panning, 'blue')}
                   title={t('takeoff_viewer.pan_hint', { defaultValue: 'Hand tool: click to pan by dragging. You can also hold Space or use the middle mouse button. Click again or press Esc to leave.' })}
@@ -8450,6 +8602,17 @@ export default function TakeoffViewerModule({
                   aria-label={t('takeoff_viewer.calibrate', { defaultValue: 'Calibrate scale' })}
                   aria-pressed={calibrationMode}
                   data-testid="calibrate-button"
+                >
+                  <Ruler size={16} />
+                </button>
+                <button
+                  onClick={() => { setCalibrationMode(false); setScaleCheckMode(true); setSettingScale(true); setScalePoints([]); setLiveCursor(null); setSnapPoint(null); }}
+                  disabled={!isCalibrated}
+                  className={tbBtn(scaleCheckMode, 'purple')}
+                  title={t('takeoff.check_dim_title', { defaultValue: 'Check a dimension' })}
+                  aria-label={t('takeoff.check_dim_title', { defaultValue: 'Check a dimension' })}
+                  aria-pressed={scaleCheckMode}
+                  data-testid="scale-check-toggle"
                 >
                   <Ruler size={16} />
                 </button>
@@ -8934,12 +9097,38 @@ export default function TakeoffViewerModule({
                 calibration is persisted per page so it stays hidden on reopen
                 (issue #387). Nothing auto-applies - the user confirms via
                 "Use this" (CLAUDE.md rule 7). */}
-            {documentId && !calibrationMode && !settingScale && !isCalibrated && (
+            {documentId && !calibrationMode && !settingScale && (
               <ScaleAutoDetect
+                key={currentPage}
                 documentId={documentId}
                 pageNumber={currentPage}
-                onApply={(next) => setScale(next)}
+                onApply={(next) => { setScale(next); setScaleHighlight(null); }}
+                analysis={sheetScale.status === 'error' ? undefined : sheetScale.analysis}
+                onCheckDimension={isCalibrated ? () => { setScaleCheckMode(true); setSettingScale(true); setScalePoints([]); } : undefined}
+                onCalibrateManually={handleStartCalibration}
+                onHighlight={setScaleHighlight}
               />
+            )}
+            {vectorSnap.hintPending && vectorSnap.status === 'ready' && vectorTool && (
+              <div
+                className="mb-2 flex items-center gap-3 rounded-lg border border-border bg-surface-elevated px-3 py-2 text-xs text-content-secondary shadow-sm"
+                role="status"
+                data-testid="vector-snap-hint"
+              >
+                <Crosshair size={14} className="shrink-0 text-oe-blue" aria-hidden="true" />
+                <span className="flex-1">
+                  {t('takeoff.vector_snap_onboard', {
+                    defaultValue: 'Points now snap to the drawing itself. Hold Alt to place freely, F3 to switch snapping off.',
+                  })}
+                </span>
+                <button
+                  type="button"
+                  onClick={vectorSnap.dismissHint}
+                  className="rounded px-2 py-0.5 text-xs font-medium text-oe-blue-text hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue"
+                >
+                  {t('common.got_it', { defaultValue: 'Got it' })}
+                </button>
+              </div>
             )}
 
             {/* No-text-layer banner (8.2.0) — surfaces how many pages came back
@@ -10662,6 +10851,23 @@ export default function TakeoffViewerModule({
           </aside>
           </div>
         </div>
+      )}
+
+      {scaleCheckPixels > 0 && (
+        <ScaleCheckDialog
+          pixelDistance={scaleCheckPixels}
+          pixelsPerMeter={scale.pixelsPerUnit}
+          onApplyCorrection={(next) => {
+            setScale(next);
+            setScaleCheckPixels(0);
+            addToast({
+              type: 'success',
+              title: t('takeoff.check_dim_applied', { defaultValue: 'Scale corrected' }),
+              message: formatScaleRatio(next),
+            });
+          }}
+          onClose={() => setScaleCheckPixels(0)}
+        />
       )}
 
       {/* Calibration dialog (two-click with multi-unit picker) */}

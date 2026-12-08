@@ -70,7 +70,9 @@ def main(argv: list[str] | None = None) -> int:
             ["git", "worktree", "add", "--detach", str(tree), args.base], cwd=ROOT, capture_output=True, text=True
         )
         if added.returncode != 0:
-            print(f"[no-new-violations] cannot read base {args.base}: {added.stderr.strip()}; keeping the strict result")
+            print(
+                f"[no-new-violations] cannot read base {args.base}: {added.stderr.strip()}; keeping the strict result"
+            )
             return rc
         try:
             base_lines: set[str] = set()
