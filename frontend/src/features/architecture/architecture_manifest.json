@@ -361484,10 +361484,10 @@
     },
     {
       "name": "projects",
-      "ts_files": 51,
+      "ts_files": 53,
       "css_files": 0,
-      "test_files": 21,
-      "total_files": 51
+      "test_files": 22,
+      "total_files": 53
     },
     {
       "name": "property-dev",
@@ -364260,9 +364260,9 @@
     "total_relationships": 266,
     "total_routes": 5822,
     "total_schemas": 5488,
-    "total_python_files": 4253,
+    "total_python_files": 4254,
     "frontend_features": 261,
-    "frontend_ts_files": 4741,
+    "frontend_ts_files": 4743,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
