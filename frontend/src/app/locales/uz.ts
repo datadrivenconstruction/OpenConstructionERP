@@ -73019,6 +73019,8 @@ const resource = {
     "schedule.logic_review.first": "Birinchi",
     "schedule.logic_review.then": "Keyin",
     "schedule.logic_review.room_summary": "{{conflicts}} ta noto‘g‘ri tartibda · {{missing}} ta bog‘lanishsiz",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "Ko‘rib chiqdi: {{name}} · {{date}}",
   }
 } as { translation: Record<string, string> };
 

@@ -72048,6 +72048,8 @@ const resource = {
     "schedule.logic_review.first": "Алдымен",
     "schedule.logic_review.then": "Содан кейін",
     "schedule.logic_review.room_summary": "{{conflicts}} дұрыс емес реттілікте · {{missing}} байланыссыз",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "Қараған: {{name}} · {{date}}",
   }
 } as { translation: Record<string, string> };
 

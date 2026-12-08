@@ -73339,6 +73339,8 @@ const resource = {
     "schedule.logic_review.first": "先行",
     "schedule.logic_review.then": "後続",
     "schedule.logic_review.room_summary": "順序不正 {{conflicts}} · リンクなし {{missing}}",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "レビュー担当: {{name}} · {{date}}",
   }
 } as { translation: Record<string, string> };
 

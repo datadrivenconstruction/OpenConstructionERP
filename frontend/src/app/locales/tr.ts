@@ -72968,6 +72968,8 @@ const resource = {
     "schedule.logic_review.first": "Önce",
     "schedule.logic_review.then": "Sonra",
     "schedule.logic_review.room_summary": "{{conflicts}} yanlış sırada · {{missing}} bağlantısız",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "İnceleyen: {{name}} · {{date}}",
   }
 } as { translation: Record<string, string> };
 

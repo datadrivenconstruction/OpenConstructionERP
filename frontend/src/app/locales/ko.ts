@@ -72423,6 +72423,8 @@ const resource = {
     "schedule.logic_review.first": "선행",
     "schedule.logic_review.then": "후행",
     "schedule.logic_review.room_summary": "순서 오류 {{conflicts}} · 연결 없음 {{missing}}",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "{{name}} 검토 · {{date}}",
   }
 } as { translation: Record<string, string> };
 

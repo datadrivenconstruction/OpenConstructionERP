@@ -74270,6 +74270,8 @@ const resource = {
     "schedule.logic_review.first": "Перша",
     "schedule.logic_review.then": "Потім",
     "schedule.logic_review.room_summary": "{{conflicts}} у невірному порядку · {{missing}} без зв'язку",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "Переглянуто: {{name}} · {{date}}",
   }
 } as { translation: Record<string, string> };
 

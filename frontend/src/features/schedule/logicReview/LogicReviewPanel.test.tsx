@@ -8,9 +8,11 @@ import type { LogicCheckResult } from './api';
 const fetchLogicCheck = vi.fn();
 const proposeLogicLink = vi.fn();
 const listSchedules = vi.fn();
+const setRoomReviewed = vi.fn();
 vi.mock('./api', () => ({
   fetchLogicCheck: (...a: unknown[]) => fetchLogicCheck(...a),
   proposeLogicLink: (...a: unknown[]) => proposeLogicLink(...a),
+  setRoomReviewed: (...a: unknown[]) => setRoomReviewed(...a),
 }));
 vi.mock('../api', () => ({ scheduleApi: { listSchedules: (...a: unknown[]) => listSchedules(...a) } }));
 vi.mock('@/features/erp-chat/actions/api', () => ({ getChatAction: vi.fn(() => new Promise(() => {})) }));
@@ -25,6 +27,8 @@ const RESULT: LogicCheckResult = {
   elements: 10,
   linked_elements: 8,
   elapsed_ms: 3,
+  model_pass_cached: false,
+  reviewed: [],
   rooms: [
     { room: 'Room 101', conflicts: 1, missing: 0 },
     { room: 'L2', conflicts: 0, missing: 1 },
@@ -75,7 +79,7 @@ function wrap(ui: ReactNode) {
 }
 
 beforeEach(() => {
-  localStorage.clear();
+  setRoomReviewed.mockReset();
   fetchLogicCheck.mockReset();
   proposeLogicLink.mockReset();
   listSchedules.mockReset();
@@ -104,14 +108,38 @@ describe('LogicReviewPanel', () => {
     await waitFor(() => expect(proposeLogicLink).toHaveBeenCalledWith('s1', expect.objectContaining({ successor_activity_id: 'p' }), expect.any(String)));
   });
 
-  it('marks a room reviewed with M, remembers it, and moves to the next open room', async () => {
+  it('marks a room reviewed for the team with M and moves to the next open room', async () => {
     fetchLogicCheck.mockResolvedValue(RESULT);
+    setRoomReviewed.mockResolvedValue([
+      { room: 'Room 101', reviewed_by: 'u1', reviewed_by_name: 'Anna', reviewed_at: '2027-03-01T10:00:00Z' },
+    ]);
     wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
     fireEvent.click(await screen.findByText('Room 101'));
     const row = await screen.findByText('Pipes L1');
     fireEvent.keyDown(row, { key: 'm' });
     expect(await screen.findByText('Walls L2')).toBeTruthy();
-    expect(JSON.parse(localStorage.getItem('oe.logicReview.reviewed.s1.m1')!)).toEqual(['Room 101']);
+    expect(setRoomReviewed).toHaveBeenCalledWith('s1', 'm1', 'Room 101', true);
+  });
+
+  it('shows who reviewed a room and when, from the server', async () => {
+    fetchLogicCheck.mockResolvedValue({
+      ...RESULT,
+      reviewed: [{ room: 'Room 101', reviewed_by: 'u1', reviewed_by_name: 'Anna', reviewed_at: '2027-03-01T10:00:00Z' }],
+    });
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByText('Room 101'));
+    expect(await screen.findByText(/Reviewed by Anna/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Mark room reviewed/ }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('keeps the room open and says why when the mark cannot be saved', async () => {
+    fetchLogicCheck.mockResolvedValue(RESULT);
+    setRoomReviewed.mockRejectedValue(new Error('No permission to update this schedule'));
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByText('Room 101'));
+    fireEvent.click(await screen.findByRole('button', { name: /Mark room reviewed/ }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByText('Pipes L1')).toBeTruthy();
   });
 
   it('says so when the schedule already follows the model', async () => {

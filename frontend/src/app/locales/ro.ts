@@ -72476,6 +72476,8 @@ const resource = {
     "schedule.logic_review.first": "Primul",
     "schedule.logic_review.then": "Apoi",
     "schedule.logic_review.room_summary": "{{conflicts}} în ordine greșită · {{missing}} fără legătură",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "Verificat de {{name}} · {{date}}",
   }
 } as { translation: Record<string, string> };
 

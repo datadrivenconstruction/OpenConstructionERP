@@ -74300,6 +74300,8 @@ const resource = {
     "schedule.logic_review.first": "先行",
     "schedule.logic_review.then": "后续",
     "schedule.logic_review.room_summary": "{{conflicts}} 个顺序错误 · {{missing}} 个无关联",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "审阅人：{{name}} · {{date}}",
   }
 } as { translation: Record<string, string> };
 

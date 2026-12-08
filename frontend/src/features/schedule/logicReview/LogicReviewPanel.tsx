@@ -19,14 +19,12 @@ import { ErrorState } from '@/shared/ui/ErrorState';
 import { ActionProposalCard } from '@/features/erp-chat/actions';
 import { getChatAction } from '@/features/erp-chat/actions/api';
 import { scheduleApi } from '../api';
-import { fetchLogicCheck, proposeLogicLink, type LogicFinding } from './api';
+import { fetchLogicCheck, proposeLogicLink, setRoomReviewed, type LogicFinding, type ReviewedRoom } from './api';
 import {
   findingElementIds,
   findingsOfRoom,
   focusTimeMs,
-  loadReviewed,
   nextOpenRoom,
-  saveReviewed,
 } from './reviewState';
 
 export interface LogicFocus {
@@ -71,10 +69,11 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
   });
   const result = checkQuery.data;
 
-  const [reviewed, setReviewed] = useState<Set<string>>(new Set());
-  useEffect(() => {
-    if (scheduleId) setReviewed(loadReviewed(scheduleId, modelId));
-  }, [scheduleId, modelId]);
+  const [reviewedRows, setReviewedRows] = useState<ReviewedRoom[] | null>(null);
+  useEffect(() => setReviewedRows(null), [scheduleId, modelId]);
+  const reviewedList = reviewedRows ?? result?.reviewed ?? [];
+  const reviewed = useMemo(() => new Set(reviewedList.map((r) => r.room)), [reviewedList]);
+  const [markError, setMarkError] = useState<string | null>(null);
 
   const [room, setRoom] = useState<string | null>(null);
   const [activeKey, setActiveKey] = useState<string | null>(null);
@@ -106,13 +105,16 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
     [onFocus],
   );
 
-  const markReviewed = useCallback(() => {
-    if (!scheduleId || room == null) return;
-    const next = new Set(reviewed);
-    next.add(room);
-    setReviewed(next);
-    saveReviewed(scheduleId, modelId, next);
-    if (result) openRoom(nextOpenRoom(result.rooms, next, room));
+  const markReviewed = useCallback(async () => {
+    if (!scheduleId || room == null || reviewed.has(room)) return;
+    setMarkError(null);
+    try {
+      const rows = await setRoomReviewed(scheduleId, modelId, room, true);
+      setReviewedRows(rows);
+      if (result) openRoom(nextOpenRoom(result.rooms, new Set(rows.map((r) => r.room)), room));
+    } catch (e) {
+      setMarkError(e instanceof Error ? e.message : String(e));
+    }
   }, [scheduleId, modelId, room, reviewed, result, openRoom]);
 
   const propose = useCallback(
@@ -159,7 +161,7 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
     const focused = roomFindings.find((f) => f.key === (document.activeElement as HTMLElement)?.dataset.key);
     if (room != null && (e.key === 'm' || e.key === 'M')) {
       e.preventDefault();
-      markReviewed();
+      void markReviewed();
     } else if (room != null && (e.key === 'n' || e.key === 'N') && result) {
       e.preventDefault();
       openRoom(nextOpenRoom(result.rooms, reviewed, room));
@@ -392,6 +394,16 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
           <h2 className="truncate text-sm font-semibold text-content-primary">
             {room != null ? roomLabel(room) : t('schedule.logic_review.title', { defaultValue: 'Logic review' })}
           </h2>
+          {room != null && reviewedList.find((r) => r.room === room) && (
+            <p className="mt-0.5 flex items-center gap-1 text-2xs text-semantic-success">
+              <Check className="h-3 w-3" aria-hidden />
+              {t('schedule.logic_review.reviewed_by', {
+                defaultValue: 'Reviewed by {{name}} · {{date}}',
+                name: reviewedList.find((r) => r.room === room)?.reviewed_by_name ?? '-',
+                date: fmtDay(reviewedList.find((r) => r.room === room)?.reviewed_at ?? null, i18n.language),
+              })}
+            </p>
+          )}
           {result && result.total_findings > 0 && (
             <p className="mt-0.5 text-2xs text-content-tertiary">
               {room != null
@@ -438,13 +450,18 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
         </label>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto">{body}</div>
+      {markError && (
+        <p role="alert" className="border-t border-border-light px-4 py-2 text-xs text-semantic-error">
+          {markError}
+        </p>
+      )}
       {room != null && result && (
         <footer className="flex items-center gap-2 border-t border-border-light px-4 py-3">
           <Button
             size="sm"
             variant="secondary"
             icon={<Check className="h-3.5 w-3.5" aria-hidden />}
-            onClick={markReviewed}
+            onClick={() => void markReviewed()}
             aria-keyshortcuts="M"
             disabled={reviewed.has(room)}
           >

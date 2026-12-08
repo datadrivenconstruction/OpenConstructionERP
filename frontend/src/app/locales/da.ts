@@ -72093,6 +72093,8 @@ const resource = {
     "schedule.logic_review.first": "Først",
     "schedule.logic_review.then": "Derefter",
     "schedule.logic_review.room_summary": "{{conflicts}} i forkert rækkefølge · {{missing}} uden kobling",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "Gennemgået af {{name}} · {{date}}",
   }
 } as { translation: Record<string, string> };
 

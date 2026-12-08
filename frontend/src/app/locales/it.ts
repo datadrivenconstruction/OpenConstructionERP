@@ -73358,6 +73358,8 @@ const resource = {
     "schedule.logic_review.first": "Prima",
     "schedule.logic_review.then": "Poi",
     "schedule.logic_review.room_summary": "{{conflicts}} in ordine errato · {{missing}} senza collegamento",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "Verificato da {{name}} · {{date}}",
   }
 } as { translation: Record<string, string> };
 

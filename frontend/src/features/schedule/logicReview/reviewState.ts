@@ -46,23 +46,3 @@ export function findingElementIds(f: LogicFinding): string[] {
   for (const [, other] of f.examples) out.add(other);
   return [...out];
 }
-
-const STORAGE_PREFIX = 'oe.logicReview.reviewed.';
-
-export function loadReviewed(scheduleId: string, modelId: string): Set<string> {
-  try {
-    const raw = localStorage.getItem(`${STORAGE_PREFIX}${scheduleId}.${modelId}`);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []);
-  } catch {
-    return new Set();
-  }
-}
-
-export function saveReviewed(scheduleId: string, modelId: string, rooms: ReadonlySet<string>): void {
-  try {
-    localStorage.setItem(`${STORAGE_PREFIX}${scheduleId}.${modelId}`, JSON.stringify([...rooms]));
-  } catch {
-    /* private mode or full storage: marks stay for this session only */
-  }
-}

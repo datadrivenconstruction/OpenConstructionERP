@@ -72097,6 +72097,8 @@ const resource = {
     "schedule.logic_review.first": "Ensin",
     "schedule.logic_review.then": "Sitten",
     "schedule.logic_review.room_summary": "{{conflicts}} väärässä järjestyksessä · {{missing}} ilman linkitystä",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "Tarkistanut {{name}} · {{date}}",
   }
 } as { translation: Record<string, string> };
 

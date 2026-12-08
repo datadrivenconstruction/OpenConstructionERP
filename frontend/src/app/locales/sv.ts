@@ -72708,6 +72708,8 @@ const resource = {
     "schedule.logic_review.first": "Först",
     "schedule.logic_review.then": "Sedan",
     "schedule.logic_review.room_summary": "{{conflicts}} i fel ordning · {{missing}} utan koppling",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "Granskad av {{name}} · {{date}}",
   }
 } as { translation: Record<string, string> };
 

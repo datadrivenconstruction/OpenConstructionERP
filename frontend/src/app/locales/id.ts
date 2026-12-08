@@ -71806,6 +71806,8 @@ const resource = {
     "schedule.logic_review.first": "Pertama",
     "schedule.logic_review.then": "Kemudian",
     "schedule.logic_review.room_summary": "{{conflicts}} urutan salah · {{missing}} tanpa tautan",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "Ditinjau oleh {{name}} · {{date}}",
   }
 } as { translation: Record<string, string> };
 

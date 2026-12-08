@@ -75365,6 +75365,8 @@ const resource = {
     "schedule.logic_review.first": "أولاً",
     "schedule.logic_review.then": "ثم",
     "schedule.logic_review.room_summary": "{{conflicts}} بترتيب خاطئ · {{missing}} بدون ربط",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "تمت المراجعة بواسطة {{name}} · {{date}}",
   }
 } as { translation: Record<string, string> };
 

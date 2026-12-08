@@ -72974,6 +72974,8 @@ const resource = {
     "schedule.logic_review.first": "Eerst",
     "schedule.logic_review.then": "Daarna",
     "schedule.logic_review.room_summary": "{{conflicts}} in verkeerde volgorde · {{missing}} zonder koppeling",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "Beoordeeld door {{name}} · {{date}}",
   }
 } as { translation: Record<string, string> };
 

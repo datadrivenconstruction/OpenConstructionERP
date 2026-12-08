@@ -72090,6 +72090,8 @@ const resource = {
     "schedule.logic_review.first": "पहला",
     "schedule.logic_review.then": "फिर",
     "schedule.logic_review.room_summary": "{{conflicts}} गलत क्रम में · {{missing}} बिना लिंक",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "{{name}} द्वारा समीक्षित · {{date}}",
   }
 } as { translation: Record<string, string> };
 

@@ -72051,6 +72051,8 @@ const resource = {
     "schedule.logic_review.first": "Una",
     "schedule.logic_review.then": "Pagkatapos",
     "schedule.logic_review.room_summary": "{{conflicts}} sa maling pagkakasunod · {{missing}} walang koneksyon",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "Nirepaso ni {{name}} · {{date}}",
   }
 } as { translation: Record<string, string> };
 

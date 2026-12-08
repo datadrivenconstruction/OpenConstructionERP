@@ -72106,6 +72106,8 @@ const resource = {
     "schedule.logic_review.first": "Эхлээд",
     "schedule.logic_review.then": "Дараа нь",
     "schedule.logic_review.room_summary": "{{conflicts}} буруу дарааллаар · {{missing}} холбоосгүй",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "Шалгасан: {{name}} · {{date}}",
   }
 } as { translation: Record<string, string> };
 

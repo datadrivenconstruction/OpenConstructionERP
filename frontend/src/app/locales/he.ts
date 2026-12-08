@@ -72438,6 +72438,8 @@ const resource = {
     "schedule.logic_review.first": "ראשון",
     "schedule.logic_review.then": "אחר כך",
     "schedule.logic_review.room_summary": "{{conflicts}} בסדר שגוי · {{missing}} ללא קישור",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "נבדק על ידי {{name}} · {{date}}",
   }
 } as { translation: Record<string, string> };
 

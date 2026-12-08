@@ -72357,6 +72357,8 @@ const resource = {
     "schedule.logic_review.first": "প্রথমে",
     "schedule.logic_review.then": "তারপর",
     "schedule.logic_review.room_summary": "{{conflicts}}টি ভুল ক্রমে · {{missing}}টি সংযোগহীন",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "{{name}} কর্তৃক পর্যালোচিত · {{date}}",
   }
 } as { translation: Record<string, string> };
 

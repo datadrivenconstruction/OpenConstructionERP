@@ -1,7 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /** Model-derived logic check: findings where the model's physical order and the schedule disagree. */
-import { apiGet, apiPost } from '@/shared/lib/api';
+import { apiGet, apiPost, apiPut } from '@/shared/lib/api';
 
 export type LogicFindingKind = 'sequence_conflict' | 'missing_logic';
 export type LogicRule = 'supports' | 'penetrates' | 'hosts' | 'substrate';
@@ -29,6 +29,13 @@ export interface LogicRoom {
   missing: number;
 }
 
+export interface ReviewedRoom {
+  room: string;
+  reviewed_by: string | null;
+  reviewed_by_name: string | null;
+  reviewed_at: string;
+}
+
 export interface LogicCheckResult {
   schedule_id: string;
   model_version_id: string;
@@ -38,6 +45,8 @@ export interface LogicCheckResult {
   elements: number;
   linked_elements: number;
   elapsed_ms: number;
+  model_pass_cached: boolean;
+  reviewed: ReviewedRoom[];
 }
 
 export function fetchLogicCheck(scheduleId: string, modelId: string): Promise<LogicCheckResult> {
@@ -55,4 +64,14 @@ export function proposeLogicLink(
     successor_activity_id: finding.successor_activity_id,
     rationale,
   });
+}
+
+/** Mark a room reviewed (or clear the mark) for the whole project team. */
+export function setRoomReviewed(
+  scheduleId: string,
+  modelId: string,
+  room: string,
+  reviewed: boolean,
+): Promise<ReviewedRoom[]> {
+  return apiPut(`/v2/schedules/${scheduleId}/logic-check/reviewed`, { model_version_id: modelId, room, reviewed });
 }

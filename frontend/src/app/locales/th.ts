@@ -71807,6 +71807,8 @@ const resource = {
     "schedule.logic_review.first": "ก่อน",
     "schedule.logic_review.then": "ต่อมา",
     "schedule.logic_review.room_summary": "{{conflicts}} ลำดับผิด · {{missing}} ไม่มีการเชื่อม",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "ตรวจทานโดย {{name}} · {{date}}",
   }
 } as { translation: Record<string, string> };
 

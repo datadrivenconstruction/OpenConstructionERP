@@ -72053,6 +72053,8 @@ const resource = {
     "schedule.logic_review.first": "پہلے",
     "schedule.logic_review.then": "پھر",
     "schedule.logic_review.room_summary": "{{conflicts}} غلط ترتیب میں · {{missing}} بغیر لنک",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "جائزہ لینے والا: {{name}} · {{date}}",
   }
 } as { translation: Record<string, string> };
 

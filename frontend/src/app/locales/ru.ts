@@ -75426,6 +75426,8 @@ const resource = {
     "schedule.logic_review.first": "Первая",
     "schedule.logic_review.then": "Затем",
     "schedule.logic_review.room_summary": "{{conflicts}} в неверном порядке · {{missing}} без связи",
+    // 4D logic review and schedule links
+    "schedule.logic_review.reviewed_by": "Проверено: {{name}} · {{date}}",
   }
 } as { translation: Record<string, string> };
 
