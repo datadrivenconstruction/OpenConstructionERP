@@ -102,22 +102,21 @@ export interface RollbackReport {
 
 export interface ListPage<T> { items: T[]; total: number; offset: number; limit: number }
 
-const BASE = '/v1/agent-rules';
 
 export const agentRulesApi = {
-  catalog: () => apiGet<Catalog>(`${BASE}/catalog`),
+  catalog: () => apiGet<Catalog>(`/v1/agent-rules/catalog`),
   list: (projectId: string) =>
-    apiGet<ListPage<Rule>>(`${BASE}/?project_id=${encodeURIComponent(projectId)}&limit=200`).then((p) => p.items),
+    apiGet<ListPage<Rule>>(`/v1/agent-rules/?project_id=${encodeURIComponent(projectId)}&limit=200`).then((p) => p.items),
   create: (body: { project_id: string; name: string; description?: string; template_key?: string; definition?: Definition }) =>
-    apiPost<Rule>(`${BASE}/`, body),
+    apiPost<Rule>(`/v1/agent-rules/`, body),
   update: (id: string, body: { name?: string; description?: string; definition?: Definition; note?: string }) =>
-    apiPatch<Rule>(`${BASE}/${id}`, body),
-  setEnabled: (id: string, enabled: boolean) => apiPost<Rule>(`${BASE}/${id}/enabled`, { enabled }),
-  remove: (id: string) => apiDelete(`${BASE}/${id}`),
-  versions: (id: string) => apiGet<ListPage<Version>>(`${BASE}/${id}/versions`).then((p) => p.items),
-  restore: (id: string, version: number) => apiPost<Rule>(`${BASE}/${id}/versions/${version}/restore`, {}),
-  run: (id: string, body: { dry_run: boolean; window_days?: number }) => apiPost<Run>(`${BASE}/${id}/run`, body),
-  runs: (id: string) => apiGet<ListPage<Run>>(`${BASE}/${id}/runs`).then((p) => p.items),
-  run_detail: (id: string, runId: string) => apiGet<Run>(`${BASE}/${id}/runs/${runId}`),
-  rollback: (id: string, runId: string) => apiPost<RollbackReport>(`${BASE}/${id}/runs/${runId}/rollback`, {}),
+    apiPatch<Rule>(`/v1/agent-rules/${id}`, body),
+  setEnabled: (id: string, enabled: boolean) => apiPost<Rule>(`/v1/agent-rules/${id}/enabled`, { enabled }),
+  remove: (id: string) => apiDelete(`/v1/agent-rules/${id}`),
+  versions: (id: string) => apiGet<ListPage<Version>>(`/v1/agent-rules/${id}/versions`).then((p) => p.items),
+  restore: (id: string, version: number) => apiPost<Rule>(`/v1/agent-rules/${id}/versions/${version}/restore`, {}),
+  run: (id: string, body: { dry_run: boolean; window_days?: number }) => apiPost<Run>(`/v1/agent-rules/${id}/run`, body),
+  runs: (id: string) => apiGet<ListPage<Run>>(`/v1/agent-rules/${id}/runs`).then((p) => p.items),
+  run_detail: (id: string, runId: string) => apiGet<Run>(`/v1/agent-rules/${id}/runs/${runId}`),
+  rollback: (id: string, runId: string) => apiPost<RollbackReport>(`/v1/agent-rules/${id}/runs/${runId}/rollback`, {}),
 };

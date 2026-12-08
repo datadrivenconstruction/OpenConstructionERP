@@ -2466,6 +2466,7 @@
         "permissions.py",
         "router.py",
         "scheduler.py",
+        "schemas.py",
         "service.py",
         "sources.py",
         "templates.py"
@@ -2721,7 +2722,7 @@
           "method": "GET",
           "path": "/",
           "handler": "list_rules",
-          "response_model": "list[RuleOut]"
+          "response_model": "AgentRulesListResponse"
         },
         {
           "method": "POST",
@@ -2759,7 +2760,7 @@
           "method": "GET",
           "path": "/{rule_id}/versions",
           "handler": "versions",
-          "response_model": "list[VersionOut]"
+          "response_model": "AgentRuleVersionsListResponse"
         },
         {
           "method": "POST",
@@ -2778,7 +2779,7 @@
           "method": "GET",
           "path": "/{rule_id}/runs",
           "handler": "runs",
-          "response_model": "list[RunOut]"
+          "response_model": "AgentRuleRunsListResponse"
         },
         {
           "method": "GET",
@@ -2792,7 +2793,347 @@
           "handler": "rollback"
         }
       ],
-      "schemas": [],
+      "schemas": [
+        {
+          "class_name": "RuleCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "project_id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "description",
+              "type": "str"
+            },
+            {
+              "name": "template_key",
+              "type": "str | None"
+            },
+            {
+              "name": "definition",
+              "type": "dict[str, Any] | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "RuleUpdate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "name",
+              "type": "str | None"
+            },
+            {
+              "name": "description",
+              "type": "str | None"
+            },
+            {
+              "name": "definition",
+              "type": "dict[str, Any] | None",
+              "default": "None"
+            },
+            {
+              "name": "note",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "EnableBody",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "enabled",
+              "type": "bool"
+            }
+          ]
+        },
+        {
+          "class_name": "RunBody",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "dry_run",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "window_days",
+              "type": "int | None"
+            }
+          ]
+        },
+        {
+          "class_name": "RuleOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "project_id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "description",
+              "type": "str"
+            },
+            {
+              "name": "template_key",
+              "type": "str | None"
+            },
+            {
+              "name": "enabled",
+              "type": "bool"
+            },
+            {
+              "name": "version",
+              "type": "int"
+            },
+            {
+              "name": "definition",
+              "type": "dict[str, Any]"
+            },
+            {
+              "name": "trigger_type",
+              "type": "str"
+            },
+            {
+              "name": "trigger_event",
+              "type": "str | None"
+            },
+            {
+              "name": "next_run_at",
+              "type": "datetime | None"
+            },
+            {
+              "name": "last_run_at",
+              "type": "datetime | None"
+            },
+            {
+              "name": "created_at",
+              "type": "datetime"
+            },
+            {
+              "name": "updated_at",
+              "type": "datetime"
+            }
+          ]
+        },
+        {
+          "class_name": "VersionOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "version",
+              "type": "int"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "definition",
+              "type": "dict[str, Any]"
+            },
+            {
+              "name": "note",
+              "type": "str"
+            },
+            {
+              "name": "saved_by",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "created_at",
+              "type": "datetime"
+            }
+          ]
+        },
+        {
+          "class_name": "RunOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "rule_id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "version",
+              "type": "int"
+            },
+            {
+              "name": "mode",
+              "type": "str"
+            },
+            {
+              "name": "trigger",
+              "type": "str"
+            },
+            {
+              "name": "status",
+              "type": "str"
+            },
+            {
+              "name": "window_days",
+              "type": "int | None"
+            },
+            {
+              "name": "scanned",
+              "type": "int"
+            },
+            {
+              "name": "matched",
+              "type": "int"
+            },
+            {
+              "name": "proposed",
+              "type": "int"
+            },
+            {
+              "name": "skipped",
+              "type": "int"
+            },
+            {
+              "name": "results",
+              "type": "list[dict[str, Any]]"
+            },
+            {
+              "name": "error",
+              "type": "dict[str, Any] | None"
+            },
+            {
+              "name": "created_at",
+              "type": "datetime"
+            },
+            {
+              "name": "finished_at",
+              "type": "datetime | None"
+            },
+            {
+              "name": "actions",
+              "type": "list[dict[str, Any]]"
+            }
+          ]
+        },
+        {
+          "class_name": "AgentRulesListResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[RuleOut]"
+            },
+            {
+              "name": "total",
+              "type": "int"
+            },
+            {
+              "name": "offset",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "limit",
+              "type": "int",
+              "default": "50"
+            }
+          ]
+        },
+        {
+          "class_name": "AgentRuleRunsListResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[RunOut]"
+            },
+            {
+              "name": "total",
+              "type": "int"
+            },
+            {
+              "name": "offset",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "limit",
+              "type": "int",
+              "default": "50"
+            }
+          ]
+        },
+        {
+          "class_name": "AgentRuleVersionsListResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[VersionOut]"
+            },
+            {
+              "name": "total",
+              "type": "int"
+            },
+            {
+              "name": "offset",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "limit",
+              "type": "int",
+              "default": "50"
+            }
+          ]
+        }
+      ],
       "import_dependencies": [
         "ai_agents",
         "boq",
@@ -364633,8 +364974,8 @@
     "total_columns": 12105,
     "total_relationships": 266,
     "total_routes": 5838,
-    "total_schemas": 5488,
-    "total_python_files": 4281,
+    "total_schemas": 5498,
+    "total_python_files": 4282,
     "frontend_features": 264,
     "frontend_ts_files": 4763,
     "frontend_backend_mapped": 233

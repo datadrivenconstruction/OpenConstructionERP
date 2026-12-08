@@ -46,10 +46,9 @@ export interface Answer {
   dropped: { text?: string; reason: string }[];
 }
 
-const BASE = '/v1/doc-assistant/document-agent';
 export const documentAgentApi = {
-  sources: (projectId: string) => apiGet<{ items: AgentSource[] }>(`${BASE}/sources?project_id=${encodeURIComponent(projectId)}`),
-  analyze: (body: { project_id: string; kind: SourceKind; source_id: string }) => apiPost<Analysis>(`${BASE}/analyze`, body),
+  sources: (projectId: string) => apiGet<{ items: AgentSource[] }>(`/v1/doc-assistant/document-agent/sources?project_id=${encodeURIComponent(projectId)}`),
+  analyze: (body: { project_id: string; kind: SourceKind; source_id: string }) => apiPost<Analysis>(`/v1/doc-assistant/document-agent/analyze`, body),
   ask: (body: { project_id: string; kind: SourceKind; source_id: string; question: string; locale?: string }) =>
-    apiPost<Answer>(`${BASE}/ask`, body),
+    apiPost<Answer>(`/v1/doc-assistant/document-agent/ask`, body),
 };
