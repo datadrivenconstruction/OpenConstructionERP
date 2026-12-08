@@ -8,6 +8,7 @@
 
 import { useId, useMemo } from 'react';
 import type { Pt, RollPlan, SheetPlan } from './materialsApi';
+import { formatFixedDigits } from '../lib/measurement-format';
 
 type Plan = { kind: 'rolls'; plan: RollPlan } | { kind: 'sheets'; plan: SheetPlan };
 
@@ -100,7 +101,7 @@ function SheetGrid({ grid, poly, hair }: { grid: SheetPlan['grid']; poly: Pt[]; 
   );
 }
 
-const fmt = (n: number) => (n >= 10 ? n.toFixed(1) : n.toFixed(2));
+const fmt = (n: number) => (n >= 10 ? formatFixedDigits(n, 1) : formatFixedDigits(n, 2));
 const halo = { paintOrder: 'stroke', strokeLinejoin: 'round', letterSpacing: 'normal', wordSpacing: 'normal', direction: 'ltr', unicodeBidi: 'plaintext' } as const;
 
 /** Seams as fine lines with their lengths, roll numbers inside strips, and the width of any narrow strip. */

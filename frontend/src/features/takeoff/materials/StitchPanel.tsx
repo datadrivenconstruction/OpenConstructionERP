@@ -17,6 +17,7 @@ import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
 import { SeamPreview } from './SeamPreview';
 import { trimToSeamEdges } from './region';
 import { stitchSheets, type SeamCheck, type Side, type StitchJoinIn, type StitchResult, type StitchSheetIn } from './materialsApi';
+import { formatFixedDigits } from '../lib/measurement-format';
 
 export interface StitchSheetSource {
   id: string;
@@ -227,7 +228,7 @@ function SeamCard({ check, index, result, sheets, labels, onManual }: { check: S
         </div>
         <div>
           <dt className="inline">{t('takeoff_materials.residual', { defaultValue: 'Residual' })}: </dt>
-          <dd className="inline text-content-secondary">{(check.rms_m * 1000).toFixed(1)} mm</dd>
+          <dd className="inline text-content-secondary">{formatFixedDigits((check.rms_m * 1000), 1)} mm</dd>
         </div>
       </dl>
       {check.status !== 'verified' && (
@@ -250,7 +251,7 @@ function SeamCard({ check, index, result, sheets, labels, onManual }: { check: S
                     className="rounded-full border border-border bg-surface-primary px-2.5 py-1 text-xs tabular-nums text-content-primary transition-colors hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue"
                     data-testid="seam-candidate"
                   >
-                    {`${c.along_m > 0 ? '+' : ''}${c.along_m.toFixed(2)} m`}
+                    {`${c.along_m > 0 ? '+' : ''}${formatFixedDigits(c.along_m, 2)} m`}
                     <span className="ml-1.5 text-content-tertiary">{t('takeoff_materials.candidate_matches', { defaultValue: '{{n}} matches', n: c.matches })}</span>
                   </button>
                 </li>

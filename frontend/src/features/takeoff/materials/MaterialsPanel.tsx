@@ -28,6 +28,7 @@ import {
   type SheetPlan,
   type WithAssembly,
 } from './materialsApi';
+import { formatFixedDigits } from '../lib/measurement-format';
 
 type Mode = 'supporting' | 'rolls' | 'sheets';
 
@@ -136,7 +137,7 @@ export function MaterialsPanel({ region, base, projectId }: { region: Region | n
           <div className="space-y-2.5">
             <div className="flex items-baseline justify-between text-sm">
               <span className="text-content-secondary">{t('takeoff_materials.measured', { defaultValue: 'Measured' })}</span>
-              <span className="font-semibold tabular-nums text-content-primary">{base ? `${base.qty.toFixed(2)} ${base.unit}` : '—'}</span>
+              <span className="font-semibold tabular-nums text-content-primary">{base ? `${formatFixedDigits(base.qty, 2)} ${base.unit}` : '—'}</span>
             </div>
             <label htmlFor="mat-preset" className="block text-sm text-content-secondary">
               {t('takeoff_materials.condition', { defaultValue: 'Condition' })}
@@ -313,13 +314,13 @@ function OrderResultView({ result }: { result: OrderResult }) {
                 </details>
               </td>
               <td className="px-3 py-2 text-right">
-                {Number(ln.gross_need).toFixed(2)} {ln.need_unit}
+                {formatFixedDigits(Number(ln.gross_need), 2)} {ln.need_unit}
               </td>
               <td className="px-3 py-2 text-right font-semibold text-content-primary">
                 {ln.packs} {ln.pack_unit}
               </td>
               <td className="px-3 py-2 text-right text-content-tertiary">
-                {Number(ln.surplus_qty).toFixed(2)} {ln.need_unit}
+                {formatFixedDigits(Number(ln.surplus_qty), 2)} {ln.need_unit}
               </td>
             </tr>
           ))}
@@ -432,7 +433,7 @@ function SheetResult({ plan }: { plan: WithAssembly<SheetPlan> }) {
         <Stat label={t('takeoff_materials.boxes', { defaultValue: 'Boxes to order' })} value={String(plan.boxes)} hint={`${plan.units_with_reserve} ${t('takeoff_materials.units', { defaultValue: 'units' })}`} />
         <Stat label={t('takeoff_materials.whole', { defaultValue: 'Whole units' })} value={String(plan.whole_units)} />
         <Stat label={t('takeoff_materials.cuts', { defaultValue: 'Cut pieces' })} value={String(plan.cut_pieces_count)} />
-        <Stat label={t('takeoff_materials.waste', { defaultValue: 'Waste' })} value={`${plan.waste_pct.toFixed(1)} %`} />
+        <Stat label={t('takeoff_materials.waste', { defaultValue: 'Waste' })} value={`${formatFixedDigits(plan.waste_pct, 1)} %`} />
       </div>
       <LayoutPreview kind="sheets" plan={plan} label={plan.trace} />
       <Legend items={[['bg-semantic-warning/50', t('takeoff_materials.legend_new', { defaultValue: 'Cut from a new unit' })], ['bg-semantic-success/50', t('takeoff_materials.legend_offcut', { defaultValue: 'Cut from an offcut' })]]} />
@@ -449,7 +450,7 @@ function SheetResult({ plan }: { plan: WithAssembly<SheetPlan> }) {
             {plan.cut_list.map((c, i) => (
               <tr key={i} className="border-t border-border/60">
                 <td className="px-3 py-1.5">
-                  {(c.width * 1000).toFixed(0)} × {(c.height * 1000).toFixed(0)} mm
+                  {formatFixedDigits((c.width * 1000), 0)} × {formatFixedDigits((c.height * 1000), 0)} mm
                 </td>
                 <td className="text-right">{c.count}</td>
                 <td className="px-3 text-right">{c.source === 'offcut' ? t('takeoff_materials.offcut', { defaultValue: 'offcut' }) : t('takeoff_materials.new_unit', { defaultValue: 'new unit' })}</td>
