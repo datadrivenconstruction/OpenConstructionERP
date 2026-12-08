@@ -11490,6 +11490,7 @@ const resource = {
     "legal_entities.col_projects": "Loyihalar",
     "legal_entities.col_status": "Holat",
     "legal_entities.saved": "Kompaniya saqlandi",
+    "legal_entities.fill_required": "Toʻldiring: {{fields}}",
     "legal_entities.display_name": "Ko‘rsatiladigan nom",
     "legal_entities.legal_name": "Yuridik nomi",
     "legal_entities.section_identity": "Rekvizitlar",

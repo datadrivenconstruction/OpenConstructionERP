@@ -8662,6 +8662,7 @@ const resource = {
     "legal_entities.col_projects": "Долбоорлор",
     "legal_entities.col_status": "Абалы",
     "legal_entities.saved": "Компания сакталды",
+    "legal_entities.fill_required": "Толтуруңуз: {{fields}}",
     "legal_entities.display_name": "Көрсөтүлүүчү аталыш",
     "legal_entities.legal_name": "Юридикалык аталышы",
     "legal_entities.section_identity": "Реквизиттер",

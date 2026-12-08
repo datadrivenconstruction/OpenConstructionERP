@@ -48256,6 +48256,7 @@ const resource = {
     "legal_entities.col_projects": "প্রকল্প",
     "legal_entities.col_status": "অবস্থা",
     "legal_entities.saved": "কোম্পানি সংরক্ষিত",
+    "legal_entities.fill_required": "পূরণ করুন: {{fields}}",
     "legal_entities.display_name": "প্রদর্শিত নাম",
     "legal_entities.legal_name": "আইনি নাম",
     "legal_entities.section_identity": "পরিচয়",

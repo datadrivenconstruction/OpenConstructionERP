@@ -15469,6 +15469,7 @@ const resource = {
     "legal_entities.col_projects": "المشاريع",
     "legal_entities.col_status": "الحالة",
     "legal_entities.saved": "تم حفظ الشركة",
+    "legal_entities.fill_required": "املأ: {{fields}}",
     "legal_entities.display_name": "الاسم المعروض",
     "legal_entities.legal_name": "الاسم القانوني",
     "legal_entities.section_identity": "الهوية",

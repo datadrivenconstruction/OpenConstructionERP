@@ -24602,6 +24602,7 @@
         "federation_workspace_schemas.py",
         "file_storage.py",
         "glb_cache.py",
+        "ifc_geometry.py",
         "ifc_processor.py",
         "link_quantity.py",
         "manifest.py",

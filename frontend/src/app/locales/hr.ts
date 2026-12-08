@@ -11526,6 +11526,7 @@ const resource = {
     "legal_entities.col_projects": "Projekti",
     "legal_entities.col_status": "Status",
     "legal_entities.saved": "Tvrtka spremljena",
+    "legal_entities.fill_required": "Ispunite: {{fields}}",
     "legal_entities.display_name": "Prikazni naziv",
     "legal_entities.legal_name": "Pravni naziv",
     "legal_entities.section_identity": "Identitet",

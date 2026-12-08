@@ -48244,6 +48244,7 @@ const resource = {
     "legal_entities.col_projects": "Έργα",
     "legal_entities.col_status": "Κατάσταση",
     "legal_entities.saved": "Η εταιρεία αποθηκεύτηκε",
+    "legal_entities.fill_required": "Συμπληρώστε: {{fields}}",
     "legal_entities.display_name": "Εμφανιζόμενο όνομα",
     "legal_entities.legal_name": "Νόμιμη επωνυμία",
     "legal_entities.section_identity": "Στοιχεία",

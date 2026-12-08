@@ -13099,6 +13099,7 @@ const resource = {
     "legal_entities.col_projects": "Prosjekter",
     "legal_entities.col_status": "Status",
     "legal_entities.saved": "Selskap lagret",
+    "legal_entities.fill_required": "Fyll ut: {{fields}}",
     "legal_entities.display_name": "Visningsnavn",
     "legal_entities.legal_name": "Juridisk navn",
     "legal_entities.section_identity": "Identitet",

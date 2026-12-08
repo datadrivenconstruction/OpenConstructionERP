@@ -11671,6 +11671,7 @@ const resource = {
     "legal_entities.col_projects": "Проекты",
     "legal_entities.col_status": "Статус",
     "legal_entities.saved": "Компания сохранена",
+    "legal_entities.fill_required": "Заполните: {{fields}}",
     "legal_entities.display_name": "Отображаемое имя",
     "legal_entities.legal_name": "Юридическое название",
     "legal_entities.section_identity": "Реквизиты",

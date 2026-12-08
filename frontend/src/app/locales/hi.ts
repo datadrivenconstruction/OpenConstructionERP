@@ -11366,6 +11366,7 @@ const resource = {
     "legal_entities.col_projects": "परियोजनाएँ",
     "legal_entities.col_status": "स्थिति",
     "legal_entities.saved": "कंपनी सहेजी गई",
+    "legal_entities.fill_required": "भरें: {{fields}}",
     "legal_entities.display_name": "प्रदर्शित नाम",
     "legal_entities.legal_name": "कानूनी नाम",
     "legal_entities.section_identity": "पहचान",

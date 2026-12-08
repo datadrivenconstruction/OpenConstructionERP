@@ -11460,6 +11460,7 @@ const resource = {
     "legal_entities.col_projects": "프로젝트",
     "legal_entities.col_status": "상태",
     "legal_entities.saved": "회사를 저장했습니다",
+    "legal_entities.fill_required": "입력하세요: {{fields}}",
     "legal_entities.display_name": "표시 이름",
     "legal_entities.legal_name": "법인명",
     "legal_entities.section_identity": "식별 정보",

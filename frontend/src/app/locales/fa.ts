@@ -48303,6 +48303,7 @@ const resource = {
     "legal_entities.col_projects": "پروژه‌ها",
     "legal_entities.col_status": "وضعیت",
     "legal_entities.saved": "شرکت ذخیره شد",
+    "legal_entities.fill_required": "تکمیل کنید: {{fields}}",
     "legal_entities.display_name": "نام نمایشی",
     "legal_entities.legal_name": "نام حقوقی",
     "legal_entities.section_identity": "هویت",

@@ -11583,6 +11583,7 @@ const resource = {
     "legal_entities.col_projects": "Projekty",
     "legal_entities.col_status": "Stav",
     "legal_entities.saved": "Společnost uložena",
+    "legal_entities.fill_required": "Vyplňte: {{fields}}",
     "legal_entities.display_name": "Zobrazovaný název",
     "legal_entities.legal_name": "Obchodní firma",
     "legal_entities.section_identity": "Identita",

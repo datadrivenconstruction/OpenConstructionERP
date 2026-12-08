@@ -11298,6 +11298,7 @@ const resource = {
     "legal_entities.col_projects": "Projektit",
     "legal_entities.col_status": "Tila",
     "legal_entities.saved": "Yhtiö tallennettu",
+    "legal_entities.fill_required": "Täytä: {{fields}}",
     "legal_entities.display_name": "Näyttönimi",
     "legal_entities.legal_name": "Virallinen nimi",
     "legal_entities.section_identity": "Tunnistetiedot",

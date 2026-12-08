@@ -48605,6 +48605,7 @@ const resource = {
     "legal_entities.col_projects": "פרויקטים",
     "legal_entities.col_status": "סטטוס",
     "legal_entities.saved": "החברה נשמרה",
+    "legal_entities.fill_required": "יש למלא: {{fields}}",
     "legal_entities.display_name": "שם תצוגה",
     "legal_entities.legal_name": "שם משפטי",
     "legal_entities.section_identity": "זהות",

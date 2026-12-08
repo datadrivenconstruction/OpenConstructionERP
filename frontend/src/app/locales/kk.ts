@@ -48219,6 +48219,7 @@ const resource = {
     "legal_entities.col_projects": "Жобалар",
     "legal_entities.col_status": "Күйі",
     "legal_entities.saved": "Компания сақталды",
+    "legal_entities.fill_required": "Толтырыңыз: {{fields}}",
     "legal_entities.display_name": "Көрсетілетін атау",
     "legal_entities.legal_name": "Заңды атауы",
     "legal_entities.section_identity": "Деректемелер",
