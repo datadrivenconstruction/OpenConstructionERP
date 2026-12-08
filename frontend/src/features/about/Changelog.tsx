@@ -69,7 +69,7 @@ const CHANGELOG: ChangelogEntry[] = [
   {
     version: '20.8.0',
     date: '2026-12-08',
-    tag: 'FEAT',
+    tag: 'NEW',
     summary:
       'A design revision turns into a bill in one step, the Design editor chats through your AI settings, IFC models sit at their real positions, and estimates stay inside their project.',
   },
