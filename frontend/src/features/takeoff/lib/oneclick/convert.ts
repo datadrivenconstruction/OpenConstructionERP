@@ -3,6 +3,7 @@
 /** Pure mapping from detector proposals to takeoff measurements. */
 
 import type { Measurement } from '../takeoff-types';
+import { formatFixedDigits } from '../measurement-format';
 import { UNIT_TO_METERS, type CalibrationUnit } from '../../../../modules/pdf-takeoff/data/scale-helpers';
 import type { RoomProposal, WallProposal, Pt } from './types';
 
@@ -108,7 +109,7 @@ export function wallToMeasurement(w: WallProposal, ctx: ConvertCtx): Measurement
     page: ctx.page,
     group: ctx.group,
     confidence: w.confidence,
-    notes: `t=${th.toFixed(3)} ${scale.unitLabel}${w.hatch ? `; ${w.hatch.pattern}/${w.hatch.material}` : ''}`,
+    notes: `t=${formatFixedDigits(th, 3)} ${scale.unitLabel}${w.hatch ? `; ${w.hatch.pattern}/${w.hatch.material}` : ''}`,
     ...(ctx.suggested ? { suggested: true } : {}),
   };
 }

@@ -114,7 +114,7 @@ export class OneClickEngine {
     return out;
   }
 
-  private scene(mode: Mode, ids: number[], rect: [number, number, number, number], close: boolean): Scene {
+  private scene(ids: number[], rect: [number, number, number, number], close: boolean): Scene {
     const c = this.coords;
     const doors: number[] = [];
     if (close) {
@@ -284,7 +284,7 @@ export class OneClickEngine {
         R *= 2;
         continue;
       }
-      scene = this.scene(mode, ids, rect, close);
+      scene = this.scene(ids, rect, close);
       const pick = this.pick(scene, x, y);
       if (pick.kind === 'face') {
         const fb = this.faceBox(scene, pick.fi);
@@ -527,7 +527,7 @@ export class OneClickEngine {
     const pad = this.maxGap * 2;
     const ids = this.query(mode, x0 - pad, y0 - pad, x1 + pad, y1 + pad);
     if (!ids.length) return [];
-    const s = this.scene(mode, ids, [x0 - pad, y0 - pad, x1 + pad, y1 + pad], close);
+    const s = this.scene(ids, [x0 - pad, y0 - pad, x1 + pad, y1 + pad], close);
     const out: RoomProposal[] = [];
     for (let fi = 0; fi < s.faces.length; fi++) {
       const f = s.faces[fi]!;

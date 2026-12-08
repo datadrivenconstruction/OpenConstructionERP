@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /** i18n keys + English defaults for detector reason and failure codes. */
 
+import { formatFixedDigits } from '../measurement-format';
 import type { FailReason, ReasonCode } from './types';
 
 export const REASON_TEXT: Partial<Record<ReasonCode, string>> = {
@@ -40,7 +41,7 @@ export function reasonParams(p: Record<string, number> | undefined): Record<stri
   for (const [k, v] of Object.entries(p ?? {})) {
     if (k === 'share') out[k] = Math.round(v * 100);
     else if (k === 'ratio') out.share = Math.round((1 - v) * 100);
-    else if (k === 'lengthM') out[k] = v.toFixed(1);
+    else if (k === 'lengthM') out[k] = formatFixedDigits(v, 1);
     else out[k] = v;
   }
   return out;

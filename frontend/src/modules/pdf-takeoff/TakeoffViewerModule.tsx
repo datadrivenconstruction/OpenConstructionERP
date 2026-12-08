@@ -564,6 +564,7 @@ type UndoOperation =
   | { kind: 'complete_measurement'; measurement: Measurement; previousActivePoints: Point[] }
   | { kind: 'add_count_point'; measurementId: string; point: Point; wasNew: boolean; previousMeasurement: Measurement | null }
   | { kind: 'delete_measurement'; measurement: Measurement }
+  | { kind: 'add_measurements'; measurements: Measurement[] }
   | { kind: 'change_annotation'; measurementId: string; previousAnnotation: string }
   // In-canvas geometry edit (#194 Feature 1). Both kinds snapshot the
   // pre-edit measurement so undo restores the exact prior geometry +
