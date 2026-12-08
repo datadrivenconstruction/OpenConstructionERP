@@ -2097,6 +2097,13 @@ export function BIMPage() {
   useEffect(() => {
     if (colorByMode !== '4d_schedule') setLogicReviewOpen(false);
   }, [colorByMode]);
+  // One side panel at a time over the viewport: the review and the summary share the same edge.
+  useEffect(() => {
+    if (logicReviewOpen) setSummaryPanelOpen(false);
+  }, [logicReviewOpen]);
+  useEffect(() => {
+    if (summaryPanelOpen) setLogicReviewOpen(false);
+  }, [summaryPanelOpen]);
   useEffect(() => {
     if (colorByMode !== '4d_schedule') return;
     const onKey = (e: KeyboardEvent) => {
@@ -4266,7 +4273,7 @@ export function BIMPage() {
           />
 
           {logicReviewOpen && projectId && colorByMode === '4d_schedule' && (
-            <div className="pointer-events-none absolute inset-x-2 bottom-2 top-12 z-20 flex justify-end sm:inset-x-auto sm:end-3 sm:top-3 sm:bottom-16">
+            <div className="pointer-events-none absolute inset-x-2 top-12 z-20 flex h-[46%] justify-end sm:inset-x-auto sm:end-3 sm:top-3 sm:bottom-32 sm:h-auto">
               <LogicReviewPanel
                 className="pointer-events-auto"
                 projectId={projectId}
