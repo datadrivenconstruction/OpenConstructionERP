@@ -3160,6 +3160,7 @@
   "design_ai_chat": {
     "not_configured": "Tehisintellekti assistent pole saadaval: selles ERP-serveris pole AI-võtit seadistatud. Palu ERP-administraatoril see lisada või lisa oma võti jaotises Seaded > AI.",
     "rate_limited": "Saatsid lühikese aja jooksul liiga palju AI-päringuid. Oota umbes minut ja proovi uuesti.",
-    "provider_limit": "AI-teenus on praegu jõudnud oma kasutuspiirini. Proovi mõne minuti pärast uuesti; kui see kordub, teavita ERP-administraatorit."
+    "provider_limit": "AI-teenus on praegu jõudnud oma kasutuspiirini. Proovi mõne minuti pärast uuesti; kui see kordub, teavita ERP-administraatorit.",
+    "key_refused": "AI-teenuse pakkuja lükkas tagasi seadetes salvestatud API-võtme. Avage Seaded > AI ja kontrollige võtit."
   }
 }

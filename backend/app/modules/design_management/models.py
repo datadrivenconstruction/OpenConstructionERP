@@ -71,7 +71,7 @@ class DesignSetup(Base):
     # {phase_code: suitability code} a deliverable must reach to be accepted.
     target_suitability: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     # off | warn | block: what an incomplete package does to a release that carries it.
-    completeness_gate: Mapped[str] = mapped_column(String(10), nullable=False, default="warn")
+    completeness_gate: Mapped[str] = mapped_column(String(10), nullable=False, default="warn", server_default="warn")
     # Soft links to approval_routes.Route; None = the project's route of that target kind.
     approval_route_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
     release_route_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
@@ -172,8 +172,10 @@ class DesignDeliverable(Base):
     waived_rationale: Mapped[str] = mapped_column(Text, nullable=False, default="")
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="not_started")
     # Cache of the sheet-set verdict (``completeness.evaluate``): no_plan | complete | incomplete | waived.
-    completeness_state: Mapped[str] = mapped_column(String(20), nullable=False, default="no_plan")
-    completeness: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    completeness_state: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="no_plan", server_default="no_plan"
+    )
+    completeness: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")
 
 
 class DesignExpectedSheet(Base):

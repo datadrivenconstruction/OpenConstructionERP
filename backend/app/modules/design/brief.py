@@ -143,7 +143,9 @@ async def get_brief(
     head = await _head(session, project_id)
     await session.commit()
     if head is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "No brief yet")
+        # An empty project is a state, not a failure: no console error on every editor load.
+        response.headers["ETag"] = '"0"'
+        return {"version": 0, "brief": None}
     if version is None or version == head.version:
         return _send(response, head.document)
     row = (

@@ -3160,6 +3160,7 @@
   "design_ai_chat": {
     "not_configured": "AI asistent nije dostupan: na ovom ERP poslužitelju nije postavljen AI ključ. Zamolite ERP administratora da ga doda ili dodajte vlastiti ključ u Postavke > AI.",
     "rate_limited": "Poslali ste previše AI zahtjeva u kratkom vremenu. Pričekajte otprilike minutu i pokušajte ponovno.",
-    "provider_limit": "AI usluga je zasad dosegnula ograničenje korištenja. Pokušajte ponovno za nekoliko minuta; ako se nastavi, obavijestite ERP administratora."
+    "provider_limit": "AI usluga je zasad dosegnula ograničenje korištenja. Pokušajte ponovno za nekoliko minuta; ako se nastavi, obavijestite ERP administratora.",
+    "key_refused": "AI pružatelj odbio je API ključ spremljen u vašim postavkama. Otvorite Postavke > AI i provjerite ključ."
   }
 }

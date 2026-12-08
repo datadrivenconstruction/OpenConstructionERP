@@ -449,6 +449,10 @@ async def ai_chat(
         reply, used = await call_provider(provider, api_key, model, envelope)
         usage = reply["usage"]
     except ChatError as exc:
+        if exc.kind == "auth":
+            # The provider's wording (key masked) stays in the log; the person reads their own language.
+            logger.info("design ai chat: provider refused the saved key: %s", mask_secret(str(exc), api_key)[:300])
+            exc = ChatError(exc.kind, _say("key_refused"))
         if exc.kind == "rate_limited":
             # The provider's quota (the server key's, for most people): say what to do, in their language.
             exc = ChatError(exc.kind, _say("provider_limit"), **exc.extra)

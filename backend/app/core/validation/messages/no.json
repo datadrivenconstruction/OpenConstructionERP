@@ -3160,6 +3160,7 @@
   "design_ai_chat": {
     "not_configured": "AI-assistenten er ikke tilgjengelig: ingen AI-nøkkel er konfigurert på denne ERP-serveren. Be ERP-administratoren din om å legge til en, eller legg inn din egen nøkkel under Innstillinger > AI.",
     "rate_limited": "Du har sendt for mange AI-forespørsler på kort tid. Vent omtrent ett minutt og prøv igjen.",
-    "provider_limit": "AI-tjenesten har nådd bruksgrensen sin for øyeblikket. Prøv igjen om noen minutter; hvis det fortsetter, si fra til ERP-administratoren."
+    "provider_limit": "AI-tjenesten har nådd bruksgrensen sin for øyeblikket. Prøv igjen om noen minutter; hvis det fortsetter, si fra til ERP-administratoren.",
+    "key_refused": "AI-leverandøren avviste API-nøkkelen som er lagret i innstillingene dine. Åpne Innstillinger > AI og kontroller nøkkelen."
   }
 }

@@ -3160,6 +3160,7 @@
   "design_ai_chat": {
     "not_configured": "Tekoälyavustaja ei ole käytettävissä: tälle ERP-palvelimelle ei ole määritetty tekoälyavainta. Pyydä ERP-ylläpitäjää lisäämään avain tai lisää oma avaimesi kohdassa Asetukset > Tekoäly.",
     "rate_limited": "Olet lähettänyt liian monta tekoälypyyntöä lyhyessä ajassa. Odota noin minuutti ja yritä uudelleen.",
-    "provider_limit": "Tekoälypalvelu on toistaiseksi saavuttanut käyttörajansa. Yritä uudelleen muutaman minuutin kuluttua; jos tämä toistuu, ilmoita ERP-ylläpitäjälle."
+    "provider_limit": "Tekoälypalvelu on toistaiseksi saavuttanut käyttörajansa. Yritä uudelleen muutaman minuutin kuluttua; jos tämä toistuu, ilmoita ERP-ylläpitäjälle.",
+    "key_refused": "Tekoälypalvelu hylkäsi asetuksiisi tallennetun API-avaimen. Avaa Asetukset > Tekoäly ja tarkista avain."
   }
 }

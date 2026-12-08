@@ -107491,6 +107491,7 @@
         "models.py",
         "numbering.py",
         "permissions.py",
+        "repairs.py",
         "router.py",
         "rules.py",
         "schemas.py",
@@ -287723,6 +287724,18 @@
               "nullable": false
             },
             {
+              "name": "actual_start",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "actual_end",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
               "name": "status",
               "annotation": "Mapped[str]",
               "sql_type": "String",
@@ -289315,6 +289328,16 @@
             {
               "name": "progress_pct",
               "type": "float"
+            },
+            {
+              "name": "actual_start",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "actual_end",
+              "type": "str | None",
+              "default": "None"
             },
             {
               "name": "status",
@@ -364232,11 +364255,11 @@
     "backend_modules": 271,
     "modules_with_manifests": 271,
     "total_models": 1027,
-    "total_columns": 12080,
+    "total_columns": 12082,
     "total_relationships": 266,
     "total_routes": 5822,
     "total_schemas": 5488,
-    "total_python_files": 4252,
+    "total_python_files": 4253,
     "frontend_features": 261,
     "frontend_ts_files": 4741,
     "frontend_backend_mapped": 232

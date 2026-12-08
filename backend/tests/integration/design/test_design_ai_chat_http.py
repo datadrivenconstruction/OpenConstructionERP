@@ -269,5 +269,5 @@ def test_every_locale_explains_the_chat_messages():
     folder = Path(__file__).resolve().parents[3] / "app/core/validation/messages"
     for p in folder.glob("*.json"):
         msgs = _json.loads(p.read_text(encoding="utf-8"))["design_ai_chat"]
-        assert set(msgs) == {"not_configured", "rate_limited", "provider_limit"}, p.name
+        assert set(msgs) == {"not_configured", "rate_limited", "provider_limit", "key_refused"}, p.name
         assert all(v.strip() for v in msgs.values()), p.name
