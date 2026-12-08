@@ -9,7 +9,7 @@
 
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Cuboid, Database, ExternalLink, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { Cuboid, Database, ShieldCheck, TriangleAlert } from 'lucide-react';
 
 import { Button, SideDrawer } from '@/shared/ui';
 import { describeSelect, isProvenanceComplete, type LineProvenance } from './lineProvenance';
@@ -18,7 +18,7 @@ const LISTED = 12;
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[8.5rem_1fr] gap-3 py-1 text-sm">
+    <div className="grid grid-cols-[minmax(6rem,8.5rem)_1fr] gap-3 py-1 text-sm">
       <dt className="text-content-secondary">{label}</dt>
       <dd className="min-w-0 break-words text-content-primary">{children}</dd>
     </div>
@@ -28,19 +28,18 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 export function LineProvenanceDrawer({
   ordinal,
   description,
-  priced,
   provenance: lp,
   onClose,
 }: {
   ordinal: string;
   description: string;
-  priced: boolean;
   provenance: LineProvenance;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const complete = isProvenanceComplete(lp, priced);
+  // A line is traced only with both sources: elements for the quantity and a cost row for the rate.
+  const complete = isProvenanceComplete(lp, true);
   const shown = lp.elementIds.slice(0, LISTED);
   const more = lp.elementCount - shown.length;
 
@@ -110,8 +109,7 @@ export function LineProvenanceDrawer({
             </ul>
           )}
           {lp.modelId && lp.elementIds.length > 0 && (
-            <Button size="sm" variant="secondary" className="mt-3" onClick={highlight} data-testid="line-provenance-highlight">
-              <Cuboid size={14} aria-hidden />
+            <Button size="sm" variant="secondary" className="mt-3" onClick={highlight} data-testid="line-provenance-highlight" icon={<Cuboid size={14} aria-hidden />}>
               {t('boq.provenance.highlight', { defaultValue: 'Highlight in model' })}
             </Button>
           )}
@@ -150,11 +148,11 @@ export function LineProvenanceDrawer({
                   size="sm"
                   variant="ghost"
                   className="mt-2"
+                  icon={<Database size={14} aria-hidden />}
+                  iconPosition="left"
                   onClick={() => navigate(`/costs?highlight=${encodeURIComponent(lp.costRow!.costItemId)}`)}
                 >
-                  <Database size={14} aria-hidden />
                   {t('boq.view_in_cost_db', { defaultValue: 'View in Cost Database' })}
-                  <ExternalLink size={12} aria-hidden />
                 </Button>
               )}
             </>

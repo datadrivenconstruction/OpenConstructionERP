@@ -81,13 +81,12 @@ describe('lineProvenance', () => {
 });
 
 describe('LineProvenanceDrawer', () => {
-  function mount(metadata = meta, priced = true) {
+  function mount(metadata = meta) {
     return render(
       <MemoryRouter>
         <LineProvenanceDrawer
           ordinal="0010"
           description="External walls"
-          priced={priced}
           provenance={lineProvenance({ metadata })!}
           onClose={() => {}}
         />
@@ -111,7 +110,7 @@ describe('LineProvenanceDrawer', () => {
     expect(navigate).toHaveBeenCalledWith('/bim/model-1', { state: { isolate: ids } });
   });
 
-  it('warns when a priced line has no cost row', () => {
+  it('warns when the line has no cost row', () => {
     mount({ ...meta, provenance: { ...meta.provenance, cost_row: null as never } });
     expect(screen.getByTestId('line-provenance-status').textContent).toMatch(/missing/);
   });

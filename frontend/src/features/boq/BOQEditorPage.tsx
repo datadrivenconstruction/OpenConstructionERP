@@ -6856,7 +6856,6 @@ export function BOQEditorPage() {
             key={provenancePositionId}
             ordinal={pos.ordinal}
             description={pos.description}
-            priced={Number(pos.unit_rate) > 0}
             provenance={lp}
             onClose={() => setProvenancePositionId(null)}
           />
