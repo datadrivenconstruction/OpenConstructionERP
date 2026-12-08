@@ -1105,103 +1105,18 @@ async def create_relationship(
     - no circular dependency would be created
     """
     await _verify_schedule_owner(service, session, schedule_id, _user_id, payload)
-    from sqlalchemy import select
+    from app.modules.schedule.relationship_write import upsert_relationship
 
-    from app.modules.schedule.models import Activity, ScheduleRelationship
-
-    # ── Reject self-referencing dependency ────────────────────────────────
-    if data.predecessor_id == data.successor_id:
-        raise coded_http_error(400, "schedule_dependency_self", "An activity cannot depend on itself.")
-
-    # ── Both ends must belong to this schedule ────────────────────────────
-    # The handler rewrites the successor's dependency list below, so an id
-    # from another schedule would let the caller edit a plan they may not
-    # even see. Answers like a missing activity.
-    member_ids = set(
-        (
-            await session.execute(
-                select(Activity.id).where(
-                    Activity.schedule_id == schedule_id,
-                    Activity.id.in_([data.predecessor_id, data.successor_id]),
-                )
-            )
-        ).scalars()
+    result = await upsert_relationship(
+        session,
+        service,
+        schedule_id,
+        data.predecessor_id,
+        data.successor_id,
+        data.relationship_type,
+        data.lag_days,
     )
-    if member_ids != {data.predecessor_id, data.successor_id}:
-        raise coded_http_error(
-            404, "schedule_activity_not_in_schedule", "Both activities must belong to this schedule."
-        )
-
-    # ── Reject circular dependencies ─────────────────────────────────────
-    # Build adjacency from existing relationships, then check if adding the
-    # new edge (predecessor -> successor) would create a cycle by testing
-    # reachability from successor back to predecessor.
-    stmt = select(ScheduleRelationship).where(ScheduleRelationship.schedule_id == schedule_id)
-    result = await session.execute(stmt)
-    existing_rels = list(result.scalars().all())
-
-    # adjacency: predecessor_id -> set of successor_ids
-    adjacency: dict[uuid.UUID, set[uuid.UUID]] = {}
-    for r in existing_rels:
-        adjacency.setdefault(r.predecessor_id, set()).add(r.successor_id)
-
-    # Temporarily add the proposed edge
-    adjacency.setdefault(data.predecessor_id, set()).add(data.successor_id)
-
-    # BFS from successor to see if we can reach predecessor (cycle)
-    visited: set[uuid.UUID] = set()
-    queue: list[uuid.UUID] = [data.successor_id]
-    while queue:
-        current = queue.pop(0)
-        if current == data.predecessor_id:
-            raise coded_http_error(
-                400,
-                "schedule_dependency_cycle",
-                "Adding this dependency would create a circular reference. Check the dependency chain for cycles.",
-            )
-        if current in visited:
-            continue
-        visited.add(current)
-        for neighbor in adjacency.get(current, set()):
-            if neighbor not in visited:
-                queue.append(neighbor)
-
-    # Idempotent upsert against the unique (predecessor, successor) constraint:
-    # if the edge already exists, update its type/lag instead of raising an
-    # IntegrityError. ScheduleRelationship is the canonical store, so a repeat
-    # create is a "set this edge" operation.
-    dup = next(
-        (r for r in existing_rels if r.predecessor_id == data.predecessor_id and r.successor_id == data.successor_id),
-        None,
-    )
-    if dup is not None:
-        dup.relationship_type = data.relationship_type
-        dup.lag_days = data.lag_days
-        await session.flush()
-        rel = dup
-    else:
-        rel = ScheduleRelationship(
-            schedule_id=schedule_id,
-            predecessor_id=data.predecessor_id,
-            successor_id=data.successor_id,
-            relationship_type=data.relationship_type,
-            lag_days=data.lag_days,
-        )
-        session.add(rel)
-        await session.flush()
-
-    # Build the detached response model now, while ``rel`` holds exactly what
-    # was created, so the payload describes the new relationship and not the
-    # successor's derived-JSON rebuild below - and so serialising it never
-    # lazy-loads, which raises MissingGreenlet.
-    response = RelationshipResponse.model_validate(rel)
-
-    # Rebuild the successor activity's derived ``dependencies`` JSON mirror from
-    # the canonical rows so the convenience field never drifts from the table.
-    derived = await service._derive_dependencies_json(data.successor_id)
-    await service.activity_repo.update_fields(data.successor_id, dependencies=derived)
-
-    return response
+    return RelationshipResponse.model_validate(result.snapshot)
 
 
 @router.delete(

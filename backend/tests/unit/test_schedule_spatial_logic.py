@@ -1,0 +1,152 @@
+"""Model-derived schedule logic check: one fixture per rule plus edge cases."""
+
+from datetime import date
+
+import pytest
+
+from app.modules.schedule.spatial_logic import (
+    ActivityWindow,
+    Box,
+    Element,
+    check_logic,
+    element_role,
+)
+
+
+def box(x0, y0, z0, x1, y1, z1):
+    return Box(x0, y0, z0, x1, y1, z1)
+
+
+def acts(**windows):
+    return {
+        k: ActivityWindow(k, k.title(), date.fromisoformat(s) if s else None, date.fromisoformat(e) if e else None)
+        for k, (s, e) in windows.items()
+    }
+
+
+WALL = Element("wall", "IfcWall", box(0, 0, 0, 10, 0.2, 3), storey="L1")
+SLAB = Element("slab", "IfcSlab", box(0, 0, -0.3, 10, 10, 0), storey="L1")
+PIPE = Element("pipe", "IfcPipeSegment", box(4, -0.5, 1, 4.1, 0.7, 1.1), storey="L1")
+DOOR = Element("door", "IfcDoor", box(2, 0, 0, 3, 0.2, 2.1), storey="L1")
+TILE = Element("tile", "IfcCovering", box(0, 0.2, 0, 10, 0.21, 3), storey="L1")
+
+
+def run(elements, links, activities, rels=()):
+    return check_logic(elements, links, activities, list(rels))
+
+
+@pytest.mark.parametrize(
+    ("other", "rule"),
+    [(PIPE, "penetrates"), (DOOR, "hosts"), (TILE, "substrate")],
+)
+def test_rule_on_wall_flags_dependent_before_host(other, rule):
+    found = run(
+        [WALL, other],
+        {"wall": ["w"], other.id: ["o"]},
+        acts(w=("2027-03-01", "2027-03-20"), o=("2027-03-10", "2027-03-15")),
+    )
+    assert [(f.kind, f.rule, f.predecessor_activity_id, f.successor_activity_id) for f in found] == [
+        ("sequence_conflict", rule, "w", "o")
+    ]
+    assert found[0].days_early == 11  # starts 10 March, host finishes 20 March
+    assert found[0].examples == [("wall", other.id)]
+    assert found[0].room == "L1"
+
+
+def test_wall_resting_on_slab_is_supported():
+    found = run(
+        [SLAB, WALL],
+        {"slab": ["s"], "wall": ["w"]},
+        acts(s=("2027-01-01", "2027-01-31"), w=("2027-02-01", "2027-02-20")),
+    )
+    assert [(f.kind, f.rule) for f in found] == [("missing_logic", "supports")]
+
+
+def test_transitive_logic_path_means_no_finding():
+    found = run(
+        [SLAB, WALL],
+        {"slab": ["s"], "wall": ["w"]},
+        acts(s=("2027-01-01", "2027-01-31"), m=("2027-02-01", "2027-02-01"), w=("2027-02-02", "2027-02-20")),
+        rels=[("s", "m"), ("m", "w")],
+    )
+    assert found == []
+
+
+def test_conflict_is_reported_even_when_logic_exists():
+    found = run(
+        [WALL, PIPE],
+        {"wall": ["w"], "pipe": ["p"]},
+        acts(w=("2027-03-01", "2027-03-20"), p=("2027-03-01", "2027-03-02")),
+        rels=[("w", "p")],
+    )
+    assert [f.kind for f in found] == ["sequence_conflict"]
+
+
+def test_pipe_ending_inside_wall_does_not_penetrate():
+    stub = Element("stub", "IfcPipeSegment", box(4, -0.5, 1, 4.1, 0.1, 1.1))
+    assert (
+        run(
+            [WALL, stub],
+            {"wall": ["w"], "stub": ["p"]},
+            acts(w=("2027-03-01", "2027-03-20"), p=("2027-03-01", "2027-03-02")),
+        )
+        == []
+    )
+
+
+def test_same_activity_null_box_unlinked_and_unknown_role_are_ignored():
+    nobox = Element("nobox", "IfcPipeSegment", None)
+    odd = Element("odd", "Proxy", box(4, -0.5, 1, 4.1, 0.7, 1.1))
+    unlinked = Element("unl", "IfcDoor", box(2, 0, 0, 3, 0.2, 2.1))
+    found = run(
+        [WALL, PIPE, nobox, odd, unlinked],
+        {"wall": ["w"], "pipe": ["w"], "nobox": ["p"], "odd": ["p"]},
+        acts(w=("2027-03-01", "2027-03-20"), p=("2027-03-01", "2027-03-02")),
+    )
+    assert found == []
+
+
+def test_pairs_aggregate_per_activity_pair_and_room_with_capped_examples():
+    doors = [Element(f"d{i}", "Doors", box(i, 0, 0, i + 0.9, 0.2, 2), storey="L1") for i in range(6)]
+    found = run(
+        [WALL, *doors],
+        {"wall": ["w"], **{d.id: ["o"] for d in doors}},
+        acts(w=("2027-03-01", "2027-03-20"), o=("2027-03-05", "2027-03-06")),
+    )
+    assert len(found) == 1
+    assert found[0].element_pairs == 6
+    assert len(found[0].examples) == 3
+
+
+def test_room_comes_from_containing_space():
+    space = Element("sp", "IfcSpace", box(0, -1, 0, 5, 1, 3), name="Room 101")
+    found = run(
+        [WALL, PIPE, space],
+        {"wall": ["w"], "pipe": ["p"]},
+        acts(w=("2027-03-01", "2027-03-20"), p=("2027-03-01", "2027-03-02")),
+    )
+    assert found[0].room == "Room 101"
+
+
+@pytest.mark.parametrize(
+    ("text", "role"),
+    [
+        ("IfcWallStandardCase", "wall"),
+        ("Walls", "wall"),
+        ("Floors", "slab"),
+        ("Pipes", "mep"),
+        ("Duct Fittings", "mep"),
+        ("IfcCovering", "finish"),
+        ("Rooms", "space"),
+        ("IfcColumn", "column"),
+        (None, None),
+    ],
+)
+def test_roles(text, role):
+    assert element_role(text) == role
+
+
+def test_bad_box_is_rejected():
+    assert Box.parse({"min_x": 1, "min_y": 0, "min_z": 0, "max_x": 0, "max_y": 1, "max_z": 1}) is None
+    assert Box.parse({"min_x": "a"}) is None
+    assert Box.parse(None) is None
