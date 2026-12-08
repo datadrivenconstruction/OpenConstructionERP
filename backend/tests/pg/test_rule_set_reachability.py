@@ -154,8 +154,15 @@ def trees() -> dict[Path, ast.Module]:
 
 @pytest.fixture(scope="module", autouse=True)
 def _builtin_rules() -> None:
-    """Register the built-in rules once for the whole module."""
+    """Register the built-in rules and the rules modules add at startup, once for the whole module.
+
+    The registry is one per process; a shard that runs this file without an
+    earlier app startup would otherwise see a rule set no one filled yet.
+    """
+    from app.modules.bid_management.tender_rules import register_tender_validation_rules  # noqa: PLC0415
+
     register_builtin_rules()
+    register_tender_validation_rules()
 
 
 def test_modules_declare_rule_sets(trees: dict[Path, ast.Module]) -> None:

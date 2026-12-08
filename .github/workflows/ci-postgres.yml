@@ -50,28 +50,77 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  # Same reason as ci.yml: a release candidate branch can be gated by hand.
+  # Queue entries run the whole workflow once, and release-gate.yml calls it.
+  merge_group:
+  workflow_call:
+  # A release candidate branch can be gated by hand.
   workflow_dispatch:
 
-# Keep an active main verdict running; retain only the newest pending run.
-# GitHub replaces an older pending run even when cancel-in-progress is false,
-# so this deliberately does not promise a verdict for every intermediate commit.
-# Ordering is not guaranteed: read the verdict for the settled head explicitly.
-# The literal prefix keeps this queue separate from ci.yml and other workflows.
-# PR merge refs and manually selected branch/tag refs get separate groups;
-# non-main runs on the same ref supersede active runs. A manual main run shares
-# the main-push queue. The branches-only push trigger never starts a tag run.
-# Runs created from an older workflow without this group do not join it retroactively.
-# https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
+# Literal prefix so the group does not depend on a caller. Only pull request
+# runs are superseded by a newer push; main, queue and called runs finish.
 concurrency:
   group: ci-postgres-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
-  backend-postgres:
+  changes:
+    name: Classify the change
+    # Same classifier as ci.yml: a change that touches only paths no test reads
+    # skips the lanes below and the gate still reports.
+    runs-on: ubuntu-latest
+    outputs:
+      light: ${{ steps.classify.outputs.light }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: Classify the change
+        id: classify
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          MQ_BASE: ${{ github.event.merge_group.base_sha }}
+          MQ_HEAD: ${{ github.event.merge_group.head_sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: python3 scripts/ci_changes.py
+
+  durations:
+    name: Load recorded test durations
+    # Read once per run and handed to every shard as an artifact, so all shards
+    # of a run split with the same file. Without a recorded file pytest-split
+    # falls back to splitting by test count. The nightly full suite writes it.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Restore the newest recording
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .test_durations
+          key: pytest-durations-none
+          restore-keys: pytest-durations-
+      - name: Share it with the shards
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: test-durations
+          path: .test_durations
+          if-no-files-found: ignore
+          retention-days: 1
+
+  backend-postgres-shard:
+    name: Backend PostgreSQL suite (${{ matrix.shard }})
+    needs: [changes, durations]
+    if: ${{ needs.changes.outputs.light != 'true' }}
+    # tests/pg is split four ways with pytest-split (every test in exactly one
+    # group); shard `misc` runs every other step of the old single job.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["1", "2", "3", "4", misc]
     runs-on: ubuntu-latest
     # This is a merge-blocking gate and it now carries concurrency tests that
     # take real row locks. Without a ceiling the job inherits the six hour
@@ -126,17 +175,28 @@ jobs:
       # fails on the first name it cannot back. It executes the spec with
       # PyInstaller's symbols stubbed out and stats what the spec declares, so
       # it runs anywhere the suite is collected and never builds anything.
+      - name: Fetch the recorded test durations
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: test-durations
+          path: backend
+      - name: Use the recorded durations when there are any
+        run: |
+          if [ -s .test_durations ] && python -c "import json; json.load(open('.test_durations'))"; then
+            echo "DURATIONS=--durations-path .test_durations" >> "$GITHUB_ENV"
+          fi
       - name: Run the desktop sidecar hidden-import guard
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: pytest tests/unit/test_desktop_hidden_imports_resolve.py -q -p no:cacheprovider
       - name: Run dedicated PostgreSQL dialect suite (embedded PG, no Docker)
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard != 'misc' }}
         # A per-test ceiling so a lock that never gets released names the test
         # that hung instead of killing the job anonymously at the wall clock.
         # thread method because signal based timeouts are Unix-only and this
         # suite is expected to stay runnable on Windows developer machines.
         # -rs prints every skip with its reason, so a new module whose tests were skipped shows up by name.
-        run: pytest tests/pg -q -rs -p no:cacheprovider --timeout=300 --timeout-method=thread
+        run: pytest tests/pg -q -rs -p no:cacheprovider --timeout=300 --timeout-method=thread --splits 4 --group ${{ matrix.shard }} $DURATIONS
       # Checks on what the demo seeder writes. Two families so far. Vocabulary:
       # the places where one list of allowed values is written down in a second
       # place that can drift from it. The seeder builds ORM rows directly, so
@@ -194,7 +254,7 @@ jobs:
       # asserts a floor on the population it swept, because the failure this
       # class produces is a smaller population rather than a red test.
       - name: Run demo seed and import consistency tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: >-
           pytest tests/unit/test_demo_contact_types.py
           tests/unit/test_demo_variations_vocabulary.py
@@ -227,7 +287,7 @@ jobs:
       # name, and it asserts the read and write paths share one table object rather
       # than two copies kept in step by a comment. No database, about eight seconds.
       - name: Run cost region currency table tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: pytest tests/unit/costs/test_region_currency_fallback.py -q -p no:cacheprovider
       # The streamed cost base import. A country base read into one pandas frame
       # peaked at 2 to 8 GiB, on a server whose 3 GB floor leaves about 1.8 GiB
@@ -241,7 +301,7 @@ jobs:
       # blocks a merge, and the integration file only ran nightly. The real
       # bases and their resident peak are measured in "Pack cost bases" below.
       - name: Run streamed cost import tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: >-
           pytest tests/unit/test_cwicr_import_streams_in_batches.py
           tests/integration/costs/test_cwicr_streamed_import_on_postgres.py
@@ -259,7 +319,7 @@ jobs:
       # Depends line on either one turns the override unreachable and the call
       # returns 200 instead. Needs the conftest database, about twenty seconds.
       - name: Run compliance NL rate-limit tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: pytest tests/unit/test_compliance_ai.py -q -p no:cacheprovider
       # Cases: authored scenarios and the pins that used to live in
       # localStorage. Three things here fail silently rather than loudly if
@@ -271,7 +331,7 @@ jobs:
       # two id spaces with no foreign key, so deleting a case has to clear its
       # own pins or the strip renders rows that resolve to nothing.
       - name: Run cases module tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: pytest tests/unit/test_cases_module.py -q -p no:cacheprovider
       # Government clearance for electronic invoices. Three regimes that look
       # alike from the outside and are not: under clearance the authority's
@@ -287,7 +347,7 @@ jobs:
       # revision, and nothing else in the tree notices when the two stop
       # building the same table. About thirty seconds, most of it fixtures.
       - name: Run e-invoice clearance module tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: pytest tests/unit/test_einvoice_clearance_module.py -q -p no:cacheprovider
       # Statutory withholding. Two rules here decide real money and neither is
       # visible from a passing import. The taxable base excludes materials
@@ -299,7 +359,7 @@ jobs:
       # as a fresh create_all install, which nothing else in the tree would
       # notice. About thirty seconds.
       - name: Run tax withholding module tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: pytest tests/unit/test_tax_withholding_module.py -q -p no:cacheprovider
       # Security-of-payment deadlines. The module is a date engine, and a date
       # engine tested only against itself proves it is consistent rather than
@@ -313,7 +373,7 @@ jobs:
       # module would go admin-only in production with every
       # admin-authenticated test still green. About thirty seconds.
       - name: Run payment clock module tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: pytest tests/unit/test_payment_clock_module.py -q -p no:cacheprovider
       # What a bill charges, and which pack a country reaches. Five test files
       # were written for this and only two of them landed under tests/pg, where
@@ -343,7 +403,7 @@ jobs:
       # and not an obstacle, so a red here means read the docstring, not silence
       # the test. No database, about six seconds for all three.
       - name: Run bill pricing and compliance pack coverage tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: |
           pytest tests/unit/test_tax_tables_do_not_drift.py \
             tests/unit/test_compliance_pack_resolves_from_iso_country.py \
@@ -385,7 +445,7 @@ jobs:
       # less here than the three minutes it takes locally, where most of the
       # time is a PostgreSQL cluster this job does not have to start.
       - name: Run document language declaration tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: |
           set -o pipefail
           pytest tests/unit/test_document_locale.py \
@@ -419,7 +479,7 @@ jobs:
       # makes: three or four minutes locally, where the cost is a PostgreSQL
       # cluster this job does not have to start, and far less here.
       - name: Run document reference and issue hub gates
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: |
           set -o pipefail
           pytest tests/unit/test_document_reference_integrity.py \
@@ -441,7 +501,7 @@ jobs:
       # under fifteen seconds. The second one asserts the check still has a
       # translated name to compare against, so it cannot go quiet without failing.
       - name: Run unit vocabulary period tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: |
           set -o pipefail
           pytest tests/unit/test_a_unit_label_must_not_claim_a_period_the_value_does_not_carry.py \
@@ -479,7 +539,7 @@ jobs:
       # downloading again. Synthetic PE headers and a stubbed transport, no
       # network and no database, about two seconds.
       - name: Run DWG parser and CAD converter health tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: >-
           pytest tests/unit/test_ddc_dwg_parser_scaling.py
           tests/unit/test_ddc_dwg_parser_fidelity.py
@@ -500,7 +560,7 @@ jobs:
       # repair here is an output scrubber and a scrubber can eat a real answer.
       # No database, about two seconds.
       - name: Run erp_chat no-tool provider tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: pytest tests/unit/test_erp_chat_fallback_provider.py -q -p no:cacheprovider
       # A cross-tenant read, so it is attached here rather than left to the
       # sharded Backend CI job. The rating provenance record carries a raw
@@ -512,7 +572,7 @@ jobs:
       # it are max(accumulated, direct), and narrowing those needs a decision
       # on whether a rating is per project, per tenant or deliberately shared.
       - name: Run subcontractor rating disclosure tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: pytest tests/unit/test_subcontractor_rating_basis_privacy.py -q -p no:cacheprovider
       # Identifier length across every revision. Attached here for the usual
       # reason, and this is the suite that would have caught the worst release
@@ -529,7 +589,7 @@ jobs:
       # release and asserts it is flagged, so this is not a guard that has only
       # ever been observed passing.
       - name: Run migration identifier length tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: pytest tests/unit/test_migration_identifier_length.py -q -p no:cacheprovider
       # The rule that decides whether a contract has anybody who can sign it.
       # Attached here for the same reason as everything around it, which is that
@@ -552,7 +612,7 @@ jobs:
       # which is what allows the hardcoded refusal to stay deleted. No database,
       # under two seconds.
       - name: Run contract party rule tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: pytest tests/unit/test_contracts_party_rule.py -q -p no:cacheprovider
       # Money that must never hold two currencies at once. Attached here for the
       # same reason as everything around it, which is that tests/unit runs in no
@@ -577,7 +637,7 @@ jobs:
       # worst possible shape: the filename appeared in the gate while 48 of its
       # tests, in a money feature, were covered by nothing. Whole file now.
       - name: Run assemblies currency blending tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: >-
           pytest tests/unit/test_assemblies_currency_blending.py
           tests/unit/test_assemblies.py
@@ -595,7 +655,7 @@ jobs:
       # tree today, which is exactly what a run against the tree cannot cover.
       # No database, under a second.
       - name: Run release version literal reader tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: pytest tests/unit/test_version_sync_check.py -q -p no:cacheprovider
       # The guard that pins which test trees this lane actually runs. It was in
       # no workflow at all, which is the failure it exists to describe, and it
@@ -607,7 +667,7 @@ jobs:
       # reported as fully gated, by the one check written to notice that.
       # Reads workflow files as text. No database, under three seconds.
       - name: Run CI lane coverage guard
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: pytest tests/unit/test_ci_lane_coverage.py -q -p no:cacheprovider
       # Snapshot column integrity. Attached for the reason repeated above, and
       # with a second one of its own: the check it performs is the kind that
@@ -618,7 +678,7 @@ jobs:
       # and still counted nulls. Nothing was red anywhere.
       # No database, under five seconds.
       - name: Run snapshot column integrity tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: pytest tests/unit/test_dashboards_integrity.py -q -p no:cacheprovider
       # What the sheet register holds after a drawing set is split. Attached here
       # for the reason stated repeatedly above, which is that tests/unit runs in
@@ -643,7 +703,7 @@ jobs:
       # it exists because a gate that turns itself off without saying so is
       # worse than no gate, and nothing else in this lane would notice.
       - name: Run sheet register split tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: |
           set -o pipefail
           pytest tests/unit/test_sheets_split_and_register.py tests/unit/test_sheets_read_path.py -q -p no:cacheprovider | tee sheets.log
@@ -693,13 +753,13 @@ jobs:
       # directory that is named in no step runs only when a person runs it, so
       # adding the file is the whole difference between a guard and a document.
       - name: Run the contract-sum double-post guard
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: >-
           pytest tests/integration/test_variation_mirror_contract_double_post.py
           tests/integration/test_the_mirror_follows_its_variation_order.py
           -q -p no:cacheprovider --timeout=300 --timeout-method=thread
       - name: Run ungated money, permission and commercial delete guard tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: >-
           pytest tests/unit/test_money_iso4217_minor_units.py
           tests/unit/test_money_decimal_global.py
@@ -713,7 +773,7 @@ jobs:
       # category from the editor came back 422. Each list was locally
       # consistent, so only a check that reads all three can see it.
       - name: Run sheet access control and photo scope tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: >-
           pytest tests/unit/test_sheets_access_control.py
           tests/unit/test_photos_recent_project_scope.py
@@ -747,7 +807,7 @@ jobs:
       # that core modules cannot be switched off, which was being applied in
       # both directions and refused to switch one on.
       - name: Run module builder and permission registry tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: >-
           pytest tests/test_module_builder_generator.py
           tests/test_module_builder_service.py
@@ -769,7 +829,7 @@ jobs:
       # resolution now, and the shape of that bug - shared mutable state that
       # reads as configuration - returns the moment a second writer appears.
       - name: Run AI endpoint security tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: >-
           pytest tests/modules/test_ai_security.py
           tests/unit/test_ai_self_hosted_endpoint_isolation.py
@@ -789,7 +849,7 @@ jobs:
       # "Unassigned", which would tell a site manager to hand out work that
       # already has an owner.
       - name: Run punch list assignee resolution tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: >-
           pytest tests/unit/test_punch_assignee_names.py
           tests/unit/test_punchlist.py
@@ -808,7 +868,7 @@ jobs:
       # except clause, which no grep for importorskip or skipif can see, and a
       # broken import graph would make it vanish silently rather than fail.
       - name: Run BIM unit tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: |
           set -o pipefail
           pytest tests/unit/test_bim_*.py tests/unit/test_bimlv_container.py -q -p no:cacheprovider | tee bim.log
@@ -841,7 +901,7 @@ jobs:
       # with a 300-character filename. Eight tests, about three minutes here,
       # nearly all of it cluster boot and per-test template clones.
       - name: Run the BIM documents cross-link guards
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: >-
           pytest tests/modules/bim_hub/test_cad_upload_cross_link.py
           tests/modules/bim_hub/test_sheets_pdf_cross_link.py
@@ -854,7 +914,7 @@ jobs:
       # until it is added here. Measured 2026-09-21 on Windows: 185 passed,
       # 0 skipped, about three minutes, most of it cluster boot and clones.
       - name: Run funding module tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: >-
           pytest tests/modules/funding/test_funding_dates.py
           tests/modules/funding/test_funding_derived_obligation_keeps_its_wording.py
@@ -871,16 +931,16 @@ jobs:
       # The leasing API tests (schedule, invoices, arrears) sit under tests/modules,
       # which the sharded backend lane does not run.
       - name: Run leasing module tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: pytest tests/modules/leasing -q -p no:cacheprovider --timeout=300 --timeout-method=thread
       # The service charges API tests (demands, finance invoices, reconciliation) sit under
       # tests/modules, which the sharded backend lane does not run.
       - name: Run service charges module tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: pytest tests/modules/service_charges -q -p no:cacheprovider --timeout=300 --timeout-method=thread
       # Measurement book and the manual bar bending schedule (entries, running bill, progress hand-off).
       - name: Run measurement book and bar bending schedule tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: pytest tests/modules/measurement_book tests/modules/rebar_schedule/test_bbs_api.py -q -p no:cacheprovider --timeout=300 --timeout-method=thread
       # The cost base pipeline produces the parquet editions people download from us, so it
       # needs a blocking gate. It needs no database; it is attached here because this is the
@@ -891,7 +951,7 @@ jobs:
       # A dedicated fast lane would be the better home; that is a new shared workflow and a
       # separate decision.
       - name: Run cost base pipeline suite
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         working-directory: tools/costbase_pipeline
         run: pytest tests -q -p no:cacheprovider
 
@@ -919,7 +979,7 @@ jobs:
       # reaching a handler and the suite had never actually exercised any of
       # them.
       - name: Run core integration tests (jobs, uploads, deployment posture)
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: >-
           pytest tests/integration/core/test_storage_multipart.py
           tests/integration/core/test_jobs_celery_redis.py
@@ -937,7 +997,7 @@ jobs:
       # blocking lane before now, on files that carry real database and
       # threading behaviour rather than pure functions.
       - name: Run core unit tests (jobs, pipelines, calendar, uploads)
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: >-
           pytest tests/unit/core/test_jobs_handler_registry.py
           tests/unit/core/test_jobs_progress.py
@@ -969,7 +1029,7 @@ jobs:
       # is broken, which is not when you need it. The condition costs nothing
       # when the job is green and makes the position harmless when it is not.
       - name: Run country coverage instrument tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: >-
           pytest tests/unit/test_country_coverage.py
           -q -p no:cacheprovider --timeout=300 --timeout-method=thread
@@ -989,7 +1049,7 @@ jobs:
       # disagree, which is how a standard the engine returns ended up absent
       # from the control that selects it.
       - name: Run contract standard registry and notice engine guards
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: >-
           pytest tests/unit/test_contract_standard_registration.py
           tests/unit/test_contract_standard_matching_hazard.py
@@ -1013,7 +1073,7 @@ jobs:
       # interpreter, so the step is unaffected by what the rest of the job has
       # imported, and it needs no database.
       - name: Run partner pack rule set guards
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: >-
           pytest tests/unit/test_partner_pack_rule_slugs.py
           -q -p no:cacheprovider --timeout=300 --timeout-method=thread
@@ -1026,7 +1086,7 @@ jobs:
       # was invisible from inside either one. These tests read the UI language
       # list and both server paths, and they need no database.
       - name: Run locale resolution guards
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: >-
           pytest tests/unit/test_backend_locale_falls_back_to_base_language.py
           tests/unit/test_backend_locale_catalogue.py
@@ -1050,7 +1110,7 @@ jobs:
       # Reads the catalogues and the baseline file. It spawns the script once
       # per case, so it is 37 tests in about thirteen seconds. No database.
       - name: Run validation message locale coverage guard
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: >-
           pytest tests/unit/test_validation_message_locale_coverage.py
           -q -p no:cacheprovider --timeout=300 --timeout-method=thread
@@ -1070,7 +1130,7 @@ jobs:
       # as the locale guards above so that a failure earlier in the job cannot
       # take the page checks down with it and leave the pages unread.
       - name: Run the generated document page checks
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 'misc' }}
         run: >-
           pytest tests/unit/test_pdf_header_text_is_readable_on_its_fill.py
           tests/unit/test_pdf_table_cells_stay_in_their_column.py
@@ -1095,7 +1155,24 @@ jobs:
   # runner should not be the release commit: a new lane going red there reads
   # to everyone as the release being broken. v14.4.0 is tagged and published,
   # so the rest are wired here, in the groupings that were measured.
+  backend-postgres:
+    name: Backend PostgreSQL gate
+    # The old single-job check, now green only when every shard is.
+    needs: [changes, backend-postgres-shard]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every PostgreSQL shard to pass
+        run: |
+          r="${{ needs.backend-postgres-shard.result }}"
+          if [ "$r" != "success" ] && ! { [ "$r" = "skipped" ] && [ "${{ needs.changes.outputs.light }}" = "true" ]; }; then
+            echo "PostgreSQL shards did not all pass: $r"
+            exit 1
+          fi
+
   access-control:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.light != 'true' }}
     name: Object ownership and cross-tenant access
     runs-on: ubuntu-latest
     # Measured on the runner rather than guessed from here: 10.3 minutes for
@@ -1399,355 +1476,7 @@ jobs:
           tests/integration/test_demo_read_only_sockets.py
           -q -p no:cacheprovider --timeout=600 --timeout-method=thread
 
-  frontend-tests:
-    name: Frontend tests that block a merge
-    runs-on: ubuntu-latest
-    # This job needs nothing from PostgreSQL and sits in this workflow anyway,
-    # because this workflow is the gate. The frontend suite does run elsewhere,
-    # in the CI workflow, which is red often enough that a failure there stops
-    # nothing and nobody reads it. Until that is fixed, a frontend test outside
-    # this file gates nothing.
-    #
-    # The reason that workflow is red is not what this comment used to say. It
-    # blamed a type check that exhausts the heap, and that has not been true for
-    # a while: the ceiling was raised to 9216 MB, and on run 31088534634 all
-    # three Frontend CI jobs - ubuntu, windows and macos - passed. What is red
-    # there is the backend, the embedded-PG mac and windows shards, the brand
-    # token check and the IDOR job. The conclusion is unchanged, the cause is
-    # not, and a wrong cause invites somebody to "fix the OOM" and expect this
-    # job to become redundant.
-    # Recounted 2026-09-07 out of the commit: the include in vite.config.ts is
-    # src/**/*.test.{ts,tsx} plus tests/**/*.test.{ts,tsx}, which collects 710
-    # files under src and 4 under frontend/tests, so 714 in all. 40 are named
-    # below, so 674 of them gate nothing. Recount rather than trust that
-    # sentence, and recount against that include rather than against the vitest
-    # default: the default would also sweep up the Playwright specs, which this
-    # job does not run and which were never part of this number.
-    #
-    # The previous recount, 2026-09-05, said 701 collected and 39 named. The
-    # suite grew by thirteen files in two days while the list grew by one, which
-    # is the fourth consecutive recount to find the sentence stale rather than
-    # to confirm it.
-    #
-    # The recount before that, 2026-08-17, said 589 collected and 34 named. Both
-    # halves drifted again in nineteen days, the suite by 112 files and the list
-    # by 5, which is the argument for reading the count off the file rather than
-    # off this paragraph.
-    #
-    # Read the named list out of the job-level FRONTEND_TEST_FILES env value,
-    # parsed as YAML, and count the distinct entries in it. Scanning the whole
-    # workflow text for anything shaped like a test filename happens to agree
-    # today, but only by luck: it would also collect any test named in a comment
-    # anywhere in this file, and comments here do name test files.
-    #
-    # Count it out of the commit rather than out of a checkout. The 592 written
-    # here earlier the same day was measured on a working tree carrying nine
-    # test files that no commit held, and this job checks out a ref: it can run
-    # only what was committed. A number taken off a dirty tree reads as growth
-    # in the suite when it is really uncommitted work sitting on a disk, and it
-    # cannot be reproduced by the next person unless their tree is dirty in the
-    # same way.
-    #
-    # The previous recount said 536 files and 21 named, on 2026-08-07. Both
-    # halves had drifted: the suite grew by 56 files and the list below had
-    # quietly reached 28 without the sentence being touched. A count written
-    # into prose stops being true the moment somebody adds a line and does not
-    # scroll up, which is the argument for recounting rather than for writing a
-    # better sentence.
-    #
-    # That is not a hypothetical. Between writing "30" and writing "31" here,
-    # two parallel sessions each added an entry, and the true figure was 32.
-    # Parse the list and count it, do not add one to the number above. Parse it
-    # as YAML and split the value, rather than matching indented lines with a
-    # regex: the block scalar ends at "steps:", which is itself an indented
-    # non-empty line, so a line-shaped pattern reads it as a thirty-fifth test
-    # file and overstates the list by one. That is how the figure above was
-    # briefly written as 35.
-    #
-    # Named files rather than the whole suite, and that is a measurement rather
-    # than a preference. The whole suite came to somewhere between 55 and 95
-    # minutes when it was last timed, depending on how the workers saturate,
-    # and that does not belong in front of every merge. Twenty-one of the names
-    # below ran 322 tests in 29 seconds against 12 logical cores with a warm
-    # cache, measured 2026-08-07; the list has grown to 32 since and that figure
-    # was not re-timed, so read it as the shape and not as the current cost. An
-    # earlier note in this file recorded 118 seconds
-    # for eleven files and that could not be reproduced, so take neither figure
-    # as the cost on the runner: it has four cores and installs cold. What the
-    # numbers do support is the shape, a named list rather than the suite. This
-    # mirrors how the backend half of this file already works: tests/unit is
-    # not collected wholesale either, it is named.
-    #
-    # The list is the frontend half of the work this release carries, and it is
-    # deliberately short. Adding to it should be a decision each time, not a
-    # habit, because every entry is paid on every merge.
-    #
-    # The three module builder entries are this release's decision. That
-    # feature ships eight test files; five are jsdom component tests covering
-    # wiring that a red build or a refused request already surfaces loudly, and
-    # they are deliberately left out, which is written here so that leaving
-    # them out reads as a choice rather than as coverage. The three named are
-    # pure TypeScript and hold the values nothing else would catch: money and
-    # quantities staying strings the whole way to the wire rather than passing
-    # through a double, a local wall-clock time leaving as a zoned instant so
-    # the module's own validator does not read "now" as the future for everyone
-    # east of UTC, an update sending the fields that changed and no others, and
-    # the module's address being taken from the server rather than rebuilt from
-    # its key on this side.
-    #
-    # The calendar feed entry is here because the defect it covers is one no
-    # other check in this repository can see. The page advertised a URL that no
-    # route has ever served, and every layer agreed with itself: the string
-    # type checked, the build passed, and the request only failed on a user's
-    # calendar client. That test reads the decorated path and the required
-    # query parameter out of the module's router and compares, so neither can
-    # move without it failing. The mount prefix is still written on both sides:
-    # the loader composes it from the module directory rather than declaring it
-    # anywhere the test can read, so a change to that scheme would pass here and
-    # break in the browser. Worth knowing before trusting this entry further
-    # than it goes.
-    #
-    # The Uzbek locale entry is here because nothing else in either workflow
-    # sees the class it covers. A straight ASCII apostrophe where Uzbek Latin
-    # writes the turned comma after o and g, or the modifier letter for the
-    # glottal stop, passes every locale gate in the hygiene workflow: those look
-    # for lost diacritics, mojibake and mixed scripts, and a plain quote is none
-    # of them. The one test that reads for it ran only in the other workflow,
-    # where it was already failing on five older strings, so sixty-one new ones
-    # arrived over two days behind a failure count that did not move.
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: frontend
-    env:
-      # Fourteen of the fifty-three files below are jsdom component tests, which
-      # are the expensive kind, and this runner has four cores rather than the
-      # twelve the local measurement was taken on. Both figures are counted by
-      # parsing this list, never by adding one to what the comment said: it read
-      # "nine of twenty-one" while the list held thirty-four, because parallel
-      # sessions each appended an entry without recounting. It drifted the same
-      # way again and said "twelve of thirty-nine" at fifty entries, so the
-      # habit the previous paragraph warned about survived the warning. Counted
-      # two ways this time and they agree: fourteen entries end in .tsx and
-      # fourteen import the React testing library, and it is the same fourteen,
-      # compared as sets rather than as counts. The whole-program type check
-      # and the build in the other workflow already need this ceiling and are
-      # skipped on macOS because a 9 GB heap does not fit that runner at all.
-      # Running the tests under the default heap would be betting the gate on
-      # jsdom staying below a limit nothing else in this repository stays below.
-      NODE_OPTIONS: --max-old-space-size=9216
-      # One list, read by both steps below. Splitting it would let the guard and
-      # the run disagree about what is covered, which is the failure this guard
-      # exists to prevent in the first place.
-      FRONTEND_TEST_FILES: >-
-        src/app/__tests__/clashTriageVocabulary.test.ts
-        src/app/__tests__/everyTranslationKeepsItsPlaceholders.test.ts
-        src/app/__tests__/pluralFormsAreChosenByI18nextNotByJavaScript.test.ts
-        src/app/__tests__/uzLocaleResolves.test.ts
-        src/app/layout/Header.titleKeys.test.ts
-        src/app/layout/navCatalog.test.ts
-        src/features/assemblies/__tests__/preview-totals-no-blended-scalar.test.tsx
-        src/features/bim/BIMConverterVerifyGate.test.tsx
-        src/features/cases/caseVocabulary.test.ts
-        src/features/cases/cases.test.ts
-        src/features/cases/casesProjectContext.test.tsx
-        src/features/cases/chipConsistency.test.ts
-        src/features/cases/roles.test.ts
-        src/features/contracts/ContractAnalyticsPanels.test.tsx
-        src/features/contracts/ContractDetailDrawerDelete.test.tsx
-        src/features/contracts/ContractSecuritiesPanel.test.tsx
-        src/features/contracts/findingKeys.test.ts
-        src/features/dashboard/__tests__/DashboardWidgetScope.test.tsx
-        src/features/dashboard/__tests__/LatestSitePhotosScope.test.tsx
-        src/features/documents/DocumentDeleteWarning.test.ts
-        src/features/dwg-takeoff/lib/__tests__/blocks.test.ts
-        src/features/dwg-takeoff/lib/__tests__/dxf-renderer.test.ts
-        src/features/dwg-takeoff/lib/__tests__/issue-426-render.test.ts
-        src/features/dwg-takeoff/lib/__tests__/text-display-store.test.ts
-        src/features/dwg-takeoff/lib/__tests__/viewport.test.ts
-        src/features/field-time/workingTime.test.ts
-        src/features/file-manager/SheetsIndexPage.test.tsx
-        src/features/file-manager/sheetsInsights.test.ts
-        src/features/funding/api.test.ts
-        src/features/funding/fundingInsights.test.ts
-        src/features/funding/obligationLabel.test.ts
-        src/features/geo-hub/__tests__/cropPolygonPositionsAreNeverMutatedAfterConstruction.test.tsx
-        src/features/integrations/calendarFeed.test.ts
-        src/features/issues/IssueHubLink.test.ts
-        src/features/module-builder/api.test.ts
-        src/features/module-builder/draft.test.ts
-        src/features/module-builder/fields.test.ts
-        src/features/modules/__tests__/profileSignaturePopulation.test.ts
-        src/features/modules/advancedModeGap.test.ts
-        src/features/modules/profileDifference.test.ts
-        src/features/punchlist/assignee.test.tsx
-        src/features/punchlist/punchlistInsights.test.ts
-        src/features/schedule/ScheduleResourcePanel.test.tsx
-        src/shared/lib/__tests__/formatCompactCurrency.test.ts
-        src/shared/lib/__tests__/formattersReadTheLocalePerCall.test.ts
-        src/shared/lib/__tests__/packsAreOfferedByMarketSize.test.ts
-        src/shared/lib/__tests__/theCallSitesJoinListsInTheReadersLanguage.test.tsx
-        src/shared/lib/apiHelpers.fetchAllPages.test.ts
-        src/shared/lib/i18nInterpolatedKeys.test.ts
-        src/shared/lib/projectFileFormats.test.ts
-        src/shared/ui/ModuleGuide.test.tsx
-        tests/pwa/manifest.test.ts
-        tests/pwa/service-worker.test.ts
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: Install dependencies
-        id: install
-        run: npm ci
-      - name: Confirm every named test file still exists
-        if: ${{ !cancelled() }}
-        # A positional argument to vitest is a filter, not a path. A filter that
-        # matches no file runs zero tests and exits zero, so a rename anywhere in
-        # the list would turn this job green and silent rather than red. pytest
-        # errors on an unresolvable node id; vitest does not, so the check has to
-        # be written by hand. Without this step the job would keep passing while
-        # covering nothing, which is worse than not having it.
-        run: |
-          missing=0
-          for f in $FRONTEND_TEST_FILES; do
-            if [ ! -f "$f" ]; then
-              echo "::error::named test file not found: $f"
-              missing=1
-            fi
-          done
-          exit $missing
-      - name: Build the frontend so the artifact tests have something to read
-        id: build
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        # The last two names above assert things about the built output rather
-        # than about source, and without this step they do not go quietly
-        # green: they throw "No build output to inspect", which is why they are
-        # safe to gate on. This step is what makes them answerable at all, and
-        # it is the only reason they belong in this file.
-        #
-        # vite build, not npm run build. That script is
-        # "npm run typecheck && vite build", and all four TypeScript projects
-        # set noEmit, so the type checks produce no file the bundle consumes.
-        # They already have their own step in the CI workflow. Running them
-        # here would repeat those checks without extending coverage.
-        #
-        # "Produces no file" is only half of what that drops, and the other half
-        # should be written down rather than discovered. Type checking is a gate:
-        # today a type error stops the build before vite build is reached. Here
-        # it will not, because esbuild strips types instead of checking them, so
-        # this step will build code that does not type-check. That is the
-        # intended trade, not an oversight. What this job claims is that the PWA
-        # artifacts have the right shape, and the type verdict has its own step
-        # in the CI workflow. Anyone who later asks why this job stays green on
-        # a type error should find the answer here instead of reading it as a
-        # bug in the list above.
-        #
-        # The budget, written down because the number is not obvious from the
-        # step. This job is not on the critical path of this workflow, so the
-        # step spends slack rather than merge time. No job in this file declares
-        # needs, so all four start together and the run lasts as long as its
-        # longest job, which is backend-postgres or object ownership and has
-        # never been this one.
-        #
-        # Re-measured 2026-08-30 once the step had actually run, because the
-        # figures first written here were taken before it existed and were then
-        # quoted elsewhere as if they still held. On runs 33289881033 and
-        # 33292412212 this step took 6m42s and 5m55s, carrying the job from the
-        # 1m09s to 1m27s it took across the six runs before the step to 7m59s
-        # and 7m10s after. The run itself was 17m23s and 17m22s, against a
-        # 16m11s to 19m13s band over those six earlier runs, so merge time did
-        # not move. What shrank is the headroom, from 15.7m to 10m12s and 9m24s,
-        # and it is that smaller figure a later step has left to spend, not the
-        # one this paragraph used to carry.
-        #
-        # Re-measure rather than trust those figures, because they go stale in
-        # both directions: compare this job's own duration against the whole
-        # run's, which is visible on any run of this workflow, or read them out
-        # of "gh run view <id> --json jobs". The day this job's duration
-        # approaches the run's it has become the critical path, and this step
-        # is the first thing to question.
-        #
-        # Shown able to fail rather than assumed able to, on run 33297794309: a
-        # throwaway branch carrying one unresolvable import in src/main.tsx
-        # failed here in a second with "Could not resolve", and the job went
-        # red. Worth repeating after any change to this step, because a build
-        # step that cannot refuse anything is indistinguishable from no build
-        # step at all. That run answers the other half too. "Run the named
-        # frontend tests" gates on the install rather than on this step, so it
-        # still ran rather than being swept into skipped, and the two tests/pwa
-        # files failed 11 assertions with "No build output to inspect" instead
-        # of going quietly green.
-        #
-        # Read that run knowing it predates the Tailwind step now sitting
-        # between the two: the job there had seven steps, this one sixth and
-        # the test step seventh and adjacent. The conflict step is the one that
-        # does chain on this step's outcome, and a red build skips it. That is
-        # correct, since it would have no stylesheet to read, but it means this
-        # run cannot be cited as evidence about that step.
-        # Same heap as the build script in package.json; the job-wide 9216 ran out while computing gzip sizes.
-        run: node --max-old-space-size=12288 ./node_modules/vite/bin/vite.js build
-      - name: Check Tailwind class conflicts in the stylesheet the build produced
-        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.build.outcome == 'success' }}
-        # Reads the sheet vite just wrote rather than generating its own, so what
-        # is checked is what ships. Three things this step must not get wrong,
-        # because each of them fails by going GREEN rather than by complaining.
-        #
-        # The path is a glob. Vite writes assets/[name]-[hash].css and
-        # cssCodeSplit is left on, so the name changes with every build and there
-        # is more than one file. A fixed path would go stale in silence.
-        #
-        # Every sheet is concatenated instead of one being chosen. Only the entry
-        # sheet carries the utilities, and a glob that happened to resolve to a
-        # vendor sheet parses perfectly while resolving almost nothing - which
-        # reads as "no conflicts" and passes. Feeding all of them removes the
-        # choice. The coverage line the gate prints beside its verdict is what
-        # proves the input was whole: a good sheet resolves about 80% of the
-        # classes the tree uses, a wrong one measured 1%, and the gate refuses
-        # anything under 5% rather than reporting a clean run from it.
-        #
-        # An absent stylesheet is a failure here, not a skip. The backend jobs in
-        # this same file create an empty frontend/dist deliberately, for
-        # hatchling's force-include, so "the directory is there" says nothing
-        # about whether it holds a stylesheet.
-        #
-        # There is no condition here on a workflow or job name, deliberately. The
-        # step already lives in the job it belongs to; a name comparison written
-        # at this level is the kind that cannot be satisfied and does not say so.
-        run: |
-          set -o pipefail
-          shopt -s nullglob
-          sheets=(dist/assets/*.css)
-          if [ ${#sheets[@]} -eq 0 ]; then
-            echo "::error::vite build wrote no stylesheet under frontend/dist/assets, so this gate would have nothing to read. A conflict gate pointed at an absent sheet finds no conflicts and passes, which is why this is an error rather than a skip."
-            exit 1
-          fi
-          echo "stylesheets fed to the gate: ${#sheets[@]}"
-          cat "${sheets[@]}" > "$RUNNER_TEMP/tw-built.css"
-          node scripts/check_tailwind_conflicts.cjs --css "$RUNNER_TEMP/tw-built.css"
-      - name: Run the named frontend tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        # The positional arguments are FILTERS, not paths. A file that no
-        # filter matches is not a failure to vitest, it is simply not run, and
-        # the summary line then reports fewer files with the job still green.
-        # The existence check above cannot see that: a path can be present on
-        # disk and still be selected by nothing. So the count vitest reports
-        # for itself is compared against the number of names we asked for, and
-        # a disagreement fails the job and says which way it went.
-        run: |
-          set -o pipefail
-          expected=$(echo $FRONTEND_TEST_FILES | wc -w)
-          npx vitest run $FRONTEND_TEST_FILES 2>&1 | tee vitest.log
-          ran=$(sed -e 's/\x1b\[[0-9;]*m//g' vitest.log \
-                | sed -n 's/.*Test Files.*(\([0-9][0-9]*\)).*/\1/p' | tail -1)
-          echo "named=$expected ran=${ran:-none}"
-          if [ "$ran" != "$expected" ]; then
-            echo "::error::vitest ran ${ran:-no} test files but $expected were named. A renamed or mistyped filter matches nothing and would otherwise leave this job green."
-            exit 1
-          fi
+
 
 
   # ── The upgrade nobody was testing ─────────────────────────────────────────
@@ -1787,6 +1516,8 @@ jobs:
   # Runs in parallel with the three jobs above, so it adds no wall-clock time
   # to this workflow as long as it stays inside their runtime.
   upgrade-from-previous-release:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.light != 'true' }}
     name: Upgrade from the previous release
     runs-on: ubuntu-latest
     # Two dependency installs, two application boots and a schema comparison.
@@ -1945,6 +1676,8 @@ jobs:
   # six ways and kept out of the main job's thirty minutes (the file skips
   # itself unless OE_PACK_MATRIX is set).
   pack-installs:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.light != 'true' }}
     name: Pack installs (shard ${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -1987,6 +1720,8 @@ jobs:
   # 3 GB floor in CLAUDE.md principle 1 is measured rather than repeated. The
   # parquet cache is keyed on the loader so a changed file list refetches.
   cost-bases:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.light != 'true' }}
     name: Pack cost bases (shard ${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -2035,6 +1770,8 @@ jobs:
   # that only a source checkout can see goes red before a tag exists. The
   # frontend is a stub: the question is about the packs, not the bundle.
   pack-wheel:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.light != 'true' }}
     name: Packs in the installed wheel
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -2071,6 +1808,8 @@ jobs:
   # a red run is read from it. The file skips itself unless OE_API_SMOKE is set,
   # which keeps the full seed out of the main job's thirty minutes.
   api-smoke:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.light != 'true' }}
     name: API smoke on a fresh install
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -2118,6 +1857,8 @@ jobs:
           if-no-files-found: warn
 
   elf-qa-api:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.light != 'true' }}
     name: Eleven areas pack API stability
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -2158,3 +1899,26 @@ jobs:
           name: elf-qa-api-report
           path: ${{ runner.temp }}/api-smoke/
           if-no-files-found: warn
+
+  postgres-ok:
+    name: PostgreSQL CI required checks
+    needs:
+      - changes
+      - backend-postgres
+      - access-control
+      - upgrade-from-previous-release
+      - pack-installs
+      - cost-bases
+      - pack-wheel
+      - api-smoke
+      - elf-qa-api
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Require every lane that had to run
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          LIGHT: ${{ needs.changes.outputs.light }}
+          FULL_OS: "false"
+        run: python3 scripts/ci_gate.py
