@@ -471,6 +471,7 @@
     "backend/app/modules/land_parcels/profiles.py::_PROFILES",
     "backend/app/modules/leasing/country_rules.py::_EXTRA",
     "backend/app/modules/leasing/service.py::_EXPORT_PROFILES",
+    "backend/app/modules/mcp/registry.py::_registered",
     "backend/app/modules/module_builder/upgrade.py::_locks",
     "backend/app/modules/monitoring/profiles.py::_PACK_PROFILES",
     "backend/app/modules/notifications/digest_collectors.py::_COLLECTORS",

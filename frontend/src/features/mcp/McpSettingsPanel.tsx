@@ -183,6 +183,9 @@ export function McpSettingsPanel({ origin }: McpSettingsPanelProps) {
                 'Let a desktop assistant or IDE read your projects with your permissions. Changes it suggests wait for you to apply them.',
             })}
           </p>
+          <a href="/agent-proposals" className="mt-1 inline-block text-sm font-medium text-oe-blue hover:underline" data-testid="mcp-proposals-link">
+            {t('mcp.review_proposals', { defaultValue: 'Review agent proposals' })}
+          </a>
         </div>
       </div>
 

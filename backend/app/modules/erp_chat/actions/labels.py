@@ -30,9 +30,21 @@ TITLES: dict[str, str] = {
     "punch.create_item": "Add punch item",
     "schedule.update_progress": "Update schedule progress",
     "schedule.shift_activity": "Move schedule activity",
+    "takeoff.add_measurement": "Add takeoff measurement",
 }
 
 FIELDS: dict[str, str] = {
+    # takeoff.add_measurement
+    "sheet": "Sheet",
+    "page": "Page",
+    "measurement_type": "Measurement",
+    "group_name": "Group",
+    "measured_value": "Measured value",
+    "count_value": "Count",
+    "depth": "Depth",
+    "is_deduction": "Opening deduction",
+    "scale": "Sheet scale",
+    "annotation": "Label",
     "description": "Description",
     "quantity": "Quantity",
     "unit": "Unit",
@@ -146,6 +158,10 @@ OPTIONS: dict[str, dict[str, str]] = {
 }
 
 NOTES: dict[str, str] = {
+    "scale_from_agent": (
+        "The scale was read by the agent, not taken from a calibrated sheet. Check it against a known dimension."
+    ),
+    "scale_from_sheet": "The value uses the scale stored for this sheet.",
     "assignee_unmatched": ('No project member matches "{{name}}", so the task will be created without an assignee.'),
     "assignee_ambiguous": (
         'Several project members match "{{name}}", so the task will be created without an assignee. '
@@ -179,6 +195,7 @@ NOTES: dict[str, str] = {
 }
 
 REVERT_HINTS: dict[str, str] = {
+    "measurement_linked": "Undo removes the measurement but any bill quantity already taken from it stays as it is.",
     "task_notifications": (
         "The assignee has already been notified. Undo deletes the task but cannot take that notification back."
     ),
@@ -210,6 +227,13 @@ REVERT_HINTS: dict[str, str] = {
 }
 
 ERRORS: dict[str, str] = {
+    "sheet_not_found": "That sheet was not found in this project.",
+    "page_out_of_range": "That page is beyond the end of the sheet.",
+    "scale_missing": (
+        "This sheet has no scale yet, so a length or area cannot be measured. Calibrate the sheet first, "
+        "or give the scale you read from it."
+    ),
+    "bad_geometry": "The points do not make a valid shape for this kind of measurement.",
     "validation_error": "Some values need fixing before this change can be applied.",
     "not_found": "This change is no longer available to you.",
     "project_required": "No project is selected. Open a project or name the project in your request.",
@@ -270,6 +294,7 @@ FIELD_ERRORS: dict[str, str] = {
     "end_before_start": "The finish cannot be before the start.",
     "shift_required": "Say how many days to move it, or the new start date.",
     "shift_range": "Move it by at most five years.",
+    "bad_geometry": "These points do not make a valid shape for this measurement.",
 }
 
 BLOCKED: dict[str, str] = {
