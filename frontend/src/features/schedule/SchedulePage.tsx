@@ -47,6 +47,7 @@ import { scheduleErrorDetail, scheduleErrorMessage } from './errors';
 import { useGanttLinking } from './useGanttLinking';
 import { replaceInstalmentSentences } from './confirmations';
 import { ScheduleLifecycleActions } from './ScheduleLifecycleActions';
+import { ActivityDatesEditor } from './ActivityDatesEditor';
 import { ActivityDeleteDialog, activityDeleteTarget, type ActivityDeleteTarget } from './ActivityDeleteDialog';
 import { GenerationPreviewPanel, isBudgetEstimate, parallelCrewsText } from './GenerationPreviewPanel';
 import { ApiError, apiGet } from '@/shared/lib/api';
@@ -1591,21 +1592,24 @@ export function ScheduleDetail({
       activityId,
       start_date,
       end_date,
+      duration_days,
       floor,
     }: {
       activityId: string;
       start_date: string;
-      end_date: string;
+      end_date?: string;
+      duration_days?: number;
       floor?: StartFloorPatch | null;
-    }) => scheduleApi.updateActivity(activityId, { start_date, end_date, ...(floor ?? {}) }),
+    }) => scheduleApi.updateActivity(activityId, { start_date, end_date, duration_days, ...(floor ?? {}) }),
     // Optimistic update: patch the cached gantt payload so the bar stays in
     // its new position while the request flies. Snapshot the previous data
-    // for revert-on-error.
+    // for revert-on-error. A typed duration waits for the server, which owns
+    // the working-day calendar.
     onMutate: async ({ activityId, start_date, end_date, floor }) => {
       const queryKey = ['gantt', schedule.id];
       await queryClient.cancelQueries({ queryKey });
       const prev = queryClient.getQueryData<GanttData>(queryKey);
-      if (prev) {
+      if (prev && end_date) {
         queryClient.setQueryData<GanttData>(queryKey, {
           ...prev,
           activities: prev.activities.map((a) =>
@@ -1633,6 +1637,21 @@ export function ScheduleDetail({
         start_date: newStart,
         end_date: newEnd,
         floor: startFloorPatch(current, newStart),
+      });
+    },
+    [resizeActivity, ganttData],
+  );
+
+  // A duration typed in the table's Days column: the server moves the end on the
+  // activity's working week, the same rule the detail window and a bar resize use.
+  const handleActivityDuration = useCallback(
+    (id: string, days: number) => {
+      const current = ganttData?.activities.find((a) => a.id === id);
+      if (!current) return Promise.resolve();
+      return resizeActivity.mutateAsync({
+        activityId: id,
+        start_date: current.start_date.slice(0, 10),
+        duration_days: days,
       });
     },
     [resizeActivity, ganttData],
@@ -1761,6 +1780,7 @@ export function ScheduleDetail({
       isCritical: criticalActivityIds?.has(a.id) ?? false,
       isMilestone: a.activity_type === 'milestone',
       isGroup: a.activity_type === 'summary',
+      durationReadOnly: sectionIds.has(a.id),
       parentId: a.parent_id,
       dependencies: a.dependencies?.map((d) => d.activity_id) ?? [],
       // So the chart anchors each arrow by its type; an unknown type is left
@@ -2268,7 +2288,8 @@ export function ScheduleDetail({
                   showDependencies={true}
                   showCriticalPath={!!cpmResult}
                   todayLine={true}
-                  onActivityResize={handleActivityResize}
+                  onActivityResize={canEditSchedule ? handleActivityResize : undefined}
+                  onActivityDuration={canEditSchedule ? handleActivityDuration : undefined}
                   onActivityDrag={canEditSchedule ? handleActivityResize : undefined}
                   onCreateLink={ganttLinking.onCreateLink}
                   onDeleteLink={ganttLinking.onDeleteLink}
@@ -2500,7 +2521,7 @@ export function ScheduleDetail({
       <Modal
         open={!!selectedActivity}
         onClose={() => setSelectedActivityId(null)}
-        title={t('schedule.edit_activity_links', { defaultValue: 'Dependencies and BOQ links' })}
+        title={t('schedule.edit.dialog_title', { defaultValue: 'Activity details' })}
       >
         {selectedActivity && (
           <div className="space-y-4">
@@ -2510,6 +2531,12 @@ export function ScheduleDetail({
                 {formatDate(selectedActivity.start_date)} &ndash; {formatDate(selectedActivity.end_date)}
               </p>
             </div>
+            <ActivityDatesEditor
+              scheduleId={schedule.id}
+              activity={selectedActivity}
+              isSummary={selectedActivity.activity_type === 'summary' || sectionIds.has(selectedActivity.id)}
+              canEdit={canEditSchedule}
+            />
             {selectedActivity.activity_type === 'milestone' && (
               <MilestoneClientToggle scheduleId={schedule.id} activity={selectedActivity} />
             )}

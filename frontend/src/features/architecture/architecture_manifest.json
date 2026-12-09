@@ -288509,6 +288509,13 @@
         },
         {
           "method": "POST",
+          "path": "/activities/{activity_id}/edit-preview/",
+          "handler": "preview_activity_edit",
+          "response_model": "ActivityEditPreview",
+          "request_schema": "ActivityUpdate"
+        },
+        {
+          "method": "POST",
           "path": "/activities/{activity_id}/move/",
           "handler": "move_activity",
           "response_model": "ActivityResponse",
@@ -289124,6 +289131,101 @@
             {
               "name": "metadata",
               "type": "dict[str, Any]"
+            }
+          ]
+        },
+        {
+          "class_name": "ActivityEditSuccessor",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A later activity the network would move if an edit were saved.",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "wbs_code",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "start_date",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "end_date",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "new_start_date",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "new_end_date",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "ActivityEditPreview",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The dates an edit settles on and what it moves, before it is saved.",
+          "fields": [
+            {
+              "name": "start_date",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "end_date",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "duration_days",
+              "type": "int | None",
+              "default": "None"
+            },
+            {
+              "name": "is_milestone",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "network_start_date",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "network_end_date",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "successors",
+              "type": "list[ActivityEditSuccessor]"
+            },
+            {
+              "name": "project_end_before",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "project_end_after",
+              "type": "str | None",
+              "default": "None"
             }
           ]
         },
@@ -361738,10 +361840,10 @@
     },
     {
       "name": "schedule",
-      "ts_files": 101,
+      "ts_files": 103,
       "css_files": 0,
-      "test_files": 44,
-      "total_files": 101
+      "test_files": 45,
+      "total_files": 103
     },
     {
       "name": "schedule-advanced",
@@ -364352,11 +364454,11 @@
     "total_models": 1027,
     "total_columns": 12082,
     "total_relationships": 266,
-    "total_routes": 5822,
-    "total_schemas": 5490,
+    "total_routes": 5823,
+    "total_schemas": 5492,
     "total_python_files": 4254,
     "frontend_features": 261,
-    "frontend_ts_files": 4791,
+    "frontend_ts_files": 4793,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

@@ -48,7 +48,7 @@ export const GANTT_COLUMNS: readonly GanttColumnDef[] = [
   },
   { id: 'start', labelKey: 'gantt.start', defaultLabel: 'Start', defaultWidth: 70, minWidth: 56, maxWidth: 160, align: 'end' },
   { id: 'end', labelKey: 'gantt.end', defaultLabel: 'End', defaultWidth: 70, minWidth: 56, maxWidth: 160, align: 'end' },
-  { id: 'duration', labelKey: 'gantt.col_duration', defaultLabel: 'Days', defaultWidth: 48, minWidth: 36, maxWidth: 120, align: 'end' },
+  { id: 'duration', labelKey: 'gantt.col_duration', defaultLabel: 'Days', defaultWidth: 56, minWidth: 36, maxWidth: 120, align: 'end' },
   {
     id: 'predecessors',
     labelKey: 'gantt.col_predecessors',
@@ -71,7 +71,7 @@ export const GANTT_COLUMNS: readonly GanttColumnDef[] = [
 ];
 
 /** The columns shown until the reader picks others: what the table always had. */
-export const DEFAULT_GANTT_COLUMNS: readonly GanttColumnId[] = ['name', 'start', 'end', 'progress'];
+export const DEFAULT_GANTT_COLUMNS: readonly GanttColumnId[] = ['name', 'start', 'end', 'duration', 'progress'];
 
 export const GANTT_COLUMN_IDS: readonly GanttColumnId[] = GANTT_COLUMNS.map((c) => c.id);
 
