@@ -239,9 +239,7 @@ class ChatAction(Base):
     # The MCP token that made the proposal (no FK: revoking or deleting a token must not touch history).
     token_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
 
-    __table_args__ = (
-        UniqueConstraint("requested_by", "idempotency_key", name="uq_erp_chat_action_idempotency"),
-    )
+    __table_args__ = (UniqueConstraint("requested_by", "idempotency_key", name="uq_erp_chat_action_idempotency"),)
 
     def __repr__(self) -> str:
         return f"<ChatAction {self.id} {self.action_type} {self.status}>"

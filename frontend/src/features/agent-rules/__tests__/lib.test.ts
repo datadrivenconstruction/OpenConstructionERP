@@ -19,8 +19,8 @@ describe('agent rule helpers', () => {
     expect(describeCron('30 7 * * 1-5')).toBe('Weekdays at 07:30');
     expect(describeCron('0 7 * * 1')).toBe('Every Monday at 07:00');
     expect(describeCron('*/5 * * * *')).toBe('*/5 * * * *');
-    expect(describeCondition(RULE.conditions[1], CATALOG.sources[0])).toBe('Days overdue is more than 0');
-    expect(describeCondition(RULE.conditions[0], CATALOG.sources[0])).toBe('Is open is yes');
+    expect(describeCondition(RULE.conditions[1]!, CATALOG.sources[0])).toBe('Days overdue is more than 0');
+    expect(describeCondition(RULE.conditions[0]!, CATALOG.sources[0])).toBe('Is open is yes');
   });
 
   it('accepts a valid rule and points at each problem of a broken one', () => {

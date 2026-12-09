@@ -166,9 +166,9 @@ export default function AgentProposalsPage() {
       try {
         const done = await batchApply.mutateAsync(ids);
         const ok = done.filter((a) => a.status === 'applied');
-        offerUndo(ok, String(t('agent_proposals.toast.approved_n', { defaultValue: '{{count}} changes applied', count: ok.length })));
+        offerUndo(ok, String(t('agent_proposals.toast.approved_n', { defaultValue: '{{n}} changes applied', n: ok.length })));
         if (ok.length < ids.length) {
-          toast({ type: 'warning', title: String(t('agent_proposals.toast.some_failed', { defaultValue: '{{count}} could not be applied', count: ids.length - ok.length })) });
+          toast({ type: 'warning', title: String(t('agent_proposals.toast.some_failed', { defaultValue: '{{n}} could not be applied', n: ids.length - ok.length })) });
         }
         setSelected(new Set());
       } catch (err) {
@@ -182,7 +182,7 @@ export default function AgentProposalsPage() {
     async (ids: string[]) => {
       try {
         const done = await batchReject.mutateAsync({ ids });
-        toast({ type: 'info', title: String(t('agent_proposals.toast.rejected_n', { defaultValue: '{{count}} proposals rejected', count: done.length })) });
+        toast({ type: 'info', title: String(t('agent_proposals.toast.rejected_n', { defaultValue: '{{n}} proposals rejected', n: done.length })) });
         setSelected(new Set());
       } catch (err) {
         toast({ type: 'error', title: describeRequestError(toActionRequestError(err, 'reject'), t) });
@@ -245,7 +245,6 @@ export default function AgentProposalsPage() {
   };
 
   const counts = view.counts;
-  const waitingTotal = counts ? counts.proposed + counts.failed : 0;
   const approvableAll = selectAllWaiting(items, projectId);
   const verifiedOnly = selectOnlyVerified(items);
 
@@ -303,11 +302,11 @@ export default function AgentProposalsPage() {
         {tab === 'waiting' && approvableAll.length > 0 ? (
           <div className="ms-auto flex items-center gap-1 text-xs">
             <button type="button" className="rounded-md px-2 py-1 text-[var(--act-accent)] hover:bg-[var(--act-accent-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--act-accent)]" onClick={() => setSelected(new Set(approvableAll))} data-testid="select-all">
-              {t('agent_proposals.select_all', { defaultValue: 'Select all ({{count}})', count: approvableAll.length })}
+              {t('agent_proposals.select_all', { defaultValue: 'Select all ({{n}})', n: approvableAll.length })}
             </button>
             {verifiedOnly.length > 0 ? (
               <button type="button" className="rounded-md px-2 py-1 text-[var(--act-accent)] hover:bg-[var(--act-accent-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--act-accent)]" onClick={() => setSelected(new Set(verifiedOnly))} data-testid="select-verified">
-                {t('agent_proposals.select_verified', { defaultValue: 'Only fully sourced ({{count}})', count: verifiedOnly.length })}
+                {t('agent_proposals.select_verified', { defaultValue: 'Only fully sourced ({{n}})', n: verifiedOnly.length })}
               </button>
             ) : null}
           </div>
@@ -389,16 +388,16 @@ export default function AgentProposalsPage() {
           data-testid="batch-bar"
         >
           <span className="me-auto text-sm font-medium tabular-nums">
-            {t('agent_proposals.selected', { defaultValue: '{{count}} selected', count: selected.size })}
+            {t('agent_proposals.selected', { defaultValue: '{{n}} selected', n: selected.size })}
             {plan.flagged.length > 0 ? (
               <span className="ms-2 text-xs font-normal text-[var(--act-warning)]">
-                {t('agent_proposals.selected_flagged', { defaultValue: '{{count}} with an unsourced number', count: plan.flagged.length })}
+                {t('agent_proposals.selected_flagged', { defaultValue: '{{n}} with an unsourced number', n: plan.flagged.length })}
               </span>
             ) : null}
           </span>
           <ActionButton tone="ghost" onClick={() => setSelected(new Set())}>{t('agent_proposals.clear', { defaultValue: 'Clear' })}</ActionButton>
           <ActionButton tone="secondary" icon={<X size={14} />} busy={batchReject.isPending} disabled={batchBusy || plan.reject.length === 0} onClick={() => setConfirm({ kind: 'reject', ids: plan.reject })} data-testid="batch-reject">
-            {t('agent_proposals.reject_n', { defaultValue: 'Reject {{count}}', count: plan.reject.length })}
+            {t('agent_proposals.reject_n', { defaultValue: 'Reject {{n}}', n: plan.reject.length })}
           </ActionButton>
           <ActionButton
             tone="primary"
@@ -408,7 +407,7 @@ export default function AgentProposalsPage() {
             onClick={() => (plan.flagged.length > 0 ? setConfirm({ kind: 'approve', ids: plan.approve, flagged: plan.flagged.length }) : void runBatchApprove(plan.approve))}
             data-testid="batch-approve"
           >
-            {t('agent_proposals.approve_n', { defaultValue: 'Approve {{count}}', count: plan.approve.length })}
+            {t('agent_proposals.approve_n', { defaultValue: 'Approve {{n}}', n: plan.approve.length })}
           </ActionButton>
         </div>
       ) : null}
@@ -416,13 +415,13 @@ export default function AgentProposalsPage() {
       <ActionConfirmDialog
         open={confirm !== null}
         title={String(confirm?.kind === 'reject'
-          ? t('agent_proposals.confirm.reject_title', { defaultValue: 'Reject {{count}} proposals?', count: confirm.ids.length })
+          ? t('agent_proposals.confirm.reject_title', { defaultValue: 'Reject {{n}} proposals?', n: confirm.ids.length })
           : t('agent_proposals.confirm.approve_title', { defaultValue: 'Approve with unsourced numbers?' }))}
         message={String(confirm?.kind === 'reject'
           ? t('agent_proposals.confirm.reject_body', { defaultValue: 'The agent is told they were rejected. Nothing is written to the project.' })
           : t('agent_proposals.confirm.approve_body', {
-              defaultValue: '{{count}} of the selected proposals contain a number no cited source supports. Approving writes them to the project as they are.',
-              count: confirm?.kind === 'approve' ? confirm.flagged : 0,
+              defaultValue: '{{n}} of the selected proposals contain a number no cited source supports. Approving writes them to the project as they are.',
+              n: confirm?.kind === 'approve' ? confirm.flagged : 0,
             }))}
         confirmLabel={String(confirm?.kind === 'reject' ? t('agent_proposals.reject', { defaultValue: 'Reject' }) : t('agent_proposals.approve_anyway', { defaultValue: 'Approve anyway' }))}
         cancelLabel={String(t('common.cancel', { defaultValue: 'Cancel' }))}

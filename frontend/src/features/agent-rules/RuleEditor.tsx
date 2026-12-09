@@ -304,7 +304,8 @@ export function RuleEditor({ catalog, value, onChange, problems, sample }: RuleE
           type="button"
           disabled={!source || value.conditions.length >= 12}
           onClick={() => {
-            const f = source!.fields[0];
+            const f = source?.fields[0];
+            if (!f) return;
             set({ conditions: [...value.conditions, { field: f.key, op: operatorsFor(catalog, f.type)[0]?.op ?? 'eq' }] });
           }}
           className="mt-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-oe-blue hover:bg-oe-blue/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue/40 disabled:opacity-50"

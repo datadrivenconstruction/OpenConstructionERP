@@ -382,6 +382,7 @@ function RuleWorkspace({ rule, catalog, onBack }: { rule: Rule; catalog: Catalog
                         openRunId === r.id ? 'bg-oe-blue/10' : 'hover:bg-surface-secondary',
                       )}
                     >
+                      <span className="sr-only">{t('agent_rules.open_run', { defaultValue: 'Open run' })}</span>
                       <RunSummary run={r} />
                     </button>
                   </li>

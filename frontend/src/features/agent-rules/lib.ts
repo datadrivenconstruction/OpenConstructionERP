@@ -48,7 +48,7 @@ const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', '
 export function describeCron(cron: string | null | undefined): string {
   const parts = (cron ?? '').trim().split(/\s+/);
   if (parts.length !== 5) return cron ?? '';
-  const [min, hour, dom, mon, dow] = parts;
+  const [min = '', hour = '', dom, mon, dow = ''] = parts;
   if (!/^\d+$/.test(min) || !/^\d+$/.test(hour) || dom !== '*' || mon !== '*') return cron ?? '';
   const time = `${hour.padStart(2, '0')}:${min.padStart(2, '0')}`;
   if (dow === '*') return `Every day at ${time}`;
@@ -96,7 +96,7 @@ export function checkDefinition(d: Definition, catalog: Catalog): Problem[] {
     for (const [key, val] of Object.entries(a.args)) {
       if (typeof val !== 'string') continue;
       for (const m of val.matchAll(PLACEHOLDER))
-        if (!allowed.has(m[1]))
+        if (!allowed.has(m[1] ?? ''))
           problems.push({ path: `actions.${i}.args.${key}`, message: `{{${m[1]}}} is not a field of ${source.label}.` });
     }
   });
