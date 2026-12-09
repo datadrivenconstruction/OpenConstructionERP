@@ -75014,6 +75014,11 @@ const resource = {
     "schedule.logic_review.clean": "O planeamento segue o modelo",
     "schedule.logic_review.clean_hint": "{{count}} elementos associados verificados: cada elemento dependente surge depois do que necessita.",
     "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
+    "schedule.logic_review.clean_hint_one": "{{count}} elemento associado verificado: cada elemento dependente surge depois do que necessita.",
+    "schedule.logic_review.clean_hint_many": "{{count}} elementos associados verificados: cada elemento dependente surge depois do que necessita.",
+    "schedule.logic_review.clean_hint_other": "{{count}} elementos associados verificados: cada elemento dependente surge depois do que necessita.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "Divisões",
     "schedule.logic_review.reviewed": "Revistos",
     "schedule.logic_review.kind_conflict": "Ordem incorreta",
@@ -75022,6 +75027,8 @@ const resource = {
     "schedule.logic_review.conflict_detail_other": "Começa {{days}} dias antes de terminar o trabalho de que depende ({{finish}}).",
     "schedule.logic_review.missing_detail": "As datas estão em ordem hoje, mas nenhuma ligação o garante.",
     "schedule.logic_review.pairs_one": "{{count}} par de elementos.",
+    "schedule.logic_review.conflict_detail_many": "Começa {{count}} dias antes de terminar o trabalho de que depende ({{finish}}).",
+    "schedule.logic_review.pairs_many": "{{count}} pares de elementos.",
     "schedule.logic_review.pairs_other": "{{count}} pares de elementos.",
     "schedule.logic_review.propose": "Propor ligação",
     "schedule.logic_review.title": "Revisão da lógica",
@@ -75053,12 +75060,12 @@ const resource = {
     "schedule.logic_review.first": "Primeiro",
     "schedule.logic_review.then": "Depois",
     "schedule.logic_review.room_summary": "{{conflicts}} na ordem errada · {{missing}} sem ligação",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Revisto por {{name}} · {{date}}",
     "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
     "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
     "schedule.logic_review.room_empty": "No open findings in this room.",
     "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 

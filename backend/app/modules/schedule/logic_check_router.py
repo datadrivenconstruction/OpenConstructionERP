@@ -45,6 +45,7 @@ class FindingOut(BaseModel):
     kind: str
     rule: str
     room: str
+    room_id: str
     predecessor_activity_id: str
     successor_activity_id: str
     predecessor_activity_name: str
@@ -58,7 +59,8 @@ class FindingOut(BaseModel):
 
 
 class RoomSummary(BaseModel):
-    room: str
+    room: str  # display label
+    room_id: str  # stable key: review marks are stored under it
     conflicts: int
     missing: int
 
@@ -75,6 +77,7 @@ class LogicCheckResponse(BaseModel):
     model_version_id: uuid.UUID
     findings: list[FindingOut]
     total_findings: int
+    truncated: bool = False  # more findings exist than the payload carries (see total_findings)
     rooms: list[RoomSummary]
     elements: int
     linked_elements: int
@@ -86,7 +89,8 @@ class LogicCheckResponse(BaseModel):
 
 class ReviewMarkRequest(BaseModel):
     model_version_id: uuid.UUID
-    room: str = Field(max_length=255)
+    room: str = Field(max_length=255)  # display label: the key marks had before rooms got ids, still accepted
+    room_id: str | None = Field(default=None, max_length=255)
     reviewed: bool = True
 
     @field_validator("room")
@@ -197,6 +201,7 @@ def _out(f: Finding) -> FindingOut:
         kind=f.kind,
         rule=f.rule,
         room=f.room,
+        room_id=f.room_id or f.room,
         predecessor_activity_id=f.predecessor_activity_id,
         successor_activity_id=f.successor_activity_id,
         predecessor_activity_name=f.predecessor_activity_name,
@@ -210,9 +215,9 @@ def _out(f: Finding) -> FindingOut:
     )
 
 
-def _rooms(counts: dict[str, tuple[int, int]]) -> list[RoomSummary]:
-    out = [RoomSummary(room=r, conflicts=c[0], missing=c[1]) for r, c in counts.items()]
-    out.sort(key=lambda r: (-r.conflicts, -r.missing, r.room))
+def _rooms(counts: dict[str, tuple[int, int]], labels: dict[str, str]) -> list[RoomSummary]:
+    out = [RoomSummary(room=labels.get(r, r), room_id=r, conflicts=c[0], missing=c[1]) for r, c in counts.items()]
+    out.sort(key=lambda r: (-r.conflicts, -r.missing, r.room, r.room_id))
     return out
 
 
@@ -305,7 +310,8 @@ async def get_logic_check(
         model_version_id=model_version_id,
         findings=[_out(f) for f in result.findings],
         total_findings=result.total,
-        rooms=_rooms(result.room_counts),
+        truncated=result.total > len(result.findings),
+        rooms=_rooms(result.room_counts, result.room_labels),
         elements=int(count),
         linked_elements=linked,
         elapsed_ms=int((time.perf_counter() - started) * 1000),
@@ -396,8 +402,18 @@ async def mark_reviewed(
 
     schedule = await _verify_schedule_access(session, schedule_id, user_id)
     await _verify_model_in_project(session, schedule, body.model_version_id)
-    room = body.room  # exact: it must equal the room string carried by the findings
+    room = body.room_id or body.room  # exact: it must equal the key carried by the findings
     existing = await _existing_review(session, schedule_id, body.model_version_id, room)
+    if body.room_id and body.room != room:
+        # A mark made before rooms had ids sits under the label: it is this room's mark, and moves to the id.
+        legacy = await _existing_review(session, schedule_id, body.model_version_id, body.room)
+        if legacy is not None:
+            if existing is None:
+                if body.reviewed:
+                    legacy.room = room
+                existing = legacy
+            else:
+                await session.execute(delete(ScheduleLogicReview).where(ScheduleLogicReview.id == legacy.id))
     meta = {"schedule_id": str(schedule_id), "model_id": str(body.model_version_id), "room": room}
     if body.reviewed and existing is None:
         marked = (

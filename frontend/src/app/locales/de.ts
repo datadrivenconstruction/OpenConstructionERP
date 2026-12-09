@@ -74728,6 +74728,10 @@ const resource = {
     "schedule.logic_review.clean": "Der Terminplan folgt dem Modell",
     "schedule.logic_review.clean_hint": "{{count}} verknüpfte Elemente geprüft: Jedes abhängige Element kommt nach dem, was es benötigt.",
     "schedule.logic_review.skipped_boxes": "{{count}} Elemente mit sehr großen oder ungültigen Begrenzungsboxen wurden von der Prüfung ausgenommen, ihre Verknüpfungen werden daher nicht geprüft.",
+    "schedule.logic_review.clean_hint_one": "{{count}} verknüpftes Element geprüft: Jedes abhängige Element kommt nach dem, was es benötigt.",
+    "schedule.logic_review.clean_hint_other": "{{count}} verknüpfte Elemente geprüft: Jedes abhängige Element kommt nach dem, was es benötigt.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "Räume",
     "schedule.logic_review.reviewed": "Geprüft",
     "schedule.logic_review.kind_conflict": "Falsche Reihenfolge",
@@ -74767,12 +74771,12 @@ const resource = {
     "schedule.logic_review.first": "Zuerst",
     "schedule.logic_review.then": "Dann",
     "schedule.logic_review.room_summary": "{{conflicts}} in falscher Reihenfolge · {{missing}} ohne Verknüpfung",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Geprüft von {{name}} · {{date}}",
     "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
     "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
     "schedule.logic_review.room_empty": "No open findings in this room.",
     "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Befunde",
   }
 } as { translation: Record<string, string> };
 

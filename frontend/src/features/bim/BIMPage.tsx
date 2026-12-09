@@ -183,7 +183,7 @@ import {
   type BIMElementGroup,
 } from './api';
 import { fmtFixed } from '@/shared/lib/formatters';
-import { LogicReviewPanel, type LogicFocus } from '@/features/schedule/logicReview/LogicReviewPanel';
+import { LogicReviewPanel, LOGIC_REVIEW_DOCK_CLASS, type LogicFocus } from '@/features/schedule/logicReview/LogicReviewPanel';
 import { NO_FOCUS_TIME, nextFocusTime, type FocusTime } from '@/features/schedule/logicReview/focusTime';
 
 /* ── Helpers ─────────────────────────────────────────────────────────── */
@@ -4291,7 +4291,7 @@ export function BIMPage() {
           />
 
           {logicReviewOpen && projectId && colorByMode === '4d_schedule' && (
-            <div className="pointer-events-none absolute inset-x-2 top-12 z-20 flex h-[46%] justify-end sm:inset-x-auto sm:end-3 sm:top-3 sm:bottom-32 sm:h-auto">
+            <div className={LOGIC_REVIEW_DOCK_CLASS}>
               <LogicReviewPanel
                 className="pointer-events-auto"
                 projectId={projectId}

@@ -72017,6 +72017,8 @@ const resource = {
     "schedule.logic_review.clean": "Το χρονοδιάγραμμα ακολουθεί το μοντέλο",
     "schedule.logic_review.clean_hint": "Ελέγχθηκαν {{count}} συνδεδεμένα στοιχεία: κάθε εξαρτημένο στοιχείο έρχεται μετά από αυτό που χρειάζεται.",
     "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "Χώροι",
     "schedule.logic_review.reviewed": "Ελέγχθηκε",
     "schedule.logic_review.kind_conflict": "Λάθος σειρά",
@@ -72056,12 +72058,12 @@ const resource = {
     "schedule.logic_review.first": "Πρώτα",
     "schedule.logic_review.then": "Μετά",
     "schedule.logic_review.room_summary": "{{conflicts}} σε λάθος σειρά · {{missing}} χωρίς σύνδεση",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Ελέγχθηκε από {{name}} · {{date}}",
     "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
     "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
     "schedule.logic_review.room_empty": "No open findings in this room.",
     "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 

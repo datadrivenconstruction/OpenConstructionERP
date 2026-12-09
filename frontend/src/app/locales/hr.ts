@@ -72441,6 +72441,8 @@ const resource = {
     "schedule.logic_review.clean": "Raspored slijedi model",
     "schedule.logic_review.clean_hint": "Provjereno je {{count}} povezanih elemenata: svaki ovisni element dolazi nakon onoga što mu treba.",
     "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "Prostorije",
     "schedule.logic_review.reviewed": "Pregledano",
     "schedule.logic_review.kind_conflict": "Pogrešan redoslijed",
@@ -72478,12 +72480,12 @@ const resource = {
     "schedule.logic_review.first": "Prvo",
     "schedule.logic_review.then": "Zatim",
     "schedule.logic_review.room_summary": "{{conflicts}} u pogrešnom redoslijedu · {{missing}} bez veze",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Pregledao {{name}} · {{date}}",
     "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
     "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
     "schedule.logic_review.room_empty": "No open findings in this room.",
     "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 

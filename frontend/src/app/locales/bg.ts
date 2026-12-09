@@ -72055,6 +72055,8 @@ const resource = {
     "schedule.logic_review.clean": "Графикът следва модела",
     "schedule.logic_review.clean_hint": "Проверени {{count}} свързани елемента: всеки зависим елемент е след това, от което се нуждае.",
     "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "Помещения",
     "schedule.logic_review.reviewed": "Прегледани",
     "schedule.logic_review.kind_conflict": "Грешен ред",
@@ -72094,12 +72096,12 @@ const resource = {
     "schedule.logic_review.first": "Първо",
     "schedule.logic_review.then": "После",
     "schedule.logic_review.room_summary": "{{conflicts}} в грешен ред · {{missing}} без връзка",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Прегледано от {{name}} · {{date}}",
     "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
     "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
     "schedule.logic_review.room_empty": "No open findings in this room.",
     "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 

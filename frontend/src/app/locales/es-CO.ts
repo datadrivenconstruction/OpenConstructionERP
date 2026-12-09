@@ -64780,6 +64780,8 @@ const resource = {
     "schedule.logic_review.clean": "El cronograma sigue al modelo",
     "schedule.logic_review.clean_hint": "Se comprobaron {{count}} elementos vinculados: cada elemento dependiente va después de lo que necesita.",
     "schedule.logic_review.skipped_boxes": "{{count}} elementos con cajas delimitadoras muy grandes o no válidas se excluyeron de la comprobación, por lo que sus vínculos no se revisan.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "Recintos",
     "schedule.logic_review.reviewed": "Revisados",
     "schedule.logic_review.kind_conflict": "Orden incorrecto",
@@ -64819,12 +64821,12 @@ const resource = {
     "schedule.logic_review.first": "Primero",
     "schedule.logic_review.then": "Luego",
     "schedule.logic_review.room_summary": "{{conflicts}} en orden incorrecto · {{missing}} sin vínculo",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Revisado por {{name}} · {{date}}",
     "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
     "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
     "schedule.logic_review.room_empty": "No open findings in this room.",
     "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 

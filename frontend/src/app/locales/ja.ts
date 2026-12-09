@@ -73303,6 +73303,8 @@ const resource = {
     "schedule.logic_review.clean": "工程表はモデルに沿っています",
     "schedule.logic_review.clean_hint": "リンク済みの要素 {{count}} 件を確認しました。依存する要素はすべて、必要とする要素の後に来ています。",
     "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "部屋",
     "schedule.logic_review.reviewed": "確認済み",
     "schedule.logic_review.kind_conflict": "順序が不正",
@@ -73340,12 +73342,12 @@ const resource = {
     "schedule.logic_review.first": "先行",
     "schedule.logic_review.then": "後続",
     "schedule.logic_review.room_summary": "順序不正 {{conflicts}} · リンクなし {{missing}}",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "レビュー担当: {{name}} · {{date}}",
     "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
     "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
     "schedule.logic_review.room_empty": "No open findings in this room.",
     "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 

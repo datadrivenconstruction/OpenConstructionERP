@@ -107,6 +107,18 @@ async def test_check_finds_the_pipe_before_its_wall_and_refuses_a_foreign_model(
 
 
 @pytest.mark.asyncio
+async def test_truncated_result_is_flagged_and_keeps_the_room_counts_of_all_findings(monkeypatch) -> None:
+    from app.modules.schedule import logic_check_router
+
+    monkeypatch.setattr(logic_check_router, "MAX_FINDINGS", 0)
+    async with transactional_session(disable_fks=True) as session:
+        user, schedule, model, _foreign, _walls, _pipes = await _site(session)
+        res = await get_logic_check(schedule.id, session, str(user.id), model_version_id=model.id)
+        assert (res.total_findings, res.truncated, len(res.findings)) == (1, True, 0)
+        assert [(r.room_id, r.conflicts) for r in res.rooms] == [("level:L1", 1)]
+
+
+@pytest.mark.asyncio
 async def test_a_proposed_link_applies_undoes_and_refuses_a_loop() -> None:
     async with transactional_session(disable_fks=True) as session:
         user, schedule, _model, _foreign, walls, pipes = await _site(session)
@@ -395,3 +407,81 @@ async def test_a_foreign_predecessor_looks_the_same_as_a_missing_one() -> None:
                 )
             codes.append((exc.value.status_code, exc.value.detail))
         assert codes[0] == codes[1] and codes[0][0] == 404
+
+
+def test_the_assistant_is_offered_the_link_tool_with_its_undo_hint() -> None:
+    from app.modules.erp_chat.actions import labels, registry
+
+    spec = registry.get_spec_for_tool("propose_schedule_link")
+    assert spec is not None and spec.action_type == "schedule.add_link"
+    assert any(d["name"] == "propose_schedule_link" for d in registry.tool_definitions())
+    assert f"{labels.REVERT_HINT_PREFIX}schedule_link" == spec.revert_hint_key(None)  # type: ignore[arg-type]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("override", "code"),
+    [
+        ({"relationship_type": "XX"}, "link_type"),
+        ({"lag_days": 99999}, "validation_error"),
+        ({"lag_days": "abc"}, "validation_error"),
+        ({"selfie": True}, "link_self"),
+        ({"successor_activity_id": str(uuid.uuid4())}, "activity_not_found"),
+    ],
+)
+async def test_the_link_tool_refuses_bad_arguments(override, code) -> None:
+    from app.modules.erp_chat.actions.base import ActionError
+
+    async with transactional_session(disable_fks=True) as session:
+        user, schedule, _model, _foreign, walls, pipes = await _site(session)
+        args = {"predecessor_activity_id": str(walls), "successor_activity_id": str(pipes)}
+        if override.pop("selfie", False):
+            args["successor_activity_id"] = str(walls)
+        args.update(override)
+        with pytest.raises(ActionError) as exc:
+            await ChatActionService(session).propose(
+                tool_name="propose_schedule_link", args=args, user_id=user.id, project_id=schedule.project_id
+            )
+        assert exc.value.code == code
+
+
+@pytest.mark.asyncio
+async def test_an_edited_proposal_is_rebuilt_and_applied_with_the_new_type_and_lag() -> None:
+    async with transactional_session(disable_fks=True) as session:
+        user, schedule, _model, _foreign, walls, pipes = await _site(session)
+        svc = ChatActionService(session)
+        viewer = await svc.viewer(user.id)
+        action = await svc.propose(
+            tool_name="propose_schedule_link",
+            args={"predecessor_activity_id": str(walls), "successor_activity_id": str(pipes)},
+            user_id=user.id,
+            project_id=schedule.project_id,
+        )
+        await svc.patch(action.id, viewer, {"relationship_type": "SS", "lag_days": 3})
+        await svc.apply(action.id, viewer)
+        assert tuple(await _edge(session, schedule.id, walls, pipes)) == ("SS", 3)
+
+
+@pytest.mark.asyncio
+async def test_a_legacy_label_mark_moves_to_the_room_id_and_clears_with_it() -> None:
+    from app.modules.schedule.logic_check_router import ReviewMarkRequest, mark_reviewed
+
+    async with transactional_session(disable_fks=True) as session:
+        user, schedule, model, _foreign, _walls, _pipes = await _site(session)
+        res = await get_logic_check(schedule.id, session, str(user.id), model_version_id=model.id)
+        assert [(r.room, r.room_id) for r in res.rooms] == [("L1", "level:L1")]
+        await mark_reviewed(schedule.id, ReviewMarkRequest(model_version_id=model.id, room="L1"), session, str(user.id))
+        moved = await mark_reviewed(
+            schedule.id,
+            ReviewMarkRequest(model_version_id=model.id, room="L1", room_id="level:L1"),
+            session,
+            str(user.id),
+        )
+        assert [r.room for r in moved] == ["level:L1"]
+        cleared = await mark_reviewed(
+            schedule.id,
+            ReviewMarkRequest(model_version_id=model.id, room="L1", room_id="level:L1", reviewed=False),
+            session,
+            str(user.id),
+        )
+        assert cleared == []
