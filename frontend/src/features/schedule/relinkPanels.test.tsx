@@ -31,6 +31,20 @@ describe('RelinkBanner', () => {
     expect(readLinkRelink({})).toBeNull();
   });
 
+  it('lists exactly the activities the backend reports as lost', async () => {
+    scheduleApi.getGantt.mockResolvedValue({
+      activities: [
+        { id: 'a1', name: 'Pour slab', wbs_code: '1.1', bim_element_ids: ['x'] },
+        { id: 'a2', name: 'Erect walls', wbs_code: '1.2', bim_element_ids: [] },
+      ],
+    });
+    wrap(<RelinkBanner scheduleId="s1" relink={{ rematched: 1, lost: 1, lost_activity_ids: ['a1'], lost_activity_count: 1 }} />);
+    fireEvent.click(screen.getByText('Show lost activities'));
+    const list = await screen.findByTestId('relink-lost-list');
+    await waitFor(() => expect(list.textContent).toContain('Pour slab'));
+    expect(list.textContent).not.toContain('Erect walls');
+  });
+
   it('shows the counts and lists activities with no linked elements', async () => {
     scheduleApi.getGantt.mockResolvedValue({
       activities: [

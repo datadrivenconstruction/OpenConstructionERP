@@ -75725,6 +75725,7 @@ const resource = {
     "schedule.relink.hide_lost": "Скрыть работы",
     "schedule.relink.lost_title": "Работы без связанных элементов",
     "schedule.relink.lost_none": "У каждой работы остались связанные элементы.",
+    "schedule.relink.lost_exact_title": "Работы, потерявшие связи",
     "schedule.autolink_offer.title": "{{matched}} из {{total}} работ можно связать с {{elements}} элементами модели",
     "schedule.autolink_offer.sample_elements": "{{n}} элементов",
     "schedule.autolink_offer.apply": "Применить",

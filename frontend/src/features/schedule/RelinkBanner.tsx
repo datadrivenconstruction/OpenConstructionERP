@@ -29,7 +29,12 @@ export function RelinkBanner({ scheduleId, relink }: RelinkBannerProps) {
     enabled: open,
   });
   if (dismissed) return null;
-  const unlinked = (gantt.data?.activities ?? []).filter((a) => !(a.bim_element_ids?.length));
+  // Exact list from the backend; models relinked before it was recorded fall back to unlinked activities.
+  const lostIds = relink.lost_activity_ids ? new Set(relink.lost_activity_ids) : null;
+  const unlinked = (gantt.data?.activities ?? []).filter((a) =>
+    lostIds ? lostIds.has(a.id) : !a.bim_element_ids?.length,
+  );
+  const hiddenCount = Math.max(0, (relink.lost_activity_count ?? 0) - (relink.lost_activity_ids?.length ?? 0));
 
   return (
     <div
@@ -64,7 +69,9 @@ export function RelinkBanner({ scheduleId, relink }: RelinkBannerProps) {
       {open && (
         <div className="mt-2 border-t border-border-light pt-2" data-testid="relink-lost-list">
           <p className="mb-1 text-xs text-content-secondary">
-            {t('schedule.relink.lost_title', { defaultValue: 'Activities without linked elements' })}
+            {lostIds
+              ? t('schedule.relink.lost_exact_title', { defaultValue: 'Activities that lost links' })
+              : t('schedule.relink.lost_title', { defaultValue: 'Activities without linked elements' })}
           </p>
           {gantt.isLoading ? (
             <p className="text-xs text-content-tertiary">{t('common.loading', { defaultValue: 'Loading...' })}</p>
@@ -80,6 +87,11 @@ export function RelinkBanner({ scheduleId, relink }: RelinkBannerProps) {
                 </li>
               ))}
             </ul>
+          )}
+          {hiddenCount > 0 && (
+            <p className="mt-1 text-xs text-content-tertiary">
+              {t('schedule.carry.more', { defaultValue: '+{{n}} more', n: hiddenCount })}
+            </p>
           )}
         </div>
       )}

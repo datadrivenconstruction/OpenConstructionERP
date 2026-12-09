@@ -75368,6 +75368,7 @@ const resource = {
     "schedule.relink.hide_lost": "Ocultar actividades",
     "schedule.relink.lost_title": "Actividades sin elementos vinculados",
     "schedule.relink.lost_none": "Cada actividad conserva elementos vinculados.",
+    "schedule.relink.lost_exact_title": "Actividades que perdieron vínculos",
     "schedule.autolink_offer.title": "{{matched}} de {{total}} actividades se pueden vincular a {{elements}} elementos del modelo",
     "schedule.autolink_offer.sample_elements": "{{n}} elementos",
     "schedule.autolink_offer.apply": "Aplicar",

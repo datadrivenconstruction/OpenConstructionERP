@@ -84,7 +84,12 @@ async def test_reupload_rematches_links_by_stable_id_and_reports_lost(env):
         assert sorted(act.bim_element_ids) == sorted([second["g-1"], second["g-3"]])
         assert first["g-1"] not in act.bim_element_ids
     model = (await env["client"].get(f"/api/v1/bim_hub/{env['model']}")).json()
-    assert model["metadata"]["link_relink"] == {"rematched": 2, "lost": 1}
+    assert model["metadata"]["link_relink"] == {
+        "rematched": 2,
+        "lost": 1,
+        "lost_activity_ids": [str(act_id)],
+        "lost_activity_count": 1,
+    }
 
 
 @pytest.mark.asyncio
@@ -112,5 +117,8 @@ async def test_revision_accept_moves_links_to_the_next_model_by_element_key(env)
         await s.flush()
         stats = await rematch_links_between_models(s, uuid.UUID(env["model"]), nxt.id, PROJECT_ID)
         await s.commit()
-        assert stats == {"rematched": 1, "lost": 1}
+        assert (stats["rematched"], stats["lost"]) == (1, 1)
+        assert stats["lost_activity_ids"] == [str(act.id)]
+        nxt_model = await s.get(BIMModel, nxt.id)
+        assert nxt_model.metadata_["link_relink"]["lost_activity_ids"] == [str(act.id)]
         assert act.bim_element_ids == [new_ids["k-2"]]

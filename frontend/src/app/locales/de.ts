@@ -75067,6 +75067,7 @@ const resource = {
     "schedule.relink.hide_lost": "Vorgänge ausblenden",
     "schedule.relink.lost_title": "Vorgänge ohne verknüpfte Elemente",
     "schedule.relink.lost_none": "Jeder Vorgang hat noch verknüpfte Elemente.",
+    "schedule.relink.lost_exact_title": "Vorgänge mit verlorenen Verknüpfungen",
     "schedule.autolink_offer.title": "{{matched}} von {{total}} Vorgängen lassen sich mit {{elements}} Modellelementen verknüpfen",
     "schedule.autolink_offer.sample_elements": "{{n}} Elemente",
     "schedule.autolink_offer.apply": "Anwenden",

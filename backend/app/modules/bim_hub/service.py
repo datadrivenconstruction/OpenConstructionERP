@@ -678,17 +678,22 @@ def _fold_progress_date_onto_elements(
     return out
 
 
+#: Activities named individually in a model's ``link_relink`` metadata.
+LOST_ACTIVITY_CAP = 200
+
+
 async def _strip_orphaned_bim_links(
     session: AsyncSession,
     deleted_element_ids: list[str],
     project_id: uuid.UUID | None,
     remap: dict[str, str] | None = None,
-) -> dict[str, int]:
+) -> dict[str, Any]:
     """Strip ``deleted_element_ids`` from every JSON-array link site.
 
     When ``remap`` (old element id -> new element id) is given, a deleted id
     that has a replacement is swapped in place instead of dropped. The result
-    counts the distinct referenced ids that were ``rematched`` vs ``lost``.
+    counts the distinct referenced ids that were ``rematched`` vs ``lost``;
+    ``lost_activity_ids`` lists (capped at ``LOST_ACTIVITY_CAP``) the activities that lost a link.
 
     Three cross-module link types denormalise BIM element ids into JSON
     array columns instead of FK tables (Task.bim_element_ids,
@@ -712,7 +717,7 @@ async def _strip_orphaned_bim_links(
     we can use for cross-dialect bulk updates.  ``project_id`` scopes
     the candidate set so the scan stays bounded.
     """
-    stats = {"rematched": 0, "lost": 0}
+    stats: dict[str, Any] = {"rematched": 0, "lost": 0, "lost_activity_ids": [], "lost_activity_count": 0}
     if not deleted_element_ids:
         return stats
 
@@ -782,6 +787,7 @@ async def _strip_orphaned_bim_links(
             )
         act_rows = (await session.execute(act_stmt)).scalars().all()
         cleaned_activities = 0
+        lost_activities: list[str] = []
         for activity in act_rows:
             ids = activity.bim_element_ids
             if not isinstance(ids, list):
@@ -790,6 +796,10 @@ async def _strip_orphaned_bim_links(
             if kept != list(ids):
                 activity.bim_element_ids = kept
                 cleaned_activities += 1
+                if any(str(x) in targets and str(x) not in remap for x in ids):
+                    lost_activities.append(str(activity.id))
+        stats["lost_activity_count"] = len(lost_activities)
+        stats["lost_activity_ids"] = lost_activities[:LOST_ACTIVITY_CAP]
         if cleaned_activities:
             logger.info(
                 "Orphan cleanup: stripped %d element id(s) from %d activity(s)",
@@ -843,13 +853,27 @@ async def _strip_orphaned_bim_links(
 
 async def rematch_links_between_models(
     session: AsyncSession, old_model_id: uuid.UUID, new_model_id: uuid.UUID, project_id: uuid.UUID | None
-) -> dict[str, int]:
-    """Move 4D/task/requirement links from one model version to the next by stable id (design: element_key)."""
-    old = (await session.execute(select(BIMElement.id, BIMElement.stable_id).where(BIMElement.model_id == old_model_id))).all()
-    new_rows = (await session.execute(select(BIMElement.id, BIMElement.stable_id).where(BIMElement.model_id == new_model_id))).all()
-    new = {sid: str(i) for i, sid in new_rows if sid}
-    remap = {str(i): new[sid] for i, sid in old if sid in new}
-    return await _strip_orphaned_bim_links(session, [str(i) for i, _ in old], project_id, remap=remap)
+) -> dict[str, Any]:
+    """Move 4D/task/requirement links from one model version to the next by element identity.
+
+    Identity is ``element_key`` for a design revision, else the stable id / IFC GlobalId.
+    """
+    from app.modules.schedule.element_identity import identity_key, identity_map
+
+    new = await identity_map(session, new_model_id)
+    old = (
+        await session.execute(
+            select(BIMElement.id, BIMElement.stable_id, BIMElement.properties).where(BIMElement.model_id == old_model_id)
+        )
+    ).all()
+    remap = {str(i): new[k] for i, sid, props in old if (k := identity_key(sid, props)) in new}
+    stats = await _strip_orphaned_bim_links(session, [str(i) for i, _, _ in old], project_id, remap=remap)
+    if stats["rematched"] or stats["lost"]:
+        model = await session.get(BIMModel, new_model_id)
+        if model is not None:
+            model.metadata_ = {**(model.metadata_ or {}), "link_relink": dict(stats)}
+            await session.flush()
+    return stats
 
 
 # On-disk directory for BIM geometry files (original.{ext}, geometry.dae,

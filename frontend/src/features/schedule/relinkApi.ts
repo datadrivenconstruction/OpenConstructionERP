@@ -9,6 +9,9 @@ import type { AutolinkResponse } from '@/shared/ui/BIMViewer/autolink4d';
 export interface LinkRelink {
   rematched: number;
   lost: number;
+  /** Activities that lost a link (capped by the backend); absent on older models. */
+  lost_activity_ids?: string[];
+  lost_activity_count?: number;
 }
 
 /** `autolink_offer` of a schedule import response; null when the project has no model. */
@@ -58,7 +61,9 @@ export function readLinkRelink(metadata: unknown): LinkRelink | null {
   if (!raw || typeof raw !== 'object') return null;
   const rematched = Number(raw.rematched ?? 0);
   const lost = Number(raw.lost ?? 0);
-  return rematched || lost ? { rematched, lost } : null;
+  if (!rematched && !lost) return null;
+  const ids = Array.isArray(raw.lost_activity_ids) ? raw.lost_activity_ids.map(String) : undefined;
+  return { rematched, lost, lost_activity_ids: ids, lost_activity_count: raw.lost_activity_count };
 }
 
 const base = (scheduleId: string) => `/v2/schedules/${encodeURIComponent(scheduleId)}`;

@@ -66692,6 +66692,7 @@ const resource = {
     "schedule.relink.hide_lost": "Hide activities",
     "schedule.relink.lost_title": "Activities without linked elements",
     "schedule.relink.lost_none": "Every activity still has linked elements.",
+    "schedule.relink.lost_exact_title": "Activities that lost links",
     "schedule.autolink_offer.title": "{{matched}} of {{total}} activities can be linked to {{elements}} model elements",
     "schedule.autolink_offer.sample_elements": "{{n}} elements",
     "schedule.autolink_offer.apply": "Apply",
