@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { ColladaLoader } from 'three/addons/loaders/ColladaLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { SceneManager } from './SceneManager';
+import type { FourDLook } from './fourDTaskTypes';
 import type { BIMQualityMode } from '@/stores/useBIMViewerStore';
 import { modelIdFromGeometryUrl, streamModelTiles } from './streaming/tileStreamer';
 import { installBVH, ensureBoundsTree, disposeBounds } from './bvh';
@@ -654,6 +655,8 @@ export class ElementManager {
   private fourDVariants = new Map<string, THREE.Material>();
   /** BatchedMeshes whose per-instance colour was tinted by a 4D pass. */
   private tintedBatches = new Set<THREE.BatchedMesh>();
+  /** Elements a 4D look hides (task types that appear or vanish). */
+  private fourDHidden = new Set<string>();
   /** Bumped whenever colour overrides are cleared, so incremental 4D callers know to repaint fully. */
   colorEpoch = 0;
   /**
@@ -3100,6 +3103,11 @@ export class ElementManager {
     }
     this.createdMaterials.clear();
     this.fourDVariants.clear();
+    for (const id of [...this.fourDHidden]) {
+      const mesh = this.meshMap.get(id);
+      if (mesh) this.setFourDVisible(id, mesh, true);
+    }
+    this.fourDHidden.clear();
     this.colorEpoch++;
     if (this.tintedBatches.size > 0) {
       const white = new THREE.Color(1, 1, 1);
@@ -3267,10 +3275,8 @@ export class ElementManager {
   }
 
   /**
-   * Paint 4D states onto elements. `rows` limits the pass to changed rows
-   * (null = every row). Individually rendered meshes share one material per
-   * (base material, state); batched instances get a per-instance tint, which
-   * cannot carry opacity, so not-started batched elements show as grey.
+   * Paint 4D states onto elements with the default (construct) look.
+   * See `apply4dLooks` for the per-task-type form.
    */
   apply4dStates(
     ids: readonly string[],
@@ -3278,39 +3284,66 @@ export class ElementManager {
     rows: ArrayLike<number> | null,
     style: { notStarted: THREE.Color; inProgress: THREE.Color; notStartedOpacity: number },
   ): void {
+    const hex = (c: THREE.Color) => `#${c.getHexString()}`;
+    this.apply4dLooks(ids, states, null, rows, [
+      null,
+      { visible: true, color: hex(style.notStarted), opacity: style.notStartedOpacity },
+      { visible: true, color: hex(style.inProgress), opacity: 1 },
+      null,
+    ]);
+  }
+
+  /**
+   * Paint 4D looks onto elements. `looks` is indexed `typeCode * 4 + state`
+   * (`types` null = every row type 0); a null look leaves the element alone.
+   * `rows` limits the pass to changed rows (null = every row). Individually
+   * rendered meshes share one material per (base material, look); batched
+   * instances get a per-instance tint, which cannot carry opacity, so a
+   * see-through batched element shows grey. An invisible look hides the
+   * element until a later look (or a colour reset) shows it again.
+   */
+  apply4dLooks(
+    ids: readonly string[],
+    states: Uint8Array,
+    types: Uint8Array | null,
+    rows: ArrayLike<number> | null,
+    looks: ReadonlyArray<FourDLook | null>,
+  ): void {
     const white = new THREE.Color(1, 1, 1);
+    const grey = new THREE.Color('#9ca3af');
     const n = rows ? rows.length : ids.length;
     for (let k = 0; k < n; k++) {
       const row = rows ? rows[k]! : k;
-      const mesh = this.meshMap.get(ids[row]!);
+      const id = ids[row]!;
+      const mesh = this.meshMap.get(id);
       if (!mesh) continue;
-      const state = states[row]!;
-      // 1 = not started, 2 = in progress; unlinked/completed keep their own look.
-      const tint = state === 1 ? style.notStarted : state === 2 ? style.inProgress : null;
+      const look = looks[(types ? types[row]! : 0) * 4 + states[row]!] ?? null;
       const ud = mesh.userData as {
         customMaterial?: boolean;
         originalMaterial?: THREE.Material | THREE.Material[];
         batchHandle?: { batched: THREE.BatchedMesh; instanceId: number };
       };
+      this.setFourDVisible(id, mesh, !look || look.visible);
+      if (look && !look.visible) continue;
       if (ud.batchHandle) {
-        ud.batchHandle.batched.setColorAt(ud.batchHandle.instanceId, tint ?? white);
+        const tint = look ? (look.color ? new THREE.Color(look.color) : look.opacity < 1 ? grey : white) : white;
+        ud.batchHandle.batched.setColorAt(ud.batchHandle.instanceId, tint);
         this.tintedBatches.add(ud.batchHandle.batched);
         continue;
       }
       if (ud.customMaterial && ud.originalMaterial) mesh.material = ud.originalMaterial;
       ud.customMaterial = false;
-      if (!tint) continue;
+      if (!look || (!look.color && look.opacity >= 1)) continue;
       const base = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
       if (!base || !('clone' in base)) continue;
-      const key = `${base.uuid}:${state}`;
+      const key = `${base.uuid}:${look.color ?? ''}:${look.opacity}`;
       let variant = this.fourDVariants.get(key);
       if (!variant) {
         variant = base.clone();
         const v = variant as THREE.Material & { color?: THREE.Color };
-        if (v.color) v.color.copy(tint);
-        const opacity = state === 1 ? style.notStartedOpacity : 1;
-        variant.opacity = opacity;
-        variant.transparent = opacity < 1;
+        if (v.color && look.color) v.color.set(look.color);
+        variant.opacity = look.opacity;
+        variant.transparent = look.opacity < 1;
         this.fourDVariants.set(key, variant);
         this.createdMaterials.add(variant);
       }
@@ -3319,6 +3352,17 @@ export class ElementManager {
       ud.customMaterial = true;
     }
     this.sceneManager.requestRender();
+  }
+
+  /** Show or hide one element for 4D without fighting the user's own hide list. */
+  private setFourDVisible(id: string, mesh: THREE.Mesh, visible: boolean): void {
+    if (visible && !this.fourDHidden.has(id)) return;
+    const handle = (mesh.userData as { batchHandle?: { batched: THREE.BatchedMesh; instanceId: number } }).batchHandle;
+    const shown = visible && !this.hiddenElementIds.has(id);
+    if (handle) handle.batched.setVisibleAt(handle.instanceId, shown);
+    else mesh.visible = shown;
+    if (visible) this.fourDHidden.delete(id);
+    else this.fourDHidden.add(id);
   }
 
   /** Reset mesh colors back to their discipline-based material. */

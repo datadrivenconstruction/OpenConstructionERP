@@ -88,6 +88,7 @@ def _normalize_deps(deps: list | None) -> list[dict]:
 from app.modules.schedule.activity_move import MoveError, plan_move
 from app.modules.schedule.boq_plan import PlanFit
 from app.modules.schedule.constraints import normalize_constraint
+from app.modules.schedule.task_types import normalize_task_type
 from app.modules.schedule.milestone_events import announce_if_milestone_reached
 from app.modules.schedule.models import (
     Activity,
@@ -2010,6 +2011,7 @@ class ScheduleService:
             progress_pct=str(data.progress_pct),
             status=data.status,
             activity_type=data.activity_type,
+            task_type=data.task_type,
             dependencies=dependencies_data,
             resources=resources_data,
             boq_position_ids=boq_ids,
@@ -3536,6 +3538,7 @@ class ScheduleService:
                     ),
                     assignee_text=act.assignee_text,
                     client_visible=bool(act.client_visible),
+                    task_type=normalize_task_type(act.task_type),
                     constraint_type=normalize_constraint(act.constraint_type),
                     constraint_date=act.constraint_date,
                     metadata=act.metadata_ or {},
