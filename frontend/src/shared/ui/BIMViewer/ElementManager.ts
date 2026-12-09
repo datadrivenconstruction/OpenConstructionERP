@@ -654,6 +654,8 @@ export class ElementManager {
   private fourDVariants = new Map<string, THREE.Material>();
   /** BatchedMeshes whose per-instance colour was tinted by a 4D pass. */
   private tintedBatches = new Set<THREE.BatchedMesh>();
+  /** Batched instances hidden by 4D as not-started (BatchedMesh tint has no opacity). */
+  private fourDHiddenBatched = new Map<string, { batched: THREE.BatchedMesh; instanceId: number }>();
   /** Bumped whenever colour overrides are cleared, so incremental 4D callers know to repaint fully. */
   colorEpoch = 0;
   /**
@@ -3091,6 +3093,8 @@ export class ElementManager {
     this.createdMaterials.clear();
     this.fourDVariants.clear();
     this.colorEpoch++;
+    for (const h of this.fourDHiddenBatched.values()) h.batched.setVisibleAt(h.instanceId, true);
+    this.fourDHiddenBatched.clear();
     if (this.tintedBatches.size > 0) {
       const white = new THREE.Color(1, 1, 1);
       for (const b of this.tintedBatches) {
@@ -3104,7 +3108,18 @@ export class ElementManager {
       const ud = mesh.userData as {
         customMaterial?: boolean;
         originalMaterial?: THREE.Material | THREE.Material[];
+        fourDMat?: THREE.Material;
+        fourDPrev?: THREE.Material | THREE.Material[];
+        fourDPrevCustom?: boolean;
       };
+      // Undo the 4D tint onto whatever material it replaced (e.g. a category
+      // opacity material) before the generic restore below.
+      if (ud.fourDMat) {
+        if (mesh.material === ud.fourDMat && ud.fourDPrev) mesh.material = ud.fourDPrev;
+        ud.customMaterial = ud.fourDPrevCustom;
+        ud.fourDMat = undefined;
+        ud.fourDPrev = undefined;
+      }
       if (ud.customMaterial) {
         if (ud.originalMaterial) {
           mesh.material = ud.originalMaterial;
@@ -3260,7 +3275,7 @@ export class ElementManager {
    * Paint 4D states onto elements. `rows` limits the pass to changed rows
    * (null = every row). Individually rendered meshes share one material per
    * (base material, state); batched instances get a per-instance tint, which
-   * cannot carry opacity, so not-started batched elements show as grey.
+   * cannot carry opacity, so not-started batched elements are hidden.
    */
   apply4dStates(
     ids: readonly string[],
@@ -3281,14 +3296,36 @@ export class ElementManager {
         customMaterial?: boolean;
         originalMaterial?: THREE.Material | THREE.Material[];
         batchHandle?: { batched: THREE.BatchedMesh; instanceId: number };
+        fourDMat?: THREE.Material;
+        fourDPrev?: THREE.Material | THREE.Material[];
+        fourDPrevCustom?: boolean;
       };
       if (ud.batchHandle) {
-        ud.batchHandle.batched.setColorAt(ud.batchHandle.instanceId, tint ?? white);
-        this.tintedBatches.add(ud.batchHandle.batched);
+        const h = ud.batchHandle;
+        // Not-started instances are hidden: an opaque grey tint would wall off
+        // the model, and BatchedMesh cannot render the 20% ghost.
+        const hidden = this.fourDHiddenBatched.get(ids[row]!);
+        if (state === 1 && !hidden) {
+          if (h.batched.getVisibleAt(h.instanceId)) {
+            h.batched.setVisibleAt(h.instanceId, false);
+            this.fourDHiddenBatched.set(ids[row]!, h);
+          }
+        } else if (state !== 1 && hidden) {
+          h.batched.setVisibleAt(h.instanceId, true);
+          this.fourDHiddenBatched.delete(ids[row]!);
+        }
+        h.batched.setColorAt(h.instanceId, state === 2 ? style.inProgress : white);
+        this.tintedBatches.add(h.batched);
         continue;
       }
-      if (ud.customMaterial && ud.originalMaterial) mesh.material = ud.originalMaterial;
-      ud.customMaterial = false;
+      // Undo only our own tint, back onto the material it replaced; a material
+      // swapped in by another overlay since then is left untouched.
+      if (ud.fourDMat) {
+        if (mesh.material === ud.fourDMat && ud.fourDPrev) mesh.material = ud.fourDPrev;
+        ud.customMaterial = ud.fourDPrevCustom;
+        ud.fourDMat = undefined;
+        ud.fourDPrev = undefined;
+      }
       if (!tint) continue;
       const base = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
       if (!base || !('clone' in base)) continue;
@@ -3305,6 +3342,9 @@ export class ElementManager {
         this.createdMaterials.add(variant);
       }
       ud.originalMaterial ??= mesh.material;
+      ud.fourDPrev = mesh.material;
+      ud.fourDPrevCustom = ud.customMaterial;
+      ud.fourDMat = variant;
       mesh.material = variant;
       ud.customMaterial = true;
     }
