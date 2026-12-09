@@ -3,7 +3,7 @@
 /** Model-derived logic check: findings where the model's physical order and the schedule disagree. */
 import { apiGet, apiPost, apiPut } from '@/shared/lib/api';
 
-export type LogicFindingKind = 'sequence_conflict' | 'missing_logic';
+export type LogicFindingKind = 'sequence_conflict' | 'missing_logic' | 'inverted_logic';
 export type LogicRule = 'supports' | 'penetrates' | 'hosts' | 'substrate';
 
 export interface LogicFinding {
@@ -11,6 +11,7 @@ export interface LogicFinding {
   kind: LogicFindingKind;
   rule: LogicRule;
   room: string;
+  room_id: string;
   predecessor_activity_id: string;
   successor_activity_id: string;
   predecessor_activity_name: string;
@@ -25,6 +26,7 @@ export interface LogicFinding {
 
 export interface LogicRoom {
   room: string;
+  room_id: string;
   conflicts: number;
   missing: number;
 }
@@ -41,11 +43,14 @@ export interface LogicCheckResult {
   model_version_id: string;
   findings: LogicFinding[];
   total_findings: number;
+  truncated: boolean;
+  skipped_elements: number;
   rooms: LogicRoom[];
   elements: number;
   linked_elements: number;
   elapsed_ms: number;
   model_pass_cached: boolean;
+  skipped_elements: number;
   reviewed: ReviewedRoom[];
 }
 
@@ -70,8 +75,13 @@ export function proposeLogicLink(
 export function setRoomReviewed(
   scheduleId: string,
   modelId: string,
-  room: string,
+  room: { room: string; room_id: string },
   reviewed: boolean,
 ): Promise<ReviewedRoom[]> {
-  return apiPut(`/v2/schedules/${scheduleId}/logic-check/reviewed`, { model_version_id: modelId, room, reviewed });
+  return apiPut(`/v2/schedules/${scheduleId}/logic-check/reviewed`, {
+    model_version_id: modelId,
+    room: room.room,
+    room_id: room.room_id,
+    reviewed,
+  });
 }

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import defaultdict, deque
 
 from app.modules.schedule.spatial_logic import (
     HOST_ROLES,
@@ -12,11 +12,24 @@ from app.modules.schedule.spatial_logic import (
     Element,
     Finding,
     _cells,
-    _reachable,
     _room_resolver,
     element_role,
     relation,
 )
+
+
+def _reachable(succs, src, dst, cache):
+    seen = cache.get(src)
+    if seen is None:
+        seen = set()
+        q = deque([src])
+        while q:
+            for m in succs.get(q.popleft(), ()):
+                if m not in seen:
+                    seen.add(m)
+                    q.append(m)
+        cache[src] = seen
+    return dst in seen
 
 
 def check_logic_reference(
@@ -64,7 +77,7 @@ def check_logic_reference(
                         _record(found, rule, room, pa, sa, host.id, other.id, activities, succs, reach_cache)
 
     out = list(found.values())
-    out.sort(key=lambda f: (f.kind != "sequence_conflict", -f.days_early, -f.element_pairs, f.key))
+    out.sort(key=lambda f: (f.kind == "missing_logic", -f.days_early, -f.element_pairs, f.key))
     return out
 
 
@@ -86,14 +99,21 @@ def _record(
         p, s = activities.get(pa), activities.get(sa)
         if p is None or s is None:
             return
-        logic = _reachable(succs, pa, sa, reach_cache)
-        overlap = (p.end - s.start).days + 1 if p.end and s.start and s.start <= p.end else 0
-        if overlap > 0:
-            kind = "sequence_conflict"
-        elif not logic:
-            kind = "missing_logic"
-        else:
+        overlap = 0
+        if p.end and s.start and s.start <= p.end:
+            overlap = (p.end - s.start).days + 1
+        elif p.end is None and p.start and s.start and s.start >= p.start:
+            overlap = 1
+        if _reachable(succs, sa, pa, reach_cache):
+            kind = "inverted_logic"
+        elif s.start is None or (p.end is None and p.start is None):
             return
+        elif overlap > 0:
+            kind = "sequence_conflict"
+        elif _reachable(succs, pa, sa, reach_cache):
+            return
+        else:
+            kind = "missing_logic"
         f = Finding(
             kind=kind,
             rule=rule,

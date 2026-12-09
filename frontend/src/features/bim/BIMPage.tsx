@@ -183,7 +183,8 @@ import {
   type BIMElementGroup,
 } from './api';
 import { fmtFixed } from '@/shared/lib/formatters';
-import { LogicReviewPanel, type LogicFocus } from '@/features/schedule/logicReview/LogicReviewPanel';
+import { LogicReviewPanel, LOGIC_REVIEW_DOCK_CLASS, type LogicFocus } from '@/features/schedule/logicReview/LogicReviewPanel';
+import { NO_FOCUS_TIME, nextFocusTime, type FocusTime } from '@/features/schedule/logicReview/focusTime';
 
 /* ── Helpers ─────────────────────────────────────────────────────────── */
 
@@ -2087,12 +2088,28 @@ export function BIMPage() {
   const [clashHighlightIds, setClashHighlightIds] = useState<string[] | null>(
     null,
   );
+  const isolatedIdsRef = useRef(isolatedIds);
+  isolatedIdsRef.current = isolatedIds;
+  const clashHighlightIdsRef = useRef(clashHighlightIds);
+  clashHighlightIdsRef.current = clashHighlightIds;
   const [logicReviewOpen, setLogicReviewOpen] = useState(false);
-  const [logicFocusTimeMs, setLogicFocusTimeMs] = useState<number | null>(null);
+  const [logicFocusTime, setLogicFocusTime] = useState<FocusTime>(NO_FOCUS_TIME);
+  // What the user had isolated or highlighted before the logic review took over the view.
+  const beforeLogicFocus = useRef<{ isolated: string[] | null; clash: string[] | null } | null>(null);
   const handleLogicFocus = useCallback((focus: LogicFocus | null) => {
-    setIsolatedIds(focus && focus.elementIds.length > 0 ? focus.elementIds : null);
-    setClashHighlightIds(focus && focus.elementIds.length > 0 ? focus.elementIds : null);
-    if (focus?.timeMs != null) setLogicFocusTimeMs(focus.timeMs);
+    const on = !!focus && focus.elementIds.length > 0;
+    if (on && !beforeLogicFocus.current) {
+      beforeLogicFocus.current = { isolated: isolatedIdsRef.current, clash: clashHighlightIdsRef.current };
+    }
+    if (on) {
+      setIsolatedIds(focus.elementIds);
+      setClashHighlightIds(focus.elementIds);
+    } else if (beforeLogicFocus.current) {
+      setIsolatedIds(beforeLogicFocus.current.isolated);
+      setClashHighlightIds(beforeLogicFocus.current.clash);
+      beforeLogicFocus.current = null;
+    }
+    setLogicFocusTime((prev) => nextFocusTime(prev, focus?.timeMs));
   }, []);
   useEffect(() => {
     if (colorByMode !== '4d_schedule') setLogicReviewOpen(false);
@@ -2109,7 +2126,7 @@ export function BIMPage() {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (e.ctrlKey || e.metaKey || e.altKey || !el || el.closest('input, textarea, select, [contenteditable="true"]')) return;
-      if (e.key === 'r' || e.key === 'R') {
+      if (e.key.toLowerCase() === 'r' || e.code === 'KeyR') {
         e.preventDefault();
         setLogicReviewOpen((o) => !o);
       }
@@ -4239,7 +4256,8 @@ export function BIMPage() {
             progressByElementId={progressByElementId}
             progressDateByElementId={progressDateByElementId}
             isolatedIds={isolatedIds}
-            fourDTimeMs={logicFocusTimeMs}
+            fourDTimeMs={logicFocusTime.timeMs}
+            fourDTimeSeq={logicFocusTime.seq}
             onIsolationChange={(ids) => {
               setIsolatedIds(ids);
               // Clearing isolation (e.g. viewer "Show all") also drops the
@@ -4273,7 +4291,7 @@ export function BIMPage() {
           />
 
           {logicReviewOpen && projectId && colorByMode === '4d_schedule' && (
-            <div className="pointer-events-none absolute inset-x-2 top-12 z-20 flex h-[46%] justify-end sm:inset-x-auto sm:end-3 sm:top-3 sm:bottom-32 sm:h-auto">
+            <div className={LOGIC_REVIEW_DOCK_CLASS}>
               <LogicReviewPanel
                 className="pointer-events-auto"
                 projectId={projectId}
