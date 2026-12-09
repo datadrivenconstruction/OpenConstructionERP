@@ -72714,6 +72714,16 @@ const resource = {
     "guided_route.risks.desc": "Revizuiți registrul de riscuri și pachetele de ofertă înainte de a vă angaja.",
     "guided_route.field.title": "Aprobări din șantier",
     "guided_route.field.desc": "Aprobați ce raportează șantierul înainte să ajungă în contabilitate.",
+    // 4D task types
+    "bim.4d_looks_title": "Aspectul tipurilor de activitate",
+    "bim.4d_look_visible": "Vizibil",
+    "bim.4d_look_color": "Culoare",
+    "bim.4d_type_construct": "Construire",
+    "bim.4d_type_demolish": "Demolare",
+    "bim.4d_type_temporary": "Temporar",
+    "bim.4d_type_install": "Instalare",
+    "bim.4d_type_maintain": "Mentenanță",
+    "schedule.task_type": "Tip de activitate 4D",
   }
 } as { translation: Record<string, string> };
 

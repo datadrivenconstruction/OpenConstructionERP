@@ -169,5 +169,6 @@ describe('needsFull4dPaint', () => {
     expect(needsFull4dPaint(base, { ...base, epoch: 4 })).toBe(true);
     expect(needsFull4dPaint(base, { ...base, index: {} })).toBe(true);
     expect(needsFull4dPaint(base, { ...base, mgr: {} })).toBe(true);
+    expect(needsFull4dPaint(base, { ...base, looks: [] })).toBe(true);
   });
 });

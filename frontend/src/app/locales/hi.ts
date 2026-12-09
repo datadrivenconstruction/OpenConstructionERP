@@ -72328,6 +72328,16 @@ const resource = {
     "guided_route.risks.desc": "प्रतिबद्ध होने से पहले जोखिम रजिस्टर और बोली पैकेज की समीक्षा करें।",
     "guided_route.field.title": "साइट अनुमोदन",
     "guided_route.field.desc": "साइट जो रिपोर्ट करती है उसे लेखा तक पहुँचने से पहले अनुमोदित करें।",
+    // 4D task types
+    "bim.4d_looks_title": "कार्य प्रकार की दृश्य शैली",
+    "bim.4d_look_visible": "दृश्यमान",
+    "bim.4d_look_color": "रंग",
+    "bim.4d_type_construct": "निर्माण",
+    "bim.4d_type_demolish": "तोड़फोड़",
+    "bim.4d_type_temporary": "अस्थायी",
+    "bim.4d_type_install": "स्थापना",
+    "bim.4d_type_maintain": "रखरखाव",
+    "schedule.task_type": "4D कार्य प्रकार",
   }
 } as { translation: Record<string, string> };
 

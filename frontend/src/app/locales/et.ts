@@ -72285,6 +72285,16 @@ const resource = {
     "guided_route.risks.desc": "Vaadake enne otsustamist üle riskiregister ja pakkumispaketid.",
     "guided_route.field.title": "Ehitusplatsi kinnitused",
     "guided_route.field.desc": "Kinnitage, mida ehitusplats teatab, enne kui see raamatupidamisse jõuab.",
+    // 4D task types
+    "bim.4d_looks_title": "Ülesandetüüpide ilme",
+    "bim.4d_look_visible": "Nähtav",
+    "bim.4d_look_color": "Värv",
+    "bim.4d_type_construct": "Ehitus",
+    "bim.4d_type_demolish": "Lammutus",
+    "bim.4d_type_temporary": "Ajutine",
+    "bim.4d_type_install": "Paigaldus",
+    "bim.4d_type_maintain": "Hooldus",
+    "schedule.task_type": "4D ülesande tüüp",
   }
 } as { translation: Record<string, string> };
 

@@ -73712,6 +73712,16 @@ const resource = {
     "guided_route.risks.desc": "Před závazným rozhodnutím zkontrolujte registr rizik a nabídkové balíčky.",
     "guided_route.field.title": "Schvalování ze stavby",
     "guided_route.field.desc": "Schvalte, co hlásí stavba, než to přejde do účetnictví.",
+    // 4D task types
+    "bim.4d_looks_title": "Vzhled typů úkolů",
+    "bim.4d_look_visible": "Viditelné",
+    "bim.4d_look_color": "Barva",
+    "bim.4d_type_construct": "Výstavba",
+    "bim.4d_type_demolish": "Demolice",
+    "bim.4d_type_temporary": "Dočasné",
+    "bim.4d_type_install": "Montáž",
+    "bim.4d_type_maintain": "Údržba",
+    "schedule.task_type": "Typ úkolu 4D",
   }
 } as { translation: Record<string, string> };
 

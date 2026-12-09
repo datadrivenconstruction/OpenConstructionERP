@@ -72291,6 +72291,16 @@ const resource = {
     "guided_route.risks.desc": "عہد کرنے سے پہلے رسک رجسٹر اور بولی کے پیکجز کا جائزہ لیں۔",
     "guided_route.field.title": "سائٹ کی منظوریاں",
     "guided_route.field.desc": "سائٹ جو رپورٹ کرے اسے حسابات تک پہنچنے سے پہلے منظور کریں۔",
+    // 4D task types
+    "bim.4d_looks_title": "کام کی اقسام کی ظاہری شکل",
+    "bim.4d_look_visible": "نظر آنے والا",
+    "bim.4d_look_color": "رنگ",
+    "bim.4d_type_construct": "تعمیر",
+    "bim.4d_type_demolish": "مسماری",
+    "bim.4d_type_temporary": "عارضی",
+    "bim.4d_type_install": "تنصیب",
+    "bim.4d_type_maintain": "دیکھ بھال",
+    "schedule.task_type": "4D کام کی قسم",
   }
 } as { translation: Record<string, string> };
 

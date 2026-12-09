@@ -2010,6 +2010,7 @@ class ScheduleService:
             progress_pct=str(data.progress_pct),
             status=data.status,
             activity_type=data.activity_type,
+            task_type=data.task_type,
             dependencies=dependencies_data,
             resources=resources_data,
             boq_position_ids=boq_ids,

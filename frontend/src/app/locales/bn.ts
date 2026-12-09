@@ -72595,6 +72595,16 @@ const resource = {
     "guided_route.risks.desc": "প্রতিশ্রুতি দেওয়ার আগে ঝুঁকি নিবন্ধন ও দরপত্র প্যাকেজ পর্যালোচনা করুন।",
     "guided_route.field.title": "সাইট অনুমোদন",
     "guided_route.field.desc": "সাইট যা জানায় তা হিসাবে যাওয়ার আগে অনুমোদন করুন।",
+    // 4D task types
+    "bim.4d_looks_title": "টাস্ক টাইপের চেহারা",
+    "bim.4d_look_visible": "দৃশ্যমান",
+    "bim.4d_look_color": "রং",
+    "bim.4d_type_construct": "নির্মাণ",
+    "bim.4d_type_demolish": "ভাঙা",
+    "bim.4d_type_temporary": "অস্থায়ী",
+    "bim.4d_type_install": "স্থাপন",
+    "bim.4d_type_maintain": "রক্ষণাবেক্ষণ",
+    "schedule.task_type": "4D টাস্ক টাইপ",
   }
 } as { translation: Record<string, string> };
 
