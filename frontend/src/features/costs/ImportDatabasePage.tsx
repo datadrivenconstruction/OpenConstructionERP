@@ -1575,6 +1575,12 @@ export function VectorDatabaseSection() {
   const vectorizedRegions = new Set(
     (vectorRegionStats ?? []).filter((r) => r.count > 0).map((r) => r.region),
   );
+  // Catalogue size per region from the backend; a national base is not 55,719.
+  const positionsByRegion: Record<string, number> = Object.fromEntries(
+    unwrapCataloguesPayload(v3Catalogues)
+      .filter((c) => typeof (c as { positions?: number }).positions === 'number')
+      .map((c) => [c.region, (c as { positions?: number }).positions as number]),
+  );
   const vectorCountByRegion = Object.fromEntries(
     (vectorRegionStats ?? []).map((r) => [r.region, r.count]),
   );
@@ -1864,15 +1870,16 @@ export function VectorDatabaseSection() {
                     <span className="h-1.5 w-1.5 rounded-full bg-semantic-success" />
                     Ready
                   </span>
-                  <Badge
-                    variant={vectorStatus?.backend === 'qdrant' ? 'success' : 'blue'}
-                    size="sm"
-                    className="text-2xs px-1.5 py-0"
-                    data-testid="vector-backend-badge"
-                  >
-                    {vectorStatus?.backend === 'qdrant' ? 'Qdrant' : 'LanceDB'}
-                    {vectorStatus?.cost_collection?.dimension ? ` (${vectorStatus.cost_collection.dimension}d)` : ''}
-                  </Badge>
+                  <span data-testid="vector-backend-badge">
+                    <Badge
+                      variant={vectorStatus?.backend === 'qdrant' ? 'success' : 'blue'}
+                      size="sm"
+                      className="text-2xs px-1.5 py-0"
+                    >
+                      {vectorStatus?.backend === 'qdrant' ? 'Qdrant' : 'LanceDB'}
+                      {vectorStatus?.cost_collection?.dimension ? ` (${vectorStatus.cost_collection.dimension}d)` : ''}
+                    </Badge>
+                  </span>
                 </>
               ) : (
                 <span className="flex items-center gap-1 text-2xs font-medium text-content-quaternary">
@@ -1911,7 +1918,7 @@ export function VectorDatabaseSection() {
             </p>
             <div className="space-y-2 text-xs text-content-tertiary">
               <div>
-                <strong className="text-content-secondary">Option A - Qdrant (best quality, 3072d):</strong><br/>
+                <strong className="text-content-secondary">Option A - Qdrant (server):</strong><br/>
                 <code className="text-2xs bg-surface-secondary px-1 py-0.5 rounded">docker run -p 6333:6333 qdrant/qdrant</code>
               </div>
               <div>
@@ -1979,7 +1986,11 @@ export function VectorDatabaseSection() {
                               {vecCount.toLocaleString(getNumberLocale())} vectors
                             </span>
                           ) : (
-                            <span className="text-2xs text-content-quaternary">55,719 vectors</span>
+                            positionsByRegion[db.id] ? (
+                              <span className="text-2xs text-content-quaternary">
+                                {positionsByRegion[db.id].toLocaleString(getNumberLocale())} vectors
+                              </span>
+                            ) : null
                           )}
                           <Badge variant="blue" size="sm" className="text-2xs px-1.5 py-0">
                             AI
@@ -2245,9 +2256,8 @@ export function VectorDatabaseSection() {
                     : 'Generate All Regions'}
               </Button>
               <span className="text-2xs text-content-tertiary">
-                {vectorStatus?.backend === 'qdrant'
-                  ? 'Model: text-embedding-3-large (3072d) \u00b7 Qdrant snapshots from GitHub'
-                  : 'Model: all-MiniLM-L6-v2 (384d) \u00b7 Runs on your machine \u00b7 No API key'}
+                {vectorStatus?.backend === 'qdrant' ? 'Qdrant' : 'LanceDB \u00b7 Runs on your machine \u00b7 No API key'}
+                {vectorStatus?.cost_collection?.dimension ? ` \u00b7 ${vectorStatus.cost_collection.dimension}d` : ''}
               </span>
             </div>
           </>
@@ -2261,9 +2271,9 @@ export function VectorDatabaseSection() {
             <>
               <span>Qdrant</span>
               <span>&middot;</span>
-              <span>text-embedding-3-large</span>
-              <span>&middot;</span>
-              <span>3072d cosine similarity</span>
+              <span>
+                {vectorStatus?.cost_collection?.dimension ? `${vectorStatus.cost_collection.dimension}d ` : ''}cosine similarity
+              </span>
               <span>&middot;</span>
               <span>Snapshot restore</span>
             </>
