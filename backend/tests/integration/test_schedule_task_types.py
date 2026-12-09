@@ -79,7 +79,7 @@ async def ctx(http_client):
 
 async def _create(client, ctx, **extra):
     _, sid, headers = ctx
-    body = {"name": "A", "wbs_code": "1", "start_date": "2026-05-04", "end_date": "2026-05-15", **extra}
+    body = {"name": "A", "wbs_code": uuid.uuid4().hex[:8], "start_date": "2026-05-04", "end_date": "2026-05-15", **extra}
     return await client.post(f"/api/v1/schedule/schedules/{sid}/activities/", json=body, headers=headers)
 
 
