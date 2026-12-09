@@ -72049,6 +72049,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Linkitetyt elementit eivät enää ole mallissa.",
     "boq.thumbnail.model_failed": "3D-mallin lataaminen epäonnistui.",
     "boq.thumbnail.model_truncated": "Näytetään ensimmäiset {{shown}} / {{total}} elementistä.",
+    "takeoff.ocr.read_button": "Lue teksti",
+    "takeoff.ocr.read_button_hint": "Lukee skannatun sivun tällä laitteella. Mitään ei lähetetä.",
+    "takeoff.ocr.read_all": "Lue kaikki skannatut sivut ({{n}})",
+    "takeoff.ocr.preparing": "Valmistellaan tekstinlukijaa",
+    "takeoff.ocr.preparing_progress": "{{loaded}} / {{total}} Mt",
+    "takeoff.ocr.reading": "Luetaan tekstiä",
+    "takeoff.ocr.reading_page": "Sivu {{page}}",
+    "takeoff.ocr.lines_found": "Tekstirivejä löytyi: {{n}}",
+    "takeoff.ocr.done": "Teksti on haettavissa",
+    "takeoff.ocr.done_server": "Luettu palvelimella. Teksti on haettavissa",
+    "takeoff.ocr.none_found": "Tältä sivulta ei löytynyt tekstiä",
+    "takeoff.ocr.error": "Tekstiä ei voitu lukea",
+    "takeoff.ocr.retry": "Yritä uudelleen",
+    "takeoff.ocr.cancel": "Peruuta",
+    "takeoff.ocr.dismiss": "Sulje",
   }
 } as { translation: Record<string, string> };
 

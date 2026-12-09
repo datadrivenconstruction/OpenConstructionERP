@@ -73310,6 +73310,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Gli elementi collegati non sono più nel modello.",
     "boq.thumbnail.model_failed": "Impossibile caricare il modello 3D.",
     "boq.thumbnail.model_truncated": "Visualizzazione dei primi {{shown}} di {{total}} elementi.",
+    "takeoff.ocr.read_button": "Leggi testo",
+    "takeoff.ocr.read_button_hint": "Legge la pagina scansionata su questo dispositivo. Non viene caricato nulla.",
+    "takeoff.ocr.read_all": "Leggi tutte le pagine scansionate ({{n}})",
+    "takeoff.ocr.preparing": "Preparazione del lettore di testo",
+    "takeoff.ocr.preparing_progress": "{{loaded}} di {{total}} MB",
+    "takeoff.ocr.reading": "Lettura del testo",
+    "takeoff.ocr.reading_page": "Pagina {{page}}",
+    "takeoff.ocr.lines_found": "Righe di testo trovate: {{n}}",
+    "takeoff.ocr.done": "Il testo è ricercabile",
+    "takeoff.ocr.done_server": "Letto sul server. Il testo è ricercabile",
+    "takeoff.ocr.none_found": "Nessun testo trovato in questa pagina",
+    "takeoff.ocr.error": "Impossibile leggere il testo",
+    "takeoff.ocr.retry": "Riprova",
+    "takeoff.ocr.cancel": "Annulla",
+    "takeoff.ocr.dismiss": "Chiudi",
   }
 } as { translation: Record<string, string> };
 

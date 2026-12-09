@@ -71767,6 +71767,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Các phần tử đã liên kết không còn trong mô hình.",
     "boq.thumbnail.model_failed": "Không thể tải mô hình 3D.",
     "boq.thumbnail.model_truncated": "Đang hiển thị {{shown}} phần tử đầu tiên trong tổng số {{total}}.",
+    "takeoff.ocr.read_button": "Đọc văn bản",
+    "takeoff.ocr.read_button_hint": "Đọc trang đã quét trên thiết bị này. Không tải gì lên.",
+    "takeoff.ocr.read_all": "Đọc tất cả trang đã quét ({{n}})",
+    "takeoff.ocr.preparing": "Đang chuẩn bị trình đọc văn bản",
+    "takeoff.ocr.preparing_progress": "{{loaded}} / {{total}} MB",
+    "takeoff.ocr.reading": "Đang đọc văn bản",
+    "takeoff.ocr.reading_page": "Trang {{page}}",
+    "takeoff.ocr.lines_found": "Số dòng văn bản tìm thấy: {{n}}",
+    "takeoff.ocr.done": "Văn bản có thể tìm kiếm",
+    "takeoff.ocr.done_server": "Đã đọc trên máy chủ. Văn bản có thể tìm kiếm",
+    "takeoff.ocr.none_found": "Không tìm thấy văn bản trên trang này",
+    "takeoff.ocr.error": "Không thể đọc văn bản",
+    "takeoff.ocr.retry": "Thử lại",
+    "takeoff.ocr.cancel": "Hủy",
+    "takeoff.ocr.dismiss": "Đóng",
   }
 } as { translation: Record<string, string> };
 

@@ -73291,6 +73291,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "リンクされた要素はモデルに存在しなくなりました。",
     "boq.thumbnail.model_failed": "3D モデルを読み込めませんでした。",
     "boq.thumbnail.model_truncated": "{{total}} 件中、最初の {{shown}} 件の要素を表示しています。",
+    "takeoff.ocr.read_button": "テキストを読み取る",
+    "takeoff.ocr.read_button_hint": "この端末でスキャンしたページを読み取ります。何もアップロードされません。",
+    "takeoff.ocr.read_all": "スキャンしたすべてのページを読み取る（{{n}}）",
+    "takeoff.ocr.preparing": "テキストリーダーを準備しています",
+    "takeoff.ocr.preparing_progress": "{{loaded}} / {{total}} MB",
+    "takeoff.ocr.reading": "テキストを読み取っています",
+    "takeoff.ocr.reading_page": "ページ {{page}}",
+    "takeoff.ocr.lines_found": "検出されたテキスト行: {{n}}",
+    "takeoff.ocr.done": "テキストを検索できます",
+    "takeoff.ocr.done_server": "サーバーで読み取りました。テキストを検索できます",
+    "takeoff.ocr.none_found": "このページにテキストは見つかりませんでした",
+    "takeoff.ocr.error": "テキストを読み取れませんでした",
+    "takeoff.ocr.retry": "再試行",
+    "takeoff.ocr.cancel": "キャンセル",
+    "takeoff.ocr.dismiss": "閉じる",
   }
 } as { translation: Record<string, string> };
 

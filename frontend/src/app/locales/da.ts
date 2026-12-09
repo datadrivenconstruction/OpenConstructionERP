@@ -72045,6 +72045,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "De tilknyttede elementer er ikke længere i modellen.",
     "boq.thumbnail.model_failed": "3D-modellen kunne ikke indlæses.",
     "boq.thumbnail.model_truncated": "Viser de første {{shown}} af {{total}} elementer.",
+    "takeoff.ocr.read_button": "Læs tekst",
+    "takeoff.ocr.read_button_hint": "Læser den scannede side på denne enhed. Intet uploades.",
+    "takeoff.ocr.read_all": "Læs alle scannede sider ({{n}})",
+    "takeoff.ocr.preparing": "Forbereder tekstlæseren",
+    "takeoff.ocr.preparing_progress": "{{loaded}} af {{total}} MB",
+    "takeoff.ocr.reading": "Læser tekst",
+    "takeoff.ocr.reading_page": "Side {{page}}",
+    "takeoff.ocr.lines_found": "Tekstlinjer fundet: {{n}}",
+    "takeoff.ocr.done": "Teksten kan søges i",
+    "takeoff.ocr.done_server": "Læst på serveren. Teksten kan søges i",
+    "takeoff.ocr.none_found": "Der blev ikke fundet tekst på denne side",
+    "takeoff.ocr.error": "Teksten kunne ikke læses",
+    "takeoff.ocr.retry": "Prøv igen",
+    "takeoff.ocr.cancel": "Annuller",
+    "takeoff.ocr.dismiss": "Luk",
   }
 } as { translation: Record<string, string> };
 

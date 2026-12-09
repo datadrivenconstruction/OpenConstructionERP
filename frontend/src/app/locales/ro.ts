@@ -72428,6 +72428,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Elementele legate nu mai sunt în model.",
     "boq.thumbnail.model_failed": "Modelul 3D nu a putut fi încărcat.",
     "boq.thumbnail.model_truncated": "Se afișează primele {{shown}} din {{total}} elemente.",
+    "takeoff.ocr.read_button": "Citește textul",
+    "takeoff.ocr.read_button_hint": "Citește pagina scanată pe acest dispozitiv. Nimic nu este încărcat.",
+    "takeoff.ocr.read_all": "Citește toate paginile scanate ({{n}})",
+    "takeoff.ocr.preparing": "Se pregătește cititorul de text",
+    "takeoff.ocr.preparing_progress": "{{loaded}} din {{total}} MB",
+    "takeoff.ocr.reading": "Se citește textul",
+    "takeoff.ocr.reading_page": "Pagina {{page}}",
+    "takeoff.ocr.lines_found": "Linii de text găsite: {{n}}",
+    "takeoff.ocr.done": "Textul poate fi căutat",
+    "takeoff.ocr.done_server": "Citit pe server. Textul poate fi căutat",
+    "takeoff.ocr.none_found": "Nu s-a găsit text pe această pagină",
+    "takeoff.ocr.error": "Textul nu a putut fi citit",
+    "takeoff.ocr.retry": "Încearcă din nou",
+    "takeoff.ocr.cancel": "Anulează",
+    "takeoff.ocr.dismiss": "Închide",
   }
 } as { translation: Record<string, string> };
 

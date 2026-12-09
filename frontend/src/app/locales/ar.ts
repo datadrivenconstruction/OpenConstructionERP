@@ -75317,6 +75317,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "لم تعد العناصر المرتبطة موجودة في النموذج.",
     "boq.thumbnail.model_failed": "تعذر تحميل نموذج 3D.",
     "boq.thumbnail.model_truncated": "عرض أول {{shown}} من أصل {{total}} عنصر.",
+    "takeoff.ocr.read_button": "قراءة النص",
+    "takeoff.ocr.read_button_hint": "يقرأ الصفحة الممسوحة على هذا الجهاز. لا يتم رفع أي شيء.",
+    "takeoff.ocr.read_all": "قراءة كل الصفحات الممسوحة ({{n}})",
+    "takeoff.ocr.preparing": "جارٍ تحضير قارئ النص",
+    "takeoff.ocr.preparing_progress": "{{loaded}} من {{total}} ميغابايت",
+    "takeoff.ocr.reading": "جارٍ قراءة النص",
+    "takeoff.ocr.reading_page": "الصفحة {{page}}",
+    "takeoff.ocr.lines_found": "عدد أسطر النص: {{n}}",
+    "takeoff.ocr.done": "النص قابل للبحث",
+    "takeoff.ocr.done_server": "تمت القراءة على الخادم. النص قابل للبحث",
+    "takeoff.ocr.none_found": "لم يُعثر على نص في هذه الصفحة",
+    "takeoff.ocr.error": "تعذّرت قراءة النص",
+    "takeoff.ocr.retry": "حاول مرة أخرى",
+    "takeoff.ocr.cancel": "إلغاء",
+    "takeoff.ocr.dismiss": "إغلاق",
   }
 } as { translation: Record<string, string> };
 

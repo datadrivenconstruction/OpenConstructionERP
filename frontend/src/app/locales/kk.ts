@@ -72000,6 +72000,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Байланыстырылған элементтер енді модельде жоқ.",
     "boq.thumbnail.model_failed": "3D модельді жүктеу мүмкін болмады.",
     "boq.thumbnail.model_truncated": "{{total}} элементтің алғашқы {{shown}} элементі көрсетілуде.",
+    "takeoff.ocr.read_button": "Мәтінді оқу",
+    "takeoff.ocr.read_button_hint": "Сканерленген бетті осы құрылғыда оқиды. Ешнәрсе жүктелмейді.",
+    "takeoff.ocr.read_all": "Барлық сканерленген беттерді оқу ({{n}})",
+    "takeoff.ocr.preparing": "Мәтін оқушы дайындалуда",
+    "takeoff.ocr.preparing_progress": "{{loaded}} / {{total}} МБ",
+    "takeoff.ocr.reading": "Мәтін оқылуда",
+    "takeoff.ocr.reading_page": "Бет {{page}}",
+    "takeoff.ocr.lines_found": "Табылған мәтін жолдары: {{n}}",
+    "takeoff.ocr.done": "Мәтін іздеуге болады",
+    "takeoff.ocr.done_server": "Серверде оқылды. Мәтін іздеуге болады",
+    "takeoff.ocr.none_found": "Бұл бетте мәтін табылмады",
+    "takeoff.ocr.error": "Мәтінді оқу мүмкін болмады",
+    "takeoff.ocr.retry": "Қайта көру",
+    "takeoff.ocr.cancel": "Бас тарту",
+    "takeoff.ocr.dismiss": "Жабу",
   }
 } as { translation: Record<string, string> };
 

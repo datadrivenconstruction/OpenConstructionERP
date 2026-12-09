@@ -72309,6 +72309,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "লিংক করা উপাদানগুলো আর মডেলে নেই।",
     "boq.thumbnail.model_failed": "3D মডেল লোড করা যায়নি।",
     "boq.thumbnail.model_truncated": "মোট {{total}}টির মধ্যে প্রথম {{shown}}টি উপাদান দেখানো হচ্ছে।",
+    "takeoff.ocr.read_button": "লেখা পড়ুন",
+    "takeoff.ocr.read_button_hint": "এই ডিভাইসে স্ক্যান করা পৃষ্ঠাটি পড়া হয়। কিছুই আপলোড করা হয় না।",
+    "takeoff.ocr.read_all": "সব স্ক্যান করা পৃষ্ঠা পড়ুন ({{n}})",
+    "takeoff.ocr.preparing": "টেক্সট রিডার প্রস্তুত হচ্ছে",
+    "takeoff.ocr.preparing_progress": "{{loaded}} / {{total}} MB",
+    "takeoff.ocr.reading": "লেখা পড়া হচ্ছে",
+    "takeoff.ocr.reading_page": "পৃষ্ঠা {{page}}",
+    "takeoff.ocr.lines_found": "পাওয়া লেখার লাইন: {{n}}",
+    "takeoff.ocr.done": "লেখা অনুসন্ধানযোগ্য",
+    "takeoff.ocr.done_server": "সার্ভারে পড়া হয়েছে। লেখা অনুসন্ধানযোগ্য",
+    "takeoff.ocr.none_found": "এই পৃষ্ঠায় কোনো লেখা পাওয়া যায়নি",
+    "takeoff.ocr.error": "লেখা পড়া যায়নি",
+    "takeoff.ocr.retry": "আবার চেষ্টা করুন",
+    "takeoff.ocr.cancel": "বাতিল",
+    "takeoff.ocr.dismiss": "বন্ধ করুন",
   }
 } as { translation: Record<string, string> };
 

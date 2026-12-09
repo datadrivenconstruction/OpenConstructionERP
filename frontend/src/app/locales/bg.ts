@@ -72043,6 +72043,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Свързаните елементи вече не са в модела.",
     "boq.thumbnail.model_failed": "3D моделът не можа да бъде зареден.",
     "boq.thumbnail.model_truncated": "Показани са първите {{shown}} от {{total}} елемента.",
+    "takeoff.ocr.read_button": "Четене на текст",
+    "takeoff.ocr.read_button_hint": "Чете сканираната страница на това устройство. Нищо не се качва.",
+    "takeoff.ocr.read_all": "Четене на всички сканирани страници ({{n}})",
+    "takeoff.ocr.preparing": "Подготовка на четеца на текст",
+    "takeoff.ocr.preparing_progress": "{{loaded}} от {{total}} MB",
+    "takeoff.ocr.reading": "Четене на текст",
+    "takeoff.ocr.reading_page": "Страница {{page}}",
+    "takeoff.ocr.lines_found": "Намерени текстови редове: {{n}}",
+    "takeoff.ocr.done": "Текстът може да се търси",
+    "takeoff.ocr.done_server": "Прочетено на сървъра. Текстът може да се търси",
+    "takeoff.ocr.none_found": "Не е намерен текст на тази страница",
+    "takeoff.ocr.error": "Текстът не можа да бъде прочетен",
+    "takeoff.ocr.retry": "Опитай отново",
+    "takeoff.ocr.cancel": "Отказ",
+    "takeoff.ocr.dismiss": "Затвори",
   }
 } as { translation: Record<string, string> };
 

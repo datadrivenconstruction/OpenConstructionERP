@@ -156,6 +156,7 @@ import {
   capThumbCache,
   countMeasurementsByPage,
 } from '../../features/takeoff/lib/takeoff-thumbnails';
+import { OcrReadAction, findPagesWithoutText, ocrDocKeyFor, searchItemsForPage, useOcrStoreVersion } from '../../features/takeoff/ocr';
 import {
   itemsFromTextContent,
   findMatchesInPage,
@@ -775,6 +776,7 @@ export default function TakeoffViewerModule({
   /** per-page extracted+placed text items so re-searching never re-fetches a
    *  page's text layer. Cleared when the document changes. */
   const textLayerCacheRef = useRef<Map<number, TextItem[]>>(new Map());
+  const ocrVersion = useOcrStoreVersion();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Measurement state
@@ -1206,6 +1208,7 @@ export default function TakeoffViewerModule({
   // this id. Resolved below from the explicit prop or the download URL; null
   // for a freshly dropped local file (which then persists locally only).
   const [documentId, setDocumentId] = useState<string | null>(initialDocumentId ?? null);
+  const ocrDocKey = ocrDocKeyFor(documentId, pdfDoc);
   // Per-page text-layer audit (8.2.0). When a document was opened from the
   // server we fetch its metadata to learn how many pages came back with no
   // text layer (likely scanned drawings that need OCR) so the viewer can flag
@@ -1529,6 +1532,19 @@ export default function TakeoffViewerModule({
     })();
     return () => { cancelled = true; };
   }, [documentId]);
+
+  // A file that is not stored yet has no server verdict: probe its text layers here so the same banner and
+  // the OCR action work for a freshly dropped scan.
+  useEffect(() => {
+    if (documentId) return;
+    setNoTextLayer(null);
+    if (!pdfDoc) return;
+    const ac = new AbortController();
+    void findPagesWithoutText(pdfDoc, ac.signal).then((pages) => {
+      if (!ac.signal.aborted && pages.length > 0) setNoTextLayer({ count: pages.length, pages });
+    });
+    return () => ac.abort();
+  }, [documentId, pdfDoc]);
 
   /* ── Track the stable document UUID (issue #238) ──────────────────────
    * Measurement identity is projectId + this id, never the filename. The id
@@ -4147,7 +4163,8 @@ export default function TakeoffViewerModule({
               );
               textLayerCacheRef.current.set(n, items);
             }
-            const hits = findMatchesInPage(items, q, n, all.length);
+            // a scanned page has no text layer: search what the on-device reader found instead
+            const hits = findMatchesInPage(searchItemsForPage(items, ocrDocKey, n), q, n, all.length);
             for (const h of hits) {
               all.push(h);
               if (all.length >= FIND_MATCH_CAP) break;
@@ -4164,7 +4181,7 @@ export default function TakeoffViewerModule({
       })();
     }, 250);
     return () => { cancelled = true; window.clearTimeout(handle); };
-  }, [pdfDoc, searchOpen, searchQuery, totalPages]);
+  }, [pdfDoc, searchOpen, searchQuery, totalPages, ocrDocKey, ocrVersion]);
 
   /** Jump to (and highlight) a match: flip to its page if needed, frame its
    *  box with the existing zoom-to-box machinery, then apply the scroll once
@@ -9217,6 +9234,16 @@ export default function TakeoffViewerModule({
                   <X size={14} />
                 </button>
               </div>
+            )}
+
+            {noTextLayer && noTextLayer.count > 0 && (
+              <OcrReadAction
+                className="mb-2"
+                documentId={documentId}
+                pdfDoc={pdfDoc}
+                page={currentPage}
+                scannedPages={noTextLayer.pages}
+              />
             )}
 
             {/* Non-scrolling positioning context for the canvas chrome (#354).

@@ -72005,6 +72005,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "منسلک عناصر اب ماڈل میں موجود نہیں ہیں۔",
     "boq.thumbnail.model_failed": "3D ماڈل لوڈ نہیں ہو سکا۔",
     "boq.thumbnail.model_truncated": "{{total}} میں سے پہلے {{shown}} عناصر دکھائے جا رہے ہیں۔",
+    "takeoff.ocr.read_button": "متن پڑھیں",
+    "takeoff.ocr.read_button_hint": "اس ڈیوائس پر اسکین شدہ صفحہ پڑھتا ہے۔ کچھ بھی اپ لوڈ نہیں ہوتا۔",
+    "takeoff.ocr.read_all": "تمام اسکین شدہ صفحات پڑھیں ({{n}})",
+    "takeoff.ocr.preparing": "ٹیکسٹ ریڈر تیار کیا جا رہا ہے",
+    "takeoff.ocr.preparing_progress": "{{loaded}} از {{total}} MB",
+    "takeoff.ocr.reading": "متن پڑھا جا رہا ہے",
+    "takeoff.ocr.reading_page": "صفحہ {{page}}",
+    "takeoff.ocr.lines_found": "ملی ہوئی متن کی سطریں: {{n}}",
+    "takeoff.ocr.done": "متن قابلِ تلاش ہے",
+    "takeoff.ocr.done_server": "سرور پر پڑھا گیا۔ متن قابلِ تلاش ہے",
+    "takeoff.ocr.none_found": "اس صفحے پر کوئی متن نہیں ملا",
+    "takeoff.ocr.error": "متن پڑھا نہیں جا سکا",
+    "takeoff.ocr.retry": "دوبارہ کوشش کریں",
+    "takeoff.ocr.cancel": "منسوخ کریں",
+    "takeoff.ocr.dismiss": "بند کریں",
   }
 } as { translation: Record<string, string> };
 

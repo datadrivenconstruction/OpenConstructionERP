@@ -73414,6 +73414,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Propojené prvky již nejsou v modelu.",
     "boq.thumbnail.model_failed": "3D model se nepodařilo načíst.",
     "boq.thumbnail.model_truncated": "Zobrazeno prvních {{shown}} z {{total}} prvků.",
+    "takeoff.ocr.read_button": "Číst text",
+    "takeoff.ocr.read_button_hint": "Načte naskenovanou stránku na tomto zařízení. Nic se nenahrává.",
+    "takeoff.ocr.read_all": "Přečíst všechny naskenované stránky ({{n}})",
+    "takeoff.ocr.preparing": "Příprava čtečky textu",
+    "takeoff.ocr.preparing_progress": "{{loaded}} z {{total}} MB",
+    "takeoff.ocr.reading": "Čtení textu",
+    "takeoff.ocr.reading_page": "Stránka {{page}}",
+    "takeoff.ocr.lines_found": "Nalezeno textových řádků: {{n}}",
+    "takeoff.ocr.done": "Text je prohledávatelný",
+    "takeoff.ocr.done_server": "Přečteno na serveru. Text je prohledávatelný",
+    "takeoff.ocr.none_found": "Na této stránce nebyl nalezen žádný text",
+    "takeoff.ocr.error": "Text nelze přečíst",
+    "takeoff.ocr.retry": "Zkusit znovu",
+    "takeoff.ocr.cancel": "Zrušit",
+    "takeoff.ocr.dismiss": "Zavřít",
   }
 } as { translation: Record<string, string> };
 

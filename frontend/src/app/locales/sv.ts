@@ -72660,6 +72660,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "De länkade elementen finns inte längre i modellen.",
     "boq.thumbnail.model_failed": "3D-modellen kunde inte laddas.",
     "boq.thumbnail.model_truncated": "Visar de första {{shown}} av {{total}} element.",
+    "takeoff.ocr.read_button": "Läs text",
+    "takeoff.ocr.read_button_hint": "Läser den skannade sidan på den här enheten. Inget laddas upp.",
+    "takeoff.ocr.read_all": "Läs alla skannade sidor ({{n}})",
+    "takeoff.ocr.preparing": "Förbereder textläsaren",
+    "takeoff.ocr.preparing_progress": "{{loaded}} av {{total}} MB",
+    "takeoff.ocr.reading": "Läser text",
+    "takeoff.ocr.reading_page": "Sida {{page}}",
+    "takeoff.ocr.lines_found": "Textrader hittade: {{n}}",
+    "takeoff.ocr.done": "Texten är sökbar",
+    "takeoff.ocr.done_server": "Läst på servern. Texten är sökbar",
+    "takeoff.ocr.none_found": "Ingen text hittades på den här sidan",
+    "takeoff.ocr.error": "Texten kunde inte läsas",
+    "takeoff.ocr.retry": "Försök igen",
+    "takeoff.ocr.cancel": "Avbryt",
+    "takeoff.ocr.dismiss": "Stäng",
   }
 } as { translation: Record<string, string> };
 

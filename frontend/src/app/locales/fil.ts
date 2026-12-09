@@ -72003,6 +72003,21 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Wala na sa modelo ang mga naka-link na elemento.",
     "boq.thumbnail.model_failed": "Hindi ma-load ang 3D na modelo.",
     "boq.thumbnail.model_truncated": "Ipinapakita ang unang {{shown}} sa {{total}} na elemento.",
+    "takeoff.ocr.read_button": "Basahin ang teksto",
+    "takeoff.ocr.read_button_hint": "Binabasa ang na-scan na pahina sa device na ito. Walang ina-upload.",
+    "takeoff.ocr.read_all": "Basahin ang lahat ng na-scan na pahina ({{n}})",
+    "takeoff.ocr.preparing": "Inihahanda ang text reader",
+    "takeoff.ocr.preparing_progress": "{{loaded}} sa {{total}} MB",
+    "takeoff.ocr.reading": "Binabasa ang teksto",
+    "takeoff.ocr.reading_page": "Pahina {{page}}",
+    "takeoff.ocr.lines_found": "Nakitang linya ng teksto: {{n}}",
+    "takeoff.ocr.done": "Puwedeng hanapin ang teksto",
+    "takeoff.ocr.done_server": "Binasa sa server. Puwedeng hanapin ang teksto",
+    "takeoff.ocr.none_found": "Walang nakitang teksto sa pahinang ito",
+    "takeoff.ocr.error": "Hindi mabasa ang teksto",
+    "takeoff.ocr.retry": "Subukan muli",
+    "takeoff.ocr.cancel": "Kanselahin",
+    "takeoff.ocr.dismiss": "I-dismiss",
   }
 } as { translation: Record<string, string> };
 
