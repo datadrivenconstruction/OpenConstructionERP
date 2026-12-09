@@ -124,6 +124,7 @@ jobs:
     # tests/pg and the loose tests/test_*.py files would then silently drop out.
     timeout-minutes: 120
     strategy:
+      max-parallel: 4
       fail-fast: false
       matrix:
         shard:
@@ -423,6 +424,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 360
     strategy:
+      max-parallel: 4
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
