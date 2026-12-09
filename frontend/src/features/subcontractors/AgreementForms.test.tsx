@@ -25,6 +25,8 @@ vi.mock('./api', () => ({
   createAgreement: vi.fn(),
   submitPaymentApplication: vi.fn(),
   updateAgreement: vi.fn(),
+  listWorkPackages: vi.fn(),
+  getProgressSuggestion: vi.fn(),
 }));
 
 vi.mock('@/features/contracts/api', () => ({
@@ -287,6 +289,39 @@ describe('PaymentApplicationFormModal', () => {
     await waitFor(() =>
       expect(api.submitPaymentApplication).toHaveBeenCalledWith(
         expect.objectContaining({ agreement_id: 'ag-1', gross_amount: '36000', currency: 'EUR' }),
+      ),
+    );
+  });
+
+  it('fills the schedule of values from measured progress and submits what the person reviews', async () => {
+    vi.mocked(api.listWorkPackages).mockResolvedValue([
+      { id: 'wp-1', name: 'Screed', planned_value: '10000' },
+      { id: 'wp-2', name: 'Paint', planned_value: '5000' },
+    ] as never);
+    vi.mocked(api.getProgressSuggestion).mockResolvedValue({
+      agreement_id: 'ag-1',
+      as_of: '2026-12-01',
+      currency: 'EUR',
+      items: [{ work_package_id: 'wp-1', suggested_amount: '4000' }],
+      skipped: [{ work_package_id: 'wp-2', name: 'Paint', reason: 'no_progress' }],
+      total_suggested: '4000',
+    } as never);
+    vi.mocked(api.submitPaymentApplication).mockResolvedValue({} as never);
+    wrap(<PaymentApplicationFormModal agreement={agreement} onClose={vi.fn()} />);
+
+    fireEvent.click(await screen.findByTestId('pay-app-fill-from-progress'));
+    await waitFor(() =>
+      expect((screen.getByTestId('sov-amount-wp-1') as HTMLInputElement).value).toBe('4000'),
+    );
+    expect((screen.getByTestId('sov-amount-wp-2') as HTMLInputElement).value).toBe('');
+
+    fireEvent.click(screen.getByText('subcontractors.submit_pay_app'));
+    await waitFor(() =>
+      expect(api.submitPaymentApplication).toHaveBeenCalledWith(
+        expect.objectContaining({
+          gross_amount: '4000',
+          lines: [{ work_package_id: 'wp-1', claimed_amount: '4000' }],
+        }),
       ),
     );
   });
