@@ -251,7 +251,9 @@ def test_the_classification_key_the_rules_read_is_the_standard_they_classify_aga
         encoding="utf-8"
     )
     body = source[source.index("def _gesn_code(") : source.index("def _gesn_resources(")]
-    assert re.search(r'(?:get\(\s*|classification_code\([^,]+,\s*)"gesn"', body), "the Russian rules no longer read the gesn key"
+    assert re.search(r'(?:get\(\s*|classification_code\([^,]+,\s*)"gesn"', body), (
+        "the Russian rules no longer read the gesn key"
+    )
 
 
 @pytest.mark.parametrize(
