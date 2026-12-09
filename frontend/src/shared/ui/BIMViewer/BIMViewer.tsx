@@ -131,6 +131,13 @@ import { HeavyGate } from '@/shared/ui/DemoHeavyGate';
  * prettifyCategoryName, so this localises the count and the separator around a
  * label that has not been translated yet.
  */
+/** User-timing mark for the geometry benchmark (frontend/bench); no effect on behaviour. */
+function perfMark(name: string, modelId: string): void {
+  try {
+    performance.mark(name, { detail: { modelId } });
+  } catch { /* no User Timing */ }
+}
+
 function selectionPartLabel(part: { count: number; category: string }): string {
   return `${part.count.toLocaleString(getNumberLocale())} ${prettifyCategoryName(part.category)}`;
 }
@@ -1742,6 +1749,7 @@ function BIMViewerInner({
       // Per-modelId geometry cache (RFC 19 §UX-1). Hits skip the network
       // round-trip entirely; misses populate the cache for the next mount.
       const cacheStore = useBIMGeometryCache.getState();
+      perfMark('oe:geometry-start', modelId);
       mgr
         .loadGeometry(
           geometryUrl,
@@ -1779,6 +1787,8 @@ function BIMViewerInner({
             setGeometryProgress(null);
             geometryProgressTimeoutRef.current = null;
           }, 200);
+          perfMark('oe:geometry-loaded', modelId);
+          requestAnimationFrame(() => perfMark('oe:first-frame', modelId));
           onGeometryLoadedRef.current?.(mgr.getMeshMatchRatio());
           // Signal that the meshMap is now populated so any deep-link
           // isolate / clash-highlight / clash-focus that arrived before the
