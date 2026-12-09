@@ -46,6 +46,7 @@ export interface E1Datapoint {
   xbrl_element: string;
   data_quality: DataQuality;
   source_count: number;
+  basis?: string;
 }
 
 export interface CompanyReport {

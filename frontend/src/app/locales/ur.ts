@@ -28055,6 +28055,7 @@ const resource = {
     "carbon.site.branch_sources": "Sources",
     "carbon.site.branch_total_t": "Total CO2e (t)",
     "carbon.site.branch_no_projects": "No construction projects linked",
+    "carbon.basis.projects_a1a5": "منصوبے: EN 15978 کے مطابق A1–A5",
     "cases.dashboard_card.popular": "مقبول ابتدائی نقاط",
     "cases.dashboard_card.resume_hint": "جہاں چھوڑا تھا وہیں سے شروع کریں",
     "cases.dashboard_card.total": "کل {{count}} کیسز",

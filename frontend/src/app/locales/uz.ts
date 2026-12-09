@@ -29330,6 +29330,7 @@ const resource = {
     "carbon.site.branch_sources": "Sources",
     "carbon.site.branch_total_t": "Total CO2e (t)",
     "carbon.site.branch_no_projects": "No construction projects linked",
+    "carbon.basis.projects_a1a5": "Loyihalar: EN 15978 bo'yicha A1–A5",
     "cases.dashboard_card.popular": "Ommabop boshlangʻich nuqtalar",
     "cases.dashboard_card.resume_hint": "Toʻxtagan joyingizdan davom eting",
     "cases.dashboard_card.total": "Jami {{count}} ta holat",

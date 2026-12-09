@@ -27685,6 +27685,7 @@ const resource = {
   "carbon.site.branch_sources": "Sources",
   "carbon.site.branch_total_t": "Total CO2e (t)",
   "carbon.site.branch_no_projects": "No construction projects linked",
+  "carbon.basis.projects_a1a5": "Proyectos: A1–A5 según EN 15978",
     "cases.dashboard_card.popular": "Puntos de partida populares",
     "cases.dashboard_card.resume_hint": "Continúa donde lo dejaste",
     "cases.dashboard_card.total": "{{count}} casos en total",

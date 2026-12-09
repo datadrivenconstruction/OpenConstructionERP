@@ -44211,6 +44211,7 @@ const resource = {
   "carbon.site.branch_sources": "Sources",
   "carbon.site.branch_total_t": "Total CO2e (t)",
   "carbon.site.branch_no_projects": "No construction projects linked",
+  "carbon.basis.projects_a1a5": "Projekt: A1–A5 enligt EN 15978",
     "cases.card.minutes_short": "{{count}} min",
     "cases_for_module.button": "Ärenden",
     "cases_for_module.button_aria": "Guidade ärenden som använder denna modul",

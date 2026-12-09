@@ -27858,6 +27858,7 @@ const resource = {
     "carbon.site.branch_sources": "Sources",
     "carbon.site.branch_total_t": "Total CO2e (t)",
     "carbon.site.branch_no_projects": "No construction projects linked",
+    "carbon.basis.projects_a1a5": "Mga proyekto: A1–A5 ayon sa EN 15978",
     "cases.dashboard_card.popular": "Mga popular na simulan",
     "cases.dashboard_card.resume_hint": "Ipagpatuloy kung saan ka huminto",
     "cases.dashboard_card.total": "{{count}} kaso sa kabuuan",

@@ -27258,6 +27258,7 @@ const resource = {
   "carbon.site.branch_sources": "Sources",
   "carbon.site.branch_total_t": "Total CO2e (t)",
   "carbon.site.branch_no_projects": "No construction projects linked",
+  "carbon.basis.projects_a1a5": "Долбоорлор: EN 15978 боюнча A1–A5",
     "explorer.thresholds_button": "Босоголор",
     "explorer.rollup_not_additive": "Топтор боюнча айкалыштырууга болбойт - топтор боюнча маанилерди көрүү үчүн кеңейтиңиз.",
     "explorer.agg_fn": "Агрегация",

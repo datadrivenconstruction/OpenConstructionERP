@@ -143,7 +143,8 @@ function BranchDrillDown({ year }: { year: number }) {
         {t('carbon.site.branch_hint', {
           defaultValue:
             'Branch own scope 1/2 energy plus the CO2e of its construction projects. The group total is the sum of the branches.',
-        })}
+        })}{' '}
+        {t('carbon.basis.projects_a1a5', { defaultValue: 'Projects: A1–A5 per EN 15978' })}
       </p>
       <table className="oe-table-compact mt-3 w-full">
         <thead>

@@ -28465,6 +28465,7 @@ const resource = {
   "carbon.site.branch_sources": "Sources",
   "carbon.site.branch_total_t": "Total CO2e (t)",
   "carbon.site.branch_no_projects": "No construction projects linked",
+  "carbon.basis.projects_a1a5": "परियोजनाएँ: EN 15978 के अनुसार A1–A5",
     "cases.dashboard_card.popular": "लोकप्रिय प्रारंभिक बिंदु",
     "cases.dashboard_card.resume_hint": "जहाँ आप छोड़े थे वहाँ से शुरू करें",
     "cases.dashboard_card.total": "कुल {{count}} केस",

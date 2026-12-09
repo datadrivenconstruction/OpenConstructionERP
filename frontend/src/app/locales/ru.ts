@@ -29520,6 +29520,7 @@ const resource = {
   "carbon.site.branch_sources": "Источники",
   "carbon.site.branch_total_t": "CO2e всего (т)",
   "carbon.site.branch_no_projects": "Нет связанных проектов",
+  "carbon.basis.projects_a1a5": "Проекты: A1–A5 по EN 15978",
     "cases.dashboard_card.popular": "Популярные отправные точки",
     "cases.dashboard_card.resume_hint": "Продолжите с того, где вы остановились",
     "cases.dashboard_card.total": "Всего {{count}} кейсов",

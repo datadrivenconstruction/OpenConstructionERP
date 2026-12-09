@@ -29034,6 +29034,7 @@ const resource = {
   "carbon.site.branch_sources": "Sources",
   "carbon.site.branch_total_t": "Total CO2e (t)",
   "carbon.site.branch_no_projects": "No construction projects linked",
+  "carbon.basis.projects_a1a5": "Projekter: A1–A5 efter EN 15978",
     "cases.dashboard_card.popular": "Populære udgangspunkter",
     "cases.dashboard_card.resume_hint": "Fortsæt hvor du slap",
     "cases.dashboard_card.total": "{{count}} cases i alt",

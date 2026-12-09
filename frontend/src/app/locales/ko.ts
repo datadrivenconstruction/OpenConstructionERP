@@ -28749,6 +28749,7 @@ const resource = {
   "carbon.site.branch_sources": "Sources",
   "carbon.site.branch_total_t": "Total CO2e (t)",
   "carbon.site.branch_no_projects": "No construction projects linked",
+  "carbon.basis.projects_a1a5": "프로젝트: EN 15978 기준 A1–A5",
     "cases.dashboard_card.popular": "인기 있는 시작점",
     "cases.dashboard_card.resume_hint": "마지막으로 중단한 부분부터 계속하세요",
     "cases.dashboard_card.total": "총 {{count}}개 사례",

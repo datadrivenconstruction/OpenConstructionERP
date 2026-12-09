@@ -28856,6 +28856,7 @@ const resource = {
     "carbon.site.branch_sources": "Sources",
     "carbon.site.branch_total_t": "Total CO2e (t)",
     "carbon.site.branch_no_projects": "No construction projects linked",
+    "carbon.basis.projects_a1a5": "Projektek: A1–A5 az EN 15978 szerint",
     "cases.dashboard_card.popular": "Népszerű kiindulópontok",
     "cases.dashboard_card.resume_hint": "Folytassa, ahol abbahagyta",
     "cases.dashboard_card.total": "Összesen {{count}} eset",

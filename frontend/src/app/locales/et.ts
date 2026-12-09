@@ -28956,6 +28956,7 @@ const resource = {
     "carbon.site.branch_sources": "Sources",
     "carbon.site.branch_total_t": "Total CO2e (t)",
     "carbon.site.branch_no_projects": "No construction projects linked",
+    "carbon.basis.projects_a1a5": "Projektid: A1–A5 standardi EN 15978 järgi",
     "cases.dashboard_card.popular": "Populaarsed alguspunktid",
     "cases.dashboard_card.resume_hint": "Jätkake sealt, kus pooleli jäite",
     "cases.dashboard_card.total": "{{count}} juhtumit kokku",

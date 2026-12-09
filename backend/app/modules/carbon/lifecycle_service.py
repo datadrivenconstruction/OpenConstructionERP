@@ -41,6 +41,8 @@ from app.modules.carbon.service import (
 )
 
 BUDGET_TARGET_TYPE = "budget"
+EMBODIED_STAGES = ("a1a3", "a4", "a5")
+EMBODIED_BASIS = "A1-A5"
 
 
 def _bad(detail: str) -> HTTPException:
@@ -662,6 +664,27 @@ class CarbonLifecycleService:
             )
         return {"year": year, "pending_confirmation": pending, **site_energy.energy_balance(rows)}
 
+    async def project_embodied(
+        self, year: int, project_ids: set[uuid.UUID] | None
+    ) -> dict[uuid.UUID, tuple[CarbonInventory, list[EmbodiedCarbonEntry]]]:
+        """Single basis for project embodied carbon: A1-A5 lines of each project's latest inventory dated in the year."""
+        stmt = select(CarbonInventory).where(extract("year", CarbonInventory.as_of_date) == year)
+        if project_ids is not None:
+            stmt = stmt.where(CarbonInventory.project_id.in_(project_ids))
+        latest: dict[uuid.UUID, CarbonInventory] = {}
+        for inv in (await self.session.execute(stmt.order_by(CarbonInventory.created_at.asc()))).scalars():
+            latest[inv.project_id] = inv
+        if not latest:
+            return {}
+        by_inv: dict[uuid.UUID, list[EmbodiedCarbonEntry]] = {}
+        lines = select(EmbodiedCarbonEntry).where(
+            EmbodiedCarbonEntry.inventory_id.in_([i.id for i in latest.values()]),
+            EmbodiedCarbonEntry.stage.in_(EMBODIED_STAGES),
+        )
+        for e in (await self.session.execute(lines)).scalars():
+            by_inv.setdefault(e.inventory_id, []).append(e)
+        return {pid: (inv, by_inv.get(inv.id, [])) for pid, inv in latest.items()}
+
     async def branch_report(
         self, year: int, user_id: str | None, admin: bool, project_ids: set[uuid.UUID] | None = None
     ) -> dict[str, Any]:
@@ -695,35 +718,15 @@ class CarbonLifecycleService:
             s2 = sum((Decimal(str(r.co2e_kg or 0)) for r in rows if r.scope == 2), Decimal("0"))
             return kwh, s1, s2, s1 + s2
 
+        embodied = await self.project_embodied(year, set(projs))
         out = []
         for bid in branch_ids:
             own_rows = by_proj.get(bid, [])
             kwh, s1, s2, tot = energy(own_rows)
             plist = []
             for cid in children.get(bid, []):
-                inv = (
-                    await self.session.execute(
-                        select(CarbonInventory)
-                        .where(CarbonInventory.project_id == cid, extract("year", CarbonInventory.as_of_date) == year)
-                        .order_by(CarbonInventory.created_at.desc())
-                        .limit(1)
-                    )
-                ).scalar_one_or_none()
-                emb, n = Decimal("0"), 0
-                if inv is not None:
-                    erows = (
-                        (
-                            await self.session.execute(
-                                select(EmbodiedCarbonEntry.carbon_kg).where(
-                                    EmbodiedCarbonEntry.inventory_id == inv.id,
-                                    EmbodiedCarbonEntry.stage.in_(("a1a3", "a4", "a5")),
-                                )
-                            )
-                        )
-                        .scalars()
-                        .all()
-                    )
-                    emb, n = sum((Decimal(str(v or 0)) for v in erows), Decimal("0")), len(erows)
+                inv, erows = embodied.get(cid, (None, []))
+                emb, n = sum((Decimal(str(e.carbon_kg or 0)) for e in erows), Decimal("0")), len(erows)
                 p_kwh, _, _, p_co2 = energy(by_proj.get(cid, []))
                 plist.append(
                     {
@@ -749,7 +752,7 @@ class CarbonLifecycleService:
                     "projects": plist,
                 }
             )
-        return {"year": year, **site_energy.rollup_branches(out)}
+        return {"year": year, "embodied_basis": EMBODIED_BASIS, **site_energy.rollup_branches(out)}
 
     async def import_fleet_fuel(self, year: int, user_id: str | None) -> list[CarbonCompanyActivity]:
         """Company fleet fuel (all fuel logs of the year) as measured scope 1 activities."""
@@ -819,21 +822,19 @@ class CarbonLifecycleService:
                         row["energy_kwh"] = Decimal(str(rec.litres_or_m3)) * kwh
                 rows.append(row)
 
-        # Purchased materials (scope 3 category 1) from A1-A3 lines of inventories dated in the year.
-        stmt = scoped(select(EmbodiedCarbonEntry, CarbonInventory.project_id), EmbodiedCarbonEntry).where(
-            EmbodiedCarbonEntry.stage == "a1a3", extract("year", CarbonInventory.as_of_date) == year
-        )
-        for rec, pid in (await self.session.execute(stmt)).all():
-            rows.append(
-                {
-                    "scope": 3,
-                    "co2e_kg": rec.carbon_kg,
-                    "data_quality": rec.data_quality,
-                    "source": "oe_carbon_embodied_entry",
-                    "source_id": rec.id,
-                    "project_id": pid,
-                }
-            )
+        # Purchased materials (scope 3 category 1): shared A1-A5 basis, same as the branch report.
+        for pid, (_, erows) in (await self.project_embodied(year, project_ids)).items():
+            for rec in erows:
+                rows.append(
+                    {
+                        "scope": 3,
+                        "co2e_kg": rec.carbon_kg,
+                        "data_quality": rec.data_quality,
+                        "source": "oe_carbon_embodied_entry",
+                        "source_id": rec.id,
+                        "project_id": pid,
+                    }
+                )
 
         for act in await self.list_activities(year, user_id, admin, status_filter="confirmed"):
             if project_ids is not None and act.project_id is not None and act.project_id not in project_ids:

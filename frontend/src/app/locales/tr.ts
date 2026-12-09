@@ -29585,6 +29585,7 @@ const resource = {
   "carbon.site.branch_sources": "Sources",
   "carbon.site.branch_total_t": "Total CO2e (t)",
   "carbon.site.branch_no_projects": "No construction projects linked",
+  "carbon.basis.projects_a1a5": "Projeler: EN 15978'e göre A1–A5",
     "cases.dashboard_card.popular": "Popüler başlangıç noktaları",
     "cases.dashboard_card.resume_hint": "Kaldığınız yerden devam edin",
     "cases.dashboard_card.total": "{{count}} dosya toplam",

@@ -28795,6 +28795,7 @@ const resource = {
   "carbon.site.branch_sources": "Sources",
   "carbon.site.branch_total_t": "Total CO2e (t)",
   "carbon.site.branch_no_projects": "No construction projects linked",
+  "carbon.basis.projects_a1a5": "โครงการ: A1–A5 ตาม EN 15978",
     "cases.dashboard_card.popular": "จุดเริ่มต้นที่นิยม",
     "cases.dashboard_card.resume_hint": "ดำเนินการต่อจากที่คุณหยุด",
     "cases.dashboard_card.total": "{{count}} กรณีทั้งสิ้น",

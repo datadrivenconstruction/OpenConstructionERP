@@ -29831,6 +29831,7 @@ const resource = {
     "carbon.site.branch_sources": "Sources",
     "carbon.site.branch_total_t": "Total CO2e (t)",
     "carbon.site.branch_no_projects": "No construction projects linked",
+    "carbon.basis.projects_a1a5": "Проєкти: A1–A5 за EN 15978",
     "cases.dashboard_card.popular": "Популярні відправні точки",
     "cases.dashboard_card.resume_hint": "Продовжте з того місця, де зупинилися",
     "cases.dashboard_card.total": "Усього кейсів: {{count}}",

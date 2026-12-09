@@ -27858,6 +27858,7 @@ const resource = {
     "carbon.site.branch_sources": "Sources",
     "carbon.site.branch_total_t": "Total CO2e (t)",
     "carbon.site.branch_no_projects": "No construction projects linked",
+    "carbon.basis.projects_a1a5": "প্রকল্প: EN 15978 অনুযায়ী A1–A5",
     "cases.dashboard_card.popular": "জনপ্রিয় শুরুর পয়েন্ট",
     "cases.dashboard_card.resume_hint": "যেখানে ছেড়েছিলেন সেখান থেকে শুরু করুন",
     "cases.dashboard_card.total": "মোট {{count}}টি কেস",

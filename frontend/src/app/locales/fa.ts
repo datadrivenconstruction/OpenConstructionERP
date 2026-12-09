@@ -28013,6 +28013,7 @@ const resource = {
     "carbon.site.branch_sources": "Sources",
     "carbon.site.branch_total_t": "Total CO2e (t)",
     "carbon.site.branch_no_projects": "No construction projects linked",
+    "carbon.basis.projects_a1a5": "پروژه‌ها: A1–A5 طبق EN 15978",
     "cases.dashboard_card.popular": "نقاط شروع محبوب",
     "cases.dashboard_card.resume_hint": "از همان‌جا که رها کردید ادامه دهید",
     "cases.dashboard_card.total": "مجموعاً {{count}} پرونده",

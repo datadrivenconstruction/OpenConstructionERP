@@ -4721,6 +4721,7 @@ const resource = {
     "fieldreports.schedule_progress_search": "Search activities to add",
     "fieldreports.schedule_progress_no_match": "No activities to add.",
     "carbon.site.read_needs": "Select a site and paste the invoice text, or give carrier, amount and unit",
+    "carbon.basis.projects_a1a5": "Projects: A1–A5 per EN 15978",
   }
 } as { translation: Record<string, string> };
 

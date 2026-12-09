@@ -29375,6 +29375,7 @@ const resource = {
   "carbon.site.branch_sources": "Sources",
   "carbon.site.branch_total_t": "Total CO2e (t)",
   "carbon.site.branch_no_projects": "No construction projects linked",
+  "carbon.basis.projects_a1a5": "Projekty: A1–A5 podle EN 15978",
     "cases.dashboard_card.popular": "Oblíbené počáteční body",
     "cases.dashboard_card.resume_hint": "Pokračujte tam, kde jste skončili",
     "cases.dashboard_card.total": "{{count}} případů celkem",

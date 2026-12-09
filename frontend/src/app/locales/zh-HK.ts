@@ -29067,6 +29067,7 @@ const resource = {
     "carbon.site.branch_sources": "Sources",
     "carbon.site.branch_total_t": "Total CO2e (t)",
     "carbon.site.branch_no_projects": "No construction projects linked",
+    "carbon.basis.projects_a1a5": "項目：按 EN 15978 的 A1–A5",
     "cases.dashboard_card.popular": "受歡迎的起點",
     "cases.dashboard_card.resume_hint": "從中斷處繼續",
     "cases.dashboard_card.total": "總共{{count}}個案例",

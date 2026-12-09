@@ -105,6 +105,9 @@ def _worst(qualities: Iterable[str]) -> str:
     return max(qs, key=_QUALITY_RANK.__getitem__) if qs else "estimated"
 
 
+PROJECTS_BASIS_LABEL = "Projects: A1–A5 per EN 15978"
+
+
 def build_e1_datapoints(
     rows: Iterable[dict[str, Any]],
     *,
@@ -196,6 +199,8 @@ def build_e1_datapoints(
             "data_quality": quality[dp],
             "source_count": len(audit[dp]),
         }
+        if dp == "E1-6_scope3":
+            datapoints[dp]["basis"] = PROJECTS_BASIS_LABEL
     return datapoints, {k: v for k, v in audit.items() if k in wanted}
 
 
@@ -225,9 +230,9 @@ def to_xlsx(report: dict[str, Any]) -> bytes:
     wb = Workbook()
     ws = wb.active
     ws.title = "E1"
-    ws.append(["Data point", "Label", "Value", "Unit", "Data quality", "Sources"])
+    ws.append(["Data point", "Label", "Value", "Unit", "Data quality", "Sources", "Basis"])
     for dp, d in report["datapoints"].items():
-        ws.append([dp, d["label"], float(Decimal(d["value"])), d["unit"], d["data_quality"], d["source_count"]])
+        ws.append([dp, d["label"], float(Decimal(d["value"])), d["unit"], d["data_quality"], d["source_count"], d.get("basis", "")])
     trail = wb.create_sheet("Audit trail")
     trail.append(["Data point", "Source table", "Source id", "Project id", "Value", "Data quality"])
     for dp, items in report["audit"].items():
@@ -252,5 +257,6 @@ def to_pdf(report: dict[str, Any]) -> bytes:
     head = f"{report.get('company_name') or 'Company'}: {report['template']} {report['reporting_year']}"
     data = [["Data point", "Label", "Value", "Unit", "Quality"]]
     data += [[dp, d["label"], d["value"], d["unit"], d["data_quality"]] for dp, d in report["datapoints"].items()]
-    doc.build([Paragraph(head, styles["Title"]), Spacer(1, 12), Table(data, repeatRows=1)])
+    note = Paragraph(PROJECTS_BASIS_LABEL, styles["Normal"])
+    doc.build([Paragraph(head, styles["Title"]), Spacer(1, 12), Table(data, repeatRows=1), Spacer(1, 8), note])
     return out.getvalue()
