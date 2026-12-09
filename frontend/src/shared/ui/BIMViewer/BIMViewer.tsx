@@ -105,6 +105,7 @@ import {
   type FourDStatus,
 } from './4dStatus';
 import { FourDTimeIndex, needsFull4dPaint } from './fourDTimeIndex';
+import { FourDAutolink } from './FourDAutolink';
 import { INSTALL_STATUS_HEX, resolveInstallStatus } from './installStatus';
 import { YouAreHereMarker } from './YouAreHereMarker';
 import { isWithinBounds, modelPointFromGeo } from './geoLocate';
@@ -4721,6 +4722,12 @@ function BIMViewerInner({
           mode AND when the project has a usable schedule.  The hook
           returns `isAvailable: false` for unscheduled projects so the
           viewer stays clean. */}
+      {colorByMode === '4d_schedule' &&
+        fourD.isAvailable &&
+        fourD.elementToActivities.size === 0 &&
+        projectId &&
+        modelId && <FourDAutolink projectId={projectId} modelId={modelId} />}
+
       {colorByMode === '4d_schedule' && fourD.isAvailable && (
         <Cost5dOverlay
           scheduleId={pickScheduleId(fourD.activities as readonly { schedule_id?: string }[])}
