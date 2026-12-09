@@ -38,3 +38,23 @@ export function failingChecks(c: CarbonChecks | undefined): Array<{ key: CheckKe
   if (c.budget?.over_budget) out.push({ key: 'over_budget', count: 1 });
   return out;
 }
+
+/** Reading confidence of a suggested activity: green from 0.8, amber from 0.5, red below. */
+export function confidenceTone(c: string | number | null | undefined): Tone {
+  const n = Number(c);
+  if (c == null || !Number.isFinite(n)) return 'neutral';
+  if (n >= 0.8) return 'success';
+  return n >= 0.5 ? 'warning' : 'error';
+}
+
+/** Only the fields a person changed, so the server keeps its own factor for the rest. */
+export function confirmCorrections(
+  row: { carrier: string; activity_amount: string; period: string },
+  edit: { carrier: string; amount: string; period: string },
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (edit.carrier && edit.carrier !== row.carrier) out.carrier = edit.carrier;
+  if (edit.amount !== '' && Number(edit.amount) !== Number(row.activity_amount)) out.amount = edit.amount;
+  if (edit.period && edit.period !== row.period) out.period = edit.period;
+  return out;
+}

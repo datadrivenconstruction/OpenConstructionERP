@@ -4720,6 +4720,7 @@ const resource = {
     "fieldreports.schedule_progress_schedule": "Schedule",
     "fieldreports.schedule_progress_search": "Search activities to add",
     "fieldreports.schedule_progress_no_match": "No activities to add.",
+    "carbon.site.read_needs": "Select a site and paste the invoice text, or give carrier, amount and unit",
   }
 } as { translation: Record<string, string> };
 

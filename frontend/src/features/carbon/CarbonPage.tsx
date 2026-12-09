@@ -48,6 +48,7 @@ import { carbonGuide } from './carbonGuide';
 import { summarizeEnrich, sourceLabel, sourcePillVariant } from './sixd';
 import { WholeLifePanel } from './WholeLifePanel';
 import { CompanyReportPanel, LifecyclePanel } from './LifecyclePanels';
+import { SiteEnergyPanel } from './SiteEnergyPanel';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { useDisplayQuantity } from '@/shared/hooks/useDisplayQuantity';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
@@ -456,7 +457,12 @@ export function CarbonPage() {
       )}
       {tab === 'lifecycle' && effectiveProjectId && <LifecyclePanel projectId={effectiveProjectId} />}
       {tab === 'epds' && <EPDsTab />}
-      {tab === 'company' && <CompanyReportPanel />}
+      {tab === 'company' && (
+        <div className="space-y-4">
+          <SiteEnergyPanel />
+          <CompanyReportPanel />
+        </div>
+      )}
       {tab === 'targets' && effectiveProjectId && (
         <TargetsTab projectId={effectiveProjectId} />
       )}

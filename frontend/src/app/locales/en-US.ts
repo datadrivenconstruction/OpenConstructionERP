@@ -1628,6 +1628,7 @@ const resource = {
     "buyer_portal.documents.cat.refund_authorization": "Refund authorization",
     "buyer_portal.payments.empty": "No payment schedule has been issued yet. Your agent will share it once your contract is finalized.",
     "carbon.sixd.wl_op_intensity": "Modeled intensity (kWh/m2/yr, optional)",
+    "carbon.site.read_needs": "Select a site and paste the invoice text, or give carrier, amount and unit",
     "costs.favourites": "Favorites",
     "crm.empty_leads_desc": "Leads are inbound inquiries - qualify them, then convert to deals.",
     "crm.flow_1_desc": "Log an inbound inquiry, with the person pulled from Contacts.",

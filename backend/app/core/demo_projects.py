@@ -2970,6 +2970,8 @@ _PACK_DEMO_TYPE: dict[str, str] = {
     "data-center-melbourne": "Industrial",
     "residential-regensburg": "Residential",
     "school-ludwigsburg": "Education",
+    "kanalsanierung-suedwest": "Infrastructure",
+    "bruecke-instandsetzung-suedwest": "Infrastructure",
     "school-christchurch": "Education",
     "office-rio": "Commercial",
     "it-park-bangalore": "Commercial",

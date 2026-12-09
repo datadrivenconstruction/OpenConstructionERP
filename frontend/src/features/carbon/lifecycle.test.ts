@@ -3,7 +3,7 @@
 // Unit​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠ tests for the pure life-cycle helpers.
 import { describe, expect, it } from 'vitest';
 
-import { budgetTone, failingChecks, kgToTonnes, qualityTone } from './lifecycle';
+import { budgetTone, confidenceTone, confirmCorrections, failingChecks, kgToTonnes, qualityTone } from './lifecycle';
 import type { CarbonChecks } from './lifecycleApi';
 
 const budget = (used: number, over: boolean, b = '1000') => ({ budget_kg: b, used_pct: used, over_budget: over });
@@ -55,5 +55,22 @@ describe('failingChecks', () => {
       { key: 'over_budget', count: 1 },
     ]);
     expect(failingChecks(undefined)).toEqual([]);
+  });
+});
+
+describe('invoice confirmation helpers', () => {
+  it('tones the reading confidence', () => {
+    expect(confidenceTone('0.95')).toBe('success');
+    expect(confidenceTone('0.5')).toBe('warning');
+    expect(confidenceTone(0.2)).toBe('error');
+    expect(confidenceTone(null)).toBe('neutral');
+  });
+  it('sends only changed fields', () => {
+    const row = { carrier: 'diesel', activity_amount: '100.000', period: '2025-05' };
+    expect(confirmCorrections(row, { carrier: 'diesel', amount: '100', period: '2025-05' })).toEqual({});
+    expect(confirmCorrections(row, { carrier: 'heating_oil', amount: '120', period: '' })).toEqual({
+      carrier: 'heating_oil',
+      amount: '120',
+    });
   });
 });
