@@ -73730,6 +73730,15 @@ const resource = {
     "bim.4d_type_install": "Montáž",
     "bim.4d_type_maintain": "Údržba",
     "schedule.task_type": "Typ úkolu 4D",
+    "bim.plan_actual.label": "Plán vs. skutečnost",
+    "bim.plan_actual.plan": "Plán",
+    "bim.plan_actual.actual": "Skutečnost",
+    "bim.plan_actual.variance": "Odchylka",
+    "bim.plan_actual.critical": "Kritická cesta",
+    "bim.plan_actual.no_cpm": "Nejprve v harmonogramu vypočítejte kritickou cestu",
+    "bim.plan_actual.behind": "Za plánem",
+    "bim.plan_actual.ahead": "Před plánem",
+    "bim.plan_actual.on_plan": "Podle plánu",
   }
 } as { translation: Record<string, string> };
 

@@ -73275,6 +73275,15 @@ const resource = {
     "bim.4d_type_install": "Oʻrnatish",
     "bim.4d_type_maintain": "Xizmat koʻrsatish",
     "schedule.task_type": "4D vazifa turi",
+    "bim.plan_actual.label": "Reja va haqiqiy",
+    "bim.plan_actual.plan": "Reja",
+    "bim.plan_actual.actual": "Haqiqiy",
+    "bim.plan_actual.variance": "Chetlanish",
+    "bim.plan_actual.critical": "Kritik yo'l",
+    "bim.plan_actual.no_cpm": "Avval jadvalda kritik yo'lni hisoblang",
+    "bim.plan_actual.behind": "Rejadan orqada",
+    "bim.plan_actual.ahead": "Rejadan oldinda",
+    "bim.plan_actual.on_plan": "Reja bo'yicha",
   }
 } as { translation: Record<string, string> };
 

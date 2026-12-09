@@ -72304,6 +72304,15 @@ const resource = {
     "bim.4d_type_install": "Орнату",
     "bim.4d_type_maintain": "Қызмет көрсету",
     "schedule.task_type": "4D тапсырма түрі",
+    "bim.plan_actual.label": "Жоспар және нақты",
+    "bim.plan_actual.plan": "Жоспар",
+    "bim.plan_actual.actual": "Нақты",
+    "bim.plan_actual.variance": "Ауытқу",
+    "bim.plan_actual.critical": "Критикалық жол",
+    "bim.plan_actual.no_cpm": "Алдымен кестеде критикалық жолды есептеңіз",
+    "bim.plan_actual.behind": "Жоспардан кеш",
+    "bim.plan_actual.ahead": "Жоспардан бұрын",
+    "bim.plan_actual.on_plan": "Жоспар бойынша",
   }
 } as { translation: Record<string, string> };
 

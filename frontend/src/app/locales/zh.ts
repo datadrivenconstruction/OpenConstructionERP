@@ -74556,6 +74556,15 @@ const resource = {
     "bim.4d_type_install": "安装",
     "bim.4d_type_maintain": "维护",
     "schedule.task_type": "4D 任务类型",
+    "bim.plan_actual.label": "计划与实际",
+    "bim.plan_actual.plan": "计划",
+    "bim.plan_actual.actual": "实际",
+    "bim.plan_actual.variance": "偏差",
+    "bim.plan_actual.critical": "关键路径",
+    "bim.plan_actual.no_cpm": "请先在进度计划中计算关键路径",
+    "bim.plan_actual.behind": "落后于计划",
+    "bim.plan_actual.ahead": "领先于计划",
+    "bim.plan_actual.on_plan": "按计划",
   }
 } as { translation: Record<string, string> };
 

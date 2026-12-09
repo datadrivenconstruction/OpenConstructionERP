@@ -72679,6 +72679,15 @@ const resource = {
     "bim.4d_type_install": "설치",
     "bim.4d_type_maintain": "유지보수",
     "schedule.task_type": "4D 작업 유형",
+    "bim.plan_actual.label": "계획 대비 실적",
+    "bim.plan_actual.plan": "계획",
+    "bim.plan_actual.actual": "실적",
+    "bim.plan_actual.variance": "차이",
+    "bim.plan_actual.critical": "주공정선",
+    "bim.plan_actual.no_cpm": "먼저 일정에서 주공정선을 계산하세요",
+    "bim.plan_actual.behind": "계획보다 지연",
+    "bim.plan_actual.ahead": "계획보다 앞섬",
+    "bim.plan_actual.on_plan": "계획대로",
   }
 } as { translation: Record<string, string> };
 

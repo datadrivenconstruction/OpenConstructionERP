@@ -72460,6 +72460,15 @@ const resource = {
     "bim.4d_type_install": "Орнотуу",
     "bim.4d_type_maintain": "Тейлөө",
     "schedule.task_type": "4D тапшырма түрү",
+    "bim.plan_actual.label": "План жана иш жүзүндө",
+    "bim.plan_actual.plan": "План",
+    "bim.plan_actual.actual": "Иш жүзүндө",
+    "bim.plan_actual.variance": "Четтөө",
+    "bim.plan_actual.critical": "Критикалык жол",
+    "bim.plan_actual.no_cpm": "Адегенде график боюнча критикалык жолду эсептеңиз",
+    "bim.plan_actual.behind": "Пландан артта",
+    "bim.plan_actual.ahead": "Пландан алдыда",
+    "bim.plan_actual.on_plan": "План боюнча",
   }
 } as { translation: Record<string, string> };
 

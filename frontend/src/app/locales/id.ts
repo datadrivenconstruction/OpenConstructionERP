@@ -72062,6 +72062,15 @@ const resource = {
     "bim.4d_type_install": "Pasang",
     "bim.4d_type_maintain": "Pemeliharaan",
     "schedule.task_type": "Jenis tugas 4D",
+    "bim.plan_actual.label": "Rencana vs aktual",
+    "bim.plan_actual.plan": "Rencana",
+    "bim.plan_actual.actual": "Aktual",
+    "bim.plan_actual.variance": "Selisih",
+    "bim.plan_actual.critical": "Jalur kritis",
+    "bim.plan_actual.no_cpm": "Hitung dulu jalur kritis di jadwal",
+    "bim.plan_actual.behind": "Tertinggal dari rencana",
+    "bim.plan_actual.ahead": "Mendahului rencana",
+    "bim.plan_actual.on_plan": "Sesuai rencana",
   }
 } as { translation: Record<string, string> };
 

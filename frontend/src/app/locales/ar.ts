@@ -75621,6 +75621,15 @@ const resource = {
     "bim.4d_type_install": "تركيب",
     "bim.4d_type_maintain": "صيانة",
     "schedule.task_type": "نوع مهمة 4D",
+    "bim.plan_actual.label": "الخطة مقابل الفعلي",
+    "bim.plan_actual.plan": "الخطة",
+    "bim.plan_actual.actual": "الفعلي",
+    "bim.plan_actual.variance": "الانحراف",
+    "bim.plan_actual.critical": "المسار الحرج",
+    "bim.plan_actual.no_cpm": "احسب المسار الحرج في الجدول الزمني أولاً",
+    "bim.plan_actual.behind": "متأخر عن الخطة",
+    "bim.plan_actual.ahead": "متقدم على الخطة",
+    "bim.plan_actual.on_plan": "وفق الخطة",
   }
 } as { translation: Record<string, string> };
 

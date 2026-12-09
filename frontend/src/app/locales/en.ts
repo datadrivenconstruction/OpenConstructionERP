@@ -66649,6 +66649,15 @@ const resource = {
     "bim.4d_type_install": "Install",
     "bim.4d_type_maintain": "Maintain",
     "schedule.task_type": "4D task type",
+    "bim.plan_actual.label": "Plan vs actual",
+    "bim.plan_actual.plan": "Plan",
+    "bim.plan_actual.actual": "Actual",
+    "bim.plan_actual.variance": "Variance",
+    "bim.plan_actual.critical": "Critical path",
+    "bim.plan_actual.no_cpm": "Calculate the critical path in the schedule first",
+    "bim.plan_actual.behind": "Behind plan",
+    "bim.plan_actual.ahead": "Ahead of plan",
+    "bim.plan_actual.on_plan": "On plan",
   }
 } as { translation: Record<string, string> };
 

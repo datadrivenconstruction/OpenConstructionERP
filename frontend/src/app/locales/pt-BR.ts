@@ -65217,6 +65217,15 @@ const resource = {
     "bim.4d_type_install": "Instalar",
     "bim.4d_type_maintain": "Manter",
     "schedule.task_type": "Tipo de tarefa 4D",
+    "bim.plan_actual.label": "Previsto x realizado",
+    "bim.plan_actual.plan": "Previsto",
+    "bim.plan_actual.actual": "Realizado",
+    "bim.plan_actual.variance": "Desvio",
+    "bim.plan_actual.critical": "Caminho crítico",
+    "bim.plan_actual.no_cpm": "Calcule primeiro o caminho crítico no cronograma",
+    "bim.plan_actual.behind": "Atrás do plano",
+    "bim.plan_actual.ahead": "Adiantado em relação ao plano",
+    "bim.plan_actual.on_plan": "Conforme o plano",
   }
 } as { translation: Record<string, string> };
 
