@@ -4776,6 +4776,8 @@ const resource = {
     "schedule.logic_review.then": "Then",
     "schedule.logic_review.room_summary": "{{conflicts}} in the wrong order · {{missing}} without a link",
     "schedule.logic_review.reviewed_by": "Reviewed by {{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_look_color": "Colour",
     "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
     "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
     "schedule.logic_review.room_empty": "No open findings in this room.",
