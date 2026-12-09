@@ -1,0 +1,267 @@
+# DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
+# Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+"""Requirement specification API.
+
+Every route lives under ``/projects/{project_id}/...`` and awaits ``verify_project_access``; a row of
+another project answers 404. Releasing needs ``requirement_spec.manage``, everything else that writes
+needs ``requirement_spec.edit``.
+"""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException
+
+from app.core.i18n import get_locale
+from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
+from app.modules.requirement_spec import rules
+from app.modules.requirement_spec.errors import RequirementSpecError
+from app.modules.requirement_spec.messages import translate
+from app.modules.requirement_spec.schemas import (
+    ArticleCreate,
+    ArticlePatch,
+    ElementQuery,
+    ProfileActive,
+    ProfileCreate,
+    ReleaseCheck,
+    ReleaseCreate,
+    SourceCheck,
+    SourceIngest,
+    TargetCreate,
+    VerificationCreate,
+)
+from app.modules.requirement_spec.service import (
+    RequirementSpecService,
+    finding_dict,
+    profile_dict,
+    release_dict,
+    source_dict,
+    verification_dict,
+)
+
+router = APIRouter(tags=["requirement_spec"])
+
+READ = Depends(RequirePermission("requirement_spec.read"))
+EDIT = Depends(RequirePermission("requirement_spec.edit"))
+MANAGE = Depends(RequirePermission("requirement_spec.manage"))
+
+
+async def _run[T](awaitable: Any) -> T:
+    """Turn a :class:`RequirementSpecError` into the documented HTTP error."""
+    try:
+        return await awaitable
+    except RequirementSpecError as exc:
+        message = translate(f"requirement_spec.errors.{exc.code}", locale=get_locale() or "en")
+        raise HTTPException(status_code=exc.status_code, detail=exc.as_detail(message)) from exc
+
+
+def _uid(user_id: str) -> uuid.UUID:
+    return uuid.UUID(str(user_id))
+
+
+def _target_dict(t: Any) -> dict[str, Any]:
+    return {
+        "id": str(t.id),
+        "article_id": str(t.article_id),
+        "requirement_id": str(t.requirement_id),
+        "selector_kind": t.selector_kind,
+        "selector_ref": t.selector_ref,
+        "link_source": t.link_source,
+        "confidence": float(t.confidence) if t.confidence is not None else None,
+        "confirmed": t.confirmed_by is not None,
+    }
+
+
+async def _svc(project_id: uuid.UUID, user_id: str, session: Any) -> RequirementSpecService:
+    await verify_project_access(project_id, user_id, session)
+    return RequirementSpecService(session)
+
+
+# ── source profiles and sources ────────────────────────────────────────────
+
+
+@router.get("/projects/{project_id}/profiles", dependencies=[READ])
+async def list_profiles(project_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> dict[str, Any]:
+    svc = await _svc(project_id, user_id, session)
+    return {"items": [profile_dict(p) for p in await svc.profiles(project_id)]}
+
+
+@router.post("/projects/{project_id}/profiles", dependencies=[EDIT], status_code=201)
+async def create_profile(
+    project_id: uuid.UUID, body: ProfileCreate, session: SessionDep, user_id: CurrentUserId
+) -> dict[str, Any]:
+    svc = await _svc(project_id, user_id, session)
+    return profile_dict(await _run(svc.create_profile(project_id, _uid(user_id), **body.model_dump())))
+
+
+@router.patch("/projects/{project_id}/profiles/{profile_id}", dependencies=[EDIT])
+async def set_profile_active(
+    project_id: uuid.UUID, profile_id: uuid.UUID, body: ProfileActive, session: SessionDep, user_id: CurrentUserId
+) -> dict[str, Any]:
+    svc = await _svc(project_id, user_id, session)
+    return profile_dict(await _run(svc.set_profile_active(project_id, profile_id, body.is_active, _uid(user_id))))
+
+
+@router.get("/projects/{project_id}/sources", dependencies=[READ])
+async def list_sources(project_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> dict[str, Any]:
+    svc = await _svc(project_id, user_id, session)
+    items = [source_dict(s) for s in await svc.sources(project_id)]
+    return {"items": items, "findings": [finding_dict(f) for f in rules.source_findings(items)]}
+
+
+@router.post("/projects/{project_id}/sources/ingest", dependencies=[EDIT])
+async def ingest_source(
+    project_id: uuid.UUID, body: SourceIngest, session: SessionDep, user_id: CurrentUserId
+) -> dict[str, Any]:
+    svc = await _svc(project_id, user_id, session)
+    return await _run(svc.ingest_source(project_id, _uid(user_id), **body.model_dump()))
+
+
+@router.post("/projects/{project_id}/sources/check", dependencies=[EDIT])
+async def check_source(
+    project_id: uuid.UUID, body: SourceCheck, session: SessionDep, user_id: CurrentUserId
+) -> dict[str, Any]:
+    svc = await _svc(project_id, user_id, session)
+    return source_dict(await _run(svc.check_source(project_id, body.profile_code, body.source_ref, body.source_hash)))
+
+
+@router.post("/projects/{project_id}/sources/{source_id}/review", dependencies=[EDIT])
+async def review_source(
+    project_id: uuid.UUID, source_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId
+) -> dict[str, Any]:
+    svc = await _svc(project_id, user_id, session)
+    return source_dict(await _run(svc.review_source(project_id, source_id, _uid(user_id))))
+
+
+# ── articles and targets ───────────────────────────────────────────────────
+
+
+@router.get("/projects/{project_id}/articles", dependencies=[READ])
+async def list_articles(project_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> dict[str, Any]:
+    svc = await _svc(project_id, user_id, session)
+    items = [
+        {
+            "id": str(a.id),
+            "code": a.code,
+            "title": a.title,
+            "article_kind": a.article_kind,
+            "status": a.status,
+            "released_version": a.released_version,
+        }
+        for a in await svc.articles(project_id)
+    ]
+    return {"items": items, "total": len(items)}
+
+
+@router.post("/projects/{project_id}/articles", dependencies=[EDIT], status_code=201)
+async def create_article(
+    project_id: uuid.UUID, body: ArticleCreate, session: SessionDep, user_id: CurrentUserId
+) -> dict[str, Any]:
+    svc = await _svc(project_id, user_id, session)
+    article = await _run(svc.create_article(project_id, _uid(user_id), **body.model_dump()))
+    return await _run(svc.article_view(project_id, article.id))
+
+
+@router.get("/projects/{project_id}/articles/{article_id}", dependencies=[READ])
+async def get_article(
+    project_id: uuid.UUID, article_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId
+) -> dict[str, Any]:
+    svc = await _svc(project_id, user_id, session)
+    return await _run(svc.article_view(project_id, article_id))
+
+
+@router.patch("/projects/{project_id}/articles/{article_id}", dependencies=[EDIT])
+async def patch_article(
+    project_id: uuid.UUID, article_id: uuid.UUID, body: ArticlePatch, session: SessionDep, user_id: CurrentUserId
+) -> dict[str, Any]:
+    svc = await _svc(project_id, user_id, session)
+    await _run(svc.patch_article(project_id, article_id, body.model_dump(exclude_unset=True), _uid(user_id)))
+    return await _run(svc.article_view(project_id, article_id))
+
+
+@router.post("/projects/{project_id}/articles/{article_id}/targets", dependencies=[EDIT], status_code=201)
+async def link_target(
+    project_id: uuid.UUID, article_id: uuid.UUID, body: TargetCreate, session: SessionDep, user_id: CurrentUserId
+) -> dict[str, Any]:
+    svc = await _svc(project_id, user_id, session)
+    return _target_dict(await _run(svc.link_target(project_id, article_id, _uid(user_id), **body.model_dump())))
+
+
+@router.post("/projects/{project_id}/targets/{target_id}/confirm", dependencies=[EDIT])
+async def confirm_target(
+    project_id: uuid.UUID, target_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId
+) -> dict[str, Any]:
+    svc = await _svc(project_id, user_id, session)
+    return _target_dict(await _run(svc.confirm_target(project_id, target_id, _uid(user_id))))
+
+
+@router.delete("/projects/{project_id}/targets/{target_id}", dependencies=[EDIT], status_code=204)
+async def remove_target(project_id: uuid.UUID, target_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> None:
+    svc = await _svc(project_id, user_id, session)
+    await _run(svc.remove_target(project_id, target_id, _uid(user_id)))
+
+
+@router.get("/projects/{project_id}/articles/{article_id}/findings", dependencies=[READ])
+async def article_findings(
+    project_id: uuid.UUID, article_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId
+) -> dict[str, Any]:
+    svc = await _svc(project_id, user_id, session)
+    view = await _run(svc.article_view(project_id, article_id))
+    return {"findings": view["findings"], "source_findings": view["source_findings"]}
+
+
+@router.post("/projects/{project_id}/resolve", dependencies=[READ])
+async def resolve_element(
+    project_id: uuid.UUID, body: ElementQuery, session: SessionDep, user_id: CurrentUserId
+) -> dict[str, Any]:
+    """The article specifications that apply to one element, by element key or by IFC class and GUID."""
+    svc = await _svc(project_id, user_id, session)
+    return await _run(svc.resolve_element(project_id, body.model_dump(exclude_none=True)))
+
+
+# ── releases and verification ──────────────────────────────────────────────
+
+
+@router.post("/projects/{project_id}/articles/{article_id}/release", dependencies=[MANAGE], status_code=201)
+async def release_article(
+    project_id: uuid.UUID, article_id: uuid.UUID, body: ReleaseCreate, session: SessionDep, user_id: CurrentUserId
+) -> dict[str, Any]:
+    svc = await _svc(project_id, user_id, session)
+    return release_dict(await _run(svc.release_article(project_id, article_id, _uid(user_id), body.note)))
+
+
+@router.get("/projects/{project_id}/releases/{release_id}", dependencies=[READ])
+async def get_release(
+    project_id: uuid.UUID, release_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId
+) -> dict[str, Any]:
+    svc = await _svc(project_id, user_id, session)
+    return await _run(svc.release_view(project_id, release_id))
+
+
+@router.get("/projects/{project_id}/articles/{article_id}/verifications", dependencies=[READ])
+async def list_verifications(
+    project_id: uuid.UUID, article_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId
+) -> dict[str, Any]:
+    svc = await _svc(project_id, user_id, session)
+    return {"items": [verification_dict(v) for v in await _run(svc.verifications(project_id, article_id))]}
+
+
+@router.post("/projects/{project_id}/articles/{article_id}/verifications", dependencies=[EDIT], status_code=201)
+async def record_verification(
+    project_id: uuid.UUID, article_id: uuid.UUID, body: VerificationCreate, session: SessionDep, user_id: CurrentUserId
+) -> dict[str, Any]:
+    svc = await _svc(project_id, user_id, session)
+    return verification_dict(
+        await _run(svc.record_verification(project_id, article_id, _uid(user_id), **body.model_dump()))
+    )
+
+
+@router.post("/projects/{project_id}/articles/{article_id}/check", dependencies=[EDIT])
+async def check_release(
+    project_id: uuid.UUID, article_id: uuid.UUID, body: ReleaseCheck, session: SessionDep, user_id: CurrentUserId
+) -> dict[str, Any]:
+    """Evaluate the current release against measured values and record the results as verifications."""
+    svc = await _svc(project_id, user_id, session)
+    return await _run(svc.check_release(project_id, article_id, _uid(user_id), body.actuals))
