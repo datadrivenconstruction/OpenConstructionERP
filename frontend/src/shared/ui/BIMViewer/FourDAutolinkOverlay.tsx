@@ -33,7 +33,7 @@ export function FourDAutolinkOverlay({ phase, plan, onStart, onConfirm, onCancel
 
   return (
     <div
-      className="pointer-events-none absolute inset-0 z-20 flex items-start justify-center p-4 pt-14"
+      className="pointer-events-none absolute inset-0 z-30 flex items-start justify-center p-4 pt-14"
       data-testid="fourd-autolink"
     >
       <section
