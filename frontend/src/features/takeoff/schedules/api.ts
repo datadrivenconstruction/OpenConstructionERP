@@ -3,7 +3,7 @@
 import { apiGet, apiPost, apiPut } from '@/shared/lib/api';
 import type { ApplyResult, ScheduleAnalysis, ScheduleState } from './types';
 
-const base = (docId: string) => `/v1/takeoff/documents/${encodeURIComponent(docId)}/schedules`;
+const enc = encodeURIComponent;
 
 export interface OverrideBody {
   schedule_id: string;
@@ -21,9 +21,9 @@ export interface ApplyBody {
 }
 
 export const scheduleApi = {
-  get: (docId: string) => apiGet<ScheduleState>(`${base(docId)}/`),
-  analyze: (docId: string) => apiPost<ScheduleAnalysis>(`${base(docId)}/analyze/`),
+  get: (docId: string) => apiGet<ScheduleState>(`/v1/takeoff/documents/${enc(docId)}/schedules/`),
+  analyze: (docId: string) => apiPost<ScheduleAnalysis>(`/v1/takeoff/documents/${enc(docId)}/schedules/analyze/`),
   override: (docId: string, body: OverrideBody) =>
-    apiPut<ScheduleAnalysis, OverrideBody>(`${base(docId)}/overrides/`, body),
-  apply: (docId: string, body: ApplyBody) => apiPost<ApplyResult>(`${base(docId)}/apply/`, body),
+    apiPut<ScheduleAnalysis, OverrideBody>(`/v1/takeoff/documents/${enc(docId)}/schedules/overrides/`, body),
+  apply: (docId: string, body: ApplyBody) => apiPost<ApplyResult>(`/v1/takeoff/documents/${enc(docId)}/schedules/apply/`, body),
 };

@@ -13,6 +13,8 @@ re-matches survive. Large revisions run auto-estimate on the job queue.
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import logging
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -37,6 +39,10 @@ ACTIVE_JOB_STATUSES = frozenset({"pending", "started", "retry", "running"})
 PENDING = "pending"
 # A placeholder older than this is a crashed submit, not a run.
 PENDING_TTL = timedelta(minutes=10)
+# An active job row untouched for this long belongs to a worker that died.
+JOB_STALE_AFTER = timedelta(hours=1)
+# The running handler touches its job row this often so a long run is never stale.
+JOB_HEARTBEAT_EVERY = 60.0
 
 
 def _dec(v: Any) -> Decimal | None:
@@ -78,10 +84,17 @@ async def design_session(db: AsyncSession, project_id: uuid.UUID) -> MatchSessio
 
 
 async def _lock_project(db: AsyncSession, project_id: uuid.UUID) -> None:
-    """Serialize design estimates per project until commit (row lock; a no-op on SQLite)."""
-    from app.modules.projects.models import Project
+    """Serialize design estimates per project until commit (a no-op on SQLite).
 
-    await db.execute(select(Project.id).where(Project.id == project_id).with_for_update())
+    An advisory lock, not a row lock on the project: other writes to the project go on meanwhile.
+    """
+    from sqlalchemy import text
+
+    if (await db.connection()).dialect.name != "postgresql":
+        return
+    await db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": f"design_estimate:{project_id}"}
+    )
 
 
 async def running_job_id(db: AsyncSession, sess: MatchSession) -> str | None:
@@ -102,7 +115,17 @@ async def running_job_id(db: AsyncSession, sess: MatchSession) -> str | None:
         job = await db.get(JobRun, uuid.UUID(str(job_id)))
     except ValueError:
         return None
-    return str(job_id) if job is not None and job.status in ACTIVE_JOB_STATUSES else None
+    active = job is not None and job.status in ACTIVE_JOB_STATUSES and not job_is_stale(job)
+    return str(job_id) if active else None
+
+
+def job_is_stale(job) -> bool:
+    seen = job.updated_at or job.started_at or job.created_at
+    if seen is None:
+        return False
+    if seen.tzinfo is None:
+        seen = seen.replace(tzinfo=UTC)
+    return datetime.now(UTC) - seen > JOB_STALE_AFTER
 
 
 def mark_pending(sess: MatchSession) -> None:
@@ -239,12 +262,31 @@ async def prepare(
     return sess, stats
 
 
+async def _heartbeat(job_id: str) -> None:
+    from sqlalchemy import update
+
+    from app.core.job_run import JobRun
+    from app.database import async_session_factory
+
+    while True:
+        await asyncio.sleep(JOB_HEARTBEAT_EVERY)
+        try:
+            async with async_session_factory() as db:
+                await db.execute(
+                    update(JobRun).where(JobRun.id == uuid.UUID(job_id)).values(updated_at=datetime.now(UTC))
+                )
+                await db.commit()
+        except Exception:
+            logger.warning("design estimate heartbeat failed", exc_info=True)
+
+
 async def run_job(
     session_id: uuid.UUID, user_id: uuid.UUID | None, request: dict[str, Any], job_id: str | None = None
 ) -> dict[str, Any]:
     from app.database import async_session_factory
     from app.modules.match_elements.service import get_service
 
+    beat = asyncio.create_task(_heartbeat(job_id)) if job_id else None
     try:
         async with async_session_factory() as db:
             out = await get_service().auto_estimate(
@@ -252,6 +294,10 @@ async def run_job(
             )  # fmt: skip
             await db.commit()
     finally:
+        if beat is not None:
+            beat.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await beat
         if job_id:
             async with async_session_factory() as db:
                 sess = await db.get(MatchSession, session_id)

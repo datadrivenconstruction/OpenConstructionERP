@@ -174,7 +174,22 @@ async def test_grant_sources_are_linked_to_real_funding_applications(world: Worl
     assert by_status["submitted"]["award"]["amount"] == by_status["submitted"]["amount"]
 
 
-async def test_with_gates_the_decided_gate_approves_the_demo_plan_by_someone_else() -> None:
+@pytest.fixture
+def plan_and_quality_evidence():
+    """The two gate evidence providers this story decides on, whatever ran before in the process."""
+    from app.modules.economics.evidence import register_gate_evidence as register_plan
+    from app.modules.quality_concept.evidence import register_gate_evidence as register_quality
+    from tests.pg.governance_fixtures import only_evidence
+
+    def _both() -> None:
+        register_plan()
+        register_quality()
+
+    with only_evidence(register=_both):
+        yield
+
+
+async def test_with_gates_the_decided_gate_approves_the_demo_plan_by_someone_else(plan_and_quality_evidence) -> None:
     from app.modules.economics.events import handle_frame_document
     from app.modules.project_governance.evaluator import ProposedCondition
     from tests.pg.economics_fixtures import COMMERCIAL_DOC, GATE

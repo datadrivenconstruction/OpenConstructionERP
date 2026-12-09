@@ -12,6 +12,10 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
 
+concurrency:
+  group: authors-guard-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

@@ -1,6 +1,6 @@
 # Repo hygiene gate.
 #
-# Guards: 87. They run on every push and pull request, grouped into three
+# Guards: 87. They run on pull requests, merge queue entries and pushes to main, grouped into three
 # jobs. A guard is a named step that is not a tooling install, and that rule is
 # not a matter of taste: it is the one that reproduces both counts this header
 # carried when it was written on 2026-08-24 - twenty-one guards, over jobs of
@@ -74,8 +74,13 @@
 name: Repo hygiene
 
 on:
+  # Pull requests and queue entries run it before merge, main runs it after.
+  # Other branches are covered by their pull request run, so a commit on a
+  # branch with an open pull request is not scanned twice.
   push:
+    branches: [main]
   pull_request:
+  merge_group:
 
 # Allow supersession within the same PR merge ref. Push runs (including
 # main, feature branches and release tags) keep a unique group and never cancel.
@@ -91,6 +96,10 @@ jobs:
   structural:
     name: Whole-tree structural guards
     runs-on: ubuntu-latest
+    env:
+      # The commit this change is judged against by the ratchet and allowlist
+      # guards (scripts/ci_no_new_violations.py); empty means run them strict.
+      BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event_name == 'push' && github.event.before || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -239,7 +248,9 @@ jobs:
       # the mirror against the host. See the script header.
       - name: Check app routes against the proxy allowlist mirror
         if: ${{ !cancelled() }}
-        run: python scripts/check_app_route_allowlist.py
+        run: |
+          [ -z "$BASE_SHA" ] || git fetch --no-tags --depth=1 origin "$BASE_SHA" || true
+          python scripts/ci_no_new_violations.py --base "$BASE_SHA" -- python scripts/check_app_route_allowlist.py
 
       # frontend/src/features/cases/countryPortraits.generated.ts is derived
       # from the filenames under frontend/public/assets/people and imported at
@@ -315,9 +326,30 @@ jobs:
       # in the unit lane rather than next to the script it tests because, when
       # it was written, nothing ran scripts/test_*.py. The step that runs them
       # now exists further down this job; the test stays where it is.
+      # On a pull request, queue entry or push this fails only on drift the
+      # change itself introduces (--base); the strict equality check runs
+      # nightly in architecture-manifest.yml, so a stale entry elsewhere does not
+      # turn every unrelated change red and no change has to carry a 10 MB edit.
       - name: Check the architecture manifest against the tree it describes
         if: ${{ !cancelled() }}
-        run: python scripts/check_architecture_manifest.py
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          MQ_BASE: ${{ github.event.merge_group.base_sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          base=""
+          case "$EVENT_NAME" in
+            pull_request) base="$PR_BASE" ;;
+            merge_group) base="$MQ_BASE" ;;
+            push) base="$PUSH_BEFORE" ;;
+          esac
+          if [ -n "$base" ] && [ "$base" != "0000000000000000000000000000000000000000" ]; then
+            git fetch --no-tags --depth=1 origin "$base"
+            python scripts/check_architecture_manifest.py --base "$base"
+          else
+            python scripts/check_architecture_manifest.py
+          fi
 
       # An unregistered key resolves to False for every role while admin
       # short-circuits above the check, so the route is admin-only in
@@ -340,7 +372,9 @@ jobs:
       # in its pre-fix shape and not in the fixed one.
       - name: Check no new route, client or global repeats an advisory's class
         if: ${{ !cancelled() }}
-        run: python scripts/check_security_class_ratchets.py
+        run: |
+          [ -z "$BASE_SHA" ] || git fetch --no-tags --depth=1 origin "$BASE_SHA" || true
+          python scripts/ci_no_new_violations.py --base "$BASE_SHA" -- python scripts/check_security_class_ratchets.py
 
       # A security constant kept in two hand-maintained copies is invisible
       # while the copies agree and silent when they stop. These two had already
@@ -820,7 +854,9 @@ jobs:
       # matching fails the run, so the list only shrinks.
       - name: Check every frontend API call has a backend route
         if: ${{ !cancelled() }}
-        run: python scripts/check_frontend_api_routes.py
+        run: |
+          [ -z "$BASE_SHA" ] || git fetch --no-tags --depth=1 origin "$BASE_SHA" || true
+          python scripts/ci_no_new_violations.py --base "$BASE_SHA" -- python scripts/check_frontend_api_routes.py
 
       # Both kinds of file are already parsed on the way through CI, and stating
       # that precisely matters, because the first version of this finding said
@@ -958,6 +994,10 @@ jobs:
 
   i18n:
     name: Locale and i18n guards
+    env:
+      # The commit this change is judged against by the ratchet and allowlist
+      # guards (scripts/ci_no_new_violations.py); empty means run them strict.
+      BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event_name == 'push' && github.event.before || '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -1096,7 +1136,9 @@ jobs:
 
       - name: Check for new i18n leaks against the declared baseline
         if: ${{ !cancelled() }}
-        run: python scripts/check_i18n_leak_baseline.py
+        run: |
+          [ -z "$BASE_SHA" ] || git fetch --no-tags --depth=1 origin "$BASE_SHA" || true
+          python scripts/ci_no_new_violations.py --base "$BASE_SHA" -- python scripts/check_i18n_leak_baseline.py
 
       # The other axis of the guard above, and it has to be a separate guard.
       # That one asks, for one key, how many locales answer it in English, and

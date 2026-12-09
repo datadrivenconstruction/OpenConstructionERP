@@ -24602,6 +24602,7 @@
         "federation_workspace_schemas.py",
         "file_storage.py",
         "glb_cache.py",
+        "ifc_geometry.py",
         "ifc_processor.py",
         "link_quantity.py",
         "manifest.py",
@@ -68851,6 +68852,7 @@
         "locations",
         "ncr",
         "pointcloud",
+        "project_governance",
         "projects",
         "users"
       ]
@@ -106060,6 +106062,7 @@
         "cost_suggest.py",
         "data_paths.py",
         "drafts_api.py",
+        "editor_api.py",
         "element_context.py",
         "estimate.py",
         "estimate_api.py",
@@ -106092,6 +106095,7 @@
         "schedule_api.py",
         "schema_check.py",
         "schemas.py",
+        "scope.py",
         "seed.py",
         "settings.py",
         "start_api.py",
@@ -106926,6 +106930,110 @@
             }
           ],
           "relationships": []
+        },
+        {
+          "class_name": "DesignIntent",
+          "tablename": "oe_design_intent",
+          "docstring": "One shared text of work wanted, edited from the editor and the ERP; ``version`` guards against lost words.",
+          "columns": [
+            {
+              "name": "project_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_projects_project.id"
+            },
+            {
+              "name": "uid",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "text",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "lang",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "version",
+              "annotation": "Mapped[int]",
+              "sql_type": "Integer",
+              "nullable": false
+            },
+            {
+              "name": "author",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "author_user_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "edited_at",
+              "annotation": "Mapped[datetime]",
+              "sql_type": "DateTime",
+              "nullable": false
+            },
+            {
+              "name": "subject",
+              "annotation": "Mapped[dict]",
+              "sql_type": "JSON",
+              "nullable": false
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "DesignSaveProblem",
+          "tablename": "oe_design_save_problem",
+          "docstring": "Why the editor of one person could not save a draft; cleared by the next draft that saves.",
+          "columns": [
+            {
+              "name": "project_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_projects_project.id"
+            },
+            {
+              "name": "user_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false
+            },
+            {
+              "name": "code",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "message",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "reported_at",
+              "annotation": "Mapped[datetime]",
+              "sql_type": "DateTime",
+              "nullable": false
+            }
+          ],
+          "relationships": []
         }
       ],
       "routes": [
@@ -107270,6 +107378,11 @@
             {
               "name": "manifest",
               "type": "dict"
+            },
+            {
+              "name": "imported",
+              "type": "bool",
+              "default": "False"
             }
           ]
         },
@@ -107380,6 +107493,7 @@
         "models.py",
         "numbering.py",
         "permissions.py",
+        "repairs.py",
         "router.py",
         "rules.py",
         "schemas.py",
@@ -185369,6 +185483,28 @@
               "name": "legal_entity_branch_id",
               "type": "UUID | None",
               "default": "None"
+            },
+            {
+              "name": "company_contact_id",
+              "type": "UUID | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "ProjectCompanyContact",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The contact-list company a project names as its company.",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "name",
+              "type": "str"
             }
           ]
         },
@@ -185394,6 +185530,11 @@
             {
               "name": "legal_entity_branch_id",
               "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "company_contact",
+              "type": "ProjectCompanyContact | None",
               "default": "None"
             },
             {
@@ -185607,6 +185748,7 @@
         }
       ],
       "import_dependencies": [
+        "contacts",
         "finance",
         "projects",
         "users"
@@ -244168,6 +244310,12 @@
               "nullable": true
             },
             {
+              "name": "company_contact_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
               "name": "works",
               "annotation": "Mapped[str | None]",
               "sql_type": "String",
@@ -245681,6 +245829,11 @@
             },
             {
               "name": "legal_entity_branch_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "company_contact_id",
               "type": "UUID | None",
               "default": "None"
             },
@@ -287573,6 +287726,18 @@
               "nullable": false
             },
             {
+              "name": "actual_start",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "actual_end",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
               "name": "status",
               "annotation": "Mapped[str]",
               "sql_type": "String",
@@ -289165,6 +289330,16 @@
             {
               "name": "progress_pct",
               "type": "float"
+            },
+            {
+              "name": "actual_start",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "actual_end",
+              "type": "str | None",
+              "default": "None"
             },
             {
               "name": "status",
@@ -336843,6 +337018,93 @@
           ]
         },
         {
+          "class_name": "ScaleChoiceOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "ratio",
+              "type": "int"
+            },
+            {
+              "name": "label",
+              "type": "str"
+            },
+            {
+              "name": "confidence",
+              "type": "float"
+            },
+            {
+              "name": "kinds",
+              "type": "list[str]"
+            },
+            {
+              "name": "evidence",
+              "type": "list[str]"
+            },
+            {
+              "name": "regions",
+              "type": "list[str]"
+            },
+            {
+              "name": "pages",
+              "type": "list[int]"
+            }
+          ]
+        },
+        {
+          "class_name": "ScaleDecisionOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "apply = prefill + one-click confirm, ask = choices, keep = leave as is.",
+          "fields": [
+            {
+              "name": "decision",
+              "type": "str"
+            },
+            {
+              "name": "reason",
+              "type": "str"
+            },
+            {
+              "name": "ratio",
+              "type": "int | None",
+              "default": "None"
+            },
+            {
+              "name": "label",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "confidence",
+              "type": "float",
+              "default": "0.0"
+            },
+            {
+              "name": "agreeing",
+              "type": "list[str]"
+            },
+            {
+              "name": "choices",
+              "type": "list[ScaleChoiceOut]"
+            },
+            {
+              "name": "nts",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "conflicts_with_human",
+              "type": "bool",
+              "default": "False"
+            }
+          ]
+        },
+        {
           "class_name": "ScaleDetectionResponse",
           "bases": [
             "BaseModel"
@@ -336862,6 +337124,11 @@
               "name": "source",
               "type": "str",
               "default": "'text_layer'"
+            },
+            {
+              "name": "decision",
+              "type": "ScaleDecisionOut | None",
+              "default": "None"
             }
           ]
         },
@@ -360968,10 +361235,10 @@
     },
     {
       "name": "legal-entities",
-      "ts_files": 12,
+      "ts_files": 13,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 12
+      "test_files": 3,
+      "total_files": 13
     },
     {
       "name": "lessons-learned",
@@ -361325,10 +361592,10 @@
     },
     {
       "name": "projects",
-      "ts_files": 51,
+      "ts_files": 53,
       "css_files": 0,
-      "test_files": 21,
-      "total_files": 51
+      "test_files": 22,
+      "total_files": 53
     },
     {
       "name": "property-dev",
@@ -361682,10 +361949,10 @@
     },
     {
       "name": "takeoff",
-      "ts_files": 69,
+      "ts_files": 117,
       "css_files": 0,
-      "test_files": 29,
-      "total_files": 71
+      "test_files": 40,
+      "total_files": 119
     },
     {
       "name": "tasks",
@@ -362285,6 +362552,7 @@
       "locations",
       "ncr",
       "pointcloud",
+      "project_governance",
       "projects",
       "users"
     ],
@@ -363051,6 +363319,7 @@
       "property_dev"
     ],
     "legal_entities": [
+      "contacts",
       "finance",
       "projects",
       "users"
@@ -364095,14 +364364,14 @@
   "statistics": {
     "backend_modules": 271,
     "modules_with_manifests": 271,
-    "total_models": 1025,
-    "total_columns": 12065,
+    "total_models": 1027,
+    "total_columns": 12082,
     "total_relationships": 266,
     "total_routes": 5822,
-    "total_schemas": 5487,
-    "total_python_files": 4265,
+    "total_schemas": 5490,
+    "total_python_files": 4269,
     "frontend_features": 261,
-    "frontend_ts_files": 4749,
+    "frontend_ts_files": 4800,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

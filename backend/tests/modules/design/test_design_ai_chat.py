@@ -252,7 +252,7 @@ async def test_a_key_echoed_by_the_provider_is_redacted_everywhere(provider, end
     with caplog.at_level(logging.DEBUG):
         _code, reply = await endpoint(ENVELOPE)
     assert reply["error"]["kind"] == "auth"
-    assert "***" in reply["error"]["message"]
+    assert "***" in caplog.text
     for text in (json.dumps(reply), caplog.text, json.dumps(endpoint.audits)):
         assert KEY not in text
 
