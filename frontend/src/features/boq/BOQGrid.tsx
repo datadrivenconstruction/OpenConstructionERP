@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { sectionModelLinkItem } from './grid/sectionLinkMenu';
 import { designModelLink } from './designProvenance';
+import { lineProvenance } from './lineProvenance';
 import { useState, useMemo, useCallback, useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -60,6 +61,7 @@ import {
   Lock,
   LockOpen,
   FileText,
+  ShieldCheck,
 } from 'lucide-react';
 
 import {
@@ -665,6 +667,8 @@ export interface BOQGridProps {
   onOpenDrawingRef?: (ref: import('./drawingRefsApi').DrawingRef) => void;
   onCompareDrawingRef?: (ref: import('./drawingRefsApi').DrawingRef) => void;
   onOpenDrawingRefs?: (positionId: string) => void;
+  /** Open "where this line comes from" for a line priced from a model. */
+  onOpenProvenance?: (positionId: string) => void;
   /** A position's image was uploaded, replaced or removed; refetch the bill. */
   onPositionImageChanged?: (position: Position) => void;
   /**
@@ -813,6 +817,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
   onOpenDrawingRef,
   onCompareDrawingRef,
   onOpenDrawingRefs,
+  onOpenProvenance,
   onPositionImageChanged,
   boqVariables,
   bimModelId,
@@ -3749,6 +3754,12 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
                   <CtxItem icon={<ExternalLink size={14}/>}
                     label={t('boq.view_in_cost_db', { defaultValue: 'View in Cost Database' })}
                     onClick={() => { navigate(`/costs?highlight=${costItemId}`); closeContextMenu(); }}
+                  />
+                )}
+                {onOpenProvenance && lineProvenance(d as { metadata?: Record<string, unknown> | null }) && (
+                  <CtxItem icon={<ShieldCheck size={14}/>}
+                    label={t('boq.provenance.open', { defaultValue: 'Where this line comes from' })}
+                    onClick={() => { onOpenProvenance(d.id as string); closeContextMenu(); }}
                   />
                 )}
                 {(() => {

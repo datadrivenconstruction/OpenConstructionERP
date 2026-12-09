@@ -148,6 +148,8 @@ export interface ChatAction {
   batch_id: string | null;
   /** `chat` for the in-app assistant, `mcp` for an external AI client. */
   source: string;
+  /** Origin record of an agent proposal (actor, method, evidence, grounding, review); absent for chat. */
+  provenance?: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
 }
@@ -186,6 +188,12 @@ export interface ChatActionBatchError {
   code: string;
   message: string;
   message_key: string | null;
+}
+
+/** Body of POST reject-batch; one optional note is shared by every id. */
+export interface ChatActionBatchRejectRequest {
+  ids: string[];
+  note?: string;
 }
 
 export interface ChatActionBatchResponse {
@@ -360,6 +368,7 @@ export function normalizeChatAction(raw: ChatAction | Record<string, unknown>): 
     revert_hint: str(r.revert_hint),
     batch_id: str(r.batch_id),
     source: str(r.source) ?? 'chat',
+    provenance: isRecord(r.provenance) ? r.provenance : null,
     created_at: str(r.created_at) ?? new Date(0).toISOString(),
     updated_at: str(r.updated_at) ?? str(r.created_at) ?? new Date(0).toISOString(),
   };

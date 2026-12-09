@@ -275,6 +275,9 @@ class TakeoffMeasurement(Base):
     metadata_: Mapped[dict] = mapped_column(  # type: ignore[assignment]
         "metadata", JSON, nullable=False, default=dict, server_default="{}"
     )
+    # Who made this quantity and how: {actor, method, evidence, reviewed} (app.modules.mcp.provenance).
+    # NULL = not recorded (every row from before the column), never a guess.
+    origin: Mapped[dict | None] = mapped_column(JSON, nullable=True, default=None)
     created_by: Mapped[str] = mapped_column(String(255), nullable=False, default="")
 
     __table_args__ = (

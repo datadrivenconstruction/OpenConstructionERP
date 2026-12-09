@@ -42,6 +42,10 @@ class McpTokenCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=255)
     expires_in_days: int | None = Field(default=90, ge=1, le=365)
     can_propose: bool = True
+    agent_role: Literal["reader", "measurer", "estimator", "coordinator"] = "estimator"
+    # None = every project the owner may open.
+    project_ids: list[UUID] | None = Field(default=None, max_length=200)
+    stages: list[Literal["setup", "measure", "revise", "handoff"]] | None = None
 
 
 class McpTokenResponse(BaseModel):
@@ -57,6 +61,9 @@ class McpTokenResponse(BaseModel):
     expires_at: datetime | None
     last_used_at: datetime | None
     created_at: datetime
+    agent_role: str = "coordinator"
+    project_ids: list[UUID] | None = None
+    stages: list[str] | None = None
 
 
 class McpTokenCreatedResponse(McpTokenResponse):
@@ -73,6 +80,7 @@ class McpToolInfo(BaseModel):
     description: str
     permission: str | None = None
     available: bool = True
+    stage: str = "setup"
 
 
 class McpToolCallResponse(BaseModel):

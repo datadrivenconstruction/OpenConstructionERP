@@ -34,6 +34,18 @@ SCOPE_ACCESS = "mcp.access"
 SCOPE_PROPOSE = "mcp.propose"
 TOKEN_PREFIX = "oe_"
 
+# What each agent role may propose, as action-type prefixes ("*" = anything). Every role reads.
+# ``coordinator`` is what a token without a scope row gets, so tokens issued before roles existed
+# keep exactly the reach they had.
+AGENT_ROLES: dict[str, tuple[str, ...]] = {
+    "reader": (),
+    "measurer": ("takeoff",),
+    "estimator": ("takeoff", "boq", "bim", "costs"),
+    "coordinator": ("*",),
+}
+DEFAULT_ROLE_FOR_NEW_TOKEN = "estimator"
+LEGACY_ROLE = "coordinator"
+
 
 class McpAuthError(Exception):
     """The request carries no usable MCP credential (HTTP 401) or may not use MCP (HTTP 403)."""
@@ -55,11 +67,31 @@ class McpPrincipal:
     token_prefix: str
     scopes: tuple[str, ...] = field(default_factory=tuple)
     rate_limit_per_minute: int = 60
+    agent_role: str = LEGACY_ROLE
+    # None = every project the owner may open; otherwise only these.
+    project_scope: frozenset[uuid.UUID] | None = None
+    default_stages: tuple[str, ...] = ()
 
     @property
     def can_propose(self) -> bool:
         """Whether the token was issued with the proposal scope."""
         return key_scopes_allow(self.scopes, SCOPE_PROPOSE, require_declared=True)
+
+    def allows_project(self, project_id: uuid.UUID | str | None) -> bool:
+        """Whether the token's own project list (not just its owner's access) includes ``project_id``."""
+        if self.project_scope is None or project_id is None:
+            return True
+        try:
+            return uuid.UUID(str(project_id)) in self.project_scope
+        except ValueError:
+            return False
+
+    def may_propose(self, action_type: str) -> bool:
+        """Whether the token's role covers this kind of change (``boq.update_position`` -> ``boq``)."""
+        if not self.can_propose:
+            return False
+        allowed = AGENT_ROLES.get(self.agent_role, ())
+        return "*" in allowed or action_type.split(".", 1)[0] in allowed
 
 
 def extract_token(request: Request) -> str | None:
@@ -84,7 +116,7 @@ async def resolve_principal(request: Request, session: AsyncSession) -> McpPrinc
     token whose owner has switched MCP off is 403 with its own code so the
     client can tell the person what to do.
     """
-    from app.modules.mcp.repository import McpSettingsRepository
+    from app.modules.mcp.repository import McpSettingsRepository, McpTokenScopeRepository
     from app.modules.users.models import User
     from app.modules.users.repository import APIKeyRepository
 
@@ -106,6 +138,11 @@ async def resolve_principal(request: Request, session: AsyncSession) -> McpPrinc
     if settings is None or not settings.enabled:
         raise McpAuthError(403, "mcp_disabled", "MCP access is switched off in this person's settings.")
     await keys.update_last_used(api_key.id)
+    scope_row = await McpTokenScopeRepository(session).get(api_key.id)
+    role = scope_row.agent_role if scope_row and scope_row.agent_role in AGENT_ROLES else LEGACY_ROLE
+    project_ids = None
+    if scope_row is not None and scope_row.project_ids is not None:
+        project_ids = frozenset(uuid.UUID(str(p)) for p in scope_row.project_ids)
     return McpPrincipal(
         user_id=user.id,
         role=str(getattr(user, "role", "") or ""),
@@ -113,6 +150,9 @@ async def resolve_principal(request: Request, session: AsyncSession) -> McpPrinc
         token_prefix=api_key.key_prefix,
         scopes=scopes,
         rate_limit_per_minute=int(settings.rate_limit_per_minute),
+        agent_role=role,
+        project_scope=project_ids,
+        default_stages=tuple(scope_row.stages or ()) if scope_row is not None else (),
     )
 
 
