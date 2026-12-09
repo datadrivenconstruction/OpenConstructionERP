@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep
+from app.modules.schedule.element_identity import category_text
 from app.modules.schedule.models import Activity, EacScheduleLink
 from app.modules.schedule.router_4d import _verify_model_in_project, _verify_schedule_access
 from app.modules.schedule.service_4d import EacScheduleLinkService
@@ -49,10 +50,13 @@ _KINDS: list[tuple[str, re.Pattern[str], re.Pattern[str]]] = [
 ]
 _LEVEL_WORD = re.compile(
     r"(?:level|lvl|\bl|storey|story|этаж|ebene|\bog)\s*-?\s*(\d+)"
-    r"|(\d+)\s*-?\s*(?:й|я|го|st|nd|rd|th)?\s*(?:этаж|floor|level|storey|ebene|og\b)",
+    r"|(\d+)\s*-?\s*\.?\s*(?:й|я|го|st|nd|rd|th)?\s*(?:этаж|floor|level|storey|ebene|og\b)",
     re.I,
 )
 _DIGITS = re.compile(r"-?\d+")
+# Level words that carry no digit: design storeys are named "EG", "1.OG", "UG" (ground floor 0, basement -1).
+_GROUND = re.compile(r"\b(?:eg|erdgeschoss|ground(?:\s+floor)?|rdc|партер)\b", re.I)
+_BASEMENT = re.compile(r"\b(?:ug|kg|keller|untergeschoss|basement|подвал\w*)\b", re.I)
 
 
 class AutolinkRequest(BaseModel):
@@ -93,6 +97,7 @@ class _El:
     id: str
     element_type: str
     storey: str | None
+    ifc_class: str = ""
 
 
 @dataclass
@@ -106,7 +111,11 @@ class _Match:
 
 def _storey_number(storey: str) -> str | None:
     nums = _DIGITS.findall(storey)
-    return str(int(nums[-1])) if nums else None
+    if nums:
+        return str(int(nums[-1]))
+    if _BASEMENT.search(storey):
+        return "-1"
+    return "0" if _GROUND.search(storey) else None
 
 
 def _levels_in_name(name: str, storeys: list[str]) -> list[str] | None:
@@ -114,6 +123,10 @@ def _levels_in_name(name: str, storeys: list[str]) -> list[str] | None:
     low = name.casefold()
     hit = [s for s in storeys if len(s) > 1 and s.casefold() in low]
     nums = {str(int(a or b)) for a, b in _LEVEL_WORD.findall(name)}
+    if _BASEMENT.search(name):
+        nums.add("-1")
+    if _GROUND.search(name):
+        nums.add("0")
     if nums:
         hit += [s for s in storeys if s not in hit and _storey_number(s) in nums]
     if hit:
@@ -126,9 +139,10 @@ class _Index:
 
     def __init__(self, elements: list[_El]) -> None:
         self.storeys = sorted({e.storey for e in elements if e.storey})
-        self.groups: dict[tuple[str, str | None], list[str]] = {}
+        # (element_type, ifc_class, storey): the rules read the category text, the EAC predicate the type.
+        self.groups: dict[tuple[str, str, str | None], list[str]] = {}
         for e in elements:
-            self.groups.setdefault((e.element_type, e.storey), []).append(e.id)
+            self.groups.setdefault((e.element_type, e.ifc_class, e.storey), []).append(e.id)
 
 
 def match_activity(name: str, already_linked: bool, elements: list[_El] | _Index) -> _Match:
@@ -142,8 +156,9 @@ def match_activity(name: str, already_linked: bool, elements: list[_El] | _Index
     level_set = None if levels is None else set(levels)
     ids: list[str] = []
     types: set[str] = set()
-    for (etype, storey), group in index.groups.items():
-        if any(p.search(etype) for _, p in kinds) and (level_set is None or storey in level_set):
+    for (etype, ifc, storey), group in index.groups.items():
+        text = category_text(etype, ifc)
+        if any(p.search(text) for _, p in kinds) and (level_set is None or storey in level_set):
             ids.extend(group)
             types.add(etype)
     kind_names = [k for k, _ in kinds]
@@ -170,10 +185,15 @@ async def _load_elements(session: SessionDep, model_id: uuid.UUID) -> list[_El]:
 
     rows = (
         await session.execute(
-            select(BIMElement.id, BIMElement.element_type, BIMElement.storey).where(BIMElement.model_id == model_id)
+            select(
+                BIMElement.id,
+                BIMElement.element_type,
+                BIMElement.storey,
+                BIMElement.properties["ifc_class"].as_string().label("ifc_class"),
+            ).where(BIMElement.model_id == model_id)
         )
     ).all()
-    return [_El(str(r.id), r.element_type or "", r.storey) for r in rows]
+    return [_El(str(r.id), r.element_type or "", r.storey, r.ifc_class or "") for r in rows]
 
 
 async def _run(

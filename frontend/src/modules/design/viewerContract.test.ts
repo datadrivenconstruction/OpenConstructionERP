@@ -128,3 +128,16 @@ describe('other models are untouched by the design patches', () => {
     }
   });
 });
+
+describe('4D addresses design elements by their row id', () => {
+  it('a row with a UUID id and the contract key as mesh_ref binds the node, so paint by row id reaches it', () => {
+    const mgr = new ElementManager(fakeScene());
+    mgr.setGlbUpAxis('y');
+    const uuids = KEYS.map((_, i) => `00000000-0000-4000-8000-00000000000${i}`);
+    mgr.loadElements(rows().map((r, i) => ({ ...r, id: uuids[i]! })), { skipPlaceholders: true });
+    (mgr as unknown as Internals).processLoadedScene(glbScene(), undefined, true);
+    for (const id of uuids) {
+      expect(mgr.getMesh(id), id).toBeTruthy();
+    }
+  });
+});
