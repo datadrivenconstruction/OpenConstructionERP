@@ -64,7 +64,7 @@ permissions:
 # reports on signing and packaging, where a verdict that never arrives is
 # exactly the failure we have already been bitten by and did not see.
 concurrency:
-  group: desktop-check-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   # Not an unconditional true, for the reason written above. Branches still
   # cancel, because there the original argument holds: a run several commits
   # behind the tip of a branch is worth less than the minutes it costs.

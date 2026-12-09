@@ -1,25 +1,17 @@
 name: CodeQL
 
 on:
-  # Pull requests are analysed before merge; main is covered by the weekly
-  # schedule and release tags, not by every push.
-  pull_request:
-    branches: [main]
-    paths-ignore:
-      - "marketing-site/**"
-      - ".github/ISSUE_TEMPLATE/**"
-      - ".github/FUNDING.yml"
-      - ".github/PULL_REQUEST_TEMPLATE.md"
-      - ".github/CODEOWNERS"
-  schedule:
-    - cron: "17 5 * * 1"
+  # Not a pull request check: main is analysed on every push and nightly.
   push:
+    branches: [main]
     tags: ["v*"]
+  schedule:
+    - cron: '17 2 * * *'
   workflow_dispatch:
 
 concurrency:
-  group: codeql-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read

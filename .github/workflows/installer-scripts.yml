@@ -53,7 +53,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: installer-scripts-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   # Not unconditional. Cancelling on main is how a lane goes quiet without ever
   # going red: a cancelled run carries no conclusion, so nothing fails and the
   # silence cannot be told apart from health. Branches still cancel, where a run
