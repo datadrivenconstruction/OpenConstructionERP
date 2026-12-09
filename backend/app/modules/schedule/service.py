@@ -2525,10 +2525,7 @@ class ScheduleService:
 
         end_before = finish([(o.end_date, o.activity_type) for o in stored])
         end_after = finish(
-            [
-                (plan[str(o.id)]["end_date"] if str(o.id) in plan else o.end_date, o.activity_type)
-                for o in stored
-            ]
+            [(plan[str(o.id)]["end_date"] if str(o.id) in plan else o.end_date, o.activity_type) for o in stored]
         )
         own = plan.get(str(activity.id))
         edited_start = edit.get("start_date", activity.start_date)
