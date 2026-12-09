@@ -58304,6 +58304,7 @@ const resource = {
     "design.model.preview.label": "Προεπισκόπηση — απλοποιημένη· η αναθεώρηση δημιουργείται από τη γεννήτρια",
     "design.model.preview.counts": "Στοιχεία στην προεπισκόπηση",
     "design.model.preview.building": "Ενημέρωση προεπισκόπησης…",
+    "design.model.preview.draft": "Προσχέδιο προεπισκόπησης",
     "design.model.preview.none": "Δεν υπάρχει προεπισκόπηση για αυτές τις τιμές",
     "design.model.preview.took": "Δημιουργήθηκε στο πρόγραμμα περιήγησης σε {{ms}} ms",
     "design.model.preview.unconfirmed": "Η προεπισκόπηση χρειάζεται επιβεβαιωμένες τιμές από τις προδιαγραφές σχεδιασμού: {{fields}}",

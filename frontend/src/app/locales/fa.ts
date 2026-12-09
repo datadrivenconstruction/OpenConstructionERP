@@ -58304,6 +58304,7 @@ const resource = {
     "design.model.preview.label": "پیش‌نمایش — ساده‌شده؛ بازبینی توسط مولد ساخته می‌شود",
     "design.model.preview.counts": "عناصر در پیش‌نمایش",
     "design.model.preview.building": "در حال به‌روزرسانی پیش‌نمایش…",
+    "design.model.preview.draft": "پیش‌نمایش پیش‌نویس",
     "design.model.preview.none": "پیش‌نمایشی برای این مقادیر وجود ندارد",
     "design.model.preview.took": "در مرورگر در {{ms}} میلی‌ثانیه ساخته شد",
     "design.model.preview.unconfirmed": "پیش‌نمایش به مقادیر تأییدشدهٔ شرح کار نیاز دارد: {{fields}}",

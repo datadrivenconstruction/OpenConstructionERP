@@ -71,9 +71,10 @@ export function generateModel(projectId: string, briefVersion: number, values: R
 export interface PreviewAnswer { brief_version: number; brief: unknown; problems?: { message: string; unconfirmed?: string[] } }
 
 /** `brief` is null while the brief is not confirmed; `problems` says why. */
-export function previewBrief(projectId: string, briefVersion: number, values: Record<string, ModelValue>): Promise<PreviewAnswer> {
+export function previewBrief(projectId: string, briefVersion: number, values: Record<string, ModelValue>,
+  signal?: AbortSignal): Promise<PreviewAnswer> {
   return apiPost<PreviewAnswer, { brief_version: number; values: Record<string, ModelValue> }>(
-    `/v1/design/projects/${projectId}/model/preview`, { brief_version: briefVersion, values },
+    `/v1/design/projects/${projectId}/model/preview`, { brief_version: briefVersion, values }, { signal },
   );
 }
 

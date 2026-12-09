@@ -61334,6 +61334,7 @@ const resource = {
     "design.model.preview.label": "Предпросмотр — упрощённый; ревизию строит генератор",
     "design.model.preview.counts": "Элементы в предпросмотре",
     "design.model.preview.building": "Предпросмотр обновляется…",
+    "design.model.preview.draft": "Черновой предпросмотр",
     "design.model.preview.none": "Для этих значений предпросмотра нет",
     "design.model.preview.took": "Построено в браузере за {{ms}} мс",
     "design.model.preview.unconfirmed": "Для предпросмотра нужны подтверждённые значения брифа: {{fields}}",

@@ -58296,6 +58296,7 @@ const resource = {
     "design.model.preview.label": "Eelvaade — lihtsustatud; revisjoni koostab generaator",
     "design.model.preview.counts": "Elemendid eelvaates",
     "design.model.preview.building": "Eelvaate uuendamine…",
+    "design.model.preview.draft": "Eelvaate mustand",
     "design.model.preview.none": "Nende väärtuste jaoks eelvaadet ei ole",
     "design.model.preview.took": "Brauseris koostatud {{ms}} ms jooksul",
     "design.model.preview.unconfirmed": "Eelvaade vajab kinnitatud lähteülesande väärtusi: {{fields}}",

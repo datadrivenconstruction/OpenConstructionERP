@@ -58103,6 +58103,7 @@ const resource = {
     "design.model.preview.label": "Xem trước — đơn giản hóa; bản sửa đổi được tạo bởi trình tạo",
     "design.model.preview.counts": "Các phần tử trong bản xem trước",
     "design.model.preview.building": "Đang cập nhật bản xem trước…",
+    "design.model.preview.draft": "Xem trước bản nháp",
     "design.model.preview.none": "Không có bản xem trước cho các giá trị này",
     "design.model.preview.took": "Được tạo trong trình duyệt trong {{ms}} ms",
     "design.model.preview.unconfirmed": "Bản xem trước cần các giá trị đã xác nhận của bản yêu cầu thiết kế: {{fields}}",

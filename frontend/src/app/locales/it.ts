@@ -59556,6 +59556,7 @@ const resource = {
     "design.model.preview.label": "Anteprima — semplificata; la revisione viene creata dal generatore",
     "design.model.preview.counts": "Elementi nell'anteprima",
     "design.model.preview.building": "Aggiornamento dell'anteprima…",
+    "design.model.preview.draft": "Anteprima bozza",
     "design.model.preview.none": "Nessuna anteprima per questi valori",
     "design.model.preview.took": "Costruito nel browser in {{ms}} ms",
     "design.model.preview.unconfirmed": "L’anteprima richiede valori confermati del brief: {{fields}}",

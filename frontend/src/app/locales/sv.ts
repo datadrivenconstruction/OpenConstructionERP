@@ -58959,6 +58959,7 @@ const resource = {
     "design.model.preview.label": "Förhandsvisning — förenklad; revisionen byggs av generatorn",
     "design.model.preview.counts": "Element i förhandsvisningen",
     "design.model.preview.building": "Uppdaterar förhandsvisningen…",
+    "design.model.preview.draft": "Utkast till förhandsvisning",
     "design.model.preview.none": "Ingen förhandsvisning för dessa värden",
     "design.model.preview.took": "Byggd i webbläsaren på {{ms}} ms",
     "design.model.preview.unconfirmed": "Förhandsvisningen kräver bekräftade värden från designbriefen: {{fields}}",

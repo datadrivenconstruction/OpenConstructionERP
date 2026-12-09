@@ -58711,6 +58711,7 @@ const resource = {
     "design.model.preview.label": "미리보기 — 간략화됨; 개정본은 생성기가 만듭니다",
     "design.model.preview.counts": "미리보기의 요소",
     "design.model.preview.building": "미리보기 업데이트 중…",
+    "design.model.preview.draft": "초안 미리보기",
     "design.model.preview.none": "이 값에 대한 미리보기가 없습니다",
     "design.model.preview.took": "브라우저에서 {{ms}} ms 만에 생성됨",
     "design.model.preview.unconfirmed": "미리보기에 확인된 설계 개요 값이 필요합니다: {{fields}}",

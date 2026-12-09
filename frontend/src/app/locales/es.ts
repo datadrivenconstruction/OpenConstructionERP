@@ -61262,6 +61262,7 @@ const resource = {
     "design.model.preview.label": "Vista previa — simplificada; la revisión la genera el generador",
     "design.model.preview.counts": "Elementos en la vista previa",
     "design.model.preview.building": "Actualizando la vista previa…",
+    "design.model.preview.draft": "Vista previa borrador",
     "design.model.preview.none": "No hay vista previa para estos valores",
     "design.model.preview.took": "Generado en el navegador en {{ms}} ms",
     "design.model.preview.unconfirmed": "La vista previa necesita valores confirmados del resumen de diseño: {{fields}}",

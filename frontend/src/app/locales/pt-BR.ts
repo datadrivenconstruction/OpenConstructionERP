@@ -55041,6 +55041,7 @@ const resource = {
     "design.model.preview.label": "Prévia — simplificada; a revisão é gerada pelo gerador",
     "design.model.preview.counts": "Elementos na prévia",
     "design.model.preview.building": "Atualizando a prévia…",
+    "design.model.preview.draft": "Prévia de rascunho",
     "design.model.preview.none": "Não há prévia para estes valores",
     "design.model.preview.took": "Gerado no navegador em {{ms}} ms",
     "design.model.preview.label_editor": "Pré-visualização simplificada. A geração no servidor está desligada: uma revisão vem do editor no navegador ou de um modelo importado",

@@ -60909,6 +60909,7 @@ const resource = {
     "design.model.preview.label": "Előnézet — egyszerűsített; a változatot a generátor állítja elő",
     "design.model.preview.counts": "Elemek az előnézetben",
     "design.model.preview.building": "Előnézet frissítése…",
+    "design.model.preview.draft": "Vázlatos előnézet",
     "design.model.preview.none": "Nincs előnézet ezekhez az értékekhez",
     "design.model.preview.took": "A böngészőben épült {{ms}} ms alatt",
     "design.model.preview.unconfirmed": "Az előnézethez a tervezési kiírás megerősített értékei szükségesek: {{fields}}",

@@ -61248,6 +61248,7 @@ const resource = {
     "design.model.preview.label": "Pré-visualização — simplificada; a revisão é gerada pelo gerador",
     "design.model.preview.counts": "Elementos na pré-visualização",
     "design.model.preview.building": "A atualizar a pré-visualização…",
+    "design.model.preview.draft": "Pré-visualização provisória",
     "design.model.preview.none": "Sem pré-visualização para estes valores",
     "design.model.preview.took": "Gerado no navegador em {{ms}} ms",
     "design.model.preview.unconfirmed": "A pré-visualização precisa de valores confirmados do briefing: {{fields}}",

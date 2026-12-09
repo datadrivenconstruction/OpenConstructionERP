@@ -60770,6 +60770,7 @@ const resource = {
     "design.model.preview.label": "Vorschau — vereinfacht; die Revision wird vom Generator erzeugt",
     "design.model.preview.counts": "Elemente in der Vorschau",
     "design.model.preview.building": "Vorschau wird aktualisiert…",
+    "design.model.preview.draft": "Entwurfsvorschau",
     "design.model.preview.none": "Keine Vorschau für diese Werte",
     "design.model.preview.took": "Im Browser in {{ms}} ms erstellt",
     "design.model.preview.unconfirmed": "Für die Vorschau braucht es bestätigte Werte der Planungsaufgabe: {{fields}}",

@@ -59225,6 +59225,7 @@ const resource = {
     "design.model.preview.label": "Önizleme — basitleştirilmiş; revizyon üretici tarafından oluşturulur",
     "design.model.preview.counts": "Önizlemedeki öğeler",
     "design.model.preview.building": "Önizleme güncelleniyor…",
+    "design.model.preview.draft": "Taslak önizleme",
     "design.model.preview.none": "Bu değerler için önizleme yok",
     "design.model.preview.took": "Tarayıcıda {{ms}} ms içinde oluşturuldu",
     "design.model.preview.unconfirmed": "Önizleme için onaylanmış tasarım brifi değerleri gerekir: {{fields}}",

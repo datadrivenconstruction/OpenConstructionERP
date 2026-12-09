@@ -60445,6 +60445,7 @@ const resource = {
     "design.model.preview.label": "預覽 — 簡化版；修訂由生成器生成",
     "design.model.preview.counts": "預覽中的構件",
     "design.model.preview.building": "正在更新預覽…",
+    "design.model.preview.draft": "草稿預覽",
     "design.model.preview.none": "這些值沒有預覽",
     "design.model.preview.took": "在瀏覽器中構建，耗時 {{ms}} 毫秒",
     "design.model.preview.unconfirmed": "預覽需要已確認的設計任務書數值：{{fields}}",

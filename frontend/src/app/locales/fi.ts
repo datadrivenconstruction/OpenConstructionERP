@@ -58348,6 +58348,7 @@ const resource = {
     "design.model.preview.label": "Esikatselu — yksinkertaistettu; revision luo generaattori",
     "design.model.preview.counts": "Esikatselun elementit",
     "design.model.preview.building": "Päivitetään esikatselua…",
+    "design.model.preview.draft": "Luonnosesikatselu",
     "design.model.preview.none": "Ei esikatselua näille arvoille",
     "design.model.preview.took": "Rakennettu selaimessa {{ms}} ms",
     "design.model.preview.unconfirmed": "Esikatselu tarvitsee vahvistetut suunnittelun lähtötiedot: {{fields}}",

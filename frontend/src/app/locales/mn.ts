@@ -58320,6 +58320,7 @@ const resource = {
     "design.model.preview.label": "Урьдчилан харах — энгийн; хувилбарыг генератор үүсгэдэг",
     "design.model.preview.counts": "Урьдчилан харах дахь элементүүд",
     "design.model.preview.building": "Урьдчилан харахыг шинэчилж байна…",
+    "design.model.preview.draft": "Ноорог урьдчилан харах",
     "design.model.preview.none": "Эдгээр утгад урьдчилан харах байхгүй",
     "design.model.preview.took": "Браузерт {{ms}} мс-т бүтээгдсэн",
     "design.model.preview.unconfirmed": "Урьдчилан харахад баталгаажсан даалгаврын утга хэрэгтэй: {{fields}}",

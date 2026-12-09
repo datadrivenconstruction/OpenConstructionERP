@@ -58629,6 +58629,7 @@ const resource = {
     "design.model.preview.label": "תצוגה מקדימה — פשוטה; הרוויזיה נבנית על ידי המחולל",
     "design.model.preview.counts": "רכיבים בתצוגה המקדימה",
     "design.model.preview.building": "מעדכן את התצוגה המקדימה…",
+    "design.model.preview.draft": "תצוגה מקדימה טיוטה",
     "design.model.preview.none": "אין תצוגה מקדימה לערכים אלה",
     "design.model.preview.took": "נבנה בדפדפן תוך {{ms}} ms",
     "design.model.preview.unconfirmed": "התצוגה המקדימה דורשת ערכים מאושרים מתיאור העבודה: {{fields}}",
