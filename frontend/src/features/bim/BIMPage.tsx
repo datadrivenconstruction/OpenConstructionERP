@@ -185,6 +185,9 @@ import {
 import { fmtFixed } from '@/shared/lib/formatters';
 import { LogicReviewPanel, LOGIC_REVIEW_DOCK_CLASS, type LogicFocus } from '@/features/schedule/logicReview/LogicReviewPanel';
 import { NO_FOCUS_TIME, nextFocusTime, type FocusTime } from '@/features/schedule/logicReview/focusTime';
+import { PlanActualControl, PlanActualLegend } from '@/features/schedule/planActual/PlanActualControl';
+import { usePlanActual } from '@/features/schedule/planActual/usePlanActual';
+import type { PlanActualMode } from '@/features/schedule/planActual/colors';
 
 /* ── Helpers ─────────────────────────────────────────────────────────── */
 
@@ -2093,6 +2096,17 @@ export function BIMPage() {
   const clashHighlightIdsRef = useRef(clashHighlightIds);
   clashHighlightIdsRef.current = clashHighlightIds;
   const [logicReviewOpen, setLogicReviewOpen] = useState(false);
+  const [planActualMode, setPlanActualMode] = useState<PlanActualMode>('off');
+  const [planActualCritical, setPlanActualCritical] = useState(false);
+  const [fourDNowMs, setFourDNowMs] = useState<number | null>(null);
+  const planActual = usePlanActual({
+    projectId,
+    modelId: activeModelId ?? undefined,
+    active: colorByMode === '4d_schedule',
+    mode: planActualMode,
+    critical: planActualCritical,
+    timeMs: fourDNowMs,
+  });
   const [logicFocusTime, setLogicFocusTime] = useState<FocusTime>(NO_FOCUS_TIME);
   // What the user had isolated or highlighted before the logic review took over the view.
   const beforeLogicFocus = useRef<{ isolated: string[] | null; clash: string[] | null } | null>(null);
@@ -3819,6 +3833,15 @@ export function BIMPage() {
             </optgroup>
           </select>
           {colorByMode === '4d_schedule' && projectId && (
+            <PlanActualControl
+              mode={planActualMode}
+              onModeChange={setPlanActualMode}
+              critical={planActualCritical}
+              onCriticalChange={setPlanActualCritical}
+              hasCpm={planActual.hasCpm}
+            />
+          )}
+          {colorByMode === '4d_schedule' && projectId && (
             <button
               type="button"
               onClick={() => setLogicReviewOpen((o) => !o)}
@@ -4258,6 +4281,8 @@ export function BIMPage() {
             isolatedIds={isolatedIds}
             fourDTimeMs={logicFocusTime.timeMs}
             fourDTimeSeq={logicFocusTime.seq}
+            planActualColors={colorByMode === '4d_schedule' ? planActual.colors : null}
+            onFourDTimeChange={setFourDNowMs}
             onIsolationChange={(ids) => {
               setIsolatedIds(ids);
               // Clearing isolation (e.g. viewer "Show all") also drops the
@@ -4300,6 +4325,15 @@ export function BIMPage() {
                 onClose={() => setLogicReviewOpen(false)}
               />
             </div>
+          )}
+
+          {colorByMode === '4d_schedule' && planActual.colors && (
+            <PlanActualLegend
+              className="pointer-events-none absolute start-3 bottom-32 z-10"
+              mode={planActualMode}
+              critical={planActualCritical}
+              activities={planActual.activities}
+            />
           )}
 
           {projectId && (
