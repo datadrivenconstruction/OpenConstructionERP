@@ -38,6 +38,8 @@ export interface ContactSearchInputProps {
   showBrowse?: boolean;
   /** Filter contacts by type(s) when browsing, e.g. ['supplier', 'subcontractor'] */
   browseContactTypes?: string[];
+  /** Search only contacts that are a company, not a person. */
+  companiesOnly?: boolean;
 }
 
 function getDisplayName(c: ContactResult): string {
@@ -57,6 +59,7 @@ export function ContactSearchInput({
   className,
   showBrowse = true,
   browseContactTypes,
+  companiesOnly = false,
 }: ContactSearchInputProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState(displayValue || '');
@@ -115,7 +118,9 @@ export function ContactSearchInput({
     setIsLoading(true);
     try {
       const data = await apiGet<ContactSearchResponse>(
-        `/v1/contacts/search/?q=${encodeURIComponent(q)}&limit=10`,
+        companiesOnly
+          ? `/v1/contacts/search/?q=${encodeURIComponent(q)}&limit=10&companies_only=true`
+          : `/v1/contacts/search/?q=${encodeURIComponent(q)}&limit=10`,
       );
       setResults(data.items || []);
       setIsOpen(true);
@@ -124,7 +129,7 @@ export function ContactSearchInput({
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [companiesOnly]);
 
   const handleInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {

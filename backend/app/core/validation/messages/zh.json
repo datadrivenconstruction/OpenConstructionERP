@@ -3156,5 +3156,11 @@
       "fail": "容器 {name} 的发起方代码为 {originator}，但它归属于组织 {org_code}。",
       "suggestion": "将发起方字段设为所属组织的代码，或将容器移至正确的组织。"
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "AI 助手不可用：此 ERP 服务器未配置 AI 密钥。请让 ERP 管理员添加一个，或在 设置 > AI 中添加您自己的密钥。",
+    "rate_limited": "您在短时间内发送了过多的 AI 请求。请等待约一分钟后重试。",
+    "provider_limit": "AI 服务暂时已达到使用上限。请几分钟后重试；如果问题持续，请告知 ERP 管理员。",
+    "key_refused": "AI 服务商拒绝了您在设置中保存的 API 密钥。请打开 设置 > AI 并检查该密钥。"
   }
 }

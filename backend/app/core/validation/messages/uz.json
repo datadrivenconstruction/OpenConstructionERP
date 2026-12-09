@@ -3156,5 +3156,11 @@
       "fail": "{name} konteynerining muallif kodi {originator}, lekin u {org_code} tashkilotiga tegishli.",
       "suggestion": "Originator maydonini egalik qiluvchi tashkilot kodiga oʻrnating yoki konteynerni toʻgʻri tashkilotga oʻtkazing."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "SI yordamchisi mavjud emas: ushbu ERP serverida SI kaliti sozlanmagan. ERP administratoridan kalit qo'shishni so'rang yoki o'z kalitingizni Sozlamalar > SI bo'limida kiriting.",
+    "rate_limited": "Siz qisqa vaqt ichida SIga juda ko'p so'rov yubordingiz. Taxminan bir daqiqa kutib, qayta urinib ko'ring.",
+    "provider_limit": "SI xizmati hozircha foydalanish chegarasiga yetdi. Bir necha daqiqadan so'ng qayta urinib ko'ring; agar bu takrorlansa, ERP administratoriga xabar bering.",
+    "key_refused": "SI provayderi sozlamalaringizda saqlangan API kalitini rad etdi. Sozlamalar > SI bo'limini oching va kalitni tekshiring."
   }
 }

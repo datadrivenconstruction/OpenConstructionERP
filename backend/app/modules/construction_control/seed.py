@@ -860,15 +860,18 @@ def _outcome_plan(total: int) -> list[str]:
     return [_OUTCOME_ORDER[i % len(_OUTCOME_ORDER)] for i in range(total)]
 
 
-async def _actors(session: AsyncSession, owner_id: uuid.UUID) -> tuple[str, str]:
+async def _actors(session: AsyncSession, project_id: uuid.UUID, owner_id: uuid.UUID) -> tuple[str, str]:
     """Return ``(inspector_id, approver_id)`` as strings.
 
     Work is inspected by one account and released or accepted by another where
-    the estate has two, because a gate released by the person who did the work
-    is not a gate. Falls back to the project owner for either side.
+    the project has two, because a gate released by the person who did the work
+    is not a gate. Only accounts that can open this project are eligible; an
+    account that merely exists in the installation is never made an author.
+    Falls back to the project owner for either side.
     """
     inspector = approver = str(owner_id)
     try:
+        from app.modules.project_governance import public
         from app.modules.users.models import User
 
         rows = (await session.execute(select(User.id, User.role).order_by(User.email))).all()
@@ -877,7 +880,9 @@ async def _actors(session: AsyncSession, owner_id: uuid.UUID) -> tuple[str, str]
         return inspector, approver
     by_role: dict[str, str] = {}
     for uid, role in rows:
-        by_role.setdefault(str(role or ""), str(uid))
+        if str(role or "") in by_role or not await public.user_can_access_project(session, project_id, uid):
+            continue
+        by_role[str(role or "")] = str(uid)
     inspector = by_role.get("editor") or inspector
     approver = by_role.get("manager") or by_role.get("admin") or approver
     return inspector, approver
@@ -1604,7 +1609,7 @@ async def _seed_project(
         return empty
 
     rng = _rng_for(project_id)
-    inspector, approver = await _actors(session, owner_id)
+    inspector, approver = await _actors(session, project_id, owner_id)
     suppliers = await _supplier_names(session, rng)
     elements = await _project_elements(session, project_id)
     now = datetime.now(UTC)

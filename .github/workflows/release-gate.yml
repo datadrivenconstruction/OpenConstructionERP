@@ -27,6 +27,8 @@ on:
   push:
     branches:
       - 'wip/release-gate-*'
+    tags:
+      - 'v*'
   workflow_dispatch:
     inputs:
       previous_version:
@@ -263,3 +265,36 @@ jobs:
           name: upgrade-postgres-logs
           path: ${{ runner.temp }}/gate-out
           retention-days: 14
+
+  # The full CI, including the Windows and macOS legs that pull requests skip
+  # (frontend lint, type check, build and tests, and the embedded-PostgreSQL
+  # backend shards), and the PostgreSQL workflow. A release is not clear until
+  # both are green; release-gate-ok below fails otherwise.
+  full-ci:
+    name: Full CI (all operating systems)
+    uses: ./.github/workflows/ci.yml
+    with:
+      full_os: true
+
+  full-ci-postgres:
+    name: Full CI (PostgreSQL)
+    uses: ./.github/workflows/ci-postgres.yml
+
+  release-gate-ok:
+    name: Release gate required checks
+    needs: [build, fresh-install, upgrade-embedded, upgrade-postgres, full-ci, full-ci-postgres]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every release lane
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          bad = [f"{k}: {v['result']}" for k, v in json.loads(os.environ['NEEDS']).items() if v['result'] != 'success']
+          if bad:
+              print('Release gate failed: ' + ', '.join(bad))
+              sys.exit(1)
+          print('Release gate passed')
+          PY

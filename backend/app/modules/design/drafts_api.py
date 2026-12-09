@@ -25,7 +25,7 @@ from . import rules
 from .auth import PrincipalDep, require_project
 from .estimate import _rule_rows, draft_impact, dstr, q4, summary
 from .intake import Limits, PackageRejected, verify_package
-from .models import DesignAiChoice, DesignDraft, DesignEditRights
+from .models import DesignAiChoice, DesignDraft, DesignEditRights, DesignSaveProblem
 from .revisions import element_properties, element_quantities
 from .settings import get_design_settings
 
@@ -59,7 +59,9 @@ def estimate_stamp(rule_rows: list, current: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(src, sort_keys=True, default=str).encode()).hexdigest()[:32]
 
 
-def draft_estimate(elements: list[rules.Element], rule_rows: list, current: dict[str, Any]) -> dict[str, Any]:
+def draft_estimate(
+    elements: list[rules.Element], rule_rows: list, current: dict[str, Any], keys_limit: int | None = 5000
+) -> dict[str, Any]:
     """Model-rule quantities of the draft beside the estimate's current ones, priced at the current unit rates.
 
     Nothing is guessed: a rule the draft cannot evaluate here (a formula quantity) or a position without a rate is
@@ -96,7 +98,7 @@ def draft_estimate(elements: list[rules.Element], rule_rows: list, current: dict
                 "rule": r.code,
                 "unit": body.get("unit"),
                 "elements": len(sel),
-                "element_keys": [e.key for e in sel][:5000],
+                "element_keys": [e.key for e in sel][:keys_limit],
                 "quantity": dstr(q4(qty)) if qty is not None else None,
                 "current_quantity": pos["quantity"] if pos else None,
                 "unit_rate": dstr(rate) if pos else None,
@@ -307,6 +309,11 @@ def register(router, can_accept, can_publish, acquire, holds_lock, ingest) -> No
         d.revision_id = pkg.manifest.revision_id
         d.parent_revision_id = pkg.manifest.parent_revision_id
         d.element_count, d.estimate = pkg.element_count, est
+        await session.execute(
+            delete(DesignSaveProblem).where(
+                DesignSaveProblem.project_id == project_id, DesignSaveProblem.user_id == principal.user_id
+            )
+        )
         await session.commit()
         await session.refresh(d)
         return DraftView.of(d)

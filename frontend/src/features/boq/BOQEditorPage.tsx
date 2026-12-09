@@ -1,5 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+import { useProjectUnitSystem } from '../projects/ProjectUnitSystemCard';
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -291,6 +292,8 @@ export function BOQEditorPage() {
     queryFn: () => projectsApi.get(boq!.project_id),
     enabled: !!boq?.project_id,
   });
+
+  useProjectUnitSystem(project);
 
   // A bill opened by its URL names its project in the breadcrumb, while the
   // header picker read "Select project" because nothing had set the context.
