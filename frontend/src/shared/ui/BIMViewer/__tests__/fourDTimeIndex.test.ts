@@ -142,4 +142,19 @@ describe('FourDTimeIndex', () => {
     index.seek(T0 + 400 * DAY);
     expect(FOURD_STATUS_BY_CODE[index.stateOf('hub')]).toBe('completed');
   });
+
+  it('handles empty index, repeated seeks and seeking before the first event after advancing', () => {
+    const empty = new FourDTimeIndex(new Map(), new Map());
+    expect(empty.seek(T0).length).toBe(0);
+    const acts = new Map<string, FourDActivity>([
+      ['a', { id: 'a', name: '', start_date: iso(T0 + 5 * DAY), end_date: iso(T0 + 8 * DAY) }],
+    ]);
+    const index = new FourDTimeIndex(new Map([['e', ['a']]]), acts);
+    expect(index.seek(T0 + 6 * DAY).length).toBe(1);
+    expect(index.seek(T0 + 6 * DAY).length).toBe(0);
+    expect(index.seek(T0 + 20 * DAY).length).toBe(1);
+    expect(index.seek(T0 - 10 * DAY).length).toBe(1);
+    expect(FOURD_STATUS_BY_CODE[index.stateOf('e')]).toBe('not_started');
+    expect(index.seek(T0 - 20 * DAY).length).toBe(0);
+  });
 });

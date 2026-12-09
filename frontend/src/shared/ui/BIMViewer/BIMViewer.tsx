@@ -94,7 +94,13 @@ import {
 } from './color5d';
 import { TimelineScrubber } from './TimelineScrubber';
 import { use4dTimeline } from './use4dTimeline';
-import { resolveElementStatus, type FourDStatus } from './4dStatus';
+import {
+  FOURD_IN_PROGRESS_HEX,
+  FOURD_NOT_STARTED_HEX,
+  FOURD_NOT_STARTED_OPACITY,
+  resolveElementStatus,
+  type FourDStatus,
+} from './4dStatus';
 import { FourDTimeIndex } from './fourDTimeIndex';
 import { INSTALL_STATUS_HEX, resolveInstallStatus } from './installStatus';
 import { YouAreHereMarker } from './YouAreHereMarker';
@@ -2175,9 +2181,9 @@ function BIMViewerInner({
         }
         const rows = full ? null : index.seek(fourD.currentMs);
         mgr.apply4dStates(index.ids, index.states, rows, {
-          notStarted: new THREE.Color('#9ca3af'),
-          inProgress: new THREE.Color('#f59e0b'),
-          notStartedOpacity: 0.2,
+          notStarted: new THREE.Color(FOURD_NOT_STARTED_HEX),
+          inProgress: new THREE.Color(FOURD_IN_PROGRESS_HEX),
+          notStartedOpacity: FOURD_NOT_STARTED_OPACITY,
         });
         fourDPaintRef.current = { index, epoch: mgr.colorEpoch, mgr };
       });

@@ -50,6 +50,7 @@ export class FourDTimeIndex {
   private readonly stamp: Uint32Array;
   private epoch = 0;
   private readonly changedBuf: Uint32Array;
+  private readonly beforeBuf: Uint8Array;
 
   constructor(
     activityLinks: ReadonlyMap<string, readonly string[]>,
@@ -158,6 +159,7 @@ export class FourDTimeIndex {
     this.rowOf = new Map(ids.map((id, i) => [id, i]));
     this.stamp = new Uint32Array(ids.length);
     this.changedBuf = new Uint32Array(ids.length);
+    this.beforeBuf = new Uint8Array(ids.length);
   }
 
   /** Number of events applied at time `t` (binary search, monotone predicate). */
@@ -185,12 +187,12 @@ export class FourDTimeIndex {
     const target = this.appliedCount(t);
     this.epoch = (this.epoch + 1) >>> 0 || 1;
     if (this.epoch === 1) this.stamp.fill(0);
-    const before = new Map<number, number>();
+    const before = this.beforeBuf;
     let count = 0;
     const touch = (row: number) => {
       if (this.stamp[row] !== this.epoch) {
         this.stamp[row] = this.epoch;
-        before.set(row, this.states[row]!);
+        before[row] = this.states[row]!;
         this.changedBuf[count++] = row;
       }
     };
@@ -212,7 +214,7 @@ export class FourDTimeIndex {
     let out = 0;
     for (let i = 0; i < count; i++) {
       const row = this.changedBuf[i]!;
-      if (before.get(row) !== this.states[row]) this.changedBuf[out++] = row;
+      if (before[row] !== this.states[row]) this.changedBuf[out++] = row;
     }
     return this.changedBuf.subarray(0, out);
   }
