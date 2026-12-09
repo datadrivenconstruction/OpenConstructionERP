@@ -45,6 +45,9 @@ MAX_EXAMPLES = 3
 # pairing and counted in ``ModelPairs.skipped``; MAX_TOTAL_CELLS bounds the whole model, largest boxes dropped first.
 MAX_BOX_CELLS = 4096
 MAX_TOTAL_CELLS = 8_000_000
+# Candidate joins are streamed in chunks of at most this many rows (a single key with more matches than that is
+# still one chunk), so peak memory is bounded by it and not by the model size.
+JOIN_CHUNK_ROWS = 2_000_000
 _COORD_LIMIT = float((1 << 20) - 2) * CELL  # cell keys pack 21 bits per axis
 
 # Role of an element, from its type/category text (IFC class names and
@@ -207,20 +210,16 @@ def _room_resolver(elements: list[Element]):
     return room_of
 
 
-def _reachable(succs: dict[str, set[str]], src: str, dst: str, cache: dict[str, set[str]]) -> bool:
-    """Whether ``dst`` is reachable from ``src`` through relationships (memoised BFS sets)."""
-    seen = cache.get(src)
-    if seen is None:
-        seen = set()
-        q = deque([src])
-        while q:
-            n = q.popleft()
-            for m in succs.get(n, ()):
-                if m not in seen:
-                    seen.add(m)
-                    q.append(m)
-        cache[src] = seen
-    return dst in seen
+def _reach_bits(succs: dict[int, list[int]], src: int, n: int) -> bytes:
+    """Activities reachable from ``src`` as a packed bitset (n/8 bytes, so memory stays O(T^2/8) in total)."""
+    seen = bytearray(n)
+    q = deque([src])
+    while q:
+        for m in succs.get(q.popleft(), ()):
+            if not seen[m]:
+                seen[m] = 1
+                q.append(m)
+    return np.packbits(np.frombuffer(seen, dtype=np.uint8)).tobytes()
 
 
 _ROLE_CODE = {r: i + 1 for i, (r, _) in enumerate(_ROLE_PATTERNS)}  # 0 = unknown
@@ -268,6 +267,26 @@ def _join(left_key: np.ndarray, right_key: np.ndarray) -> tuple[np.ndarray, np.n
     li = np.repeat(np.arange(len(left_key)), cnt)
     pos = np.arange(cnt.sum()) - np.repeat(np.cumsum(cnt) - cnt, cnt) + np.repeat(a, cnt)
     return li, order[pos]
+
+
+def _join_iter(left_key: np.ndarray, right_key: np.ndarray, max_rows: int | None = None):
+    """Like :func:`_join`, yielding index pairs in chunks of at most ``max_rows`` rows (default JOIN_CHUNK_ROWS)."""
+    cap = max(1, max_rows or JOIN_CHUNK_ROWS)
+    order = np.argsort(right_key, kind="stable")
+    rk = right_key[order]
+    a = np.searchsorted(rk, left_key, "left")
+    cnt = np.searchsorted(rk, left_key, "right") - a
+    csum = np.cumsum(cnt)
+    n, start = len(left_key), 0
+    while start < n:
+        base = int(csum[start - 1]) if start else 0
+        end = min(n, max(start + 1, int(np.searchsorted(csum, base + cap, "right"))))
+        c = cnt[start:end]
+        li = np.repeat(np.arange(start, end), c)
+        pos = np.arange(len(li)) - np.repeat(np.cumsum(c) - c, c) + np.repeat(a[start:end], c)
+        if len(li):
+            yield li, order[pos]
+        start = end
 
 
 def _relations(hb: np.ndarray, hr: np.ndarray, ob: np.ndarray, orole: np.ndarray) -> np.ndarray:
@@ -380,7 +399,11 @@ _DECLARED_UNITS = {
 
 
 def metres_per_unit(elements: list[Element], declared: str | None = None) -> float:
-    """Model length unit in metres: the declared unit, else inferred from typical wall/column height."""
+    """Model length unit in metres: the declared unit, else mm/cm inferred from typical wall/column height.
+
+    Feet are never inferred: a median height of 6.5-60 is as likely a tall metre model (halls) as a feet model,
+    so an undeclared model is read as metres.
+    """
     if declared and declared.strip().lower() in _DECLARED_UNITS:
         return _DECLARED_UNITS[declared.strip().lower()]
     heights = sorted(
@@ -395,8 +418,6 @@ def metres_per_unit(elements: list[Element], declared: str | None = None) -> flo
         return 0.001
     if h > 60:
         return 0.01
-    if h > 6.5:
-        return 0.3048
     return 1.0
 
 
@@ -423,18 +444,23 @@ def derive_pairs(elements: list[Element], scale: float = 1.0) -> ModelPairs:
         return ModelPairs(ids, empty, empty, np.zeros(0, dtype=np.int8), room_code, [], skipped)
     h_rows, h_key, h_lo = _explode_cells(boxes[host_idx])
     o_rows, o_key, o_lo = _explode_cells(boxes[other_idx])
-    li, ri = _join(o_key, h_key)
-    other = other_idx[o_rows[li]]
-    host = host_idx[h_rows[ri]]
-    ok = _COMPAT[roles[host], roles[other]]
-    li, ri, other, host = li[ok], ri[ok], other[ok], host[ok]
-    # A pair shares several cells; keep it only in the first shared one (no global dedupe sort).
-    key = o_key[li]
     mask21 = (1 << 21) - 1
-    cell = np.stack(((key >> 42) - (1 << 20), ((key >> 21) & mask21) - (1 << 20), (key & mask21) - (1 << 20)), 1)
-    first = np.maximum(o_lo[o_rows[li]], h_lo[h_rows[ri]])
-    keep = (other != host) & (cell == first).all(axis=1)
-    other, host = other[keep], host[keep]
+    others: list[np.ndarray] = []
+    hosts: list[np.ndarray] = []
+    for li, ri in _join_iter(o_key, h_key):
+        other = other_idx[o_rows[li]]
+        host = host_idx[h_rows[ri]]
+        ok = _COMPAT[roles[host], roles[other]]
+        li, ri, other, host = li[ok], ri[ok], other[ok], host[ok]
+        # A pair shares several cells; keep it only in the first shared one (no global dedupe sort).
+        key = o_key[li]
+        cell = np.stack(((key >> 42) - (1 << 20), ((key >> 21) & mask21) - (1 << 20), (key & mask21) - (1 << 20)), 1)
+        first = np.maximum(o_lo[o_rows[li]], h_lo[h_rows[ri]])
+        keep = (other != host) & (cell == first).all(axis=1)
+        others.append(other[keep])
+        hosts.append(host[keep])
+    other = np.concatenate(others) if others else empty
+    host = np.concatenate(hosts) if hosts else empty
     rule = _relations(boxes[host], roles[host], boxes[other], roles[other])
     hit = rule > 0
     other, host, rule = other[hit], host[hit], rule[hit]
@@ -502,6 +528,15 @@ def schedule_edges(
     return [e for e in raw if e[0] not in summary and e[1] not in summary]
 
 
+@dataclass
+class LogicResult:
+    """Findings capped for transport, with totals over the full set."""
+
+    findings: list[Finding]
+    total: int
+    room_counts: dict[str, tuple[int, int]]  # room -> (conflicts, missing) over all findings
+
+
 def check_pairs(
     pairs: ModelPairs,
     element_activities: dict[str, list[str]],
@@ -509,8 +544,25 @@ def check_pairs(
     relationships: list[Edge],
 ) -> list[Finding]:
     """Findings for one schedule over a model's cached pairs; cost is linear in pairs, no geometry."""
+    return check_pairs_capped(pairs, element_activities, activities, relationships).findings
+
+
+def check_pairs_capped(
+    pairs: ModelPairs,
+    element_activities: dict[str, list[str]],
+    activities: dict[str, ActivityWindow],
+    relationships: list[Edge],
+    limit: int | None = None,
+) -> LogicResult:
+    """Like :func:`check_pairs`; with ``limit`` only that many Finding objects are built.
+
+    The kept findings are the top-ranked ones, except that every room first gets its best finding, so no room that
+    is counted in ``room_counts`` is empty in the payload (when there are more rooms than ``limit``, rooms rank by
+    their best finding).
+    """
+    empty = LogicResult([], 0, {})
     if pairs.size == 0:
-        return []
+        return empty
     act_ids = list(activities)
     act_index = {a: i for i, a in enumerate(act_ids)}
     ea_elem: list[int] = []
@@ -524,58 +576,94 @@ def check_pairs(
                     ea_elem.append(i)
                     ea_act.append(j)
     if not ea_elem:
-        return []
+        return empty
     ea_elem_arr = np.array(ea_elem, dtype=np.int64)
     ea_act_arr = np.array(ea_act, dtype=np.int64)
     host, other, rule = pairs.host, pairs.other, pairs.rule
-    pair_ix = np.arange(pairs.size)
-    p, he = _join(host, ea_elem_arr)
-    host_act = ea_act_arr[he]
-    q, oe = _join(other[p], ea_elem_arr)
-    pa, sa = host_act[q], ea_act_arr[oe]
-    pair3 = pair_ix[p][q]
-    same = pa != sa
-    pa, sa, pair3 = pa[same], sa[same], pair3[same]
-    if len(pa) == 0:
-        return []
-    other3 = other[pair3]
     n_act, n_room = len(act_ids), max(1, len(pairs.room_names))
-    group = (pa * n_act + sa) * n_room + pairs.room_code[other3]
-    order = np.lexsort((pair3, group))
-    group_sorted = group[order]
-    starts = np.flatnonzero(np.r_[True, group_sorted[1:] != group_sorted[:-1]])
-    counts = np.diff(np.r_[starts, len(group_sorted)])
+    # Streamed: pairs x host-activities x dependent-activities never exists as one array. Chunks arrive in
+    # ascending pair order, so the first MAX_EXAMPLES pairs seen per group are its smallest.
+    groups: dict[int, list] = {}  # group -> [count, first pair indices]
+    for p, he in _join_iter(host, ea_elem_arr):
+        host_act = ea_act_arr[he]
+        for q, oe in _join_iter(other[p], ea_elem_arr):
+            pa, sa, pair3 = host_act[q], ea_act_arr[oe], p[q]
+            same = pa != sa
+            pa, sa, pair3 = pa[same], sa[same], pair3[same]
+            if len(pa) == 0:
+                continue
+            group = (pa * n_act + sa) * n_room + pairs.room_code[other[pair3]]
+            order = np.lexsort((pair3, group))
+            gs = group[order]
+            starts = np.flatnonzero(np.r_[True, gs[1:] != gs[:-1]])
+            counts = np.diff(np.r_[starts, len(gs)])
+            for g, st, cnt in zip(gs[starts].tolist(), starts.tolist(), counts.tolist(), strict=True):
+                entry = groups.get(g)
+                if entry is None:
+                    entry = groups[g] = [0, []]
+                entry[0] += cnt
+                if len(entry[1]) < MAX_EXAMPLES:
+                    entry[1].extend(pair3[order[st : st + min(cnt, MAX_EXAMPLES - len(entry[1]))]].tolist())
+    if not groups:
+        return empty
 
-    succs: dict[str, set[str]] = defaultdict(set)
+    succs: dict[int, list[int]] = defaultdict(list)
     for rel in relationships:
         # Only finish-to-start with a non-negative lag guarantees the predecessor finishes before the successor starts.
         if len(rel) > 2 and (str(rel[2]).upper() != "FS" or int(rel[3]) < 0):  # type: ignore[misc]
             continue
-        succs[rel[0]].add(rel[1])
-    reach_cache: dict[str, set[str]] = {}
+        u, v = act_index.get(rel[0]), act_index.get(rel[1])
+        if u is not None and v is not None:
+            succs[u].append(v)
+    reach: dict[int, bytes] = {}
     ids = pairs.ids
-    out: list[Finding] = []
-    for st, cnt in zip(starts.tolist(), counts.tolist(), strict=True):
-        first = int(order[st])
-        pa_id, sa_id = act_ids[int(pa[first])], act_ids[int(sa[first])]
-        pw, sw = activities[pa_id], activities[sa_id]
-        days = (pw.end - sw.start).days + 1 if pw.end and sw.start and sw.start <= pw.end else 0
+    cands: list[tuple] = []  # (rank key, group data) - Finding objects are built only for the kept ones
+    room_counts: dict[str, list[int]] = {}
+    for g, (cnt, exs) in groups.items():
+        rest, room_c = divmod(g, n_room)
+        pi, si = divmod(rest, n_act)
+        pw, sw = activities[act_ids[pi]], activities[act_ids[si]]
+        if pw.end is None or sw.start is None:
+            continue  # an undated activity has no date order to protect
+        days = (pw.end - sw.start).days + 1 if sw.start <= pw.end else 0
         if days > 0:
             kind = "sequence_conflict"
-        elif not _reachable(succs, pa_id, sa_id, reach_cache):
-            kind = "missing_logic"
         else:
-            continue
-        k0 = int(pair3[first])
-        rule_name = _RULE_NAMES[int(rule[k0])]
-        ex = [(ids[int(host[k])], ids[int(other[k])]) for k in pair3[order[st : st + min(cnt, MAX_EXAMPLES)]].tolist()]
+            bits = reach.get(pi)
+            if bits is None:
+                bits = reach[pi] = _reach_bits(succs, pi, n_act)
+            if (bits[si >> 3] >> (7 - (si & 7))) & 1:
+                continue
+            kind = "missing_logic"
+        room = pairs.room_names[room_c] if pairs.room_names else ""
+        rc = room_counts.setdefault(room, [0, 0])
+        rc[0 if kind == "sequence_conflict" else 1] += 1
+        key = f"{act_ids[pi]}>{act_ids[si]}@{room}"
+        cands.append(((kind != "sequence_conflict", -days, -cnt, key), kind, pi, si, room, days, cnt, exs))
+    cands.sort(key=lambda c: c[0])
+    chosen = cands
+    if limit is not None and len(cands) > limit:
+        best: dict[str, int] = {}
+        for i, c in enumerate(cands):
+            best.setdefault(c[4], i)
+        picked = set(sorted(best.values())[:limit])
+        for i in range(len(cands)):
+            if len(picked) >= limit:
+                break
+            picked.add(i)
+        chosen = [cands[i] for i in sorted(picked)]
+
+    out: list[Finding] = []
+    for _rank, kind, pi, si, room, days, cnt, exs in chosen:
+        pw, sw = activities[act_ids[pi]], activities[act_ids[si]]
+        rule_name = _RULE_NAMES[int(rule[exs[0]])]
         out.append(
             Finding(
                 kind=kind,
                 rule=rule_name,
-                room=pairs.room_names[int(pairs.room_code[other[k0]])],
-                predecessor_activity_id=pa_id,
-                successor_activity_id=sa_id,
+                room=room,
+                predecessor_activity_id=act_ids[pi],
+                successor_activity_id=act_ids[si],
                 predecessor_activity_name=pw.name,
                 successor_activity_name=sw.name,
                 predecessor_finish=pw.end.isoformat() if pw.end else None,
@@ -583,8 +671,7 @@ def check_pairs(
                 days_early=days,
                 confidence=RULE_CONFIDENCE[rule_name],
                 element_pairs=cnt,
-                examples=ex,
+                examples=[(ids[int(host[k])], ids[int(other[k])]) for k in exs],
             )
         )
-    out.sort(key=lambda f: (f.kind != "sequence_conflict", -f.days_early, -f.element_pairs, f.key))
-    return out
+    return LogicResult(out, len(cands), {r: (c[0], c[1]) for r, c in room_counts.items()})

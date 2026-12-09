@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import defaultdict, deque
 
 from app.modules.schedule.spatial_logic import (
     HOST_ROLES,
@@ -12,11 +12,24 @@ from app.modules.schedule.spatial_logic import (
     Element,
     Finding,
     _cells,
-    _reachable,
     _room_resolver,
     element_role,
     relation,
 )
+
+
+def _reachable(succs, src, dst, cache):
+    seen = cache.get(src)
+    if seen is None:
+        seen = set()
+        q = deque([src])
+        while q:
+            for m in succs.get(q.popleft(), ()):
+                if m not in seen:
+                    seen.add(m)
+                    q.append(m)
+        cache[src] = seen
+    return dst in seen
 
 
 def check_logic_reference(
@@ -85,6 +98,8 @@ def _record(
     if f is None:
         p, s = activities.get(pa), activities.get(sa)
         if p is None or s is None:
+            return
+        if not (p.end and s.start):
             return
         logic = _reachable(succs, pa, sa, reach_cache)
         overlap = (p.end - s.start).days + 1 if p.end and s.start and s.start <= p.end else 0

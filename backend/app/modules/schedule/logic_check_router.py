@@ -28,7 +28,7 @@ from app.modules.schedule.spatial_logic import (
     Element,
     Finding,
     ModelPairs,
-    check_pairs,
+    check_pairs_capped,
     derive_pairs,
     metres_per_unit,
     schedule_edges,
@@ -171,12 +171,8 @@ def _out(f: Finding) -> FindingOut:
     )
 
 
-def rooms_of(findings: list[Finding]) -> list[RoomSummary]:
-    by_room: dict[str, list[int]] = {}
-    for f in findings:
-        c = by_room.setdefault(f.room, [0, 0])
-        c[0 if f.kind == "sequence_conflict" else 1] += 1
-    out = [RoomSummary(room=r, conflicts=c[0], missing=c[1]) for r, c in by_room.items()]
+def _rooms(counts: dict[str, tuple[int, int]]) -> list[RoomSummary]:
+    out = [RoomSummary(room=r, conflicts=c[0], missing=c[1]) for r, c in counts.items()]
     out.sort(key=lambda r: (-r.conflicts, -r.missing, r.room))
     return out
 
@@ -264,14 +260,16 @@ async def get_logic_check(
         [(str(r[0]), r[5], r[6]) for r in act_rows],
     )
 
-    findings = await asyncio.to_thread(check_pairs, pairs, element_activities, activities, relationships)
+    result = await asyncio.to_thread(
+        check_pairs_capped, pairs, element_activities, activities, relationships, MAX_FINDINGS
+    )
     linked = sum(1 for e in pairs.ids if e in element_activities)
     return LogicCheckResponse(
         schedule_id=schedule_id,
         model_version_id=model_version_id,
-        findings=[_out(f) for f in findings[:MAX_FINDINGS]],
-        total_findings=len(findings),
-        rooms=rooms_of(findings),
+        findings=[_out(f) for f in result.findings],
+        total_findings=result.total,
+        rooms=_rooms(result.room_counts),
         elements=int(count),
         linked_elements=linked,
         elapsed_ms=int((time.perf_counter() - started) * 1000),
