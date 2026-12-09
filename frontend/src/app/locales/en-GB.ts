@@ -4785,6 +4785,8 @@ const resource = {
     "bim.plan_actual.behind": "Behind plan",
     "bim.plan_actual.ahead": "Ahead of plan",
     "bim.plan_actual.on_plan": "On plan",
+    // 4D task types
+    "bim.4d_look_color": "Colour",
     "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
     "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
     "schedule.logic_review.room_empty": "No open findings in this room.",

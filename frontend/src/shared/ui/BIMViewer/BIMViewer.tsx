@@ -93,6 +93,9 @@ import {
   NO_LINK_OPACITY,
 } from './color5d';
 import { TimelineScrubber } from './TimelineScrubber';
+import { FourDLooksPanel } from './FourDLooksPanel';
+import { useFourDAppearance } from './fourDAppearanceStore';
+import { lookTable } from './fourDTaskTypes';
 import { use4dTimeline } from './use4dTimeline';
 import { resolveElementStatus, type FourDStatus } from './4dStatus';
 import { FourDTimeIndex, needsFull4dPaint } from './fourDTimeIndex';
@@ -1243,6 +1246,8 @@ function BIMViewerInner({
         : null,
     [fourD.isAvailable, fourD.elementToActivities, fourD.activitiesById],
   );
+  const fourDAppearance = useFourDAppearance();
+  const fourDLooks = useMemo(() => lookTable(fourDAppearance), [fourDAppearance]);
   const setFourDTime = fourD.setCurrentMs;
   useEffect(() => {
     if (fourDTimeMs != null) setFourDTime(fourDTimeMs);
@@ -1250,11 +1255,18 @@ function BIMViewerInner({
   useEffect(() => {
     if (fourD.isAvailable) onFourDTimeChange?.(fourD.currentMs);
   }, [fourD.isAvailable, fourD.currentMs, onFourDTimeChange]);
-  const fourDPaintRef = useRef<{ index: FourDTimeIndex | null; epoch: number; mgr: unknown; geometry: number }>({
+  const fourDPaintRef = useRef<{
+    index: FourDTimeIndex | null;
+    epoch: number;
+    mgr: unknown;
+    geometry: number;
+    looks: unknown;
+  }>({
     index: null,
     epoch: -1,
     mgr: null,
     geometry: -1,
+    looks: null,
   });
 
   /** 5D cost rate stats — min / max unit_rate across all linked BOQ
@@ -2188,7 +2200,7 @@ function BIMViewerInner({
       }
       if (planActualColors) {
         // The status index no longer matches what is painted: force a full pass when it is back.
-        fourDPaintRef.current = { index: null, epoch: -1, mgr };
+        fourDPaintRef.current = { index: null, epoch: -1, mgr, geometry: -1, looks: null };
         import('three').then((THREE) => {
           mgr.colorByDirect(
             (el) => (planActualColors[el.id] ? new THREE.Color(planActualColors[el.id]) : null),
@@ -2202,15 +2214,16 @@ function BIMViewerInner({
       // the manager's colour overrides were reset.
       const index = fourDIndex;
       if (!index) return;
-      import('three').then((THREE) => {
+      {
         const painted = fourDPaintRef.current;
-        // Geometry arriving later (meshMap was empty on the first pass) and a
-        // highlight() that dropped the tint both force a full repaint.
+        // Geometry arriving later (meshMap was empty on the first pass), a
+        // highlight() that dropped the tint and a changed look table all force a full repaint.
         const full = needsFull4dPaint(painted, {
           index,
           epoch: mgr.colorEpoch,
           mgr,
           geometry: fourDGeometry,
+          looks: fourDLooks,
         });
         if (full) {
           mgr.resetColors();
@@ -2218,19 +2231,15 @@ function BIMViewerInner({
           index.seek(fourD.currentMs);
         }
         const rows = full ? null : index.seek(fourD.currentMs);
-        mgr.apply4dStates(index.ids, index.states, rows, {
-          notStarted: new THREE.Color('#9ca3af'),
-          inProgress: new THREE.Color('#f59e0b'),
-          notStartedOpacity: 0.2,
-        });
-        fourDPaintRef.current = { index, epoch: mgr.colorEpoch, mgr, geometry: fourDGeometry };
+        mgr.apply4dLooks(index.ids, index.states, index.types, rows, fourDLooks);
+        fourDPaintRef.current = { index, epoch: mgr.colorEpoch, mgr, geometry: fourDGeometry, looks: fourDLooks };
         // highlight() ran before this effect and cleared the tint; put it back on top.
         if (fourDClash && fourDClash.length > 0) {
           mgr.paintHighlight(fourDClash, 0xff3b30);
         } else if (fourDHighlight && fourDHighlight.length > 0) {
           mgr.paintHighlight(fourDHighlight);
         }
-      });
+      }
     } else if (colorByMode === '5d_cost') {
       // Build a rate map: for each element, pick the highest unit_rate
       // across its linked BOQ positions. "Highest" because the user is
@@ -2341,6 +2350,7 @@ function BIMViewerInner({
     fourD.activitiesById,
     fourD.elementToActivities,
     fourDIndex,
+    fourDLooks,
     // 4D repaint must follow late geometry and highlight() resets.
     fourDGeometry,
     fourDHighlight,
@@ -4383,7 +4393,7 @@ function BIMViewerInner({
         locateState === 'error') && (
         <div
           className={clsx(
-            'absolute top-14 start-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-1.5 rounded-lg backdrop-blur text-2xs font-medium shadow-lg select-none',
+            'absolute top-14 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-1.5 rounded-lg backdrop-blur text-2xs font-medium shadow-lg select-none',
             locateState === 'locating'
               ? 'bg-slate-900/85 text-white'
               : 'bg-amber-100/95 text-amber-900 border border-amber-300',
@@ -4427,7 +4437,7 @@ function BIMViewerInner({
           user exits walk mode. */}
       {walkActive && (
         <div
-          className="absolute top-3 start-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/85 backdrop-blur text-white text-2xs font-medium shadow-lg select-none"
+          className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/85 backdrop-blur text-white text-2xs font-medium shadow-lg select-none"
           data-testid="bim-walk-hint"
           role="status"
           aria-live="polite"
@@ -4528,7 +4538,7 @@ function BIMViewerInner({
           tab to drop stale measurements. */}
       {measureActive && (
         <div
-          className="absolute top-14 start-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 px-3 py-2 rounded-md bg-surface-primary border border-oe-blue/40 shadow-sm text-2xs text-content-secondary"
+          className="absolute top-14 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 px-3 py-2 rounded-md bg-surface-primary border border-oe-blue/40 shadow-sm text-2xs text-content-secondary"
           data-testid="bim-measure-hint"
         >
           <div className="flex items-center gap-2">
@@ -4623,7 +4633,7 @@ function BIMViewerInner({
           are selected.  Gives quick access to BOQ/Hide/Isolate/Clear without
           right-clicking. */}
       {selectionCount > 0 && (
-        <div className="absolute bottom-3 start-1/2 -translate-x-1/2 z-30 flex items-center gap-2 rounded-lg bg-surface-primary border border-oe-blue/40 shadow-md px-3 py-1.5">
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 rounded-lg bg-surface-primary border border-oe-blue/40 shadow-md px-3 py-1.5">
           <span className="text-xs font-semibold text-content-primary whitespace-nowrap">
             {t('bim.selection_count', {
               count: selectionCount,
@@ -4693,6 +4703,7 @@ function BIMViewerInner({
           activeActivity={fourD.activeActivityName}
         />
       )}
+      {colorByMode === '4d_schedule' && fourD.isAvailable && <FourDLooksPanel />}
 
       {/* 5D cost legend — bottom-right, visible only in 5d_cost mode. Shows
           the rate range linked to the currently-coloured model plus a
