@@ -22248,6 +22248,7 @@ const resource = {
     "contracts.populate_committed": "Claim gevuld vanuit voortgang",
     "contracts.populate_edited": "Door u gecorrigeerd; gemeten op de bouwplaats: {{pct}}",
     "contracts.populate_empty": "Er zijn geen voortgangswaarnemingen beschikbaar voor dit contract in de huidige periode. Registreer veldvoortgang op BOQ-gekoppelde regels van de hoeveelhedenstaat en probeer opnieuw.",
+    "contracts.populate_empty_project_level": "De voortgang is voor het hele project vastgelegd. Een termijnstaat factureert elke regel van het waardeschema op basis van de voortgang op de bijbehorende bestekpost; leg de voortgang per post vast en probeer het opnieuw.",
     "contracts.populate_from_progress": "Vullen vanuit voortgang",
     "contracts.populate_include": "Opnemen",
     "contracts.populate_include_line": "Regel {{code}} opnemen",

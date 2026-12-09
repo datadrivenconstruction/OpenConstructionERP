@@ -21918,6 +21918,7 @@ const resource = {
     "contracts.populate_committed": "دعویٰ پیش رفت سے بھر دیا گیا",
     "contracts.populate_edited": "آپ نے درست کیا؛ سائٹ پر ناپا گیا: {{pct}}",
     "contracts.populate_empty": "موجودہ مدت میں اس کنٹریکٹ کے لیے کوئی پیش رفت مشاہدات دستیاب نہیں۔ BOQ سے منسلک schedule-of-values لائنوں کے خلاف فیلڈ پیش رفت ریکارڈ کریں، پھر دوبارہ کوشش کریں۔",
+    "contracts.populate_empty_project_level": "پیش رفت پورے منصوبے کے لیے درج کی گئی۔ دعویٰ قدر کی فہرست کی ہر سطر کو اس کے BOQ آئٹم پر درج پیش رفت سے بل کرتا ہے، اس لیے ہر آئٹم پر پیش رفت درج کریں اور دوبارہ کوشش کریں۔",
     "contracts.populate_from_progress": "پیش رفت سے بھریں",
     "contracts.populate_include": "شامل کریں",
     "contracts.populate_include_line": "لائن {{code}} شامل کریں",

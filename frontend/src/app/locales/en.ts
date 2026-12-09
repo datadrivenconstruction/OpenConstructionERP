@@ -18296,6 +18296,7 @@ const resource = {
     "contracts.populate_committed": "Claim populated from progress",
     "contracts.populate_edited": "Corrected by you; measured on site: {{pct}}",
     "contracts.populate_empty": "No progress observations are available for this contract in the current period. Record field progress against BOQ-linked schedule-of-values lines, then try again.",
+    "contracts.populate_empty_project_level": "Your progress was recorded for the whole project. A claim bills each schedule-of-values line from progress recorded against its BOQ position, so record progress per position, then try again.",
     "contracts.populate_from_progress": "Populate from progress",
     "contracts.populate_include": "Include",
     "contracts.populate_include_line": "Include line {{code}}",

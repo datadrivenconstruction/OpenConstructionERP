@@ -51,6 +51,7 @@ import {
   getProgressCumulative,
   getProgressSCurve,
   getQuantityVariance,
+  listRecordablePositions,
   type PositionQuantityVarianceItem,
   type SCurvePoint,
 } from './api';
@@ -419,6 +420,16 @@ export function ProgressPage() {
     staleTime: 30_000,
   });
 
+  // Every BOQ position, not only measured ones: the first reading on a
+  // position is the one a payment claim needs.
+  const positionsQ = useQuery({
+    queryKey: ['progress', 'positions', projectId],
+    queryFn: () => listRecordablePositions(projectId),
+    enabled: !!projectId && recordOpen,
+    retry: false,
+    staleTime: 30_000,
+  });
+
   const cumulative = cumulativeQ.data;
   const sCurve = sCurveQ.data;
   const variance = varianceQ.data;
@@ -517,7 +528,7 @@ export function ProgressPage() {
           open={recordOpen}
           onClose={() => setRecordOpen(false)}
           projectId={projectId}
-          positions={variance?.positions ?? []}
+          positions={positionsQ.data ?? []}
         />
       )}
 

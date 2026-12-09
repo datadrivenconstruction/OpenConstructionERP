@@ -22150,6 +22150,7 @@ const resource = {
     "contracts.populate_committed": "Elszámolás feltöltve az előrehaladásból",
     "contracts.populate_edited": "Ön javította; helyszínen mért: {{pct}}",
     "contracts.populate_empty": "Nincs elérhető helyszíni előrehaladási megfigyelés ehhez a szerződéshez a jelenlegi időszakban. Rögzítsen helyszíni előrehaladást a költségvetéshez kapcsolt elszámolási tételjegyzék sorainál, majd próbálja újra.",
+    "contracts.populate_empty_project_level": "Az előrehaladást a teljes projektre rögzítették. A részszámla az értékütemterv minden sorát a hozzá tartozó költségvetési tételen rögzített előrehaladás alapján számlázza, ezért rögzítse az előrehaladást tételenként, majd próbálja újra.",
     "contracts.populate_from_progress": "Feltöltés előrehaladásból",
     "contracts.populate_include": "Belefoglalás",
     "contracts.populate_include_line": "{{code}} sor belefoglalása",

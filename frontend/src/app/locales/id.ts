@@ -22245,6 +22245,7 @@ const resource = {
     "contracts.populate_committed": "Klaim diisi dari progres",
     "contracts.populate_edited": "Dikoreksi oleh Anda; terukur di lapangan: {{pct}}",
     "contracts.populate_empty": "Tidak ada observasi progres untuk kontrak ini pada periode saat ini. Catat progres lapangan terhadap baris schedule-of-values yang tertaut BOQ, lalu coba lagi.",
+    "contracts.populate_empty_project_level": "Progres dicatat untuk seluruh proyek. Klaim menagih setiap baris jadwal nilai dari progres yang dicatat pada item BOQ-nya, jadi catat progres per item lalu coba lagi.",
     "contracts.populate_from_progress": "Isi dari progres",
     "contracts.populate_include": "Sertakan",
     "contracts.populate_include_line": "Sertakan baris {{code}}",

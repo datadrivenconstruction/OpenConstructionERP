@@ -23564,6 +23564,7 @@ const resource = {
     "contracts.populate_committed": "تمت تعبئة المطالبة من التقدم",
     "contracts.populate_edited": "صحّحته أنت؛ المقيس في الموقع: {{pct}}",
     "contracts.populate_empty": "لا تتوفر ملاحظات تقدم لهذا العقد في الفترة الحالية. سجّل التقدم الميداني مقابل بنود جدول القيم المرتبطة بـ BOQ، ثم حاول مرة أخرى.",
+    "contracts.populate_empty_project_level": "تم تسجيل التقدم للمشروع بأكمله. تُحتسب المطالبة لكل بند من جدول القيم من التقدم المسجل على بند جدول الكميات المرتبط به، لذا سجّل التقدم لكل بند ثم أعد المحاولة.",
     "contracts.populate_from_progress": "التعبئة من التقدم",
     "contracts.populate_include": "تضمين",
     "contracts.populate_include_line": "تضمين البند {{code}}",

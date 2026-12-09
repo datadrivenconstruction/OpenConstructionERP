@@ -21295,6 +21295,7 @@ const resource = {
     "contracts.populate_committed": "Certificación rellenada a partir del avance",
     "contracts.populate_edited": "Corregido por usted; medido en obra: {{pct}}",
     "contracts.populate_empty": "No hay observaciones de avance disponibles para este contrato en el periodo actual. Registra el avance de campo en las líneas del cuadro de valores vinculadas al BOQ y vuelve a intentarlo.",
+    "contracts.populate_empty_project_level": "El avance se registró para todo el proyecto. La certificación factura cada línea del plan de valores según el avance registrado en su partida del presupuesto, así que registre el avance por partida e inténtelo de nuevo.",
     "contracts.populate_from_progress": "Rellenar desde el avance",
     "contracts.populate_include": "Incluir",
     "contracts.populate_include_line": "Incluir línea {{code}}",

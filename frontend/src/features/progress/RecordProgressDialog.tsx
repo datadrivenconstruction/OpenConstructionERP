@@ -31,7 +31,7 @@ import { Search } from 'lucide-react';
 import { Button, Input, WideModal } from '@/shared/ui';
 import { useToastStore } from '@/stores/useToastStore';
 import { LocationPicker } from '@/features/locations/LocationPicker';
-import { createProgressEntry, type PositionQuantityVarianceItem } from './api';
+import { createProgressEntry, type RecordablePosition } from './api';
 
 /** Current month as ``YYYY-MM``: the period label most entries want. */
 function currentPeriodLabel(): string {
@@ -44,7 +44,7 @@ export interface RecordProgressDialogProps {
   onClose: () => void;
   projectId: string;
   /** Tracked positions, already loaded by the page. Empty is a valid state. */
-  positions: PositionQuantityVarianceItem[];
+  positions: RecordablePosition[];
 }
 
 export function RecordProgressDialog({

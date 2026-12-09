@@ -23068,6 +23068,7 @@ const resource = {
     "contracts.populate_committed": "Roszczenie wypełnione z postępu",
     "contracts.populate_edited": "Poprawione przez Ciebie; obmiar na budowie: {{pct}}",
     "contracts.populate_empty": "Dla tej umowy w bieżącym okresie nie ma dostępnych obserwacji postępu. Zarejestruj postęp prac względem pozycji harmonogramu wartości powiązanych z BOQ, a następnie spróbuj ponownie.",
+    "contracts.populate_empty_project_level": "Postęp zarejestrowano dla całego projektu. Wniosek o płatność rozlicza każdą pozycję harmonogramu wartości według postępu zapisanego na jej pozycji kosztorysu, więc zarejestruj postęp dla pozycji i spróbuj ponownie.",
     "contracts.populate_from_progress": "Wypełnij z postępu",
     "contracts.populate_include": "Uwzględnij",
     "contracts.populate_include_line": "Uwzględnij pozycję {{code}}",

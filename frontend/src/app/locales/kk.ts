@@ -21856,6 +21856,7 @@ const resource = {
     "contracts.populate_committed": "Талап барыстан толтырылды",
     "contracts.populate_edited": "Сіз түзеткен; алаңда өлшенгені: {{pct}}",
     "contracts.populate_empty": "Ағымдағы кезеңде бұл шарт үшін барыс бақылаулары қолжетімсіз. BOQ-мен байланыстырылған құндылықтар кестесі жолдарына қарсы алаң барысын тіркеп, қайталап көріңіз.",
+    "contracts.populate_empty_project_level": "Прогресс бүкіл жоба үшін тіркелген. Талап құн кестесінің әр жолын оның сметалық позициясына тіркелген прогресс бойынша есептейді, сондықтан прогресті позициялар бойынша тіркеп, қайталап көріңіз.",
     "contracts.populate_from_progress": "Барыстан толтыру",
     "contracts.populate_include": "Қосу",
     "contracts.populate_include_line": "{{code}} жолын қосу",

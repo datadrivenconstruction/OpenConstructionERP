@@ -22301,6 +22301,7 @@ const resource = {
     "contracts.populate_committed": "Đã tạo yêu cầu thanh toán từ tiến độ",
     "contracts.populate_edited": "Bạn đã sửa; đo tại hiện trường: {{pct}}",
     "contracts.populate_empty": "Không có ghi nhận tiến độ nào cho hợp đồng này trong kỳ hiện tại. Hãy ghi nhận tiến độ tại hiện trường cho các dòng bảng giá trị công việc liên kết với BOQ, sau đó thử lại.",
+    "contracts.populate_empty_project_level": "Tiến độ đã được ghi cho toàn bộ dự án. Đợt thanh toán tính từng dòng của bảng giá trị theo tiến độ ghi trên hạng mục BOQ của dòng đó, vì vậy hãy ghi tiến độ theo từng hạng mục rồi thử lại.",
     "contracts.populate_from_progress": "Tạo từ tiến độ",
     "contracts.populate_include": "Bao gồm",
     "contracts.populate_include_line": "Bao gồm dòng {{code}}",

@@ -4763,6 +4763,10 @@ class ContractsService:
             "skipped_unlinked": skipped_unlinked,
             "skipped_no_progress": skipped_no_progress,
             "skipped_foreign_currency": skipped_foreign_currency,
+            # A whole-project reading cannot be split across SoV lines, so it is
+            # never billed; flag it so the UI can say why nothing populated.
+            "has_project_level_progress": skipped_no_progress > 0
+            and await progress_repo.get_latest_project_entry(contract.project_id) is not None,
             "gross": gross,
             "retention": retention,
             "prior_claims_total": prior_certified,

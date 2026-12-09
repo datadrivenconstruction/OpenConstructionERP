@@ -22609,6 +22609,7 @@ const resource = {
     "contracts.populate_committed": "Nárok naplněn z postupu prací",
     "contracts.populate_edited": "Opraveno vámi; změřeno na stavbě: {{pct}}",
     "contracts.populate_empty": "Pro tuto smlouvu nejsou v aktuálním období k dispozici žádné evidence postupu. Zaznamenejte postup v terénu u položek rozpisu hodnot propojených s BOQ a zkuste to znovu.",
+    "contracts.populate_empty_project_level": "Postup byl zaznamenán pro celý projekt. Nárok fakturuje každý řádek rozpisu hodnot podle postupu zaznamenaného k jeho položce rozpočtu, proto zaznamenejte postup po položkách a zkuste to znovu.",
     "contracts.populate_from_progress": "Naplnit z postupu prací",
     "contracts.populate_include": "Zahrnout",
     "contracts.populate_include_line": "Zahrnout položku {{code}}",

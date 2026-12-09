@@ -911,6 +911,7 @@ export interface ProgressClaimPopulatePreview {
   skipped_unlinked: number;
   skipped_no_progress: number;
   skipped_foreign_currency: number;
+  has_project_level_progress?: boolean;
   gross: number | string;
   retention: number | string;
   prior_claims_total: number | string;

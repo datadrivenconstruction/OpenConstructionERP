@@ -22683,6 +22683,7 @@ const resource = {
     "contracts.populate_committed": "Situație populată din progres",
     "contracts.populate_edited": "Corectat de dvs.; măsurat pe șantier: {{pct}}",
     "contracts.populate_empty": "Nu sunt disponibile observații de progres pentru acest contract în perioada curentă. Înregistrați progresul pe teren pe liniile din lista de cantități legate de BOQ, apoi reîncercați.",
+    "contracts.populate_empty_project_level": "Progresul a fost înregistrat pentru întregul proiect. Situația de plată facturează fiecare linie din graficul valorilor după progresul înregistrat pe articolul de deviz asociat, deci înregistrați progresul pe articole și încercați din nou.",
     "contracts.populate_from_progress": "Populează din progres",
     "contracts.populate_include": "Include",
     "contracts.populate_include_line": "Include linia {{code}}",

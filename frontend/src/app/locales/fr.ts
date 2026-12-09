@@ -22087,6 +22087,7 @@ const resource = {
     "contracts.populate_committed": "Situation alimentée à partir de l'avancement",
     "contracts.populate_edited": "Corrigé par vous ; mesuré sur site : {{pct}}",
     "contracts.populate_empty": "Aucun relevé d'avancement n'est disponible pour ce contrat sur la période en cours. Saisissez l'avancement sur site sur les lignes du tableau des valeurs liées au DQE, puis réessayez.",
+    "contracts.populate_empty_project_level": "L'avancement a été saisi pour l'ensemble du projet. La situation facture chaque ligne de l'échéancier de valeurs d'après l'avancement saisi sur son poste du DQE ; saisissez l'avancement par poste, puis réessayez.",
     "contracts.populate_from_progress": "Alimenter depuis l'avancement",
     "contracts.populate_include": "Inclure",
     "contracts.populate_include_line": "Inclure la ligne {{code}}",

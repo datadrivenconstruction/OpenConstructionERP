@@ -21828,6 +21828,7 @@ const resource = {
     "contracts.populate_committed": "مطالبه از پیشرفت پر شد",
     "contracts.populate_edited": "اصلاح‌شده توسط شما؛ اندازه‌گیری‌شده در کارگاه: {{pct}}",
     "contracts.populate_empty": "مشاهده پیشرفتی برای این قرارداد در دوره جاری در دسترس نیست. پیشرفت میدانی را در برابر اقلام برنامه ارزش‌های پیوندشده به صورت مقادیر ثبت کنید، سپس دوباره امتحان کنید.",
+    "contracts.populate_empty_project_level": "پیشرفت برای کل پروژه ثبت شده است. صورت‌وضعیت هر ردیف جدول ارزش را از پیشرفت ثبت‌شده روی ردیف فهرست بهای مرتبط آن محاسبه می‌کند؛ پیشرفت را برای هر ردیف ثبت کنید و دوباره تلاش کنید.",
     "contracts.populate_from_progress": "پر کردن از پیشرفت",
     "contracts.populate_include": "شامل",
     "contracts.populate_include_line": "شامل قلم {{code}}",

@@ -22735,6 +22735,7 @@ const resource = {
     "contracts.populate_committed": "已依據進度填充結算",
     "contracts.populate_edited": "已由您修正；現場測得：{{pct}}",
     "contracts.populate_empty": "本期內該合約無可用的進度觀測數據。請針對與工料清單關聯的計量價目表明細記錄現場進度，然後重試。",
+    "contracts.populate_empty_project_level": "進度記錄在整個項目上。付款申請按每個價值表行所關聯的工程量清單項目上記錄的進度計費，請按項目記錄進度後重試。",
     "contracts.populate_from_progress": "依據進度填充",
     "contracts.populate_include": "包含",
     "contracts.populate_include_line": "包含明細行 {{code}}",

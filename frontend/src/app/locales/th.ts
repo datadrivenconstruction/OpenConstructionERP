@@ -22468,6 +22468,7 @@ const resource = {
     "contracts.populate_committed": "เพิ่มรายการเบิกงวดจากความก้าวหน้าแล้ว",
     "contracts.populate_edited": "คุณแก้ไขแล้ว ค่าที่วัดในสนาม: {{pct}}",
     "contracts.populate_empty": "ไม่มีบันทึกความก้าวหน้าสำหรับสัญญานี้ในงวดปัจจุบัน บันทึกความก้าวหน้าในสนามตามรายการตารางมูลค่างานที่เชื่อมกับ BOQ แล้วลองอีกครั้ง",
+    "contracts.populate_empty_project_level": "บันทึกความคืบหน้าไว้สำหรับทั้งโครงการ การเบิกงวดคิดเงินแต่ละบรรทัดของตารางมูลค่าจากความคืบหน้าที่บันทึกในรายการ BOQ ของบรรทัดนั้น โปรดบันทึกความคืบหน้าแยกตามรายการแล้วลองอีกครั้ง",
     "contracts.populate_from_progress": "เพิ่มรายการจากความก้าวหน้า",
     "contracts.populate_include": "รวม",
     "contracts.populate_include_line": "รวมรายการ {{code}}",

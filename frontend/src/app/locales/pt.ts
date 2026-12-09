@@ -22470,6 +22470,7 @@ const resource = {
     "contracts.populate_committed": "Auto de medição preenchido a partir do progresso",
     "contracts.populate_edited": "Corrigido por si; medido em obra: {{pct}}",
     "contracts.populate_empty": "Não há observações de progresso disponíveis para este contrato no período atual. Registe o progresso de campo em linhas do mapa de valores associadas a BOQ e tente novamente.",
+    "contracts.populate_empty_project_level": "O progresso foi registado para todo o projeto. O auto de medição fatura cada linha do plano de valores pelo progresso registado no respetivo artigo do mapa de quantidades; registe o progresso por artigo e tente novamente.",
     "contracts.populate_from_progress": "Preencher a partir do progresso",
     "contracts.populate_include": "Incluir",
     "contracts.populate_include_line": "Incluir a linha {{code}}",

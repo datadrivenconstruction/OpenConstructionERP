@@ -22417,6 +22417,7 @@ const resource = {
     "contracts.populate_committed": "Talabnoma jarayondan toʻldirildi",
     "contracts.populate_edited": "Siz tuzatgansiz; obyektda oʻlchangani: {{pct}}",
     "contracts.populate_empty": "Joriy davrda bu shartnoma uchun jarayon kuzatuvlari mavjud emas. BOQ ga bogʻlangan qiymatlar jadvali qatorlariga qarshi maydon jarayonini qayd eting, soʻng qayta urinib koʻring.",
+    "contracts.populate_empty_project_level": "Progress butun loyiha uchun qayd etilgan. Talabnoma qiymat jadvalining har bir qatorini uning smeta pozitsiyasiga qayd etilgan progress bo‘yicha hisoblaydi, shuning uchun progressni pozitsiyalar bo‘yicha qayd eting va qayta urinib ko‘ring.",
     "contracts.populate_from_progress": "Jarayondan toʻldirish",
     "contracts.populate_include": "Kiritish",
     "contracts.populate_include_line": "{{code}} qatorini kiritish",

@@ -22422,6 +22422,7 @@ const resource = {
     "contracts.populate_committed": "進捗から請求を作成しました",
     "contracts.populate_edited": "修正済み。現場計測値：{{pct}}",
     "contracts.populate_empty": "当期この契約に対する進捗記録がありません。内訳書に紐づく出来高内訳明細に対して現場進捗を記録してから、再度お試しください。",
+    "contracts.populate_empty_project_level": "進捗はプロジェクト全体に対して記録されています。請求は各支払計画行を、その数量明細項目に記録された進捗から算出します。項目ごとに進捗を記録してから再試行してください。",
     "contracts.populate_from_progress": "進捗から作成",
     "contracts.populate_include": "含める",
     "contracts.populate_include_line": "明細 {{code}} を含める",
