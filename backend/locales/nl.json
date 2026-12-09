@@ -1480,6 +1480,7 @@
         "tax_included_in_prices": "{tax} inbegrepen in de prijzen",
         "client": "Opdrachtgever",
         "client_address": "Adres opdrachtgever",
+        "client_tax_id": "Btw-nummer klant",
         "project_number": "Projectnummer",
         "payment_terms": "Betalingsvoorwaarden"
       }

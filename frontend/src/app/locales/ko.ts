@@ -72375,6 +72375,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "연결된 요소가 더 이상 모델에 없습니다.",
     "boq.thumbnail.model_failed": "3D 모델을 로드할 수 없습니다.",
     "boq.thumbnail.model_truncated": "전체 {{total}}개 중 처음 {{shown}}개 요소를 표시합니다.",
+    "boq.pdf_details_client_tax_id": "고객 세금 ID",
+    "boq.pdf_details_footer_note": "바닥글 메모",
   }
 } as { translation: Record<string, string> };
 

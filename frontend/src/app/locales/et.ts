@@ -71995,6 +71995,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Seotud elemente pole enam mudelis.",
     "boq.thumbnail.model_failed": "3D-mudelit ei õnnestunud laadida.",
     "boq.thumbnail.model_truncated": "Kuvatakse esimesed {{shown}} elementi {{total}}-st.",
+    "boq.pdf_details_client_tax_id": "Kliendi maksukood",
+    "boq.pdf_details_footer_note": "Jaluse märkus",
   }
 } as { translation: Record<string, string> };
 

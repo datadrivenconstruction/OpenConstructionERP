@@ -72156,6 +72156,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Байланышкан элементтер моделде мындан ары жок.",
     "boq.thumbnail.model_failed": "3D модельди жүктөө мүмкүн болгон жок.",
     "boq.thumbnail.model_truncated": "{{total}} элементтин алгачкы {{shown}} элементи көрсөтүлүп жатат.",
+    "boq.pdf_details_client_tax_id": "Кардардын салык номери",
+    "boq.pdf_details_footer_note": "Төмөнкү колонтитул эскертмеси",
   }
 } as { translation: Record<string, string> };
 

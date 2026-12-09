@@ -1480,6 +1480,7 @@
         "tax_included_in_prices": "{tax} 가격에 포함",
         "client": "고객",
         "client_address": "고객 주소",
+        "client_tax_id": "고객 세금 ID",
         "project_number": "프로젝트 번호",
         "payment_terms": "지급 조건"
       }

@@ -72309,6 +72309,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "লিংক করা উপাদানগুলো আর মডেলে নেই।",
     "boq.thumbnail.model_failed": "3D মডেল লোড করা যায়নি।",
     "boq.thumbnail.model_truncated": "মোট {{total}}টির মধ্যে প্রথম {{shown}}টি উপাদান দেখানো হচ্ছে।",
+    "boq.pdf_details_client_tax_id": "ক্লায়েন্টের কর আইডি",
+    "boq.pdf_details_footer_note": "ফুটার নোট",
   }
 } as { translation: Record<string, string> };
 

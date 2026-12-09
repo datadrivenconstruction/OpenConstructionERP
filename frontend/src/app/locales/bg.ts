@@ -72043,6 +72043,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Свързаните елементи вече не са в модела.",
     "boq.thumbnail.model_failed": "3D моделът не можа да бъде зареден.",
     "boq.thumbnail.model_truncated": "Показани са първите {{shown}} от {{total}} елемента.",
+    "boq.pdf_details_client_tax_id": "Данъчен номер на клиента",
+    "boq.pdf_details_footer_note": "Бележка в долния колонтитул",
   }
 } as { translation: Record<string, string> };
 

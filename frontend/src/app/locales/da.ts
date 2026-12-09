@@ -72045,6 +72045,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "De tilknyttede elementer er ikke længere i modellen.",
     "boq.thumbnail.model_failed": "3D-modellen kunne ikke indlæses.",
     "boq.thumbnail.model_truncated": "Viser de første {{shown}} af {{total}} elementer.",
+    "boq.pdf_details_client_tax_id": "Kundens skatte-ID",
+    "boq.pdf_details_footer_note": "Note i sidefod",
   }
 } as { translation: Record<string, string> };
 

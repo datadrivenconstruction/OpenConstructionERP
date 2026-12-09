@@ -13,9 +13,11 @@ export type PdfOptionalColumn = 'qty_unit' | 'rate';
 export interface PdfDetails {
   client_name: string;
   client_address: string;
+  client_tax_id: string;
   project_number: string;
   site_address: string;
   payment_terms: string;
+  footer_note: string;
   hidden_columns: PdfOptionalColumn[];
 }
 

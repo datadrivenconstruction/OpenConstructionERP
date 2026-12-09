@@ -72042,6 +72042,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "जुड़े हुए तत्व अब मॉडल में नहीं हैं।",
     "boq.thumbnail.model_failed": "3D मॉडल लोड नहीं हो सका।",
     "boq.thumbnail.model_truncated": "{{total}} में से पहले {{shown}} तत्व दिखाए जा रहे हैं।",
+    "boq.pdf_details_client_tax_id": "ग्राहक का कर आईडी",
+    "boq.pdf_details_footer_note": "फुटर नोट",
   }
 } as { translation: Record<string, string> };
 

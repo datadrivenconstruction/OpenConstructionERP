@@ -1480,6 +1480,7 @@
         "tax_included_in_prices": "Kasama ang {tax} sa mga presyo",
         "client": "Kliyente",
         "client_address": "Address ng kliyente",
+        "client_tax_id": "Tax ID ng kliyente",
         "project_number": "Numero ng proyekto",
         "payment_terms": "Mga tuntunin sa pagbabayad"
       }

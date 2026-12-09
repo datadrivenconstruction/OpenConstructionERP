@@ -74252,6 +74252,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "关联的构件已不在模型中。",
     "boq.thumbnail.model_failed": "无法加载 3D 模型。",
     "boq.thumbnail.model_truncated": "显示 {{total}} 个构件中的前 {{shown}} 个。",
+    "boq.pdf_details_client_tax_id": "客户税号",
+    "boq.pdf_details_footer_note": "页脚备注",
   }
 } as { translation: Record<string, string> };
 

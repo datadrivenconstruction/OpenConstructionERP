@@ -66340,6 +66340,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "The linked elements are no longer in the model.",
     "boq.thumbnail.model_failed": "The 3D model could not be loaded.",
     "boq.thumbnail.model_truncated": "Showing the first {{shown}} of {{total}} elements.",
+    "boq.pdf_details_client_tax_id": "Client tax ID",
+    "boq.pdf_details_footer_note": "Footer note",
   }
 } as { translation: Record<string, string> };
 

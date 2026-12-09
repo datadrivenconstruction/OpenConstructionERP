@@ -1480,6 +1480,7 @@
         "tax_included_in_prices": "{tax} συμπεριλαμβάνεται στις τιμές",
         "client": "Πελάτης",
         "client_address": "Διεύθυνση πελάτη",
+        "client_tax_id": "ΑΦΜ πελάτη",
         "project_number": "Αριθμός έργου",
         "payment_terms": "Όροι πληρωμής"
       }

@@ -72049,6 +72049,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Linkitetyt elementit eivät enää ole mallissa.",
     "boq.thumbnail.model_failed": "3D-mallin lataaminen epäonnistui.",
     "boq.thumbnail.model_truncated": "Näytetään ensimmäiset {{shown}} / {{total}} elementistä.",
+    "boq.pdf_details_client_tax_id": "Asiakkaan verotunnus",
+    "boq.pdf_details_footer_note": "Alatunnisteen huomautus",
   }
 } as { translation: Record<string, string> };
 

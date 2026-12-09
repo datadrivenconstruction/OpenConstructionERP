@@ -71767,6 +71767,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Các phần tử đã liên kết không còn trong mô hình.",
     "boq.thumbnail.model_failed": "Không thể tải mô hình 3D.",
     "boq.thumbnail.model_truncated": "Đang hiển thị {{shown}} phần tử đầu tiên trong tổng số {{total}}.",
+    "boq.pdf_details_client_tax_id": "Mã số thuế của khách hàng",
+    "boq.pdf_details_footer_note": "Ghi chú chân trang",
   }
 } as { translation: Record<string, string> };
 

@@ -756,8 +756,12 @@ def _make_header_footer(
     margin_left: float = 0,
     margin_right: float = 0,
     labels: dict[str, str] | None = None,
+    footer_note: str = "",
 ) -> tuple[Any, Any]:
-    """Return (header_func, footer_func) for table pages."""
+    """Return (header_func, footer_func) for table pages.
+
+    ``footer_note`` is the project's own line (bank details, registration) above the page footer.
+    """
     pw = page_width or PAGE_WIDTH
     ph = page_height or PAGE_HEIGHT
     ml = margin_left or MARGIN_LEFT
@@ -813,6 +817,11 @@ def _make_header_footer(
         _pw, _ph = p.wrapOn(canvas, pw - ml - mr, 20)
         p.drawOn(canvas, ml, 10 * mm - _ph + 7 * 0.22)
         draw_furniture_line(canvas, page_text, x=pw - mr, y=10 * mm, size=7, color="#999999", align="right")
+        if footer_note:
+            note, _face, note_size = pdf_fit_line(footer_note, pw - ml - mr, base=BODY_FONT)
+            note_p = Paragraph(pdf_markup(note, ftr_style), pdf_fitted_style(ftr_style, note, note_size))
+            _nw, _nh = note_p.wrapOn(canvas, pw - ml - mr, 20)
+            note_p.drawOn(canvas, ml, 14 * mm - _nh + 7 * 0.22)
         canvas.restoreState()
 
     return _header, _footer
@@ -921,6 +930,7 @@ def _build_cover_page(
             for label, value in (
                 (lb["client"], details.client_name),
                 (lb["client_address"], details.client_address.replace("\n", ", ")),
+                (lb["client_tax_id"], details.client_tax_id),
                 (lb["project_number"], details.project_number),
                 (lb["offer_site"], details.site_address.replace("\n", ", ")),
             )
@@ -1815,6 +1825,7 @@ def generate_boq_pdf(
         margin_left=ml,
         margin_right=mr,
         labels=labels,
+        footer_note=details.footer_note if details else "",
     )
 
     # -- Page templates --
@@ -2122,6 +2133,7 @@ def generate_boq_pdf_simple(
         margin_left=MARGIN_LEFT,
         margin_right=MARGIN_RIGHT,
         labels=lb,
+        footer_note=details.footer_note if details else "",
     )
 
     cover_frame = Frame(

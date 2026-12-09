@@ -72058,6 +72058,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Холбогдсон элементүүд загварт байхаа болилоо.",
     "boq.thumbnail.model_failed": "3D загварыг ачаалж чадсангүй.",
     "boq.thumbnail.model_truncated": "Нийт {{total}} элементийн эхний {{shown}}-ийг харуулж байна.",
+    "boq.pdf_details_client_tax_id": "Захиалагчийн татварын дугаар",
+    "boq.pdf_details_footer_note": "Хөлийн тэмдэглэл",
   }
 } as { translation: Record<string, string> };
 

@@ -72926,6 +72926,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "De gekoppelde elementen zitten niet meer in het model.",
     "boq.thumbnail.model_failed": "Het 3D-model kon niet worden geladen.",
     "boq.thumbnail.model_truncated": "De eerste {{shown}} van {{total}} elementen worden getoond.",
+    "boq.pdf_details_client_tax_id": "Btw-nummer klant",
+    "boq.pdf_details_footer_note": "Voetnoot",
   }
 } as { translation: Record<string, string> };
 

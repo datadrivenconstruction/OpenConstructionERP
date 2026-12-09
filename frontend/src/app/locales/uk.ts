@@ -74222,6 +74222,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Пов'язаних елементів більше немає в моделі.",
     "boq.thumbnail.model_failed": "Не вдалося завантажити 3D-модель.",
     "boq.thumbnail.model_truncated": "Показано перші {{shown}} із {{total}} елементів.",
+    "boq.pdf_details_client_tax_id": "Податковий номер замовника",
+    "boq.pdf_details_footer_note": "Примітка в нижньому колонтитулі",
   }
 } as { translation: Record<string, string> };
 
