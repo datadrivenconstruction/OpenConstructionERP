@@ -58,6 +58,8 @@ def main() -> None:
         loop=uvicorn_loop_option(),
         # See app/cli.py: the 5 s default drops reused connections under load.
         timeout_keep_alive=75,
+        # Open SSE/WebSocket connections would otherwise block the shutdown handler forever.
+        timeout_graceful_shutdown=5,
     )
 
 
