@@ -180,6 +180,7 @@ def register_tendering_validation_rules() -> None:
     register_award_rules()
     register_tendering_exchange_rules()
     register_tendering_award_rules()
+    register_tendering_plan_rules()
 
 
 # ── Addenda, revisions, questions and bid bonds ─────────────────────────────
@@ -769,3 +770,76 @@ def register_tendering_award_rules() -> None:
     """Register the award rules with the platform rule registry."""
     for rule in (AwardMandantMissing(), AwardLosersNotNotified()):
         rule_registry.register(rule, [ENTITY_AWARD_RULE_SET])
+
+
+# ── Procurement plan of a bill ──────────────────────────────────────────────
+# Reads the plan built by ``procurement_plan.build_plan``.
+
+PLAN_RULE_SET = "tendering_plan"
+
+
+class PlanEveryTradePackaged(_SealedRule):
+    rule_id = "tendering_plan.every_trade_packaged"
+    name = "Every trade of the bill is in a package"
+    description = "A trade with priced lines and no live package is bought by nobody."
+    severity = Severity.WARNING
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        rows = [r for r in _data(context).get("sections") or [] if isinstance(r, dict)]
+        if not rows:
+            return []
+        return [
+            self._result(
+                r.get("state") != "unpackaged",
+                str(r.get("section_id") or ""),
+                f"Section {r.get('ordinal') or ''} {r.get('description') or ''} is in no tender package".strip(),
+                "Split the bill into packages, or add the section to an existing one",
+            )
+            for r in rows
+        ]
+
+
+class PlanNoLineInTwoPackages(_SealedRule):
+    rule_id = "tendering_plan.no_line_in_two_packages"
+    name = "No line is tendered twice"
+    description = "A line in two whole-line packages is bought twice unless one package is split by cost component."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        overlaps = _data(context).get("overlaps") or []
+        return [
+            self._result(
+                not overlaps,
+                "bill",
+                f"{len(overlaps)} line(s) are in more than one tender package",
+                "Remove the line from one package, or limit one of them to a cost component",
+            )
+        ]
+
+
+class PlanAwardWithinBudget(_SealedRule):
+    rule_id = "tendering_plan.award_within_budget"
+    name = "Awards stay within the budget of their lines"
+    description = "An award more than 10% above the BOQ budget of the lines it covers is flagged."
+    severity = Severity.WARNING
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        out: list[RuleResult] = []
+        for pk in _data(context).get("packages") or []:
+            pct = pk.get("delta_pct") if isinstance(pk, dict) else None
+            if pct is None:
+                continue
+            out.append(
+                self._result(
+                    _dec(pct) <= Decimal("10"),
+                    str(pk.get("package_id") or ""),
+                    f"The award of {pk.get('name')} is {pct}% above the budget of its lines",
+                    "Check the awarded prices against the bill, or approve the overrun",
+                )
+            )
+        return out
+
+
+def register_tendering_plan_rules() -> None:
+    """Register the procurement-plan rules with the platform rule registry."""
+    for rule in (PlanEveryTradePackaged(), PlanNoLineInTwoPackages(), PlanAwardWithinBudget()):
+        rule_registry.register(rule, [PLAN_RULE_SET])
