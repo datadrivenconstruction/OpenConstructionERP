@@ -96,6 +96,8 @@ import { TimelineScrubber } from './TimelineScrubber';
 import { FourDLooksPanel } from './FourDLooksPanel';
 import { useFourDAppearance } from './fourDAppearanceStore';
 import { lookTable } from './fourDTaskTypes';
+import { Cost5dOverlay } from './Cost5dOverlay';
+import { pickScheduleId } from './cost5dCurve';
 import { use4dTimeline } from './use4dTimeline';
 import {
   resolveElementStatus,
@@ -4697,6 +4699,12 @@ function BIMViewerInner({
           mode AND when the project has a usable schedule.  The hook
           returns `isAvailable: false` for unscheduled projects so the
           viewer stays clean. */}
+      {colorByMode === '4d_schedule' && fourD.isAvailable && (
+        <Cost5dOverlay
+          scheduleId={pickScheduleId(fourD.activities as readonly { schedule_id?: string }[])}
+          currentMs={fourD.currentMs}
+        />
+      )}
       {colorByMode === '4d_schedule' && fourD.isAvailable && (
         <TimelineScrubber
           startMs={fourD.startMs}
