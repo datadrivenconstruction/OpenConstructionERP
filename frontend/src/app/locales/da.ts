@@ -72056,11 +72056,15 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Forbind elementer med aktiviteter først; tjekket sammenligner, hvad modellen kræver først, med tidsplanens rækkefølge.",
     "schedule.logic_review.clean": "Tidsplanen følger modellen",
     "schedule.logic_review.clean_hint": "{{count}} forbundne elementer kontrolleret: hvert afhængigt element kommer efter det, det kræver.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "Rum",
     "schedule.logic_review.reviewed": "Gennemgået",
     "schedule.logic_review.kind_conflict": "Forkert rækkefølge",
     "schedule.logic_review.kind_missing": "Ingen kobling",
-    "schedule.logic_review.conflict_detail": "Starter {{days}} dage før det arbejde, den afhænger af, er færdigt ({{finish}}).",
+    "schedule.logic_review.conflict_detail_one": "Starter {{days}} dag før det arbejde, den afhænger af, er færdigt ({{finish}}).",
+    "schedule.logic_review.conflict_detail_other": "Starter {{days}} dage før det arbejde, den afhænger af, er færdigt ({{finish}}).",
     "schedule.logic_review.missing_detail": "Datoerne er i orden i dag, men ingen kobling sikrer det.",
     "schedule.logic_review.pairs": "{{count}} elementpar.",
     "schedule.logic_review.propose": "Foreslå kobling",
@@ -72093,8 +72097,12 @@ const resource = {
     "schedule.logic_review.first": "Først",
     "schedule.logic_review.then": "Derefter",
     "schedule.logic_review.room_summary": "{{conflicts}} i forkert rækkefølge · {{missing}} uden kobling",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Gennemgået af {{name}} · {{date}}",
+    "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
+    "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
+    "schedule.logic_review.room_empty": "No open findings in this room.",
+    "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 

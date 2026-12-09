@@ -20,6 +20,8 @@ import { Badge, Button, EmptyState, Skeleton } from '@/shared/ui';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { ActionProposalCard } from '@/features/erp-chat/actions';
 import { getChatAction } from '@/features/erp-chat/actions/api';
+import { readErrorCode } from '@/features/erp-chat/actions/actionErrors';
+import { ApiError } from '@/shared/lib/api';
 import { scheduleApi } from '../api';
 import { fetchLogicCheck, proposeLogicLink, setRoomReviewed, type LogicFinding, type ReviewedRoom } from './api';
 import {
@@ -27,6 +29,9 @@ import {
   findingsOfRoom,
   focusTimeMs,
   nextOpenRoom,
+  reviewMarkOf,
+  reviewedRoomIds,
+  roomKey,
 } from './reviewState';
 
 export interface LogicFocus {
@@ -49,6 +54,15 @@ const RULE_KEYS: Record<LogicFinding['rule'], [string, string]> = {
   hosts: ['schedule.logic_review.rule_hosts', 'Is set into it'],
   substrate: ['schedule.logic_review.rule_substrate', 'Is applied onto it'],
 };
+
+/** Narrow screens: bottom-16 and top-1/2 leave the 3D view and the 4D scrubber uncovered. */
+export const LOGIC_REVIEW_DOCK_CLASS =
+  'pointer-events-none absolute inset-x-2 bottom-16 top-1/2 z-20 flex justify-end sm:inset-x-auto sm:end-3 sm:top-3 sm:bottom-32';
+
+/** Element ids the 3D view isolates and highlights for a focus; null clears both. */
+export function focusElementIds(focus: LogicFocus | null): string[] | null {
+  return focus && focus.elementIds.length > 0 ? focus.elementIds : null;
+}
 
 export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, className }: LogicReviewPanelProps) {
   const { t, i18n } = useTranslation();
@@ -75,7 +89,10 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
   const [reviewedRows, setReviewedRows] = useState<ReviewedRoom[] | null>(null);
   useEffect(() => setReviewedRows(null), [scheduleId, modelId]);
   const reviewedList = reviewedRows ?? result?.reviewed ?? [];
-  const reviewed = useMemo(() => new Set(reviewedList.map((r) => r.room)), [reviewedList]);
+  const reviewed = useMemo(() => reviewedRoomIds(result?.rooms ?? [], reviewedList), [result, reviewedList]);
+  const actionFailed = t('schedule.logic_review.action_failed', {
+    defaultValue: 'The action could not be completed. Try again.',
+  });
   const [markError, setMarkError] = useState<string | null>(null);
 
   const [room, setRoom] = useState<string | null>(null);
@@ -102,23 +119,37 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
     (name: string | null) => {
       setRoom(name);
       setActiveKey(null);
+      setMarkError(null);
+      setProposeError(null);
       onFocus(null);
       requestAnimationFrame(() => listRef.current?.querySelector<HTMLElement>('[data-row]')?.focus());
     },
     [onFocus],
   );
 
+  const [marking, setMarking] = useState(false);
+  const markingRef = useRef(false);
+  const roomRef = useRef<string | null>(null);
+  roomRef.current = room;
+
   const markReviewed = useCallback(async () => {
-    if (!scheduleId || room == null || reviewed.has(room)) return;
+    const current = result?.rooms.find((r) => roomKey(r) === room);
+    if (!scheduleId || room == null || !current || reviewed.has(room) || markingRef.current) return;
+    markingRef.current = true;
+    setMarking(true);
     setMarkError(null);
     try {
-      const rows = await setRoomReviewed(scheduleId, modelId, room, true);
+      const rows = await setRoomReviewed(scheduleId, modelId, { room: current.room, room_id: roomKey(current) }, true);
       setReviewedRows(rows);
-      if (result) openRoom(nextOpenRoom(result.rooms, new Set(rows.map((r) => r.room)), room));
+      // The user may have moved on while the request was in flight: do not pull them back to another room.
+      if (result && roomRef.current === room) openRoom(nextOpenRoom(result.rooms, reviewedRoomIds(result.rooms, rows), room));
     } catch (e) {
-      setMarkError(e instanceof Error ? e.message : String(e));
+      setMarkError(actionFailed);
+    } finally {
+      markingRef.current = false;
+      setMarking(false);
     }
-  }, [scheduleId, modelId, room, reviewed, result, openRoom]);
+  }, [scheduleId, modelId, room, reviewed, result, openRoom, actionFailed]);
 
   const propose = useCallback(
     async (f: LogicFinding) => {
@@ -135,12 +166,14 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
         const res = await proposeLogicLink(scheduleId, f, rationale);
         setProposals((p) => ({ ...p, [f.key]: res.action_id }));
       } catch (e) {
-        setProposeError(e instanceof Error ? e.message : String(e));
+        const code = e instanceof ApiError ? readErrorCode(e.body) : null;
+        const known = code ? t(`erp_chat.action.error.${code}`, { defaultValue: '' }) : '';
+        setProposeError(known || actionFailed);
       } finally {
         setProposing(null);
       }
     },
-    [scheduleId, proposals, t],
+    [scheduleId, proposals, t, actionFailed],
   );
 
   useProposalRefresh(Object.values(proposals), () => {
@@ -164,19 +197,38 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
       else onClose();
       return;
     }
+    const rowTarget = e.target instanceof HTMLElement && e.target.dataset.key ? e.target : null;
+    if (rowTarget && (e.key === 'Enter' || e.key === ' ')) {
+      const hit = roomFindings.find((f) => f.key === rowTarget.dataset.key);
+      if (hit) {
+        e.preventDefault();
+        focusFinding(hit);
+      }
+      return;
+    }
     if (e.target instanceof HTMLButtonElement && e.key !== 'Enter') return;
     const focused = roomFindings.find((f) => f.key === (document.activeElement as HTMLElement)?.dataset.key);
-    if (room != null && (e.key === 'm' || e.key === 'M')) {
+    // Moving focus only reads; showing a finding in 3D needs an explicit Enter or Space on the row itself.
+    if (focused && e.target === document.activeElement && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      focusFinding(focused);
+      return;
+    }
+    if (room != null && isKey(e, 'm')) {
       e.preventDefault();
       void markReviewed();
-    } else if (room != null && (e.key === 'n' || e.key === 'N') && result) {
+    } else if (room != null && isKey(e, 'n') && result) {
       e.preventDefault();
       openRoom(nextOpenRoom(result.rooms, reviewed, room));
-    } else if (focused && (e.key === 'p' || e.key === 'P')) {
+    } else if (focused && isKey(e, 'p')) {
       e.preventDefault();
+      focusFinding(focused);
       void propose(focused);
     }
   };
+
+  const currentRoom = room != null ? result?.rooms.find((r) => roomKey(r) === room) : undefined;
+  const mark = currentRoom ? reviewMarkOf(reviewedList, currentRoom) : undefined;
 
   const totals = useMemo(() => {
     let conflicts = 0;
@@ -192,7 +244,7 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
     name || t('schedule.logic_review.no_room', { defaultValue: 'Without room or level' });
 
   let body: React.ReactNode;
-  if (schedulesQuery.isLoading || (checkQuery.isLoading && !!scheduleId)) {
+  if (schedulesQuery.isLoading || (checkQuery.isLoading && !!scheduleId) || (schedules.length > 0 && !result && !checkQuery.isError)) {
     body = (
       <div className="space-y-3 p-4" aria-busy="true">
         <Skeleton className="h-4 w-2/3" />
@@ -237,23 +289,23 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
         icon={<Check className="h-6 w-6 text-semantic-success" aria-hidden />}
         title={t('schedule.logic_review.clean', { defaultValue: 'The schedule follows the model' })}
         description={t('schedule.logic_review.clean_hint', {
-          defaultValue: '{{count}} linked elements checked: every dependent element comes after what it needs.',
-          count: formatCount(result.linked_elements),
+          defaultValue_one: '{{count}} linked element checked: every dependent element comes after what it needs.',
+          defaultValue_other: '{{count}} linked elements checked: every dependent element comes after what it needs.',
+          count: result.linked_elements,
         })}
       />
     );
   } else if (result && room == null) {
     body = (
-      <div ref={listRef} role="list" aria-label={t('schedule.logic_review.rooms', { defaultValue: 'Rooms' })} className="p-2">
+      <div ref={listRef} role="group" aria-label={t('schedule.logic_review.rooms', { defaultValue: 'Rooms' })} className="p-2">
         {result.rooms.map((r) => {
-          const done = reviewed.has(r.room);
+          const done = reviewed.has(roomKey(r));
           return (
+            <div key={roomKey(r)} role="listitem">
             <button
-              key={r.room}
               type="button"
-              role="listitem"
               data-row
-              onClick={() => openRoom(r.room)}
+              onClick={() => openRoom(roomKey(r))}
               className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue"
             >
               <span
@@ -261,7 +313,9 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
                   'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border',
                   done ? 'border-semantic-success bg-semantic-success text-white' : 'border-border-light',
                 )}
-                aria-label={done ? t('schedule.logic_review.reviewed', { defaultValue: 'Reviewed' }) : undefined}
+                {...(done
+                  ? { role: 'img', 'aria-label': t('schedule.logic_review.reviewed', { defaultValue: 'Reviewed' }) }
+                  : { 'aria-hidden': true })}
               >
                 {done && <Check className="h-3 w-3" aria-hidden />}
               </span>
@@ -269,41 +323,62 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
                 {roomLabel(r.room)}
               </span>
               {r.conflicts > 0 && (
-                <span title={t('schedule.logic_review.kind_conflict', { defaultValue: 'Wrong order' })}>
+                <span
+                  role="img"
+                  aria-label={`${r.conflicts} ${t('schedule.logic_review.kind_conflict', { defaultValue: 'Wrong order' })}`}
+                >
                   <Badge variant="error" size="sm">
+                    <span className="sr-only">{t('schedule.logic_review.kind_conflict', { defaultValue: 'Wrong order' })}: </span>
                     {formatCount(r.conflicts)}
                   </Badge>
                 </span>
               )}
               {r.missing > 0 && (
-                <span title={t('schedule.logic_review.kind_missing', { defaultValue: 'No link' })}>
+                <span
+                  role="img"
+                  aria-label={`${r.missing} ${t('schedule.logic_review.kind_missing', { defaultValue: 'No link' })}`}
+                >
                   <Badge variant="warning" size="sm">
+                    <span className="sr-only">{t('schedule.logic_review.kind_missing', { defaultValue: 'No link' })}: </span>
                     {formatCount(r.missing)}
                   </Badge>
                 </span>
               )}
               <ChevronRight className="h-4 w-4 shrink-0 text-content-tertiary rtl:rotate-180" aria-hidden />
             </button>
+            </div>
           );
         })}
       </div>
     );
   } else if (result) {
     body = (
-      <div ref={listRef} role="list" className="space-y-2 p-3">
+      <div
+        ref={listRef}
+        role="list"
+        aria-label={t('schedule.logic_review.findings', { defaultValue: 'Findings' })}
+        className="space-y-2 p-3"
+      >
+        {roomFindings.length === 0 && (
+          <p role="status" className="px-1 py-6 text-center text-sm text-content-secondary">
+            {t('schedule.logic_review.room_empty', { defaultValue: 'No open findings in this room.' })}
+          </p>
+        )}
         {roomFindings.map((f) => {
           const conflict = f.kind === 'sequence_conflict';
+          const inverted = f.kind === 'inverted_logic';
           const active = activeKey === f.key;
           const actionId = proposals[f.key];
           const [ruleKey, ruleDefault] = RULE_KEYS[f.rule];
           return (
+            <div key={f.key} role="listitem">
             <div
-              key={f.key}
-              role="listitem"
+              role="group"
+              aria-label={`${f.predecessor_activity_name} → ${f.successor_activity_name}`}
+              aria-current={active || undefined}
               tabIndex={0}
               data-row
               data-key={f.key}
-              onFocus={() => focusFinding(f)}
               onClick={() => focusFinding(f)}
               className={clsx(
                 'rounded-xl border p-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue motion-reduce:transition-none',
@@ -311,40 +386,52 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
               )}
             >
               <div className="flex items-center gap-2">
-                <Badge variant={conflict ? 'error' : 'warning'} size="sm" dot>
-                  {conflict
-                    ? t('schedule.logic_review.kind_conflict', { defaultValue: 'Wrong order' })
-                    : t('schedule.logic_review.kind_missing', { defaultValue: 'No link' })}
+                <Badge variant={conflict || inverted ? 'error' : 'warning'} size="sm" dot>
+                  {inverted
+                    ? t('schedule.logic_review.kind_inverted', { defaultValue: 'Opposite link' })
+                    : conflict
+                      ? t('schedule.logic_review.kind_conflict', { defaultValue: 'Wrong order' })
+                      : t('schedule.logic_review.kind_missing', { defaultValue: 'No link' })}
                 </Badge>
                 <span className="text-2xs text-content-tertiary">{t(ruleKey, { defaultValue: ruleDefault })}</span>
               </div>
               <ol className="mt-2.5 space-y-1 border-s-2 border-border-light ps-3 text-sm leading-snug">
                 <li className="text-content-secondary">
                   <span className="me-1.5 text-2xs uppercase tracking-wide text-content-tertiary">
-                    {t('schedule.logic_review.first', { defaultValue: 'First' })}
+                    {t('schedule.predecessor', { defaultValue: 'Predecessor' })}
                   </span>
                   {f.predecessor_activity_name}
                 </li>
                 <li className="font-medium text-content-primary">
                   <span className="me-1.5 text-2xs font-normal uppercase tracking-wide text-content-tertiary">
-                    {t('schedule.logic_review.then', { defaultValue: 'Then' })}
+                    {t('portfolio.successor', { defaultValue: 'Successor' })}
                   </span>
                   {f.successor_activity_name}
                 </li>
               </ol>
               <p className="mt-1 text-xs leading-relaxed text-content-secondary">
-                {conflict
+                {inverted
+                  ? t('schedule.logic_review.inverted_detail', {
+                      defaultValue: 'The schedule already links these activities the other way round. Fix that link first.',
+                    })
+                  : conflict
                   ? t('schedule.logic_review.conflict_detail', {
-                      defaultValue: 'Starts {{days}} days before the work it depends on is finished ({{finish}}).',
+                      defaultValue_one: 'Starts {{days}} day before the work it depends on is finished ({{finish}}).',
+                      defaultValue_other: 'Starts {{days}} days before the work it depends on is finished ({{finish}}).',
+                      count: f.days_early,
                       days: formatCount(f.days_early),
                       finish: fmtDay(f.predecessor_finish, i18n.language),
                     })
                   : t('schedule.logic_review.missing_detail', {
                       defaultValue: 'The dates are in order today, but no link keeps them so.',
                     })}{' '}
-                {t('schedule.logic_review.pairs', { defaultValue: '{{count}} element pairs.', count: formatCount(f.element_pairs) })}
+                {t('schedule.logic_review.pairs', {
+                  defaultValue_one: '{{count}} element pair.',
+                  defaultValue_other: '{{count}} element pairs.',
+                  count: f.element_pairs,
+                })}
               </p>
-              {active && !actionId && (
+              {active && !actionId && !inverted && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button
                     size="sm"
@@ -358,6 +445,7 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
                     aria-keyshortcuts="P"
                   >
                     {t('schedule.logic_review.propose', { defaultValue: 'Propose link' })}
+                    <kbd aria-hidden className="ms-1.5 rounded border border-border-light px-1 text-2xs text-content-tertiary">P</kbd>
                   </Button>
                 </div>
               )}
@@ -368,13 +456,14 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
               )}
               {actionId && <ProposalSlot actionId={actionId} />}
             </div>
+            </div>
           );
         })}
       </div>
     );
   }
 
-  const reviewedCount = result ? result.rooms.filter((r) => reviewed.has(r.room)).length : 0;
+  const reviewedCount = result ? result.rooms.filter((r) => reviewed.has(roomKey(r))).length : 0;
 
   return (
     <aside
@@ -399,15 +488,15 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
         )}
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-sm font-semibold text-content-primary">
-            {room != null ? roomLabel(room) : t('schedule.logic_review.title', { defaultValue: 'Logic review' })}
+            {currentRoom ? roomLabel(currentRoom.room) : t('schedule.logic_review.title', { defaultValue: 'Logic review' })}
           </h2>
-          {room != null && reviewedList.find((r) => r.room === room) && (
+          {mark && (
             <p className="mt-0.5 flex items-center gap-1 text-2xs text-semantic-success">
               <Check className="h-3 w-3" aria-hidden />
               {t('schedule.logic_review.reviewed_by', {
                 defaultValue: 'Reviewed by {{name}} · {{date}}',
-                name: reviewedList.find((r) => r.room === room)?.reviewed_by_name ?? '-',
-                date: fmtDay(reviewedList.find((r) => r.room === room)?.reviewed_at ?? null, i18n.language),
+                name: mark.reviewed_by_name ?? '-',
+                date: fmtDay(mark.reviewed_at, i18n.language),
               })}
             </p>
           )}
@@ -416,7 +505,7 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
               {room != null
                 ? t('schedule.logic_review.room_summary', {
                     defaultValue: '{{conflicts}} in the wrong order · {{missing}} without a link',
-                    conflicts: formatCount(roomFindings.filter((f) => f.kind === 'sequence_conflict').length),
+                    conflicts: formatCount(roomFindings.filter((f) => f.kind !== 'missing_logic').length),
                     missing: formatCount(roomFindings.filter((f) => f.kind === 'missing_logic').length),
                   })
                 : t('schedule.logic_review.summary', {
@@ -456,6 +545,25 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
           </select>
         </label>
       )}
+      {result && result.skipped_elements > 0 && (
+        <p role="status" className="border-b border-border-light px-4 py-2 text-xs text-semantic-warning">
+          {t('schedule.logic_review.skipped_boxes', {
+            defaultValue:
+              '{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.',
+            count: result.skipped_elements,
+          })}
+        </p>
+      )}
+      {result && result.findings.length < result.total_findings && (
+        <p role="status" className="border-b border-border-light px-4 py-2 text-xs text-semantic-warning">
+          {t('schedule.logic_review.truncated', {
+            defaultValue:
+              'Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.',
+            shown: result.findings.length,
+            total: result.total_findings,
+          })}
+        </p>
+      )}
       <div className="min-h-0 flex-1 overflow-y-auto">{body}</div>
       {markError && (
         <p role="alert" className="border-t border-border-light px-4 py-2 text-xs text-semantic-error">
@@ -470,9 +578,11 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
             icon={<Check className="h-3.5 w-3.5" aria-hidden />}
             onClick={() => void markReviewed()}
             aria-keyshortcuts="M"
-            disabled={reviewed.has(room)}
+            disabled={reviewed.has(room) || marking}
+            loading={marking}
           >
             {t('schedule.logic_review.mark_reviewed', { defaultValue: 'Mark room reviewed' })}
+            <kbd aria-hidden className="ms-1.5 rounded border border-border-light px-1 text-2xs text-content-tertiary">M</kbd>
           </Button>
           <Button
             size="sm"
@@ -482,6 +592,7 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
             aria-keyshortcuts="N"
           >
             {t('schedule.logic_review.next_room', { defaultValue: 'Next room' })}
+            <kbd aria-hidden className="ms-1.5 rounded border border-border-light px-1 text-2xs text-content-tertiary">N</kbd>
           </Button>
         </footer>
       )}
@@ -496,8 +607,24 @@ function fmtDay(iso: string | null, locale: string): string {
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(ms);
 }
 
+function isKey(e: KeyboardEvent, letter: string): boolean {
+  // e.code is layout independent, so the shortcut works on non-Latin keyboards too.
+  return e.key.toLowerCase() === letter || e.code === `Key${letter.toUpperCase()}`;
+}
+
 function ProposalSlot({ actionId }: { actionId: string }) {
+  const { t } = useTranslation();
   const q = useQuery({ queryKey: ['chat-action', actionId], queryFn: () => getChatAction(actionId) });
+  if (q.isError) {
+    return (
+      <div role="alert" className="mt-3 flex items-center gap-2 text-xs text-semantic-error" onClick={(e) => e.stopPropagation()}>
+        <span>{t('schedule.logic_review.proposal_failed', { defaultValue: 'The proposal could not be loaded.' })}</span>
+        <Button size="sm" variant="secondary" onClick={() => void q.refetch()}>
+          {t('common.retry', { defaultValue: 'Retry' })}
+        </Button>
+      </div>
+    );
+  }
   if (!q.data) return <Skeleton className="mt-3 h-24 w-full" />;
   return (
     <div className="mt-3" onClick={(e) => e.stopPropagation()}>

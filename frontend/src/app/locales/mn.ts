@@ -72069,6 +72069,9 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Эхлээд элементүүдийг ажлуудтай холбоно уу; шалгалт загварт эхлээд шаардлагатай зүйлийг хуваарийн дарааллтай харьцуулна.",
     "schedule.logic_review.clean": "Хуваарь загварыг дагаж байна",
     "schedule.logic_review.clean_hint": "Холбогдсон {{count}} элементийг шалгалаа: хамааралтай элемент бүр өөрт шаардлагатай зүйлийнхээ дараа байна.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "Өрөөнүүд",
     "schedule.logic_review.reviewed": "Шалгагдсан",
     "schedule.logic_review.kind_conflict": "Буруу дараалал",
@@ -72106,8 +72109,12 @@ const resource = {
     "schedule.logic_review.first": "Эхлээд",
     "schedule.logic_review.then": "Дараа нь",
     "schedule.logic_review.room_summary": "{{conflicts}} буруу дарааллаар · {{missing}} холбоосгүй",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Шалгасан: {{name}} · {{date}}",
+    "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
+    "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
+    "schedule.logic_review.room_empty": "No open findings in this room.",
+    "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 
