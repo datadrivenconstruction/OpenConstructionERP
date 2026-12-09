@@ -5244,6 +5244,12 @@ def create_app() -> FastAPI:
             app.include_router(logic_check_router, prefix="/api/v2")
         except Exception:
             logger.debug("4D /api/v2 routers not available (non-fatal)")
+        try:
+            from app.modules.schedule.plan_actual import plan_actual_router
+
+            app.include_router(plan_actual_router, prefix="/api/v2")
+        except Exception:
+            logger.debug("4D plan-actual router not available (non-fatal)")
 
         # Register cross-module event handlers (dataflow wiring)
         from app.core.event_handlers import register_event_handlers

@@ -78,7 +78,7 @@ export function Cost5dOverlay({ scheduleId, currentMs }: Cost5dOverlayProps) {
 
   return (
     <div
-      className="absolute bottom-[8.75rem] start-1/2 -translate-x-1/2 z-20 flex items-center gap-3 rounded-xl bg-surface-primary border border-border-light shadow-lg px-3 py-2"
+      className="absolute bottom-[8.75rem] left-1/2 -translate-x-1/2 z-20 flex items-center gap-3 rounded-xl bg-surface-primary border border-border-light shadow-lg px-3 py-2"
       data-testid="bim-5d-cost-overlay"
       role="group"
       aria-label={t('bim.5d_cost_title', { defaultValue: 'Cost at this date' })}
