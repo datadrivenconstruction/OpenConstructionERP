@@ -937,6 +937,7 @@ export default function TakeoffViewerModule({
   /** The existing vertex the in-progress point is currently snapping to, in PDF
    *  units, or null. Drives the on-canvas snap ring cue. */
   const [snapPoint, setSnapPoint] = useState<Point | null>(null);
+  const [symbolReview, setSymbolReview] = useState<SymbolReview | null>(null);
 
   // Vector snap (PDF geometry) + scale intelligence. All logic lives in
   // features/takeoff; this block only wires the hooks to the viewer state.
@@ -5205,7 +5206,6 @@ export default function TakeoffViewerModule({
   // armCountSimilarRef (declared up by handleCanvasClick) to avoid stale reads.
   const [armCountSimilar, setArmCountSimilar] = useState(false);
   const [countSimilarBusy, setCountSimilarBusy] = useState(false);
-  const [symbolReview, setSymbolReview] = useState<SymbolReview | null>(null);
 
   /** The server's own confidence cut points, so a suggestion is described in
    *  the viewer exactly as the server counts it. Null until /plan-read/meta
