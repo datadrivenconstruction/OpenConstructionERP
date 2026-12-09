@@ -168,6 +168,36 @@ export function normaliseFormula(s: string): string {
   out = out.replace(/([0-9)])\s*[xX]\s*(?=[0-9(a-zA-Z_$])/g, (_m, lhs) => `${lhs}*`);
   if (!out.includes('(') && !out.includes('"') && !out.includes("'")) {
     out = out.replace(/,/g, '.');
+    return out;
+  }
+  return decimalCommasOutsideCalls(out);
+}
+
+/**
+ * Turn a decimal comma into a point where the comma sits between two digits
+ * and the innermost open parenthesis is plain grouping, not a function call:
+ * `(2,5+1)*2` is 7, while `max(2,5)` keeps its argument separator. Text in
+ * quotes is left alone.
+ */
+function decimalCommasOutsideCalls(s: string): string {
+  const calls: boolean[] = [];
+  let quote = '';
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (quote) {
+      if (ch === quote) quote = '';
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '(') {
+      calls.push(/[A-Za-z0-9_]/.test(s[i - 1] ?? ''));
+    } else if (ch === ')') {
+      calls.pop();
+    } else if (ch === ',' && !calls[calls.length - 1] && /\d/.test(s[i - 1] ?? '') && /\d/.test(s[i + 1] ?? '')) {
+      out += '.';
+      continue;
+    }
+    out += ch;
   }
   return out;
 }
