@@ -73335,7 +73335,7 @@ const resource = {
     "schedule.logic_review.conflict_detail_other": "Inizia {{days}} giorni prima che sia terminato il lavoro da cui dipende ({{finish}}).",
     "schedule.logic_review.missing_detail": "Oggi le date sono in ordine, ma nessun collegamento lo garantisce.",
     "schedule.logic_review.pairs_one": "{{count}} coppia di elementi.",
-    "schedule.logic_review.conflict_detail_many": "Inizia {{count}} giorni prima che sia terminato il lavoro da cui dipende ({{finish}}).",
+    "schedule.logic_review.conflict_detail_many": "Inizia {{days}} giorni prima che sia terminato il lavoro da cui dipende ({{finish}}).",
     "schedule.logic_review.pairs_many": "{{count}} coppie di elementi.",
     "schedule.logic_review.pairs_other": "{{count}} coppie di elementi.",
     "schedule.logic_review.propose": "Proponi collegamento",

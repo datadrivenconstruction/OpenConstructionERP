@@ -75034,7 +75034,7 @@ const resource = {
     "schedule.logic_review.conflict_detail_other": "Commence {{days}} jours avant la fin du travail dont il dépend ({{finish}}).",
     "schedule.logic_review.missing_detail": "Les dates sont cohérentes aujourd'hui, mais aucun lien ne le garantit.",
     "schedule.logic_review.pairs_one": "{{count}} paire d'éléments.",
-    "schedule.logic_review.conflict_detail_many": "Commence {{count}} jours avant la fin du travail dont il dépend ({{finish}}).",
+    "schedule.logic_review.conflict_detail_many": "Commence {{days}} jours avant la fin du travail dont il dépend ({{finish}}).",
     "schedule.logic_review.pairs_many": "{{count}} paires d'éléments.",
     "schedule.logic_review.pairs_other": "{{count}} paires d'éléments.",
     "schedule.logic_review.propose": "Proposer un lien",
