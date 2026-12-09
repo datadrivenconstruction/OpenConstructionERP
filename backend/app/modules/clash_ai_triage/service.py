@@ -58,6 +58,7 @@ from app.core.ai.pricing import (
 from app.core.ai.pricing import (
     estimate_cost_usd as _shared_estimate_cost_usd,
 )
+from app.core.i18n import with_response_language
 from app.modules.ai.ai_client import call_ai, extract_json, resolve_provider_key_model
 from app.modules.ai.models import AISettings
 from app.modules.clash.models import ClashResult, ClashRun
@@ -777,7 +778,7 @@ async def _call_llm_with_retry(
     text, tokens = await call_ai(
         provider=provider,
         api_key=api_key,
-        system=SYSTEM_PROMPT_V1,
+        system=with_response_language(SYSTEM_PROMPT_V1),
         prompt=user_prompt,
         model=model,
         max_tokens=1024,

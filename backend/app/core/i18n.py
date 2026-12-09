@@ -225,6 +225,76 @@ def resolve_locale(locale: str) -> str | None:
     return None
 
 
+#: English names of the languages the model is told to write in. The native
+#: names in ``LOCALE_NAMES`` are for pickers; a prompt needs a name the model
+#: reads reliably, and it is the same for every provider.
+_PROMPT_LANGUAGE_NAMES = {
+    "en": "English", "de": "German", "ru": "Russian", "fr": "French", "es": "Spanish",
+    "pt": "Portuguese", "it": "Italian", "nl": "Dutch", "pl": "Polish", "cs": "Czech",
+    "hu": "Hungarian", "tr": "Turkish", "ar": "Arabic", "zh": "Simplified Chinese",
+    "ja": "Japanese", "ko": "Korean", "hi": "Hindi", "sv": "Swedish", "no": "Norwegian",
+    "nb": "Norwegian", "da": "Danish", "fi": "Finnish", "bg": "Bulgarian", "hr": "Croatian",
+    "id": "Indonesian", "ro": "Romanian", "th": "Thai", "vi": "Vietnamese", "uk": "Ukrainian",
+    "uz": "Uzbek", "et": "Estonian", "ky": "Kyrgyz", "bn": "Bengali", "kk": "Kazakh",
+    "fil": "Filipino", "ur": "Urdu", "fa": "Persian", "he": "Hebrew", "el": "Greek",
+}  # fmt: skip
+
+#: Regional varieties worth naming; any other region falls back to its language.
+_PROMPT_VARIETY_NAMES = {
+    "pt-br": "Brazilian Portuguese",
+    "pt-pt": "European Portuguese",
+    "en-us": "American English",
+    "en-gb": "British English",
+    "es-es": "European Spanish",
+    "es-mx": "Mexican Spanish",
+    "es-ar": "Argentine Spanish",
+    "es-cl": "Chilean Spanish",
+    "es-co": "Colombian Spanish",
+    "fr-ca": "Canadian French",
+    "zh-hk": "Traditional Chinese (Hong Kong)",
+    "zh-tw": "Traditional Chinese (Taiwan)",
+    "zh-hant": "Traditional Chinese",
+    "zh-cn": "Simplified Chinese",
+}
+
+
+def language_name(locale: str | None) -> str | None:
+    """English name of the language for ``locale`` ("Brazilian Portuguese" for pt-BR).
+
+    None for an empty or unknown code, so a caller decides its own default
+    instead of silently getting English for every regional tag.
+    """
+    if not locale or not locale.strip():
+        return None
+    code = locale.strip().lower().replace("_", "-")
+    if code in _PROMPT_VARIETY_NAMES:
+        return _PROMPT_VARIETY_NAMES[code]
+    if is_traditional_chinese(code):
+        return "Traditional Chinese"
+    return _PROMPT_LANGUAGE_NAMES.get(code.split("-", 1)[0])
+
+
+def prompt_language(locale: str | None = None) -> str:
+    """Language a model should write in: ``locale``, else the request's, else English."""
+    return language_name(locale) or language_name(get_locale()) or "English"
+
+
+def with_response_language(system_prompt: str, locale: str | None = None) -> str:
+    """``system_prompt`` plus an instruction to write prose in the reader's language.
+
+    English adds nothing. JSON keys, enum values, identifiers, codes and units
+    are kept as they are, so a parser downstream keeps working.
+    """
+    lang = prompt_language(locale)
+    if lang == "English":
+        return system_prompt
+    return (
+        f"{system_prompt}\n\n"
+        f"Response language: write every sentence meant for a person in {lang}. "
+        f"Keep JSON or YAML keys, enum values, identifiers, classification codes and units exactly as specified."
+    )
+
+
 def set_locale(locale: str) -> None:
     """Set current locale for this context (request).
 
