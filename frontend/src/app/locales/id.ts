@@ -71769,6 +71769,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Tautkan elemen ke aktivitas terlebih dahulu; pemeriksaan membandingkan kebutuhan model yang didahulukan dengan urutan jadwal.",
     "schedule.logic_review.clean": "Jadwal mengikuti model",
     "schedule.logic_review.clean_hint": "{{count}} elemen tertaut diperiksa: setiap elemen yang bergantung muncul setelah yang dibutuhkannya.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Ruangan",
     "schedule.logic_review.reviewed": "Ditinjau",
     "schedule.logic_review.kind_conflict": "Urutan salah",

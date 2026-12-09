@@ -72016,6 +72016,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "پہلے عناصر کو سرگرمیوں سے جوڑیں؛ جانچ ماڈل کی پہلی ضرورت کو شیڈول کی ترتیب سے ملاتی ہے۔",
     "schedule.logic_review.clean": "شیڈول ماڈل کی پیروی کرتا ہے",
     "schedule.logic_review.clean_hint": "{{count}} منسلک عناصر کی جانچ ہوئی: ہر منحصر عنصر اپنی ضرورت کے بعد آتا ہے۔",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "کمرے",
     "schedule.logic_review.reviewed": "جائزہ لیا گیا",
     "schedule.logic_review.kind_conflict": "غلط ترتیب",

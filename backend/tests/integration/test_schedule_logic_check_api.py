@@ -218,3 +218,32 @@ async def test_a_schedule_change_reuses_the_model_pass() -> None:
         second = await get_logic_check(schedule.id, session, str(user.id), model_version_id=model.id)
         assert second.model_pass_cached is True
         assert [f.kind for f in second.findings] == ["missing_logic"]
+
+
+@pytest.mark.asyncio
+async def test_a_changed_model_recomputes_instead_of_serving_stale_pairs() -> None:
+    from app.modules.schedule import logic_check_router as lc
+
+    lc._PAIRS_CACHE.clear()
+    async with transactional_session(disable_fks=True) as session:
+        user, schedule, model, _foreign, _walls, _pipes = await _site(session)
+        first = await get_logic_check(schedule.id, session, str(user.id), model_version_id=model.id)
+        assert len(first.findings) == 1 and first.model_pass_cached is False
+        pipe = (await session.execute(select(BIMElement).where(BIMElement.stable_id == "p"))).scalar_one()
+        pipe.bounding_box = _bbox(40, 40, 1, 40.1, 40.1, 1.1)  # moved away from the wall, same element count
+        await session.flush()
+        again = await get_logic_check(schedule.id, session, str(user.id), model_version_id=model.id)
+        assert again.model_pass_cached is False and again.findings == []
+    lc._PAIRS_CACHE.clear()
+
+
+@pytest.mark.asyncio
+async def test_embedded_dependencies_count_when_the_relationship_table_is_empty() -> None:
+    async with transactional_session(disable_fks=True) as session:
+        user, schedule, model, _foreign, walls, pipes = await _site(session)
+        pipe_act = await session.get(Activity, pipes)
+        pipe_act.start_date, pipe_act.end_date = "2027-03-25", "2027-03-30"
+        pipe_act.dependencies = [{"activity_id": str(walls), "type": "FS", "lag_days": 0}]
+        await session.flush()
+        res = await get_logic_check(schedule.id, session, str(user.id), model_version_id=model.id)
+        assert res.findings == []

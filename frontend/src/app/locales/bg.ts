@@ -72054,6 +72054,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Първо свържете елементите с дейностите; проверката сравнява какво изисква моделът с реда в графика.",
     "schedule.logic_review.clean": "Графикът следва модела",
     "schedule.logic_review.clean_hint": "Проверени {{count}} свързани елемента: всеки зависим елемент е след това, от което се нуждае.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Помещения",
     "schedule.logic_review.reviewed": "Прегледани",
     "schedule.logic_review.kind_conflict": "Грешен ред",

@@ -72011,6 +72011,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Алдымен элементтерді іс-шараларға байланыстырыңыз; тексеру модельге алдымен қажет нәрсені кестедегі реттілікпен салыстырады.",
     "schedule.logic_review.clean": "Кесте модельге сәйкес",
     "schedule.logic_review.clean_hint": "Байланған {{count}} элемент тексерілді: әрбір тәуелді элемент өзіне қажетті нәрседен кейін орналасқан.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Бөлмелер",
     "schedule.logic_review.reviewed": "Қаралды",
     "schedule.logic_review.kind_conflict": "Дұрыс емес реттілік",

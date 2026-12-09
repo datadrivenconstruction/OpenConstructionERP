@@ -75020,6 +75020,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Reliez d'abord les éléments aux activités ; la vérification compare ce dont le modèle a besoin en premier à l'ordre du planning.",
     "schedule.logic_review.clean": "Le planning suit le modèle",
     "schedule.logic_review.clean_hint": "{{count}} éléments liés vérifiés : chaque élément dépendant vient après ce dont il a besoin.",
+    "schedule.logic_review.skipped_boxes": "{{count}} éléments dont les boîtes englobantes sont très grandes ou invalides ont été exclus de la vérification ; leurs liens ne sont donc pas contrôlés.",
     "schedule.logic_review.rooms": "Locaux",
     "schedule.logic_review.reviewed": "Vérifiés",
     "schedule.logic_review.kind_conflict": "Ordre incorrect",

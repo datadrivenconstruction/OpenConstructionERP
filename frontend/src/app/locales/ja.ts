@@ -73302,6 +73302,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "先に要素をアクティビティにリンクしてください。チェックでは、モデルが必要とする順序と工程表の順序を比較します。",
     "schedule.logic_review.clean": "工程表はモデルに沿っています",
     "schedule.logic_review.clean_hint": "リンク済みの要素 {{count}} 件を確認しました。依存する要素はすべて、必要とする要素の後に来ています。",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "部屋",
     "schedule.logic_review.reviewed": "確認済み",
     "schedule.logic_review.kind_conflict": "順序が不正",

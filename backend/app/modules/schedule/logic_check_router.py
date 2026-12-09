@@ -31,6 +31,7 @@ from app.modules.schedule.spatial_logic import (
     check_pairs,
     derive_pairs,
     metres_per_unit,
+    schedule_edges,
 )
 
 logic_check_router = APIRouter(prefix="/schedules", tags=["4D Schedules"])
@@ -78,6 +79,7 @@ class LogicCheckResponse(BaseModel):
     linked_elements: int
     elapsed_ms: int
     model_pass_cached: bool
+    skipped_elements: int = 0  # boxes too large to analyse (see spatial_logic.MAX_BOX_CELLS)
     reviewed: list[ReviewedRoom]
 
 
@@ -89,18 +91,23 @@ class ReviewMarkRequest(BaseModel):
 
 # Model pairs depend only on geometry: cached per model version so a schedule
 # change re-checks in the cheap pass. Small LRU: each entry holds a few arrays.
-_PAIRS_CACHE: OrderedDict[tuple[str, int, str], ModelPairs] = OrderedDict()
+_PAIRS_CACHE: OrderedDict[tuple, ModelPairs] = OrderedDict()
 _PAIRS_CACHE_SIZE = 4
 
 
-def _cached_pairs(key: tuple[str, int, str]) -> ModelPairs | None:
+def pairs_cache_key(model_id: object, count: int, model: object, el_updated: object, el_created: object) -> tuple:
+    """Changes whenever elements are added, removed, re-uploaded or edited, not only when the model row is touched."""
+    return (str(model_id), count, str(getattr(model, "updated_at", "")), str(el_updated), str(el_created))
+
+
+def _cached_pairs(key: tuple) -> ModelPairs | None:
     hit = _PAIRS_CACHE.get(key)
     if hit is not None:
         _PAIRS_CACHE.move_to_end(key)
     return hit
 
 
-def _store_pairs(key: tuple[str, int, str], pairs: ModelPairs) -> None:
+def _store_pairs(key: tuple, pairs: ModelPairs) -> None:
     _PAIRS_CACHE[key] = pairs
     _PAIRS_CACHE.move_to_end(key)
     while len(_PAIRS_CACHE) > _PAIRS_CACHE_SIZE:
@@ -195,14 +202,20 @@ async def get_logic_check(
 
     act_rows = (
         await session.execute(
-            select(Activity.id, Activity.name, Activity.start_date, Activity.end_date, Activity.bim_element_ids).where(
-                Activity.schedule_id == schedule_id
-            )
+            select(
+                Activity.id,
+                Activity.name,
+                Activity.start_date,
+                Activity.end_date,
+                Activity.bim_element_ids,
+                Activity.activity_type,
+                Activity.dependencies,
+            ).where(Activity.schedule_id == schedule_id)
         )
     ).all()
     activities: dict[str, ActivityWindow] = {}
     element_activities: dict[str, list[str]] = {}
-    for aid, name, start, end, element_ids in act_rows:
+    for aid, name, start, end, element_ids, _kind, _deps in act_rows:
         key = str(aid)
         activities[key] = ActivityWindow(key, str(name or ""), _day(start), _day(end))
         if isinstance(element_ids, list):
@@ -212,12 +225,14 @@ async def get_logic_check(
     from app.modules.bim_hub.models import BIMModel
 
     model = await session.get(BIMModel, model_version_id)
-    count = (
+    count, el_updated, el_created = (
         await session.execute(
-            select(func.count()).select_from(BIMElement).where(BIMElement.model_id == model_version_id)
+            select(func.count(), func.max(BIMElement.updated_at), func.max(BIMElement.created_at)).where(
+                BIMElement.model_id == model_version_id
+            )
         )
-    ).scalar_one()
-    cache_key = (str(model_version_id), int(count), str(getattr(model, "updated_at", "")))
+    ).one()
+    cache_key = pairs_cache_key(model_version_id, int(count), model, el_updated, el_created)
     pairs = _cached_pairs(cache_key)
     cached = pairs is not None
     if pairs is None:
@@ -236,12 +251,18 @@ async def get_logic_check(
         _store_pairs(cache_key, pairs)
     rel_rows = (
         await session.execute(
-            select(ScheduleRelationship.predecessor_id, ScheduleRelationship.successor_id).where(
-                ScheduleRelationship.schedule_id == schedule_id
-            )
+            select(
+                ScheduleRelationship.predecessor_id,
+                ScheduleRelationship.successor_id,
+                ScheduleRelationship.relationship_type,
+                ScheduleRelationship.lag_days,
+            ).where(ScheduleRelationship.schedule_id == schedule_id)
         )
     ).all()
-    relationships = [(str(p), str(s)) for p, s in rel_rows]
+    relationships = schedule_edges(
+        [(str(p), str(s), t, lag) for p, s, t, lag in rel_rows],
+        [(str(r[0]), r[5], r[6]) for r in act_rows],
+    )
 
     findings = await asyncio.to_thread(check_pairs, pairs, element_activities, activities, relationships)
     linked = sum(1 for e in pairs.ids if e in element_activities)
@@ -255,6 +276,7 @@ async def get_logic_check(
         linked_elements=linked,
         elapsed_ms=int((time.perf_counter() - started) * 1000),
         model_pass_cached=cached,
+        skipped_elements=pairs.skipped,
         reviewed=await _reviewed(session, schedule_id, model_version_id),
     )
 

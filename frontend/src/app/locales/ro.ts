@@ -72439,6 +72439,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Legați mai întâi elementele de activități; verificarea compară ce necesită modelul primul cu ordinea din grafic.",
     "schedule.logic_review.clean": "Graficul urmează modelul",
     "schedule.logic_review.clean_hint": "Au fost verificate {{count}} elemente legate: fiecare element dependent vine după ceea ce îi este necesar.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Încăperi",
     "schedule.logic_review.reviewed": "Verificate",
     "schedule.logic_review.kind_conflict": "Ordine greșită",

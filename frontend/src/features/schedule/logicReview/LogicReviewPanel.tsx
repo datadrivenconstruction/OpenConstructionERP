@@ -449,6 +449,15 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
           </select>
         </label>
       )}
+      {result && result.skipped_elements > 0 && (
+        <p role="status" className="border-b border-border-light px-4 py-2 text-xs text-semantic-warning">
+          {t('schedule.logic_review.skipped_boxes', {
+            defaultValue:
+              '{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.',
+            count: result.skipped_elements,
+          })}
+        </p>
+      )}
       <div className="min-h-0 flex-1 overflow-y-auto">{body}</div>
       {markError && (
         <p role="alert" className="border-t border-border-light px-4 py-2 text-xs text-semantic-error">

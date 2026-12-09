@@ -46,6 +46,7 @@ export interface LogicCheckResult {
   linked_elements: number;
   elapsed_ms: number;
   model_pass_cached: boolean;
+  skipped_elements: number;
   reviewed: ReviewedRoom[];
 }
 

@@ -72010,6 +72010,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "ابتدا عناصر را به فعالیت‌ها وصل کنید؛ بررسی، نیاز مدل را با ترتیب برنامه زمان‌بندی مقایسه می‌کند.",
     "schedule.logic_review.clean": "برنامه زمان‌بندی با مدل همخوان است",
     "schedule.logic_review.clean_hint": "{{count}} عنصر وصل‌شده بررسی شد: هر عنصر وابسته بعد از چیزی می‌آید که به آن نیاز دارد.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "اتاق‌ها",
     "schedule.logic_review.reviewed": "بررسی‌شده",
     "schedule.logic_review.kind_conflict": "ترتیب نادرست",

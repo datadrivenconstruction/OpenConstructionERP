@@ -72931,6 +72931,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Önce öğeleri faaliyetlere bağlayın; kontrol, modelin önce ihtiyaç duyduğu şeyi program sırasıyla karşılaştırır.",
     "schedule.logic_review.clean": "Program modele uygun",
     "schedule.logic_review.clean_hint": "{{count}} bağlı öğe kontrol edildi: her bağımlı öğe, ihtiyaç duyduğu şeyden sonra gelir.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Odalar",
     "schedule.logic_review.reviewed": "İncelendi",
     "schedule.logic_review.kind_conflict": "Yanlış sıra",

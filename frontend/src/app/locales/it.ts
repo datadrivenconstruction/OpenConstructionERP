@@ -73321,6 +73321,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Collega prima gli elementi alle attività; il controllo confronta ciò che il modello richiede per primo con l'ordine del cronoprogramma.",
     "schedule.logic_review.clean": "Il cronoprogramma segue il modello",
     "schedule.logic_review.clean_hint": "Controllati {{count}} elementi collegati: ogni elemento dipendente segue ciò di cui ha bisogno.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Locali",
     "schedule.logic_review.reviewed": "Verificati",
     "schedule.logic_review.kind_conflict": "Ordine errato",

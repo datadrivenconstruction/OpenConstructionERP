@@ -29,6 +29,7 @@ linear in element pairs with a small constant.
 
 from __future__ import annotations
 
+import math
 import re
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
@@ -40,6 +41,11 @@ import numpy as np
 TOUCH_TOL = 0.05  # metres: faces closer than this count as touching
 CELL = 4.0  # metres: grid cell for candidate search
 MAX_EXAMPLES = 3
+# Memory guard: a box covering more grid cells than this (wrong units, a site-sized slab) is left out of the
+# pairing and counted in ``ModelPairs.skipped``; MAX_TOTAL_CELLS bounds the whole model, largest boxes dropped first.
+MAX_BOX_CELLS = 4096
+MAX_TOTAL_CELLS = 8_000_000
+_COORD_LIMIT = float((1 << 20) - 2) * CELL  # cell keys pack 21 bits per axis
 
 # Role of an element, from its type/category text (IFC class names and
 # authoring-tool category names both occur in element_type).
@@ -89,6 +95,8 @@ class Box:
         try:
             b = cls(*(float(raw[k]) for k in ("min_x", "min_y", "min_z", "max_x", "max_y", "max_z")))
         except (KeyError, TypeError, ValueError):
+            return None
+        if not all(math.isfinite(v) for v in (b.x0, b.y0, b.z0, b.x1, b.y1, b.z1)):
             return None
         if not (b.x0 <= b.x1 and b.y0 <= b.y1 and b.z0 <= b.z1):
             return None
@@ -219,6 +227,21 @@ _ROLE_CODE = {r: i + 1 for i, (r, _) in enumerate(_ROLE_PATTERNS)}  # 0 = unknow
 _C = _ROLE_CODE
 
 
+def _oversize(boxes: np.ndarray, active: np.ndarray) -> np.ndarray:
+    """Mask of active boxes to leave out: out of range, over MAX_BOX_CELLS, or past the model-wide cell budget."""
+    lo = np.floor((boxes[:, :3] - TOUCH_TOL) / CELL)
+    hi = np.floor((boxes[:, 3:] + TOUCH_TOL) / CELL)
+    counts = np.prod(hi - lo + 1.0, axis=1)  # float: cannot overflow
+    bad = active & (
+        (np.abs(boxes) > _COORD_LIMIT).any(axis=1) | ~np.isfinite(counts) | (counts > MAX_BOX_CELLS)
+    )
+    ok = np.flatnonzero(active & ~bad)
+    by_size = ok[np.argsort(counts[ok], kind="stable")]
+    over = np.cumsum(counts[by_size]) > MAX_TOTAL_CELLS
+    bad[by_size[over]] = True
+    return bad
+
+
 def _explode_cells(boxes: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """(row, cell key, first cell per box) for every grid cell each box overlaps."""
     lo = np.floor((boxes[:, :3] - TOUCH_TOL) / CELL).astype(np.int64)
@@ -331,6 +354,7 @@ class ModelPairs:
     rule: np.ndarray  # 1 supports, 2 penetrates, 3 hosts, 4 substrate
     room_code: np.ndarray  # room per element row (valid for dependent rows)
     room_names: list[str]
+    skipped: int = 0  # elements left out because their box is too large or out of range (see MAX_BOX_CELLS)
 
     @property
     def size(self) -> int:
@@ -389,11 +413,14 @@ def derive_pairs(elements: list[Element], scale: float = 1.0) -> ModelPairs:
     roles = np.array([_ROLE_CODE.get(element_role(e.element_type) or "", 0) for e in rows], dtype=np.int16)
     boxes = np.array([(e.box.x0, e.box.y0, e.box.z0, e.box.x1, e.box.y1, e.box.z1) for e in rows], dtype=np.float64)  # type: ignore[union-attr]
     boxes *= scale
+    skip = _oversize(boxes, roles != 0)
+    roles[skip] = 0
+    skipped = int(skip.sum())
     host_idx = np.flatnonzero(np.isin(roles, [_ROLE_CODE[r] for r in HOST_ROLES]))
     other_idx = np.flatnonzero((roles != 0) & (roles != _ROLE_CODE["space"]))
     room_code = np.zeros(len(rows), dtype=np.int64)
     if len(host_idx) == 0 or len(other_idx) == 0:
-        return ModelPairs(ids, empty, empty, np.zeros(0, dtype=np.int8), room_code, [])
+        return ModelPairs(ids, empty, empty, np.zeros(0, dtype=np.int8), room_code, [], skipped)
     h_rows, h_key, h_lo = _explode_cells(boxes[host_idx])
     o_rows, o_key, o_lo = _explode_cells(boxes[other_idx])
     li, ri = _join(o_key, h_key)
@@ -440,24 +467,46 @@ def derive_pairs(elements: list[Element], scale: float = 1.0) -> ModelPairs:
             code = room_id[name] = len(room_names)
             room_names.append(name)
         room_code[d] = code
-    return ModelPairs(ids, host.astype(np.int64), other.astype(np.int64), rule, room_code, room_names)
+    return ModelPairs(ids, host.astype(np.int64), other.astype(np.int64), rule, room_code, room_names, skipped)
 
 
 def check_logic(
     elements: list[Element],
     element_activities: dict[str, list[str]],
     activities: dict[str, ActivityWindow],
-    relationships: list[tuple[str, str]],
+    relationships: list[Edge],
 ) -> list[Finding]:
     """All findings, most severe first (conflicts by days early, then missing logic)."""
     return check_pairs(derive_pairs(elements, metres_per_unit(elements)), element_activities, activities, relationships)
+
+
+Edge = tuple[str, str] | tuple[str, str, str, int]  # (pred, succ[, type, lag_days]); two-tuples mean FS+0
+
+
+def schedule_edges(
+    canonical: list[tuple[str, str, str | None, int | None]],
+    activities: list[tuple[str, str | None, object]],
+) -> list[Edge]:
+    """Edges the CPM engine would use: table rows, else the activity-embedded JSON; summary activities dropped."""
+    summary = {a for a, kind, _ in activities if (kind or "task") == "summary"}
+    raw: list[tuple[str, str, str, int]] = [(p, s, (t or "FS").upper(), lag or 0) for p, s, t, lag in canonical]
+    if not canonical:
+        for aid, _kind, deps in activities:
+            for dep in deps if isinstance(deps, list) else []:
+                d = dep if isinstance(dep, dict) else {"activity_id": dep}
+                try:
+                    lag = int(d.get("lag_days") or 0)
+                except (TypeError, ValueError):
+                    lag = 0
+                raw.append((str(d.get("activity_id", "")), aid, str(d.get("type") or "FS").upper(), lag))
+    return [e for e in raw if e[0] not in summary and e[1] not in summary]
 
 
 def check_pairs(
     pairs: ModelPairs,
     element_activities: dict[str, list[str]],
     activities: dict[str, ActivityWindow],
-    relationships: list[tuple[str, str]],
+    relationships: list[Edge],
 ) -> list[Finding]:
     """Findings for one schedule over a model's cached pairs; cost is linear in pairs, no geometry."""
     if pairs.size == 0:
@@ -498,8 +547,11 @@ def check_pairs(
     counts = np.diff(np.r_[starts, len(group_sorted)])
 
     succs: dict[str, set[str]] = defaultdict(set)
-    for a, b in relationships:
-        succs[a].add(b)
+    for rel in relationships:
+        # Only finish-to-start with a non-negative lag guarantees the predecessor finishes before the successor starts.
+        if len(rel) > 2 and (str(rel[2]).upper() != "FS" or int(rel[3]) < 0):  # type: ignore[misc]
+            continue
+        succs[rel[0]].add(rel[1])
     reach_cache: dict[str, set[str]] = {}
     ids = pairs.ids
     out: list[Finding] = []

@@ -72440,6 +72440,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Najprije povežite elemente s aktivnostima; provjera uspoređuje što model prvo traži s redoslijedom u rasporedu.",
     "schedule.logic_review.clean": "Raspored slijedi model",
     "schedule.logic_review.clean_hint": "Provjereno je {{count}} povezanih elemenata: svaki ovisni element dolazi nakon onoga što mu treba.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Prostorije",
     "schedule.logic_review.reviewed": "Pregledano",
     "schedule.logic_review.kind_conflict": "Pogrešan redoslijed",

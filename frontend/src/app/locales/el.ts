@@ -72016,6 +72016,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Συνδέστε πρώτα στοιχεία με εργασίες· ο έλεγχος συγκρίνει τι χρειάζεται πρώτα το μοντέλο με τη σειρά του χρονοδιαγράμματος.",
     "schedule.logic_review.clean": "Το χρονοδιάγραμμα ακολουθεί το μοντέλο",
     "schedule.logic_review.clean_hint": "Ελέγχθηκαν {{count}} συνδεδεμένα στοιχεία: κάθε εξαρτημένο στοιχείο έρχεται μετά από αυτό που χρειάζεται.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Χώροι",
     "schedule.logic_review.reviewed": "Ελέγχθηκε",
     "schedule.logic_review.kind_conflict": "Λάθος σειρά",

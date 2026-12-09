@@ -72401,6 +72401,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "קשרו קודם רכיבים לפעילויות; הבדיקה משווה את מה שהמודל דורש קודם לסדר בלוח הזמנים.",
     "schedule.logic_review.clean": "לוח הזמנים תואם את המודל",
     "schedule.logic_review.clean_hint": "נבדקו {{count}} רכיבים מקושרים: כל רכיב תלוי מופיע אחרי מה שהוא זקוק לו.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "חדרים",
     "schedule.logic_review.reviewed": "נבדקו",
     "schedule.logic_review.kind_conflict": "סדר שגוי",

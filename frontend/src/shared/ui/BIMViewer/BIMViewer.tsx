@@ -95,7 +95,7 @@ import {
 import { TimelineScrubber } from './TimelineScrubber';
 import { use4dTimeline } from './use4dTimeline';
 import { resolveElementStatus, type FourDStatus } from './4dStatus';
-import { FourDTimeIndex } from './fourDTimeIndex';
+import { FourDTimeIndex, needsFull4dPaint } from './fourDTimeIndex';
 import { INSTALL_STATUS_HEX, resolveInstallStatus } from './installStatus';
 import { YouAreHereMarker } from './YouAreHereMarker';
 import { isWithinBounds, modelPointFromGeo } from './geoLocate';
@@ -1237,10 +1237,11 @@ function BIMViewerInner({
   useEffect(() => {
     if (fourDTimeMs != null) setFourDTime(fourDTimeMs);
   }, [fourDTimeMs, setFourDTime]);
-  const fourDPaintRef = useRef<{ index: FourDTimeIndex | null; epoch: number; mgr: unknown }>({
+  const fourDPaintRef = useRef<{ index: FourDTimeIndex | null; epoch: number; mgr: unknown; geometry: number }>({
     index: null,
     epoch: -1,
     mgr: null,
+    geometry: -1,
   });
 
   /** 5D cost rate stats — min / max unit_rate across all linked BOQ
@@ -2085,6 +2086,12 @@ function BIMViewerInner({
     }
   }, [highlightedIds, clashHighlightIds, elements, geometryReadyNonce]);
 
+  // Only 4D mode must repaint on these; other colour-by modes would wipe a highlight.
+  const in4d = colorByMode === '4d_schedule';
+  const fourDGeometry = in4d ? geometryReadyNonce : 0;
+  const fourDHighlight = in4d ? highlightedIds : undefined;
+  const fourDClash = in4d ? clashHighlightIds : undefined;
+
   // Apply color-by mode when it changes.
   // Field-based modes use the existing hash-to-hue palette via colorBy().
   // Compliance modes use a fixed red/amber/green palette via colorByDirect()
@@ -2173,8 +2180,14 @@ function BIMViewerInner({
       if (!index) return;
       import('three').then((THREE) => {
         const painted = fourDPaintRef.current;
-        const full =
-          painted.index !== index || painted.epoch !== mgr.colorEpoch || painted.mgr !== mgr;
+        // Geometry arriving later (meshMap was empty on the first pass) and a
+        // highlight() that dropped the tint both force a full repaint.
+        const full = needsFull4dPaint(painted, {
+          index,
+          epoch: mgr.colorEpoch,
+          mgr,
+          geometry: fourDGeometry,
+        });
         if (full) {
           mgr.resetColors();
           index.reset();
@@ -2186,7 +2199,13 @@ function BIMViewerInner({
           inProgress: new THREE.Color('#f59e0b'),
           notStartedOpacity: 0.2,
         });
-        fourDPaintRef.current = { index, epoch: mgr.colorEpoch, mgr };
+        fourDPaintRef.current = { index, epoch: mgr.colorEpoch, mgr, geometry: fourDGeometry };
+        // highlight() ran before this effect and cleared the tint; put it back on top.
+        if (fourDClash && fourDClash.length > 0) {
+          mgr.paintHighlight(fourDClash, 0xff3b30);
+        } else if (fourDHighlight && fourDHighlight.length > 0) {
+          mgr.paintHighlight(fourDHighlight);
+        }
       });
     } else if (colorByMode === '5d_cost') {
       // Build a rate map: for each element, pick the highest unit_rate
@@ -2297,6 +2316,10 @@ function BIMViewerInner({
     fourD.activitiesById,
     fourD.elementToActivities,
     fourDIndex,
+    // 4D repaint must follow late geometry and highlight() resets.
+    fourDGeometry,
+    fourDHighlight,
+    fourDClash,
   ]);
 
   // Sync per-category opacity (RFC 19 §4.2) from the shared store — materials

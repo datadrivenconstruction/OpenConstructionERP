@@ -74727,6 +74727,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Verknüpfen Sie zuerst Elemente mit Vorgängen; die Prüfung vergleicht, was das Modell zuerst benötigt, mit der Reihenfolge im Terminplan.",
     "schedule.logic_review.clean": "Der Terminplan folgt dem Modell",
     "schedule.logic_review.clean_hint": "{{count}} verknüpfte Elemente geprüft: Jedes abhängige Element kommt nach dem, was es benötigt.",
+    "schedule.logic_review.skipped_boxes": "{{count}} Elemente mit sehr großen oder ungültigen Begrenzungsboxen wurden von der Prüfung ausgenommen, ihre Verknüpfungen werden daher nicht geprüft.",
     "schedule.logic_review.rooms": "Räume",
     "schedule.logic_review.reviewed": "Geprüft",
     "schedule.logic_review.kind_conflict": "Falsche Reihenfolge",

@@ -73686,6 +73686,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Najpierw powiąż elementy z czynnościami; sprawdzenie porównuje to, czego model wymaga najpierw, z kolejnością w harmonogramie.",
     "schedule.logic_review.clean": "Harmonogram odpowiada modelowi",
     "schedule.logic_review.clean_hint": "Sprawdzono {{count}} powiązanych elementów: każdy zależny element występuje po tym, czego potrzebuje.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Pomieszczenia",
     "schedule.logic_review.reviewed": "Sprawdzone",
     "schedule.logic_review.kind_conflict": "Błędna kolejność",

@@ -226,3 +226,55 @@ def test_a_millimetre_model_finds_the_same_findings_as_metres():
     windows = acts(w=("2027-03-01", "2027-03-20"), p=("2027-03-10", "2027-03-15"))
     found = check_pairs(derive_pairs([mm(WALL), mm(PIPE)], 0.001), links, windows, [])
     assert [(f.kind, f.rule) for f in found] == [("sequence_conflict", "penetrates")]
+
+
+_SLAB_WALL = ([SLAB, WALL], {"slab": ["s"], "wall": ["w"]}, acts(s=("2027-01-01", "2027-01-31"), w=("2027-02-01", "2027-02-20")))
+
+
+@pytest.mark.parametrize(
+    ("rel", "kinds"),
+    [
+        (("s", "w"), []),
+        (("s", "w", "FS", 0), []),
+        (("s", "w", "FS", 3), []),
+        (("s", "w", "SS", 0), ["missing_logic"]),
+        (("s", "w", "FF", 0), ["missing_logic"]),
+        (("s", "w", "SF", 0), ["missing_logic"]),
+        (("s", "w", "FS", -5), ["missing_logic"]),
+    ],
+)
+def test_only_finish_to_start_with_non_negative_lag_counts_as_logic(rel, kinds):
+    els, links, wins = _SLAB_WALL
+    assert [f.kind for f in run(els, links, wins, rels=[rel])] == kinds
+
+
+def test_a_chain_through_a_non_fs_link_is_not_logic():
+    wins = acts(s=("2027-01-01", "2027-01-31"), m=("2027-02-01", "2027-02-01"), w=("2027-02-02", "2027-02-20"))
+    found = run([SLAB, WALL], {"slab": ["s"], "wall": ["w"]}, wins, rels=[("s", "m", "SS", 0), ("m", "w", "FS", 0)])
+    assert [f.kind for f in found] == ["missing_logic"]
+
+
+def test_edges_fall_back_to_embedded_dependencies_and_drop_summaries():
+    from app.modules.schedule.spatial_logic import schedule_edges
+
+    acts_ = [
+        ("a", "task", []),
+        ("b", "task", [{"activity_id": "a", "type": "ss", "lag_days": 2}, "a"]),
+        ("g", "summary", [{"activity_id": "a"}]),
+    ]
+    assert schedule_edges([], acts_) == [("a", "b", "SS", 2), ("a", "b", "FS", 0)]
+    # the table wins when it has rows; embedded JSON is not merged
+    assert schedule_edges([("a", "b", None, None)], acts_) == [("a", "b", "FS", 0)]
+    assert schedule_edges([("a", "g", "FS", 0)], acts_) == []
+
+
+def test_oversized_and_non_finite_boxes_are_skipped_not_exploded():
+    from app.modules.schedule.spatial_logic import MAX_BOX_CELLS, derive_pairs
+
+    assert Box.parse({"min_x": 0, "min_y": 0, "min_z": 0, "max_x": float("inf"), "max_y": 1, "max_z": 1}) is None
+    huge = Element("big", "IfcSlab", box(0, 0, -0.3, 30000, 30000, 0), storey="L1")
+    pairs = derive_pairs([huge, WALL, PIPE])
+    assert pairs.skipped == 1 and pairs.size == 1  # the slab is reported, the wall/pipe pair still works
+    far = Element("far", "IfcWall", box(1e12, 0, 0, 1e12 + 1, 1, 3))
+    assert derive_pairs([far, PIPE]).skipped == 1
+    assert (30000 / 4) ** 2 > MAX_BOX_CELLS

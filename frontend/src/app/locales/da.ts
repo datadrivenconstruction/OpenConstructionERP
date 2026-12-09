@@ -72056,6 +72056,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Forbind elementer med aktiviteter først; tjekket sammenligner, hvad modellen kræver først, med tidsplanens rækkefølge.",
     "schedule.logic_review.clean": "Tidsplanen følger modellen",
     "schedule.logic_review.clean_hint": "{{count}} forbundne elementer kontrolleret: hvert afhængigt element kommer efter det, det kræver.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Rum",
     "schedule.logic_review.reviewed": "Gennemgået",
     "schedule.logic_review.kind_conflict": "Forkert rækkefølge",

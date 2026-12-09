@@ -71778,6 +71778,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Hãy liên kết phần tử với hoạt động trước; kiểm tra so sánh thứ mô hình cần trước với thứ tự trong lịch tiến độ.",
     "schedule.logic_review.clean": "Lịch tiến độ khớp với mô hình",
     "schedule.logic_review.clean_hint": "Đã kiểm tra {{count}} phần tử được liên kết: mỗi phần tử phụ thuộc đều nằm sau thứ nó cần.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Phòng",
     "schedule.logic_review.reviewed": "Đã xem xét",
     "schedule.logic_review.kind_conflict": "Sai thứ tự",

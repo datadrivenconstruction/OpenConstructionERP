@@ -72937,6 +72937,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Koppel eerst elementen aan activiteiten; de controle vergelijkt wat het model eerst nodig heeft met de volgorde in de planning.",
     "schedule.logic_review.clean": "De planning volgt het model",
     "schedule.logic_review.clean_hint": "{{count}} gekoppelde elementen gecontroleerd: elk afhankelijk element komt na wat het nodig heeft.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Ruimten",
     "schedule.logic_review.reviewed": "Beoordeeld",
     "schedule.logic_review.kind_conflict": "Verkeerde volgorde",

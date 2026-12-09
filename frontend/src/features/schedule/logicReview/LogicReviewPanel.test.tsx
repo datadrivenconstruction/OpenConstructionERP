@@ -28,6 +28,7 @@ const RESULT: LogicCheckResult = {
   linked_elements: 8,
   elapsed_ms: 3,
   model_pass_cached: false,
+  skipped_elements: 0,
   reviewed: [],
   rooms: [
     { room: 'Room 101', conflicts: 1, missing: 0 },

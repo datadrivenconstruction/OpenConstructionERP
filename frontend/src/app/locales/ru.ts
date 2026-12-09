@@ -75389,6 +75389,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Сначала свяжите элементы с работами; проверка сравнивает то, что модели нужно в первую очередь, с порядком в графике.",
     "schedule.logic_review.clean": "График соответствует модели",
     "schedule.logic_review.clean_hint": "Проверено связанных элементов: {{count}}. Каждый зависимый элемент идёт после того, что ему необходимо.",
+    "schedule.logic_review.skipped_boxes": "{{count}} элементов с очень большими или некорректными габаритными рамками исключены из проверки, их связи не проверяются.",
     "schedule.logic_review.rooms": "Помещения",
     "schedule.logic_review.reviewed": "Проверено",
     "schedule.logic_review.kind_conflict": "Неверный порядок",

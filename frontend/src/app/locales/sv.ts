@@ -72671,6 +72671,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Koppla först element till aktiviteter; kontrollen jämför vad modellen kräver först med tidplanens ordning.",
     "schedule.logic_review.clean": "Tidplanen följer modellen",
     "schedule.logic_review.clean_hint": "{{count}} kopplade element kontrollerade: varje beroende element kommer efter det som krävs.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Rum",
     "schedule.logic_review.reviewed": "Granskade",
     "schedule.logic_review.kind_conflict": "Fel ordning",

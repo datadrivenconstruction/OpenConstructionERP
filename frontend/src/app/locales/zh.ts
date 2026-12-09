@@ -74263,6 +74263,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "请先将构件与活动关联；检查会将模型优先需要的内容与进度计划顺序进行比较。",
     "schedule.logic_review.clean": "进度计划与模型一致",
     "schedule.logic_review.clean_hint": "已检查 {{count}} 个关联构件：每个依赖构件都排在其所需内容之后。",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "房间",
     "schedule.logic_review.reviewed": "已审阅",
     "schedule.logic_review.kind_conflict": "顺序错误",

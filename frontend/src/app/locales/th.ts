@@ -71770,6 +71770,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "เชื่อมองค์ประกอบกับกิจกรรมก่อน การตรวจสอบจะเทียบสิ่งที่โมเดลต้องการก่อนกับลำดับในตารางงาน",
     "schedule.logic_review.clean": "ตารางงานเป็นไปตามโมเดล",
     "schedule.logic_review.clean_hint": "ตรวจสอบองค์ประกอบที่เชื่อมแล้ว {{count}} รายการ: องค์ประกอบที่ขึ้นต่อกันทุกรายการจะอยู่หลังสิ่งที่ตนต้องการ",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "ห้อง",
     "schedule.logic_review.reviewed": "ตรวจทานแล้ว",
     "schedule.logic_review.kind_conflict": "ลำดับไม่ถูกต้อง",

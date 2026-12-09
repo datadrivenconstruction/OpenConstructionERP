@@ -4731,6 +4731,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Link elements to activities first; the check compares what the model needs first with the schedule order.",
     "schedule.logic_review.clean": "The schedule follows the model",
     "schedule.logic_review.clean_hint": "{{count}} linked elements checked: every dependent element comes after what it needs.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Rooms",
     "schedule.logic_review.reviewed": "Reviewed",
     "schedule.logic_review.kind_conflict": "Wrong order",

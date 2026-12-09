@@ -73425,6 +73425,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Nejprve propojte prvky s činnostmi; kontrola porovnává, co model vyžaduje, s pořadím v harmonogramu.",
     "schedule.logic_review.clean": "Harmonogram odpovídá modelu",
     "schedule.logic_review.clean_hint": "Zkontrolováno {{count}} propojených prvků: každý závislý prvek následuje po tom, co potřebuje.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Místnosti",
     "schedule.logic_review.reviewed": "Zkontrolováno",
     "schedule.logic_review.kind_conflict": "Špatné pořadí",

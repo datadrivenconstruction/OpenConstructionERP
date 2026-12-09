@@ -72167,6 +72167,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Адегенде элементтерди иш-чараларга байланыштырыңыз; текшерүү модельге керектүүнү графиктин тартибине салыштырат.",
     "schedule.logic_review.clean": "График модельге ылайык",
     "schedule.logic_review.clean_hint": "Байланышкан {{count}} элемент текшерилди: ар бир көз каранды элемент өзүнө керектүү нерседен кийин келет.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Бөлмөлөр",
     "schedule.logic_review.reviewed": "Карап чыгылды",
     "schedule.logic_review.kind_conflict": "Туура эмес тартип",

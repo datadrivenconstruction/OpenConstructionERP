@@ -74233,6 +74233,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Спершу пов'яжіть елементи з діями; перевірка порівнює те, що потрібно моделі насамперед, з порядком у графіку.",
     "schedule.logic_review.clean": "Графік відповідає моделі",
     "schedule.logic_review.clean_hint": "Перевірено пов'язаних елементів: {{count}}. Кожен залежний елемент іде після того, що йому потрібно.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Приміщення",
     "schedule.logic_review.reviewed": "Переглянуто",
     "schedule.logic_review.kind_conflict": "Невірний порядок",

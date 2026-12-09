@@ -75328,6 +75328,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "اربط العناصر بالأنشطة أولاً؛ يقارن الفحص ما يحتاجه النموذج أولاً مع ترتيب الجدول الزمني.",
     "schedule.logic_review.clean": "الجدول الزمني يتبع النموذج",
     "schedule.logic_review.clean_hint": "تم فحص {{count}} عنصراً مرتبطاً: يأتي كل عنصر تابع بعد ما يحتاجه.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "الغرف",
     "schedule.logic_review.reviewed": "تمت المراجعة",
     "schedule.logic_review.kind_conflict": "ترتيب خاطئ",

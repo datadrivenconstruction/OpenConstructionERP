@@ -72014,6 +72014,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Ikonekta muna ang mga elemento sa mga aktibidad; ikinukumpara ng pagsusuri ang kailangan ng modelo sa pagkakasunod sa iskedyul.",
     "schedule.logic_review.clean": "Sumusunod ang iskedyul sa modelo",
     "schedule.logic_review.clean_hint": "Nasuri ang {{count}} konektadong elemento: bawat nakadependeng elemento ay nasa likod ng kailangan nito.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Mga kuwarto",
     "schedule.logic_review.reviewed": "Nasuri na",
     "schedule.logic_review.kind_conflict": "Maling pagkakasunod",

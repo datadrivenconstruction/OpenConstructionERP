@@ -72069,6 +72069,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Эхлээд элементүүдийг ажлуудтай холбоно уу; шалгалт загварт эхлээд шаардлагатай зүйлийг хуваарийн дарааллтай харьцуулна.",
     "schedule.logic_review.clean": "Хуваарь загварыг дагаж байна",
     "schedule.logic_review.clean_hint": "Холбогдсон {{count}} элементийг шалгалаа: хамааралтай элемент бүр өөрт шаардлагатай зүйлийнхээ дараа байна.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Өрөөнүүд",
     "schedule.logic_review.reviewed": "Шалгагдсан",
     "schedule.logic_review.kind_conflict": "Буруу дараалал",

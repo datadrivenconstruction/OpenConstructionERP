@@ -72053,6 +72053,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "पहले तत्वों को गतिविधियों से जोड़ें; जाँच में मॉडल को जिसकी पहले ज़रूरत है, उसकी तुलना शेड्यूल के क्रम से की जाती है।",
     "schedule.logic_review.clean": "शेड्यूल मॉडल का अनुसरण करता है",
     "schedule.logic_review.clean_hint": "{{count}} जुड़े तत्वों की जाँच हुई: हर निर्भर तत्व अपनी ज़रूरत के बाद आता है।",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "कमरे",
     "schedule.logic_review.reviewed": "समीक्षित",
     "schedule.logic_review.kind_conflict": "गलत क्रम",

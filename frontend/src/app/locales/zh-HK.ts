@@ -74661,6 +74661,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "請先將元素連結到活動；檢查會比較模型優先需要的內容與進度表順序。",
     "schedule.logic_review.clean": "進度表符合模型",
     "schedule.logic_review.clean_hint": "已檢查 {{count}} 個已連結元素：每個相依元素都排在其所需項目之後。",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "房間",
     "schedule.logic_review.reviewed": "已審閱",
     "schedule.logic_review.kind_conflict": "次序錯誤",

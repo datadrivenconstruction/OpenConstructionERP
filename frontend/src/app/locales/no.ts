@@ -72056,6 +72056,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Koble elementer til aktiviteter først; kontrollen sammenligner det modellen trenger først med rekkefølgen i fremdriftsplanen.",
     "schedule.logic_review.clean": "Fremdriftsplanen følger modellen",
     "schedule.logic_review.clean_hint": "{{count}} koblede elementer kontrollert: hvert avhengig element kommer etter det det trenger.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Rom",
     "schedule.logic_review.reviewed": "Gjennomgått",
     "schedule.logic_review.kind_conflict": "Feil rekkefølge",

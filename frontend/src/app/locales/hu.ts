@@ -74615,6 +74615,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Először kapcsolja az elemeket tevékenységekhez; az ellenőrzés a modell által először igényelt sorrendet hasonlítja az ütemterv sorrendjéhez.",
     "schedule.logic_review.clean": "Az ütemterv követi a modellt",
     "schedule.logic_review.clean_hint": "{{count}} kapcsolt elem ellenőrizve: minden függő elem azután következik, amire szüksége van.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Helyiségek",
     "schedule.logic_review.reviewed": "Átnézve",
     "schedule.logic_review.kind_conflict": "Rossz sorrend",

@@ -72006,6 +72006,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Siduge kõigepealt elemendid tegevustega; kontroll võrdleb, mida mudel vajab, graafiku järjekorraga.",
     "schedule.logic_review.clean": "Graafik järgib mudelit",
     "schedule.logic_review.clean_hint": "Kontrollitud {{count}} seotud elementi: iga sõltuv element tuleb pärast seda, mida ta vajab.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Ruumid",
     "schedule.logic_review.reviewed": "Üle vaadatud",
     "schedule.logic_review.kind_conflict": "Vale järjekord",

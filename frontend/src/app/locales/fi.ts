@@ -72060,6 +72060,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Yhdistä ensin elementit tehtäviin; tarkistus vertaa mallin tarvitsemaa järjestystä aikataulun järjestykseen.",
     "schedule.logic_review.clean": "Aikataulu seuraa mallia",
     "schedule.logic_review.clean_hint": "Tarkistettu {{count}} yhdistettyä elementtiä: jokainen riippuva elementti tulee sen jälkeen, mitä se tarvitsee.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Tilat",
     "schedule.logic_review.reviewed": "Tarkistettu",
     "schedule.logic_review.kind_conflict": "Väärä järjestys",

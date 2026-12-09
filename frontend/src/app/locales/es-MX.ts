@@ -64770,6 +64770,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Primero vincule elementos a actividades; la comprobación compara lo que necesita el modelo con el orden del cronograma.",
     "schedule.logic_review.clean": "El cronograma sigue al modelo",
     "schedule.logic_review.clean_hint": "Se comprobaron {{count}} elementos vinculados: cada elemento dependiente va después de lo que necesita.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elementos con cajas delimitadoras muy grandes o no válidas se excluyeron de la comprobación, por lo que sus vínculos no se revisan.",
     "schedule.logic_review.rooms": "Recintos",
     "schedule.logic_review.reviewed": "Revisados",
     "schedule.logic_review.kind_conflict": "Orden incorrecto",

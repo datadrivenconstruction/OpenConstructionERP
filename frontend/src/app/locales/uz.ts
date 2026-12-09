@@ -72982,6 +72982,7 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Avval elementlarni faoliyatlarga bog‘lang; tekshiruv modelga birinchi navbatda kerak bo‘lganni jadval tartibi bilan solishtiradi.",
     "schedule.logic_review.clean": "Jadval modelga mos",
     "schedule.logic_review.clean_hint": "{{count}} ta bog‘langan element tekshirildi: har bir bog‘liq element o‘zi kerak bo‘lganidan keyin keladi.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
     "schedule.logic_review.rooms": "Xonalar",
     "schedule.logic_review.reviewed": "Ko‘rib chiqilgan",
     "schedule.logic_review.kind_conflict": "Noto‘g‘ri tartib",
