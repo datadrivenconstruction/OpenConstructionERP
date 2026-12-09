@@ -41,6 +41,7 @@ Endpoints:
     POST   /boqs/{boq_id}/import/excel         - Import positions from Excel/CSV
     POST   /boqs/{boq_id}/import/smart         - Smart import: any file via AI (incl. CAD/BIM)
     POST   /import/preview                     - Preview a BOQ file without importing
+    GET    /boqs/{boq_id}/abc-report          - Pareto / ABC ranking of positions by cost
     GET    /boqs/{boq_id}/resource-summary    - Aggregated resource summary across positions
     GET    /boqs/{boq_id}/cost-breakdown     - Cost breakdown by resource category
     GET    /boqs/{boq_id}/sensitivity       - Sensitivity analysis (tornado chart)
@@ -111,6 +112,7 @@ from app.dependencies import (
     verify_project_access,
 )
 from app.modules.boq import cost_risk_engine as cre
+from app.modules.boq.abc_report import AbcReport, build_abc_report
 from app.modules.boq.ai_provenance import AI_MARK_TOKEN, ai_mark_text, ai_origin
 from app.modules.boq.branch_router import branch_router
 from app.modules.boq.change_review_router import change_review_router
@@ -10585,6 +10587,34 @@ def _get_position_co2(pos: Any) -> dict[str, Any] | None:
     if isinstance(meta, dict) and "co2" in meta:
         return meta["co2"]
     return None
+
+
+# ── Position Pareto / ABC ─────────────────────────────────────────────────────
+
+
+@router.get(
+    "/boqs/{boq_id}/abc-report/",
+    response_model=AbcReport,
+    summary="Pareto / ABC report of the bill's positions",
+    dependencies=[Depends(RequirePermission("boq.read"))],
+)
+async def get_abc_report(
+    boq_id: uuid.UUID,
+    _user_id: CurrentUserId,
+    payload: CurrentUserPayload,
+    session: SessionDep,
+    service: BOQService = Depends(_get_service),
+) -> AbcReport:
+    """Rank the bill's priced positions by total; A reaches about 80 % of the cost, B the next 15 %."""
+    await _verify_boq_owner(session, boq_id, _user_id, payload)
+    boq_data = await service.get_boq_with_positions(boq_id)
+    return build_abc_report(
+        [
+            {"id": p.id, "ordinal": p.ordinal, "description": p.description, "unit": p.unit, "total": p.total}
+            for p in boq_data.positions or []
+            if (p.unit or "").strip().lower() != "section"
+        ]
+    )
 
 
 # ── Resource Summary ──────────────────────────────────────────────────────────
