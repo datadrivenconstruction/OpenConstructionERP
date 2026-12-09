@@ -26,7 +26,7 @@ from __future__ import annotations
 import io
 import uuid
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 import httpx
 import pytest
@@ -43,8 +43,12 @@ from app.modules.submittals.router import router as submittals_router
 from app.modules.submittals.rules import register_submittal_register_rules
 from app.modules.users.models import User
 from tests._pg import transactional_session
+from tests.conftest import SUITE_CLOCK
 
-TODAY = datetime.now(UTC).date()
+# Pinned, not read at import: a run that collects before UTC midnight and
+# executes after it would otherwise compare two different days.
+pytestmark = pytest.mark.frozen_clock
+TODAY = SUITE_CLOCK.date()
 
 
 def _day(offset: int) -> str:

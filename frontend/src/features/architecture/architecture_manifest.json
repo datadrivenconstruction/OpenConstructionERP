@@ -68852,6 +68852,7 @@
         "locations",
         "ncr",
         "pointcloud",
+        "project_governance",
         "projects",
         "users"
       ]
@@ -337002,6 +337003,93 @@
           ]
         },
         {
+          "class_name": "ScaleChoiceOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "ratio",
+              "type": "int"
+            },
+            {
+              "name": "label",
+              "type": "str"
+            },
+            {
+              "name": "confidence",
+              "type": "float"
+            },
+            {
+              "name": "kinds",
+              "type": "list[str]"
+            },
+            {
+              "name": "evidence",
+              "type": "list[str]"
+            },
+            {
+              "name": "regions",
+              "type": "list[str]"
+            },
+            {
+              "name": "pages",
+              "type": "list[int]"
+            }
+          ]
+        },
+        {
+          "class_name": "ScaleDecisionOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "apply = prefill + one-click confirm, ask = choices, keep = leave as is.",
+          "fields": [
+            {
+              "name": "decision",
+              "type": "str"
+            },
+            {
+              "name": "reason",
+              "type": "str"
+            },
+            {
+              "name": "ratio",
+              "type": "int | None",
+              "default": "None"
+            },
+            {
+              "name": "label",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "confidence",
+              "type": "float",
+              "default": "0.0"
+            },
+            {
+              "name": "agreeing",
+              "type": "list[str]"
+            },
+            {
+              "name": "choices",
+              "type": "list[ScaleChoiceOut]"
+            },
+            {
+              "name": "nts",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "conflicts_with_human",
+              "type": "bool",
+              "default": "False"
+            }
+          ]
+        },
+        {
           "class_name": "ScaleDetectionResponse",
           "bases": [
             "BaseModel"
@@ -337021,6 +337109,11 @@
               "name": "source",
               "type": "str",
               "default": "'text_layer'"
+            },
+            {
+              "name": "decision",
+              "type": "ScaleDecisionOut | None",
+              "default": "None"
             }
           ]
         },
@@ -361841,10 +361934,10 @@
     },
     {
       "name": "takeoff",
-      "ts_files": 60,
+      "ts_files": 108,
       "css_files": 0,
-      "test_files": 27,
-      "total_files": 61
+      "test_files": 38,
+      "total_files": 109
     },
     {
       "name": "tasks",
@@ -362444,6 +362537,7 @@
       "locations",
       "ncr",
       "pointcloud",
+      "project_governance",
       "projects",
       "users"
     ],
@@ -364259,10 +364353,10 @@
     "total_columns": 12082,
     "total_relationships": 266,
     "total_routes": 5822,
-    "total_schemas": 5488,
+    "total_schemas": 5490,
     "total_python_files": 4254,
     "frontend_features": 261,
-    "frontend_ts_files": 4743,
+    "frontend_ts_files": 4791,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

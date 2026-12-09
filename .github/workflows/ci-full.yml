@@ -260,6 +260,16 @@ jobs:
         run: >-
           pytest -v -ra --durations=50 --timeout=900 --timeout-method=thread
           --splits 32 --group ${{ matrix.shard }}
+          --store-durations --durations-path .test_durations_${{ matrix.shard }}
+
+      - name: Keep this shard's durations
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: durations-${{ matrix.shard }}
+          path: backend/.test_durations_${{ matrix.shard }}
+          if-no-files-found: ignore
+          retention-days: 1
 
   backend-full-gate:
     name: Backend Full Suite
@@ -462,3 +472,34 @@ jobs:
           # from swallowing the output that says where it was.
           PYTHONUNBUFFERED: "1"
         run: pytest -v -ra --durations=50 --timeout=900 --timeout-method=thread
+
+  durations:
+    name: Store test durations
+    # pytest-split balances shards by recorded durations. The nightly runs the
+    # whole tree, so its timings cover every lane; pull request runs read the
+    # newest copy (see the durations job in ci.yml and ci-postgres.yml).
+    needs: [backend-full]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Collect the shard files
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: durations-*
+          merge-multiple: true
+          path: shards
+      - name: Merge
+        run: |
+          python3 - <<'PY'
+          import glob, json
+          merged = {}
+          for name in glob.glob("shards/.test_durations_*"):
+              merged.update(json.load(open(name)))
+          json.dump(merged, open(".test_durations", "w"), sort_keys=True)
+          print(f"{len(merged)} test durations")
+          PY
+      - name: Save
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .test_durations
+          key: pytest-durations-${{ github.run_id }}
