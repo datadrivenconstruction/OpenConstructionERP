@@ -793,6 +793,43 @@ async def compare_bids(
     return await service.compare_bids(package_id)
 
 
+@router.get("/packages/{package_id}/price-mirror/")
+async def get_price_mirror(
+    package_id: uuid.UUID,
+    user_id: CurrentUserId,
+    payload: CurrentUserPayload,
+    session: SessionDep,
+    service: TenderingService = Depends(_get_service),
+    _perm: None = Depends(RequirePermission("tendering.comparison.read")),
+    validate: bool = Query(default=False, description="Also run the tendering_price_mirror rule set"),
+) -> dict:
+    """The Preisspiegel: bidders against positions with min, median, outliers and missing prices."""
+    from app.modules.tendering.price_mirror import build_price_mirror  # noqa: PLC0415
+
+    await _verify_package_owner(service, session, package_id, user_id, payload)
+    await SealedTenderService(session).ensure_open(package_id, user_id=user_id, what="comparison")
+    comparison = await service.compare_bids(package_id)
+    mirror = build_price_mirror(comparison.model_dump(mode="json"))
+    if validate:
+        from app.core.validation.engine import ValidationContext, rule_registry  # noqa: PLC0415
+        from app.modules.tendering.validators import MIRROR_RULE_SET  # noqa: PLC0415
+
+        context = ValidationContext(data=mirror, project_id="")
+        mirror["validation"] = [
+            {
+                "rule_id": r.rule_id,
+                "severity": str(r.severity),
+                "passed": r.passed,
+                "message": r.message,
+                "element_ref": r.element_ref,
+                "suggestion": r.suggestion,
+            }
+            for rule in rule_registry.get_rules_for_sets([MIRROR_RULE_SET])
+            for r in await rule.validate(context)
+        ]
+    return mirror
+
+
 _XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 

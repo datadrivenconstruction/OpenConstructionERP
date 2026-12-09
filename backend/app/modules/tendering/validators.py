@@ -181,6 +181,7 @@ def register_tendering_validation_rules() -> None:
     register_tendering_exchange_rules()
     register_tendering_award_rules()
     register_tendering_plan_rules()
+    register_tendering_price_mirror_rules()
 
 
 # ── Addenda, revisions, questions and bid bonds ─────────────────────────────
@@ -837,6 +838,56 @@ class PlanAwardWithinBudget(_SealedRule):
                 )
             )
         return out
+
+
+# ── Preisspiegel of a package ───────────────────────────────────────────────
+# Reads the mirror built by ``price_mirror.build_price_mirror``.
+
+MIRROR_RULE_SET = "tendering_price_mirror"
+
+
+class MirrorBidFullyPriced(_SealedRule):
+    rule_id = "tendering_price_mirror.bid_fully_priced"
+    name = "Every bid prices every line"
+    description = "A bid with unpriced lines is cheaper on paper than it is; its total cannot be ranked."
+    severity = Severity.WARNING
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        return [
+            self._result(
+                not b.get("missing"),
+                str(b.get("bid_id") or ""),
+                f"{b.get('company_name')} left {b.get('missing')} line(s) unpriced",
+                "Ask the bidder for the missing prices before ranking the bids",
+            )
+            for b in _data(context).get("bidders") or []
+            if isinstance(b, dict) and b.get("comparable")
+        ]
+
+
+class MirrorNoOutlierPrices(_SealedRule):
+    rule_id = "tendering_price_mirror.no_outlier_prices"
+    name = "No price is far from the median"
+    description = "A unit price 15% or more away from the median of its line is flagged for a check."
+    severity = Severity.WARNING
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        return [
+            self._result(
+                not (b.get("high") or b.get("low")),
+                str(b.get("bid_id") or ""),
+                f"{b.get('company_name')} has {int(b.get('high') or 0)} high and {int(b.get('low') or 0)} low outlier price(s)",
+                "Check those lines with the bidder for a misread item, unit or quantity",
+            )
+            for b in _data(context).get("bidders") or []
+            if isinstance(b, dict) and b.get("comparable")
+        ]
+
+
+def register_tendering_price_mirror_rules() -> None:
+    """Register the price-mirror rules with the platform rule registry."""
+    for rule in (MirrorBidFullyPriced(), MirrorNoOutlierPrices()):
+        rule_registry.register(rule, [MIRROR_RULE_SET])
 
 
 def register_tendering_plan_rules() -> None:
