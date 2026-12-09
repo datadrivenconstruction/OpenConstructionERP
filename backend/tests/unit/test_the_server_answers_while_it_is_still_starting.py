@@ -106,6 +106,7 @@ def test_unknown_phase_reports_its_name_without_a_step() -> None:
     ("path", "gated"),
     [
         ("/api/health", False),
+        ("/api/version", False),
         ("/api/v1/auth/login", True),
         ("/api", True),
         ("/apiary", False),

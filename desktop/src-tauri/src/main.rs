@@ -1048,7 +1048,7 @@ fn tail_lines(text: &str, max_lines: usize) -> String {
 
 /// Copy the tail of the backend's crash log into the launcher log.
 fn log_backend_crash_tail() {
-    let Some(path) = workspace_data_dir().map(|d| d.join("logs").join("backend-crash.log")) else {
+    let Some(path) = workspace_data_dir().map(|d| d.join("logs").join("backend-starts.log")) else {
         return;
     };
     match std::fs::read(&path) {
