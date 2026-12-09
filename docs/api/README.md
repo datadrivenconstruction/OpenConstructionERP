@@ -252,3 +252,4 @@ That command runs `openapi-typescript http://localhost:8000/api/openapi.json -o 
 
 - `backend/README.md` for installing and running the backend and the dev server.
 - The interactive docs at `/api/docs` for the complete, always-current endpoint list.
+- [integration-contract.md](integration-contract.md) for accounting, time-tracking and CDE/ERP exchange.
