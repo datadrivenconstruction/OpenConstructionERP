@@ -4628,6 +4628,8 @@ async def detect_scale(
     user_id: CurrentUserId,
     session: SessionDep,
     service: TakeoffService = Depends(_get_service),
+    page: int | None = Query(None, ge=1, le=100_000, description="Decide for this 1-based page only"),
+    human_ratio: float | None = Query(None, gt=0, le=100_000, description="Ratio of an existing manual calibration"),
 ) -> ScaleDetectionResponse:
     """Detect an explicit drawing scale from the document's text layer.
 
@@ -4645,7 +4647,7 @@ async def detect_scale(
     # Audit B5 - IDOR: a document's text layer is as sensitive as its content.
     await _verify_takeoff_doc_access(doc, str(user_id) if user_id else "", session)
 
-    result = await service.detect_scale_from_text(doc_id)
+    result = await service.detect_scale_from_text(doc_id, page=page, human_ratio=human_ratio)
     return ScaleDetectionResponse(**result)
 
 

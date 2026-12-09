@@ -100,7 +100,8 @@ def test_moved_wall_gets_a_translated_proposal():
     c = status(rd.analyze_page(old, new, [wall]))["w"]
     assert c.status == rd.MOVED and c.action == rd.ACTION_MOVE
     assert c.shift == pytest.approx((0, 40), abs=1.0)
-    assert [(p["x"], p["y"]) for p in c.points_after] == pytest.approx([(100, 540), (800, 540)], abs=1.0)
+    assert [p["x"] for p in c.points_after] == pytest.approx([100, 800], abs=1.0)
+    assert [p["y"] for p in c.points_after] == pytest.approx([540, 540], abs=1.0)
 
 
 def test_whole_sheet_shifted_is_recovered_and_nothing_is_flagged():

@@ -26,6 +26,7 @@ export function CompanyFilterSelect({ value, onChange }: { value: string; onChan
             {c.code} · {c.name}
           </option>
         ))}
+        <option value="contacts">{t('projects.filter_contact_companies', { defaultValue: 'Contact companies' })}</option>
       </select>
     </div>
   );

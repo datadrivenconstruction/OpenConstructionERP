@@ -59,7 +59,8 @@ async def resolve_ai(session, user_id: uuid.UUID, *, editor: bool = False) -> tu
 
 async def provider_completer(session, user_id: uuid.UUID, *, editor: bool = False):
     """The user's configured AI provider behind the ``Completer`` shape; ``None`` when none is set."""
-    from app.modules.ai.ai_client import call_ai
+    from app.core.i18n import get_locale
+    from app.modules.ai.ai_client import AI_CALL_ERRORS, ai_error_message, call_ai
 
     resolved = await resolve_ai(session, user_id, editor=editor)
     if resolved is None:
@@ -67,16 +68,20 @@ async def provider_completer(session, user_id: uuid.UUID, *, editor: bool = Fals
     provider, api_key, model = resolved
 
     async def complete(*, system, prompt, image_base64=None, image_media_type="image/png"):
-        return await call_ai(
-            provider=provider,
-            api_key=api_key,
-            system=system,
-            prompt=prompt,
-            image_base64=image_base64,
-            image_media_type=image_media_type,
-            max_tokens=3000,
-            model=model,
-        )
+        try:
+            return await call_ai(
+                provider=provider,
+                api_key=api_key,
+                system=system,
+                prompt=prompt,
+                image_base64=image_base64,
+                image_media_type=image_media_type,
+                max_tokens=3000,
+                model=model,
+            )
+        except AI_CALL_ERRORS as exc:
+            # Same contract as the ERP AI routes: a provider refusal is a 400 in the reader's language.
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, ai_error_message(exc, get_locale())) from exc
 
     return complete
 

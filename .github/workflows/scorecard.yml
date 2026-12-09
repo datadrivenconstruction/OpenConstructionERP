@@ -4,8 +4,9 @@ on:
   branch_protection_rule:
   schedule:
     - cron: "23 4 * * 2"
-  push:
-    branches: [main]
+  # Not on every push to main: the score moves with repository settings and
+  # releases, not with commits. Release candidates can be scored by hand.
+  workflow_dispatch:
 
 permissions:
   contents: read

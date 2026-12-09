@@ -23,6 +23,9 @@ import { Sparkles } from 'lucide-react';
 import { presetScale, type ScaleConfig } from '../../../modules/pdf-takeoff/data/scale-helpers';
 import { Button } from '@/shared/ui';
 import { takeoffApi, type ScaleDetectionCandidate } from '../api';
+import type { SheetScaleAnalysis } from '../lib/scale/engine';
+import type { Box } from '../lib/scale/regions';
+import { ScaleSuggestion } from './ScaleSuggestion';
 
 export interface ScaleAutoDetectProps {
   /** The uploaded takeoff document id whose text layer should be scanned. */
@@ -35,6 +38,13 @@ export interface ScaleAutoDetectProps {
    *  "Use this". The parent applies it through its existing calibration path
    *  (e.g. `setScale`), exactly as a manual calibration would. */
   onApply: (scale: ScaleConfig) => void;
+  /** Client-side analysis of the sheet (notes per view, dimensions, scale bar).
+   *  When given it replaces the server text-layer probe with the richer
+   *  suggestion card; `null` means "still analysing" and paints nothing. */
+  analysis?: SheetScaleAnalysis | null;
+  onCheckDimension?: () => void;
+  onCalibrateManually?: () => void;
+  onHighlight?: (box: Box | null) => void;
   /** Optional extra classes for the outer container so the host can position
    *  the widget within its toolbar/sidebar. */
   className?: string;
@@ -62,11 +72,17 @@ export function ScaleAutoDetect({
   pageNumber = 1,
   onApply,
   className,
+  analysis,
+  onCheckDimension,
+  onCalibrateManually,
+  onHighlight,
 }: ScaleAutoDetectProps) {
   const { t } = useTranslation();
   const [state, setState] = useState<DetectState>({ status: 'loading' });
+  const clientMode = analysis !== undefined;
 
   useEffect(() => {
+    if (clientMode) return;
     if (!documentId) {
       setState({ status: 'none' });
       return;
@@ -96,12 +112,26 @@ export function ScaleAutoDetect({
     return () => {
       cancelled = true;
     };
-  }, [documentId, pageNumber]);
+  }, [documentId, pageNumber, clientMode]);
 
   // Loading and empty states offer no action, so they render nothing rather
   // than occupying a strip below the toolbar on every uncalibrated page
   // (issue #387). The `t` calls above for these copies are now unused here
   // but the translation keys stay registered for any other future surface.
+  if (clientMode) {
+    if (!analysis) return null;
+    return (
+      <ScaleSuggestion
+        analysis={analysis}
+        onApply={(scale) => onApply(scale)}
+        onCheckDimension={onCheckDimension}
+        onCalibrateManually={onCalibrateManually}
+        onHighlight={onHighlight}
+        className={className}
+      />
+    );
+  }
+
   if (state.status === 'loading') {
     return null;
   }

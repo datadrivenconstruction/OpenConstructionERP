@@ -40,7 +40,7 @@ export const needsAttention = (c: MeasurementChange): boolean =>
 
 /** Page-space region to show for a change: its changed region, else the bounds of its points. */
 export function regionOf(c: MeasurementChange): number[] | null {
-  if (c.regions && c.regions.length) return c.regions[0];
+  if (c.regions && c.regions.length) return c.regions[0] ?? null;
   if (!c.points_after.length) return null;
   const xs = c.points_after.map((p) => p.x);
   const ys = c.points_after.map((p) => p.y);

@@ -59,8 +59,11 @@ function ChangeOverlay({ view, diff, changes, selectedId, showChanges, showMeasu
               strokeDasharray: c.status === 'removed' ? '6 4' : undefined,
               opacity: sel || c.status !== 'unchanged' ? 1 : 0.55,
             };
-            if (c.type === 'count' || c.points_after.length === 1)
-              return <circle key={c.measurement_id} cx={c.points_after[0].x} cy={c.points_after[0].y} r={6 / view.zoom} {...common} />;
+            if (c.type === 'count' || c.points_after.length === 1) {
+              const p0 = c.points_after[0];
+              if (!p0) return null;
+              return <circle key={c.measurement_id} cx={p0.x} cy={p0.y} r={6 / view.zoom} {...common} />;
+            }
             return isClosedType(c.type) ? (
               <polygon key={c.measurement_id} points={pts} {...common} fillOpacity={sel ? 0.18 : 0.06} fill={stroke} />
             ) : (

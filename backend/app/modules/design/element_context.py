@@ -15,7 +15,7 @@ from typing import Any
 from sqlalchemy import select
 
 from .field_links import published
-from .revisions import QUANTITY_KEYS
+from .revisions import QUANTITY_KEYS, empty_reasons
 
 MAX_ITEMS = 50
 CLOSED = {"done", "completed", "closed", "cancelled", "canceled", "verified", "resolved", "archived"}
@@ -47,6 +47,16 @@ def quantities(elements: list[Any]) -> list[dict[str, Any]]:
             except (InvalidOperation, TypeError, ValueError):
                 continue
     return [{"kind": k, "value": str(total[k].quantize(Decimal("0.0001")))} for k in QUANTITY_KEYS if k in total]
+
+
+def empty(elements: list[Any]) -> list[dict[str, Any]]:
+    """Why quantities are missing (``DDC_Empty``), shown instead of a blank: per kind and reason, how many elements."""
+    seen: dict[tuple[str, str], int] = {}
+    for e in elements:
+        for kind, reason in empty_reasons(e.properties).items():
+            if (e.quantities or {}).get(kind) is None:
+                seen[(kind, reason)] = seen.get((kind, reason), 0) + 1
+    return [{"kind": k, "reason": r, "elements": n} for (k, r), n in sorted(seen.items())]
 
 
 async def documents(session, project_id: uuid.UUID, ids: dict[uuid.UUID, str]) -> list[dict[str, Any]]:
@@ -134,6 +144,7 @@ async def context(session, project_id: uuid.UUID, keys: list[str]) -> dict[str, 
         "keys": sorted(set(keys)),
         "found": len(elements),
         "quantities": quantities(elements),
+        "empty": empty(elements),
         "documents": await documents(session, project_id, ids),
         "remarks": await remarks(session, project_id, keys, ids),
     }

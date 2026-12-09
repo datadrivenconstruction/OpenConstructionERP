@@ -50,7 +50,7 @@ export function clampPan(v: View, page: Size, box: Size, keep = 80): View {
 
 /** Screen box `[x0, y0, x1, y1]` of a page region, for centring on a change. */
 export function viewForRegion(region: number[], box: Size, pad = 96, maxZoom = 8): View {
-  const [x0, y0, x1, y1] = region;
+  const [x0 = 0, y0 = 0, x1 = 0, y1 = 0] = region;
   const w = Math.max(x1 - x0, 1);
   const h = Math.max(y1 - y0, 1);
   const zoom = clampZoom(Math.min(maxZoom, (box.w - 2 * pad) / w, (box.h - 2 * pad) / h));
