@@ -913,11 +913,7 @@ class Resolver:
 
 def unwrap_language_line(expr: ast.expr) -> ast.expr:
     """``with_response_language(x)`` is ``x`` plus one fixed line naming a language from a closed table."""
-    if (
-        isinstance(expr, ast.Call)
-        and expr.args
-        and called_name(expr) == "with_response_language"
-    ):
+    if isinstance(expr, ast.Call) and expr.args and called_name(expr) == "with_response_language":
         return unwrap_language_line(expr.args[0])
     return expr
 
