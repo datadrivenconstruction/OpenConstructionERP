@@ -43804,6 +43804,7 @@ const resource = {
     "equipment.telematics.util_title": "Utilisation, last 14 days",
     "equipment.telematics.device_silent": "No signal for over a day",
     "equipment.telematics.counter_reset": "Counter restarted",
+    "equipment.telematics.col_fuel_gal": "Fuel gal",
     "equipment.required_certs_title": "Required operator certificates",
     "equipment.required_certs_placeholder": "Add a certificate type",
     "equipment.required_certs_hint": "The dispatch board warns when an operator without these certificates is paired with this machine.",

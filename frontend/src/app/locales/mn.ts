@@ -53350,6 +53350,7 @@ const resource = {
     "equipment.telematics.util_title": "Ашиглалт, сүүлийн 14 хоног",
     "equipment.telematics.device_silent": "Нэг өдрөөс илүү дохио алга",
     "equipment.telematics.counter_reset": "Тоолуур дахин эхэллээ",
+    "equipment.telematics.col_fuel_gal": "Түлш gal",
     "equipment.costboard.title": "Зардлын самбар, сүүлийн 14 хоног",
     "equipment.costboard.subtitle": "Машин тус бүрийн өмчлөл ба ашиглалтын зардлыг ашигласан болон тооцсон цагтай зэрэгцүүлж, хадгалах, түрээслэх эсвэл буцаах санал өгнө.",
     "equipment.costboard.failed": "Зардлын самбарыг ачаалж чадсангүй",

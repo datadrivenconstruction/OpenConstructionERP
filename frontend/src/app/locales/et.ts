@@ -53361,6 +53361,7 @@ const resource = {
     "equipment.telematics.util_title": "Kasutusmäär, viimased 14 päeva",
     "equipment.telematics.device_silent": "Üle ööpäeva signaalita",
     "equipment.telematics.counter_reset": "Loendur käivitus uuesti",
+    "equipment.telematics.col_fuel_gal": "Kütus gal",
     "equipment.costboard.title": "Kulutahvel, viimased 14 päeva",
     "equipment.costboard.subtitle": "Omamis- ja kasutuskulu masina kohta, kõrvutatuna kasutatud ja arvestatud tundidega, koos soovitusega: hoida, rentida või tagastada.",
     "equipment.costboard.failed": "Kulutahvlit ei õnnestunud laadida",

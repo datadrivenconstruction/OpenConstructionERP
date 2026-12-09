@@ -53422,6 +53422,7 @@ const resource = {
     "equipment.telematics.util_title": "Udnyttelse, seneste 14 dage",
     "equipment.telematics.device_silent": "Intet signal i over et døgn",
     "equipment.telematics.counter_reset": "Tæller genstartet",
+    "equipment.telematics.col_fuel_gal": "Brændstof gal",
     "equipment.costboard.title": "Omkostningstavle, seneste 14 dage",
     "equipment.costboard.subtitle": "Ejerskabsomkostning mod driftsomkostning pr. maskine, sat op mod brugte og fakturerede timer, med et forslag: behold, lej eller aflever.",
     "equipment.costboard.failed": "Kunne ikke indlæse omkostningstavlen",

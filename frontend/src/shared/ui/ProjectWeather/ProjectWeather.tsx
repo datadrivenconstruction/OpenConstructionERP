@@ -48,7 +48,8 @@ import {
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { fmtFixed } from '@/shared/lib/formatters';
-import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { useWeatherUnits } from '@/shared/hooks/useWeatherUnits';
+import { weatherToDisplay } from '@/shared/lib/weatherUnits';
 
 interface ProjectWeatherProps {
   lat: number | null | undefined;
@@ -84,18 +85,17 @@ const CACHE_PREFIX = 'oe.weather.';
 const CACHE_TTL_MS = 1000 * 60 * 60; // 1h
 const FAILURE_TTL_MS = 1000 * 60 * 10; // 10min
 
-function cacheKey(lat: number, lng: number, imperial?: boolean): string {
+function cacheKey(lat: number, lng: number): string {
   // Round to 2 decimals — 1km precision is plenty for a building site and
   // dramatically increases cache hit rate across close projects.
-  const suffix = imperial ? '_f' : '';
-  return `${CACHE_PREFIX}${lat.toFixed(2)}_${lng.toFixed(2)}${suffix}`;
+  return `${CACHE_PREFIX}${lat.toFixed(2)}_${lng.toFixed(2)}`;
 }
 
 /** The days on a hit, `'refused'` when the last attempt for these
  *  coordinates was recently turned down, `null` when we know nothing. */
-function readCache(lat: number, lng: number, imperial?: boolean): DailyForecast[] | 'refused' | null {
+function readCache(lat: number, lng: number): DailyForecast[] | 'refused' | null {
   try {
-    const raw = localStorage.getItem(cacheKey(lat, lng, imperial));
+    const raw = localStorage.getItem(cacheKey(lat, lng));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as ForecastCache;
     const age = Date.now() - parsed.at;
@@ -107,10 +107,10 @@ function readCache(lat: number, lng: number, imperial?: boolean): DailyForecast[
   }
 }
 
-function writeCache(lat: number, lng: number, days: DailyForecast[], imperial?: boolean) {
+function writeCache(lat: number, lng: number, days: DailyForecast[]) {
   try {
     const entry: ForecastCache = { at: Date.now(), days };
-    localStorage.setItem(cacheKey(lat, lng, imperial), JSON.stringify(entry));
+    localStorage.setItem(cacheKey(lat, lng), JSON.stringify(entry));
   } catch {
     /* quota full, ignore */
   }
@@ -119,10 +119,10 @@ function writeCache(lat: number, lng: number, days: DailyForecast[], imperial?: 
 /** Remember that this location was refused, so the next render doesn't ask
  *  again inside the back-off window.  Only ever overwrites a cache entry we
  *  already decided was too stale to use. */
-function writeRefusal(lat: number, lng: number, imperial?: boolean) {
+function writeRefusal(lat: number, lng: number) {
   try {
     const entry: ForecastCache = { at: Date.now(), days: [], refused: true };
-    localStorage.setItem(cacheKey(lat, lng, imperial), JSON.stringify(entry));
+    localStorage.setItem(cacheKey(lat, lng), JSON.stringify(entry));
   } catch {
     /* quota full, ignore */
   }
@@ -132,9 +132,8 @@ async function fetchForecast(
   lat: number,
   lng: number,
   signal?: AbortSignal,
-  useImperial?: boolean,
 ): Promise<DailyForecast[] | null> {
-  const cached = readCache(lat, lng, useImperial);
+  const cached = readCache(lat, lng);
   if (cached === 'refused') return null;
   if (cached) return cached;
 
@@ -148,7 +147,6 @@ async function fetchForecast(
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum',
     timezone: 'auto',
     forecast_days: '15',
-    ...(useImperial ? { temperature_unit: 'fahrenheit' } : {}),
   });
   try {
     const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, {
@@ -157,7 +155,7 @@ async function fetchForecast(
     if (!res.ok) {
       // 429 is the one that actually happens: the public endpoint is shared
       // and a dashboard asks once per site on every load.
-      writeRefusal(lat, lng, useImperial);
+      writeRefusal(lat, lng);
       return null;
     }
     const body = (await res.json()) as {
@@ -171,7 +169,7 @@ async function fetchForecast(
     };
     const d = body.daily;
     if (!d || !d.time?.length) {
-      writeRefusal(lat, lng, useImperial);
+      writeRefusal(lat, lng);
       return null;
     }
     const days: DailyForecast[] = d.time.map((date, i) => ({
@@ -181,12 +179,12 @@ async function fetchForecast(
       tMax: d.temperature_2m_max[i] ?? 0,
       precipMm: d.precipitation_sum[i] ?? 0,
     }));
-    writeCache(lat, lng, days, useImperial);
+    writeCache(lat, lng, days);
     return days;
   } catch {
     // An abort is a navigation, not a refusal - caching it would blank the
     // widget for a location nothing is actually wrong with.
-    if (!signal?.aborted) writeRefusal(lat, lng, useImperial);
+    if (!signal?.aborted) writeRefusal(lat, lng);
     return null;
   }
 }
@@ -239,9 +237,11 @@ export function ProjectWeather({
   lat, lng, locale, className, variant = 'full',
 }: ProjectWeatherProps) {
   const { t, i18n } = useTranslation();
-  const measurementSystem = usePreferencesStore((s) => s.measurementSystem);
-  const isImperial = measurementSystem === 'imperial';
-  const tempUnit = isImperial ? '°F' : '°C';
+  // The forecast is held in °C and mm; the active unit system only changes what is shown.
+  const wx = useWeatherUnits();
+  const deg = (c: number) => `${Math.round(weatherToDisplay('temperature', c, wx.system))}°`;
+  const rain = (mm: number, digits: number) =>
+    `${fmtFixed(weatherToDisplay('precipitation', mm, wx.system), wx.isImperial ? Math.max(digits, 2) : digits)}${wx.isImperial ? ' ' : ''}${wx.label('precipitation')}`;
   const [days, setDays] = useState<DailyForecast[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [refused, setRefused] = useState(false);
@@ -258,7 +258,7 @@ export function ProjectWeather({
     // window of the next, which reads as a widget that has given up.
     setRefused(false);
     setLoading(true);
-    fetchForecast(lat, lng, controller.signal, isImperial)
+    fetchForecast(lat, lng, controller.signal)
       .then((d) => {
         // An aborted effect has been superseded; its answer says nothing
         // about the location now on screen.
@@ -270,7 +270,7 @@ export function ProjectWeather({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [lat, lng, isImperial]);
+  }, [lat, lng]);
 
   if (typeof lat !== 'number' || typeof lng !== 'number') return null;
   // Decoration that the network turned down renders as nothing, in either
@@ -320,12 +320,12 @@ export function ProjectWeather({
         <span className="flex items-center gap-0.5">
           <span className="font-semibold text-content-primary">7d</span>
           <span className="tabular-nums">
-            {Math.round(weekMin)}°/{Math.round(weekMax)}°
+            {deg(weekMin)}/{deg(weekMax)}
           </span>
           {weekRain > 0.5 && (
             <span className="flex items-center gap-0.5 text-blue-500">
               <Droplets size={9} />
-              {fmtFixed(weekRain, weekRain < 10 ? 1 : 0)}mm
+              {rain(weekRain, weekRain < 10 ? 1 : 0)}
             </span>
           )}
         </span>
@@ -333,7 +333,7 @@ export function ProjectWeather({
         <span className="flex items-center gap-0.5">
           <span className="font-semibold text-content-primary">~1mo</span>
           <span className="tabular-nums">
-            {Math.round(monthMin)}°/{Math.round(monthMax)}°
+            {deg(monthMin)}/{deg(monthMax)}
           </span>
         </span>
       </div>
@@ -353,11 +353,11 @@ export function ProjectWeather({
           <div className="flex items-center gap-3 text-xs text-content-tertiary">
             <span className="flex items-center gap-1">
               <Thermometer size={11} />
-              {Math.round(days[0].tMin)}° / {Math.round(days[0].tMax)}{tempUnit}
+              {deg(days[0].tMin)} / {Math.round(weatherToDisplay('temperature', days[0].tMax, wx.system))}{wx.label('temperature')}
             </span>
             <span className="flex items-center gap-1">
               <Droplets size={11} />
-              {fmtFixed(days[0].precipMm, 1)} mm
+              {rain(days[0].precipMm, 1)}
             </span>
           </div>
         )}
@@ -416,15 +416,15 @@ export function ProjectWeather({
                 />
                 <div className="flex flex-col items-center leading-tight">
                   <span className="text-2xs font-semibold text-content-primary tabular-nums">
-                    {Math.round(d.tMax)}°
+                    {deg(d.tMax)}
                   </span>
                   <span className="text-2xs text-content-quaternary tabular-nums">
-                    {Math.round(d.tMin)}°
+                    {deg(d.tMin)}
                   </span>
                 </div>
                 {d.precipMm > 0.1 && (
                   <span className="text-2xs text-blue-500 tabular-nums">
-                    {fmtFixed(d.precipMm, d.precipMm < 1 ? 1 : 0)}mm
+                    {rain(d.precipMm, d.precipMm < 1 ? 1 : 0)}
                   </span>
                 )}
                 {tempRange < 0 && <span aria-hidden />}

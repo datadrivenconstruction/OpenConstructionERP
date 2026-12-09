@@ -54602,6 +54602,7 @@ const resource = {
     "equipment.telematics.util_title": "Vytížení, posledních 14 dní",
     "equipment.telematics.device_silent": "Více než den bez signálu",
     "equipment.telematics.counter_reset": "Počítadlo znovu spuštěno",
+    "equipment.telematics.col_fuel_gal": "Palivo gal",
     "equipment.costboard.title": "Nákladová tabule, posledních 14 dní",
     "equipment.costboard.subtitle": "Náklady vlastnictví a provozu na stroj vedle využitých a fakturovaných hodin, s návrhem ponechat, pronajmout nebo vrátit.",
     "equipment.costboard.failed": "Nákladovou tabuli se nepodařilo načíst",

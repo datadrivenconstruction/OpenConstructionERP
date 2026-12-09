@@ -53427,6 +53427,7 @@ const resource = {
     "equipment.telematics.util_title": "उपयोग, पिछले 14 दिन",
     "equipment.telematics.device_silent": "एक दिन से अधिक से कोई संकेत नहीं",
     "equipment.telematics.counter_reset": "काउंटर दोबारा शुरू हुआ",
+    "equipment.telematics.col_fuel_gal": "ईंधन gal",
     "equipment.costboard.title": "लागत बोर्ड, पिछले 14 दिन",
     "equipment.costboard.subtitle": "प्रति मशीन स्वामित्व बनाम संचालन लागत, उपयोग और बिल किए गए घंटों के साथ, सुझाव सहित: रखें, किराये पर लें या लौटाएँ।",
     "equipment.costboard.failed": "लागत बोर्ड लोड नहीं हो सका",

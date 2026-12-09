@@ -23,6 +23,7 @@ from app.core.json_merge import merge_metadata
 from app.core.pdf_branding import branded_cover_brand
 from app.core.validation.messages import translate
 from app.core.validation.quality_rules import gate_rule_set, warning_findings
+from app.core.weather_units import to_display_rounded
 from app.modules.fieldreports.builtin_templates import (
     BUILTIN_TEMPLATES,
     get_builtin,
@@ -853,7 +854,12 @@ class FieldReportService:
         lines.append("\nWEATHER")
         lines.append(f"  Condition: {report.weather_condition}")
         if report.temperature_c is not None:
-            lines.append(f"  Temperature: {report.temperature_c} C")
+            # Plain-text PDF: no degree sign, the font has no glyph guarantee.
+            from app.core.register_context import load_project_header
+
+            units = (await load_project_header(self.session, report.project_id)).unit_system
+            shown = to_display_rounded("temperature", report.temperature_c, units)
+            lines.append(f"  Temperature: {shown} {'F' if units == 'imperial' else 'C'}")
         if report.wind_speed:
             lines.append(f"  Wind: {report.wind_speed}")
         if report.precipitation:

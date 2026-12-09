@@ -54037,6 +54037,7 @@ const resource = {
     "equipment.telematics.util_title": "Beläggning, senaste 14 dagarna",
     "equipment.telematics.device_silent": "Ingen signal på över ett dygn",
     "equipment.telematics.counter_reset": "Mätaren startade om",
+    "equipment.telematics.col_fuel_gal": "Bränsle gal",
     "equipment.costboard.title": "Kostnadstavla, senaste 14 dagarna",
     "equipment.costboard.subtitle": "Ägandekostnad mot driftkostnad per maskin, ställd mot använda och fakturerade timmar, med ett förslag: behåll, hyr eller lämna tillbaka.",
     "equipment.costboard.failed": "Kunde inte läsa in kostnadstavlan",

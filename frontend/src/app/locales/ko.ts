@@ -53769,6 +53769,7 @@ const resource = {
     "equipment.telematics.util_title": "가동률, 최근 14일",
     "equipment.telematics.device_silent": "하루 넘게 신호 없음",
     "equipment.telematics.counter_reset": "카운터가 다시 시작됨",
+    "equipment.telematics.col_fuel_gal": "연료 gal",
     "equipment.costboard.title": "비용 보드, 최근 14일",
     "equipment.costboard.subtitle": "기계별 소유 비용과 운영 비용을 사용 시간 및 청구 시간과 나란히 보여 주고, 유지·임대·반납 제안을 제공합니다.",
     "equipment.costboard.failed": "비용 보드를 불러올 수 없습니다",

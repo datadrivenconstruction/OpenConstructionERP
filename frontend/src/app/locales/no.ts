@@ -53422,6 +53422,7 @@ const resource = {
     "equipment.telematics.util_title": "Utnyttelse, siste 14 dager",
     "equipment.telematics.device_silent": "Ingen signal på over et døgn",
     "equipment.telematics.counter_reset": "Teller startet på nytt",
+    "equipment.telematics.col_fuel_gal": "Drivstoff gal",
     "equipment.costboard.title": "Kostnadstavle, siste 14 dager",
     "equipment.costboard.subtitle": "Eierskapskostnad mot driftskostnad per maskin, satt opp mot brukte og fakturerte timer, med et forslag: behold, lei eller lever tilbake.",
     "equipment.costboard.failed": "Kunne ikke laste kostnadstavlen",

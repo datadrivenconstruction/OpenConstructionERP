@@ -53160,6 +53160,7 @@ const resource = {
     "equipment.telematics.util_title": "Mức sử dụng, 14 ngày gần nhất",
     "equipment.telematics.device_silent": "Hơn một ngày không có tín hiệu",
     "equipment.telematics.counter_reset": "Bộ đếm đã khởi động lại",
+    "equipment.telematics.col_fuel_gal": "Nhiên liệu gal",
     "equipment.costboard.title": "Bảng chi phí, 14 ngày gần nhất",
     "equipment.costboard.subtitle": "Chi phí sở hữu so với chi phí vận hành theo máy, đặt cạnh giờ sử dụng và giờ tính tiền, kèm gợi ý: giữ, thuê hoặc trả lại.",
     "equipment.costboard.failed": "Không tải được bảng chi phí",

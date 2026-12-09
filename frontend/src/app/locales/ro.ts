@@ -53705,6 +53705,7 @@ const resource = {
     "equipment.telematics.util_title": "Utilizare, ultimele 14 zile",
     "equipment.telematics.device_silent": "Fără semnal de peste o zi",
     "equipment.telematics.counter_reset": "Contor repornit",
+    "equipment.telematics.col_fuel_gal": "Combustibil gal",
     "equipment.costboard.title": "Tabloul costurilor, ultimele 14 zile",
     "equipment.costboard.subtitle": "Costul de proprietate față de costul de exploatare pe utilaj, alături de orele utilizate și facturate, cu o sugestie: păstrați, închiriați sau returnați.",
     "equipment.costboard.failed": "Tabloul costurilor nu a putut fi încărcat",

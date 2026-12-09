@@ -56309,6 +56309,7 @@ const resource = {
     "equipment.telematics.util_title": "Загрузка за последние 14 дней",
     "equipment.telematics.device_silent": "Нет сигнала больше суток",
     "equipment.telematics.counter_reset": "Счётчик сброшен",
+    "equipment.telematics.col_fuel_gal": "Топливо, gal",
     "equipment.costboard.title": "Затраты по технике, последние 14 дней",
     "equipment.costboard.subtitle": "Затраты на владение и эксплуатацию по каждой машине в сопоставлении с отработанными и выставленными часами, с рекомендацией: оставить, арендовать или вернуть.",
     "equipment.costboard.failed": "Не удалось загрузить затраты по технике",

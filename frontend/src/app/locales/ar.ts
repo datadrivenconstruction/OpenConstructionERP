@@ -56306,6 +56306,7 @@ const resource = {
     "equipment.telematics.util_title": "نسبة الاستخدام، آخر 14 يومًا",
     "equipment.telematics.device_silent": "لا إشارة منذ أكثر من يوم",
     "equipment.telematics.counter_reset": "أُعيد تشغيل العداد",
+    "equipment.telematics.col_fuel_gal": "الوقود gal",
     "equipment.costboard.title": "لوحة التكاليف، آخر 14 يومًا",
     "equipment.costboard.subtitle": "تكلفة التملك مقابل تكلفة التشغيل لكل آلة، إلى جانب الساعات المستخدمة والمفوترة، مع اقتراح: أبقِ أو استأجر أو أعد.",
     "equipment.costboard.failed": "تعذّر تحميل لوحة التكاليف",

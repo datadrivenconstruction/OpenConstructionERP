@@ -49106,6 +49106,7 @@ const resource = {
     "equipment.telematics.util_title": "Foydalanish, oxirgi 14 kun",
     "equipment.telematics.device_silent": "Bir kundan ortiq signal yo’q",
     "equipment.telematics.counter_reset": "Hisoblagich qayta ishga tushdi",
+    "equipment.telematics.col_fuel_gal": "Yoqilg‘i gal",
     "equipment.costboard.title": "Xarajat taxtasi, oxirgi 14 kun",
     "equipment.costboard.subtitle": "Har bir mashina boʻyicha egalik va ekspluatatsiya xarajati, ishlatilgan va hisoblangan soatlar bilan yonma-yon, saqlash, ijaraga olish yoki qaytarish taklifi bilan.",
     "equipment.costboard.failed": "Xarajat taxtasini yuklab boʻlmadi",

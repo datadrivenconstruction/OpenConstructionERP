@@ -53528,6 +53528,7 @@ const resource = {
     "equipment.telematics.util_title": "Пайдалануу, акыркы 14 күн",
     "equipment.telematics.device_silent": "Бир суткадан ашык сигнал жок",
     "equipment.telematics.counter_reset": "Эсептегич кайра башталды",
+    "equipment.telematics.col_fuel_gal": "Күйүүчү май gal",
     "equipment.costboard.title": "Чыгым такталары, акыркы 14 күн",
     "equipment.costboard.subtitle": "Ар бир машина боюнча ээлик жана пайдалануу чыгымы, колдонулган жана эсептелген сааттар менен катар, сактоо, ижарага алуу же кайтаруу сунушу менен.",
     "equipment.costboard.failed": "Чыгым такталарын жүктөө мүмкүн болбоду",

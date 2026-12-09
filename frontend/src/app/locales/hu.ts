@@ -55006,6 +55006,7 @@ const resource = {
     "equipment.telematics.util_title": "Kihasználtság, utolsó 14 nap",
     "equipment.telematics.device_silent": "Több mint egy napja nincs jel",
     "equipment.telematics.counter_reset": "A számláló újraindult",
+    "equipment.telematics.col_fuel_gal": "Üzemanyag gal",
     "equipment.costboard.title": "Költségtábla, utolsó 14 nap",
     "equipment.costboard.subtitle": "Birtoklási és üzemeltetési költség gépenként, a használt és számlázott órák mellett, megtartás, bérlés vagy visszaadás javaslattal.",
     "equipment.costboard.failed": "A költségtábla nem tölthető be",

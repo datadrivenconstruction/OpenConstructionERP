@@ -53152,6 +53152,7 @@ const resource = {
     "equipment.telematics.util_title": "อัตราการใช้งาน 14 วันล่าสุด",
     "equipment.telematics.device_silent": "ไม่มีสัญญาณเกิน 1 วัน",
     "equipment.telematics.counter_reset": "ตัวนับเริ่มใหม่",
+    "equipment.telematics.col_fuel_gal": "เชื้อเพลิง gal",
     "equipment.costboard.title": "กระดานต้นทุน 14 วันล่าสุด",
     "equipment.costboard.subtitle": "ต้นทุนความเป็นเจ้าของเทียบกับต้นทุนดำเนินงานต่อเครื่อง เทียบกับชั่วโมงที่ใช้และเรียกเก็บ พร้อมข้อเสนอแนะ: เก็บไว้ เช่า หรือคืน",
     "equipment.costboard.failed": "โหลดกระดานต้นทุนไม่ได้",

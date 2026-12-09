@@ -53415,6 +53415,7 @@ const resource = {
     "equipment.telematics.util_title": "Натоварване, последните 14 дни",
     "equipment.telematics.device_silent": "Няма сигнал повече от ден",
     "equipment.telematics.counter_reset": "Броячът е рестартиран",
+    "equipment.telematics.col_fuel_gal": "Гориво gal",
     "equipment.costboard.title": "Табло на разходите, последните 14 дни",
     "equipment.costboard.subtitle": "Разход за притежание срещу разход за експлоатация на машина, наред с използваните и фактурираните часове, с препоръка: запази, наеми или върни.",
     "equipment.costboard.failed": "Таблото на разходите не можа да се зареди",

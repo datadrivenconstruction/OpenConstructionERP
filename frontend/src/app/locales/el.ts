@@ -53371,6 +53371,7 @@ const resource = {
     "equipment.telematics.util_title": "Αξιοποίηση, τελευταίες 14 ημέρες",
     "equipment.telematics.device_silent": "Χωρίς σήμα για πάνω από μία ημέρα",
     "equipment.telematics.counter_reset": "Ο μετρητής επανεκκινήθηκε",
+    "equipment.telematics.col_fuel_gal": "Καύσιμο gal",
     "equipment.costboard.title": "Πίνακας κόστους, τελευταίες 14 ημέρες",
     "equipment.costboard.subtitle": "Κόστος ιδιοκτησίας έναντι κόστους λειτουργίας ανά μηχάνημα, δίπλα στις ώρες χρήσης και τιμολόγησης, με πρόταση: διατήρηση, μίσθωση ή επιστροφή.",
     "equipment.costboard.failed": "Δεν ήταν δυνατή η φόρτωση του πίνακα κόστους",

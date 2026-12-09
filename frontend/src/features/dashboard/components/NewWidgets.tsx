@@ -25,6 +25,7 @@
  */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useWeatherUnits } from '@/shared/hooks/useWeatherUnits';
 import { useNavigate } from 'react-router-dom';
 import {
   FileSpreadsheet,
@@ -702,6 +703,7 @@ export function WeatherSiteWidget(_props: { projects?: ProjectRef[] } = {}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { isLoading, byWidget } = useDashboardRollupContext();
+  const wx = useWeatherUnits();
   const payload = byWidget('weather_site');
 
   const title = t('dashboard.layout.w_weather', { defaultValue: 'Weather & Site' });
@@ -731,7 +733,7 @@ export function WeatherSiteWidget(_props: { projects?: ProjectRef[] } = {}) {
     <WidgetCard icon={icon} title={title} subtitle={subtitle}>
       <div className="flex items-center gap-4">
         <div className="text-4xl font-normal tabular-nums">
-          {`${Math.round(payload.temperature_c)}°`}
+          {`${Math.round(Number(wx.number('temperature', payload.temperature_c)))}${wx.label('temperature')}`}
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-content-primary truncate">

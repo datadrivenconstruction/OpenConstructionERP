@@ -53663,6 +53663,7 @@ const resource = {
     "equipment.telematics.util_title": "ניצולת, 14 הימים האחרונים",
     "equipment.telematics.device_silent": "אין אות כבר יותר מיום",
     "equipment.telematics.counter_reset": "המונה אותחל מחדש",
+    "equipment.telematics.col_fuel_gal": "דלק gal",
     "equipment.costboard.title": "לוח עלויות, 14 הימים האחרונים",
     "equipment.costboard.subtitle": "עלות בעלות מול עלות תפעול לכל מכונה, לצד שעות שימוש ושעות מחויבות, עם המלצה: להשאיר, לשכור או להחזיר.",
     "equipment.costboard.failed": "לא ניתן לטעון את לוח העלויות",

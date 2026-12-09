@@ -53655,6 +53655,7 @@ const resource = {
     "equipment.telematics.util_title": "ব্যবহার, গত ১৪ দিন",
     "equipment.telematics.device_silent": "এক দিনের বেশি সময় ধরে সংকেত নেই",
     "equipment.telematics.counter_reset": "কাউন্টার আবার চালু হয়েছে",
+    "equipment.telematics.col_fuel_gal": "জ্বালানি gal",
     "equipment.costboard.title": "খরচ বোর্ড, গত ১৪ দিন",
     "equipment.costboard.subtitle": "প্রতি যন্ত্রে মালিকানা বনাম পরিচালনা খরচ, ব্যবহৃত ও বিল করা ঘণ্টার সঙ্গে, পরামর্শসহ: রাখুন, ভাড়া নিন বা ফেরত দিন।",
     "equipment.costboard.failed": "খরচ বোর্ড লোড করা যায়নি",

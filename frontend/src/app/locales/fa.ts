@@ -53384,6 +53384,7 @@ const resource = {
     "equipment.telematics.util_title": "بهره‌برداری، ۱۴ روز گذشته",
     "equipment.telematics.device_silent": "بیش از یک روز بدون سیگنال",
     "equipment.telematics.counter_reset": "شمارنده دوباره شروع شد",
+    "equipment.telematics.col_fuel_gal": "سوخت gal",
     "equipment.costboard.title": "تابلوی هزینه، ۱۴ روز گذشته",
     "equipment.costboard.subtitle": "هزینه مالکیت در برابر هزینه بهره‌برداری برای هر ماشین، در کنار ساعت‌های استفاده‌شده و صورتحساب‌شده، با پیشنهاد: نگه‌داشتن، اجاره یا بازگرداندن.",
     "equipment.costboard.failed": "بارگیری تابلوی هزینه ممکن نشد",

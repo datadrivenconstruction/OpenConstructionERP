@@ -43711,6 +43711,7 @@ const resource = {
     "equipment.telematics.util_failed": "Não foi possível carregar a utilização",
     "equipment.telematics.util_subtitle": "Horas trabalhadas, ociosas e desligadas por máquina, a partir das leituras de telemetria.",
     "equipment.telematics.util_title": "Utilização, últimos 14 dias",
+    "equipment.telematics.col_fuel_gal": "Combustível gal",
     "equipment.rates.catalogue": "Catálogo",
     "equipment.rates.check": "Verificar",
     "equipment.rates.col_category": "Categoria",

@@ -55399,6 +55399,7 @@ const resource = {
     "equipment.telematics.util_title": "Завантаження за останні 14 днів",
     "equipment.telematics.device_silent": "Немає сигналу понад добу",
     "equipment.telematics.counter_reset": "Лічильник скинуто",
+    "equipment.telematics.col_fuel_gal": "Пальне, gal",
     "equipment.costboard.title": "Дошка витрат, останні 14 днів",
     "equipment.costboard.subtitle": "Вартість володіння проти вартості експлуатації на машину, поруч із використаними та виставленими годинами, з порадою: залишити, орендувати чи повернути.",
     "equipment.costboard.failed": "Не вдалося завантажити дошку витрат",

@@ -53704,6 +53704,7 @@ const resource = {
     "equipment.telematics.util_title": "Iskorištenost, posljednjih 14 dana",
     "equipment.telematics.device_silent": "Više od dana bez signala",
     "equipment.telematics.counter_reset": "Brojač ponovno pokrenut",
+    "equipment.telematics.col_fuel_gal": "Gorivo gal",
     "equipment.costboard.title": "Ploča troškova, zadnjih 14 dana",
     "equipment.costboard.subtitle": "Trošak vlasništva naspram troška rada po stroju, uz korištene i fakturirane sate, s prijedlogom: zadržati, unajmiti ili vratiti.",
     "equipment.costboard.failed": "Ploču troškova nije moguće učitati",

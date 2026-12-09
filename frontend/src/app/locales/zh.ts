@@ -55621,6 +55621,7 @@ const resource = {
     "equipment.telematics.util_title": "利用率,最近 14 天",
     "equipment.telematics.device_silent": "超过一天没有信号",
     "equipment.telematics.counter_reset": "计数器已重新开始",
+    "equipment.telematics.col_fuel_gal": "燃油 gal",
     "equipment.costboard.title": "成本看板，最近 14 天",
     "equipment.costboard.subtitle": "按机械列出拥有成本与运营成本，并对照已使用和已计费工时，给出保留、租用或退还的建议。",
     "equipment.costboard.failed": "无法加载成本看板",

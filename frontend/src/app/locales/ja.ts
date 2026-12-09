@@ -54684,6 +54684,7 @@ const resource = {
     "equipment.telematics.util_title": "稼働率、過去14日間",
     "equipment.telematics.device_silent": "1日以上信号がありません",
     "equipment.telematics.counter_reset": "カウンターが再開されました",
+    "equipment.telematics.col_fuel_gal": "燃料 gal",
     "equipment.costboard.title": "コストボード、直近 14 日",
     "equipment.costboard.subtitle": "機械ごとの所有コストと運用コストを、使用時間と請求時間と並べ、保持・レンタル・返却の提案を付けて表示します。",
     "equipment.costboard.failed": "コストボードを読み込めませんでした",

@@ -54588,6 +54588,7 @@ const resource = {
     "equipment.telematics.util_title": "Utilizzo, ultimi 14 giorni",
     "equipment.telematics.device_silent": "Nessun segnale da oltre un giorno",
     "equipment.telematics.counter_reset": "Contatore riavviato",
+    "equipment.telematics.col_fuel_gal": "Carburante gal",
     "equipment.costboard.title": "Quadro dei costi, ultimi 14 giorni",
     "equipment.costboard.subtitle": "Costo di possesso e costo di esercizio per macchina, confrontati con le ore utilizzate e fatturate, con un suggerimento: tenere, noleggiare o restituire.",
     "equipment.costboard.failed": "Impossibile caricare il quadro dei costi",

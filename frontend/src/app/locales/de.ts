@@ -55847,6 +55847,7 @@ const resource = {
     "equipment.telematics.util_title": "Auslastung, letzte 14 Tage",
     "equipment.telematics.device_silent": "Seit über einem Tag kein Signal",
     "equipment.telematics.counter_reset": "Zähler neu gestartet",
+    "equipment.telematics.col_fuel_gal": "Kraftstoff gal",
     "equipment.costboard.title": "Kostenboard, letzte 14 Tage",
     "equipment.costboard.subtitle": "Besitz- gegen Betriebskosten je Maschine, bezogen auf genutzte und abgerechnete Stunden, mit Empfehlung zum Behalten, Mieten oder Zurückgeben.",
     "equipment.costboard.failed": "Das Kostenboard konnte nicht geladen werden",

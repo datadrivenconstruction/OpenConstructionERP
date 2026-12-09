@@ -53372,6 +53372,7 @@ const resource = {
     "equipment.telematics.util_title": "Пайдалану, соңғы 14 күн",
     "equipment.telematics.device_silent": "Бір тәуліктен астам сигнал жоқ",
     "equipment.telematics.counter_reset": "Есептегіш қайта қосылды",
+    "equipment.telematics.col_fuel_gal": "Жанармай gal",
     "equipment.costboard.title": "Шығын тақтасы, соңғы 14 күн",
     "equipment.costboard.subtitle": "Әр машина бойынша иелену және пайдалану шығыны, қолданылған және есепті сағаттармен қатар, сақтау, жалға алу немесе қайтару ұсынысымен.",
     "equipment.costboard.failed": "Шығын тақтасын жүктеу мүмкін болмады",

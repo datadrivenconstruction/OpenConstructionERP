@@ -54863,6 +54863,7 @@ const resource = {
     "equipment.telematics.util_title": "Wykorzystanie, ostatnie 14 dni",
     "equipment.telematics.device_silent": "Brak sygnału od ponad doby",
     "equipment.telematics.counter_reset": "Licznik zrestartowany",
+    "equipment.telematics.col_fuel_gal": "Paliwo gal",
     "equipment.costboard.title": "Tablica kosztów, ostatnie 14 dni",
     "equipment.costboard.subtitle": "Koszt posiadania i koszt eksploatacji na maszynę, zestawione z godzinami użycia i zafakturowanymi, z sugestią: zachować, wynająć lub zwrócić.",
     "equipment.costboard.failed": "Nie udało się wczytać tablicy kosztów",

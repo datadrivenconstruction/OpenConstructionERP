@@ -56,6 +56,7 @@ import {
 } from '@/shared/ui';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { useDisplayQuantity } from '@/shared/hooks/useDisplayQuantity';
+import { useWeatherUnits } from '@/shared/hooks/useWeatherUnits';
 import { RequiresProject } from '@/shared/auth/RequiresProject';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -120,7 +121,7 @@ import { dailyDiaryGuide } from './dailyDiaryGuide';
 import { VoiceEntry, getField } from '@/features/voice';
 import { Panorama360Viewer } from '@/shared/ui/panorama/Panorama360Viewer';
 import { is360Photo, panoramaImageUrl } from '@/shared/ui/panorama/panorama360';
-import { getNumberLocale, usePreferencesStore } from '@/stores/usePreferencesStore';
+import { getNumberLocale } from '@/stores/usePreferencesStore';
 // Real file upload + "choose from already-uploaded" picker reuse the
 // documents/photo APIs. A diary photo only stores a URL, so we upload the
 // binary through the photo endpoint first (which classifies it as a field
@@ -1796,7 +1797,7 @@ function WeatherCard({
   onAddManual: () => void;
 }) {
   const { t } = useTranslation();
-  const isImperial = usePreferencesStore((s) => s.measurementSystem) === 'imperial';
+  const wx = useWeatherUnits();
   return (
     <Card padding="md">
       <div className="flex items-center gap-2 mb-3">
@@ -1848,7 +1849,7 @@ function WeatherCard({
               {t('daily_diary.temp', { defaultValue: 'Temperature' })}
             </dt>
             <dd className="text-base font-semibold">
-              {weather.temperature_c != null ? (isImperial ? `${Math.round(Number(weather.temperature_c) * 9 / 5 + 32)}°F` : `${weather.temperature_c}°C`) : '—'}
+              {weather.temperature_c != null ? wx.format('temperature', weather.temperature_c) : '—'}
             </dd>
           </div>
           <div>
@@ -1864,7 +1865,7 @@ function WeatherCard({
               {t('daily_diary.wind', { defaultValue: 'Wind' })}
             </dt>
             <dd className="text-base font-semibold">
-              {weather.wind_speed_kmh != null ? (isImperial ? `${Math.round(Number(weather.wind_speed_kmh) * 0.621371)} mph` : `${weather.wind_speed_kmh} km/h`) : '—'}
+              {weather.wind_speed_kmh != null ? wx.format('wind', weather.wind_speed_kmh) : '—'}
             </dd>
           </div>
           <div>
@@ -1872,7 +1873,7 @@ function WeatherCard({
               {t('daily_diary.precip', { defaultValue: 'Precipitation' })}
             </dt>
             <dd className="text-base font-semibold">
-              {weather.precipitation_mm != null ? `${weather.precipitation_mm} mm` : '—'}
+              {weather.precipitation_mm != null ? wx.format('precipitation', weather.precipitation_mm) : '—'}
             </dd>
           </div>
           {weather.conditions_text && (
@@ -3417,7 +3418,7 @@ function ManualWeatherModal({
   const { t } = useTranslation();
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
-  const isImperial = usePreferencesStore((s) => s.measurementSystem) === 'imperial';
+  const wx = useWeatherUnits();
   const [temperature, setTemperature] = useState('');
   const [humidity, setHumidity] = useState('');
   const [wind, setWind] = useState('');
@@ -3437,10 +3438,10 @@ function ManualWeatherModal({
         // Anchor the reading to the diary's local calendar day.
         captured_at: `${diaryDate}T${nowLocalISO().slice(11)}`,
         source: 'manual',
-        temperature_c: tempVal ? (isImperial ? String(Math.round(((parseFloat(tempVal) - 32) * 5 / 9) * 10) / 10) : tempVal) : undefined,
+        temperature_c: tempVal ? wx.toStored('temperature', tempVal) : undefined,
         humidity_pct: humidity.trim() || undefined,
-        wind_speed_kmh: windVal ? (isImperial ? String(Math.round((parseFloat(windVal) / 0.621371) * 10) / 10) : windVal) : undefined,
-        precipitation_mm: precipVal ? (isImperial ? String(Math.round((parseFloat(precipVal) * 25.4) * 10) / 10) : precipVal) : undefined,
+        wind_speed_kmh: windVal ? wx.toStored('wind', windVal) : undefined,
+        precipitation_mm: precipVal ? wx.toStored('precipitation', precipVal) : undefined,
         conditions_text: conditions.trim() || undefined,
       });
       qc.invalidateQueries({ queryKey: ['daily-diary', 'weather'] });
@@ -3482,7 +3483,7 @@ function ManualWeatherModal({
             step="0.1"
             value={temperature}
             onChange={(e) => setTemperature(e.target.value)}
-            placeholder={isImperial ? '°F' : '°C'}
+            placeholder={wx.label('temperature')}
             className={`oe-input ${inputCls}`}
           />
         </WideModalField>
@@ -3504,7 +3505,7 @@ function ManualWeatherModal({
             step="0.1"
             value={wind}
             onChange={(e) => setWind(e.target.value)}
-            placeholder={isImperial ? 'mph' : 'km/h'}
+            placeholder={wx.label('wind')}
             className={`oe-input ${inputCls}`}
           />
         </WideModalField>
@@ -3515,7 +3516,7 @@ function ManualWeatherModal({
             step="0.1"
             value={precip}
             onChange={(e) => setPrecip(e.target.value)}
-            placeholder={isImperial ? 'in' : 'mm'}
+            placeholder={wx.label('precipitation')}
             className={`oe-input ${inputCls}`}
           />
         </WideModalField>

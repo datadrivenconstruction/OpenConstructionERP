@@ -56287,6 +56287,7 @@ const resource = {
     "equipment.telematics.util_title": "Utilisation, 14 derniers jours",
     "equipment.telematics.device_silent": "Aucun signal depuis plus d’un jour",
     "equipment.telematics.counter_reset": "Compteur redémarré",
+    "equipment.telematics.col_fuel_gal": "Carburant gal",
     "equipment.costboard.title": "Tableau des coûts, 14 derniers jours",
     "equipment.costboard.subtitle": "Coût de possession et d'exploitation par engin, comparé aux heures utilisées et facturées, avec une suggestion : garder, louer ou rendre.",
     "equipment.costboard.failed": "Impossible de charger le tableau des coûts",

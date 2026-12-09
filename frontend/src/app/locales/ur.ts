@@ -53390,6 +53390,7 @@ const resource = {
     "equipment.telematics.util_title": "استعمال، پچھلے 14 دن",
     "equipment.telematics.device_silent": "ایک دن سے زیادہ سے کوئی سگنل نہیں",
     "equipment.telematics.counter_reset": "کاؤنٹر دوبارہ شروع ہوا",
+    "equipment.telematics.col_fuel_gal": "ایندھن gal",
     "equipment.costboard.title": "لاگت بورڈ، پچھلے 14 دن",
     "equipment.costboard.subtitle": "فی مشین ملکیت کی لاگت بمقابلہ چلانے کی لاگت، استعمال شدہ اور بل شدہ گھنٹوں کے ساتھ، تجویز کے ساتھ: رکھیں، کرائے پر لیں یا واپس کریں۔",
     "equipment.costboard.failed": "لاگت بورڈ لوڈ نہیں ہو سکا",

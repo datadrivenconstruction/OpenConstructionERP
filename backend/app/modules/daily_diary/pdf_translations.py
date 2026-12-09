@@ -41,6 +41,7 @@ from typing import Any
 
 from app.core import register_export
 from app.core.document_forms_i18n import register_form_catalogue
+from app.core.weather_units import to_display_rounded, unit_label, with_unit_template
 
 __all__ = [
     "CATALOGUE",
@@ -239,7 +240,7 @@ def _first_present(summary: dict[str, Any], keys: tuple[str, ...]) -> Any:
     return None
 
 
-def weather_summary_text(summary: dict[str, Any], locale: str) -> str:
+def weather_summary_text(summary: dict[str, Any], locale: str, unit_system: str = "metric") -> str:
     """Render a ``weather_summary`` snapshot as a human sentence fragment.
 
     ``{"temp_c": 20, "conditions": "clear"}`` becomes ``"20 °C, clear"``
@@ -250,6 +251,7 @@ def weather_summary_text(summary: dict[str, Any], locale: str) -> str:
     Args:
         summary: The diary's ``weather_summary`` JSON snapshot.
         locale: A supported PDF locale.
+        unit_system: ``"imperial"`` prints the stored metric readings in F, mph and inches.
 
     Returns:
         The joined fragment, or ``""`` when nothing is renderable.
@@ -259,9 +261,9 @@ def weather_summary_text(summary: dict[str, Any], locale: str) -> str:
 
     temp = _first_present(summary, _TEMP_KEYS)
     if temp is not None:
-        text = fmt_number(temp, locale=locale)
+        text = fmt_number(to_display_rounded("temperature", temp, unit_system), locale=locale)
         if text != "-":
-            parts.append(f"{text} °C")
+            parts.append(f"{text} {unit_label('temperature', unit_system)}")
             consumed.update(_TEMP_KEYS)
 
     condition = _first_present(summary, _CONDITION_KEYS)
@@ -274,16 +276,23 @@ def weather_summary_text(summary: dict[str, Any], locale: str) -> str:
         parts.append(label or code.replace("_", " "))
         consumed.update(_CONDITION_KEYS)
 
-    for keys, template_key in (
-        (_WIND_KEYS, "summary_wind"),
-        (_PRECIP_KEYS, "summary_precipitation"),
-        (_HUMIDITY_KEYS, "summary_humidity"),
+    for keys, template_key, measure in (
+        (_WIND_KEYS, "summary_wind", "wind"),
+        (_PRECIP_KEYS, "summary_precipitation", "precipitation"),
+        (_HUMIDITY_KEYS, "summary_humidity", None),
     ):
         value = _first_present(summary, keys)
         if value is not None:
-            text = fmt_number(value, locale=locale)
+            if measure:
+                value = to_display_rounded(measure, value, unit_system)
+            text = fmt_number(
+                value, 2 if measure == "precipitation" and unit_system == "imperial" else 1, locale=locale
+            )
             if text != "-":
-                parts.append(tr(locale, template_key, value=text))
+                template = tr(locale, template_key, value="{value}")
+                if measure:
+                    template = with_unit_template(template, measure, unit_system)
+                parts.append(template.replace("{value}", text))
                 consumed.update(keys)
 
     for key, value in summary.items():

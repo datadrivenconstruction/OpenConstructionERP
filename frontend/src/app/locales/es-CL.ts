@@ -43704,6 +43704,7 @@ const resource = {
     "equipment.telematics.util_failed": "No se pudo cargar la utilización",
     "equipment.telematics.util_subtitle": "Horas trabajadas, en ralentí y apagadas por máquina, según las lecturas de telemática.",
     "equipment.telematics.util_title": "Utilización, últimos 14 días",
+    "equipment.telematics.col_fuel_gal": "Combustible gal",
     "equipment.rates.catalogue": "Catálogo",
     "equipment.rates.check": "Comprobar",
     "equipment.rates.col_category": "Categoría",

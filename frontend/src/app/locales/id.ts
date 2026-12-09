@@ -53140,6 +53140,7 @@ const resource = {
     "equipment.telematics.util_title": "Utilisasi, 14 hari terakhir",
     "equipment.telematics.device_silent": "Tidak ada sinyal lebih dari sehari",
     "equipment.telematics.counter_reset": "Penghitung dimulai ulang",
+    "equipment.telematics.col_fuel_gal": "Bahan bakar gal",
     "equipment.costboard.title": "Papan biaya, 14 hari terakhir",
     "equipment.costboard.subtitle": "Biaya kepemilikan versus biaya operasi per mesin, disandingkan dengan jam terpakai dan jam tertagih, dengan saran: pertahankan, sewa, atau kembalikan.",
     "equipment.costboard.failed": "Tidak dapat memuat papan biaya",

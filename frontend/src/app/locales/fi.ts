@@ -53415,6 +53415,7 @@ const resource = {
     "equipment.telematics.util_title": "Käyttöaste, viimeiset 14 päivää",
     "equipment.telematics.device_silent": "Ei signaalia yli vuorokauteen",
     "equipment.telematics.counter_reset": "Laskuri käynnistyi uudelleen",
+    "equipment.telematics.col_fuel_gal": "Polttoaine gal",
     "equipment.costboard.title": "Kustannustaulu, viimeiset 14 päivää",
     "equipment.costboard.subtitle": "Omistus- ja käyttökustannus koneittain käytettyjen ja laskutettujen tuntien rinnalla sekä ehdotus: pidä, vuokraa tai palauta.",
     "equipment.costboard.failed": "Kustannustaulun lataus epäonnistui",

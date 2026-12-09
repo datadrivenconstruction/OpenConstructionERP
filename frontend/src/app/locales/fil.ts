@@ -53343,6 +53343,7 @@ const resource = {
     "equipment.telematics.util_title": "Paggamit, huling 14 na araw",
     "equipment.telematics.device_silent": "Walang signal nang mahigit isang araw",
     "equipment.telematics.counter_reset": "Nag-restart ang counter",
+    "equipment.telematics.col_fuel_gal": "Gasolina gal",
     "equipment.costboard.title": "Cost board, huling 14 araw",
     "equipment.costboard.subtitle": "Gastos sa pagmamay-ari laban sa gastos sa operasyon bawat makina, katabi ng nagamit at siningil na oras, na may mungkahi: panatilihin, umupa, o ibalik.",
     "equipment.costboard.failed": "Hindi ma-load ang cost board",

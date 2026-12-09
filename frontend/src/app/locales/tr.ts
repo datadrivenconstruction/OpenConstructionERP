@@ -54292,6 +54292,7 @@ const resource = {
     "equipment.telematics.util_title": "Kullanım, son 14 gün",
     "equipment.telematics.device_silent": "Bir günden uzun süredir sinyal yok",
     "equipment.telematics.counter_reset": "Sayaç yeniden başladı",
+    "equipment.telematics.col_fuel_gal": "Yakıt gal",
     "equipment.costboard.title": "Maliyet panosu, son 14 gün",
     "equipment.costboard.subtitle": "Makine başına sahiplik ve işletme maliyeti, kullanılan ve faturalanan saatlerle birlikte; tut, kirala veya iade et önerisiyle.",
     "equipment.costboard.failed": "Maliyet panosu yüklenemedi",

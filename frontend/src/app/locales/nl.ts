@@ -54303,6 +54303,7 @@ const resource = {
     "equipment.telematics.util_title": "Benutting, laatste 14 dagen",
     "equipment.telematics.device_silent": "Al meer dan een dag geen signaal",
     "equipment.telematics.counter_reset": "Teller opnieuw gestart",
+    "equipment.telematics.col_fuel_gal": "Brandstof gal",
     "equipment.costboard.title": "Kostenbord, laatste 14 dagen",
     "equipment.costboard.subtitle": "Bezitskosten tegenover gebruikskosten per machine, naast gebruikte en gefactureerde uren, met een advies: houden, huren of retourneren.",
     "equipment.costboard.failed": "Kon het kostenbord niet laden",
