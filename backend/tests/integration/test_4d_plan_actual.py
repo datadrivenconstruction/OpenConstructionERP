@@ -14,8 +14,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.dependencies import get_current_user_id, get_current_user_payload, get_session
 from app.modules.schedule.plan_actual import actual_pct, classify, planned_pct
+from app.modules.schedule.service_4d import DefaultEacResolver
 from tests._pg import isolated_engine
 from tests.integration.test_4d_api import PROJECT_ID, TEST_USER_ID, TEST_USER_PAYLOAD, _seed_project
+
+
+_REAL_RESOLVE = DefaultEacResolver.resolve
 
 
 @pytest_asyncio.fixture
@@ -188,3 +192,21 @@ def test_classify_tolerance_band():
     assert classify(50, 46) == "on_track"
     assert classify(50, 44) == "late"
     assert classify(50, 55) == "ahead"
+
+
+@pytest.mark.asyncio
+async def test_plan_actual_loads_model_elements_once(client: AsyncClient, factory, monkeypatch: pytest.MonkeyPatch):
+    from app.modules.schedule import service_4d
+
+    calls = []
+
+    async def _loader(session, *, model_version_id):
+        calls.append(model_version_id)
+        return [{"id": "x", "type": "wall"}]
+
+    monkeypatch.setattr(DefaultEacResolver, "resolve", _REAL_RESOLVE)
+    monkeypatch.setattr(service_4d, "_default_element_loader", _loader)
+    sid = await _seed(factory)
+    resp = await client.get(f"/api/v2/schedules/{sid}/plan-actual", params={"as_of_date": "2026-01-06"})
+    assert resp.status_code == 200, resp.text
+    assert len(calls) <= 1
