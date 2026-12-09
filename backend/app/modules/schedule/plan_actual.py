@@ -20,6 +20,7 @@ from sqlalchemy import select
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep
 from app.modules.schedule.models import Activity, EacScheduleLink, ScheduleProgressEntry
 from app.modules.schedule.router_4d import _parse_as_of, _verify_model_in_project, _verify_schedule_access
+from app.modules.schedule import service_4d
 from app.modules.schedule.service_4d import DefaultEacResolver, _parse_iso
 
 # Percentage points of lag or lead that still count as on track.
@@ -149,7 +150,17 @@ async def get_plan_actual(
             )
         ).all():
             entries.setdefault(task_id, []).append((recorded_at.date(), float(pct)))
-        resolver = DefaultEacResolver(session)
+        loaded: dict[uuid.UUID | None, list[dict]] = {}
+
+        async def _load_once(sess, *, model_version_id):
+            # The model is the same for every link; load it once, not per link.
+            if model_version_id not in loaded:
+                loaded[model_version_id] = await service_4d._default_element_loader(
+                    sess, model_version_id=model_version_id
+                )
+            return loaded[model_version_id]
+
+        resolver = DefaultEacResolver(session, element_loader=_load_once)
         links = (await session.execute(select(EacScheduleLink).where(EacScheduleLink.task_id.in_(ids)))).scalars().all()
         for link in links:
             if link.mode == "excluded":
