@@ -1434,7 +1434,7 @@ interface VectorStatus {
   url?: string;
   error?: string;
   collections?: string[];
-  cost_collection?: { vectors_count: number; points_count: number; status: string } | null;
+  cost_collection?: { vectors_count: number; points_count: number; status: string; dimension?: number | null } | null;
   can_restore_snapshots?: boolean;
   can_generate_locally?: boolean;
 }
@@ -1864,11 +1864,15 @@ export function VectorDatabaseSection() {
                     <span className="h-1.5 w-1.5 rounded-full bg-semantic-success" />
                     Ready
                   </span>
-                  {vectorStatus?.backend === 'qdrant' ? (
-                    <Badge variant="success" size="sm" className="text-2xs px-1.5 py-0">Qdrant (3072d)</Badge>
-                  ) : (
-                    <Badge variant="blue" size="sm" className="text-2xs px-1.5 py-0">LanceDB (384d)</Badge>
-                  )}
+                  <Badge
+                    variant={vectorStatus?.backend === 'qdrant' ? 'success' : 'blue'}
+                    size="sm"
+                    className="text-2xs px-1.5 py-0"
+                    data-testid="vector-backend-badge"
+                  >
+                    {vectorStatus?.backend === 'qdrant' ? 'Qdrant' : 'LanceDB'}
+                    {vectorStatus?.cost_collection?.dimension ? ` (${vectorStatus.cost_collection.dimension}d)` : ''}
+                  </Badge>
                 </>
               ) : (
                 <span className="flex items-center gap-1 text-2xs font-medium text-content-quaternary">
@@ -1887,8 +1891,7 @@ export function VectorDatabaseSection() {
                   })}
                 </span>
               ) : null}{' '}&middot;{' '}
-              {vectorStatus?.backend === 'qdrant' ? '3072d embeddings (text-embedding-3-large)' : '384d embeddings (all-MiniLM-L6-v2)'}{' '}
-              &middot; {t('costs_import.by_ddc', { defaultValue: 'by Data Driven Construction' })}
+{t('costs_import.by_ddc', { defaultValue: 'by Data Driven Construction' })}
             </p>
           </div>
         </div>

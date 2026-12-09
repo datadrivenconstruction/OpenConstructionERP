@@ -232,3 +232,19 @@ describe('vector card position count comes from the backend', () => {
     expect(screen.queryByTestId('vector-positions-total')).toBeNull();
   });
 });
+
+describe('backend badge reads the collection dimension', () => {
+  beforeEach(() => {
+    apiGet.mockReset();
+  });
+
+  it('shows the width the server reports, not a fixed 3072', async () => {
+    mount({
+      vectorStatus: { ...AI_STORE_FULL, cost_collection: { ...AI_STORE_FULL.cost_collection, dimension: 384 } },
+      catalogues: CATALOGUES_LOADED,
+    });
+    const badge = await screen.findByTestId('vector-backend-badge');
+    expect(badge.textContent).toContain('384d');
+    expect(document.body.textContent).not.toContain('3072d');
+  });
+});

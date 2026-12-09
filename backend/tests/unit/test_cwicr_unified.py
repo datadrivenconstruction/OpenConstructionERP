@@ -55,7 +55,9 @@ class FakeQdrant:
         if rest == "" and method == "GET":
             if col is None:
                 return httpx.Response(404, json={"status": {"error": "not found"}})
-            return httpx.Response(200, json={"result": {"config": col["config"]}})
+            return httpx.Response(
+                200, json={"result": {"config": col["config"], "status": "green", "optimizer_status": "ok"}}
+            )
         if rest == "" and method == "PUT":
             self.collections[name] = {"config": {"params": body}, "points": {}, "indexes": []}
             return httpx.Response(200, json={"result": True})
@@ -64,6 +66,9 @@ class FakeQdrant:
             return httpx.Response(200, json={"result": True})
         if col is None:
             return httpx.Response(404, json={"status": {"error": "not found"}})
+        if rest == "" and method == "PATCH":
+            col["config"]["optimizers"] = body["optimizers_config"]
+            return httpx.Response(200, json={"result": True})
         if rest.startswith("/index"):
             col["indexes"].append(body["field_name"])
             return httpx.Response(200, json={"result": {}})
