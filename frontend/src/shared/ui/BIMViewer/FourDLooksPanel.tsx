@@ -19,7 +19,7 @@ export function FourDLooksPanel() {
   const title = t('bim.4d_looks_title', { defaultValue: 'Task type appearance' });
 
   return (
-    <div className="absolute bottom-24 end-3 z-20 flex flex-col items-end gap-2" data-testid="bim-4d-looks">
+    <div className="absolute bottom-24 end-3 z-30 flex flex-col items-end gap-2" data-testid="bim-4d-looks">
       {open && (
         <div
           id={panelId}
