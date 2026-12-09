@@ -72099,6 +72099,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} väärässä järjestyksessä · {{missing}} ilman linkitystä",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Tarkistanut {{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "Tehtävätyyppien ulkoasu",
+    "bim.4d_look_visible": "Näkyvä",
+    "bim.4d_look_color": "Väri",
+    "bim.4d_type_construct": "Rakentaminen",
+    "bim.4d_type_demolish": "Purku",
+    "bim.4d_type_temporary": "Väliaikainen",
+    "bim.4d_type_install": "Asennus",
+    "bim.4d_type_maintain": "Kunnossapito",
+    "schedule.task_type": "4D-tehtävätyyppi",
   }
 } as { translation: Record<string, string> };
 

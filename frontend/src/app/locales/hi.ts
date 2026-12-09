@@ -72092,6 +72092,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} गलत क्रम में · {{missing}} बिना लिंक",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "{{name}} द्वारा समीक्षित · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "कार्य प्रकार की दृश्य शैली",
+    "bim.4d_look_visible": "दृश्यमान",
+    "bim.4d_look_color": "रंग",
+    "bim.4d_type_construct": "निर्माण",
+    "bim.4d_type_demolish": "तोड़फोड़",
+    "bim.4d_type_temporary": "अस्थायी",
+    "bim.4d_type_install": "स्थापना",
+    "bim.4d_type_maintain": "रखरखाव",
+    "schedule.task_type": "4D कार्य प्रकार",
   }
 } as { translation: Record<string, string> };
 

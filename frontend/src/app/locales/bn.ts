@@ -72359,6 +72359,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}}টি ভুল ক্রমে · {{missing}}টি সংযোগহীন",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "{{name}} কর্তৃক পর্যালোচিত · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "টাস্ক টাইপের চেহারা",
+    "bim.4d_look_visible": "দৃশ্যমান",
+    "bim.4d_look_color": "রং",
+    "bim.4d_type_construct": "নির্মাণ",
+    "bim.4d_type_demolish": "ভাঙা",
+    "bim.4d_type_temporary": "অস্থায়ী",
+    "bim.4d_type_install": "স্থাপন",
+    "bim.4d_type_maintain": "রক্ষণাবেক্ষণ",
+    "schedule.task_type": "4D টাস্ক টাইপ",
   }
 } as { translation: Record<string, string> };
 

@@ -71809,6 +71809,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} ลำดับผิด · {{missing}} ไม่มีการเชื่อม",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "ตรวจทานโดย {{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "รูปลักษณ์ของประเภทงาน",
+    "bim.4d_look_visible": "แสดง",
+    "bim.4d_look_color": "สี",
+    "bim.4d_type_construct": "ก่อสร้าง",
+    "bim.4d_type_demolish": "รื้อถอน",
+    "bim.4d_type_temporary": "ชั่วคราว",
+    "bim.4d_type_install": "ติดตั้ง",
+    "bim.4d_type_maintain": "บำรุงรักษา",
+    "schedule.task_type": "ประเภทงาน 4D",
   }
 } as { translation: Record<string, string> };
 

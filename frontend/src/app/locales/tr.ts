@@ -72970,6 +72970,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} yanlış sırada · {{missing}} bağlantısız",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "İnceleyen: {{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "Görev türlerinin görünümü",
+    "bim.4d_look_visible": "Görünür",
+    "bim.4d_look_color": "Renk",
+    "bim.4d_type_construct": "İnşa",
+    "bim.4d_type_demolish": "Yıkım",
+    "bim.4d_type_temporary": "Geçici",
+    "bim.4d_type_install": "Montaj",
+    "bim.4d_type_maintain": "Bakım",
+    "schedule.task_type": "4D görev türü",
   }
 } as { translation: Record<string, string> };
 

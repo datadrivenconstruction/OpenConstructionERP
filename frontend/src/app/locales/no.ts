@@ -72095,6 +72095,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} i feil rekkefølge · {{missing}} uten kobling",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Gjennomgått av {{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "Utseende for oppgavetyper",
+    "bim.4d_look_visible": "Synlig",
+    "bim.4d_look_color": "Farge",
+    "bim.4d_type_construct": "Oppføre",
+    "bim.4d_type_demolish": "Rive",
+    "bim.4d_type_temporary": "Midlertidig",
+    "bim.4d_type_install": "Montere",
+    "bim.4d_type_maintain": "Vedlikeholde",
+    "schedule.task_type": "4D-oppgavetype",
   }
 } as { translation: Record<string, string> };
 

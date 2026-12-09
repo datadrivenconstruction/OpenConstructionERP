@@ -74700,6 +74700,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} 個次序錯誤 · {{missing}} 個未連結",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "審閱人：{{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "任務類型外觀",
+    "bim.4d_look_visible": "可見",
+    "bim.4d_look_color": "顏色",
+    "bim.4d_type_construct": "建造",
+    "bim.4d_type_demolish": "拆卸",
+    "bim.4d_type_temporary": "臨時",
+    "bim.4d_type_install": "安裝",
+    "bim.4d_type_maintain": "維護",
+    "schedule.task_type": "4D 任務類型",
   }
 } as { translation: Record<string, string> };
 

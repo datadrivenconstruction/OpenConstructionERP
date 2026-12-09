@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_valid
 from app.core.cpm import canonical_exception_dates, check_work_days_in_range
 from app.core.decimal_types import Decimal18_4, Decimal20_4, FiniteDecimal
 from app.modules.schedule.constraints import normalize_constraint
+from app.modules.schedule.task_types import DEFAULT_TASK_TYPE, TASK_TYPE_PATTERN
 
 
 def _check_calendar_metadata(metadata: Any) -> None:
@@ -275,6 +276,7 @@ class ActivityCreate(BaseModel):
         pattern=r"^(not_started|in_progress|completed|delayed)$",
     )
     activity_type: str = Field(default="task", pattern=r"^(task|milestone|summary)$")
+    task_type: str = Field(default=DEFAULT_TASK_TYPE, pattern=TASK_TYPE_PATTERN)
     dependencies: list[ActivityDependency] = Field(default_factory=list, max_length=1000)
     resources: list[ActivityResource] = Field(default_factory=list, max_length=1000)
     boq_position_ids: list[UUID] = Field(default_factory=list, max_length=10_000)
@@ -385,6 +387,8 @@ class ActivityUpdate(BaseModel):
         pattern=r"^(not_started|in_progress|completed|delayed)$",
     )
     activity_type: str | None = Field(default=None, pattern=r"^(task|milestone|summary)$")
+    # Omitted stays out of the update; an explicit null is a 422, not a NOT NULL error.
+    task_type: str = Field(default=None, pattern=TASK_TYPE_PATTERN)  # type: ignore[assignment]
     # Strict bool with a None default: an omitted field stays out of the
     # update, and an explicit null is a 422 rather than a NOT NULL error.
     client_visible: bool = Field(default=None)  # type: ignore[assignment]
@@ -484,6 +488,7 @@ class ActivityResponse(BaseModel):
     free_float: int | None = None
     is_critical: bool = False
     client_visible: bool = False
+    task_type: str = DEFAULT_TASK_TYPE
 
     # Constraint, code, BIM fields
     constraint_type: str | None = None

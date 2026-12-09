@@ -72045,6 +72045,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} vales järjekorras · {{missing}} seoseta",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Üle vaatas {{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "Ülesandetüüpide ilme",
+    "bim.4d_look_visible": "Nähtav",
+    "bim.4d_look_color": "Värv",
+    "bim.4d_type_construct": "Ehitus",
+    "bim.4d_type_demolish": "Lammutus",
+    "bim.4d_type_temporary": "Ajutine",
+    "bim.4d_type_install": "Paigaldus",
+    "bim.4d_type_maintain": "Hooldus",
+    "schedule.task_type": "4D ülesande tüüp",
   }
 } as { translation: Record<string, string> };
 

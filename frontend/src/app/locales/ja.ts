@@ -73341,6 +73341,16 @@ const resource = {
     "schedule.logic_review.room_summary": "順序不正 {{conflicts}} · リンクなし {{missing}}",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "レビュー担当: {{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "タスク種別の表示",
+    "bim.4d_look_visible": "表示",
+    "bim.4d_look_color": "色",
+    "bim.4d_type_construct": "新設",
+    "bim.4d_type_demolish": "解体",
+    "bim.4d_type_temporary": "仮設",
+    "bim.4d_type_install": "設置",
+    "bim.4d_type_maintain": "保守",
+    "schedule.task_type": "4Dタスク種別",
   }
 } as { translation: Record<string, string> };
 

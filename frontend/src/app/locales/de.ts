@@ -74766,6 +74766,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} in falscher Reihenfolge · {{missing}} ohne Verknüpfung",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Geprüft von {{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "Darstellung der Vorgangstypen",
+    "bim.4d_look_visible": "Sichtbar",
+    "bim.4d_look_color": "Farbe",
+    "bim.4d_type_construct": "Errichten",
+    "bim.4d_type_demolish": "Abbrechen",
+    "bim.4d_type_temporary": "Temporär",
+    "bim.4d_type_install": "Einbauen",
+    "bim.4d_type_maintain": "Instandhalten",
+    "schedule.task_type": "4D-Vorgangstyp",
   }
 } as { translation: Record<string, string> };
 

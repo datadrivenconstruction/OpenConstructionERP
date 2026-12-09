@@ -74302,6 +74302,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} 个顺序错误 · {{missing}} 个无关联",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "审阅人：{{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "任务类型外观",
+    "bim.4d_look_visible": "可见",
+    "bim.4d_look_color": "颜色",
+    "bim.4d_type_construct": "建造",
+    "bim.4d_type_demolish": "拆除",
+    "bim.4d_type_temporary": "临时",
+    "bim.4d_type_install": "安装",
+    "bim.4d_type_maintain": "维护",
+    "schedule.task_type": "4D 任务类型",
   }
 } as { translation: Record<string, string> };
 

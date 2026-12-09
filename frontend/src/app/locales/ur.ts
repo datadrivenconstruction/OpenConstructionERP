@@ -72055,6 +72055,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} غلط ترتیب میں · {{missing}} بغیر لنک",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "جائزہ لینے والا: {{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "کام کی اقسام کی ظاہری شکل",
+    "bim.4d_look_visible": "نظر آنے والا",
+    "bim.4d_look_color": "رنگ",
+    "bim.4d_type_construct": "تعمیر",
+    "bim.4d_type_demolish": "مسماری",
+    "bim.4d_type_temporary": "عارضی",
+    "bim.4d_type_install": "تنصیب",
+    "bim.4d_type_maintain": "دیکھ بھال",
+    "schedule.task_type": "4D کام کی قسم",
   }
 } as { translation: Record<string, string> };
 

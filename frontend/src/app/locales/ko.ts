@@ -72425,6 +72425,16 @@ const resource = {
     "schedule.logic_review.room_summary": "순서 오류 {{conflicts}} · 연결 없음 {{missing}}",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "{{name}} 검토 · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "작업 유형 표시",
+    "bim.4d_look_visible": "표시",
+    "bim.4d_look_color": "색상",
+    "bim.4d_type_construct": "시공",
+    "bim.4d_type_demolish": "철거",
+    "bim.4d_type_temporary": "가설",
+    "bim.4d_type_install": "설치",
+    "bim.4d_type_maintain": "유지보수",
+    "schedule.task_type": "4D 작업 유형",
   }
 } as { translation: Record<string, string> };
 

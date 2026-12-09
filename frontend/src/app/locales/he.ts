@@ -72440,6 +72440,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} בסדר שגוי · {{missing}} ללא קישור",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "נבדק על ידי {{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "מראה סוגי המשימות",
+    "bim.4d_look_visible": "גלוי",
+    "bim.4d_look_color": "צבע",
+    "bim.4d_type_construct": "בנייה",
+    "bim.4d_type_demolish": "הריסה",
+    "bim.4d_type_temporary": "זמני",
+    "bim.4d_type_install": "התקנה",
+    "bim.4d_type_maintain": "תחזוקה",
+    "schedule.task_type": "סוג משימה 4D",
   }
 } as { translation: Record<string, string> };
 

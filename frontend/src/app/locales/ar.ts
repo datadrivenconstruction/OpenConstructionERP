@@ -75367,6 +75367,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} بترتيب خاطئ · {{missing}} بدون ربط",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "تمت المراجعة بواسطة {{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "مظهر أنواع المهام",
+    "bim.4d_look_visible": "مرئي",
+    "bim.4d_look_color": "اللون",
+    "bim.4d_type_construct": "إنشاء",
+    "bim.4d_type_demolish": "هدم",
+    "bim.4d_type_temporary": "مؤقت",
+    "bim.4d_type_install": "تركيب",
+    "bim.4d_type_maintain": "صيانة",
+    "schedule.task_type": "نوع مهمة 4D",
   }
 } as { translation: Record<string, string> };
 

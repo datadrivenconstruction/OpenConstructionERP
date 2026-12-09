@@ -74654,6 +74654,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} rossz sorrendben · {{missing}} kapcsolat nélkül",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Átnézte: {{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "Feladattípusok megjelenése",
+    "bim.4d_look_visible": "Látható",
+    "bim.4d_look_color": "Szín",
+    "bim.4d_type_construct": "Építés",
+    "bim.4d_type_demolish": "Bontás",
+    "bim.4d_type_temporary": "Ideiglenes",
+    "bim.4d_type_install": "Beépítés",
+    "bim.4d_type_maintain": "Karbantartás",
+    "schedule.task_type": "4D feladattípus",
   }
 } as { translation: Record<string, string> };
 

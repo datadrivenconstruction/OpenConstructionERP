@@ -72976,6 +72976,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} in verkeerde volgorde · {{missing}} zonder koppeling",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Beoordeeld door {{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "Weergave van taaktypen",
+    "bim.4d_look_visible": "Zichtbaar",
+    "bim.4d_look_color": "Kleur",
+    "bim.4d_type_construct": "Bouwen",
+    "bim.4d_type_demolish": "Slopen",
+    "bim.4d_type_temporary": "Tijdelijk",
+    "bim.4d_type_install": "Installeren",
+    "bim.4d_type_maintain": "Onderhouden",
+    "schedule.task_type": "4D-taaktype",
   }
 } as { translation: Record<string, string> };
 

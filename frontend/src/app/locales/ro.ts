@@ -72478,6 +72478,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} în ordine greșită · {{missing}} fără legătură",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Verificat de {{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "Aspectul tipurilor de activitate",
+    "bim.4d_look_visible": "Vizibil",
+    "bim.4d_look_color": "Culoare",
+    "bim.4d_type_construct": "Construire",
+    "bim.4d_type_demolish": "Demolare",
+    "bim.4d_type_temporary": "Temporar",
+    "bim.4d_type_install": "Instalare",
+    "bim.4d_type_maintain": "Mentenanță",
+    "schedule.task_type": "Tip de activitate 4D",
   }
 } as { translation: Record<string, string> };
 

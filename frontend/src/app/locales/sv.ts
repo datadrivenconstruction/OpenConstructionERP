@@ -72710,6 +72710,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} i fel ordning · {{missing}} utan koppling",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Granskad av {{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "Utseende för uppgiftstyper",
+    "bim.4d_look_visible": "Synlig",
+    "bim.4d_look_color": "Färg",
+    "bim.4d_type_construct": "Uppföra",
+    "bim.4d_type_demolish": "Riva",
+    "bim.4d_type_temporary": "Tillfällig",
+    "bim.4d_type_install": "Montera",
+    "bim.4d_type_maintain": "Underhålla",
+    "schedule.task_type": "4D-uppgiftstyp",
   }
 } as { translation: Record<string, string> };
 

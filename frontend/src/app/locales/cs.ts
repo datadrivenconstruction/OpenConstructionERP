@@ -73464,6 +73464,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} ve špatném pořadí · {{missing}} bez vazby",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Zkontroloval(a) {{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "Vzhled typů úkolů",
+    "bim.4d_look_visible": "Viditelné",
+    "bim.4d_look_color": "Barva",
+    "bim.4d_type_construct": "Výstavba",
+    "bim.4d_type_demolish": "Demolice",
+    "bim.4d_type_temporary": "Dočasné",
+    "bim.4d_type_install": "Montáž",
+    "bim.4d_type_maintain": "Údržba",
+    "schedule.task_type": "Typ úkolu 4D",
   }
 } as { translation: Record<string, string> };
 

@@ -71817,6 +71817,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} sai thứ tự · {{missing}} chưa liên kết",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Đã xem xét bởi {{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "Giao diện các loại công việc",
+    "bim.4d_look_visible": "Hiển thị",
+    "bim.4d_look_color": "Màu",
+    "bim.4d_type_construct": "Xây dựng",
+    "bim.4d_type_demolish": "Phá dỡ",
+    "bim.4d_type_temporary": "Tạm thời",
+    "bim.4d_type_install": "Lắp đặt",
+    "bim.4d_type_maintain": "Bảo trì",
+    "schedule.task_type": "Loại công việc 4D",
   }
 } as { translation: Record<string, string> };
 

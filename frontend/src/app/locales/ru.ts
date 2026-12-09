@@ -75428,6 +75428,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} в неверном порядке · {{missing}} без связи",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Проверено: {{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "Внешний вид типов работ",
+    "bim.4d_look_visible": "Виден",
+    "bim.4d_look_color": "Цвет",
+    "bim.4d_type_construct": "Возведение",
+    "bim.4d_type_demolish": "Демонтаж",
+    "bim.4d_type_temporary": "Временная",
+    "bim.4d_type_install": "Монтаж",
+    "bim.4d_type_maintain": "Обслуживание",
+    "schedule.task_type": "Тип работы 4D",
   }
 } as { translation: Record<string, string> };
 

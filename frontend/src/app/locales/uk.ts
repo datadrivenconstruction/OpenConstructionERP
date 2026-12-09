@@ -74272,6 +74272,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} у невірному порядку · {{missing}} без зв'язку",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Переглянуто: {{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "Вигляд типів робіт",
+    "bim.4d_look_visible": "Видно",
+    "bim.4d_look_color": "Колір",
+    "bim.4d_type_construct": "Будівництво",
+    "bim.4d_type_demolish": "Демонтаж",
+    "bim.4d_type_temporary": "Тимчасова",
+    "bim.4d_type_install": "Монтаж",
+    "bim.4d_type_maintain": "Обслуговування",
+    "schedule.task_type": "Тип роботи 4D",
   }
 } as { translation: Record<string, string> };
 

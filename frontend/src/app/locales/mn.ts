@@ -72108,6 +72108,16 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} буруу дарааллаар · {{missing}} холбоосгүй",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Шалгасан: {{name}} · {{date}}",
+    // 4D task types
+    "bim.4d_looks_title": "Ажлын төрлийн харагдац",
+    "bim.4d_look_visible": "Харагдана",
+    "bim.4d_look_color": "Өнгө",
+    "bim.4d_type_construct": "Барилга",
+    "bim.4d_type_demolish": "Нураалт",
+    "bim.4d_type_temporary": "Түр",
+    "bim.4d_type_install": "Суурилуулалт",
+    "bim.4d_type_maintain": "Засвар үйлчилгээ",
+    "schedule.task_type": "4D ажлын төрөл",
   }
 } as { translation: Record<string, string> };
 
