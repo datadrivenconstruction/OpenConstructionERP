@@ -11,7 +11,9 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { formatCount } from './formatCount';
+import { useProposalRefresh } from './useProposalRefresh';
 import { ArrowLeft, Check, ChevronRight, Link2, ScanSearch, X } from 'lucide-react';
 import clsx from 'clsx';
 import { Badge, Button, EmptyState, Skeleton } from '@/shared/ui';
@@ -68,6 +70,7 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
     staleTime: 30_000,
   });
   const result = checkQuery.data;
+  const qc = useQueryClient();
 
   const [reviewedRows, setReviewedRows] = useState<ReviewedRoom[] | null>(null);
   useEffect(() => setReviewedRows(null), [scheduleId, modelId]);
@@ -139,6 +142,10 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
     },
     [scheduleId, proposals, t],
   );
+
+  useProposalRefresh(Object.values(proposals), () => {
+    void qc.invalidateQueries({ queryKey: ['logic-check', scheduleId] });
+  });
 
   useEffect(() => () => onFocus(null), [onFocus]);
 
@@ -231,7 +238,7 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
         title={t('schedule.logic_review.clean', { defaultValue: 'The schedule follows the model' })}
         description={t('schedule.logic_review.clean_hint', {
           defaultValue: '{{count}} linked elements checked: every dependent element comes after what it needs.',
-          count: result.linked_elements,
+          count: formatCount(result.linked_elements),
         })}
       />
     );
@@ -264,14 +271,14 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
               {r.conflicts > 0 && (
                 <span title={t('schedule.logic_review.kind_conflict', { defaultValue: 'Wrong order' })}>
                   <Badge variant="error" size="sm">
-                    {r.conflicts}
+                    {formatCount(r.conflicts)}
                   </Badge>
                 </span>
               )}
               {r.missing > 0 && (
                 <span title={t('schedule.logic_review.kind_missing', { defaultValue: 'No link' })}>
                   <Badge variant="warning" size="sm">
-                    {r.missing}
+                    {formatCount(r.missing)}
                   </Badge>
                 </span>
               )}
@@ -329,13 +336,13 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
                 {conflict
                   ? t('schedule.logic_review.conflict_detail', {
                       defaultValue: 'Starts {{days}} days before the work it depends on is finished ({{finish}}).',
-                      days: f.days_early,
+                      days: formatCount(f.days_early),
                       finish: fmtDay(f.predecessor_finish, i18n.language),
                     })
                   : t('schedule.logic_review.missing_detail', {
                       defaultValue: 'The dates are in order today, but no link keeps them so.',
                     })}{' '}
-                {t('schedule.logic_review.pairs', { defaultValue: '{{count}} element pairs.', count: f.element_pairs })}
+                {t('schedule.logic_review.pairs', { defaultValue: '{{count}} element pairs.', count: formatCount(f.element_pairs) })}
               </p>
               {active && !actionId && (
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -409,15 +416,15 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
               {room != null
                 ? t('schedule.logic_review.room_summary', {
                     defaultValue: '{{conflicts}} in the wrong order · {{missing}} without a link',
-                    conflicts: roomFindings.filter((f) => f.kind === 'sequence_conflict').length,
-                    missing: roomFindings.filter((f) => f.kind === 'missing_logic').length,
+                    conflicts: formatCount(roomFindings.filter((f) => f.kind === 'sequence_conflict').length),
+                    missing: formatCount(roomFindings.filter((f) => f.kind === 'missing_logic').length),
                   })
                 : t('schedule.logic_review.summary', {
                     defaultValue: '{{conflicts}} in the wrong order · {{missing}} without a link · {{reviewed}}/{{rooms}} rooms reviewed',
-                    conflicts: totals.conflicts,
-                    missing: totals.missing,
-                    reviewed: reviewedCount,
-                    rooms: result.rooms.length,
+                    conflicts: formatCount(totals.conflicts),
+                    missing: formatCount(totals.missing),
+                    reviewed: formatCount(reviewedCount),
+                    rooms: formatCount(result.rooms.length),
                   })}
             </p>
           )}
