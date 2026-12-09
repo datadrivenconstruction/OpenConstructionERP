@@ -734,6 +734,7 @@ class GanttActivity(BaseModel):
     assignee_text: str | None = None
     # Shown to the client in the portal's upcoming milestones.
     client_visible: bool = False
+    task_type: str = DEFAULT_TASK_TYPE
     # Scheduling constraint, so the table and the bar's detail panel can show
     # the "start no earlier than" floor a dragged bar leaves behind.
     constraint_type: str | None = None

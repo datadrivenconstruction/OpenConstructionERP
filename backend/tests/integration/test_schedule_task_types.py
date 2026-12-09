@@ -166,3 +166,14 @@ async def test_import_of_an_older_or_odd_document_falls_back_to_construct(http_c
     assert got["rt-demolish"] == "construct"
     assert got["rt-install"] == "construct"
     assert got["rt-temporary"] == "temporary"
+
+
+@pytest.mark.asyncio
+async def test_gantt_payload_carries_the_type(http_client, ctx):
+    _, sid, headers = ctx
+    made = await _create(http_client, ctx, name="gantt-tmp", task_type="temporary")
+    assert made.status_code == 201, made.text
+    gantt = await http_client.get(f"/api/v1/schedule/schedules/{sid}/gantt/", headers=headers)
+    assert gantt.status_code == 200, gantt.text
+    got = {a["id"]: a.get("task_type") for a in gantt.json()["activities"]}
+    assert got[made.json()["id"]] == "temporary"
