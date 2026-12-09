@@ -121,29 +121,35 @@ def _levels_in_name(name: str, storeys: list[str]) -> list[str] | None:
     return [] if nums else None
 
 
-def match_activity(name: str, already_linked: bool, elements: list[_El]) -> _Match:
+class _Index:
+    """Elements grouped once by (type, storey) so each activity costs O(groups), not O(elements)."""
+
+    def __init__(self, elements: list[_El]) -> None:
+        self.storeys = sorted({e.storey for e in elements if e.storey})
+        self.groups: dict[tuple[str, str | None], list[str]] = {}
+        for e in elements:
+            self.groups.setdefault((e.element_type, e.storey), []).append(e.id)
+
+
+def match_activity(name: str, already_linked: bool, elements: list[_El] | _Index) -> _Match:
     if already_linked:
         return _Match("already_linked")
     kinds = [(k, e) for k, a, e in _KINDS if a.search(name)]
     if not kinds:
         return _Match("no_rule")
-    storeys = sorted({e.storey for e in elements if e.storey})
-    levels = _levels_in_name(name, storeys)
-    picked = [
-        e
-        for e in elements
-        if any(p.search(e.element_type) for _, p in kinds) and (levels is None or (e.storey in levels))
-    ]
+    index = elements if isinstance(elements, _Index) else _Index(elements)
+    levels = _levels_in_name(name, index.storeys)
+    level_set = None if levels is None else set(levels)
+    ids: list[str] = []
+    types: set[str] = set()
+    for (etype, storey), group in index.groups.items():
+        if any(p.search(etype) for _, p in kinds) and (level_set is None or storey in level_set):
+            ids.extend(group)
+            types.add(etype)
     kind_names = [k for k, _ in kinds]
-    if not picked:
+    if not ids:
         return _Match("no_elements", kind_names, levels or [])
-    return _Match(
-        "matched",
-        kind_names,
-        levels or [],
-        [e.id for e in picked],
-        sorted({e.element_type for e in picked}),
-    )
+    return _Match("matched", kind_names, levels or [], ids, sorted(types))
 
 
 def build_predicate(kinds: list[str], element_types: list[str], levels: list[str]) -> dict:
@@ -185,7 +191,7 @@ async def _run(
     if body.activity_ids is not None:
         wanted = set(body.activity_ids)
         activities = [a for a in activities if a.id in wanted]
-    elements = await _load_elements(session, body.model_version_id)
+    elements = _Index(await _load_elements(session, body.model_version_id))
     linked_tasks = set(
         (await session.execute(select(EacScheduleLink.task_id).where(EacScheduleLink.task_id.in_([a.id for a in activities]))))
         .scalars()
