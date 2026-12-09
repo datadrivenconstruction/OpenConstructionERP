@@ -171,3 +171,16 @@ def test_match_activity_rules(name, expected):
     els = [_El("1", "IfcWall", "Этаж 2"), _El("2", "IfcSlab", "Level 1"), _El("3", "IfcWall", "Level 1")]
     m = match_activity(name, False, els)
     assert (m.status, len(m.element_ids)) == expected
+
+
+def test_match_activity_scales_to_large_models():
+    import time
+
+    from app.modules.schedule.autolink import _Index
+
+    els = [_El(str(i), "IfcWall" if i % 2 else "IfcSlab", f"Level {i % 20}") for i in range(100_000)]
+    idx = _Index(els)
+    t = time.perf_counter()
+    for i in range(2000):
+        match_activity(f"Walls level {i % 20}", False, idx)
+    assert time.perf_counter() - t < 5
