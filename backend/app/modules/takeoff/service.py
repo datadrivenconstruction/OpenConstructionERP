@@ -5,6 +5,7 @@
 import asyncio
 import contextlib
 import dataclasses
+import hashlib
 import json
 import logging
 import math
@@ -1741,6 +1742,8 @@ class TakeoffService:
         doc_metadata: dict[str, Any] = {
             "pages_without_text": no_text_count,
             "pages_without_text_list": pages_without_text,
+            # Identity of the file bytes: lets a re-upload of the same issue be recognised as a duplicate.
+            "content_sha256": hashlib.sha256(content).hexdigest(),
         }
         if parse_degraded:
             # Surfaced so the UI / an operator can offer a re-process action and

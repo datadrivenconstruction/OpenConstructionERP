@@ -46,6 +46,7 @@ import {
 } from './api';
 import { getErrorMessage } from '@/shared/lib/api';
 import { fmtFixed } from '@/shared/lib/formatters';
+import { RevisionWorkspace } from './revisions/RevisionWorkspace';
 
 type CompareTab = 'measurements' | 'summary';
 
@@ -103,6 +104,7 @@ export function PdfCompareDrawer({
   const [fromId, setFromId] = useState<string>('');
   const [toId, setToId] = useState<string>('');
   const [hideUnchanged, setHideUnchanged] = useState(true);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
 
   // Seed defaults: target = current doc (or newest), baseline = the next
   // newest different document. ``documents`` is page-ordered newest-first.
@@ -338,6 +340,18 @@ export function PdfCompareDrawer({
           </label>
         </div>
 
+        {fromId && toId && fromId !== toId && (
+          <button
+            type="button"
+            onClick={() => setWorkspaceOpen(true)}
+            data-testid="takeoff-compare-open-workspace"
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-border-light px-3 py-2 text-xs font-medium text-content-primary outline-none transition-colors hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-oe-blue"
+          >
+            <GitCompare size={14} className="text-oe-blue" aria-hidden="true" />
+            {t('takeoff_revisions.open', { defaultValue: 'Open revision workspace: sheets, linework changes, ledger' })}
+          </button>
+        )}
+
         {documents.length < 2 && (
           <p className="rounded-md border border-semantic-warning/30 bg-semantic-warning/5 px-3 py-2 text-xs text-content-secondary">
             {t('takeoff_compare.need_two_documents', {
@@ -461,6 +475,17 @@ export function PdfCompareDrawer({
           </>
         )}
       </div>
+      {workspaceOpen && (
+        <RevisionWorkspace
+          open
+          onClose={() => setWorkspaceOpen(false)}
+          projectId={projectId}
+          fromId={fromId}
+          toId={toId}
+          fromLabel={documents.find((d) => d.id === fromId)?.filename}
+          toLabel={documents.find((d) => d.id === toId)?.filename}
+        />
+      )}
     </SideDrawer>
   );
 }

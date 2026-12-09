@@ -502,6 +502,8 @@
     "backend/app/modules/surfaces_volumes/geometry_service.py::_CONTOUR_CACHE",
     "backend/app/modules/survey_core/crs.py::_PACK_CRS",
     "backend/app/modules/survey_core/plan_service.py::_HANDLERS",
+    "backend/app/modules/takeoff/revision_service.py::_RESULTS",
+    "backend/app/modules/takeoff/revision_vectors.py::_cache",
     "backend/app/modules/takeoff/router.py::_INSTALL_PROGRESS",
     "backend/app/modules/takeoff/router.py::_INSTALL_TASKS",
     "backend/app/modules/takeoff/router.py::_cad_sessions",

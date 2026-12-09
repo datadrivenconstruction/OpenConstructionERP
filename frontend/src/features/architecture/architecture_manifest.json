@@ -335799,7 +335799,13 @@
         "raster_recognize.py",
         "recognize.py",
         "repository.py",
+        "revision_diff.py",
+        "revision_ledger.py",
         "revision_match.py",
+        "revision_router.py",
+        "revision_service.py",
+        "revision_timeline.py",
+        "revision_vectors.py",
         "router.py",
         "scale_detect.py",
         "schemas.py",
@@ -337813,6 +337819,11 @@
             {
               "name": "page_map",
               "type": "dict[int, int] | None"
+            },
+            {
+              "name": "use_geometry",
+              "type": "bool",
+              "default": "False"
             }
           ]
         },
@@ -337843,6 +337854,11 @@
             {
               "name": "page_map",
               "type": "dict[int, int] | None"
+            },
+            {
+              "name": "use_geometry",
+              "type": "bool",
+              "default": "False"
             }
           ]
         },
@@ -337907,6 +337923,25 @@
             {
               "name": "points_after",
               "type": "list[dict[str, float]]"
+            },
+            {
+              "name": "change_status",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "change_reason",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "change_basis",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "regions",
+              "type": "list[list[float]]"
             }
           ]
         },
@@ -361934,10 +361969,10 @@
     },
     {
       "name": "takeoff",
-      "ts_files": 108,
+      "ts_files": 121,
       "css_files": 0,
-      "test_files": 38,
-      "total_files": 109
+      "test_files": 41,
+      "total_files": 122
     },
     {
       "name": "tasks",
@@ -364354,9 +364389,9 @@
     "total_relationships": 266,
     "total_routes": 5822,
     "total_schemas": 5490,
-    "total_python_files": 4254,
+    "total_python_files": 4260,
     "frontend_features": 261,
-    "frontend_ts_files": 4791,
+    "frontend_ts_files": 4804,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

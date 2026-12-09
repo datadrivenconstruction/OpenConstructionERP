@@ -5034,6 +5034,7 @@ async def carry_over_measurements(
         measurement_ids=body.measurement_ids,
         align=body.align,
         page_map=body.page_map,
+        use_geometry=body.use_geometry,
     )
     return CarryOverResponse(**result)
 
@@ -5060,6 +5061,7 @@ async def preview_carry_over(
         body.to_document_id,
         align=body.align,
         page_map=body.page_map,
+        use_geometry=body.use_geometry,
     )
     return CarryPreviewResponse(**result)
 
@@ -5485,3 +5487,8 @@ async def create_boq_position_from_measurement(
         quantity=quantity,
         measurement=_measurement_to_response(existing),
     )
+
+
+from app.modules.takeoff.revision_router import router as _revision_router  # noqa: E402
+
+router.include_router(_revision_router)

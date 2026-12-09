@@ -226,6 +226,23 @@ def confidence(page_score: float, t: Transform, page_diagonal: float | None, sca
     return round(max(0.0, min(1.0, value)), 3)
 
 
+#: Ceilings a geometry verdict puts on a proposal's confidence. ``affected`` and ``moved`` can never be
+#: accepted in bulk, ``removed`` falls into the re-measure band, and a measurement that sits on no vector
+#: line cannot be vouched for either.
+GEOMETRY_CAP = {"unchanged": 1.0, "affected": 0.75, "moved": 0.75, "removed": 0.3}
+UNVERIFIABLE_CAP = 0.84
+
+
+def apply_geometry(value: float, status: str | None, basis: str | None = None) -> float:
+    """Confidence after the linework diff weighed in; never raises it, only caps it."""
+    if status is None:
+        return value
+    cap = GEOMETRY_CAP.get(status, 1.0)
+    if basis == "none":
+        cap = min(cap, UNVERIFIABLE_CAP)
+    return round(min(value, cap), 3)
+
+
 def band(value: float) -> str:
     """``high`` / ``review`` / ``remeasure`` for a confidence value."""
     if value >= HIGH:
