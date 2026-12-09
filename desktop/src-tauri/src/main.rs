@@ -4967,13 +4967,13 @@ const GRACEFUL_STOP_WAIT: Duration = Duration::from_secs(40);
 
 /// The longest the backend's own bounded shutdown can take before it ends itself.
 ///
-/// The backend stops the cluster with `pg_ctl -m fast` (8 s) then `-m immediate`
+/// The backend stops the cluster with `pg_ctl -m fast` (20 s) then `-m immediate`
 /// (4 s), bounds every other step, and exits through a 6 s backstop (see
 /// `desktop_shutdown.py`, `embedded_pg._stop_for_desktop`). Named so the
 /// invariant - the launcher must not give up before the backend has finished
 /// trying - is something a test asserts.
 #[cfg(test)]
-const BACKEND_CLEAN_STOP_BUDGET: Duration = Duration::from_secs(30);
+const BACKEND_CLEAN_STOP_BUDGET: Duration = Duration::from_secs(35);
 
 /// How long the shutdown request itself may take to be answered.
 ///

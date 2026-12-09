@@ -2974,7 +2974,7 @@ def _prune_dead_holders(server: object) -> int:
 #: Budgets of the desktop stop: a fast shutdown checkpoints and disconnects
 #: every session, immediate is the crash-safe fallback. Together they stay well
 #: inside the launcher's wait, unlike the library's sixty second default.
-_DESKTOP_FAST_STOP_SECONDS = 8
+_DESKTOP_FAST_STOP_SECONDS = 20
 _DESKTOP_IMMEDIATE_STOP_SECONDS = 4
 
 
