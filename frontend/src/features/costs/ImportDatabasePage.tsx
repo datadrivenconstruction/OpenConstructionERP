@@ -1462,6 +1462,10 @@ interface VectorRegionStat {
 interface V3CataloguesResponse {
   catalogues?: CataloguesPayloadCatalogue[];
   server?: { reachable?: boolean };
+  // Distinct positions across all bases, each base counted once, and the
+  // share of them loaded on this server. Absent on older backends.
+  positions_total?: number;
+  positions_loaded?: number;
 }
 
 // Exported for the readiness wiring test. This card is the only place in the
@@ -1874,10 +1878,15 @@ export function VectorDatabaseSection() {
               )}
             </div>
             <p className="text-xs text-content-tertiary">
-              {t('costs_import.vectors_per_region', {
-                defaultValue: '{{vectors}} vectors per region',
-                vectors: (55719).toLocaleString(i18n.language),
-              })}{' '}&middot;{' '}
+              {v3Catalogues?.positions_total ? (
+                <span data-testid="vector-positions-total">
+                  {t('costs_import.vector_positions_total', {
+                    defaultValue: '{{loaded}} of {{total}} positions loaded',
+                    loaded: (v3Catalogues.positions_loaded ?? 0).toLocaleString(i18n.language),
+                    total: v3Catalogues.positions_total.toLocaleString(i18n.language),
+                  })}
+                </span>
+              ) : null}{' '}&middot;{' '}
               {vectorStatus?.backend === 'qdrant' ? '3072d embeddings (text-embedding-3-large)' : '384d embeddings (all-MiniLM-L6-v2)'}{' '}
               &middot; {t('costs_import.by_ddc', { defaultValue: 'by Data Driven Construction' })}
             </p>

@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import dataclasses
 from dataclasses import dataclass
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -601,6 +602,31 @@ CWICR_V3_CATALOGUES: tuple[CwicrV3Catalogue, ...] = (
         size_mb=420,
         available=False,
     ),
+    # ── Eight national bases (base_registry._NATIONAL_FAMILIES) ──────────
+    # Built from each base's home parquet by reindex_cwicr_vectors --unified,
+    # one snapshot per base; size_mb is estimated at ~8.5 KB a point until measured.
+    *(
+        CwicrV3Catalogue(
+            region=region,
+            country_iso=iso,
+            city="National" if city is None else city,
+            language=lang,
+            currency=cur,
+            ddc_path=f"{lang.upper()}___DDC_CWICR/{region}_workitems_costs_resources_EMBEDDINGS_BGEM3_V3_DDC_CWICR.snapshot",
+            size_mb=size_mb,
+            available=False,
+        )
+        for region, iso, city, lang, cur, size_mb in (
+            ("ZH_CHINA", "CN", None, "zh", "CNY", 95),
+            ("TR_NATIONAL", "TR", None, "tr", "TRY", 190),
+            ("BR_NATIONAL", "BR", None, "pt", "BRL", 85),
+            ("ES_ANDALUCIA", "ES", "Andalucia", "es", "EUR", 55),
+            ("IT_TOSCANA", "IT", "Toscana", "it", "EUR", 50),
+            ("GR_NATIONAL", "GR", None, "el", "EUR", 25),
+            ("VN_NATIONAL", "VN", None, "vi", "VND", 40),
+            ("ID_NATIONAL", "ID", None, "id", "IDR", 25),
+        )
+    ),
 )
 
 
@@ -675,6 +701,16 @@ _HF_PUBLISHED: dict[str, tuple[str, str]] = {
     "NZ_AUCKLAND": ("NZ", "NZ_AUCKLAND"),
     "TH_BANGKOK": ("TH", "TH_BANGKOK"),
     "VI_HANOI": ("VI", "VI_HANOI"),
+    # National bases: one snapshot each, stem = own region id, never shared
+    # with a global market. Must be uploaded to the dataset before this ships.
+    "ZH_CHINA": ("ZH", "ZH_CHINA"),
+    "TR_NATIONAL": ("TR", "TR_NATIONAL"),
+    "BR_NATIONAL": ("PT", "BR_NATIONAL"),
+    "ES_ANDALUCIA": ("ES", "ES_ANDALUCIA"),
+    "IT_TOSCANA": ("IT", "IT_TOSCANA"),
+    "GR_NATIONAL": ("EL", "GR_NATIONAL"),
+    "VN_NATIONAL": ("VI", "VN_NATIONAL"),
+    "ID_NATIONAL": ("ID", "ID_NATIONAL"),
 }
 
 
@@ -733,8 +769,39 @@ def get_catalogue(region: str) -> CwicrV3Catalogue | None:
     return None
 
 
+def catalogue_positions(region: str) -> tuple[str, int]:
+    """``(base_key, positions)`` of the cost base a catalogue row is built from.
+
+    A national base is its own catalogue. Every other row is a market of the
+    one global catalogue, repriced and translated, so they all share its key.
+    """
+    from app.modules.costs import base_registry
+
+    if base_registry.is_national_region(region):
+        fam = base_registry.family_by_region(region)
+        if fam is not None:
+            return fam.key, fam.variants[0].positions
+    glob = base_registry.BASE_FAMILIES[0]
+    return glob.key, glob.variants[0].positions
+
+
+def total_positions(regions: Any = None) -> int:
+    """Distinct positions across the bases behind ``regions`` (default: every row).
+
+    Counts each base once, so thirty global markets add 55,719, not thirty times it.
+    """
+    seen: dict[str, int] = {}
+    for region in regions if regions is not None else (c.region for c in CWICR_V3_CATALOGUES):
+        key, n = catalogue_positions(region)
+        if key:
+            seen[key] = n
+    return sum(seen.values())
+
+
 __all__ = [
     "CWICR_V3_CATALOGUES",
+    "catalogue_positions",
+    "total_positions",
     "CwicrV3Catalogue",
     "HF_CWICR_BASE_URL",
     "HF_CWICR_DATASET",

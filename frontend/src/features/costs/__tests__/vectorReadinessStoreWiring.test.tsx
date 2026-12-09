@@ -210,3 +210,25 @@ describe('vector readiness reads the store it stands for', () => {
     expect(asked.some((u: string) => u.includes('/vector/status/'))).toBe(true);
   });
 });
+
+describe('vector card position count comes from the backend', () => {
+  beforeEach(() => {
+    apiGet.mockReset();
+  });
+
+  it('shows loaded and total positions as the catalogue endpoint reports them', async () => {
+    mount({
+      vectorStatus: AI_STORE_EMPTY,
+      catalogues: { ...CATALOGUES_LOADED, positions_total: 120_441, positions_loaded: 58_366 },
+    });
+    const el = await screen.findByTestId('vector-positions-total');
+    const nums = el.textContent.match(/[\d\s.,\u00a0\u202f]+/g).map((s) => s.replace(/\D/g, '')).filter(Boolean);
+    expect(nums).toEqual(['58366', '120441']);
+  });
+
+  it('shows no count when the backend does not report one, rather than a fixed figure', async () => {
+    mount({ vectorStatus: AI_STORE_EMPTY, catalogues: CATALOGUES_LOADED });
+    await screen.findByTestId('tile-matching-catalogues');
+    expect(screen.queryByTestId('vector-positions-total')).toBeNull();
+  });
+});
