@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import Any, Literal
 
-from app.modules.boq.quantity_formula import evaluate_formula
+from app.modules.boq.quantity_formula import FormulaError, evaluate_formula
 from app.modules.takeoff.materials.errors import MaterialsError
 from app.modules.waste_factors.waste_math import resolve_factor
 
@@ -165,7 +165,10 @@ def compute_order(mat: SupportingMaterial, base_qty: Decimal | float | str) -> O
         raise MaterialsError("negative_value", "base_qty must be >= 0")
     variables = order_variables(mat, base)
     formula = order_formula(mat)
-    packs = int(evaluate_formula(formula, variables))
+    try:
+        packs = int(evaluate_formula(formula, variables))
+    except (FormulaError, InvalidOperation, OverflowError) as exc:
+        raise MaterialsError("out_of_range", f"{mat.key}: quantity or rate out of range") from exc
     gross = base * mat.layers * (1 + mat.waste_pct / Decimal(100))
     if mat.rate is not None:
         gross *= mat.rate

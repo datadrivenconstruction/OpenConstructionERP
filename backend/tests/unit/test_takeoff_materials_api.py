@@ -213,6 +213,15 @@ class TestPayloads:
             )
         assert e.value.status_code == 422 and e.value.detail["code"] == "polygon_self_intersects"
 
+    def test_overflowing_rate_maps_to_422_not_500(self):
+        req = mr.OrderRequest(
+            base_qty=10,
+            materials=[{"key": "a", "label": "a", "pack_unit": "x", "rate": "1e999999", "pack_size": 1}],
+        )
+        with pytest.raises(HTTPException) as e:
+            run(mr.order_quantities(req))
+        assert e.value.status_code == 422 and e.value.detail["code"] == "out_of_range"
+
     def test_schema_bounds(self):
         with pytest.raises(ValidationError):
             mr.RollsRequest(polygon=SQ, roll={"width": 0, "length": 10})
