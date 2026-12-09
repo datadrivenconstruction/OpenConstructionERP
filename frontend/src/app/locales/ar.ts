@@ -75332,13 +75332,16 @@ const resource = {
     "schedule.logic_review.no_links_hint": "اربط العناصر بالأنشطة أولاً؛ يقارن الفحص ما يحتاجه النموذج أولاً مع ترتيب الجدول الزمني.",
     "schedule.logic_review.clean": "الجدول الزمني يتبع النموذج",
     "schedule.logic_review.clean_hint": "تم فحص {{count}} عنصراً مرتبطاً: يأتي كل عنصر تابع بعد ما يحتاجه.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "الغرف",
     "schedule.logic_review.reviewed": "تمت المراجعة",
     "schedule.logic_review.kind_conflict": "ترتيب خاطئ",
     "schedule.logic_review.kind_missing": "بدون ربط",
-    "schedule.logic_review.conflict_detail": "يبدأ قبل {{days}} أيام من انتهاء العمل الذي يعتمد عليه ({{finish}}).",
+    "schedule.logic_review.conflict_detail": "يبدأ قبل انتهاء العمل الذي يعتمد عليه ({{finish}}) — عدد الأيام: {{days}}.",
     "schedule.logic_review.missing_detail": "التواريخ مرتبة حالياً، لكن لا يوجد ربط يحافظ على ذلك.",
-    "schedule.logic_review.pairs": "{{count}} أزواج عناصر.",
+    "schedule.logic_review.pairs": "عدد أزواج العناصر: {{count}}.",
     "schedule.logic_review.propose": "اقترح ربطاً",
     "schedule.logic_review.title": "مراجعة المنطق",
     "schedule.logic_review.back": "كل الغرف",
@@ -75369,8 +75372,12 @@ const resource = {
     "schedule.logic_review.first": "أولاً",
     "schedule.logic_review.then": "ثم",
     "schedule.logic_review.room_summary": "{{conflicts}} بترتيب خاطئ · {{missing}} بدون ربط",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "تمت المراجعة بواسطة {{name}} · {{date}}",
+    "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
+    "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
+    "schedule.logic_review.room_empty": "No open findings in this room.",
+    "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 

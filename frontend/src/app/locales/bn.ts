@@ -72324,6 +72324,9 @@ const resource = {
     "schedule.logic_review.no_links_hint": "আগে উপাদানগুলোকে কার্যক্রমের সাথে যুক্ত করুন; যাচাইয়ে মডেলের প্রয়োজন অনুযায়ী ক্রম সময়সূচির ক্রমের সাথে মেলানো হয়।",
     "schedule.logic_review.clean": "সময়সূচি মডেল অনুসরণ করে",
     "schedule.logic_review.clean_hint": "{{count}}টি যুক্ত উপাদান যাচাই করা হয়েছে: প্রতিটি নির্ভরশীল উপাদান তার প্রয়োজনীয় কাজের পরে আসে।",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "রুমসমূহ",
     "schedule.logic_review.reviewed": "পর্যালোচিত",
     "schedule.logic_review.kind_conflict": "ভুল ক্রম",
@@ -72361,8 +72364,12 @@ const resource = {
     "schedule.logic_review.first": "প্রথমে",
     "schedule.logic_review.then": "তারপর",
     "schedule.logic_review.room_summary": "{{conflicts}}টি ভুল ক্রমে · {{missing}}টি সংযোগহীন",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "{{name}} কর্তৃক পর্যালোচিত · {{date}}",
+    "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
+    "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
+    "schedule.logic_review.room_empty": "No open findings in this room.",
+    "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 

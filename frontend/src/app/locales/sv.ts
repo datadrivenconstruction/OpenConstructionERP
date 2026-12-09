@@ -72675,11 +72675,15 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Koppla först element till aktiviteter; kontrollen jämför vad modellen kräver först med tidplanens ordning.",
     "schedule.logic_review.clean": "Tidplanen följer modellen",
     "schedule.logic_review.clean_hint": "{{count}} kopplade element kontrollerade: varje beroende element kommer efter det som krävs.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "Rum",
     "schedule.logic_review.reviewed": "Granskade",
     "schedule.logic_review.kind_conflict": "Fel ordning",
     "schedule.logic_review.kind_missing": "Ingen koppling",
-    "schedule.logic_review.conflict_detail": "Startar {{days}} dagar innan arbetet den beror på är klart ({{finish}}).",
+    "schedule.logic_review.conflict_detail_one": "Startar {{days}} dag innan arbetet den beror på är klart ({{finish}}).",
+    "schedule.logic_review.conflict_detail_other": "Startar {{days}} dagar innan arbetet den beror på är klart ({{finish}}).",
     "schedule.logic_review.missing_detail": "Datumen stämmer idag, men ingen koppling säkrar det.",
     "schedule.logic_review.pairs": "{{count}} elementpar.",
     "schedule.logic_review.propose": "Föreslå koppling",
@@ -72712,8 +72716,12 @@ const resource = {
     "schedule.logic_review.first": "Först",
     "schedule.logic_review.then": "Sedan",
     "schedule.logic_review.room_summary": "{{conflicts}} i fel ordning · {{missing}} utan koppling",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Granskad av {{name}} · {{date}}",
+    "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
+    "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
+    "schedule.logic_review.room_empty": "No open findings in this room.",
+    "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 

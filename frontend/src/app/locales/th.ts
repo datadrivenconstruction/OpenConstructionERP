@@ -71774,6 +71774,9 @@ const resource = {
     "schedule.logic_review.no_links_hint": "เชื่อมองค์ประกอบกับกิจกรรมก่อน การตรวจสอบจะเทียบสิ่งที่โมเดลต้องการก่อนกับลำดับในตารางงาน",
     "schedule.logic_review.clean": "ตารางงานเป็นไปตามโมเดล",
     "schedule.logic_review.clean_hint": "ตรวจสอบองค์ประกอบที่เชื่อมแล้ว {{count}} รายการ: องค์ประกอบที่ขึ้นต่อกันทุกรายการจะอยู่หลังสิ่งที่ตนต้องการ",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "ห้อง",
     "schedule.logic_review.reviewed": "ตรวจทานแล้ว",
     "schedule.logic_review.kind_conflict": "ลำดับไม่ถูกต้อง",
@@ -71811,8 +71814,12 @@ const resource = {
     "schedule.logic_review.first": "ก่อน",
     "schedule.logic_review.then": "ต่อมา",
     "schedule.logic_review.room_summary": "{{conflicts}} ลำดับผิด · {{missing}} ไม่มีการเชื่อม",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "ตรวจทานโดย {{name}} · {{date}}",
+    "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
+    "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
+    "schedule.logic_review.room_empty": "No open findings in this room.",
+    "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 
