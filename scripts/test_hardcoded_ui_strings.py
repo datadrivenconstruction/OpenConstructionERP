@@ -14,9 +14,7 @@ import i18n  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "frontend" / "src"
-LOCALES = sorted(
-    p.stem for p in (SRC / "app" / "locales").glob("*.ts") if p.stem not in ("en-US", "en-GB")
-)
+LOCALES = sorted(p.stem for p in (SRC / "app" / "locales").glob("*.ts") if p.stem not in ("en-US", "en-GB"))
 
 
 def _scan(src: str, rel: str = "features/x/A.tsx"):

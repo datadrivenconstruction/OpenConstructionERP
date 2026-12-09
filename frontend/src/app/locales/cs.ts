@@ -73544,7 +73544,7 @@ const resource = {
     "boq.preset_def.schedule.name": "Harmonogram",
     "boq.preset_def.schedule.description": "Začátek, konec, trvání a kód WBS – propojení řádků výkazu s harmonogramem stavby",
     "boq.preset_def.gaeb_ava.name": "Styl GAEB / AVA",
-    "boq.preset_def.gaeb_ava.description": "Rozděluje jednotkovou cenu na Lohn / Material / Geräte / Sonstiges + rizikovou přirážku. Hodnoty Lohn/Material/Geräte se automaticky doplní ze zdrojů pozice – bez ručního zadávání.",
+    "boq.preset_def.gaeb_ava.description": "Rozděluje jednotkovou cenu na mzdy / materiál / stroje / ostatní + rizikovou přirážku. Hodnoty mzdy/materiál/stroje se automaticky doplní ze zdrojů pozice – bez ručního zadávání.",
     "boq.preset_def.oenorm_brz.name": "ÖNORM / BRZ styl",
     "boq.preset_def.oenorm_brz.description": "Kód pozice LV, klíčové slovo, dodavatel + automaticky vypočtený podíl práce – odpovídá rakouským normám ÖNORM B 2061 / A 2063 používaným v BRZ",
     "boq.preset_def.csi_masterformat.name": "USA - CSI MasterFormat",

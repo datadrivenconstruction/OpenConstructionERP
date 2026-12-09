@@ -30,6 +30,7 @@ import os
 import re
 import sys
 from collections import Counter
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from check_a11y_attribute_ratchet import (  # noqa: E402
@@ -118,9 +119,13 @@ def find_jsx_text(text: str):
     return out
 
 
-_TOAST_FN = r"(?:toast(?:\.(?:success|error|info|warning|warn|message|loading))?|(?:add|show|push)Toast|notify|showToast)"
-_TOAST_STR = re.compile(_TOAST_FN + r"\s*\(\s*(?:\{[^{}]*?\b(?:title|message|description|text)\s*:\s*)?(['\"])((?:\\.|(?!\1).)*)\1")
-_TOAST_OBJ = re.compile(r"\b(?:title|message|description)\s*:\s*(['\"])((?:\\.|(?!\1).)*)\1")
+_TOAST_FN = (
+    r"(?:toast(?:\.(?:success|error|info|warning|warn|message|loading))?|(?:add|show|push)Toast|notify|showToast)"
+)
+_TOAST_STR = re.compile(
+    _TOAST_FN + r"\s*\(\s*(?:\{[^{}]*?\b(?:title|message|description|text)\s*:\s*)?(['\"])((?:\\.|(?!\1)[^\\\n])*)\1"
+)
+_TOAST_OBJ = re.compile(r"\b(?:title|message|description)\s*:\s*(['\"])((?:\\.|(?!\1)[^\\\n])*)\1")
 
 
 def find_toasts(text: str):
@@ -147,7 +152,7 @@ def find_template_toasts(text: str):
 
 
 _DATA_KEYS = ("label", "title", "description", "hint", "name_en", "caption", "tooltip", "subtitle", "heading")
-_DATA_LIT = re.compile(r"(?<![\w.])(" + "|".join(_DATA_KEYS) + r")\s*:\s*(['\"])((?:\\.|(?!\2).)*)\2")
+_DATA_LIT = re.compile(r"(?<![\w.])(" + "|".join(_DATA_KEYS) + r")\s*:\s*(['\"])((?:\\.|(?!\2)[^\\\n])*)\2")
 
 
 def find_data_labels(text: str):
@@ -170,7 +175,8 @@ def _detectors(rel: str):
 
 def scan_file(path: str):
     try:
-        raw = open(path, encoding="utf-8", errors="replace").read()
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            raw = fh.read()
     except OSError:
         return []
     text = _strip_comments(raw)
@@ -210,7 +216,7 @@ def scan_backend() -> dict:
                 continue
             p = os.path.join(root, n)
             try:
-                text = open(p, encoding="utf-8", errors="replace").read()
+                text = Path(p).read_text(encoding="utf-8", errors="replace")
             except OSError:
                 continue
             c = len(_BACKEND_DETAIL.findall(text))
@@ -234,7 +240,8 @@ def _key(f) -> str:
 def load_baseline() -> Counter:
     if not os.path.exists(BASELINE_PATH):
         return Counter()
-    data = json.load(open(BASELINE_PATH, encoding="utf-8"))
+    with open(BASELINE_PATH, encoding="utf-8") as fh:
+        data = json.load(fh)
     out: Counter = Counter()
     for file, kinds in data["files"].items():
         for kind, texts in kinds.items():
@@ -316,7 +323,8 @@ def main(argv=None) -> int:
     new, stale = diff(cur, load_baseline())
     base_be = {}
     if os.path.exists(BASELINE_PATH):
-        base_be = json.load(open(BASELINE_PATH, encoding="utf-8")).get("backend_detail_literals", {})
+        with open(BASELINE_PATH, encoding="utf-8") as fh:
+            base_be = json.load(fh).get("backend_detail_literals", {})
     cur_be = scan_backend()
     grew = {f: (base_be.get(f, 0), n) for f, n in cur_be.items() if n > base_be.get(f, 0)}
     if grew:
@@ -325,8 +333,10 @@ def main(argv=None) -> int:
             print(f"  backend/app/{f}: {was} -> {now}")
         new = new or [None]
     if new:
-        print("NEW hardcoded user-visible strings (wrap in t('key', { defaultValue })"
-              " and add the key with scripts/i18n.py):")
+        print(
+            "NEW hardcoded user-visible strings (wrap in t('key', { defaultValue })"
+            " and add the key with scripts/i18n.py):"
+        )
         for (f, k, s), n in new:
             print(f"  {f} [{k}] {s!r}" + (f" x{n}" if n > 1 else ""))
     if stale:

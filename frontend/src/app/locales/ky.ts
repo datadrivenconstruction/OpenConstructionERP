@@ -72315,7 +72315,7 @@ const resource = {
     "file_references.target_type.contract": "Келишим",
     "file_references.target_type.transmittal": "Жөнөтмө",
     "file_references.target_type.inspection": "Текшерүү",
-    "file_references.target_type.bcf_topic": "BCF теması",
+    "file_references.target_type.bcf_topic": "BCF темасы",
     "file_references.target_type.boq_position": "BOQ позициясы",
     "file_references.target_type.project": "Долбоор",
     "file_references.target_type.clash_run": "Кагылышууларды текшерүү",
