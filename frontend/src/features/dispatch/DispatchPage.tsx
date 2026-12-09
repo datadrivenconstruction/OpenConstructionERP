@@ -49,6 +49,7 @@ import {
   createCrew,
   createLocation,
   downloadPlanPdf,
+  downloadWeekPdf,
   fetchBoard,
   fetchCards,
   fetchPlan,
@@ -943,6 +944,12 @@ function WeekView({ start, onPickDay }: { start: string; onPickDay: (day: string
   const days = week.data?.days ?? [];
   return (
     <div className="overflow-x-auto">
+      <div className="mb-2">
+        <Button size="sm" variant="secondary" onClick={() => void downloadWeekPdf(start)}>
+          <FileDown size={14} className="mr-1" />
+          {t('dispatch.print_pdf', { defaultValue: 'Print (PDF)' })}
+        </Button>
+      </div>
       <table className="oe-table-compact w-full min-w-[720px]">
         <thead>
           <tr>

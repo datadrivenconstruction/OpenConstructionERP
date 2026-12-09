@@ -48,9 +48,12 @@ def render_daily_plan(day: date, plans: list[dict[str, Any]]) -> bytes:
     for i, plan in enumerate(plans):
         if i:
             story.append(PageBreak())
-        story.append(_p(f"Daily plan {day.isoformat()}: {plan.get('foreman') or 'No foreman'}", _HEAD))
+        head = f"Daily plan {day.isoformat()}: {plan.get('foreman') or 'No foreman'}"
+        if plan.get("foreman_phone"):
+            head += f", {plan['foreman_phone']}"
+        story.append(_p(head, _HEAD))
         story.append(Spacer(1, 3 * mm))
-        rows: list[list[Any]] = [[_p(h, _TH) for h in ("Start", "Where", "Who / what", "Operator", "Notes")]]
+        rows: list[list[Any]] = [[_p(h, _TH) for h in ("Start", "Where", "Who / what", "Operator", "Phone", "Notes")]]
         for ln in plan.get("lines") or []:
             rows.append(
                 [
@@ -58,10 +61,55 @@ def render_daily_plan(day: date, plans: list[dict[str, Any]]) -> bytes:
                     _p(ln.get("location")),
                     _p(ln.get("who_or_what")),
                     _p(ln.get("operator")),
+                    _p(ln.get("operator_phone")),
                     _p(ln.get("notes")),
                 ]
             )
-        table = Table(rows, colWidths=[18 * mm, 55 * mm, 105 * mm, 40 * mm, 55 * mm], repeatRows=1)
+        table = Table(rows, colWidths=[16 * mm, 50 * mm, 90 * mm, 38 * mm, 30 * mm, 43 * mm], repeatRows=1)
+        table.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e5e7eb")),
+                    ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#9ca3af")),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ]
+            )
+        )
+        story.append(table)
+    doc.build(story)
+    return buf.getvalue()
+
+
+def render_week(start: date, names: list[str], ids: list[Any], days: list[dict[str, Any]]) -> bytes:
+    """A4 landscape PDF of the week board: a row per location, a column per day."""
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buf,
+        pagesize=landscape(A4),
+        leftMargin=8 * mm,
+        rightMargin=8 * mm,
+        topMargin=10 * mm,
+        bottomMargin=10 * mm,
+        title=f"Week board {start.isoformat()}",
+    )
+    story: list[Any] = [_p(f"Week board from {start.isoformat()}", _HEAD), Spacer(1, 2 * mm)]
+    rows: list[list[Any]] = [[_p("Location", _TH)] + [_p(d["day"].strftime("%a %d.%m"), _TH) for d in days]]
+    for name, loc_id in zip(names, ids, strict=True):
+        cells: list[Any] = [_p(name, _TH)]
+        for d in days:
+            lines = [
+                f"{pl.get('start_time') or ''} {pl.get('label') or ''}".strip()
+                for pl in d["placements"]
+                if pl["location_id"] == loc_id
+            ]
+            cells.append(
+                _p("\n".join(lines)) if not lines else Paragraph("<br/>".join(html.escape(x) for x in lines), _BODY)
+            )
+        rows.append(cells)
+    if not names:
+        story.append(_p("Nothing is dispatched for this week."))
+    else:
+        table = Table(rows, colWidths=[36 * mm] + [34 * mm] * 7, repeatRows=1)
         table.setStyle(
             TableStyle(
                 [

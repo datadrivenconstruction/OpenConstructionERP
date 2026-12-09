@@ -15,6 +15,7 @@ Endpoints:
     POST       /copy-day                           repeat a day (yesterday) on another
     GET/POST   /moves, POST /moves/{id}/cancel     moves booked ahead
     POST       /moves/apply                        apply due moves now (also runs on board reads)
+    GET        /week/pdf?start=                    the week board as a printable PDF
     GET        /plan?day=, /plan/pdf?day=          daily plan per foreman, printable
     POST       /plan/share?day=                    notify foremen through the platform channels
     POST       /timesheet-prefill                  draft the site timesheet from the board
@@ -257,6 +258,21 @@ async def cancel_move(move_id: uuid.UUID, session: SessionDep, _perm: None = _WR
 async def apply_moves(session: SessionDep, _perm: None = _WRITE) -> dict:
     """Apply every move dated today or earlier."""
     return {"applied": await DispatchService(session).apply_due_moves(_today())}
+
+
+@router.get("/week/pdf")
+async def week_pdf(session: SessionDep, start: date | None = None, _perm: None = _READ) -> Response:
+    """The week board as a printable PDF: one row per location, one column per day."""
+    today = _today()
+    s = start or today - timedelta(days=today.weekday())
+    return Response(
+        content=await DispatchService(session).week_pdf(s),
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="week-board-{s.isoformat()}.pdf"',
+            "Content-Language": "en",
+        },
+    )
 
 
 @router.get("/plan", response_model=DailyPlanResponse)
