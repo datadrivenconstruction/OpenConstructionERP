@@ -475,6 +475,17 @@ async def energy_balance(
     return await svc.energy_balance(year, user_id, admin)
 
 
+@router.get("/company/branch-report")
+async def branch_report(
+    user_id: CurrentUserId,
+    session: SessionDep,
+    year: int = Query(..., ge=1990, le=2100),
+    svc: CarbonLifecycleService = Depends(_svc),
+) -> Any:
+    ids, admin = await _admin(session, user_id)
+    return await svc.branch_report(year, user_id, admin, ids)
+
+
 @router.post("/company/activities/fleet-fuel", response_model=list[ActivityOut], status_code=201)
 async def fleet_fuel(
     user_id: CurrentUserId,

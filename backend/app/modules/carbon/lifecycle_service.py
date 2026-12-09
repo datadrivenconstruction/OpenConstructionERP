@@ -662,6 +662,95 @@ class CarbonLifecycleService:
             )
         return {"year": year, "pending_confirmation": pending, **site_energy.energy_balance(rows)}
 
+    async def branch_report(
+        self, year: int, user_id: str | None, admin: bool, project_ids: set[uuid.UUID] | None = None
+    ) -> dict[str, Any]:
+        """Branches (top-level sites) with own scope 1/2 energy and their construction projects.
+
+        A project belongs to a branch through ``Project.parent_project_id``. Project CO2e is the
+        embodied A1-A5 total of its latest inventory dated in the year plus confirmed energy
+        activities booked on the project itself.
+        """
+        from app.modules.projects.models import Project
+
+        acts = [a for a in await self.list_activities(year, user_id, admin, status_filter="confirmed") if a.project_id]
+        by_proj: dict[uuid.UUID, list[CarbonCompanyActivity]] = {}
+        for a in acts:
+            by_proj.setdefault(a.project_id, []).append(a)
+        stmt = select(Project.id, Project.name, Project.parent_project_id)
+        if project_ids is not None:
+            stmt = stmt.where(Project.id.in_(project_ids))
+        projs = {pid: (name, parent) for pid, name, parent in (await self.session.execute(stmt)).all()}
+        children: dict[uuid.UUID, list[uuid.UUID]] = {}
+        for pid, (_, parent) in projs.items():
+            if parent in projs:
+                children.setdefault(parent, []).append(pid)
+        branch_ids = [
+            pid for pid, (_, parent) in projs.items() if parent not in projs and (pid in by_proj or pid in children)
+        ]
+
+        def energy(rows: list[CarbonCompanyActivity]) -> tuple[Decimal, Decimal, Decimal, Decimal]:
+            kwh = sum((Decimal(str(r.energy_kwh or 0)) for r in rows), Decimal("0"))
+            s1 = sum((Decimal(str(r.co2e_kg or 0)) for r in rows if r.scope == 1), Decimal("0"))
+            s2 = sum((Decimal(str(r.co2e_kg or 0)) for r in rows if r.scope == 2), Decimal("0"))
+            return kwh, s1, s2, s1 + s2
+
+        out = []
+        for bid in branch_ids:
+            own_rows = by_proj.get(bid, [])
+            kwh, s1, s2, tot = energy(own_rows)
+            plist = []
+            for cid in children.get(bid, []):
+                inv = (
+                    await self.session.execute(
+                        select(CarbonInventory)
+                        .where(CarbonInventory.project_id == cid, extract("year", CarbonInventory.as_of_date) == year)
+                        .order_by(CarbonInventory.created_at.desc())
+                        .limit(1)
+                    )
+                ).scalar_one_or_none()
+                emb, n = Decimal("0"), 0
+                if inv is not None:
+                    erows = (
+                        (
+                            await self.session.execute(
+                                select(EmbodiedCarbonEntry.carbon_kg).where(
+                                    EmbodiedCarbonEntry.inventory_id == inv.id,
+                                    EmbodiedCarbonEntry.stage.in_(("a1a3", "a4", "a5")),
+                                )
+                            )
+                        )
+                        .scalars()
+                        .all()
+                    )
+                    emb, n = sum((Decimal(str(v or 0)) for v in erows), Decimal("0")), len(erows)
+                p_kwh, _, _, p_co2 = energy(by_proj.get(cid, []))
+                plist.append(
+                    {
+                        "id": str(cid),
+                        "name": projs[cid][0],
+                        "inventory_id": str(inv.id) if inv else None,
+                        "entries": n,
+                        "embodied_kg": emb,
+                        "site_energy_kwh": p_kwh,
+                        "site_energy_co2e_kg": p_co2,
+                        "activity_ids": [str(r.id) for r in by_proj.get(cid, [])],
+                    }
+                )
+            out.append(
+                {
+                    "id": str(bid),
+                    "name": projs[bid][0],
+                    "own_kwh": kwh,
+                    "own_co2e_kg": tot,
+                    "own_scope1_kg": s1,
+                    "own_scope2_kg": s2,
+                    "own_activity_ids": [str(r.id) for r in own_rows],
+                    "projects": plist,
+                }
+            )
+        return {"year": year, **site_energy.rollup_branches(out)}
+
     async def import_fleet_fuel(self, year: int, user_id: str | None) -> list[CarbonCompanyActivity]:
         """Company fleet fuel (all fuel logs of the year) as measured scope 1 activities."""
         from app.modules.equipment.models import FuelLog
@@ -802,7 +891,7 @@ class CarbonLifecycleService:
             net_revenue=net_revenue,
             currency=currency,
             datapoints=datapoints,
-            audit=audit,
+            audit={**audit, "branches": await self.branch_report(year, user_id, admin, project_ids)},
             created_by=user_id,
         )
         self.session.add(report)

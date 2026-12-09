@@ -55,4 +55,11 @@ async def test_seed_builds_balance_leaves_two_open_and_is_idempotent(session) ->
     bal = await CarbonLifecycleService(session).energy_balance(2031, str(user.id), True)
     assert [s["site_name"] for s in bal["sites"]] == sorted(sites, key=str.lower) and bal["pending_confirmation"] == 2
     again = await sg.seed(session, user.id, "Demo", sites, 2031)
-    assert again == {"sites": 0, "activities": 0, "suggested": 0}
+    assert again["sites"] == 0 and again["activities"] == 0 and again["suggested"] == 0
+
+    rep = await CarbonLifecycleService(session).branch_report(2031, str(user.id), True)
+    assert [b["name"] for b in rep["branches"]] == sorted(sites, key=str.lower)
+    assert all(1 <= len(b["projects"]) <= 2 for b in rep["branches"]) or len(sites) < 2
+    assert first["projects"] >= 2 and all(
+        float(p["embodied_co2e_kg"]) > 0 for b in rep["branches"] for p in b["projects"]
+    )

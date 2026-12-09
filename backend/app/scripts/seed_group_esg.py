@@ -35,6 +35,36 @@ _PROFILE: dict[str, tuple[str, int, float, bool]] = {
 }
 _SITE_SCALE = (1.4, 1.0, 0.8, 0.7, 1.1)
 
+# Construction projects per site index: (name, DIN 276 demo pack project or generic, material lines).
+# A material line is (description, kg CO2e, EN 15978 stage). Names of the two Act B demo packs are reused
+# when those projects already exist, so the drill-down shows the same projects as the cost demo.
+_SITE_PROJECTS: dict[int, list[tuple[str, list[tuple[str, int, str]]]]] = {
+    0: [
+        ("Bürogebäude Erweiterung (Demo)", [("Stahlbeton C30/37", 182000, "a1a3"), ("Baustellentransport", 9400, "a4")])
+    ],
+    1: [
+        (
+            "Kanalsanierung Ortsdurchfahrt Los 1 (Demo)",
+            [("Steinzeugrohre und Inliner", 96000, "a1a3"), ("Grabenaushub und Verfüllung", 41000, "a5")],
+        ),
+        ("Regenrückhaltebecken (Demo)", [("Stahlbeton Becken", 128000, "a1a3")]),
+    ],
+    2: [
+        (
+            "Brückeninstandsetzung Kreisstraße (Demo)",
+            [("Instandsetzungsmörtel und Beton", 74000, "a1a3"), ("Gerüst und Verkehrssicherung", 12500, "a5")],
+        )
+    ],
+    3: [("Lagerhalle Fertigteile (Demo)", [("Fertigteilstützen und Binder", 156000, "a1a3")])],
+    4: [
+        (
+            "Straßenbau Ortsumfahrung (Demo)",
+            [("Asphalttragschicht", 118000, "a1a3"), ("Transport Mischgut", 15800, "a4")],
+        ),
+        ("Wohnbau Mehrfamilienhaus (Demo)", [("Mauerwerk und Decken", 204000, "a1a3")]),
+    ],
+}
+
 
 def load_config(env: dict[str, str] | None = None) -> tuple[str, list[str]]:
     """Company name and site names, with real values only from env or an external file."""
@@ -77,7 +107,7 @@ async def seed(session: Any, owner_id: Any, company: str, sites: list[str], year
     from app.modules.projects.models import Project
 
     svc = CarbonLifecycleService(session)
-    stats = {"sites": 0, "activities": 0, "suggested": 0}
+    stats = {"sites": 0, "activities": 0, "suggested": 0, "projects": 0}
     ids: dict[str, uuid.UUID] = {}
     for name in sites:
         proj = (await session.execute(select(Project).where(Project.name == name).limit(1))).scalar_one_or_none()
@@ -126,6 +156,7 @@ async def seed(session: Any, owner_id: Any, company: str, sites: list[str], year
         )
         await svc.confirm_activity(row.id, {}, str(owner_id), True)
         stats["activities"] += 1
+    await _seed_projects(session, owner_id, sites, ids, year, stats)
     # Two readings stay open so the confirm flow has something to show.
     first = ids[sites[0]]
     for text in (
@@ -139,6 +170,62 @@ async def seed(session: Any, owner_id: Any, company: str, sites: list[str], year
         await svc.suggest_from_invoice({"project_id": first, "text": text, "reporting_year": year}, str(owner_id))
         stats["suggested"] += 1
     return stats
+
+
+async def _seed_projects(
+    session: Any, owner_id: Any, sites: list[str], ids: dict[str, uuid.UUID], year: int, stats: dict[str, int]
+) -> None:
+    """Link 1-2 construction projects to each site (parent_project_id) with a small embodied inventory."""
+    from datetime import date
+
+    from app.modules.carbon.models import CarbonInventory, EmbodiedCarbonEntry
+    from app.modules.projects.models import Project
+
+    for i, site in enumerate(sites):
+        for name, lines in _SITE_PROJECTS.get(i, []):
+            proj = (await session.execute(select(Project).where(Project.name == name).limit(1))).scalar_one_or_none()
+            if proj is None:
+                proj = Project(
+                    id=uuid.uuid4(),
+                    name=name,
+                    description="Bauprojekt des Standorts (Demo).",
+                    region="DACH",
+                    classification_standard="din276",
+                    currency="EUR",
+                    locale="de",
+                    status="active",
+                    owner_id=owner_id,
+                    metadata_={"kind": "construction"},
+                )
+                session.add(proj)
+            if proj.parent_project_id is None:
+                proj.parent_project_id = ids[site]
+            await session.flush()
+            stats["projects"] += 1
+            has_inv = (
+                await session.execute(
+                    select(func.count()).select_from(CarbonInventory).where(CarbonInventory.project_id == proj.id)
+                )
+            ).scalar_one()
+            if has_inv:
+                continue
+            inv = CarbonInventory(project_id=proj.id, name="Baseline inventory", as_of_date=date(year, 6, 30))
+            session.add(inv)
+            await session.flush()
+            for text, kg, stage in lines:
+                session.add(
+                    EmbodiedCarbonEntry(
+                        inventory_id=inv.id,
+                        description=text,
+                        quantity=Decimal(kg),
+                        unit="kg",
+                        factor_value_used=Decimal(1),
+                        carbon_kg=Decimal(kg),
+                        stage=stage,
+                        data_quality="estimated",
+                    )
+                )
+            await session.flush()
 
 
 async def main(year: int) -> None:

@@ -175,3 +175,58 @@ def energy_balance(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "by_carrier": {k: {kk: str(vv) for kk, vv in v.items()} for k, v in by_carrier.items()},
         "total": {k: str(v) for k, v in total.items()},
     }
+
+
+def rollup_branches(branches: list[dict[str, Any]]) -> dict[str, Any]:
+    """Branch report: own scope 1/2 energy plus construction projects; group total is the plain sum.
+
+    Branch keys: id, name, own_kwh, own_co2e_kg, own_scope1_kg, own_scope2_kg, own_activity_ids,
+    projects (id, name, embodied_kg, inventory_id, entries, site_energy_kwh, site_energy_co2e_kg,
+    activity_ids). A project's confirmed energy activities are booked on the project and are never
+    part of the branch's own figures, so no number is counted twice.
+    """
+    out, total = [], {"own_co2e_kg": D("0"), "projects_co2e_kg": D("0"), "co2e_kg": D("0"), "energy_kwh": D("0")}
+    for b in sorted(branches, key=lambda x: x["name"].lower()):
+        projects = []
+        p_co2 = D("0")
+        p_kwh = D("0")
+        for p in sorted(b["projects"], key=lambda x: x["name"].lower()):
+            emb, ene = D(str(p["embodied_kg"])), D(str(p["site_energy_co2e_kg"]))
+            kwh = D(str(p["site_energy_kwh"]))
+            p_co2 += emb + ene
+            p_kwh += kwh
+            projects.append(
+                {
+                    **{
+                        k: v for k, v in p.items() if k not in ("embodied_kg", "site_energy_kwh", "site_energy_co2e_kg")
+                    },
+                    "embodied_co2e_kg": str(emb),
+                    "site_energy_kwh": str(kwh),
+                    "site_energy_co2e_kg": str(ene),
+                    "co2e_kg": str(emb + ene),
+                }
+            )
+        own = D(str(b["own_co2e_kg"]))
+        own_kwh = D(str(b["own_kwh"]))
+        out.append(
+            {
+                "id": b["id"],
+                "name": b["name"],
+                "own": {
+                    "energy_kwh": str(own_kwh),
+                    "scope1_co2e_kg": str(b["own_scope1_kg"]),
+                    "scope2_co2e_kg": str(b["own_scope2_kg"]),
+                    "co2e_kg": str(own),
+                    "activity_ids": b["own_activity_ids"],
+                },
+                "projects": projects,
+                "projects_co2e_kg": str(p_co2),
+                "energy_kwh": str(own_kwh + p_kwh),
+                "co2e_kg": str(own + p_co2),
+            }
+        )
+        total["own_co2e_kg"] += own
+        total["projects_co2e_kg"] += p_co2
+        total["co2e_kg"] += own + p_co2
+        total["energy_kwh"] += own_kwh + p_kwh
+    return {"branches": out, "total": {k: str(v) for k, v in total.items()}}

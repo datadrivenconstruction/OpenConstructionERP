@@ -204,6 +204,42 @@ export function getEnergyBalance(year: number): Promise<EnergyBalance> {
   return apiGet<EnergyBalance>(`/v1/carbon/company/energy-balance?year=${year}`);
 }
 
+export interface BranchProject {
+  id: string;
+  name: string;
+  inventory_id: string | null;
+  entries: number;
+  activity_ids: string[];
+  embodied_co2e_kg: string;
+  site_energy_kwh: string;
+  site_energy_co2e_kg: string;
+  co2e_kg: string;
+}
+
+export interface BranchReport {
+  year: number;
+  branches: {
+    id: string;
+    name: string;
+    own: {
+      energy_kwh: string;
+      scope1_co2e_kg: string;
+      scope2_co2e_kg: string;
+      co2e_kg: string;
+      activity_ids: string[];
+    };
+    projects: BranchProject[];
+    projects_co2e_kg: string;
+    energy_kwh: string;
+    co2e_kg: string;
+  }[];
+  total: { own_co2e_kg: string; projects_co2e_kg: string; co2e_kg: string; energy_kwh: string };
+}
+
+export function getBranchReport(year: number): Promise<BranchReport> {
+  return apiGet<BranchReport>(`/v1/carbon/company/branch-report?year=${year}`);
+}
+
 export interface BidCarbonLine {
   ref: string;
   carbon_kg: string | null;
