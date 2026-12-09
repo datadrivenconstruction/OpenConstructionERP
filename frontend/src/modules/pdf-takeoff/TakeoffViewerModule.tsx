@@ -155,7 +155,7 @@ import {
   capThumbCache,
   countMeasurementsByPage,
 } from '../../features/takeoff/lib/takeoff-thumbnails';
-import { OcrReadAction, findPagesWithoutText, searchItemsForPage, useOcrStoreVersion } from '../../features/takeoff/ocr';
+import { OcrReadAction, findPagesWithoutText, ocrDocKeyFor, searchItemsForPage, useOcrStoreVersion } from '../../features/takeoff/ocr';
 import {
   itemsFromTextContent,
   findMatchesInPage,
@@ -1174,7 +1174,7 @@ export default function TakeoffViewerModule({
   // this id. Resolved below from the explicit prop or the download URL; null
   // for a freshly dropped local file (which then persists locally only).
   const [documentId, setDocumentId] = useState<string | null>(initialDocumentId ?? null);
-  const ocrDocKey = documentId ?? 'local';
+  const ocrDocKey = ocrDocKeyFor(documentId, pdfDoc);
   // Per-page text-layer audit (8.2.0). When a document was opened from the
   // server we fetch its metadata to learn how many pages came back with no
   // text layer (likely scanned drawings that need OCR) so the viewer can flag

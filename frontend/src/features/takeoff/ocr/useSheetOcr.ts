@@ -9,7 +9,7 @@ import { scriptsForLangs, primaryLang } from '../lib/ocr/models';
 import { ocrPageOnServer } from '../lib/ocr/server-ocr';
 import type { OcrPage, OcrProgress } from '../lib/ocr/types';
 import { OCR_DPI, pdfPageSource } from './pdfPageSource';
-import { ocrPageStore } from './pageStore';
+import { ocrDocKeyFor, ocrPageStore } from './pageStore';
 
 export type OcrStatus = 'idle' | 'models' | 'reading' | 'done' | 'error';
 
@@ -62,7 +62,7 @@ export function useSheetOcr({ documentId, pdfDoc, langs }: UseSheetOcrArgs) {
     setState(IDLE);
   }, [pdfDoc, documentId]);
 
-  const docKey = documentId ?? 'local';
+  const docKey = ocrDocKeyFor(documentId, pdfDoc);
   const sheetId = `${docKey}:${pdfDoc?.fingerprints?.[0] ?? pdfDoc?.numPages ?? '0'}`;
 
   const run = useCallback(

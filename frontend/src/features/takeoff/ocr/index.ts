@@ -4,7 +4,7 @@
 export { OcrReadAction } from './OcrReadAction';
 export { OcrStatusChip } from './OcrStatusChip';
 export { useSheetOcr, readerLangs } from './useSheetOcr';
-export { ocrPageStore, useOcrStoreVersion, getOcrTextItems } from './pageStore';
+export { ocrPageStore, useOcrStoreVersion, getOcrTextItems, ocrDocKeyFor } from './pageStore';
 export { pdfPageSource, OCR_DPI } from './pdfPageSource';
 export { sheetOcr } from '../lib/ocr/client';
 export { ocrWords, ocrText, ocrPageToTextItems, ocrMatchesForPage, findInOcrPage } from '../lib/ocr/text-api';

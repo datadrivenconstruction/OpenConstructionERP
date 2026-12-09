@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { findMatchesInPage } from '../lib/takeoff-textsearch';
 import type { OcrLine, OcrPage } from '../lib/ocr/types';
 import { findPagesWithoutText, SCAN_PROBE_MAX_PAGES } from './scanDetect';
-import { ocrPageStore, searchItemsForPage } from './pageStore';
+import { ocrDocKeyFor, ocrPageStore, searchItemsForPage } from './pageStore';
 
 function line(text: string, x0: number, y0: number, x1: number, y1: number): OcrLine {
   const spans = [...text].map((_, i) => [i / text.length, (i + 1) / text.length] as [number, number]);
@@ -68,5 +68,14 @@ describe('search through on-device text', () => {
   it('readings are per document', () => {
     ocrPageStore.set('a', 1, ocrPage([line('only in a', 0, 0, 100, 20)]));
     expect(searchItemsForPage([], 'b', 1)).toEqual([]);
+  });
+});
+
+describe('ocrDocKeyFor', () => {
+  it('keeps two unsaved local files apart and uses the id once stored', () => {
+    const a = ocrDocKeyFor(null, { fingerprints: ['aaa'], numPages: 3 });
+    const b = ocrDocKeyFor(null, { fingerprints: ['bbb'], numPages: 3 });
+    expect(a).not.toBe(b);
+    expect(ocrDocKeyFor('doc-1', { fingerprints: ['aaa'] })).toBe('doc-1');
   });
 });

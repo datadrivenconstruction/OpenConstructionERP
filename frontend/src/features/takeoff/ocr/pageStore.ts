@@ -54,3 +54,8 @@ export function getOcrTextItems(doc: string, page: number): TextItem[] | null {
 export function searchItemsForPage(layerItems: TextItem[], doc: string, page: number): TextItem[] {
   return layerItems.length > 0 ? layerItems : (getOcrTextItems(doc, page) ?? layerItems);
 }
+
+/** Store key of a document: its server id, or for a file not stored yet the PDF's own fingerprint (two dropped files must not share pages). */
+export function ocrDocKeyFor(documentId: string | null, pdfDoc: { fingerprints?: readonly (string | null)[]; numPages?: number } | null): string {
+  return documentId ?? `local:${pdfDoc?.fingerprints?.[0] ?? pdfDoc?.numPages ?? '0'}`;
+}
