@@ -411,6 +411,44 @@ async def test_snapshot_cost_reconciles_to_bac(client: AsyncClient, schedule_id:
 
 
 @pytest.mark.asyncio
+async def test_cost_curve_points_equal_snapshot_cost_pv(client: AsyncClient, schedule_id: str, temp_engine_and_factory):
+    _engine, factory = temp_engine_and_factory
+    from app.modules.schedule.models import Activity
+
+    empty = await client.get(f"/api/v2/schedules/{schedule_id}/snapshot-cost/curve")
+    assert empty.status_code == 200, empty.text
+    assert empty.json()["has_cost_data"] is False and empty.json()["points"] == []
+
+    rows = [("2026-01-01", "2026-03-31", "1000.01"), ("2026-03-01", "2026-06-30", "333.33")]
+    async with factory() as session:
+        for i, (start, end, cost) in enumerate(rows):
+            session.add(
+                Activity(
+                    schedule_id=uuid.UUID(schedule_id),
+                    name=f"A{i}",
+                    wbs_code=str(i + 1),
+                    start_date=start,
+                    end_date=end,
+                    duration_days=90,
+                    progress_pct="40",
+                    cost_planned=Decimal(cost),
+                )
+            )
+        await session.commit()
+
+    curve = (await client.get(f"/api/v2/schedules/{schedule_id}/snapshot-cost/curve")).json()
+    assert curve["has_cost_data"] is True
+    pts = curve["points"]
+    assert 2 <= len(pts) <= 60
+    assert pts[0]["date"] == "2026-01-01" and pts[-1]["date"] == "2026-06-30"
+    assert Decimal(pts[-1]["pv"]) == Decimal(curve["bac"]) == Decimal("1333.34")
+    for p in pts[:: max(len(pts) // 6, 1)] + [pts[-1]]:
+        url = f"/api/v2/schedules/{schedule_id}/snapshot-cost"
+        snap = (await client.get(url, params={"as_of_date": p["date"]})).json()
+        assert snap["totals"]["pv"] == p["pv"], p["date"]
+
+
+@pytest.mark.asyncio
 async def test_snapshot_cost_hides_foreign_project(client: AsyncClient, temp_engine_and_factory):
     _engine, factory = temp_engine_and_factory
     from app.modules.projects.models import Project
