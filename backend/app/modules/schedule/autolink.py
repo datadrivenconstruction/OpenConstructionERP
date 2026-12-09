@@ -98,6 +98,7 @@ class _El:
     element_type: str
     storey: str | None
     ifc_class: str = ""
+    stable_id: str = ""
 
 
 @dataclass
@@ -189,11 +190,53 @@ async def _load_elements(session: SessionDep, model_id: uuid.UUID) -> list[_El]:
                 BIMElement.id,
                 BIMElement.element_type,
                 BIMElement.storey,
+                BIMElement.stable_id,
                 BIMElement.properties["ifc_class"].as_string().label("ifc_class"),
             ).where(BIMElement.model_id == model_id)
         )
     ).all()
-    return [_El(str(r.id), r.element_type or "", r.storey, r.ifc_class or "") for r in rows]
+    return [
+        _El(str(r.id), r.element_type or "", r.storey, ifc_class=r.ifc_class or "", stable_id=r.stable_id or "")
+        for r in rows
+    ]
+
+
+
+#: Header words of an explicit element-GUID column in a schedule sheet (normalised labels).
+GUID_HEADERS = frozenset({"ifc guid", "ifc globalid", "globalid", "global id", "guid", "bim guid", "bim guids", "element guid", "element guids"})
+_GUID_SPLIT = re.compile(r"[;,\s|]+")
+
+
+def split_guids(text: str) -> list[str]:
+    """Element GUIDs listed in one sheet cell, de-duplicated in order."""
+    return list(dict.fromkeys(t for t in _GUID_SPLIT.split(text.strip()) if t))
+
+
+def explicit_guids(metadata: object) -> list[str]:
+    guids = metadata.get("bim_guids") if isinstance(metadata, dict) else None
+    return [str(g) for g in guids] if isinstance(guids, list) else []
+
+
+async def offer_autolink(session: SessionDep, schedule_id: uuid.UUID, user_id: str) -> dict | None:
+    """Preview of the rule-based autolink against the project's newest model, for an import response.
+
+    ``None`` when the project has no model to link to. Nothing is written.
+    """
+    from app.modules.bim_hub.models import BIMModel
+
+    schedule = await _verify_schedule_access(session, schedule_id, user_id)
+    model_id = (
+        await session.execute(
+            select(BIMModel.id)
+            .where(BIMModel.project_id == schedule.project_id, BIMModel.status == "active")
+            .order_by(BIMModel.created_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if model_id is None:
+        return None
+    result = await _run(session, schedule_id, user_id, AutolinkRequest(model_version_id=model_id), apply=False)
+    return {"model_version_id": str(model_id), **result.totals.model_dump()}
 
 
 async def _run(
@@ -211,7 +254,9 @@ async def _run(
     if body.activity_ids is not None:
         wanted = set(body.activity_ids)
         activities = [a for a in activities if a.id in wanted]
-    elements = _Index(await _load_elements(session, body.model_version_id))
+    loaded = await _load_elements(session, body.model_version_id)
+    by_guid = {e.stable_id: e.id for e in loaded if e.stable_id}
+    elements = _Index(loaded)
     linked_tasks = set(
         (await session.execute(select(EacScheduleLink.task_id).where(EacScheduleLink.task_id.in_([a.id for a in activities]))))
         .scalars()
@@ -224,9 +269,18 @@ async def _run(
     distinct: set[str] = set()
     for act in activities:
         pinned = bool(list(act.bim_element_ids or [])) or act.id in linked_tasks
-        m = match_activity(act.name or "", pinned, elements)
+        guids = explicit_guids(act.metadata_)
+        if guids and not pinned:
+            hit = [by_guid[g] for g in guids if g in by_guid]
+            m = _Match("matched", ["guid"], [], hit) if hit else _Match("no_elements", ["guid"])
+        else:
+            m = match_activity(act.name or "", pinned, elements)
         if apply and m.status == "matched":
             act.bim_element_ids = m.element_ids
+            if m.kinds == ["guid"]:
+                distinct.update(m.element_ids)
+                out.append(AutolinkActivity(activity_id=act.id, activity_name=act.name or "", status=m.status, kinds=m.kinds, matched_count=len(m.element_ids)))
+                continue
             await service.create(
                 task_id=act.id,
                 rule_id=None,

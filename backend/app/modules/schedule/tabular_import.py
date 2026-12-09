@@ -46,6 +46,7 @@ from app.core.csv_dialect import sep_directive, sniff_delimiter
 from app.core.file_signature import detect as detect_signature
 from app.core.sheet_header import find_header_row
 from app.modules.boq.importers._encoding import decode_text_bytes, parse_numeric_cell
+from app.modules.boq.importers.excel import normalise_label
 from app.modules.schedule.schedule_interchange import FORMAT, FORMAT_VERSION
 from app.modules.schedule.tabular_headers import (
     CONFIDENCE_EXACT,
@@ -1507,10 +1508,26 @@ class _Builder:
             "client_visible": False,
             "metadata": {"import_row": row.number},
         }
+        guids = self._guids(row)
+        if guids:
+            activity["metadata"]["bim_guids"] = guids
         if not start and not finish:
             self._undated.append(row.number)
         self._check_lengths(row, activity)
         return activity
+
+    def _guids(self, row: _Row) -> list[str]:
+        """Element GUIDs from the sheet's unmapped GUID columns (see ``autolink.GUID_HEADERS``)."""
+        from app.modules.schedule.autolink import GUID_HEADERS, split_guids
+
+        mapped = set(self.mapping.values())
+        found: list[str] = []
+        for index, value in enumerate(row.values):
+            if index in mapped or value is None or index >= len(self.header):
+                continue
+            if normalise_label(_text(self.header[index])) in GUID_HEADERS:
+                found += split_guids(_text(value))
+        return list(dict.fromkeys(found))
 
     def _check_lengths(self, row: _Row, activity: dict[str, Any]) -> None:
         """Refuse a value longer than the column that stores it, before the database does."""
