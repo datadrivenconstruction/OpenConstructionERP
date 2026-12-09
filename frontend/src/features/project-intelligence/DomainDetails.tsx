@@ -191,9 +191,9 @@ function DomainContent({
       const sc = state.schedule || {};
       rows.push(
         { label: t('project_intelligence.row.activities', { defaultValue: 'Activities' }), value: n(sc.activities_count) },
-        { label: t('project_intelligence.row.start_date', { defaultValue: 'Start date' }), value: s(sc.start_date) || 'Not set' },
-        { label: t('project_intelligence.row.end_date', { defaultValue: 'End date' }), value: s(sc.end_date) || 'Not set' },
-        { label: t('project_intelligence.row.duration', { defaultValue: 'Duration' }), value: sc.duration_days != null ? `${sc.duration_days} days` : 'Unknown' },
+        { label: t('project_intelligence.row.start_date', { defaultValue: 'Start date' }), value: s(sc.start_date) || t('common.not_set', { defaultValue: 'Not set' }) },
+        { label: t('project_intelligence.row.end_date', { defaultValue: 'End date' }), value: s(sc.end_date) || t('common.not_set', { defaultValue: 'Not set' }) },
+        { label: t('project_intelligence.row.duration', { defaultValue: 'Duration' }), value: sc.duration_days != null ? `${sc.duration_days} ${t('common.days', { defaultValue: 'days' })}` : t('common.unknown', { defaultValue: 'Unknown' }) },
         {
           label: t('project_intelligence.row.baseline_set', { defaultValue: 'Baseline set' }),
           value: sc.baseline_set ? t('common.yes', { defaultValue: 'Yes' }) : t('common.no', { defaultValue: 'No' }),
@@ -210,7 +210,7 @@ function DomainContent({
     case 'validation': {
       const v = state.validation || {};
       rows.push(
-        { label: t('project_intelligence.row.last_run', { defaultValue: 'Last run' }), value: s(v.last_run) ? _formatDate(s(v.last_run)) : 'Never' },
+        { label: t('project_intelligence.row.last_run', { defaultValue: 'Last run' }), value: s(v.last_run) ? _formatDate(s(v.last_run)) : t('project_intelligence.row.never', { defaultValue: 'Never' }) },
         {
           label: t('project_intelligence.row.errors', { defaultValue: 'Errors' }),
           value: n(v.total_errors),
@@ -307,7 +307,7 @@ function DomainContent({
       const rep = state.reports || {};
       rows.push(
         { label: t('project_intelligence.row.reports_generated', { defaultValue: 'Reports generated' }), value: n(rep.reports_generated) },
-        { label: t('project_intelligence.row.last_report', { defaultValue: 'Last report' }), value: s(rep.last_report) ? _formatDate(s(rep.last_report)) : 'Never' }
+        { label: t('project_intelligence.row.last_report', { defaultValue: 'Last report' }), value: s(rep.last_report) ? _formatDate(s(rep.last_report)) : t('project_intelligence.row.never', { defaultValue: 'Never' }) }
       );
       break;
     }
