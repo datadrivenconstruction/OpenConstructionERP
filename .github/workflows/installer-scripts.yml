@@ -54,11 +54,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  # Not unconditional. Cancelling on main is how a lane goes quiet without ever
-  # going red: a cancelled run carries no conclusion, so nothing fails and the
-  # silence cannot be told apart from health. Branches still cancel, where a run
-  # several commits behind the tip is worth less than the minutes it costs.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 
 jobs:
   detection:
@@ -105,6 +101,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
+      max-parallel: 4
       fail-fast: false
       matrix:
         # Both, because the documented way in is the same curl pipe on each

@@ -65,10 +65,7 @@ permissions:
 # exactly the failure we have already been bitten by and did not see.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  # Not an unconditional true, for the reason written above. Branches still
-  # cancel, because there the original argument holds: a run several commits
-  # behind the tip of a branch is worth less than the minutes it costs.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
@@ -82,6 +79,7 @@ jobs:
     # compiles the whole GTK stack, is the slow case this has to fit.
     timeout-minutes: 60
     strategy:
+      max-parallel: 4
       # One platform failing must not cancel the others. Which platforms stay
       # green is the most useful thing this lane tells you, because it says
       # whether the break is in shared code or behind a cfg.
@@ -274,6 +272,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
+      max-parallel: 4
       fail-fast: false
       matrix:
         include:

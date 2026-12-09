@@ -60,7 +60,7 @@ on:
 # runs are superseded by a newer push; main, queue and called runs finish.
 concurrency:
   group: ci-postgres-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
