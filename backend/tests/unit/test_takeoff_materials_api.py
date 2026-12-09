@@ -26,7 +26,13 @@ class TestRoutesAreMounted:
     def test_included_in_the_takeoff_router(self):
         from app.modules.takeoff.router import router
 
-        paths = {r.path for r in router.routes}
+        try:
+            from fastapi.routing import iter_route_contexts
+
+            routes = list(iter_route_contexts(list(router.routes)))
+        except ImportError:
+            routes = list(router.routes)
+        paths = {r.path for r in routes if hasattr(r, "path")}
         for p in (
             "/materials/order/",
             "/materials/rolls/plan/",
