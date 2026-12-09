@@ -6,14 +6,13 @@ The fixture is a real ddc-rev package uploaded through the design API (register_
 from __future__ import annotations
 
 import copy
-import json
 import uuid
 
 import pytest
 
 from .conftest import make_project, make_user
 from .ddcrev import example_rows, package
-from .test_design_revisions import BASE, _linked_project, _upload
+from .test_design_revisions import _linked_project, _upload
 
 pytestmark = pytest.mark.asyncio
 
@@ -27,12 +26,22 @@ def _row(key, etype, ifc, storey, box, **kw):
         ("length_m", "area_m2", "area_gross_m2", "volume_m3", "volume_gross_m3", "weight_kg", "count", "space")
     )
     r.update(
-        id=key, stable_id=key, element_key=key, element_type=etype, ifc_class=ifc, storey=storey,
-        type_key=f"{etype.lower()}/t", name=etype, geometry_hash=(key.encode().hex() + "0" * 16)[:16], props=None,
+        id=key,
+        stable_id=key,
+        element_key=key,
+        element_type=etype,
+        ifc_class=ifc,
+        storey=storey,
+        type_key=f"{etype.lower()}/t",
+        name=etype,
+        geometry_hash=(key.encode().hex() + "0" * 16)[:16],
+        props=None,
     )
     r.update(nulls)
     r.update(kw)
-    r.update(zip(("bbox_min_x", "bbox_min_y", "bbox_min_z", "bbox_max_x", "bbox_max_y", "bbox_max_z"), box))
+    r.update(
+        zip(("bbox_min_x", "bbox_min_y", "bbox_min_z", "bbox_max_x", "bbox_max_y", "bbox_max_z"), box, strict=True)
+    )
     return r
 
 
@@ -55,9 +64,7 @@ def rows_v2(v1):
 
 
 async def _upload_rows(client, pid, tok, rows, parent=None, parent_rows=None):
-    data, manifest = package(
-        pid, rows, parent_id=parent["revision_id"] if parent else None, parent_rows=parent_rows
-    )
+    data, manifest = package(pid, rows, parent_id=parent["revision_id"] if parent else None, parent_rows=parent_rows)
     r = await _upload(client, pid, tok, data)
     assert r.status_code == 201, r.text
     return r.json()
@@ -80,8 +87,14 @@ async def _schedule(pid, names, links=None):
         acts = {}
         for i, (name, start, end) in enumerate(names):
             a = Activity(
-                schedule_id=sched.id, name=name, wbs_code=str(i), start_date=start, end_date=end,
-                duration_days=10, progress_pct="0", sort_order=i,
+                schedule_id=sched.id,
+                name=name,
+                wbs_code=str(i),
+                start_date=start,
+                end_date=end,
+                duration_days=10,
+                progress_pct="0",
+                sort_order=i,
             )
             s.add(a)
             await s.flush()
@@ -121,9 +134,7 @@ async def test_links_resolve_to_design_elements(client):
     wall = els["b1/EG/wand/0"]
     assert wall["mesh_ref"] == "b1/EG/wand/0"  # the viewer binds the GLB node by this
     await _set_links(acts["Walls EG"], [wall["id"]])
-    found = [
-        r for r in client._transport.app.routes if getattr(r, "path", "").endswith("/activities/by-bim-element/")
-    ]
+    found = [r for r in client._transport.app.routes if getattr(r, "path", "").endswith("/activities/by-bim-element/")]
     assert found, "reverse link lookup is mounted"
     r = await client.get(found[0].path, params={"element_id": wall["id"], "project_id": str(pid)}, headers=h)
     assert r.status_code == 200, r.text
@@ -143,9 +154,7 @@ async def test_autolink_maps_design_categories_and_levels(client):
             ("Walls 1.OG", "2026-02-01", "2026-02-10"),
         ],
     )
-    r = await client.post(
-        f"{V2}/{sid}/autolink/preview", json={"model_version_id": rev1["bim_model_id"]}, headers=h
-    )
+    r = await client.post(f"{V2}/{sid}/autolink/preview", json={"model_version_id": rev1["bim_model_id"]}, headers=h)
     assert r.status_code == 200, r.text
     a = {x["activity_name"]: x for x in r.json()["activities"]}
     assert a["Walls EG"]["status"] == "matched" and a["Walls EG"]["matched_count"] == 2
@@ -161,9 +170,7 @@ async def test_logic_check_reads_boxes_storeys_and_rooms_of_a_design_model(clien
     uid, h, pid, tok, v1, rev1 = await _env(client)
     els = await _elements(client, h, rev1["bim_model_id"])
     # the door is scheduled before the wall that hosts it
-    sid, acts = await _schedule(
-        pid, [("Door", "2026-01-01", "2026-01-05"), ("Wall", "2026-02-01", "2026-02-10")]
-    )
+    sid, acts = await _schedule(pid, [("Door", "2026-01-01", "2026-01-05"), ("Wall", "2026-02-01", "2026-02-10")])
     await _set_links(acts["Door"], [els["b1/EG/tuer/0"]["id"]])
     await _set_links(acts["Wall"], [els["b1/EG/wand/0"]["id"]])
     r = await client.get(f"{V2}/{sid}/logic-check", params={"model_version_id": rev1["bim_model_id"]}, headers=h)
@@ -171,7 +178,9 @@ async def test_logic_check_reads_boxes_storeys_and_rooms_of_a_design_model(clien
     body = r.json()
     assert body["elements"] == 5 and body["linked_elements"] == 2
     assert body["total_findings"] >= 1, body
-    assert any(f["successor_activity_name"] == "Door" or f["predecessor_activity_name"] == "Wall" for f in body["findings"])
+    assert any(
+        f["successor_activity_name"] == "Door" or f["predecessor_activity_name"] == "Wall" for f in body["findings"]
+    )
     assert any(room["room_id"] == "b1/EG/raum/0" or room["room"] for room in body["rooms"])
 
 
@@ -202,7 +211,9 @@ async def test_links_follow_the_next_revision_and_scope_diff_is_reported(client)
     again = (await client.post(f"{V2}/{sid}/model-carry", json=body, headers=h)).json()
     assert again["carried_total"] == 0 and await _links(acts["Slab"]) == [e2["b1/1.OG/decke/0"]["id"]]
     other = await make_project((await make_user(client))[0])
-    bad = await client.post(f"{V2}/{sid}/model-carry/preview", json={**body, "to_model_id": str(uuid.uuid4())}, headers=h)
+    bad = await client.post(
+        f"{V2}/{sid}/model-carry/preview", json={**body, "to_model_id": str(uuid.uuid4())}, headers=h
+    )
     assert bad.status_code == 404 and other
 
 
@@ -212,7 +223,9 @@ async def test_cost_overlay_and_plan_actual_work_on_design_elements(client):
     mv = rev1["bim_model_id"]
     ap = await client.post(f"{V2}/{sid}/autolink", json={"model_version_id": mv}, headers=h)
     assert ap.status_code == 200, ap.text
-    pa = await client.get(f"{V2}/{sid}/plan-actual", params={"model_version_id": mv, "as_of_date": "2026-01-15"}, headers=h)
+    pa = await client.get(
+        f"{V2}/{sid}/plan-actual", params={"model_version_id": mv, "as_of_date": "2026-01-15"}, headers=h
+    )
     assert pa.status_code == 200, pa.text
     row = pa.json()["activities"][0]
     assert sorted(row["element_ids"]) == ["b1/EG/wand/0", "b1/EG/wand/1"]

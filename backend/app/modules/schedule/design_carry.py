@@ -147,7 +147,11 @@ async def _run(
     old = await _side(session, body.from_model_id)
     new = await _side(session, body.to_model_id)
     acts = list(
-        (await session.execute(select(Activity).where(Activity.schedule_id == schedule_id).order_by(Activity.sort_order)))
+        (
+            await session.execute(
+                select(Activity).where(Activity.schedule_id == schedule_id).order_by(Activity.sort_order)
+            )
+        )
         .scalars()
         .all()
     )
