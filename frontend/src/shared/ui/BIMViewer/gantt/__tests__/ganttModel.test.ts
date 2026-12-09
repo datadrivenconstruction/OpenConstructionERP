@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { resolveActivityStatus } from '../../4dStatus';
 import {
   activitiesForElements, barSpan, buildGanttRows, fitWindow, invertElementLinks,
   jumpDateFor, MIN_WINDOW_MS, msToFrac, panWindow, visibleRowRange, windowAround,
@@ -66,5 +67,18 @@ describe('element links', () => {
   });
   it('jumps to the bar start', () => {
     expect(jumpDateFor({ startMs: 5 })).toBe(5);
+  });
+});
+
+describe('status parity with element colouring', () => {
+  it('start-only / end-only activities match resolveActivityStatus at every cursor', () => {
+    const list = [act('s', '2026-02-01', null), act('e', null, '2026-02-10'), act('f', '2026-02-01', '2026-02-10')];
+    const base = buildGanttRows(list, D('2026-01-01'));
+    for (const d of ['2026-01-15', '2026-02-05', '2026-02-10', '2026-03-01']) {
+      const rows = withStatusAt(base, D(d));
+      for (const r of rows) {
+        expect(r.status, `${r.id}@${d}`).toBe(resolveActivityStatus(list.find((a) => a.id === r.id)!, D(d)));
+      }
+    }
   });
 });
