@@ -335802,6 +335802,21 @@
         "revision_match.py",
         "router.py",
         "scale_detect.py",
+        "schedules/__init__.py",
+        "schedules/classify.py",
+        "schedules/dims.py",
+        "schedules/geometry.py",
+        "schedules/grid.py",
+        "schedules/hardware.py",
+        "schedules/lexicon.py",
+        "schedules/pipeline.py",
+        "schedules/proposals.py",
+        "schedules/reader.py",
+        "schedules/router.py",
+        "schedules/service.py",
+        "schedules/sheets.py",
+        "schedules/tags.py",
+        "schedules/worker.py",
         "schemas.py",
         "seed.py",
         "service.py",
@@ -361934,10 +361949,10 @@
     },
     {
       "name": "takeoff",
-      "ts_files": 108,
+      "ts_files": 117,
       "css_files": 0,
-      "test_files": 38,
-      "total_files": 109
+      "test_files": 40,
+      "total_files": 119
     },
     {
       "name": "tasks",
@@ -364354,9 +364369,9 @@
     "total_relationships": 266,
     "total_routes": 5822,
     "total_schemas": 5490,
-    "total_python_files": 4254,
+    "total_python_files": 4269,
     "frontend_features": 261,
-    "frontend_ts_files": 4791,
+    "frontend_ts_files": 4800,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

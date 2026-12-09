@@ -220,6 +220,9 @@ import { linkedQuantityDrift } from '../../features/takeoff/lib/takeoff-linked-d
 import { replicateMeasurementsToPages } from '../../features/takeoff/lib/takeoff-replicate';
 import { CalibrationDialog } from '../../features/takeoff/components/CalibrationDialog';
 import { ScaleAutoDetect } from '../../features/takeoff/components/ScaleAutoDetect';
+import { ScheduleReaderDock } from '../../features/takeoff/schedules/ScheduleReaderDock';
+import { citesToMatches } from '../../features/takeoff/schedules/lib';
+import type { Cite as ScheduleCite } from '../../features/takeoff/schedules/types';
 import { ScaleCheckDialog } from '../../features/takeoff/components/ScaleCheckDialog';
 import { useVectorSheet, useVectorSnap } from '../../features/takeoff/hooks/useVectorSnap';
 import { useSheetScale } from '../../features/takeoff/hooks/useSheetScale';
@@ -4221,6 +4224,20 @@ export default function TakeoffViewerModule({
     },
     [searchMatches.length, activeMatchIdx, goToMatch],
   );
+
+  // Schedule reader: show cited cells / tags as find highlights and frame the first one.
+  const pendingCiteRef = useRef(false);
+  const citeOnSheet = useCallback((cites: ScheduleCite[]) => {
+    const m = citesToMatches(cites);
+    pendingCiteRef.current = m.length > 0;
+    setSearchMatches(m);
+    setActiveMatchIdx(m.length ? 0 : -1);
+  }, []);
+  useEffect(() => {
+    if (!pendingCiteRef.current || searchMatches.length === 0) return;
+    pendingCiteRef.current = false;
+    goToMatch(0);
+  }, [searchMatches, goToMatch]);
 
   /** Live readout (cursor coordinate + running / cumulative length) for the
    *  HUD shown while a linear / polygon measure tool is active. Null when no
@@ -10884,6 +10901,15 @@ export default function TakeoffViewerModule({
               </div>
             </div>
           </aside>
+          {documentId && (
+            <ScheduleReaderDock
+              documentId={documentId}
+              projectId={activeProjectId || docProjectId}
+              currentPage={currentPage}
+              onGoToPage={setCurrentPage}
+              onCite={citeOnSheet}
+            />
+          )}
           </div>
         </div>
       )}

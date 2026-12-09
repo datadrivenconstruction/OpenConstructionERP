@@ -5485,3 +5485,9 @@ async def create_boq_position_from_measurement(
         quantity=quantity,
         measurement=_measurement_to_response(existing),
     )
+
+
+# Schedule reader routes live in their own file; mounted here so they share the module prefix.
+from app.modules.takeoff.schedules.router import router as _schedules_router  # noqa: E402
+
+router.include_router(_schedules_router)

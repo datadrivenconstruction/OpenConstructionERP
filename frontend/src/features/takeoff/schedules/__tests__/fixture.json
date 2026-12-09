@@ -1,0 +1,1183 @@
+{
+ "version": 1,
+ "page_count": 3,
+ "sheets": [
+  {
+   "page": 1,
+   "width": 1190.0,
+   "height": 842.0,
+   "kind": "plan",
+   "kind_confidence": 1.0,
+   "kind_scores": {
+    "plan": 1.1
+   },
+   "number": {
+    "value": "A-101",
+    "box": [
+     935.0,
+     777.73,
+     984.01,
+     795.73
+    ]
+   },
+   "title": {
+    "value": "FIRST FLOOR PLAN",
+    "box": [
+     935.0,
+     732.48,
+     1051.0,
+     744.48
+    ]
+   },
+   "revision": {
+    "value": "B",
+    "box": [
+     1088.01,
+     782.48,
+     1096.01,
+     794.48
+    ]
+   },
+   "scale": {
+    "value": "1:100",
+    "box": [
+     980.0,
+     804.48,
+     1010.02,
+     816.48
+    ]
+   },
+   "date": null,
+   "schedule_ids": [],
+   "source": "text",
+   "words": 39
+  },
+  {
+   "page": 2,
+   "width": 1190.0,
+   "height": 842.0,
+   "kind": "schedule",
+   "kind_confidence": 1.0,
+   "kind_scores": {
+    "schedule": 1.555
+   },
+   "number": {
+    "value": "A-601",
+    "box": [
+     935.0,
+     777.73,
+     984.01,
+     795.73
+    ]
+   },
+   "title": {
+    "value": "SCHEDULES",
+    "box": [
+     935.0,
+     732.48,
+     1009.0,
+     744.48
+    ]
+   },
+   "revision": {
+    "value": "B",
+    "box": [
+     1088.01,
+     782.48,
+     1096.01,
+     794.48
+    ]
+   },
+   "scale": {
+    "value": "1:100",
+    "box": [
+     980.0,
+     804.48,
+     1010.02,
+     816.48
+    ]
+   },
+   "date": null,
+   "schedule_ids": [
+    "p2-t0",
+    "p2-t1"
+   ],
+   "source": "text",
+   "words": 106
+  },
+  {
+   "page": 3,
+   "width": 1190.0,
+   "height": 842.0,
+   "kind": "detail",
+   "kind_confidence": 1.0,
+   "kind_scores": {
+    "detail": 1.01
+   },
+   "number": {
+    "value": "A-501",
+    "box": [
+     935.0,
+     777.73,
+     984.01,
+     795.73
+    ]
+   },
+   "title": {
+    "value": "DOOR DETAILS",
+    "box": [
+     935.0,
+     732.48,
+     1025.67,
+     744.48
+    ]
+   },
+   "revision": {
+    "value": "B",
+    "box": [
+     1088.01,
+     782.48,
+     1096.01,
+     794.48
+    ]
+   },
+   "scale": {
+    "value": "1:100",
+    "box": [
+     980.0,
+     804.48,
+     1010.02,
+     816.48
+    ]
+   },
+   "date": null,
+   "schedule_ids": [],
+   "source": "text",
+   "words": 16
+  }
+ ],
+ "schedules": [
+  {
+   "id": "p2-t0",
+   "page": 2,
+   "kind": "door",
+   "kind_confidence": 1.0,
+   "kind_scores": {
+    "door": 1.48,
+    "window": 0.3,
+    "hardware": 0.25
+   },
+   "title": "DOOR SCHEDULE",
+   "title_cite": {
+    "page": 2,
+    "box": [
+     60.0,
+     126.07,
+     147.78,
+     136.07
+    ],
+    "text": "DOOR SCHEDULE"
+   },
+   "columns": [
+    {
+     "index": 0,
+     "header": "MARK",
+     "role": "mark",
+     "confidence": 0.96,
+     "unit": null,
+     "alternatives": [],
+     "cite": {
+      "page": 2,
+      "box": [
+       63.0,
+       143.86,
+       86.11,
+       151.86
+      ],
+      "text": "MARK"
+     },
+     "source": "header"
+    },
+    {
+     "index": 1,
+     "header": "TYPE",
+     "role": "type",
+     "confidence": 0.96,
+     "unit": null,
+     "alternatives": [],
+     "cite": {
+      "page": 2,
+      "box": [
+       107.0,
+       143.86,
+       127.9,
+       151.86
+      ],
+      "text": "TYPE"
+     },
+     "source": "header"
+    },
+    {
+     "index": 2,
+     "header": "WIDTH",
+     "role": "width",
+     "confidence": 1.0,
+     "unit": null,
+     "alternatives": [],
+     "cite": {
+      "page": 2,
+      "box": [
+       197.0,
+       143.86,
+       223.22,
+       151.86
+      ],
+      "text": "WIDTH"
+     },
+     "source": "header"
+    },
+    {
+     "index": 3,
+     "header": "HEIGHT",
+     "role": "height",
+     "confidence": 1.0,
+     "unit": null,
+     "alternatives": [],
+     "cite": {
+      "page": 2,
+      "box": [
+       243.0,
+       143.86,
+       273.22,
+       151.86
+      ],
+      "text": "HEIGHT"
+     },
+     "source": "header"
+    },
+    {
+     "index": 4,
+     "header": "MATERIAL",
+     "role": "material",
+     "confidence": 1.0,
+     "unit": null,
+     "alternatives": [],
+     "cite": {
+      "page": 2,
+      "box": [
+       289.0,
+       143.86,
+       329.01,
+       151.86
+      ],
+      "text": "MATERIAL"
+     },
+     "source": "header"
+    },
+    {
+     "index": 5,
+     "header": "FIRE RATING",
+     "role": "fire_rating",
+     "confidence": 1.0,
+     "unit": null,
+     "alternatives": [],
+     "cite": {
+      "page": 2,
+      "box": [
+       399.0,
+       143.86,
+       449.67,
+       151.86
+      ],
+      "text": "FIRE RATING"
+     },
+     "source": "header"
+    },
+    {
+     "index": 6,
+     "header": "HARDWARE SET",
+     "role": "hardware_set",
+     "confidence": 1.0,
+     "unit": null,
+     "alternatives": [],
+     "cite": {
+      "page": 2,
+      "box": [
+       461.0,
+       143.86,
+       525.45,
+       151.86
+      ],
+      "text": "HARDWARE SET"
+     },
+     "source": "header"
+    },
+    {
+     "index": 7,
+     "header": "QTY",
+     "role": "qty",
+     "confidence": 0.92,
+     "unit": null,
+     "alternatives": [],
+     "cite": {
+      "page": 2,
+      "box": [
+       539.0,
+       143.86,
+       555.45,
+       151.86
+      ],
+      "text": "QTY"
+     },
+     "source": "header"
+    }
+   ],
+   "rows": [
+    {
+     "index": 1,
+     "values": [
+      {
+       "column": 0,
+       "role": "mark",
+       "text": "D01",
+       "cite": {
+        "page": 2,
+        "box": [
+         63.0,
+         159.86,
+         77.67,
+         167.86
+        ],
+        "text": "D01"
+       }
+      },
+      {
+       "column": 1,
+       "role": "type",
+       "text": "Single flush",
+       "cite": {
+        "page": 2,
+        "box": [
+         107.0,
+         159.86,
+         148.35,
+         167.86
+        ],
+        "text": "Single flush"
+       }
+      },
+      {
+       "column": 2,
+       "role": "width",
+       "text": "900",
+       "cite": {
+        "page": 2,
+        "box": [
+         197.0,
+         159.86,
+         210.34,
+         167.86
+        ],
+        "text": "900"
+       },
+       "parsed": {
+        "mm": 900.0,
+        "system": "metric",
+        "assumed": true
+       }
+      },
+      {
+       "column": 3,
+       "role": "height",
+       "text": "2100",
+       "cite": {
+        "page": 2,
+        "box": [
+         243.0,
+         159.86,
+         260.79,
+         167.86
+        ],
+        "text": "2100"
+       },
+       "parsed": {
+        "mm": 2100.0,
+        "system": "metric",
+        "assumed": true
+       }
+      },
+      {
+       "column": 4,
+       "role": "material",
+       "text": "Solid core timber",
+       "cite": {
+        "page": 2,
+        "box": [
+         289.0,
+         159.86,
+         349.02,
+         167.86
+        ],
+        "text": "Solid core timber"
+       }
+      },
+      {
+       "column": 5,
+       "role": "fire_rating",
+       "text": "EI30",
+       "cite": {
+        "page": 2,
+        "box": [
+         399.0,
+         159.86,
+         415.46,
+         167.86
+        ],
+        "text": "EI30"
+       },
+       "parsed": {
+        "minutes": 30
+       }
+      },
+      {
+       "column": 6,
+       "role": "hardware_set",
+       "text": "HW-1",
+       "cite": {
+        "page": 2,
+        "box": [
+         461.0,
+         159.86,
+         481.44,
+         167.86
+        ],
+        "text": "HW-1"
+       }
+      },
+      {
+       "column": 7,
+       "role": "qty",
+       "text": "12",
+       "cite": {
+        "page": 2,
+        "box": [
+         539.0,
+         159.86,
+         547.9,
+         167.86
+        ],
+        "text": "12"
+       },
+       "parsed": {
+        "n": 12
+       }
+      }
+     ]
+    },
+    {
+     "index": 2,
+     "values": [
+      {
+       "column": 0,
+       "role": "mark",
+       "text": "D02",
+       "cite": {
+        "page": 2,
+        "box": [
+         63.0,
+         175.86,
+         77.67,
+         183.86
+        ],
+        "text": "D02"
+       }
+      },
+      {
+       "column": 1,
+       "role": "type",
+       "text": "Single flush",
+       "cite": {
+        "page": 2,
+        "box": [
+         107.0,
+         175.86,
+         148.35,
+         183.86
+        ],
+        "text": "Single flush"
+       }
+      },
+      {
+       "column": 2,
+       "role": "width",
+       "text": "1000",
+       "cite": {
+        "page": 2,
+        "box": [
+         197.0,
+         175.86,
+         214.79,
+         183.86
+        ],
+        "text": "1000"
+       },
+       "parsed": {
+        "mm": 1000.0,
+        "system": "metric",
+        "assumed": true
+       }
+      },
+      {
+       "column": 3,
+       "role": "height",
+       "text": "2100",
+       "cite": {
+        "page": 2,
+        "box": [
+         243.0,
+         175.86,
+         260.79,
+         183.86
+        ],
+        "text": "2100"
+       },
+       "parsed": {
+        "mm": 2100.0,
+        "system": "metric",
+        "assumed": true
+       }
+      },
+      {
+       "column": 4,
+       "role": "material",
+       "text": "Solid core timber",
+       "cite": {
+        "page": 2,
+        "box": [
+         289.0,
+         175.86,
+         349.02,
+         183.86
+        ],
+        "text": "Solid core timber"
+       }
+      },
+      {
+       "column": 5,
+       "role": "fire_rating",
+       "text": "EI60",
+       "cite": {
+        "page": 2,
+        "box": [
+         399.0,
+         175.86,
+         415.46,
+         183.86
+        ],
+        "text": "EI60"
+       },
+       "parsed": {
+        "minutes": 60
+       }
+      },
+      {
+       "column": 6,
+       "role": "hardware_set",
+       "text": "HW-2",
+       "cite": {
+        "page": 2,
+        "box": [
+         461.0,
+         175.86,
+         481.44,
+         183.86
+        ],
+        "text": "HW-2"
+       }
+      },
+      {
+       "column": 7,
+       "role": "qty",
+       "text": "4",
+       "cite": {
+        "page": 2,
+        "box": [
+         539.0,
+         175.86,
+         543.45,
+         183.86
+        ],
+        "text": "4"
+       },
+       "parsed": {
+        "n": 4
+       }
+      }
+     ]
+    },
+    {
+     "index": 3,
+     "values": [
+      {
+       "column": 0,
+       "role": "mark",
+       "text": "D03",
+       "cite": {
+        "page": 2,
+        "box": [
+         63.0,
+         191.86,
+         77.67,
+         199.86
+        ],
+        "text": "D03"
+       }
+      },
+      {
+       "column": 1,
+       "role": "type",
+       "text": "Double leaf",
+       "cite": {
+        "page": 2,
+        "box": [
+         107.0,
+         191.86,
+         147.46,
+         199.86
+        ],
+        "text": "Double leaf"
+       }
+      },
+      {
+       "column": 2,
+       "role": "width",
+       "text": "1800",
+       "cite": {
+        "page": 2,
+        "box": [
+         197.0,
+         191.86,
+         214.79,
+         199.86
+        ],
+        "text": "1800"
+       },
+       "parsed": {
+        "mm": 1800.0,
+        "system": "metric",
+        "assumed": true
+       }
+      },
+      {
+       "column": 3,
+       "role": "height",
+       "text": "2100",
+       "cite": {
+        "page": 2,
+        "box": [
+         243.0,
+         191.86,
+         260.79,
+         199.86
+        ],
+        "text": "2100"
+       },
+       "parsed": {
+        "mm": 2100.0,
+        "system": "metric",
+        "assumed": true
+       }
+      },
+      {
+       "column": 4,
+       "role": "material",
+       "text": "Steel",
+       "cite": {
+        "page": 2,
+        "box": [
+         289.0,
+         191.86,
+         307.23,
+         199.86
+        ],
+        "text": "Steel"
+       }
+      },
+      {
+       "column": 5,
+       "role": "fire_rating",
+       "text": "EI90",
+       "cite": {
+        "page": 2,
+        "box": [
+         399.0,
+         191.86,
+         415.46,
+         199.86
+        ],
+        "text": "EI90"
+       },
+       "parsed": {
+        "minutes": 90
+       }
+      },
+      {
+       "column": 6,
+       "role": "hardware_set",
+       "text": "HW-3",
+       "cite": {
+        "page": 2,
+        "box": [
+         461.0,
+         191.86,
+         481.44,
+         199.86
+        ],
+        "text": "HW-3"
+       }
+      },
+      {
+       "column": 7,
+       "role": "qty",
+       "text": "2",
+       "cite": {
+        "page": 2,
+        "box": [
+         539.0,
+         191.86,
+         543.45,
+         199.86
+        ],
+        "text": "2"
+       },
+       "parsed": {
+        "n": 2
+       }
+      }
+     ]
+    }
+   ],
+   "box": [
+    60.0,
+    140.0,
+    570.0,
+    220.0
+   ],
+   "ruled": true,
+   "angle": 0,
+   "confidence": 0.991,
+   "header_rows": [
+    0
+   ],
+   "warnings": [
+    "assumed_unit"
+   ],
+   "overridden": false
+  }
+ ],
+ "links": [
+  {
+   "page": 1,
+   "box": [
+    560.0,
+    585.66,
+    588.02,
+    593.66
+   ],
+   "text": "3/A-501",
+   "kind": "callout",
+   "target_sheet": "A-501",
+   "detail": "3",
+   "target_page": 3
+  },
+  {
+   "page": 1,
+   "box": [
+    560.0,
+    605.66,
+    698.7,
+    613.66
+   ],
+   "text": "see sheet a 601",
+   "kind": "see",
+   "target_sheet": "A 601",
+   "detail": null,
+   "target_page": 2
+  }
+ ],
+ "tags": {
+  "D03": {
+   "mark": "D03",
+   "counted": 1,
+   "uncertain": 0,
+   "hits": [
+    {
+     "mark": "D03",
+     "page": 1,
+     "box": [
+      643.58,
+      318.85,
+      656.42,
+      325.85
+     ],
+     "text": "D03",
+     "confidence": 0.9,
+     "enclosure": "polygon",
+     "near_arc": false,
+     "counted": true
+    }
+   ]
+  },
+  "D02": {
+   "mark": "D02",
+   "counted": 2,
+   "uncertain": 0,
+   "hits": [
+    {
+     "mark": "D02",
+     "page": 1,
+     "box": [
+      193.58,
+      388.85,
+      206.42,
+      395.85
+     ],
+     "text": "D02",
+     "confidence": 0.9,
+     "enclosure": "polygon",
+     "near_arc": false,
+     "counted": true
+    },
+    {
+     "mark": "D02",
+     "page": 1,
+     "box": [
+      513.58,
+      388.85,
+      526.42,
+      395.85
+     ],
+     "text": "D02",
+     "confidence": 0.9,
+     "enclosure": "polygon",
+     "near_arc": false,
+     "counted": true
+    }
+   ]
+  },
+  "D01": {
+   "mark": "D01",
+   "counted": 3,
+   "uncertain": 0,
+   "hits": [
+    {
+     "mark": "D01",
+     "page": 1,
+     "box": [
+      143.58,
+      538.85,
+      156.42,
+      545.85
+     ],
+     "text": "D01",
+     "confidence": 0.9,
+     "enclosure": "polygon",
+     "near_arc": false,
+     "counted": true
+    },
+    {
+     "mark": "D01",
+     "page": 1,
+     "box": [
+      293.58,
+      538.85,
+      306.42,
+      545.85
+     ],
+     "text": "D01",
+     "confidence": 0.9,
+     "enclosure": "polygon",
+     "near_arc": false,
+     "counted": true
+    },
+    {
+     "mark": "D01",
+     "page": 1,
+     "box": [
+      443.58,
+      538.85,
+      456.42,
+      545.85
+     ],
+     "text": "D01",
+     "confidence": 0.9,
+     "enclosure": "polygon",
+     "near_arc": false,
+     "counted": true
+    }
+   ]
+  }
+ },
+ "hardware": {
+  "sets": {},
+  "lines": []
+ },
+ "proposals": [
+  {
+   "id": "a3966fc564a7",
+   "type": "boq_position",
+   "status": "proposed",
+   "source_kind": "door",
+   "schedule_id": "p2-t0",
+   "mark": "D01",
+   "description": "Door D01 Single flush 900 x 2100, Solid core timber, EI30",
+   "unit": "pcs",
+   "quantity": 3,
+   "quantity_source": "plan_tags",
+   "schedule_quantity": 12,
+   "plan_quantity": 3,
+   "attributes": {
+    "type": "Single flush",
+    "material": "Solid core timber",
+    "hardware_set": "HW-1",
+    "width_mm": 900.0,
+    "height_mm": 2100.0,
+    "fire_rating": "EI30",
+    "fire_minutes": 30
+   },
+   "confidence": 0.892,
+   "warnings": [
+    "qty_mismatch"
+   ],
+   "citations": [
+    {
+     "role": "mark",
+     "page": 2,
+     "box": [
+      63.0,
+      159.86,
+      77.67,
+      167.86
+     ],
+     "text": "D01"
+    },
+    {
+     "role": "type",
+     "page": 2,
+     "box": [
+      107.0,
+      159.86,
+      148.35,
+      167.86
+     ],
+     "text": "Single flush"
+    },
+    {
+     "role": "width",
+     "page": 2,
+     "box": [
+      197.0,
+      159.86,
+      210.34,
+      167.86
+     ],
+     "text": "900"
+    },
+    {
+     "role": "height",
+     "page": 2,
+     "box": [
+      243.0,
+      159.86,
+      260.79,
+      167.86
+     ],
+     "text": "2100"
+    },
+    {
+     "role": "material",
+     "page": 2,
+     "box": [
+      289.0,
+      159.86,
+      349.02,
+      167.86
+     ],
+     "text": "Solid core timber"
+    },
+    {
+     "role": "fire_rating",
+     "page": 2,
+     "box": [
+      399.0,
+      159.86,
+      415.46,
+      167.86
+     ],
+     "text": "EI30"
+    },
+    {
+     "role": "qty",
+     "page": 2,
+     "box": [
+      539.0,
+      159.86,
+      547.9,
+      167.86
+     ],
+     "text": "12"
+    },
+    {
+     "role": "hardware_set",
+     "page": 2,
+     "box": [
+      461.0,
+      159.86,
+      481.44,
+      167.86
+     ],
+     "text": "HW-1"
+    }
+   ]
+  },
+  {
+   "id": "c20ab7f07376",
+   "type": "boq_position",
+   "status": "proposed",
+   "source_kind": "door",
+   "schedule_id": "p2-t0",
+   "mark": "D02",
+   "description": "Door D02 Single flush 1000 x 2100, Solid core timber, EI60",
+   "unit": "pcs",
+   "quantity": 2,
+   "quantity_source": "plan_tags",
+   "schedule_quantity": 4,
+   "plan_quantity": 2,
+   "attributes": {
+    "type": "Single flush",
+    "material": "Solid core timber",
+    "hardware_set": "HW-2",
+    "width_mm": 1000.0,
+    "height_mm": 2100.0,
+    "fire_rating": "EI60",
+    "fire_minutes": 60
+   },
+   "confidence": 0.892,
+   "warnings": [
+    "qty_mismatch"
+   ],
+   "citations": [
+    {
+     "role": "mark",
+     "page": 2,
+     "box": [
+      63.0,
+      175.86,
+      77.67,
+      183.86
+     ],
+     "text": "D02"
+    },
+    {
+     "role": "type",
+     "page": 2,
+     "box": [
+      107.0,
+      175.86,
+      148.35,
+      183.86
+     ],
+     "text": "Single flush"
+    },
+    {
+     "role": "width",
+     "page": 2,
+     "box": [
+      197.0,
+      175.86,
+      214.79,
+      183.86
+     ],
+     "text": "1000"
+    },
+    {
+     "role": "height",
+     "page": 2,
+     "box": [
+      243.0,
+      175.86,
+      260.79,
+      183.86
+     ],
+     "text": "2100"
+    },
+    {
+     "role": "material",
+     "page": 2,
+     "box": [
+      289.0,
+      175.86,
+      349.02,
+      183.86
+     ],
+     "text": "Solid core timber"
+    },
+    {
+     "role": "fire_rating",
+     "page": 2,
+     "box": [
+      399.0,
+      175.86,
+      415.46,
+      183.86
+     ],
+     "text": "EI60"
+    },
+    {
+     "role": "qty",
+     "page": 2,
+     "box": [
+      539.0,
+      175.86,
+      543.45,
+      183.86
+     ],
+     "text": "4"
+    },
+    {
+     "role": "hardware_set",
+     "page": 2,
+     "box": [
+      461.0,
+      175.86,
+      481.44,
+      183.86
+     ],
+     "text": "HW-2"
+    }
+   ]
+  },
+  {
+   "id": "572c914c0bf7",
+   "type": "note",
+   "status": "proposed",
+   "source_kind": "hardware",
+   "description": "Hardware set HW4 is named by doors but not listed in a hardware schedule",
+   "quantity": null,
+   "confidence": 0.5,
+   "warnings": [
+    "missing_hardware_set"
+   ],
+   "citations": []
+  }
+ ],
+ "stats": {
+  "seconds": 2.712,
+  "words": 161,
+  "schedules": 2,
+  "tag_pages_skipped": 0
+ },
+ "overrides": {},
+ "applied": {},
+ "status": "ready"
+}
