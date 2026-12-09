@@ -199,4 +199,59 @@ describe('LogicReviewPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /Propose link/ }));
     expect(await screen.findByText(/proposal could not be loaded/)).toBeTruthy();
   });
+
+  it('Escape goes from a room back to the list and, from the list, closes the panel', async () => {
+    fetchLogicCheck.mockResolvedValue(RESULT);
+    const onClose = vi.fn();
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={onClose} />);
+    fireEvent.click(await screen.findByText('Room 101'));
+    const row = await screen.findByText('Pipes L1');
+    fireEvent.keyDown(row, { key: 'Escape' });
+    expect(await screen.findByText('L2')).toBeTruthy();
+    expect(screen.queryByText('Pipes L1')).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByText('L2'), { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('N opens the next open room without marking the current one reviewed', async () => {
+    fetchLogicCheck.mockResolvedValue(RESULT);
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByText('Room 101'));
+    fireEvent.keyDown(await screen.findByText('Pipes L1'), { key: 'n' });
+    expect(await screen.findByText('Walls L2')).toBeTruthy();
+    expect(localStorage.getItem('oe.logicReview.reviewed.s1.m1')).toBeNull();
+  });
+
+  it('P proposes the link of the focused finding and arrows move between rows', async () => {
+    fetchLogicCheck.mockResolvedValue(RESULT);
+    proposeLogicLink.mockResolvedValue({ action_id: 'act-1', status: 'proposed' });
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByText('Room 101'));
+    const group = await screen.findByRole('group', { name: /Walls L1/ });
+    group.focus();
+    fireEvent.keyDown(group, { key: 'p' });
+    await waitFor(() =>
+      expect(proposeLogicLink).toHaveBeenCalledWith('s1', expect.objectContaining({ successor_activity_id: 'p' }), expect.any(String)),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Back|All rooms/i }));
+    const rows = document.querySelectorAll<HTMLElement>('[data-row]');
+    rows[0]!.focus();
+    fireEvent.keyDown(rows[0]!, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(rows[1]);
+  });
+
+  it('shows an empty state when the project has no schedule', async () => {
+    listSchedules.mockResolvedValue({ items: [], total: 0 });
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    expect(await screen.findByText('This project has no schedule yet')).toBeTruthy();
+    expect(fetchLogicCheck).not.toHaveBeenCalled();
+  });
+
+  it('shows a busy skeleton while the check is running', async () => {
+    fetchLogicCheck.mockImplementation(() => new Promise(() => {}));
+    const { container } = wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    await waitFor(() => expect(fetchLogicCheck).toHaveBeenCalled());
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+  });
 });

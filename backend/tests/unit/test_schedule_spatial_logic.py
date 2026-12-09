@@ -223,3 +223,56 @@ def test_dateless_pairs_are_skipped_and_open_predecessor_is_a_conflict():
     open_pred = check_logic(els, ea, acts(w=("2027-02-01", None), p=("2027-03-01", "2027-03-02")), [])
     assert [f.kind for f in open_pred] == ["sequence_conflict"]
     assert open_pred[0].predecessor_finish is None
+
+
+def _one(host, other, host_act="h", other_act="o"):
+    return run(
+        [host, other],
+        {host.id: [host_act], other.id: [other_act]},
+        acts(h=("2027-01-01", "2027-01-31"), o=("2027-02-01", "2027-02-20")),
+    )
+
+
+COLUMN = Element("col", "IfcColumn", box(0, 0, 0, 0.4, 0.4, 3), storey="L1")
+BEAM = Element("beam", "IfcBeam", box(0, 0, 3, 5, 0.3, 3.5), storey="L1")
+
+
+@pytest.mark.parametrize(
+    ("host", "other"),
+    [
+        (COLUMN, Element("slab2", "IfcSlab", box(-1, -1, 3, 5, 5, 3.3), storey="L1")),
+        (COLUMN, BEAM),
+        (WALL, Element("slab3", "IfcSlab", box(0, 0, 3, 10, 5, 3.3), storey="L1")),
+        (BEAM, Element("wall2", "IfcWall", box(0, 0, 3.5, 5, 0.2, 6), storey="L1")),
+        (SLAB, Element("col2", "IfcColumn", box(1, 1, 0, 1.4, 1.4, 3), storey="L1")),
+    ],
+)
+def test_supports_in_each_direction(host, other):
+    found = _one(host, other)
+    assert [(f.kind, f.rule, f.confidence) for f in found] == [("missing_logic", "supports", 0.8)]
+
+
+def test_window_is_hosted_by_wall_and_ceiling_finish_is_substrate():
+    window = Element("win", "IfcWindow", box(2, 0, 1, 3, 0.2, 2), storey="L1")
+    assert [(f.rule, f.confidence) for f in _one(WALL, window)] == [("hosts", 0.75)]
+    ceiling = Element("ceil", "IfcCeiling", box(0, 0, 3, 10, 5, 3.02), storey="L1")
+    lining = Element("lin", "IfcCovering", box(0, 0, 2.98, 10, 5, 3), storey="L1")
+    assert [(f.rule, f.confidence) for f in _one(ceiling, lining)] == [("substrate", 0.6)]
+
+
+def test_touching_within_tolerance_counts_and_a_gap_beyond_it_does_not():
+    near = Element("near", "IfcWall", box(0, 0, 0.04, 1, 1, 3), storey="L1")
+    far = Element("far", "IfcWall", box(0, 0, 0.3, 1, 1, 3), storey="L1")
+    assert [f.rule for f in _one(SLAB, near)] == ["supports"]
+    assert _one(SLAB, far) == []
+
+
+def test_floor_finish_depends_on_slab_not_on_wall_touching_its_edge():
+    floor = Element("floor", "IfcCovering", box(0, 0.2, 0, 10, 5, 0.02), storey="L1")
+    found = run(
+        [SLAB, WALL, floor],
+        {"slab": ["s"], "wall": ["w"], "floor": ["f"]},
+        acts(s=("2027-01-01", "2027-01-10"), w=("2027-01-11", "2027-01-31"), f=("2027-01-12", "2027-01-20")),
+        rels=[("s", "w")],
+    )
+    assert [(f.predecessor_activity_id, f.successor_activity_id) for f in found] == [("s", "f")]

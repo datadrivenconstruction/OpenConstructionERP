@@ -10,7 +10,9 @@
  * elements + log events) instead of O(all elements × linked activities).
  *
  * The status at any time is identical to `resolveElementStatus` (4dStatus.ts):
- * start inclusive, end inclusive, open-ended windows, and "completed" when a
+ * dates are UTC-midnight instants: start inclusive (t >= start), end inclusive
+ * only as an instant (t <= end, so "completed" begins just after the end date's
+ * midnight, not at its close), open-ended windows, and "completed" when a
  * window has ended and none is active.
  */
 

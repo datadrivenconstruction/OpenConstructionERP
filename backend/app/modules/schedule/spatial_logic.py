@@ -131,6 +131,23 @@ class ActivityWindow:
     end: date | None
 
 
+def _applied_to_face(host: Box, finish: Box) -> bool:
+    """The finish lies on a face of the host: touching along its thin axis, overlapping across the other two.
+
+    A wall standing next to a floor finish touches only its edge, so it is not a substrate.
+    """
+    pairs = [
+        (finish.x0, finish.x1, host.x0, host.x1),
+        (finish.y0, finish.y1, host.y0, host.y1),
+        (finish.z0, finish.z1, host.z0, host.z1),
+    ]
+    thin = min(range(3), key=lambda i: pairs[i][1] - pairs[i][0])
+    f0, f1, h0, h1 = pairs[thin]
+    if not (abs(f0 - h1) <= TOUCH_TOL or abs(f1 - h0) <= TOUCH_TOL):
+        return False
+    return all(min(p[1], p[3]) - max(p[0], p[2]) > 0 for i, p in enumerate(pairs) if i != thin)
+
+
 def relation(host: Element, host_role: str, other: Element, other_role: str) -> str | None:
     """The rule under which ``other`` depends on ``host``, or ``None``."""
     h, o = host.box, other.box
@@ -152,7 +169,7 @@ def relation(host: Element, host_role: str, other: Element, other_role: str) -> 
         return None
     if other_role == "insert" and host_role in {"wall", "slab"} and h.intersects(o, TOUCH_TOL):
         return "hosts"
-    if other_role == "finish" and host_role in {"wall", "slab", "ceiling", "column"} and h.intersects(o, TOUCH_TOL):
+    if other_role == "finish" and host_role in {"wall", "slab", "ceiling", "column"} and _applied_to_face(h, o):
         return "substrate"
     return None
 
