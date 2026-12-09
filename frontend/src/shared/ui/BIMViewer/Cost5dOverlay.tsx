@@ -4,7 +4,7 @@
  * exact date; the overlay renders nothing when the schedule has no cost data.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiGet } from '@/shared/lib/api';
@@ -27,6 +27,22 @@ function useDebounced<T>(value: T, ms: number): T {
     return () => window.clearTimeout(id);
   }, [value, ms]);
   return v;
+}
+
+/** Sits just above the timeline strip, whatever height the strip has (a Gantt makes it taller). */
+function useLiftAboveScrubber(shown: boolean): { ref: RefObject<HTMLDivElement | null>; bottom: string } {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [px, setPx] = useState<number | null>(null);
+  useEffect(() => {
+    const strip = ref.current?.parentElement?.querySelector<HTMLElement>('[data-bim-4d-strip]');
+    if (!strip || typeof ResizeObserver === 'undefined') return;
+    const measure = () => setPx(strip.offsetHeight);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(strip);
+    return () => ro.disconnect();
+  }, [shown]);
+  return { ref, bottom: px == null ? '8.75rem' : `${px + 20}px` };
 }
 
 export function formatMoney(value: string | number, currency: string): string {
@@ -68,7 +84,9 @@ export function Cost5dOverlay({ scheduleId, currentMs }: Cost5dOverlayProps) {
 
   const curve = curveQ.data;
   const cost = costQ.data;
-  if (!scheduleId || !curve?.has_cost_data || !cost?.has_cost_data) return null;
+  const shown = !!scheduleId && !!curve?.has_cost_data && !!cost?.has_cost_data;
+  const lift = useLiftAboveScrubber(shown);
+  if (!shown || !curve || !cost) return null;
 
   const pv = Number(cost.totals.pv);
   const ev = Number(cost.totals.ev);
@@ -78,7 +96,9 @@ export function Cost5dOverlay({ scheduleId, currentMs }: Cost5dOverlayProps) {
 
   return (
     <div
-      className="absolute bottom-[8.75rem] left-1/2 -translate-x-1/2 z-20 flex items-center gap-3 rounded-xl bg-surface-primary border border-border-light shadow-lg px-3 py-2"
+      ref={lift.ref}
+      style={{ bottom: lift.bottom }}
+      className="absolute left-1/2 -translate-x-1/2 z-20 flex items-center gap-3 rounded-xl bg-surface-primary border border-border-light shadow-lg px-3 py-2"
       data-testid="bim-5d-cost-overlay"
       role="group"
       aria-label={t('bim.5d_cost_title', { defaultValue: 'Cost at this date' })}
