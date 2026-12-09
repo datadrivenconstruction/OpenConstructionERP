@@ -335790,12 +335790,21 @@
         "carry_over.py",
         "data_paths.py",
         "dedup.py",
+        "export_dxf.py",
+        "export_model.py",
+        "export_pdf.py",
+        "export_xlsx.py",
+        "import_cache.py",
+        "io_export_service.py",
+        "io_import_service.py",
+        "io_router.py",
         "manifest.py",
         "manifest_verifier.py",
         "models.py",
         "pdf_extract_worker.py",
         "permissions.py",
         "plan_read.py",
+        "qty_parse.py",
         "raster_recognize.py",
         "recognize.py",
         "repository.py",
@@ -335805,7 +335814,9 @@
         "schemas.py",
         "seed.py",
         "service.py",
-        "text_analyze.py"
+        "table_import.py",
+        "text_analyze.py",
+        "xlsx_fast.py"
       ],
       "manifest": {
         "name": "oe_takeoff",
@@ -361934,10 +361945,10 @@
     },
     {
       "name": "takeoff",
-      "ts_files": 108,
+      "ts_files": 116,
       "css_files": 0,
-      "test_files": 38,
-      "total_files": 109
+      "test_files": 40,
+      "total_files": 117
     },
     {
       "name": "tasks",
@@ -364354,9 +364365,9 @@
     "total_relationships": 266,
     "total_routes": 5822,
     "total_schemas": 5490,
-    "total_python_files": 4254,
+    "total_python_files": 4265,
     "frontend_features": 261,
-    "frontend_ts_files": 4791,
+    "frontend_ts_files": 4799,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

@@ -5485,3 +5485,9 @@ async def create_boq_position_from_measurement(
         quantity=quantity,
         measurement=_measurement_to_response(existing),
     )
+
+
+# Import / export endpoints live in their own module; this is the single mount point.
+from app.modules.takeoff.io_router import io_router as _io_router  # noqa: E402
+
+router.include_router(_io_router)
