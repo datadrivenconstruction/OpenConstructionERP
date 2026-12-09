@@ -75430,6 +75430,9 @@ const resource = {
     "schedule.logic_review.first": "Первая",
     "schedule.logic_review.then": "Затем",
     "schedule.logic_review.room_summary": "{{conflicts}} в неверном порядке · {{missing}} без связи",
+    "schedule.logic_review.findings": "Замечания",
+    "schedule.logic_review.propose_failed": "Не удалось предложить связь. Проверьте соединение и повторите попытку.",
+    "schedule.logic_review.proposal_error": "Не удалось загрузить предложение.",
   }
 } as { translation: Record<string, string> };
 

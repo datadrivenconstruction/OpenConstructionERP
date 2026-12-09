@@ -13,7 +13,8 @@ vi.mock('./api', () => ({
   proposeLogicLink: (...a: unknown[]) => proposeLogicLink(...a),
 }));
 vi.mock('../api', () => ({ scheduleApi: { listSchedules: (...a: unknown[]) => listSchedules(...a) } }));
-vi.mock('@/features/erp-chat/actions/api', () => ({ getChatAction: vi.fn(() => new Promise(() => {})) }));
+const getChatAction = vi.fn();
+vi.mock('@/features/erp-chat/actions/api', () => ({ getChatAction: (...a: unknown[]) => getChatAction(...a) }));
 vi.mock('@/features/erp-chat/actions', () => ({ ActionProposalCard: () => <div>proposal card</div> }));
 
 import { LogicReviewPanel } from './LogicReviewPanel';
@@ -81,6 +82,8 @@ beforeEach(() => {
   fetchLogicCheck.mockReset();
   proposeLogicLink.mockReset();
   listSchedules.mockReset();
+  getChatAction.mockReset();
+  getChatAction.mockImplementation(() => new Promise(() => {}));
   listSchedules.mockResolvedValue({ items: [{ id: 's1', name: 'Main' }], total: 1 });
 });
 
@@ -150,5 +153,50 @@ describe('LogicReviewPanel', () => {
     fireEvent.click(await screen.findByText('Pipes L1'));
     expect(screen.getByText(/already links these activities the other way round/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Propose link/ })).toBeNull();
+  });
+
+  it('room rows are real buttons and the counts carry their meaning as text', async () => {
+    fetchLogicCheck.mockResolvedValue(RESULT);
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    const row = await screen.findByRole('button', { name: /Room 101/ });
+    expect(row.textContent).toMatch(/Wrong order/);
+    expect(row.closest('[role="listitem"]')).not.toBe(row);
+  });
+
+  it('opening a room and moving focus does not change the 3D view', async () => {
+    fetchLogicCheck.mockResolvedValue(RESULT);
+    const onFocus = vi.fn();
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={onFocus} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByText('Room 101'));
+    const group = await screen.findByRole('group', { name: /Walls L1/ });
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    group.focus();
+    fireEvent.focus(group);
+    expect(onFocus.mock.calls.every((c) => c[0] === null)).toBe(true);
+    fireEvent.keyDown(group, { key: 'Enter' });
+    expect(onFocus).toHaveBeenLastCalledWith(expect.objectContaining({ elementIds: ['e-wall', 'e-pipe'] }));
+  });
+
+  it('shows a localized fallback, not the raw error, when the proposal fails', async () => {
+    fetchLogicCheck.mockResolvedValue(RESULT);
+    proposeLogicLink.mockRejectedValue(new Error('Request failed'));
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByText('Room 101'));
+    fireEvent.click(await screen.findByText('Pipes L1'));
+    fireEvent.click(screen.getByRole('button', { name: /Propose link/ }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).not.toContain('Request failed');
+    expect(alert.textContent).toMatch(/could not be proposed/);
+  });
+
+  it('offers a retry when the proposal card cannot be loaded', async () => {
+    fetchLogicCheck.mockResolvedValue(RESULT);
+    proposeLogicLink.mockResolvedValue({ action_id: 'act-1', status: 'proposed' });
+    getChatAction.mockRejectedValue(new Error('404'));
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByText('Room 101'));
+    fireEvent.click(await screen.findByText('Pipes L1'));
+    fireEvent.click(screen.getByRole('button', { name: /Propose link/ }));
+    expect(await screen.findByText(/proposal could not be loaded/)).toBeTruthy();
   });
 });

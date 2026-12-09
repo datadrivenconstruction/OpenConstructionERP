@@ -72110,6 +72110,9 @@ const resource = {
     "schedule.logic_review.first": "Эхлээд",
     "schedule.logic_review.then": "Дараа нь",
     "schedule.logic_review.room_summary": "{{conflicts}} буруу дарааллаар · {{missing}} холбоосгүй",
+    "schedule.logic_review.findings": "Findings",
+    "schedule.logic_review.propose_failed": "The link could not be proposed. Check the connection and try again.",
+    "schedule.logic_review.proposal_error": "The proposal could not be loaded.",
   }
 } as { translation: Record<string, string> };
 

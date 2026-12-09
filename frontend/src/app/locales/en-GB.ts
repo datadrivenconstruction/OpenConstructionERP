@@ -4730,7 +4730,8 @@ const resource = {
     "schedule.logic_review.no_links": "No model elements are linked to activities",
     "schedule.logic_review.no_links_hint": "Link elements to activities first; the check compares what the model needs first with the schedule order.",
     "schedule.logic_review.clean": "The schedule follows the model",
-    "schedule.logic_review.clean_hint": "{{count}} linked elements checked: every dependent element comes after what it needs.",
+    "schedule.logic_review.clean_hint_one": "{{count}} linked element checked: every dependent element comes after what it needs.",
+    "schedule.logic_review.clean_hint_other": "{{count}} linked elements checked: every dependent element comes after what it needs.",
     "schedule.logic_review.kind_inverted": "Opposite link",
     "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.truncated": "Showing the {{shown}} most severe of {{total}} findings. Fix those and run the check again.",
@@ -4739,9 +4740,11 @@ const resource = {
     "schedule.logic_review.reviewed": "Reviewed",
     "schedule.logic_review.kind_conflict": "Wrong order",
     "schedule.logic_review.kind_missing": "No link",
-    "schedule.logic_review.conflict_detail": "Starts {{days}} days before the work it depends on is finished ({{finish}}).",
+    "schedule.logic_review.conflict_detail_one": "Starts {{count}} day before the work it depends on is finished ({{finish}}).",
+    "schedule.logic_review.conflict_detail_other": "Starts {{count}} days before the work it depends on is finished ({{finish}}).",
     "schedule.logic_review.missing_detail": "The dates are in order today, but no link keeps them so.",
-    "schedule.logic_review.pairs": "{{count}} element pairs.",
+    "schedule.logic_review.pairs_one": "{{count}} element pair.",
+    "schedule.logic_review.pairs_other": "{{count}} element pairs.",
     "schedule.logic_review.propose": "Propose link",
     "schedule.logic_review.title": "Logic review",
     "schedule.logic_review.back": "All rooms",
@@ -4772,6 +4775,9 @@ const resource = {
     "schedule.logic_review.first": "First",
     "schedule.logic_review.then": "Then",
     "schedule.logic_review.room_summary": "{{conflicts}} in the wrong order · {{missing}} without a link",
+    "schedule.logic_review.findings": "Findings",
+    "schedule.logic_review.propose_failed": "The link could not be proposed. Check the connection and try again.",
+    "schedule.logic_review.proposal_error": "The proposal could not be loaded.",
   }
 } as { translation: Record<string, string> };
 

@@ -71811,6 +71811,9 @@ const resource = {
     "schedule.logic_review.first": "ก่อน",
     "schedule.logic_review.then": "ต่อมา",
     "schedule.logic_review.room_summary": "{{conflicts}} ลำดับผิด · {{missing}} ไม่มีการเชื่อม",
+    "schedule.logic_review.findings": "Findings",
+    "schedule.logic_review.propose_failed": "The link could not be proposed. Check the connection and try again.",
+    "schedule.logic_review.proposal_error": "The proposal could not be loaded.",
   }
 } as { translation: Record<string, string> };
 

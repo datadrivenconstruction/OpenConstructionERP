@@ -74726,7 +74726,8 @@ const resource = {
     "schedule.logic_review.no_links": "Keine Modellelemente sind mit Vorgängen verknüpft",
     "schedule.logic_review.no_links_hint": "Verknüpfen Sie zuerst Elemente mit Vorgängen; die Prüfung vergleicht, was das Modell zuerst benötigt, mit der Reihenfolge im Terminplan.",
     "schedule.logic_review.clean": "Der Terminplan folgt dem Modell",
-    "schedule.logic_review.clean_hint": "{{count}} verknüpfte Elemente geprüft: Jedes abhängige Element kommt nach dem, was es benötigt.",
+    "schedule.logic_review.clean_hint_one": "{{count}} verknüpftes Element geprüft: Jedes abhängige Element kommt nach dem, was es benötigt.",
+    "schedule.logic_review.clean_hint_other": "{{count}} verknüpfte Elemente geprüft: Jedes abhängige Element kommt nach dem, was es benötigt.",
     "schedule.logic_review.kind_inverted": "Opposite link",
     "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.truncated": "Showing the {{shown}} most severe of {{total}} findings. Fix those and run the check again.",
@@ -74735,9 +74736,11 @@ const resource = {
     "schedule.logic_review.reviewed": "Geprüft",
     "schedule.logic_review.kind_conflict": "Falsche Reihenfolge",
     "schedule.logic_review.kind_missing": "Keine Verknüpfung",
-    "schedule.logic_review.conflict_detail": "Beginnt {{days}} Tage bevor die Arbeit, von der es abhängt, abgeschlossen ist ({{finish}}).",
+    "schedule.logic_review.conflict_detail_one": "Beginnt {{count}} Tag, bevor die Arbeit, von der es abhängt, abgeschlossen ist ({{finish}}).",
+    "schedule.logic_review.conflict_detail_other": "Beginnt {{count}} Tage, bevor die Arbeit, von der es abhängt, abgeschlossen ist ({{finish}}).",
     "schedule.logic_review.missing_detail": "Die Termine sind heute in Ordnung, aber keine Verknüpfung sichert das.",
-    "schedule.logic_review.pairs": "{{count}} Elementpaare.",
+    "schedule.logic_review.pairs_one": "{{count}} Elementpaar.",
+    "schedule.logic_review.pairs_other": "{{count}} Elementpaare.",
     "schedule.logic_review.propose": "Verknüpfung vorschlagen",
     "schedule.logic_review.title": "Logikprüfung",
     "schedule.logic_review.back": "Alle Räume",
@@ -74768,6 +74771,9 @@ const resource = {
     "schedule.logic_review.first": "Zuerst",
     "schedule.logic_review.then": "Dann",
     "schedule.logic_review.room_summary": "{{conflicts}} in falscher Reihenfolge · {{missing}} ohne Verknüpfung",
+    "schedule.logic_review.findings": "Befunde",
+    "schedule.logic_review.propose_failed": "Die Verknüpfung konnte nicht vorgeschlagen werden. Verbindung prüfen und erneut versuchen.",
+    "schedule.logic_review.proposal_error": "Der Vorschlag konnte nicht geladen werden.",
   }
 } as { translation: Record<string, string> };
 

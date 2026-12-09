@@ -74702,6 +74702,9 @@ const resource = {
     "schedule.logic_review.first": "先行",
     "schedule.logic_review.then": "後續",
     "schedule.logic_review.room_summary": "{{conflicts}} 個次序錯誤 · {{missing}} 個未連結",
+    "schedule.logic_review.findings": "Findings",
+    "schedule.logic_review.propose_failed": "The link could not be proposed. Check the connection and try again.",
+    "schedule.logic_review.proposal_error": "The proposal could not be loaded.",
   }
 } as { translation: Record<string, string> };
 

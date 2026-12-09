@@ -74274,6 +74274,9 @@ const resource = {
     "schedule.logic_review.first": "Перша",
     "schedule.logic_review.then": "Потім",
     "schedule.logic_review.room_summary": "{{conflicts}} у невірному порядку · {{missing}} без зв'язку",
+    "schedule.logic_review.findings": "Findings",
+    "schedule.logic_review.propose_failed": "The link could not be proposed. Check the connection and try again.",
+    "schedule.logic_review.proposal_error": "The proposal could not be loaded.",
   }
 } as { translation: Record<string, string> };
 
