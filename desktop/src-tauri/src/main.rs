@@ -2223,6 +2223,20 @@ fn startup_give_up(
 
 /// Wait for the backend to become fit to open.
 ///
+/// The splash call that shows the backend's startup step, from a starting
+/// `/api/health` body. `None` when the body carries no step.
+fn boot_progress_js(body: &str) -> Option<String> {
+    let json: serde_json::Value = serde_json::from_str(body).ok()?;
+    let boot = json.get("boot")?;
+    let step = boot.get("step")?.as_u64()?;
+    let steps = boot.get("steps")?.as_u64()?;
+    let elapsed = boot.get("elapsed_seconds")?.as_u64()?;
+    if step == 0 || steps == 0 {
+        return None;
+    }
+    Some(format!("setBootProgress({step},{steps},{elapsed})"))
+}
+
 /// Polls `/api/health` every ~500ms until it is ready, reports a standing fault,
 /// runs out of patience with a backend that has gone quiet, or reaches the
 /// absolute ceiling. While waiting, updates the splash screen so the user sees
@@ -2262,6 +2276,17 @@ async fn wait_for_backend(
                 // serving; do not hold the user out over a lost read.
                 Err(_) => HealthProbe::Ready,
             },
+            // 503 while the API is still opening: its body names the step.
+            Ok(resp) => {
+                if let Ok(body) = resp.text().await {
+                    if let Some(js) = boot_progress_js(&body) {
+                        if let Some(window) = handle.get_webview_window("main") {
+                            let _ = window.eval(&js);
+                        }
+                    }
+                }
+                HealthProbe::Unreachable
+            }
             _ => HealthProbe::Unreachable,
         };
 
@@ -5254,6 +5279,14 @@ fn show_startup_failure_dialog(_message: &str) {}
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn boot_progress_reads_step_and_elapsed() {
+        let body = r#"{"status":"starting","boot":{"step":3,"steps":9,"elapsed_seconds":12}}"#;
+        assert_eq!(super::boot_progress_js(body).as_deref(), Some("setBootProgress(3,9,12)"));
+        assert!(super::boot_progress_js(r#"{"boot":{"step":0,"steps":9,"elapsed_seconds":1}}"#).is_none());
+        assert!(super::boot_progress_js("not json").is_none());
+    }
+
     #[test]
     fn auto_restart_allows_two_in_the_window_then_stops() {
         let (ok1, l1) = super::auto_restart_decision(&[], 1_000);
