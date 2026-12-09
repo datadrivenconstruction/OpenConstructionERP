@@ -380,7 +380,7 @@ async def mark_reviewed(
 
     schedule = await _verify_schedule_access(session, schedule_id, user_id)
     await _verify_model_in_project(session, schedule, body.model_version_id)
-    room = body.room.strip()
+    room = body.room  # exact: it must equal the room string carried by the findings
     existing = await _existing_review(session, schedule_id, body.model_version_id, room)
     meta = {"schedule_id": str(schedule_id), "model_id": str(body.model_version_id), "room": room}
     if body.reviewed and existing is None:

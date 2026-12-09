@@ -296,6 +296,11 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
   } else if (result) {
     body = (
       <div ref={listRef} role="list" className="space-y-2 p-3">
+        {roomFindings.length === 0 && (
+          <p role="status" className="px-1 py-6 text-center text-sm text-content-secondary">
+            {t('schedule.logic_review.room_empty', { defaultValue: 'No open findings in this room.' })}
+          </p>
+        )}
         {roomFindings.map((f) => {
           const conflict = f.kind === 'sequence_conflict';
           const active = activeKey === f.key;
@@ -467,6 +472,16 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
             defaultValue:
               '{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.',
             count: result.skipped_elements,
+          })}
+        </p>
+      )}
+      {result && result.findings.length < result.total_findings && (
+        <p role="status" className="border-b border-border-light px-4 py-2 text-xs text-semantic-warning">
+          {t('schedule.logic_review.truncated', {
+            defaultValue:
+              'Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.',
+            shown: result.findings.length,
+            total: result.total_findings,
           })}
         </p>
       )}

@@ -187,3 +187,18 @@ describe('LogicReviewPanel', () => {
     expect(await screen.findByText('Room 101')).toBeTruthy();
   });
 });
+
+describe('LogicReviewPanel empty room', () => {
+  it('says so when the open room has no findings in the payload', async () => {
+    fetchLogicCheck.mockResolvedValue({ ...RESULT, findings: [] });
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByText('Room 101'));
+    expect(await screen.findByText('No open findings in this room.')).toBeTruthy();
+  });
+
+  it('says how many findings are listed when the server capped the payload', async () => {
+    fetchLogicCheck.mockResolvedValue({ ...RESULT, total_findings: 5000 });
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    expect(await screen.findByText(/Only 2 of 5000 findings are listed/)).toBeTruthy();
+  });
+});

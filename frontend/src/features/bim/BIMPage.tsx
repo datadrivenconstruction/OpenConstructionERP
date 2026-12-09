@@ -184,6 +184,7 @@ import {
 } from './api';
 import { fmtFixed } from '@/shared/lib/formatters';
 import { LogicReviewPanel, type LogicFocus } from '@/features/schedule/logicReview/LogicReviewPanel';
+import { NO_FOCUS_TIME, nextFocusTime, type FocusTime } from '@/features/schedule/logicReview/focusTime';
 
 /* ── Helpers ─────────────────────────────────────────────────────────── */
 
@@ -2088,11 +2089,11 @@ export function BIMPage() {
     null,
   );
   const [logicReviewOpen, setLogicReviewOpen] = useState(false);
-  const [logicFocusTimeMs, setLogicFocusTimeMs] = useState<number | null>(null);
+  const [logicFocusTime, setLogicFocusTime] = useState<FocusTime>(NO_FOCUS_TIME);
   const handleLogicFocus = useCallback((focus: LogicFocus | null) => {
     setIsolatedIds(focus && focus.elementIds.length > 0 ? focus.elementIds : null);
     setClashHighlightIds(focus && focus.elementIds.length > 0 ? focus.elementIds : null);
-    if (focus?.timeMs != null) setLogicFocusTimeMs(focus.timeMs);
+    setLogicFocusTime((prev) => nextFocusTime(prev, focus?.timeMs));
   }, []);
   useEffect(() => {
     if (colorByMode !== '4d_schedule') setLogicReviewOpen(false);
@@ -4239,7 +4240,8 @@ export function BIMPage() {
             progressByElementId={progressByElementId}
             progressDateByElementId={progressDateByElementId}
             isolatedIds={isolatedIds}
-            fourDTimeMs={logicFocusTimeMs}
+            fourDTimeMs={logicFocusTime.timeMs}
+            fourDTimeSeq={logicFocusTime.seq}
             onIsolationChange={(ids) => {
               setIsolatedIds(ids);
               // Clearing isolation (e.g. viewer "Show all") also drops the

@@ -250,6 +250,8 @@ export interface BIMViewerProps {
   isolatedIds?: string[] | null;
   /** Moves the 4D timeline cursor to this time (ms) when it changes; the scrubber stays live. */
   fourDTimeMs?: number | null;
+  /** Bump to re-apply the same fourDTimeMs after the user scrubbed away. */
+  fourDTimeSeq?: number;
   /** Fired when the user changes isolation from inside the viewer
    *  (keyboard `I`, context menu, "Isolate selection" button, "Show
    *  all" button).  Pass through to the parent so the filter panel
@@ -772,6 +774,7 @@ function BIMViewerInner({
   statusColorByElementId,
   isolatedIds = null,
   fourDTimeMs = null,
+  fourDTimeSeq = 0,
   onIsolationChange,
   highlightedIds = null,
   onGeometryLoaded,
@@ -1236,7 +1239,7 @@ function BIMViewerInner({
   const setFourDTime = fourD.setCurrentMs;
   useEffect(() => {
     if (fourDTimeMs != null) setFourDTime(fourDTimeMs);
-  }, [fourDTimeMs, setFourDTime]);
+  }, [fourDTimeMs, fourDTimeSeq, setFourDTime]);
   const fourDPaintRef = useRef<{ index: FourDTimeIndex | null; epoch: number; mgr: unknown; geometry: number }>({
     index: null,
     epoch: -1,

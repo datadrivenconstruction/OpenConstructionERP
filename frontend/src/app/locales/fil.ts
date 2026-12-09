@@ -72056,6 +72056,8 @@ const resource = {
     "schedule.logic_review.reviewed_by": "Nirepaso ni {{name}} · {{date}}",
     "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
     "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
+    "schedule.logic_review.room_empty": "No open findings in this room.",
+    "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
   }
 } as { translation: Record<string, string> };
 

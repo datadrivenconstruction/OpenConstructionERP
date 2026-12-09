@@ -275,3 +275,80 @@ async def test_a_concurrent_mark_of_the_same_room_is_not_an_error(monkeypatch) -
             schedule.id, lcr.ReviewMarkRequest(model_version_id=model.id, room="L1"), session, str(user.id)
         )
         assert [r.room for r in marked] == ["L1"]
+
+
+@pytest.mark.asyncio
+async def test_a_room_name_with_edge_spaces_is_marked_under_its_exact_name() -> None:
+    from app.modules.schedule.logic_check_router import ReviewMarkRequest, mark_reviewed
+
+    async with transactional_session(disable_fks=True) as session:
+        user, schedule, model, _foreign, _walls, _pipes = await _site(session)
+        marked = await mark_reviewed(
+            schedule.id, ReviewMarkRequest(model_version_id=model.id, room="Room 101 "), session, str(user.id)
+        )
+        assert [r.room for r in marked] == ["Room 101 "]
+
+
+@pytest.mark.asyncio
+async def test_the_review_route_needs_schedule_update_and_a_teammate_sees_the_mark() -> None:
+    from app.dependencies import RequirePermission
+    from app.modules.schedule.logic_check_router import ReviewMarkRequest, logic_check_router, mark_reviewed
+    from app.modules.users.models import User
+
+    route = next(
+        r for r in logic_check_router.routes if getattr(r, "path", "").endswith("/logic-check/reviewed") and "PUT" in r.methods
+    )
+    gates = [d.dependency for d in route.dependencies if isinstance(d.dependency, RequirePermission)]
+    assert [g.permission for g in gates] == ["schedule.update"]
+    with pytest.raises(HTTPException) as exc:
+        await gates[0]({"sub": "v", "role": "viewer", "permissions": ["schedule.read"]})
+    assert exc.value.status_code == 403
+    await gates[0]({"sub": "e", "role": "editor", "permissions": ["schedule.update"]})
+
+    async with transactional_session(disable_fks=True) as session:
+        user, schedule, model, _foreign, _walls, _pipes = await _site(session)
+        mate = User(
+            email=f"mate-{uuid.uuid4().hex[:8]}@logic.io", hashed_password="x", full_name="Mate", role="admin", is_active=True
+        )
+        session.add(mate)
+        await session.flush()
+        await mark_reviewed(schedule.id, ReviewMarkRequest(model_version_id=model.id, room="L1"), session, str(user.id))
+        seen = await get_logic_check(schedule.id, session, str(mate.id), model_version_id=model.id)
+        assert [(r.room, r.reviewed_by_name) for r in seen.reviewed] == [("L1", "Planner")]
+
+
+@pytest.mark.asyncio
+async def test_a_capped_payload_keeps_the_true_total(monkeypatch) -> None:  # noqa: ANN001
+    from app.modules.schedule import logic_check_router as lcr
+
+    lcr._PAIRS_CACHE.clear()
+    async with transactional_session(disable_fks=True) as session:
+        user, schedule, model, _foreign, _walls, _pipes = await _site(session)
+        service = ScheduleService(session)
+        wall = BIMElement(
+            model_id=model.id, stable_id="w2", element_type="IfcWall", storey="L2", bounding_box=_bbox(0, 0, 5, 10, 0.2, 8)
+        )
+        pipe = BIMElement(
+            model_id=model.id,
+            stable_id="p2",
+            element_type="IfcPipeSegment",
+            storey="L2",
+            bounding_box=_bbox(4, -0.5, 6, 4.1, 0.7, 6.1),
+        )
+        session.add_all([wall, pipe])
+        await session.flush()
+        w2 = await service.create_activity(
+            ActivityCreate(schedule_id=schedule.id, name="Walls L2", start_date="2027-03-01", end_date="2027-03-20")
+        )
+        p2 = await service.create_activity(
+            ActivityCreate(schedule_id=schedule.id, name="Pipes L2", start_date="2027-03-10", end_date="2027-03-15")
+        )
+        for act, el in ((w2, wall), (p2, pipe)):
+            (await session.get(Activity, act.id)).bim_element_ids = [str(el.id)]
+        await session.flush()
+        monkeypatch.setattr(lcr, "MAX_FINDINGS", 1)
+        res = await get_logic_check(schedule.id, session, str(user.id), model_version_id=model.id)
+        assert res.total_findings == 2
+        # the cap holds and the true total stays visible, so the client can say the list is partial
+        assert len(res.findings) == 1
+        assert {r.room for r in res.rooms} == {"L1", "L2"}
