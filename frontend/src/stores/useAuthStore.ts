@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { create } from 'zustand';
 import { purgeFieldUserData } from '@/shared/lib/offline/fieldSession';
+import { APP_VERSION } from '@/shared/lib/version';
 
 /**
  * Decode the `role` claim from a JWT access token without external deps.
@@ -745,6 +746,34 @@ function browserLocks(): AuthLocks | null {
   if (!locks) return null;
   // The DOM typing wraps the callback's promise once more than the runtime does.
   return { request: <T,>(name: string, run: () => Promise<T>) => locks.request(name, run) as unknown as Promise<T> };
+}
+
+const KEY_APP_VERSION = 'oe_app_version';
+
+/**
+ * Drop a stored session written by another build, before the first request.
+ * A WebView that survives an update keeps an old token the new backend may
+ * reject; the stamp turns that into a clean sign-in. A store without a stamp
+ * predates this check and is only stamped, so nobody is signed out for it.
+ */
+export function dropSessionOnVersionChange(local: Storage, session: Storage, version: string): boolean {
+  try {
+    const stamped = local.getItem(KEY_APP_VERSION);
+    if (stamped === version) return false;
+    local.setItem(KEY_APP_VERSION, version);
+    if (stamped === null) return false;
+    for (const store of [local, session]) {
+      store.removeItem(KEY_ACCESS);
+      store.removeItem(KEY_REFRESH);
+    }
+    return true;
+  } catch {
+    return false; // storage unavailable
+  }
+}
+
+if (typeof localStorage !== 'undefined' && typeof sessionStorage !== 'undefined') {
+  dropSessionOnVersionChange(localStorage, sessionStorage, APP_VERSION);
 }
 
 export const useAuthStore = createAuthStore({

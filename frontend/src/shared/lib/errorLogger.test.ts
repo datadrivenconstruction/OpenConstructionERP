@@ -147,6 +147,16 @@ describe('errorLogger recording whitelist', () => {
     expect(getErrorLog()).toHaveLength(0);
   });
 
+  it('drops a 401 on the startup probes but keeps a 500 there', () => {
+    logApiError('/v1/system/status', 401, 'Unauthorized');
+    logApiError('/v1/users/me/', 401, 'Unauthorized');
+    logApiError('/v1/users/me/preferences', 401, 'Unauthorized');
+    expect(getErrorLog()).toHaveLength(0);
+    logApiError('/v1/users/me/', 500, 'oops');
+    logApiError('/v1/projects/', 401, 'Unauthorized');
+    expect(getErrorLog()).toHaveLength(2);
+  });
+
   it('does NOT suppress a 404 under the design brief or a 500 on it', () => {
     logApiError('/v1/design/projects/fea13735-4b0b-47c8-a123-e0cb64423738/brief/confirm', 404, 'Not Found');
     logApiError('/v1/design/projects/fea13735-4b0b-47c8-a123-e0cb64423738/brief', 500, 'oops');
