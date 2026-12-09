@@ -4949,6 +4949,13 @@ def create_app() -> FastAPI:
                     app_version=settings.app_version,
                 )
                 publish_data_repair_verdict(app, _repair_report)
+                if app.state.schema_matches_models is False:
+                    # A repair may have just tightened the very columns the check above counted.
+                    from app.core.postgres_migrator import not_null_divergences
+
+                    _divergent = await not_null_divergences(engine, Base)
+                    app.state.schema_divergent_columns = _divergent
+                    app.state.schema_matches_models = not _divergent
                 if not _repair_report.ledger_written:
                     logger.error(
                         "Data repair ledger write FAILED on this boot. The repairs themselves are "

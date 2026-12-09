@@ -226,6 +226,30 @@ class ScaleDetectionCandidate(BaseModel):
     detail: dict[str, Any] = Field(default_factory=dict)
 
 
+class ScaleChoiceOut(BaseModel):
+    ratio: int
+    label: str
+    confidence: float
+    kinds: list[str] = Field(default_factory=list)
+    evidence: list[str] = Field(default_factory=list)
+    regions: list[str] = Field(default_factory=list)
+    pages: list[int] = Field(default_factory=list)
+
+
+class ScaleDecisionOut(BaseModel):
+    """apply = prefill + one-click confirm, ask = choices, keep = leave as is."""
+
+    decision: str
+    reason: str
+    ratio: int | None = None
+    label: str | None = None
+    confidence: float = 0.0
+    agreeing: list[str] = Field(default_factory=list)
+    choices: list[ScaleChoiceOut] = Field(default_factory=list)
+    nts: bool = False
+    conflicts_with_human: bool = False
+
+
 class ScaleDetectionResponse(BaseModel):
     """Detected scale(s) for a document (nothing persisted or applied).
 
@@ -238,6 +262,7 @@ class ScaleDetectionResponse(BaseModel):
     best: ScaleDetectionCandidate | None = None
     candidates: list[ScaleDetectionCandidate] = Field(default_factory=list)
     source: str = "text_layer"
+    decision: ScaleDecisionOut | None = None
 
 
 # ── CAD quantity extraction schemas ──────────────────────────────────────

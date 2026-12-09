@@ -260,6 +260,7 @@ async def search_contacts(
     q: str = Query(..., min_length=1, max_length=200),
     contact_type: str | None = Query(default=None),
     is_active: bool = Query(default=True),
+    companies_only: bool = Query(default=False, description="Only contacts that are a company, not a person"),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=100),
     user_id: CurrentUserId = None,  # type: ignore[assignment]
@@ -276,6 +277,7 @@ async def search_contacts(
         contact_type=contact_type,
         is_active=is_active,
         owner_id=owner_filter,
+        companies_only=companies_only,
         offset=offset,
         limit=limit,
     )

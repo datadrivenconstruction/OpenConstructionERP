@@ -1261,9 +1261,8 @@ class FieldSyncService:
         #    the field reading reaches every consumer that reads that table -
         #    the EVM / 4D dashboards and the S-curve actual series - not just the
         #    activity row. This row is where the captured actual_start /
-        #    actual_finish dates live: the Activity table has no actual-date
-        #    columns, so without this entry a phone-captured actual date never
-        #    reached EVM. progress_percent mirrors the engine-resolved value from
+        #    actual_finish dates are logged (the activity row gets the rolled-up
+        #    earliest start / latest finish in step 6). progress_percent mirrors the engine-resolved value from
         #    step 4 (which honours the activity's percent-complete type), NOT the
         #    raw input, so the entry and the activity never disagree. The
         #    roll-forward onto the activity was already applied by
@@ -1293,13 +1292,16 @@ class FieldSyncService:
         if data.actual_finish is not None:
             actuals["actual_finish"] = data.actual_finish
         if actuals:
+            from app.modules.schedule.service_4d import rolled_actuals
+
             sched_svc = ScheduleService(self.session)
             current = await sched_svc.get_activity(data.activity_id)
+            columns = rolled_actuals(current, data.actual_start, data.actual_finish)
             existing_meta = dict(current.metadata_ or {})
             existing_actuals = dict(existing_meta.get("field_actuals") or {})
             existing_actuals.update(actuals)
             merged = merge_metadata(existing_meta, {"field_actuals": existing_actuals})
-            await sched_svc.activity_repo.update_fields(data.activity_id, metadata_=merged)
+            await sched_svc.activity_repo.update_fields(data.activity_id, metadata_=merged, **columns)
 
         # 7. Record the applied op in the shared ledger (tolerates a racing drain
         #    via the same IntegrityError swallow as the punch/inspection paths).

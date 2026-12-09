@@ -3156,5 +3156,11 @@
       "fail": "{name} konteynerinin originator kodu {originator}, ancak {org_code} kuruluşuna ait.",
       "suggestion": "Originator alanını sahip kuruluşun koduna ayarlayın veya konteyneri doğru kuruluşa taşıyın."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "Yapay zekâ asistanı kullanılamıyor: bu ERP sunucusunda yapılandırılmış bir yapay zekâ anahtarı yok. ERP yöneticinizden bir anahtar eklemesini isteyin veya kendi anahtarınızı Ayarlar > Yapay Zekâ bölümüne ekleyin.",
+    "rate_limited": "Kısa sürede çok fazla yapay zekâ isteği gönderdiniz. Yaklaşık bir dakika bekleyip tekrar deneyin.",
+    "provider_limit": "Yapay zekâ hizmeti şimdilik kullanım sınırına ulaştı. Birkaç dakika sonra tekrar deneyin; devam ederse ERP yöneticinize bildirin.",
+    "key_refused": "Yapay zekâ sağlayıcısı, ayarlarınızda kayıtlı API anahtarını reddetti. Ayarlar > Yapay Zekâ bölümünü açın ve anahtarı kontrol edin."
   }
 }

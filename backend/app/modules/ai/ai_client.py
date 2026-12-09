@@ -1135,6 +1135,10 @@ class AIKeyInvalidError(ValueError):
     """The provider refused the API key; shown to the user in their own language."""
 
 
+# What a provider call can raise for a refused key, a bad request or a network fault.
+AI_CALL_ERRORS = (ValueError, httpx.HTTPError)
+
+
 def ai_error_message(exc: Exception, locale: str | None) -> str:
     """The text to show for a ``call_ai`` failure: localized when the key was refused."""
     if isinstance(exc, AIKeyInvalidError):
