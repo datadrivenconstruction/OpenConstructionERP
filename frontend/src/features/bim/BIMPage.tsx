@@ -2088,11 +2088,12 @@ export function BIMPage() {
     null,
   );
   const [logicReviewOpen, setLogicReviewOpen] = useState(false);
-  const [logicFocusTimeMs, setLogicFocusTimeMs] = useState<number | null>(null);
+  const [logicFocusTime, setLogicFocusTime] = useState<{ ms: number; n: number } | null>(null);
   const handleLogicFocus = useCallback((focus: LogicFocus | null) => {
     setIsolatedIds(focus && focus.elementIds.length > 0 ? focus.elementIds : null);
     setClashHighlightIds(focus && focus.elementIds.length > 0 ? focus.elementIds : null);
-    if (focus?.timeMs != null) setLogicFocusTimeMs(focus.timeMs);
+    // New object each time so refocusing the same date still moves the scrubber.
+    if (focus?.timeMs != null) setLogicFocusTime((prev) => ({ ms: focus.timeMs as number, n: (prev?.n ?? 0) + 1 }));
   }, []);
   useEffect(() => {
     if (colorByMode !== '4d_schedule') setLogicReviewOpen(false);
@@ -4232,7 +4233,8 @@ export function BIMPage() {
             progressByElementId={progressByElementId}
             progressDateByElementId={progressDateByElementId}
             isolatedIds={isolatedIds}
-            fourDTimeMs={logicFocusTimeMs}
+            fourDTimeMs={logicFocusTime?.ms ?? null}
+            fourDTimeNonce={logicFocusTime?.n ?? 0}
             onIsolationChange={(ids) => {
               setIsolatedIds(ids);
               // Clearing isolation (e.g. viewer "Show all") also drops the

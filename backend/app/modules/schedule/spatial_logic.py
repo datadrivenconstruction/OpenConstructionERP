@@ -198,10 +198,26 @@ def _cells(b: Box) -> list[tuple[int, int, int]]:
     return [(i, j, k) for i in rx for j in ry for k in rz]
 
 
+def _volume(b: Box) -> float:
+    return (b.x1 - b.x0) * (b.y1 - b.y0) * (b.z1 - b.z0)
+
+
 def _room_resolver(elements: list[Element]):
     spaces = [
         e for e in elements if element_role(e.element_type) == "space" and e.box is not None and not _too_big(e.box)
     ]
+    # Overlapping space volumes: the tightest one wins, ties by id, so the room never depends on input order.
+    spaces.sort(key=lambda s: (_volume(s.box), s.id))  # type: ignore[arg-type]
+    seen_labels: dict[tuple[str, str], int] = defaultdict(int)
+    for s in spaces:
+        seen_labels[(s.storey or "", s.name or s.id)] += 1
+    labels: dict[str, str] = {}
+    for s in spaces:
+        base = s.name or s.id
+        if seen_labels[(s.storey or "", base)] > 1:
+            base = f"{base} #{s.id}"
+        # Names repeat across storeys; qualify so findings of different floors never merge.
+        labels[s.id] = f"{base} ({s.storey})" if s.storey else base
     grid: dict[tuple[int, int, int], list[Element]] = defaultdict(list)
     for s in spaces:
         for c in _cells(s.box):  # type: ignore[arg-type]
@@ -212,7 +228,7 @@ def _room_resolver(elements: list[Element]):
             x, y, z = e.box.centre
             for s in grid.get((int(x // CELL), int(y // CELL), int(z // CELL)), ()):
                 if s.box.contains_point(x, y, z):  # type: ignore[union-attr]
-                    return s.name or s.id
+                    return labels[s.id]
         return e.storey or ""
 
     return room_of
@@ -323,9 +339,15 @@ def _record(
         p, s = activities.get(pa), activities.get(sa)
         if p is None or s is None:
             return
-        overlap = (p.end - s.start).days + 1 if p.end and s.start and s.start <= p.end else 0
+        overlap = 0
+        if p.end and s.start and s.start <= p.end:
+            overlap = (p.end - s.start).days + 1
+        elif p.end is None and p.start and s.start and s.start >= p.start:
+            overlap = 1  # open-ended predecessor still running when the successor starts
         if order.reaches(sa, pa):
             kind = "inverted_logic"
+        elif s.start is None or (p.end is None and p.start is None):
+            return  # nothing to compare: dates are not evidence of missing logic
         elif overlap > 0:
             kind = "sequence_conflict"
         elif not order.reaches(pa, sa):

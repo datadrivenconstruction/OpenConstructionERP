@@ -189,3 +189,37 @@ def test_oversized_and_non_finite_boxes_are_skipped_and_counted():
         [huge, PIPE], {"huge": ["w"], "pipe": ["p"]}, _WP[2], [], stats
     )
     assert found == [] and stats["skipped_elements"] == 1
+
+
+def test_same_space_name_on_two_storeys_does_not_merge_findings():
+    def at(z, storey):
+        return [
+            Element(f"w{storey}", "IfcWall", box(0, 0, z, 10, 0.2, z + 3), storey=storey),
+            Element(f"p{storey}", "IfcPipeSegment", box(4, -0.5, z + 1, 4.1, 0.7, z + 1.1), storey=storey),
+            Element(f"s{storey}", "IfcSpace", box(0, -1, z, 5, 1, z + 3), storey=storey, name="Office"),
+        ]
+
+    els = at(0, "L1") + at(10, "L2")
+    ea = {"wL1": ["w"], "pL1": ["p"], "wL2": ["w"], "pL2": ["p"]}
+    found = check_logic(els, ea, acts(w=("2027-03-01", "2027-03-20"), p=("2027-03-01", "2027-03-02")), [])
+    assert sorted(f.room for f in found) == ["Office (L1)", "Office (L2)"]
+    assert all(f.element_pairs == 1 for f in found)
+
+
+def test_overlapping_spaces_pick_the_tightest_regardless_of_order():
+    big = Element("big", "IfcSpace", box(-5, -5, 0, 20, 20, 3), name="Hall")
+    small = Element("small", "IfcSpace", box(0, -1, 0, 5, 1, 3), name="Room 101")
+    a = acts(w=("2027-03-01", "2027-03-20"), p=("2027-03-01", "2027-03-02"))
+    ea = {"wall": ["w"], "pipe": ["p"]}
+    for spaces in ([big, small], [small, big]):
+        assert check_logic([WALL, PIPE, *spaces], ea, a, [])[0].room == "Room 101"
+
+
+def test_dateless_pairs_are_skipped_and_open_predecessor_is_a_conflict():
+    els = [WALL, PIPE]
+    ea = {"wall": ["w"], "pipe": ["p"]}
+    assert check_logic(els, ea, acts(w=(None, None), p=("2027-03-01", "2027-03-02")), []) == []
+    assert check_logic(els, ea, acts(w=("2027-03-01", "2027-03-20"), p=(None, None)), []) == []
+    open_pred = check_logic(els, ea, acts(w=("2027-02-01", None), p=("2027-03-01", "2027-03-02")), [])
+    assert [f.kind for f in open_pred] == ["sequence_conflict"]
+    assert open_pred[0].predecessor_finish is None
