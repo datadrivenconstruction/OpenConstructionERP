@@ -96,6 +96,7 @@ import { TimelineScrubber } from './TimelineScrubber';
 import { use4dTimeline } from './use4dTimeline';
 import { resolveElementStatus, type FourDStatus } from './4dStatus';
 import { FourDTimeIndex } from './fourDTimeIndex';
+import { FourDAutolink } from './FourDAutolink';
 import { INSTALL_STATUS_HEX, resolveInstallStatus } from './installStatus';
 import { YouAreHereMarker } from './YouAreHereMarker';
 import { isWithinBounds, modelPointFromGeo } from './geoLocate';
@@ -4632,6 +4633,12 @@ function BIMViewerInner({
           mode AND when the project has a usable schedule.  The hook
           returns `isAvailable: false` for unscheduled projects so the
           viewer stays clean. */}
+      {colorByMode === '4d_schedule' &&
+        fourD.isAvailable &&
+        fourD.elementToActivities.size === 0 &&
+        projectId &&
+        modelId && <FourDAutolink projectId={projectId} modelId={modelId} />}
+
       {colorByMode === '4d_schedule' && fourD.isAvailable && (
         <TimelineScrubber
           startMs={fourD.startMs}
