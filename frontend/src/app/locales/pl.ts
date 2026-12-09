@@ -74004,6 +74004,11 @@ const resource = {
     "bim.plan_actual.behind": "Opóźnione względem planu",
     "bim.plan_actual.ahead": "Wyprzedza plan",
     "bim.plan_actual.on_plan": "Zgodnie z planem",
+    "bim.4d_gantt_label": "Wykres Gantta harmonogramu",
+    "bim.4d_gantt_fit": "Dopasuj do harmonogramu",
+    "bim.4d_status_not_started": "Zaplanowane",
+    "bim.4d_status_in_progress": "W toku",
+    "bim.4d_status_completed": "Zakończone",
   }
 } as { translation: Record<string, string> };
 

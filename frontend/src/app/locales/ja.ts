@@ -73608,6 +73608,11 @@ const resource = {
     "bim.plan_actual.behind": "計画より遅れ",
     "bim.plan_actual.ahead": "計画より先行",
     "bim.plan_actual.on_plan": "計画どおり",
+    "bim.4d_gantt_label": "工程表のガントチャート",
+    "bim.4d_gantt_fit": "工程全体に合わせる",
+    "bim.4d_status_not_started": "予定",
+    "bim.4d_status_in_progress": "進行中",
+    "bim.4d_status_completed": "完了",
   }
 } as { translation: Record<string, string> };
 

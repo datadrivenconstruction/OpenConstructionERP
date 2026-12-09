@@ -75333,6 +75333,11 @@ const resource = {
     "bim.plan_actual.behind": "En retard sur le plan",
     "bim.plan_actual.ahead": "En avance sur le plan",
     "bim.plan_actual.on_plan": "Conforme au plan",
+    "bim.4d_gantt_label": "Diagramme de Gantt du planning",
+    "bim.4d_gantt_fit": "Ajuster au planning",
+    "bim.4d_status_not_started": "Prévu",
+    "bim.4d_status_in_progress": "En cours",
+    "bim.4d_status_completed": "Terminé",
   }
 } as { translation: Record<string, string> };
 

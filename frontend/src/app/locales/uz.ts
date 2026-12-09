@@ -73288,6 +73288,11 @@ const resource = {
     "bim.plan_actual.behind": "Rejadan orqada",
     "bim.plan_actual.ahead": "Rejadan oldinda",
     "bim.plan_actual.on_plan": "Reja boʻyicha",
+    "bim.4d_gantt_label": "Jadvalning Gant diagrammasi",
+    "bim.4d_gantt_fit": "Jadvalga moslashtirish",
+    "bim.4d_status_not_started": "Rejalashtirilgan",
+    "bim.4d_status_in_progress": "Bajarilmoqda",
+    "bim.4d_status_completed": "Tugallangan",
   }
 } as { translation: Record<string, string> };
 

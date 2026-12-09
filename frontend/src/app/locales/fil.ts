@@ -72320,6 +72320,11 @@ const resource = {
     "bim.plan_actual.behind": "Nahuhuli sa plano",
     "bim.plan_actual.ahead": "Mas maaga sa plano",
     "bim.plan_actual.on_plan": "Ayon sa plano",
+    "bim.4d_gantt_label": "Gantt chart ng iskedyul",
+    "bim.4d_gantt_fit": "I-fit sa iskedyul",
+    "bim.4d_status_not_started": "Nakaplano",
+    "bim.4d_status_in_progress": "Isinasagawa",
+    "bim.4d_status_completed": "Tapos na",
   }
 } as { translation: Record<string, string> };
 

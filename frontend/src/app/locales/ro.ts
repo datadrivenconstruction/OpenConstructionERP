@@ -72745,6 +72745,11 @@ const resource = {
     "bim.plan_actual.behind": "În urma planului",
     "bim.plan_actual.ahead": "Înaintea planului",
     "bim.plan_actual.on_plan": "Conform planului",
+    "bim.4d_gantt_label": "Diagrama Gantt a graficului",
+    "bim.4d_gantt_fit": "Potrivește la grafic",
+    "bim.4d_status_not_started": "Planificat",
+    "bim.4d_status_in_progress": "În curs",
+    "bim.4d_status_completed": "Finalizat",
   }
 } as { translation: Record<string, string> };
 

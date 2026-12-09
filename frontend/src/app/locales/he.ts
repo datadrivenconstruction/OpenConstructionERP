@@ -72707,6 +72707,11 @@ const resource = {
     "bim.plan_actual.behind": "מאחר לתכנון",
     "bim.plan_actual.ahead": "מקדים לתכנון",
     "bim.plan_actual.on_plan": "לפי התכנון",
+    "bim.4d_gantt_label": "תרשים גאנט של לוח הזמנים",
+    "bim.4d_gantt_fit": "התאם ללוח הזמנים",
+    "bim.4d_status_not_started": "מתוכנן",
+    "bim.4d_status_in_progress": "בביצוע",
+    "bim.4d_status_completed": "הושלם",
   }
 } as { translation: Record<string, string> };
 

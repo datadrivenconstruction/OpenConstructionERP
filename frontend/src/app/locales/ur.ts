@@ -72322,6 +72322,11 @@ const resource = {
     "bim.plan_actual.behind": "منصوبے سے پیچھے",
     "bim.plan_actual.ahead": "منصوبے سے آگے",
     "bim.plan_actual.on_plan": "منصوبے کے مطابق",
+    "bim.4d_gantt_label": "شیڈول کا گینٹ چارٹ",
+    "bim.4d_gantt_fit": "شیڈول کے مطابق کریں",
+    "bim.4d_status_not_started": "منصوبہ بند",
+    "bim.4d_status_in_progress": "جاری",
+    "bim.4d_status_completed": "مکمل",
   }
 } as { translation: Record<string, string> };
 

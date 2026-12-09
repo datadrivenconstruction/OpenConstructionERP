@@ -72692,6 +72692,11 @@ const resource = {
     "bim.plan_actual.behind": "계획보다 지연",
     "bim.plan_actual.ahead": "계획보다 앞섬",
     "bim.plan_actual.on_plan": "계획대로",
+    "bim.4d_gantt_label": "일정 간트 차트",
+    "bim.4d_gantt_fit": "일정에 맞추기",
+    "bim.4d_status_not_started": "계획됨",
+    "bim.4d_status_in_progress": "진행 중",
+    "bim.4d_status_completed": "완료",
   }
 } as { translation: Record<string, string> };
 

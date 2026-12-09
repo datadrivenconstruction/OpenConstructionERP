@@ -75634,6 +75634,11 @@ const resource = {
     "bim.plan_actual.behind": "متأخر عن الخطة",
     "bim.plan_actual.ahead": "متقدم على الخطة",
     "bim.plan_actual.on_plan": "وفق الخطة",
+    "bim.4d_gantt_label": "مخطط غانت للجدول الزمني",
+    "bim.4d_gantt_fit": "تكبير ليناسب الجدول",
+    "bim.4d_status_not_started": "مخطط",
+    "bim.4d_status_in_progress": "قيد التنفيذ",
+    "bim.4d_status_completed": "مكتمل",
   }
 } as { translation: Record<string, string> };
 

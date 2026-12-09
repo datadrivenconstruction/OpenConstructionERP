@@ -74539,6 +74539,11 @@ const resource = {
     "bim.plan_actual.behind": "Відстає від плану",
     "bim.plan_actual.ahead": "Випереджає план",
     "bim.plan_actual.on_plan": "За планом",
+    "bim.4d_gantt_label": "Діаграма Ганта графіка",
+    "bim.4d_gantt_fit": "Показати весь графік",
+    "bim.4d_status_not_started": "Заплановано",
+    "bim.4d_status_in_progress": "У роботі",
+    "bim.4d_status_completed": "Готово",
   }
 } as { translation: Record<string, string> };
 

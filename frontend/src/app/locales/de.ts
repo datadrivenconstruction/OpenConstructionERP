@@ -75037,6 +75037,11 @@ const resource = {
     "bim.plan_actual.behind": "Hinter dem Plan",
     "bim.plan_actual.ahead": "Vor dem Plan",
     "bim.plan_actual.on_plan": "Im Plan",
+    "bim.4d_gantt_label": "Gantt-Diagramm des Terminplans",
+    "bim.4d_gantt_fit": "An Terminplan anpassen",
+    "bim.4d_status_not_started": "Geplant",
+    "bim.4d_status_in_progress": "In Arbeit",
+    "bim.4d_status_completed": "Fertig",
   }
 } as { translation: Record<string, string> };
 

@@ -72364,6 +72364,11 @@ const resource = {
     "bim.plan_actual.behind": "Etter planen",
     "bim.plan_actual.ahead": "Foran planen",
     "bim.plan_actual.on_plan": "I henhold til plan",
+    "bim.4d_gantt_label": "Gantt-diagram for fremdriftsplanen",
+    "bim.4d_gantt_fit": "Tilpass til fremdriftsplanen",
+    "bim.4d_status_not_started": "Planlagt",
+    "bim.4d_status_in_progress": "Pågår",
+    "bim.4d_status_completed": "Ferdig",
   }
 } as { translation: Record<string, string> };
 

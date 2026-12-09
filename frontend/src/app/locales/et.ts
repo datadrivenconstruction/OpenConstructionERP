@@ -72316,6 +72316,11 @@ const resource = {
     "bim.plan_actual.behind": "Plaanist maas",
     "bim.plan_actual.ahead": "Plaanist ees",
     "bim.plan_actual.on_plan": "Plaanipärane",
+    "bim.4d_gantt_label": "Ajakava Gantti diagramm",
+    "bim.4d_gantt_fit": "Sobita ajakavaga",
+    "bim.4d_status_not_started": "Planeeritud",
+    "bim.4d_status_in_progress": "Töös",
+    "bim.4d_status_completed": "Valmis",
   }
 } as { translation: Record<string, string> };
 

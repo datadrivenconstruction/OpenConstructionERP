@@ -72316,6 +72316,11 @@ const resource = {
     "bim.plan_actual.behind": "عقب‌تر از برنامه",
     "bim.plan_actual.ahead": "جلوتر از برنامه",
     "bim.plan_actual.on_plan": "مطابق برنامه",
+    "bim.4d_gantt_label": "نمودار گانت زمان‌بندی",
+    "bim.4d_gantt_fit": "متناسب‌سازی با زمان‌بندی",
+    "bim.4d_status_not_started": "برنامه‌ریزی‌شده",
+    "bim.4d_status_in_progress": "در حال انجام",
+    "bim.4d_status_completed": "انجام‌شده",
   }
 } as { translation: Record<string, string> };
 

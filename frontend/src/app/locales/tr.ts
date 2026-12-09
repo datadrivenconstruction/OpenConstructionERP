@@ -73237,6 +73237,11 @@ const resource = {
     "bim.plan_actual.behind": "Planın gerisinde",
     "bim.plan_actual.ahead": "Planın önünde",
     "bim.plan_actual.on_plan": "Plana uygun",
+    "bim.4d_gantt_label": "Takvimin Gantt şeması",
+    "bim.4d_gantt_fit": "Takvime sığdır",
+    "bim.4d_status_not_started": "Planlandı",
+    "bim.4d_status_in_progress": "Devam ediyor",
+    "bim.4d_status_completed": "Tamamlandı",
   }
 } as { translation: Record<string, string> };
 

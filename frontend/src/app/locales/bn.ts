@@ -72626,6 +72626,11 @@ const resource = {
     "bim.plan_actual.behind": "পরিকল্পনার পিছনে",
     "bim.plan_actual.ahead": "পরিকল্পনার আগে",
     "bim.plan_actual.on_plan": "পরিকল্পনা অনুযায়ী",
+    "bim.4d_gantt_label": "সময়সূচীর গ্যান্ট চার্ট",
+    "bim.4d_gantt_fit": "সময়সূচীর সাথে মানানসই করুন",
+    "bim.4d_status_not_started": "পরিকল্পিত",
+    "bim.4d_status_in_progress": "চলমান",
+    "bim.4d_status_completed": "সম্পন্ন",
   }
 } as { translation: Record<string, string> };
 

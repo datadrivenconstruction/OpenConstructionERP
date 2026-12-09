@@ -65230,6 +65230,11 @@ const resource = {
     "bim.plan_actual.behind": "Atrás do plano",
     "bim.plan_actual.ahead": "Adiantado em relação ao plano",
     "bim.plan_actual.on_plan": "Conforme o plano",
+    "bim.4d_gantt_label": "Diagrama de Gantt do cronograma",
+    "bim.4d_gantt_fit": "Ajustar ao cronograma",
+    "bim.4d_status_not_started": "Planejado",
+    "bim.4d_status_in_progress": "Em andamento",
+    "bim.4d_status_completed": "Concluído",
   }
 } as { translation: Record<string, string> };
 

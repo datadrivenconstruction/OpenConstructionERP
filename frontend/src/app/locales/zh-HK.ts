@@ -74967,6 +74967,11 @@ const resource = {
     "bim.plan_actual.behind": "落後於計劃",
     "bim.plan_actual.ahead": "超前於計劃",
     "bim.plan_actual.on_plan": "按計劃",
+    "bim.4d_gantt_label": "進度計劃甘特圖",
+    "bim.4d_gantt_fit": "縮放以配合進度計劃",
+    "bim.4d_status_not_started": "已計劃",
+    "bim.4d_status_in_progress": "進行中",
+    "bim.4d_status_completed": "已完成",
   }
 } as { translation: Record<string, string> };
 

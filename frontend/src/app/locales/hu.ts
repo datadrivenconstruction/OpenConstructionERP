@@ -74921,6 +74921,11 @@ const resource = {
     "bim.plan_actual.behind": "Terv mögött",
     "bim.plan_actual.ahead": "Terv előtt",
     "bim.plan_actual.on_plan": "Terv szerint",
+    "bim.4d_gantt_label": "Az ütemterv Gantt-diagramja",
+    "bim.4d_gantt_fit": "Illesztés az ütemtervhez",
+    "bim.4d_status_not_started": "Tervezett",
+    "bim.4d_status_in_progress": "Folyamatban",
+    "bim.4d_status_completed": "Kész",
   }
 } as { translation: Record<string, string> };
 

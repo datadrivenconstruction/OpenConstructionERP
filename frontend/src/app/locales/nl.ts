@@ -73247,6 +73247,11 @@ const resource = {
     "bim.plan_actual.behind": "Achter op plan",
     "bim.plan_actual.ahead": "Voor op plan",
     "bim.plan_actual.on_plan": "Volgens plan",
+    "bim.4d_gantt_label": "Gantt-diagram van de planning",
+    "bim.4d_gantt_fit": "Aanpassen aan planning",
+    "bim.4d_status_not_started": "Gepland",
+    "bim.4d_status_in_progress": "Bezig",
+    "bim.4d_status_completed": "Klaar",
   }
 } as { translation: Record<string, string> };
 

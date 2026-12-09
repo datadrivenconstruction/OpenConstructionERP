@@ -72370,6 +72370,11 @@ const resource = {
     "bim.plan_actual.behind": "Jäljessä suunnitelmasta",
     "bim.plan_actual.ahead": "Edellä suunnitelmaa",
     "bim.plan_actual.on_plan": "Suunnitelman mukainen",
+    "bim.4d_gantt_label": "Aikataulun Gantt-kaavio",
+    "bim.4d_gantt_fit": "Sovita aikatauluun",
+    "bim.4d_status_not_started": "Suunniteltu",
+    "bim.4d_status_in_progress": "Käynnissä",
+    "bim.4d_status_completed": "Valmis",
   }
 } as { translation: Record<string, string> };
 

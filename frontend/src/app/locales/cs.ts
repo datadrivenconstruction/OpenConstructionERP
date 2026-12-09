@@ -73743,6 +73743,11 @@ const resource = {
     "bim.plan_actual.behind": "Za plánem",
     "bim.plan_actual.ahead": "Před plánem",
     "bim.plan_actual.on_plan": "Podle plánu",
+    "bim.4d_gantt_label": "Ganttův diagram harmonogramu",
+    "bim.4d_gantt_fit": "Přizpůsobit harmonogramu",
+    "bim.4d_status_not_started": "Plánováno",
+    "bim.4d_status_in_progress": "Probíhá",
+    "bim.4d_status_completed": "Hotovo",
   }
 } as { translation: Record<string, string> };
 

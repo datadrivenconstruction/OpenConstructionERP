@@ -66662,6 +66662,11 @@ const resource = {
     "bim.plan_actual.behind": "Behind plan",
     "bim.plan_actual.ahead": "Ahead of plan",
     "bim.plan_actual.on_plan": "On plan",
+    "bim.4d_gantt_label": "Schedule Gantt chart",
+    "bim.4d_gantt_fit": "Zoom to fit schedule",
+    "bim.4d_status_not_started": "Planned",
+    "bim.4d_status_in_progress": "In progress",
+    "bim.4d_status_completed": "Done",
   }
 } as { translation: Record<string, string> };
 

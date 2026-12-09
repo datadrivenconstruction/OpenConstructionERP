@@ -72375,6 +72375,11 @@ const resource = {
     "bim.plan_actual.behind": "Төлөвлөгөөнөөс хоцорсон",
     "bim.plan_actual.ahead": "Төлөвлөгөөнөөс түрүүлсэн",
     "bim.plan_actual.on_plan": "Төлөвлөгөөний дагуу",
+    "bim.4d_gantt_label": "Хуваарийн Гантын диаграм",
+    "bim.4d_gantt_fit": "Хуваарьт тохируулах",
+    "bim.4d_status_not_started": "Төлөвлөсөн",
+    "bim.4d_status_in_progress": "Хийгдэж байна",
+    "bim.4d_status_completed": "Дууссан",
   }
 } as { translation: Record<string, string> };
 

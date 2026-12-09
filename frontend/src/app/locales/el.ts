@@ -72326,6 +72326,11 @@ const resource = {
     "bim.plan_actual.behind": "Πίσω από το σχέδιο",
     "bim.plan_actual.ahead": "Μπροστά από το σχέδιο",
     "bim.plan_actual.on_plan": "Σύμφωνα με το σχέδιο",
+    "bim.4d_gantt_label": "Διάγραμμα Gantt χρονοδιαγράμματος",
+    "bim.4d_gantt_fit": "Προσαρμογή στο χρονοδιάγραμμα",
+    "bim.4d_status_not_started": "Προγραμματισμένο",
+    "bim.4d_status_in_progress": "Σε εξέλιξη",
+    "bim.4d_status_completed": "Ολοκληρώθηκε",
   }
 } as { translation: Record<string, string> };
 

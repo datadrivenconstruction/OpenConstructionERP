@@ -72075,6 +72075,11 @@ const resource = {
     "bim.plan_actual.behind": "Tertinggal dari rencana",
     "bim.plan_actual.ahead": "Mendahului rencana",
     "bim.plan_actual.on_plan": "Sesuai rencana",
+    "bim.4d_gantt_label": "Bagan Gantt jadwal",
+    "bim.4d_gantt_fit": "Sesuaikan dengan jadwal",
+    "bim.4d_status_not_started": "Direncanakan",
+    "bim.4d_status_in_progress": "Sedang berjalan",
+    "bim.4d_status_completed": "Selesai",
   }
 } as { translation: Record<string, string> };
 

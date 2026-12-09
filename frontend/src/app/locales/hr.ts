@@ -72746,6 +72746,11 @@ const resource = {
     "bim.plan_actual.behind": "Kasni za planom",
     "bim.plan_actual.ahead": "Ispred plana",
     "bim.plan_actual.on_plan": "Prema planu",
+    "bim.4d_gantt_label": "Ganttov dijagram rasporeda",
+    "bim.4d_gantt_fit": "Prilagodi rasporedu",
+    "bim.4d_status_not_started": "Planirano",
+    "bim.4d_status_in_progress": "U tijeku",
+    "bim.4d_status_completed": "Gotovo",
   }
 } as { translation: Record<string, string> };
 

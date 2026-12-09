@@ -72473,6 +72473,11 @@ const resource = {
     "bim.plan_actual.behind": "Пландан артта",
     "bim.plan_actual.ahead": "Пландан алдыда",
     "bim.plan_actual.on_plan": "План боюнча",
+    "bim.4d_gantt_label": "Графиктин Гант диаграммасы",
+    "bim.4d_gantt_fit": "Графикке ылайыктоо",
+    "bim.4d_status_not_started": "Пландалган",
+    "bim.4d_status_in_progress": "Аткарылууда",
+    "bim.4d_status_completed": "Бүттү",
   }
 } as { translation: Record<string, string> };
 

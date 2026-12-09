@@ -72084,6 +72084,11 @@ const resource = {
     "bim.plan_actual.behind": "Chậm so với kế hoạch",
     "bim.plan_actual.ahead": "Vượt kế hoạch",
     "bim.plan_actual.on_plan": "Đúng kế hoạch",
+    "bim.4d_gantt_label": "Biểu đồ Gantt của tiến độ",
+    "bim.4d_gantt_fit": "Vừa khít tiến độ",
+    "bim.4d_status_not_started": "Đã lên kế hoạch",
+    "bim.4d_status_in_progress": "Đang thực hiện",
+    "bim.4d_status_completed": "Hoàn thành",
   }
 } as { translation: Record<string, string> };
 

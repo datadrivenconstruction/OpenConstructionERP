@@ -72317,6 +72317,11 @@ const resource = {
     "bim.plan_actual.behind": "Жоспардан кеш",
     "bim.plan_actual.ahead": "Жоспардан бұрын",
     "bim.plan_actual.on_plan": "Жоспар бойынша",
+    "bim.4d_gantt_label": "Кестенің Гант диаграммасы",
+    "bim.4d_gantt_fit": "Кестеге сәйкестендіру",
+    "bim.4d_status_not_started": "Жоспарланған",
+    "bim.4d_status_in_progress": "Орындалуда",
+    "bim.4d_status_completed": "Аяқталды",
   }
 } as { translation: Record<string, string> };
 

@@ -72364,6 +72364,11 @@ const resource = {
     "bim.plan_actual.behind": "Изоставане от плана",
     "bim.plan_actual.ahead": "Изпреварване на плана",
     "bim.plan_actual.on_plan": "По план",
+    "bim.4d_gantt_label": "Диаграма на Гант на графика",
+    "bim.4d_gantt_fit": "Побери графика в изгледа",
+    "bim.4d_status_not_started": "Планирано",
+    "bim.4d_status_in_progress": "В процес",
+    "bim.4d_status_completed": "Завършено",
   }
 } as { translation: Record<string, string> };
 
