@@ -36,6 +36,8 @@ export interface FourDActivity {
   name: string;
   start_date: string | null;
   end_date: string | null;
+  /** Appearance profile (fourDTaskTypes); absent means construct. */
+  task_type?: string | null;
 }
 
 /** Parse an ISO date string (or the first 10 chars of one) into a UTC
