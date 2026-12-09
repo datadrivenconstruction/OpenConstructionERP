@@ -34,6 +34,8 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.modules.schedule.task_types import normalize_task_type
+
 #: Stable identifier of the interchange format. Stamped on every export and
 #: required on every import.
 FORMAT = "oce-schedule-interchange"
@@ -123,6 +125,7 @@ def _activity_document(activity: Any) -> dict[str, Any]:
         "resumed_at": getattr(activity, "resumed_at", None),
         "suspend_reason": getattr(activity, "suspend_reason", None),
         "client_visible": bool(getattr(activity, "client_visible", False)),
+        "task_type": normalize_task_type(getattr(activity, "task_type", None)),
         "metadata": dict(getattr(activity, "metadata_", None) or {}),
     }
 
