@@ -266,6 +266,7 @@ export interface Activity {
   progress_pct: number;
   status: string;
   activity_type: string;
+  task_type?: string;
   dependencies: Array<{ activity_id: string; type: string; lag_days: number }>;
   resources: Array<{ name: string; type: string; allocation_pct: number }>;
   boq_position_ids: string[];

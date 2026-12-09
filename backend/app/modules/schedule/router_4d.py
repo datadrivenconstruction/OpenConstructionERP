@@ -164,6 +164,19 @@ class SnapshotCostResponse(BaseModel):
     coverage_low: bool = False
 
 
+class CostCurveResponse(BaseModel):
+    """Cumulative planned cost sampled over the schedule span (5D overlay mini S-curve).
+
+    Money is Decimal-as-string in ``currency``; ``points`` is empty when the schedule has no cost data.
+    """
+
+    schedule_id: uuid.UUID
+    currency: str = ""
+    has_cost_data: bool = False
+    bac: str = "0"
+    points: list[dict[str, str]] = Field(default_factory=list)
+
+
 class DashboardResponse(BaseModel):
     """Planned-vs-actual (EVM) dashboard for a schedule on ``as_of_date``.
 
@@ -460,6 +473,37 @@ async def get_snapshot_cost(
         unlinked_cost=str(data["unlinked_cost"]),
         coverage_pct=data["coverage_pct"],
         coverage_low=data["has_cost_data"] and data["coverage_pct"] < COVERAGE_LOW_PCT,
+    )
+
+
+@schedules_v2_router.get(
+    "/{schedule_id}/snapshot-cost/curve",
+    response_model=CostCurveResponse,
+    dependencies=[Depends(RequirePermission("schedule.read"))],
+)
+async def get_snapshot_cost_curve(
+    schedule_id: uuid.UUID,
+    session: SessionDep,
+    user_id: CurrentUserId,
+) -> CostCurveResponse:
+    """Return the cumulative planned cost over the schedule span, consistent with ``snapshot-cost``."""
+    from sqlalchemy import select
+
+    from app.modules.schedule.cost_curve import build_cost_curve
+    from app.modules.schedule.service_4d import resolve_schedule_currency
+
+    await _verify_schedule_access(session, schedule_id, user_id)
+    activities = list(
+        (await session.execute(select(Activity).where(Activity.schedule_id == schedule_id))).scalars().all()
+    )
+    currency = await resolve_schedule_currency(session, schedule_id)
+    data = build_cost_curve(activities, currency)
+    return CostCurveResponse(
+        schedule_id=schedule_id,
+        currency=currency,
+        has_cost_data=data["has_cost_data"],
+        bac=str(data["bac"]),
+        points=[{"date": p["date"], "pv": str(p["pv"])} for p in data["points"]],
     )
 
 
