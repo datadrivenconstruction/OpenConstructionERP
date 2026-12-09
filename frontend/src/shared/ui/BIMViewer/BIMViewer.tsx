@@ -2296,6 +2296,9 @@ function BIMViewerInner({
     fourD.activitiesById,
     fourD.elementToActivities,
     fourDIndex,
+    // Meshes created after the first paint (progressive/late geometry) bump
+    // colorEpoch; this re-run turns that into a full repaint.
+    geometryReadyNonce,
   ]);
 
   // Sync per-category opacity (RFC 19 §4.2) from the shared store — materials

@@ -652,8 +652,8 @@ export class ElementManager {
   private createdMaterials = new Set<THREE.Material>();
   /** Shared per-(base material, 4D state) variants, so a 4D scrub never clones per mesh. */
   private fourDVariants = new Map<string, THREE.Material>();
-  /** BatchedMeshes whose per-instance colour was tinted by a 4D pass. */
-  private tintedBatches = new Set<THREE.BatchedMesh>();
+  /** BatchedMeshes tinted by a 4D pass, with the instances touched (reset is O(touched), not O(instanceCount)). */
+  private tintedBatches = new Map<THREE.BatchedMesh, Set<number>>();
   /** Batched instances hidden by 4D as not-started (BatchedMesh tint has no opacity). */
   private fourDHiddenBatched = new Map<string, { batched: THREE.BatchedMesh; instanceId: number }>();
   /** Bumped whenever colour overrides are cleared, so incremental 4D callers know to repaint fully. */
@@ -1782,6 +1782,7 @@ export class ElementManager {
     this.daeGroup.add(scene);
     this.elementGroup.add(this.daeGroup);
     this.geometryLoaded = true;
+    this.colorEpoch++; // new meshes: incremental 4D callers must repaint fully
 
     this.sceneManager.scene.updateMatrixWorld(true);
 
@@ -3097,8 +3098,8 @@ export class ElementManager {
     this.fourDHiddenBatched.clear();
     if (this.tintedBatches.size > 0) {
       const white = new THREE.Color(1, 1, 1);
-      for (const b of this.tintedBatches) {
-        for (let i = 0; i < b.instanceCount; i++) b.setColorAt(i, white);
+      for (const [b, touched] of this.tintedBatches) {
+        for (const i of touched) b.setColorAt(i, white);
       }
       this.tintedBatches.clear();
     }
@@ -3111,18 +3112,21 @@ export class ElementManager {
         fourDMat?: THREE.Material;
         fourDPrev?: THREE.Material | THREE.Material[];
         fourDPrevCustom?: boolean;
+        overlayBase?: THREE.Material;
       };
       // Undo the 4D tint onto whatever material it replaced (e.g. a category
       // opacity material) before the generic restore below.
       if (ud.fourDMat) {
         if (mesh.material === ud.fourDMat && ud.fourDPrev) mesh.material = ud.fourDPrev;
+        else if (ud.overlayBase === ud.fourDMat && ud.fourDPrev) ud.overlayBase = ud.fourDPrev as THREE.Material;
         ud.customMaterial = ud.fourDPrevCustom;
         ud.fourDMat = undefined;
         ud.fourDPrev = undefined;
       }
       if (ud.customMaterial) {
         if (ud.originalMaterial) {
-          mesh.material = ud.originalMaterial;
+          if (ud.overlayBase) ud.overlayBase = ud.originalMaterial as THREE.Material;
+          else mesh.material = ud.originalMaterial;
         }
         ud.customMaterial = false;
       }
@@ -3299,6 +3303,7 @@ export class ElementManager {
         fourDMat?: THREE.Material;
         fourDPrev?: THREE.Material | THREE.Material[];
         fourDPrevCustom?: boolean;
+        overlayBase?: THREE.Material;
       };
       if (ud.batchHandle) {
         const h = ud.batchHandle;
@@ -3315,19 +3320,30 @@ export class ElementManager {
           this.fourDHiddenBatched.delete(ids[row]!);
         }
         h.batched.setColorAt(h.instanceId, state === 2 ? style.inProgress : white);
-        this.tintedBatches.add(h.batched);
+        let touched = this.tintedBatches.get(h.batched);
+        if (!touched) this.tintedBatches.set(h.batched, (touched = new Set()));
+        touched.add(h.instanceId);
         continue;
       }
       // Undo only our own tint, back onto the material it replaced; a material
       // swapped in by another overlay since then is left untouched.
+      // While SelectionManager has a shared hover/highlight material on the mesh,
+      // the real material lives in `overlayBase`; paint that, not the overlay.
+      const overlaid = ud.overlayBase !== undefined;
+      const current = (overlaid ? ud.overlayBase : mesh.material) as THREE.Material | THREE.Material[];
+      const assign = (m: THREE.Material | THREE.Material[]) => {
+        if (overlaid) ud.overlayBase = m as THREE.Material;
+        else mesh.material = m;
+      };
       if (ud.fourDMat) {
-        if (mesh.material === ud.fourDMat && ud.fourDPrev) mesh.material = ud.fourDPrev;
+        if (current === ud.fourDMat && ud.fourDPrev) assign(ud.fourDPrev);
         ud.customMaterial = ud.fourDPrevCustom;
         ud.fourDMat = undefined;
         ud.fourDPrev = undefined;
       }
       if (!tint) continue;
-      const base = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+      const cur = overlaid ? (ud.overlayBase as THREE.Material | THREE.Material[]) : mesh.material;
+      const base = Array.isArray(cur) ? cur[0] : cur;
       if (!base || !('clone' in base)) continue;
       const key = `${base.uuid}:${state}`;
       let variant = this.fourDVariants.get(key);
@@ -3341,11 +3357,11 @@ export class ElementManager {
         this.fourDVariants.set(key, variant);
         this.createdMaterials.add(variant);
       }
-      ud.originalMaterial ??= mesh.material;
-      ud.fourDPrev = mesh.material;
+      ud.originalMaterial ??= cur;
+      ud.fourDPrev = cur;
       ud.fourDPrevCustom = ud.customMaterial;
       ud.fourDMat = variant;
-      mesh.material = variant;
+      assign(variant);
       ud.customMaterial = true;
     }
     this.sceneManager.requestRender();
@@ -3376,6 +3392,13 @@ export class ElementManager {
 
   /** Remove all elements from the scene. */
   clear(): void {
+    // Per-model colour state: the batches/meshes it refers to are disposed below.
+    for (const mat of this.createdMaterials) mat.dispose();
+    this.createdMaterials.clear();
+    this.fourDVariants.clear();
+    this.tintedBatches.clear();
+    this.fourDHiddenBatched.clear();
+    this.colorEpoch++;
     for (const mesh of this.meshMap.values()) {
       disposeBounds(mesh.geometry);
       mesh.geometry.dispose();
