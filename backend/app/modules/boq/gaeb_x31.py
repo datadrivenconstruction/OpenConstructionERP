@@ -42,9 +42,9 @@ from decimal import Decimal
 from typing import Any
 
 from app.modules.boq.gaeb_common import (
+    GAEB_VERS_DATE_X31,
     PositionIndex,
     append_bkdn,
-    GAEB_VERS_DATE_X31,
     append_gaeb_info,
     dec,
     exchange_phase,

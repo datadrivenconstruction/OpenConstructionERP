@@ -69,6 +69,7 @@ _XRECHNUNG_ATTACHMENT_NAME = "xrechnung.xml"
 def _attachment_name(profile_name: str) -> str:
     return _XRECHNUNG_ATTACHMENT_NAME if profile_name == "xrechnung" else _ATTACHMENT_NAME
 
+
 # Conformance level written into the XMP per profile.
 _CONFORMANCE = {
     "en16931": "EN 16931",
@@ -455,7 +456,7 @@ def _xmp(profile_name: str) -> bytes:
  </rdf:RDF>
 </x:xmpmeta>
 <?xpacket end="w"?>"""
-    ).encode("utf-8")
+    ).encode()
 
 
 def _srgb_profile() -> bytes:

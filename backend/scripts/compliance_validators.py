@@ -34,11 +34,11 @@ def main() -> int:
     ap.add_argument("--ubl-xsd-dir")
     a = ap.parse_args()
     from lxml import etree
+    from tests.unit._compliance_samples import einvoice_invoice, einvoice_lines, gaeb_bill
 
     from app.modules.boq.router import build_gaeb_xml
     from app.modules.einvoice import render_einvoice
     from app.modules.einvoice.service import render_einvoice_pdf
-    from tests.unit._compliance_samples import einvoice_invoice, einvoice_lines, gaeb_bill
 
     work = Path(tempfile.mkdtemp(prefix="oce-compliance-"))
     # The validators probe stdin for piped input; Windows refuses that on NUL, an empty file is fine.
@@ -57,9 +57,22 @@ def main() -> int:
     if a.kosit_jar and a.xrechnung_config:
         cfg = Path(a.xrechnung_config)
         out = subprocess.run(
-            [a.java, "-jar", a.kosit_jar, "-s", str(cfg / "scenarios.xml"), "-r", str(cfg), "-o", str(work / "rep"),
-             *map(str, xml_files)],
-            capture_output=True, text=True, stdin=empty.open(), check=False,
+            [
+                a.java,
+                "-jar",
+                a.kosit_jar,
+                "-s",
+                str(cfg / "scenarios.xml"),
+                "-r",
+                str(cfg),
+                "-o",
+                str(work / "rep"),
+                *map(str, xml_files),
+            ],
+            capture_output=True,
+            text=True,
+            stdin=empty.open(),
+            check=False,
         ).stdout
         for line in out.splitlines():
             if line.startswith("|") and ("ACCEPTABLE" in line or "REJECT" in line):
@@ -69,7 +82,10 @@ def main() -> int:
         for f in pdf_files:
             out = subprocess.run(
                 [a.java, "-jar", a.mustang_jar, "--action", "validate", "--source", str(f)],
-                capture_output=True, text=True, stdin=empty.open(), check=False,
+                capture_output=True,
+                text=True,
+                stdin=empty.open(),
+                check=False,
             ).stdout
             ok = len(re.findall(r'<summary status="valid"/>', out)) >= 3 and "invalid" not in out
             print("Mustang+veraPDF", f.name, "valid" if ok else "INVALID")
