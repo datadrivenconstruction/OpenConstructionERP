@@ -53769,6 +53769,7 @@ const resource = {
     "teams.entityType.daily_diary": "Entrada do diário de obra",
     "teams.entityType.punch_item": "Item de pendências",
     "teams.entityType.inspection": "Inspeção",
+    "teams.entityType.interface": "Entrada do registo de interfaces",
     "formwork.type.wall": "Cofragem de parede",
     "formwork.type.column": "Cofragem de pilar",
     "formwork.type.beam": "Cofragem de viga",

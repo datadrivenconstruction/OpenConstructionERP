@@ -46580,6 +46580,7 @@ const resource = {
     "teams.entityType.daily_diary": "Daily diary entry",
     "teams.entityType.punch_item": "Punch item",
     "teams.entityType.inspection": "Inspection",
+    "teams.entityType.interface": "Interface register entry",
     "formwork.type.wall": "Wall panel system",
     "formwork.type.column": "Column form",
     "formwork.type.beam": "Beam form",

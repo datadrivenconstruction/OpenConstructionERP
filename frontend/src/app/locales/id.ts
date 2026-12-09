@@ -49986,6 +49986,7 @@ const resource = {
     "teams.entityType.daily_diary": "Entri buku harian proyek",
     "teams.entityType.punch_item": "Item punch",
     "teams.entityType.inspection": "Inspeksi",
+    "teams.entityType.interface": "Entri register antarmuka",
     "formwork.type.wall": "Bekisting dinding",
     "formwork.type.column": "Bekisting kolom",
     "formwork.type.beam": "Bekisting balok",

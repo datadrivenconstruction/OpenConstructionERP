@@ -51993,6 +51993,7 @@ const resource = {
     "teams.entityType.daily_diary": "Voce del giornale di cantiere",
     "teams.entityType.punch_item": "Voce punch list",
     "teams.entityType.inspection": "Ispezione",
+    "teams.entityType.interface": "Voce del registro delle interfacce",
     "formwork.type.wall": "Cassaforma per pareti",
     "formwork.type.column": "Cassaforma per pilastri",
     "formwork.type.beam": "Cassaforma per travi",

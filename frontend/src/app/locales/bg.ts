@@ -50917,6 +50917,7 @@ const resource = {
     "teams.entityType.daily_diary": "Запис в дневника на обекта",
     "teams.entityType.punch_item": "Дефект",
     "teams.entityType.inspection": "Проверка",
+    "teams.entityType.interface": "Запис в регистъра на интерфейсите",
     "formwork.type.wall": "Стенен кофраж",
     "formwork.type.column": "Кофраж за колони",
     "formwork.type.beam": "Кофраж за греди",

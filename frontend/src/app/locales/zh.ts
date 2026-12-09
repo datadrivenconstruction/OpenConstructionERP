@@ -52644,6 +52644,7 @@ const resource = {
     "teams.entityType.daily_diary": "施工日志记录",
     "teams.entityType.punch_item": "整改项",
     "teams.entityType.inspection": "检查",
+    "teams.entityType.interface": "接口登记册条目",
     "formwork.type.wall": "墙体模板",
     "formwork.type.column": "柱模板",
     "formwork.type.beam": "梁模板",

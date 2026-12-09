@@ -52800,6 +52800,7 @@ const resource = {
     "teams.entityType.daily_diary": "Építési naplóbejegyzés",
     "teams.entityType.punch_item": "Hiánylista tétel",
     "teams.entityType.inspection": "Szemle",
+    "teams.entityType.interface": "Interfészregiszter-bejegyzés",
     "formwork.type.wall": "Falpanel-rendszer",
     "formwork.type.column": "Oszlopzsaluzat",
     "formwork.type.beam": "Gerendazsaluzat",

@@ -52893,6 +52893,7 @@ const resource = {
     "teams.entityType.daily_diary": "Запис у журналі робіт",
     "teams.entityType.punch_item": "Недоробка",
     "teams.entityType.inspection": "Інспекція",
+    "teams.entityType.interface": "Запис реєстру інтерфейсів",
     "formwork.type.wall": "Опалубка стін",
     "formwork.type.column": "Опалубка колон",
     "formwork.type.beam": "Опалубка балок",

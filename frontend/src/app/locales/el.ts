@@ -50873,6 +50873,7 @@ const resource = {
     "teams.entityType.daily_diary": "Καταχώριση ημερολογίου έργου",
     "teams.entityType.punch_item": "Στοιχείο εκκρεμότητας",
     "teams.entityType.inspection": "Επιθεώρηση",
+    "teams.entityType.interface": "Εγγραφή μητρώου διεπαφών",
     "formwork.type.wall": "Ξυλότυπος τοίχου",
     "formwork.type.column": "Ξυλότυπος υποστυλώματος",
     "formwork.type.beam": "Ξυλότυπος δοκού",

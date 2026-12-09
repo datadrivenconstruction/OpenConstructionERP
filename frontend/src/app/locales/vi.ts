@@ -50183,6 +50183,7 @@ const resource = {
     "teams.entityType.daily_diary": "Mục nhật ký công trường",
     "teams.entityType.punch_item": "Mục tồn đọng",
     "teams.entityType.inspection": "Kiểm tra",
+    "teams.entityType.interface": "Mục sổ đăng ký giao diện",
     "formwork.type.wall": "Cốp pha tường",
     "formwork.type.column": "Cốp pha cột",
     "formwork.type.beam": "Cốp pha dầm",

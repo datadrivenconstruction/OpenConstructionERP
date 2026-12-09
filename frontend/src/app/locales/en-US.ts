@@ -48,6 +48,7 @@ const resource = {
     "formwork.validation.help": "Checks the reuse count against the manufacturer limit and against the pour cycle, the waste allowance, the striking time, and across the project: one currency, one formwork assignment per bid schedule position.",
     "teams.field_description_placeholder": "The client’s own cost consultants. Sees the priced bid schedule, not our internal margins.",
     "teams.field_name_placeholder": "Client-side estimator",
+    "teams.entityType.interface": "Interface register entry",
     "service.ticket_status_cancelled": "Canceled",
     "field_time.insights.daywork_yes": "Time and materials",
     "field_time.insights.kind_labour": "Labor",

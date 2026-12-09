@@ -50223,6 +50223,7 @@ const resource = {
     "teams.entityType.daily_diary": "Tala sa talaarawan",
     "teams.entityType.punch_item": "Aytem ng Punch List",
     "teams.entityType.inspection": "Inspeksyon",
+    "teams.entityType.interface": "Entry sa interface register",
     "formwork.type.wall": "Formwork ng pader",
     "formwork.type.column": "Formwork ng haligi",
     "formwork.type.beam": "Formwork ng biga",

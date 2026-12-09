@@ -51534,6 +51534,7 @@ const resource = {
     "teams.entityType.daily_diary": "Byggdagboksnotering",
     "teams.entityType.punch_item": "Anmärkning",
     "teams.entityType.inspection": "Inspektion",
+    "teams.entityType.interface": "Post i gränssnittsregistret",
     "formwork.type.wall": "Väggform",
     "formwork.type.column": "Pelarform",
     "formwork.type.beam": "Balkform",

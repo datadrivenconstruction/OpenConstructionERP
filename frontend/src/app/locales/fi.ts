@@ -50256,6 +50256,7 @@ const resource = {
     "teams.entityType.daily_diary": "Työmaapäiväkirjamerkintä",
     "teams.entityType.punch_item": "Puutekohta",
     "teams.entityType.inspection": "Tarkastus",
+    "teams.entityType.interface": "Rajapintarekisterin merkintä",
     "formwork.type.wall": "Seinämuotti",
     "formwork.type.column": "Pilarimuotti",
     "formwork.type.beam": "Palkkimuotti",

@@ -50616,6 +50616,7 @@ const resource = {
     "teams.entityType.daily_diary": "רשומת יומן יומי",
     "teams.entityType.punch_item": "פריט רשימת ליקויים",
     "teams.entityType.inspection": "בדיקה",
+    "teams.entityType.interface": "רשומה ברישום הממשקים",
     "formwork.type.wall": "תבנית קיר",
     "formwork.type.column": "תבנית עמוד",
     "formwork.type.beam": "תבנית קורה",

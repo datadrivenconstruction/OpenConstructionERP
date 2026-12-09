@@ -50320,6 +50320,7 @@ const resource = {
     "teams.entityType.daily_diary": "Өдрийн тэмдэглэлийн бичилт",
     "teams.entityType.punch_item": "Согогийн зүйл",
     "teams.entityType.inspection": "Аналитик",
+    "teams.entityType.interface": "Интерфейсийн бүртгэлийн бичилт",
     "formwork.type.wall": "Ханын хэв",
     "formwork.type.column": "Баганы хэв",
     "formwork.type.beam": "Дам нурууны хэв",

@@ -49767,6 +49767,7 @@ const resource = {
   "teams.site_role_quantity_surveyor": "Cuantificador",
   "teams.site_role_cost_engineer": "Ingeniero de costos",
   "teams.site_role_safety_officer": "Coordinador de seguridad y salud en el trabajo",
+  "teams.entityType.interface": "Entrada del registro de interfaces",
     "demo_read_only.title": "Esto es una demostración",
     "demo_read_only.example_data": "Los proyectos que ve aquí son ejemplos, cargados para que vea cómo funciona el producto con material real. Todo el que abre esta página ve los mismos, así que nada de lo que cambie aquí se guarda.",
     "demo_read_only.runs_on_your_machine": "El producto se ejecuta en su propia máquina. Instalarlo lleva unos minutos. Sus proyectos, sus precios y sus planos se quedan donde usted los pone y siguen siendo suyos - no nos llegan, porque no hay ningún sitio al que puedan ir.",

@@ -60,6 +60,17 @@ def _get_service(session: SessionDep) -> InterfaceManagementService:
     return InterfaceManagementService(session)
 
 
+async def _scoped_service(
+    session: SessionDep,
+    project_id: uuid.UUID,
+    user_id: CurrentUserId,
+) -> InterfaceManagementService:
+    """Service that leaves out the interfaces restricted away from the caller."""
+    service = _get_service(session)
+    await service.scope_to_viewer(project_id, user_id)
+    return service
+
+
 def _validate_filter(value: str | None, allowed: tuple[str, ...], field: str) -> str | None:
     """Reject an out-of-vocabulary filter value with 422, pass ``None`` through."""
     if value is None:
@@ -102,7 +113,7 @@ async def create_interface(
 ) -> InterfaceResponse:
     """Create an interface on a project."""
     await verify_project_access(project_id, user_id, session)
-    service = _get_service(session)
+    service = await _scoped_service(session, project_id, user_id)
     return await service.create_interface(project_id, payload, created_by=user_id)  # type: ignore[return-value]
 
 
@@ -150,7 +161,7 @@ async def get_interface(
 ) -> InterfaceResponse:
     """Get one interface, scoped to the project (404 if missing/foreign)."""
     await verify_project_access(project_id, user_id, session)
-    service = _get_service(session)
+    service = await _scoped_service(session, project_id, user_id)
     return await service.require_interface(project_id, interface_id)  # type: ignore[return-value]
 
 
@@ -168,7 +179,7 @@ async def update_interface(
 ) -> InterfaceResponse:
     """Patch an interface (only provided fields change)."""
     await verify_project_access(project_id, user_id, session)
-    service = _get_service(session)
+    service = await _scoped_service(session, project_id, user_id)
     return await service.update_interface(project_id, interface_id, payload, actor_id=user_id)  # type: ignore[return-value]
 
 
@@ -185,7 +196,7 @@ async def delete_interface(
 ) -> None:
     """Delete an interface and its actions (404 if missing/foreign)."""
     await verify_project_access(project_id, user_id, session)
-    service = _get_service(session)
+    service = await _scoped_service(session, project_id, user_id)
     await service.delete_interface(project_id, interface_id)
 
 
@@ -207,7 +218,7 @@ async def create_action(
 ) -> InterfaceActionResponse:
     """Add an action to an interface (service re-verifies the interface in-project)."""
     await verify_project_access(project_id, user_id, session)
-    service = _get_service(session)
+    service = await _scoped_service(session, project_id, user_id)
     return await service.create_action(project_id, interface_id, payload, created_by=user_id)  # type: ignore[return-value]
 
 
@@ -248,7 +259,7 @@ async def update_action(
 ) -> InterfaceActionResponse:
     """Patch (or close) an action (only provided fields change)."""
     await verify_project_access(project_id, user_id, session)
-    service = _get_service(session)
+    service = await _scoped_service(session, project_id, user_id)
     return await service.update_action(project_id, action_id, payload)  # type: ignore[return-value]
 
 
@@ -268,7 +279,7 @@ async def get_register(
 ) -> InterfaceRegisterResponse:
     """Full interface register rollup: counts, agreement, overdue, disputes, health."""
     await verify_project_access(project_id, user_id, session)
-    service = _get_service(session)
+    service = await _scoped_service(session, project_id, user_id)
     return await service.build_register(project_id, as_of=_parse_as_of(as_of))  # type: ignore[return-value]
 
 
@@ -285,7 +296,7 @@ async def get_work_package_health(
 ) -> WorkPackageHealthReportResponse:
     """Per-work-package health plus the overdue and disputed interface lists."""
     await verify_project_access(project_id, user_id, session)
-    service = _get_service(session)
+    service = await _scoped_service(session, project_id, user_id)
     return await service.get_work_package_health(project_id, as_of=_parse_as_of(as_of))  # type: ignore[return-value]
 
 
@@ -311,7 +322,7 @@ async def get_interface_history(
     shorter page knows the history goes on.
     """
     await verify_project_access(project_id, user_id, session)
-    service = _get_service(session)
+    service = await _scoped_service(session, project_id, user_id)
     rows = await service.list_history(project_id, interface_id, offset=offset, limit=limit)
     total = await service.count_history(project_id, interface_id)
     return InterfaceHistoryListResponse(
@@ -334,5 +345,5 @@ async def get_register_validation(
 ) -> InterfaceValidationResponse:
     """Run the ``interface_management`` rule set over the project's register (traffic light)."""
     await verify_project_access(project_id, user_id, session)
-    service = _get_service(session)
+    service = await _scoped_service(session, project_id, user_id)
     return await service.run_validation(project_id)  # type: ignore[return-value]

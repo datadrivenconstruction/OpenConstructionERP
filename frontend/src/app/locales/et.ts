@@ -50392,6 +50392,7 @@ const resource = {
     "teams.entityType.daily_diary": "Päevikukanne",
     "teams.entityType.punch_item": "Puuduste nimekirja kirje",
     "teams.entityType.inspection": "Ülevaatus",
+    "teams.entityType.interface": "Liideste registri kanne",
     "formwork.type.wall": "Seinaraketis",
     "formwork.type.column": "Sambaraketis",
     "formwork.type.beam": "Talaraketis",

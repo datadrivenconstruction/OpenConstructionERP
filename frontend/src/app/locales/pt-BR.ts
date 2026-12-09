@@ -49250,6 +49250,7 @@ const resource = {
   "teams.site_role_safety_officer": "Técnico de segurança do trabalho",
   "teams.site_role_quality_manager": "Gerente da qualidade",
   "teams.site_role_client_representative": "Representante do contratante",
+  "teams.entityType.interface": "Entrada do registro de interfaces",
     "demo_read_only.title": "Isto é uma demonstração",
     "demo_read_only.example_data": "Os projetos aqui são exemplos, colocados para que você veja como o produto funciona com material real. Todos os que abrem esta página veem os mesmos, por isso nada do que você mudar aqui é guardado.",
     "demo_read_only.runs_on_your_machine": "O produto em si roda na sua própria máquina. Instalar leva alguns minutos. Seus projetos, seus preços e seus desenhos ficam onde você os colocar e continuam sendo seus - não chegam até nós, porque não têm para onde ir.",
