@@ -219,6 +219,10 @@ class MspdiImportService:
                 activity_code=f"ACT-{max_seq + idx + 1:03d}",
                 constraint_type=normalize_constraint(task.constraint_type),
                 constraint_date=task.constraint_date,
+                actual_start=task.actual_start,
+                actual_end=task.actual_finish,
+                is_critical=task.is_critical,
+                total_float=task.total_float_days,
                 calendar_id=calendar_ids.get(task.calendar_uid or "") or project_calendar,
                 metadata_=meta,
             )
