@@ -75389,6 +75389,9 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Сначала свяжите элементы с работами; проверка сравнивает то, что модели нужно в первую очередь, с порядком в графике.",
     "schedule.logic_review.clean": "График соответствует модели",
     "schedule.logic_review.clean_hint": "Проверено связанных элементов: {{count}}. Каждый зависимый элемент идёт после того, что ему необходимо.",
+    "schedule.logic_review.skipped_boxes": "{{count}} элементов с очень большими или некорректными габаритными рамками исключены из проверки, их связи не проверяются.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "Помещения",
     "schedule.logic_review.reviewed": "Проверено",
     "schedule.logic_review.kind_conflict": "Неверный порядок",
@@ -75426,7 +75429,6 @@ const resource = {
     "schedule.logic_review.first": "Первая",
     "schedule.logic_review.then": "Затем",
     "schedule.logic_review.room_summary": "{{conflicts}} в неверном порядке · {{missing}} без связи",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Проверено: {{name}} · {{date}}",
     // 4D task types
     "bim.4d_looks_title": "Внешний вид типов работ",
@@ -75438,6 +75440,11 @@ const resource = {
     "bim.4d_type_install": "Монтаж",
     "bim.4d_type_maintain": "Обслуживание",
     "schedule.task_type": "Тип работы 4D",
+    "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
+    "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
+    "schedule.logic_review.room_empty": "No open findings in this room.",
+    "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Замечания",
   }
 } as { translation: Record<string, string> };
 

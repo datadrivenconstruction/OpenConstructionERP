@@ -74263,6 +74263,9 @@ const resource = {
     "schedule.logic_review.no_links_hint": "请先将构件与活动关联；检查会将模型优先需要的内容与进度计划顺序进行比较。",
     "schedule.logic_review.clean": "进度计划与模型一致",
     "schedule.logic_review.clean_hint": "已检查 {{count}} 个关联构件：每个依赖构件都排在其所需内容之后。",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "房间",
     "schedule.logic_review.reviewed": "已审阅",
     "schedule.logic_review.kind_conflict": "顺序错误",
@@ -74300,7 +74303,6 @@ const resource = {
     "schedule.logic_review.first": "先行",
     "schedule.logic_review.then": "后续",
     "schedule.logic_review.room_summary": "{{conflicts}} 个顺序错误 · {{missing}} 个无关联",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "审阅人：{{name}} · {{date}}",
     // 4D task types
     "bim.4d_looks_title": "任务类型外观",
@@ -74312,6 +74314,11 @@ const resource = {
     "bim.4d_type_install": "安装",
     "bim.4d_type_maintain": "维护",
     "schedule.task_type": "4D 任务类型",
+    "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
+    "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
+    "schedule.logic_review.room_empty": "No open findings in this room.",
+    "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 

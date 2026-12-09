@@ -229,3 +229,17 @@ export class FourDTimeIndex {
     return row === undefined ? FOURD_UNLINKED : (this.states[row] as FourDStateCode);
   }
 }
+
+/** Whether the 4D colours must be repainted from scratch rather than by changed rows only. */
+export function needsFull4dPaint(
+  painted: { index: unknown; epoch: number; mgr: unknown; geometry: number; looks?: unknown },
+  now: { index: unknown; epoch: number; mgr: unknown; geometry: number; looks?: unknown },
+): boolean {
+  return (
+    painted.index !== now.index ||
+    painted.epoch !== now.epoch ||
+    painted.mgr !== now.mgr ||
+    painted.geometry !== now.geometry ||
+    painted.looks !== now.looks
+  );
+}

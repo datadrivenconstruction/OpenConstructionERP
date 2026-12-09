@@ -72982,6 +72982,9 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Avval elementlarni faoliyatlarga bog‘lang; tekshiruv modelga birinchi navbatda kerak bo‘lganni jadval tartibi bilan solishtiradi.",
     "schedule.logic_review.clean": "Jadval modelga mos",
     "schedule.logic_review.clean_hint": "{{count}} ta bog‘langan element tekshirildi: har bir bog‘liq element o‘zi kerak bo‘lganidan keyin keladi.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "Xonalar",
     "schedule.logic_review.reviewed": "Ko‘rib chiqilgan",
     "schedule.logic_review.kind_conflict": "Noto‘g‘ri tartib",
@@ -73019,18 +73022,22 @@ const resource = {
     "schedule.logic_review.first": "Birinchi",
     "schedule.logic_review.then": "Keyin",
     "schedule.logic_review.room_summary": "{{conflicts}} ta noto‘g‘ri tartibda · {{missing}} ta bog‘lanishsiz",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Ko‘rib chiqdi: {{name}} · {{date}}",
     // 4D task types
-    "bim.4d_looks_title": "Vazifa turlarining ko'rinishi",
-    "bim.4d_look_visible": "Ko'rinadi",
+    "bim.4d_looks_title": "Vazifa turlarining koʻrinishi",
+    "bim.4d_look_visible": "Koʻrinadi",
     "bim.4d_look_color": "Rang",
     "bim.4d_type_construct": "Qurish",
     "bim.4d_type_demolish": "Buzish",
     "bim.4d_type_temporary": "Vaqtinchalik",
-    "bim.4d_type_install": "O'rnatish",
-    "bim.4d_type_maintain": "Xizmat ko'rsatish",
+    "bim.4d_type_install": "Oʻrnatish",
+    "bim.4d_type_maintain": "Xizmat koʻrsatish",
     "schedule.task_type": "4D vazifa turi",
+    "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
+    "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
+    "schedule.logic_review.room_empty": "No open findings in this room.",
+    "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 
