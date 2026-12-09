@@ -219,6 +219,7 @@ import {
 import { linkedQuantityDrift } from '../../features/takeoff/lib/takeoff-linked-drift';
 import { replicateMeasurementsToPages } from '../../features/takeoff/lib/takeoff-replicate';
 import { CalibrationDialog } from '../../features/takeoff/components/CalibrationDialog';
+import { TakeoffMaterialsMount } from '../../features/takeoff/materials/TakeoffMaterialsMount';
 import { ScaleAutoDetect } from '../../features/takeoff/components/ScaleAutoDetect';
 import { ScaleCheckDialog } from '../../features/takeoff/components/ScaleCheckDialog';
 import { useVectorSheet, useVectorSnap } from '../../features/takeoff/hooks/useVectorSnap';
@@ -7915,6 +7916,14 @@ export default function TakeoffViewerModule({
                     </div>
                   </div>
                 )}
+
+                <TakeoffMaterialsMount
+                  measurement={selectedMeasurement}
+                  scale={scale}
+                  scaleForPageNo={(n) => scaleForPage(pageScales, n)}
+                  pdfDoc={pdfDoc}
+                  projectId={activeProjectId || docProjectId || undefined}
+                />
 
                 {/* Reported-quantity adjustments (issue #332 wave): slope /
                     pitch (area only), wastage %, and a typical multiplier. Each

@@ -335792,6 +335792,15 @@
         "dedup.py",
         "manifest.py",
         "manifest_verifier.py",
+        "materials/__init__.py",
+        "materials/errors.py",
+        "materials/geom.py",
+        "materials/packaging.py",
+        "materials/rolls.py",
+        "materials/sheets.py",
+        "materials/stitch.py",
+        "materials/templates.py",
+        "materials_router.py",
         "models.py",
         "pdf_extract_worker.py",
         "permissions.py",
@@ -338570,7 +338579,8 @@
         "documents",
         "projects",
         "users",
-        "variations"
+        "variations",
+        "waste_factors"
       ]
     },
     {
@@ -361934,10 +361944,10 @@
     },
     {
       "name": "takeoff",
-      "ts_files": 108,
+      "ts_files": 121,
       "css_files": 0,
-      "test_files": 38,
-      "total_files": 109
+      "test_files": 42,
+      "total_files": 123
     },
     {
       "name": "tasks",
@@ -364230,7 +364240,8 @@
       "documents",
       "projects",
       "users",
-      "variations"
+      "variations",
+      "waste_factors"
     ],
     "tasks": [
       "contacts",
@@ -364354,9 +364365,9 @@
     "total_relationships": 266,
     "total_routes": 5822,
     "total_schemas": 5490,
-    "total_python_files": 4254,
+    "total_python_files": 4263,
     "frontend_features": 261,
-    "frontend_ts_files": 4791,
+    "frontend_ts_files": 4804,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
