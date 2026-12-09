@@ -123,6 +123,41 @@ describe('LogicReviewPanel', () => {
     expect(setRoomReviewed).toHaveBeenCalledWith('s1', 'm1', 'Room 101', true);
   });
 
+  it('does not move the 3D view on plain focus, only on Enter, and reads singular counts', async () => {
+    fetchLogicCheck.mockResolvedValue({
+      ...RESULT,
+      findings: [{ ...RESULT.findings[0]!, days_early: 1, element_pairs: 1 }, RESULT.findings[1]!],
+    });
+    const onFocus = vi.fn();
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={onFocus} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByText('Room 101'));
+    const row = (await screen.findByText('Pipes L1')).closest('[data-row]') as HTMLElement;
+    onFocus.mockClear();
+    row.focus();
+    fireEvent.focus(row);
+    expect(onFocus).not.toHaveBeenCalled();
+    fireEvent.keyDown(row, { key: 'Enter' });
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/Starts 1 day before/)).toBeTruthy();
+    expect(screen.getByText(/1 element pair\./)).toBeTruthy();
+  });
+
+  it('sends one PUT while a mark is in flight and does not jump rooms after the user moved on', async () => {
+    fetchLogicCheck.mockResolvedValue(RESULT);
+    let done: (rows: unknown[]) => void = () => {};
+    setRoomReviewed.mockReturnValue(new Promise((r) => (done = r)));
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByText('Room 101'));
+    const row = await screen.findByText('Pipes L1');
+    fireEvent.keyDown(row, { key: 'm' });
+    fireEvent.keyDown(row, { key: 'm' });
+    expect(setRoomReviewed).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: /Mark room reviewed/ }).hasAttribute('disabled')).toBe(true);
+    fireEvent.keyDown(row, { key: 'Escape' });
+    done([{ room: 'Room 101', reviewed_by: 'u1', reviewed_by_name: 'A', reviewed_at: '2027-03-01T10:00:00Z' }]);
+    await waitFor(() => expect(screen.queryByText('Walls L2')).toBeNull());
+  });
+
   it('shows who reviewed a room and when, from the server', async () => {
     fetchLogicCheck.mockResolvedValue({
       ...RESULT,

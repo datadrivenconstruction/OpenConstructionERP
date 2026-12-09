@@ -145,7 +145,7 @@ def relation(host: Element, host_role: str, other: Element, other_role: str) -> 
     if host_role in {"slab", "beam", "foundation"} and other_role in {"wall", "column", "insert", "slab", "beam"}:
         if resting_on_top:
             return "supports"
-    if host_role in {"wall", "column"} and other_role in {"slab", "beam"} and resting_on_top:
+    if host_role in {"wall", "column"} and other_role in {"slab", "beam", host_role} and resting_on_top:
         return "supports"
     if other_role == "mep" and host_role in {"wall", "slab"} and h.intersects(o):
         # Passing through: the MEP box sticks out of the host on both sides of
@@ -303,7 +303,7 @@ def _relations(hb: np.ndarray, hr: np.ndarray, ob: np.ndarray, orole: np.ndarray
         & isin(orole, [_C["wall"], _C["column"], _C["insert"], _C["slab"], _C["beam"]])
         & on_top
     )
-    r2 = isin(hr, [_C["wall"], _C["column"]]) & isin(orole, [_C["slab"], _C["beam"]]) & on_top
+    r2 = isin(hr, [_C["wall"], _C["column"]]) & (isin(orole, [_C["slab"], _C["beam"]]) | (orole == hr)) & on_top
     mep = (orole == _C["mep"]) & isin(hr, [_C["wall"], _C["slab"]]) & inter
     ext = hb[:, 3:] - hb[:, :3]
     axis = np.argmin(ext, axis=1)
@@ -343,6 +343,8 @@ def _compat() -> np.ndarray:
         ("foundation", "insert"),
         ("foundation", "slab"),
         ("foundation", "beam"),
+        ("wall", "wall"),
+        ("column", "column"),
         ("wall", "slab"),
         ("wall", "beam"),
         ("column", "slab"),

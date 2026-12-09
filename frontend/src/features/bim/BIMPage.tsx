@@ -2088,11 +2088,27 @@ export function BIMPage() {
   const [clashHighlightIds, setClashHighlightIds] = useState<string[] | null>(
     null,
   );
+  const isolatedIdsRef = useRef(isolatedIds);
+  isolatedIdsRef.current = isolatedIds;
+  const clashHighlightIdsRef = useRef(clashHighlightIds);
+  clashHighlightIdsRef.current = clashHighlightIds;
   const [logicReviewOpen, setLogicReviewOpen] = useState(false);
   const [logicFocusTime, setLogicFocusTime] = useState<FocusTime>(NO_FOCUS_TIME);
+  // What the user had isolated or highlighted before the logic review took over the view.
+  const beforeLogicFocus = useRef<{ isolated: string[] | null; clash: string[] | null } | null>(null);
   const handleLogicFocus = useCallback((focus: LogicFocus | null) => {
-    setIsolatedIds(focus && focus.elementIds.length > 0 ? focus.elementIds : null);
-    setClashHighlightIds(focus && focus.elementIds.length > 0 ? focus.elementIds : null);
+    const on = !!focus && focus.elementIds.length > 0;
+    if (on && !beforeLogicFocus.current) {
+      beforeLogicFocus.current = { isolated: isolatedIdsRef.current, clash: clashHighlightIdsRef.current };
+    }
+    if (on) {
+      setIsolatedIds(focus.elementIds);
+      setClashHighlightIds(focus.elementIds);
+    } else if (beforeLogicFocus.current) {
+      setIsolatedIds(beforeLogicFocus.current.isolated);
+      setClashHighlightIds(beforeLogicFocus.current.clash);
+      beforeLogicFocus.current = null;
+    }
     setLogicFocusTime((prev) => nextFocusTime(prev, focus?.timeMs));
   }, []);
   useEffect(() => {

@@ -62,6 +62,20 @@ def test_wall_resting_on_slab_is_supported():
     assert [(f.kind, f.rule) for f in found] == [("missing_logic", "supports")]
 
 
+@pytest.mark.parametrize(("role", "ifc"), [("wall", "IfcWall"), ("column", "IfcColumn")])
+def test_upper_storey_wall_or_column_rests_on_the_one_below(role, ifc):
+    lower = Element("lo", ifc, box(0, 0, 0, 1, 1, 3), storey="L1")
+    upper = Element("up", ifc, box(0, 0, 3, 1, 1, 6), storey="L2")
+    found = run(
+        [lower, upper],
+        {"lo": ["a"], "up": ["b"]},
+        acts(a=("2027-03-10", "2027-03-20"), b=("2027-03-01", "2027-03-05")),
+    )
+    assert [(f.kind, f.rule, f.predecessor_activity_id, f.successor_activity_id) for f in found] == [
+        ("sequence_conflict", "supports", "a", "b")
+    ]
+
+
 def test_transitive_logic_path_means_no_finding():
     found = run(
         [SLAB, WALL],

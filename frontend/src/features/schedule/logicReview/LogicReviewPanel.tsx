@@ -110,15 +110,26 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
     [onFocus],
   );
 
+  const [marking, setMarking] = useState(false);
+  const markingRef = useRef(false);
+  const roomRef = useRef<string | null>(null);
+  roomRef.current = room;
+
   const markReviewed = useCallback(async () => {
-    if (!scheduleId || room == null || reviewed.has(room)) return;
+    if (!scheduleId || room == null || reviewed.has(room) || markingRef.current) return;
+    markingRef.current = true;
+    setMarking(true);
     setMarkError(null);
     try {
       const rows = await setRoomReviewed(scheduleId, modelId, room, true);
       setReviewedRows(rows);
-      if (result) openRoom(nextOpenRoom(result.rooms, new Set(rows.map((r) => r.room)), room));
+      // The user may have moved on while the request was in flight: do not pull them back to another room.
+      if (result && roomRef.current === room) openRoom(nextOpenRoom(result.rooms, new Set(rows.map((r) => r.room)), room));
     } catch (e) {
       setMarkError(actionFailed);
+    } finally {
+      markingRef.current = false;
+      setMarking(false);
     }
   }, [scheduleId, modelId, room, reviewed, result, openRoom, actionFailed]);
 
@@ -164,6 +175,12 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
     }
     if (e.target instanceof HTMLButtonElement && e.key !== 'Enter') return;
     const focused = roomFindings.find((f) => f.key === (document.activeElement as HTMLElement)?.dataset.key);
+    // Moving focus only reads; showing a finding in 3D needs an explicit Enter or Space on the row itself.
+    if (focused && e.target === document.activeElement && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      focusFinding(focused);
+      return;
+    }
     if (room != null && isKey(e, 'm')) {
       e.preventDefault();
       void markReviewed();
@@ -313,7 +330,6 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
               tabIndex={0}
               data-row
               data-key={f.key}
-              onFocus={() => focusFinding(f)}
               onClick={() => focusFinding(f)}
               className={clsx(
                 'rounded-xl border p-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue motion-reduce:transition-none',
@@ -345,14 +361,20 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
               <p className="mt-1 text-xs leading-relaxed text-content-secondary">
                 {conflict
                   ? t('schedule.logic_review.conflict_detail', {
-                      defaultValue: 'Starts {{days}} days before the work it depends on is finished ({{finish}}).',
+                      defaultValue_one: 'Starts {{days}} day before the work it depends on is finished ({{finish}}).',
+                      defaultValue_other: 'Starts {{days}} days before the work it depends on is finished ({{finish}}).',
+                      count: f.days_early,
                       days: f.days_early,
                       finish: fmtDay(f.predecessor_finish, i18n.language),
                     })
                   : t('schedule.logic_review.missing_detail', {
                       defaultValue: 'The dates are in order today, but no link keeps them so.',
                     })}{' '}
-                {t('schedule.logic_review.pairs', { defaultValue: '{{count}} element pairs.', count: f.element_pairs })}
+                {t('schedule.logic_review.pairs', {
+                  defaultValue_one: '{{count}} element pair.',
+                  defaultValue_other: '{{count}} element pairs.',
+                  count: f.element_pairs,
+                })}
               </p>
               {active && !actionId && (
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -499,7 +521,8 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
             icon={<Check className="h-3.5 w-3.5" aria-hidden />}
             onClick={() => void markReviewed()}
             aria-keyshortcuts="M"
-            disabled={reviewed.has(room)}
+            disabled={reviewed.has(room) || marking}
+            loading={marking}
           >
             {t('schedule.logic_review.mark_reviewed', { defaultValue: 'Mark room reviewed' })}
           </Button>

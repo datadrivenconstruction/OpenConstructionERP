@@ -17,7 +17,7 @@ from collections import OrderedDict
 from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 
@@ -88,6 +88,19 @@ class ReviewMarkRequest(BaseModel):
     model_version_id: uuid.UUID
     room: str = Field(max_length=255)
     reviewed: bool = True
+
+    @field_validator("room")
+    @classmethod
+    def _room_not_blank(cls, v: str) -> str:
+        # Kept verbatim (edge spaces are part of the key the findings carry), but never empty.
+        if not v.strip():
+            raise ValueError("room must not be blank")
+        return v
+
+
+# Upper bound on marked rooms per (schedule, model): a team never has more rooms than this, and it stops a
+# caller from growing the table and the audit log without limit.
+MAX_REVIEWED_ROOMS = 5000
 
 
 # Model pairs depend only on geometry: cached per model version so a schedule
@@ -320,10 +333,13 @@ async def propose_link(
     from app.modules.schedule.models import Activity
 
     schedule = await _verify_schedule_access(session, schedule_id, user_id)
-    succ_schedule = (
-        await session.execute(select(Activity.schedule_id).where(Activity.id == body.successor_activity_id))
-    ).scalar_one_or_none()
-    if succ_schedule != schedule_id:
+    wanted = {body.predecessor_activity_id, body.successor_activity_id}
+    in_schedule = (
+        await session.execute(
+            select(Activity.id).where(Activity.id.in_(wanted), Activity.schedule_id == schedule_id)
+        )
+    ).scalars().all()
+    if len(set(in_schedule)) != len(wanted):
         from app.modules.schedule.service import coded_http_error
 
         raise coded_http_error(
@@ -384,6 +400,20 @@ async def mark_reviewed(
     existing = await _existing_review(session, schedule_id, body.model_version_id, room)
     meta = {"schedule_id": str(schedule_id), "model_id": str(body.model_version_id), "room": room}
     if body.reviewed and existing is None:
+        marked = (
+            await session.execute(
+                select(func.count()).where(
+                    ScheduleLogicReview.schedule_id == schedule_id,
+                    ScheduleLogicReview.model_id == body.model_version_id,
+                )
+            )
+        ).scalar_one()
+        if marked >= MAX_REVIEWED_ROOMS:
+            from app.modules.schedule.service import coded_http_error
+
+            raise coded_http_error(
+                409, "schedule_logic_review_limit", f"At most {MAX_REVIEWED_ROOMS} rooms can be marked reviewed."
+            )
         row = ScheduleLogicReview(
             schedule_id=schedule_id,
             project_id=schedule.project_id,

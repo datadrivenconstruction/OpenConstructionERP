@@ -352,3 +352,46 @@ async def test_a_capped_payload_keeps_the_true_total(monkeypatch) -> None:  # no
         # the cap holds and the true total stays visible, so the client can say the list is partial
         assert len(res.findings) == 1
         assert {r.room for r in res.rooms} == {"L1", "L2"}
+
+
+@pytest.mark.asyncio
+async def test_a_blank_room_is_refused_and_marks_are_capped(monkeypatch) -> None:  # noqa: ANN001
+    from pydantic import ValidationError
+
+    from app.modules.schedule import logic_check_router as lcr
+
+    with pytest.raises(ValidationError):
+        lcr.ReviewMarkRequest(model_version_id=uuid.uuid4(), room="   ")
+    monkeypatch.setattr(lcr, "MAX_REVIEWED_ROOMS", 1)
+    async with transactional_session(disable_fks=True) as session:
+        user, schedule, model, _foreign, _walls, _pipes = await _site(session)
+        await lcr.mark_reviewed(schedule.id, lcr.ReviewMarkRequest(model_version_id=model.id, room="A"), session, str(user.id))
+        with pytest.raises(HTTPException) as exc:
+            await lcr.mark_reviewed(
+                schedule.id, lcr.ReviewMarkRequest(model_version_id=model.id, room="B"), session, str(user.id)
+            )
+        assert exc.value.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_a_foreign_predecessor_looks_the_same_as_a_missing_one() -> None:
+    async with transactional_session(disable_fks=True) as session:
+        user, schedule, _model, _foreign, walls, pipes = await _site(session)
+        codes = []
+        for pred in (uuid.uuid4(), walls):
+            other = await ScheduleService(session).create_schedule(
+                ScheduleCreate(project_id=schedule.project_id, name="Second", start_date="2027-03-01")
+            )
+            foreign = await ScheduleService(session).create_activity(
+                ActivityCreate(schedule_id=other.id, name="Elsewhere", start_date="2027-03-01", end_date="2027-03-02")
+            )
+            pred = foreign.id if pred == walls else pred
+            with pytest.raises(HTTPException) as exc:
+                await propose_link(
+                    schedule.id,
+                    ProposeLinkRequest(predecessor_activity_id=pred, successor_activity_id=pipes),
+                    session,
+                    str(user.id),
+                )
+            codes.append((exc.value.status_code, exc.value.detail))
+        assert codes[0] == codes[1] and codes[0][0] == 404
