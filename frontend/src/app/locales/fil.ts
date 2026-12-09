@@ -72025,6 +72025,9 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Ikonekta muna ang mga elemento sa mga aktibidad; ikinukumpara ng pagsusuri ang kailangan ng modelo sa pagkakasunod sa iskedyul.",
     "schedule.logic_review.clean": "Sumusunod ang iskedyul sa modelo",
     "schedule.logic_review.clean_hint": "Nasuri ang {{count}} konektadong elemento: bawat nakadependeng elemento ay nasa likod ng kailangan nito.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "Mga kuwarto",
     "schedule.logic_review.reviewed": "Nasuri na",
     "schedule.logic_review.kind_conflict": "Maling pagkakasunod",
@@ -72062,8 +72065,12 @@ const resource = {
     "schedule.logic_review.first": "Una",
     "schedule.logic_review.then": "Pagkatapos",
     "schedule.logic_review.room_summary": "{{conflicts}} sa maling pagkakasunod · {{missing}} walang koneksyon",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Nirepaso ni {{name}} · {{date}}",
+    "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
+    "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
+    "schedule.logic_review.room_empty": "No open findings in this room.",
+    "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 

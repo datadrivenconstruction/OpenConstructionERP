@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveElementStatus, type FourDActivity } from '../4dStatus';
-import { FOURD_STATUS_BY_CODE, FourDTimeIndex } from '../fourDTimeIndex';
+import { FOURD_STATUS_BY_CODE, FourDTimeIndex, needsFull4dPaint } from '../fourDTimeIndex';
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 0, 1);
@@ -100,5 +100,18 @@ describe('FourDTimeIndex', () => {
     expect(index.stateOf('x')).toBe(0);
     expect(index.stateOf('y')).toBe(0);
     expect(FOURD_STATUS_BY_CODE[index.stateOf('z')]).toBe('in_progress');
+  });
+});
+
+describe('needsFull4dPaint', () => {
+  const base = { index: {}, epoch: 3, mgr: {}, geometry: 1 };
+  it('is delta-only when nothing changed', () => {
+    expect(needsFull4dPaint(base, { ...base })).toBe(false);
+  });
+  it('goes full when geometry arrives late, colours were reset, or the index/manager changed', () => {
+    expect(needsFull4dPaint(base, { ...base, geometry: 2 })).toBe(true);
+    expect(needsFull4dPaint(base, { ...base, epoch: 4 })).toBe(true);
+    expect(needsFull4dPaint(base, { ...base, index: {} })).toBe(true);
+    expect(needsFull4dPaint(base, { ...base, mgr: {} })).toBe(true);
   });
 });

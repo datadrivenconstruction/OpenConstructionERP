@@ -72064,6 +72064,9 @@ const resource = {
     "schedule.logic_review.no_links_hint": "पहले तत्वों को गतिविधियों से जोड़ें; जाँच में मॉडल को जिसकी पहले ज़रूरत है, उसकी तुलना शेड्यूल के क्रम से की जाती है।",
     "schedule.logic_review.clean": "शेड्यूल मॉडल का अनुसरण करता है",
     "schedule.logic_review.clean_hint": "{{count}} जुड़े तत्वों की जाँच हुई: हर निर्भर तत्व अपनी ज़रूरत के बाद आता है।",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "कमरे",
     "schedule.logic_review.reviewed": "समीक्षित",
     "schedule.logic_review.kind_conflict": "गलत क्रम",
@@ -72101,8 +72104,12 @@ const resource = {
     "schedule.logic_review.first": "पहला",
     "schedule.logic_review.then": "फिर",
     "schedule.logic_review.room_summary": "{{conflicts}} गलत क्रम में · {{missing}} बिना लिंक",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "{{name}} द्वारा समीक्षित · {{date}}",
+    "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
+    "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
+    "schedule.logic_review.room_empty": "No open findings in this room.",
+    "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 

@@ -16,7 +16,7 @@ from typing import Any
 
 from sqlalchemy import delete, select
 
-from app.modules.schedule.models import Activity, ScheduleRelationship
+from app.modules.schedule.models import Activity, Schedule, ScheduleRelationship
 from app.modules.schedule.service import coded_http_error
 
 
@@ -54,6 +54,11 @@ async def would_cycle(session: Any, schedule_id: uuid.UUID, pred: uuid.UUID, suc
     return False
 
 
+async def _lock_schedule(session: Any, schedule_id: uuid.UUID) -> None:
+    """Serialise relationship writes per schedule so the cycle check cannot race a concurrent edge."""
+    await session.execute(select(Schedule.id).where(Schedule.id == schedule_id).with_for_update())
+
+
 async def upsert_relationship(
     session: Any,
     service: Any,
@@ -66,6 +71,7 @@ async def upsert_relationship(
     """Set the edge ``pred -> succ``; one edge per pair, so a repeat updates type and lag."""
     if pred == succ:
         raise coded_http_error(400, "schedule_dependency_self", "An activity cannot depend on itself.")
+    await _lock_schedule(session, schedule_id)
     members = set(
         (
             await session.execute(
