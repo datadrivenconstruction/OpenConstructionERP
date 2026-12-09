@@ -137,3 +137,34 @@ def test_the_three_register_events_are_subscribed_and_can_be_muted() -> None:
     ):
         assert event_type in listed, event_type
     assert ("submittal.reviewed", notification_events._on_submittal_reviewed) in notification_events._SUBSCRIPTIONS
+
+
+@pytest.mark.asyncio
+async def test_a_seeded_login_gets_the_in_app_row_but_no_email(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[tuple[uuid.UUID, str]] = []
+
+    class FakeService:
+        def __init__(self, _session: object) -> None: ...
+
+        async def enqueue_or_dispatch(self, _event: str, user_id: uuid.UUID, _payload: dict, channel: str, **_kw: object):
+            calls.append((user_id, channel))
+            return "dispatched"
+
+    async def unmailable(_session: object, _ids: list[uuid.UUID]) -> set[uuid.UUID]:
+        return {_A}
+
+    monkeypatch.setattr(sr, "NotificationService", FakeService)
+    monkeypatch.setattr(sr, "_non_mailbox_users", unmailable)
+    await sr._deliver(
+        object(),  # type: ignore[arg-type]
+        event_type="e", notification_type="t", user_ids=[_A, _B], title_key="t", body_key="b",
+        context={}, entity_type="x", entity_id="1", action_url="/", metadata=None, outbox=[],
+    )
+    assert calls == [(_A, "inapp"), (_B, "inapp"), (_B, "email")]
+
+
+def test_non_mailbox_check_uses_the_seeded_login_rule() -> None:
+    from app.core.demo_accounts import is_non_mailbox_login
+
+    assert is_non_mailbox_login("demo@openconstructionerp.com")
+    assert not is_non_mailbox_login("person@example.com")

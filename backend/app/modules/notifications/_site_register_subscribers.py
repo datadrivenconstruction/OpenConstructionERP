@@ -172,9 +172,23 @@ async def _deliver(
         "entity_id": entity_id,
     }
     inapp_payload = {**payload, "notification_type": notification_type, "metadata": metadata or {}}
+    unmailable = await _non_mailbox_users(session, user_ids)
     for user_id in user_ids:
         await svc.enqueue_or_dispatch(event_type, user_id, inapp_payload, channel="inapp")
+        if user_id in unmailable:
+            continue  # seeded login: keep the in-app row, never queue mail the transport refuses
         await svc.enqueue_or_dispatch(event_type, user_id, payload, channel="email", deferred=outbox)
+
+
+async def _non_mailbox_users(session: AsyncSession, user_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """Ids whose login address is a seeded credential, not a mailbox."""
+    from app.core.demo_accounts import is_non_mailbox_login  # noqa: PLC0415
+    from app.modules.users.models import User  # noqa: PLC0415
+
+    if not user_ids:
+        return set()
+    rows = (await session.execute(select(User.id, User.email).where(User.id.in_(user_ids)))).all()
+    return {uid for uid, email in rows if is_non_mailbox_login(email)}
 
 
 def _flush_outbox(outbox: list[tuple[str, dict[str, Any]]]) -> None:
