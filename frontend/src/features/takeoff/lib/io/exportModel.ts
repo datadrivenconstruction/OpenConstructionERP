@@ -23,7 +23,7 @@ export function buildExportBody(
   groups: Set<string> | null,
   o: ExportOptions,
 ): ExportScopeBody & Record<string, unknown> {
-  const scope: ExportScopeBody = {
+  const scope = {
     project_id: projectId,
     document_ids: docs ? [...docs] : null,
     groups: groups ? [...groups] : null,

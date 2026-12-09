@@ -1449,6 +1449,11 @@
     "note": "CSS/screen pixel unit, kept literal in every locale left in the leaked set including bg (checked: bg has no attested abbreviated Cyrillic form for pixels, only the full word пиксел elsewhere). ru's пкс is a locale-specific choice not shared by any other Cyrillic locale in this set.",
     "reason_category": "abbreviation"
   },
+  "takeoff.io.st_ok": {
+    "en_value": "OK",
+    "note": "status label OK, written the same way in every locale including ru",
+    "reason_category": "abbreviation"
+  },
   "takt.intro_link_advanced": {
     "en_value": "Last Planner",
     "note": "named scheduling methodology (Last Planner System), kept as its proper name like FIDIC/NEC/JCT (et joins 24 siblings; et locale addition)",
