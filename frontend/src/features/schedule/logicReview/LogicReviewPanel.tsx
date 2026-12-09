@@ -284,6 +284,7 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
       <div ref={listRef} role="list" className="space-y-2 p-3">
         {roomFindings.map((f) => {
           const conflict = f.kind === 'sequence_conflict';
+          const inverted = f.kind === 'inverted_logic';
           const active = activeKey === f.key;
           const actionId = proposals[f.key];
           const [ruleKey, ruleDefault] = RULE_KEYS[f.rule];
@@ -302,10 +303,12 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
               )}
             >
               <div className="flex items-center gap-2">
-                <Badge variant={conflict ? 'error' : 'warning'} size="sm" dot>
-                  {conflict
-                    ? t('schedule.logic_review.kind_conflict', { defaultValue: 'Wrong order' })
-                    : t('schedule.logic_review.kind_missing', { defaultValue: 'No link' })}
+                <Badge variant={conflict || inverted ? 'error' : 'warning'} size="sm" dot>
+                  {inverted
+                    ? t('schedule.logic_review.kind_inverted', { defaultValue: 'Opposite link' })
+                    : conflict
+                      ? t('schedule.logic_review.kind_conflict', { defaultValue: 'Wrong order' })
+                      : t('schedule.logic_review.kind_missing', { defaultValue: 'No link' })}
                 </Badge>
                 <span className="text-2xs text-content-tertiary">{t(ruleKey, { defaultValue: ruleDefault })}</span>
               </div>
@@ -324,7 +327,11 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
                 </li>
               </ol>
               <p className="mt-1 text-xs leading-relaxed text-content-secondary">
-                {conflict
+                {inverted
+                  ? t('schedule.logic_review.inverted_detail', {
+                      defaultValue: 'The schedule already links these activities the other way round. Fix that link first.',
+                    })
+                  : conflict
                   ? t('schedule.logic_review.conflict_detail', {
                       defaultValue: 'Starts {{days}} days before the work it depends on is finished ({{finish}}).',
                       days: f.days_early,
@@ -335,7 +342,7 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
                     })}{' '}
                 {t('schedule.logic_review.pairs', { defaultValue: '{{count}} element pairs.', count: f.element_pairs })}
               </p>
-              {active && !actionId && (
+              {active && !actionId && !inverted && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button
                     size="sm"
@@ -397,7 +404,7 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
               {room != null
                 ? t('schedule.logic_review.room_summary', {
                     defaultValue: '{{conflicts}} in the wrong order · {{missing}} without a link',
-                    conflicts: roomFindings.filter((f) => f.kind === 'sequence_conflict').length,
+                    conflicts: roomFindings.filter((f) => f.kind !== 'missing_logic').length,
                     missing: roomFindings.filter((f) => f.kind === 'missing_logic').length,
                   })
                 : t('schedule.logic_review.summary', {
@@ -436,6 +443,27 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
             ))}
           </select>
         </label>
+      )}
+      {result && (result.truncated || result.skipped_elements > 0) && (
+        <div role="status" className="space-y-1 border-b border-border-light bg-surface-secondary px-4 py-2 text-xs text-content-secondary">
+          {result.truncated && (
+            <p>
+              {t('schedule.logic_review.truncated', {
+                defaultValue: 'Showing the {{shown}} most severe of {{total}} findings. Fix those and run the check again.',
+                shown: result.findings.length,
+                total: result.total_findings,
+              })}
+            </p>
+          )}
+          {result.skipped_elements > 0 && (
+            <p>
+              {t('schedule.logic_review.skipped', {
+                defaultValue: '{{count}} elements with oversized bounding boxes were not checked.',
+                count: result.skipped_elements,
+              })}
+            </p>
+          )}
+        </div>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto">{body}</div>
       {room != null && result && (

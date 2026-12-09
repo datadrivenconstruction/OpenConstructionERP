@@ -150,3 +150,42 @@ def test_bad_box_is_rejected():
     assert Box.parse({"min_x": 1, "min_y": 0, "min_z": 0, "max_x": 0, "max_y": 1, "max_z": 1}) is None
     assert Box.parse({"min_x": "a"}) is None
     assert Box.parse(None) is None
+
+
+_WP = ([WALL, PIPE], {"wall": ["w"], "pipe": ["p"]}, acts(w=("2027-03-01", "2027-03-10"), p=("2027-03-12", "2027-03-15")))
+
+
+@pytest.mark.parametrize(
+    "rel",
+    [("w", "p", "SS", 0), ("w", "p", "FF", 0), ("w", "p", "SF", 0), ("w", "p", "FS", -3)],
+)
+def test_links_that_do_not_guarantee_finish_before_start_do_not_count(rel):
+    found = run(*_WP, rels=[rel])
+    assert [f.kind for f in found] == ["missing_logic"]
+
+
+def test_fs_with_lag_and_plain_pairs_count_as_logic():
+    assert run(*_WP, rels=[("w", "p", "FS", 2)]) == []
+    assert run(*_WP, rels=[("w", "p")]) == []
+
+
+def test_opposite_direction_link_is_reported_as_inverted_logic():
+    found = run(*_WP, rels=[("m", "x", "FS", 0), ("p", "m", "FS", 0), ("m", "w", "FS", 0)])
+    assert [(f.kind, f.predecessor_activity_id) for f in found] == [("inverted_logic", "w")]
+
+
+def test_long_chain_uses_targeted_search_not_per_source_sets():
+    n = 3000
+    chain = [(f"a{i}", f"a{i + 1}", "FS", 0) for i in range(n)]
+    found = run(*_WP, rels=chain + [("w", "a0"), (f"a{n}", "p")])
+    assert found == []
+
+
+def test_oversized_and_non_finite_boxes_are_skipped_and_counted():
+    huge = Element("huge", "IfcSlab", box(0, 0, 0, 20000, 20000, 200))
+    assert Box.parse({"min_x": 0, "min_y": 0, "min_z": 0, "max_x": float("inf"), "max_y": 1, "max_z": 1}) is None
+    stats: dict[str, int] = {}
+    found = check_logic(
+        [huge, PIPE], {"huge": ["w"], "pipe": ["p"]}, _WP[2], [], stats
+    )
+    assert found == [] and stats["skipped_elements"] == 1

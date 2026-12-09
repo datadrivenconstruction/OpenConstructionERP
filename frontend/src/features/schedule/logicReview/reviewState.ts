@@ -9,7 +9,7 @@ export function findingsOfRoom(findings: readonly LogicFinding[], room: string):
     .filter((f) => f.room === room)
     .sort(
       (a, b) =>
-        Number(a.kind !== 'sequence_conflict') - Number(b.kind !== 'sequence_conflict') ||
+        Number(a.kind === 'missing_logic') - Number(b.kind === 'missing_logic') ||
         b.days_early - a.days_early ||
         b.element_pairs - a.element_pairs ||
         a.key.localeCompare(b.key),

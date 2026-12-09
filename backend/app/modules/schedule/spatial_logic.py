@@ -11,7 +11,12 @@ room:
   activity of the element it depends on has finished;
 * ``missing_logic`` - the dates happen to be in order, but no chain of
   relationships (direct or transitive) guarantees it, so the next update can
-  silently break it.
+  silently break it;
+* ``inverted_logic`` - the schedule already orders the two activities the
+  opposite way round (directly or transitively).
+
+Only finish-to-start links with a non-negative lag guarantee that one activity
+finishes before another starts; SS, FF, SF and negative lags do not count.
 
 Relations (predecessor -> dependent):
 
@@ -28,6 +33,7 @@ elements, so the cost is linear in elements for realistic models.
 
 from __future__ import annotations
 
+import math
 import re
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
@@ -36,6 +42,9 @@ from datetime import date
 TOUCH_TOL = 0.05  # metres: faces closer than this count as touching
 CELL = 4.0  # metres: grid cell for candidate search
 MAX_EXAMPLES = 3
+# A box spanning more grid cells than this (a malformed box, or a model in
+# millimetres) is skipped and counted instead of being materialised.
+MAX_CELLS_PER_BOX = 4096
 
 # Role of an element, from its type/category text (IFC class names and
 # authoring-tool category names both occur in element_type).
@@ -84,6 +93,8 @@ class Box:
         try:
             b = cls(*(float(raw[k]) for k in ("min_x", "min_y", "min_z", "max_x", "max_y", "max_z")))
         except (KeyError, TypeError, ValueError):
+            return None
+        if not all(math.isfinite(v) for v in (b.x0, b.y0, b.z0, b.x1, b.y1, b.z1)):
             return None
         if not (b.x0 <= b.x1 and b.y0 <= b.y1 and b.z0 <= b.z1):
             return None
@@ -148,7 +159,7 @@ def relation(host: Element, host_role: str, other: Element, other_role: str) -> 
 
 @dataclass
 class Finding:
-    kind: str  # sequence_conflict | missing_logic
+    kind: str  # sequence_conflict | missing_logic | inverted_logic
     rule: str
     room: str
     predecessor_activity_id: str
@@ -167,17 +178,30 @@ class Finding:
         return f"{self.predecessor_activity_id}>{self.successor_activity_id}@{self.room}"
 
 
-def _cells(b: Box) -> list[tuple[int, int, int]]:
-    """3D grid cells a box (grown by the touch tolerance) overlaps."""
+def _cell_ranges(b: Box) -> tuple[range, range, range]:
     t = TOUCH_TOL
-    ix0, ix1 = int((b.x0 - t) // CELL), int((b.x1 + t) // CELL)
-    iy0, iy1 = int((b.y0 - t) // CELL), int((b.y1 + t) // CELL)
-    iz0, iz1 = int((b.z0 - t) // CELL), int((b.z1 + t) // CELL)
-    return [(i, j, k) for i in range(ix0, ix1 + 1) for j in range(iy0, iy1 + 1) for k in range(iz0, iz1 + 1)]
+    return (
+        range(int((b.x0 - t) // CELL), int((b.x1 + t) // CELL) + 1),
+        range(int((b.y0 - t) // CELL), int((b.y1 + t) // CELL) + 1),
+        range(int((b.z0 - t) // CELL), int((b.z1 + t) // CELL) + 1),
+    )
+
+
+def _too_big(b: Box) -> bool:
+    rx, ry, rz = _cell_ranges(b)
+    return len(rx) * len(ry) * len(rz) > MAX_CELLS_PER_BOX
+
+
+def _cells(b: Box) -> list[tuple[int, int, int]]:
+    """3D grid cells a box (grown by the touch tolerance) overlaps; callers skip ``_too_big`` boxes."""
+    rx, ry, rz = _cell_ranges(b)
+    return [(i, j, k) for i in rx for j in ry for k in rz]
 
 
 def _room_resolver(elements: list[Element]):
-    spaces = [e for e in elements if element_role(e.element_type) == "space" and e.box is not None]
+    spaces = [
+        e for e in elements if element_role(e.element_type) == "space" and e.box is not None and not _too_big(e.box)
+    ]
     grid: dict[tuple[int, int, int], list[Element]] = defaultdict(list)
     for s in spaces:
         for c in _cells(s.box):  # type: ignore[arg-type]
@@ -194,30 +218,56 @@ def _room_resolver(elements: list[Element]):
     return room_of
 
 
-def _reachable(succs: dict[str, set[str]], src: str, dst: str, cache: dict[str, set[str]]) -> bool:
-    """Whether ``dst`` is reachable from ``src`` through relationships (memoised BFS sets)."""
-    seen = cache.get(src)
-    if seen is None:
-        seen = set()
+class _Order:
+    """Which activity pairs the schedule's links order, and in which direction."""
+
+    def __init__(self, relationships: list[tuple]) -> None:
+        self.succs: dict[str, set[str]] = defaultdict(set)
+        for rel in relationships:
+            p, s = rel[0], rel[1]
+            kind = str(rel[2]).upper() if len(rel) > 2 and rel[2] else "FS"
+            lag = int(rel[3] or 0) if len(rel) > 3 else 0
+            if kind == "FS" and lag >= 0:
+                self.succs[p].add(s)
+        self._cache: dict[tuple[str, str], bool] = {}
+
+    def reaches(self, src: str, dst: str) -> bool:
+        """Targeted search with early exit: memory is O(activities) per call, never per source."""
+        key = (src, dst)
+        hit = self._cache.get(key)
+        if hit is not None:
+            return hit
+        seen = {src}
         q = deque([src])
-        while q:
-            n = q.popleft()
-            for m in succs.get(n, ()):
+        found = False
+        while q and not found:
+            for m in self.succs.get(q.popleft(), ()):
+                if m == dst:
+                    found = True
+                    break
                 if m not in seen:
                     seen.add(m)
                     q.append(m)
-        cache[src] = seen
-    return dst in seen
+        self._cache[key] = found
+        return found
 
 
 def check_logic(
     elements: list[Element],
     element_activities: dict[str, list[str]],
     activities: dict[str, ActivityWindow],
-    relationships: list[tuple[str, str]],
+    relationships: list[tuple],
+    stats: dict[str, int] | None = None,
 ) -> list[Finding]:
-    """All findings, most severe first (conflicts by overlap, then missing logic)."""
-    linked = [e for e in elements if element_activities.get(e.id) and e.box is not None]
+    """All findings, most severe first (conflicts by overlap, then missing logic).
+
+    ``relationships`` are ``(pred, succ)`` or ``(pred, succ, type, lag_days)``. When ``stats`` is given,
+    ``skipped_elements`` is set to the number of linked elements whose box was too large to index.
+    """
+    candidates = [e for e in elements if element_activities.get(e.id) and e.box is not None]
+    linked = [e for e in candidates if not _too_big(e.box)]  # type: ignore[arg-type]
+    if stats is not None:
+        stats["skipped_elements"] = len(candidates) - len(linked)
     roles = {e.id: element_role(e.element_type) for e in linked}
     grid: dict[tuple[int, int, int], list[Element]] = defaultdict(list)
     for e in linked:
@@ -226,10 +276,7 @@ def check_logic(
                 grid[c].append(e)
 
     room_of = _room_resolver(elements)
-    succs: dict[str, set[str]] = defaultdict(set)
-    for p, s in relationships:
-        succs[p].add(s)
-    reach_cache: dict[str, set[str]] = {}
+    order = _Order(relationships)
     found: dict[str, Finding] = {}
 
     for other in linked:
@@ -252,10 +299,10 @@ def check_logic(
                     for sa in element_activities[other.id]:
                         if pa == sa:
                             continue
-                        _record(found, rule, room, pa, sa, host.id, other.id, activities, succs, reach_cache)
+                        _record(found, rule, room, pa, sa, host.id, other.id, activities, order)
 
     out = list(found.values())
-    out.sort(key=lambda f: (f.kind != "sequence_conflict", -f.days_early, -f.element_pairs, f.key))
+    out.sort(key=lambda f: (f.kind == "missing_logic", -f.days_early, -f.element_pairs, f.key))
     return out
 
 
@@ -268,8 +315,7 @@ def _record(
     host_id: str,
     other_id: str,
     activities: dict[str, ActivityWindow],
-    succs: dict[str, set[str]],
-    reach_cache: dict[str, set[str]],
+    order: _Order,
 ) -> None:
     key = f"{pa}>{sa}@{room}"
     f = found.get(key)
@@ -277,11 +323,12 @@ def _record(
         p, s = activities.get(pa), activities.get(sa)
         if p is None or s is None:
             return
-        logic = _reachable(succs, pa, sa, reach_cache)
         overlap = (p.end - s.start).days + 1 if p.end and s.start and s.start <= p.end else 0
-        if overlap > 0:
+        if order.reaches(sa, pa):
+            kind = "inverted_logic"
+        elif overlap > 0:
             kind = "sequence_conflict"
-        elif not logic:
+        elif not order.reaches(pa, sa):
             kind = "missing_logic"
         else:
             return

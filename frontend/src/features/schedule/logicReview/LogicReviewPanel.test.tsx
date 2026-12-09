@@ -22,6 +22,8 @@ const RESULT: LogicCheckResult = {
   schedule_id: 's1',
   model_version_id: 'm1',
   total_findings: 2,
+  truncated: false,
+  skipped_elements: 0,
   elements: 10,
   linked_elements: 8,
   elapsed_ms: 3,
@@ -131,5 +133,22 @@ describe('LogicReviewPanel', () => {
     wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: /retry|try again/i }));
     expect(await screen.findByText('Room 101')).toBeTruthy();
+  });
+
+  it('tells the user when findings were cut off or elements were skipped', async () => {
+    fetchLogicCheck.mockResolvedValue({ ...RESULT, total_findings: 9000, truncated: true, skipped_elements: 4 });
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    expect(await screen.findByText(/most severe of 9000 findings/)).toBeTruthy();
+    expect(screen.getByText(/4 elements with oversized bounding boxes/)).toBeTruthy();
+  });
+
+  it('does not offer a link proposal for an opposite-direction finding', async () => {
+    const f = { ...RESULT.findings[0]!, kind: 'inverted_logic' as const };
+    fetchLogicCheck.mockResolvedValue({ ...RESULT, findings: [f, ...RESULT.findings.slice(1)] });
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByText('Room 101'));
+    fireEvent.click(await screen.findByText('Pipes L1'));
+    expect(screen.getByText(/already links these activities the other way round/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Propose link/ })).toBeNull();
   });
 });

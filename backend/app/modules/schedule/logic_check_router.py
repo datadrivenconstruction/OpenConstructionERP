@@ -56,6 +56,8 @@ class LogicCheckResponse(BaseModel):
     model_version_id: uuid.UUID
     findings: list[FindingOut]
     total_findings: int
+    truncated: bool
+    skipped_elements: int
     rooms: list[RoomSummary]
     elements: int
     linked_elements: int
@@ -103,7 +105,7 @@ def rooms_of(findings: list[Finding]) -> list[RoomSummary]:
     by_room: dict[str, list[int]] = {}
     for f in findings:
         c = by_room.setdefault(f.room, [0, 0])
-        c[0 if f.kind == "sequence_conflict" else 1] += 1
+        c[1 if f.kind == "missing_logic" else 0] += 1
     out = [RoomSummary(room=r, conflicts=c[0], missing=c[1]) for r, c in by_room.items()]
     out.sort(key=lambda r: (-r.conflicts, -r.missing, r.room))
     return out
@@ -154,21 +156,31 @@ async def get_logic_check(
     elements = [Element(str(i), t, Box.parse(b), s, n) for i, t, b, s, n in el_rows]
     rel_rows = (
         await session.execute(
-            select(ScheduleRelationship.predecessor_id, ScheduleRelationship.successor_id).where(
+            select(
+                ScheduleRelationship.predecessor_id,
+                ScheduleRelationship.successor_id,
+                ScheduleRelationship.relationship_type,
+                ScheduleRelationship.lag_days,
+            ).where(
                 ScheduleRelationship.schedule_id == schedule_id
             )
         )
     ).all()
-    relationships = [(str(p), str(s)) for p, s in rel_rows]
+    relationships = [(str(p), str(s), t, lag) for p, s, t, lag in rel_rows]
 
-    findings = await asyncio.to_thread(check_logic, elements, element_activities, activities, relationships)
+    stats: dict[str, int] = {}
+    findings = await asyncio.to_thread(check_logic, elements, element_activities, activities, relationships, stats)
+    # Rooms are built from the returned findings only, so a room badge never promises more than its list holds.
+    shown = findings[:MAX_FINDINGS]
     linked = sum(1 for e in elements if e.id in element_activities)
     return LogicCheckResponse(
         schedule_id=schedule_id,
         model_version_id=model_version_id,
-        findings=[_out(f) for f in findings[:MAX_FINDINGS]],
+        findings=[_out(f) for f in shown],
         total_findings=len(findings),
-        rooms=rooms_of(findings),
+        truncated=len(findings) > len(shown),
+        skipped_elements=stats.get("skipped_elements", 0),
+        rooms=rooms_of(shown),
         elements=len(elements),
         linked_elements=linked,
         elapsed_ms=int((time.perf_counter() - started) * 1000),

@@ -3,7 +3,7 @@
 /** Model-derived logic check: findings where the model's physical order and the schedule disagree. */
 import { apiGet, apiPost } from '@/shared/lib/api';
 
-export type LogicFindingKind = 'sequence_conflict' | 'missing_logic';
+export type LogicFindingKind = 'sequence_conflict' | 'missing_logic' | 'inverted_logic';
 export type LogicRule = 'supports' | 'penetrates' | 'hosts' | 'substrate';
 
 export interface LogicFinding {
@@ -34,6 +34,8 @@ export interface LogicCheckResult {
   model_version_id: string;
   findings: LogicFinding[];
   total_findings: number;
+  truncated: boolean;
+  skipped_elements: number;
   rooms: LogicRoom[];
   elements: number;
   linked_elements: number;
