@@ -34,3 +34,23 @@ def test_cache_evicts_the_least_recently_used_entry():
     assert len(r._PAIRS_CACHE) == r._PAIRS_CACHE_SIZE
     assert r._cached_pairs(keys[1]) is None and r._cached_pairs(keys[0]) is not None
     r._PAIRS_CACHE.clear()
+
+
+def test_concurrent_first_requests_run_the_model_pass_once():
+    import asyncio
+
+    r._PAIRS_CACHE.clear()
+    runs = []
+
+    async def build():
+        runs.append(1)
+        await asyncio.sleep(0.05)
+        return _pairs()
+
+    async def go():
+        return await asyncio.gather(*(r.single_flight_pairs(("sf", 1, "", "", ""), build) for _ in range(3)))
+
+    out = asyncio.run(go())
+    assert len(runs) == 1
+    assert sorted(c for _, c in out) == [False, True, True]
+    r._PAIRS_CACHE.clear()

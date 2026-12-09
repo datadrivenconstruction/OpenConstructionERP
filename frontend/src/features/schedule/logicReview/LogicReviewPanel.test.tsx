@@ -9,13 +9,14 @@ const fetchLogicCheck = vi.fn();
 const proposeLogicLink = vi.fn();
 const listSchedules = vi.fn();
 const setRoomReviewed = vi.fn();
+const getChatAction = vi.fn(() => new Promise(() => {}));
 vi.mock('./api', () => ({
   fetchLogicCheck: (...a: unknown[]) => fetchLogicCheck(...a),
   proposeLogicLink: (...a: unknown[]) => proposeLogicLink(...a),
   setRoomReviewed: (...a: unknown[]) => setRoomReviewed(...a),
 }));
 vi.mock('../api', () => ({ scheduleApi: { listSchedules: (...a: unknown[]) => listSchedules(...a) } }));
-vi.mock('@/features/erp-chat/actions/api', () => ({ getChatAction: vi.fn(() => new Promise(() => {})) }));
+vi.mock('@/features/erp-chat/actions/api', () => ({ getChatAction: (...a: unknown[]) => getChatAction(...(a as [])) }));
 vi.mock('@/features/erp-chat/actions', () => ({ ActionProposalCard: () => <div>proposal card</div> }));
 
 import { LogicReviewPanel } from './LogicReviewPanel';
@@ -139,8 +140,32 @@ describe('LogicReviewPanel', () => {
     wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
     fireEvent.click(await screen.findByText('Room 101'));
     fireEvent.click(await screen.findByRole('button', { name: /Mark room reviewed/ }));
-    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect((await screen.findByRole('alert')).textContent).not.toMatch(/No permission/);
     expect(screen.getByText('Pipes L1')).toBeTruthy();
+  });
+
+  it('exposes room rows as buttons with counts and reaches M on a non-Latin layout', async () => {
+    fetchLogicCheck.mockResolvedValue(RESULT);
+    setRoomReviewed.mockResolvedValue([
+      { room: 'Room 101', reviewed_by: 'u1', reviewed_by_name: 'Anna', reviewed_at: '2027-03-01T10:00:00Z' },
+    ]);
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    expect(await screen.findByRole('button', { name: /Room 101/ })).toBeTruthy();
+    expect(screen.getAllByRole('img', { name: /Wrong order|No link/ }).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByText('Room 101'));
+    fireEvent.keyDown(await screen.findByText('Pipes L1'), { key: 'ь', code: 'KeyM' });
+    await waitFor(() => expect(setRoomReviewed).toHaveBeenCalled());
+  });
+
+  it('says so and offers a retry when the proposal cannot be loaded', async () => {
+    fetchLogicCheck.mockResolvedValue(RESULT);
+    proposeLogicLink.mockResolvedValue({ action_id: 'act-1', status: 'proposed' });
+    getChatAction.mockRejectedValueOnce(new Error('boom'));
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByText('Room 101'));
+    fireEvent.click(await screen.findByText('Pipes L1'));
+    fireEvent.click(screen.getByRole('button', { name: /Propose link/ }));
+    expect(await screen.findByRole('button', { name: /Retry/ }, { timeout: 5000 })).toBeTruthy();
   });
 
   it('says so when the schedule already follows the model', async () => {

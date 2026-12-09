@@ -73,6 +73,9 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
   useEffect(() => setReviewedRows(null), [scheduleId, modelId]);
   const reviewedList = reviewedRows ?? result?.reviewed ?? [];
   const reviewed = useMemo(() => new Set(reviewedList.map((r) => r.room)), [reviewedList]);
+  const actionFailed = t('schedule.logic_review.action_failed', {
+    defaultValue: 'The action could not be completed. Try again.',
+  });
   const [markError, setMarkError] = useState<string | null>(null);
 
   const [room, setRoom] = useState<string | null>(null);
@@ -99,6 +102,8 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
     (name: string | null) => {
       setRoom(name);
       setActiveKey(null);
+      setMarkError(null);
+      setProposeError(null);
       onFocus(null);
       requestAnimationFrame(() => listRef.current?.querySelector<HTMLElement>('[data-row]')?.focus());
     },
@@ -113,9 +118,9 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
       setReviewedRows(rows);
       if (result) openRoom(nextOpenRoom(result.rooms, new Set(rows.map((r) => r.room)), room));
     } catch (e) {
-      setMarkError(e instanceof Error ? e.message : String(e));
+      setMarkError(actionFailed);
     }
-  }, [scheduleId, modelId, room, reviewed, result, openRoom]);
+  }, [scheduleId, modelId, room, reviewed, result, openRoom, actionFailed]);
 
   const propose = useCallback(
     async (f: LogicFinding) => {
@@ -132,12 +137,12 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
         const res = await proposeLogicLink(scheduleId, f, rationale);
         setProposals((p) => ({ ...p, [f.key]: res.action_id }));
       } catch (e) {
-        setProposeError(e instanceof Error ? e.message : String(e));
+        setProposeError(actionFailed);
       } finally {
         setProposing(null);
       }
     },
-    [scheduleId, proposals, t],
+    [scheduleId, proposals, t, actionFailed],
   );
 
   useEffect(() => () => onFocus(null), [onFocus]);
@@ -159,13 +164,13 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
     }
     if (e.target instanceof HTMLButtonElement && e.key !== 'Enter') return;
     const focused = roomFindings.find((f) => f.key === (document.activeElement as HTMLElement)?.dataset.key);
-    if (room != null && (e.key === 'm' || e.key === 'M')) {
+    if (room != null && isKey(e, 'm')) {
       e.preventDefault();
       void markReviewed();
-    } else if (room != null && (e.key === 'n' || e.key === 'N') && result) {
+    } else if (room != null && isKey(e, 'n') && result) {
       e.preventDefault();
       openRoom(nextOpenRoom(result.rooms, reviewed, room));
-    } else if (focused && (e.key === 'p' || e.key === 'P')) {
+    } else if (focused && isKey(e, 'p')) {
       e.preventDefault();
       void propose(focused);
     }
@@ -237,14 +242,13 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
     );
   } else if (result && room == null) {
     body = (
-      <div ref={listRef} role="list" aria-label={t('schedule.logic_review.rooms', { defaultValue: 'Rooms' })} className="p-2">
+      <div ref={listRef} role="group" aria-label={t('schedule.logic_review.rooms', { defaultValue: 'Rooms' })} className="p-2">
         {result.rooms.map((r) => {
           const done = reviewed.has(r.room);
           return (
             <button
               key={r.room}
               type="button"
-              role="listitem"
               data-row
               onClick={() => openRoom(r.room)}
               className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue"
@@ -254,7 +258,9 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
                   'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border',
                   done ? 'border-semantic-success bg-semantic-success text-white' : 'border-border-light',
                 )}
-                aria-label={done ? t('schedule.logic_review.reviewed', { defaultValue: 'Reviewed' }) : undefined}
+                {...(done
+                  ? { role: 'img', 'aria-label': t('schedule.logic_review.reviewed', { defaultValue: 'Reviewed' }) }
+                  : { 'aria-hidden': true })}
               >
                 {done && <Check className="h-3 w-3" aria-hidden />}
               </span>
@@ -262,14 +268,20 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
                 {roomLabel(r.room)}
               </span>
               {r.conflicts > 0 && (
-                <span title={t('schedule.logic_review.kind_conflict', { defaultValue: 'Wrong order' })}>
+                <span
+                  role="img"
+                  aria-label={`${r.conflicts} ${t('schedule.logic_review.kind_conflict', { defaultValue: 'Wrong order' })}`}
+                >
                   <Badge variant="error" size="sm">
                     {r.conflicts}
                   </Badge>
                 </span>
               )}
               {r.missing > 0 && (
-                <span title={t('schedule.logic_review.kind_missing', { defaultValue: 'No link' })}>
+                <span
+                  role="img"
+                  aria-label={`${r.missing} ${t('schedule.logic_review.kind_missing', { defaultValue: 'No link' })}`}
+                >
                   <Badge variant="warning" size="sm">
                     {r.missing}
                   </Badge>
@@ -498,8 +510,24 @@ function fmtDay(iso: string | null, locale: string): string {
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(ms);
 }
 
+function isKey(e: KeyboardEvent, letter: string): boolean {
+  // e.code is layout independent, so the shortcut works on non-Latin keyboards too.
+  return e.key.toLowerCase() === letter || e.code === `Key${letter.toUpperCase()}`;
+}
+
 function ProposalSlot({ actionId }: { actionId: string }) {
+  const { t } = useTranslation();
   const q = useQuery({ queryKey: ['chat-action', actionId], queryFn: () => getChatAction(actionId) });
+  if (q.isError) {
+    return (
+      <div role="alert" className="mt-3 flex items-center gap-2 text-xs text-semantic-error" onClick={(e) => e.stopPropagation()}>
+        <span>{t('schedule.logic_review.proposal_failed', { defaultValue: 'The proposal could not be loaded.' })}</span>
+        <Button size="sm" variant="secondary" onClick={() => void q.refetch()}>
+          {t('common.retry', { defaultValue: 'Retry' })}
+        </Button>
+      </div>
+    );
+  }
   if (!q.data) return <Skeleton className="mt-3 h-24 w-full" />;
   return (
     <div className="mt-3" onClick={(e) => e.stopPropagation()}>

@@ -2109,7 +2109,7 @@ export function BIMPage() {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (e.ctrlKey || e.metaKey || e.altKey || !el || el.closest('input, textarea, select, [contenteditable="true"]')) return;
-      if (e.key === 'r' || e.key === 'R') {
+      if (e.key.toLowerCase() === 'r' || e.code === 'KeyR') {
         e.preventDefault();
         setLogicReviewOpen((o) => !o);
       }

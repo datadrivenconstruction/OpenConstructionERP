@@ -75368,6 +75368,8 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} بترتيب خاطئ · {{missing}} بدون ربط",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "تمت المراجعة بواسطة {{name}} · {{date}}",
+    "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
+    "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
   }
 } as { translation: Record<string, string> };
 

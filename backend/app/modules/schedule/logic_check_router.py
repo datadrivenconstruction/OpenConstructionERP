@@ -19,6 +19,7 @@ from datetime import date, datetime
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep
 from app.modules.schedule.router_4d import _verify_model_in_project, _verify_schedule_access
@@ -105,6 +106,31 @@ def _cached_pairs(key: tuple) -> ModelPairs | None:
     if hit is not None:
         _PAIRS_CACHE.move_to_end(key)
     return hit
+
+
+_PAIRS_LOCKS: dict[tuple, asyncio.Lock] = {}
+
+
+async def single_flight_pairs(key: tuple, build) -> tuple[ModelPairs, bool]:  # noqa: ANN001
+    """Return cached pairs or run ``build`` once per key; concurrent callers wait for that one run."""
+    hit = _cached_pairs(key)
+    if hit is not None:
+        return hit, True
+    lock = _PAIRS_LOCKS.setdefault(key, asyncio.Lock())
+    async with lock:
+        hit = _cached_pairs(key)
+        if hit is not None:
+            return hit, True
+        pairs = await build()
+        _store_pairs(key, pairs)
+        _PAIRS_LOCKS.pop(key, None)
+        return pairs, False
+
+
+def _build_pairs(el_rows: list, declared: object) -> ModelPairs:
+    elements = [Element(str(i), t, Box.parse(b), s, n) for i, t, b, s, n in el_rows]
+    scale = metres_per_unit(elements, declared if isinstance(declared, str) else None)
+    return derive_pairs(elements, scale)
 
 
 def _store_pairs(key: tuple, pairs: ModelPairs) -> None:
@@ -229,9 +255,7 @@ async def get_logic_check(
         )
     ).one()
     cache_key = pairs_cache_key(model_version_id, int(count), model, el_updated, el_created)
-    pairs = _cached_pairs(cache_key)
-    cached = pairs is not None
-    if pairs is None:
+    async def _build() -> ModelPairs:
         el_rows = (
             await session.execute(
                 select(
@@ -239,12 +263,11 @@ async def get_logic_check(
                 ).where(BIMElement.model_id == model_version_id)
             )
         ).all()
-        elements = [Element(str(i), t, Box.parse(b), s, n) for i, t, b, s, n in el_rows]
         meta = getattr(model, "metadata_", None) or {}
         declared = meta.get("units") if isinstance(meta, dict) else None
-        scale = metres_per_unit(elements, declared if isinstance(declared, str) else None)
-        pairs = await asyncio.to_thread(derive_pairs, elements, scale)
-        _store_pairs(cache_key, pairs)
+        return await asyncio.to_thread(_build_pairs, el_rows, declared)
+
+    pairs, cached = await single_flight_pairs(cache_key, _build)
     rel_rows = (
         await session.execute(
             select(
@@ -326,6 +349,20 @@ async def propose_link(
     return ProposeLinkResponse(action_id=action.id, status=action.status)
 
 
+async def _existing_review(session, schedule_id: uuid.UUID, model_id: uuid.UUID, room: str):  # noqa: ANN001, ANN202
+    from app.modules.schedule.logic_review_models import ScheduleLogicReview
+
+    return (
+        await session.execute(
+            select(ScheduleLogicReview).where(
+                ScheduleLogicReview.schedule_id == schedule_id,
+                ScheduleLogicReview.model_id == model_id,
+                ScheduleLogicReview.room == room,
+            )
+        )
+    ).scalar_one_or_none()
+
+
 @logic_check_router.put(
     "/{schedule_id}/logic-check/reviewed",
     response_model=list[ReviewedRoom],
@@ -344,15 +381,8 @@ async def mark_reviewed(
     schedule = await _verify_schedule_access(session, schedule_id, user_id)
     await _verify_model_in_project(session, schedule, body.model_version_id)
     room = body.room.strip()
-    existing = (
-        await session.execute(
-            select(ScheduleLogicReview).where(
-                ScheduleLogicReview.schedule_id == schedule_id,
-                ScheduleLogicReview.model_id == body.model_version_id,
-                ScheduleLogicReview.room == room,
-            )
-        )
-    ).scalar_one_or_none()
+    existing = await _existing_review(session, schedule_id, body.model_version_id, room)
+    meta = {"schedule_id": str(schedule_id), "model_id": str(body.model_version_id), "room": room}
     if body.reviewed and existing is None:
         row = ScheduleLogicReview(
             schedule_id=schedule_id,
@@ -361,27 +391,33 @@ async def mark_reviewed(
             room=room,
             reviewed_by=uuid.UUID(str(user_id)),
         )
-        session.add(row)
-        await session.flush()
-        await log_activity(
-            session,
-            actor_id=user_id,
-            entity_type="schedule_logic_review",
-            entity_id=row.id,
-            action="created",
-            module="oe_schedule",
-            metadata={"schedule_id": str(schedule_id), "model_id": str(body.model_version_id), "room": room},
-        )
+        try:
+            async with session.begin_nested():
+                session.add(row)
+                await session.flush()
+        except IntegrityError:
+            row = None  # a teammate marked the same room first: the mark exists, which is the goal
+        if row is not None:
+            await log_activity(
+                session,
+                actor_id=user_id,
+                entity_type="schedule_logic_review",
+                entity_id=row.id,
+                action="created",
+                module="oe_schedule",
+                metadata=meta,
+            )
     elif not body.reviewed and existing is not None:
-        await session.execute(delete(ScheduleLogicReview).where(ScheduleLogicReview.id == existing.id))
-        await log_activity(
-            session,
-            actor_id=user_id,
-            entity_type="schedule_logic_review",
-            entity_id=existing.id,
-            action="deleted",
-            module="oe_schedule",
-            metadata={"schedule_id": str(schedule_id), "model_id": str(body.model_version_id), "room": room},
-        )
+        res = await session.execute(delete(ScheduleLogicReview).where(ScheduleLogicReview.id == existing.id))
+        if res.rowcount:
+            await log_activity(
+                session,
+                actor_id=user_id,
+                entity_type="schedule_logic_review",
+                entity_id=existing.id,
+                action="deleted",
+                module="oe_schedule",
+                metadata=meta,
+            )
     await session.flush()
     return await _reviewed(session, schedule_id, body.model_version_id)

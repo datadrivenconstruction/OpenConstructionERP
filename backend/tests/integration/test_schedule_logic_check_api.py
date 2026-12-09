@@ -247,3 +247,31 @@ async def test_embedded_dependencies_count_when_the_relationship_table_is_empty(
         await session.flush()
         res = await get_logic_check(schedule.id, session, str(user.id), model_version_id=model.id)
         assert res.findings == []
+
+
+@pytest.mark.asyncio
+async def test_a_concurrent_mark_of_the_same_room_is_not_an_error(monkeypatch) -> None:  # noqa: ANN001
+    from app.modules.schedule import logic_check_router as lcr
+    from app.modules.schedule.logic_review_models import ScheduleLogicReview
+
+    async with transactional_session(disable_fks=True) as session:
+        user, schedule, model, _foreign, _walls, _pipes = await _site(session)
+        session.add(
+            ScheduleLogicReview(
+                schedule_id=schedule.id,
+                project_id=schedule.project_id,
+                model_id=model.id,
+                room="L1",
+                reviewed_by=user.id,
+            )
+        )
+        await session.flush()
+
+        async def _lost_race(*_a, **_k):  # noqa: ANN002, ANN003
+            return None  # the select ran before the teammate's insert became visible
+
+        monkeypatch.setattr(lcr, "_existing_review", _lost_race)
+        marked = await lcr.mark_reviewed(
+            schedule.id, lcr.ReviewMarkRequest(model_version_id=model.id, room="L1"), session, str(user.id)
+        )
+        assert [r.room for r in marked] == ["L1"]

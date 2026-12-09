@@ -72426,6 +72426,8 @@ const resource = {
     "schedule.logic_review.room_summary": "순서 오류 {{conflicts}} · 연결 없음 {{missing}}",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "{{name}} 검토 · {{date}}",
+    "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
+    "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
   }
 } as { translation: Record<string, string> };
 
