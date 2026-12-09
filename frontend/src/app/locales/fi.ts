@@ -72099,6 +72099,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} väärässä järjestyksessä · {{missing}} ilman linkitystä",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Tarkistanut {{name}} · {{date}}",
+    "bim.plan_actual.label": "Suunnitelma vs. toteuma",
+    "bim.plan_actual.plan": "Suunnitelma",
+    "bim.plan_actual.actual": "Toteuma",
+    "bim.plan_actual.variance": "Poikkeama",
+    "bim.plan_actual.critical": "Kriittinen polku",
+    "bim.plan_actual.no_cpm": "Laske ensin aikataulun kriittinen polku",
+    "bim.plan_actual.behind": "Jäljessä suunnitelmasta",
+    "bim.plan_actual.ahead": "Edellä suunnitelmaa",
+    "bim.plan_actual.on_plan": "Suunnitelman mukainen",
   }
 } as { translation: Record<string, string> };
 

@@ -72055,6 +72055,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} σε λάθος σειρά · {{missing}} χωρίς σύνδεση",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Ελέγχθηκε από {{name}} · {{date}}",
+    "bim.plan_actual.label": "Σχέδιο έναντι πραγματικού",
+    "bim.plan_actual.plan": "Σχέδιο",
+    "bim.plan_actual.actual": "Πραγματικό",
+    "bim.plan_actual.variance": "Απόκλιση",
+    "bim.plan_actual.critical": "Κρίσιμη διαδρομή",
+    "bim.plan_actual.no_cpm": "Υπολογίστε πρώτα την κρίσιμη διαδρομή στο χρονοδιάγραμμα",
+    "bim.plan_actual.behind": "Πίσω από το σχέδιο",
+    "bim.plan_actual.ahead": "Μπροστά από το σχέδιο",
+    "bim.plan_actual.on_plan": "Σύμφωνα με το σχέδιο",
   }
 } as { translation: Record<string, string> };
 

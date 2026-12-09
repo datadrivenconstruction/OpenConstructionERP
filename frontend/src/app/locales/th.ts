@@ -71809,6 +71809,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} ลำดับผิด · {{missing}} ไม่มีการเชื่อม",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "ตรวจทานโดย {{name}} · {{date}}",
+    "bim.plan_actual.label": "แผนเทียบกับจริง",
+    "bim.plan_actual.plan": "แผน",
+    "bim.plan_actual.actual": "จริง",
+    "bim.plan_actual.variance": "ส่วนต่าง",
+    "bim.plan_actual.critical": "เส้นทางวิกฤต",
+    "bim.plan_actual.no_cpm": "โปรดคำนวณเส้นทางวิกฤตในตารางงานก่อน",
+    "bim.plan_actual.behind": "ล่าช้ากว่าแผน",
+    "bim.plan_actual.ahead": "เร็วกว่าแผน",
+    "bim.plan_actual.on_plan": "ตามแผน",
   }
 } as { translation: Record<string, string> };
 

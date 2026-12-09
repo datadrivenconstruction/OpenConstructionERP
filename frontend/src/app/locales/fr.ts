@@ -75059,6 +75059,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} dans le mauvais ordre · {{missing}} sans lien",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Vérifié par {{name}} · {{date}}",
+    "bim.plan_actual.label": "Prévu et réel",
+    "bim.plan_actual.plan": "Prévu",
+    "bim.plan_actual.actual": "Réel",
+    "bim.plan_actual.variance": "Écart",
+    "bim.plan_actual.critical": "Chemin critique",
+    "bim.plan_actual.no_cpm": "Calculez d'abord le chemin critique dans le planning",
+    "bim.plan_actual.behind": "En retard sur le plan",
+    "bim.plan_actual.ahead": "En avance sur le plan",
+    "bim.plan_actual.on_plan": "Conforme au plan",
   }
 } as { translation: Record<string, string> };
 

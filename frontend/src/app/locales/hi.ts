@@ -72092,6 +72092,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} गलत क्रम में · {{missing}} बिना लिंक",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "{{name}} द्वारा समीक्षित · {{date}}",
+    "bim.plan_actual.label": "योजना बनाम वास्तविक",
+    "bim.plan_actual.plan": "योजना",
+    "bim.plan_actual.actual": "वास्तविक",
+    "bim.plan_actual.variance": "विचलन",
+    "bim.plan_actual.critical": "क्रिटिकल पाथ",
+    "bim.plan_actual.no_cpm": "पहले शेड्यूल में क्रिटिकल पाथ की गणना करें",
+    "bim.plan_actual.behind": "योजना से पीछे",
+    "bim.plan_actual.ahead": "योजना से आगे",
+    "bim.plan_actual.on_plan": "योजना के अनुसार",
   }
 } as { translation: Record<string, string> };
 

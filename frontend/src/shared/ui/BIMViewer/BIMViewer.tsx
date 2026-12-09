@@ -238,6 +238,11 @@ export interface BIMViewerProps {
   /** Hex colour per element id for the ``zone_status`` mode (progress by zone, resolved by the
    *  host at the scrubber date). Elements absent from the map are faded. */
   statusColorByElementId?: Record<string, string>;
+  /** Plan / actual / variance colours painted over the 4D timeline mode instead of its own
+   *  status colours. Elements absent from the map are faded. `null` keeps the 4D statuses. */
+  planActualColors?: Record<string, string> | null;
+  /** Called with the scrubber position (UTC ms) whenever the 4D cursor moves. */
+  onFourDTimeChange?: (ms: number) => void;
   /** ISO-8601 recorded date of each element's headline progress entry (the
    *  same entry whose percentage is in `progressByElementId`), keyed by
    *  element id. Surfaced in the selected-element info panel as "as of
@@ -772,6 +777,8 @@ function BIMViewerInner({
   statusColorByElementId,
   isolatedIds = null,
   fourDTimeMs = null,
+  planActualColors = null,
+  onFourDTimeChange,
   onIsolationChange,
   highlightedIds = null,
   onGeometryLoaded,
@@ -1237,6 +1244,9 @@ function BIMViewerInner({
   useEffect(() => {
     if (fourDTimeMs != null) setFourDTime(fourDTimeMs);
   }, [fourDTimeMs, setFourDTime]);
+  useEffect(() => {
+    if (fourD.isAvailable) onFourDTimeChange?.(fourD.currentMs);
+  }, [fourD.isAvailable, fourD.currentMs, onFourDTimeChange]);
   const fourDPaintRef = useRef<{ index: FourDTimeIndex | null; epoch: number; mgr: unknown }>({
     index: null,
     epoch: -1,
@@ -2166,6 +2176,17 @@ function BIMViewerInner({
         mgr.resetColors();
         return;
       }
+      if (planActualColors) {
+        // The status index no longer matches what is painted: force a full pass when it is back.
+        fourDPaintRef.current = { index: null, epoch: -1, mgr };
+        import('three').then((THREE) => {
+          mgr.colorByDirect(
+            (el) => (planActualColors[el.id] ? new THREE.Color(planActualColors[el.id]) : null),
+            (el) => (planActualColors[el.id] ? 1 : NO_LINK_OPACITY),
+          );
+        });
+        return;
+      }
       // Time-indexed: only elements whose state changed since the last
       // scrub position are repainted; a full pass runs when the index or
       // the manager's colour overrides were reset.
@@ -2292,6 +2313,7 @@ function BIMViewerInner({
     // 4D mode is time-varying: recolour whenever the scrubber moves or
     // the schedule data re-arrives.  These deps are harmless for other
     // modes because `fourD.currentMs` is a stable 0 when unavailable.
+    planActualColors,
     fourD.isAvailable,
     fourD.currentMs,
     fourD.activitiesById,

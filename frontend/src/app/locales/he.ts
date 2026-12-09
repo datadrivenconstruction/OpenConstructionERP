@@ -72440,6 +72440,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} בסדר שגוי · {{missing}} ללא קישור",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "נבדק על ידי {{name}} · {{date}}",
+    "bim.plan_actual.label": "תכנון מול ביצוע",
+    "bim.plan_actual.plan": "תכנון",
+    "bim.plan_actual.actual": "ביצוע",
+    "bim.plan_actual.variance": "סטייה",
+    "bim.plan_actual.critical": "נתיב קריטי",
+    "bim.plan_actual.no_cpm": "חשבו תחילה את הנתיב הקריטי בלוח הזמנים",
+    "bim.plan_actual.behind": "מאחר לתכנון",
+    "bim.plan_actual.ahead": "מקדים לתכנון",
+    "bim.plan_actual.on_plan": "לפי התכנון",
   }
 } as { translation: Record<string, string> };
 

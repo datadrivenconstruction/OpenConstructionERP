@@ -74302,6 +74302,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} 个顺序错误 · {{missing}} 个无关联",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "审阅人：{{name}} · {{date}}",
+    "bim.plan_actual.label": "计划与实际",
+    "bim.plan_actual.plan": "计划",
+    "bim.plan_actual.actual": "实际",
+    "bim.plan_actual.variance": "偏差",
+    "bim.plan_actual.critical": "关键路径",
+    "bim.plan_actual.no_cpm": "请先在进度计划中计算关键路径",
+    "bim.plan_actual.behind": "落后于计划",
+    "bim.plan_actual.ahead": "领先于计划",
+    "bim.plan_actual.on_plan": "按计划",
   }
 } as { translation: Record<string, string> };
 

@@ -72050,6 +72050,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} дұрыс емес реттілікте · {{missing}} байланыссыз",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Қараған: {{name}} · {{date}}",
+    "bim.plan_actual.label": "Жоспар және нақты",
+    "bim.plan_actual.plan": "Жоспар",
+    "bim.plan_actual.actual": "Нақты",
+    "bim.plan_actual.variance": "Ауытқу",
+    "bim.plan_actual.critical": "Критикалық жол",
+    "bim.plan_actual.no_cpm": "Алдымен кестеде критикалық жолды есептеңіз",
+    "bim.plan_actual.behind": "Жоспардан кеш",
+    "bim.plan_actual.ahead": "Жоспардан бұрын",
+    "bim.plan_actual.on_plan": "Жоспар бойынша",
   }
 } as { translation: Record<string, string> };
 

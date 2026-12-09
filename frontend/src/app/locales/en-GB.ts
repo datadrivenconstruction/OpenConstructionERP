@@ -4770,6 +4770,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} in the wrong order · {{missing}} without a link",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Reviewed by {{name}} · {{date}}",
+    "bim.plan_actual.label": "Plan vs actual",
+    "bim.plan_actual.plan": "Plan",
+    "bim.plan_actual.actual": "Actual",
+    "bim.plan_actual.variance": "Variance",
+    "bim.plan_actual.critical": "Critical path",
+    "bim.plan_actual.no_cpm": "Calculate the critical path in the schedule first",
+    "bim.plan_actual.behind": "Behind plan",
+    "bim.plan_actual.ahead": "Ahead of plan",
+    "bim.plan_actual.on_plan": "On plan",
   }
 } as { translation: Record<string, string> };
 

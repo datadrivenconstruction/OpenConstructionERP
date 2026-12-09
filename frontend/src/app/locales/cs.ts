@@ -73464,6 +73464,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} ve špatném pořadí · {{missing}} bez vazby",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Zkontroloval(a) {{name}} · {{date}}",
+    "bim.plan_actual.label": "Plán vs. skutečnost",
+    "bim.plan_actual.plan": "Plán",
+    "bim.plan_actual.actual": "Skutečnost",
+    "bim.plan_actual.variance": "Odchylka",
+    "bim.plan_actual.critical": "Kritická cesta",
+    "bim.plan_actual.no_cpm": "Nejprve v harmonogramu vypočítejte kritickou cestu",
+    "bim.plan_actual.behind": "Za plánem",
+    "bim.plan_actual.ahead": "Před plánem",
+    "bim.plan_actual.on_plan": "Podle plánu",
   }
 } as { translation: Record<string, string> };
 

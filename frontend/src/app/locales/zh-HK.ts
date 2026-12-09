@@ -74700,6 +74700,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} 個次序錯誤 · {{missing}} 個未連結",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "審閱人：{{name}} · {{date}}",
+    "bim.plan_actual.label": "計劃與實際",
+    "bim.plan_actual.plan": "計劃",
+    "bim.plan_actual.actual": "實際",
+    "bim.plan_actual.variance": "偏差",
+    "bim.plan_actual.critical": "關鍵路徑",
+    "bim.plan_actual.no_cpm": "請先在進度計劃中計算關鍵路徑",
+    "bim.plan_actual.behind": "落後於計劃",
+    "bim.plan_actual.ahead": "超前於計劃",
+    "bim.plan_actual.on_plan": "按計劃",
   }
 } as { translation: Record<string, string> };
 

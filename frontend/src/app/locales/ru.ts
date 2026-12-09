@@ -75428,6 +75428,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} в неверном порядке · {{missing}} без связи",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Проверено: {{name}} · {{date}}",
+    "bim.plan_actual.label": "План и факт",
+    "bim.plan_actual.plan": "План",
+    "bim.plan_actual.actual": "Факт",
+    "bim.plan_actual.variance": "Отклонение",
+    "bim.plan_actual.critical": "Критический путь",
+    "bim.plan_actual.no_cpm": "Сначала рассчитайте критический путь в графике",
+    "bim.plan_actual.behind": "Отстаёт от плана",
+    "bim.plan_actual.ahead": "Опережает план",
+    "bim.plan_actual.on_plan": "По плану",
   }
 } as { translation: Record<string, string> };
 

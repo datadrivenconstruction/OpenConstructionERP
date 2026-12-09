@@ -72425,6 +72425,15 @@ const resource = {
     "schedule.logic_review.room_summary": "순서 오류 {{conflicts}} · 연결 없음 {{missing}}",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "{{name}} 검토 · {{date}}",
+    "bim.plan_actual.label": "계획 대비 실적",
+    "bim.plan_actual.plan": "계획",
+    "bim.plan_actual.actual": "실적",
+    "bim.plan_actual.variance": "차이",
+    "bim.plan_actual.critical": "주공정선",
+    "bim.plan_actual.no_cpm": "먼저 일정에서 주공정선을 계산하세요",
+    "bim.plan_actual.behind": "계획보다 지연",
+    "bim.plan_actual.ahead": "계획보다 앞섬",
+    "bim.plan_actual.on_plan": "계획대로",
   }
 } as { translation: Record<string, string> };
 

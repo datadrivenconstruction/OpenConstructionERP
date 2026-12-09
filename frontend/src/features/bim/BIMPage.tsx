@@ -184,6 +184,9 @@ import {
 } from './api';
 import { fmtFixed } from '@/shared/lib/formatters';
 import { LogicReviewPanel, type LogicFocus } from '@/features/schedule/logicReview/LogicReviewPanel';
+import { PlanActualControl, PlanActualLegend } from '@/features/schedule/planActual/PlanActualControl';
+import { usePlanActual } from '@/features/schedule/planActual/usePlanActual';
+import type { PlanActualMode } from '@/features/schedule/planActual/colors';
 
 /* ── Helpers ─────────────────────────────────────────────────────────── */
 
@@ -2089,6 +2092,17 @@ export function BIMPage() {
   );
   const [logicReviewOpen, setLogicReviewOpen] = useState(false);
   const [logicFocusTimeMs, setLogicFocusTimeMs] = useState<number | null>(null);
+  const [planActualMode, setPlanActualMode] = useState<PlanActualMode>('off');
+  const [planActualCritical, setPlanActualCritical] = useState(false);
+  const [fourDNowMs, setFourDNowMs] = useState<number | null>(null);
+  const planActual = usePlanActual({
+    projectId,
+    modelId: activeModelId ?? undefined,
+    active: colorByMode === '4d_schedule',
+    mode: planActualMode,
+    critical: planActualCritical,
+    timeMs: fourDNowMs,
+  });
   const handleLogicFocus = useCallback((focus: LogicFocus | null) => {
     setIsolatedIds(focus && focus.elementIds.length > 0 ? focus.elementIds : null);
     setClashHighlightIds(focus && focus.elementIds.length > 0 ? focus.elementIds : null);
@@ -3802,6 +3816,15 @@ export function BIMPage() {
             </optgroup>
           </select>
           {colorByMode === '4d_schedule' && projectId && (
+            <PlanActualControl
+              mode={planActualMode}
+              onModeChange={setPlanActualMode}
+              critical={planActualCritical}
+              onCriticalChange={setPlanActualCritical}
+              hasCpm={planActual.hasCpm}
+            />
+          )}
+          {colorByMode === '4d_schedule' && projectId && (
             <button
               type="button"
               onClick={() => setLogicReviewOpen((o) => !o)}
@@ -4240,6 +4263,8 @@ export function BIMPage() {
             progressDateByElementId={progressDateByElementId}
             isolatedIds={isolatedIds}
             fourDTimeMs={logicFocusTimeMs}
+            planActualColors={colorByMode === '4d_schedule' ? planActual.colors : null}
+            onFourDTimeChange={setFourDNowMs}
             onIsolationChange={(ids) => {
               setIsolatedIds(ids);
               // Clearing isolation (e.g. viewer "Show all") also drops the
@@ -4282,6 +4307,15 @@ export function BIMPage() {
                 onClose={() => setLogicReviewOpen(false)}
               />
             </div>
+          )}
+
+          {colorByMode === '4d_schedule' && planActual.colors && (
+            <PlanActualLegend
+              className="pointer-events-none absolute start-3 bottom-32 z-10"
+              mode={planActualMode}
+              critical={planActualCritical}
+              activities={planActual.activities}
+            />
           )}
 
           {projectId && (

@@ -72055,6 +72055,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} غلط ترتیب میں · {{missing}} بغیر لنک",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "جائزہ لینے والا: {{name}} · {{date}}",
+    "bim.plan_actual.label": "منصوبہ بمقابلہ اصل",
+    "bim.plan_actual.plan": "منصوبہ",
+    "bim.plan_actual.actual": "اصل",
+    "bim.plan_actual.variance": "انحراف",
+    "bim.plan_actual.critical": "کریٹیکل پاتھ",
+    "bim.plan_actual.no_cpm": "پہلے شیڈول میں کریٹیکل پاتھ کا حساب لگائیں",
+    "bim.plan_actual.behind": "منصوبے سے پیچھے",
+    "bim.plan_actual.ahead": "منصوبے سے آگے",
+    "bim.plan_actual.on_plan": "منصوبے کے مطابق",
   }
 } as { translation: Record<string, string> };
 

@@ -72970,6 +72970,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} yanlış sırada · {{missing}} bağlantısız",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "İnceleyen: {{name}} · {{date}}",
+    "bim.plan_actual.label": "Plan ve gerçekleşen",
+    "bim.plan_actual.plan": "Plan",
+    "bim.plan_actual.actual": "Gerçekleşen",
+    "bim.plan_actual.variance": "Sapma",
+    "bim.plan_actual.critical": "Kritik yol",
+    "bim.plan_actual.no_cpm": "Önce programda kritik yolu hesaplayın",
+    "bim.plan_actual.behind": "Planın gerisinde",
+    "bim.plan_actual.ahead": "Planın önünde",
+    "bim.plan_actual.on_plan": "Plana uygun",
   }
 } as { translation: Record<string, string> };
 

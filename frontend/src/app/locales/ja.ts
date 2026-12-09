@@ -73341,6 +73341,15 @@ const resource = {
     "schedule.logic_review.room_summary": "順序不正 {{conflicts}} · リンクなし {{missing}}",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "レビュー担当: {{name}} · {{date}}",
+    "bim.plan_actual.label": "計画と実績",
+    "bim.plan_actual.plan": "計画",
+    "bim.plan_actual.actual": "実績",
+    "bim.plan_actual.variance": "差異",
+    "bim.plan_actual.critical": "クリティカルパス",
+    "bim.plan_actual.no_cpm": "先にスケジュールでクリティカルパスを計算してください",
+    "bim.plan_actual.behind": "計画より遅れ",
+    "bim.plan_actual.ahead": "計画より先行",
+    "bim.plan_actual.on_plan": "計画どおり",
   }
 } as { translation: Record<string, string> };
 

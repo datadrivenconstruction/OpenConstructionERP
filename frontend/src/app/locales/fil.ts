@@ -72053,6 +72053,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} sa maling pagkakasunod · {{missing}} walang koneksyon",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Nirepaso ni {{name}} · {{date}}",
+    "bim.plan_actual.label": "Plano kontra aktwal",
+    "bim.plan_actual.plan": "Plano",
+    "bim.plan_actual.actual": "Aktwal",
+    "bim.plan_actual.variance": "Paglihis",
+    "bim.plan_actual.critical": "Kritikal na landas",
+    "bim.plan_actual.no_cpm": "Kalkulahin muna ang kritikal na landas sa iskedyul",
+    "bim.plan_actual.behind": "Nahuhuli sa plano",
+    "bim.plan_actual.ahead": "Mas maaga sa plano",
+    "bim.plan_actual.on_plan": "Ayon sa plano",
   }
 } as { translation: Record<string, string> };
 

@@ -73021,6 +73021,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} ta noto‘g‘ri tartibda · {{missing}} ta bog‘lanishsiz",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Ko‘rib chiqdi: {{name}} · {{date}}",
+    "bim.plan_actual.label": "Reja va haqiqiy",
+    "bim.plan_actual.plan": "Reja",
+    "bim.plan_actual.actual": "Haqiqiy",
+    "bim.plan_actual.variance": "Chetlanish",
+    "bim.plan_actual.critical": "Kritik yo'l",
+    "bim.plan_actual.no_cpm": "Avval jadvalda kritik yo'lni hisoblang",
+    "bim.plan_actual.behind": "Rejadan orqada",
+    "bim.plan_actual.ahead": "Rejadan oldinda",
+    "bim.plan_actual.on_plan": "Reja bo'yicha",
   }
 } as { translation: Record<string, string> };
 

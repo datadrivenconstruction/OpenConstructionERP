@@ -71808,6 +71808,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} urutan salah · {{missing}} tanpa tautan",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Ditinjau oleh {{name}} · {{date}}",
+    "bim.plan_actual.label": "Rencana vs aktual",
+    "bim.plan_actual.plan": "Rencana",
+    "bim.plan_actual.actual": "Aktual",
+    "bim.plan_actual.variance": "Selisih",
+    "bim.plan_actual.critical": "Jalur kritis",
+    "bim.plan_actual.no_cpm": "Hitung dulu jalur kritis di jadwal",
+    "bim.plan_actual.behind": "Tertinggal dari rencana",
+    "bim.plan_actual.ahead": "Mendahului rencana",
+    "bim.plan_actual.on_plan": "Sesuai rencana",
   }
 } as { translation: Record<string, string> };
 

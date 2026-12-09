@@ -72095,6 +72095,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} i forkert rækkefølge · {{missing}} uden kobling",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Gennemgået af {{name}} · {{date}}",
+    "bim.plan_actual.label": "Plan vs. faktisk",
+    "bim.plan_actual.plan": "Plan",
+    "bim.plan_actual.actual": "Faktisk",
+    "bim.plan_actual.variance": "Afvigelse",
+    "bim.plan_actual.critical": "Kritisk linje",
+    "bim.plan_actual.no_cpm": "Beregn først den kritiske linje i tidsplanen",
+    "bim.plan_actual.behind": "Bagud i forhold til planen",
+    "bim.plan_actual.ahead": "Foran planen",
+    "bim.plan_actual.on_plan": "Efter planen",
   }
 } as { translation: Record<string, string> };
 

@@ -71817,6 +71817,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} sai thứ tự · {{missing}} chưa liên kết",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Đã xem xét bởi {{name}} · {{date}}",
+    "bim.plan_actual.label": "Kế hoạch so với thực tế",
+    "bim.plan_actual.plan": "Kế hoạch",
+    "bim.plan_actual.actual": "Thực tế",
+    "bim.plan_actual.variance": "Chênh lệch",
+    "bim.plan_actual.critical": "Đường găng",
+    "bim.plan_actual.no_cpm": "Hãy tính đường găng trong tiến độ trước",
+    "bim.plan_actual.behind": "Chậm so với kế hoạch",
+    "bim.plan_actual.ahead": "Vượt kế hoạch",
+    "bim.plan_actual.on_plan": "Đúng kế hoạch",
   }
 } as { translation: Record<string, string> };
 

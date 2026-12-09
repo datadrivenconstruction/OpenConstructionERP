@@ -72478,6 +72478,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} în ordine greșită · {{missing}} fără legătură",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Verificat de {{name}} · {{date}}",
+    "bim.plan_actual.label": "Plan față de real",
+    "bim.plan_actual.plan": "Plan",
+    "bim.plan_actual.actual": "Real",
+    "bim.plan_actual.variance": "Abatere",
+    "bim.plan_actual.critical": "Drum critic",
+    "bim.plan_actual.no_cpm": "Calculați mai întâi drumul critic în grafic",
+    "bim.plan_actual.behind": "În urma planului",
+    "bim.plan_actual.ahead": "Înaintea planului",
+    "bim.plan_actual.on_plan": "Conform planului",
   }
 } as { translation: Record<string, string> };
 

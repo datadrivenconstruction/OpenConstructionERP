@@ -72976,6 +72976,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} in verkeerde volgorde · {{missing}} zonder koppeling",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Beoordeeld door {{name}} · {{date}}",
+    "bim.plan_actual.label": "Plan versus werkelijk",
+    "bim.plan_actual.plan": "Plan",
+    "bim.plan_actual.actual": "Werkelijk",
+    "bim.plan_actual.variance": "Afwijking",
+    "bim.plan_actual.critical": "Kritiek pad",
+    "bim.plan_actual.no_cpm": "Bereken eerst het kritieke pad in de planning",
+    "bim.plan_actual.behind": "Achter op plan",
+    "bim.plan_actual.ahead": "Voor op plan",
+    "bim.plan_actual.on_plan": "Volgens plan",
   }
 } as { translation: Record<string, string> };
 

@@ -72359,6 +72359,15 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}}টি ভুল ক্রমে · {{missing}}টি সংযোগহীন",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "{{name}} কর্তৃক পর্যালোচিত · {{date}}",
+    "bim.plan_actual.label": "পরিকল্পনা বনাম প্রকৃত",
+    "bim.plan_actual.plan": "পরিকল্পনা",
+    "bim.plan_actual.actual": "প্রকৃত",
+    "bim.plan_actual.variance": "বিচ্যুতি",
+    "bim.plan_actual.critical": "ক্রিটিক্যাল পাথ",
+    "bim.plan_actual.no_cpm": "আগে সময়সূচিতে ক্রিটিক্যাল পাথ গণনা করুন",
+    "bim.plan_actual.behind": "পরিকল্পনার পিছনে",
+    "bim.plan_actual.ahead": "পরিকল্পনার আগে",
+    "bim.plan_actual.on_plan": "পরিকল্পনা অনুযায়ী",
   }
 } as { translation: Record<string, string> };
 
