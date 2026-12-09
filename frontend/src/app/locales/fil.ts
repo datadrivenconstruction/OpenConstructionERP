@@ -72053,6 +72053,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} sa maling pagkakasunod · {{missing}} walang koneksyon",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Nirepaso ni {{name}} · {{date}}",
+    "bim.4d_gantt_label": "Gantt chart ng iskedyul",
+    "bim.4d_gantt_fit": "I-fit sa iskedyul",
+    "bim.4d_status_not_started": "Nakaplano",
+    "bim.4d_status_in_progress": "Isinasagawa",
+    "bim.4d_status_completed": "Tapos na",
   }
 } as { translation: Record<string, string> };
 

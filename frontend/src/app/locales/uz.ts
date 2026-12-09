@@ -73021,6 +73021,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} ta noto‘g‘ri tartibda · {{missing}} ta bog‘lanishsiz",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Ko‘rib chiqdi: {{name}} · {{date}}",
+    "bim.4d_gantt_label": "Jadvalning Gant diagrammasi",
+    "bim.4d_gantt_fit": "Jadvalga moslashtirish",
+    "bim.4d_status_not_started": "Rejalashtirilgan",
+    "bim.4d_status_in_progress": "Bajarilmoqda",
+    "bim.4d_status_completed": "Tugallangan",
   }
 } as { translation: Record<string, string> };
 

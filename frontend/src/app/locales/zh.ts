@@ -74302,6 +74302,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} 个顺序错误 · {{missing}} 个无关联",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "审阅人：{{name}} · {{date}}",
+    "bim.4d_gantt_label": "进度计划甘特图",
+    "bim.4d_gantt_fit": "缩放以适应进度计划",
+    "bim.4d_status_not_started": "已计划",
+    "bim.4d_status_in_progress": "进行中",
+    "bim.4d_status_completed": "已完成",
   }
 } as { translation: Record<string, string> };
 

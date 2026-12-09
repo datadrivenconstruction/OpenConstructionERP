@@ -72970,6 +72970,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} yanlış sırada · {{missing}} bağlantısız",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "İnceleyen: {{name}} · {{date}}",
+    "bim.4d_gantt_label": "Takvimin Gantt şeması",
+    "bim.4d_gantt_fit": "Takvime sığdır",
+    "bim.4d_status_not_started": "Planlandı",
+    "bim.4d_status_in_progress": "Devam ediyor",
+    "bim.4d_status_completed": "Tamamlandı",
   }
 } as { translation: Record<string, string> };
 

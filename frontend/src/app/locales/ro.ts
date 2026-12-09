@@ -72478,6 +72478,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} în ordine greșită · {{missing}} fără legătură",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Verificat de {{name}} · {{date}}",
+    "bim.4d_gantt_label": "Diagrama Gantt a graficului",
+    "bim.4d_gantt_fit": "Potrivește la grafic",
+    "bim.4d_status_not_started": "Planificat",
+    "bim.4d_status_in_progress": "În curs",
+    "bim.4d_status_completed": "Finalizat",
   }
 } as { translation: Record<string, string> };
 

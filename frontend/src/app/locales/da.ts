@@ -72095,6 +72095,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} i forkert rækkefølge · {{missing}} uden kobling",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Gennemgået af {{name}} · {{date}}",
+    "bim.4d_gantt_label": "Gantt-diagram over tidsplanen",
+    "bim.4d_gantt_fit": "Tilpas til tidsplanen",
+    "bim.4d_status_not_started": "Planlagt",
+    "bim.4d_status_in_progress": "I gang",
+    "bim.4d_status_completed": "Færdig",
   }
 } as { translation: Record<string, string> };
 

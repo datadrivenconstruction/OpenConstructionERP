@@ -72093,6 +72093,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} в грешен ред · {{missing}} без връзка",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Прегледано от {{name}} · {{date}}",
+    "bim.4d_gantt_label": "Диаграма на Гант на графика",
+    "bim.4d_gantt_fit": "Побери графика в изгледа",
+    "bim.4d_status_not_started": "Планирано",
+    "bim.4d_status_in_progress": "В процес",
+    "bim.4d_status_completed": "Завършено",
   }
 } as { translation: Record<string, string> };
 

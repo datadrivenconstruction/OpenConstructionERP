@@ -72050,6 +72050,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} дұрыс емес реттілікте · {{missing}} байланыссыз",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Қараған: {{name}} · {{date}}",
+    "bim.4d_gantt_label": "Кестенің Гант диаграммасы",
+    "bim.4d_gantt_fit": "Кестеге сәйкестендіру",
+    "bim.4d_status_not_started": "Жоспарланған",
+    "bim.4d_status_in_progress": "Орындалуда",
+    "bim.4d_status_completed": "Аяқталды",
   }
 } as { translation: Record<string, string> };
 

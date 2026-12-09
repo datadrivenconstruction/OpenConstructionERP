@@ -72479,6 +72479,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} u pogrešnom redoslijedu · {{missing}} bez veze",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Pregledao {{name}} · {{date}}",
+    "bim.4d_gantt_label": "Ganttov dijagram rasporeda",
+    "bim.4d_gantt_fit": "Prilagodi rasporedu",
+    "bim.4d_status_not_started": "Planirano",
+    "bim.4d_status_in_progress": "U tijeku",
+    "bim.4d_status_completed": "Gotovo",
   }
 } as { translation: Record<string, string> };
 

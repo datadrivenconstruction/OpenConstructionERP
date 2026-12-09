@@ -72049,6 +72049,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} با ترتیب نادرست · {{missing}} بدون پیوند",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "بررسی‌شده توسط {{name}} · {{date}}",
+    "bim.4d_gantt_label": "نمودار گانت زمان‌بندی",
+    "bim.4d_gantt_fit": "متناسب‌سازی با زمان‌بندی",
+    "bim.4d_status_not_started": "برنامه‌ریزی‌شده",
+    "bim.4d_status_in_progress": "در حال انجام",
+    "bim.4d_status_completed": "انجام‌شده",
   }
 } as { translation: Record<string, string> };
 

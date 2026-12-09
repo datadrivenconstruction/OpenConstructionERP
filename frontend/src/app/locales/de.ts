@@ -74766,6 +74766,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} in falscher Reihenfolge · {{missing}} ohne Verknüpfung",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Geprüft von {{name}} · {{date}}",
+    "bim.4d_gantt_label": "Gantt-Diagramm des Terminplans",
+    "bim.4d_gantt_fit": "An Terminplan anpassen",
+    "bim.4d_status_not_started": "Geplant",
+    "bim.4d_status_in_progress": "In Arbeit",
+    "bim.4d_status_completed": "Fertig",
   }
 } as { translation: Record<string, string> };
 

@@ -71817,6 +71817,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} sai thứ tự · {{missing}} chưa liên kết",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Đã xem xét bởi {{name}} · {{date}}",
+    "bim.4d_gantt_label": "Biểu đồ Gantt của tiến độ",
+    "bim.4d_gantt_fit": "Vừa khít tiến độ",
+    "bim.4d_status_not_started": "Đã lên kế hoạch",
+    "bim.4d_status_in_progress": "Đang thực hiện",
+    "bim.4d_status_completed": "Hoàn thành",
   }
 } as { translation: Record<string, string> };
 

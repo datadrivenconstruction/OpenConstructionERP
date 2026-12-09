@@ -72055,6 +72055,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} غلط ترتیب میں · {{missing}} بغیر لنک",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "جائزہ لینے والا: {{name}} · {{date}}",
+    "bim.4d_gantt_label": "شیڈول کا گینٹ چارٹ",
+    "bim.4d_gantt_fit": "شیڈول کے مطابق کریں",
+    "bim.4d_status_not_started": "منصوبہ بند",
+    "bim.4d_status_in_progress": "جاری",
+    "bim.4d_status_completed": "مکمل",
   }
 } as { translation: Record<string, string> };
 

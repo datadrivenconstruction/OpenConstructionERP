@@ -72359,6 +72359,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}}টি ভুল ক্রমে · {{missing}}টি সংযোগহীন",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "{{name}} কর্তৃক পর্যালোচিত · {{date}}",
+    "bim.4d_gantt_label": "সময়সূচীর গ্যান্ট চার্ট",
+    "bim.4d_gantt_fit": "সময়সূচীর সাথে মানানসই করুন",
+    "bim.4d_status_not_started": "পরিকল্পিত",
+    "bim.4d_status_in_progress": "চলমান",
+    "bim.4d_status_completed": "সম্পন্ন",
   }
 } as { translation: Record<string, string> };
 

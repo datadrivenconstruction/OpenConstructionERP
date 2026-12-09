@@ -74654,6 +74654,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} rossz sorrendben · {{missing}} kapcsolat nélkül",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Átnézte: {{name}} · {{date}}",
+    "bim.4d_gantt_label": "Az ütemterv Gantt-diagramja",
+    "bim.4d_gantt_fit": "Illesztés az ütemtervhez",
+    "bim.4d_status_not_started": "Tervezett",
+    "bim.4d_status_in_progress": "Folyamatban",
+    "bim.4d_status_completed": "Kész",
   }
 } as { translation: Record<string, string> };
 

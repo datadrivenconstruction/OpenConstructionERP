@@ -72055,6 +72055,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} σε λάθος σειρά · {{missing}} χωρίς σύνδεση",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Ελέγχθηκε από {{name}} · {{date}}",
+    "bim.4d_gantt_label": "Διάγραμμα Gantt χρονοδιαγράμματος",
+    "bim.4d_gantt_fit": "Προσαρμογή στο χρονοδιάγραμμα",
+    "bim.4d_status_not_started": "Προγραμματισμένο",
+    "bim.4d_status_in_progress": "Σε εξέλιξη",
+    "bim.4d_status_completed": "Ολοκληρώθηκε",
   }
 } as { translation: Record<string, string> };
 

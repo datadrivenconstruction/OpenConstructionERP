@@ -72045,6 +72045,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} vales järjekorras · {{missing}} seoseta",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Üle vaatas {{name}} · {{date}}",
+    "bim.4d_gantt_label": "Ajakava Gantti diagramm",
+    "bim.4d_gantt_fit": "Sobita ajakavaga",
+    "bim.4d_status_not_started": "Planeeritud",
+    "bim.4d_status_in_progress": "Töös",
+    "bim.4d_status_completed": "Valmis",
   }
 } as { translation: Record<string, string> };
 

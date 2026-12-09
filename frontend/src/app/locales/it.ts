@@ -73360,6 +73360,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} in ordine errato · {{missing}} senza collegamento",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Verificato da {{name}} · {{date}}",
+    "bim.4d_gantt_label": "Diagramma di Gantt del cronoprogramma",
+    "bim.4d_gantt_fit": "Adatta al cronoprogramma",
+    "bim.4d_status_not_started": "Pianificato",
+    "bim.4d_status_in_progress": "In corso",
+    "bim.4d_status_completed": "Completato",
   }
 } as { translation: Record<string, string> };
 

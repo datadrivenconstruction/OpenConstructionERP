@@ -75367,6 +75367,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} بترتيب خاطئ · {{missing}} بدون ربط",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "تمت المراجعة بواسطة {{name}} · {{date}}",
+    "bim.4d_gantt_label": "مخطط غانت للجدول الزمني",
+    "bim.4d_gantt_fit": "تكبير ليناسب الجدول",
+    "bim.4d_status_not_started": "مخطط",
+    "bim.4d_status_in_progress": "قيد التنفيذ",
+    "bim.4d_status_completed": "مكتمل",
   }
 } as { translation: Record<string, string> };
 

@@ -73464,6 +73464,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} ve špatném pořadí · {{missing}} bez vazby",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Zkontroloval(a) {{name}} · {{date}}",
+    "bim.4d_gantt_label": "Ganttův diagram harmonogramu",
+    "bim.4d_gantt_fit": "Přizpůsobit harmonogramu",
+    "bim.4d_status_not_started": "Plánováno",
+    "bim.4d_status_in_progress": "Probíhá",
+    "bim.4d_status_completed": "Hotovo",
   }
 } as { translation: Record<string, string> };
 

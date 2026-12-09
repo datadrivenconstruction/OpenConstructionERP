@@ -73341,6 +73341,11 @@ const resource = {
     "schedule.logic_review.room_summary": "順序不正 {{conflicts}} · リンクなし {{missing}}",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "レビュー担当: {{name}} · {{date}}",
+    "bim.4d_gantt_label": "工程表のガントチャート",
+    "bim.4d_gantt_fit": "工程全体に合わせる",
+    "bim.4d_status_not_started": "予定",
+    "bim.4d_status_in_progress": "進行中",
+    "bim.4d_status_completed": "完了",
   }
 } as { translation: Record<string, string> };
 

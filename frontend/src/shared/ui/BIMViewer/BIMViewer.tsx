@@ -93,6 +93,7 @@ import {
   NO_LINK_OPACITY,
 } from './color5d';
 import { TimelineScrubber } from './TimelineScrubber';
+import { GanttStrip } from './gantt/GanttStrip';
 import { use4dTimeline } from './use4dTimeline';
 import { resolveElementStatus, type FourDStatus } from './4dStatus';
 import { FourDTimeIndex } from './fourDTimeIndex';
@@ -3159,6 +3160,27 @@ function BIMViewerInner({
     }
   }, [onIsolationChange]);
 
+  const ganttSelectedIds = useMemo(
+    () => selectionMgrRef.current?.getSelectedIds() ?? [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectionCount, selectedElement],
+  );
+
+  const handleGanttIsolate = useCallback(
+    (ids: string[]) => {
+      const mgr = elementMgrRef.current;
+      if (!mgr) return;
+      mgr.isolate(ids);
+      setIsIsolated(true);
+      onIsolationChange?.(ids);
+      const meshes = ids
+        .map((id) => mgr.getMesh(id))
+        .filter((m): m is NonNullable<typeof m> => m != null);
+      if (meshes.length > 0) sceneRef.current?.zoomToSelection(meshes);
+    },
+    [onIsolationChange],
+  );
+
   const handleSelectionHide = useCallback(() => {
     if (!selectionMgrRef.current || !elementMgrRef.current) return;
     const ids = selectionMgrRef.current.getSelectedIds();
@@ -4643,6 +4665,18 @@ function BIMViewerInner({
           speed={fourD.speed}
           onSpeedChange={fourD.setSpeed}
           activeActivity={fourD.activeActivityName}
+          gantt={
+            <GanttStrip
+              activities={fourD.activities}
+              elementToActivities={fourD.elementToActivities}
+              startMs={fourD.startMs}
+              endMs={fourD.endMs}
+              currentMs={fourD.currentMs}
+              onSeek={fourD.setCurrentMs}
+              selectedElementIds={ganttSelectedIds}
+              onIsolate={handleGanttIsolate}
+            />
+          }
         />
       )}
 

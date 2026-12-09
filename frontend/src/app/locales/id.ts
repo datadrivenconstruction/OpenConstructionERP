@@ -71808,6 +71808,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} urutan salah · {{missing}} tanpa tautan",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Ditinjau oleh {{name}} · {{date}}",
+    "bim.4d_gantt_label": "Bagan Gantt jadwal",
+    "bim.4d_gantt_fit": "Sesuaikan dengan jadwal",
+    "bim.4d_status_not_started": "Direncanakan",
+    "bim.4d_status_in_progress": "Sedang berjalan",
+    "bim.4d_status_completed": "Selesai",
   }
 } as { translation: Record<string, string> };
 

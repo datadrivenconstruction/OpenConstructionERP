@@ -15,7 +15,7 @@
  * recolour keeps up without overwhelming the renderer.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Play, Pause, Calendar } from 'lucide-react';
 import type { FourDTimelinePlaybackSpeed } from './use4dTimeline';
@@ -39,6 +39,8 @@ export interface TimelineScrubberProps {
   onSpeedChange: (s: FourDTimelinePlaybackSpeed) => void;
   /** Label under the scrubber — which activity is "active" at currentMs. */
   activeActivity: string | null;
+  /** Optional Gantt strip rendered above the rail. */
+  gantt?: ReactNode;
 }
 
 /** Format a UTC timestamp as `YYYY-MM-DD` — locale-independent so two
@@ -64,6 +66,7 @@ export function TimelineScrubber({
   speed,
   onSpeedChange,
   activeActivity,
+  gantt,
 }: TimelineScrubberProps) {
   const { t } = useTranslation();
   const railRef = useRef<HTMLDivElement>(null);
@@ -211,12 +214,14 @@ export function TimelineScrubber({
 
   return (
     <div
-      className="absolute bottom-3 start-1/2 -translate-x-1/2 z-20 w-[min(720px,calc(100%-24px))] rounded-xl bg-surface-primary border border-border-light shadow-lg px-4 py-3 flex flex-col gap-2"
+      className={`absolute bottom-3 start-1/2 -translate-x-1/2 z-20 ${gantt ? 'w-[min(960px,calc(100%-24px))]' : 'w-[min(720px,calc(100%-24px))]'} rounded-xl bg-surface-primary border border-border-light shadow-lg px-4 py-3 flex flex-col gap-2`}
       data-testid="bim-4d-scrubber"
       role="group"
       aria-label={t('bim.4d_scrubber_label', { defaultValue: '4D timeline scrubber' })}
       onClick={(e) => e.stopPropagation()}
     >
+      {gantt}
+
       {/* Top row: play button · rail · speed selector */}
       <div className="flex items-center gap-3">
         <button

@@ -66391,6 +66391,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} in the wrong order · {{missing}} without a link",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Reviewed by {{name}} · {{date}}",
+    "bim.4d_gantt_label": "Schedule Gantt chart",
+    "bim.4d_gantt_fit": "Zoom to fit schedule",
+    "bim.4d_status_not_started": "Planned",
+    "bim.4d_status_in_progress": "In progress",
+    "bim.4d_status_completed": "Done",
   }
 } as { translation: Record<string, string> };
 

@@ -72440,6 +72440,11 @@ const resource = {
     "schedule.logic_review.room_summary": "{{conflicts}} בסדר שגוי · {{missing}} ללא קישור",
     // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "נבדק על ידי {{name}} · {{date}}",
+    "bim.4d_gantt_label": "תרשים גאנט של לוח הזמנים",
+    "bim.4d_gantt_fit": "התאם ללוח הזמנים",
+    "bim.4d_status_not_started": "מתוכנן",
+    "bim.4d_status_in_progress": "בביצוע",
+    "bim.4d_status_completed": "הושלם",
   }
 } as { translation: Record<string, string> };
 
