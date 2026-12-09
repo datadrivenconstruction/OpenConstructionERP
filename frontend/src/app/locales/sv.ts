@@ -72660,6 +72660,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "De länkade elementen finns inte längre i modellen.",
     "boq.thumbnail.model_failed": "3D-modellen kunde inte laddas.",
     "boq.thumbnail.model_truncated": "Visar de första {{shown}} av {{total}} element.",
+    "boq.pdf_details_client_tax_id": "Kundens skatte-ID",
+    "boq.pdf_details_footer_note": "Anmärkning i sidfot",
   }
 } as { translation: Record<string, string> };
 

@@ -71999,6 +71999,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "عناصر پیوندشده دیگر در مدل نیستند.",
     "boq.thumbnail.model_failed": "بارگذاری مدل 3D ممکن نشد.",
     "boq.thumbnail.model_truncated": "نمایش {{shown}} عنصر اول از {{total}} عنصر.",
+    "boq.pdf_details_client_tax_id": "شناسه مالیاتی مشتری",
+    "boq.pdf_details_footer_note": "یادداشت پاورقی",
   }
 } as { translation: Record<string, string> };
 

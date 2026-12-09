@@ -72920,6 +72920,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Bağlı öğeler artık modelde değil.",
     "boq.thumbnail.model_failed": "3D model yüklenemedi.",
     "boq.thumbnail.model_truncated": "{{total}} öğeden ilk {{shown}} tanesi gösteriliyor.",
+    "boq.pdf_details_client_tax_id": "Müşteri vergi numarası",
+    "boq.pdf_details_footer_note": "Alt bilgi notu",
   }
 } as { translation: Record<string, string> };
 

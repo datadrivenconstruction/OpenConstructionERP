@@ -72005,6 +72005,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Τα συνδεδεμένα στοιχεία δεν υπάρχουν πλέον στο μοντέλο.",
     "boq.thumbnail.model_failed": "Δεν ήταν δυνατή η φόρτωση του μοντέλου 3D.",
     "boq.thumbnail.model_truncated": "Εμφάνιση των πρώτων {{shown}} από {{total}} στοιχεία.",
+    "boq.pdf_details_client_tax_id": "ΑΦΜ πελάτη",
+    "boq.pdf_details_footer_note": "Σημείωση υποσέλιδου",
   }
 } as { translation: Record<string, string> };
 

@@ -1480,6 +1480,7 @@
         "tax_included_in_prices": "{tax} sisältyy hintoihin",
         "client": "Asiakas",
         "client_address": "Asiakkaan osoite",
+        "client_tax_id": "Asiakkaan verotunnus",
         "project_number": "Projektinumero",
         "payment_terms": "Maksuehdot"
       }

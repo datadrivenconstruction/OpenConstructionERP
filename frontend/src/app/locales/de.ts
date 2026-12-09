@@ -74716,6 +74716,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Die verknüpften Elemente sind nicht mehr im Modell enthalten.",
     "boq.thumbnail.model_failed": "Das 3D-Modell konnte nicht geladen werden.",
     "boq.thumbnail.model_truncated": "Die ersten {{shown}} von {{total}} Elementen werden angezeigt.",
+    "boq.pdf_details_client_tax_id": "Steuernummer des Auftraggebers",
+    "boq.pdf_details_footer_note": "Hinweis in der Fußzeile",
   }
 } as { translation: Record<string, string> };
 

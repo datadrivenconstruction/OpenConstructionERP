@@ -73291,6 +73291,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "リンクされた要素はモデルに存在しなくなりました。",
     "boq.thumbnail.model_failed": "3D モデルを読み込めませんでした。",
     "boq.thumbnail.model_truncated": "{{total}} 件中、最初の {{shown}} 件の要素を表示しています。",
+    "boq.pdf_details_client_tax_id": "顧客の税務ID",
+    "boq.pdf_details_footer_note": "フッターの注記",
   }
 } as { translation: Record<string, string> };
 

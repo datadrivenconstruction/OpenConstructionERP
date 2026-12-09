@@ -73414,6 +73414,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Propojené prvky již nejsou v modelu.",
     "boq.thumbnail.model_failed": "3D model se nepodařilo načíst.",
     "boq.thumbnail.model_truncated": "Zobrazeno prvních {{shown}} z {{total}} prvků.",
+    "boq.pdf_details_client_tax_id": "DIČ zákazníka",
+    "boq.pdf_details_footer_note": "Poznámka v zápatí",
   }
 } as { translation: Record<string, string> };
 

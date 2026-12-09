@@ -73310,6 +73310,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Gli elementi collegati non sono più nel modello.",
     "boq.thumbnail.model_failed": "Impossibile caricare il modello 3D.",
     "boq.thumbnail.model_truncated": "Visualizzazione dei primi {{shown}} di {{total}} elementi.",
+    "boq.pdf_details_client_tax_id": "Partita IVA del cliente",
+    "boq.pdf_details_footer_note": "Nota a piè di pagina",
   }
 } as { translation: Record<string, string> };
 

@@ -71759,6 +71759,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "องค์ประกอบที่เชื่อมโยงไม่อยู่ในโมเดลแล้ว",
     "boq.thumbnail.model_failed": "ไม่สามารถโหลดโมเดล 3D ได้",
     "boq.thumbnail.model_truncated": "แสดง {{shown}} องค์ประกอบแรกจากทั้งหมด {{total}}",
+    "boq.pdf_details_client_tax_id": "เลขประจำตัวผู้เสียภาษีของลูกค้า",
+    "boq.pdf_details_footer_note": "หมายเหตุท้ายกระดาษ",
   }
 } as { translation: Record<string, string> };
 

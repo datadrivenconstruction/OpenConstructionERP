@@ -252,6 +252,8 @@ const resource = {
     "boq.provenance_design": "Created from the design model: {{count}} elements.",
     "boq.filter_design": "From Design ({{count}})",
     "boq.show_in_design_model": "Show in design model ({{count}})",
+    "boq.pdf_details_client_tax_id": "Client tax ID",
+    "boq.pdf_details_footer_note": "Footer note",
     "auth.or": "or",
     "auth.sso_login": "Sign in with SSO",
     "auth.oidc_errors.no_code": "No authorisation code received from the identity provider.",

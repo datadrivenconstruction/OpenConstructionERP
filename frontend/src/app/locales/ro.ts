@@ -72428,6 +72428,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Elementele legate nu mai sunt în model.",
     "boq.thumbnail.model_failed": "Modelul 3D nu a putut fi încărcat.",
     "boq.thumbnail.model_truncated": "Se afișează primele {{shown}} din {{total}} elemente.",
+    "boq.pdf_details_client_tax_id": "Cod fiscal client",
+    "boq.pdf_details_footer_note": "Notă de subsol",
   }
 } as { translation: Record<string, string> };
 

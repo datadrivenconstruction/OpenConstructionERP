@@ -71758,6 +71758,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Elemen yang terhubung tidak lagi ada di model.",
     "boq.thumbnail.model_failed": "Model 3D tidak dapat dimuat.",
     "boq.thumbnail.model_truncated": "Menampilkan {{shown}} elemen pertama dari {{total}}.",
+    "boq.pdf_details_client_tax_id": "NPWP klien",
+    "boq.pdf_details_footer_note": "Catatan footer",
   }
 } as { translation: Record<string, string> };
 

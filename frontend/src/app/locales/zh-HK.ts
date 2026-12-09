@@ -74650,6 +74650,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "連結的構件已不在模型中。",
     "boq.thumbnail.model_failed": "無法載入 3D 模型。",
     "boq.thumbnail.model_truncated": "顯示 {{total}} 個構件中的前 {{shown}} 個。",
+    "boq.pdf_details_client_tax_id": "客戶稅號",
+    "boq.pdf_details_footer_note": "頁腳備註",
   }
 } as { translation: Record<string, string> };
 

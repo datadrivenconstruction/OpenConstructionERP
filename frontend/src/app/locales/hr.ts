@@ -72429,6 +72429,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Povezani elementi više nisu u modelu.",
     "boq.thumbnail.model_failed": "3D model nije bilo moguće učitati.",
     "boq.thumbnail.model_truncated": "Prikazano je prvih {{shown}} od {{total}} elemenata.",
+    "boq.pdf_details_client_tax_id": "Porezni broj klijenta",
+    "boq.pdf_details_footer_note": "Napomena u podnožju",
   }
 } as { translation: Record<string, string> };
 

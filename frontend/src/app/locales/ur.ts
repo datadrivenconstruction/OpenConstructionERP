@@ -72005,6 +72005,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "منسلک عناصر اب ماڈل میں موجود نہیں ہیں۔",
     "boq.thumbnail.model_failed": "3D ماڈل لوڈ نہیں ہو سکا۔",
     "boq.thumbnail.model_truncated": "{{total}} میں سے پہلے {{shown}} عناصر دکھائے جا رہے ہیں۔",
+    "boq.pdf_details_client_tax_id": "کلائنٹ کی ٹیکس آئی ڈی",
+    "boq.pdf_details_footer_note": "فوٹر نوٹ",
   }
 } as { translation: Record<string, string> };
 

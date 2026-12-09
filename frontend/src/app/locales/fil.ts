@@ -72003,6 +72003,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Wala na sa modelo ang mga naka-link na elemento.",
     "boq.thumbnail.model_failed": "Hindi ma-load ang 3D na modelo.",
     "boq.thumbnail.model_truncated": "Ipinapakita ang unang {{shown}} sa {{total}} na elemento.",
+    "boq.pdf_details_client_tax_id": "Tax ID ng kliyente",
+    "boq.pdf_details_footer_note": "Tala sa footer",
   }
 } as { translation: Record<string, string> };
 

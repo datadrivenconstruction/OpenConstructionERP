@@ -74604,6 +74604,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "A kapcsolt elemek már nincsenek a modellben.",
     "boq.thumbnail.model_failed": "A 3D modellt nem sikerült betölteni.",
     "boq.thumbnail.model_truncated": "Az első {{shown}} elem látható a(z) {{total}} elemből.",
+    "boq.pdf_details_client_tax_id": "Megrendelő adószáma",
+    "boq.pdf_details_footer_note": "Lábjegyzet",
   }
 } as { translation: Record<string, string> };
 

@@ -73675,6 +73675,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Powiązanych elementów nie ma już w modelu.",
     "boq.thumbnail.model_failed": "Nie udało się załadować modelu 3D.",
     "boq.thumbnail.model_truncated": "Wyświetlono pierwsze {{shown}} z {{total}} elementów.",
+    "boq.pdf_details_client_tax_id": "NIP klienta",
+    "boq.pdf_details_footer_note": "Uwaga w stopce",
   }
 } as { translation: Record<string, string> };
 

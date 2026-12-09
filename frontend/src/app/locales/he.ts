@@ -72390,6 +72390,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "הרכיבים המקושרים אינם נמצאים עוד במודל.",
     "boq.thumbnail.model_failed": "לא ניתן היה לטעון את מודל ה-3D.",
     "boq.thumbnail.model_truncated": "מוצגים {{shown}} הרכיבים הראשונים מתוך {{total}}.",
+    "boq.pdf_details_client_tax_id": "מספר עוסק של הלקוח",
+    "boq.pdf_details_footer_note": "הערת כותרת תחתונה",
   }
 } as { translation: Record<string, string> };
 

@@ -75317,6 +75317,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "لم تعد العناصر المرتبطة موجودة في النموذج.",
     "boq.thumbnail.model_failed": "تعذر تحميل نموذج 3D.",
     "boq.thumbnail.model_truncated": "عرض أول {{shown}} من أصل {{total}} عنصر.",
+    "boq.pdf_details_client_tax_id": "الرقم الضريبي للعميل",
+    "boq.pdf_details_footer_note": "ملاحظة التذييل",
   }
 } as { translation: Record<string, string> };
 

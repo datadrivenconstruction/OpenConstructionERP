@@ -64806,6 +64806,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Os elementos vinculados não estão mais no modelo.",
     "boq.thumbnail.model_failed": "Não foi possível carregar o modelo 3D.",
     "boq.thumbnail.model_truncated": "Exibindo os primeiros {{shown}} de {{total}} elementos.",
+    "boq.pdf_details_client_tax_id": "Identificação fiscal do cliente",
+    "boq.pdf_details_footer_note": "Nota de rodapé",
   }
 } as { translation: Record<string, string> };
 

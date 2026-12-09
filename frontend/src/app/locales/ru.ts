@@ -75378,6 +75378,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Связанных элементов больше нет в модели.",
     "boq.thumbnail.model_failed": "Не удалось загрузить 3D-модель.",
     "boq.thumbnail.model_truncated": "Показаны первые {{shown}} из {{total}} элементов.",
+    "boq.pdf_details_client_tax_id": "ИНН заказчика",
+    "boq.pdf_details_footer_note": "Примечание в нижнем колонтитуле",
   }
 } as { translation: Record<string, string> };
 

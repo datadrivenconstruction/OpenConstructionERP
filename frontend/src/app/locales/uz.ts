@@ -72971,6 +72971,8 @@ const resource = {
     "boq.thumbnail.model_no_elements": "Bog‘langan elementlar endi modelda yo‘q.",
     "boq.thumbnail.model_failed": "3D modelni yuklab bo‘lmadi.",
     "boq.thumbnail.model_truncated": "{{total}} ta elementdan dastlabki {{shown}} tasi ko‘rsatilmoqda.",
+    "boq.pdf_details_client_tax_id": "Buyurtmachining soliq raqami",
+    "boq.pdf_details_footer_note": "Pastki kolontitul izohi",
   }
 } as { translation: Record<string, string> };
 
