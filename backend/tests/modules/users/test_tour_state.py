@@ -150,6 +150,19 @@ async def test_put_then_get_tour_state_round_trip(client):
 
 
 @pytest.mark.asyncio
+async def test_welcome_state_round_trips(client):
+    """The first-run welcome is stored as the ``welcome`` tour so it follows the account."""
+    _email, headers = await _register_and_login(client)
+    payload = {"tours": {"welcome": {"dismissed_at": None, "completed_at": "2026-12-09T10:00:00+00:00"}}}
+
+    put_resp = await client.put("/api/v1/users/me/tour-state/", headers=headers, json=payload)
+    assert put_resp.status_code == 200, put_resp.text
+
+    get_resp = await client.get("/api/v1/users/me/tour-state/", headers=headers)
+    assert get_resp.json() == payload
+
+
+@pytest.mark.asyncio
 async def test_put_overwrites_previous_value(client):
     """A second PUT fully replaces the first payload (not merge / append)."""
     _email, headers = await _register_and_login(client)
