@@ -440,9 +440,15 @@ class PortfolioCell(BaseModel):
     """One resource × one bucket: total allocation + per-project breakdown."""
 
     bucket_index: int
+    # Peak daily demand in the bucket (concurrent bookings only).
     allocation_percent: int
+    capacity_percent: int | None = None
     over_allocated: bool = False
     cross_project: bool = False
+    # Days of the bucket where demand exceeds that day's capacity.
+    overload_days: int = 0
+    # Worked days the resource is actually present (no holiday, leave or closed window).
+    available_days: int = 0
     projects: list[PortfolioCellProject] = Field(default_factory=list)
 
 
@@ -520,6 +526,8 @@ class LevelingCell(BaseModel):
     # True when the resource has no declared capacity for this bucket.
     capacity_unknown: bool = False
     cross_project: bool = False
+    overload_days: int = 0
+    available_days: int = 0
     bookings: list[LevelingBooking] = Field(default_factory=list)
 
 

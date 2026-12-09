@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Mapping
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Iterable
@@ -19,6 +20,15 @@ from app.core.i18n import get_locale
 from app.core.json_merge import merge_metadata
 from app.core.validation.engine import validation_engine
 from app.core.validation.messages import translate
+from app.modules.resources.capacity_core import (
+    Booking,
+    BucketLoad,
+    DateSpan,
+    ResourceCalendar,
+    booking_days,
+    expand_windows,
+    resource_capacity_grid,
+)
 from app.modules.resources.models import (
     Assignment,
     AvailabilityWindow,
@@ -154,6 +164,12 @@ def _build_capacity_buckets(
         cursor = b_end
         idx += 1
     return out
+
+
+def _bucket_day_range(b_start: datetime, b_end: datetime) -> tuple[date, date]:
+    """Whole days ``[first, end_exclusive)`` covered by a half-open datetime bucket."""
+    first, last = booking_days(b_start, b_end)
+    return first, last + timedelta(days=1)
 
 
 # Assignment states that consume capacity for leveling purposes. Cancelled
@@ -1627,6 +1643,98 @@ class ResourcesService:
                 )
         return out
 
+    async def _load_resources(self, by_resource: Mapping[uuid.UUID, object]) -> dict[uuid.UUID, Resource]:
+        rows = (await self.session.execute(select(Resource).where(Resource.id.in_(list(by_resource))))).scalars().all()
+        return {r.id: r for r in rows}
+
+    async def _project_names_and_countries(
+        self, assignments: Iterable[Assignment], resources: Iterable[Resource]
+    ) -> tuple[dict[uuid.UUID, str], dict[uuid.UUID, str | None]]:
+        ids = {a.project_id for a in assignments if a.project_id is not None}
+        ids |= {r.home_project_id for r in resources if r.home_project_id is not None}
+        if not ids:
+            return {}, {}
+        from app.modules.projects.models import Project
+
+        rows = (
+            await self.session.execute(select(Project.id, Project.name, Project.country_code).where(Project.id.in_(ids)))
+        ).all()
+        return {pid: name for pid, name, _c in rows}, {pid: c for pid, _n, c in rows}
+
+    async def _capacity_loads(
+        self,
+        resources: dict[uuid.UUID, Resource],
+        assignments: dict[uuid.UUID, list[Assignment]],
+        buckets: list[tuple[int, datetime, datetime, str]],
+        *,
+        country_by_project: dict[uuid.UUID, str | None],
+        default_capacity: int | None,
+    ) -> dict[uuid.UUID, list[BucketLoad]]:
+        """Daily capacity vs demand per resource, bucketed. Shared by heatmap and leveling grid."""
+        ranges = [(i, *_bucket_day_range(bs, be)) for (i, bs, be, _l) in buckets]
+        lo = min(r[1] for r in ranges)
+        hi = max(r[2] for r in ranges)
+        rids = list(resources)
+        windows = await self.window_repo.list_for_resources(
+            rids,
+            start_at=datetime.combine(lo, datetime.min.time(), tzinfo=UTC),
+            end_at=datetime.combine(hi, datetime.min.time(), tzinfo=UTC),
+        )
+        leave = await self._leave_spans(resources.values(), lo, hi)
+        out: dict[uuid.UUID, list[BucketLoad]] = {}
+        for rid, resource in resources.items():
+            meta_country = (resource.metadata_ or {}).get("country_code")
+            country = meta_country or (country_by_project.get(resource.home_project_id) if resource.home_project_id else None)
+            wins = [(w.window_type, _as_aware(w.start_at), _as_aware(w.end_at), w.recurrence_rule) for w in windows.get(rid, [])]
+            absences, envelope = expand_windows(wins, lo, hi)
+            cal = ResourceCalendar(
+                capacity_percent=resource.capacity_percent if resource.capacity_percent is not None else default_capacity,
+                country_code=str(country) if country else None,
+                absences=tuple(absences) + tuple(leave.get(rid, ())),
+                available_envelope=tuple(envelope),
+            )
+            bookings = []
+            for a in assignments[rid]:
+                first, last = booking_days(_as_aware(a.start_at), _as_aware(a.end_at))
+                bookings.append(Booking(a.id, a.project_id, first, last, float(a.allocation_percent or 0)))
+            out[rid] = resource_capacity_grid(cal, bookings, ranges)
+        return out
+
+    async def _leave_spans(
+        self, resources: Iterable[Resource], lo: date, hi: date
+    ) -> dict[uuid.UUID, list[DateSpan]]:
+        """Approved or taken staffing leave per resource, linked through the shared contact.
+
+        Only dates cross the module boundary; the leave type stays in staffing.
+        """
+        by_contact: dict[uuid.UUID, list[uuid.UUID]] = {}
+        for r in resources:
+            if r.contact_id is not None:
+                by_contact.setdefault(r.contact_id, []).append(r.id)
+        if not by_contact:
+            return {}
+        from app.modules.staffing.models import LeaveRecord, PersonnelFile
+        from app.modules.teams.models import RosterMember
+
+        rows = (
+            await self.session.execute(
+                select(RosterMember.contact_id, LeaveRecord.from_date, LeaveRecord.to_date)
+                .join(PersonnelFile, PersonnelFile.roster_member_id == RosterMember.id)
+                .join(LeaveRecord, LeaveRecord.personnel_file_id == PersonnelFile.id)
+                .where(
+                    RosterMember.contact_id.in_(list(by_contact)),
+                    LeaveRecord.status.in_(("approved", "taken")),
+                    LeaveRecord.from_date < hi,
+                    LeaveRecord.to_date >= lo,
+                )
+            )
+        ).all()
+        out: dict[uuid.UUID, list[DateSpan]] = {}
+        for contact_id, from_date, to_date in rows:
+            for rid in by_contact.get(contact_id, ()):
+                out.setdefault(rid, []).append(DateSpan(from_date, max(from_date, to_date), "leave"))
+        return out
+
     async def portfolio_capacity(
         self,
         start: datetime,
@@ -1668,56 +1776,54 @@ class ResourcesService:
         if not active:
             return empty
 
-        # Resolve project names once for the whole payload.
-        project_ids = {a.project_id for a in active if a.project_id is not None}
-        name_by_project: dict[uuid.UUID, str] = {}
-        if project_ids:
-            from app.modules.projects.models import Project
-
-            rows = (
-                await self.session.execute(select(Project.id, Project.name).where(Project.id.in_(project_ids)))
-            ).all()
-            name_by_project = {pid: pname for (pid, pname) in rows}
-
         by_resource: dict[uuid.UUID, list[Assignment]] = {}
         for a in active:
             by_resource.setdefault(a.resource_id, []).append(a)
+        resources = await self._load_resources(by_resource)
+        by_resource = {rid: v for rid, v in by_resource.items() if rid in resources}
+        name_by_project, country_by_project = await self._project_names_and_countries(active, resources.values())
+        loads = await self._capacity_loads(
+            resources,
+            by_resource,
+            buckets,
+            country_by_project=country_by_project,
+            default_capacity=100,
+        )
 
         rows_out: list[dict[str, Any]] = []
         floating_count = 0
         conflict_count = 0
         for rid, asgns in by_resource.items():
-            resource = await self.resource_repo.get_by_id(rid)
-            if resource is None:
-                continue
+            resource = resources[rid]
             is_floating = resource.home_project_id is None
-            if is_floating:
-                floating_count += 1
+            asg_project = {a.id: a.project_id for a in asgns}
+            pct_by_asg = {a.id: int(a.allocation_percent or 0) for a in asgns}
 
             cells: list[dict[str, Any]] = []
             peak = 0
             has_conflict = False
-            for bi, b_start, b_end, _label in buckets:
-                # Per-project tally inside this bucket.
-                per_project: dict[uuid.UUID | None, int] = {}
-                for a in asgns:
-                    if _intervals_overlap(_as_aware(a.start_at), _as_aware(a.end_at), b_start, b_end):
-                        per_project[a.project_id] = per_project.get(a.project_id, 0) + int(a.allocation_percent or 0)
-                if not per_project:
+            for load in loads[rid]:
+                worst = load.worst_day
+                if worst is None:
                     continue
-                total = sum(per_project.values())
-                distinct_projects = {pid for pid in per_project if pid is not None}
-                over = total > 100
-                cross = len(distinct_projects) > 1
+                per_project: dict[uuid.UUID | None, int] = {}
+                for aid in worst.booking_ids:
+                    per_project[asg_project[aid]] = per_project.get(asg_project[aid], 0) + pct_by_asg[aid]
+                cross = any(len({asg_project[i] for i in d.booking_ids if asg_project[i] is not None}) > 1 for d in load.days)
+                over = load.over_days > 0
+                total = int(round(load.peak_demand))
                 if over:
                     has_conflict = True
                 peak = max(peak, total)
                 cells.append(
                     {
-                        "bucket_index": bi,
+                        "bucket_index": load.index,
                         "allocation_percent": total,
+                        "capacity_percent": int(worst.capacity) if worst.capacity is not None else None,
                         "over_allocated": over,
                         "cross_project": cross,
+                        "overload_days": load.over_days,
+                        "available_days": load.available_days,
                         "projects": [
                             {
                                 "project_id": pid,
@@ -1732,6 +1838,8 @@ class ResourcesService:
                 )
             if not cells:
                 continue
+            if is_floating:
+                floating_count += 1
             if has_conflict:
                 conflict_count += 1
             rows_out.append(
@@ -1812,20 +1920,19 @@ class ResourcesService:
         if not active:
             return empty
 
-        # Resolve project names once for the whole payload.
-        project_ids = {a.project_id for a in active if a.project_id is not None}
-        name_by_project: dict[uuid.UUID, str] = {}
-        if project_ids:
-            from app.modules.projects.models import Project
-
-            rows = (
-                await self.session.execute(select(Project.id, Project.name).where(Project.id.in_(project_ids)))
-            ).all()
-            name_by_project = {pid: pname for (pid, pname) in rows}
-
         by_resource: dict[uuid.UUID, list[Assignment]] = {}
         for a in active:
             by_resource.setdefault(a.resource_id, []).append(a)
+        resources = await self._load_resources(by_resource)
+        by_resource = {rid: v for rid, v in by_resource.items() if rid in resources}
+        name_by_project, country_by_project = await self._project_names_and_countries(active, resources.values())
+        loads = await self._capacity_loads(
+            resources,
+            by_resource,
+            buckets,
+            country_by_project=country_by_project,
+            default_capacity=None,
+        )
 
         def _pname(pid: uuid.UUID | None) -> str:
             if pid is None:
@@ -1837,57 +1944,58 @@ class ResourcesService:
         capacity_unknown_count = 0
         total_suggestions = 0
         for rid, asgns in by_resource.items():
-            resource = await self.resource_repo.get_by_id(rid)
-            if resource is None:
-                continue
+            resource = resources[rid]
             capacity = resource.capacity_percent
             capacity_unknown = capacity is None
             is_floating = resource.home_project_id is None
+            by_id = {a.id: a for a in asgns}
 
             cells: list[dict[str, Any]] = []
             suggestions: list[dict[str, Any]] = []
             peak = 0
             overload_buckets = 0
-            for bi, b_start, b_end, _label in buckets:
-                bucket_bookings: list[dict[str, Any]] = []
-                per_project_projects: set[uuid.UUID] = set()
-                for a in asgns:
-                    if _intervals_overlap(_as_aware(a.start_at), _as_aware(a.end_at), b_start, b_end):
-                        bucket_bookings.append(
-                            {
-                                "assignment_id": a.id,
-                                "project_id": a.project_id,
-                                "project_name": _pname(a.project_id),
-                                "allocation_percent": int(a.allocation_percent or 0),
-                                "status": a.status,
-                                "start_at": _as_aware(a.start_at),
-                                "end_at": _as_aware(a.end_at),
-                            }
-                        )
-                        if a.project_id is not None:
-                            per_project_projects.add(a.project_id)
-                if not bucket_bookings:
+            for load in loads[rid]:
+                worst = load.worst_day
+                if worst is None:
                     continue
-                total = sum(int(b["allocation_percent"]) for b in bucket_bookings)
+                booked_ids: list[uuid.UUID] = []
+                for d in load.days:
+                    booked_ids.extend(i for i in d.booking_ids if i not in booked_ids)
+
+                def _booking(a: Assignment) -> dict[str, Any]:
+                    return {
+                        "assignment_id": a.id,
+                        "project_id": a.project_id,
+                        "project_name": _pname(a.project_id),
+                        "allocation_percent": int(a.allocation_percent or 0),
+                        "status": a.status,
+                        "start_at": _as_aware(a.start_at),
+                        "end_at": _as_aware(a.end_at),
+                    }
+
+                bucket_bookings = [_booking(by_id[i]) for i in booked_ids]
+                total = int(round(load.peak_demand))
                 peak = max(peak, total)
-                # Over-allocation is ONLY meaningful against a known capacity.
-                over = (not capacity_unknown) and capacity is not None and total > capacity
+                over = (not capacity_unknown) and load.over_days > 0
                 if over:
                     overload_buckets += 1
-                    cell_suggestions = build_leveling_suggestions(
-                        bi,
-                        int(capacity),
-                        bucket_bookings,  # type: ignore[arg-type]
-                    )
-                    suggestions.extend(cell_suggestions)
+                    day_cap = int(worst.capacity or 0)
+                    worst_bookings = [b for b in bucket_bookings if b["assignment_id"] in set(worst.booking_ids)]
+                    suggestions.extend(build_leveling_suggestions(load.index, day_cap, worst_bookings))  # type: ignore[arg-type]
+                projects_on_a_day = any(
+                    len({by_id[i].project_id for i in d.booking_ids if by_id[i].project_id is not None}) > 1
+                    for d in load.days
+                )
                 cells.append(
                     {
-                        "bucket_index": bi,
+                        "bucket_index": load.index,
                         "allocation_percent": total,
                         "capacity_percent": capacity,
                         "over_allocated": over,
                         "capacity_unknown": capacity_unknown,
-                        "cross_project": len(per_project_projects) > 1,
+                        "cross_project": projects_on_a_day,
+                        "overload_days": load.over_days if not capacity_unknown else 0,
+                        "available_days": load.available_days,
                         "bookings": sorted(
                             bucket_bookings,
                             key=lambda b: int(b["allocation_percent"]),
