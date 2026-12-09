@@ -33,6 +33,8 @@ test('a finding shows both elements at the dependent start date and proposes the
       break;
     }
   }
+  // Set OE_E2E_REQUIRE_DEMO where the demo model is seeded: a silent skip would leave the headline flow unchecked.
+  if (!model && process.env.OE_E2E_REQUIRE_DEMO) throw new Error('demo project with a ready IFC model is not seeded');
   test.skip(!model, 'demo project with a ready IFC model is not seeded');
   const els = (await api(request, token, 'GET', `/v1/bim_hub/models/${model!.id}/elements/?limit=2000`)).items as {
     id: string;
@@ -74,8 +76,9 @@ test('a finding shows both elements at the dependent start date and proposes the
   await panel.locator('[data-row]').first().click();
   const finding = panel.locator('[data-row]').filter({ hasText: 'Doors and windows' }).first();
   await finding.click();
+  // The timeline cursor itself moved to the dependent start date (not just any text on the page).
+  await expect(page.getByTestId('bim-4d-current-date')).toContainText('2027-03-15');
   await expect(page.getByText(/elements visible in viewport/)).toBeVisible();
-  await expect(page.getByText('2027-03-15')).toBeVisible();
   await finding.getByRole('button', { name: 'Propose link' }).click();
   await expect(finding.getByText('Link schedule activities')).toBeVisible();
 });

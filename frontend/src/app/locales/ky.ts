@@ -72167,6 +72167,9 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Адегенде элементтерди иш-чараларга байланыштырыңыз; текшерүү модельге керектүүнү графиктин тартибине салыштырат.",
     "schedule.logic_review.clean": "График модельге ылайык",
     "schedule.logic_review.clean_hint": "Байланышкан {{count}} элемент текшерилди: ар бир көз каранды элемент өзүнө керектүү нерседен кийин келет.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "Бөлмөлөр",
     "schedule.logic_review.reviewed": "Карап чыгылды",
     "schedule.logic_review.kind_conflict": "Туура эмес тартип",
@@ -72204,7 +72207,6 @@ const resource = {
     "schedule.logic_review.first": "Биринчи",
     "schedule.logic_review.then": "Андан кийин",
     "schedule.logic_review.room_summary": "{{conflicts}} туура эмес тартипте · {{missing}} байланышсыз",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Каралды: {{name}} · {{date}}",
     "bim.plan_actual.label": "План жана иш жүзүндө",
     "bim.plan_actual.plan": "План",
@@ -72215,6 +72217,11 @@ const resource = {
     "bim.plan_actual.behind": "Пландан артта",
     "bim.plan_actual.ahead": "Пландан алдыда",
     "bim.plan_actual.on_plan": "План боюнча",
+    "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
+    "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
+    "schedule.logic_review.room_empty": "No open findings in this room.",
+    "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 

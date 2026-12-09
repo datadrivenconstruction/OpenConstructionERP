@@ -72386,6 +72386,9 @@ const resource = {
     "schedule.logic_review.no_links_hint": "먼저 요소를 활동과 연결하세요. 검토는 모델이 먼저 필요로 하는 것과 공정표 순서를 비교합니다.",
     "schedule.logic_review.clean": "공정표가 모델과 일치합니다",
     "schedule.logic_review.clean_hint": "연결된 요소 {{count}}개를 검토했습니다. 종속 요소는 모두 필요한 요소 뒤에 옵니다.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "실",
     "schedule.logic_review.reviewed": "검토됨",
     "schedule.logic_review.kind_conflict": "순서 오류",
@@ -72423,7 +72426,6 @@ const resource = {
     "schedule.logic_review.first": "선행",
     "schedule.logic_review.then": "후행",
     "schedule.logic_review.room_summary": "순서 오류 {{conflicts}} · 연결 없음 {{missing}}",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "{{name}} 검토 · {{date}}",
     "bim.plan_actual.label": "계획 대비 실적",
     "bim.plan_actual.plan": "계획",
@@ -72434,6 +72436,11 @@ const resource = {
     "bim.plan_actual.behind": "계획보다 지연",
     "bim.plan_actual.ahead": "계획보다 앞섬",
     "bim.plan_actual.on_plan": "계획대로",
+    "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
+    "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
+    "schedule.logic_review.room_empty": "No open findings in this room.",
+    "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 

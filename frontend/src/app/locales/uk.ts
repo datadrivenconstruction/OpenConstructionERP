@@ -74233,6 +74233,9 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Спершу пов'яжіть елементи з діями; перевірка порівнює те, що потрібно моделі насамперед, з порядком у графіку.",
     "schedule.logic_review.clean": "Графік відповідає моделі",
     "schedule.logic_review.clean_hint": "Перевірено пов'язаних елементів: {{count}}. Кожен залежний елемент іде після того, що йому потрібно.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "Приміщення",
     "schedule.logic_review.reviewed": "Переглянуто",
     "schedule.logic_review.kind_conflict": "Невірний порядок",
@@ -74270,7 +74273,6 @@ const resource = {
     "schedule.logic_review.first": "Перша",
     "schedule.logic_review.then": "Потім",
     "schedule.logic_review.room_summary": "{{conflicts}} у невірному порядку · {{missing}} без зв'язку",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Переглянуто: {{name}} · {{date}}",
     "bim.plan_actual.label": "План і факт",
     "bim.plan_actual.plan": "План",
@@ -74281,6 +74283,11 @@ const resource = {
     "bim.plan_actual.behind": "Відстає від плану",
     "bim.plan_actual.ahead": "Випереджає план",
     "bim.plan_actual.on_plan": "За планом",
+    "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
+    "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
+    "schedule.logic_review.room_empty": "No open findings in this room.",
+    "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 

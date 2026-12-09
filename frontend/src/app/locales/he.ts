@@ -72401,13 +72401,16 @@ const resource = {
     "schedule.logic_review.no_links_hint": "קשרו קודם רכיבים לפעילויות; הבדיקה משווה את מה שהמודל דורש קודם לסדר בלוח הזמנים.",
     "schedule.logic_review.clean": "לוח הזמנים תואם את המודל",
     "schedule.logic_review.clean_hint": "נבדקו {{count}} רכיבים מקושרים: כל רכיב תלוי מופיע אחרי מה שהוא זקוק לו.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "חדרים",
     "schedule.logic_review.reviewed": "נבדקו",
     "schedule.logic_review.kind_conflict": "סדר שגוי",
     "schedule.logic_review.kind_missing": "אין קישור",
-    "schedule.logic_review.conflict_detail": "מתחיל {{days}} ימים לפני שהעבודה שהוא תלוי בה מסתיימת ({{finish}}).",
+    "schedule.logic_review.conflict_detail": "מתחיל לפני שהעבודה שהוא תלוי בה מסתיימת ({{finish}}) — מספר הימים: {{days}}.",
     "schedule.logic_review.missing_detail": "התאריכים תקינים כרגע, אך אין קישור ששומר על כך.",
-    "schedule.logic_review.pairs": "{{count}} זוגות רכיבים.",
+    "schedule.logic_review.pairs": "מספר זוגות הרכיבים: {{count}}.",
     "schedule.logic_review.propose": "הצעת קישור",
     "schedule.logic_review.title": "בדיקת לוגיקה",
     "schedule.logic_review.back": "כל החדרים",
@@ -72438,7 +72441,6 @@ const resource = {
     "schedule.logic_review.first": "ראשון",
     "schedule.logic_review.then": "אחר כך",
     "schedule.logic_review.room_summary": "{{conflicts}} בסדר שגוי · {{missing}} ללא קישור",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "נבדק על ידי {{name}} · {{date}}",
     "bim.plan_actual.label": "תכנון מול ביצוע",
     "bim.plan_actual.plan": "תכנון",
@@ -72449,6 +72451,11 @@ const resource = {
     "bim.plan_actual.behind": "מאחר לתכנון",
     "bim.plan_actual.ahead": "מקדים לתכנון",
     "bim.plan_actual.on_plan": "לפי התכנון",
+    "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
+    "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
+    "schedule.logic_review.room_empty": "No open findings in this room.",
+    "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 

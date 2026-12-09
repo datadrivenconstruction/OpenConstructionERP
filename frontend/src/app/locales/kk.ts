@@ -72011,6 +72011,9 @@ const resource = {
     "schedule.logic_review.no_links_hint": "Алдымен элементтерді іс-шараларға байланыстырыңыз; тексеру модельге алдымен қажет нәрсені кестедегі реттілікпен салыстырады.",
     "schedule.logic_review.clean": "Кесте модельге сәйкес",
     "schedule.logic_review.clean_hint": "Байланған {{count}} элемент тексерілді: әрбір тәуелді элемент өзіне қажетті нәрседен кейін орналасқан.",
+    "schedule.logic_review.skipped_boxes": "{{count}} elements with very large or invalid bounding boxes were left out of the check, so their links are not reviewed.",
+    "schedule.logic_review.kind_inverted": "Opposite link",
+    "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
     "schedule.logic_review.rooms": "Бөлмелер",
     "schedule.logic_review.reviewed": "Қаралды",
     "schedule.logic_review.kind_conflict": "Дұрыс емес реттілік",
@@ -72048,7 +72051,6 @@ const resource = {
     "schedule.logic_review.first": "Алдымен",
     "schedule.logic_review.then": "Содан кейін",
     "schedule.logic_review.room_summary": "{{conflicts}} дұрыс емес реттілікте · {{missing}} байланыссыз",
-    // 4D logic review and schedule links
     "schedule.logic_review.reviewed_by": "Қараған: {{name}} · {{date}}",
     "bim.plan_actual.label": "Жоспар және нақты",
     "bim.plan_actual.plan": "Жоспар",
@@ -72059,6 +72061,11 @@ const resource = {
     "bim.plan_actual.behind": "Жоспардан кеш",
     "bim.plan_actual.ahead": "Жоспардан бұрын",
     "bim.plan_actual.on_plan": "Жоспар бойынша",
+    "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
+    "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
+    "schedule.logic_review.room_empty": "No open findings in this room.",
+    "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
+    "schedule.logic_review.findings": "Findings",
   }
 } as { translation: Record<string, string> };
 
