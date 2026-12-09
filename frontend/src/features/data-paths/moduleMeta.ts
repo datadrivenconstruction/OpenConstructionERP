@@ -16,6 +16,7 @@ import { MODULE_REGISTRY } from '@/modules/_registry';
 // them out; their pages still own data paths.
 const CORE_ROUTE_MODULE: Record<string, string> = {
   '/boq': 'oe_boq',
+  '/agent-proposals': 'oe_mcp',
   '/costs': 'oe_costs',
   '/assemblies': 'oe_assemblies',
   '/model-review': 'oe_bim_hub',

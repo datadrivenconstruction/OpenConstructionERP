@@ -7,6 +7,7 @@
  * both. Read-only: it explains a figure, it never changes one.
  */
 
+import { fmtList } from '@/shared/lib/formatters';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Cuboid, Database, ShieldCheck, TriangleAlert } from 'lucide-react';
@@ -182,7 +183,7 @@ export function LineProvenanceDrawer({
             )}
             {lp.flags.length > 0 && (
               <Row label={t('boq.provenance.flags', { defaultValue: 'Flags' })}>
-                <span className="text-xs text-semantic-warning">{lp.flags.join(', ')}</span>
+                <span className="text-xs text-semantic-warning">{fmtList(lp.flags)}</span>
               </Row>
             )}
           </dl>

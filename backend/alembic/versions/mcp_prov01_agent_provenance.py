@@ -11,7 +11,7 @@ Additive only, no data rewrite; every step is inspector-guarded:
 * new table ``oe_mcp_token_scope``: agent role, project list and default stages of one MCP token.
 
 Revision ID: mcp_prov01_agent_provenance
-Revises: boq_img01_position_image
+Revises: vsch05_activity_actual_dates
 Create Date: 2026-12-07
 """
 
@@ -25,7 +25,7 @@ from alembic import op
 from app.database import GUID
 
 revision: str = "mcp_prov01_agent_provenance"
-down_revision: str | Sequence[str] | None = "boq_img01_position_image"
+down_revision: str | Sequence[str] | None = "vsch05_activity_actual_dates"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -335942,6 +335942,7 @@
         "seed.py",
         "service.py",
         "text_analyze.py",
+        "vector/__init__.py",
         "vector/extract.py",
         "vector/geometry.py",
         "vector/model.py",
@@ -337152,6 +337153,93 @@
           ]
         },
         {
+          "class_name": "ScaleChoiceOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "ratio",
+              "type": "int"
+            },
+            {
+              "name": "label",
+              "type": "str"
+            },
+            {
+              "name": "confidence",
+              "type": "float"
+            },
+            {
+              "name": "kinds",
+              "type": "list[str]"
+            },
+            {
+              "name": "evidence",
+              "type": "list[str]"
+            },
+            {
+              "name": "regions",
+              "type": "list[str]"
+            },
+            {
+              "name": "pages",
+              "type": "list[int]"
+            }
+          ]
+        },
+        {
+          "class_name": "ScaleDecisionOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "apply = prefill + one-click confirm, ask = choices, keep = leave as is.",
+          "fields": [
+            {
+              "name": "decision",
+              "type": "str"
+            },
+            {
+              "name": "reason",
+              "type": "str"
+            },
+            {
+              "name": "ratio",
+              "type": "int | None",
+              "default": "None"
+            },
+            {
+              "name": "label",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "confidence",
+              "type": "float",
+              "default": "0.0"
+            },
+            {
+              "name": "agreeing",
+              "type": "list[str]"
+            },
+            {
+              "name": "choices",
+              "type": "list[ScaleChoiceOut]"
+            },
+            {
+              "name": "nts",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "conflicts_with_human",
+              "type": "bool",
+              "default": "False"
+            }
+          ]
+        },
+        {
           "class_name": "ScaleDetectionResponse",
           "bases": [
             "BaseModel"
@@ -337171,6 +337259,11 @@
               "name": "source",
               "type": "str",
               "default": "'text_layer'"
+            },
+            {
+              "name": "decision",
+              "type": "ScaleDecisionOut | None",
+              "default": "None"
             }
           ]
         },
@@ -361998,10 +362091,10 @@
     },
     {
       "name": "takeoff",
-      "ts_files": 65,
+      "ts_files": 113,
       "css_files": 0,
-      "test_files": 29,
-      "total_files": 66
+      "test_files": 40,
+      "total_files": 114
     },
     {
       "name": "tasks",
@@ -364423,10 +364516,10 @@
     "total_columns": 12090,
     "total_relationships": 266,
     "total_routes": 5822,
-    "total_schemas": 5489,
-    "total_python_files": 4278,
+    "total_schemas": 5491,
+    "total_python_files": 4279,
     "frontend_features": 262,
-    "frontend_ts_files": 4762,
+    "frontend_ts_files": 4810,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

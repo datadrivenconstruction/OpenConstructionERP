@@ -40,9 +40,7 @@ class AgentSession:
         self.transcript: list[dict[str, Any]] = []
         self._id = 0
 
-    async def rpc(
-        self, method: str, params: dict[str, Any] | None = None
-    ) -> dict[str, Any]:
+    async def rpc(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         self._id += 1
         body = {
             "jsonrpc": "2.0",
@@ -71,24 +69,18 @@ class AgentSession:
         return sorted(self.known)
 
     async def find(self, query: str, stage: str | None = None) -> list[str]:
-        res = await self.call(
-            "find_tools", {"query": query, **({"stage": stage} if stage else {})}
-        )
+        res = await self.call("find_tools", {"query": query, **({"stage": stage} if stage else {})})
         names = [m["name"] for m in res["structuredContent"]["matches"]]
         self.known.update(names)
         return names
 
-    async def call(
-        self, name: str, arguments: dict[str, Any] | None = None
-    ) -> dict[str, Any]:
+    async def call(self, name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
         """Call a discovered tool directly when listed, otherwise through ``call_tool``."""
         if name not in self.known:
             raise AssertionError(f"agent tried to call {name!r} without discovering it")
         listed_directly = name in self._listed()
         if listed_directly:
-            return await self.rpc(
-                "tools/call", {"name": name, "arguments": arguments or {}}
-            )
+            return await self.rpc("tools/call", {"name": name, "arguments": arguments or {}})
         return await self.rpc(
             "tools/call",
             {
@@ -108,12 +100,8 @@ async def run_scenario(post: Post, project_id: str | None = None) -> dict[str, A
     """Run the agent scenario; returns the facts the caller asserts on. Raises on any broken expectation."""
     agent = AgentSession(post)
     listed = await agent.start()
-    assert {"find_tools", "call_tool"} <= set(listed), (
-        "meta tools must always be listed"
-    )
-    assert "propose_measurement" not in listed, (
-        "measure-stage tools are not in the default list"
-    )
+    assert {"find_tools", "call_tool"} <= set(listed), "meta tools must always be listed"
+    assert "propose_measurement" not in listed, "measure-stage tools are not in the default list"
 
     facts: dict[str, Any] = {"listed": listed}
     if project_id is None:
@@ -122,9 +110,7 @@ async def run_scenario(post: Post, project_id: str | None = None) -> dict[str, A
 
     sheet_tools = await agent.find("list the drawing sheets")
     assert "list_takeoff_sheets" in sheet_tools
-    sheets = (await agent.call("list_takeoff_sheets", {"project_id": project_id}))[
-        "structuredContent"
-    ]["sheets"]
+    sheets = (await agent.call("list_takeoff_sheets", {"project_id": project_id}))["structuredContent"]["sheets"]
     sheet = sheets[0]
     page = (
         await agent.call(
@@ -132,11 +118,9 @@ async def run_scenario(post: Post, project_id: str | None = None) -> dict[str, A
             {"project_id": project_id, "document_id": sheet["id"], "page": 1},
         )
     )["structuredContent"]
-    quote_hits = (
-        await agent.call(
-            "search_sheet_text", {"project_id": project_id, "query": "Floor area"}
-        )
-    )["structuredContent"]["hits"]
+    quote_hits = (await agent.call("search_sheet_text", {"project_id": project_id, "query": "Floor area"}))[
+        "structuredContent"
+    ]["hits"]
     facts["scale"] = page["scale"]
     evidence = (
         [
@@ -151,9 +135,7 @@ async def run_scenario(post: Post, project_id: str | None = None) -> dict[str, A
         else [{"kind": "sheet_region", "id": sheet["id"], "page": 1}]
     )
 
-    assert "propose_measurement" in await agent.find(
-        "propose a measurement on a sheet", stage="measure"
-    )
+    assert "propose_measurement" in await agent.find("propose a measurement on a sheet", stage="measure")
     args = {
         "project_id": project_id,
         "document_id": sheet["id"],
@@ -171,10 +153,7 @@ async def run_scenario(post: Post, project_id: str | None = None) -> dict[str, A
     action_id = first["structuredContent"]["action_id"]
     assert first["structuredContent"]["status"] == "proposed"
     again = await agent.call("propose_measurement", args)
-    assert (
-        again["structuredContent"]["action_id"] == action_id
-        and again["structuredContent"]["replayed"] is True
-    )
+    assert again["structuredContent"]["action_id"] == action_id and again["structuredContent"]["replayed"] is True
     changed = await agent.call("propose_measurement", {**args, "annotation": "other"})
     assert changed["structuredContent"]["error"] == "idempotency_conflict"
     facts["measurement_proposal"] = action_id
@@ -184,27 +163,18 @@ async def run_scenario(post: Post, project_id: str | None = None) -> dict[str, A
         {
             **args,
             "idempotency_key": "e2e-bad",
-            "evidence": [
-                {"kind": "measurement", "id": "00000000-0000-0000-0000-000000000000"}
-            ],
+            "evidence": [{"kind": "measurement", "id": "00000000-0000-0000-0000-000000000000"}],
         },
     )
     assert bad["structuredContent"]["error"] == "evidence_not_found"
     facts["refused_unknown_evidence"] = True
 
-    mine = (await agent.call("list_my_proposals", {"project_id": project_id}))[
-        "structuredContent"
-    ]
-    assert any(
-        p["action_id"] == action_id and p["status"] == "proposed"
-        for p in mine["proposals"]
-    )
+    mine = (await agent.call("list_my_proposals", {"project_id": project_id}))["structuredContent"]
+    assert any(p["action_id"] == action_id and p["status"] == "proposed" for p in mine["proposals"])
     facts["waiting"] = mine["counts"]["proposed"]
     facts["tools_called"] = sorted(
         {
-            e["params"]["arguments"]["name"]
-            if e["params"]["name"] == "call_tool"
-            else e["params"]["name"]
+            e["params"]["arguments"]["name"] if e["params"]["name"] == "call_tool" else e["params"]["name"]
             for e in agent.transcript
             if e["method"] == "tools/call"
         }
@@ -237,9 +207,7 @@ async def _main(base_url: str, token: str, project: str | None) -> int:
 if __name__ == "__main__":
     import asyncio
 
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--base-url", required=True)
     parser.add_argument("--token", required=True)
     parser.add_argument("--project")

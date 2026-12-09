@@ -222,9 +222,9 @@ async def _verify_one(session: AsyncSession, project_id: uuid.UUID, ref: Evidenc
             number=_num(pos.quantity),
         )
     if ref.kind == "cost_item":
-        from app.modules.costs.models import CostItem
+        from app.core import cost_scope
 
-        item = await session.get(CostItem, rid)
+        item = await cost_scope.get_cost_item(session, rid)
         if item is None:
             return EvidenceCheck(ref, "missing", detail="cost item not found")
         return EvidenceCheck(

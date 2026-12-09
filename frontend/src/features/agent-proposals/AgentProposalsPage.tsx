@@ -12,6 +12,7 @@
  * Keys (list focused): J/K or arrows move, X ticks, A approves, R rejects,
  * Enter opens, Esc closes the detail on narrow screens.
  */
+import { PageHeader } from '@/shared/ui/PageHeader';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -245,25 +246,22 @@ export default function AgentProposalsPage() {
   };
 
   const counts = view.counts;
-  const waitingTotal = counts ? counts.proposed + counts.failed : 0;
   const approvableAll = selectAllWaiting(items, projectId);
   const verifiedOnly = selectOnlyVerified(items);
 
   return (
-    <div className="oe-act mx-auto flex h-full min-h-0 w-full max-w-[1480px] flex-col gap-4 px-4 py-6 text-[var(--act-text)] sm:px-6" data-testid="agent-proposals-page">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{t('agent_proposals.title', { defaultValue: 'Agent proposals' })}</h1>
-          <p className="mt-1 max-w-2xl text-sm text-[var(--act-text-2)]">
-            {t('agent_proposals.intro', {
-              defaultValue: 'External AI agents never write to your project directly. What they want to change waits here, with the sources they relied on, until you approve it.',
-            })}
-          </p>
-        </div>
-        <ActionButton tone="ghost" icon={<RefreshCw size={14} />} busy={view.isFetching && !view.isLoading} busyLabel={String(t('agent_proposals.refreshing', { defaultValue: 'Refreshing…' }))} onClick={view.refetch}>
-          {t('agent_proposals.refresh', { defaultValue: 'Refresh' })}
-        </ActionButton>
-      </header>
+    <div className="oe-act flex h-full min-h-0 w-full flex-col gap-4 text-[var(--act-text)]" data-testid="agent-proposals-page">
+      <PageHeader
+        srTitle={t('agent_proposals.title', { defaultValue: 'Agent proposals' })}
+        subtitle={t('agent_proposals.intro', {
+          defaultValue: 'External AI agents never write to your project directly. What they want to change waits here, with the sources they relied on, until you approve it.',
+        })}
+        actions={
+          <ActionButton tone="ghost" icon={<RefreshCw size={14} />} busy={view.isFetching && !view.isLoading} busyLabel={String(t('agent_proposals.refreshing', { defaultValue: 'Refreshing…' }))} onClick={view.refetch}>
+            {t('agent_proposals.refresh', { defaultValue: 'Refresh' })}
+          </ActionButton>
+        }
+      />
 
       <div className="flex flex-wrap items-center gap-3">
         <div role="tablist" aria-label={String(t('agent_proposals.tabs', { defaultValue: 'Proposal status' }))} className="inline-flex rounded-lg border border-[var(--act-border)] p-0.5">

@@ -6,6 +6,7 @@
  * (rule) with its content version and the engine that computed both. This
  * reads that record into one shape the side panel renders; anything else is null.
  */
+import { fmtList } from '@/shared/lib/formatters';
 
 export interface LineCostRow {
   costItemId: string;
@@ -101,12 +102,12 @@ export function describeSelect(sel: unknown): string {
     if (k === 'where' && Array.isArray(v)) {
       for (const p of v) {
         const w = obj(p);
-        if (w) parts.push(`${str(w.field)} ${str(w.op)} ${Array.isArray(w.value) ? w.value.join(', ') : str(w.value)}`);
+        if (w) parts.push(`${str(w.field)} ${str(w.op)} ${Array.isArray(w.value) ? fmtList(w.value.map(str)) : str(w.value)}`);
       }
     } else if (k === 'any_of' && Array.isArray(v)) {
       parts.push(`any of (${v.map(describeSelect).join(' | ')})`);
     } else if (Array.isArray(v)) {
-      parts.push(`${k}: ${v.map(str).join(', ')}`);
+      parts.push(`${k}: ${fmtList(v.map(str))}`);
     } else {
       parts.push(`${k}: ${str(v)}`);
     }
