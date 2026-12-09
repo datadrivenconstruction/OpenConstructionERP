@@ -80,9 +80,13 @@ class RevisionView(BaseModel):
     package_bytes: int
     created_at: datetime
     manifest: dict
+    # A converter-made model (``ddc-import/1``): the editor cannot open it as a design.
+    imported: bool = False
 
     @classmethod
     def of(cls, rev) -> RevisionView:
+        from .imported import is_import_record
+
         return cls(
             revision_id=rev.id,
             project_id=rev.project_id,
@@ -100,6 +104,7 @@ class RevisionView(BaseModel):
             decision_comment=rev.decision_comment,
             package_sha256=rev.package_sha256,
             package_bytes=rev.package_bytes,
+            imported=is_import_record(rev.manifest),
             created_at=rev.created_at,
             manifest=rev.manifest,
         )

@@ -176,7 +176,7 @@ async def test_brief_proposal_is_pending_until_a_person_applies(client, app_inst
     assert not res["isError"], res
     action_id = res["structuredContent"]["action_id"]
     assert res["structuredContent"]["status"] == "proposed"
-    assert (await client.get(f"{BASE}/projects/{pid}/brief", headers=h)).status_code == 404  # nothing written
+    assert (await client.get(f"{BASE}/projects/{pid}/brief", headers=h)).json()["brief"] is None  # nothing written
     # The token cannot apply its own proposal: the apply route takes a person's session only.
     path = _apply_path(app_instance, action_id)
     assert (await client.post(path, headers=_h(token))).status_code == 401

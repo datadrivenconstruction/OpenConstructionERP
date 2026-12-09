@@ -192,6 +192,9 @@ async def run_scenario(post: Post, project_id: str | None = None) -> dict[str, A
     assert bad["structuredContent"]["error"] == "evidence_not_found"
     facts["refused_unknown_evidence"] = True
 
+    assert "list_my_proposals" in await agent.find(
+        "list my proposals and what became of them"
+    )
     mine = (await agent.call("list_my_proposals", {"project_id": project_id}))[
         "structuredContent"
     ]

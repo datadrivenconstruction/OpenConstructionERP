@@ -3801,6 +3801,9 @@ class MatchElementsService:
         """Progress of the auto-estimate job, kept apart from the per-run match
         progress (each match batch marks that one ``done``)."""
         progress = dict(self._progress.get(f"{session_id}:auto") or {})
+        if progress.get("status") == "running" and str(session_id) not in self._auto_running:
+            # The run ended without writing its outcome (cancelled task): not "estimating" forever.
+            progress.update(status="error", stage="error", error="auto_estimate_interrupted")
         return {
             "status": progress.get("status", "idle"),
             "stage": progress.get("stage", "idle"),

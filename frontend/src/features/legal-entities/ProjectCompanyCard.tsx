@@ -3,7 +3,7 @@
 /**
  * Project Settings card: which company and site a project belongs to.
  *
- * Hidden on single-company installs. Moving a project that already issued
+ * On a single-company install only the contact-list choice is offered. Moving a project that already issued
  * invoices asks first: those invoices keep the old company as seller.
  */
 
@@ -17,30 +17,34 @@ import { useToastStore } from '@/stores/useToastStore';
 
 import { LEGAL_ENTITIES_KEY, legalEntitiesApi } from './api';
 import { ProjectCompanyFields, type ProjectCompanyValue } from './ProjectCompanyFields';
-import { useCompaniesUi } from './useCompanies';
 
 export function ProjectCompanyCard({ projectId, canEdit }: { projectId: string; canEdit: boolean }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
-  const ui = useCompaniesUi();
   const key = [...LEGAL_ENTITIES_KEY, 'project', projectId];
   const entityQ = useQuery({
     queryKey: key,
     queryFn: () => legalEntitiesApi.projectEntity(projectId),
-    enabled: ui.multiCompany,
   });
-  const [value, setValue] = useState<ProjectCompanyValue>({ entityId: null, branchId: null });
+  const [value, setValue] = useState<ProjectCompanyValue>({ entityId: null, branchId: null, contactId: null });
   const [confirm, setConfirm] = useState(false);
 
   const savedEntity = entityQ.data?.legal_entity?.id ?? null;
   const savedBranch = entityQ.data?.legal_entity_branch_id ?? null;
+  const savedContact = entityQ.data?.company_contact?.id ?? null;
+  const savedContactName = entityQ.data?.company_contact?.name;
   useEffect(() => {
-    setValue({ entityId: savedEntity, branchId: savedBranch });
-  }, [savedEntity, savedBranch]);
+    setValue({
+      entityId: savedContact ? null : savedEntity,
+      branchId: savedBranch,
+      contactId: savedContact,
+      contactName: savedContactName,
+    });
+  }, [savedEntity, savedBranch, savedContact, savedContactName]);
 
   const saveM = useMutation({
-    mutationFn: () => legalEntitiesApi.assignProject(projectId, value.entityId, value.branchId),
+    mutationFn: () => legalEntitiesApi.assignProject(projectId, value.entityId, value.branchId, value.contactId ?? null),
     onSuccess: () => {
       setConfirm(false);
       qc.invalidateQueries({ queryKey: LEGAL_ENTITIES_KEY });
@@ -49,19 +53,18 @@ export function ProjectCompanyCard({ projectId, canEdit }: { projectId: string; 
     onError: (e) => addToast({ type: 'error', title: getErrorMessage(e) }),
   });
 
-  if (!ui.multiCompany) return null;
-
-  const dirty = value.entityId !== savedEntity || value.branchId !== savedBranch;
+  const keyOf = (c: string | null, e: string | null, b: string | null) => (c ? `c:${c}` : `e:${e}|${b}`);
+  const dirty = keyOf(value.contactId ?? null, value.entityId, value.branchId) !== keyOf(savedContact, savedEntity, savedBranch);
   const issued = entityQ.data?.issued_invoice_count ?? 0;
   const save = () => {
-    if (issued > 0 && value.entityId !== savedEntity) setConfirm(true);
+    if (issued > 0 && (value.contactId ? !savedContact : value.entityId !== savedEntity)) setConfirm(true);
     else saveM.mutate();
   };
 
   return (
     <Card padding="lg" data-testid="project-company-card">
       <div className="grid max-w-xl grid-cols-1 gap-4 sm:grid-cols-2">
-        <ProjectCompanyFields value={value} onChange={setValue} disabled={!canEdit || saveM.isPending} />
+        <ProjectCompanyFields value={value} onChange={setValue} disabled={!canEdit || saveM.isPending} allowContacts />
       </div>
       {canEdit && dirty && (
         <div className="mt-3">

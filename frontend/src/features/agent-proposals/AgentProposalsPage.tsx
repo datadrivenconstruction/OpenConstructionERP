@@ -245,7 +245,6 @@ export default function AgentProposalsPage() {
   };
 
   const counts = view.counts;
-  const waitingTotal = counts ? counts.proposed + counts.failed : 0;
   const approvableAll = selectAllWaiting(items, projectId);
   const verifiedOnly = selectOnlyVerified(items);
 

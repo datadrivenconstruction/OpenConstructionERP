@@ -23,6 +23,7 @@ import {
 import { EvidenceList } from './EvidenceList';
 import { ClaimsTable } from './ClaimsTable';
 import { readProvenance } from './provenance';
+import { fmtList } from '@/shared/lib/formatters';
 
 export interface ProposalDetailProps {
   action: ChatAction;
@@ -114,7 +115,7 @@ export function ProposalDetail({ action, onApprove, onReject, onUndo, onBack }: 
               <p className="text-xs text-[var(--act-warning)]" data-testid="untraced">
                 {t('agent_proposals.untraced', {
                   defaultValue: 'No source for: {{values}}',
-                  values: prov.grounding.untracedInRationale.join(', '),
+                  values: fmtList(prov.grounding.untracedInRationale),
                 })}
               </p>
             ) : null}

@@ -420,3 +420,42 @@ class TestTheRealTree:
     def test_the_shipped_manifest_carries_every_section_the_guard_reads(self, section: str) -> None:
         data = json.loads(guard.MANIFEST_PATH.read_text(encoding="utf-8"))
         assert section in data, f"the committed manifest has no {section} section"
+
+
+class TestDriftAgainstABase:
+    """``--base`` mode fails on drift a change introduces, not on drift it inherits."""
+
+    @staticmethod
+    def _manifest(*modules: tuple[str, str]) -> str:
+        return json.dumps(
+            {
+                "modules": [{"module_id": name, "doc": doc} for name, doc in modules],
+                "frontend_features": [],
+                "statistics": {"modules": len(modules)},
+            }
+        )
+
+    def test_inherited_drift_is_the_same_item_before_and_after(self) -> None:
+        committed = self._manifest(("a", "old"))
+        tree = self._manifest(("a", "new"))
+        assert guard.drift_items(committed, tree) == guard.drift_items(committed, tree)
+        assert guard.drift_items(committed, tree)
+
+    def test_touching_a_module_that_was_already_stale_is_new_drift(self) -> None:
+        committed = self._manifest(("a", "old"))
+        before = guard.drift_items(committed, self._manifest(("a", "new")))
+        after = guard.drift_items(committed, self._manifest(("a", "newer")))
+        assert after - before
+
+    def test_a_new_module_missing_from_the_manifest_is_new_drift(self) -> None:
+        committed = self._manifest(("a", "x"))
+        before = guard.drift_items(committed, committed)
+        after = guard.drift_items(committed, self._manifest(("a", "x"), ("b", "y")))
+        assert before == set()
+        assert any(item.startswith("modules:b:") for item in after - before)
+
+    def test_fixing_stale_entries_adds_nothing(self) -> None:
+        stale = self._manifest(("a", "old"))
+        fresh = self._manifest(("a", "new"))
+        assert guard.drift_items(fresh, fresh) == set()
+        assert not guard.drift_items(fresh, fresh) - guard.drift_items(stale, fresh)

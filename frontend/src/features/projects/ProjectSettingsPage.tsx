@@ -43,6 +43,7 @@ import { MethodologyActiveCard } from '../methodology/MethodologyActiveCard';
 import { ProjectSubdivisionCard } from './ProjectSubdivisionCard';
 import { ProjectFolderLinkCard } from './ProjectFolderLinkCard';
 import { ProjectComponentTaxCard } from './ProjectComponentTaxCard';
+import { ProjectUnitSystemCard } from './ProjectUnitSystemCard';
 import { NormPricingCard } from '../norm-pricing/NormPricingCard';
 import { ProjectCompanyCard } from '../legal-entities/ProjectCompanyCard';
 import { CDEOrganisationsCard } from '../cde/CDEOrganisationsCard';
@@ -911,7 +912,7 @@ export function ProjectSettingsPage() {
         initialStep={location.hash === '#site-location' ? 5 : undefined}
       />
 
-      {/* Company and site; renders only once the group has two companies. */}
+      {/* Company (own or from contacts) and, with two own companies, the site. */}
       <ProjectCompanyCard projectId={project.id} canEdit />
       <CDEOrganisationsCard projectId={project.id} />
 
@@ -1226,6 +1227,8 @@ export function ProjectSettingsPage() {
       {/* The id="methodology" anchor is the deep-link target from the
           methodologies hub ("set which one a project uses in Settings"). */}
       <MethodologyActiveCard projectId={project.id} />
+
+      <ProjectUnitSystemCard project={project} />
 
       {/* ── Custom units (#93 item 3) ───────────────────────────────────── */}
       <Card padding="lg">

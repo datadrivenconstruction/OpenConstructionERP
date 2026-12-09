@@ -30,9 +30,9 @@ def _item_row(item: Any) -> dict[str, Any]:
 
 
 async def _get_item(session: AsyncSession, args: dict[str, Any], principal: McpPrincipal) -> ToolOutcome:
-    from app.modules.costs.models import CostItem
+    from app.core import cost_scope
 
-    item = await session.get(CostItem, _uuid_arg(args, "item_id"))
+    item = await cost_scope.get_cost_item(session, _uuid_arg(args, "item_id"))
     if item is None:
         raise ToolError("cost_item_not_found", "Cost item not found.")
     row = _item_row(item)
