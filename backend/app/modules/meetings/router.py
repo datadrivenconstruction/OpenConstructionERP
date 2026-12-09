@@ -27,6 +27,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, 
 from fastapi.responses import Response, StreamingResponse
 
 from app.core.content_disposition import attachment_disposition
+from app.core.i18n import with_response_language
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.meetings import ics as ics_builder
 from app.modules.meetings.audio_router import router as audio_router
@@ -798,7 +799,7 @@ async def _extract_with_ai(
         raw_response, _tokens = await call_ai(
             provider=provider,
             api_key=api_key,
-            system=_AI_MEETING_SYSTEM,
+            system=with_response_language(_AI_MEETING_SYSTEM),
             prompt=ai_prompt,
             max_tokens=4096,
             model=model_override,

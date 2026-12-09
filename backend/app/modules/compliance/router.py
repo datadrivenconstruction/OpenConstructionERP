@@ -31,6 +31,7 @@ from typing import Annotated, Any
 import yaml
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
+from app.core.i18n import with_response_language
 from app.core.validation.dsl import (
     list_supported_patterns,
     parse_nl_to_dsl,
@@ -294,7 +295,7 @@ async def _build_ai_caller(
         text, _tokens = await call_ai(
             provider=provider,
             api_key=api_key,
-            system=system,
+            system=with_response_language(system),
             prompt=prompt,
             max_tokens=1024,
             model=model_override,
