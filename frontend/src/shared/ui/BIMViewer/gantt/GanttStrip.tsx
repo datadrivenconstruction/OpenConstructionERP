@@ -267,7 +267,7 @@ export function GanttStrip({
                     setActiveIdx(idx);
                     activate(row);
                   }}
-                  className={`absolute flex items-center overflow-hidden rounded-sm px-1 text-[10px] leading-none cursor-pointer motion-safe:transition-colors ${STATUS_BAR[row.status]} ${
+                  className={`absolute flex items-center overflow-hidden rounded-sm px-1 text-2xs leading-none cursor-pointer motion-safe:transition-colors ${STATUS_BAR[row.status]} ${
                     hl ? 'ring-2 ring-offset-1 ring-content-primary z-10' : ''
                   } ${idx === activeIdx ? 'outline outline-1 outline-oe-blue' : ''}`}
                   style={{
