@@ -524,3 +524,26 @@ async def test_snapshot_rejects_model_of_another_project(
     assert (await client.get(base, params={"model_version_id": foreign_id})).status_code == 404
     assert (await client.get(base, params={"model_version_id": str(uuid.uuid4())})).status_code == 404
     assert (await client.get(base, params={"model_version_id": own_id})).status_code == 200
+
+
+def test_cost_curve_5k_activities_is_fast():
+    import time
+    from decimal import Decimal
+    from types import SimpleNamespace
+
+    from app.modules.schedule.cost_curve import build_cost_curve
+
+    acts = [
+        SimpleNamespace(
+            start_date=f"2026-0{1 + i % 5}-01",
+            end_date=f"2026-0{6 + i % 4}-15",
+            cost_planned=Decimal(1000 + i),
+            cost_actual=None,
+            progress_pct="50",
+        )
+        for i in range(5000)
+    ]
+    t0 = time.perf_counter()
+    out = build_cost_curve(acts, "EUR")
+    assert out["points"]
+    assert time.perf_counter() - t0 < 2.0
