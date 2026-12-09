@@ -358,6 +358,108 @@ async def _seed_flagship_modules(
         return {"status": "error"}
 
 
+# ── 4D: deterministic activity -> model-element linking ─────────────────────
+# Rule per BOQ section ordinal, over (element class, storey). Classes are the
+# lower-cased IFC class or Revit category; first matching phase wins, so an
+# element is never linked to two activities.
+_GROUND_STOREYS = ("foundation", "ground", "basement", "level 0", "level 1")
+_PHASE_CLASSES: dict[str, frozenset[str]] = {
+    # footings and ground-bearing slabs (slabs handled by storey below)
+    "1": frozenset({"structural foundation", "ifcfooting", "ifcpile", "topography contours", "ifcsite"}),
+    # below-ground walls (storey-qualified below)
+    "2": frozenset(),
+    # frame: columns, beams, upper slabs, above-ground walls, stairs
+    "3": frozenset(
+        {
+            "structural columns", "structural framing", "ifccolumn", "ifcbeam", "ifcstair", "stairs",
+            "walls", "ifcwall", "ifcwallstandardcase", "floors", "ifcslab",
+        }
+    ),
+    # roof, doors, windows, glazing system
+    "4": frozenset(
+        {
+            "roofs", "ifcroof", "doors", "ifcdoor", "windows", "ifcwindow", "curtain wall panels",
+            "curtain wall mullions", "ifccurtainwall", "ifcplate", "ifcmember", "mass glazing all",
+        }
+    ),
+    # finishes
+    "5": frozenset({"ceilings", "ifccovering", "casework", "ifcfurniture", "furniture", "plumbing fixtures"}),
+}
+_WALL_CLASSES = frozenset({"walls", "ifcwall", "ifcwallstandardcase"})
+_SLAB_CLASSES = frozenset({"floors", "ifcslab"})
+
+
+def _on_ground(storey: str | None) -> bool:
+    s = (storey or "").strip().lower()
+    return any(s == g or s.startswith(g + " ") for g in _GROUND_STOREYS)
+
+
+def _phase_for_element(element_type: str | None, storey: str | None) -> str | None:
+    """BOQ section ordinal ("1".."5") an element belongs to, or None."""
+    cls = (element_type or "").strip().lower()
+    if cls in _PHASE_CLASSES["1"]:
+        return "1"
+    if cls in _SLAB_CLASSES and _on_ground(storey):
+        return "1"
+    if cls in _WALL_CLASSES and (storey or "").strip().lower() in ("foundation", "basement"):
+        return "2"
+    for ordinal in ("3", "4", "5"):
+        if cls in _PHASE_CLASSES[ordinal]:
+            return ordinal
+    return None
+
+
+def _phase_element_ids(spec: dict) -> dict[str, list[str]]:
+    """Section ordinal -> BIMElement ids of every 3D model in the spec.
+
+    Ids are the same uuid5 values install_flagship gives the elements, so the
+    links survive a forced re-seed and are resolved from the real elements.
+    """
+    out: dict[str, list[str]] = {sec["ordinal"]: [] for sec in spec["boq"]["sections"]}
+    for m in spec["models"]:
+        if _is_2d_format(m.get("model_format")):
+            continue
+        for e in m["elements"]:
+            ordinal = _phase_for_element(e.get("element_type"), e.get("storey"))
+            if ordinal in out:
+                out[ordinal].append(str(_u(m["id"], "el", e["stable_id"])))
+    return out
+
+
+def _is_2d_format(model_format: str | None) -> bool:
+    from app.modules.bim_hub.models import is_non_3d_format
+
+    return is_non_3d_format(model_format)
+
+
+#: Deliberate logic error shipped in the demo so the 4D logic check has a finding
+#: on a clean install: the roof/envelope activity (section 4) starts halfway
+#: through the superstructure (section 3) although it is a finish-to-start
+#: successor of it, i.e. the roof is scheduled before the walls beneath it exist.
+LOGIC_EXAMPLE_PHASE = "4"
+
+
+def _plan_phase_dates(base: Any, durations: list[int], ordinals: list[str]) -> list[tuple[Any, Any]]:
+    """Finish-to-start dates (start, end) per phase, one day apart.
+
+    The only exception is LOGIC_EXAMPLE_PHASE, which starts at 50% of its
+    predecessor (the documented contradiction), and its successor follows it.
+    """
+    from datetime import timedelta
+
+    dates: list[tuple[Any, Any]] = []
+    for i, dur in enumerate(durations):
+        if i == 0:
+            start = base
+        else:
+            prev_start, prev_end = dates[-1]
+            start = prev_end + timedelta(days=1)
+            if ordinals[i] == LOGIC_EXAMPLE_PHASE:
+                start = prev_start + timedelta(days=(prev_end - prev_start).days // 2)
+        dates.append((start, start + timedelta(days=dur)))
+    return dates
+
+
 async def _seed_flagship_schedule_risk_co(
     session: AsyncSession,
     pid: uuid.UUID,
@@ -428,20 +530,16 @@ async def _seed_flagship_schedule_risk_co(
 
         grand = sum(_sec_total(s) for s in secs) or 1.0
         now = datetime.now()
-        start = base
-        prev_end = base
+        phase_ids = _phase_element_ids(spec)
+        durs = [max(14, int(months * 30 * _sec_total(s) / grand)) for s in secs]
+        ords = [(s[0] if s else "") or str(i + 1) for i, s in enumerate(secs)]
+        phase_dates = _plan_phase_dates(base, durs, ords)
         prev_id = None
         for i, sec in enumerate(secs):
             sec_total = _sec_total(sec)
             n_items = len(sec[3]) if len(sec) > 3 else 0
-            pct = sec_total / grand
-            dur = max(14, int(months * 30 * pct))
-            if i > 0:
-                # Overlap each phase with the previous one (realistic build
-                # sequence) but never start before the programme window opens.
-                start = max(base, prev_end - timedelta(days=int(dur * 0.35)))
-            end = start + timedelta(days=dur)
-            prev_end = end
+            dur = durs[i]
+            start, end = phase_dates[i]
             # Progress relative to the real current date so finished phases read
             # complete and future ones planned - no false "delayed" badges from
             # backdated activities sitting at low progress.
@@ -470,9 +568,13 @@ async def _seed_flagship_schedule_risk_co(
                     color="#ef4444" if critical else "#0071e3",
                     dependencies=[str(prev_id)] if prev_id else [],
                     boq_position_ids=[],
+                    bim_element_ids=phase_ids.get(ords[i], []),
                     is_critical=critical,
                     sort_order=i + 1,
-                    metadata_={"is_critical": critical},
+                    metadata_={
+                        "is_critical": critical,
+                        **({"logic_example": "starts before its FS predecessor finishes"} if ords[i] == LOGIC_EXAMPLE_PHASE else {}),
+                    },
                 )
             )
             await session.flush()
