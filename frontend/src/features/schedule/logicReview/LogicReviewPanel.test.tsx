@@ -17,7 +17,7 @@ const getChatAction = vi.fn();
 vi.mock('@/features/erp-chat/actions/api', () => ({ getChatAction: (...a: unknown[]) => getChatAction(...a) }));
 vi.mock('@/features/erp-chat/actions', () => ({ ActionProposalCard: () => <div>proposal card</div> }));
 
-import { LogicReviewPanel } from './LogicReviewPanel';
+import { LogicReviewPanel, LOGIC_REVIEW_DOCK_CLASS, focusElementIds } from './LogicReviewPanel';
 
 const RESULT: LogicCheckResult = {
   schedule_id: 's1',
@@ -253,5 +253,50 @@ describe('LogicReviewPanel', () => {
     const { container } = wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
     await waitFor(() => expect(fetchLogicCheck).toHaveBeenCalled());
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+  });
+
+  it('shows a skeleton, never a blank body, while the check has no result yet', async () => {
+    fetchLogicCheck.mockImplementation(() => new Promise(() => {}));
+    const { container } = wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    await waitFor(() => expect(listSchedules).toHaveBeenCalled());
+    expect(container.querySelector('[aria-busy="true"]')).toBeTruthy();
+  });
+
+  it('does not show the previous schedule reviewed ticks for a new model', async () => {
+    localStorage.setItem('oe.logicReview.reviewed.s1.m1', JSON.stringify(['Room 101']));
+    fetchLogicCheck.mockResolvedValue(RESULT);
+    const ui = (m: string) => (
+      <LogicReviewPanel projectId="p1" modelId={m} onFocus={vi.fn()} onClose={vi.fn()} />
+    );
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapIt = (m: string) => (
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>{ui(m)}</MemoryRouter>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(wrapIt('m1'));
+    expect((await screen.findByRole('button', { name: /Room 101/ })).querySelector('[role="img"]')).toBeTruthy();
+    rerender(wrapIt('m2'));
+    expect((await screen.findByRole('button', { name: /Room 101/ })).querySelector('[role="img"]')).toBeNull();
+  });
+
+  it('names activities Predecessor / Successor and shows the M, N, P shortcuts visibly', async () => {
+    fetchLogicCheck.mockResolvedValue(RESULT);
+    wrap(<LogicReviewPanel projectId="p1" modelId="m1" onFocus={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByText('Room 101'));
+    fireEvent.click(await screen.findByText('Pipes L1'));
+    expect(screen.getByText('Predecessor')).toBeTruthy();
+    expect(screen.getByText('Successor')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Propose link/ }).textContent).toMatch(/P$/);
+    expect(screen.getByRole('button', { name: /Mark room reviewed/ }).textContent).toMatch(/M$/);
+    expect(screen.getByRole('button', { name: /Next room/ }).textContent).toMatch(/N$/);
+  });
+
+  it('docks above the 4D scrubber on narrow screens and maps a focus to isolated ids', () => {
+    expect(LOGIC_REVIEW_DOCK_CLASS).not.toMatch(/bottom-2(?![0-9])/);
+    expect(LOGIC_REVIEW_DOCK_CLASS).toMatch(/bottom-16(?![0-9])/);
+    expect(focusElementIds({ elementIds: ['a', 'b'], timeMs: 1 })).toEqual(['a', 'b']);
+    expect(focusElementIds({ elementIds: [], timeMs: 1 })).toBeNull();
+    expect(focusElementIds(null)).toBeNull();
   });
 });

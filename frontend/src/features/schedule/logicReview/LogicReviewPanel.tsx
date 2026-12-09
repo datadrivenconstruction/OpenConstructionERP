@@ -52,6 +52,15 @@ const RULE_KEYS: Record<LogicFinding['rule'], [string, string]> = {
   substrate: ['schedule.logic_review.rule_substrate', 'Is applied onto it'],
 };
 
+/** Narrow screens: bottom-16 and top-1/2 leave the 3D view and the 4D scrubber uncovered. */
+export const LOGIC_REVIEW_DOCK_CLASS =
+  'pointer-events-none absolute inset-x-2 bottom-16 top-1/2 z-20 flex justify-end sm:inset-x-auto sm:end-3 sm:top-3';
+
+/** Element ids the 3D view isolates and highlights for a focus; null clears both. */
+export function focusElementIds(focus: LogicFocus | null): string[] | null {
+  return focus && focus.elementIds.length > 0 ? focus.elementIds : null;
+}
+
 export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, className }: LogicReviewPanelProps) {
   const { t, i18n } = useTranslation();
   const schedulesQuery = useQuery({
@@ -73,10 +82,17 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
   });
   const result = checkQuery.data;
 
-  const [reviewed, setReviewed] = useState<Set<string>>(new Set());
-  useEffect(() => {
-    if (scheduleId) setReviewed(loadReviewed(scheduleId, modelId));
-  }, [scheduleId, modelId]);
+  const reviewedKey = `${scheduleId ?? ''}|${modelId}`;
+  const [reviewedState, setReviewedState] = useState<{ key: string; set: Set<string> } | null>(null);
+  const reviewed = useMemo(
+    () =>
+      reviewedState?.key === reviewedKey
+        ? reviewedState.set
+        : scheduleId
+          ? loadReviewed(scheduleId, modelId)
+          : new Set<string>(),
+    [reviewedState, reviewedKey, scheduleId, modelId],
+  );
 
   const [room, setRoom] = useState<string | null>(null);
   const [activeKey, setActiveKey] = useState<string | null>(null);
@@ -112,10 +128,10 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
     if (!scheduleId || room == null) return;
     const next = new Set(reviewed);
     next.add(room);
-    setReviewed(next);
+    setReviewedState({ key: reviewedKey, set: next });
     saveReviewed(scheduleId, modelId, next);
     if (result) openRoom(nextOpenRoom(result.rooms, next, room));
-  }, [scheduleId, modelId, room, reviewed, result, openRoom]);
+  }, [scheduleId, modelId, reviewedKey, room, reviewed, result, openRoom]);
 
   const propose = useCallback(
     async (f: LogicFinding) => {
@@ -202,7 +218,7 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
     name || t('schedule.logic_review.no_room', { defaultValue: 'Without room or level' });
 
   let body: React.ReactNode;
-  if (schedulesQuery.isLoading || (checkQuery.isLoading && !!scheduleId)) {
+  if (schedulesQuery.isLoading || (checkQuery.isLoading && !!scheduleId) || (schedules.length > 0 && !result && !checkQuery.isError)) {
     body = (
       <div className="space-y-3 p-4" aria-busy="true">
         <Skeleton className="h-4 w-2/3" />
@@ -344,13 +360,13 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
               <ol className="mt-2.5 space-y-1 border-s-2 border-border-light ps-3 text-sm leading-snug">
                 <li className="text-content-secondary">
                   <span className="me-1.5 text-2xs uppercase tracking-wide text-content-tertiary">
-                    {t('schedule.logic_review.first', { defaultValue: 'First' })}
+                    {t('schedule.predecessor', { defaultValue: 'Predecessor' })}
                   </span>
                   {f.predecessor_activity_name}
                 </li>
                 <li className="font-medium text-content-primary">
                   <span className="me-1.5 text-2xs font-normal uppercase tracking-wide text-content-tertiary">
-                    {t('schedule.logic_review.then', { defaultValue: 'Then' })}
+                    {t('portfolio.successor', { defaultValue: 'Successor' })}
                   </span>
                   {f.successor_activity_name}
                 </li>
@@ -386,6 +402,7 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
                     aria-keyshortcuts="P"
                   >
                     {t('schedule.logic_review.propose', { defaultValue: 'Propose link' })}
+                    <kbd aria-hidden className="ms-1.5 rounded border border-border-light px-1 text-2xs text-content-tertiary">P</kbd>
                   </Button>
                 </div>
               )}
@@ -508,6 +525,7 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
             disabled={reviewed.has(room)}
           >
             {t('schedule.logic_review.mark_reviewed', { defaultValue: 'Mark room reviewed' })}
+            <kbd aria-hidden className="ms-1.5 rounded border border-border-light px-1 text-2xs text-content-tertiary">M</kbd>
           </Button>
           <Button
             size="sm"
@@ -517,6 +535,7 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
             aria-keyshortcuts="N"
           >
             {t('schedule.logic_review.next_room', { defaultValue: 'Next room' })}
+            <kbd aria-hidden className="ms-1.5 rounded border border-border-light px-1 text-2xs text-content-tertiary">N</kbd>
           </Button>
         </footer>
       )}

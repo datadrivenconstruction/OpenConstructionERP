@@ -183,7 +183,7 @@ import {
   type BIMElementGroup,
 } from './api';
 import { fmtFixed } from '@/shared/lib/formatters';
-import { LogicReviewPanel, type LogicFocus } from '@/features/schedule/logicReview/LogicReviewPanel';
+import { LogicReviewPanel, LOGIC_REVIEW_DOCK_CLASS, focusElementIds, type LogicFocus } from '@/features/schedule/logicReview/LogicReviewPanel';
 
 /* ── Helpers ─────────────────────────────────────────────────────────── */
 
@@ -2090,8 +2090,9 @@ export function BIMPage() {
   const [logicReviewOpen, setLogicReviewOpen] = useState(false);
   const [logicFocusTime, setLogicFocusTime] = useState<{ ms: number; n: number } | null>(null);
   const handleLogicFocus = useCallback((focus: LogicFocus | null) => {
-    setIsolatedIds(focus && focus.elementIds.length > 0 ? focus.elementIds : null);
-    setClashHighlightIds(focus && focus.elementIds.length > 0 ? focus.elementIds : null);
+    const ids = focusElementIds(focus);
+    setIsolatedIds(ids);
+    setClashHighlightIds(ids);
     // New object each time so refocusing the same date still moves the scrubber.
     if (focus?.timeMs != null) setLogicFocusTime((prev) => ({ ms: focus.timeMs as number, n: (prev?.n ?? 0) + 1 }));
   }, []);
@@ -4268,7 +4269,7 @@ export function BIMPage() {
           />
 
           {logicReviewOpen && projectId && colorByMode === '4d_schedule' && (
-            <div className="pointer-events-none absolute inset-x-2 bottom-2 top-12 z-20 flex justify-end sm:inset-x-auto sm:end-3 sm:top-3 sm:bottom-16">
+            <div className={LOGIC_REVIEW_DOCK_CLASS}>
               <LogicReviewPanel
                 className="pointer-events-auto"
                 projectId={projectId}
