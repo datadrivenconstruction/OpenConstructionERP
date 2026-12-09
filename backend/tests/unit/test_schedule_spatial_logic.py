@@ -166,7 +166,7 @@ def test_bad_box_is_rejected():
     assert Box.parse(None) is None
 
 
-def _random_scene(seed: int):
+def _random_scene(seed: int, n: int = 300, extent: float = 20.0):
     import random
 
     rnd = random.Random(seed)
@@ -186,8 +186,8 @@ def _random_scene(seed: int):
     for a in range(12):
         s = date(2027, 1, 1).toordinal() + rnd.randint(0, 60)
         acts[f"a{a}"] = ActivityWindow(f"a{a}", f"A{a}", date.fromordinal(s), date.fromordinal(s + rnd.randint(0, 15)))
-    for i in range(300):
-        x, y, z = rnd.uniform(0, 20), rnd.uniform(0, 20), rnd.choice([0.0, 3.0, 6.0])
+    for i in range(n):
+        x, y, z = rnd.uniform(0, extent), rnd.uniform(0, extent), rnd.choice([0.0, 3.0, 6.0])
         dx, dy, dz = rnd.choice([(6, 0.2, 3), (0.2, 6, 3), (6, 6, 0.3), (0.1, 1.2, 0.1), (1, 0.2, 2), (0.4, 0.4, 3)])
         e = Element(
             f"e{i}", rnd.choice(types), box(x, y, z, x + dx, y + dy, z + dz), storey=f"L{int(z // 3)}", name=f"S{i}"
@@ -214,6 +214,27 @@ def test_vectorised_engine_matches_the_scalar_reference(seed):
     want = summary(check_logic_reference(els, links, acts, rels))
     assert want, "scene too sparse to compare"
     assert summary(check_logic(els, links, acts, rels)) == want
+
+
+def test_large_multi_cell_scene_matches_the_scalar_reference_within_a_time_budget():
+    import time
+
+    from tests.unit._spatial_logic_reference import check_logic_reference
+
+    els, links, acts_, rels = _random_scene(99, n=1500, extent=60.0)
+
+    def summary(found):
+        return sorted(
+            (f.kind, f.predecessor_activity_id, f.successor_activity_id, f.room, f.days_early, f.element_pairs)
+            for f in found
+        )
+
+    t0 = time.perf_counter()
+    got = summary(check_logic(els, links, acts_, rels))
+    elapsed = time.perf_counter() - t0
+    want = summary(check_logic_reference(els, links, acts_, rels))
+    assert want and got == want
+    assert elapsed < 20, f"vectorised engine took {elapsed:.1f}s on 1500 elements"
 
 
 @pytest.mark.parametrize(
