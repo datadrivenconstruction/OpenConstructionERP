@@ -1628,6 +1628,9 @@ const resource = {
     "buyer_portal.documents.cat.refund_authorization": "Refund authorization",
     "buyer_portal.payments.empty": "No payment schedule has been issued yet. Your agent will share it once your contract is finalized.",
     "carbon.sixd.wl_op_intensity": "Modeled intensity (kWh/m2/yr, optional)",
+    "carbon.lc.diesel_gal": "Diesel, US gallons",
+    "carbon.lc.distance_mi": "Supplier distance, mi",
+    "carbon.gallons": "US gallons",
     "costs.favourites": "Favorites",
     "crm.empty_leads_desc": "Leads are inbound inquiries - qualify them, then convert to deals.",
     "crm.flow_1_desc": "Log an inbound inquiry, with the person pulled from Contacts.",
@@ -1749,6 +1752,8 @@ const resource = {
     "design.panel.none.procurement": "No bid package holds this selection.",
     "design.quick.subtitle": "Type, floor area and storeys give a first model, a priced breakdown and a schedule. Nothing is saved.",
     "design.quick.kpi.programme": "Schedule",
+    "plan.align.speed_mph": "Design speed (mph)",
+    "plan.align.min_radius_mph": "Minimum radius at {{v}} mph: {{r}}",
   }
 } as { translation: Record<string, string> };
 

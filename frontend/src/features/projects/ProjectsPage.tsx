@@ -23,6 +23,7 @@ import { formatSecondaryDate } from '@/shared/lib/secondaryCalendar';
 import { toNum } from '@/shared/lib/money';
 import { useNameCollator } from '@/shared/lib/collator';
 import { getDateFnsLocale } from '@/shared/lib/dateFnsLocale';
+import { projectUnitSystem } from './ProjectUnitSystemCard';
 import { projectsApi, type Project } from './api';
 import { apiGet, apiPatch, apiPost, apiDelete } from '@/shared/lib/api';
 import { useToastStore } from '@/stores/useToastStore';
@@ -1724,6 +1725,7 @@ export function ProjectCard({
           <div className="mb-2" onClick={(e) => e.stopPropagation()}>
             <ProjectWeather
               variant="summary"
+              unitSystem={projectUnitSystem(project)}
               lat={cardCoords.lat}
               lng={cardCoords.lng}
             />

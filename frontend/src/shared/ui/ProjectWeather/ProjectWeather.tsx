@@ -48,7 +48,8 @@ import {
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { fmtFixed } from '@/shared/lib/formatters';
-import { useWeatherUnits } from '@/shared/hooks/useWeatherUnits';
+import { unitsFor, useWeatherUnits } from '@/shared/hooks/useWeatherUnits';
+import type { UnitSystem } from '@/shared/lib/weatherUnits';
 import { weatherToDisplay } from '@/shared/lib/weatherUnits';
 
 interface ProjectWeatherProps {
@@ -62,6 +63,8 @@ interface ProjectWeatherProps {
    *  `summary` — one-line two-stat chip with week + month averages
    *              (fits in a project list card). */
   variant?: 'full' | 'summary';
+  /** The unit system of the project this forecast belongs to; the active preference when omitted. */
+  unitSystem?: UnitSystem | null;
 }
 
 interface DailyForecast {
@@ -234,11 +237,12 @@ function classifySeverity(day: { weatherCode: number; precipMm: number }): Weath
 }
 
 export function ProjectWeather({
-  lat, lng, locale, className, variant = 'full',
+  lat, lng, locale, className, variant = 'full', unitSystem,
 }: ProjectWeatherProps) {
   const { t, i18n } = useTranslation();
   // The forecast is held in °C and mm; the active unit system only changes what is shown.
-  const wx = useWeatherUnits();
+  const active = useWeatherUnits();
+  const wx = unitSystem ? unitsFor(unitSystem) : active;
   const deg = (c: number) => `${Math.round(weatherToDisplay('temperature', c, wx.system))}°`;
   const rain = (mm: number, digits: number) =>
     `${fmtFixed(weatherToDisplay('precipitation', mm, wx.system), wx.isImperial ? Math.max(digits, 2) : digits)}${wx.isImperial ? ' ' : ''}${wx.label('precipitation')}`;

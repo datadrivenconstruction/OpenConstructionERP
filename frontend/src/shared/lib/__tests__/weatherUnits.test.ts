@@ -34,4 +34,16 @@ describe('weatherUnits', () => {
     expect(weatherUnitLabel('precipitation', 'imperial')).toBe('in');
     expect(weatherUnitLabel('visibility', 'imperial')).toBe('mi');
   });
+
+  it('covers fuel, distance, speed and volume', () => {
+    expect(formatWeather('fuel', 100, 'imperial')).toBe('26.4 gal');
+    expect(formatWeather('fuel', 100, 'metric')).toBe('100 L');
+    expect(formatWeather('distance', 100, 'imperial')).toBe('62.1 mi');
+    expect(formatWeather('speed', 80, 'imperial')).toBe('50 mph');
+    expect(formatWeather('volume', 100, 'imperial')).toBe('130.8 yd³');
+    expect(formatWeather('volume', 100, 'metric')).toBe('100 m³');
+    expect(weatherToStored('speed', '50', 'imperial')).toBe('80.5');
+    expect(weatherToStored('fuel', '10', 'imperial')).toBe('37.9');
+    expect(weatherToStored('volume', '130.8', 'imperial')).toBe('100');
+  });
 });

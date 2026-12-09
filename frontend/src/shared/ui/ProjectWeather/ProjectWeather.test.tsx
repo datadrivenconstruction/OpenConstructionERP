@@ -143,4 +143,15 @@ describe('ProjectWeather', () => {
     expect(screen.getByText('0.17 in')).toBeInTheDocument();
     expect(String(fetchMock.mock.calls[0][0])).not.toContain('fahrenheit');
   });
+
+  it('uses the unit system of the project it belongs to, not the open one', async () => {
+    usePreferencesStore.getState().setPreference('measurementSystem', 'metric');
+    fetchMock.mockResolvedValue(answering(forecastBody()));
+
+    render(<ProjectWeather lat={29.7604} lng={-95.3698} unitSystem="imperial" />);
+
+    expect(await screen.findByText('15-day forecast')).toBeInTheDocument();
+    expect(screen.getByText(/57° \/ 75°F/)).toBeInTheDocument();
+    expect(screen.getByText('0.17 in')).toBeInTheDocument();
+  });
 });

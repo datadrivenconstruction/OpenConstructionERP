@@ -33,6 +33,7 @@ import {
 } from './lib/measurement';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useApplyProjectUnits } from '@/shared/hooks/useWeatherUnits';
 import { useHasPermission } from '@/shared/lib/permissionGates';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
@@ -676,6 +677,7 @@ export function DwgTakeoffPage() {
     staleTime: 5 * 60_000,
   });
   const projectId = activeProjectId || projects[0]?.id || '';
+  useApplyProjectUnits(projectId);
   // The default above turns a failed request into an empty array, so this must
   // require the query to have SUCCEEDED before it calls the account empty.
   // Otherwise an unreachable backend renders "Create a project first" to
