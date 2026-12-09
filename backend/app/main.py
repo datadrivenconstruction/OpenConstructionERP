@@ -5245,6 +5245,9 @@ def create_app() -> FastAPI:
             from app.modules.schedule.autolink import autolink_router
 
             app.include_router(autolink_router, prefix="/api/v2")
+            from app.modules.schedule.design_carry import design_carry_router
+
+            app.include_router(design_carry_router, prefix="/api/v2")
         except Exception:
             logger.debug("4D /api/v2 routers not available (non-fatal)")
         try:

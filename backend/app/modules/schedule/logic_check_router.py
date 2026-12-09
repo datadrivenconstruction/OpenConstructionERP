@@ -22,6 +22,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep
+from app.modules.schedule.element_identity import category_text
 from app.modules.schedule.router_4d import _verify_model_in_project, _verify_schedule_access
 from app.modules.schedule.spatial_logic import (
     ActivityWindow,
@@ -277,10 +278,17 @@ async def get_logic_check(
         el_rows = (
             await session.execute(
                 select(
-                    BIMElement.id, BIMElement.element_type, BIMElement.bounding_box, BIMElement.storey, BIMElement.name
+                    BIMElement.id,
+                    BIMElement.element_type,
+                    BIMElement.bounding_box,
+                    BIMElement.storey,
+                    BIMElement.name,
+                    BIMElement.properties["ifc_class"].as_string(),
                 ).where(BIMElement.model_id == model_version_id)
             )
         ).all()
+        # Design rows carry a free-form type ("Wand", "Raum") but always an IFC class: roles read both.
+        el_rows = [(i, category_text(t, c), b, s, n) for i, t, b, s, n, c in el_rows]
         meta = getattr(model, "metadata_", None) or {}
         declared = meta.get("units") if isinstance(meta, dict) else None
         return await asyncio.to_thread(_build_pairs, el_rows, declared)

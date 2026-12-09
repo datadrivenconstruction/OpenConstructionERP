@@ -22,8 +22,13 @@ from app.core.money import money_quantum
 #: Elements returned individually; the rest is folded into ``other_elements_cost``.
 MAX_ELEMENTS = 500
 
-#: Quantity keys tried in order when weighting a split.
-WEIGHT_KEYS: tuple[str, ...] = ("volume", "area", "length", "count")
+#: Quantity keys tried in order when weighting a split: IFC-import name first, design-revision name second.
+WEIGHT_KEYS: tuple[tuple[str, ...], ...] = (
+    ("volume", "volume_m3"),
+    ("area", "area_m2"),
+    ("length", "length_m"),
+    ("count",),
+)
 
 #: Coverage below this percentage triggers ``schedule.4d.cost_coverage_low``.
 COVERAGE_LOW_PCT = 80.0
@@ -49,10 +54,11 @@ def pick_weights(elements: dict[str, dict], ids: list[str]) -> dict[str, Decimal
     """Return quantity weights for ``ids`` when one quantity key is positive on all of them."""
     if not ids:
         return None
-    for key in WEIGHT_KEYS:
+    for aliases in WEIGHT_KEYS:
         out: dict[str, Decimal] = {}
         for eid in ids:
-            raw = (elements.get(eid) or {}).get("quantities", {}).get(key)
+            qty = (elements.get(eid) or {}).get("quantities", {})
+            raw = next((qty[k] for k in aliases if qty.get(k) is not None), None)
             try:
                 value = Decimal(str(raw))
             except Exception:  # noqa: BLE001 - any non-numeric quantity disqualifies the key
