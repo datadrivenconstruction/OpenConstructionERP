@@ -91,4 +91,12 @@ describe('GanttStrip', () => {
     expect(style.insetInlineStart).not.toBe('');
     document.documentElement.dir = 'ltr';
   });
+
+  it('ctrl+wheel zoom is cancelable (non-passive listener)', () => {
+    setup();
+    const track = screen.getByTestId('bim-4d-gantt-list').parentElement!;
+    const ev = new WheelEvent('wheel', { ctrlKey: true, deltaY: -100, bubbles: true, cancelable: true });
+    track.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(true);
+  });
 });

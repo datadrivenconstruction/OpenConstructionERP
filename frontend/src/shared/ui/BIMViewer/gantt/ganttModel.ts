@@ -20,6 +20,9 @@ export interface GanttRow {
   startMs: number;
   endMs: number;
   status: GanttStatus;
+  /** Which dates the activity really has (mirrors resolveActivityStatus). */
+  hasStart: boolean;
+  hasEnd: boolean;
 }
 
 export interface TimeWindow {
@@ -50,6 +53,8 @@ export function buildGanttRows(
       startMs,
       endMs,
       status: resolveActivityStatus(a, currentMs),
+      hasStart: s != null,
+      hasEnd: e != null,
     });
   }
   rows.sort(
@@ -63,7 +68,11 @@ export function buildGanttRows(
 export function withStatusAt(rows: readonly GanttRow[], currentMs: number): GanttRow[] {
   return rows.map((r) => {
     const status: GanttStatus =
-      currentMs < r.startMs ? 'not_started' : currentMs > r.endMs ? 'completed' : 'in_progress';
+      r.hasStart && currentMs < r.startMs
+        ? 'not_started'
+        : r.hasEnd && currentMs > r.endMs
+          ? 'completed'
+          : 'in_progress';
     return status === r.status ? r : { ...r, status };
   });
 }

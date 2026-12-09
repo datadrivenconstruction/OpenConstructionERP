@@ -147,16 +147,29 @@ export function GanttStrip({
     [bounds],
   );
 
-  const onWheel = (e: React.WheelEvent) => {
-    if (e.ctrlKey || e.metaKey) {
-      e.preventDefault();
-      zoomBy(e.deltaY > 0 ? 1.25 : 0.8, pointerFrac(e.clientX));
-    } else if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-      e.preventDefault();
-      const d = (e.shiftKey ? e.deltaY : e.deltaX) * (rtl ? -1 : 1);
-      setWin((w) => panWindow(w, (d / 400) * (w.toMs - w.fromMs), bounds));
-    }
-  };
+  // Native non-passive listener: React's onWheel is passive, so preventDefault
+  // would not stop the page/browser zoom on ctrl+wheel.
+  const rtlRef = useRef(rtl);
+  rtlRef.current = rtl;
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const handler = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const rect = el.getBoundingClientRect();
+        let f = rect.width > 0 ? Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) : 0.5;
+        if (rtlRef.current) f = 1 - f;
+        zoomBy(e.deltaY > 0 ? 1.25 : 0.8, f);
+      } else if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+        e.preventDefault();
+        const d = (e.shiftKey ? e.deltaY : e.deltaX) * (rtlRef.current ? -1 : 1);
+        setWin((w) => panWindow(w, (d / 400) * (w.toMs - w.fromMs), bounds));
+      }
+    };
+    el.addEventListener('wheel', handler, { passive: false });
+    return () => el.removeEventListener('wheel', handler);
+  }, [zoomBy, bounds]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const n = rows.length;
@@ -217,7 +230,6 @@ export function GanttStrip({
       <div
         ref={trackRef}
         className="relative rounded-md bg-surface-secondary border border-border-light"
-        onWheel={onWheel}
       >
         <div
           ref={scrollRef}
