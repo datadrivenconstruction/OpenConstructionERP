@@ -327,6 +327,9 @@ class AssignmentCreate(BaseModel):
         default="proposed",
         pattern=r"^(proposed|confirmed|in_progress|completed|cancelled)$",
     )
+    planned_effort_h: Decimal18_4 | None = Field(default=None, ge=0)
+    remaining_effort_h: Decimal18_4 | None = Field(default=None, ge=0)
+    priority: int = Field(default=3, ge=1, le=5)
     cost_rate: Decimal18_4 = Field(default=Decimal("0"), ge=0)
     currency: str = Field(default="", max_length=3)
     notes: str = Field(default="", max_length=5000)
@@ -349,6 +352,9 @@ class AssignmentUpdate(BaseModel):
         default=None,
         pattern=r"^(proposed|confirmed|in_progress|completed|cancelled)$",
     )
+    planned_effort_h: Decimal18_4 | None = Field(default=None, ge=0)
+    remaining_effort_h: Decimal18_4 | None = Field(default=None, ge=0)
+    priority: int | None = Field(default=None, ge=1, le=5)
     cost_rate: Decimal18_4 | None = Field(default=None, ge=0)
     currency: str | None = Field(default=None, max_length=3)
     notes: str | None = Field(default=None, max_length=5000)
@@ -376,6 +382,9 @@ class AssignmentResponse(BaseModel):
     end_at: datetime
     allocation_percent: int = 100
     status: str = "proposed"
+    planned_effort_h: Decimal | None = None
+    remaining_effort_h: Decimal | None = None
+    priority: int = 3
     cost_rate: Decimal = Decimal("0")
     currency: str = ""
     notes: str = ""

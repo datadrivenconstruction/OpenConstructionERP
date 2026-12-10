@@ -842,6 +842,9 @@ class ResourcesService:
             end_at=data.end_at,
             allocation_percent=data.allocation_percent,
             status=data.status,
+            planned_effort_h=data.planned_effort_h,
+            remaining_effort_h=data.remaining_effort_h,
+            priority=data.priority,
             cost_rate=data.cost_rate,
             currency=data.currency,
             notes=data.notes,
@@ -1002,6 +1005,8 @@ class ResourcesService:
                 if isinstance(_incoming, dict)
                 else _incoming
             )
+        if fields.get("priority", 0) is None:
+            fields.pop("priority")
         if not fields:
             return assignment
         # Guard the status FSM: the dedicated confirm/complete/cancel endpoints

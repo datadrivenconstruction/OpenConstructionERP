@@ -157,3 +157,27 @@ async def test_approved_staffing_leave_reduces_capacity_cancelled_does_not() -> 
         cell = lev["resources"][0]["cells"][0]
         assert cell["overload_days"] == 2
         assert cell["available_days"] == 3
+
+
+@pytest.mark.asyncio
+async def test_assignment_effort_fields_roundtrip() -> None:
+    async with transactional_session() as session:
+        r = await _resource(session, capacity=100)
+        svc = ResourcesService(session)
+        from decimal import Decimal
+
+        from app.modules.resources.schemas import AssignmentCreate, AssignmentUpdate
+
+        a = await svc.create_assignment(
+            AssignmentCreate(
+                resource_id=r.id,
+                start_at=_dt(2026, 12, 7),
+                end_at=_dt(2026, 12, 11),
+                allocation_percent=50,
+                planned_effort_h=Decimal("80"),
+                remaining_effort_h=Decimal("40"),
+                priority=2,
+            )
+        )
+        a = await svc.update_assignment(a.id, AssignmentUpdate(remaining_effort_h=Decimal("30"), priority=None))
+        assert (a.planned_effort_h, a.remaining_effort_h, a.priority) == (Decimal("80"), Decimal("30"), 2)
