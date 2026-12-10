@@ -501,7 +501,9 @@ function EditorCanvas({ projectId, payload, locale, mode, rights, starting, onLi
     const { mode: md, rights: r, locale: lc } = live.current;
     return openMessage({
       project: { id: p.id ?? projectId, name: p.name ?? '' }, brief: doc, revisions, draft: mine,
-      locale: lc, theme: theme(), mode: md, canEdit: !!r?.can_edit, canAccept: !!r?.can_accept, ai: aiConfigured(aiSettings),
+      locale: lc, theme: theme(), mode: md, canEdit: !!r?.can_edit, canAccept: !!r?.can_accept,
+      // a server-side key (environment) counts too: the server names the model it would use
+      ai: aiConfigured(aiSettings) || !!choice?.model_in_use,
       aiModel: choice?.model_in_use ?? null,
     });
   }, [projectId, qc]);
