@@ -51977,6 +51977,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "স্টকপাইলের আয়তন, টন এবং খাতার মজুতের সঙ্গে পার্থক্য।",
     "onboarding.mod_mine_survey_desc": "মাসিক পরিকল্পনা বনাম জরিপকৃত আয়তন, ট্রাক যাচাই ও দাবি।",
     "onboarding.mod_openings_desc": "বিভাগগুলোর মধ্যে ওপেনিং অনুরোধ, সংঘর্ষ থেকে সাইটে যাচাই পর্যন্ত",
+    "onboarding.next_step_label": "পরবর্তী ধাপ",
+    "onboarding.next_step_dismiss": "বন্ধ করুন",
     "modules.pp_name_aus": "অস্ট্রেলিয়া নির্মাণ প্যাক",
     "modules.pp_name_austria_at": "অস্ট্রিয়া নির্মাণ প্যাক",
     "modules.pp_name_brazil_sinapi": "ব্রাজিল নির্মাণ প্যাক",

@@ -52359,6 +52359,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Upplagsvolymer, ton och avvikelse mot bokfört lager.",
     "onboarding.mod_mine_survey_desc": "Månadsplan mot uppmätt volym, lastbilskontroll och underlag.",
     "onboarding.mod_openings_desc": "Håltagningsbegäranden mellan discipliner, från kollision till kontroll på plats",
+    "onboarding.next_step_label": "Nästa steg",
+    "onboarding.next_step_dismiss": "Stäng",
     "modules.pp_name_aus": "Byggpaket Australien",
     "modules.pp_name_austria_at": "Byggpaket Österrike",
     "modules.pp_name_brazil_sinapi": "Byggpaket Brasilien",

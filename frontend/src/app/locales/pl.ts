@@ -53181,6 +53181,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Objętości zwałów, tony i różnica względem stanu księgowego.",
     "onboarding.mod_mine_survey_desc": "Plan miesięczny wobec zmierzonej objętości, kontrola kursów i rozliczenie.",
     "onboarding.mod_openings_desc": "Wnioski o otwory między branżami, od kolizji do sprawdzenia na budowie",
+    "onboarding.next_step_label": "Następny krok",
+    "onboarding.next_step_dismiss": "Zamknij",
     "modules.pp_name_aus": "Pakiet budowlany Australia",
     "modules.pp_name_austria_at": "Pakiet budowlany Austria",
     "modules.pp_name_brazil_sinapi": "Pakiet budowlany Brazylia",

@@ -51482,6 +51482,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Thể tích bãi tập kết, số tấn và chênh lệch so với tồn kho sổ sách.",
     "onboarding.mod_mine_survey_desc": "Kế hoạch tháng so với khối lượng đo, kiểm tra xe và thanh toán.",
     "onboarding.mod_openings_desc": "Yêu cầu lỗ mở giữa các bộ môn, từ xung đột đến xác nhận tại công trường",
+    "onboarding.next_step_label": "Bước tiếp theo",
+    "onboarding.next_step_dismiss": "Đóng",
     "modules.pp_name_aus": "Gói Xây dựng Úc",
     "modules.pp_name_austria_at": "Gói Xây dựng Áo",
     "modules.pp_name_brazil_sinapi": "Gói Xây dựng Brazil",

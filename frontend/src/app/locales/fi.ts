@@ -51569,6 +51569,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Kasojen tilavuudet, tonnit ja poikkeama kirjanpitosaldosta.",
     "onboarding.mod_mine_survey_desc": "Kuukausisuunnitelma mitattua tilavuutta vastaan, ajotarkistus ja maksuerä.",
     "onboarding.mod_openings_desc": "Reikävarauspyynnöt suunnittelualojen välillä törmäyksestä työmaalla varmistettuun",
+    "onboarding.next_step_label": "Seuraava vaihe",
+    "onboarding.next_step_dismiss": "Sulje",
     "modules.pp_name_aus": "Australian rakennuspaketti",
     "modules.pp_name_austria_at": "Rakennuspaketti: Itävalta",
     "modules.pp_name_brazil_sinapi": "Brasilian rakennuspaketti",

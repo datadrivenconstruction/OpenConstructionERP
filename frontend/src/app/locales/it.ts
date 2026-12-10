@@ -52820,6 +52820,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Volumi dei cumuli, tonnellate e scostamento dalla giacenza contabile.",
     "onboarding.mod_mine_survey_desc": "Piano mensile a confronto con il volume rilevato, controllo camion e stato avanzamento.",
     "onboarding.mod_openings_desc": "Richieste di forometria tra discipline, dall'interferenza alla verifica in cantiere",
+    "onboarding.next_step_label": "Passo successivo",
+    "onboarding.next_step_dismiss": "Chiudi",
     "modules.pp_name_aus": "Pacchetto Costruzioni Australia",
     "modules.pp_name_austria_at": "Pacchetto Costruzioni Austria",
     "modules.pp_name_brazil_sinapi": "Pacchetto Costruzioni Brasile",

@@ -53722,6 +53722,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Об'єми штабелів, тонни та розбіжність з обліковим залишком.",
     "onboarding.mod_mine_survey_desc": "Місячний план проти заміру, перевірка за рейсами та акт.",
     "onboarding.mod_openings_desc": "Заявки на отвори між розділами — від колізії до перевірки на майданчику",
+    "onboarding.next_step_label": "Наступний крок",
+    "onboarding.next_step_dismiss": "Закрити",
     "modules.pp_name_aus": "Будівельний пакет Австралія",
     "modules.pp_name_austria_at": "Будівельний пакет Австрія",
     "modules.pp_name_brazil_sinapi": "Будівельний пакет Бразилія",

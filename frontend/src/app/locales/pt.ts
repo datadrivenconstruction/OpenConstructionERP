@@ -54596,6 +54596,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Volumes de pilhas, toneladas e diferença face ao stock contabilístico.",
     "onboarding.mod_mine_survey_desc": "Plano mensal face ao volume levantado, verificação de camiões e auto de medição.",
     "onboarding.mod_openings_desc": "Pedidos de abertura entre disciplinas, do conflito à verificação em obra",
+    "onboarding.next_step_label": "Próximo passo",
+    "onboarding.next_step_dismiss": "Dispensar",
     "modules.pp_name_aus": "Pacote de Construção da Austrália",
     "modules.pp_name_austria_at": "Pacote de Construção: Áustria",
     "modules.pp_name_brazil_sinapi": "Pacote de Construção do Brasil",

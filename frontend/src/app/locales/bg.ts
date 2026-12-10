@@ -51742,6 +51742,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Обеми на купчини, тонове и отклонение от счетоводната наличност.",
     "onboarding.mod_mine_survey_desc": "Месечен план спрямо измерения обем, проверка по курсове и акт.",
     "onboarding.mod_openings_desc": "Заявки за отвори между частите, от колизия до проверка на обекта",
+    "onboarding.next_step_label": "Следваща стъпка",
+    "onboarding.next_step_dismiss": "Затвори",
     "modules.pp_name_aus": "Строителен пакет Австралия",
     "modules.pp_name_austria_at": "Строителен пакет Австрия",
     "modules.pp_name_brazil_sinapi": "Строителен пакет Бразилия",

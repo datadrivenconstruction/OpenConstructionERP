@@ -1588,6 +1588,8 @@ const resource = {
     "benchmarks.portfolio_note_budget_and_boq_other": "Based on {{count}} of your projects with an approved budget and a priced bid schedule.",
     "onboarding.mod_field_time_desc": "Signed daily timesheets for labor and equipment, coded to bid schedule",
     "onboarding.mod_portfolio_desc": "Schedule tree across projects with cross-schedule links and rollup CPM",
+    "onboarding.next_step_label": "Next step",
+    "onboarding.next_step_dismiss": "Dismiss",
     "contracts.retention_release": "Retainage release",
     "contracts.tpl_family_hint": "Free text used to group the catalog, not a fixed list.",
     "contracts.payment_terms.pay_when_paid_hint": "Some prompt-payment laws make such a clause void. The validation report says so when yours does.",

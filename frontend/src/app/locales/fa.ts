@@ -51577,6 +51577,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "حجم انبارها، تن و اختلاف با موجودی دفتری.",
     "onboarding.mod_mine_survey_desc": "برنامه ماهانه در برابر حجم برداشت‌شده، کنترل کامیون و صورت‌وضعیت.",
     "onboarding.mod_openings_desc": "درخواست‌های بازشو بین رشته‌ها، از تداخل تا راستی‌آزمایی در کارگاه",
+    "onboarding.next_step_label": "گام بعدی",
+    "onboarding.next_step_dismiss": "بستن",
     "modules.pp_name_aus": "بسته ساخت‌وساز استرالیا",
     "modules.pp_name_austria_at": "بسته ساخت‌وساز اتریش",
     "modules.pp_name_brazil_sinapi": "بسته ساخت‌وساز برزیل",

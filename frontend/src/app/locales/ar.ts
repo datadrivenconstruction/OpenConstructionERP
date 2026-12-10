@@ -54620,6 +54620,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "أحجام الأكوام والأطنان والفرق عن المخزون الدفتري.",
     "onboarding.mod_mine_survey_desc": "الخطة الشهرية مقابل الحجم المسحي وفحص الشاحنات والمطالبة.",
     "onboarding.mod_openings_desc": "طلبات الفتحات بين التخصصات، من التعارض حتى التحقق في الموقع",
+    "onboarding.next_step_label": "الخطوة التالية",
+    "onboarding.next_step_dismiss": "إغلاق",
     "modules.pp_name_aus": "حزمة إنشاءات أستراليا",
     "modules.pp_name_austria_at": "حزمة إنشاءات النمسا",
     "modules.pp_name_brazil_sinapi": "حزمة إنشاءات البرازيل",

@@ -52003,6 +52003,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "야적 더미의 부피, 톤, 장부 재고와의 차이.",
     "onboarding.mod_mine_survey_desc": "월간 계획 대비 측량 물량, 운반 검증, 청구.",
     "onboarding.mod_openings_desc": "공종 간 개구부 요청을 간섭부터 현장 확인까지 관리",
+    "onboarding.next_step_label": "다음 단계",
+    "onboarding.next_step_dismiss": "닫기",
     "modules.pp_name_aus": "호주 건설 팩",
     "modules.pp_name_austria_at": "오스트리아 건설 팩",
     "modules.pp_name_brazil_sinapi": "브라질 건설 팩",

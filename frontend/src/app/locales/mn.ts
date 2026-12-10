@@ -51633,6 +51633,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Овоолгын эзлэхүүн, тонн, дансны үлдэгдлээс гарсан зөрүү.",
     "onboarding.mod_mine_survey_desc": "Сарын төлөвлөгөө ба хэмжсэн эзлэхүүн, рейсийн шалгалт, акт.",
     "onboarding.mod_openings_desc": "Салбар хоорондын нүхний хүсэлт, мөргөлдөөнөөс талбай дээрх шалгалт хүртэл",
+    "onboarding.next_step_label": "Дараагийн алхам",
+    "onboarding.next_step_dismiss": "Хаах",
     "modules.pp_name_aus": "Австралийн барилгын багц",
     "modules.pp_name_austria_at": "Барилгын багц: Австри",
     "modules.pp_name_brazil_sinapi": "Бразилийн барилгын багц",

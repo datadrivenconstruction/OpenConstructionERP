@@ -51611,6 +51611,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Үйінді көлемдері, тонналар және бухгалтерлік қалдықтан ауытқу.",
     "onboarding.mod_mine_survey_desc": "Айлық жоспар мен өлшенген көлем, рейстерді тексеру және акт.",
     "onboarding.mod_openings_desc": "Бөлімдер арасындағы ойық өтінімдері, коллизиядан алаңда тексеруге дейін",
+    "onboarding.next_step_label": "Келесі қадам",
+    "onboarding.next_step_dismiss": "Жабу",
     "modules.pp_name_aus": "Австралия құрылыс пакеті",
     "modules.pp_name_austria_at": "Аустрия құрылыс пакеті",
     "modules.pp_name_brazil_sinapi": "Бразилия құрылыс пакеті",

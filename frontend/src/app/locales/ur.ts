@@ -51712,6 +51712,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "ڈھیروں کے حجم، ٹن اور کھاتے کے ذخیرے سے فرق۔",
     "onboarding.mod_mine_survey_desc": "ماہانہ منصوبہ بمقابلہ ناپا گیا حجم، ٹرک جانچ اور دعوی۔",
     "onboarding.mod_openings_desc": "شعبوں کے درمیان سوراخ درخواستیں، ٹکراؤ سے سائٹ پر تصدیق تک",
+    "onboarding.next_step_label": "اگلا مرحلہ",
+    "onboarding.next_step_dismiss": "بند کریں",
     "modules.pp_name_aus": "آسٹریلیا تعمیراتی پیکج",
     "modules.pp_name_austria_at": "آسٹریا تعمیراتی پیکج",
     "modules.pp_name_brazil_sinapi": "برازیل تعمیراتی پیکج",

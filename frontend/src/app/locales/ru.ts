@@ -54236,6 +54236,8 @@ const resource = {
     "onboarding.mod_land_parcels_desc": "Земельные участки, юридическая и вычисленная площадь, правообладатели",
     "onboarding.mod_monitoring_desc": "Мониторинг осадок и смещений с уровнями предупреждения и тревоги",
     "onboarding.mod_openings_desc": "Заявки на проёмы между разделами — от коллизии до проверки на площадке",
+    "onboarding.next_step_label": "Следующий шаг",
+    "onboarding.next_step_dismiss": "Закрыть",
     "modules.pp_name_aus": "Строительный пакет: Австралия",
     "modules.pp_name_austria_at": "Строительный пакет: Австрия",
     "modules.pp_name_brazil_sinapi": "Строительный пакет: Бразилия",

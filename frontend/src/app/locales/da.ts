@@ -51744,6 +51744,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Depotvolumener, tons og afvigelse fra bogført beholdning.",
     "onboarding.mod_mine_survey_desc": "Månedsplan mod målt volumen, lastbilkontrol og afregning.",
     "onboarding.mod_openings_desc": "Hulanmodninger mellem fag, fra kollision til kontrol på pladsen",
+    "onboarding.next_step_label": "Næste trin",
+    "onboarding.next_step_dismiss": "Luk",
     "modules.pp_name_aus": "Byggepakke Australien",
     "modules.pp_name_austria_at": "Byggepakke Østrig",
     "modules.pp_name_brazil_sinapi": "Byggepakke Brasilien",

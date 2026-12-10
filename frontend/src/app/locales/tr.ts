@@ -52619,6 +52619,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Yığın hacimleri, ton ve kayıtlı stoktan sapma.",
     "onboarding.mod_mine_survey_desc": "Aylık plan ve ölçülen hacim, kamyon kontrolü ve hakediş.",
     "onboarding.mod_openings_desc": "Disiplinler arası boşluk talepleri, çakışmadan şantiyede doğrulamaya kadar",
+    "onboarding.next_step_label": "Sonraki adım",
+    "onboarding.next_step_dismiss": "Kapat",
     "modules.pp_name_aus": "Avustralya İnşaat Paketi",
     "modules.pp_name_austria_at": "Avusturya İnşaat Paketi",
     "modules.pp_name_brazil_sinapi": "Brezilya İnşaat Paketi",

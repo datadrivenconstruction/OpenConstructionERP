@@ -51474,6 +51474,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "ปริมาตรกองวัสดุ ตัน และผลต่างจากสต็อกตามบัญชี",
     "onboarding.mod_mine_survey_desc": "แผนรายเดือนเทียบปริมาตรที่สำรวจ ตรวจสอบรถบรรทุก และใบเบิกงวด",
     "onboarding.mod_openings_desc": "คำขอช่องเปิดระหว่างสาขา ตั้งแต่การชนจนถึงตรวจยืนยันที่หน้างาน",
+    "onboarding.next_step_label": "ขั้นตอนถัดไป",
+    "onboarding.next_step_dismiss": "ปิด",
     "modules.pp_name_aus": "แพ็กก่อสร้างออสเตรเลีย",
     "modules.pp_name_austria_at": "แพ็กก่อสร้างออสเตรีย",
     "modules.pp_name_brazil_sinapi": "แพ็กก่อสร้างบราซิล",

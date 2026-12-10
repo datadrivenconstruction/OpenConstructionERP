@@ -52025,6 +52025,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Volume de depozite, tone și abatere față de stocul contabil.",
     "onboarding.mod_mine_survey_desc": "Plan lunar față de volumul măsurat, verificarea curselor și situația.",
     "onboarding.mod_openings_desc": "Cereri de goluri între specialități, de la coliziune la verificarea pe șantier",
+    "onboarding.next_step_label": "Pasul următor",
+    "onboarding.next_step_dismiss": "Închide",
     "modules.pp_name_aus": "Pachet de construcții Australia",
     "modules.pp_name_austria_at": "Pachet de construcții Austria",
     "modules.pp_name_brazil_sinapi": "Pachet de construcții Brazilia",
