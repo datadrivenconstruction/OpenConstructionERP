@@ -56122,6 +56122,14 @@ const resource = {
     "contracts.delete_row": "Delete contract {{code}}",
     "contracts.delete_only_draft": "Only a draft can be deleted. Close or terminate a signed contract instead.",
     "contracts.delete_row_message": "Delete draft contract {{code}}? This removes the draft and everything held under it, including its lines, variations, progress claims and retention. This action cannot be undone.",
+    "contracts.split": "Split subcontract",
+    "contracts.split_title": "Split subcontract from this contract",
+    "contracts.split_create": "Create draft subcontract",
+    "contracts.split_code": "Subcontract code",
+    "contracts.split_name": "Title (optional)",
+    "contracts.split_lines": "Schedule-of-values lines to carve out",
+    "contracts.split_hint": "The client contract is not changed. The subcontract is a draft until signed.",
+    "contracts.split_ok": "Subcontract created (draft)",
     // --- /Draft lender preparation ---
     // --- Project handbook ---
     "projectHandbook.open_module": "Open",

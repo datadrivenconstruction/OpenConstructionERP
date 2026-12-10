@@ -1200,6 +1200,23 @@ export function cloneContract(
   );
 }
 
+export interface ContractSplitPayload {
+  new_code: string;
+  new_title?: string | null;
+  line_ids: string[];
+}
+
+/** Carve a draft subcontract out of a client contract (needs contracts.split). */
+export function splitContract(
+  contractId: string,
+  data: ContractSplitPayload,
+): Promise<ContractItem> {
+  return apiPost<ContractItem>(
+    `/v1/contracts/contracts/${contractId}/split`,
+    data,
+  );
+}
+
 /* ── Clause templates (FIDIC / JCT / NEC / AIA / ConsensusDocs) ───────── */
 
 /**
