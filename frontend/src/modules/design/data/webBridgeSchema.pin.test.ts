@@ -5,10 +5,11 @@ import schema from './web-bridge.schema.json';
 /**
  * The bridge schema is the editor's (OpenConstructionDesign tools/web/web-bridge.schema.json). This copy is
  * editor commit 66d146b plus the optional AI chat fields (open.ai.chat/model, ai_request chat/models + request,
- * ai_result.reply) the editor adopts in the same release. Changing the copy means syncing it with the editor's
+ * ai_result.reply) plus the hosted title row (open.ui, command, state), equal to the editor branch
+ * feat/web-hosted-bar. Changing the copy means syncing it with the editor's
  * file and updating this pin in the same commit.
  */
-const PINNED = '4337e1ef822a7a4dd493bf398890040d9902d1ee259e353a80100ea15767e68a';
+const PINNED = 'cb1fc500fb2bd0cefd227902940b5c73b3eeb5bc9ec92380c82e53a1fd656256';
 
 describe('web-bridge schema copy', () => {
   it('matches the pinned editor version', () => {
