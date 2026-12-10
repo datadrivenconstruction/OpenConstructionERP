@@ -6615,9 +6615,7 @@ async def export_boq_source_workbook(
     try:
         data, stats = await asyncio.to_thread(fill_source_workbook, content, positions)
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"code": str(exc)}
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"code": str(exc)}) from exc
     name = source.file_name or "bill.xlsx"
     if not name.lower().endswith(".xlsx"):
         name = f"{name.rsplit('.', 1)[0]}.xlsx"
