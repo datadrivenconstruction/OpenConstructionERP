@@ -56507,6 +56507,7 @@ const resource = {
     "about.team_name": "DataDrivenConstruction",
     "about.team_role": "建筑业自动化、数据与开放标准",
     "about.team_linkedin": "DataDrivenConstruction（LinkedIn）",
+    "about.restart_required": "服务器仍在运行 v{{running}}，但已安装 v{{installed}}。请关闭所有正在运行的实例，然后重新启动应用以使用新版本。",
     // --- AI dock: docked assistant and human-confirmed AI actions ---
     "chat.dock.choose_project": "选择一个项目",
     "chat.dock.composer_label": "发送给助手的消息",

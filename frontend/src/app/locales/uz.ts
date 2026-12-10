@@ -46049,6 +46049,7 @@ const resource = {
     "about.community_g2_title": "G2 saytida bizni baholang",
     "about.community_g2_badge": "Bu biz uchun muhim",
     "about.community_g2_desc": "Bizni baholasangiz yoki qisqa sharh yozsangiz minnatdor boʻlardik - bu boshqa qurilish jamoalariga platformani topish va unga ishonishga yordam beradi.",
+    "about.restart_required": "Server hali ham v{{running}} versiyasida ishlayapti, lekin v{{installed}} o'rnatilgan. Yangi versiyadan foydalanish uchun ishlayotgan barcha nusxalarni yopib, ilovani qayta ishga tushiring.",
     "notifications.file_approval.needs_approver.title": "Hujjat sizning tasdigʻingizni kutmoqda",
     "notifications.file_approval.needs_approver.body": "{{file_kind}} sizning tasdigʻingizni kutmoqda.",
     "notifications.file_approval.approved.title": "Hujjatingiz tasdiqlandi",

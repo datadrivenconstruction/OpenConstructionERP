@@ -46247,6 +46247,7 @@ const resource = {
     "about.community_g2_title": "G2 पर हमारी समीक्षा करें",
     "about.community_g2_badge": "बहुत मायने रखता है",
     "about.community_g2_desc": "हमें खुशी होगी यदि आप हमें रेट करें या एक संक्षिप्त समीक्षा लिखें - यह अन्य निर्माण टीमों को प्लेटफ़ॉर्म खोजने और उस पर भरोसा करने में मदद करता है।",
+    "about.restart_required": "सर्वर अभी भी v{{running}} पर चल रहा है, लेकिन v{{installed}} इंस्टॉल है। नया संस्करण उपयोग करने के लिए चल रहे सभी इंस्टेंस बंद करें और ऐप फिर से शुरू करें।",
     "notifications.file_approval.needs_approver.title": "दस्तावेज़ को आपकी स्वीकृति की आवश्यकता है",
     "notifications.file_approval.needs_approver.body": "एक {{file_kind}} आपकी स्वीकृति की प्रतीक्षा कर रहा है।",
     "notifications.file_approval.approved.title": "आपके दस्तावेज़ को मंजूरी मिल गई",

@@ -46067,6 +46067,7 @@ const resource = {
     "about.community_g2_title": "在G2上評價我們",
     "about.community_g2_badge": "意義重大",
     "about.community_g2_desc": "如果您給我們評分或寫簡短評論，我們將不勝感激--這有助於其他施工團隊找到並信任該平台。",
+    "about.restart_required": "伺服器仍在運行 v{{running}}，但已安裝 v{{installed}}。請關閉所有正在運行的實例，然後重新啟動應用程式以使用新版本。",
     "notifications.file_approval.needs_approver.title": "一份文件需要您的批准",
     "notifications.file_approval.needs_approver.body": "一份{{file_kind}}正在等待您的批准。",
     "notifications.file_approval.approved.title": "您的文件已獲批准",

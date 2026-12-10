@@ -46478,6 +46478,7 @@ const resource = {
     "about.community_g2_title": "Evaluează-ne pe G2",
     "about.community_g2_badge": "Înseamnă mult",
     "about.community_g2_desc": "Am aprecia dacă ne-ai evalua sau ai scrie o scurtă recenzie - ajută alte echipe de construcții să găsească și să aibă încredere în platformă.",
+    "about.restart_required": "Serverul rulează în continuare versiunea {{running}}, dar este instalată versiunea {{installed}}. Închide toate instanțele pornite și repornește aplicația pentru a folosi versiunea nouă.",
     "notifications.file_approval.needs_approver.title": "Un document necesită aprobarea ta",
     "notifications.file_approval.needs_approver.body": "Un {{file_kind}} așteaptă aprobarea ta.",
     "notifications.file_approval.approved.title": "Documentul tău a fost aprobat",

@@ -291,6 +291,7 @@ const resource = {
     "about.team_name": "DataDrivenConstruction",
     "about.team_role": "Automation, data and open standards for construction",
     "about.team_linkedin": "DataDrivenConstruction on LinkedIn",
+    "about.restart_required": "The server is still running v{{running}}, but v{{installed}} is installed. Close every running instance and start the app again to use the new version.",
 
     "subcontractors.cert_type.license": "Licence",
     "subcontractors.statement.title": "Interim valuation",

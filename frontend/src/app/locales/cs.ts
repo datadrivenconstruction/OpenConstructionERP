@@ -46679,6 +46679,7 @@ const resource = {
     "about.community_g2_title": "Ohodnoťte nás na G2",
     "about.community_g2_badge": "Znamená to hodně",
     "about.community_g2_desc": "Byli bychom vděčni, kdybyste nás ohodnotili nebo napsali krátkou recenzi – pomáhá to ostatním stavebním týmům najít platformu a důvěřovat jí.",
+    "about.restart_required": "Server stále běží ve verzi {{running}}, ale je nainstalována verze {{installed}}. Zavřete všechny spuštěné instance a aplikaci znovu spusťte, abyste použili novou verzi.",
     "notifications.file_approval.needs_approver.title": "Dokument vyžaduje váš souhlas",
     "notifications.file_approval.needs_approver.body": "Čeká na vás {{file_kind}} k odsouhlasení.",
     "notifications.file_approval.approved.title": "Váš dokument byl schválen",

@@ -45993,6 +45993,7 @@ const resource = {
     "about.community_g2_title": "Hinda meid G2-l",
     "about.community_g2_badge": "Tähendab palju",
     "about.community_g2_desc": "Oleksime tänulikud, kui hindaksite meid või kirjutaksite lühikese arvustuse - see aitab teistel ehitusmeeskondadel platvormi leida ja usaldada.",
+    "about.restart_required": "Server töötab veel versioonil {{running}}, kuid paigaldatud on versioon {{installed}}. Uue versiooni kasutamiseks sulge kõik töötavad eksemplarid ja käivita rakendus uuesti.",
     "notifications.file_approval.needs_approver.title": "Dokument vajab teie kinnitust",
     "notifications.file_approval.needs_approver.body": "{{file_kind}} ootab teie kinnitust.",
     "notifications.file_approval.approved.title": "Teie dokument kinnitati",

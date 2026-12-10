@@ -45090,6 +45090,7 @@ const resource = {
     "about.community_g2_title": "G2 پر ہمیں ریویو دیں",
     "about.community_g2_badge": "بہت معنی رکھتا ہے",
     "about.community_g2_desc": "ہم مشکور ہوں گے اگر آپ ہمیں ریٹ کریں یا ایک مختصر ریویو لکھیں - یہ دوسری تعمیراتی ٹیموں کو پلیٹ فارم تلاش کرنے اور اس پر اعتماد کرنے میں مدد دیتا ہے۔",
+    "about.restart_required": "سرور اب بھی v{{running}} پر چل رہا ہے، لیکن v{{installed}} انسٹال ہے۔ نیا ورژن استعمال کرنے کے لیے چلنے والے تمام انسٹینسز بند کریں اور ایپ دوبارہ شروع کریں۔",
     "notifications.file_approval.needs_approver.title": "ایک دستاویز کو آپ کی منظوری درکار ہے",
     "notifications.file_approval.needs_approver.body": "ایک {{file_kind}} آپ کی منظوری کا منتظر ہے۔",
     "notifications.file_approval.approved.title": "آپ کی دستاویز منظور ہو گئی",

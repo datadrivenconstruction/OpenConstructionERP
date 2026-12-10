@@ -46157,6 +46157,7 @@ const resource = {
     "about.community_g2_title": "Bewerten Sie uns auf G2",
     "about.community_g2_badge": "Bedeutet uns viel",
     "about.community_g2_desc": "Wir würden uns freuen, wenn Sie uns bewerten oder eine kurze Rezension schreiben - es hilft anderen Bauteams, die Plattform zu finden und ihr zu vertrauen.",
+    "about.restart_required": "Der Server läuft noch mit v{{running}}, aber v{{installed}} ist installiert. Schließen Sie alle laufenden Instanzen und starten Sie die App neu, um die neue Version zu verwenden.",
     "notifications.file_approval.needs_approver.title": "Ein Dokument benötigt Ihre Genehmigung",
     "notifications.file_approval.needs_approver.body": "Ein {{file_kind}} wartet auf Ihre Genehmigung.",
     "notifications.file_approval.approved.title": "Ihr Dokument wurde genehmigt",

@@ -54655,6 +54655,7 @@ const resource = {
     "about.team_name": "DataDrivenConstruction",
     "about.team_role": "건설 자동화, 데이터 및 오픈 스탠더드",
     "about.team_linkedin": "LinkedIn의 DataDrivenConstruction",
+    "about.restart_required": "서버가 아직 v{{running}}에서 실행 중이지만 v{{installed}}이(가) 설치되어 있습니다. 실행 중인 모든 인스턴스를 닫고 앱을 다시 시작해 새 버전을 사용하세요.",
     // --- AI dock: docked assistant and human-confirmed AI actions ---
     "chat.dock.choose_project": "프로젝트 선택",
     "chat.dock.composer_label": "어시스턴트에게 보낼 메시지",

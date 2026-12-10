@@ -54543,6 +54543,7 @@ const resource = {
     "about.team_name": "DataDrivenConstruction",
     "about.team_role": "নির্মাণ খাতে অটোমেশন, ডেটা ও উন্মুক্ত মান",
     "about.team_linkedin": "LinkedIn-এ DataDrivenConstruction",
+    "about.restart_required": "সার্ভার এখনও v{{running}} চালাচ্ছে, কিন্তু v{{installed}} ইনস্টল করা আছে। নতুন সংস্করণ ব্যবহার করতে চলমান সব উদাহরণ বন্ধ করে অ্যাপটি আবার চালু করুন।",
     // --- AI dock: docked assistant and human-confirmed AI actions ---
     "chat.dock.choose_project": "একটি প্রকল্প বেছে নিন",
     "chat.dock.composer_label": "সহায়ককে বার্তা পাঠান",

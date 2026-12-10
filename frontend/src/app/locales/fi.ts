@@ -46099,6 +46099,7 @@ const resource = {
     "about.community_g2_title": "Arvostele meidät G2:ssa",
     "about.community_g2_badge": "Tarkoittaa paljon",
     "about.community_g2_desc": "Arvostaisimme, jos arvioisit meidät tai kirjoittaisit lyhyen arvostelun - se auttaa muita rakennusryhmiä löytämään ja luottamaan alustaan.",
+    "about.restart_required": "Palvelin on yhä versiossa {{running}}, mutta versio {{installed}} on asennettu. Sulje kaikki käynnissä olevat ilmentymät ja käynnistä sovellus uudelleen uuden version käyttöön.",
     "notifications.file_approval.needs_approver.title": "Asiakirja vaatii hyväksyntäsi",
     "notifications.file_approval.needs_approver.body": "{{file_kind}} odottaa hyväksyntääsi.",
     "notifications.file_approval.approved.title": "Asiakirjasi hyväksyttiin",

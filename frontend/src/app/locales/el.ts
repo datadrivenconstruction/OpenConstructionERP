@@ -44971,6 +44971,7 @@ const resource = {
     "about.community_g2_title": "Αξιολογήστε μας στο G2",
     "about.community_g2_badge": "Σημαίνει πολλά",
     "about.community_g2_desc": "Θα σας ήμασταν ευγνώμονες αν μας βαθμολογούσατε ή γράφατε μια σύντομη κριτική - βοηθά άλλες ομάδες κατασκευών να βρουν και να εμπιστευτούν την πλατφόρμα.",
+    "about.restart_required": "Ο διακομιστής εξακολουθεί να εκτελεί την έκδοση {{running}}, αλλά είναι εγκατεστημένη η έκδοση {{installed}}. Κλείστε όλες τις ενεργές περιπτώσεις και εκκινήστε ξανά την εφαρμογή για να χρησιμοποιήσετε τη νέα έκδοση.",
     "notifications.file_approval.needs_approver.title": "Ένα έγγραφο χρειάζεται την έγκρισή σας",
     "notifications.file_approval.needs_approver.body": "Ένα {{file_kind}} αναμένει την έγκρισή σας.",
     "notifications.file_approval.approved.title": "Το έγγραφό σας εγκρίθηκε",

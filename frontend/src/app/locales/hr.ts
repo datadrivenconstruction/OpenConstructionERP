@@ -46388,6 +46388,7 @@ const resource = {
     "about.community_g2_title": "Ocijeni nas na G2",
     "about.community_g2_badge": "Puno nam znači",
     "about.community_g2_desc": "Bili bismo vam zahvalni ako nas ocijenite ili napišete kratku recenziju - to pomaže drugim građevinskim timovima da pronađu platformu i da joj vjeruju.",
+    "about.restart_required": "Poslužitelj još radi u verziji {{running}}, ali je instalirana verzija {{installed}}. Zatvorite sve pokrenute instance i ponovno pokrenite aplikaciju kako biste koristili novu verziju.",
     "notifications.file_approval.needs_approver.title": "Dokument treba vaše odobrenje",
     "notifications.file_approval.needs_approver.body": "Čeka se vaše odobrenje za {{file_kind}}.",
     "notifications.file_approval.approved.title": "Vaš dokument je odobren",

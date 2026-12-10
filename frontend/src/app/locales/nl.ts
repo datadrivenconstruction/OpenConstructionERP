@@ -46200,6 +46200,7 @@ const resource = {
     "about.community_g2_title": "Beoordeel ons op G2",
     "about.community_g2_badge": "Betekent veel",
     "about.community_g2_desc": "We zouden het op prijs stellen als u ons beoordeelt of een korte recensie schrijft - het helpt andere bouwteams het platform te vinden en erop te vertrouwen.",
+    "about.restart_required": "De server draait nog op v{{running}}, maar v{{installed}} is geïnstalleerd. Sluit alle actieve instanties en start de app opnieuw om de nieuwe versie te gebruiken.",
     "notifications.file_approval.needs_approver.title": "Een document heeft uw goedkeuring nodig",
     "notifications.file_approval.needs_approver.body": "Een {{file_kind}} wacht op uw goedkeuring.",
     "notifications.file_approval.approved.title": "Uw document is goedgekeurd",

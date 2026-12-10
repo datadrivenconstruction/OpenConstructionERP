@@ -46243,6 +46243,7 @@ const resource = {
     "about.community_g2_title": "Vurder oss på G2",
     "about.community_g2_badge": "Betyr mye",
     "about.community_g2_desc": "Vi setter pris på om du vurderer oss eller skriver en kort anmeldelse - det hjelper andre byggeteam med å finne og stole på plattformen.",
+    "about.restart_required": "Serveren kjører fortsatt v{{running}}, men v{{installed}} er installert. Lukk alle kjørende forekomster og start appen på nytt for å bruke den nye versjonen.",
     "notifications.file_approval.needs_approver.title": "Et dokument trenger din godkjenning",
     "notifications.file_approval.needs_approver.body": "En {{file_kind}} venter på din godkjenning.",
     "notifications.file_approval.approved.title": "Ditt dokument ble godkjent",

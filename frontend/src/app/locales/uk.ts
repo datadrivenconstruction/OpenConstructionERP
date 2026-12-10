@@ -46767,6 +46767,7 @@ const resource = {
     "about.community_g2_title": "Залиште відгук про нас на G2",
     "about.community_g2_badge": "Це важливо для нас",
     "about.community_g2_desc": "Ми будемо вдячні, якщо ви оціните нас чи напишете короткий відгук - це допомагає іншим будівельним командам знайти платформу й довіритися їй.",
+    "about.restart_required": "Сервер досі працює з версією {{running}}, але встановлено версію {{installed}}. Закрийте всі запущені екземпляри та перезапустіть застосунок, щоб використовувати нову версію.",
     "notifications.file_approval.needs_approver.title": "Документ потребує вашого погодження",
     "notifications.file_approval.needs_approver.body": "{{file_kind}} очікує вашого погодження.",
     "notifications.file_approval.approved.title": "Ваш документ погоджено",

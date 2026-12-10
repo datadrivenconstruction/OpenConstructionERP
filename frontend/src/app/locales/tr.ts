@@ -46659,6 +46659,7 @@ const resource = {
     "about.community_g2_title": "G2'de Bizi Değerlendirin",
     "about.community_g2_badge": "Çok Şey İfade Ediyor",
     "about.community_g2_desc": "Bizi derecelendirir veya kısa bir inceleme yazarsanız minnettar oluruz - bu, diğer inşaat ekiplerinin platformu bulmasına ve güvenmesine yardımcı olur.",
+    "about.restart_required": "Sunucu hâlâ v{{running}} sürümünde çalışıyor, ancak v{{installed}} yüklü. Yeni sürümü kullanmak için çalışan tüm örnekleri kapatıp uygulamayı yeniden başlatın.",
     "notifications.file_approval.needs_approver.title": "Bir belge onayınızı bekliyor",
     "notifications.file_approval.needs_approver.body": "Belge türü {{file_kind}}: onayınız bekleniyor.",
     "notifications.file_approval.approved.title": "Belgeniz onaylandı",

@@ -46180,6 +46180,7 @@ const resource = {
     "about.community_g2_title": "Recensera oss på G2",
     "about.community_g2_badge": "Betyder mycket",
     "about.community_g2_desc": "Vi skulle vara tacksamma om du betygsätter oss eller skriver en kort recension - det hjälper andra byggteam att hitta och lita på plattformen.",
+    "about.restart_required": "Servern kör fortfarande v{{running}}, men v{{installed}} är installerad. Stäng alla körande instanser och starta appen igen för att använda den nya versionen.",
     "notifications.file_approval.needs_approver.title": "Ett dokument behöver din godkännande",
     "notifications.file_approval.needs_approver.body": "Ett {{file_kind}} väntar på ditt godkännande.",
     "notifications.file_approval.approved.title": "Ditt dokument godkändes",
