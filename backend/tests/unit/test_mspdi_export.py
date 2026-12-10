@@ -144,3 +144,11 @@ def test_self_link_is_dropped_is_callers_job_but_builder_emits_given() -> None:
     proj = _project(predecessors_by_uid={})
     tasks = _tasks(_parse(build_mspdi_xml(proj)))
     assert tasks[1].find(f"{_NS}PredecessorLink") is None
+
+
+def test_critical_flag_follows_the_activity() -> None:
+    project = _project()
+    project.activities[0].is_critical = True
+    tasks = _tasks(_parse(build_mspdi_xml(project)))
+    assert _text(tasks[0], "Critical") == "1"
+    assert _text(tasks[1], "Critical") == "0"
