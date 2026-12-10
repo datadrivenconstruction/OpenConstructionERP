@@ -604,7 +604,7 @@ CWICR_V3_CATALOGUES: tuple[CwicrV3Catalogue, ...] = (
     ),
     # ── Eight national bases (base_registry._NATIONAL_FAMILIES) ──────────
     # Built from each base's home parquet by reindex_cwicr_vectors --unified,
-    # one snapshot per base; size_mb is estimated at ~8.5 KB a point until measured.
+    # one snapshot per base; size_mb is the measured snapshot size.
     *(
         CwicrV3Catalogue(
             region=region,
@@ -617,14 +617,14 @@ CWICR_V3_CATALOGUES: tuple[CwicrV3Catalogue, ...] = (
             available=False,
         )
         for region, iso, city, lang, cur, size_mb in (
-            ("ZH_CHINA", "CN", None, "zh", "CNY", 95),
-            ("TR_NATIONAL", "TR", None, "tr", "TRY", 190),
-            ("BR_NATIONAL", "BR", None, "pt", "BRL", 85),
-            ("ES_ANDALUCIA", "ES", "Andalucia", "es", "EUR", 55),
-            ("IT_TOSCANA", "IT", "Toscana", "it", "EUR", 50),
-            ("GR_NATIONAL", "GR", None, "el", "EUR", 25),
-            ("VN_NATIONAL", "VN", None, "vi", "VND", 40),
-            ("ID_NATIONAL", "ID", None, "id", "IDR", 25),
+            ("ZH_CHINA", "CN", None, "zh", "CNY", 335),
+            ("TR_NATIONAL", "TR", None, "tr", "TRY", 395),
+            ("BR_NATIONAL", "BR", None, "pt", "BRL", 329),
+            ("ES_ANDALUCIA", "ES", "Andalucia", "es", "EUR", 279),
+            ("IT_TOSCANA", "IT", "Toscana", "it", "EUR", 277),
+            ("GR_NATIONAL", "GR", None, "el", "EUR", 259),
+            ("VN_NATIONAL", "VN", None, "vi", "VND", 267),
+            ("ID_NATIONAL", "ID", None, "id", "IDR", 259),
         )
     ),
 )
