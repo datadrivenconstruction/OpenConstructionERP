@@ -73822,6 +73822,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Zestawienie robocizny / materiału / sprzętu / podwykonawstwa, koszty ogólne, zysk oraz system podatku od sprzedaży prowincji. Kanada klasyfikuje według MasterFormat, więc kody pozostają w ustawieniu CSI, a ten zawiera tylko to, co się różni.",
     "boq.preset_def.bim.name": "Integracja BIM",
     "boq.preset_def.bim.description": "GUID IFC, ID elementu, kondygnacja i faza cyklu życia - do łączenia wierszy BoQ z modelami BIM",
+    "boq.export_format_source_xlsx": "Skoroszyt klienta z cenami (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Ta wycena nie ma wgranego skoroszytu .xlsx do uzupełnienia. Najpierw zaimportuj plik klienta.",
     "file_references.target_type.issue": "Problem",
     "file_references.target_type.task": "Zadanie",
     "file_references.target_type.submittal": "Zgłoszenie do zatwierdzenia",

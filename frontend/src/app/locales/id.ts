@@ -71905,6 +71905,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Penyusunan tenaga kerja / material / peralatan / subkontrak, overhead, laba, dan rezim pajak penjualan provinsi. Kanada mengklasifikasikan menurut MasterFormat, sehingga kodenya tetap di preset CSI dan preset ini hanya memuat yang berbeda.",
     "boq.preset_def.bim.name": "Integrasi BIM",
     "boq.preset_def.bim.description": "IFC GUID, ID elemen, lantai, dan fase siklus hidup - untuk menautkan baris BoQ ke model BIM",
+    "boq.export_format_source_xlsx": "Buku kerja klien, dengan harga (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Estimasi ini tidak memiliki buku kerja .xlsx yang diunggah untuk diisi. Impor file klien terlebih dahulu.",
     "file_references.target_type.issue": "Isu",
     "file_references.target_type.task": "Tugas",
     "file_references.target_type.submittal": "Pengajuan",

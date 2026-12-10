@@ -72190,6 +72190,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Разбивка труд / материали / техника / подизпълнение, режийни, печалба и провинциалният режим на данък върху продажбите. Канада класифицира по MasterFormat, затова кодовете остават в предварителната настройка CSI, а тази съдържа само разликите.",
     "boq.preset_def.bim.name": "BIM интеграция",
     "boq.preset_def.bim.description": "IFC GUID, ID на елемент, етаж и фаза от жизнения цикъл - за свързване на редове от КСС с BIM модели",
+    "boq.export_format_source_xlsx": "Работна книга на клиента с цени (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Към тази оферта няма качена работна книга .xlsx за попълване. Първо импортирайте файла на клиента.",
     "file_references.target_type.issue": "Проблем",
     "file_references.target_type.task": "Задача",
     "file_references.target_type.submittal": "Документ за одобрение",

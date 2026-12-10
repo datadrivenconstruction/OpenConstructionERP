@@ -64906,6 +64906,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Desglose de mano de obra / material / equipo / subcontrato, indirectos, utilidad y régimen provincial de impuesto a las ventas. Canadá clasifica según MasterFormat, por lo que los códigos permanecen en el preset CSI y este solo contiene lo que difiere.",
     "boq.preset_def.bim.name": "Integración BIM",
     "boq.preset_def.bim.description": "GUID IFC, ID de elemento, nivel y fase del ciclo de vida: para vincular filas del BOQ con modelos BIM",
+    "boq.export_format_source_xlsx": "Libro del cliente con precios (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Esta estimación no tiene un libro .xlsx cargado para rellenar. Importe primero el archivo del cliente.",
     "file_references.target_type.issue": "Incidencia",
     "file_references.target_type.task": "Tarea",
     "file_references.target_type.submittal": "Documento de aprobación",

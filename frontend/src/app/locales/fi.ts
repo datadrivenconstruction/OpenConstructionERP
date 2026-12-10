@@ -72196,6 +72196,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Työn / materiaalin / kaluston / alihankinnan rakennus, yleiskulut, voitto ja maakohtainen myyntiverojärjestelmä. Kanada luokittelee MasterFormatin mukaan, joten koodit pysyvät CSI-esiasetuksessa ja tämä sisältää vain eroavaisuudet.",
     "boq.preset_def.bim.name": "BIM-integraatio",
     "boq.preset_def.bim.description": "IFC GUID, elementti-ID, kerros ja elinkaarivaihe – BoQ-rivien linkittämiseen BIM-malleihin",
+    "boq.export_format_source_xlsx": "Asiakkaan työkirja, hinnoiteltu (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Tähän arvioon ei ole ladattua .xlsx-työkirjaa täytettäväksi. Tuo ensin asiakkaan tiedosto.",
     "file_references.target_type.issue": "Ongelma",
     "file_references.target_type.task": "Tehtävä",
     "file_references.target_type.submittal": "Hyväksyntäaineisto",

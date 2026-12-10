@@ -72152,6 +72152,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "لیبر / مٹیریل / آلات / سب کنٹریکٹ بلڈ اپ، اوور ہیڈ، منافع اور صوبائی سیلز ٹیکس نظام۔ کینیڈا MasterFormat کے تحت درجہ بندی کرتا ہے، اس لیے کوڈز CSI پری سیٹ میں رہتے ہیں اور یہ صرف وہی رکھتا ہے جو مختلف ہے۔",
     "boq.preset_def.bim.name": "BIM انٹیگریشن",
     "boq.preset_def.bim.description": "IFC GUID، عنصر ID، منزل اور لائف سائیکل فیز - BoQ قطاروں کو BIM ماڈلز سے جوڑنے کے لیے",
+    "boq.export_format_source_xlsx": "کلائنٹ کی ورک بک، قیمتوں کے ساتھ (.xlsx)",
+    "boq.export_source_workbook_unavailable": "اس تخمینے میں بھرنے کے لیے کوئی اپ لوڈ شدہ .xlsx ورک بک نہیں ہے۔ پہلے کلائنٹ کی فائل درآمد کریں۔",
     "file_references.target_type.issue": "مسئلہ",
     "file_references.target_type.task": "ٹاسک",
     "file_references.target_type.submittal": "سبمیٹل",

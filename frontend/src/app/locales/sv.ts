@@ -72807,6 +72807,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Uppbyggnad av arbete / material / utrustning / underentreprenad, overhead, vinst och den provinsiella försäljningsskatteregimen. Kanada klassificerar enligt MasterFormat, så koderna finns kvar i CSI-förinställningen och denna innehåller endast det som skiljer sig.",
     "boq.preset_def.bim.name": "BIM-integrering",
     "boq.preset_def.bim.description": "IFC GUID, elements-ID, våningsplan och livscykelfas – för koppling av BoQ-rader till BIM-modeller",
+    "boq.export_format_source_xlsx": "Kundens arbetsbok, prissatt (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Den här kalkylen har ingen uppladdad .xlsx-arbetsbok att fylla i. Importera kundens fil först.",
     "file_references.target_type.issue": "Ärende",
     "file_references.target_type.task": "Uppgift",
     "file_references.target_type.submittal": "Inlämnandehandling",

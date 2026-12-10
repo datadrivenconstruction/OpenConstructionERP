@@ -74399,6 +74399,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "人工 / 材料 / 设备 / 分包的组成构成、管理费、利润及省级销售税制度。加拿大按 MasterFormat 分类，因此编码保留在 CSI 预设中，此预设仅包含差异部分。",
     "boq.preset_def.bim.name": "BIM 集成",
     "boq.preset_def.bim.description": "IFC GUID、构件 ID、楼层和生命周期阶段 - 用于将工程量清单行关联到 BIM 模型",
+    "boq.export_format_source_xlsx": "客户工作簿（含价格）(.xlsx)",
+    "boq.export_source_workbook_unavailable": "此估算没有可填写的已上传 .xlsx 工作簿。请先导入客户文件。",
     "file_references.target_type.issue": "问题",
     "file_references.target_type.task": "任务",
     "file_references.target_type.submittal": "送审资料",

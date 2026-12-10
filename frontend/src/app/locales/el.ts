@@ -72152,6 +72152,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Ανάλυση εργασίας / υλικού / εξοπλισμού / υπεργολαβίας, γενικά έξοδα, κέρδος και καθεστώς φόρου πωλήσεων της επαρχίας. Ο Καναδάς ταξινομεί κατά MasterFormat, οπότε οι κωδικοί παραμένουν στο προεπιλογή CSI και αυτό περιέχει μόνο όσα διαφέρουν.",
     "boq.preset_def.bim.name": "Ενσωμάτωση BIM",
     "boq.preset_def.bim.description": "IFC GUID, ID στοιχείου, όροφος και φάση κύκλου ζωής - για σύνδεση γραμμών BoQ με μοντέλα BIM",
+    "boq.export_format_source_xlsx": "Βιβλίο εργασίας πελάτη, με τιμές (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Αυτός ο προϋπολογισμός δεν έχει ανεβασμένο βιβλίο εργασίας .xlsx για συμπλήρωση. Εισαγάγετε πρώτα το αρχείο του πελάτη.",
     "file_references.target_type.issue": "Ζήτημα",
     "file_references.target_type.task": "Εργασία",
     "file_references.target_type.submittal": "Υποβολή",

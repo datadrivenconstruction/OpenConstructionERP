@@ -72575,6 +72575,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Structura manoperă / material / echipament / subcontract, cheltuieli generale, profit și regimul provincial al taxei pe vânzări. Canada clasifică după MasterFormat, deci codurile rămân în presetul CSI, iar acesta conține doar ce diferă.",
     "boq.preset_def.bim.name": "Integrare BIM",
     "boq.preset_def.bim.description": "GUID IFC, ID element, nivel și fază a ciclului de viață - pentru legarea rândurilor BoQ de modelele BIM",
+    "boq.export_format_source_xlsx": "Registrul de lucru al clientului, cu prețuri (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Acest deviz nu are un registru .xlsx încărcat de completat. Importați mai întâi fișierul clientului.",
     "file_references.target_type.issue": "Problemă",
     "file_references.target_type.task": "Sarcină",
     "file_references.target_type.submittal": "Documentație pentru aprobare",

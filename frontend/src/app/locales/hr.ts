@@ -72576,6 +72576,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Raspodjela rada / materijala / opreme / podugovaranja, režije, dobit i pokrajinski režim poreza na promet. Kanada klasificira prema MasterFormatu, pa šifre ostaju u CSI predlošku, a ovaj nosi samo ono što se razlikuje.",
     "boq.preset_def.bim.name": "BIM integracija",
     "boq.preset_def.bim.description": "IFC GUID, ID elementa, etaža i faza životnog ciklusa - za povezivanje redaka troškovnika s BIM modelima",
+    "boq.export_format_source_xlsx": "Radna knjiga klijenta, s cijenama (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Ova procjena nema učitanu .xlsx radnu knjigu za popunjavanje. Prvo uvezite datoteku klijenta.",
     "file_references.target_type.issue": "Problem",
     "file_references.target_type.task": "Zadatak",
     "file_references.target_type.submittal": "Dokumentacija za odobrenje",

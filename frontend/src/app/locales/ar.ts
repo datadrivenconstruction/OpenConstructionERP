@@ -75464,6 +75464,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "تكوين العمالة / المواد / المعدات / المقاولين من الباطن، والمصاريف العامة، والربح ونظام ضريبة المبيعات الإقليمية. تصنف كندا وفق MasterFormat، لذلك تبقى الرموز في إعداد CSI، ويحمل هذا الإعداد ما يختلف فقط.",
     "boq.preset_def.bim.name": "تكامل BIM",
     "boq.preset_def.bim.description": "معرّف IFC GUID، معرّف العنصر، الطابق ومرحلة دورة الحياة - لربط صفوف BoQ بنماذج BIM",
+    "boq.export_format_source_xlsx": "ملف العميل المسعّر (.xlsx)",
+    "boq.export_source_workbook_unavailable": "لا يحتوي هذا التقدير على ملف .xlsx مرفوع لتعبئته. استورد ملف العميل أولاً.",
     "file_references.target_type.issue": "مسألة",
     "file_references.target_type.task": "مهمة",
     "file_references.target_type.submittal": "وثيقة تقديم",

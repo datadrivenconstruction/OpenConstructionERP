@@ -73067,6 +73067,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "İşçilik / malzeme / ekipman / taşeron birikimi, genel gider, kâr ve eyalet satış vergisi rejimi. Kanada MasterFormat'a göre sınıflandırılır; bu nedenle kodlar CSI ön ayarında kalır, bu ön ayar yalnızca farklı olanları içerir.",
     "boq.preset_def.bim.name": "BIM Entegrasyonu",
     "boq.preset_def.bim.description": "IFC GUID, eleman kimliği, kat ve yaşam döngüsü aşaması - BOQ satırlarını BIM modellerine bağlamak için",
+    "boq.export_format_source_xlsx": "Müşteri çalışma kitabı, fiyatlı (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Bu tahminin doldurulacak yüklenmiş bir .xlsx çalışma kitabı yok. Önce müşteri dosyasını içe aktarın.",
     "file_references.target_type.issue": "Sorun",
     "file_references.target_type.task": "Görev",
     "file_references.target_type.submittal": "Onay belgesi",

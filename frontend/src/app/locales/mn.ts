@@ -72205,6 +72205,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Хөдөлмөр / материал / тоног төхөөрөмж / дэд гэрээний бүтэц, ерөнхий зардал, ашиг, мужийн борлуулалтын татварын тогтолцоо. Канад MasterFormat-д ангилдаг тул кодууд CSI загварт үлдэж, энэ загвар зөвхөн ялгаатай зүйлийг агуулна.",
     "boq.preset_def.bim.name": "BIM интеграци",
     "boq.preset_def.bim.description": "IFC GUID, элементийн ID, давхар ба амьдралын мөчлөгийн үе шат - BoQ мөрүүдийг BIM загваруудтай холбоход",
+    "boq.export_format_source_xlsx": "Үйлчлүүлэгчийн ажлын дэвтэр, үнэтэй (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Энэ тооцоонд бөглөх .xlsx ажлын дэвтэр байршуулаагүй байна. Эхлээд үйлчлүүлэгчийн файлыг импортлоно уу.",
     "file_references.target_type.issue": "Асуудал",
     "file_references.target_type.task": "Даалгавар",
     "file_references.target_type.submittal": "Баримт илгээлт",

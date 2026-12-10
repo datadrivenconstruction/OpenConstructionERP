@@ -72146,6 +72146,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "ساختار نیروی کار / مصالح / تجهیزات / پیمانکار فرعی، سربار، سود و رژیم مالیات فروش استانی. کانادا طبقه‌بندی را بر اساس MasterFormat انجام می‌دهد، بنابراین کدها در پیش‌تنظیم CSI باقی می‌مانند و این یکی فقط تفاوت‌ها را دارد.",
     "boq.preset_def.bim.name": "یکپارچه‌سازی BIM",
     "boq.preset_def.bim.description": "IFC GUID، شناسه عنصر، طبقه و مرحله چرخه عمر - برای پیوند ردیف‌های BoQ به مدل‌های BIM",
+    "boq.export_format_source_xlsx": "کتاب کار مشتری با قیمت (.xlsx)",
+    "boq.export_source_workbook_unavailable": "این برآورد کتاب کار .xlsx بارگذاری‌شده‌ای برای پر کردن ندارد. ابتدا فایل مشتری را وارد کنید.",
     "file_references.target_type.issue": "مسئله",
     "file_references.target_type.task": "وظیفه",
     "file_references.target_type.submittal": "ارسال مدارک",

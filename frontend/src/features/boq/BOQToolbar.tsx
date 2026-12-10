@@ -555,6 +555,10 @@ export function BOQToolbar({
                     <FileSpreadsheet size={16} className="text-content-tertiary" />
                     {t('boq.export_format_excel', { defaultValue: 'Excel (.xlsx)' })}
                   </button>
+                  <button role="menuitem" onClick={() => handleExportItem('source_xlsx')} className="flex w-full items-center gap-2 px-3 py-2.5 text-sm text-content-primary hover:bg-surface-secondary transition-colors">
+                    <FileSpreadsheet size={16} className="text-content-tertiary" />
+                    {t('boq.export_format_source_xlsx', { defaultValue: 'Client workbook, priced (.xlsx)' })}
+                  </button>
                   <button role="menuitem" onClick={() => handleExportItem('csv')} className="flex w-full items-center gap-2 px-3 py-2.5 text-sm text-content-primary hover:bg-surface-secondary transition-colors">
                     <FileText size={16} className="text-content-tertiary" />
                     {t('boq.export_format_csv', { defaultValue: 'CSV (.csv)' })}

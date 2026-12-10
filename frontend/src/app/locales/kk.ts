@@ -72147,6 +72147,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Еңбек / материал / жабдық / субмердігерлік құрылымы, үстеме шығындар, пайда және провинциялық сату салығы режимі. Канада MasterFormat бойынша жіктеледі, сондықтан кодтар CSI пресетінде қалады, бұл пресетте тек айырмашылықтар бар.",
     "boq.preset_def.bim.name": "BIM интеграциясы",
     "boq.preset_def.bim.description": "IFC GUID, элемент ID, қабат және өмірлік цикл кезеңі - BoQ жолдарын BIM модельдерімен байланыстыру үшін",
+    "boq.export_format_source_xlsx": "Клиенттің жұмыс кітабы, бағасымен (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Бұл сметада толтыру үшін жүктелген .xlsx жұмыс кітабы жоқ. Алдымен клиент файлын импорттаңыз.",
     "file_references.target_type.issue": "Мәселе",
     "file_references.target_type.task": "Тапсырма",
     "file_references.target_type.submittal": "Ұсыну құжаты",

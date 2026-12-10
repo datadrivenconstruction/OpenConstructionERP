@@ -72537,6 +72537,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "פירוט עבודה / חומר / ציוד / קבלני משנה, תקורה, רווח ומשטר מס המכירה המחוזי. קנדה מסווגת לפי MasterFormat, לכן הקודים נשארים בתבנית CSI וזו נושאת רק את מה שנבדל.",
     "boq.preset_def.bim.name": "אינטגרציית BIM",
     "boq.preset_def.bim.description": "IFC GUID, מזהה אלמנט, קומה ושלב מחזור חיים - לקישור שורות כתב כמויות למודלי BIM",
+    "boq.export_format_source_xlsx": "חוברת העבודה של הלקוח, עם מחירים (.xlsx)",
+    "boq.export_source_workbook_unavailable": "לאומדן זה אין חוברת עבודה .xlsx שהועלתה למילוי. יש לייבא קודם את קובץ הלקוח.",
     "file_references.target_type.issue": "בעיה",
     "file_references.target_type.task": "משימה",
     "file_references.target_type.submittal": "הגשה לאישור",

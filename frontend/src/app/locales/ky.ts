@@ -72303,6 +72303,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Эмгек / материал / техника / субподряд курулмасы, накладдык чыгым, киреше жана провинциялык сатык салык режими. Канада MasterFormat боюнча классификацияланат, ошондуктан коддор CSI пресетинде калат, бул пресет болсо айырмачылыктарды гана камтыйт.",
     "boq.preset_def.bim.name": "BIM интеграциясы",
     "boq.preset_def.bim.description": "IFC GUID, элемент ID, кабат жана жашоо циклинин фазасы - BoQ катарларын BIM моделдерине байланыштыруу үчүн",
+    "boq.export_format_source_xlsx": "Кардарнын жумуш китеби, баасы менен (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Бул сметада толтуруу үчүн жүктөлгөн .xlsx жумуш китеби жок. Адегенде кардардын файлын импорттоңуз.",
     "file_references.target_type.issue": "Маселе",
     "file_references.target_type.task": "Тапшырма",
     "file_references.target_type.submittal": "Документ тапшыруу",

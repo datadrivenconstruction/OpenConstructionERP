@@ -73073,6 +73073,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Opbouw arbeid / materiaal / materieel / onderaanneming, overhead, winst en het provinciale verkoopbelastingregime. Canada classificeert volgens MasterFormat, dus de codes blijven in de CSI-preset en deze bevat alleen wat afwijkt.",
     "boq.preset_def.bim.name": "BIM-integratie",
     "boq.preset_def.bim.description": "IFC-GUID, element-ID, verdieping en levensfase - voor koppeling van BoQ-regels aan BIM-modellen",
+    "boq.export_format_source_xlsx": "Werkboek van de klant, geprijsd (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Deze raming heeft geen geüploade .xlsx-werkmap om in te vullen. Importeer eerst het bestand van de klant.",
     "file_references.target_type.issue": "Issue",
     "file_references.target_type.task": "Taak",
     "file_references.target_type.submittal": "Indiening",

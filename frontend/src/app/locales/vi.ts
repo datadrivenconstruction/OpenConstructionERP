@@ -71914,6 +71914,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Cấu thành nhân công / vật liệu / thiết bị / thầu phụ, chi phí chung, lợi nhuận và chế độ thuế bán hàng cấp tỉnh. Canada phân loại theo MasterFormat, nên mã vẫn nằm trong preset CSI; preset này chỉ chứa phần khác biệt.",
     "boq.preset_def.bim.name": "Tích hợp BIM",
     "boq.preset_def.bim.description": "IFC GUID, ID phần tử, tầng và giai đoạn vòng đời - để liên kết dòng BoQ với mô hình BIM",
+    "boq.export_format_source_xlsx": "Sổ làm việc của khách hàng, có giá (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Báo giá này chưa có sổ .xlsx nào được tải lên để điền. Hãy nhập tệp của khách hàng trước.",
     "file_references.target_type.issue": "Vấn đề",
     "file_references.target_type.task": "Công việc",
     "file_references.target_type.submittal": "Hồ sơ trình duyệt",

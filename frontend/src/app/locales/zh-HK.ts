@@ -74797,6 +74797,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "人工／材料／設備／分包組成、間接費、利潤及省級銷售稅制度。加拿大採用 MasterFormat 分類，因此編號保留在 CSI 格式中，此格式只載有差異部分。",
     "boq.preset_def.bim.name": "BIM 整合",
     "boq.preset_def.bim.description": "IFC GUID、元素 ID、樓層及生命週期階段 - 用於將 BoQ 行連結至 BIM 模型",
+    "boq.export_format_source_xlsx": "客戶工作簿（已定價）(.xlsx)",
+    "boq.export_source_workbook_unavailable": "此估算沒有已上傳的 .xlsx 工作簿可供填寫。請先匯入客戶檔案。",
     "file_references.target_type.issue": "問題",
     "file_references.target_type.task": "任務",
     "file_references.target_type.submittal": "送審文件",

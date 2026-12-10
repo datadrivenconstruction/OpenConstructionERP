@@ -72142,6 +72142,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Tööjõu / materjali / seadmete / allhanke koostis, üldkulud, kasum ja provintsi käibemaksusüsteem. Kanada klassifitseerib MasterFormati järgi, seega koodid jäävad CSI eelseadistusse ja see sisaldab ainult erinevat.",
     "boq.preset_def.bim.name": "BIM-integratsioon",
     "boq.preset_def.bim.description": "IFC GUID, elemendi ID, korrus ja elutsükli faas – BoQ-ridade sidumiseks BIM-mudelitega",
+    "boq.export_format_source_xlsx": "Kliendi töövihik hindadega (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Sellel hinnapakkumisel ei ole üleslaaditud .xlsx-töövihikut, mida täita. Importige kõigepealt kliendi fail.",
     "file_references.target_type.issue": "Probleem",
     "file_references.target_type.task": "Ülesanne",
     "file_references.target_type.submittal": "Esitus",
