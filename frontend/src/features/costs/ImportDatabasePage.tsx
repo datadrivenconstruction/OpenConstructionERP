@@ -1894,8 +1894,8 @@ export function VectorDatabaseSection() {
                 <span data-testid="vector-positions-total">
                   {t('costs_import.vector_positions_total', {
                     defaultValue: '{{loaded}} of {{total}} positions loaded',
-                    loaded: (v3Catalogues.positions_loaded ?? 0).toLocaleString(i18n.language),
-                    total: v3Catalogues.positions_total.toLocaleString(i18n.language),
+                    loaded: (v3Catalogues.positions_loaded ?? 0).toLocaleString(getNumberLocale()),
+                    total: v3Catalogues.positions_total.toLocaleString(getNumberLocale()),
                   })}
                 </span>
               ) : null}{' '}&middot;{' '}
@@ -1989,7 +1989,7 @@ export function VectorDatabaseSection() {
                           ) : (
                             positionsByRegion[db.id] ? (
                               <span className="text-2xs text-content-quaternary">
-                                {positionsByRegion[db.id].toLocaleString(getNumberLocale())} vectors
+                                {(positionsByRegion[db.id] ?? 0).toLocaleString(getNumberLocale())} vectors
                               </span>
                             ) : null
                           )}

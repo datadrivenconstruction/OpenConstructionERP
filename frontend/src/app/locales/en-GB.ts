@@ -4720,7 +4720,6 @@ const resource = {
     "fieldreports.schedule_progress_schedule": "Schedule",
     "fieldreports.schedule_progress_search": "Search activities to add",
     "fieldreports.schedule_progress_no_match": "No activities to add.",
-    "costs_import.vector_positions_total": "{{loaded}} of {{total}} positions loaded",
   }
 } as { translation: Record<string, string> };
 

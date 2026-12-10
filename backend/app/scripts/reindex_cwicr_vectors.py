@@ -587,7 +587,12 @@ def _default_encode(texts: list[str]) -> dict[str, Any]:
     # Same model as the match path; a 512-token cap and small batches keep CPU
     # indexing ~3x faster, and no catalogue description comes near the cap.
     raw = _get_encoder().encode(
-        texts, batch_size=int(os.environ.get("CWICR_INDEX_BATCH", "32")), max_length=512, return_dense=True, return_sparse=True, return_colbert_vecs=False
+        texts,
+        batch_size=int(os.environ.get("CWICR_INDEX_BATCH", "32")),
+        max_length=512,
+        return_dense=True,
+        return_sparse=True,
+        return_colbert_vecs=False,
     )
     out = {
         "dense": [list(map(float, v)) for v in raw["dense_vecs"]],
