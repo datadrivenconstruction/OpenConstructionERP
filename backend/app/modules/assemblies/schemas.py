@@ -724,6 +724,8 @@ class AppliedComponent(BaseModel):
     currency: str = ""
     converted_to_target: bool = False
     role: str = "material"
+    # "auxiliary" for fasteners, sealants and the like; read by the quote-tier export.
+    material_role: str | None = None
     match_confidence: float = 0.0
     match_channel: str = "lexical"
 

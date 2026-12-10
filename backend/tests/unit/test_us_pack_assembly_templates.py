@@ -7,7 +7,7 @@ from __future__ import annotations
 from app.modules.assemblies.templates_seed import ASSEMBLY_TEMPLATES
 from app.modules.us_pack.assembly_templates import get_us_templates
 
-_ROLES = {"material", "labor", "equipment", "subcontract"}
+_ROLES = {"material", "labor", "equipment", "subcontractor"}
 _IMPERIAL = {"sf", "lf", "ea", "ls"}
 
 

@@ -9,7 +9,7 @@ the template is applied, so the recipes carry no prices and stay valid against
 any US cost region. The factors are starting allowances for a typical
 single-family lot and are meant to be edited per project.
 
-Roles: ``material`` / ``labor`` / ``equipment`` / ``subcontract``. A component
+Roles: ``material`` / ``labor`` / ``equipment`` / ``subcontractor``. A component
 that is an auxiliary material (fasteners, sealants, tie wire, adhesive) also
 carries ``"material_role": "auxiliary"``, which the quote-tier export reads.
 """
@@ -52,7 +52,7 @@ US_ASSEMBLY_TEMPLATES: list[dict[str, Any]] = [
             _c("shotcrete placement crew", 0.12, "hr", "labor", "Gunite crew"),
             _c("pool plumbing pvc schedule 40", 0.35, "lf", "material", "Skimmer, return and main drain plumbing"),
             _c("pvc cement primer", 0.01, "ea", "material", "Solvent cement and primer", aux=True),
-            _c("pool plaster finish", 1.1, "sf", "subcontract", "Plaster interior finish"),
+            _c("pool plaster finish", 1.1, "sf", "subcontractor", "Plaster interior finish"),
             _c("waterline tile ceramic", 0.12, "lf", "material", "Waterline tile"),
             _c("thinset mortar", 0.02, "bag", "material", "Tile setting mortar", aux=True),
             _c("tile setter", 0.05, "hr", "labor", "Tile setter"),
@@ -106,7 +106,7 @@ US_ASSEMBLY_TEMPLATES: list[dict[str, Any]] = [
             _c("pool filter cartridge", 1.0, "ea", "material", "Cartridge filter"),
             _c("pool heater gas", 1.0, "ea", "material", "Gas heater"),
             _c("concrete equipment pad", 1.0, "ea", "material", "Equipment pad"),
-            _c("electrical subpanel pool bonding", 1.0, "ea", "subcontract", "Electrical hookup and bonding"),
+            _c("electrical subpanel pool bonding", 1.0, "ea", "subcontractor", "Electrical hookup and bonding"),
             _c("plumber", 10.0, "hr", "labor", "Plumber"),
         ],
         "classification": {"masterformat": "13 11 00", "uniformat": "G2040"},
@@ -133,8 +133,8 @@ US_ASSEMBLY_TEMPLATES: list[dict[str, Any]] = [
             _c("interior paint two coats", 3.4, "sf", "material", "Paint"),
             _c("luxury vinyl plank flooring", 1.05, "sf", "material", "Flooring"),
             _c("mini split heat pump 1 ton", 0.001, "ea", "material", "Heating and cooling"),
-            _c("plumbing rough-in fixtures kitchenette bath", 0.012, "ea", "subcontract", "Plumbing allowance"),
-            _c("electrical rough-in 100 amp subpanel", 0.01, "ea", "subcontract", "Electrical allowance"),
+            _c("plumbing rough-in fixtures kitchenette bath", 0.012, "ea", "subcontractor", "Plumbing allowance"),
+            _c("electrical rough-in 100 amp subpanel", 0.01, "ea", "subcontractor", "Electrical allowance"),
             _c("carpenter framing crew", 0.16, "hr", "labor", "Framing and finish carpentry"),
             _c("laborer general", 0.1, "hr", "labor", "General labor"),
         ],
@@ -155,7 +155,7 @@ US_ASSEMBLY_TEMPLATES: list[dict[str, Any]] = [
             _c("vapor barrier slab moisture", 1.0, "sf", "material", "Slab moisture barrier"),
             _c("luxury vinyl plank flooring", 1.05, "sf", "material", "Flooring"),
             _c("mini split heat pump 1 ton", 0.001, "ea", "material", "Heating and cooling"),
-            _c("electrical rough-in 100 amp subpanel", 0.01, "ea", "subcontract", "Electrical allowance"),
+            _c("electrical rough-in 100 amp subpanel", 0.01, "ea", "subcontractor", "Electrical allowance"),
             _c("carpenter framing crew", 0.12, "hr", "labor", "Carpentry"),
         ],
         "classification": {"masterformat": "06 10 00", "uniformat": "A-G"},
@@ -171,7 +171,7 @@ US_ASSEMBLY_TEMPLATES: list[dict[str, Any]] = [
             _c("water service line copper pex 3/4 in.", 60.0, "lf", "material", "Water service"),
             _c("sewer line pvc 4 in.", 60.0, "lf", "material", "Sewer lateral"),
             _c("electrical feeder conduit 100 amp", 60.0, "lf", "material", "Electrical feeder"),
-            _c("utility connection fee tap", 1.0, "ls", "subcontract", "Tap and permit allowance"),
+            _c("utility connection fee tap", 1.0, "ls", "subcontractor", "Tap and permit allowance"),
             _c("plumber", 24.0, "hr", "labor", "Plumber"),
             _c("electrician", 16.0, "hr", "labor", "Electrician"),
         ],
