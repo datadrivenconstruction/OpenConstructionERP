@@ -650,6 +650,14 @@ export class ElementManager {
    * switch — visible as VRAM growth in long sessions.
    */
   private createdMaterials = new Set<THREE.Material>();
+  /** Shared per-(base material, 4D state) variants, so a 4D scrub never clones per mesh. */
+  private fourDVariants = new Map<string, THREE.Material>();
+  /** BatchedMeshes tinted by a 4D pass, with the instances touched (reset is O(touched), not O(instanceCount)). */
+  private tintedBatches = new Map<THREE.BatchedMesh, Set<number>>();
+  /** Batched instances hidden by 4D as not-started (BatchedMesh tint has no opacity). */
+  private fourDHiddenBatched = new Map<string, { batched: THREE.BatchedMesh; instanceId: number }>();
+  /** Bumped whenever colour overrides are cleared, so incremental 4D callers know to repaint fully. */
+  colorEpoch = 0;
   /**
    * Per-category materials cloned from the base material when the user
    * drags a transparency slider in the Layers tab.  Tracked separately from
@@ -1774,6 +1782,7 @@ export class ElementManager {
     this.daeGroup.add(scene);
     this.elementGroup.add(this.daeGroup);
     this.geometryLoaded = true;
+    this.colorEpoch++; // new meshes: incremental 4D callers must repaint fully
 
     this.sceneManager.scene.updateMatrixWorld(true);
 
@@ -3083,16 +3092,41 @@ export class ElementManager {
       mat.dispose();
     }
     this.createdMaterials.clear();
+    this.fourDVariants.clear();
+    this.colorEpoch++;
+    for (const h of this.fourDHiddenBatched.values()) h.batched.setVisibleAt(h.instanceId, true);
+    this.fourDHiddenBatched.clear();
+    if (this.tintedBatches.size > 0) {
+      const white = new THREE.Color(1, 1, 1);
+      for (const [b, touched] of this.tintedBatches) {
+        for (const i of touched) b.setColorAt(i, white);
+      }
+      this.tintedBatches.clear();
+    }
     // Reset customMaterial flag on all meshes so the next colorBy pass
     // knows it needs to clone again from the original material.
     for (const [, mesh] of this.meshMap) {
       const ud = mesh.userData as {
         customMaterial?: boolean;
         originalMaterial?: THREE.Material | THREE.Material[];
+        fourDMat?: THREE.Material;
+        fourDPrev?: THREE.Material | THREE.Material[];
+        fourDPrevCustom?: boolean;
+        overlayBase?: THREE.Material;
       };
+      // Undo the 4D tint onto whatever material it replaced (e.g. a category
+      // opacity material) before the generic restore below.
+      if (ud.fourDMat) {
+        if (mesh.material === ud.fourDMat && ud.fourDPrev) mesh.material = ud.fourDPrev;
+        else if (ud.overlayBase === ud.fourDMat && ud.fourDPrev) ud.overlayBase = ud.fourDPrev as THREE.Material;
+        ud.customMaterial = ud.fourDPrevCustom;
+        ud.fourDMat = undefined;
+        ud.fourDPrev = undefined;
+      }
       if (ud.customMaterial) {
         if (ud.originalMaterial) {
-          mesh.material = ud.originalMaterial;
+          if (ud.overlayBase) ud.overlayBase = ud.originalMaterial as THREE.Material;
+          else mesh.material = ud.originalMaterial;
         }
         ud.customMaterial = false;
       }
@@ -3241,6 +3275,98 @@ export class ElementManager {
     this.sceneManager.requestRender();
   }
 
+  /**
+   * Paint 4D states onto elements. `rows` limits the pass to changed rows
+   * (null = every row). Individually rendered meshes share one material per
+   * (base material, state); batched instances get a per-instance tint, which
+   * cannot carry opacity, so not-started batched elements are hidden.
+   */
+  apply4dStates(
+    ids: readonly string[],
+    states: Uint8Array,
+    rows: ArrayLike<number> | null,
+    style: { notStarted: THREE.Color; inProgress: THREE.Color; notStartedOpacity: number },
+  ): void {
+    const white = new THREE.Color(1, 1, 1);
+    const n = rows ? rows.length : ids.length;
+    for (let k = 0; k < n; k++) {
+      const row = rows ? rows[k]! : k;
+      const mesh = this.meshMap.get(ids[row]!);
+      if (!mesh) continue;
+      const state = states[row]!;
+      // 1 = not started, 2 = in progress; unlinked/completed keep their own look.
+      const tint = state === 1 ? style.notStarted : state === 2 ? style.inProgress : null;
+      const ud = mesh.userData as {
+        customMaterial?: boolean;
+        originalMaterial?: THREE.Material | THREE.Material[];
+        batchHandle?: { batched: THREE.BatchedMesh; instanceId: number };
+        fourDMat?: THREE.Material;
+        fourDPrev?: THREE.Material | THREE.Material[];
+        fourDPrevCustom?: boolean;
+        overlayBase?: THREE.Material;
+      };
+      if (ud.batchHandle) {
+        const h = ud.batchHandle;
+        // Not-started instances are hidden: an opaque grey tint would wall off
+        // the model, and BatchedMesh cannot render the 20% ghost.
+        const hidden = this.fourDHiddenBatched.get(ids[row]!);
+        if (state === 1 && !hidden) {
+          if (h.batched.getVisibleAt(h.instanceId)) {
+            h.batched.setVisibleAt(h.instanceId, false);
+            this.fourDHiddenBatched.set(ids[row]!, h);
+          }
+        } else if (state !== 1 && hidden) {
+          h.batched.setVisibleAt(h.instanceId, true);
+          this.fourDHiddenBatched.delete(ids[row]!);
+        }
+        h.batched.setColorAt(h.instanceId, state === 2 ? style.inProgress : white);
+        let touched = this.tintedBatches.get(h.batched);
+        if (!touched) this.tintedBatches.set(h.batched, (touched = new Set()));
+        touched.add(h.instanceId);
+        continue;
+      }
+      // Undo only our own tint, back onto the material it replaced; a material
+      // swapped in by another overlay since then is left untouched.
+      // While SelectionManager has a shared hover/highlight material on the mesh,
+      // the real material lives in `overlayBase`; paint that, not the overlay.
+      const overlaid = ud.overlayBase !== undefined;
+      const current = (overlaid ? ud.overlayBase : mesh.material) as THREE.Material | THREE.Material[];
+      const assign = (m: THREE.Material | THREE.Material[]) => {
+        if (overlaid) ud.overlayBase = m as THREE.Material;
+        else mesh.material = m;
+      };
+      if (ud.fourDMat) {
+        if (current === ud.fourDMat && ud.fourDPrev) assign(ud.fourDPrev);
+        ud.customMaterial = ud.fourDPrevCustom;
+        ud.fourDMat = undefined;
+        ud.fourDPrev = undefined;
+      }
+      if (!tint) continue;
+      const cur = overlaid ? (ud.overlayBase as THREE.Material | THREE.Material[]) : mesh.material;
+      const base = Array.isArray(cur) ? cur[0] : cur;
+      if (!base || !('clone' in base)) continue;
+      const key = `${base.uuid}:${state}`;
+      let variant = this.fourDVariants.get(key);
+      if (!variant) {
+        variant = base.clone();
+        const v = variant as THREE.Material & { color?: THREE.Color };
+        if (v.color) v.color.copy(tint);
+        const opacity = state === 1 ? style.notStartedOpacity : 1;
+        variant.opacity = opacity;
+        variant.transparent = opacity < 1;
+        this.fourDVariants.set(key, variant);
+        this.createdMaterials.add(variant);
+      }
+      ud.originalMaterial ??= cur;
+      ud.fourDPrev = cur;
+      ud.fourDPrevCustom = ud.customMaterial;
+      ud.fourDMat = variant;
+      assign(variant);
+      ud.customMaterial = true;
+    }
+    this.sceneManager.requestRender();
+  }
+
   /** Reset mesh colors back to their discipline-based material. */
   resetColors(): void {
     // Dispose all cloned materials and restore originals in one pass.
@@ -3266,6 +3392,13 @@ export class ElementManager {
 
   /** Remove all elements from the scene. */
   clear(): void {
+    // Per-model colour state: the batches/meshes it refers to are disposed below.
+    for (const mat of this.createdMaterials) mat.dispose();
+    this.createdMaterials.clear();
+    this.fourDVariants.clear();
+    this.tintedBatches.clear();
+    this.fourDHiddenBatched.clear();
+    this.colorEpoch++;
     for (const mesh of this.meshMap.values()) {
       disposeBounds(mesh.geometry);
       mesh.geometry.dispose();

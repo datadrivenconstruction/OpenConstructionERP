@@ -94,7 +94,14 @@ import {
 } from './color5d';
 import { TimelineScrubber } from './TimelineScrubber';
 import { use4dTimeline } from './use4dTimeline';
-import { resolveElementStatus, type FourDStatus } from './4dStatus';
+import {
+  FOURD_IN_PROGRESS_HEX,
+  FOURD_NOT_STARTED_HEX,
+  FOURD_NOT_STARTED_OPACITY,
+  resolveElementStatus,
+  type FourDStatus,
+} from './4dStatus';
+import { FourDTimeIndex } from './fourDTimeIndex';
 import { INSTALL_STATUS_HEX, resolveInstallStatus } from './installStatus';
 import { YouAreHereMarker } from './YouAreHereMarker';
 import { isWithinBounds, modelPointFromGeo } from './geoLocate';
@@ -1222,6 +1229,18 @@ function BIMViewerInner({
     projectId,
     colorByMode === '4d_schedule' || colorByMode === 'install_status',
   );
+  const fourDIndex = useMemo(
+    () =>
+      fourD.isAvailable
+        ? new FourDTimeIndex(fourD.elementToActivities, fourD.activitiesById)
+        : null,
+    [fourD.isAvailable, fourD.elementToActivities, fourD.activitiesById],
+  );
+  const fourDPaintRef = useRef<{ index: FourDTimeIndex | null; epoch: number; mgr: unknown }>({
+    index: null,
+    epoch: -1,
+    mgr: null,
+  });
 
   /** 5D cost rate stats — min / max unit_rate across all linked BOQ
    *  positions on the loaded elements.  Drives the legend strip in the
@@ -2146,39 +2165,27 @@ function BIMViewerInner({
         mgr.resetColors();
         return;
       }
+      // Time-indexed: only elements whose state changed since the last
+      // scrub position are repainted; a full pass runs when the index or
+      // the manager's colour overrides were reset.
+      const index = fourDIndex;
+      if (!index) return;
       import('three').then((THREE) => {
-        const GREY_HIDDEN = new THREE.Color('#9ca3af');
-        // Amber = in-progress (spec allows a user-configured colour later,
-        // but the default matches validation-warning amber so the visual
-        // language stays consistent across the viewer).
-        const AMBER = new THREE.Color('#f59e0b');
-        mgr.colorByDirect(
-          (el) => {
-            const status = resolveElementStatus(
-              el.id,
-              fourD.currentMs,
-              fourD.elementToActivities,
-              fourD.activitiesById,
-            );
-            if (status === 'unlinked') return null; // leave untouched
-            if (status === 'not_started') return GREY_HIDDEN;
-            if (status === 'completed') return null; // full normal colour
-            return AMBER; // in_progress
-          },
-          (el) => {
-            const status = resolveElementStatus(
-              el.id,
-              fourD.currentMs,
-              fourD.elementToActivities,
-              fourD.activitiesById,
-            );
-            // Not-started elements fade to 20% opacity so the user still
-            // sees the ghost shape of the future work (helps orient the
-            // scene as the scrubber moves).
-            if (status === 'not_started') return 0.2;
-            return 1;
-          },
-        );
+        const painted = fourDPaintRef.current;
+        const full =
+          painted.index !== index || painted.epoch !== mgr.colorEpoch || painted.mgr !== mgr;
+        if (full) {
+          mgr.resetColors();
+          index.reset();
+          index.seek(fourD.currentMs);
+        }
+        const rows = full ? null : index.seek(fourD.currentMs);
+        mgr.apply4dStates(index.ids, index.states, rows, {
+          notStarted: new THREE.Color(FOURD_NOT_STARTED_HEX),
+          inProgress: new THREE.Color(FOURD_IN_PROGRESS_HEX),
+          notStartedOpacity: FOURD_NOT_STARTED_OPACITY,
+        });
+        fourDPaintRef.current = { index, epoch: mgr.colorEpoch, mgr };
       });
     } else if (colorByMode === '5d_cost') {
       // Build a rate map: for each element, pick the highest unit_rate
@@ -2288,6 +2295,10 @@ function BIMViewerInner({
     fourD.currentMs,
     fourD.activitiesById,
     fourD.elementToActivities,
+    fourDIndex,
+    // Meshes created after the first paint (progressive/late geometry) bump
+    // colorEpoch; this re-run turns that into a full repaint.
+    geometryReadyNonce,
   ]);
 
   // Sync per-category opacity (RFC 19 §4.2) from the shared store — materials

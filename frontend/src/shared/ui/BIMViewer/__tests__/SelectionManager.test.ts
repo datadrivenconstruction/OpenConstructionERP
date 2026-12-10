@@ -187,6 +187,19 @@ describe('SelectionManager hover throttle', () => {
     selection.dispose();
   });
 
+  it('restores the 4D-repainted material, not a stale one, after a hover overlay', () => {
+    const { selection, canvas, mesh, originalMaterial } = setup();
+    move(canvas);
+    flushFrame();
+    expect(mesh.userData.overlayBase).toBe(originalMaterial);
+    const repainted = new THREE.MeshStandardMaterial({ color: 0xf59e0b });
+    mesh.userData.overlayBase = repainted;
+    move(canvas, 1);
+    expect(mesh.material).toBe(repainted);
+    expect(mesh.userData.overlayBase).toBeUndefined();
+    selection.dispose();
+  });
+
   it('does not resolve a queued hover after dispose', () => {
     const { selection, canvas, onHover } = setup();
     move(canvas); // schedules a frame
