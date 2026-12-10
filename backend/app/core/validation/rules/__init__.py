@@ -25,6 +25,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from types import SimpleNamespace
 from typing import Any
 
+from app.core.classification_keys import classification_code
 from app.core.currency_registry import sentence_amount
 from app.core.validation.engine import (
     RuleCategory,
@@ -1020,7 +1021,7 @@ class DIN276CostGroupRequired(ValidationRule):
         locale = _get_locale(context)
         results: list[RuleResult] = []
         for pos in _get_leaf_positions(context):
-            kg = (pos.get("classification") or {}).get("din276", "")
+            kg = classification_code(pos, "din276")
             passed = bool(kg) and len(str(kg)) >= 3
             if passed:
                 message = _ok(locale)
@@ -1071,7 +1072,7 @@ class DIN276ValidCostGroup(ValidationRule):
         locale = _get_locale(context)
         results: list[RuleResult] = []
         for pos in _get_positions(context):
-            raw = str((pos.get("classification") or {}).get("din276", ""))
+            raw = str(classification_code(pos, "din276"))
             if not raw:
                 continue  # Handled by cost_group_required
             # Normalize the dotted element forms ("330.10") the CAD mapper
@@ -3151,14 +3152,14 @@ class DIN276Hierarchy(ValidationRule):
         id_to_pos: dict[str, dict[str, Any]] = {}
         for pos in positions:
             pos_id = pos.get("id", "")
-            kg = str((pos.get("classification") or {}).get("din276", ""))
+            kg = str(classification_code(pos, "din276"))
             if pos_id and kg:
                 id_to_kg[pos_id] = kg
                 id_to_pos[pos_id] = pos
 
         results: list[RuleResult] = []
         for pos in positions:
-            kg = str((pos.get("classification") or {}).get("din276", ""))
+            kg = str(classification_code(pos, "din276"))
             parent_id = pos.get("parent_id")
             if not kg or not parent_id or parent_id not in id_to_kg:
                 continue
@@ -3233,7 +3234,7 @@ class DIN276Completeness(ValidationRule):
             # Fold dotted CAD codes ("330.10") to their 3-digit head first so
             # they are still counted toward their top-level group instead of
             # being dropped by the .isdigit() check.
-            kg = _normalize_din276_code((pos.get("classification") or {}).get("din276", ""))
+            kg = _normalize_din276_code(classification_code(pos, "din276"))
             # Require the whole folded head to be numeric, not just its first
             # three chars: "330.10" folds to "330" and counts, but a malformed
             # non-dotted code like "330x" must still be rejected the way the
@@ -3296,7 +3297,7 @@ class NRMClassificationRequired(ValidationRule):
         locale = _get_locale(context)
         results: list[RuleResult] = []
         for pos in _get_leaf_positions(context):
-            nrm = (pos.get("classification") or {}).get("nrm", "")
+            nrm = classification_code(pos, "nrm")
             passed = bool(nrm) and len(str(nrm)) >= 3
             if passed:
                 message = _ok(locale)
@@ -3343,7 +3344,7 @@ class NRMValidElement(ValidationRule):
         locale = _get_locale(context)
         results: list[RuleResult] = []
         for pos in _get_positions(context):
-            nrm = str((pos.get("classification") or {}).get("nrm", ""))
+            nrm = str(classification_code(pos, "nrm"))
             if not nrm:
                 continue
             top = nrm.split(".")[0]
@@ -3393,7 +3394,7 @@ class NRMCompleteness(ValidationRule):
         positions = _get_positions(context)
         present_groups: set[str] = set()
         for pos in positions:
-            nrm = str((pos.get("classification") or {}).get("nrm", ""))
+            nrm = str(classification_code(pos, "nrm"))
             if nrm:
                 present_groups.add(nrm.split(".")[0])
 
@@ -3446,7 +3447,7 @@ def _nrm_groups(context: ValidationContext) -> set[str]:
     """The NRM group elements the bill's lines actually carry."""
     groups: set[str] = set()
     for pos in _get_positions(context):
-        code = str((pos.get("classification") or {}).get("nrm", "")).strip()
+        code = str(classification_code(pos, "nrm")).strip()
         if code:
             groups.add(code.split(".")[0])
     return groups
@@ -3922,7 +3923,7 @@ class MasterFormatClassificationRequired(ValidationRule):
         locale = _get_locale(context)
         results: list[RuleResult] = []
         for pos in _get_leaf_positions(context):
-            mf = (pos.get("classification") or {}).get("masterformat", "")
+            mf = classification_code(pos, "masterformat")
             passed = bool(mf) and len(str(mf).replace(" ", "")) >= 4
             if passed:
                 message = _ok(locale)
@@ -3966,7 +3967,7 @@ class MasterFormatValidDivision(ValidationRule):
         locale = _get_locale(context)
         results: list[RuleResult] = []
         for pos in _get_positions(context):
-            mf = str((pos.get("classification") or {}).get("masterformat", ""))
+            mf = str(classification_code(pos, "masterformat"))
             if not mf:
                 continue
             div = mf[:2]
@@ -4024,7 +4025,7 @@ class MasterFormatCompleteness(ValidationRule):
         positions = _get_positions(context)
         present_divs: set[str] = set()
         for pos in positions:
-            mf = str((pos.get("classification") or {}).get("masterformat", ""))
+            mf = str(classification_code(pos, "masterformat"))
             if mf and len(mf) >= 2:
                 present_divs.add(mf[:2])
 
@@ -4079,7 +4080,7 @@ class SINAPICodeRequired(ValidationRule):
         results: list[RuleResult] = []
         for pos in _get_leaf_positions(context):
             classification = pos.get("classification") or {}
-            code = classification.get("sinapi", "")
+            code = classification_code(classification, "sinapi")
             # An orçamento prices a line from SINAPI or from another price
             # bank, and says which in its "banco" column: a line from the
             # contractor's own composition (PRÓPRIO) or from a quotation has
@@ -4131,7 +4132,7 @@ class SINAPIValidCode(ValidationRule):
         # Leaves only: a section row carries its chapter title under the same
         # key ("SERV. PRELIMINARES"), which is not a composition code.
         for pos in _get_leaf_positions(context):
-            code = str((pos.get("classification") or {}).get("sinapi", ""))
+            code = str(classification_code(pos, "sinapi"))
             if not code:
                 continue
             # A composition code, optionally with the variant after a slash
@@ -4187,7 +4188,7 @@ class NBR12721ClassificationRequired(ValidationRule):
         locale = _get_locale(context)
         results: list[RuleResult] = []
         for pos in _get_positions(context):
-            code = (pos.get("classification") or {}).get("nbr", "")
+            code = classification_code(pos, "nbr")
             passed = bool(code)
             if passed:
                 message = _ok(locale)
@@ -4232,7 +4233,7 @@ class NBR12721ValidSection(ValidationRule):
         locale = _get_locale(context)
         results: list[RuleResult] = []
         for pos in _get_positions(context):
-            code = str((pos.get("classification") or {}).get("nbr", "")).strip()
+            code = str(classification_code(pos, "nbr")).strip()
             if not code:
                 continue
             passed = bool(self._PATTERN.match(code))
@@ -4276,7 +4277,7 @@ class GESNCodeRequired(ValidationRule):
         locale = _get_locale(context)
         results: list[RuleResult] = []
         for pos in _get_leaf_positions(context):
-            code = (pos.get("classification") or {}).get("gesn", "")
+            code = classification_code(pos, "gesn")
             passed = bool(code) and len(str(code)) >= 5
             if passed:
                 message = _ok(locale)
@@ -4320,7 +4321,7 @@ class GESNValidCode(ValidationRule):
         locale = _get_locale(context)
         results: list[RuleResult] = []
         for pos in _get_positions(context):
-            code = str((pos.get("classification") or {}).get("gesn", ""))
+            code = str(classification_code(pos, "gesn"))
             if not code:
                 continue
             passed = bool(self._PATTERN.match(code))
@@ -4373,7 +4374,7 @@ _GESN_LABOUR_UNITS = frozenset(
 
 def _gesn_code(pos: dict[str, Any]) -> str:
     """The GESN/FER norm code on a position, whitespace stripped."""
-    code = (pos.get("classification") or {}).get("gesn", "")
+    code = classification_code(pos, "gesn")
     return re.sub(r"\s+", "", str(code))
 
 
@@ -4557,7 +4558,7 @@ class DPGFLotRequired(ValidationRule):
         locale = _get_locale(context)
         results: list[RuleResult] = []
         for pos in _get_leaf_positions(context):
-            lot = (pos.get("classification") or {}).get("dpgf", "") or pos.get("section", "")
+            lot = classification_code(pos, "dpgf") or pos.get("section", "")
             passed = bool(lot)
             if passed:
                 message = _ok(locale)
@@ -4755,7 +4756,7 @@ def _gb50500_code(pos: dict[str, Any]) -> str:
     classification = pos.get("classification") or {}
     if not isinstance(classification, dict):
         return ""
-    return str(classification.get("gb50500") or classification.get("gbt50500") or "")
+    return classification_code(classification, "gb50500")
 
 
 class GBT50500CodeRequired(ValidationRule):
@@ -4956,7 +4957,7 @@ class CPWDCodeRequired(ValidationRule):
         locale = _get_locale(context)
         results: list[RuleResult] = []
         for pos in _get_leaf_positions(context):
-            code = (pos.get("classification") or {}).get("cpwd", "")
+            code = classification_code(pos, "cpwd")
             passed = bool(code) and len(str(code)) >= 3
             if passed:
                 message = _ok(locale)
@@ -5183,7 +5184,7 @@ def _hu_block(pos: dict[str, Any]) -> dict[str, Any]:
 
 def _hu_code(pos: dict[str, Any]) -> str:
     """The Hungarian item code on a position, whitespace normalised."""
-    code = (pos.get("classification") or {}).get("tetelrend", "")
+    code = classification_code(pos, "tetelrend")
     return re.sub(r"\s+", "", str(code)).upper()
 
 
@@ -5597,7 +5598,7 @@ def _ua_zkr_chapter(raw: str) -> int | None:
 
 def _national_code(pos: dict[str, Any], key: str) -> str:
     """The code a position carries under one classification key, trimmed."""
-    return str((pos.get("classification") or {}).get(key, "") or "").strip()
+    return classification_code(pos, key)
 
 
 def _gr_net_code(pos: dict[str, Any]) -> str:
@@ -5895,7 +5896,7 @@ class BirimFiyatCodeRequired(ValidationRule):
         locale = _get_locale(context)
         results: list[RuleResult] = []
         for pos in _get_leaf_positions(context):
-            code = (pos.get("classification") or {}).get("birimfiyat", "")
+            code = classification_code(pos, "birimfiyat")
             passed = bool(code) and len(str(code)) >= 4
             if passed:
                 message = _ok(locale)
@@ -5962,7 +5963,7 @@ class BirimFiyatValidPoz(ValidationRule):
         results: list[RuleResult] = []
         leaf_ids = {id(pos) for pos in _get_leaf_positions(context)}
         for pos in _get_positions(context):
-            code = str((pos.get("classification") or {}).get("birimfiyat", "") or "")
+            code = str(classification_code(pos, "birimfiyat") or "")
             if not code.strip():
                 continue
             passed = self.poz_is_well_formed(code, is_section=id(pos) not in leaf_ids)
@@ -7024,7 +7025,7 @@ class SekisanCodeRequired(ValidationRule):
         locale = _get_locale(context)
         results: list[RuleResult] = []
         for pos in _get_leaf_positions(context):
-            code = (pos.get("classification") or {}).get("sekisan", "")
+            code = classification_code(pos, "sekisan")
             passed = bool(code) and len(str(code)) >= 3
             if passed:
                 message = _ok(locale)
@@ -7201,9 +7202,8 @@ class BC3CodeRequired(ValidationRule):
         locale = _get_locale(context)
         results: list[RuleResult] = []
         for pos in _get_leaf_positions(context):
-            classification = pos.get("classification") or {}
-            code = classification.get("bc3_code") or classification.get("code") or ""
-            passed = bool(str(code).strip())
+            code = classification_code(pos, "bc3", allow_generic=True)
+            passed = bool(code)
             if passed:
                 message = _ok(locale)
                 suggestion = None
@@ -7260,8 +7260,7 @@ class BC3ValidCode(ValidationRule):
         locale = _get_locale(context)
         results: list[RuleResult] = []
         for pos in _get_positions(context):
-            classification = pos.get("classification") or {}
-            code = str(classification.get("bc3_code") or classification.get("code") or "").strip()
+            code = classification_code(pos, "bc3", allow_generic=True)
             if not code:
                 continue
             # Reject whitespace, leading dot, and shapes the spec forbids.

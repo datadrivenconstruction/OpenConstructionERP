@@ -484,7 +484,7 @@ class BC3Importer:
                         unit="section",
                         quantity=0.0,
                         unit_rate=0.0,
-                        classification={"bc3_code": code},
+                        classification={"bc3": code},
                         source="bc3_import",
                         metadata={
                             "bc3_code": code,
@@ -542,7 +542,7 @@ class BC3Importer:
                     unit=unit,
                     quantity=quantity,
                     unit_rate=unit_rate,
-                    classification={"bc3_code": code},
+                    classification={"bc3": code},
                     source="bc3_import",
                     metadata=metadata,
                 )

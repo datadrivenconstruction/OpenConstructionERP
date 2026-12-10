@@ -2535,5 +2535,13 @@
     ],
     "key_count_at_seed": 3,
     "note": "Organisation and Version are the native words in these languages."
+  },
+  {
+    "locale_set": [
+      "da",
+      "pt"
+    ],
+    "key_count_at_seed": 3,
+    "note": "Download and Chance are in everyday use in both. The set appeared when pt-BR left it by saying Baixar and Probabilidade."
   }
 ]
