@@ -16,7 +16,7 @@ function randomScene(seed: number, nEl: number, nAct: number) {
   const acts = new Map<string, FourDActivity>();
   for (let a = 0; a < nAct; a++) {
     const s = T0 + Math.floor(r() * 60) * DAY;
-    const e = s + Math.floor(r() * 10) * DAY;
+    const e = s + (Math.floor(r() * 14) - 4) * DAY; // some end < start
     const kind = r();
     acts.set(`a${a}`, {
       id: `a${a}`,
@@ -100,5 +100,61 @@ describe('FourDTimeIndex', () => {
     expect(index.stateOf('x')).toBe(0);
     expect(index.stateOf('y')).toBe(0);
     expect(FOURD_STATUS_BY_CODE[index.stateOf('z')]).toBe('in_progress');
+  });
+
+  it('treats a window with end < start as not started until its start, like the resolver', () => {
+    const acts = new Map<string, FourDActivity>([
+      ['a', { id: 'a', name: '', start_date: iso(T0 + 10 * DAY), end_date: iso(T0 + 5 * DAY) }],
+    ]);
+    const links = new Map<string, string[]>([['x', ['a']]]);
+    const index = new FourDTimeIndex(links, acts);
+    for (const t of [T0, T0 + 7 * DAY, T0 + 10 * DAY, T0 + 11 * DAY]) {
+      index.seek(t);
+      expect(FOURD_STATUS_BY_CODE[index.stateOf('x')]).toBe(resolveElementStatus('x', t, links, acts));
+    }
+  });
+
+  it('seek(NaN) matches the resolver and recovers on the next finite seek', () => {
+    const { acts, links } = randomScene(5, 200, 30);
+    const index = new FourDTimeIndex(links, acts);
+    index.seek(T0 + 20 * DAY);
+    const changed = index.seek(NaN);
+    for (const id of links.keys()) {
+      expect(FOURD_STATUS_BY_CODE[index.stateOf(id)]).toBe(resolveElementStatus(id, NaN, links, acts));
+    }
+    expect(changed.length).toBeGreaterThan(0);
+    index.seek(T0 + 30 * DAY);
+    for (const id of links.keys()) {
+      expect(FOURD_STATUS_BY_CODE[index.stateOf(id)]).toBe(resolveElementStatus(id, T0 + 30 * DAY, links, acts));
+    }
+  });
+
+  it('builds a hub element linked to thousands of activities without quadratic cost', () => {
+    const acts = new Map<string, FourDActivity>();
+    const ids: string[] = [];
+    for (let a = 0; a < 60000; a++) {
+      acts.set(`a${a}`, { id: `a${a}`, name: '', start_date: iso(T0 + (a % 300) * DAY), end_date: iso(T0 + (a % 300) * DAY + DAY) });
+      ids.push(`a${a}`);
+    }
+    const t = performance.now();
+    const index = new FourDTimeIndex(new Map([['hub', ids]]), acts);
+    expect(performance.now() - t).toBeLessThan(3000);
+    index.seek(T0 + 400 * DAY);
+    expect(FOURD_STATUS_BY_CODE[index.stateOf('hub')]).toBe('completed');
+  });
+
+  it('handles empty index, repeated seeks and seeking before the first event after advancing', () => {
+    const empty = new FourDTimeIndex(new Map(), new Map());
+    expect(empty.seek(T0).length).toBe(0);
+    const acts = new Map<string, FourDActivity>([
+      ['a', { id: 'a', name: '', start_date: iso(T0 + 5 * DAY), end_date: iso(T0 + 8 * DAY) }],
+    ]);
+    const index = new FourDTimeIndex(new Map([['e', ['a']]]), acts);
+    expect(index.seek(T0 + 6 * DAY).length).toBe(1);
+    expect(index.seek(T0 + 6 * DAY).length).toBe(0);
+    expect(index.seek(T0 + 20 * DAY).length).toBe(1);
+    expect(index.seek(T0 - 10 * DAY).length).toBe(1);
+    expect(FOURD_STATUS_BY_CODE[index.stateOf('e')]).toBe('not_started');
+    expect(index.seek(T0 - 20 * DAY).length).toBe(0);
   });
 });

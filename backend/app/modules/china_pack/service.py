@@ -33,6 +33,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
+from app.core.classification_keys import classification_code
 from app.core.line_tax import (
     TaxCategory,
     TaxLine,
@@ -185,7 +186,7 @@ def lines_from_positions(positions: list[Any]) -> list[dict[str, Any]]:
             {
                 "ref": str(pos.id),
                 "ordinal": pos.ordinal,
-                "code": str(classification.get("gb50500") or classification.get("gbt50500") or ""),
+                "code": classification_code(classification, "gb50500"),
                 "sub_project": inherited(pos, "sub_project") or str(pos.boq_id),
                 "head": inherited(pos, "cn_head") or "fenbu",
                 "kind": str(meta.get("cn_item_kind") or ""),

@@ -32,7 +32,7 @@ on:
 # red. Nightly has its own group so a push to main cannot evict it.
 concurrency:
   group: ci-${{ github.ref }}-${{ github.event_name == 'schedule' && 'nightly' || 'run' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -162,6 +162,7 @@ jobs:
     # ci-full.yml.
     timeout-minutes: 90
     strategy:
+      max-parallel: 4
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
@@ -317,6 +318,7 @@ jobs:
     # sharded Backend CI job above.
     timeout-minutes: 90
     strategy:
+      max-parallel: 4
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
@@ -406,6 +408,7 @@ jobs:
     # after the -m / -k selection, so every selected test runs in exactly one
     # shard; both runs below are split the same way.
     strategy:
+      max-parallel: 4
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
@@ -645,6 +648,7 @@ jobs:
     if: ${{ needs.changes.outputs.light != 'true' }}
     runs-on: ${{ matrix.os }}
     strategy:
+      max-parallel: 4
       fail-fast: false
       matrix:
         # ubuntu only on a pull request; all three on queue, main, nightly,
@@ -889,6 +893,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
+      max-parallel: 4
       fail-fast: false
       matrix:
         os: ${{ fromJSON(needs.changes.outputs.os_matrix) }}
@@ -938,6 +943,7 @@ jobs:
     # itself now.
     timeout-minutes: 90
     strategy:
+      max-parallel: 4
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]

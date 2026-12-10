@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.ai.pricing import estimate_cost_usd
 from app.core.events import event_bus
-from app.core.i18n import get_locale
+from app.core.i18n import get_locale, with_response_language
 from app.core.validation.messages import translate
 
 _logger_ev = __import__("logging").getLogger(__name__ + ".events")
@@ -361,6 +361,20 @@ def _coerce_suggested_tags(value: Any, *, limit: int = 6) -> list[str]:
     return out
 
 
+# 15-30 priced line items overflow the 4096 default (~10k chars) and get cut mid-array.
+ESTIMATE_MAX_TOKENS = 8192
+
+
+def _to_float(value: Any) -> float:
+    """float() that also accepts locale strings such as "1.234,56" or "12,5"."""
+    if isinstance(value, str):
+        v = value.strip().replace("\u00a0", "").replace(" ", "")
+        if "," in v:
+            v = v.replace(".", "").replace(",", ".") if v.rfind(",") > v.rfind(".") else v.replace(",", "")
+        return float(v)
+    return float(value)
+
+
 def _validate_items(raw_items: Any, currency: str = "") -> list[dict[str, Any]]:
     """Validate and clean AI-generated work items.
 
@@ -375,6 +389,9 @@ def _validate_items(raw_items: Any, currency: str = "") -> list[dict[str, Any]]:
     Returns:
         List of validated item dicts.
     """
+    if isinstance(raw_items, dict):
+        # Models sometimes wrap the array: {"items": [...]} / {"work_items": [...]}.
+        raw_items = next((v for v in raw_items.values() if isinstance(v, list)), raw_items)
     if not isinstance(raw_items, list):
         return []
     currency = (currency or "").strip()
@@ -389,12 +406,12 @@ def _validate_items(raw_items: Any, currency: str = "") -> list[dict[str, Any]]:
             continue
 
         try:
-            quantity = float(item.get("quantity", 0))
+            quantity = _to_float(item.get("quantity", 0))
         except (ValueError, TypeError):
             quantity = 0.0
 
         try:
-            unit_rate = float(item.get("unit_rate", 0))
+            unit_rate = _to_float(item.get("unit_rate", 0))
         except (ValueError, TypeError):
             unit_rate = 0.0
 
@@ -1071,9 +1088,10 @@ class AIService:
             raw_response, tokens = await call_ai(
                 provider=provider,
                 api_key=api_key,
-                system=SYSTEM_PROMPT,
+                system=with_response_language(SYSTEM_PROMPT),
                 prompt=prompt,
                 model=model_override,
+                max_tokens=ESTIMATE_MAX_TOKENS,
             )
             duration_ms = int((time.monotonic() - start_time) * 1000)
 
@@ -1253,11 +1271,12 @@ class AIService:
             raw_response, tokens = await call_ai(
                 provider=provider,
                 api_key=api_key,
-                system=SYSTEM_PROMPT,
+                system=with_response_language(SYSTEM_PROMPT),
                 prompt=prompt,
                 image_base64=image_b64,
                 image_media_type=media_type,
                 model=model_override,
+                max_tokens=ESTIMATE_MAX_TOKENS,
             )
             duration_ms = int((time.monotonic() - start_time) * 1000)
 
@@ -1674,9 +1693,10 @@ class AIService:
                 raw_response, tokens = await call_ai(
                     provider=provider,
                     api_key=api_key,
-                    system=SYSTEM_PROMPT,
+                    system=with_response_language(SYSTEM_PROMPT),
                     prompt=prompt,
                     model=model_override,
+                    max_tokens=ESTIMATE_MAX_TOKENS,
                 )
             elif image_b64:
                 # Audit AI1: filename is user-controlled - sanitize before
@@ -1687,11 +1707,12 @@ class AIService:
                 raw_response, tokens = await call_ai(
                     provider=provider,
                     api_key=api_key,
-                    system=SYSTEM_PROMPT,
+                    system=with_response_language(SYSTEM_PROMPT),
                     prompt=prompt,
                     image_base64=image_b64,
                     image_media_type=image_mime or "image/jpeg",
                     model=model_override,
+                    max_tokens=ESTIMATE_MAX_TOKENS,
                 )
             else:
                 # Audit AI1: filename + extracted text are user-controlled.
@@ -1705,9 +1726,10 @@ class AIService:
                 raw_response, tokens = await call_ai(
                     provider=provider,
                     api_key=api_key,
-                    system=SYSTEM_PROMPT,
+                    system=with_response_language(SYSTEM_PROMPT),
                     prompt=prompt,
                     model=model_override,
+                    max_tokens=ESTIMATE_MAX_TOKENS,
                 )
 
             duration_ms = int((time.monotonic() - start_time) * 1000)

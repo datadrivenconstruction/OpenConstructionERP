@@ -27,6 +27,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import i18n from '@/app/i18n';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { Trash2, X, Loader2, Tag, Send, Download, Star, ChevronDown, ListChecks } from 'lucide-react';
 import clsx from 'clsx';
@@ -188,7 +189,7 @@ export async function dispatchHardBulkDelete(
               ? [
                   {
                     id: '*',
-                    message: `${ids.length - resp.deleted} document(s) skipped (no access)`,
+                    message: i18n.t('file_manager.bulk_skipped_no_access', { defaultValue: '{{n}} documents skipped (no access)', n: ids.length - resp.deleted }),
                   },
                 ]
               : [],
