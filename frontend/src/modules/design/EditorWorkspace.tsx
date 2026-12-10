@@ -117,6 +117,14 @@ function Workspace({ projectId }: { projectId: string }) {
   const link = useRef<BridgeHost | null>(null);
   // set once the editor reports it: an older editor keeps its own title row and the ERP bar adds nothing
   const [undo, setUndo] = useState<UndoState | null>(null);
+  // language and theme follow the ERP while the editor is open (bridge `settings`)
+  useEffect(() => {
+    const tell = () => link.current?.settings(i18n.language, theme());
+    tell();
+    const seen = new MutationObserver(tell);
+    seen.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => seen.disconnect();
+  }, [i18n.language]);
   const device = useDevice();
   const root = useRef<HTMLDivElement>(null);
   const height = useFillViewport(root);
