@@ -59616,6 +59616,7 @@ const resource = {
     "design.model.preview.label": "Náhled — zjednodušený; revizi sestavuje generátor",
     "design.model.preview.counts": "Prvky v náhledu",
     "design.model.preview.building": "Aktualizace náhledu…",
+    "design.model.preview.draft": "Náhled konceptu",
     "design.model.preview.none": "Pro tyto hodnoty není k dispozici náhled",
     "design.model.preview.took": "Sestaveno v prohlížeči za {{ms}} ms",
     "design.model.preview.unconfirmed": "Náhled vyžaduje potvrzené hodnoty zadání: {{fields}}",

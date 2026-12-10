@@ -58302,6 +58302,7 @@ const resource = {
     "design.model.preview.label": "Preview — pinasimple; ang revision ay binubuo ng generator",
     "design.model.preview.counts": "Mga elemento sa preview",
     "design.model.preview.building": "Ina-update ang preview…",
+    "design.model.preview.draft": "Draft na preview",
     "design.model.preview.none": "Walang preview para sa mga halagang ito",
     "design.model.preview.took": "Nabuo sa browser sa {{ms}} ms",
     "design.model.preview.unconfirmed": "Kailangan ng preview ang nakumpirmang brief values: {{fields}}",

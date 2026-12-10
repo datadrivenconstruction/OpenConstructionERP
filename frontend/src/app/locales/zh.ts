@@ -60564,6 +60564,7 @@ const resource = {
     "design.model.preview.label": "预览 — 简化版；修订由生成器生成",
     "design.model.preview.counts": "预览中的构件",
     "design.model.preview.building": "正在更新预览…",
+    "design.model.preview.draft": "草稿预览",
     "design.model.preview.none": "这些值没有预览",
     "design.model.preview.took": "在浏览器中构建，耗时 {{ms}} 毫秒",
     "design.model.preview.unconfirmed": "预览需要已确认的设计任务书数值：{{fields}}",

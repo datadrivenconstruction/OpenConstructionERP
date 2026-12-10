@@ -58347,6 +58347,7 @@ const resource = {
     "design.model.preview.label": "पूर्वावलोकन — सरलीकृत; संशोधन जेनरेटर द्वारा बनाया जाता है",
     "design.model.preview.counts": "पूर्वावलोकन में तत्व",
     "design.model.preview.building": "पूर्वावलोकन अपडेट हो रहा है…",
+    "design.model.preview.draft": "ड्राफ़्ट पूर्वावलोकन",
     "design.model.preview.none": "इन मानों के लिए कोई पूर्वावलोकन नहीं",
     "design.model.preview.took": "ब्राउज़र में {{ms}} ms में बनाया गया",
     "design.model.preview.unconfirmed": "पूर्वावलोकन के लिए पुष्ट ब्रीफ़ मान चाहिए: {{fields}}",

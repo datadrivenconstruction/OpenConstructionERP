@@ -58614,6 +58614,7 @@ const resource = {
     "design.model.preview.label": "পূর্বরূপ — সরলীকৃত; সংশোধনটি জেনারেটর দ্বারা তৈরি হয়",
     "design.model.preview.counts": "পূর্বরূপের উপাদানসমূহ",
     "design.model.preview.building": "পূর্বরূপ আপডেট হচ্ছে…",
+    "design.model.preview.draft": "খসড়া প্রিভিউ",
     "design.model.preview.none": "এই মানগুলির জন্য কোনো পূর্বরূপ নেই",
     "design.model.preview.took": "ব্রাউজারে {{ms}} ms-এ তৈরি হয়েছে",
     "design.model.preview.unconfirmed": "প্রিভিউয়ের জন্য নিশ্চিত ব্রিফ মান প্রয়োজন: {{fields}}",

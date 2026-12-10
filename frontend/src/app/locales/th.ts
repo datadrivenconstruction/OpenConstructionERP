@@ -58095,6 +58095,7 @@ const resource = {
     "design.model.preview.label": "ตัวอย่าง — แบบย่อ; การแก้ไขรุ่นถูกสร้างโดยตัวสร้าง",
     "design.model.preview.counts": "องค์ประกอบในตัวอย่าง",
     "design.model.preview.building": "กำลังอัปเดตตัวอย่าง…",
+    "design.model.preview.draft": "ตัวอย่างฉบับร่าง",
     "design.model.preview.none": "ไม่มีตัวอย่างสำหรับค่าเหล่านี้",
     "design.model.preview.took": "สร้างในเบราว์เซอร์ใน {{ms}} ms",
     "design.model.preview.unconfirmed": "พรีวิวต้องใช้ค่าจากบรีฟที่ยืนยันแล้ว: {{fields}}",

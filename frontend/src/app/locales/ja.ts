@@ -59627,6 +59627,7 @@ const resource = {
     "design.model.preview.label": "プレビュー — 簡易版。リビジョンはジェネレーターで生成されます",
     "design.model.preview.counts": "プレビュー内の要素",
     "design.model.preview.building": "プレビューを更新中…",
+    "design.model.preview.draft": "下書きプレビュー",
     "design.model.preview.none": "これらの値のプレビューはありません",
     "design.model.preview.took": "ブラウザで {{ms}} ms で構築",
     "design.model.preview.unconfirmed": "プレビューには確定した設計条件の値が必要です: {{fields}}",

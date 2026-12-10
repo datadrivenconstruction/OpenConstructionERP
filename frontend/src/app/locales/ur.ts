@@ -58310,6 +58310,7 @@ const resource = {
     "design.model.preview.label": "پیش نظارہ — سادہ شدہ؛ نظرثانی جنریٹر بناتا ہے",
     "design.model.preview.counts": "پیش نظارہ میں عناصر",
     "design.model.preview.building": "پیش نظارہ اپ ڈیٹ ہو رہا ہے…",
+    "design.model.preview.draft": "ابتدائی پیش منظر",
     "design.model.preview.none": "ان قدروں کے لیے کوئی پیش نظارہ نہیں",
     "design.model.preview.took": "براؤزر میں {{ms}} ms میں بنایا گیا",
     "design.model.preview.unconfirmed": "پیش نظارہ کے لیے ڈیزائن بریف کی تصدیق شدہ قدریں درکار ہیں: {{fields}}",

@@ -58673,6 +58673,7 @@ const resource = {
     "design.model.preview.label": "Previzualizare — simplificată; revizia este generată de generator",
     "design.model.preview.counts": "Elemente în previzualizare",
     "design.model.preview.building": "Se actualizează previzualizarea…",
+    "design.model.preview.draft": "Previzualizare provizorie",
     "design.model.preview.none": "Nu există previzualizare pentru aceste valori",
     "design.model.preview.took": "Construit în browser în {{ms}} ms",
     "design.model.preview.unconfirmed": "Previzualizarea necesită valori confirmate din brief: {{fields}}",

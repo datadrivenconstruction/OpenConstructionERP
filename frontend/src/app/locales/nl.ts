@@ -59225,6 +59225,7 @@ const resource = {
     "design.model.preview.label": "Voorbeeld — vereenvoudigd; de revisie wordt door de generator gebouwd",
     "design.model.preview.counts": "Elementen in het voorbeeld",
     "design.model.preview.building": "Voorbeeld wordt bijgewerkt…",
+    "design.model.preview.draft": "Conceptvoorbeeld",
     "design.model.preview.none": "Geen voorbeeld voor deze waarden",
     "design.model.preview.took": "In de browser gebouwd in {{ms}} ms",
     "design.model.preview.unconfirmed": "Het voorbeeld heeft bevestigde briefingwaarden nodig: {{fields}}",

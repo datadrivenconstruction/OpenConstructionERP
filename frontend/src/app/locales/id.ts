@@ -58094,6 +58094,7 @@ const resource = {
     "design.model.preview.label": "Pratinjau — disederhanakan; revisi dibangun oleh generator",
     "design.model.preview.counts": "Elemen di pratinjau",
     "design.model.preview.building": "Memperbarui pratinjau…",
+    "design.model.preview.draft": "Pratinjau draf",
     "design.model.preview.none": "Tidak ada pratinjau untuk nilai ini",
     "design.model.preview.took": "Dibangun di browser dalam {{ms}} ms",
     "design.model.preview.unconfirmed": "Pratinjau memerlukan nilai brief yang sudah dikonfirmasi: {{fields}}",

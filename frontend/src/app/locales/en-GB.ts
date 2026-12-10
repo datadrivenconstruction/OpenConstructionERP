@@ -2424,6 +2424,7 @@ const resource = {
     "design.model.preview.label": "Preview — simplified; the revision is built by the generator",
     "design.model.preview.counts": "Elements in the preview",
     "design.model.preview.building": "Updating the preview…",
+    "design.model.preview.draft": "Draft preview",
     "design.model.preview.none": "No preview for these values",
     "design.model.preview.took": "Built in the browser in {{ms}} ms",
     "design.model.preview.label_editor": "Preview, simplified. Server generation is off: a revision comes from the browser editor or an imported model",

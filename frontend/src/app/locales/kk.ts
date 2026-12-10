@@ -58305,6 +58305,7 @@ const resource = {
     "design.model.preview.label": "Алдын ала қарау — жеңілдетілген; нұсқаны генератор жасайды",
     "design.model.preview.counts": "Алдын ала қараудағы элементтер",
     "design.model.preview.building": "Алдын ала қарау жаңартылуда…",
+    "design.model.preview.draft": "Алдын ала көрініс (жоба)",
     "design.model.preview.none": "Бұл мәндер үшін алдын ала қарау жоқ",
     "design.model.preview.took": "Браузерде {{ms}} мс ішінде жасалды",
     "design.model.preview.unconfirmed": "Алдын ала қарау үшін жобалау тапсырмасының расталған мәндері қажет: {{fields}}",

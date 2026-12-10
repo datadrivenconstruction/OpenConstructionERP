@@ -58461,6 +58461,7 @@ const resource = {
     "design.model.preview.label": "Алдын ала көрүү — жөнөкөйлөштүрүлгөн; версияны генератор түзөт",
     "design.model.preview.counts": "Алдын ала көрүүдөгү элементтер",
     "design.model.preview.building": "Алдын ала көрүү жаңыртылууда…",
+    "design.model.preview.draft": "Алдын ала көрүнүш (долбоор)",
     "design.model.preview.none": "Бул маанилер үчүн алдын ала көрүү жок",
     "design.model.preview.took": "Браузерде {{ms}} мс ичинде түзүлдү",
     "design.model.preview.unconfirmed": "Алдын ала көрүү үчүн долбоорлоонун ырасталган маанилери керек: {{fields}}",

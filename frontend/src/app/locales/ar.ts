@@ -61410,6 +61410,7 @@ const resource = {
     "design.model.preview.label": "معاينة — مبسّطة؛ تُنشأ المراجعة بواسطة المولّد",
     "design.model.preview.counts": "العناصر في المعاينة",
     "design.model.preview.building": "جارٍ تحديث المعاينة…",
+    "design.model.preview.draft": "معاينة أولية",
     "design.model.preview.none": "لا توجد معاينة لهذه القيم",
     "design.model.preview.took": "بُنيت في المتصفح خلال {{ms}} ms",
     "design.model.preview.unconfirmed": "المعاينة تحتاج إلى قيم موجز مؤكدة: {{fields}}",

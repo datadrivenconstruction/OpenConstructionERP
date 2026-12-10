@@ -89,7 +89,7 @@ export function useIsoFrame() {
     if (!s) return;
     s.controls.addEventListener('start', () => { auto.current = false; });
   }, []);
-  const onGeometryLoaded = useCallback(() => { auto.current = true; loaded.current = true; later(); }, [later]);
+  const onGeometryLoaded = useCallback(() => { loaded.current = true; later(); }, [later]);
   // A callback ref: the box may mount after the first render (loading states).
   const box = useCallback((el: HTMLDivElement | null) => {
     observer.current?.disconnect();

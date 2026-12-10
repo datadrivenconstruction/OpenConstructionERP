@@ -59877,6 +59877,7 @@ const resource = {
     "design.model.preview.label": "Podgląd — uproszczony; rewizję buduje generator",
     "design.model.preview.counts": "Elementy w podglądzie",
     "design.model.preview.building": "Aktualizacja podglądu…",
+    "design.model.preview.draft": "Podgląd roboczy",
     "design.model.preview.none": "Brak podglądu dla tych wartości",
     "design.model.preview.took": "Zbudowano w przeglądarce w {{ms}} ms",
     "design.model.preview.unconfirmed": "Podgląd wymaga potwierdzonych wartości briefu: {{fields}}",

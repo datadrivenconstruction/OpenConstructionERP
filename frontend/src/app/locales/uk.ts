@@ -60424,6 +60424,7 @@ const resource = {
     "design.model.preview.label": "Попередній перегляд — спрощений; ревізію будує генератор",
     "design.model.preview.counts": "Елементи в попередньому перегляді",
     "design.model.preview.building": "Оновлення попереднього перегляду…",
+    "design.model.preview.draft": "Чернетковий перегляд",
     "design.model.preview.none": "Немає попереднього перегляду для цих значень",
     "design.model.preview.took": "Побудовано в браузері за {{ms}} мс",
     "design.model.preview.unconfirmed": "Для попереднього перегляду потрібні підтверджені значення з брифу проєктування: {{fields}}",

@@ -58348,6 +58348,7 @@ const resource = {
     "design.model.preview.label": "Преглед — опростен; ревизията се генерира от генератора",
     "design.model.preview.counts": "Елементи в прегледа",
     "design.model.preview.building": "Актуализиране на прегледа…",
+    "design.model.preview.draft": "Чернова на прегледа",
     "design.model.preview.none": "Няма преглед за тези стойности",
     "design.model.preview.took": "Построено в браузъра за {{ms}} ms",
     "design.model.preview.unconfirmed": "Визуализацията изисква потвърдени стойности от задането: {{fields}}",

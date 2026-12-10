@@ -61255,6 +61255,7 @@ const resource = {
     "design.model.preview.label": "Aperçu — simplifié ; la révision est générée par le générateur",
     "design.model.preview.counts": "Éléments dans l'aperçu",
     "design.model.preview.building": "Mise à jour de l'aperçu…",
+    "design.model.preview.draft": "Aperçu provisoire",
     "design.model.preview.none": "Aucun aperçu pour ces valeurs",
     "design.model.preview.took": "Généré dans le navigateur en {{ms}} ms",
     "design.model.preview.unconfirmed": "L’aperçu nécessite des valeurs de programme confirmées : {{fields}}",

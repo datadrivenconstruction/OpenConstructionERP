@@ -59276,6 +59276,7 @@ const resource = {
     "design.model.preview.label": "Oldindan ko‘rish — soddalashtirilgan; reviziyani generator yaratadi",
     "design.model.preview.counts": "Oldindan ko‘rishdagi elementlar",
     "design.model.preview.building": "Oldindan ko‘rish yangilanmoqda…",
+    "design.model.preview.draft": "Qoralama ko‘rinish",
     "design.model.preview.none": "Bu qiymatlar uchun oldindan ko‘rish yo‘q",
     "design.model.preview.took": "Brauzerda {{ms}} ms ichida yaratildi",
     "design.model.preview.unconfirmed": "Oldindan ko’rish uchun tasdiqlangan topshiriq qiymatlari kerak: {{fields}}",

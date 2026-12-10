@@ -58344,6 +58344,7 @@ const resource = {
     "design.model.preview.label": "Forhåndsvisning — forenklet; revisionen bygges af generatoren",
     "design.model.preview.counts": "Elementer i forhåndsvisningen",
     "design.model.preview.building": "Opdaterer forhåndsvisningen…",
+    "design.model.preview.draft": "Udkast til forhåndsvisning",
     "design.model.preview.none": "Ingen forhåndsvisning for disse værdier",
     "design.model.preview.took": "Bygget i browseren på {{ms}} ms",
     "design.model.preview.unconfirmed": "Forhåndsvisningen kræver bekræftede værdier i designoplægget: {{fields}}",
