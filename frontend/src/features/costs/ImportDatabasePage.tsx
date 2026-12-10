@@ -1474,7 +1474,7 @@ interface V3CataloguesResponse {
 // two vector stores can be observed disagreeing - which is the property that
 // test pins. The page below is the sole runtime consumer.
 export function VectorDatabaseSection() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
   const queryClient = useQueryClient();
   const [loadingRegion, setLoadingRegion] = useState<string | null>(null);
