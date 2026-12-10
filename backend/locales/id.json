@@ -187,6 +187,23 @@
         "empty": "Kedua estimasi identik.",
         "total": "Total"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Tingkat penawaran: rincian biaya per tingkat",
+      "title_positions": "Tingkat penawaran per item pekerjaan",
+      "tier_low": "Tingkat rendah",
+      "tier_mid": "Tingkat menengah",
+      "tier_high": "Tingkat tinggi",
+      "cat_material_main": "Material utama",
+      "cat_material_auxiliary": "Material pembantu",
+      "cat_labour": "Tenaga kerja",
+      "cat_equipment": "Peralatan",
+      "cat_subcontract": "Subkontrak",
+      "cat_site_costs": "Biaya lapangan",
+      "cat_markups": "Markup dan pajak",
+      "cat_other": "Lain-lain dan belum dialokasikan",
+      "col_category": "Kategori biaya",
+      "empty": "Tidak ada item yang diberi harga dalam estimasi ini."
     }
   },
   "costs": {

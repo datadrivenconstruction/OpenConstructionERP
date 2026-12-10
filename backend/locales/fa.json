@@ -187,6 +187,23 @@
         "empty": "دو برآورد یکسان‌اند.",
         "total": "جمع"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "سطوح قیمت پیشنهادی: تفکیک هزینه بر اساس سطح",
+      "title_positions": "سطوح قیمت پیشنهادی بر اساس ردیف",
+      "tier_low": "سطح پایین",
+      "tier_mid": "سطح متوسط",
+      "tier_high": "سطح بالا",
+      "cat_material_main": "مصالح اصلی",
+      "cat_material_auxiliary": "مصالح کمکی",
+      "cat_labour": "دستمزد",
+      "cat_equipment": "ماشین‌آلات",
+      "cat_subcontract": "پیمانکار جزء",
+      "cat_site_costs": "هزینه‌های کارگاهی",
+      "cat_markups": "هزینه‌های بالاسری و مالیات",
+      "cat_other": "سایر و تخصیص‌نیافته",
+      "col_category": "دسته هزینه",
+      "empty": "هیچ ردیف قیمت‌گذاری‌شده‌ای در این برآوردها وجود ندارد."
     }
   },
   "costs": {

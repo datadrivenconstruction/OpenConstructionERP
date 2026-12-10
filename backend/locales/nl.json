@@ -187,6 +187,23 @@
         "empty": "De twee ramingen zijn identiek.",
         "total": "Totaal"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Offerteniveaus: kostenverdeling per niveau",
+      "title_positions": "Offerteniveaus per post",
+      "tier_low": "Laag niveau",
+      "tier_mid": "Middenniveau",
+      "tier_high": "Hoog niveau",
+      "cat_material_main": "Hoofdmaterialen",
+      "cat_material_auxiliary": "Hulpmaterialen",
+      "cat_labour": "Arbeid",
+      "cat_equipment": "Materieel",
+      "cat_subcontract": "Onderaanneming",
+      "cat_site_costs": "Bouwplaatskosten",
+      "cat_markups": "Opslagen en belastingen",
+      "cat_other": "Overig en niet toegewezen",
+      "col_category": "Kostencategorie",
+      "empty": "Geen geprijsde posten in deze ramingen."
     }
   },
   "costs": {

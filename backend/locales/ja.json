@@ -187,6 +187,23 @@
         "empty": "2つの見積は同一です。",
         "total": "合計"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "見積ティア：ティア別コスト内訳",
+      "title_positions": "見積ティア：項目別",
+      "tier_low": "低ティア",
+      "tier_mid": "中ティア",
+      "tier_high": "高ティア",
+      "cat_material_main": "主要材料",
+      "cat_material_auxiliary": "副資材",
+      "cat_labour": "労務費",
+      "cat_equipment": "機械・設備",
+      "cat_subcontract": "外注費",
+      "cat_site_costs": "現場経費",
+      "cat_markups": "諸経費および税金",
+      "cat_other": "その他・未配賦",
+      "col_category": "費用区分",
+      "empty": "これらの見積に単価設定済みの項目はありません。"
     }
   },
   "costs": {

@@ -187,6 +187,23 @@
         "empty": "Kustannusarviot ovat identtiset.",
         "total": "Yhteensä"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Tarjoustasot: kustannusjakauma tasoittain",
+      "title_positions": "Tarjoustasot nimikkeittäin",
+      "tier_low": "Matala taso",
+      "tier_mid": "Keskitaso",
+      "tier_high": "Korkea taso",
+      "cat_material_main": "Päämateriaalit",
+      "cat_material_auxiliary": "Apumateriaalit",
+      "cat_labour": "Työ",
+      "cat_equipment": "Kalusto",
+      "cat_subcontract": "Aliurakointi",
+      "cat_site_costs": "Työmaakustannukset",
+      "cat_markups": "Lisät ja verot",
+      "cat_other": "Muut ja kohdistamattomat",
+      "col_category": "Kustannusryhmä",
+      "empty": "Näissä kustannusarvioissa ei ole hinnoiteltuja nimikkeitä."
     }
   },
   "costs": {

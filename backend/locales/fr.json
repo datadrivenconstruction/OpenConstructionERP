@@ -187,6 +187,23 @@
         "empty": "Les deux estimatifs sont identiques.",
         "total": "Total"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Niveaux de devis : répartition des coûts par niveau",
+      "title_positions": "Niveaux de devis par poste",
+      "tier_low": "Niveau bas",
+      "tier_mid": "Niveau moyen",
+      "tier_high": "Niveau haut",
+      "cat_material_main": "Matériaux principaux",
+      "cat_material_auxiliary": "Matériaux auxiliaires",
+      "cat_labour": "Main-d'œuvre",
+      "cat_equipment": "Matériel",
+      "cat_subcontract": "Sous-traitance",
+      "cat_site_costs": "Frais de chantier",
+      "cat_markups": "Marges et taxes",
+      "cat_other": "Autres et non affectés",
+      "col_category": "Catégorie de coût",
+      "empty": "Aucun poste chiffré dans ces estimations."
     }
   },
   "costs": {
