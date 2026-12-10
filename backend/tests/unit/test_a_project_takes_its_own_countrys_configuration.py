@@ -350,7 +350,7 @@ async def _create(
     ("country", "currency", "locale", "rule_set", "methodology", "own_pack", "code_key", "bill"),
     [
         ("HU", "HUF", "hu", "hungary", "hungary", "hungary-hu", "tetelrend", HUNGARIAN_BILL),
-        ("ES", "EUR", "es", "bc3", "spain", "spain-es", "bc3_code", SPANISH_BILL),
+        ("ES", "EUR", "es", "bc3", "spain", "spain-es", "bc3", SPANISH_BILL),
     ],
 )
 async def test_a_foreign_project_under_the_turkish_pack_gets_its_own_countrys_configuration(

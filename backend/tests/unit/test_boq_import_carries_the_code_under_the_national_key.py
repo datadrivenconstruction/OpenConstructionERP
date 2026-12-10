@@ -47,7 +47,7 @@ def _key_for(country: str, standard: str = "", rule_sets: list[str] | None = Non
         ("CN", "", "gb50500"),
         ("PL", "", "knr"),
         ("HU", "", "tetelrend"),
-        ("ES", "", "bc3_code"),
+        ("ES", "", "bc3"),
     ],
 )
 def test_a_market_with_its_own_code_gets_its_key(country: str, standard: str, key: str) -> None:
@@ -174,8 +174,8 @@ def test_sections_and_projects_without_a_key_are_left_alone() -> None:
         ("knr", "kalkulacja własna", "kalkulacja własna"),
         ("knr", "Cennik dostawcy", None),
         # Spain: a FIEBDC-3 concept code.
-        ("bc3_code", "E04CM040", "E04CM040"),
-        ("bc3_code", "E04 CM040", None),
+        ("bc3", "E04CM040", "E04CM040"),
+        ("bc3", "E04 CM040", None),
         # India and Japan have no format rule, so the code is taken as it is.
         ("cpwd", "SOR-12.3", "SOR-12.3"),
         ("sekisan", "土工-1", "土工-1"),
