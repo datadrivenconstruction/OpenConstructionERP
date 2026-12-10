@@ -207,6 +207,26 @@ describe('connectBridge', () => {
   });
 });
 
+describe('the ERP bar carries the editor title row', () => {
+  it('open asks for it, state reaches the bar, and a bar button becomes a command', async () => {
+    const { port, sent, emit } = memoryPort();
+    const undo = vi.fn();
+    const link = connectBridge(port, handlers({ open: vi.fn(async () => ({ ...OPEN, ui: { title_bar: false } })), undo }));
+    link.command('edit.undo');
+    expect(sent).toEqual([]);
+    emit(READY);
+    await flush();
+    expect(checkMessage(sent[0], 'host')).toEqual([]);
+    emit({ bridge: 1, type: 'state', undo: true, redo: false });
+    expect(undo).toHaveBeenCalledWith({ undo: true, redo: false });
+    link.command('edit.redo');
+    expect(sent.at(-1)).toEqual({ bridge: 1, type: 'command', id: 'edit.redo' });
+    expect(checkMessage(sent.at(-1), 'host')).toEqual([]);
+    expect(checkMessage({ bridge: 1, type: 'command', id: 'file.save_as' }, 'host')).not.toEqual([]);
+    expect(checkMessage({ bridge: 1, type: 'state', undo: 'yes', redo: false }, 'editor')).not.toEqual([]);
+  });
+});
+
 describe('editor AI chat through the ERP', () => {
   const AI_OPEN: OpenMsg = { ...OPEN, ai: { available: true, chat: true, model: 'anthropic/claude-sonnet-5.5' } };
   const CHAT = {
