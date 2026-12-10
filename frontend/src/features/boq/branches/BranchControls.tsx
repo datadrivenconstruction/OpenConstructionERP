@@ -18,6 +18,7 @@ import {
   GitCompare,
   GitMerge,
   GitPullRequestArrow,
+  Layers,
   Loader2,
   Lock,
   Plus,
@@ -31,6 +32,7 @@ import { branchApi, type BranchNode } from './branchApi';
 import { deltaSign, flattenTree } from './branchHelpers';
 import { CreateBranchDialog } from './CreateBranchDialog';
 import { BranchCompareDrawer } from './BranchCompareDrawer';
+import { QuoteTiersDialog } from './QuoteTiersDialog';
 import { CherryPickDialog, type CherryPickMode } from './CherryPickDialog';
 
 export interface BranchControlsProps {
@@ -69,6 +71,7 @@ export function BranchControls({ boqId, boqName, branchOfId, onNavigate, onChang
   const [panelOpen, setPanelOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [tiersOpen, setTiersOpen] = useState(false);
   const [pickMode, setPickMode] = useState<CherryPickMode | null>(null);
 
   const { data: tree, isLoading } = useQuery({
@@ -156,6 +159,10 @@ export function BranchControls({ boqId, boqName, branchOfId, onNavigate, onChang
               <Button size="sm" variant="ghost" onClick={() => setCompareOpen(true)} disabled={nodes.length < 2}>
                 <GitCompare size={14} className="mr-1" />
                 {t('boq.branch.compare', { defaultValue: 'Compare' })}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setTiersOpen(true)} disabled={nodes.length < 2}>
+                <Layers size={14} className="mr-1" />
+                {t('boq.branch.quote_tiers', { defaultValue: 'Quote tiers' })}
               </Button>
               <Button
                 size="sm"
@@ -319,6 +326,12 @@ export function BranchControls({ boqId, boqName, branchOfId, onNavigate, onChang
           setPanelOpen(false);
           onNavigate(id);
         }}
+      />
+      <QuoteTiersDialog
+        nodes={nodes}
+        currentBoqId={boqId}
+        isOpen={tiersOpen}
+        onClose={() => setTiersOpen(false)}
       />
       <BranchCompareDrawer
         nodes={nodes}
