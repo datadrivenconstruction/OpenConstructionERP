@@ -436,7 +436,7 @@ function CWICRDatabaseGrid(_props: { onLoadDatabase: (file: File) => void }) {
   // The whole loadable catalog (9 base families, 38 cost bases) with real
   // work-item counts, from the single-source backend registry. The browser
   // renders it; this component keeps the load/progress/toast logic.
-  const { data: baseCatalog, error: baseCatalogError, refetch: refetchBaseCatalog } = useBaseCatalog();
+  const { data: baseCatalog, error: baseCatalogError, refetch: refetchBaseCatalog } = useBaseCatalog({ scope: 'profile' });
 
   // The timeout-recovery poll below can run for ~a minute after a slow import.
   // If the user navigates away from /costs/import during that window we must
