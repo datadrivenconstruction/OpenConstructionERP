@@ -184,3 +184,22 @@ describe('ElementManager.apply4dStates', () => {
     expect(mesh.userData.overlayBase).toBe(base);
   });
 });
+
+describe('ElementManager 4D highlight overlay', () => {
+  it('keeps the highlight on top of the 4D tint across full and partial passes, and drops it when cleared', () => {
+    const { mgr, meshMap, ids } = setup(6);
+    const states = new Uint8Array(6).fill(1);
+    mgr.setFourDOverlay(['el-2'], 0xff3b30);
+    mgr.apply4dStates(ids, states, null, STYLE);
+    const hex = (id: string) => (meshMap.get(id)!.material as THREE.MeshStandardMaterial).color.getHexString();
+    expect(hex('el-2')).toBe('ff3b30');
+    expect(hex('el-1')).toBe('9ca3af');
+    states[2] = 2;
+    mgr.apply4dStates(ids, states, [2], STYLE);
+    expect(hex('el-2')).toBe('ff3b30');
+    mgr.resetColors();
+    mgr.setFourDOverlay(null);
+    mgr.apply4dStates(ids, states, null, STYLE);
+    expect(hex('el-2')).toBe('f59e0b');
+  });
+});

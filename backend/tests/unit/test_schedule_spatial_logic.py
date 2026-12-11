@@ -152,7 +152,11 @@ def test_bad_box_is_rejected():
     assert Box.parse(None) is None
 
 
-_WP = ([WALL, PIPE], {"wall": ["w"], "pipe": ["p"]}, acts(w=("2027-03-01", "2027-03-10"), p=("2027-03-12", "2027-03-15")))
+_WP = (
+    [WALL, PIPE],
+    {"wall": ["w"], "pipe": ["p"]},
+    acts(w=("2027-03-01", "2027-03-10"), p=("2027-03-12", "2027-03-15")),
+)
 
 
 @pytest.mark.parametrize(
@@ -185,9 +189,7 @@ def test_oversized_and_non_finite_boxes_are_skipped_and_counted():
     huge = Element("huge", "IfcSlab", box(0, 0, 0, 20000, 20000, 200))
     assert Box.parse({"min_x": 0, "min_y": 0, "min_z": 0, "max_x": float("inf"), "max_y": 1, "max_z": 1}) is None
     stats: dict[str, int] = {}
-    found = check_logic(
-        [huge, PIPE], {"huge": ["w"], "pipe": ["p"]}, _WP[2], [], stats
-    )
+    found = check_logic([huge, PIPE], {"huge": ["w"], "pipe": ["p"]}, _WP[2], [], stats)
     assert found == [] and stats["skipped_elements"] == 1
 
 

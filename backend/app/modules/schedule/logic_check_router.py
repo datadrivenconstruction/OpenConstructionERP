@@ -161,9 +161,7 @@ async def get_logic_check(
                 ScheduleRelationship.successor_id,
                 ScheduleRelationship.relationship_type,
                 ScheduleRelationship.lag_days,
-            ).where(
-                ScheduleRelationship.schedule_id == schedule_id
-            )
+            ).where(ScheduleRelationship.schedule_id == schedule_id)
         )
     ).all()
     relationships = [(str(p), str(s), t, lag) for p, s, t, lag in rel_rows]
