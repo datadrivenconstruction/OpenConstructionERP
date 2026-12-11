@@ -21,6 +21,9 @@ You do not have to read them in order. The order below follows one common path: 
 5. [World cost bases and multi-base comparison](./world-cost-bases.md)
    Price the same scope against national cost databases, keep each currency honest, and see how a rate moves from one region to another.
 
+6. [Where your files live](./where-files-live.md)
+   Where budgets, measurement sheets and drawings are stored, how to link a project folder, and how files relate to BOQ lines.
+
 6. [The validation pipeline](./validation.md)
    Run the traffic-light checks across imports and the estimate so problems surface early, with a quality score and a jump straight to the position that needs fixing.
 
