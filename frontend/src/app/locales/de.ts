@@ -64564,6 +64564,14 @@ const resource = {
     "contracts.delete_row": "Vertrag {{code}} löschen",
     "contracts.delete_only_draft": "Nur ein Entwurf kann gelöscht werden. Einen unterzeichneten Vertrag schließen oder kündigen Sie stattdessen.",
     "contracts.delete_row_message": "Vertragsentwurf {{code}} löschen? Dabei werden der Entwurf und alles darunter gelöscht, einschließlich Positionen, Nachträge, Abschlagsrechnungen und Sicherheitseinbehalt. Diese Aktion kann nicht rückgängig gemacht werden.",
+    "contracts.split": "Nachunternehmervertrag abspalten",
+    "contracts.split_title": "Nachunternehmervertrag aus diesem Vertrag abspalten",
+    "contracts.split_create": "Nachunternehmer-Entwurf erstellen",
+    "contracts.split_code": "Nachunternehmer-Code",
+    "contracts.split_name": "Bezeichnung (optional)",
+    "contracts.split_lines": "Leistungspositionen zum Abspalten",
+    "contracts.split_hint": "Der Auftraggebervertrag wird nicht geändert. Der Nachunternehmervertrag ist bis zur Unterzeichnung ein Entwurf.",
+    "contracts.split_ok": "Nachunternehmervertrag erstellt (Entwurf)",
     // --- /Draft lender preparation ---
     // --- Project handbook ---
     "projectHandbook.open_module": "Öffnen",

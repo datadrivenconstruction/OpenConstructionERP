@@ -4720,6 +4720,14 @@ const resource = {
     "fieldreports.schedule_progress_schedule": "Schedule",
     "fieldreports.schedule_progress_search": "Search activities to add",
     "fieldreports.schedule_progress_no_match": "No activities to add.",
+    "contracts.split": "Split subcontract",
+    "contracts.split_title": "Split subcontract from this contract",
+    "contracts.split_create": "Create draft subcontract",
+    "contracts.split_code": "Subcontract code",
+    "contracts.split_name": "Title (optional)",
+    "contracts.split_lines": "Schedule of values lines to carve out",
+    "contracts.split_hint": "The client contract is not changed. The subcontract is a draft until signed.",
+    "contracts.split_ok": "Subcontract created (draft)",
   }
 } as { translation: Record<string, string> };
 
