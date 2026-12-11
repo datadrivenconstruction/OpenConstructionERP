@@ -723,6 +723,9 @@ def _build_column_aliases(
     aliases: dict[str, frozenset[str]] = {
         "position_id": ID_COLUMN_ALIASES,
         "row_version": ROW_VERSION_COLUMN_ALIASES,
+        # The two blobs our own exports write beside the readable columns.
+        "classification_json": frozenset({"classification json"}),
+        "metadata_json": frozenset({"metadata json"}),
     }
     for canonical in _CANONICAL_COLUMNS:
         aliases[canonical] = frozenset(merged.pop(canonical, set()))
@@ -2456,6 +2459,46 @@ _IMPORT_MAX_QUANTITY = 1e9
 _IMPORT_MAX_UNIT_RATE = 1e8
 
 
+# One position's exported JSON blobs are a few kilobytes; this only stops a
+# hand-made cell from putting a megabyte into every row.
+_MAX_BLOB_CHARS = 200_000
+
+
+def _exported_blobs(
+    row: dict[str, Any], result: Any, row_idx: int, ordinal: str
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The classification and metadata an export of this application wrote on the row.
+
+    Resources, quantity breakdowns, notes and price components live in the
+    metadata blob; without it a re-import into another bill keeps the line and
+    loses what it was built from. A blob that is not a JSON object is reported
+    and left out, never guessed at.
+    """
+    out: list[dict[str, Any]] = []
+    for key, label in (("classification_json", "Classification JSON"), ("metadata_json", "Metadata JSON")):
+        raw = row.get(key)
+        text = str(raw).strip() if raw is not None else ""
+        blob: dict[str, Any] = {}
+        if text:
+            try:
+                parsed = json.loads(text) if len(text) <= _MAX_BLOB_CHARS else None
+            except ValueError:
+                parsed = None
+            if isinstance(parsed, dict):
+                blob = parsed
+            else:
+                result.warnings.append(
+                    {
+                        "row": row_idx,
+                        "ordinal": ordinal,
+                        "severity": "warning",
+                        "message": f"{label} is not a readable JSON object: left out.",
+                    }
+                )
+        out.append(blob)
+    return out[0], out[1]
+
+
 def _rows_to_positions(
     rows: list[dict[str, Any]],
     *,
@@ -2727,7 +2770,10 @@ def _rows_to_positions(
             if bank:
                 classification["banco"] = bank
 
-            metadata: dict[str, Any] = {"import_row_index": row_idx}
+            exported_classification, exported_metadata = _exported_blobs(row, result, row_idx, ordinal)
+            classification = {**classification, **exported_classification}
+
+            metadata: dict[str, Any] = {**exported_metadata, "import_row_index": row_idx}
             if row.get("_sheet"):
                 metadata["import_sheet"] = row["_sheet"]
             if text_cells:
