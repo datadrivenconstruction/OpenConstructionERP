@@ -1491,6 +1491,8 @@ class SectionResponse(BaseModel):
     id: UUID
     ordinal: str
     description: str
+    parent_id: UUID | None = None
+    level: int = 0
     positions: list[PositionResponse] = Field(default_factory=list)
     subtotal: Decimal = Decimal("0")
 
