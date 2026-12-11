@@ -77,3 +77,16 @@ def test_long_mixed_script_text_is_printed_whole() -> None:
     assert "ENDMARK" in flat
     assert "Größe" in text and "Стена" in text and "año" in text
     assert "300,00EUR" in flat
+
+
+def test_a_sub_chapter_header_is_indented_in_the_positions_table() -> None:
+    from app.modules.boq.pdf_export import _build_boq_table
+
+    parent, child = _section("01", "Parent", "300"), _section("01.01", "Child", "200")
+    bill = SimpleNamespace(sections=[parent, child], positions=[], markups=[], direct_cost=Decimal("300"), net_total=Decimal("300"), grand_total=Decimal("300"))
+
+    table = _build_boq_table(bill, "EUR", _build_styles(), country_code="IE", base_currency="EUR", fx_rates={})[0]
+    headers = {row[0].text: row[0] for row in table._cellvalues if hasattr(row[0], "style") and row[0].text in ("01", "01.01")}
+
+    assert headers["01"].style.leftIndent == 0
+    assert headers["01.01"].style.leftIndent > 0

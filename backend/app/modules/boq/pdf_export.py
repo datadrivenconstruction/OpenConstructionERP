@@ -1232,12 +1232,18 @@ def _build_boq_table(
     row_idx = 1  # 0 = header
 
     # Sections with positions
+    depths = section_depths(boq_data.sections)
     for section_index, section in enumerate(boq_data.sections):
-        # Section header row
+        # Section header row; a sub-chapter's header sits under its chapter's.
+        header_style = styles["section_header"]
+        if depths.get(id(section), 0):
+            header_style = ParagraphStyle(
+                f"section_header_d{section_index}", parent=header_style, leftIndent=depths[id(section)] * 4 * mm
+            )
         table_data.append(
             [
-                _safe_para(section.ordinal, styles["section_header"]),
-                _safe_para(section.description, styles["section_header"]),
+                _safe_para(section.ordinal, header_style),
+                _safe_para(section.description, header_style),
                 _mark(_toc_section_key(section_index)),
                 "",
                 "",
