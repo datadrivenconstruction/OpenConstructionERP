@@ -66392,6 +66392,7 @@ const resource = {
     "dispatch.util_empty": "Тізілімде әзірге техника жоқ.",
     "dispatch.notify.plan_title": "Күнделікті жоспарыңыз дайын",
     "dispatch.notify.plan_body": "{{day}} жоспары: {{lines}} жол.",
+    "dispatch.print_week_pdf": "Апта (PDF)",
     "owner_schedule.title": "Тапсырыс берушінің көлем ведомосі",
     "owner_schedule.menu": "Тапсырыс берушінің көлем ведомосі (импорттау / бағасы қойылған файл)",
     "owner_schedule.failed": "Файлды оқу мүмкін болмады",

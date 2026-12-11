@@ -67742,6 +67742,7 @@ const resource = {
     "dispatch.util_empty": "V evidenci zatím nejsou žádné stroje.",
     "dispatch.notify.plan_title": "Váš plán dne je připraven",
     "dispatch.notify.plan_body": "Plán na {{day}}: řádků {{lines}}.",
+    "dispatch.print_week_pdf": "Týden (PDF)",
     "owner_schedule.title": "Výkaz výměr investora",
     "owner_schedule.menu": "Výkaz výměr investora (import / soubor s cenami)",
     "owner_schedule.failed": "Soubor se nepodařilo přečíst",

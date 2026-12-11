@@ -174,6 +174,8 @@ export const sharePlan = (day: string) =>
   apiPost<{ notified: number; without_user: string[] }>(`/v1/dispatch/plan/share?day=${day}`, {});
 export const downloadPlanPdf = (day: string) =>
   downloadWithAuth(`${API_BASE}/v1/dispatch/plan/pdf?day=${day}`, `daily-plan-${day}.pdf`);
+export const downloadWeekPlanPdf = (day: string) =>
+  downloadWithAuth(`${API_BASE}/v1/dispatch/plan/week/pdf?day=${day}`, `weekly-plan-${day}.pdf`);
 export const prefillTimesheet = (location_id: string, day: string) =>
   apiPost<{ timesheet_id: string; reference: string; created: boolean; lines_added: number }>(
     `/v1/dispatch/timesheet-prefill`,

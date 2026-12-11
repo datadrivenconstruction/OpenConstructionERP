@@ -66435,6 +66435,7 @@ const resource = {
     "dispatch.util_empty": "В регистъра още няма машини.",
     "dispatch.notify.plan_title": "Планът ви за деня е готов",
     "dispatch.notify.plan_body": "План за {{day}}: редове {{lines}}.",
+    "dispatch.print_week_pdf": "Седмица (PDF)",
     "owner_schedule.title": "Количествена сметка на възложителя",
     "owner_schedule.menu": "Количествена сметка на възложителя (импорт / файл с цени)",
     "owner_schedule.failed": "Файлът не можа да се прочете",

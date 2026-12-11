@@ -66779,6 +66779,7 @@ const resource = {
     "dispatch.util_empty": "Încă nu există utilaje în registru.",
     "dispatch.notify.plan_title": "Planul zilei dumneavoastră este gata",
     "dispatch.notify.plan_body": "Plan pentru {{day}}: {{lines}} rânduri.",
+    "dispatch.print_week_pdf": "Săptămână (PDF)",
     "owner_schedule.title": "Listă de cantități a beneficiarului",
     "owner_schedule.menu": "Listă de cantități a beneficiarului (import / fișier cu prețuri)",
     "owner_schedule.failed": "Fișierul nu a putut fi citit",

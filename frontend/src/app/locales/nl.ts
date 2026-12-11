@@ -67312,6 +67312,7 @@ const resource = {
     "dispatch.util_empty": "Er staan nog geen machines in het register.",
     "dispatch.notify.plan_title": "Uw dagplanning is klaar",
     "dispatch.notify.plan_body": "Planning voor {{day}}: {{lines}} regels.",
+    "dispatch.print_week_pdf": "Week (PDF)",
     "owner_schedule.title": "Bestek van de opdrachtgever",
     "owner_schedule.menu": "Bestek van de opdrachtgever (importeren / geprijsd bestand)",
     "owner_schedule.failed": "Het bestand kon niet worden gelezen",

@@ -67363,6 +67363,7 @@ const resource = {
     "dispatch.util_empty": "Reyestrda hozircha texnika yoʻq.",
     "dispatch.notify.plan_title": "Kunlik rejangiz tayyor",
     "dispatch.notify.plan_body": "{{day}} rejasi: {{lines}} qator.",
+    "dispatch.print_week_pdf": "Hafta (PDF)",
     "owner_schedule.title": "Buyurtmachining hajmlar roʻyxati",
     "owner_schedule.menu": "Buyurtmachining hajmlar roʻyxati (import / narxlar kiritilgan fayl)",
     "owner_schedule.failed": "Faylni oʻqib boʻlmadi",

@@ -69355,6 +69355,7 @@ const resource = {
     "dispatch.util_empty": "Ainda não há máquinas no registo.",
     "dispatch.notify.plan_title": "O seu plano do dia está pronto",
     "dispatch.notify.plan_body": "Plano de {{day}}: {{lines}} linhas.",
+    "dispatch.print_week_pdf": "Semana (PDF)",
     "owner_schedule.title": "Mapa de quantidades do dono de obra",
     "owner_schedule.menu": "Mapa de quantidades do dono de obra (importar / ficheiro com preços)",
     "owner_schedule.failed": "Não foi possível ler o ficheiro",

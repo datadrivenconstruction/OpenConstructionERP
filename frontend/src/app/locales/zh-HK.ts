@@ -68518,6 +68518,7 @@ const resource = {
     "dispatch.util_empty": "登記冊中還沒有機械。",
     "dispatch.notify.plan_title": "您的每日計劃已就緒",
     "dispatch.notify.plan_body": "{{day}} 的計劃：{{lines}} 行。",
+    "dispatch.print_week_pdf": "每週 (PDF)",
     "owner_schedule.title": "業主工料清單",
     "owner_schedule.menu": "業主工料清單（匯入 / 已定價文件）",
     "owner_schedule.failed": "無法讀取文件",

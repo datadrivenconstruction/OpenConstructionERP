@@ -61334,6 +61334,7 @@ const resource = {
     "dispatch.util_empty": "Ainda não há máquinas no registro.",
     "dispatch.notify.plan_title": "O seu plano do dia está pronto",
     "dispatch.notify.plan_body": "Plano de {{day}}: {{lines}} linhas.",
+    "dispatch.print_week_pdf": "Semana (PDF)",
     "owner_schedule.title": "Planilha de quantitativos do contratante",
     "owner_schedule.menu": "Planilha de quantitativos do contratante (importar / arquivo com preços)",
     "owner_schedule.failed": "Não foi possível ler o arquivo",

@@ -66391,6 +66391,7 @@ const resource = {
     "dispatch.util_empty": "هنوز ماشینی در دفتر ثبت نیست.",
     "dispatch.notify.plan_title": "برنامه روزانه شما آماده است",
     "dispatch.notify.plan_body": "برنامه {{day}}: {{lines}} خط.",
+    "dispatch.print_week_pdf": "هفته (PDF)",
     "owner_schedule.title": "فهرست مقادیر کارفرما",
     "owner_schedule.menu": "فهرست مقادیر کارفرما (درون‌ریزی / فایل قیمت‌گذاری‌شده)",
     "owner_schedule.failed": "فایل خوانده نشد",

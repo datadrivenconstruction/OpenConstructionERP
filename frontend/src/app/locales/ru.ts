@@ -69678,6 +69678,7 @@ const resource = {
     "dispatch.util_empty": "В реестре пока нет машин.",
     "dispatch.notify.plan_title": "Ваш план на день готов",
     "dispatch.notify.plan_body": "План на {{day}}: строк {{lines}}.",
+    "dispatch.print_week_pdf": "Неделя (PDF)",
     "owner_schedule.title": "Ведомость объёмов заказчика",
     "owner_schedule.menu": "Ведомость объёмов заказчика (импорт / файл с ценами)",
     "owner_schedule.failed": "Не удалось прочитать файл",

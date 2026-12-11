@@ -68996,6 +68996,7 @@ const resource = {
     "dispatch.util_empty": "A nyilvántartásban még nincs gép.",
     "dispatch.notify.plan_title": "A napi terve elkészült",
     "dispatch.notify.plan_body": "Terv ({{day}}): {{lines}} sor.",
+    "dispatch.print_week_pdf": "Hét (PDF)",
     "owner_schedule.title": "Megrendelő költségvetési kiírása",
     "owner_schedule.menu": "Megrendelő költségvetési kiírása (import / beárazott fájl)",
     "owner_schedule.failed": "A fájlt nem sikerült beolvasni",

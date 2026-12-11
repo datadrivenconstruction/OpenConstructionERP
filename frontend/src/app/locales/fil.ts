@@ -66389,6 +66389,7 @@ const resource = {
     "dispatch.util_empty": "Wala pang makinarya sa rehistro.",
     "dispatch.notify.plan_title": "Handa na ang plano mo para sa araw",
     "dispatch.notify.plan_body": "Plano para sa {{day}}: {{lines}} linya.",
+    "dispatch.print_week_pdf": "Linggo (PDF)",
     "owner_schedule.title": "Bill of quantities ng may-ari",
     "owner_schedule.menu": "Bill of quantities ng may-ari (import / file na may presyo)",
     "owner_schedule.failed": "Hindi mabasa ang file",

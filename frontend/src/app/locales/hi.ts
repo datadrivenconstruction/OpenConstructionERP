@@ -66434,6 +66434,7 @@ const resource = {
     "dispatch.util_empty": "रजिस्टर में अभी कोई मशीन नहीं है।",
     "dispatch.notify.plan_title": "आपकी दैनिक योजना तैयार है",
     "dispatch.notify.plan_body": "{{day}} की योजना: {{lines}} पंक्तियाँ।",
+    "dispatch.print_week_pdf": "सप्ताह (PDF)",
     "owner_schedule.title": "मालिक की मात्रा सूची",
     "owner_schedule.menu": "मालिक की मात्रा सूची (आयात / दरें भरी फ़ाइल)",
     "owner_schedule.failed": "फ़ाइल पढ़ी नहीं जा सकी",

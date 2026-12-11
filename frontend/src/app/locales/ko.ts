@@ -66791,6 +66791,7 @@ const resource = {
     "dispatch.util_empty": "대장에 아직 장비가 없습니다.",
     "dispatch.notify.plan_title": "일일 계획이 준비되었습니다",
     "dispatch.notify.plan_body": "{{day}} 계획: {{lines}}줄.",
+    "dispatch.print_week_pdf": "주간 (PDF)",
     "owner_schedule.title": "발주처 내역서",
     "owner_schedule.menu": "발주처 내역서(가져오기 / 단가 입력 파일)",
     "owner_schedule.failed": "파일을 읽을 수 없습니다",

@@ -69070,6 +69070,7 @@ const resource = {
     "dispatch.util_empty": "Noch keine Geräte im Register.",
     "dispatch.notify.plan_title": "Ihr Tagesplan liegt vor",
     "dispatch.notify.plan_body": "Plan für {{day}}: {{lines}} Zeilen.",
+    "dispatch.print_week_pdf": "Woche (PDF)",
     "owner_schedule.title": "Leistungsverzeichnis des Auftraggebers",
     "owner_schedule.menu": "Leistungsverzeichnis des Auftraggebers (Import / bepreiste Datei)",
     "owner_schedule.failed": "Datei konnte nicht gelesen werden",

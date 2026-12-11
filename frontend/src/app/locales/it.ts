@@ -67663,6 +67663,7 @@ const resource = {
     "dispatch.util_empty": "Ancora nessuna macchina nel registro.",
     "dispatch.notify.plan_title": "Il tuo piano del giorno è pronto",
     "dispatch.notify.plan_body": "Piano del {{day}}: {{lines}} righe.",
+    "dispatch.print_week_pdf": "Settimana (PDF)",
     "owner_schedule.title": "Computo metrico del committente",
     "owner_schedule.menu": "Computo metrico del committente (importazione / file prezzato)",
     "owner_schedule.failed": "Impossibile leggere il file",

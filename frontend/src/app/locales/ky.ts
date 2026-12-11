@@ -66548,6 +66548,7 @@ const resource = {
     "dispatch.util_empty": "Реестрде азырынча техника жок.",
     "dispatch.notify.plan_title": "Күндүк планыңыз даяр",
     "dispatch.notify.plan_body": "{{day}} планы: {{lines}} сап.",
+    "dispatch.print_week_pdf": "Апта (PDF)",
     "owner_schedule.title": "Буйрутмачынын көлөм тизмеси",
     "owner_schedule.menu": "Буйрутмачынын көлөм тизмеси (импорттоо / баасы коюлган файл)",
     "owner_schedule.failed": "Файлды окуу мүмкүн болгон жок",

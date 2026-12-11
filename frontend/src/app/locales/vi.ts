@@ -66183,6 +66183,7 @@ const resource = {
     "dispatch.util_empty": "Sổ đăng ký chưa có máy nào.",
     "dispatch.notify.plan_title": "Kế hoạch ngày của bạn đã sẵn sàng",
     "dispatch.notify.plan_body": "Kế hoạch ngày {{day}}: {{lines}} dòng.",
+    "dispatch.print_week_pdf": "Tuần (PDF)",
     "owner_schedule.title": "Bảng khối lượng mời thầu của chủ đầu tư",
     "owner_schedule.menu": "Bảng khối lượng mời thầu của chủ đầu tư (nhập / tệp đã điền giá)",
     "owner_schedule.failed": "Không đọc được tệp",

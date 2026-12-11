@@ -60657,6 +60657,7 @@ const resource = {
     "dispatch.util_empty": "No machines in the register yet.",
     "dispatch.notify.plan_title": "Your daily plan is ready",
     "dispatch.notify.plan_body": "Plan for {{day}}: {{lines}} lines.",
+    "dispatch.print_week_pdf": "Week (PDF)",
     "haul.status_issued": "Issued",
     "haul.status_loaded": "Loaded",
     "haul.status_delivered": "Delivered",

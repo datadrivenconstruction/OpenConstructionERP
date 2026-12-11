@@ -66431,6 +66431,7 @@ const resource = {
     "dispatch.util_empty": "Ingen maskiner i registret endnu.",
     "dispatch.notify.plan_title": "Din dagsplan er klar",
     "dispatch.notify.plan_body": "Plan for {{day}}: {{lines}} linjer.",
+    "dispatch.print_week_pdf": "Uge (PDF)",
     "owner_schedule.title": "Bygherrens tilbudsliste",
     "owner_schedule.menu": "Bygherrens tilbudsliste (import / prissat fil)",
     "owner_schedule.failed": "Filen kunne ikke læses",
