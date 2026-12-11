@@ -4878,16 +4878,24 @@ class _CostRows:
         self._column_map = column_map
         self._length: int | None = None
 
-    def __iter__(self) -> Iterator[dict[str, Any]]:
+    _skip_none = False
+
+    def _data_rows(self) -> Iterator[Any]:
         reader = _cost_csv_reader(self._content)
         next((r for r in reader if any(c.strip() for c in r)), None)  # the header
+        yield from reader
+
+    def _cell(self, val: Any) -> Any:
+        return val.strip() if isinstance(val, str) else val
+
+    def __iter__(self) -> Iterator[dict[str, Any]]:
         count = 0
-        for raw_row in reader:
+        for raw_row in self._data_rows():
             row: dict[str, Any] = {}
             for idx, val in enumerate(raw_row):
                 canonical = self._column_map.get(idx)
-                if canonical:
-                    row[canonical] = val.strip() if isinstance(val, str) else val
+                if canonical and not (val is None and self._skip_none):
+                    row[canonical] = self._cell(val)
             if row:
                 count += 1
                 yield row
@@ -4949,40 +4957,50 @@ def _csv_headers_and_sample(content_bytes: bytes, sample: int = 5) -> tuple[list
     return [str(h) for h in raw_headers], rows
 
 
+class _CostXlsxRows(_CostRows):
+    """The data rows of the first sheet of a price-list workbook, read with openpyxl's read-only mode each pass."""
+
+    _skip_none = True
+
+    def _data_rows(self) -> Iterator[Any]:
+        from openpyxl import load_workbook
+
+        wb = load_workbook(io.BytesIO(self._content), read_only=True, data_only=True)
+        try:
+            ws = wb.active
+            rows = ws.iter_rows(values_only=True) if ws is not None else iter(())
+            next(rows, None)  # the header
+            yield from rows
+        finally:
+            wb.close()
+
+    def _cell(self, val: Any) -> Any:
+        return val
+
+
 def _parse_cost_rows_from_excel(
     content_bytes: bytes,
     overrides: dict[str, str] | None = None,
-) -> tuple[list[dict[str, Any]], set[str]]:
-    """Parse rows from an Excel (.xlsx) file for cost import.
+) -> tuple[_CostRows, set[str]]:
+    """Parse rows from an Excel (.xlsx) file for cost import, streaming.
 
     Returns ``(rows, mapped_keys)`` - see :func:`_parse_cost_rows_from_csv`.
     """
     from openpyxl import load_workbook
 
     wb = load_workbook(io.BytesIO(content_bytes), read_only=True, data_only=True)
-    ws = wb.active
-    if ws is None:
-        raise ValueError("Excel file has no worksheets")
-
-    rows_iter = ws.iter_rows(values_only=True)
-    raw_headers = next(rows_iter, None)
+    try:
+        ws = wb.active
+        if ws is None:
+            raise ValueError("Excel file has no worksheets")
+        raw_headers = next(ws.iter_rows(values_only=True), None)
+    finally:
+        wb.close()
     if not raw_headers:
         raise ValueError("Excel file is empty or has no header row")
 
     column_map = _resolve_cost_column_map(list(raw_headers), overrides)
-
-    rows: list[dict[str, Any]] = []
-    for raw_row in rows_iter:
-        row: dict[str, Any] = {}
-        for idx, val in enumerate(raw_row):
-            canonical = column_map.get(idx)
-            if canonical and val is not None:
-                row[canonical] = val
-        if row:
-            rows.append(row)
-
-    wb.close()
-    return rows, set(column_map.values())
+    return _CostXlsxRows(content_bytes, column_map), set(column_map.values())
 
 
 def _excel_headers_and_sample(content_bytes: bytes, sample: int = 5) -> tuple[list[str], list[list[str]]]:

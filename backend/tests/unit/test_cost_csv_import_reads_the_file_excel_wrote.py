@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import io
+
 import pytest
 
 from app.modules.costs.router import _csv_headers_and_sample, _parse_cost_rows_from_csv
@@ -79,3 +81,24 @@ def test_a_column_that_never_says_stays_ambiguous() -> None:
 
     assert _rate_dot_convention(["1.234", "2.500", "7"]) is None
     assert _is_ambiguous_dot_number("1.234") and not _is_ambiguous_dot_number("1.23")
+
+
+def test_an_xlsx_price_list_is_read_lazily_and_matches_its_cells() -> None:
+    from openpyxl import Workbook
+
+    from app.modules.costs.router import _CostXlsxRows, _parse_cost_rows_from_excel
+
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["Code", "Beschreibung", "Einheit", "Preis"])
+    for i in range(3000):
+        ws.append([f"A-{i}", f"Größe {i}", "m³", 12.5 if i % 2 else "1.234,50"])
+    ws.append([None, None, None, None])
+    buffer = io.BytesIO()
+    wb.save(buffer)
+
+    rows, mapped = _parse_cost_rows_from_excel(buffer.getvalue())
+
+    assert isinstance(rows, _CostXlsxRows) and {"code", "description", "rate"} <= mapped
+    assert len(rows) == 3000 == sum(1 for _ in rows)
+    assert rows[1]["rate"] == 12.5 and rows[0]["rate"] == "1.234,50" and rows[2999]["description"] == "Größe 2999"
