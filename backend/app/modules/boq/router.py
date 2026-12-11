@@ -5379,8 +5379,10 @@ async def _build_csv_export(
     content = await asyncio.to_thread(
         _render_boq_csv, structured, base_ccy, fx_map, image_reference=image_reference, image_fallback=image_fallback
     )
+    # The byte-order mark is what makes Excel on Windows read the file as UTF-8
+    # instead of the local code page (umlauts, Spanish letters, m³).
     return _BuiltExport(
-        content=content.encode("utf-8"),
+        content=content.encode("utf-8-sig"),
         filename=f"{structured.name}.csv",
         media_type="text/csv; charset=utf-8",
         structured=structured,
