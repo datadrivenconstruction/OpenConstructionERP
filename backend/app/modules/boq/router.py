@@ -7620,6 +7620,8 @@ def _prepared_row_to_create(
         unit_rate=Decimal(str(pr.get("unit_rate", 0) or 0)),
         classification=pr.get("classification") or {},
         source=pr.get("source", "excel_import"),
+        confidence=pr.get("confidence"),
+        cad_element_ids=list(pr.get("cad_element_ids") or []),
         metadata=dict(pr.get("metadata") or {}),
     )
 
@@ -8997,6 +8999,8 @@ async def _persist_imported_boq(
                 "unit_rate": row.unit_rate,
                 "classification": _carry_national_code(row.classification, code_key, is_section=is_section),
                 "source": row.source,
+                "confidence": getattr(row, "confidence", None),
+                "cad_element_ids": list(getattr(row, "cad_element_ids", None) or []),
                 "metadata": {**meta, "import_source": file_name},
                 "is_section": is_section,
             }

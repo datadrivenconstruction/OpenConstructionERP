@@ -726,6 +726,10 @@ def _build_column_aliases(
         # The two blobs our own exports write beside the readable columns.
         "classification_json": frozenset({"classification json"}),
         "metadata_json": frozenset({"metadata json"}),
+        "exported_source": frozenset({"source"}),
+        "exported_confidence": frozenset({"confidence"}),
+        "exported_wbs": frozenset({"wbs", "wbs code"}),
+        "cad_element_ids": frozenset({"cad element ids"}),
     }
     for canonical in _CANONICAL_COLUMNS:
         aliases[canonical] = frozenset(merged.pop(canonical, set()))
@@ -2459,6 +2463,47 @@ _IMPORT_MAX_QUANTITY = 1e9
 _IMPORT_MAX_UNIT_RATE = 1e8
 
 
+# The values PositionCreate accepts for ``source``; a Source column holding
+# anything else (another tool's "Source" heading) is not ours and is left unread.
+EXPORTED_SOURCES: frozenset[str] = frozenset(
+    "manual cad_import ai_takeoff gaeb_import excel_import bc3_import xpwe_import takeoff smart_import "
+    "smart_import_ai cad_import_ai cost_database assembly cwicr enriched ai_match formwork".split()
+)
+
+
+def _exported_provenance(row: dict[str, Any], result: Any, row_idx: int, ordinal: str) -> dict[str, Any]:
+    """Source, confidence, CAD element ids and WBS code an export of this application wrote."""
+    found: dict[str, Any] = {}
+    source = str(row.get("exported_source") or "").strip()
+    if source in EXPORTED_SOURCES:
+        found["source"] = source
+    raw_confidence = row.get("exported_confidence")
+    if raw_confidence not in (None, ""):
+        try:
+            confidence = float(str(raw_confidence).strip().replace(",", "."))
+        except ValueError:
+            confidence = -1.0
+        if 0.0 <= confidence <= 1.0:
+            found["confidence"] = confidence
+        else:
+            result.warnings.append(
+                {
+                    "row": row_idx,
+                    "ordinal": ordinal,
+                    "severity": "warning",
+                    "message": f"Confidence '{raw_confidence}' is not a number from 0 to 1: left out.",
+                }
+            )
+    cad_ids = [part.strip() for part in str(row.get("cad_element_ids") or "").split(",") if part.strip()]
+    if cad_ids:
+        found["cad_element_ids"] = cad_ids
+    wbs = str(row.get("exported_wbs") or "").strip()
+    if wbs:
+        # A WBS node id of another project would dangle here: the code stays visible in metadata.
+        found["wbs_code"] = wbs
+    return found
+
+
 # One position's exported JSON blobs are a few kilobytes; this only stops a
 # hand-made cell from putting a megabyte into every row.
 _MAX_BLOB_CHARS = 200_000
@@ -2772,8 +2817,11 @@ def _rows_to_positions(
 
             exported_classification, exported_metadata = _exported_blobs(row, result, row_idx, ordinal)
             classification = {**classification, **exported_classification}
+            provenance = _exported_provenance(row, result, row_idx, ordinal)
 
             metadata: dict[str, Any] = {**exported_metadata, "import_row_index": row_idx}
+            if "wbs_code" in provenance:
+                metadata["wbs_code"] = provenance["wbs_code"]
             if row.get("_sheet"):
                 metadata["import_sheet"] = row["_sheet"]
             if text_cells:
@@ -2792,10 +2840,12 @@ def _rows_to_positions(
                     quantity=quantity,
                     unit_rate=unit_rate,
                     classification=classification,
-                    source=source,
+                    source=provenance.get("source", source),
                     metadata=metadata,
                     position_id=position_id,
                     row_version=row_version,
+                    confidence=provenance.get("confidence"),
+                    cad_element_ids=provenance.get("cad_element_ids", []),
                 )
             )
 
