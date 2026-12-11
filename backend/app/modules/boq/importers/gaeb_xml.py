@@ -88,7 +88,7 @@ _PRICE_COMPONENT_TAGS: frozenset[str] = frozenset({"UPComps", "UPBkdn"})
 _ATTACHMENT_TAGS: frozenset[str] = frozenset({"Attachment", "Image", "Picture"})
 # Cap on the stored copy of the item children this reader does not map (price
 # components, quantity determination, lump-sum / alternative markers ...).
-_MAX_KEPT_ELEMENT_NODES = 200
+_MAX_KEPT_ELEMENT_NODES = 2000
 
 
 def _is_price_component(tag: str) -> bool:
@@ -107,6 +107,7 @@ def _element_tree(el: ET.Element, budget: list[int]) -> dict[str, Any]:
     kids = []
     for child in el:
         if budget[0] <= 0:
+            node["truncated"] = True
             break
         kids.append(_element_tree(child, budget))
     if kids:
@@ -595,6 +596,19 @@ def _extract_header(root: ET.Element, award: ET.Element | None) -> dict[str, Any
             val = _text_of(prj, tag)
             if val:
                 header[key] = val
+    boq = _find_child(award, "BoQ") if award is not None else None
+    boq_info = _find_child(boq, "BoQInfo") if boq is not None else None
+    if boq_info is not None:
+        count = _text_of(boq_info, "NoUPComps")
+        if count.isdigit():
+            header["up_comps"] = {
+                "count": int(count),
+                "labels": [
+                    {"text": (lbl.text or "").strip(), "type": lbl.get("Type") or "Unknown"}
+                    for n in range(1, 7)
+                    if (lbl := _find_child(boq_info, f"LblUPComp{n}")) is not None
+                ],
+            }
     if award is not None:
         info = _find_child(award, "AwardInfo")
         if info is not None:
@@ -811,10 +825,9 @@ class GAEBXMLImporter:
                 if tag in _READ_ITEM_TAGS:
                     continue
                 _note_unread("dropped_attribute" if _is_price_component(tag) else "unsupported_element", tag, ordinal)
-                if kept_budget[0] > 0:
-                    (kept_components if _is_price_component(tag) else kept_other).append(
-                        _element_tree(child, kept_budget)
-                    )
+                (kept_components if _is_price_component(tag) else kept_other).append(
+                    _element_tree(child, kept_budget) if kept_budget[0] > 0 else {"tag": tag, "truncated": True}
+                )
 
             # ── Money reconstruction ──────────────────────────────────────
             # X83/X81 carry Qty(+optionally UP). X84/X86 carry UP and IT but

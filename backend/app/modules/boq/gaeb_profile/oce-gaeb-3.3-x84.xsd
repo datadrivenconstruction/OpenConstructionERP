@@ -178,6 +178,89 @@
     </xs:sequence>
   </xs:complexType>
 
+
+  <!-- Alternative group (Wahlgruppe): group number 0-999, serial 0-9
+       (0 is the base execution, 1-9 its alternatives). -->
+  <xs:simpleType name="AlternativeGroupNo">
+    <xs:restriction base="xs:nonNegativeInteger">
+      <xs:maxInclusive value="999"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="AlternativeSerialNo">
+    <xs:restriction base="xs:nonNegativeInteger">
+      <xs:maxInclusive value="9"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="YesOnly">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="Yes"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- One partial quantity of a position; the parts add up to Qty. -->
+  <xs:complexType name="QuantitySplit">
+    <xs:sequence>
+      <xs:element name="Qty" type="Quantity"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Quantity determination (Mengenermittlung): the item total and the
+       REB 23.003 take-off rows, each an 80 character fixed-width line. -->
+  <xs:simpleType name="TakeoffRow">
+    <xs:restriction base="xs:normalizedString">
+      <xs:pattern value=" {2,2} {9,9}.{69,69}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="QuantityDetermination">
+    <xs:sequence>
+      <xs:element name="Qty" type="Quantity" minOccurs="0"/>
+      <xs:element name="QDetermItem" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="QTakeoff">
+              <xs:complexType>
+                <xs:attribute name="Row" type="TakeoffRow" use="required"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Label of one unit-price component (Wages, Materials ...). -->
+  <xs:simpleType name="UnitPriceComponentKind">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="Wages"/>
+      <xs:enumeration value="Materials"/>
+      <xs:enumeration value="Plant"/>
+      <xs:enumeration value="Miscellaneous"/>
+      <xs:enumeration value="Unknown"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ComponentCount">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="0"/>
+      <xs:enumeration value="2"/>
+      <xs:enumeration value="3"/>
+      <xs:enumeration value="4"/>
+      <xs:enumeration value="5"/>
+      <xs:enumeration value="6"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="ComponentLabel">
+    <xs:simpleContent>
+      <xs:extension base="ShortText">
+        <xs:attribute name="Type" type="UnitPriceComponentKind" use="required"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
   <!-- ==== Bill of quantities ========================================== -->
 
   <xs:complexType name="Position">
@@ -186,9 +269,16 @@
       <xs:element name="Qty" type="Quantity" minOccurs="0"/>
       <xs:element name="QU" type="UnitOfMeasure" minOccurs="0"/>
       <xs:element name="UP" type="UnitPrice" minOccurs="0"/>
+      <xs:element name="UPComp1" type="UnitPrice" minOccurs="0"/>
+      <xs:element name="UPComp2" type="UnitPrice" minOccurs="0"/>
+      <xs:element name="UPComp3" type="UnitPrice" minOccurs="0"/>
+      <xs:element name="UPComp4" type="UnitPrice" minOccurs="0"/>
+      <xs:element name="UPComp5" type="UnitPrice" minOccurs="0"/>
+      <xs:element name="UPComp6" type="UnitPrice" minOccurs="0"/>
       <xs:element name="IT" type="Money" minOccurs="0"/>
       <xs:element name="Description" type="DescriptionBlock" minOccurs="0"/>
       <xs:element name="BidComm" type="RichText" minOccurs="0"/>
+      <xs:element name="QtyDeterm" type="QuantityDetermination" minOccurs="0"/>
     </xs:sequence>
     <!-- @ID is an opaque handle. It is never the OZ: an xs:ID may not
          start with a digit and most OZ values do. -->

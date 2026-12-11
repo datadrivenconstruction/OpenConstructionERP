@@ -525,6 +525,23 @@ def analyze_gaeb_export(
                 **ref,
             )
 
+    # Item elements the file carried (price components, flags, quantity split and
+    # determination) that this phase or the edited bill no longer allows.
+    left_out: dict[tuple[str, str], list[str]] = {}
+    for rec in written_items.values():
+        for tag, reason in rec.get("extras_dropped") or []:
+            left_out.setdefault((str(tag), str(reason)), []).append(str(rec.get("oz") or ""))
+    for (tag, reason), ozs in sorted(left_out.items()):
+        report.add(
+            "info" if reason == "not_in_phase" else "warning",
+            "dropped_attribute",
+            tag,
+            position_ref=ozs[0],
+            count=len(ozs),
+            detail=f"GAEB element {tag} not written ({reason}).",
+            params={"reason": reason, **({"by_design": True} if reason == "not_in_phase" else {})},
+        )
+
     if priced and leaves:
         report.add(
             "info",
