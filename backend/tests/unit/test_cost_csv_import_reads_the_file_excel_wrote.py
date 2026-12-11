@@ -44,3 +44,38 @@ def test_a_sep_line_above_the_header_is_skipped() -> None:
     assert _rows(raw)[0]["description"] == "Wand"
     headers, sample = _csv_headers_and_sample(raw)
     assert headers[0] == "Code" and sample[0][3] == "5,5"
+
+
+def test_a_large_file_is_read_row_by_row_not_held_as_a_list() -> None:
+    import tracemalloc
+
+    from app.modules.costs.router import _CostRows
+
+    line = "A-{0};Beschreibung Größe {0};m³;12,5\r\n"
+    raw = ("Code;Beschreibung;Einheit;Preis\r\n" + "".join(line.format(i) for i in range(60000))).encode("cp1252")
+    rows, _mapped = _parse_cost_rows_from_csv(raw)
+    assert isinstance(rows, _CostRows)
+
+    tracemalloc.start()
+    count = sum(1 for _ in rows)
+    _current, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+
+    assert count == 60000 == len(rows)
+    assert peak < len(raw) * 2, "the rows were materialised"
+
+
+def test_a_lone_1_234_follows_the_decimal_comma_of_its_column() -> None:
+    from app.modules.costs.router import _rate_dot_convention, _safe_float
+
+    assert _rate_dot_convention(["1.234", "12,5", "3.456,78"]) is True
+    assert _safe_float("1.234", dot_thousands=True) == 1234.0
+    assert _rate_dot_convention(["1.234", "12.5", "1,234.50"]) is False
+    assert _safe_float("1.234", dot_thousands=False) == 1.234
+
+
+def test_a_column_that_never_says_stays_ambiguous() -> None:
+    from app.modules.costs.router import _is_ambiguous_dot_number, _rate_dot_convention
+
+    assert _rate_dot_convention(["1.234", "2.500", "7"]) is None
+    assert _is_ambiguous_dot_number("1.234") and not _is_ambiguous_dot_number("1.23")
