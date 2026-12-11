@@ -23,7 +23,7 @@ All calls use an API key in `X-API-Key`. Create a key per integration, give it o
 | Flow | Interface |
 | --- | --- |
 | Model and file exchange, issues | OpenCDE API under `/api/v1/opencde/` (Foundation 1.1 `auth`, `current-user`, `versions`; BCF 3.0 projects, topics, comments, viewpoints), and BCF files through the BCF module |
-| Quantity takeoff out | `GET /api/v1/takeoff/measurements/export/?project_id=<id>&format=json` (scope `takeoff.read`); see [Takeoff dataset](TAKEOFF_DATASET.md) |
+| Quantity takeoff out | `GET /api/v1/takeoff/measurements/export/?project_id=<id>&format=json` (scope `takeoff.read`) |
 | BOQ and budget out | `GET /api/v1/boq/boqs/` and positions of a BOQ (scope `boq.read`); flat tables for BI at `/api/v1/bi-feed/feeds/<feed>.json` (scope `bi:read`, see [Data feeds](data-feeds.md)) |
 | Progress out | `schedule.activity.progress_updated` webhook, or read activities from the `schedule_activities` feed |
 | Push from ERP | Signed webhooks, see below |
