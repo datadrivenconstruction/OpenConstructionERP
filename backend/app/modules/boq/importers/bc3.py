@@ -52,6 +52,7 @@ continuation of the previous record". We rejoin before parsing.
 from __future__ import annotations
 
 import logging
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, ClassVar
 
 from app.modules.boq.importers._base import (
@@ -62,6 +63,8 @@ from app.modules.boq.importers._base import (
 from app.modules.boq.importers._encoding import decode_text_bytes, safe_float, wide_bom_codec
 
 logger = logging.getLogger(__name__)
+
+_PCT = "%"
 
 
 # FIEBDC-3 record header prefixes (always at column 0).
@@ -318,38 +321,53 @@ def _resource_only_codes(
 def _component_resources(
     children: list[tuple[str, float, float]], concepts: dict[str, dict[str, Any]]
 ) -> list[dict[str, Any]]:
+    """Components of a partida. A ``%`` child is a percentage of the components before it."""
     resources: list[dict[str, Any]] = []
+    base = 0.0
     for code, factor, yld in children:
         child = concepts.get(code, {})
         quantity = round(factor * yld, 6)
-        rate = safe_float(child.get("price"), default=0.0)
+        is_pct = code.startswith(_PCT)
+        rate = round(base / 100, 6) if is_pct else safe_float(child.get("price"), default=0.0)
+        total = round(quantity * rate, 6)
+        if not is_pct:
+            base += total
         resources.append(
             {
                 "name": (child.get("summary") or code).strip() or code,
                 "code": code,
-                "type": _RESOURCE_TYPE_BY_BC3.get(child.get("type", ""), "other"),
-                "unit": (child.get("unit") or "").strip(),
+                "type": "other" if is_pct else _RESOURCE_TYPE_BY_BC3.get(child.get("res_type", ""), "other"),
+                "unit": _PCT if is_pct else (child.get("unit") or "").strip(),
                 "quantity": quantity,
                 "unit_rate": rate,
-                "total": round(quantity * rate, 6),
+                "total": total,
             }
         )
     return resources
 
 
+_FORMULA_VARS = {"a": "N", "b": "L", "c": "B", "d": "H"}
+
+
 def _measurement_lines(blob: str) -> list[dict[str, Any]]:
-    """Sheet lines from the ``TYPE\\COMMENT\\UNITS\\LENGTH\\WIDTH\\HEIGHT`` groups of a ``~M`` record."""
+    """Sheet lines from the ``TYPE\\COMMENT\\UNITS\\LENGTH\\WIDTH\\HEIGHT`` groups of a ``~M`` record.
+
+    Type 1 and 2 are subtotals: without dimensions they repeat earlier lines and
+    are left out, with dimensions (Presto writes some that way) they are lines.
+    Type 3 holds an expression in the comment. A line with a comment only is a
+    heading: kept for the text, counted for nothing.
+    """
     parts = blob.split("\\")
     lines: list[dict[str, Any]] = []
     for i in range(0, len(parts), 6):
         group = parts[i : i + 6] + [""] * (6 - len(parts[i : i + 6]))
         ltype, comment = group[0].strip(), group[1].strip()
-        if ltype in ("1", "2"):  # running / accumulated subtotals repeat earlier lines
-            continue
         dims = {}
         for name, raw in zip(("N", "L", "B", "H"), group[2:6], strict=True):
             if raw.strip():
                 dims[name] = safe_float(raw, default=0.0)
+        if ltype in ("1", "2") and not dims:
+            continue
         if not dims and not comment:
             continue
         product = 1.0
@@ -357,31 +375,90 @@ def _measurement_lines(blob: str) -> list[dict[str, Any]]:
             product *= v
         negative = bool(dims) and product < 0
         variables = {k: _num(abs(v)) for k, v in dims.items() if k != "N"}
-        lines.append(
-            {
-                "description": comment,
-                "sign": "-" if negative else "+",
-                "ref": "",
-                "factor": _num(abs(dims["N"])) if "N" in dims else "1",
-                "variables": variables,
-                "formula": " * ".join(variables) or "1",
-                "has_dimensions": bool(dims),
-            }
-        )
+        line = {
+            "description": comment,
+            "sign": "-" if negative else "+",
+            "ref": "",
+            "factor": _num(abs(dims["N"])) if "N" in dims else ("1" if dims else "0"),
+            "variables": variables,
+            "formula": " * ".join(variables) or "1",
+            "has_dimensions": bool(dims),
+        }
+        if ltype == "3" and comment and dims:
+            _apply_expression(line, comment, dims)
+        lines.append(line)
     return lines
+
+
+def _apply_expression(line: dict[str, Any], expr: str, dims: dict[str, float]) -> None:
+    """A type 3 line: ``expr`` over a, b, c, d (units, length, width, height).
+
+    An expression naming none of them (``1.1``) is a coefficient on the usual
+    product, which is how Presto totals it. Anything that does not parse stays
+    a plain dimension line.
+    """
+    from app.modules.measurement.formula import MeasurementError, list_variables, safe_eval
+
+    try:
+        names = {n.lower() for n in list_variables(expr)}
+        if names - set(_FORMULA_VARS):
+            return
+        values = {k: _num(abs(dims[v])) for k, v in _FORMULA_VARS.items() if v in dims}
+        if names:
+            safe_eval(expr, values)
+            line.update(
+                description="",
+                factor="1",
+                variables=values,
+                formula=expr,
+                sign="-" if line["sign"] == "-" else "+",
+            )
+        else:
+            safe_eval(expr)
+            line["formula"] = f"{line['formula']} * ({expr})"
+    except (MeasurementError, ArithmeticError, ValueError):
+        return
 
 
 def _num(value: float) -> str:
     return format(value, "f").rstrip("0").rstrip(".") if "." in format(value, "f") else format(value, "f")
 
 
-def _line_value(line: dict[str, Any]) -> float:
+def _line_value(line: dict[str, Any], decimals: int | None = None) -> float:
+    """What a sheet line adds to the total, rounded to the file's decimals when it names them."""
+    from app.modules.measurement.formula import MeasurementError, safe_eval
+
     if not line.get("has_dimensions"):
         return 0.0
-    value = float(line["factor"])
-    for v in line["variables"].values():
-        value *= float(v)
-    return -value if line["sign"] == "-" else value
+    try:
+        value = Decimal(str(line["factor"])) * safe_eval(line["formula"], line["variables"])
+    except (MeasurementError, ArithmeticError, ValueError):
+        return 0.0
+    if line["sign"] == "-":
+        value = -value
+    if decimals is not None:
+        value = value.quantize(Decimal(1).scaleb(-decimals), rounding=ROUND_HALF_UP)
+    return float(value)
+
+
+def _sheet_total(lines: list[dict[str, Any]], decimals: int | None) -> float:
+    return round(sum(_line_value(ln, decimals) for ln in lines), 6)
+
+
+def _measure_decimals(k_fields: list[str]) -> int | None:
+    """Decimals of a measurement line, the DD of ``~K|DN\\DD\\DS\\DR\\DI\\DP\\DC\\DM\\CURRENCY``."""
+    if not k_fields:
+        return None
+    parts = k_fields[0].split("\\")
+    if len(parts) > 1 and parts[1].strip().isdigit() and int(parts[1]) <= 6:
+        return int(parts[1])
+    return None
+
+
+def _k_currency(k_fields: list[str]) -> str:
+    parts = k_fields[0].split("\\") if k_fields else []
+    code = parts[8].strip().upper() if len(parts) > 8 else ""
+    return code if len(code) == 3 and code.isalpha() else ""
 
 
 class BC3Importer:
@@ -443,6 +520,9 @@ class BC3Importer:
         # decompose into other concepts) and pull a measurement quantity.
         decompositions: dict[str, list[tuple[str, float]]] = {}
         components: dict[str, list[tuple[str, float, float]]] = {}
+        # ~M by (parent, child): the same partida measured under two chapters keeps both.
+        measurements: dict[tuple[str, str], dict[str, Any]] = {}
+        k_fields: list[str] = []
         currency = ""
         currency_raw = ""
         # Record headers this reader does not turn into anything, with counts.
@@ -478,6 +558,10 @@ class BC3Importer:
                         currency = f_up
                         break
 
+            elif hdr == _HDR_COEFFICIENTS:
+                k_fields = fields
+                unread_headers[hdr] = unread_headers.get(hdr, 0) + 1
+
             elif hdr == _HDR_CONCEPT:
                 # ``~C|CODE|UNIT|SUMMARY|PRICE|DATE|DATE|TYPE|`` - see the module
                 # docstring for why the indices are spelled out. PRICE is 3 and
@@ -492,13 +576,17 @@ class BC3Importer:
                 summary = fields[2] if len(fields) > 2 else ""
                 price = fields[3] if len(fields) > 3 else ""
                 # date is fields[4] - we don't use it.
+                # TYPE is field 5 in the standard (0 unclassified, 1 labour, 2 plant,
+                # 3 material) and field 6 in our own exporter's layout.
                 concept_type = fields[6] if len(fields) > 6 else ""
+                res_type = (fields[5] if len(fields) > 5 else "") or concept_type
                 concepts[code] = {
                     "code": code,
                     "unit": unit,
                     "summary": summary,
                     "price": price,
                     "type": concept_type,
+                    "res_type": res_type,
                 }
 
             elif hdr == _HDR_TEXT:
@@ -558,117 +646,222 @@ class BC3Importer:
                         if parsed == parsed and parsed > 0:
                             qty = parsed
                             break
-                # Attach to the concept (overrides any previous measurement
-                # - last writer wins, matching FIEBDC reference behaviour).
-                if child in concepts:
-                    concepts[child]["measured_qty"] = qty
-                    concepts[child]["measure_lines"] = _measurement_lines(fields[3] if len(fields) > 3 else "")
+                measurements[(parent_child[0].strip(), child)] = {
+                    "qty": qty,
+                    "blob": fields[3] if len(fields) > 3 else "",
+                }
             elif hdr:
                 unread_headers[hdr] = unread_headers.get(hdr, 0) + 1
 
-        # Identify leaf partidas: a concept is a partida if (a) its type
-        # field is ``0`` or empty AND it is not itself a decomposition
-        # parent, OR (b) its type field is explicitly ``0``.
+        if not currency and not currency_raw:
+            currency = _k_currency(k_fields)
+        decimals = _measure_decimals(k_fields)
         result = ImportedBOQ(source_format="bc3", currency=currency)
         decomp_parents = set(decompositions.keys())
-        auto_ord = 0
         resource_codes = _resource_only_codes(concepts, components)
 
-        for code, concept in concepts.items():
-            if code in resource_codes:
-                continue
-            ctype = concept.get("type", "")
-            is_section = ctype == _CONCEPT_TYPE_CAPITULO or (not ctype and _looks_like_section_code(code))
-            if is_section:
-                # Emit section row so the editor preserves the BC3
-                # chapter hierarchy.
-                auto_ord += 1
-                description = concept.get("summary", "") or extended_texts.get(code, "")
-                if not description:
-                    result.skipped += 1
-                    continue
-                result.positions.append(
-                    ImportedPosition(
-                        description=description,
-                        ordinal=code,
-                        unit="section",
-                        quantity=0.0,
-                        unit_rate=0.0,
-                        classification={"bc3": code},
-                        source="bc3_import",
-                        metadata={
-                            "bc3_code": code,
-                            "bc3_type": "capitulo",
-                            "bc3_currency": currency,
-                        },
-                        is_section=True,
-                    )
-                )
-                continue
+        def resolve(code: str) -> str:
+            # A ~D child names a chapter without its ``#`` ("03" for "03#").
+            for candidate in (code, code + "#", code + "##"):
+                if candidate in concepts:
+                    return candidate
+            return code
 
-            # Partida (work item).
-            # Skip concepts that are pure aux-resources (decomposed into
-            # by something but not themselves a partida).
-            if code in decomp_parents and ctype not in (
-                "",
-                _CONCEPT_TYPE_PARTIDA,
-            ):
+        def is_root(code: str) -> bool:
+            return code.endswith("##") or concepts.get(code, {}).get("type") == "3"
+
+        def is_section(code: str) -> bool:
+            ctype = concepts.get(code, {}).get("type", "")
+            return ctype == _CONCEPT_TYPE_CAPITULO or (not ctype and _looks_like_section_code(code))
+
+        def section_row(code: str, parent_ordinal: str | None) -> ImportedPosition | None:
+            concept = concepts[code]
+            description = concept.get("summary", "") or extended_texts.get(code, "")
+            if not description:
                 result.skipped += 1
-                continue
+                return None
+            metadata: dict[str, Any] = {"bc3_code": code, "bc3_type": "capitulo", "bc3_currency": currency}
+            if parent_ordinal is not None:
+                metadata["import_parent_section"] = parent_ordinal
+            ext = extended_texts.get(code)
+            if ext and ext != description:
+                metadata["bc3_extended_text"] = ext
+            return ImportedPosition(
+                description=description,
+                ordinal=code,
+                unit="section",
+                quantity=0.0,
+                unit_rate=0.0,
+                classification={"bc3": code},
+                source="bc3_import",
+                metadata=metadata,
+                is_section=True,
+            )
 
-            auto_ord += 1
+        def item_row(
+            code: str, quantity: float | None, measured: dict[str, Any] | None, section: str | None
+        ) -> ImportedPosition | None:
+            concept = concepts[code]
             description = (concept.get("summary", "") or extended_texts.get(code, "") or "").strip()
             if not description:
                 result.skipped += 1
-                continue
-
+                return None
             unit_raw = concept.get("unit", "") or ""
             unit = _normalise_unit(unit_raw) or "pcs"
             unit_rate = safe_float(concept.get("price"), default=0.0)
-            quantity = safe_float(concept.get("measured_qty", 0), default=0.0)
-
-            # Sanity caps.
-            if not (0 <= quantity <= 1e9):
-                result.errors.append({"ordinal": code, "error": f"Quantity out of range: {quantity}"})
-                continue
+            lines = _measurement_lines(measured["blob"]) if measured else []
+            qty = measured["qty"] if measured and measured["qty"] > 0 else (quantity or 0.0)
+            if qty == 0.0 and lines:
+                qty = max(_sheet_total(lines, decimals), 0.0)
+            if not (0 <= qty <= 1e9):
+                result.errors.append({"ordinal": code, "error": f"Quantity out of range: {qty}"})
+                return None
             if not (0 <= unit_rate <= 1e8):
                 result.errors.append({"ordinal": code, "error": f"Unit rate out of range: {unit_rate}"})
-                continue
-
+                return None
             metadata: dict[str, Any] = {
                 "bc3_code": code,
                 "bc3_unit_original": unit_raw,
                 "bc3_currency": currency,
                 "bc3_encoding": encoding_used,
             }
+            if section is not None:
+                metadata["import_section"] = section
             ext_text = extended_texts.get(code)
             if ext_text and ext_text != description:
                 metadata["bc3_extended_text"] = ext_text
             resources = _component_resources(components.get(code, []), concepts)
             if resources:
                 metadata["resources"] = resources
-            lines = concept.get("measure_lines") or []
             if lines:
-                if quantity == 0.0:
-                    quantity = max(round(sum(_line_value(ln) for ln in lines), 6), 0.0)
                 sheet = [{k: v for k, v in ln.items() if k != "has_dimensions"} for ln in lines]
                 metadata["measurement"] = {"unit": unit, "lines": sheet, "source": "bc3"}
+                if decimals is not None:
+                    metadata["measurement"]["row_decimals"] = decimals
+                total = _sheet_total(lines, decimals)
+                if abs(total - qty) > max(0.05, 0.001 * abs(qty)):
+                    result.fidelity.append(
+                        {
+                            "severity": "warning",
+                            "kind": "parser_warning",
+                            "field": "measurement",
+                            "position_ref": code,
+                            "original": _num(qty),
+                            "written": _num(total),
+                        }
+                    )
+            return ImportedPosition(
+                description=description,
+                ordinal=code,
+                unit=unit,
+                quantity=qty,
+                unit_rate=unit_rate,
+                classification={"bc3": code},
+                source="bc3_import",
+                metadata=metadata,
+            )
 
-            result.positions.append(
-                ImportedPosition(
-                    description=description,
-                    ordinal=code,
-                    unit=unit,
-                    quantity=quantity,
-                    unit_rate=unit_rate,
-                    classification={"bc3": code},
-                    source="bc3_import",
-                    metadata=metadata,
-                )
+        measured_pair = {(resolve(p), resolve(c)): m for (p, c), m in measurements.items()}
+        by_parent: dict[str, list[tuple[str, float, float]]] = {}
+        for parent_code, kids in components.items():
+            by_parent.setdefault(resolve(parent_code), []).extend(kids)
+        child_codes = {resolve(c) for kids in by_parent.values() for c, _f, _y in kids}
+        roots = [c for c in concepts if is_root(c) and c not in child_codes]
+        if not roots:
+            roots = [c for c in concepts if is_section(c) and c not in child_codes and c in by_parent]
+
+        walked: set[str] = set()
+        pct_lines = 0
+        unresolved: list[str] = []
+
+        def walk(code: str, section: str, path: tuple[str, ...]) -> None:
+            nonlocal pct_lines
+            for raw, factor, yld in by_parent.get(code, []):
+                child = resolve(raw)
+                if child.startswith(_PCT):
+                    pct_lines += 1
+                    continue
+                if child not in concepts:
+                    unresolved.append(child)
+                    continue
+                if is_section(child) and not is_root(child):
+                    if child in path:
+                        continue
+                    row = section_row(child, section)
+                    if row is not None:
+                        result.positions.append(row)
+                    walked.add(child)
+                    walk(child, child if row is not None else section, (*path, child))
+                    continue
+                row = item_row(child, round(factor * yld, 6), measured_pair.get((code, child)), section)
+                if row is not None:
+                    result.positions.append(row)
+                walked.add(child)
+
+        for root in roots:
+            concept = concepts[root]
+            if not result.metadata.get("bc3_root_code"):
+                result.metadata["bc3_root_code"] = root
+                result.metadata["bc3_root_name"] = concept.get("summary", "")
+            walked.add(root)
+            walk(root, "", (root,))
+
+        if walked - set(roots):
+            result.document_order = True
+        else:
+            # No bill tree in the file (a bare list of concepts): one row per concept.
+            for code, concept in concepts.items():
+                if code in resource_codes or is_root(code):
+                    continue
+                if is_section(code):
+                    row = section_row(code, None)
+                    if row is not None:
+                        result.positions.append(row)
+                    continue
+                if code in decomp_parents and concept.get("type", "") not in ("", _CONCEPT_TYPE_PARTIDA):
+                    result.skipped += 1
+                    continue
+                row = item_row(code, None, next((m for (_p, c), m in measured_pair.items() if c == code), None), None)
+                if row is not None:
+                    result.positions.append(row)
+
+        if pct_lines:
+            result.fidelity.append(
+                {
+                    "severity": "info",
+                    "kind": "skipped_row",
+                    "field": "percentage",
+                    "original": f"{pct_lines} percentage lines (Medios auxiliares, CI, GG+BI) on chapters",
+                    "written": None,
+                    "count": pct_lines,
+                }
+            )
+        for code in unresolved:
+            result.fidelity.append(
+                {
+                    "severity": "warning",
+                    "kind": "skipped_row",
+                    "field": "row",
+                    "position_ref": code,
+                    "original": code,
+                    "written": None,
+                }
+            )
+        nested = sum(1 for (p, c) in measured_pair if p in concepts and not is_section(p) and not is_root(p))
+        if nested:
+            result.fidelity.append(
+                {
+                    "severity": "info",
+                    "kind": "unsupported_element",
+                    "field": "measurement",
+                    "original": "~M",
+                    "count": nested,
+                    "params": {"tag": "~M of a component"},
+                }
             )
 
         cls._note_losses(result, concepts, decompositions, unread_headers, currency, currency_raw)
-        result.metadata = {
+        result.metadata |= {
             "bc3_encoding": encoding_used,
             "bc3_declared_charset": declared_charset,
             "bc3_concepts": len(concepts),
@@ -688,10 +881,6 @@ class BC3Importer:
     ) -> None:
         """Record on ``result.fidelity`` what the file holds and the bill will not."""
 
-        def _is_chapter(code: str) -> bool:
-            ctype = concepts.get(code, {}).get("type", "")
-            return ctype == _CONCEPT_TYPE_CAPITULO or (not ctype and _looks_like_section_code(code))
-
         for hdr, count in sorted(unread_headers.items()):
             if hdr in _ATTACHMENT_HEADERS:
                 kind, severity = "attachment_skipped", "warning"
@@ -709,23 +898,6 @@ class BC3Importer:
                     "params": {"tag": hdr},
                 }
             )
-        for parent, children in decompositions.items():
-            if parent not in concepts:
-                continue
-            if _is_chapter(parent):
-                # A chapter decomposed into another chapter: the bill keeps one level.
-                for child, _qty in children:
-                    if _is_chapter(child):
-                        result.fidelity.append(
-                            {
-                                "severity": "warning",
-                                "kind": "lost_hierarchy",
-                                "field": "hierarchy",
-                                "position_ref": child,
-                                "original": f"{parent} > {child}",
-                                "written": child,
-                            }
-                        )
         if currency_raw and not currency:
             result.fidelity.append(
                 {

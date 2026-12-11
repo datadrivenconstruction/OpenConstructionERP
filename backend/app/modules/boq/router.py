@@ -7631,7 +7631,8 @@ def _resolve_import_parent(
     so by the time a row is created every ancestor it can name already has an
     id. Three rules, most explicit first:
 
-    * a SECTION nests under the deepest previously created section whose
+    * a SECTION that names its parent (``import_parent_section``) nests under it; otherwise
+      under the deepest previously created section whose
       dotted ordinal is a proper prefix of its own ("01.02" under "01");
       no such ancestor means top-level;
     * an ITEM that names its enclosing section (the GAEB importer stamps
@@ -7644,6 +7645,11 @@ def _resolve_import_parent(
       keep their historic behaviour.
     """
     if pr.get("is_section"):
+        named = (pr.get("metadata") or {}).get("import_parent_section", _NO_SECTION_SIGNAL)
+        if named is not _NO_SECTION_SIGNAL:
+            # The reader names the parent chapter itself (BC3 codes are not dotted paths).
+            key = str(named or "").strip()
+            return section_id_by_ordinal.get(key) if key else None
         parts = [p for p in str(pr.get("ordinal") or "").strip().split(".") if p]
         for cut in range(len(parts) - 1, 0, -1):
             parent = section_id_by_ordinal.get(".".join(parts[:cut]))
