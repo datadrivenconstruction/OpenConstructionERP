@@ -86,6 +86,32 @@ _MAX_LONG_TEXT_CHARS = 20000
 _READ_ITEM_TAGS: frozenset[str] = frozenset({"Qty", "QU", "UP", "IT", "Description", "Provis", "CtlgAssign"})
 _PRICE_COMPONENT_TAGS: frozenset[str] = frozenset({"UPComps", "UPBkdn"})
 _ATTACHMENT_TAGS: frozenset[str] = frozenset({"Attachment", "Image", "Picture"})
+# Cap on the stored copy of the item children this reader does not map (price
+# components, quantity determination, lump-sum / alternative markers ...).
+_MAX_KEPT_ELEMENT_NODES = 200
+
+
+def _is_price_component(tag: str) -> bool:
+    return tag in _PRICE_COMPONENT_TAGS or tag.startswith(("UPComp", "UPBkdn"))
+
+
+def _element_tree(el: ET.Element, budget: list[int]) -> dict[str, Any]:
+    """Lossless plain-data copy of an element (tag, attributes, text, children)."""
+    budget[0] -= 1
+    node: dict[str, Any] = {"tag": _local(el.tag)}
+    if el.attrib:
+        node["attrs"] = dict(el.attrib)
+    text = (el.text or "").strip()
+    if text:
+        node["text"] = text
+    kids = []
+    for child in el:
+        if budget[0] <= 0:
+            break
+        kids.append(_element_tree(child, budget))
+    if kids:
+        node["children"] = kids
+    return node
 
 # DP (Datenaustauschphase) number → DA-kind token. The previous map only
 # covered 81/83/84/86 and returned "x" for DP80/82/85 (FA-GAEB-005, the
@@ -777,13 +803,18 @@ class GAEBXMLImporter:
                         "params": {"limit": _MAX_DESCRIPTION_CHARS},
                     }
                 )
+            kept_components: list[dict[str, Any]] = []
+            kept_other: list[dict[str, Any]] = []
+            kept_budget = [_MAX_KEPT_ELEMENT_NODES]
             for child in item:
                 tag = _local(child.tag)
                 if tag in _READ_ITEM_TAGS:
                     continue
-                _note_unread(
-                    "dropped_attribute" if tag in _PRICE_COMPONENT_TAGS else "unsupported_element", tag, ordinal
-                )
+                _note_unread("dropped_attribute" if _is_price_component(tag) else "unsupported_element", tag, ordinal)
+                if kept_budget[0] > 0:
+                    (kept_components if _is_price_component(tag) else kept_other).append(
+                        _element_tree(child, kept_budget)
+                    )
 
             # ── Money reconstruction ──────────────────────────────────────
             # X83/X81 carry Qty(+optionally UP). X84/X86 carry UP and IT but
@@ -907,6 +938,10 @@ class GAEBXMLImporter:
                 )
             if long_text and long_text != description:
                 metadata["gaeb_long_text"] = long_text
+            if kept_components:
+                metadata["gaeb_price_components"] = kept_components
+            if kept_other:
+                metadata["gaeb_unmapped_elements"] = kept_other
             descr_txc = _extract_descr_txc(item)
             if descr_txc is not None:
                 metadata["descr_txc"] = descr_txc

@@ -8796,7 +8796,7 @@ async def import_boq_gaeb(
     await service._ensure_boq_writable(boq_id)
 
     filename = (file.filename or "").lower()
-    if not filename.endswith((".x81", ".x83", ".x84", ".xml")):
+    if not filename.endswith((".x81", ".x83", ".x84", ".x86", ".xml")):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=("Unsupported file type. Please upload a GAEB XML file (.x81, .x83, .x84, or .xml)."),
