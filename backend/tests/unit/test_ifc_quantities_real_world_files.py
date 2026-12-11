@@ -63,3 +63,42 @@ def test_the_text_parser_does_not_rescan_every_relationship_per_element() -> Non
 
     assert total == 1.5 * n
     assert time.perf_counter() - start < 5
+
+
+def _typed_wall() -> dict[int, dict]:
+    return {
+        10: _ent("IFCWALL", "'0wall',#2,'Wall',$,$,#5,#6,'tag',$"),
+        11: _ent("IFCWALL", "'1wall',#2,'Wall 2',$,$,#5,#6,'tag',$"),
+        20: _ent("IFCQUANTITYLENGTH", "'Length',$,$,4.0"),
+        21: _ent("IFCQUANTITYAREA", "'NetSideArea',$,$,10.0"),
+        22: _ent("IFCQUANTITYLENGTH", "'Length',$,$,6.0"),
+        30: _ent("IFCELEMENTQUANTITY", "'0qt',#2,'Qto_WallBaseQuantities',$,$,(#20,#21)"),
+        31: _ent("IFCELEMENTQUANTITY", "'0qe',#2,'Qto_WallBaseQuantities',$,$,(#22)"),
+        50: _ent("IFCWALLTYPE", "'0type',#2,'WT01',$,$,(#30),$,$,$,.STANDARD."),
+        60: _ent("IFCRELDEFINESBYTYPE", "'0rt',#2,$,$,(#10,#11),#50"),
+        61: _ent("IFCRELDEFINESBYPROPERTIES", "'0re',#2,$,$,(#10),#31"),
+    }
+
+
+def test_quantities_come_from_the_type_and_the_element_overrides_them() -> None:
+    entities = _typed_wall()
+
+    assert _extract_quantities_for_element(10, entities) == {"Length": 6.0, "NetSideArea": 10.0}
+    assert _extract_quantities_for_element(11, entities) == {"Length": 4.0, "NetSideArea": 10.0}
+
+
+def test_zero_and_negative_quantities_are_listed_not_dropped_silently() -> None:
+    entities = {
+        10: _ent("IFCSLAB", "'0s',#2,'Slab',$,$,#5,#6,'tag',$"),
+        20: _ent("IFCQUANTITYAREA", "'NetArea',$,$,0.0"),
+        21: _ent("IFCQUANTITYVOLUME", "'NetVolume',$,$,-2.5"),
+        22: _ent("IFCQUANTITYLENGTH", "'Length',$,$,3.0"),
+        30: _ent("IFCELEMENTQUANTITY", "'0q',#2,'Qto_SlabBaseQuantities',$,$,(#20,#21,#22)"),
+        40: _ent("IFCRELDEFINESBYPROPERTIES", "'0r',#2,$,$,(#10),#30"),
+    }
+    warnings: list[dict] = []
+
+    got = _extract_quantities_for_element(10, entities, None, None, warnings)
+
+    assert got == {"Length": 3.0}
+    assert [(w["quantity"], w["reason"]) for w in warnings] == [("NetArea", "zero"), ("NetVolume", "negative")]

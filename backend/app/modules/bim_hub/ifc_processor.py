@@ -26,7 +26,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import defusedxml.ElementTree as safe_ET
 
@@ -2379,6 +2379,7 @@ def process_ifc_file(
     disciplines_set: set[str] = set()
 
     quantity_definitions = _quantity_definitions(entities)
+    quantity_warnings: list[dict[str, Any]] = []
     for eid, ent in entities.items():
         if ent["type"] in _ELEMENT_TYPES:
             strings = ent["strings"]
@@ -2397,7 +2398,11 @@ def process_ifc_file(
             # Extract quantities from related IfcElementQuantity (simplified).
             # Audit C2 - pass the unit context so values are returned in
             # canonical SI (m, m², m³, kg, s) regardless of declared units.
-            quantities = _extract_quantities_for_element(eid, entities, unit_ctx, quantity_definitions)
+            quantities = _extract_quantities_for_element(
+                eid, entities, unit_ctx, quantity_definitions, quantity_warnings
+            )
+            if len(quantity_warnings) > _MAX_QUANTITY_WARNINGS:
+                del quantity_warnings[_MAX_QUANTITY_WARNINGS:]
 
             geo_hash = hashlib.md5(f"{global_id}:{ifc_type}:{name}".encode()).hexdigest()[:16]
 
@@ -2508,6 +2513,8 @@ def process_ifc_file(
         # message instead of a generic one.
         "empty_reason": text_empty_reason,
         "raw_row_count": cad_raw_row_count,
+        # Zero or negative quantities the file states (not read into the elements).
+        "quantity_warnings": quantity_warnings,
         # Top-level quality flag - read by the bim_hub router and copied
         # into BIMModel.metadata_ so the frontend can show a "placeholder
         # geometry" banner without having to inspect every element.
@@ -3235,21 +3242,34 @@ def _ifc_units_are_non_si_metres(entities: dict[int, dict]) -> bool:
     return True
 
 
-def _quantity_definitions(entities: dict[int, dict]) -> dict[int, list[int]]:
+_MAX_QUANTITY_WARNINGS = 500
+
+
+class _QuantityIndex(NamedTuple):
+    """IfcElementQuantity set ids per element: its own, and those of its type."""
+
+    own: dict[int, list[int]]
+    by_type: dict[int, list[int]]
+
+
+def _quantity_definitions(entities: dict[int, dict]) -> _QuantityIndex:
     """Element id -> ids of the IfcElementQuantity sets related to it, in file order.
 
     Built once per file: scanning every relationship for every element made the
     text parser quadratic, which a model with tens of thousands of elements
-    does not survive.
+    does not survive. ``by_type`` holds the sets listed in the HasPropertySets of
+    the element's IfcRelDefinesByType type.
     """
-    found: dict[int, list[int]] = {}
+    own: dict[int, list[int]] = {}
+    by_type: dict[int, list[int]] = {}
     for ent in entities.values():
-        if ent["type"] != "IFCRELDEFINESBYPROPERTIES":
+        kind = ent["type"]
+        if kind not in ("IFCRELDEFINESBYPROPERTIES", "IFCRELDEFINESBYTYPE"):
             continue
-        # IFCRELDEFINESBYPROPERTIES: (GlobalId, OwnerHistory, Name, Description,
-        # RelatedObjects=(#a,#b,...), RelatingPropertyDefinition=#z). The related
-        # objects live INSIDE the parenthesised list (an OwnerHistory id can
-        # collide with an element id); the relating definition is the last ref.
+        # (GlobalId, OwnerHistory, Name, Description, RelatedObjects=(#a,#b,...),
+        # RelatingPropertyDefinition / RelatingType=#z). The related objects live
+        # INSIDE the parenthesised list (an OwnerHistory id can collide with an
+        # element id); the relating entity is the last ref.
         args_raw = ent["args_raw"]
         set_match = re.search(r"\(([^()]*)\)\s*,\s*#\d+\s*$", args_raw)
         related_ids: list[int] = []
@@ -3261,20 +3281,32 @@ def _quantity_definitions(entities: dict[int, dict]) -> dict[int, list[int]]:
             related_ids = [int(x) for x in all_refs[2:-1]]
         if not all_refs:
             continue
-        pdef_id = int(all_refs[-1])
-        pdef = entities.get(pdef_id)
-        if not pdef or pdef["type"] != "IFCELEMENTQUANTITY":
+        relating = entities.get(int(all_refs[-1]))
+        if not relating:
             continue
+        if kind == "IFCRELDEFINESBYPROPERTIES":
+            if relating["type"] != "IFCELEMENTQUANTITY":
+                continue
+            pdef_ids = [int(all_refs[-1])]
+            target = own
+        else:
+            pdef_ids = [
+                int(ref)
+                for ref in re.findall(r"#(\d+)", relating["args_raw"])
+                if entities.get(int(ref), {}).get("type") == "IFCELEMENTQUANTITY"
+            ]
+            target = by_type
         for related in related_ids:
-            found.setdefault(related, []).append(pdef_id)
-    return found
+            target.setdefault(related, []).extend(pdef_ids)
+    return _QuantityIndex(own, by_type)
 
 
 def _extract_quantities_for_element(
     element_id: int,
     entities: dict[int, dict],
     unit_ctx: UnitContext | None = None,
-    quantity_definitions: dict[int, list[int]] | None = None,
+    quantity_definitions: _QuantityIndex | None = None,
+    warnings: list[dict[str, Any]] | None = None,
 ) -> dict[str, float]:
     """Try to find quantities related to an element via IfcRelDefinesByProperties.
 
@@ -3287,66 +3319,79 @@ def _extract_quantities_for_element(
 
     Each IfcElementQuantity set is read on its own and merged by
     :func:`_merge_quantity_sets`, so a foreign set never overwrites the
-    element's own base quantities.
-    """
-    sets: list[tuple[str, dict[str, float]]] = []
-    defs = quantity_definitions if quantity_definitions is not None else _quantity_definitions(entities)
+    element's own base quantities. Sets of the element's type (IfcRelDefinesByType)
+    fill what the element does not state itself; the element's value wins.
 
-    for pdef_id in defs.get(element_id, ()):
-        pdef = entities[pdef_id]
-        # IFCELEMENTQUANTITY args: (GlobalId, OwnerHistory, Name,
-        # Description, MethodOfMeasurement, Quantities=(#q1, #q2, …))
-        name_match = re.match(r"\s*'[^']*'\s*,\s*(?:#\d+|\$)\s*,\s*'([^']*)'", pdef["args_raw"])
-        set_name = name_match.group(1) if name_match else f"#{pdef_id}"
-        quantities: dict[str, float] = {}
-        sets.append((set_name, quantities))
-        q_refs = re.findall(r"#(\d+)", pdef["args_raw"])
-        for qr in q_refs:
-            q_ent = entities.get(int(qr))
-            if not q_ent:
-                continue
-            if q_ent["type"] not in (
-                "IFCQUANTITYLENGTH",
-                "IFCQUANTITYAREA",
-                "IFCQUANTITYVOLUME",
-                "IFCQUANTITYWEIGHT",
-                "IFCQUANTITYCOUNT",
-                "IFCQUANTITYTIME",
-                "IFCQUANTITYNUMBER",
-            ):
-                continue
-            q_strings = q_ent["strings"]
-            q_name = q_strings[0] if q_strings else "unknown"
-            # Bugfix (C7): the old regex r"[\d.]+(?:E[+-]?\d+)?" also
-            # matched the digit portion of #N references - so
-            # IFCQUANTITYAREA('NetArea',$,$,#5,42.5) parsed as nums[0]="5"
-            # and we recorded NetArea=5 m² instead of 42.5. Strip all
-            # #N tokens first, then look for the trailing numeric literal.
-            # Quoted text goes too: an IFC4 Formula ('L*2.5') and a Name with
-            # digits would otherwise be read as the measured value.
-            args_no_refs = re.sub(r"'(?:[^']|'')*'", "", re.sub(r"#\d+", "", q_ent["args_raw"]))
-            nums = re.findall(r"-?\d+\.?\d*(?:[Ee][+-]?\d+)?", args_no_refs)
-            # The measurement value is the LAST positional argument of an
-            # IFCQUANTITY* entity, so prefer the last numeric we found.
-            for n in reversed(nums):
+    A quantity of zero or below is left out of the result and, when ``warnings``
+    is given, listed there with its set and value, so a missing figure can be told
+    from a model that never had one.
+    """
+    index = quantity_definitions if quantity_definitions is not None else _quantity_definitions(entities)
+    element = entities.get(element_id)
+    ifc_class = element["type"] if element else ""
+
+    def read(pdef_ids: list[int], origin: str) -> dict[str, float]:
+        sets: list[tuple[str, dict[str, float]]] = []
+        for pdef_id in pdef_ids:
+            pdef = entities[pdef_id]
+            # IFCELEMENTQUANTITY args: (GlobalId, OwnerHistory, Name,
+            # Description, MethodOfMeasurement, Quantities=(#q1, #q2, ...))
+            name_match = re.match(r"\s*'[^']*'\s*,\s*(?:#\d+|\$)\s*,\s*'([^']*)'", pdef["args_raw"])
+            set_name = name_match.group(1) if name_match else f"#{pdef_id}"
+            quantities: dict[str, float] = {}
+            sets.append((set_name, quantities))
+            for qr in re.findall(r"#(\d+)", pdef["args_raw"]):
+                q_ent = entities.get(int(qr))
+                if not q_ent or q_ent["type"] not in _QUANTITY_ENTITY_TYPES:
+                    continue
+                q_strings = q_ent["strings"]
+                q_name = q_strings[0] if q_strings else "unknown"
+                # Strip #N references (an area of #5 is not 5) and quoted text (an
+                # IFC4 Formula 'L*2.5' or a digit in the name is not the value);
+                # the measure is the last number left.
+                args_clean = re.sub(r"'(?:[^']|'')*'", "", re.sub(r"#\d+", "", q_ent["args_raw"]))
+                nums = re.findall(r"-?\d+\.?\d*(?:[Ee][+-]?\d+)?", args_clean)
+                if not nums:
+                    continue
                 try:
-                    val = float(n)
+                    val = float(nums[-1])
                 except ValueError:
                     continue
-                if val > 0:
-                    # Audit C2 - apply unit scale so the recorded value is
-                    # always in canonical SI (m, m², m³, kg, s) regardless
-                    # of whether the source IFC used millimetres, feet, or
-                    # any other declared unit. unit_ctx is None for the
-                    # legacy regression tests that pass entities by hand;
-                    # we skip the scale in that case to preserve their
-                    # expectations.
-                    scale = unit_ctx.scale(q_ent["type"]) if unit_ctx else 1.0
-                    quantities[q_name] = val * scale
-                    break
+                if val <= 0:
+                    if warnings is not None:
+                        warnings.append(
+                            {
+                                "element_id": element_id,
+                                "set": set_name,
+                                "quantity": q_name,
+                                "value": val,
+                                "origin": origin,
+                                "reason": "zero" if val == 0 else "negative",
+                            }
+                        )
+                    continue
+                # Audit C2: canonical SI whatever unit the file declares; unit_ctx
+                # is None for tests that build entities by hand.
+                scale = unit_ctx.scale(q_ent["type"]) if unit_ctx else 1.0
+                quantities[q_name] = val * scale
+        return _merge_quantity_sets([(n, v) for n, v in sets if v], ifc_class)
 
-    element = entities.get(element_id)
-    return _merge_quantity_sets([(n, v) for n, v in sets if v], element["type"] if element else "")
+    from_type = read(index.by_type.get(element_id, []), "type") if element_id in index.by_type else {}
+    own = read(index.own.get(element_id, []), "element")
+    return {**from_type, **own}
+
+
+_QUANTITY_ENTITY_TYPES = frozenset(
+    {
+        "IFCQUANTITYLENGTH",
+        "IFCQUANTITYAREA",
+        "IFCQUANTITYVOLUME",
+        "IFCQUANTITYWEIGHT",
+        "IFCQUANTITYCOUNT",
+        "IFCQUANTITYTIME",
+        "IFCQUANTITYNUMBER",
+    }
+)
 
 
 def _classify_discipline(ifc_type: str) -> str:
