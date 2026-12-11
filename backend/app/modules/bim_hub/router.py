@@ -1565,7 +1565,7 @@ async def _process_cad_in_background(
 
     from app.core.storage import copy_stored_blob_to_path, get_storage_backend
     from app.database import async_session_factory
-    from app.modules.bim_hub.ifc_processor import process_ifc_file
+    from app.modules.bim_hub.ifc_processor import process_ifc_file, quantity_warning_metadata
     from app.modules.bim_hub.models import BIMElement, BIMModel
     from app.modules.boq.ddc_runner import converter_slots_busy, slot_acquired_hook
 
@@ -1883,6 +1883,8 @@ async def _process_cad_in_background(
                         if (result.get("geometry_quality") or result.get("geometry_type")) == "placeholder"
                         else {}
                     ),
+                    # Zero or negative quantities the file states and the elements do not carry.
+                    **quantity_warning_metadata(result),
                     **({"converter_version": result["converter_version"]} if result.get("converter_version") else {}),
                     **({"converter_source": result["converter_source"]} if result.get("converter_source") else {}),
                     # Honesty signal - set when the import only succeeded

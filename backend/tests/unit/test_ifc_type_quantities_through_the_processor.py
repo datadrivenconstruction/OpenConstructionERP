@@ -58,3 +58,21 @@ def test_a_zero_quantity_is_reported_with_its_element(processed: dict) -> None:
     warnings = processed["quantity_warnings"]
 
     assert {(w["quantity"], w["reason"]) for w in warnings} == {("NetVolume", "zero")}
+
+
+def test_the_warnings_reach_the_model_metadata(processed: dict) -> None:
+    from app.modules.bim_hub.ifc_processor import quantity_warning_metadata
+
+    meta = quantity_warning_metadata(processed)
+
+    assert {w["quantity"] for w in meta["quantity_warnings"]} == {"NetVolume"}
+    assert quantity_warning_metadata({"quantity_warnings": []}) == {}
+    assert len(quantity_warning_metadata({"quantity_warnings": [{}] * 900})["quantity_warnings"]) == 500
+
+
+def test_the_upload_route_stores_them_on_the_model() -> None:
+    import inspect
+
+    from app.modules.bim_hub import router
+
+    assert "**quantity_warning_metadata(result)" in inspect.getsource(router)

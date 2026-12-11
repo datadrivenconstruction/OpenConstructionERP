@@ -3252,6 +3252,12 @@ class _QuantityIndex(NamedTuple):
     by_type: dict[int, list[int]]
 
 
+def quantity_warning_metadata(result: dict[str, Any]) -> dict[str, Any]:
+    """The ``quantity_warnings`` of a processing result, as the model metadata carries them."""
+    found = result.get("quantity_warnings") or []
+    return {"quantity_warnings": list(found)[:_MAX_QUANTITY_WARNINGS]} if found else {}
+
+
 def _quantity_definitions(entities: dict[int, dict]) -> _QuantityIndex:
     """Element id -> ids of the IfcElementQuantity sets related to it, in file order.
 
