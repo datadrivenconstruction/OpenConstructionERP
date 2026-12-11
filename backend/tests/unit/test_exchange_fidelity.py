@@ -343,7 +343,7 @@ def test_bc3_import_reports_graphics_coefficients_components_nesting_and_currenc
     tags = {(i.kind, i.field) for i in report.items}
     assert ("attachment_skipped", "~G") in tags
     assert ("markup_not_representable", "~K") in tags
-    assert ("dropped_attribute", "resources") in tags
+    assert ("dropped_attribute", "resources") not in tags
     assert ("lost_hierarchy", "hierarchy") in tags
     assert ("dropped_attribute", "currency") in tags
 

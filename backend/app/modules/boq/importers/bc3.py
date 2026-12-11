@@ -26,12 +26,18 @@ header. The records the importer cares about:
   conventionally ends in ``#``. Our own exporter writes this same
   layout, so an exported budget re-imports.
 * ``~D`` - Decomposition record. Parent → children, each child a
-  ``code\\factor\\yield`` triplet. Read for the parent set only, which is
-  how a concept that other concepts decompose into is told apart from a
-  partida; the yields are not taken as measured quantities, that is what
-  ``~M`` is for, and assembly recipes belong to the assemblies module.
+  ``code\\factor\\yield`` triplet. The parent set tells a concept that other
+  concepts decompose into from a partida. The components of a partida
+  (labour, machinery, materials, auxiliary items) become the position's
+  ``metadata["resources"]``, quantity ``factor x yield``, priced from the
+  child's own ``~C``; a concept that only ever appears as such a component
+  is a resource and is not imported as a bill line.
 * ``~T`` - Extended text record (long description for a concept).
-* ``~M`` - Measurement record. ``~M|PARENT\\CHILD|...|QTY|COMMENT|``.
+* ``~M`` - Measurement record.
+  ``~M|PARENT\\CHILD|POSITION|TOTAL|{TYPE\\COMMENT\\UNITS\\LENGTH\\WIDTH\\HEIGHT\\}|LABEL|``.
+  TOTAL is the item quantity; the lines become the position's measurement
+  sheet (``metadata["measurement"]``). Subtotal lines (type 1 and 2) are
+  not additive and are left out of the sheet.
 
 Encoding: the fifth field of ``~V`` (JUEGO_CARACTERES) names the character
 set, ``850`` or ``437`` for the MS-DOS code pages, ``ANSI`` for Windows-1252,
@@ -285,6 +291,99 @@ def _looks_like_section_code(code: str) -> bool:
     return code.endswith("#") or code.endswith(".")
 
 
+_RESOURCE_TYPE_BY_BC3 = {"1": "labor", "2": "equipment", "3": "material"}
+
+
+def _is_partida_concept(code: str, concepts: dict[str, dict[str, Any]]) -> bool:
+    concept = concepts.get(code)
+    if concept is None:
+        return False
+    ctype = concept.get("type", "")
+    return ctype in ("", _CONCEPT_TYPE_PARTIDA) and not _looks_like_section_code(code)
+
+
+def _resource_only_codes(
+    concepts: dict[str, dict[str, Any]],
+    components: dict[str, list[tuple[str, float, float]]],
+) -> set[str]:
+    """Concepts that only ever appear as a component of a partida (labour, plant, materials)."""
+    as_component: set[str] = set()
+    elsewhere: set[str] = set()
+    for parent, children in components.items():
+        target = as_component if _is_partida_concept(parent, concepts) else elsewhere
+        target.update(code for code, _f, _y in children)
+    return {c for c in as_component - elsewhere if c in concepts and not _looks_like_section_code(c)}
+
+
+def _component_resources(
+    children: list[tuple[str, float, float]], concepts: dict[str, dict[str, Any]]
+) -> list[dict[str, Any]]:
+    resources: list[dict[str, Any]] = []
+    for code, factor, yld in children:
+        child = concepts.get(code, {})
+        quantity = round(factor * yld, 6)
+        rate = safe_float(child.get("price"), default=0.0)
+        resources.append(
+            {
+                "name": (child.get("summary") or code).strip() or code,
+                "code": code,
+                "type": _RESOURCE_TYPE_BY_BC3.get(child.get("type", ""), "other"),
+                "unit": (child.get("unit") or "").strip(),
+                "quantity": quantity,
+                "unit_rate": rate,
+                "total": round(quantity * rate, 6),
+            }
+        )
+    return resources
+
+
+def _measurement_lines(blob: str) -> list[dict[str, Any]]:
+    """Sheet lines from the ``TYPE\\COMMENT\\UNITS\\LENGTH\\WIDTH\\HEIGHT`` groups of a ``~M`` record."""
+    parts = blob.split("\\")
+    lines: list[dict[str, Any]] = []
+    for i in range(0, len(parts), 6):
+        group = parts[i : i + 6] + [""] * (6 - len(parts[i : i + 6]))
+        ltype, comment = group[0].strip(), group[1].strip()
+        if ltype in ("1", "2"):  # running / accumulated subtotals repeat earlier lines
+            continue
+        dims = {}
+        for name, raw in zip(("N", "L", "B", "H"), group[2:6], strict=True):
+            if raw.strip():
+                dims[name] = safe_float(raw, default=0.0)
+        if not dims and not comment:
+            continue
+        product = 1.0
+        for v in dims.values():
+            product *= v
+        negative = bool(dims) and product < 0
+        variables = {k: _num(abs(v)) for k, v in dims.items() if k != "N"}
+        lines.append(
+            {
+                "description": comment,
+                "sign": "-" if negative else "+",
+                "ref": "",
+                "factor": _num(abs(dims["N"])) if "N" in dims else "1",
+                "variables": variables,
+                "formula": " * ".join(variables) or "1",
+                "has_dimensions": bool(dims),
+            }
+        )
+    return lines
+
+
+def _num(value: float) -> str:
+    return format(value, "f").rstrip("0").rstrip(".") if "." in format(value, "f") else format(value, "f")
+
+
+def _line_value(line: dict[str, Any]) -> float:
+    if not line.get("has_dimensions"):
+        return 0.0
+    value = float(line["factor"])
+    for v in line["variables"].values():
+        value *= float(v)
+    return -value if line["sign"] == "-" else value
+
+
 class BC3Importer:
     """FIEBDC-3 (BC3) native importer."""
 
@@ -343,6 +442,7 @@ class BC3Importer:
         # determine which concepts are leaf partidas (vs capítulos that
         # decompose into other concepts) and pull a measurement quantity.
         decompositions: dict[str, list[tuple[str, float]]] = {}
+        components: dict[str, list[tuple[str, float, float]]] = {}
         currency = ""
         currency_raw = ""
         # Record headers this reader does not turn into anything, with counts.
@@ -415,13 +515,19 @@ class BC3Importer:
                 # The legacy format puts every child triplet in one
                 # pipe-delimited subfield separated by ``\``.
                 children_blob = "|".join(fields[1:])
-                parts = [p for p in children_blob.split("\\") if p]
-                # Iterate triplets: code, factor, qty.
+                parts = children_blob.split("\\")
+                # Iterate triplets: code, factor, yield. Empty factor / yield
+                # mean 1 in FIEBDC, so empty positions are kept to stay aligned.
                 triplets = [parts[i : i + 3] for i in range(0, len(parts), 3)]
                 decompositions.setdefault(parent, [])
                 for trip in triplets:
-                    if len(trip) >= 3:
-                        decompositions[parent].append((trip[0], safe_float(trip[2], default=0.0)))
+                    child_code = trip[0].strip()
+                    if not child_code:
+                        continue
+                    factor = safe_float(trip[1], default=1.0) if len(trip) > 1 and trip[1].strip() else 1.0
+                    yld = safe_float(trip[2], default=1.0) if len(trip) > 2 and trip[2].strip() else 1.0
+                    decompositions[parent].append((child_code, yld))
+                    components.setdefault(parent, []).append((child_code, factor, yld))
 
             elif hdr == _HDR_MEASUREMENT:
                 # ``~M|PARENT\CHILD|POSITIONS|TOTAL_QTY|COMMENT|``
@@ -456,6 +562,7 @@ class BC3Importer:
                 # - last writer wins, matching FIEBDC reference behaviour).
                 if child in concepts:
                     concepts[child]["measured_qty"] = qty
+                    concepts[child]["measure_lines"] = _measurement_lines(fields[3] if len(fields) > 3 else "")
             elif hdr:
                 unread_headers[hdr] = unread_headers.get(hdr, 0) + 1
 
@@ -465,8 +572,11 @@ class BC3Importer:
         result = ImportedBOQ(source_format="bc3", currency=currency)
         decomp_parents = set(decompositions.keys())
         auto_ord = 0
+        resource_codes = _resource_only_codes(concepts, components)
 
         for code, concept in concepts.items():
+            if code in resource_codes:
+                continue
             ctype = concept.get("type", "")
             is_section = ctype == _CONCEPT_TYPE_CAPITULO or (not ctype and _looks_like_section_code(code))
             if is_section:
@@ -534,6 +644,15 @@ class BC3Importer:
             ext_text = extended_texts.get(code)
             if ext_text and ext_text != description:
                 metadata["bc3_extended_text"] = ext_text
+            resources = _component_resources(components.get(code, []), concepts)
+            if resources:
+                metadata["resources"] = resources
+            lines = concept.get("measure_lines") or []
+            if lines:
+                if quantity == 0.0:
+                    quantity = max(round(sum(_line_value(ln) for ln in lines), 6), 0.0)
+                sheet = [{k: v for k, v in ln.items() if k != "has_dimensions"} for ln in lines]
+                metadata["measurement"] = {"unit": unit, "lines": sheet, "source": "bc3"}
 
             result.positions.append(
                 ImportedPosition(
@@ -607,18 +726,6 @@ class BC3Importer:
                                 "written": child,
                             }
                         )
-            elif children and concepts[parent].get("type", "") in ("", _CONCEPT_TYPE_PARTIDA):
-                result.fidelity.append(
-                    {
-                        "severity": "warning",
-                        "kind": "dropped_attribute",
-                        "field": "resources",
-                        "position_ref": parent,
-                        "original": f"{len(children)} components",
-                        "written": None,
-                        "params": {"count": len(children)},
-                    }
-                )
         if currency_raw and not currency:
             result.fidelity.append(
                 {
