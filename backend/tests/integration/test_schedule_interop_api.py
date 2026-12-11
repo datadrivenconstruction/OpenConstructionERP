@@ -559,3 +559,41 @@ async def test_revision_impact_names_the_boq_positions_and_variations_of_a_slipp
 
     foreign = await client.get(f"/api/v1/schedule/schedules/{sid}/revision-impact", headers=tenants["b"])
     assert foreign.status_code in (403, 404)
+
+
+XER_WBS = (
+    "ERMHDR\t19.12\n"
+    "%T\tPROJWBS\n"
+    "%F\twbs_id\tproj_node_flag\tparent_wbs_id\twbs_short_name\twbs_name\tseq_num\n"
+    "%R\t100\tY\t\tTWR\tTower\t0\n"
+    "%R\t101\tN\t100\tSTR\tStructure\t1\n"
+    "%R\t102\tN\t101\tFND\tFoundations\t1\n"
+    "%T\tTASK\n"
+    "%F\ttask_id\ttask_code\twbs_id\ttask_name\ttarget_start_date\ttarget_end_date\ttarget_drtn_hr_cnt\ttask_type\n"
+    "%R\t501\tA1000\t102\tExcavation\t2026-05-04 08:00\t2026-05-08 17:00\t40\tTT_Task\n"
+    "%T\tTASKPRED\n"
+    "%F\ttask_pred_id\ttask_id\tpred_task_id\tpred_type\tlag_hr_cnt\n"
+    "%E\n"
+)
+
+
+@pytest.mark.asyncio
+async def test_xer_import_keeps_the_wbs_hierarchy(client, tenants) -> None:
+    a = tenants["a"]
+    sid = await _schedule(client, tenants, "Imported WBS")
+    res = await client.post(
+        f"/api/v1/schedule/schedule/import/xer/?schedule_id={sid}",
+        files={"file": ("programme.xer", XER_WBS.encode("utf-8"), "text/plain")},
+        headers=a,
+    )
+    assert res.status_code == 201, res.text
+    assert res.json()["activities_imported"] == 3
+    listed = await client.get(f"/api/v1/schedule/schedules/{sid}/activities/", headers=a)
+    assert listed.status_code == 200, listed.text
+    rows = listed.json()
+    rows = rows.get("items", rows) if isinstance(rows, dict) else rows
+    by_name = {r["name"]: r for r in rows}
+    assert by_name["Structure"]["parent_id"] is None
+    assert by_name["Foundations"]["parent_id"] == by_name["Structure"]["id"]
+    assert by_name["Excavation"]["parent_id"] == by_name["Foundations"]["id"]
+    assert by_name["Structure"]["start_date"] == "2026-05-04"

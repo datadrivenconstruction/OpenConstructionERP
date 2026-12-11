@@ -1865,6 +1865,7 @@ async def import_xer(
     """
     from app.modules.schedule.models import Activity, ScheduleRelationship
     from app.modules.schedule.xer_encoding import decode_xer
+    from app.modules.schedule.xer_plan import hours_per_day, hours_to_days, plan_rows
 
     # Verify schedule exists
     schedule = await _verify_schedule_owner(service, session, schedule_id, _user_id, payload)
@@ -1904,7 +1905,42 @@ async def import_xer(
     # Get current max activity code for auto-gen
     max_seq = await service.activity_repo.get_max_activity_code_seq(schedule_id)
 
-    for task_idx, task_row in enumerate(tasks):
+    wbs_id_to_activity: dict[str, Any] = {}
+    created_tasks: list[Any] = []
+    task_hpd: dict[str, float] = {}
+    for task_idx, plan in enumerate(plan_rows(tables)):
+        task_row = plan["row"]
+        if plan["kind"] == "wbs":
+            # A PROJWBS node becomes a summary activity; its dates are the span
+            # of what sits under it, filled in once the tasks are known.
+            max_seq += 1
+            wbs_parent = wbs_id_to_activity.get(plan["parent"] or "")
+            wbs_activity = Activity(
+                schedule_id=schedule_id,
+                parent_id=wbs_parent.id if wbs_parent is not None else None,
+                name=(task_row.get("wbs_name") or plan["code"])[:255],
+                description=task_row.get("wbs_name", ""),
+                wbs_code=plan["code"][:50],
+                start_date="2026-01-01",
+                end_date="2026-01-01",
+                duration_days=0,
+                progress_pct="0",
+                status="not_started",
+                activity_type="summary",
+                dependencies=[],
+                resources=[],
+                boq_position_ids=[],
+                color="#0071e3",
+                sort_order=task_idx + 1,
+                activity_code=f"ACT-{max_seq:03d}",
+                metadata_={"source": "xer_import", "xer_wbs_id": plan["id"]},
+            )
+            session.add(wbs_activity)
+            await session.flush()
+            wbs_id_to_activity[plan["id"]] = wbs_activity
+            created_ids.append(wbs_activity.id)
+            activities_imported += 1
+            continue
         xer_task_id = task_row.get("task_id", "")
         task_code = task_row.get("task_code", "")
         task_name = task_row.get("task_name", "") or task_code or f"Task-{xer_task_id}"
@@ -1930,8 +1966,10 @@ async def import_xer(
             end_date = end_date or "2026-01-15"
 
         # Duration
+        hpd = hours_per_day(tables, task_row.get("clndr_id"))
+        task_hpd[xer_task_id] = hpd
         try:
-            duration_days = int(float(task_row.get("target_drtn_hr_cnt", "0")) / 8)
+            duration_days = hours_to_days(float(task_row.get("target_drtn_hr_cnt", "0")), hpd, at_least_one=True)
         except (ValueError, TypeError):
             duration_days = 0
         if duration_days == 0:
@@ -1939,9 +1977,9 @@ async def import_xer(
 
         # Task type
         task_type_xer = task_row.get("task_type", "TT_Task")
-        if "Mile" in task_type_xer or "WBS" in task_type_xer:
+        if "Mile" in task_type_xer:
             activity_type = "milestone"
-        elif "Summary" in task_type_xer or "LOE" in task_type_xer:
+        elif "Summary" in task_type_xer or "LOE" in task_type_xer or "WBS" in task_type_xer:
             activity_type = "summary"
         else:
             activity_type = "task"
@@ -1960,13 +1998,14 @@ async def import_xer(
 
         max_seq += 1
         activity_code = task_code if task_code else f"ACT-{max_seq:03d}"
+        wbs_parent_activity = wbs_id_to_activity.get(plan["parent"] or "")
 
         activity = Activity(
             schedule_id=schedule_id,
-            parent_id=None,
+            parent_id=wbs_parent_activity.id if wbs_parent_activity is not None else None,
             name=task_name[:255],
             description=task_row.get("task_name", ""),
-            wbs_code=task_row.get("wbs_id", ""),
+            wbs_code=(plan["code"] or task_row.get("wbs_id", ""))[:50],
             start_date=start_date,
             end_date=end_date,
             duration_days=duration_days,
@@ -1986,6 +2025,7 @@ async def import_xer(
         session.add(activity)
         await session.flush()
         xer_id_to_uuid[xer_task_id] = activity.id
+        created_tasks.append(activity)
         created_ids.append(activity.id)
         activities_imported += 1
 
@@ -2018,7 +2058,7 @@ async def import_xer(
         rel_type = pred_type_map.get(rel_type_xer, "FS")
 
         try:
-            lag = int(float(pred_row.get("lag_hr_cnt", "0")) / 8)
+            lag = hours_to_days(float(pred_row.get("lag_hr_cnt", "0")), task_hpd.get(pred_task_id, 8.0))
         except (ValueError, TypeError):
             lag = 0
 
@@ -2032,6 +2072,29 @@ async def import_xer(
         session.add(rel)
         relationships_imported += 1
 
+    # Summary dates: the span of everything below each WBS node, deepest first.
+    if wbs_id_to_activity:
+        children_of: dict[Any, list[Any]] = {}
+        for act in [*wbs_id_to_activity.values(), *created_tasks]:
+            if act.parent_id is not None:
+                children_of.setdefault(act.parent_id, []).append(act)
+
+        def _span(act: Any) -> tuple[str, str]:
+            if act.activity_type != "summary" or not (act.metadata_ or {}).get("xer_wbs_id"):
+                return act.start_date, act.end_date
+            spans = [_span(c) for c in children_of.get(act.id, [])]
+            starts = [a for a, _ in spans if a]
+            ends = [b for _, b in spans if b]
+            act.start_date = min(starts) if starts else ""
+            act.end_date = max(ends) if ends else ""
+            return act.start_date, act.end_date
+
+        for act in wbs_id_to_activity.values():
+            _span(act)
+            if act.start_date and act.end_date:
+                act.duration_days = max(0, compute_duration(act.start_date, act.end_date, project_region))
+            else:
+                act.start_date = act.end_date = "2026-01-01"
     await session.flush()
 
     # ── Parse CALENDAR table ──────────────────────────────────────────────
