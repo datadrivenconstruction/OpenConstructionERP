@@ -4773,6 +4773,25 @@ def _safe_float(value: Any, default: float = 0.0) -> float:
         return default
 
 
+def _decode_cost_csv(content_bytes: bytes) -> tuple[str, str]:
+    """Text and delimiter of a price-list CSV, read as the BOQ importer reads one.
+
+    Excel writes UTF-8 with a mark, UTF-16 for "Unicode text" and the local
+    code page (Windows-1252, -1250) for a plain "CSV"; a latin-1 fallback turned
+    the euro sign and the quotation marks of the last into control characters.
+    A European file separates fields with ";" and writes a decimal comma, which
+    a sniffer working on the first rows alone confuses with a delimiter.
+    """
+    from app.modules.boq.importers.excel import _decode_csv, _sep_directive, _sniff_delimiter
+
+    try:
+        text, _encoding = _decode_csv(content_bytes)
+    except UnicodeDecodeError as exc:
+        raise ValueError("Unable to decode CSV file -- unsupported encoding") from exc
+    named, text = _sep_directive(text)
+    return text, named or _sniff_delimiter(text)
+
+
 def _parse_cost_rows_from_csv(
     content_bytes: bytes,
     overrides: dict[str, str] | None = None,
@@ -4787,23 +4806,9 @@ def _parse_cost_rows_from_csv(
         so the caller can enforce required-column coverage with a clear error
         instead of silently dropping unmapped columns.
     """
-    for encoding in ("utf-8-sig", "utf-8", "latin-1"):
-        try:
-            text = content_bytes.decode(encoding)
-            break
-        except UnicodeDecodeError:
-            continue
-    else:
-        raise ValueError("Unable to decode CSV file -- unsupported encoding")
-
-    sniffer = csv.Sniffer()
-    try:
-        dialect = sniffer.sniff(text[:4096], delimiters=",;\t|")
-    except csv.Error:
-        dialect = csv.excel  # type: ignore[assignment]
-
-    reader = csv.reader(io.StringIO(text), dialect)
-    raw_headers = next(reader, None)
+    text, delimiter = _decode_cost_csv(content_bytes)
+    reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)
+    raw_headers = next((r for r in reader if any(c.strip() for c in r)), None)
     if not raw_headers:
         raise ValueError("CSV file is empty or has no header row")
 
@@ -4824,21 +4829,9 @@ def _parse_cost_rows_from_csv(
 
 def _csv_headers_and_sample(content_bytes: bytes, sample: int = 5) -> tuple[list[str], list[list[str]]]:
     """Return (raw_headers, first ``sample`` data rows) for the mapping preview."""
-    text = None
-    for encoding in ("utf-8-sig", "utf-8", "latin-1"):
-        try:
-            text = content_bytes.decode(encoding)
-            break
-        except UnicodeDecodeError:
-            continue
-    if text is None:
-        raise ValueError("Unable to decode CSV file -- unsupported encoding")
-    try:
-        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t|")
-    except csv.Error:
-        dialect = csv.excel  # type: ignore[assignment]
-    reader = csv.reader(io.StringIO(text), dialect)
-    raw_headers = next(reader, None)
+    text, delimiter = _decode_cost_csv(content_bytes)
+    reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)
+    raw_headers = next((r for r in reader if any(c.strip() for c in r)), None)
     if not raw_headers:
         raise ValueError("CSV file is empty or has no header row")
     rows: list[list[str]] = []
