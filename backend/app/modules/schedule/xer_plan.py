@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import html
 import re
+from datetime import date, timedelta
 from typing import Any
 
 DEFAULT_HOURS_PER_DAY = 8.0
@@ -174,3 +175,51 @@ def _num(value: str | None) -> float | None:
         return float(value) if value not in (None, "") else None
     except ValueError:
         return None
+
+
+_DAY_MARK = re.compile(r"\(0\|\|([1-7])\(\)")
+_EXC_MARK = re.compile(r"\(0\|\|\d+\(d\|(\d+)\)")
+_PERIOD = re.compile(r"s\|(\d{1,2}):(\d{2})\|f\|(\d{1,2}):(\d{2})")
+#: P6 day number 1..7 is Sunday..Saturday; ours is Monday=0..Sunday=6.
+_P6_DAY_TO_WEEKDAY = {"1": 6, "2": 0, "3": 1, "4": 2, "5": 3, "6": 4, "7": 5}
+_P6_EPOCH = date(1899, 12, 30)
+
+
+def parse_clndr_data(text: str | None) -> dict[str, Any] | None:
+    """Working weekdays, non-working exception dates and day hours of a P6 ``clndr_data`` blob.
+
+    Returns None when the blob states no weekdays, so the caller keeps its default.
+    """
+    if not text or "DaysOfWeek" not in text:
+        return None
+    week, _, exceptions = text.partition("Exceptions")
+    week = week[week.index("DaysOfWeek") :]
+    marks = list(_DAY_MARK.finditer(week))
+    work_days: set[int] = set()
+    hours: list[float] = []
+    for i, m in enumerate(marks):
+        segment = week[m.end() : marks[i + 1].start() if i + 1 < len(marks) else len(week)]
+        spans = [(int(a) * 60 + int(b), int(c) * 60 + int(d)) for a, b, c, d in _PERIOD.findall(segment)]
+        if spans:
+            work_days.add(_P6_DAY_TO_WEEKDAY[m.group(1)])
+            hours.append(sum((f if f > s else f + 1440) - s for s, f in spans) / 60)
+    holidays: list[str] = []
+    exc = list(_EXC_MARK.finditer(exceptions))
+    for i, m in enumerate(exc):
+        segment = exceptions[m.end() : exc[i + 1].start() if i + 1 < len(exc) else len(exceptions)]
+        if not _PERIOD.search(segment):
+            holidays.append((_P6_EPOCH + timedelta(days=int(m.group(1)))).isoformat())
+    return {
+        "work_days": sorted(work_days),
+        "holidays": sorted(set(holidays)),
+        "hours_per_day": max(hours) if hours else None,
+    }
+
+
+def build_clndr_data(work_days: list[int], holidays: list[str], hours_per_day: float) -> str:
+    """The inverse of :func:`parse_clndr_data`: one shift from 08:00 per working day."""
+    end = 8 * 60 + round(hours_per_day * 60)
+    period = f"(0||0(s|08:00|f|{end // 60 % 24:02d}:{end % 60:02d})())"
+    days = "".join(f"(0||{p6}()({period if wd in work_days else ''}))" for p6, wd in sorted(_P6_DAY_TO_WEEKDAY.items()))
+    exc = "".join(f"(0||{i}(d|{(date.fromisoformat(h) - _P6_EPOCH).days})())" for i, h in enumerate(holidays))
+    return f"(0||CalendarData()((0||DaysOfWeek()({days}))(0||VIEW(ShowTotal|Y)())(0||Exceptions()({exc}))))"

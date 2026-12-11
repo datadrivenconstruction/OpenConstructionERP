@@ -104,3 +104,22 @@ def test_assignments_and_notes_are_read_without_loss() -> None:
     ]
     assert rows["3"][0]["name"] == "Resource 99" and rows["3"][0]["known"] is False
     assert task_notes(tables) == {"2": "Pour & vibrate\nnight shift"}
+
+
+# P6 shape: Sunday/Saturday off, two shifts on weekdays, one holiday (2026-05-01 = 46143) and one worked exception.
+CLNDR = (
+    "(0||CalendarData()((0||DaysOfWeek()((0||1()())"
+    + "".join(f"(0||{d}()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))" for d in range(2, 7))
+    + "(0||7()()))(0||VIEW(ShowTotal|Y)())(0||Exceptions()((0||0(d|46143)())"
+    "(0||1(d|46144)((0||0(s|08:00|f|12:00)()))))))"
+)
+
+
+def test_clndr_data_gives_working_days_holidays_and_hours() -> None:
+    from app.modules.schedule.xer_plan import build_clndr_data, parse_clndr_data
+
+    parsed = parse_clndr_data(CLNDR)
+    assert parsed == {"work_days": [0, 1, 2, 3, 4], "holidays": ["2026-05-01"], "hours_per_day": 8.0}
+    again = parse_clndr_data(build_clndr_data([0, 1, 2, 3, 5], ["2026-12-25"], 10))
+    assert again == {"work_days": [0, 1, 2, 3, 5], "holidays": ["2026-12-25"], "hours_per_day": 10.0}
+    assert parse_clndr_data("") is None

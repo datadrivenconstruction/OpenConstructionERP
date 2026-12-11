@@ -1844,6 +1844,44 @@ def _parse_xer_tables(content: str) -> dict[str, list[dict[str, str]]]:
     return tables
 
 
+async def _xer_project_calendars(
+    session: Any, project_id: uuid.UUID, tables: dict[str, list[dict[str, str]]]
+) -> dict[str, uuid.UUID]:
+    """Project calendars for the XER CALENDAR rows (reused when name and week match), by clndr_id."""
+    from sqlalchemy import select
+
+    from app.modules.schedule.xer_plan import hours_per_day, parse_clndr_data
+    from app.modules.schedule_advanced.models import Calendar
+
+    rows = tables.get("CALENDAR", [])
+    if not rows:
+        return {}
+    existing = list((await session.execute(select(Calendar).where(Calendar.project_id == project_id))).scalars())
+    out: dict[str, uuid.UUID] = {}
+    for row in rows:
+        cid = row.get("clndr_id") or ""
+        parsed = parse_clndr_data(row.get("clndr_data")) or {"work_days": [0, 1, 2, 3, 4], "holidays": []}
+        name = (row.get("clndr_name") or f"Calendar {cid}")[:255]
+        match = next((c for c in existing if c.name == name and sorted(c.work_days or []) == parsed["work_days"]), None)
+        if match is None:
+            match = Calendar(
+                project_id=project_id,
+                name=name,
+                work_days=parsed["work_days"],
+                work_hours_per_day=Decimal(
+                    str(hours_per_day(tables, cid) if row.get("day_hr_cnt") else (parsed.get("hours_per_day") or 8))
+                ),
+                holidays=parsed["holidays"],
+                special_shifts={},
+                is_default=(row.get("default_flag") or "").upper() == "Y" and not any(c.is_default for c in existing),
+            )
+            session.add(match)
+            await session.flush()
+            existing.append(match)
+        out[cid] = match.id
+    return out
+
+
 @router.post(
     "/schedule/import/xer/",
     response_model=ImportResult,
@@ -1929,6 +1967,7 @@ async def import_xer(
     )
     anchor = (project_row.get("plan_start_date") or "")[:10] or (known_starts[0] if known_starts else "")
     anchor_source = "the project start" if (project_row.get("plan_start_date") or "")[:10] else "the earliest date"
+    calendar_ids = await _xer_project_calendars(session, schedule.project_id, tables)
     notes_by_task = task_notes(tables)
     assignments_by_task = task_assignments(tables)
     resources_imported = len({a["rsrc_id"] for rows in assignments_by_task.values() for a in rows})
@@ -2019,7 +2058,7 @@ async def import_xer(
             dates_derived = (dates_derived + ", " if dates_derived else "") + "finish counted from the duration"
         if dates_derived:
             warnings.append(f"Task {task_code or xer_task_id}: no date in the file; {dates_derived}. Check it.")
-        if duration_days == 0:
+        if duration_days == 0 and "Mile" not in task_row.get("task_type", ""):
             duration_days = max(1, compute_duration(start_date, end_date, project_region))
 
         # Task type
@@ -2085,6 +2124,7 @@ async def import_xer(
             constraint_type=constraint_type,
             constraint_date=constraint_date,
             metadata_=task_meta,
+            calendar_id=calendar_ids.get(task_row.get("clndr_id") or ""),
         )
         session.add(activity)
         await session.flush()
@@ -2417,6 +2457,41 @@ async def export_schedule_csv(
     return StreamingResponse(
         io.BytesIO(csv_content.encode("utf-8-sig")),
         media_type="text/csv",
+        headers={"Content-Disposition": attachment_disposition(filename)},
+    )
+
+
+@router.get(
+    "/schedule/export/xer/",
+    dependencies=[Depends(RequirePermission("schedule.read"))],
+)
+async def export_schedule_xer(
+    _user_id: CurrentUserId,
+    payload: CurrentUserPayload,
+    schedule_id: uuid.UUID = Query(..., description="Schedule to export"),
+    service: ScheduleService = Depends(_get_service),
+    session: SessionDep = None,
+) -> StreamingResponse:
+    """Export a schedule as a Primavera P6 XER file; round-trips with ``import_xer``."""
+    from sqlalchemy import select
+
+    from app.modules.schedule.models import ScheduleRelationship
+    from app.modules.schedule.xer_export import build_xer, xer_tables
+    from app.modules.schedule_advanced.models import Calendar
+
+    await _verify_schedule_owner(service, session, schedule_id, _user_id, payload)
+    schedule = await service.get_schedule(schedule_id)
+    activities, _ = await service.list_activities_for_schedule(schedule_id, limit=5000)
+    rels = (
+        await session.execute(select(ScheduleRelationship).where(ScheduleRelationship.schedule_id == schedule_id))
+    ).scalars()
+    cals = (await session.execute(select(Calendar).where(Calendar.project_id == schedule.project_id))).scalars()
+    tables = xer_tables(schedule.name or "Schedule", schedule.metadata_, activities, list(rels), list(cals))
+    text = await asyncio.to_thread(build_xer, tables)
+    filename = f"schedule_{(schedule.name or 'schedule').replace(' ', '_')[:40]}.xer"
+    return StreamingResponse(
+        io.BytesIO(text.encode("utf-8")),
+        media_type="text/plain",
         headers={"Content-Disposition": attachment_disposition(filename)},
     )
 
