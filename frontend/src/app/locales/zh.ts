@@ -51857,6 +51857,7 @@ const resource = {
     "inspections.type_concrete_pour": "混凝土浇筑",
     "inspections.type_fire_stopping": "防火封堵",
     "inspections.type_waterproofing": "防水",
+    "inspections.export_pdf": "导出 PDF",
     "postcalc.title": "结算后核算",
     "postcalc.subtitle": "逐条对比预算与工地实际记录和完成的情况",
     "postcalc.select_project": "请先打开一个项目，以便将其预算与工地实际情况进行核对。",

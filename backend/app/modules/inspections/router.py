@@ -209,14 +209,7 @@ def _render_inspections_xlsx(rows: list[list[object]]) -> io.BytesIO:
     return buf
 
 
-@router.get("/export/")
-async def export_inspections(
-    project_id: uuid.UUID = Query(...),
-    session: SessionDep = None,  # type: ignore[assignment]
-    _user: CurrentUserId = None,  # type: ignore[assignment]
-) -> StreamingResponse:
-    """Export inspections for a project as Excel."""
-    await verify_project_access(project_id, _user, session)
+async def _export_rows(session: AsyncSession, project_id: uuid.UUID) -> list[list[object]]:
     from sqlalchemy import select
 
     from app.modules.inspections.models import QualityInspection
@@ -262,6 +255,18 @@ async def export_inspections(
                 f"{passed}/{failed}",
             ]
         )
+    return rows
+
+
+@router.get("/export/")
+async def export_inspections(
+    project_id: uuid.UUID = Query(...),
+    session: SessionDep = None,  # type: ignore[assignment]
+    _user: CurrentUserId = None,  # type: ignore[assignment]
+) -> StreamingResponse:
+    """Export inspections for a project as Excel."""
+    await verify_project_access(project_id, _user, session)
+    rows = await _export_rows(session, project_id)
 
     # Writing the workbook walks every inspection and is pure CPU, so it runs in
     # a worker thread instead of holding up every other request on the event loop.
@@ -271,6 +276,26 @@ async def export_inspections(
         buf,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": 'attachment; filename="inspections.xlsx"'},
+    )
+
+
+@router.get("/export/pdf/")
+async def export_inspections_pdf(
+    project_id: uuid.UUID = Query(...),
+    session: SessionDep = None,  # type: ignore[assignment]
+    _user: CurrentUserId = None,  # type: ignore[assignment]
+) -> Response:
+    """Export the same inspection log as a printable PDF."""
+    await verify_project_access(project_id, _user, session)
+    from app.modules.inspections.pdf import render_inspections_pdf
+
+    rows = await _export_rows(session, project_id)
+    pdf = await asyncio.to_thread(render_inspections_pdf, rows)
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        # The column labels are written in English whatever the reader asked for.
+        headers={"Content-Disposition": 'attachment; filename="inspections.pdf"', "Content-Language": "en"},
     )
 
 

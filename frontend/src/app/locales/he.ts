@@ -49823,6 +49823,7 @@ const resource = {
     "inspections.type_concrete_pour": "יציקת בטון",
     "inspections.type_fire_stopping": "איטום אש",
     "inspections.type_waterproofing": "איטום מים",
+    "inspections.export_pdf": "ייצוא ל-PDF",
     "postcalc.title": "חישוב בדיעבד",
     "postcalc.subtitle": "התאמת האומדן לעומת מה שבאמת נרשם ונוצל באתר, סעיף אחר סעיף",
     "postcalc.select_project": "פתח פרויקט תחילה כדי להתאים את האומדן שלו מול הנתונים בפועל מהאתר.",

@@ -50811,6 +50811,7 @@ const resource = {
     "inspections.type_concrete_pour": "コンクリート打設",
     "inspections.type_fire_stopping": "防火区画処理",
     "inspections.type_waterproofing": "防水",
+    "inspections.export_pdf": "PDF出力",
     "postcalc.title": "実行原価計算",
     "postcalc.subtitle": "見積を現場が実際に計上・消費した実績と照合する（項目ごと）",
     "postcalc.select_project": "まずプロジェクトを開いて、見積を現場の実績と照合してください。",

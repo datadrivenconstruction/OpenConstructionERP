@@ -49641,6 +49641,7 @@ const resource = {
     "inspections.type_concrete_pour": "Betonstøbning",
     "inspections.type_fire_stopping": "Brandtætning",
     "inspections.type_waterproofing": "Vandisolering",
+    "inspections.export_pdf": "Eksporter PDF",
     "postcalc.title": "Efterkalkulation",
     "postcalc.subtitle": "Afstem kalkulen mod det, der faktisk er registreret og forbrugt på pladsen, post for post",
     "postcalc.select_project": "Åbn først et projekt for at afstemme dets kalkule mod de faktiske data fra pladsen.",

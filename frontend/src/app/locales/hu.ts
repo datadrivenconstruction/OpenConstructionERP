@@ -51522,6 +51522,7 @@ const resource = {
     "inspections.type_concrete_pour": "Betonozás",
     "inspections.type_fire_stopping": "Tűzgátlás",
     "inspections.type_waterproofing": "Vízszigetelés",
+    "inspections.export_pdf": "PDF exportálása",
     "postcalc.title": "Utókalkuláció",
     "postcalc.subtitle": "Egyeztesse a becslést azzal, amit a helyszín ténylegesen könyvelt és felhasznált, tételenként",
     "postcalc.select_project": "Először nyisson meg egy projektet, hogy egyeztesse a becslését a helyszíni tényadatokkal.",

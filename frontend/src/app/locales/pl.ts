@@ -51042,6 +51042,7 @@ const resource = {
     "inspections.type_concrete_pour": "Betonowanie",
     "inspections.type_fire_stopping": "Uszczelnienia przeciwpożarowe",
     "inspections.type_waterproofing": "Hydroizolacja",
+    "inspections.export_pdf": "Eksportuj do PDF",
     "postcalc.title": "Kalkulacja powykonawcza",
     "postcalc.subtitle": "Porównanie kosztorysu z tym, co faktycznie zaksięgowano i wykonano na budowie, pozycja po pozycji",
     "postcalc.select_project": "Najpierw otwórz projekt, aby porównać jego kosztorys z rzeczywistością na budowie.",

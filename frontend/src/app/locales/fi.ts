@@ -49466,6 +49466,7 @@ const resource = {
     "inspections.type_concrete_pour": "Betonointi",
     "inspections.type_fire_stopping": "Palokatkot",
     "inspections.type_waterproofing": "Vedeneristys",
+    "inspections.export_pdf": "Vie PDFiin",
     "postcalc.title": "Jälkilaskenta",
     "postcalc.subtitle": "Vertaa kustannusarviota työmaalla tosiasiassa kirjattuun ja kulutettuun määrään, rivi riviltä",
     "postcalc.select_project": "Avaa ensin projekti, jotta sen kustannusarviota voidaan verrata työmaan toteumaan.",

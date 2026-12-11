@@ -52114,6 +52114,7 @@ const resource = {
     "inspections.type_concrete_pour": "Coulage du béton",
     "inspections.type_fire_stopping": "Calfeutrement coupe-feu",
     "inspections.type_waterproofing": "Étanchéité",
+    "inspections.export_pdf": "Exporter PDF",
     "postcalc.title": "Post-calcul",
     "postcalc.subtitle": "Rapprocher le devis de ce que le chantier a réellement pointé et consommé, position par position",
     "postcalc.select_project": "Ouvrez d'abord un projet pour rapprocher son devis des données réelles de chantier.",

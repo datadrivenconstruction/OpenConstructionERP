@@ -52284,6 +52284,7 @@ const resource = {
     "inspections.type_concrete_pour": "Бетонирование",
     "inspections.type_fire_stopping": "Огнезащитная герметизация",
     "inspections.type_waterproofing": "Гидроизоляция",
+    "inspections.export_pdf": "Экспорт PDF",
     "postcalc.title": "Постфактум-калькуляция",
     "postcalc.subtitle": "Сверка сметы с тем, что реально списано и выполнено на площадке, позиция за позицией",
     "postcalc.select_project": "Сначала откройте проект, чтобы сверить его смету с фактом на площадке.",

@@ -49396,6 +49396,7 @@ const resource = {
     "inspections.type_concrete_pour": "Đổ bê tông",
     "inspections.type_fire_stopping": "Ngăn cháy lan",
     "inspections.type_waterproofing": "Chống thấm",
+    "inspections.export_pdf": "Xuất PDF",
     "postcalc.title": "Quyết toán sau thi công",
     "postcalc.subtitle": "Đối chiếu dự toán với những gì công trường thực sự ghi nhận và thi công, từng hạng mục một",
     "postcalc.select_project": "Hãy mở một dự án trước để đối chiếu dự toán của dự án đó với thực tế công trường.",

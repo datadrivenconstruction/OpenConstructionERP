@@ -32130,6 +32130,7 @@ const resource = {
     "inspections.intro_link_punch": "Punch List",
     "inspections.intro_link_ncr": "NCRs",
     "inspections.intro_link_qms": "QMS overview",
+    "inspections.export_pdf": "Export PDF",
     "integrations.events_notify_hint": "This connector delivers the in-app notifications you pick here. Leave all selected to receive everything.",
     "integrations.disconnect_failed": "Failed to disconnect",
     "integrations.confirm_disconnect_title": "Disconnect integration?",

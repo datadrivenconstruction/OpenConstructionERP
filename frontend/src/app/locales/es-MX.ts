@@ -48409,6 +48409,7 @@ const resource = {
     "inspections.type_concrete_pour": "Vaciado de concreto",
     "inspections.type_fire_stopping": "Sellado cortafuego",
     "inspections.type_waterproofing": "Impermeabilización",
+    "inspections.export_pdf": "Exportar PDF",
     "postcalc.title": "Postcálculo",
     "postcalc.subtitle": "Concilie el presupuesto contra lo realmente registrado y consumido en obra, concepto por concepto",
     "postcalc.select_project": "Abra primero un proyecto para conciliar su presupuesto con los datos reales de obra.",

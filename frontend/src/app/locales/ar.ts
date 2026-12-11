@@ -52445,6 +52445,7 @@ const resource = {
     "inspections.type_concrete_pour": "صب الخرسانة",
     "inspections.type_fire_stopping": "سدادات الحريق",
     "inspections.type_waterproofing": "العزل المائي",
+    "inspections.export_pdf": "تصدير PDF",
     "postcalc.title": "الحساب الختامي",
     "postcalc.subtitle": "قارن التسعير التقديري بما تم تسجيله واستهلاكه فعليًا في الموقع، بندًا ببند",
     "postcalc.select_project": "افتح مشروعًا أولًا لمطابقة تسعيره التقديري مع بيانات الموقع الفعلية.",

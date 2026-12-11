@@ -50256,6 +50256,7 @@ const resource = {
     "inspections.type_concrete_pour": "Betonggjutning",
     "inspections.type_fire_stopping": "Brandtätning",
     "inspections.type_waterproofing": "Vattentätning",
+    "inspections.export_pdf": "Exportera PDF",
     "postcalc.title": "Efterkalkyl",
     "postcalc.subtitle": "Avstämning av kalkylen mot vad byggarbetsplatsen faktiskt har bokfört och utfört, post för post",
     "postcalc.select_project": "Öppna ett projekt först för att stämma av dess kalkyl mot verkligt utfall på byggarbetsplatsen.",

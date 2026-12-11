@@ -49904,6 +49904,7 @@ const resource = {
     "inspections.type_concrete_pour": "Turnare beton",
     "inspections.type_fire_stopping": "Etanșare la foc",
     "inspections.type_waterproofing": "Hidroizolație",
+    "inspections.export_pdf": "Exportă PDF",
     "postcalc.title": "Postcalcul",
     "postcalc.subtitle": "Reconciliere a devizului cu ceea ce s-a înregistrat și executat efectiv pe șantier, articol cu articol",
     "postcalc.select_project": "Deschideți mai întâi un proiect pentru a reconcilia devizul acestuia cu situația reală de pe șantier.",

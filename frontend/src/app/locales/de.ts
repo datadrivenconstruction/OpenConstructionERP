@@ -51598,6 +51598,7 @@ const resource = {
     "inspections.type_concrete_pour": "Betonage",
     "inspections.type_fire_stopping": "Brandschutzabschottung",
     "inspections.type_waterproofing": "Abdichtung",
+    "inspections.export_pdf": "PDF exportieren",
     "postcalc.title": "Nachkalkulation",
     "postcalc.subtitle": "Kalkulation und tatsächlich auf der Baustelle gebuchte und verbrauchte Werte Position für Position abgleichen",
     "postcalc.select_project": "Öffnen Sie zuerst ein Projekt, um dessen Kalkulation mit den Ist-Werten der Baustelle abzugleichen.",
