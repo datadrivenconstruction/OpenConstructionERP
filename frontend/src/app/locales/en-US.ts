@@ -1348,6 +1348,7 @@ const resource = {
     "projects.health_next_run_validation": "Check your bid schedule against classification and quality rules to catch issues early.",
     "projects.dash_empty_desc": "Start adding bid schedules, schedules, and documents to see project KPIs here.",
     "projects.color.label": "Project color",
+    "projects.client_owner_pick_placeholder": "Pick a company from Contacts or type a name",
     "project.settings.vat.subtitle": "Used when seeding markups for new bid schedules in this project.",
     "project.settings.vat.helper": "Used when seeding markups for new bid schedules. Leave blank to use the regional default ({{regional}}%).",
     "property_dev.house_type.preview_tip": "Tip: keep code short and stable - it appears in bid schedule rollups, plot drawers, and tender exports.",

@@ -37003,6 +37003,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (Hollandia)",
     "projects.standard_opt.knr": "KNR / KNNR (Lengyelország)",
     "projects.standard_opt.hksmm4": "HKSMM4 (Hongkong)",
+    "projects.client_owner_pick_placeholder": "Válasszon céget a Névjegyekből, vagy írjon be egy nevet",
     "propdev.actions": "Műveletek",
     "propdev.activate": "Aktiválás",
     "propdev.add_snag": "Hiányosság hozzáadása",

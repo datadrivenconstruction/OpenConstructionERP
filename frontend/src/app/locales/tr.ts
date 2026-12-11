@@ -37641,6 +37641,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (Hollanda)",
     "projects.standard_opt.knr": "KNR / KNNR (Polonya)",
     "projects.standard_opt.hksmm4": "HKSMM4 (Hong Kong)",
+    "projects.client_owner_pick_placeholder": "Kişilerden bir şirket seçin veya ad yazın",
     "propdev.actions": "İşlemler",
     "propdev.activate": "Etkinleştir",
     "propdev.add_snag": "Sorun Ekle",

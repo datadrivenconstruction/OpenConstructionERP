@@ -36032,6 +36032,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (Olanda)",
     "projects.standard_opt.knr": "KNR / KNNR (Polonya)",
     "projects.standard_opt.hksmm4": "HKSMM4 (Hong Kong)",
+    "projects.client_owner_pick_placeholder": "Pumili ng kumpanya mula sa Mga Contact o mag-type ng pangalan",
     "propdev.actions": "Mga Aksyon",
     "propdev.activate": "I-activate",
     "propdev.add_snag": "Magdagdag ng snag",

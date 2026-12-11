@@ -37226,6 +37226,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (Holland)",
     "projects.standard_opt.knr": "KNR / KNNR (Polen)",
     "projects.standard_opt.hksmm4": "HKSMM4 (Hongkong)",
+    "projects.client_owner_pick_placeholder": "Vælg et firma fra Kontakter eller skriv et navn",
     "propdev.actions": "Handlinger",
     "propdev.activate": "Aktivér",
     "propdev.add_snag": "Tilføj problemstilling",

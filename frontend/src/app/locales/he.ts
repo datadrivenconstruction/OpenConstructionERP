@@ -36306,6 +36306,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (הולנד)",
     "projects.standard_opt.knr": "KNR / KNNR (פולין)",
     "projects.standard_opt.hksmm4": "HKSMM4 (הונג קונג)",
+    "projects.client_owner_pick_placeholder": "בחרו חברה מאנשי הקשר או הקלידו שם",
     "propdev.actions": "פעולות",
     "propdev.activate": "הפעל",
     "propdev.add_snag": "הוסף ליקוי",

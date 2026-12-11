@@ -37882,6 +37882,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (Нідерланди)",
     "projects.standard_opt.knr": "KNR / KNNR (Польща)",
     "projects.standard_opt.hksmm4": "HKSMM4 (Гонконг)",
+    "projects.client_owner_pick_placeholder": "Виберіть компанію з Контактів або введіть назву",
     "propdev.actions": "Дії",
     "propdev.activate": "Активувати",
     "propdev.add_snag": "Додати зауваження",

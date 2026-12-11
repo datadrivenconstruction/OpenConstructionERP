@@ -40025,6 +40025,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (Netherlands)",
     "projects.standard_opt.knr": "KNR / KNNR (Poland)",
     "projects.standard_opt.hksmm4": "HKSMM4 (Hong Kong)",
+    "projects.client_owner_pick_placeholder": "Pick a company from Contacts or type a name",
     "weather.clear": "Clear",
     "weather.partly_cloudy": "Partly cloudy",
     "weather.overcast": "Overcast",

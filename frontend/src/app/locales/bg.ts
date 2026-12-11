@@ -37184,6 +37184,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (Нидерландия)",
     "projects.standard_opt.knr": "KNR / KNNR (Полша)",
     "projects.standard_opt.hksmm4": "HKSMM4 (Хонконг)",
+    "projects.client_owner_pick_placeholder": "Изберете фирма от Контакти или въведете име",
     "propdev.actions": "Действия",
     "propdev.activate": "Активиране",
     "propdev.add_snag": "Добавяне на дефект",

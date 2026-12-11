@@ -37612,6 +37612,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (Nizozemsko)",
     "projects.standard_opt.knr": "KNR / KNNR (Polsko)",
     "projects.standard_opt.hksmm4": "HKSMM4 (Hongkong)",
+    "projects.client_owner_pick_placeholder": "Vyberte firmu z Kontaktů nebo napište název",
     "propdev.actions": "Akce",
     "propdev.activate": "Aktivovat",
     "propdev.add_snag": "Přidat nedostatek",
