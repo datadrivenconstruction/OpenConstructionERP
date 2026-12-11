@@ -20,7 +20,7 @@ from sqlalchemy import extract, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus
-from app.modules.carbon import csrd, lifecycle
+from app.modules.carbon import csrd, lifecycle, site_energy
 from app.modules.carbon.models import (
     CarbonCompanyActivity,
     CarbonCompanyReport,
@@ -41,6 +41,8 @@ from app.modules.carbon.service import (
 )
 
 BUDGET_TARGET_TYPE = "budget"
+EMBODIED_STAGES = ("a1a3", "a4", "a5")
+EMBODIED_BASIS = "A1-A5"
 
 
 def _bad(detail: str) -> HTTPException:
@@ -498,13 +500,20 @@ class CarbonLifecycleService:
         factor = Decimal(str(data.get("emission_factor") or 0))
         if amount < 0 or factor < 0:
             raise _bad("activity and factor must not be negative")
+        if data.get("carrier") and data["carrier"] not in site_energy.CARRIERS:
+            raise _bad(f"carrier must be one of: {', '.join(site_energy.CARRIERS)}")
+        await self._site_name(data.get("project_id"))
         row = CarbonCompanyActivity(**{**data, "co2e_kg": amount * factor, "created_by": user_id})
         self.session.add(row)
         await self.session.flush()
         return row
 
-    async def list_activities(self, year: int, user_id: str | None, admin: bool) -> list[CarbonCompanyActivity]:
+    async def list_activities(
+        self, year: int, user_id: str | None, admin: bool, status_filter: str | None = None
+    ) -> list[CarbonCompanyActivity]:
         stmt = select(CarbonCompanyActivity).where(CarbonCompanyActivity.reporting_year == year)
+        if status_filter:
+            stmt = stmt.where(CarbonCompanyActivity.status == status_filter)
         if not admin:
             stmt = stmt.where(CarbonCompanyActivity.created_by == user_id)
         return list((await self.session.execute(stmt.order_by(CarbonCompanyActivity.created_at))).scalars())
@@ -515,6 +524,235 @@ class CarbonLifecycleService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Activity not found")
         await self.session.delete(row)
         await self.session.flush()
+
+    async def _site_name(self, project_id: uuid.UUID | None) -> str:
+        if project_id is None:
+            return ""
+        from app.modules.projects.models import Project
+
+        proj = await self.session.get(Project, project_id)
+        if proj is None:
+            raise _bad("site (project) not found")
+        return proj.name
+
+    def _apply_reading(self, row: CarbonCompanyActivity, carrier: str, amount: Decimal, unit: str) -> None:
+        """Set amount, unit, kWh, scope, factor and CO2e of an activity from a carrier quantity."""
+        if carrier not in site_energy.CARRIERS:
+            raise _bad(f"carrier must be one of: {', '.join(site_energy.CARRIERS)}")
+        if amount < 0:
+            raise _bad("amount must not be negative")
+        try:
+            amount, unit, kwh = site_energy.to_canonical(carrier, amount, unit)
+        except ValueError as exc:
+            raise _bad(str(exc)) from None
+        spec = site_energy.CARRIERS[carrier]
+        row.carrier, row.scope, row.category = carrier, spec["scope"], carrier
+        row.activity_amount, row.activity_unit, row.energy_kwh = amount, unit, kwh
+        if not Decimal(str(row.emission_factor or 0)):
+            row.emission_factor, row.factor_source = spec["factor"], site_energy.FACTOR_SOURCE
+        row.co2e_kg = amount * Decimal(str(row.emission_factor))
+
+    async def suggest_from_invoice(self, data: dict[str, Any], user_id: str | None) -> CarbonCompanyActivity:
+        """Read an invoice (text and/or explicit fields) into a *suggested* activity for one site.
+
+        Explicit fields win over the text reading. Nothing reaches a report before ``confirm_activity``.
+        """
+        read = site_energy.read_invoice_text(data.get("text") or "")
+        carrier = data.get("carrier") or read.carrier
+        unit = data.get("unit") or read.unit
+        amount = data.get("amount") if data.get("amount") is not None else read.amount
+        period = data.get("period") or read.period
+        if not carrier or amount is None or not unit:
+            raise _bad(
+                "invoice_unreadable: carrier, amount and unit are required (give them or paste the invoice text)"
+            )
+        if period and not site_energy.valid_period(period):
+            raise _bad("period must be YYYY-MM")
+        site_name = await self._site_name(data.get("project_id"))
+        explicit = sum(1 for k in ("carrier", "unit", "amount", "period") if data.get(k))
+        confidence = (
+            min(Decimal("1"), read.confidence + Decimal("0.1") * explicit) if data.get("text") else Decimal("0.5")
+        )
+        year = int(period[:4]) if period else int(data.get("reporting_year") or 0)
+        if not year:
+            raise _bad("period or reporting_year is required")
+        row = CarbonCompanyActivity(
+            reporting_year=year,
+            scope=1,
+            project_id=data.get("project_id"),
+            period=period or "",
+            document_ref=data.get("document_ref") or read.document_ref,
+            description=f"{site_name}: {carrier} invoice".strip(": "),
+            emission_factor=Decimal(str(data.get("emission_factor") or 0)),
+            factor_source=data.get("factor_source") or "",
+            status="suggested",
+            confidence=confidence,
+            data_quality="calculated",
+            source_module="invoice",
+            source_ref=data.get("source_ref"),
+            created_by=user_id,
+        )
+        self._apply_reading(row, carrier, Decimal(str(amount)), unit)
+        self.session.add(row)
+        await self.session.flush()
+        return row
+
+    async def confirm_activity(
+        self, activity_id: uuid.UUID, edits: dict[str, Any], user_id: str | None, admin: bool
+    ) -> CarbonCompanyActivity:
+        """A person confirms (optionally corrects) a suggested activity; it then counts in reports."""
+        row = await self.session.get(CarbonCompanyActivity, activity_id)
+        if row is None or (not admin and row.created_by != user_id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Activity not found")
+        if row.status != "suggested":
+            raise _bad("only a suggested activity can be confirmed")
+        if edits.get("project_id") is not None:
+            await self._site_name(edits["project_id"])
+            row.project_id = edits["project_id"]
+        if edits.get("period"):
+            if not site_energy.valid_period(edits["period"]):
+                raise _bad("period must be YYYY-MM")
+            row.period, row.reporting_year = edits["period"], int(edits["period"][:4])
+        if edits.get("emission_factor") is not None:
+            row.emission_factor = Decimal(str(edits["emission_factor"]))
+            row.factor_source = edits.get("factor_source") or "Confirmed by user"
+        carrier = edits.get("carrier") or row.carrier
+        amount = Decimal(str(edits["amount"])) if edits.get("amount") is not None else Decimal(str(row.activity_amount))
+        unit = edits.get("unit") or row.activity_unit
+        if carrier != row.carrier and edits.get("emission_factor") is None:
+            row.emission_factor = Decimal("0")  # factor of the old carrier does not carry over
+        self._apply_reading(row, carrier, amount, unit)
+        row.status, row.confirmed_by, row.data_quality = "confirmed", user_id, "measured"
+        await self.session.flush()
+        return row
+
+    async def energy_balance(self, year: int, user_id: str | None, admin: bool) -> dict[str, Any]:
+        """Energy and CO2e per site and carrier from confirmed activities; counts open suggestions."""
+        from app.modules.projects.models import Project
+
+        names = {
+            pid: name
+            for pid, name in (
+                await self.session.execute(
+                    select(Project.id, Project.name).where(
+                        Project.id.in_(
+                            select(CarbonCompanyActivity.project_id).where(CarbonCompanyActivity.reporting_year == year)
+                        )
+                    )
+                )
+            ).all()
+        }
+        rows: list[dict[str, Any]] = []
+        pending = 0
+        for act in await self.list_activities(year, user_id, admin):
+            if act.status != "confirmed":
+                pending += 1
+                continue
+            if not act.carrier:
+                continue
+            rows.append(
+                {
+                    "site_id": str(act.project_id) if act.project_id else "",
+                    "site_name": names.get(act.project_id, ""),
+                    "carrier": act.carrier,
+                    "period": act.period,
+                    "amount": act.activity_amount,
+                    "unit": act.activity_unit,
+                    "energy_kwh": act.energy_kwh,
+                    "co2e_kg": act.co2e_kg,
+                }
+            )
+        return {"year": year, "pending_confirmation": pending, **site_energy.energy_balance(rows)}
+
+    async def project_embodied(
+        self, year: int, project_ids: set[uuid.UUID] | None
+    ) -> dict[uuid.UUID, tuple[CarbonInventory, list[EmbodiedCarbonEntry]]]:
+        """Single basis for project embodied carbon: A1-A5 lines of each project's latest inventory dated in the year."""
+        stmt = select(CarbonInventory).where(extract("year", CarbonInventory.as_of_date) == year)
+        if project_ids is not None:
+            stmt = stmt.where(CarbonInventory.project_id.in_(project_ids))
+        latest: dict[uuid.UUID, CarbonInventory] = {}
+        for inv in (await self.session.execute(stmt.order_by(CarbonInventory.created_at.asc()))).scalars():
+            latest[inv.project_id] = inv
+        if not latest:
+            return {}
+        by_inv: dict[uuid.UUID, list[EmbodiedCarbonEntry]] = {}
+        lines = select(EmbodiedCarbonEntry).where(
+            EmbodiedCarbonEntry.inventory_id.in_([i.id for i in latest.values()]),
+            EmbodiedCarbonEntry.stage.in_(EMBODIED_STAGES),
+        )
+        for e in (await self.session.execute(lines)).scalars():
+            by_inv.setdefault(e.inventory_id, []).append(e)
+        return {pid: (inv, by_inv.get(inv.id, [])) for pid, inv in latest.items()}
+
+    async def branch_report(
+        self, year: int, user_id: str | None, admin: bool, project_ids: set[uuid.UUID] | None = None
+    ) -> dict[str, Any]:
+        """Branches (top-level sites) with own scope 1/2 energy and their construction projects.
+
+        A project belongs to a branch through ``Project.parent_project_id``. Project CO2e is the
+        embodied A1-A5 total of its latest inventory dated in the year plus confirmed energy
+        activities booked on the project itself.
+        """
+        from app.modules.projects.models import Project
+
+        acts = [a for a in await self.list_activities(year, user_id, admin, status_filter="confirmed") if a.project_id]
+        by_proj: dict[uuid.UUID, list[CarbonCompanyActivity]] = {}
+        for a in acts:
+            by_proj.setdefault(a.project_id, []).append(a)
+        stmt = select(Project.id, Project.name, Project.parent_project_id)
+        if project_ids is not None:
+            stmt = stmt.where(Project.id.in_(project_ids))
+        projs = {pid: (name, parent) for pid, name, parent in (await self.session.execute(stmt)).all()}
+        children: dict[uuid.UUID, list[uuid.UUID]] = {}
+        for pid, (_, parent) in projs.items():
+            if parent in projs:
+                children.setdefault(parent, []).append(pid)
+        branch_ids = [
+            pid for pid, (_, parent) in projs.items() if parent not in projs and (pid in by_proj or pid in children)
+        ]
+
+        def energy(rows: list[CarbonCompanyActivity]) -> tuple[Decimal, Decimal, Decimal, Decimal]:
+            kwh = sum((Decimal(str(r.energy_kwh or 0)) for r in rows), Decimal("0"))
+            s1 = sum((Decimal(str(r.co2e_kg or 0)) for r in rows if r.scope == 1), Decimal("0"))
+            s2 = sum((Decimal(str(r.co2e_kg or 0)) for r in rows if r.scope == 2), Decimal("0"))
+            return kwh, s1, s2, s1 + s2
+
+        embodied = await self.project_embodied(year, set(projs))
+        out = []
+        for bid in branch_ids:
+            own_rows = by_proj.get(bid, [])
+            kwh, s1, s2, tot = energy(own_rows)
+            plist = []
+            for cid in children.get(bid, []):
+                inv, erows = embodied.get(cid, (None, []))
+                emb, n = sum((Decimal(str(e.carbon_kg or 0)) for e in erows), Decimal("0")), len(erows)
+                p_kwh, _, _, p_co2 = energy(by_proj.get(cid, []))
+                plist.append(
+                    {
+                        "id": str(cid),
+                        "name": projs[cid][0],
+                        "inventory_id": str(inv.id) if inv else None,
+                        "entries": n,
+                        "embodied_kg": emb,
+                        "site_energy_kwh": p_kwh,
+                        "site_energy_co2e_kg": p_co2,
+                        "activity_ids": [str(r.id) for r in by_proj.get(cid, [])],
+                    }
+                )
+            out.append(
+                {
+                    "id": str(bid),
+                    "name": projs[bid][0],
+                    "own_kwh": kwh,
+                    "own_co2e_kg": tot,
+                    "own_scope1_kg": s1,
+                    "own_scope2_kg": s2,
+                    "own_activity_ids": [str(r.id) for r in own_rows],
+                    "projects": plist,
+                }
+            )
+        return {"year": year, "embodied_basis": EMBODIED_BASIS, **site_energy.rollup_branches(out)}
 
     async def import_fleet_fuel(self, year: int, user_id: str | None) -> list[CarbonCompanyActivity]:
         """Company fleet fuel (all fuel logs of the year) as measured scope 1 activities."""
@@ -584,23 +822,23 @@ class CarbonLifecycleService:
                         row["energy_kwh"] = Decimal(str(rec.litres_or_m3)) * kwh
                 rows.append(row)
 
-        # Purchased materials (scope 3 category 1) from A1-A3 lines of inventories dated in the year.
-        stmt = scoped(select(EmbodiedCarbonEntry, CarbonInventory.project_id), EmbodiedCarbonEntry).where(
-            EmbodiedCarbonEntry.stage == "a1a3", extract("year", CarbonInventory.as_of_date) == year
-        )
-        for rec, pid in (await self.session.execute(stmt)).all():
-            rows.append(
-                {
-                    "scope": 3,
-                    "co2e_kg": rec.carbon_kg,
-                    "data_quality": rec.data_quality,
-                    "source": "oe_carbon_embodied_entry",
-                    "source_id": rec.id,
-                    "project_id": pid,
-                }
-            )
+        # Purchased materials (scope 3 category 1): shared A1-A5 basis, same as the branch report.
+        for pid, (_, erows) in (await self.project_embodied(year, project_ids)).items():
+            for rec in erows:
+                rows.append(
+                    {
+                        "scope": 3,
+                        "co2e_kg": rec.carbon_kg,
+                        "data_quality": rec.data_quality,
+                        "source": "oe_carbon_embodied_entry",
+                        "source_id": rec.id,
+                        "project_id": pid,
+                    }
+                )
 
-        for act in await self.list_activities(year, user_id, admin):
+        for act in await self.list_activities(year, user_id, admin, status_filter="confirmed"):
+            if project_ids is not None and act.project_id is not None and act.project_id not in project_ids:
+                continue
             rows.append(
                 {
                     "scope": act.scope,
@@ -611,7 +849,7 @@ class CarbonLifecycleService:
                     "data_quality": act.data_quality,
                     "source": "oe_carbon_company_activity",
                     "source_id": act.id,
-                    "project_id": None,
+                    "project_id": act.project_id,
                 }
             )
 
@@ -654,7 +892,7 @@ class CarbonLifecycleService:
             net_revenue=net_revenue,
             currency=currency,
             datapoints=datapoints,
-            audit=audit,
+            audit={**audit, "branches": await self.branch_report(year, user_id, admin, project_ids)},
             created_by=user_id,
         )
         self.session.add(report)

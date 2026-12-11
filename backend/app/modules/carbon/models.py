@@ -663,6 +663,17 @@ class CarbonCompanyActivity(Base):
     data_quality: Mapped[str] = mapped_column(String(16), nullable=False, default="calculated")
     source_module: Mapped[str] = mapped_column(String(40), nullable=False, default="manual")
     source_ref: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
+    # Site dimension: the project that represents a site (depot, branch office, plant).
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID(), ForeignKey("oe_projects_project.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    carrier: Mapped[str] = mapped_column(String(24), nullable=False, default="", server_default="")
+    period: Mapped[str] = mapped_column(String(7), nullable=False, default="", server_default="")  # YYYY-MM
+    # "suggested" rows (from an invoice) stay out of every report until a person confirms them.
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="confirmed", server_default="confirmed")
+    confidence: Mapped[str | None] = mapped_column(Numeric(5, 3), nullable=True)
+    document_ref: Mapped[str] = mapped_column(String(255), nullable=False, default="", server_default="")
+    confirmed_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
     created_by: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
 
     def __repr__(self) -> str:
