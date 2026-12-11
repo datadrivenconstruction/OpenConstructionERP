@@ -760,7 +760,8 @@ def _quantity_set_rank(set_name: str, ifc_class: str) -> int:
     own = ifc_class.lower().removeprefix("ifc").removesuffix("standardcase")
     if own and lowered == f"qto_{own}basequantities":
         return 0
-    if lowered.startswith("qto_") and lowered.endswith("basequantities"):
+    # IFC2x3 exporters name the base set plainly "BaseQuantities".
+    if lowered == "basequantities" or (lowered.startswith("qto_") and lowered.endswith("basequantities")):
         return 1
     return 2
 
@@ -2377,6 +2378,7 @@ def process_ifc_file(
     storeys_set: set[str] = set()
     disciplines_set: set[str] = set()
 
+    quantity_definitions = _quantity_definitions(entities)
     for eid, ent in entities.items():
         if ent["type"] in _ELEMENT_TYPES:
             strings = ent["strings"]
@@ -2395,7 +2397,7 @@ def process_ifc_file(
             # Extract quantities from related IfcElementQuantity (simplified).
             # Audit C2 - pass the unit context so values are returned in
             # canonical SI (m, m², m³, kg, s) regardless of declared units.
-            quantities = _extract_quantities_for_element(eid, entities, unit_ctx)
+            quantities = _extract_quantities_for_element(eid, entities, unit_ctx, quantity_definitions)
 
             geo_hash = hashlib.md5(f"{global_id}:{ifc_type}:{name}".encode()).hexdigest()[:16]
 
@@ -3233,10 +3235,46 @@ def _ifc_units_are_non_si_metres(entities: dict[int, dict]) -> bool:
     return True
 
 
+def _quantity_definitions(entities: dict[int, dict]) -> dict[int, list[int]]:
+    """Element id -> ids of the IfcElementQuantity sets related to it, in file order.
+
+    Built once per file: scanning every relationship for every element made the
+    text parser quadratic, which a model with tens of thousands of elements
+    does not survive.
+    """
+    found: dict[int, list[int]] = {}
+    for ent in entities.values():
+        if ent["type"] != "IFCRELDEFINESBYPROPERTIES":
+            continue
+        # IFCRELDEFINESBYPROPERTIES: (GlobalId, OwnerHistory, Name, Description,
+        # RelatedObjects=(#a,#b,...), RelatingPropertyDefinition=#z). The related
+        # objects live INSIDE the parenthesised list (an OwnerHistory id can
+        # collide with an element id); the relating definition is the last ref.
+        args_raw = ent["args_raw"]
+        set_match = re.search(r"\(([^()]*)\)\s*,\s*#\d+\s*$", args_raw)
+        related_ids: list[int] = []
+        if set_match:
+            related_ids = [int(x) for x in re.findall(r"#(\d+)", set_match.group(1))]
+        all_refs = re.findall(r"#(\d+)", args_raw)
+        if not related_ids:
+            # A single related object written without the list: skip OwnerHistory.
+            related_ids = [int(x) for x in all_refs[2:-1]]
+        if not all_refs:
+            continue
+        pdef_id = int(all_refs[-1])
+        pdef = entities.get(pdef_id)
+        if not pdef or pdef["type"] != "IFCELEMENTQUANTITY":
+            continue
+        for related in related_ids:
+            found.setdefault(related, []).append(pdef_id)
+    return found
+
+
 def _extract_quantities_for_element(
     element_id: int,
     entities: dict[int, dict],
     unit_ctx: UnitContext | None = None,
+    quantity_definitions: dict[int, list[int]] | None = None,
 ) -> dict[str, float]:
     """Try to find quantities related to an element via IfcRelDefinesByProperties.
 
@@ -3252,42 +3290,10 @@ def _extract_quantities_for_element(
     element's own base quantities.
     """
     sets: list[tuple[str, dict[str, float]]] = []
+    defs = quantity_definitions if quantity_definitions is not None else _quantity_definitions(entities)
 
-    for ent in entities.values():
-        if ent["type"] != "IFCRELDEFINESBYPROPERTIES":
-            continue
-        # Bugfix (C8): IFCRELDEFINESBYPROPERTIES has the shape
-        #   (GlobalId, OwnerHistory, Name, Description,
-        #    RelatedObjects=(#a,#b,…), RelatingPropertyDefinition=#z)
-        # The previous code took refs[:-1] which included OwnerHistory.
-        # On at least one major exporter the OwnerHistory id collided with
-        # element ids and we associated unrelated property sets to walls.
-        # Real RelatedObjects live INSIDE the SET literal - pull them
-        # explicitly. The relating definition is the very last #ref in the
-        # statement.
-        args_raw = ent["args_raw"]
-        # RelatedObjects parenthesised list - non-greedy match.
-        set_match = re.search(r"\(([^()]*)\)\s*,\s*#\d+\s*$", args_raw)
-        related_ids: list[int] = []
-        if set_match:
-            related_ids = [int(x) for x in re.findall(r"#(\d+)", set_match.group(1))]
-        if not related_ids:
-            # Some exporters write a single ref instead of a parenthesised
-            # list when there's only one related object. Fall through to
-            # the legacy refs[:-1] for that case but skip the first 2
-            # refs (OwnerHistory typically appears at position 0-1).
-            all_refs = re.findall(r"#(\d+)", args_raw)
-            related_ids = [int(x) for x in all_refs[2:-1]]
-        if element_id not in related_ids:
-            continue
-        # Last ref in the entire statement is the property definition.
-        all_refs = re.findall(r"#(\d+)", args_raw)
-        if not all_refs:
-            continue
-        pdef_id = int(all_refs[-1])
-        pdef = entities.get(pdef_id)
-        if not pdef or pdef["type"] != "IFCELEMENTQUANTITY":
-            continue
+    for pdef_id in defs.get(element_id, ()):
+        pdef = entities[pdef_id]
         # IFCELEMENTQUANTITY args: (GlobalId, OwnerHistory, Name,
         # Description, MethodOfMeasurement, Quantities=(#q1, #q2, …))
         name_match = re.match(r"\s*'[^']*'\s*,\s*(?:#\d+|\$)\s*,\s*'([^']*)'", pdef["args_raw"])
@@ -3316,7 +3322,9 @@ def _extract_quantities_for_element(
             # IFCQUANTITYAREA('NetArea',$,$,#5,42.5) parsed as nums[0]="5"
             # and we recorded NetArea=5 m² instead of 42.5. Strip all
             # #N tokens first, then look for the trailing numeric literal.
-            args_no_refs = re.sub(r"#\d+", "", q_ent["args_raw"])
+            # Quoted text goes too: an IFC4 Formula ('L*2.5') and a Name with
+            # digits would otherwise be read as the measured value.
+            args_no_refs = re.sub(r"'(?:[^']|'')*'", "", re.sub(r"#\d+", "", q_ent["args_raw"]))
             nums = re.findall(r"-?\d+\.?\d*(?:[Ee][+-]?\d+)?", args_no_refs)
             # The measurement value is the LAST positional argument of an
             # IFCQUANTITY* entity, so prefer the last numeric we found.
