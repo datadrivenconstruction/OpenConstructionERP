@@ -354,6 +354,7 @@ export const useBIMUploadStore = create<BIMUploadState>((set, get) => {
               stage: 'bim_upload.stage_done',
               modelId: res.model_id,
               elementCount: cnt,
+              quantityWarnings: res.quantity_warnings ?? [],
               completedAt: Date.now(),
             });
             if (params.generatePdfSheets && res.model_id) {
@@ -383,6 +384,7 @@ export const useBIMUploadStore = create<BIMUploadState>((set, get) => {
               stage: 'bim_upload.stage_done',
               modelId: res.model_id,
               elementCount: cnt,
+              quantityWarnings: res.quantity_warnings ?? [],
               completedAt: Date.now(),
             });
           }
