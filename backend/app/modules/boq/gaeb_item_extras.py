@@ -29,8 +29,8 @@ _SIMPLE_BY_PHASE: dict[str, tuple[str, ...]] = {
     "81": (*_ALN, *_FLAGS),
     "82": (*_ALN, *_FLAGS),
     "83": (*_ALN[:2], *(f for f in _FLAGS if f != "ProvisAccpt")),
-    # The published X84 has no markers; Provis stays because the writer has always sent it.
-    "84": ("Provis",),
+    # The published bid schema carries no position markers at all.
+    "84": (),
     "85": (*_ALN[:2], *(f for f in _FLAGS if f != "ProvisAccpt")),
     "86": (*_ALN, *_FLAGS),
 }

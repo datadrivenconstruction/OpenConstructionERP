@@ -7171,8 +7171,12 @@ def build_gaeb_xml(
         write_qty_split(item, meta, dp_code, qty_s, extras)
         qu_written: str | None = None
         if not _unit_was_invented(pos):
-            qu_written = _unit_for_export(pos) or None
-            if qu_written:
+            unit_text = _unit_for_export(pos) or None
+            if unit_text and dp_code == "84":
+                # The published bid schema has no QU: the unit lives in the call for bids.
+                extras.dropped.append(("QU", "not_in_phase"))
+            elif unit_text:
+                qu_written = unit_text
                 ET.SubElement(item, "QU").text = qu_written
         if is_priced:
             ET.SubElement(item, "UP").text = up_s
@@ -7221,7 +7225,10 @@ def build_gaeb_xml(
             description = f"{description}\n{ai_line}"
         if drawing_line and full_text:
             description = f"{description}\n{drawing_line}"
-        _set_description(item, description, short_text if (long_text or not full_text) else "", image)
+        _set_description(item, description, short_text if (full_text and long_text) else "", image)
+        if not full_text and short_text.strip():
+            # The bid's Description holds only DetailTxt; the Kurztext stays in the X83.
+            extras.dropped.append(("OutlineText", "not_in_phase"))
         # Schema order: BidComm follows Description in the X84 Item.
         comm_lines = _alt_rationale_lines(pos) if is_alternate_bid else []
         if ai_line and not full_text:

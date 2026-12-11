@@ -399,3 +399,27 @@ def test_fidelity_counts_x86_as_priced() -> None:
     _export(src, "x86", trace, bill)
     report = analyze_gaeb_export(bill, trace, variant="x86")
     assert not [i for i in report.items if i.field == "unit_rate" and (i.params or {}).get("by_design")]
+
+
+def test_x84_export_follows_the_published_schema_and_records_what_it_leaves_out(source: Any) -> None:
+    etree, schema = _official("x84")
+    trace: list[dict[str, Any]] = []
+    xml = _export(source, "x84", trace, _with_markup(_bill(source)))
+    doc = etree.fromstring(xml.encode("utf-8"))
+    assert schema.validate(doc), "; ".join(f"{e.line}:{e.message}" for e in schema.error_log[:6])
+    item = _item(xml, "0010")
+    assert not {"QU", "Provis"} & set(item)
+    assert "OutlineText" not in xml
+    record = next(r for r in trace if r.get("type") == "item" and r["oz"].endswith("0010"))
+    dropped = {tuple(d) for d in record["extras_dropped"]}
+    assert {("QU", "not_in_phase"), ("OutlineText", "not_in_phase"), ("Provis", "not_in_phase")} <= dropped
+
+
+def test_x84_dropped_unit_and_kurztext_reach_the_fidelity_report(source: Any) -> None:
+    from app.modules.boq.exchange_fidelity import analyze_gaeb_export
+
+    bill = _bill(source)
+    trace: list[dict[str, Any]] = []
+    _export(source, "x84", trace, bill)
+    fields = {i.field for i in analyze_gaeb_export(bill, trace, variant="x84").items}
+    assert {"QU", "OutlineText", "Provis"} <= fields
