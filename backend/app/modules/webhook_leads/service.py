@@ -34,6 +34,7 @@ import logging
 import secrets
 import time
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from threading import Lock
 from typing import TYPE_CHECKING, Any
@@ -47,6 +48,7 @@ from app.modules.webhook_leads.models import (
 )
 from app.modules.webhook_leads.repository import (
     PayloadMappingRepository,
+    TimeEntryRepository,
     WebhookLogRepository,
     WebhookSourceRepository,
 )
@@ -242,6 +244,16 @@ def map_payload_to_lead(
     return lead_fields, missing_required
 
 
+@dataclass(frozen=True)
+class TimeEntryOutcome:
+    """Result of one time-entry delivery."""
+
+    log: WebhookLog
+    timesheet_id: uuid.UUID
+    line_id: uuid.UUID | None
+    duplicate: bool
+
+
 class WebhookAuthError(Exception):
     """Raised by :meth:`authenticate_source` - carries an HTTP status.
 
@@ -306,6 +318,7 @@ class WebhookLeadsService:
         self.source_repo = WebhookSourceRepository(session)
         self.mapping_repo = PayloadMappingRepository(session)
         self.log_repo = WebhookLogRepository(session)
+        self.time_repo = TimeEntryRepository(session)
 
     # ── Per-row access control ───────────────────────────────────────────
 
@@ -696,7 +709,7 @@ class WebhookLeadsService:
 
     # ── Ingestion (orchestration) ────────────────────────────────────────
 
-    async def ingest(
+    async def _authenticate_or_reject(
         self,
         *,
         source_slug: str,
@@ -705,13 +718,8 @@ class WebhookLeadsService:
         headers: dict[str, str],
         remote_ip: str,
         presented_secret_for_test: str | None = None,
-    ) -> tuple[WebhookLog, uuid.UUID]:
-        """Full ingestion pipeline.
-
-        Always writes a :class:`WebhookLog`. Raises :class:`HTTPException`
-        with the audit log already persisted on every failure path. On
-        success returns ``(log, created_lead_id)``.
-        """
+    ) -> WebhookSource:
+        """Resolve the source and authenticate the call; every refusal is audit logged."""
         source = await self.source_repo.get_by_slug(source_slug)
 
         # Unknown slug - still auditable.
@@ -752,6 +760,32 @@ class WebhookLeadsService:
                 error_message=exc.message,
             )
             raise HTTPException(status_code=exc.http_status, detail=exc.message) from exc
+        return source
+
+    async def ingest(
+        self,
+        *,
+        source_slug: str,
+        raw_body: bytes,
+        parsed_payload: Any,
+        headers: dict[str, str],
+        remote_ip: str,
+        presented_secret_for_test: str | None = None,
+    ) -> tuple[WebhookLog, uuid.UUID]:
+        """Full ingestion pipeline.
+
+        Always writes a :class:`WebhookLog`. Raises :class:`HTTPException`
+        with the audit log already persisted on every failure path. On
+        success returns ``(log, created_lead_id)``.
+        """
+        source = await self._authenticate_or_reject(
+            source_slug=source_slug,
+            raw_body=raw_body,
+            parsed_payload=parsed_payload,
+            headers=headers,
+            remote_ip=remote_ip,
+            presented_secret_for_test=presented_secret_for_test,
+        )
 
         # Payload mapping.
         mappings = await self.mapping_repo.list_for_source(source.id)
@@ -806,6 +840,180 @@ class WebhookLeadsService:
         logger.info("Webhook lead created via source %s → lead %s", source_slug, lead_id)
         return log, lead_id
 
+    # ── Time entries (payload -> draft field timesheet) ──────────────────
+
+    async def get_time_map(self, source_id: uuid.UUID, user_id: str | None = None):
+        await self.get_source(source_id, user_id=user_id)  # 404 if missing / not owned
+        row = await self.time_repo.get_map(source_id)
+        if row is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No time entry map on this source")
+        return row
+
+    async def put_time_map(self, source_id: uuid.UUID, field_map: dict[str, Any], user_id: str | None = None):
+        await self.get_source(source_id, user_id=user_id)
+        return await self.time_repo.save_map(source_id, field_map)
+
+    async def delete_time_map(self, source_id: uuid.UUID, user_id: str | None = None) -> None:
+        await self.get_source(source_id, user_id=user_id)
+        if not await self.time_repo.delete_map(source_id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No time entry map on this source")
+
+    async def list_time_imports(
+        self, source_id: uuid.UUID, *, offset: int = 0, limit: int = 50, user_id: str | None = None
+    ):
+        await self.get_source(source_id, user_id=user_id)
+        return await self.time_repo.list_refs(source_id, offset=offset, limit=limit)
+
+    async def has_time_map(self, source_slug: str) -> bool:
+        source = await self.source_repo.get_by_slug(source_slug)
+        return source is not None and await self.time_repo.get_map(source.id) is not None
+
+    async def _resolve_resource(self, reference: str) -> uuid.UUID | None:
+        """External worker reference -> resource id (payroll_ref first, then code)."""
+        from sqlalchemy import select
+
+        from app.modules.resources.models import Resource
+
+        for column in (Resource.payroll_ref, Resource.code):
+            row = (await self.session.execute(select(Resource.id).where(column == reference).limit(1))).first()
+            if row is not None:
+                return row[0]
+        return None
+
+    async def ingest_time_entry(
+        self,
+        *,
+        source_slug: str,
+        raw_body: bytes,
+        parsed_payload: Any,
+        headers: dict[str, str],
+        remote_ip: str,
+        presented_secret_for_test: str | None = None,
+    ) -> TimeEntryOutcome:
+        """Authenticate, map and record one external time entry as a draft timesheet.
+
+        Same auth, rate limit and audit log as lead ingestion. A redelivered
+        external id returns the original ids and writes nothing. Approval (which
+        is what posts cost) stays a desk action.
+        """
+        from pydantic import ValidationError
+        from sqlalchemy.exc import IntegrityError
+
+        from app.modules.field_time.schemas import FieldTimesheetCreate, FieldTimesheetLineCreate
+        from app.modules.field_time.service import FieldTimeService
+        from app.modules.webhook_leads.models import TimeEntryRef
+        from app.modules.webhook_leads.time_entry_map import map_payload_to_time_entry
+
+        source = await self._authenticate_or_reject(
+            source_slug=source_slug,
+            raw_body=raw_body,
+            parsed_payload=parsed_payload,
+            headers=headers,
+            remote_ip=remote_ip,
+            presented_secret_for_test=presented_secret_for_test,
+        )
+
+        async def reject(http_status: int, message: str) -> HTTPException:
+            await self._write_log(
+                source=source,
+                source_slug=source_slug,
+                remote_ip=remote_ip,
+                status_label="rejected",
+                http_status=http_status,
+                payload=parsed_payload,
+                error_message=message,
+            )
+            return HTTPException(status_code=http_status, detail=message)
+
+        async def duplicate(ref: Any) -> TimeEntryOutcome:
+            log = await self._write_log(
+                source=source,
+                source_slug=source_slug,
+                remote_ip=remote_ip,
+                status_label="duplicate",
+                http_status=status.HTTP_200_OK,
+                payload=parsed_payload,
+            )
+            return TimeEntryOutcome(log, ref.timesheet_id, ref.line_id, True)
+
+        tmap = await self.time_repo.get_map(source.id)
+        if tmap is None:
+            raise await reject(status.HTTP_422_UNPROCESSABLE_CONTENT, "Source has no time entry map")
+        ext, values, errors = map_payload_to_time_entry(parsed_payload, tmap.field_map)
+        if ext is not None:
+            known = await self.time_repo.get_ref(source.id, ext)
+            if known is not None:
+                return await duplicate(known)
+
+        source_project = _to_uuid_or_none(source.project_id)
+        mapped_project = values.pop("project_id", None)
+        if source_project and mapped_project and mapped_project != source_project:
+            errors.append("project_id: payload project does not match this source")
+        project_id = source_project or mapped_project
+        if project_id is None:
+            errors.append("project_id: no project on the source and none in the payload")
+        day = values.pop("date", None)
+        if day is None:
+            errors.append("date: required value is missing")
+        has_times = values.get("started_at") is not None and values.get("ended_at") is not None
+        if values.get("hours") is None and not has_times:
+            errors.append("hours: give hours, or both started_at and ended_at")
+        reference = values.pop("resource_id", None)
+        if isinstance(reference, str):
+            values["resource_id"] = await self._resolve_resource(reference)
+            if values["resource_id"] is None:
+                errors.append(f"resource_id: no resource with payroll_ref or code '{reference}'")
+        elif reference is not None:
+            values["resource_id"] = reference
+        if values.get("resource_id") is None and values.get("equipment_id") is None and not errors:
+            errors.append("resource_id: a labour or plant line needs resource_id or equipment_id")
+        if errors:
+            raise await reject(status.HTTP_422_UNPROCESSABLE_CONTENT, "; ".join(errors))
+
+        try:
+            line = FieldTimesheetLineCreate(**{k: v for k, v in values.items() if v is not None})
+            data = FieldTimesheetCreate(
+                project_id=project_id,
+                date=day,
+                metadata={"webhook_source": source.slug, "external_id": ext},
+                lines=[line],
+            )
+        except ValidationError as exc:
+            msg = "; ".join(f"{'.'.join(str(x) for x in e['loc'])}: {e['msg']}" for e in exc.errors())
+            raise await reject(status.HTTP_422_UNPROCESSABLE_CONTENT, msg) from exc
+
+        try:
+            async with self.session.begin_nested():
+                sheet = await FieldTimeService(self.session).create_timesheet(
+                    data, user_id=_str_or_none(source.created_by)
+                )
+                line_id = sheet.lines[0].id if sheet.lines else None
+                self.session.add(
+                    TimeEntryRef(source_id=source.id, external_id=ext, timesheet_id=sheet.id, line_id=line_id)
+                )
+                await self.session.flush()
+        except HTTPException as exc:
+            raise await reject(exc.status_code, str(exc.detail)) from exc
+        except IntegrityError as exc:
+            # A racing delivery of the same id wins; otherwise a reference does not exist.
+            known = await self.time_repo.get_ref(source.id, ext)
+            if known is not None:
+                return await duplicate(known)
+            raise await reject(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, "Project, resource or another referenced record was not found"
+            ) from exc
+
+        log = await self._write_log(
+            source=source,
+            source_slug=source_slug,
+            remote_ip=remote_ip,
+            status_label="accepted",
+            http_status=status.HTTP_201_CREATED,
+            payload=parsed_payload,
+        )
+        logger.info("Webhook time entry via source %s -> timesheet %s", source_slug, sheet.id)
+        return TimeEntryOutcome(log, sheet.id, line_id, False)
+
     async def _create_crm_lead(self, lead_fields: dict[str, Any]) -> uuid.UUID:
         """Delegate to the CRM module's lead-create path.
 
@@ -829,6 +1037,10 @@ class WebhookLeadsService:
         crm = CrmService(self.session)
         lead = await crm.create_lead(payload)
         return lead.id
+
+
+def _str_or_none(value: Any) -> str | None:
+    return None if value is None else str(value)
 
 
 def _to_uuid_or_none(value: str | uuid.UUID | None) -> uuid.UUID | None:
