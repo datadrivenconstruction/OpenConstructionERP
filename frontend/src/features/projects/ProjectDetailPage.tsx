@@ -1,5 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+import { projectUnitSystem } from './ProjectUnitSystemCard';
 import { ProjectOffersWidget } from '@/features/offers/ProjectOffersWidget';
 import React, { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
@@ -872,7 +873,7 @@ function ProjectLocationPanel({ project }: { project: Project }) {
         />
       )}
       {weatherEnabled && (
-        <ProjectWeather lat={resolved?.lat} lng={resolved?.lng} />
+        <ProjectWeather lat={resolved?.lat} lng={resolved?.lng} unitSystem={projectUnitSystem(project)} />
       )}
     </div>
     </>
