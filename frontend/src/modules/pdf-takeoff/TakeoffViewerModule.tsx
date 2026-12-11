@@ -3994,30 +3994,10 @@ export default function TakeoffViewerModule({
           return { ...m, value: realArea, unit: `${scale.unitLabel}\u00B2`, label: `${formatMeasurement(realArea, scale.unitLabel + '\u00B2')} (P: ${formatMeasurement(realPerim, scale.unitLabel)})` };
         }
         if (m.type === 'volume' && m.points.length >= 3 && m.depth != null) {
-          const pixArea = polygonAreaPixels(m.points);
-          const realArea = toRealArea(pixArea, scale);
-          // The polygon points are scale-independent (PDF user units), so
-          // ``realArea`` is freshly correct.  But ``m.depth`` is a stored
-          // real-world length captured against the PREVIOUS scale's unit.
-          // Multiplying the new-scale area by the old-scale depth produces
-          // a mixed-scale volume (D-TKC-020).  Re-project the depth through
-          // pixel space the same way the area is: old real \u2192 pixels via the
-          // previous ppu, pixels \u2192 new real via the current ppu.  When the
-          // previous scale was invalid (ppu <= 0) there is no meaningful
-          // factor, so keep the stored depth as-is rather than zeroing it.
-          const rescaledDepth =
-            prev.pixelsPerUnit > 0 && scale.pixelsPerUnit > 0
-              ? (m.depth * prev.pixelsPerUnit) / scale.pixelsPerUnit
-              : m.depth;
-          const volume = realArea * rescaledDepth;
-          return {
-            ...m,
-            value: volume,
-            area: realArea,
-            depth: rescaledDepth,
-            unit: `${scale.unitLabel}\u00B3`,
-            label: `V = ${formatMeasurement(volume, scale.unitLabel + '\u00B3')} (A: ${formatMeasurement(realArea, scale.unitLabel + '\u00B2')} \u00D7 D: ${formatMeasurement(rescaledDepth, scale.unitLabel)})`,
-          };
+          // Depth is a typed real-world length in metres (D-TKC-016), not a
+          // drawing distance, so a recalibration changes the base area only.
+          const { value, label, unit, area } = recomputeMeasurement(m, m.points, scale);
+          return { ...m, value, label, unit, area };
         }
         return m;
       }),
