@@ -147,6 +147,17 @@ describe('errorLogger recording whitelist', () => {
     expect(getErrorLog()).toHaveLength(0);
   });
 
+  it('drops the import-source 404 (schedule was not imported from a file)', () => {
+    logApiError('/v1/schedule/schedules/fea13735-4b0b-47c8-a123-e0cb64423738/import-source', 404, 'Not Found');
+    expect(getErrorLog()).toHaveLength(0);
+  });
+
+  it('does NOT suppress a 500 on import-source or a 404 on its accept subpath', () => {
+    logApiError('/v1/schedule/schedules/fea13735-4b0b-47c8-a123-e0cb64423738/import-source', 500, 'oops');
+    logApiError('/v1/schedule/schedules/fea13735-4b0b-47c8-a123-e0cb64423738/import-source/accept', 404, 'Not Found');
+    expect(getErrorLog()).toHaveLength(2);
+  });
+
   it('does NOT suppress a 404 under the design brief or a 500 on it', () => {
     logApiError('/v1/design/projects/fea13735-4b0b-47c8-a123-e0cb64423738/brief/confirm', 404, 'Not Found');
     logApiError('/v1/design/projects/fea13735-4b0b-47c8-a123-e0cb64423738/brief', 500, 'oops');
