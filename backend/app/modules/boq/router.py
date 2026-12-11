@@ -6379,7 +6379,7 @@ async def export_boq_gaeb(
     # NB: query-string alias is still ``?format=x84`` for backward-compat with
     # the documented URL; the Python parameter is ``gaeb_format`` to avoid
     # shadowing the stdlib ``format`` builtin used by the XML builder.
-    gaeb_format: Literal["x83", "x84", "x86"] = Query(
+    gaeb_format: Literal["x81", "x82", "x83", "x84", "x85", "x86"] = Query(
         "x83",
         alias="format",
         description=(
@@ -6713,6 +6713,7 @@ def build_gaeb_xml(
         ItemExtras,
         unwritten_kept_tags,
         up_comp_info,
+        write_discount,
         write_flags,
         write_qty_split,
         write_quantity_determination,
@@ -6728,7 +6729,7 @@ def build_gaeb_xml(
     # the 3.0 namespace (.../GAEB_DA_XML/200407) while GAEBInfo/Version said
     # "3.3", which fails XSD validation against the 3.3 schema. DP 83 and 84
     # share the DA83/DA84 envelope; we emit the matching DA<nn>/3.3 URI.
-    dp_code = {"x84": "84", "x86": "86"}.get(gaeb_format, "83")
+    dp_code = gaeb_format[1:] if gaeb_format in ("x81", "x82", "x84", "x85", "x86") else "83"
     ns = f"http://www.gaeb.de/GAEB_DA_XML/DA{dp_code}/3.3"
     ET.register_namespace("", ns)
 
@@ -6755,7 +6756,7 @@ def build_gaeb_xml(
     # forbids UP/IT on items and Totals on the LV. X84 (Angebotsabgabe) is the
     # priced bid: it carries UP/IT, Totals, and priced MarkupItems. We emit the
     # phase-correct element set for each so both validate against the 3.3 XSD.
-    is_priced = dp_code in ("84", "86")
+    is_priced = dp_code in ("82", "84", "85", "86")
     # The award restates the bill as the call for bids did (texts, labels);
     # only the bid return is the restricted, text-less priced set.
     full_text = dp_code != "84"
@@ -6792,7 +6793,7 @@ def build_gaeb_xml(
     _re_date = _re.compile(r"^\d{4}-\d{2}-\d{2}$")
     _re_time = _re.compile(r"^\d{2}:\d{2}:\d{2}$")
     open_date = str(gaeb_header.get("submission_date") or "").strip()
-    if _re_date.match(open_date):
+    if dp_code in ("81", "82", "83") and _re_date.match(open_date):
         ET.SubElement(award_info, "OpenDate").text = open_date
         open_time = str(gaeb_header.get("submission_time") or "").strip()
         if _re_time.match(open_time):
@@ -6811,7 +6812,7 @@ def build_gaeb_xml(
         owner = gaeb_header.get("owner") if isinstance(gaeb_header.get("owner"), dict) else {}
         for tag, fallback in (("Name1", "-"), ("Street", "-"), ("PCode", "-"), ("City", "-")):
             ET.SubElement(own_addr, tag).text = (str(owner.get(tag) or "").strip() or fallback)[:60]
-    if is_priced:
+    if dp_code in ("84", "85", "86"):
         ctr = ET.SubElement(award, "CTR")
         addr = ET.SubElement(ctr, "Address")
         ET.SubElement(addr, "Name1").text = (contractor_name.strip() or "OpenConstructionERP")[:40]
@@ -7176,6 +7177,7 @@ def build_gaeb_xml(
         if is_priced:
             ET.SubElement(item, "UP").text = up_s
             write_unit_price_components(item, meta, up_s, extras)
+            write_discount(item, meta, up_s, it_s, extras)
             ET.SubElement(item, "IT").text = it_s
         pos_id = str(getattr(pos, "id", "") or "")
         image, image_status = None, None
@@ -7257,9 +7259,12 @@ def build_gaeb_xml(
             ID=_mint_id("oeMarkup"),
             RNoPart=_rnopart(f"Z{idx}", 9),
         )
+        if dp_code != "84":
+            # The base is stated in ITMarkup, so the surcharge applies to what it names.
+            ET.SubElement(mk, "MarkupType").text = "AllInCat"
         ET.SubElement(mk, "ITMarkup").text = _fmt_price(base)
         pct = getattr(m, "percentage", 0) or 0
-        if pct:
+        if pct or dp_code == "86":
             pct_dec = _to_dec(pct)
             ET.SubElement(mk, "Markup").text = str(
                 pct_dec.quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP) if pct_dec is not None else Decimal("0")
@@ -8832,7 +8837,7 @@ async def import_boq_gaeb(
     await service._ensure_boq_writable(boq_id)
 
     filename = (file.filename or "").lower()
-    if not filename.endswith((".x81", ".x83", ".x84", ".x86", ".xml")):
+    if not filename.endswith((".x81", ".x82", ".x83", ".x84", ".x85", ".x86", ".xml")):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=("Unsupported file type. Please upload a GAEB XML file (.x81, .x83, .x84, or .xml)."),
