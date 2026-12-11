@@ -1864,8 +1864,16 @@ async def import_xer(
     activities and relationships in the target schedule.
     """
     from app.modules.schedule.models import Activity, ScheduleRelationship
+    from app.modules.schedule.service import end_from_working_days
     from app.modules.schedule.xer_encoding import decode_xer
-    from app.modules.schedule.xer_plan import hours_per_day, hours_to_days, plan_rows
+    from app.modules.schedule.xer_plan import (
+        hours_per_day,
+        hours_to_days,
+        plan_rows,
+        select_project,
+        task_assignments,
+        task_notes,
+    )
 
     # Verify schedule exists
     schedule = await _verify_schedule_owner(service, session, schedule_id, _user_id, payload)
@@ -1892,10 +1900,41 @@ async def import_xer(
             "Check the activity names if this is not the code page of the machine that exported it."
         )
 
+    picked = select_project(tables)
+    tables = picked["tables"]
+    project_row = picked["project"]
+    if picked["skipped"]:
+        warnings.append(
+            f"The file holds {len(picked['skipped']) + 1} projects; imported "
+            f"{project_row.get('proj_short_name') or project_row.get('proj_id')}, not imported: "
+            + ", ".join(picked["skipped"])
+            + (f". {picked['cross_links']} links to those projects are left out." if picked["cross_links"] else ".")
+        )
+
     # ── Parse TASK table ──────────────────────────────────────────────────
     tasks = tables.get("TASK", [])
     if not tasks:
         raise HTTPException(status_code=400, detail="No TASK table found in XER file")
+
+    def _duration_of(a: str, b: str) -> int:
+        return compute_duration(a, b, project_region)
+
+    # A task without dates is placed at the project's planned start (else the
+    # earliest date in the file) and reported; nothing is placed at a made-up day.
+    known_starts = sorted(
+        (t.get(k) or "")[:10]
+        for t in tasks
+        for k in ("target_start_date", "act_start_date", "early_start_date")
+        if (t.get(k) or "")[:10]
+    )
+    anchor = (project_row.get("plan_start_date") or "")[:10] or (known_starts[0] if known_starts else "")
+    anchor_source = "the project start" if (project_row.get("plan_start_date") or "")[:10] else "the earliest date"
+    notes_by_task = task_notes(tables)
+    assignments_by_task = task_assignments(tables)
+    resources_imported = len({a["rsrc_id"] for rows in assignments_by_task.values() for a in rows})
+    unknown_rsrc = sum(1 for rows in assignments_by_task.values() for a in rows if not a["known"])
+    if unknown_rsrc:
+        warnings.append(f"{unknown_rsrc} resource assignments name a resource missing from RSRC; kept by id.")
 
     # Map XER task_id -> our Activity UUID for relationship linking
     xer_id_to_uuid: dict[str, uuid.UUID] = {}
@@ -1921,8 +1960,8 @@ async def import_xer(
                 name=(task_row.get("wbs_name") or plan["code"])[:255],
                 description=task_row.get("wbs_name", ""),
                 wbs_code=plan["code"][:50],
-                start_date="2026-01-01",
-                end_date="2026-01-01",
+                start_date="",
+                end_date="",
                 duration_days=0,
                 progress_pct="0",
                 status="not_started",
@@ -1960,11 +1999,6 @@ async def import_xer(
         start_date = start_date[:10] if start_date else ""
         end_date = end_date[:10] if end_date else ""
 
-        if not start_date or not end_date:
-            warnings.append(f"Task {task_code}: missing start/end date, using defaults")
-            start_date = start_date or "2026-01-01"
-            end_date = end_date or "2026-01-15"
-
         # Duration
         hpd = hours_per_day(tables, task_row.get("clndr_id"))
         task_hpd[xer_task_id] = hpd
@@ -1972,6 +2006,19 @@ async def import_xer(
             duration_days = hours_to_days(float(task_row.get("target_drtn_hr_cnt", "0")), hpd, at_least_one=True)
         except (ValueError, TypeError):
             duration_days = 0
+
+        dates_derived = ""
+        if not start_date and end_date:
+            start_date, dates_derived = end_date, "start set to the finish"
+        elif not start_date:
+            if not anchor:
+                raise HTTPException(status_code=400, detail="No task in the XER file has a date")
+            start_date, dates_derived = anchor, f"start set to {anchor_source} {anchor}"
+        if not end_date:
+            end_date = end_from_working_days(start_date, duration_days, _duration_of)
+            dates_derived = (dates_derived + ", " if dates_derived else "") + "finish counted from the duration"
+        if dates_derived:
+            warnings.append(f"Task {task_code or xer_task_id}: no date in the file; {dates_derived}. Check it.")
         if duration_days == 0:
             duration_days = max(1, compute_duration(start_date, end_date, project_region))
 
@@ -1999,12 +2046,21 @@ async def import_xer(
         max_seq += 1
         activity_code = task_code if task_code else f"ACT-{max_seq:03d}"
         wbs_parent_activity = wbs_id_to_activity.get(plan["parent"] or "")
+        task_meta: dict[str, Any] = {"source": "xer_import", "xer_task_id": xer_task_id}
+        if task_row.get("clndr_id"):
+            task_meta["xer_clndr_id"] = task_row["clndr_id"]
+        if dates_derived:
+            task_meta["xer_dates_derived"] = dates_derived
+        own = assignments_by_task.get(xer_task_id, [])
+        if own:
+            task_meta["xer_assignments"] = [{k: v for k, v in a.items() if k != "known"} for a in own]
+        costs = [a["cost"] for a in own if a["cost"] is not None]
 
         activity = Activity(
             schedule_id=schedule_id,
             parent_id=wbs_parent_activity.id if wbs_parent_activity is not None else None,
             name=task_name[:255],
-            description=task_row.get("task_name", ""),
+            description=notes_by_task.get(xer_task_id) or task_row.get("task_name", ""),
             wbs_code=(plan["code"] or task_row.get("wbs_id", ""))[:50],
             start_date=start_date,
             end_date=end_date,
@@ -2013,14 +2069,22 @@ async def import_xer(
             status="completed" if pct >= 100 else ("in_progress" if pct > 0 else "not_started"),
             activity_type=activity_type,
             dependencies=[],
-            resources=[],
+            resources=[
+                {
+                    "name": a["name"][:255],
+                    "type": a["type"],
+                    "allocation_pct": round(min(1000.0, max(0.0, (a["units"] or 1.0) * 100)), 2),
+                }
+                for a in own
+            ],
             boq_position_ids=[],
+            cost_planned=Decimal(str(round(sum(costs), 4))) if costs else None,
             color="#dc2626" if activity_type == "milestone" else "#0071e3",
             sort_order=task_idx + 1,
             activity_code=activity_code,
             constraint_type=constraint_type,
             constraint_date=constraint_date,
-            metadata_={"source": "xer_import", "xer_task_id": xer_task_id},
+            metadata_=task_meta,
         )
         session.add(activity)
         await session.flush()
@@ -2094,17 +2158,26 @@ async def import_xer(
             if act.start_date and act.end_date:
                 act.duration_days = max(0, compute_duration(act.start_date, act.end_date, project_region))
             else:
-                act.start_date = act.end_date = "2026-01-01"
+                # An empty WBS node: placed at the project start, said out loud.
+                act.start_date = act.end_date = anchor
+                act.metadata_ = {**(act.metadata_ or {}), "xer_dates_derived": f"empty WBS node at {anchor_source}"}
+                warnings.append(f"WBS {act.wbs_code}: no tasks under it; placed at {anchor_source} {anchor}.")
     await session.flush()
 
     # ── Parse CALENDAR table ──────────────────────────────────────────────
     calendars = tables.get("CALENDAR", [])
     calendars_imported = len(calendars)
-    if calendars:
-        # Store calendar data in schedule metadata for reference
+    rsrc_rows = tables.get("RSRC", [])
+    if calendars or rsrc_rows or project_row:
+        # Every calendar and resource row is kept for re-export and for the person to check.
         schedule = await service.get_schedule(schedule_id)
         meta = dict(schedule.metadata_ or {})
-        meta["xer_calendars"] = calendars[:10]  # Limit stored data
+        if calendars:
+            meta["xer_calendars"] = calendars
+        if rsrc_rows:
+            meta["xer_resources"] = rsrc_rows
+        if project_row:
+            meta["xer_project"] = project_row
         await service.schedule_repo.update_fields(schedule_id, metadata_=meta)
 
     source = await ImportSourceService(session).record_import(
@@ -2114,6 +2187,8 @@ async def import_xer(
         activities_imported=activities_imported,
         relationships_imported=relationships_imported,
         calendars_imported=calendars_imported,
+        resources_imported=resources_imported,
+        assignments_imported=sum(len(v) for v in assignments_by_task.values()),
         warnings=warnings,
         source_document_id=source["document_id"],
     )
