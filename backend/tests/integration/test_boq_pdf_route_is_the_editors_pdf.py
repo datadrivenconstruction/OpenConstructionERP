@@ -67,7 +67,9 @@ async def auth(client: AsyncClient) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-async def _bill(client: AsyncClient, auth: dict[str, str], *, locale: str = "en") -> str:
+async def _bill(
+    client: AsyncClient, auth: dict[str, str], *, locale: str = "en", metadata: dict | None = None
+) -> str:
     """A euro project in Ireland with one euro line and one dollar line, in one section."""
     resp = await client.post(
         "/api/v1/projects/",
@@ -85,6 +87,9 @@ async def _bill(client: AsyncClient, auth: dict[str, str], *, locale: str = "en"
     )
     assert resp.status_code == 201, resp.text
     project_id = resp.json()["id"]
+    if metadata:
+        patched = await client.patch(f"/api/v1/projects/{project_id}", json={"metadata": metadata}, headers=auth)
+        assert patched.status_code == 200, patched.text
 
     resp = await client.post(
         "/api/v1/boq/boqs/",
@@ -184,3 +189,16 @@ async def test_an_unknown_measurement_system_is_refused(client: AsyncClient, aut
     boq_id = await _bill(client, auth)
     resp = await client.get(f"/api/v1/boq/boqs/{boq_id}/export/pdf/?measurement_system=cubits", headers=auth)
     assert resp.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_an_imperial_project_prints_imperial_unless_the_request_says_otherwise(
+    client: AsyncClient, auth: dict[str, str]
+) -> None:
+    boq_id = await _bill(client, auth, metadata={"unit_system": "imperial"})
+
+    text, _ = await _pdf(client, auth, boq_id)
+    assert "353.147" in text, "the project's unit system was not used for the printed quantity"
+
+    metric, _ = await _pdf(client, auth, boq_id, "?measurement_system=metric")
+    assert "353.147" not in metric

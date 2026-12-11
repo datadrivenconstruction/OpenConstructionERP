@@ -105,6 +105,8 @@ import { drillFieldText } from './breakdownLabel';
 import { biDashboardsGuide } from './biDashboardsGuide';
 import { useDashboardFilters } from '@/stores/useDashboardFilters';
 import { fmtPercent, fmtFixed } from '@/shared/lib/formatters';
+import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { toDisplayQuantity } from '@/shared/lib/unitConversion';
 
 type Tab = 'dashboards' | 'kpis' | 'reports' | 'schedules' | 'alerts';
 
@@ -132,6 +134,17 @@ function toNumber(v: number | string | null | undefined): number {
   if (typeof v === 'number') return v;
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
+}
+
+/** Area and volume KPIs are computed in m2 / m3; show them in the active unit system (other units pass through). */
+function kpiInSystem(
+  value: number,
+  unit: string | null | undefined,
+  system: 'metric' | 'imperial',
+): { value: number; unit: string | null | undefined } {
+  if (!unit || !['m2', 'm3', 'm²', 'm³'].includes(unit.trim())) return { value, unit };
+  const q = toDisplayQuantity(value, unit.trim(), system);
+  return { value: q.value, unit: q.unit };
 }
 
 function formatValue(
@@ -712,6 +725,7 @@ function humanizeToken(key: string): string {
 
 function KpiLibraryCard({ kpi }: { kpi: KpiDefinition }) {
   const { t } = useTranslation();
+  const system = usePreferencesStore((s) => s.measurementSystem);
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
   const [drillOpen, setDrillOpen] = useState(false);
@@ -804,10 +818,10 @@ function KpiLibraryCard({ kpi }: { kpi: KpiDefinition }) {
       <div className="mt-3 flex items-end justify-between gap-2">
         <div>
           <p className="text-2xl font-semibold text-content-primary leading-none">
-            {latest != null ? formatValue(latest, liveValue?.unit ?? kpi.unit) : '—'}
+            {latest != null ? formatValue(kpiInSystem(latest, liveValue?.unit ?? kpi.unit, system).value, liveValue?.unit ?? kpi.unit) : '—'}
           </p>
           <p className="mt-1 text-xs text-content-tertiary">
-            {kpi.unit}
+            {kpiInSystem(0, kpi.unit, system).unit}
             {isLive && (
               <span className="ml-1 rounded bg-surface-tertiary px-1 py-0.5 text-2xs font-medium text-content-tertiary">
                 {t('bi.live', { defaultValue: 'live' })}
@@ -2339,7 +2353,10 @@ function DrillLink({ widget }: { widget: WidgetRenderResult }) {
 
 function KpiCardWidget(p: WidgetRenderProps) {
   const { t } = useTranslation();
-  const { trendValues, value } = p;
+  const system = usePreferencesStore((s) => s.measurementSystem);
+  const { trendValues } = p;
+  const shown = kpiInSystem(p.value, p.widget.unit, system);
+  const value = shown.value;
   const prev = trendValues.length > 1 ? trendValues[trendValues.length - 2] : null;
   const delta = prev != null && prev !== 0 ? ((value - prev) / Math.abs(prev)) * 100 : null;
   return (
@@ -2349,11 +2366,11 @@ function KpiCardWidget(p: WidgetRenderProps) {
       </p>
       <div className="mt-2 flex items-end justify-between">
         <p className="text-3xl font-semibold">
-          {formatValue(value, p.widget.unit ?? null, p.currency)}
+          {formatValue(value, shown.unit ?? null, p.currency)}
         </p>
         {delta != null && <DeltaChip delta={delta} />}
       </div>
-      <p className="mt-1 text-xs text-content-tertiary">{p.widget.unit ?? ''}</p>
+      <p className="mt-1 text-xs text-content-tertiary">{shown.unit ?? ''}</p>
       <MultiCurrencyHint breakdown={p.widget.breakdown} unit={p.widget.unit} />
       <DrillLink widget={p.widget} />
     </Card>
@@ -2522,13 +2539,15 @@ function BreakdownBarWidget(p: WidgetRenderProps) {
 }
 
 function FallbackWidget(p: WidgetRenderProps) {
+  const system = usePreferencesStore((s) => s.measurementSystem);
+  const shown = kpiInSystem(p.value, p.widget.unit, system);
   return (
     <Card padding="md" {...cardInteraction(p)}>
       <p className="text-xs uppercase tracking-wide text-content-tertiary">
         {widgetTitle(p.widget) || p.widget.widget.widget_type}
       </p>
       <p className="mt-2 text-lg font-semibold">
-        {formatValue(p.value, p.widget.unit ?? null, p.currency)}
+        {formatValue(shown.value, shown.unit ?? null, p.currency)}
       </p>
       <MultiCurrencyHint breakdown={p.widget.breakdown} unit={p.widget.unit} />
       <DrillLink widget={p.widget} />

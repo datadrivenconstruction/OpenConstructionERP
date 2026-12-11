@@ -4727,6 +4727,11 @@ const resource = {
     "fieldreports.schedule_progress_schedule": "Schedule",
     "fieldreports.schedule_progress_search": "Search activities to add",
     "fieldreports.schedule_progress_no_match": "No activities to add.",
+    "plan.align.speed_mph": "Design speed (mph)",
+    "plan.align.min_radius_mph": "Minimum radius at {{v}} mph: {{r}}",
+    "carbon.lc.diesel_gal": "Diesel, US gallons",
+    "carbon.lc.distance_mi": "Supplier distance, mi",
+    "carbon.gallons": "US gallons",
   }
 } as { translation: Record<string, string> };
 

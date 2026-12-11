@@ -6142,11 +6142,12 @@ async def export_boq_pdf(
     payload: CurrentUserPayload,
     session: SessionDep,
     service: BOQService = Depends(_get_service),
-    measurement_system: Literal["metric", "imperial"] = Query(
-        "metric",
+    measurement_system: Literal["metric", "imperial"] | None = Query(
+        None,
         description=(
-            "Measurement system for the PRINTED quantity column. ``metric`` "
-            "(default) keeps canonical units; ``imperial`` converts each "
+            "Measurement system for the PRINTED quantity column. Omitted: the "
+            "project's own unit system (metric when it has none). ``metric`` "
+            "keeps canonical units; ``imperial`` converts each "
             "position's physical quantity + unit label (m -> ft, m² -> ft² "
             "...) and restates the paired per-unit rate reciprocally (50 / m "
             "-> 15.24 / ft) so a converted line still reconciles. Line and "
@@ -6228,6 +6229,11 @@ async def export_boq_pdf(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Project not found for this BOQ",
         )
+
+    from app.core.weather_units import unit_system_of
+
+    if measurement_system is None:
+        measurement_system = unit_system_of(project.metadata_)
 
     from app.modules.boq.pdf_details import read_details
 

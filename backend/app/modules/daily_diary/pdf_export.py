@@ -83,6 +83,7 @@ from app.core.pdf_fonts import (
 )
 from app.core.regional_format import number_style
 from app.core.register_export import country_date_format
+from app.core.weather_units import relabel, to_display_rounded
 from app.modules.daily_diary.pdf_translations import (
     DEFAULT_PDF_LOCALE,
     entry_type_label,
@@ -697,6 +698,7 @@ def _build_weather(
     styles: dict[str, ParagraphStyle],
     locale: str,
     decimal_mark: str | None = None,
+    unit_system: str = "metric",
 ) -> list[Any]:
     """Build the weather section.
 
@@ -707,16 +709,16 @@ def _build_weather(
     """
     flow: list[Any] = [_label(tr(locale, "weather"), styles["section"])]
 
-    def _number(value: Any) -> str:
-        return _fmt_number(value, locale=locale, decimal_mark=decimal_mark)
+    def _number(value: Any, decimals: int = 1) -> str:
+        return _fmt_number(value, decimals, locale=locale, decimal_mark=decimal_mark)
 
     if weather_records:
         header = [
             _label(tr(locale, "weather_time"), styles["cell_head"]),
             _label(tr(locale, "weather_source"), styles["cell_head"]),
-            _label(tr(locale, "weather_temp"), styles["cell_head"]),
-            _label(tr(locale, "weather_wind"), styles["cell_head"]),
-            _label(tr(locale, "weather_precip"), styles["cell_head"]),
+            _label(relabel(tr(locale, "weather_temp"), "temperature", unit_system), styles["cell_head"]),
+            _label(relabel(tr(locale, "weather_wind"), "wind", unit_system), styles["cell_head"]),
+            _label(relabel(tr(locale, "weather_precip"), "precipitation", unit_system), styles["cell_head"]),
             _label(tr(locale, "weather_conditions"), styles["cell_head"]),
         ]
         data: list[list[Any]] = [header]
@@ -727,9 +729,21 @@ def _build_weather(
                 [
                     Paragraph(time_text, styles["cell"]),
                     _safe_para(weather_source_label(getattr(rec, "source", None), locale), styles["cell"]),
-                    Paragraph(_number(getattr(rec, "temperature_c", None)), styles["cell"]),
-                    Paragraph(_number(getattr(rec, "wind_speed_kmh", None)), styles["cell"]),
-                    Paragraph(_number(getattr(rec, "precipitation_mm", None)), styles["cell"]),
+                    Paragraph(
+                        _number(to_display_rounded("temperature", getattr(rec, "temperature_c", None), unit_system)),
+                        styles["cell"],
+                    ),
+                    Paragraph(
+                        _number(to_display_rounded("wind", getattr(rec, "wind_speed_kmh", None), unit_system)),
+                        styles["cell"],
+                    ),
+                    Paragraph(
+                        _number(
+                            to_display_rounded("precipitation", getattr(rec, "precipitation_mm", None), unit_system),
+                            2 if unit_system == "imperial" else 1,
+                        ),
+                        styles["cell"],
+                    ),
                     _safe_para(getattr(rec, "conditions_text", None) or "-", styles["cell"]),
                 ]
             )
@@ -763,7 +777,7 @@ def _build_weather(
         return flow
 
     summary = getattr(diary, "weather_summary", None) or {}
-    summary_line = weather_summary_text(summary, locale) if isinstance(summary, dict) else ""
+    summary_line = weather_summary_text(summary, locale, unit_system) if isinstance(summary, dict) else ""
     if summary_line:
         flow.append(Paragraph(html.escape(summary_line, quote=True), pdf_style_for_text(styles["body"], summary_line)))
     else:
@@ -870,6 +884,7 @@ def generate_diary_pdf(
     locale: str = DEFAULT_PDF_LOCALE,
     country: str | None = None,
     signatures: Sequence[Any] | None = None,
+    unit_system: str = "metric",
 ) -> bytes:
     """Render a single daily site diary into PDF bytes.
 
@@ -893,6 +908,8 @@ def generate_diary_pdf(
         signatures: The diary's archive signature rows
             (:class:`DiaryArchiveSignature`), oldest first. With them the
             signature block names who signed in the system and when.
+        unit_system: ``"metric"`` or ``"imperial"``. Stored readings are
+            metric; imperial prints them in F, mph and inches.
 
     Returns:
         The rendered PDF document as bytes (starts with ``b"%PDF"``).
@@ -941,7 +958,7 @@ def generate_diary_pdf(
         flowables.extend(_build_header(project_name, diary_date, status_text, styles, locale))
         flowables.extend(_build_overview(diary, supervisor_name, completeness, styles, locale, labour, equipment))
         flowables.extend(_build_workforce(labour, by_company, styles, locale))
-        flowables.extend(_build_weather(diary, weather_records, styles, locale, decimal_mark))
+        flowables.extend(_build_weather(diary, weather_records, styles, locale, decimal_mark, unit_system))
         flowables.extend(_build_entries(entries, styles, locale))
         flowables.extend(_build_notes(diary, styles, locale))
         # The signatures stay with something above them: a page holding

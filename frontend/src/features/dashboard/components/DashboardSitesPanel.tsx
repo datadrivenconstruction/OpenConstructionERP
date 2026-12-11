@@ -1,9 +1,10 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
-import { useMemo } from 'react';
+import { useMemo, type ComponentProps } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CloudSun, MapPin } from 'lucide-react';
+import { useProjectUnits } from '@/shared/hooks/useWeatherUnits';
 import { ProjectWeather } from '@/shared/ui/ProjectWeather/ProjectWeather';
 import { useWidgetSettingsStore } from '@/stores/useWidgetSettingsStore';
 import { resolveProjectCoords, type ProjectPin } from './DashboardProjectsMap';
@@ -38,6 +39,12 @@ interface SiteRow {
  * their behalf. The cities, their counts and their links do not depend on it
  * and stay.
  */
+/** A site forecast in the unit system of its own project, whichever project is open. */
+function SiteWeather({ projectId, ...rest }: { projectId?: string } & ComponentProps<typeof ProjectWeather>) {
+  const { system } = useProjectUnits(projectId);
+  return <ProjectWeather {...rest} unitSystem={system} />;
+}
+
 export function DashboardSitesPanel({ projects }: DashboardSitesPanelProps) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -124,7 +131,8 @@ export function DashboardSitesPanel({ projects }: DashboardSitesPanelProps) {
               </span>
               {coords ? (
                 weatherEnabled && (
-                  <ProjectWeather
+                  <SiteWeather
+                    projectId={lead?.id}
                     lat={coords.lat}
                     lng={coords.lng}
                     locale={i18n.language}

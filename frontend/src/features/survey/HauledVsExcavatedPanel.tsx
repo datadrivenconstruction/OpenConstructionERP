@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Card } from '@/shared/ui';
 import { fmtFixed } from '@/shared/lib/formatters';
+import { useProjectUnits } from '@/shared/hooks/useWeatherUnits';
 import { hauledVsExcavated } from './volumesApi';
 
 interface Props {
@@ -20,10 +21,12 @@ interface Props {
   stockpileId?: string;
 }
 
-const m3 = (v: string | null | undefined) => (v == null ? '-' : `${fmtFixed(Number(v), 1)} m³`);
-
 export function HauledVsExcavatedPanel({ projectId, volumeId, stockpileId }: Props) {
   const { t } = useTranslation();
+  const units = useProjectUnits(projectId);
+  // Volumes arrive in m³; the project's unit system decides what is shown.
+  const m3 = (v: string | null | undefined) =>
+    v == null ? '-' : `${fmtFixed(units.toDisplay('volume', Number(v)), 1)} ${units.label('volume')}`;
   const target = volumeId ? { volume_id: volumeId } : { stockpile_id: stockpileId! };
   const q = useQuery({
     queryKey: ['haul', 'hauled-vs-excavated', projectId, volumeId ?? stockpileId],
