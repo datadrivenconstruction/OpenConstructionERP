@@ -93,6 +93,44 @@ class MspdiCalendar:
     name: str
     work_days: Sequence[int] = (0, 1, 2, 3, 4)
     holidays: Sequence[str] = ()
+    #: None follows the project's working day.
+    hours_per_day: float | None = None
+
+
+def shifts(hours_per_day: float) -> list[tuple[str, str]]:
+    """Working periods of one day: from 08:00, with a 12:00-13:00 break once the day passes 4 hours."""
+    minutes = max(0, min(round(hours_per_day * 60), 15 * 60))
+    if minutes <= 240:
+        spans = [(480, 480 + minutes)]
+    else:
+        spans = [(480, 720), (780, 780 + minutes - 240)]
+    return [(f"{s // 60:02d}:{s % 60:02d}:00", f"{f // 60:02d}:{f % 60:02d}:00") for s, f in spans if f > s]
+
+
+#: Child order the MSPDI schema (mspdi_pj12.xsd) requires, for the elements this writer emits.
+_ORDER: dict[str, list[str]] = {
+    "Project": [
+        "SaveVersion", "UID", "Name", "Title", "CurrencyCode", "CalendarUID", "DefaultStartTime",
+        "DefaultFinishTime", "MinutesPerDay", "MinutesPerWeek", "DurationFormat", "Calendars", "Tasks",
+        "Resources", "Assignments",
+    ],
+    "Task": [
+        "UID", "ID", "Name", "Type", "IsNull", "WBS", "OutlineLevel", "Start", "Finish", "Duration",
+        "DurationFormat", "Work", "Milestone", "Summary", "PercentComplete", "Cost", "ActualStart", "ActualFinish",
+        "ConstraintType", "CalendarUID", "ConstraintDate", "Notes", "PredecessorLink", "Baseline",
+    ],
+    "Resource": ["UID", "ID", "Name", "Type", "IsNull", "MaxUnits", "StandardRate", "Cost", "CalendarUID", "Notes"],
+    "Assignment": ["UID", "TaskUID", "ResourceUID", "Cost", "Units", "Work"],
+}  # fmt: skip
+
+
+def _in_schema_order(parent: Element) -> None:
+    order = _ORDER.get(parent.tag)
+    if order is not None:
+        rank = {name: i for i, name in enumerate(order)}
+        parent[:] = sorted(parent, key=lambda el: rank.get(el.tag, len(order)))
+    for child in parent:
+        _in_schema_order(child)
 
 
 @dataclass
@@ -116,6 +154,8 @@ class MspdiProject:
     calendars: Sequence[MspdiCalendar] = field(default_factory=list)
     project_calendar_uid: int | None = None
     resources: Sequence[MspdiResourceOut] = field(default_factory=list)
+    #: ISO 4217 code; the schema requires it, so it is written whenever it is known.
+    currency: str = ""
 
 
 # Our resource type -> MSP resource Type (0 material, 1 work, 2 cost).
@@ -125,6 +165,11 @@ _RES_TO_MSP: dict[str, str] = {"material": "0", "cost": "2"}
 def _minutes_duration(minutes: float) -> str:
     total = round(max(0.0, float(minutes)))
     return f"PT{total // 60}H{total % 60}M0S"
+
+
+def _at(date_str: str | None, time: str) -> str:
+    day = (date_str or "")[:10]
+    return f"{day}T{time}" if day else ""
 
 
 def _msp_datetime(date_str: str, hour: int) -> str:
@@ -153,7 +198,7 @@ def _percent(progress_pct: float) -> str:
 _WEEKDAY_TO_MSP = {6: "1", 0: "2", 1: "3", 2: "4", 3: "5", 4: "6", 5: "7"}
 
 
-def _calendars(parent: Element, calendars: Sequence[MspdiCalendar]) -> None:
+def _calendars(parent: Element, calendars: Sequence[MspdiCalendar], hours_per_day: float = HOURS_PER_DAY) -> None:
     for cal in calendars:
         cal_el = SubElement(parent, "Calendar")
         SubElement(cal_el, "UID").text = str(cal.uid)
@@ -161,10 +206,17 @@ def _calendars(parent: Element, calendars: Sequence[MspdiCalendar]) -> None:
         SubElement(cal_el, "IsBaseCalendar").text = "1"
         week_el = SubElement(cal_el, "WeekDays")
         working = set(cal.work_days)
+        periods = shifts(cal.hours_per_day if cal.hours_per_day is not None else hours_per_day)
         for weekday in range(7):
             day_el = SubElement(week_el, "WeekDay")
             SubElement(day_el, "DayType").text = _WEEKDAY_TO_MSP[weekday]
             SubElement(day_el, "DayWorking").text = "1" if weekday in working else "0"
+            if weekday in working and periods:
+                times_el = SubElement(day_el, "WorkingTimes")
+                for start, finish in periods:
+                    time_el = SubElement(times_el, "WorkingTime")
+                    SubElement(time_el, "FromTime").text = start
+                    SubElement(time_el, "ToTime").text = finish
         for holiday in cal.holidays:
             day = (holiday or "")[:10]
             if not day:
@@ -183,7 +235,15 @@ def build_mspdi_xml(project: MspdiProject) -> str:
     # Default namespace as a literal attribute - re-parsing applies it to every
     # unprefixed child, which is exactly what MSP-aware readers expect.
     root.set("xmlns", MSP_NS)
+    SubElement(root, "SaveVersion").text = "14"
     SubElement(root, "Name").text = project.name or "Schedule"
+    if project.currency:
+        SubElement(root, "CurrencyCode").text = project.currency
+    day_periods = shifts(project.hours_per_day)
+    if day_periods:
+        SubElement(root, "DefaultStartTime").text = day_periods[0][0]
+        SubElement(root, "DefaultFinishTime").text = day_periods[-1][1]
+    finish_of = {c.uid: shifts(c.hours_per_day or project.hours_per_day) for c in project.calendars}
     SubElement(root, "Title").text = project.name or "Schedule"
     # Minutes-based duration math; 7 == "days" display format in MSP.
     SubElement(root, "DurationFormat").text = "7"
@@ -194,7 +254,7 @@ def build_mspdi_xml(project: MspdiProject) -> str:
     if project.project_calendar_uid is not None:
         SubElement(root, "CalendarUID").text = str(project.project_calendar_uid)
     if project.calendars:
-        _calendars(SubElement(root, "Calendars"), project.calendars)
+        _calendars(SubElement(root, "Calendars"), project.calendars, project.hours_per_day)
 
     tasks_el = SubElement(root, "Tasks")
     for order, act in enumerate(project.activities, start=1):
@@ -209,7 +269,9 @@ def build_mspdi_xml(project: MspdiProject) -> str:
         is_summary = act.activity_type == "summary"
         SubElement(task_el, "Type").text = "1"  # fixed duration
         SubElement(task_el, "Start").text = _msp_datetime(act.start_date, 8)
-        SubElement(task_el, "Finish").text = _msp_datetime(act.end_date, 17)
+        own = finish_of.get(act.calendar_uid or project.project_calendar_uid or -1) or day_periods
+        day_start, day_end = (own[0][0], own[-1][1]) if own else ("08:00:00", "17:00:00")
+        SubElement(task_el, "Finish").text = _at(act.end_date, day_end)
         SubElement(task_el, "Duration").text = (
             _minutes_duration(act.duration_minutes)
             if act.duration_minutes is not None
@@ -227,7 +289,7 @@ def build_mspdi_xml(project: MspdiProject) -> str:
         if act.actual_start:
             SubElement(task_el, "ActualStart").text = _msp_datetime(act.actual_start, 8)
         if act.actual_end:
-            SubElement(task_el, "ActualFinish").text = _msp_datetime(act.actual_end, 17)
+            SubElement(task_el, "ActualFinish").text = _at(act.actual_end, day_end)
         if act.calendar_uid is not None:
             SubElement(task_el, "CalendarUID").text = str(act.calendar_uid)
 
@@ -248,7 +310,7 @@ def build_mspdi_xml(project: MspdiProject) -> str:
             bl_el = SubElement(task_el, "Baseline")
             SubElement(bl_el, "Number").text = "0"
             SubElement(bl_el, "Start").text = _msp_datetime(act.baseline_start, 8)
-            SubElement(bl_el, "Finish").text = _msp_datetime(act.baseline_end, 17)
+            SubElement(bl_el, "Finish").text = _at(act.baseline_end, day_end)
             if act.baseline_duration_days is not None:
                 SubElement(bl_el, "Duration").text = _msp_duration(act.baseline_duration_days, project.hours_per_day)
 
@@ -278,5 +340,6 @@ def build_mspdi_xml(project: MspdiProject) -> str:
             if a.cost:
                 SubElement(asg_el, "Cost").text = a.cost
 
+    _in_schema_order(root)
     body = tostring(root, encoding="unicode")
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + body
