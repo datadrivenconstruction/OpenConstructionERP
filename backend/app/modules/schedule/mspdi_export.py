@@ -57,6 +57,32 @@ class MspdiActivity:
     baseline_start: str | None = None
     baseline_end: str | None = None
     baseline_duration_days: int | None = None
+    notes: str = ""
+    cost: str | None = None
+    actual_start: str | None = None
+    actual_end: str | None = None
+    #: Exact working minutes; wins over ``duration_days`` when set.
+    duration_minutes: float | None = None
+    assignments: Sequence[MspdiAssignmentOut] = ()
+
+
+@dataclass
+class MspdiResourceOut:
+    """A resource row; ``type`` is ours (labor, material, cost, equipment)."""
+
+    uid: int
+    name: str
+    type: str = "labor"
+    max_units: float | None = None
+    standard_rate: str | None = None
+
+
+@dataclass
+class MspdiAssignmentOut:
+    resource_uid: int
+    units: float = 1.0
+    work_minutes: float | None = None
+    cost: str | None = None
 
 
 @dataclass
@@ -89,6 +115,16 @@ class MspdiProject:
     hours_per_day: float = HOURS_PER_DAY
     calendars: Sequence[MspdiCalendar] = field(default_factory=list)
     project_calendar_uid: int | None = None
+    resources: Sequence[MspdiResourceOut] = field(default_factory=list)
+
+
+# Our resource type -> MSP resource Type (0 material, 1 work, 2 cost).
+_RES_TO_MSP: dict[str, str] = {"material": "0", "cost": "2"}
+
+
+def _minutes_duration(minutes: float) -> str:
+    total = round(max(0.0, float(minutes)))
+    return f"PT{total // 60}H{total % 60}M0S"
 
 
 def _msp_datetime(date_str: str, hour: int) -> str:
@@ -174,12 +210,24 @@ def build_mspdi_xml(project: MspdiProject) -> str:
         SubElement(task_el, "Type").text = "1"  # fixed duration
         SubElement(task_el, "Start").text = _msp_datetime(act.start_date, 8)
         SubElement(task_el, "Finish").text = _msp_datetime(act.end_date, 17)
-        SubElement(task_el, "Duration").text = _msp_duration(act.duration_days, project.hours_per_day)
+        SubElement(task_el, "Duration").text = (
+            _minutes_duration(act.duration_minutes)
+            if act.duration_minutes is not None
+            else _msp_duration(act.duration_days, project.hours_per_day)
+        )
         SubElement(task_el, "DurationFormat").text = "7"
         SubElement(task_el, "PercentComplete").text = _percent(act.progress_pct)
         SubElement(task_el, "Milestone").text = "1" if is_milestone else "0"
         SubElement(task_el, "Summary").text = "1" if is_summary else "0"
 
+        if act.notes:
+            SubElement(task_el, "Notes").text = act.notes
+        if act.cost:
+            SubElement(task_el, "Cost").text = act.cost
+        if act.actual_start:
+            SubElement(task_el, "ActualStart").text = _msp_datetime(act.actual_start, 8)
+        if act.actual_end:
+            SubElement(task_el, "ActualFinish").text = _msp_datetime(act.actual_end, 17)
         if act.calendar_uid is not None:
             SubElement(task_el, "CalendarUID").text = str(act.calendar_uid)
 
@@ -203,6 +251,32 @@ def build_mspdi_xml(project: MspdiProject) -> str:
             SubElement(bl_el, "Finish").text = _msp_datetime(act.baseline_end, 17)
             if act.baseline_duration_days is not None:
                 SubElement(bl_el, "Duration").text = _msp_duration(act.baseline_duration_days, project.hours_per_day)
+
+    if project.resources:
+        res_root = SubElement(root, "Resources")
+        for res in project.resources:
+            res_el = SubElement(res_root, "Resource")
+            SubElement(res_el, "UID").text = str(res.uid)
+            SubElement(res_el, "ID").text = str(res.uid)
+            SubElement(res_el, "Name").text = res.name
+            SubElement(res_el, "Type").text = _RES_TO_MSP.get(res.type, "1")
+            if res.max_units is not None:
+                SubElement(res_el, "MaxUnits").text = f"{res.max_units:g}"
+            if res.standard_rate:
+                SubElement(res_el, "StandardRate").text = res.standard_rate
+    asg_rows = [(act.uid, a) for act in project.activities for a in act.assignments]
+    if asg_rows:
+        asg_root = SubElement(root, "Assignments")
+        for n, (task_uid, a) in enumerate(asg_rows, start=1):
+            asg_el = SubElement(asg_root, "Assignment")
+            SubElement(asg_el, "UID").text = str(n)
+            SubElement(asg_el, "TaskUID").text = str(task_uid)
+            SubElement(asg_el, "ResourceUID").text = str(a.resource_uid)
+            SubElement(asg_el, "Units").text = f"{a.units:g}"
+            if a.work_minutes is not None:
+                SubElement(asg_el, "Work").text = _minutes_duration(a.work_minutes)
+            if a.cost:
+                SubElement(asg_el, "Cost").text = a.cost
 
     body = tostring(root, encoding="unicode")
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + body

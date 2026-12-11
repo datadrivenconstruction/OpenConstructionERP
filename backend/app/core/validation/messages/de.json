@@ -2284,12 +2284,15 @@
       "duplicate_link": "Vorgang {ref} \"{name}\": eine zweite Verknüpfung vom Vorgänger {predecessor} wird übersprungen, je Paar bleibt eine Verknüpfung.",
       "self_link": "Vorgang {ref} „{name}“ ist mit sich selbst verknüpft, die Verknüpfung wird übersprungen.",
       "unknown_link_type": "Vorgang {ref} „{name}“: Verknüpfungsart {type} ist unbekannt und wird als Ende-Anfang gelesen.",
-      "suggestion": "Prüfen Sie die Anordnungsbeziehungen im Quellterminplan."
+      "suggestion": "Prüfen Sie die Anordnungsbeziehungen im Quellterminplan.",
+      "dangling_assignment": "Vorgang {ref}: Eine Zuweisung verweist auf Ressource {resource} oder auf einen Vorgang, der nicht in der Datei enthalten ist; sie wird übersprungen."
     },
     "values_in_range": {
       "percent_out_of_range": "Vorgang {ref} „{name}“: {value} % abgeschlossen liegt außerhalb von 0-100 und wird begrenzt.",
       "outline_gap": "Vorgang {ref} „{name}“ überspringt eine Gliederungsebene ({level}); er wird unter den nächsten Sammelvorgang darüber gestellt.",
-      "suggestion": "Prüfen Sie % abgeschlossen und die Einrückung im Quellterminplan."
+      "suggestion": "Prüfen Sie % abgeschlossen und die Einrückung im Quellterminplan.",
+      "unnamed_task": "Vorgang {ref} hat keinen Namen; er wird als „{name}“ importiert, damit seine Untervorgänge und Verknüpfungen erhalten bleiben.",
+      "unnamed_resource": "Ressource {ref} hat keinen Namen; sie wird als „{name}“ importiert."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "Kalender {calendar} hat keinen Arbeitstag.",

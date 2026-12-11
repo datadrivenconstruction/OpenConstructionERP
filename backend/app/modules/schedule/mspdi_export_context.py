@@ -20,7 +20,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.schedule.mspdi_export import HOURS_PER_DAY, MspdiCalendar
+from app.modules.schedule.mspdi_export import HOURS_PER_DAY, MspdiAssignmentOut, MspdiCalendar, MspdiResourceOut
 
 
 def tree_order(activities: Sequence[Any]) -> list[tuple[Any, int]]:
@@ -161,3 +161,71 @@ def calendar_uid_of(ctx: ExportContext, calendar_id: uuid.UUID | None) -> int | 
         return None
     uid = ctx.calendar_uid_by_id.get(str(calendar_id))
     return None if uid == ctx.project_calendar_uid else uid
+
+
+def task_extras(act: Any) -> dict[str, Any]:
+    """Notes, cost, actual dates and the exact duration an MSPDI import carried in."""
+    meta = act.metadata_ if isinstance(getattr(act, "metadata_", None), dict) else {}
+    description = (getattr(act, "description", "") or "").strip()
+    cost = getattr(act, "cost_planned", None)
+    exact = meta.get("msp_duration")
+    minutes = None
+    # Only while the day count is the one imported; an edited duration wins.
+    if isinstance(exact, dict) and exact.get("days") == act.duration_days:
+        minutes = exact.get("minutes")
+    return {
+        "notes": description if description != (act.name or "") else "",
+        "cost": format(cost.normalize(), "f") if cost else None,
+        "actual_start": getattr(act, "actual_start", None),
+        "actual_end": getattr(act, "actual_end", None),
+        "duration_minutes": minutes,
+    }
+
+
+def export_resources(
+    schedule_meta: dict[str, Any] | None, activities: Sequence[Any]
+) -> tuple[list[MspdiResourceOut], dict[str, list[MspdiAssignmentOut]]]:
+    """Resource rows and per-activity assignments.
+
+    Resources an MSPDI import stored keep their UID, type and rate; any other
+    name on an activity becomes a new resource. Units come from
+    ``allocation_pct``; work and cost from what the import carried in.
+    """
+    by_name: dict[str, MspdiResourceOut] = {}
+    for row in (schedule_meta or {}).get("msp_resources") or []:
+        uid = str(row.get("uid", ""))
+        if isinstance(row, dict) and uid.isdigit() and row.get("name") and row["name"] not in by_name:
+            by_name[row["name"]] = MspdiResourceOut(
+                uid=int(uid),
+                name=row["name"],
+                type=row.get("type") or "labor",
+                max_units=row.get("max_units"),
+                standard_rate=row.get("standard_rate"),
+            )
+    next_uid = max((r.uid for r in by_name.values()), default=0) + 1
+    out: dict[str, list[MspdiAssignmentOut]] = {}
+    for act in activities:
+        meta = act.metadata_ if isinstance(getattr(act, "metadata_", None), dict) else {}
+        carried = {a.get("name"): a for a in meta.get("msp_assignments") or [] if isinstance(a, dict)}
+        for res in act.resources or []:
+            name = (res.get("name") or "").strip() if isinstance(res, dict) else ""
+            if not name:
+                continue
+            if name not in by_name:
+                by_name[name] = MspdiResourceOut(uid=next_uid, name=name, type=res.get("type") or "labor")
+                next_uid += 1
+            try:
+                units = float(res.get("allocation_pct", 100)) / 100
+            except (TypeError, ValueError):
+                units = 1.0
+            src = carried.get(name) or {}
+            out.setdefault(str(act.id), []).append(
+                MspdiAssignmentOut(
+                    resource_uid=by_name[name].uid,
+                    units=units,
+                    work_minutes=src.get("work_minutes"),
+                    cost=src.get("cost"),
+                )
+            )
+    # Imported resources with no assignment left are still part of the plan.
+    return sorted(by_name.values(), key=lambda r: r.uid), out
