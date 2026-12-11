@@ -132682,6 +132682,7 @@
         "actions/rfi_create.py",
         "actions/risk_create.py",
         "actions/router.py",
+        "actions/schedule_link.py",
         "actions/schedule_progress.py",
         "actions/schedule_shift.py",
         "actions/service.py",
@@ -287521,6 +287522,7 @@
         "interchange_router.py",
         "interchange_schemas.py",
         "interchange_service.py",
+        "logic_check_router.py",
         "manifest.py",
         "milestone_events.py",
         "models.py",
@@ -287549,6 +287551,7 @@
         "realtime_router.py",
         "realtime_schemas.py",
         "realtime_service.py",
+        "relationship_write.py",
         "repository.py",
         "revision_impact.py",
         "router.py",
@@ -287562,6 +287565,7 @@
         "service_4d.py",
         "snapshot_cost.py",
         "snapshot_envelope.py",
+        "spatial_logic.py",
         "tabular_headers.py",
         "tabular_import.py",
         "tabular_import_router.py",
@@ -291612,6 +291616,7 @@
         "costmodel",
         "documents",
         "eac",
+        "erp_chat",
         "projects",
         "saved_views",
         "schedule_advanced",
@@ -360422,10 +360427,10 @@
     },
     {
       "name": "boq",
-      "ts_files": 322,
+      "ts_files": 323,
       "css_files": 0,
       "test_files": 156,
-      "total_files": 322
+      "total_files": 323
     },
     {
       "name": "buyer-portal",
@@ -361577,10 +361582,10 @@
     },
     {
       "name": "projects",
-      "ts_files": 53,
+      "ts_files": 55,
       "css_files": 0,
-      "test_files": 22,
-      "total_files": 53
+      "test_files": 23,
+      "total_files": 55
     },
     {
       "name": "property-dev",
@@ -361738,10 +361743,10 @@
     },
     {
       "name": "schedule",
-      "ts_files": 101,
+      "ts_files": 106,
       "css_files": 0,
-      "test_files": 44,
-      "total_files": 101
+      "test_files": 46,
+      "total_files": 106
     },
     {
       "name": "schedule-advanced",
@@ -364008,6 +364013,7 @@
       "costmodel",
       "documents",
       "eac",
+      "erp_chat",
       "projects",
       "saved_views",
       "schedule_advanced",
@@ -364354,9 +364360,9 @@
     "total_relationships": 266,
     "total_routes": 5822,
     "total_schemas": 5490,
-    "total_python_files": 4254,
+    "total_python_files": 4258,
     "frontend_features": 261,
-    "frontend_ts_files": 4791,
+    "frontend_ts_files": 4799,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

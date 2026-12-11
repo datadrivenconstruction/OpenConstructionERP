@@ -51,6 +51,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.i18n import with_response_language
 from app.modules.boq.copilot_models import PositionCopilotMessage
 from app.modules.boq.copilot_schemas import (
     CopilotActionProposal,
@@ -710,7 +711,7 @@ class BOQCopilotService:
             raw_response, _tokens = await call_ai(
                 provider=provider,
                 api_key=api_key,
-                system=COPILOT_SYSTEM_PROMPT,
+                system=with_response_language(COPILOT_SYSTEM_PROMPT),
                 prompt=prompt,
                 max_tokens=2048,
                 model=model_override,

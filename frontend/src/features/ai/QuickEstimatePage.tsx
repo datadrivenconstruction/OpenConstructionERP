@@ -1770,7 +1770,7 @@ export function QuickEstimatePage() {
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Installation failed';
       setInstallError(msg);
-      addToast({ type: 'error', title: `Failed to install ${c.name}`, message: msg });
+      addToast({ type: 'error', title: t('converters.install_failed', { defaultValue: 'Failed to install {{name}}', name: c.name }), message: msg });
     } finally {
       setInstallingId(null);
     }
@@ -1783,7 +1783,7 @@ export function QuickEstimatePage() {
       queryClient.invalidateQueries({ queryKey: ['takeoff', 'converters'] });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Uninstall failed';
-      addToast({ type: 'error', title: `Failed to uninstall ${c.name}`, message: msg });
+      addToast({ type: 'error', title: t('converters.uninstall_failed', { defaultValue: 'Failed to uninstall {{name}}', name: c.name }), message: msg });
     }
   }, [addToast, queryClient]);
 

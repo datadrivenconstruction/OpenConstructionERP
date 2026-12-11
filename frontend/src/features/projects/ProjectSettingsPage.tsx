@@ -35,6 +35,7 @@ import { useFxRatesStore, getFxRate } from '@/stores/useFxRatesStore';
 import { getErrorMessage } from '@/shared/lib/api';
 import { projectsApi, type Project, type ProjectFxRate } from './api';
 import { CURRENCY_GROUPS, CreateProjectModal } from './CreateProjectPage';
+import { currencyOptionLabel, groupLabel } from './optionLabels';
 import { ProjectWorksField } from './ProjectWorksField';
 import { ProjectColorField } from './ProjectColorField';
 import { getVatPercent } from '../boq/boqHelpers';
@@ -107,7 +108,7 @@ function FxRateModal({
   onCancel,
   onSave,
 }: FxRateModalProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isEdit = !!initial;
 
   const [code, setCode] = useState('');
@@ -209,7 +210,7 @@ function FxRateModal({
                 })}
               </option>
               {CURRENCY_GROUPS.map((g) => (
-                <optgroup key={g.group} label={g.group}>
+                <optgroup key={g.group} label={groupLabel(t, g.group)}>
                   {g.options.map((o) =>
                     o.value === '__custom__' ? (
                       <option key={o.value} value={o.value}>
@@ -219,7 +220,7 @@ function FxRateModal({
                       </option>
                     ) : (
                       <option key={o.value} value={o.value}>
-                        {o.label}
+                        {currencyOptionLabel(o, i18n.language)}
                       </option>
                     ),
                   )}
@@ -547,7 +548,7 @@ function ComplianceRulePacksCard({ project }: { project: Project }) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function ProjectSettingsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -986,7 +987,7 @@ export function ProjectSettingsPage() {
                 <option value={baseCurrency}>{baseCurrency}</option>
               )}
               {CURRENCY_GROUPS.map((g) => (
-                <optgroup key={g.group} label={g.group}>
+                <optgroup key={g.group} label={groupLabel(t, g.group)}>
                   {g.options.map((o) =>
                     o.value === '__custom__' ? (
                       <option key={o.value} value={o.value}>
@@ -996,7 +997,7 @@ export function ProjectSettingsPage() {
                       </option>
                     ) : (
                       <option key={o.value} value={o.value}>
-                        {o.label}
+                        {currencyOptionLabel(o, i18n.language)}
                       </option>
                     ),
                   )}

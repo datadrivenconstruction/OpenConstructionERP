@@ -24,6 +24,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Iterable
 
+from app.core.i18n import with_response_language
 from app.modules.ai_agents.base import LLMBridge, LLMItem, Tool
 
 logger = logging.getLogger(__name__)
@@ -133,7 +134,7 @@ class CallAILLM(LLMBridge):
         text, tokens = await call_ai(
             provider=self.provider,
             api_key=self.api_key,
-            system=full_system,
+            system=with_response_language(full_system),
             prompt=prompt,
             max_tokens=self.max_tokens,
             model=self.model,

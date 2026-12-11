@@ -1,0 +1,226 @@
+"""Integration: the model-derived logic check and its link proposal, on PostgreSQL.
+
+* the check reads the schedule, its links and a model of the same project and
+  reports the pipe installed before the wall it passes through;
+* a model of another project is refused (no cross-project element leak);
+* a finding becomes a ``schedule.add_link`` proposal: nothing is written until
+  it is applied, undo removes a link it created and restores one it changed,
+  and a link that would close a loop is refused.
+"""
+
+from __future__ import annotations
+
+import uuid
+
+import pytest
+from fastapi import HTTPException
+from sqlalchemy import select
+
+from app.modules.bim_hub.models import BIMElement, BIMModel
+from app.modules.erp_chat.actions.service import ChatActionService
+from app.modules.schedule.logic_check_router import ProposeLinkRequest, get_logic_check, propose_link
+from app.modules.schedule.models import Activity, ScheduleRelationship
+from app.modules.schedule.schemas import ActivityCreate, ScheduleCreate
+from app.modules.schedule.service import ScheduleService
+from tests._pg import transactional_session
+
+
+def _bbox(x0, y0, z0, x1, y1, z1):  # noqa: ANN001, ANN202
+    return {"min_x": x0, "min_y": y0, "min_z": z0, "max_x": x1, "max_y": y1, "max_z": z1}
+
+
+async def _site(session):  # noqa: ANN001, ANN202
+    from app.modules.projects.models import Project
+    from app.modules.users.models import User
+
+    user = User(
+        email=f"lc-{uuid.uuid4().hex[:8]}@logic.io",
+        hashed_password="x",
+        full_name="Planner",
+        role="admin",
+        is_active=True,
+    )
+    session.add(user)
+    await session.flush()
+    project = Project(name="Logic", owner_id=user.id)
+    other = Project(name="Elsewhere", owner_id=user.id)
+    session.add_all([project, other])
+    await session.flush()
+    service = ScheduleService(session)
+    schedule = await service.create_schedule(
+        ScheduleCreate(project_id=project.id, name="Main", start_date="2027-03-01")
+    )
+    model = BIMModel(project_id=project.id, name="Building", status="ready")
+    foreign = BIMModel(project_id=other.id, name="Other", status="ready")
+    session.add_all([model, foreign])
+    await session.flush()
+    wall = BIMElement(
+        model_id=model.id, stable_id="w", element_type="IfcWall", storey="L1", bounding_box=_bbox(0, 0, 0, 10, 0.2, 3)
+    )
+    pipe = BIMElement(
+        model_id=model.id,
+        stable_id="p",
+        element_type="IfcPipeSegment",
+        storey="L1",
+        bounding_box=_bbox(4, -0.5, 1, 4.1, 0.7, 1.1),
+    )
+    session.add_all([wall, pipe])
+    await session.flush()
+    walls = await service.create_activity(
+        ActivityCreate(schedule_id=schedule.id, name="Walls L1", start_date="2027-03-01", end_date="2027-03-20")
+    )
+    pipes = await service.create_activity(
+        ActivityCreate(schedule_id=schedule.id, name="Pipes L1", start_date="2027-03-10", end_date="2027-03-15")
+    )
+    for act, el in ((walls, wall), (pipes, pipe)):
+        row = await session.get(Activity, act.id)
+        row.bim_element_ids = [str(el.id)]
+    await session.flush()
+    return user, schedule, model, foreign, walls.id, pipes.id
+
+
+async def _edge(session, schedule_id, pred, succ):  # noqa: ANN001, ANN202
+    return (
+        await session.execute(
+            select(ScheduleRelationship.relationship_type, ScheduleRelationship.lag_days).where(
+                ScheduleRelationship.schedule_id == schedule_id,
+                ScheduleRelationship.predecessor_id == pred,
+                ScheduleRelationship.successor_id == succ,
+            )
+        )
+    ).one_or_none()
+
+
+@pytest.mark.asyncio
+async def test_check_finds_the_pipe_before_its_wall_and_refuses_a_foreign_model() -> None:
+    async with transactional_session(disable_fks=True) as session:
+        user, schedule, model, foreign, walls, pipes = await _site(session)
+        res = await get_logic_check(schedule.id, session, str(user.id), model_version_id=model.id)
+        assert res.elements == 2 and res.linked_elements == 2
+        assert [
+            (f.kind, f.rule, f.predecessor_activity_id, f.successor_activity_id, f.days_early) for f in res.findings
+        ] == [("sequence_conflict", "penetrates", str(walls), str(pipes), 11)]
+        assert [(r.room, r.conflicts) for r in res.rooms] == [("L1", 1)]
+        with pytest.raises(HTTPException) as exc:
+            await get_logic_check(schedule.id, session, str(user.id), model_version_id=foreign.id)
+        assert exc.value.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_truncated_result_is_flagged_and_rooms_match_the_returned_findings(monkeypatch) -> None:
+    from app.modules.schedule import logic_check_router
+
+    monkeypatch.setattr(logic_check_router, "MAX_FINDINGS", 0)
+    async with transactional_session(disable_fks=True) as session:
+        user, schedule, model, _foreign, _walls, _pipes = await _site(session)
+        res = await get_logic_check(schedule.id, session, str(user.id), model_version_id=model.id)
+        assert (res.total_findings, res.truncated, len(res.findings), res.rooms) == (1, True, 0, [])
+
+
+@pytest.mark.asyncio
+async def test_a_proposed_link_applies_undoes_and_refuses_a_loop() -> None:
+    async with transactional_session(disable_fks=True) as session:
+        user, schedule, _model, _foreign, walls, pipes = await _site(session)
+        proposed = await propose_link(
+            schedule.id,
+            ProposeLinkRequest(predecessor_activity_id=walls, successor_activity_id=pipes),
+            session,
+            str(user.id),
+        )
+        assert proposed.status == "proposed"
+        assert await _edge(session, schedule.id, walls, pipes) is None  # nothing written yet
+
+        svc = ChatActionService(session)
+        viewer = await svc.viewer(user.id)
+        await svc.apply(proposed.action_id, viewer)
+        assert tuple(await _edge(session, schedule.id, walls, pipes)) == ("FS", 0)
+
+        # The reverse link would close a loop.
+        with pytest.raises(HTTPException) as loop:
+            await propose_link(
+                schedule.id,
+                ProposeLinkRequest(predecessor_activity_id=pipes, successor_activity_id=walls),
+                session,
+                str(user.id),
+            )
+        assert loop.value.status_code == 409
+
+        await svc.revert(proposed.action_id, viewer)
+        assert await _edge(session, schedule.id, walls, pipes) is None
+
+
+@pytest.mark.asyncio
+async def test_undo_restores_a_link_that_existed_before() -> None:
+    async with transactional_session(disable_fks=True) as session:
+        user, schedule, _model, _foreign, walls, pipes = await _site(session)
+        session.add(
+            ScheduleRelationship(
+                schedule_id=schedule.id, predecessor_id=walls, successor_id=pipes, relationship_type="SS", lag_days=2
+            )
+        )
+        await session.flush()
+        proposed = await propose_link(
+            schedule.id,
+            ProposeLinkRequest(predecessor_activity_id=walls, successor_activity_id=pipes),
+            session,
+            str(user.id),
+        )
+        svc = ChatActionService(session)
+        viewer = await svc.viewer(user.id)
+        await svc.apply(proposed.action_id, viewer)
+        assert tuple(await _edge(session, schedule.id, walls, pipes)) == ("FS", 0)
+        await svc.revert(proposed.action_id, viewer)
+        assert tuple(await _edge(session, schedule.id, walls, pipes)) == ("SS", 2)
+
+
+def test_the_assistant_is_offered_the_link_tool_with_its_undo_hint() -> None:
+    from app.modules.erp_chat.actions import labels, registry
+
+    spec = registry.get_spec_for_tool("propose_schedule_link")
+    assert spec is not None and spec.action_type == "schedule.add_link"
+    assert any(d["name"] == "propose_schedule_link" for d in registry.tool_definitions())
+    assert f"{labels.REVERT_HINT_PREFIX}schedule_link" == spec.revert_hint_key(None)  # type: ignore[arg-type]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("override", "code"),
+    [
+        ({"relationship_type": "XX"}, "link_type"),
+        ({"lag_days": 99999}, "validation_error"),
+        ({"lag_days": "abc"}, "validation_error"),
+        ({"selfie": True}, "link_self"),
+        ({"successor_activity_id": str(uuid.uuid4())}, "activity_not_found"),
+    ],
+)
+async def test_the_link_tool_refuses_bad_arguments(override, code) -> None:
+    from app.modules.erp_chat.actions.base import ActionError
+
+    async with transactional_session(disable_fks=True) as session:
+        user, schedule, _model, _foreign, walls, pipes = await _site(session)
+        args = {"predecessor_activity_id": str(walls), "successor_activity_id": str(pipes)}
+        if override.pop("selfie", False):
+            args["successor_activity_id"] = str(walls)
+        args.update(override)
+        with pytest.raises(ActionError) as exc:
+            await ChatActionService(session).propose(
+                tool_name="propose_schedule_link", args=args, user_id=user.id, project_id=schedule.project_id
+            )
+        assert exc.value.code == code
+
+
+@pytest.mark.asyncio
+async def test_an_edited_proposal_is_rebuilt_and_applied_with_the_new_type_and_lag() -> None:
+    async with transactional_session(disable_fks=True) as session:
+        user, schedule, _model, _foreign, walls, pipes = await _site(session)
+        svc = ChatActionService(session)
+        viewer = await svc.viewer(user.id)
+        action = await svc.propose(
+            tool_name="propose_schedule_link",
+            args={"predecessor_activity_id": str(walls), "successor_activity_id": str(pipes)},
+            user_id=user.id,
+            project_id=schedule.project_id,
+        )
+        await svc.patch(action.id, viewer, {"relationship_type": "SS", "lag_days": 3})
+        await svc.apply(action.id, viewer)
+        assert tuple(await _edge(session, schedule.id, walls, pipes)) == ("SS", 3)
