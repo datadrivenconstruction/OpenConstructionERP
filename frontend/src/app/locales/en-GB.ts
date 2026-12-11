@@ -4727,6 +4727,11 @@ const resource = {
     "fieldreports.schedule_progress_schedule": "Schedule",
     "fieldreports.schedule_progress_search": "Search activities to add",
     "fieldreports.schedule_progress_no_match": "No activities to add.",
+    "homeportal.overview_title": "All your projects",
+    "homeportal.overview_late": "{{count}} late",
+    "homeportal.overview_overdue": "{{count}} overdue",
+    "homeportal.overview_no_milestone": "No upcoming milestone",
+    "homeportal.overview_no_payment": "Nothing to pay",
   }
 } as { translation: Record<string, string> };
 
