@@ -70,9 +70,42 @@ def test_the_warnings_reach_the_model_metadata(processed: dict) -> None:
     assert len(quantity_warning_metadata({"quantity_warnings": [{}] * 900})["quantity_warnings"]) == 500
 
 
-def test_the_upload_route_stores_them_on_the_model() -> None:
-    import inspect
+@pytest.mark.asyncio
+async def test_the_endpoint_returns_the_stored_warnings_of_an_existing_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    import uuid
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, MagicMock
 
     from app.modules.bim_hub import router
+    from app.modules.bim_hub.schemas import CreateModelFromDocumentRequest
+    from app.modules.documents import repository
 
-    assert "**quantity_warning_metadata(result)" in inspect.getsource(router)
+    model = SimpleNamespace(
+        id=uuid.uuid4(),
+        name="house",
+        model_format="ifc",
+        status="ready",
+        element_count=12,
+        error_message=None,
+        metadata_={"quantity_warnings": [{"quantity": "NetVolume", "reason": "zero", "set": "Qto_Wall"}]},
+    )
+    document = SimpleNamespace(
+        id=uuid.uuid4(),
+        project_id=uuid.uuid4(),
+        name="house.ifc",
+        metadata_={"source_module": "bim_hub", "source_id": str(model.id)},
+    )
+    monkeypatch.setattr(repository.DocumentRepository, "get_by_id", AsyncMock(return_value=document))
+    monkeypatch.setattr(router, "_verify_project_access", AsyncMock(return_value=None))
+    service = SimpleNamespace(session=MagicMock(), get_model=AsyncMock(return_value=model))
+
+    out = await router.create_model_from_document(
+        CreateModelFromDocumentRequest(document_id=document.id),
+        MagicMock(),
+        user_id="u1",
+        _perm=None,
+        service=service,
+    )
+
+    assert out["already_existed"] is True
+    assert [w["quantity"] for w in out["quantity_warnings"]] == ["NetVolume"]
