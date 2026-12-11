@@ -3388,7 +3388,9 @@ export class ElementManager {
       };
       if (ud.batchHandle) {
         ud.batchHandle.batched.setColorAt(ud.batchHandle.instanceId, ov.color);
-        this.tintedBatches.add(ud.batchHandle.batched);
+        let touched = this.tintedBatches.get(ud.batchHandle.batched);
+        if (!touched) this.tintedBatches.set(ud.batchHandle.batched, (touched = new Set()));
+        touched.add(ud.batchHandle.instanceId);
         continue;
       }
       const base = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
