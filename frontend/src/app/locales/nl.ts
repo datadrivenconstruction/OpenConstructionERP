@@ -51789,6 +51789,7 @@ const resource = {
     "teams.entityType.daily_diary": "Bouwdagboekvermelding",
     "teams.entityType.punch_item": "Restpunt",
     "teams.entityType.inspection": "Inspectie",
+    "teams.entityType.interface": "Item in het interfaceregister",
     "formwork.type.wall": "Wandbekisting",
     "formwork.type.column": "Kolombekisting",
     "formwork.type.beam": "Balkbekisting",

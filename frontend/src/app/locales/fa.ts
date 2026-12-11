@@ -50341,6 +50341,7 @@ const resource = {
     "teams.entityType.daily_diary": "ثبت دفتر روزانه",
     "teams.entityType.punch_item": "مورد فهرست نواقص",
     "teams.entityType.inspection": "بازرسی",
+    "teams.entityType.interface": "مورد ثبت رابط‌ها",
     "formwork.type.wall": "قالب دیوار",
     "formwork.type.column": "قالب ستون",
     "formwork.type.beam": "قالب تیر",

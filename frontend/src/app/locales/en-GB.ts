@@ -4727,6 +4727,7 @@ const resource = {
     "fieldreports.schedule_progress_schedule": "Schedule",
     "fieldreports.schedule_progress_search": "Search activities to add",
     "fieldreports.schedule_progress_no_match": "No activities to add.",
+    "teams.entityType.interface": "Interface register entry",
   }
 } as { translation: Record<string, string> };
 

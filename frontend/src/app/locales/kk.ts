@@ -50375,6 +50375,7 @@ const resource = {
     "teams.entityType.daily_diary": "Күнделікті журнал жазбасы",
     "teams.entityType.punch_item": "Ақаулар тізімі позициясы",
     "teams.entityType.inspection": "Тексеру",
+    "teams.entityType.interface": "Интерфейс тізілімінің жазбасы",
     "formwork.type.wall": "Қабырға қалыбы",
     "formwork.type.column": "Баған қалыбы",
     "formwork.type.beam": "Арқалық қалыбы",

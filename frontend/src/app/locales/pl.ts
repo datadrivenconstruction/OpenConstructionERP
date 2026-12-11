@@ -52429,6 +52429,7 @@ const resource = {
     "teams.entityType.daily_diary": "Wpis do dziennika budowy",
     "teams.entityType.punch_item": "Usterka",
     "teams.entityType.inspection": "Inspekcja",
+    "teams.entityType.interface": "Wpis w rejestrze interfejsów",
     "formwork.type.wall": "Szalunek ścienny",
     "formwork.type.column": "Szalunek słupa",
     "formwork.type.beam": "Szalunek belki",

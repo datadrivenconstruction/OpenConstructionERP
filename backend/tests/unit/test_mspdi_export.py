@@ -144,3 +144,25 @@ def test_self_link_is_dropped_is_callers_job_but_builder_emits_given() -> None:
     proj = _project(predecessors_by_uid={})
     tasks = _tasks(_parse(build_mspdi_xml(proj)))
     assert tasks[1].find(f"{_NS}PredecessorLink") is None
+
+
+def test_progress_and_critical_path_fields_round_trip() -> None:
+    from app.modules.schedule.mspdi_import import parse_mspdi
+
+    project = _project()
+    first = project.activities[0]
+    first.actual_start = "2026-05-02"
+    first.actual_end = "2026-05-06"
+    first.is_critical = True
+    first.total_float_days = 3
+    xml = build_mspdi_xml(project)
+    task = _tasks(_parse(xml))[0]
+    assert _text(task, "Critical") == "1"
+    assert _text(task, "ActualStart") == "2026-05-02T08:00:00"
+    assert _text(task, "TotalSlack") == str(3 * 8 * 600)
+    back = parse_mspdi(xml.encode("utf-8")).tasks
+    assert (back[0].actual_start, back[0].actual_finish) == ("2026-05-02", "2026-05-06")
+    assert back[0].is_critical is True
+    assert back[0].total_float_days == 3
+    assert back[1].is_critical is False
+    assert back[1].actual_start is None

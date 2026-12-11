@@ -50476,6 +50476,7 @@ const resource = {
     "teams.entityType.daily_diary": "روزانہ ڈائری اندراج",
     "teams.entityType.punch_item": "Punch آئٹم",
     "teams.entityType.inspection": "معائنہ",
+    "teams.entityType.interface": "انٹرفیس رجسٹر کا اندراج",
     "formwork.type.wall": "دیوار کا فارم ورک",
     "formwork.type.column": "کالم فارم ورک",
     "formwork.type.beam": "بیم فارم ورک",

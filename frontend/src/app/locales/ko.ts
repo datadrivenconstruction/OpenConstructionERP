@@ -50781,6 +50781,7 @@ const resource = {
     "teams.entityType.daily_diary": "현장 일지 항목",
     "teams.entityType.punch_item": "하자 항목",
     "teams.entityType.inspection": "검사",
+    "teams.entityType.interface": "인터페이스 대장 항목",
     "formwork.type.wall": "벽체 거푸집",
     "formwork.type.column": "기둥 거푸집",
     "formwork.type.beam": "보 거푸집",

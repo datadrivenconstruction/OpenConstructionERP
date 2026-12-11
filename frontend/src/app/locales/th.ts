@@ -50252,6 +50252,7 @@ const resource = {
     "teams.entityType.daily_diary": "รายการบันทึกประจำวัน",
     "teams.entityType.punch_item": "รายการแก้ไขงาน",
     "teams.entityType.inspection": "ตรวจสอบ",
+    "teams.entityType.interface": "รายการในทะเบียนอินเทอร์เฟซ",
     "formwork.type.wall": "แบบหล่อผนัง",
     "formwork.type.column": "แบบหล่อเสา",
     "formwork.type.beam": "แบบหล่อคาน",

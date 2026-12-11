@@ -52168,6 +52168,7 @@ const resource = {
     "teams.entityType.daily_diary": "Záznam ve stavebním deníku",
     "teams.entityType.punch_item": "Vada",
     "teams.entityType.inspection": "Inspekce",
+    "teams.entityType.interface": "Záznam v registru rozhraní",
     "formwork.type.wall": "Stěnové bednění",
     "formwork.type.column": "Sloupové bednění",
     "formwork.type.beam": "Bednění průvlaků",

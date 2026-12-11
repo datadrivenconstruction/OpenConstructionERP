@@ -51275,6 +51275,7 @@ const resource = {
     "teams.entityType.daily_diary": "Însemnare în jurnalul de șantier",
     "teams.entityType.punch_item": "Element de remediere",
     "teams.entityType.inspection": "Inspecție",
+    "teams.entityType.interface": "Înregistrare în registrul interfețelor",
     "formwork.type.wall": "Cofraj de pereți",
     "formwork.type.column": "Cofraj de stâlpi",
     "formwork.type.beam": "Cofraj de grinzi",

@@ -53485,6 +53485,7 @@ const resource = {
     "teams.entityType.daily_diary": "Entrée du journal de chantier",
     "teams.entityType.punch_item": "Réserve",
     "teams.entityType.inspection": "Inspection",
+    "teams.entityType.interface": "Entrée du registre des interfaces",
     "formwork.type.wall": "Coffrage de voile",
     "formwork.type.column": "Coffrage de poteau",
     "formwork.type.beam": "Coffrage de poutre",

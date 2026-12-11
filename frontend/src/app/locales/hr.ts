@@ -51202,6 +51202,7 @@ const resource = {
     "teams.entityType.daily_diary": "Unos u dnevnik gradilišta",
     "teams.entityType.punch_item": "Stavka nedostatka",
     "teams.entityType.inspection": "Inspekcija",
+    "teams.entityType.interface": "Zapis u registru sučelja",
     "formwork.type.wall": "Zidna oplata",
     "formwork.type.column": "Oplata stupova",
     "formwork.type.beam": "Oplata greda",

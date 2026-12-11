@@ -51383,6 +51383,7 @@ const resource = {
     "teams.entityType.daily_diary": "Şantiye günlüğü kaydı",
     "teams.entityType.punch_item": "Kusur maddesi",
     "teams.entityType.inspection": "Muayene",
+    "teams.entityType.interface": "Arayüz kaydı girdisi",
     "formwork.type.wall": "Duvar kalıbı",
     "formwork.type.column": "Kolon kalıbı",
     "formwork.type.beam": "Kiriş kalıbı",

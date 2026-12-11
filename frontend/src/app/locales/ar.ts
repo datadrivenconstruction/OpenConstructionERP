@@ -53324,6 +53324,7 @@ const resource = {
     "teams.entityType.daily_diary": "قيد يوميات الموقع",
     "teams.entityType.punch_item": "بند النواقص",
     "teams.entityType.inspection": "الفحص",
+    "teams.entityType.interface": "إدخال في سجل الواجهات",
     "formwork.type.wall": "قالب الجدران",
     "formwork.type.column": "قالب الأعمدة",
     "formwork.type.beam": "قالب الكمرات",

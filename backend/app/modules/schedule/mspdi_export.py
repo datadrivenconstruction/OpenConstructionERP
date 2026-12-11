@@ -54,6 +54,10 @@ class MspdiActivity:
     constraint_type: str | None = None
     constraint_date: str | None = None
     calendar_uid: int | None = None
+    actual_start: str | None = None
+    actual_end: str | None = None
+    is_critical: bool = False
+    total_float_days: int | None = None
     baseline_start: str | None = None
     baseline_end: str | None = None
     baseline_duration_days: int | None = None
@@ -176,7 +180,15 @@ def build_mspdi_xml(project: MspdiProject) -> str:
         SubElement(task_el, "Finish").text = _msp_datetime(act.end_date, 17)
         SubElement(task_el, "Duration").text = _msp_duration(act.duration_days, project.hours_per_day)
         SubElement(task_el, "DurationFormat").text = "7"
+        if act.actual_start:
+            SubElement(task_el, "ActualStart").text = _msp_datetime(act.actual_start, 8)
+        if act.actual_end:
+            SubElement(task_el, "ActualFinish").text = _msp_datetime(act.actual_end, 17)
         SubElement(task_el, "PercentComplete").text = _percent(act.progress_pct)
+        if act.total_float_days is not None:
+            # TotalSlack is in tenths of a minute, like LinkLag.
+            SubElement(task_el, "TotalSlack").text = str(round(act.total_float_days * project.hours_per_day * 600))
+        SubElement(task_el, "Critical").text = "1" if act.is_critical else "0"
         SubElement(task_el, "Milestone").text = "1" if is_milestone else "0"
         SubElement(task_el, "Summary").text = "1" if is_summary else "0"
 

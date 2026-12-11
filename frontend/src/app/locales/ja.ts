@@ -51675,6 +51675,7 @@ const resource = {
     "teams.entityType.daily_diary": "工事日報",
     "teams.entityType.punch_item": "是正項目",
     "teams.entityType.inspection": "検査",
+    "teams.entityType.interface": "インターフェース台帳の項目",
     "formwork.type.wall": "壁型枠",
     "formwork.type.column": "柱型枠",
     "formwork.type.beam": "梁型枠",

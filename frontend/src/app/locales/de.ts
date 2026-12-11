@@ -52951,6 +52951,7 @@ const resource = {
     "teams.entityType.daily_diary": "Bautagebucheintrag",
     "teams.entityType.punch_item": "Mängelpunkt",
     "teams.entityType.inspection": "Inspektion",
+    "teams.entityType.interface": "Eintrag im Schnittstellenregister",
     "formwork.type.wall": "Wandschalung",
     "formwork.type.column": "Stützenschalung",
     "formwork.type.beam": "Trägerschalung",

@@ -86,6 +86,10 @@ class MspdiTask:
     constraint_type: str | None = None
     constraint_date: str | None = None
     calendar_uid: str | None = None
+    actual_start: str | None = None
+    actual_finish: str | None = None
+    is_critical: bool = False
+    total_float_days: int | None = None
     baseline_start: str | None = None
     baseline_finish: str | None = None
     baseline_duration_days: int | None = None
@@ -159,6 +163,16 @@ def _minutes(value: str) -> float | None:
     d, h, mi, s = (float(g) if g else 0.0 for g in m.groups())
     total = d * 24 * 60 + h * 60 + mi + s / 60
     return -total if value.strip().startswith("-") else total
+
+
+def _float_days(value: str, minutes_per_day: float) -> int | None:
+    """TotalSlack arrives in tenths of a minute; ``None`` when absent or not a number."""
+    if not value:
+        return None
+    try:
+        return round(float(value) / (10 * minutes_per_day))
+    except ValueError:
+        return None
 
 
 def _days(value: str, minutes_per_day: int) -> int | None:
@@ -320,6 +334,10 @@ def parse_mspdi(raw: bytes) -> MspdiDocument:
             constraint_date=_day(r.text(el, "ConstraintDate")) or None,
             calendar_uid=cal if cal in calendar_uids else None,
             order=order,
+            actual_start=_day(r.text(el, "ActualStart")) or None,
+            actual_finish=_day(r.text(el, "ActualFinish")) or None,
+            is_critical=r.text(el, "Critical") == "1",
+            total_float_days=_float_days(r.text(el, "TotalSlack"), minutes_per_day),
         )
         for bl in r.findall(el, "Baseline"):
             if r.text(bl, "Number") in ("", "0"):

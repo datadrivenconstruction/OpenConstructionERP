@@ -50741,6 +50741,7 @@ const resource = {
     "teams.entityType.daily_diary": "দৈনিক ডায়েরি এন্ট্রি",
     "teams.entityType.punch_item": "পাঞ্চ আইটেম",
     "teams.entityType.inspection": "ইন্সপেকশন",
+    "teams.entityType.interface": "ইন্টারফেস রেজিস্টারের এন্ট্রি",
     "formwork.type.wall": "দেয়াল ফর্মওয়ার্ক",
     "formwork.type.column": "কলাম ফর্মওয়ার্ক",
     "formwork.type.beam": "বিম ফর্মওয়ার্ক",

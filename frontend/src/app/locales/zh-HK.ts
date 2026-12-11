@@ -52976,6 +52976,7 @@ const resource = {
     "teams.entityType.daily_diary": "施工日誌記錄",
     "teams.entityType.punch_item": "整改項",
     "teams.entityType.inspection": "檢查",
+    "teams.entityType.interface": "介面登記冊項目",
     "formwork.type.wall": "牆體範本",
     "formwork.type.column": "柱範本",
     "formwork.type.beam": "梁範本",
