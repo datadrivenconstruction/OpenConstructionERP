@@ -9472,6 +9472,7 @@ const resource = {
     "coordination_hub.trade_mep": "MEP",
     "coordination_hub.trade_other": "Бусад",
     "coordination_hub.trade_struct": "Бүтэц",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "Хавсралт нэмэх",
     "correspondence.attachment_failed": "Байршуулалт амжилтгүй",
     "correspondence.attachment_uploaded": "Хавсралт байршуулагдлаа",

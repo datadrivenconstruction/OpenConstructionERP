@@ -9494,6 +9494,7 @@ const resource = {
     "coordination_hub.trade_mep": "MEP",
     "coordination_hub.trade_other": "Lainnya",
     "coordination_hub.trade_struct": "Struktur",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "Tambah lampiran",
     "correspondence.attachment_failed": "Unggah gagal",
     "correspondence.attachment_uploaded": "Lampiran diunggah",

@@ -19818,6 +19818,7 @@ const resource = {
     "coordination_hub.trade_mep": "MEP",
     "coordination_hub.trade_other": "Boshqa",
     "coordination_hub.trade_struct": "Konstr.",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "Ilova qoʻshish",
     "correspondence.attachment_failed": "Yuklab boʻlmadi",
     "correspondence.attachment_uploaded": "Ilova yuklandi",

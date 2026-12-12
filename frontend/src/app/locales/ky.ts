@@ -20229,6 +20229,7 @@ const resource = {
     "coordination_hub.trade_mep": "MEP",
     "coordination_hub.trade_other": "Башка",
     "coordination_hub.trade_struct": "Конструкция",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "Тиркеме кошуу",
     "correspondence.attachment_failed": "Жүктөө ишке ашкан жок",
     "correspondence.attachment_uploaded": "Тиркеме жүктөлдү",

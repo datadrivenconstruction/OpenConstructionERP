@@ -9494,6 +9494,7 @@ const resource = {
     "coordination_hub.trade_mep": "Cơ điện",
     "coordination_hub.trade_other": "Khác",
     "coordination_hub.trade_struct": "Kết cấu",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "Thêm tệp đính kèm",
     "correspondence.attachment_failed": "Tải lên thất bại",
     "correspondence.attachment_uploaded": "Đã tải lên tệp đính kèm",

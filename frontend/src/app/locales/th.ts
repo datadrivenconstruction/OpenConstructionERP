@@ -9588,6 +9588,7 @@ const resource = {
     "coordination_hub.trade_mep": "MEP",
     "coordination_hub.trade_other": "อื่น ๆ",
     "coordination_hub.trade_struct": "โครงสร้าง",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "เพิ่มไฟล์แนบ",
     "correspondence.attachment_failed": "อัปโหลดไม่สำเร็จ",
     "correspondence.attachment_uploaded": "อัปโหลดไฟล์แนบแล้ว",

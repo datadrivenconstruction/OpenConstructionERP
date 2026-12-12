@@ -1759,6 +1759,7 @@ const resource = {
     "design.panel.none.procurement": "No bid package holds this selection.",
     "design.quick.subtitle": "Type, floor area and storeys give a first model, a priced breakdown and a schedule. Nothing is saved.",
     "design.quick.kpi.programme": "Schedule",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     // 4D logic review and schedule links
   }
 } as { translation: Record<string, string> };

@@ -8670,6 +8670,7 @@ const resource = {
     "coordination_hub.trade_mep": "MEP",
     "coordination_hub.trade_other": "دیگر",
     "coordination_hub.trade_struct": "سازه",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "افزودن پیوست",
     "correspondence.attachment_failed": "آپلود ناموفق بود",
     "correspondence.attachment_uploaded": "پیوست آپلود شد",

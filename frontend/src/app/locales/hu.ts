@@ -18816,6 +18816,7 @@ const resource = {
     "coordination_hub.trade_mep": "MEP",
     "coordination_hub.trade_other": "Egyéb",
     "coordination_hub.trade_struct": "Tartószerkezet",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "Csatolmány hozzáadása",
     "correspondence.attachment_failed": "Feltöltés sikertelen",
     "correspondence.attachment_uploaded": "Csatolmány feltöltve",

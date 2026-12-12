@@ -4803,6 +4803,7 @@ const resource = {
     "clash.risk_matrix.col_status": "Schedule",
     "clash.risk_matrix.col_cost": "Cost impact",
     "clash.risk_matrix.col_score": "Risk score",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
   }
 } as { translation: Record<string, string> };
 

@@ -9811,6 +9811,7 @@ const resource = {
     "coordination_hub.trade_mep": "الأعمال الكهروميكانيكية",
     "coordination_hub.trade_other": "أخرى",
     "coordination_hub.trade_struct": "إنشائي",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "إضافة مرفق",
     "correspondence.attachment_failed": "فشل الرفع",
     "correspondence.attachment_uploaded": "رُفع المرفق",

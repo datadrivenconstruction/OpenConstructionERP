@@ -18689,6 +18689,7 @@ const resource = {
   "coordination_hub.bcf_io": "{{out}} exportés / {{in}} importés",
   "coordination_hub.bcf_hint": "Signal d'activité approximatif. Import vs export est estimé à partir des métadonnées de création des sujets, pas d'un indicateur de direction dédié.",
   "coordination_hub.bcf_activity": "Activité BCF (30 j)",
+  "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "bim.overlay_converter_outdated_hint": "Réinstaller récupère le dernier convertisseur depuis GitHub et relance votre import automatiquement.",
     "bim.overlay_converter_outdated_title": "Convertisseur obsolète",
     "bim.overlay_reinstall_converter_btn": "Réinstaller le convertisseur",

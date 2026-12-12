@@ -9708,6 +9708,7 @@ const resource = {
     "coordination_hub.trade_mep": "MEP",
     "coordination_hub.trade_other": "Altul",
     "coordination_hub.trade_struct": "Struct.",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "Adaugă atașament",
     "correspondence.attachment_failed": "Încărcarea a eșuat",
     "correspondence.attachment_uploaded": "Atașament încărcat",

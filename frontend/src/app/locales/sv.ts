@@ -9689,6 +9689,7 @@ const resource = {
     "coordination_hub.trade_mep": "VVS",
     "coordination_hub.trade_other": "Övrigt",
     "coordination_hub.trade_struct": "Stomme",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "Lägg till bilaga",
     "correspondence.attachment_failed": "Uppladdning misslyckades",
     "correspondence.attachment_uploaded": "Bilaga uppladdad",
