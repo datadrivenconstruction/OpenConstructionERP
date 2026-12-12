@@ -19598,7 +19598,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "MAHARERA Form 5 (인도)",
     "propdev.compliance.regulator.rera": "RERA / DLD (아랍에미리트)",
     "propdev.compliance.regulator_desc.214fz": "EISZS에 제출하는 분기별 개발자 보고서.",
-    "propdev.compliance.regulator_desc.cma": "이중 언어 Wafi 분양 라이선스 공개 (영어 + 아랍어).",
+    "propdev.compliance.regulator_desc.rega": "이중 언어 Wafi 분양 라이선스 공개 (영어 + 아랍어).",
     "propdev.compliance.regulator_desc.maharera": "Form 5 분기별 진행 + 재무 공개.",
     "propdev.compliance.regulator_desc.rera": "두바이 토지부의 분양 매매 분기별 공개.",
     "propdev.compliance.regulator_downloaded": "{{regulator}} 보고서 다운로드됨",

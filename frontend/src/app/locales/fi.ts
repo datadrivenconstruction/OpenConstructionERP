@@ -19505,7 +19505,7 @@ const resource = {
     "propdev.compliance.regulator_desc.rera": "Dubain maaviraston neljännesvuosittainen tiedonantovelvollisuus ennakkomyynneille.",
     "propdev.compliance.regulator_desc.maharera": "Lomake 5 neljännesvuosittainen edistymisen ja talouden tiedonanto.",
     "propdev.compliance.regulator_desc.214fz": "EISZS:lle toimitettava neljännesvuosittainen kehittäjäraportti.",
-    "propdev.compliance.regulator_desc.cma": "Kaksikielinen Wafi-ennakkomyyntilisenssin tiedonanto (englanti + arabia).",
+    "propdev.compliance.regulator_desc.rega": "Kaksikielinen Wafi-ennakkomyyntilisenssin tiedonanto (englanti + arabia).",
     "propdev.overview": "Yleiskatsaus",
     "propdev.dashboards_short": "Hallintapaneelit",
     "propdev.open_dashboards": "Avaa analytiikkahallintapaneelit",

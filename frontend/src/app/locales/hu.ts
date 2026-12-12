@@ -20152,7 +20152,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "MAHARERA 5. űrlap (India)",
     "propdev.compliance.regulator.rera": "RERA / DLD (EAE)",
     "propdev.compliance.regulator_desc.214fz": "Negyedéves fejlesztői jelentés az EISZS részére.",
-    "propdev.compliance.regulator_desc.cma": "Kétnyelvű Wafi engedélyezési közzététel előre eladott ingatlanokra (angol és arab).",
+    "propdev.compliance.regulator_desc.rega": "Kétnyelvű Wafi engedélyezési közzététel előre eladott ingatlanokra (angol és arab).",
     "propdev.compliance.regulator_desc.maharera": "5. űrlap – negyedéves készültségi és pénzügyi közzététel.",
     "propdev.compliance.regulator_desc.rera": "Dubai Land Department negyedéves közzététel az előre eladott ingatlanokra.",
     "propdev.compliance.regulator_downloaded": "{{regulator}} jelentés letöltve",

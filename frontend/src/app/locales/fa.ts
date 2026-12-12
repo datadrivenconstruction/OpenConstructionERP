@@ -20281,7 +20281,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "MAHARERA فرم ۵ (هند)",
     "propdev.compliance.regulator.rera": "RERA / DLD (امارات)",
     "propdev.compliance.regulator_desc.214fz": "گزارش فصلی توسعه‌دهنده ارسال‌شده به EISZS.",
-    "propdev.compliance.regulator_desc.cma": "افشای مجوز پیش‌فروش Wafi دوزبانه (انگلیسی + عربی).",
+    "propdev.compliance.regulator_desc.rega": "افشای مجوز پیش‌فروش Wafi دوزبانه (انگلیسی + عربی).",
     "propdev.compliance.regulator_desc.maharera": "فرم ۵ افشای فصلی پیشرفت + مالی.",
     "propdev.compliance.regulator_desc.rera": "افشای فصلی اداره زمین دبی برای فروش‌های پیش‌فروش.",
     "propdev.compliance.regulator_downloaded": "گزارش {{regulator}} دانلود شد",

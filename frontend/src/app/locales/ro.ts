@@ -21239,7 +21239,7 @@ const resource = {
     "propdev.compliance.regulator.rega": "REGA / Wafi (Arabia Saudită)",
     "propdev.compliance.regulator.fz214": "214-FZ (Rusia)",
     "propdev.compliance.regulator.rera": "RERA / DLD (EAU)",
-    "propdev.compliance.regulator_desc.cma": "Publicare licență Wafi off-plan bilingvă (engleză + arabă).",
+    "propdev.compliance.regulator_desc.rega": "Publicare licență Wafi off-plan bilingvă (engleză + arabă).",
     "propdev.compliance.regulator_desc.maharera": "Publicare trimestrială de progres și date financiare Formularul 5.",
     "propdev.compliance.regulator_desc.rera": "Publicare trimestrială Dubai Land Department pentru vânzări off-plan.",
     "propdev.dashboards.cashflow.card_title": "Cascadă flux de numerar",

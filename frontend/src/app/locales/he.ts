@@ -20487,7 +20487,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "MAHARERA טופס 5 (הודו)",
     "propdev.compliance.regulator.rera": "RERA / DLD (איחוד האמירויות)",
     "propdev.compliance.regulator_desc.214fz": "דוח יזם רבעוני המוגש ל-EISZS.",
-    "propdev.compliance.regulator_desc.cma": "גילוי רישיון מכירה על-תוכנית Wafi דו-לשוני (אנגלית + ערבית).",
+    "propdev.compliance.regulator_desc.rega": "גילוי רישיון מכירה על-תוכנית Wafi דו-לשוני (אנגלית + ערבית).",
     "propdev.compliance.regulator_desc.maharera": "גילוי התקדמות וכספים רבעוני לפי טופס 5.",
     "propdev.compliance.regulator_desc.rera": "גילוי רבעוני של רשות מקרקעי דובאי למכירות על-תוכנית.",
     "propdev.compliance.regulator_downloaded": "דוח {{regulator}} הורד",

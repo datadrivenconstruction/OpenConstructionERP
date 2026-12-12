@@ -20875,7 +20875,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "MAHARERA 表格 5（印度）",
     "propdev.compliance.regulator.rera": "RERA / DLD（阿联酋）",
     "propdev.compliance.regulator_desc.214fz": "向 EISZS 提交的季度开发商报告。",
-    "propdev.compliance.regulator_desc.cma": "Wafi 期房许可双语披露（英语 + 阿拉伯语）。",
+    "propdev.compliance.regulator_desc.rega": "Wafi 期房许可双语披露（英语 + 阿拉伯语）。",
     "propdev.compliance.regulator_desc.maharera": "表格 5 季度进度与财务披露。",
     "propdev.compliance.regulator_desc.rera": "迪拜土地局期房销售季度披露报告。",
     "propdev.dashboards.ageing.empty_desc": "无待售地块--无需统计滞销时长。",

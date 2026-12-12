@@ -20157,7 +20157,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "MAHARERA Formulir 5 (India)",
     "propdev.compliance.regulator.rera": "RERA / DLD (UEA)",
     "propdev.compliance.regulator_desc.214fz": "Laporan pengembang kuartalan yang diajukan ke EISZS.",
-    "propdev.compliance.regulator_desc.cma": "Pengungkapan lisensi off-plan Wafi dwibahasa (Inggris + Arab).",
+    "propdev.compliance.regulator_desc.rega": "Pengungkapan lisensi off-plan Wafi dwibahasa (Inggris + Arab).",
     "propdev.compliance.regulator_desc.maharera": "Pengungkapan progres + keuangan kuartalan Formulir 5.",
     "propdev.compliance.regulator_desc.rera": "Pengungkapan kuartalan Dubai Land Department untuk penjualan off-plan.",
     "propdev.compliance.regulator_downloaded": "Laporan {{regulator}} diunduh",

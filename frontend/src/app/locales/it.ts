@@ -20366,7 +20366,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "MAHARERA Modulo 5 (India)",
     "propdev.compliance.regulator.rera": "RERA / DLD (UAE)",
     "propdev.compliance.regulator_desc.214fz": "Report trimestrale dello sviluppatore inviato all'EISZS.",
-    "propdev.compliance.regulator_desc.cma": "Divulgazione bilingue licenza off-plan Wafi (inglese + arabo).",
+    "propdev.compliance.regulator_desc.rega": "Divulgazione bilingue licenza off-plan Wafi (inglese + arabo).",
     "propdev.compliance.regulator_desc.maharera": "Divulgazione trimestrale avanzamento e situazione finanziaria Modulo 5.",
     "propdev.compliance.regulator_desc.rera": "Divulgazione trimestrale Dubai Land Department per vendite off-plan.",
     "propdev.compliance.regulator_downloaded": "Report {{regulator}} scaricato",

@@ -12517,7 +12517,7 @@ const resource = {
     "propdev.compliance.regulator_desc.rera": "Дубай жер башкармалыгынын пландагы сатуулар үчүн чейректик ачыкка чыгаруусу.",
     "propdev.compliance.regulator_desc.maharera": "5-форма боюнча чейректик прогресс жана каржы ачыкка чыгаруусу.",
     "propdev.compliance.regulator_desc.214fz": "EISZS'ке тапшырылган чейректик өнүктүрүүчү отчету.",
-    "propdev.compliance.regulator_desc.cma": "Эки тилдүү Wafi пландагы лицензия ачыкка чыгаруусу (англис + араб).",
+    "propdev.compliance.regulator_desc.rega": "Эки тилдүү Wafi пландагы лицензия ачыкка чыгаруусу (англис + араб).",
     "meetings.title_placeholder": "Жолугушуунун аталышы",
     "meetings.title_required": "Аталышы милдеттүү",
   "meetings.intro_title": "Чечимдер жана аракеттер эч качан жоголбойт",

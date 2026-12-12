@@ -19644,7 +19644,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "MAHARERA formulier 5 (India)",
     "propdev.compliance.regulator.rera": "RERA / DLD (VAE)",
     "propdev.compliance.regulator_desc.214fz": "Kwartaalrapport ontwikkelaar ingediend bij EISZS.",
-    "propdev.compliance.regulator_desc.cma": "Tweetalige Wafi off-plan licentiedisclosure (Engels + Arabisch).",
+    "propdev.compliance.regulator_desc.rega": "Tweetalige Wafi off-plan licentiedisclosure (Engels + Arabisch).",
     "propdev.compliance.regulator_desc.maharera": "Formulier 5 kwartaalvoortgang en financiële disclosure.",
     "propdev.compliance.regulator_desc.rera": "Kwartaaldisclosure Dubai Land Department voor off-plan verkopen.",
     "propdev.compliance.regulator_downloaded": "{{regulator}}-rapport gedownload",

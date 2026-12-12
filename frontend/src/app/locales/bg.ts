@@ -19882,7 +19882,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "MAHARERA Формуляр 5 (Индия)",
     "propdev.compliance.regulator.rera": "RERA / DLD (ОАЕ)",
     "propdev.compliance.regulator_desc.214fz": "Тримесечен отчет на инвеститора, подаван в ЕИСЖС.",
-    "propdev.compliance.regulator_desc.cma": "Двуезично разкриване на лицензия Wafi за продажби извън план (английски + арабски).",
+    "propdev.compliance.regulator_desc.rega": "Двуезично разкриване на лицензия Wafi за продажби извън план (английски + арабски).",
     "propdev.compliance.regulator_desc.maharera": "Тримесечно разкриване на напредък и финанси по Формуляр 5.",
     "propdev.compliance.regulator_desc.rera": "Тримесечно разкриване на Поземлен департамент Дубай за продажби извън план.",
     "propdev.compliance.regulator_downloaded": "Отчетът на {{regulator}} е изтеглен",

@@ -21032,7 +21032,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "MAHARERA vorm 5 (India)",
     "propdev.compliance.regulator.rera": "RERA / DLD (AÜE)",
     "propdev.compliance.regulator_desc.214fz": "Kvartaalne arendaja aruanne, esitatakse EISŽS-ile.",
-    "propdev.compliance.regulator_desc.cma": "Kakskeelne Wafi ehitusjärgse müügi litsentsi avalikustamine (inglise + araabia keel).",
+    "propdev.compliance.regulator_desc.rega": "Kakskeelne Wafi ehitusjärgse müügi litsentsi avalikustamine (inglise + araabia keel).",
     "propdev.compliance.regulator_desc.maharera": "Vorm 5, kvartaalne edenemise ja rahanduse avalikustamine.",
     "propdev.compliance.regulator_desc.rera": "Dubai maaosakonna kvartaalne avalikustamine ehitusjärgse müügi kohta.",
     "propdev.compliance.regulator_downloaded": "{{regulator}} aruanne alla laaditud",

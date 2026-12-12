@@ -20663,7 +20663,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "MAHARERA Маягт 5 (Энэтхэг)",
     "propdev.compliance.regulator.rera": "RERA / DLD (АНЭ)",
     "propdev.compliance.regulator_desc.214fz": "Улирлын хөгжүүлэгчийн тайланг EISZS-д илгээдэг.",
-    "propdev.compliance.regulator_desc.cma": "Wafi-ийн төлөвлөлтийн лиценз мэдүүлэг хоёр хэлээр (англи + арабаар).",
+    "propdev.compliance.regulator_desc.rega": "Wafi-ийн төлөвлөлтийн лиценз мэдүүлэг хоёр хэлээр (англи + арабаар).",
     "propdev.compliance.regulator_desc.maharera": "Маягт 5 улирлын явц + санхүүгийн мэдүүлэг.",
     "propdev.compliance.regulator_desc.rera": "Дубайн Газрын яамны төлөвлөлтийн борлуулалтын улирлын мэдүүлэг.",
     "propdev.compliance.regulator_downloaded": "{{regulator}} тайлан татагдсан",

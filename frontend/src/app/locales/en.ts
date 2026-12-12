@@ -11675,7 +11675,7 @@ const resource = {
     "propdev.compliance.regulator_desc.rera": "Dubai Land Department quarterly disclosure for off-plan sales.",
     "propdev.compliance.regulator_desc.maharera": "Form 5 quarterly progress + finances disclosure.",
     "propdev.compliance.regulator_desc.214fz": "Quarterly developer report submitted to EISZS.",
-    "propdev.compliance.regulator_desc.cma": "Bilingual Wafi off-plan licence disclosure (English + Arabic).",
+    "propdev.compliance.regulator_desc.rega": "Bilingual Wafi off-plan licence disclosure (English + Arabic).",
     "meetings.title_placeholder": "Meeting title",
     "meetings.title_required": "Title is required",
   "meetings.intro_title": "Decisions and actions never get lost",

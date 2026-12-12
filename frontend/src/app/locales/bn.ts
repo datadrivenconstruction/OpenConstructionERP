@@ -20000,7 +20000,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "MAHARERA Form 5 (ভারত)",
     "propdev.compliance.regulator.rera": "RERA / DLD (ইউএই)",
     "propdev.compliance.regulator_desc.214fz": "EISZS-এ জমা দেওয়া ত্রৈমাসিক ডেভেলপার রিপোর্ট।",
-    "propdev.compliance.regulator_desc.cma": "দ্বিভাষিক Wafi অফ-প্ল্যান লাইসেন্স প্রকাশ (ইংরেজি + আরবি)।",
+    "propdev.compliance.regulator_desc.rega": "দ্বিভাষিক Wafi অফ-প্ল্যান লাইসেন্স প্রকাশ (ইংরেজি + আরবি)।",
     "propdev.compliance.regulator_desc.maharera": "Form 5 ত্রৈমাসিক অগ্রগতি + আর্থিক প্রকাশ।",
     "propdev.compliance.regulator_desc.rera": "অফ-প্ল্যান বিক্রয়ের জন্য দুবাই ল্যান্ড ডিপার্টমেন্টের ত্রৈমাসিক প্রকাশ।",
     "propdev.compliance.regulator_downloaded": "{{regulator}} রিপোর্ট ডাউনলোড করা হয়েছে",

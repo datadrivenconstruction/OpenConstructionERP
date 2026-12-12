@@ -13956,7 +13956,7 @@ const resource = {
     "propdev.compliance.regulator_desc.rera": "Quartalsweise Offenlegung der Dubai Land Department für Off-Plan-Verkäufe.",
     "propdev.compliance.regulator_desc.maharera": "Form 5 - quartalsweiser Baufortschritt + Finanzbericht.",
     "propdev.compliance.regulator_desc.214fz": "Quartalsbericht des Bauträgers für EISZS.",
-    "propdev.compliance.regulator_desc.cma": "Zweisprachige Wafi-Off-Plan-Lizenzoffenlegung (Englisch + Arabisch).",
+    "propdev.compliance.regulator_desc.rega": "Zweisprachige Wafi-Off-Plan-Lizenzoffenlegung (Englisch + Arabisch).",
     "meetings.title_placeholder": "Besprechungstitel",
     "meetings.title_required": "Titel ist erforderlich",
   "meetings.intro_title": "Entscheidungen und Maßnahmen gehen nie verloren",

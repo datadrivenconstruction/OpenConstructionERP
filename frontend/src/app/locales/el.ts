@@ -20364,7 +20364,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "MAHARERA Form 5 (Ινδία)",
     "propdev.compliance.regulator.rera": "RERA / DLD (ΗΑΕ)",
     "propdev.compliance.regulator_desc.214fz": "Τριμηνιαία αναφορά ανάπτυξης που υποβάλλεται στο EISZS.",
-    "propdev.compliance.regulator_desc.cma": "Δίγλωσση αποκάλυψη άδειας εκτός σχεδίου Wafi (Αγγλικά + Αραβικά).",
+    "propdev.compliance.regulator_desc.rega": "Δίγλωσση αποκάλυψη άδειας εκτός σχεδίου Wafi (Αγγλικά + Αραβικά).",
     "propdev.compliance.regulator_desc.maharera": "Τριμηνιαία αποκάλυψη προόδου + οικονομικών στοιχείων Form 5.",
     "propdev.compliance.regulator_desc.rera": "Τριμηνιαία αποκάλυψη του Dubai Land Department για πωλήσεις εκτός σχεδίου.",
     "propdev.compliance.regulator_downloaded": "Η αναφορά {{regulator}} λήφθηκε",
