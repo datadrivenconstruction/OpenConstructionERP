@@ -16,6 +16,7 @@ import { useToastStore } from '@/stores/useToastStore';
 import { assembliesApi } from '@/features/assemblies/api';
 import { productSpecsApi, type Candidate, type DerivedRule, type ProductSpec, type ProductSpecSettings } from './api';
 import { isExpired, STATUS_VARIANT } from './logic';
+import { fmtList, fmtQuantity } from '@/shared/lib/formatters';
 
 const INPUT = 'rounded-md border border-border bg-surface-primary px-2 py-1 text-sm';
 
@@ -88,7 +89,7 @@ export function EvidencePanel({ spec }: { spec: ProductSpec }) {
           <div className="mb-1 font-medium">{c.item_name || c.item_sku}</div>
           {(c.missing_evidence ?? []).length > 0 && (
             <p className="mb-1 text-semantic-warning">
-              {t('product_specs.evidence.missing', { defaultValue: 'Missing or expired: {{list}}', list: (c.missing_evidence ?? []).join(', ') })}
+              {t('product_specs.evidence.missing', { defaultValue: 'Missing or expired: {{list}}', list: fmtList(c.missing_evidence ?? []) })}
             </p>
           )}
           {(c.evidence ?? []).length === 0 ? (
@@ -192,7 +193,7 @@ export function DerivedRulesPanel({ spec }: { spec: ProductSpec }) {
               <tr key={l.derived_code} className="border-t border-border">
                 <td className="py-1">{l.derived_code} <span className="text-content-tertiary">{l.description}</span></td>
                 <td className="py-1 tabular-nums">{l.factor ?? '-'}{l.waste_pct && Number(l.waste_pct) > 0 ? ` +${l.waste_pct}%` : ''}</td>
-                <td className="py-1 text-end tabular-nums" dir="ltr">{shown ? `${shown.value.toLocaleString(undefined, { maximumFractionDigits: 3 })} ${shown.unit}` : '-'}</td>
+                <td className="py-1 text-end tabular-nums" dir="ltr">{shown ? `${fmtQuantity(shown.value, 3)} ${shown.unit}` : '-'}</td>
                 <td className="py-1">
                   {l.applied ? l.source : <Badge variant="neutral" size="sm">{t('product_specs.derived.unsourced', { defaultValue: 'No source, not applied' })}</Badge>}
                 </td>

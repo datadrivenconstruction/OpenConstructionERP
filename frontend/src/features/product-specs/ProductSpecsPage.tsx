@@ -41,6 +41,7 @@ import { ClientApprovalBanner, DerivedRulesEditor, DerivedRulesPanel, EvidencePa
 import { useDisplayQuantity } from '@/shared/hooks/useDisplayQuantity';
 import { productSpecsApi, type Candidate, type Constraint, type ProductSpec, type RequiredParam } from './api';
 import { checkFor, formatActual, formatRequired, isUnconfirmed, needsFxRate, RESULT_VARIANT, rateDeltaPct, STATUS_VARIANT } from './logic';
+import { fmtList } from '@/shared/lib/formatters';
 
 type DetailTab = 'requirements' | 'candidates' | 'positions' | 'history';
 const APPROVER_ROLES = new Set(['admin', 'manager']);
@@ -458,7 +459,7 @@ function PositionsTab({ spec }: { spec: ProductSpec }) {
       <p>{t('product_specs.pos.count', { defaultValue: '{{count}} linked BOQ positions', count: spec.position_ids.length })}</p>
       <p className="text-content-secondary">
         {t('product_specs.pos.elements', { defaultValue: 'Model elements through these positions: {{count}}', count: stable.length })}
-        {stable.length > 0 && <span className="ms-1 text-content-tertiary">{stable.slice(0, 12).join(', ')}</span>}
+        {stable.length > 0 && <span className="ms-1 text-content-tertiary">{fmtList(stable.slice(0, 12))}</span>}
       </p>
     </div>
   );
