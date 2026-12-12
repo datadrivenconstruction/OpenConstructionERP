@@ -29193,6 +29193,7 @@ const resource = {
     "buyer_portal.contact.sent": "Спасибо - ваш агент ответит в ближайшее время.",
     "buyer_portal.contact.submit": "Отправить сообщение",
     "buyer_portal.contact.title": "Связаться со своим агентом",
+    "buyer_portal.contact.error": "Не удалось отправить сообщение. Попробуйте ещё раз.",
     "buyer_portal.contract.number": "Контракт #",
     "buyer_portal.contract.status": "Статус",
     "buyer_portal.contract.title": "Договор купли-продажи",

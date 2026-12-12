@@ -26616,6 +26616,7 @@ const resource = {
     "buyer_portal.contact.message_placeholder": "Ask a question, request an update…",
     "buyer_portal.contact.phone": "Callback phone (optional)",
     "buyer_portal.contact.submit": "Send message",
+    "buyer_portal.contact.error": "Your message could not be sent. Please try again.",
     "buyer_portal.welcome_back": "Welcome back, {{name}}",
     "buyer_portal.welcome.fallback": "Your buyer dashboard",
     "buyer_portal.hero.your_reservation_plot": "Your reservation · Plot {{plot}}",
