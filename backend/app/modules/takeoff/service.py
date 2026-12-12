@@ -61,6 +61,12 @@ def _takeoff_ai_max_cost_usd() -> float:
 # ── PDF stability gates (Indian-user ticket, v3.0.x) ────────────────────────
 
 
+def _points_for_export(points: Any, fmt: str) -> Any:
+    """A measurement's polygon: the list itself for JSON, JSON text for a CSV cell."""
+    value = points if isinstance(points, list) else []
+    return value if fmt == "json" else json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
 def _is_encrypted_pdf(content: bytes) -> bool:
     """Detect password-protected PDFs by sniffing the trailer block.
 
@@ -3050,6 +3056,16 @@ class TakeoffService:
                     "scale_pixels_per_unit": m.scale_pixels_per_unit,
                     "linked_boq_position_id": m.linked_boq_position_id or "",
                     "is_deduction": bool(m.is_deduction),
+                    # The drawn geometry and where the number came from: without them
+                    # a spreadsheet cannot be traced back to the sheet it was measured on.
+                    "points": _points_for_export(m.points, fmt),
+                    "scale_source": m.scale_source or "",
+                    "drawing_number": m.drawing_number or "",
+                    "drawing_title": m.drawing_title or "",
+                    "drawing_revision": m.drawing_revision or "",
+                    "source": m.source or "",
+                    "confidence": m.confidence if m.confidence is not None else "",
+                    "review_status": m.review_status or "",
                     "created_by": m.created_by,
                     "created_at": m.created_at.isoformat() if m.created_at else "",
                 }
