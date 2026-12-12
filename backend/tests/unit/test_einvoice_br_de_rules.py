@@ -56,6 +56,7 @@ def _party(**over: object) -> Party:
         "contact_name": "Anke Reimann",
         "contact_phone": "+49 30 1234560",
         "contact_email": "rechnung@nordbau.example",
+        "electronic_address": "rechnung@nordbau.example",
     }
     base.update(over)
     return Party(**base)  # type: ignore[arg-type]

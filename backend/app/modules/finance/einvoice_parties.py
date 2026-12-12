@@ -136,6 +136,9 @@ def buyer_party_from_contact(contact: Contact) -> dict[str, str]:
         "line1": _first_present(address, _ADDRESS_LINE_KEYS),
         "postcode": _first_present(address, _POSTCODE_KEYS),
         "city": _first_present(address, ("city",)),
+        # BT-49, the address the document is delivered to; the contact's own
+        # email is the endpoint it states (scheme EM).
+        "electronic_address": str(getattr(contact, "primary_email", "") or "").strip(),
         # Read by formats that print them (UBL-TR: the tax office beside the
         # tax number, the district as CitySubdivisionName, a natural person
         # by first and family name). The EN 16931 party ignores them.

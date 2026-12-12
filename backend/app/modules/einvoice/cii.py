@@ -194,6 +194,9 @@ class EInvoice:
     # ``line1``, ``city``, ``postcode``, ``subdivision``, ``country_code``.
     delivery_address: dict[str, str] | None = None
     due_date: str | None = None  # BT-9 (ISO)
+    delivery_date: str | None = None  # BT-72 actual delivery / performance date (ISO)
+    period_start: str | None = None  # BT-73 invoicing period start (ISO)
+    period_end: str | None = None  # BT-74 invoicing period end (ISO)
     payment_terms: str | None = None  # BT-20
     prepaid_amount: Decimal = Decimal("0")  # BT-113
     note: str | None = None  # BT-22
@@ -393,6 +396,11 @@ def build_cii_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
 
     # 1. ExchangedDocumentContext (guideline / profile)
     ctx = _sub(root, "rsm", "ExchangedDocumentContext")
+    # BT-23, first in the context: the CIUS rule set (PEPPOL-EN16931-R001)
+    # refuses a document that names no business process.
+    if profile.profile_id:
+        bp = _sub(ctx, "ram", "BusinessProcessSpecifiedDocumentContextParameter")
+        _sub(bp, "ram", "ID", profile.profile_id)
     gp = _sub(ctx, "ram", "GuidelineSpecifiedDocumentContextParameter")
     _sub(gp, "ram", "ID", profile.guideline)
 
@@ -456,6 +464,12 @@ def build_cii_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
         ):
             if site.get(key):
                 _sub(addr, "ram", tag, site[key])
+    if inv.delivery_date:
+        ev = _sub(dlv, "ram", "ActualDeliverySupplyChainEvent")
+        _date_el(ev, "ram", "OccurrenceDateTime", inv.delivery_date)
+    # A container with nothing in it is an empty element, which the network
+    # rules (PEPPOL-EN16931-R008) flag; the group itself is mandatory, so it
+    # stays and the empty case is the one a delivery date or site avoids.
 
     # 3d. Header settlement (currency, tax breakdown, payment, totals)
     stl = _sub(tx, "ram", "ApplicableHeaderTradeSettlement")
@@ -469,7 +483,7 @@ def build_cii_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
         # BG-17 credit transfer: the account the buyer pays into (BT-84/BT-85),
         # without which a credit transfer instruction fails BR-61.
         if inv.payee_iban:
-            acct = _sub(pm, "ram", "PayeePartyCreditAccountID")
+            acct = _sub(pm, "ram", "PayeePartyCreditorFinancialAccount")
             # BT-84 is an account identifier, not an IBAN, and D16B gives it two
             # homes accordingly. Writing a domestic account number into IBANID
             # would produce a document that passes every check we can run here
@@ -506,6 +520,13 @@ def build_cii_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
         if grp.exemption_reason_code:
             _sub(tax, "ram", "ExemptionReasonCode", grp.exemption_reason_code)
         _sub(tax, "ram", "RateApplicablePercent", _pct(grp.rate))
+
+    if inv.period_start or inv.period_end:
+        per = _sub(stl, "ram", "BillingSpecifiedPeriod")
+        if inv.period_start:
+            _date_el(per, "ram", "StartDateTime", inv.period_start)
+        if inv.period_end:
+            _date_el(per, "ram", "EndDateTime", inv.period_end)
 
     if inv.due_date or inv.payment_terms:
         terms = _sub(stl, "ram", "SpecifiedTradePaymentTerms")

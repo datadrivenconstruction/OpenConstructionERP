@@ -190,6 +190,7 @@ def test_profile_accepts_our_conformance_fixture(dp_code: str) -> None:
 _OFFICIAL_XSD = {
     "83": "GAEB_DA_XML_83_3.3_2021-05.xsd",
     "84": "GAEB_DA_XML_84_3.3_2021-05.xsd",
+    "86": "GAEB_DA_XML_86_3.3_2021-05.xsd",
 }
 # The bill-of-quantities package of the GAEB DA XML 3.3 (2021-05) schema
 # release, offered for download by the publisher without registration.
@@ -268,14 +269,14 @@ def test_published_schema_accepts_our_conformance_fixture(dp_code: str) -> None:
     )
 
 
-@pytest.mark.parametrize("gaeb_format", ["x83", "x84"])
+@pytest.mark.parametrize("gaeb_format", ["x83", "x84", "x86"])
 def test_published_schema_accepts_our_export(gaeb_format: str) -> None:
     """The exporter's output is accepted by the schema GAEB publishes.
 
     The independent conformance check. The profile tests cannot replace it:
     those compare our writer against our own description of the format.
     """
-    dp_code = "84" if gaeb_format == "x84" else "83"
+    dp_code = gaeb_format[1:]
     schema = _load_official_schema(dp_code)
     xml = build_gaeb_xml(_build_demo_boq(), project_name="XSD Demo", project_currency="EUR", gaeb_format=gaeb_format)
     doc = etree.fromstring(xml.encode("utf-8"))

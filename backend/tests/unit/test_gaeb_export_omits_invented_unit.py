@@ -171,12 +171,11 @@ async def test_a_real_x84_round_trips_without_gaining_a_unit() -> None:
 
 @pytest.mark.asyncio
 @pytest.mark.skipif(not _X84.exists(), reason="X84 conformance fixture not present")
-async def test_the_x84_export_writes_a_stated_unit_and_omits_an_invented_one() -> None:
-    """X84 follows the same rule as X83: a stated unit travels, a guessed one does not.
+async def test_the_x84_export_writes_no_unit_at_all() -> None:
+    """The published X84 schema has no QU on a bid item; the unit lives on the paired X83.
 
-    The bid returned to the issuer carries ``QU`` so a re-import, ours or the
-    issuer's, keeps the unit; a unit this program invented is still never
-    written as somebody else's fact.
+    Neither a stated nor a guessed unit is written, so the returned bid never
+    asserts a unit the schema does not allow.
     """
     xml = build_gaeb_xml(
         _boq([_pos("001", "m2", {"gaeb_unit_original": "m2"}), _pos("002", "pcs", {"gaeb_unit_original": ""})]),
@@ -185,5 +184,5 @@ async def test_the_x84_export_writes_a_stated_unit_and_omits_an_invented_one() -
         gaeb_format="x84",
     )
     qu = _qu_by_ordinal(xml)
-    assert qu["001"] == "m2"
+    assert qu["001"] is None
     assert qu["002"] is None

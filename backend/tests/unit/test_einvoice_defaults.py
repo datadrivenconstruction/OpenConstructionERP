@@ -71,7 +71,13 @@ def _buyer() -> dict:
     code too (BR-DE-8, BR-DE-9).
     """
     return {
-        "buyer": {"name": "Stadtwerke Kiel", "country_code": "DE", "postcode": "24103", "city": "Kiel"},
+        "buyer": {
+            "name": "Stadtwerke Kiel",
+            "country_code": "DE",
+            "postcode": "24103",
+            "city": "Kiel",
+            "electronic_address": "einkauf@stadtwerke-kiel.example",
+        },
         "buyer_reference": "991-01234-56",
     }
 

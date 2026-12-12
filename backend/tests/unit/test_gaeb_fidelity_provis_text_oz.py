@@ -201,17 +201,12 @@ def test_x84_nests_categories_like_the_source(x84: str) -> None:
     assert {c.get("ID") for c in _find_all(root, "BoQCtgy")} >= {"CT39", "CT391", "CT3911"}
 
 
-def test_x84_writes_units_provis_and_kurztext(x84: str) -> None:
+def test_x84_writes_only_what_the_published_bid_schema_allows(x84: str) -> None:
     root = ET.fromstring(x84)
-    items = {i.get("ID"): i for i in _find_all(root, "Item")}
-    assert _child(items["IT0001"], "QU").text == "m2"
-    assert _child(items["IT0002"], "QU").text == "St"
-    assert _child(items["IT0003"], "QU").text == "h"
-    assert _child(items["IT0002"], "Provis").text == "WithoutTotal"
-    assert _child(items["IT0003"], "Provis").text == "WithTotal"
-    assert _child(items["IT0001"], "Provis") is None
-    outline = "".join(_find_all(items["IT0004"], "OutlineText")[0].itertext()).strip()
-    assert outline == "Mineralfaserdecke"
+    for item in _find_all(root, "Item"):
+        assert _child(item, "QU") is None
+        assert _child(item, "Provis") is None
+    assert not _find_all(root, "OutlineText")
 
 
 def test_x84_totals_leave_out_bedarfspositionen(x84: str) -> None:
@@ -232,14 +227,13 @@ def test_x84_header_answers_under_the_issuer_project(x84: str) -> None:
     assert _find_all(root, "OpenDate")[0].text == "2026-12-01"
 
 
-def test_x84_reimport_is_identical(imported: Any, x84: str) -> None:
+def test_x84_reimport_keeps_ordinals_structure_and_prices(imported: Any, x84: str) -> None:
     again = _parse(x84.encode("utf-8"))
     first, second = _by_oz(imported), _by_oz(again)
     assert sorted(second) == sorted(first)
     for oz, pos in first.items():
-        assert second[oz].unit == pos.unit, oz
-        assert second[oz].description == pos.description, oz
-        assert second[oz].metadata.get("gaeb_provis") == pos.metadata.get("gaeb_provis"), oz
+        assert second[oz].quantity == pos.quantity, oz
+        # The source is the unpriced call for bids; the bid adds the prices.
     assert [p.ordinal for p in again.positions if p.is_section] == ["39", "39.1", "39.1.1", "39.2", "39.2.1"]
 
 
