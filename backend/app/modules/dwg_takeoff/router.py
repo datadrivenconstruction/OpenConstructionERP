@@ -815,7 +815,7 @@ async def update_drawing_scale(
     data: DwgDrawingScaleUpdate,
     user_id: CurrentUserId = None,  # type: ignore[assignment]
     session: SessionDep = None,  # type: ignore[assignment]
-    _perm: None = Depends(RequirePermission("dwg_takeoff.create")),
+    _perm: None = Depends(RequirePermission("dwg_takeoff.update")),
     service: DwgTakeoffService = Depends(_get_service),
 ) -> DwgDrawingResponse:
     """Persist the drawing's scale denominator + active scale mode.

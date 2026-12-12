@@ -141,7 +141,7 @@ import { ConverterReleaseNotice } from '@/shared/ui/ConverterReleaseNotice';
 import { ConversionStages } from '@/shared/ui/ConversionStages';
 import { DWG_STAGES, stageFromServer, type ConversionStageId } from '@/shared/lib/conversionStages';
 import { exportCanvasToPdf } from './lib/pdf-export';
-import { ToolPalette, dwgToolLabel, type DwgTool } from './components/ToolPalette';
+import { ToolPalette, DWG_NAVIGATE_TOOLS, dwgToolLabel, type DwgTool } from './components/ToolPalette';
 import { CalibrationDialog, type CalibrationStep } from './components/CalibrationDialog';
 import { SheetStrip } from './components/SheetStrip';
 import {
@@ -3225,6 +3225,10 @@ export function DwgTakeoffPage() {
         return;
       }
 
+      const setTool = (tool: DwgTool) => {
+        if (uploadReason && !DWG_NAVIGATE_TOOLS.includes(tool)) return;
+        setActiveTool(tool);
+      };
       switch (e.key) {
         case 'Escape':
           if (findOpenRef.current) {
@@ -3240,43 +3244,43 @@ export function DwgTakeoffPage() {
           }
           break;
         case 'v': case 'V':
-          setActiveTool('select');
+          setTool('select');
           break;
         case 'h': case 'H':
-          setActiveTool('pan');
+          setTool('pan');
           break;
         case 'd': case 'D':
-          setActiveTool('distance');
+          setTool('distance');
           break;
         case 'l': case 'L':
-          setActiveTool('line');
+          setTool('line');
           break;
         case 'p': case 'P':
-          setActiveTool('polyline');
+          setTool('polyline');
           break;
         case 'a': case 'A':
-          setActiveTool('area');
+          setTool('area');
           break;
         case 'r': case 'R':
-          setActiveTool('rectangle');
+          setTool('rectangle');
           break;
         case 'c': case 'C':
-          setActiveTool('circle');
+          setTool('circle');
           break;
         case 'n': case 'N':
-          setActiveTool('count');
+          setTool('count');
           break;
         case 't': case 'T':
-          setActiveTool('text_pin');
+          setTool('text_pin');
           break;
         case 'k': case 'K':
-          setActiveTool('calibrate');
+          setTool('calibrate');
           break;
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [selectedEntityIds, selectedAnnotationId, contextMenu, handleUndo, handleRedo]);
+  }, [selectedEntityIds, selectedAnnotationId, contextMenu, handleUndo, handleRedo, uploadReason]);
 
   /* ── Render ──────────────────────────────────────────────────────── */
   const isViewerReady =
@@ -3342,6 +3346,7 @@ export function DwgTakeoffPage() {
           <ToolPalette
             activeTool={activeTool}
             onToolChange={setActiveTool}
+            readOnlyReason={uploadReason}
             activeColor={activeColor}
             onColorChange={setActiveColor}
           />

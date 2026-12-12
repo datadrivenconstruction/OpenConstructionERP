@@ -90,9 +90,14 @@ interface Props {
   onToolChange: (tool: DwgTool) => void;
   activeColor: string;
   onColorChange: (color: string) => void;
+  /** Why drawing is unavailable (viewer role). Navigation tools stay live. */
+  readOnlyReason?: string;
 }
 
-export function ToolPalette({ activeTool, onToolChange, activeColor, onColorChange }: Props) {
+/** Tools that only navigate; every other tool creates annotations or scale. */
+export const DWG_NAVIGATE_TOOLS: readonly DwgTool[] = ['select', 'pan'];
+
+export function ToolPalette({ activeTool, onToolChange, activeColor, onColorChange, readOnlyReason }: Props) {
   const { t } = useTranslation();
 
   return (
@@ -107,19 +112,21 @@ export function ToolPalette({ activeTool, onToolChange, activeColor, onColorChan
           {TOOLS.filter((d) => d.group === g.id).map(({ id, icon: Icon, labelKey, labelFallback, shortcut }) => {
             const label = t(labelKey, { defaultValue: labelFallback }) as string;
             const title = shortcut ? `${label} (${shortcut})` : label;
+            const locked = !!readOnlyReason && !DWG_NAVIGATE_TOOLS.includes(id);
             return (
               <button
                 key={id}
                 type="button"
-                title={title}
+                title={locked ? `${label}: ${readOnlyReason}` : title}
                 aria-label={title}
+                disabled={locked}
                 aria-pressed={activeTool === id}
                 data-oe-segment
                 data-testid={`dwg-tool-${id}`}
                 data-shortcut={shortcut ?? ''}
                 onClick={() => onToolChange(id)}
                 className={clsx(
-                  'flex h-7 w-7 items-center justify-center rounded-sm transition-colors',
+                  'flex h-7 w-7 items-center justify-center rounded-sm transition-colors disabled:pointer-events-none disabled:opacity-40',
                   activeTool === id
                     ? 'bg-surface-primary text-oe-blue shadow-sm'
                     : 'text-content-secondary hover:text-content-primary',
