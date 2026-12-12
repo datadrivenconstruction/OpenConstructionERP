@@ -16,7 +16,10 @@ from app.modules.project_skills.service import ProjectSkillService
 from app.modules.projects.models import Project
 from tests._pg import transactional_session
 
-NAMING = {"separator": "-", "fields": [{"name": "proj", "pattern": "[A-Z0-9]+"}, {"name": "kind", "allowed": ["DR", "SP"]}]}
+NAMING = {
+    "separator": "-",
+    "fields": [{"name": "proj", "pattern": "[A-Z0-9]+"}, {"name": "kind", "allowed": ["DR", "SP"]}],
+}
 
 
 @pytest.fixture
@@ -104,7 +107,9 @@ async def test_version_rows_are_isolated_per_skill(session, project):
     a = await svc.create(_create(project, "a"), project.owner_id)
     b = await svc.create(_create(project, "b"), project.owner_id)
     await svc.update(a, SkillUpdate(title="A2"), project.owner_id)
-    rows = (await session.execute(select(ProjectSkillVersion).where(ProjectSkillVersion.skill_id == b.id))).scalars().all()
+    rows = (
+        (await session.execute(select(ProjectSkillVersion).where(ProjectSkillVersion.skill_id == b.id))).scalars().all()
+    )
     assert len(rows) == 1
 
 
@@ -178,7 +183,10 @@ def test_try_skill_status_forms_and_unknown_kind():
     assert logic.try_skill(skill, "wip/S0")["ok"] is True
     assert logic.try_skill(skill, "S9", state="wip")["ok"] is False
     assert logic.try_skill({"kind": "weird"}, "x")["configured"] is False
-    assert logic.try_skill({"kind": "sheet_set", "rule": {"required_sheets": ["A1"]}}, "A1, B2;C3")["extra"] == ["B2", "C3"]
+    assert logic.try_skill({"kind": "sheet_set", "rule": {"required_sheets": ["A1"]}}, "A1, B2;C3")["extra"] == [
+        "B2",
+        "C3",
+    ]
 
 
 def test_render_context_empty_zero_budget_tiny_budget_and_unicode_query():
@@ -198,7 +206,13 @@ def test_context_leaves_over_budget_skills_listed_by_key():
 
 
 def test_find_norms_empty_query_limit_and_ignores_malformed():
-    skills = [{"key": "n", "status": "ok", "rule": {"norms": [{"code": "ISO 19650", "title": "BIM"}, "bad", {"code": "DIN 276"}]}}]
+    skills = [
+        {
+            "key": "n",
+            "status": "ok",
+            "rule": {"norms": [{"code": "ISO 19650", "title": "BIM"}, "bad", {"code": "DIN 276"}]},
+        }
+    ]
     assert len(logic.find_norms(skills, "")) == 2
     assert logic.find_norms(skills, "din")[0]["skill_key"] == "n"
     assert logic.find_norms(skills, "zzz") == []

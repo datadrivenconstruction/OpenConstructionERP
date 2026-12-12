@@ -211,13 +211,17 @@ async def test_opening_an_item_is_audited(http_client, seeded):
     assert resp.content.startswith(b"%PDF")
     async with async_session_factory() as s:
         logged = (
-            await s.execute(
-                select(PortalDocumentAccessLog).where(
-                    PortalDocumentAccessLog.portal_user_id == seeded["client_id"],
-                    PortalDocumentAccessLog.document_id == uuid.UUID(seeded["manual"]),
+            (
+                await s.execute(
+                    select(PortalDocumentAccessLog).where(
+                        PortalDocumentAccessLog.portal_user_id == seeded["client_id"],
+                        PortalDocumentAccessLog.document_id == uuid.UUID(seeded["manual"]),
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
     assert logged
 
 

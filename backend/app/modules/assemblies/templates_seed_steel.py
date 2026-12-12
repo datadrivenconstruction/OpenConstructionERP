@@ -28,7 +28,13 @@ STEEL_FABRICATION_TEMPLATES: list[dict[str, Any]] = [
         "category": "steel",
         "unit": "kg",
         "components": [
-            _c("structural steel plate and section S355", 1.05, "kg", "material", "Structural steel incl. 5 percent cutting waste"),
+            _c(
+                "structural steel plate and section S355",
+                1.05,
+                "kg",
+                "material",
+                "Structural steel incl. 5 percent cutting waste",
+            ),
             _c("steel cutting labor workshop", 0.012, "h", "labor", "Cutting and drilling hours"),
             _c("steel fitter labor workshop", 0.015, "h", "labor", "Fitting and tacking hours"),
             _c("steel welder labor workshop", 0.02, "h", "labor", "Welding hours"),
@@ -137,7 +143,13 @@ STEEL_FABRICATION_TEMPLATES: list[dict[str, Any]] = [
         "unit": "t",
         "components": [
             _c("heavy haulage per tonne kilometre", 100.0, "tkm", "material", "Haulage; factor is the distance in km"),
-            _c("accommodation and per diem erection crew", 0.8, "day", "labor", "Crew accommodation, man-days per tonne"),
+            _c(
+                "accommodation and per diem erection crew",
+                0.8,
+                "day",
+                "labor",
+                "Crew accommodation, man-days per tonne",
+            ),
             _c("crew travel vehicle per km", 100.0, "km", "equipment", "Crew vehicle; factor is the distance in km"),
         ],
         "classification": {"din276": "340", "masterformat": "01 54 00"},

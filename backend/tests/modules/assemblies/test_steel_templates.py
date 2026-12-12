@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.modules.assemblies.templates_seed import ASSEMBLY_TEMPLATES, get_seed_templates
+from app.modules.assemblies.templates_seed import get_seed_templates
 from app.modules.assemblies.templates_seed_steel import STEEL_FABRICATION_TEMPLATES
 
 _ROLES = {"material", "labor", "equipment", "subcontractor"}

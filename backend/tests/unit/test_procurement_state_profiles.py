@@ -9,13 +9,15 @@ from datetime import date
 from app.modules.procurement_concept import profile as pr
 
 # ISO 3166-2:DE subdivision codes of the 16 Bundeslaender.
-STATES = {f"DE-{c}" for c in "BW BY BE BB HB HH HE MV NI NW RP SL SN ST SH TH".split()}
+STATES = {
+    f"DE-{c}" for c in ["BW", "BY", "BE", "BB", "HB", "HH", "HE", "MV", "NI", "NW", "RP", "SL", "SN", "ST", "SH", "TH"]
+}
 
 
 def test_all_16_states_ship_and_pass_the_gate() -> None:
     profiles = pr.load_shipped()
     assert len(STATES) == 16
-    assert STATES <= set(profiles)
+    assert set(profiles) >= STATES
     assert pr.validate_profiles(profiles) == []
     for code in STATES:
         h = profiles[code].header

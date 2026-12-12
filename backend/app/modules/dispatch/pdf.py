@@ -97,7 +97,9 @@ def render_weekly_plan(days: list[tuple[date, list[dict[str, Any]]]]) -> bytes:
     for i, (day, plans) in enumerate(days):
         if i:
             story.append(PageBreak())
-        story.append(_p(f"Weekly plan {first.isoformat()} to {last.isoformat()}: {day.strftime('%A')} {day.isoformat()}", _HEAD))
+        story.append(
+            _p(f"Weekly plan {first.isoformat()} to {last.isoformat()}: {day.strftime('%A')} {day.isoformat()}", _HEAD)
+        )
         story.append(Spacer(1, 3 * mm))
         lines = [(plan, ln) for plan in plans for ln in plan.get("lines") or []]
         if not lines:

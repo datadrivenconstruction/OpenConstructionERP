@@ -15,7 +15,10 @@ def _ddl(table: sa.Table) -> str:
 
 def test_foreign_table_keeps_its_computed_column() -> None:
     t = sa.Table(
-        "other_table", sa.MetaData(), sa.Column("a", sa.Integer), sa.Column("b", sa.Integer, sa.Computed("a * 2", persisted=True))
+        "other_table",
+        sa.MetaData(),
+        sa.Column("a", sa.Integer),
+        sa.Column("b", sa.Integer, sa.Computed("a * 2", persisted=True)),
     )
     assert "GENERATED ALWAYS AS (a * 2) STORED" in _ddl(t)
 

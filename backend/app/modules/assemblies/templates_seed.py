@@ -1063,9 +1063,8 @@ ASSEMBLY_TEMPLATES: list[dict[str, Any]] = [
 
 
 # Trade packs live in their own files so the base list stays readable.
-from app.modules.assemblies.templates_seed_steel import STEEL_FABRICATION_TEMPLATES  # noqa: E402
-
 from app.modules.assemblies.templates_seed_landscape import LANDSCAPE_POOL_TEMPLATES  # noqa: E402
+from app.modules.assemblies.templates_seed_steel import STEEL_FABRICATION_TEMPLATES  # noqa: E402
 
 ASSEMBLY_TEMPLATES.extend(STEEL_FABRICATION_TEMPLATES)
 ASSEMBLY_TEMPLATES.extend(LANDSCAPE_POOL_TEMPLATES)

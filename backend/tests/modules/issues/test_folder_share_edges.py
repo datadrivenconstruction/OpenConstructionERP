@@ -24,10 +24,12 @@ async def _tree(project_id: str) -> dict[str, str]:
         child = DocumentFolder(project_id=pid, code="C", name="Child", parent_id=root.id)
         s.add(child)
         await s.flush()
-        nested = Document(project_id=pid, name="nested.pdf", category="drawing", file_path="",
-                          uploaded_by="t", folder_id=child.id)
-        other = Document(project_id=pid, name="sibling.pdf", category="drawing", file_path="",
-                         uploaded_by="t", folder_id=sib.id)
+        nested = Document(
+            project_id=pid, name="nested.pdf", category="drawing", file_path="", uploaded_by="t", folder_id=child.id
+        )
+        other = Document(
+            project_id=pid, name="sibling.pdf", category="drawing", file_path="", uploaded_by="t", folder_id=sib.id
+        )
         s.add_all([nested, other])
         await s.commit()
         return {"root": str(root.id), "empty": str(empty.id), "nested": str(nested.id), "sibling": str(other.id)}
@@ -87,7 +89,10 @@ async def test_outsider_cannot_share_read_or_revoke(client, admin_auth, other_us
     _, h = admin_auth
     _, oh = other_user_auth
     link_id, token = await _share(client, h, tree["root"])
-    assert (await client.post(f"{BASE}/folders/{tree['root']}/share-links/", json={}, headers=oh)).status_code in (403, 404)
+    assert (await client.post(f"{BASE}/folders/{tree['root']}/share-links/", json={}, headers=oh)).status_code in (
+        403,
+        404,
+    )
     assert (await client.get(f"{BASE}/folders/{tree['root']}/share-links/", headers=oh)).status_code in (403, 404)
     assert (await client.get(f"{BASE}/share-links/by-id/{link_id}/events/", headers=oh)).status_code in (403, 404)
     assert (await client.delete(f"{BASE}/share-links/by-id/{link_id}/", headers=oh)).status_code in (403, 404)

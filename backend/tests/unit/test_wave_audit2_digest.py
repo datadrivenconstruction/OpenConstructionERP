@@ -38,7 +38,11 @@ async def ctx():
 
 async def _instance(ctx, status):
     inst = Instance(
-        id=uuid.uuid4(), route_id=ctx["route"].id, target_kind="rfi", target_id=uuid.uuid4(), status=status,
+        id=uuid.uuid4(),
+        route_id=ctx["route"].id,
+        target_kind="rfi",
+        target_id=uuid.uuid4(),
+        status=status,
         started_at=NOW,
     )
     ctx["s"].add(inst)
@@ -47,8 +51,9 @@ async def _instance(ctx, status):
 
 
 def _item(entity_id, category="approval_waiting"):
-    return DigestItem(category=category, title="t", project_id=None, entity_type="approval", entity_id=entity_id,
-                      since=NOW)
+    return DigestItem(
+        category=category, title="t", project_id=None, entity_type="approval", entity_id=entity_id, since=NOW
+    )
 
 
 @pytest.mark.asyncio

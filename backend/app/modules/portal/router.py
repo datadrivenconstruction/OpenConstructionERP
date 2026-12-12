@@ -59,22 +59,22 @@ from app.modules.bim_hub import file_storage as bim_file_storage
 from app.modules.bim_hub.models import NON_3D_MODEL_FORMATS, BIMModel
 from app.modules.bim_hub.schemas import BIMElementListResponse, BIMElementResponse
 from app.modules.bim_hub.service import BIMHubService
+from app.modules.portal import handover as handover_svc
 from app.modules.portal.dependencies import (
     PortalSessionToken,
     RequirePortalSession,
 )
-from app.modules.portal import handover as handover_svc
 from app.modules.portal.login_email import EmailKind, EmailStatus, send_login_email
 from app.modules.portal.models import PortalUser
 from app.modules.portal.schemas import (
-    HandoverList,
-    HandoverPublish,
-    HandoverPublishResult,
     AccessRuleCreate,
     AccessRuleList,
     AccessRuleResponse,
     DocumentAccessLogCreate,
     DocumentAccessLogEntry,
+    HandoverList,
+    HandoverPublish,
+    HandoverPublishResult,
     MagicLinkConsume,
     MagicLinkRequest,
     MagicLinkResponse,
@@ -99,14 +99,14 @@ from app.modules.portal.schemas import (
     PortalInvoiceList,
     PortalMilestoneEntry,
     PortalMilestoneList,
-    PortalPaymentPlanResponse,
-    PortalProgressReportEntry,
-    PortalProgressReportList,
-    PortalProjectSummary,
     PortalOverviewList,
     PortalOverviewOutstanding,
     PortalOverviewPayment,
+    PortalPaymentPlanResponse,
+    PortalProgressReportEntry,
+    PortalProgressReportList,
     PortalProjectOverview,
+    PortalProjectSummary,
     PortalProjectSummaryList,
     PortalPurchaseOrderList,
     PortalSelfPatch,
@@ -1332,7 +1332,9 @@ async def portal_me_overview(
                 unpaid.append((contract["currency"], line))
                 outstanding[contract["currency"]] = outstanding.get(contract["currency"], Decimal("0")) + line["amount"]
         if unpaid:
-            currency, line = min(unpaid, key=lambda cl: (cl[1]["forecast_due_date"] or "9999-12-31", cl[1]["milestone_name"]))
+            currency, line = min(
+                unpaid, key=lambda cl: (cl[1]["forecast_due_date"] or "9999-12-31", cl[1]["milestone_name"])
+            )
             row.next_payment = PortalOverviewPayment(
                 label=line["milestone_name"],
                 amount=line["amount"],

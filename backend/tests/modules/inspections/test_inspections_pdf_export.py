@@ -18,7 +18,9 @@ from tests._pg import transactional_session
 
 
 def test_pdf_renders_rows_and_escapes_markup() -> None:
-    rows = [["INS-001", "<b>Pour</b> & check", "concrete", "A. Inspector", "2026-12-01", "L2", "completed", "pass", "3/1"]]
+    rows = [
+        ["INS-001", "<b>Pour</b> & check", "concrete", "A. Inspector", "2026-12-01", "L2", "completed", "pass", "3/1"]
+    ]
     assert render_inspections_pdf(rows)[:4] == b"%PDF"
 
 
@@ -57,7 +59,11 @@ async def test_export_pdf_endpoint_is_project_scoped() -> None:
         project = Project(name="Insp pdf", owner_id=owner.id, currency="EUR")
         s.add(project)
         await s.flush()
-        s.add(QualityInspection(project_id=project.id, inspection_number="INS-001", title="Pour", inspection_type="concrete_pour"))
+        s.add(
+            QualityInspection(
+                project_id=project.id, inspection_number="INS-001", title="Pour", inspection_type="concrete_pour"
+            )
+        )
         await s.commit()
         params = {"project_id": str(project.id)}
         async with AsyncClient(transport=ASGITransport(app=_app(s, owner.id)), base_url="http://test") as c:

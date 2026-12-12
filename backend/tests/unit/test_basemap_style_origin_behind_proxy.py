@@ -23,8 +23,12 @@ def test_referer_origin_beats_rewritten_host():
 
 def test_forwarded_host_still_wins():
     req = _req(
-        {"host": "127.0.0.1:8000", "x-forwarded-host": "erp.example.org", "x-forwarded-proto": "https",
-         "referer": "http://localhost:5173/"}
+        {
+            "host": "127.0.0.1:8000",
+            "x-forwarded-host": "erp.example.org",
+            "x-forwarded-proto": "https",
+            "referer": "http://localhost:5173/",
+        }
     )
     assert _request_origin(req) == "https://erp.example.org"
 

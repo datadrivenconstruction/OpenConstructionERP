@@ -251,9 +251,7 @@ _VIEWER_READ_PATHS = [
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("template", _VIEWER_READ_PATHS)
-async def test_shared_member_never_gets_project_not_found_in_the_viewer(
-    http_client, shared_bim_scenario, template
-):
+async def test_shared_member_never_gets_project_not_found_in_the_viewer(http_client, shared_bim_scenario, template):
     """Every read the viewer makes on open must treat a shared member like the owner.
 
     The first-run report was "Project Not Found" for a non-admin opening a

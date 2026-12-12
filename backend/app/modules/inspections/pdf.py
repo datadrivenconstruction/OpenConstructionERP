@@ -18,7 +18,17 @@ from app.core.pdf_fonts import BODY_FONT, BOLD_FONT, pdf_style_for_text, registe
 
 register_pdf_fonts()
 
-HEADERS = ("Inspection #", "Title", "Type", "Inspector", "Date", "Location", "Status", "Result", "Checklist (pass/fail)")
+HEADERS = (
+    "Inspection #",
+    "Title",
+    "Type",
+    "Inspector",
+    "Date",
+    "Location",
+    "Status",
+    "Result",
+    "Checklist (pass/fail)",
+)
 MAX_ROWS = 5000  # a PDF of tens of thousands of rows is unreadable; use the Excel export for those
 
 _BODY = ParagraphStyle("InspBody", fontName=BODY_FONT, fontSize=8, leading=10)

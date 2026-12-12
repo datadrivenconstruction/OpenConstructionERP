@@ -35,13 +35,13 @@ from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile, status
-from app.core.active_markets import ActiveMarkets
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import cost_scope
+from app.core.active_markets import ActiveMarkets
 from app.core.document_locale import resolve_document_locale
 from app.core.file_signature import (
     SIGNATURE_BYTES_REQUIRED,

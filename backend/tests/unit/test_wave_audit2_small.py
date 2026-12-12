@@ -15,10 +15,8 @@ from sqlalchemy.schema import CreateTable
 
 from app.modules.file_references import schemas as fr
 from app.modules.norms_registry.models import NormClause
-from app.modules.saml import schemas as sch
 from app.modules.saml.models import SamlIdentityProvider
 from app.modules.saml.service import SamlService
-
 
 # ── file_references: the closed type list and its regex never drift ─────────
 
