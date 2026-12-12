@@ -653,7 +653,7 @@ function readOpenings(raw: unknown): WallOpening[] | undefined {
   return list.length > 0 ? list : undefined;
 }
 
-function fromApiFormat(r: MeasurementResponse): Measurement {
+export function fromApiFormat(r: MeasurementResponse): Measurement {
   const meta = r.metadata || {};
   return {
     id: (meta.frontend_id as string) || r.id,
@@ -671,7 +671,12 @@ function fromApiFormat(r: MeasurementResponse): Measurement {
     scaleSource: isScaleSource(r.scale_source) ? r.scale_source : undefined,
     type: r.type as Measurement['type'],
     points: r.points as Point[],
-    value: r.measurement_value ?? r.count_value ?? 0,
+    // For a volume the server keeps the BASE AREA in measurement_value and
+    // area x depth in `volume`; reading the former showed V = A x 1 m.
+    value:
+      r.type === 'volume'
+        ? r.volume ?? (r.measurement_value ?? 0) * (r.depth ?? 0)
+        : r.measurement_value ?? r.count_value ?? 0,
     unit: displayUnit(r.measurement_unit),
     label: r.annotation || '',
     annotation: r.annotation || '',
@@ -683,7 +688,7 @@ function fromApiFormat(r: MeasurementResponse): Measurement {
     // it was persisted before the dedicated field existed (D-TKC-031).
     area:
       (meta.area as number) ??
-      (r.type === 'area' ? r.measurement_value ?? undefined : undefined),
+      (r.type === 'area' || r.type === 'volume' ? r.measurement_value ?? undefined : undefined),
     text: (meta.text as string) ?? undefined,
     color: r.group_color || undefined,
     width: (meta.width as number) ?? undefined,
