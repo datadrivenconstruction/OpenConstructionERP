@@ -27430,6 +27430,7 @@ const resource = {
     "bim.federation.viewer.pick_node": "צומת",
     "bim.federation.viewer.pick_unknown_model": "לא ידוע",
     "bim.federation.viewer.selected": "אלמנט נבחר",
+    "bim.federation.load_failed": "לא ניתן לטעון את הפדרציות",
     "bim.filter_summary_matching": "תואם ל-\"{{query}}\"",
     "bim.filter_summary_types": "סוגים ({{count}})",
     "bim.filtered_summary": "סיכום מסונן",

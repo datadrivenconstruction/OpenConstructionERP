@@ -28169,6 +28169,7 @@ const resource = {
     "bim.federation.viewer.pick_node": "Solmu",
     "bim.federation.viewer.pick_unknown_model": "Tuntematon",
     "bim.federation.viewer.selected": "Valittu elementti",
+    "bim.federation.load_failed": "Federaatioiden lataus epäonnistui",
     "bim.filter_summary_matching": "vastaa \"{{query}}\"",
     "bim.filter_summary_types": "tyyppejä ({{count}})",
     "bim.filtered_summary": "Suodatettu yhteenveto",

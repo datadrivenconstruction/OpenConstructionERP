@@ -27226,6 +27226,7 @@ const resource = {
     "bim.federation.viewer.pick_node": "Түйін",
     "bim.federation.viewer.pick_unknown_model": "Белгісіз",
     "bim.federation.viewer.selected": "Таңдалған элемент",
+    "bim.federation.load_failed": "Федерацияларды жүктеу мүмкін болмады",
     "bim.filter_summary_matching": "\"{{query}}\"-ге сай",
     "bim.filter_summary_types": "түрлер ({{count}})",
     "bim.filtered_summary": "Сүзілген қорытынды",

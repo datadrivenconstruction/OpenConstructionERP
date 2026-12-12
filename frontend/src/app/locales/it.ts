@@ -28504,6 +28504,7 @@ const resource = {
     "bim.federation.viewer.pick_node": "Nodo",
     "bim.federation.viewer.pick_unknown_model": "Sconosciuto",
     "bim.federation.viewer.selected": "Elemento selezionato",
+    "bim.federation.load_failed": "Impossibile caricare le federazioni",
     "bim.filter_summary_matching": "corrispondente a \"{{query}}\"",
     "bim.filter_summary_types": "tipi ({{count}})",
     "bim.filtered_summary": "Riepilogo filtrato",

@@ -27275,6 +27275,7 @@ const resource = {
     "bim.federation.viewer.pick_node": "Κόμβος",
     "bim.federation.viewer.pick_unknown_model": "Άγνωστο",
     "bim.federation.viewer.selected": "Επιλεγμένο στοιχείο",
+    "bim.federation.load_failed": "Δεν ήταν δυνατή η φόρτωση των ομοσπονδιών",
     "bim.filter_summary_matching": "ταιριάζει με \"{{query}}\"",
     "bim.filter_summary_types": "τύποι ({{count}})",
     "bim.filtered_summary": "Φιλτραρισμένη σύνοψη",

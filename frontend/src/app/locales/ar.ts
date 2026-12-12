@@ -29050,6 +29050,7 @@ const resource = {
     "bim.federation.viewer.pick_node": "العقدة",
     "bim.federation.viewer.pick_unknown_model": "غير معروف",
     "bim.federation.viewer.selected": "العنصر المحدد",
+    "bim.federation.load_failed": "تعذر تحميل الاتحادات",
     "bim.filter_summary_matching": "مطابقة \"{{query}}\"",
     "bim.filter_summary_types": "الأنواع ({{count}})",
     "bim.filtered_summary": "الملخص المصفى",

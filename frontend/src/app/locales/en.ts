@@ -26313,6 +26313,7 @@ const resource = {
     "bim.federation.viewer.pick_unknown_model": "Unknown",
     "bim.federation.viewer.pick_discipline": "Discipline",
     "bim.federation.viewer.pick_node": "Node",
+    "bim.federation.load_failed": "Could not load federations",
     "bim_federations.flow_1_title": "Group models",
     "bim_federations.flow_1_desc": "Add the architectural, structural and MEP models that share one origin.",
     "bim_federations.flow_2_title": "Check readiness",

@@ -28818,6 +28818,7 @@ const resource = {
     "bim.federation.viewer.pick_node": "Düğüm",
     "bim.federation.viewer.pick_unknown_model": "Bilinmeyen",
     "bim.federation.viewer.selected": "Seçilen öğe",
+    "bim.federation.load_failed": "Federasyonlar yüklenemedi",
     "bim.filter_summary_matching": "\"{{query}}\" ile eşleşen",
     "bim.filter_summary_types": "türler ({{count}})",
     "bim.filtered_summary": "Filtrelenen özet",

@@ -1624,6 +1624,7 @@ const resource = {
     "bim.loading_finalising": "Finalizing scene…",
     "bim.mesh_import.unit_cm": "Centimeters (cm)",
     "bim.mesh_import.unit_mm": "Millimeters (mm)",
+    "bim.federation.load_failed": "Could not load federations",
     "buyer_portal.documents.cat.escrow_release_authorization": "Escrow release authorization",
     "buyer_portal.documents.cat.refund_authorization": "Refund authorization",
     "buyer_portal.payments.empty": "No payment schedule has been issued yet. Your agent will share it once your contract is finalized.",

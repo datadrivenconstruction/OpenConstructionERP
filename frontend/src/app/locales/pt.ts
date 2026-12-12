@@ -44414,6 +44414,7 @@ const resource = {
     "bcf.dashboard_workload": "Abertos por responsável",
     "bim.upload_format_note": "Importação IFC e RVT com propriedades, quantidades e classificações completas. Formatos de malha (glTF, OBJ, STL, DAE, FBX, PLY, 3DS) são apenas geometria - visualizar e medir, sem dados BIM.",
     "bim.federation.viewer.pick_clear": "Limpar seleção",
+    "bim.federation.load_failed": "Não foi possível carregar as federações",
     "bim.mesh_import.geometry_only_note": "Importação apenas de geometria: as quantidades abaixo são medidas a partir da forma da malha. Ficheiros de malha não contêm propriedades, materiais ou classificações BIM - para isso, importe um modelo IFC ou RVT.",
     "rulePacks.intro_title": "O que é um modelo de requisito",
     "approvalRoutes.sim_min_approvals": "Aprovações mínimas para aprovar: {{n}}",

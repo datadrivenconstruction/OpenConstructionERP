@@ -49262,6 +49262,7 @@ const resource = {
     "benchmarks.portfolio_note_recovery_ledger_other": "На основі {{count}} ваших проєктів з журналом відшкодування.",
     "bim.federation.member_count_n_few": "{{count}} моделі",
     "bim.federation.member_count_n_many": "{{count}} моделей",
+    "bim.federation.load_failed": "Не вдалося завантажити федерації",
     "boq.mvp.subtitle_few": "{{count}} ресурси потребують вибору",
     "boq.mvp.subtitle_many": "{{count}} ресурсів потребують вибору",
     "boq.mvp.toast_applied_few": "Вибрано варіантів: {{count}}",

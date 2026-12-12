@@ -1,0 +1,77 @@
+// @ts-nocheck
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import { useProjectContextStore } from '@/stores/useProjectContextStore';
+
+vi.mock('@/shared/lib/api', () => ({
+  apiGet: vi.fn(),
+  apiPost: vi.fn(),
+  apiPatch: vi.fn(),
+  apiDelete: vi.fn(),
+}));
+vi.mock('@/shared/lib/projectList', () => ({
+  fetchProjectList: vi.fn(() => Promise.resolve([{ id: 'p1', name: 'P1' }])),
+}));
+vi.mock('./federationWorkspaceApi', () => ({
+  federationWorkspaceApi: { patchMember: vi.fn(() => Promise.resolve({})) },
+}));
+vi.mock('./FederationTypeTree', () => ({ FederationTypeTree: () => null }));
+
+import { apiGet } from '@/shared/lib/api';
+import { federationWorkspaceApi } from './federationWorkspaceApi';
+import { FederationsPage } from './FederationsPage';
+
+const detail = {
+  id: 'f1',
+  project_id: 'p1',
+  name: 'Fed',
+  description: null,
+  shared_units: 'm',
+  origin_offset: { x: 0, y: 0, z: 0 },
+  members: [
+    { id: 'm1', bim_model_id: 'bm1', discipline: 'arch', color_hint: null, visible: true, z_order: 0 },
+  ],
+};
+
+function renderPage() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>
+        <FederationsPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe('FederationsPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useProjectContextStore.setState({ activeProjectId: 'p1' });
+  });
+
+  it('shows an error state with retry when the list fails', async () => {
+    apiGet.mockRejectedValue(new Error('boom'));
+    renderPage();
+    expect(await screen.findByRole('alert')).toBeTruthy();
+  });
+
+  it('visibility toggle PATCHes the member', async () => {
+    apiGet.mockImplementation((url: string) => {
+      if (url.includes('/federations/?')) {
+        return Promise.resolve({ items: [{ ...detail, member_count: 1 }], total: 1 });
+      }
+      if (url.endsWith('/federations/f1')) return Promise.resolve(detail);
+      if (url.startsWith('/v1/bim-hub/?')) return Promise.resolve({ items: [] });
+      return Promise.resolve({});
+    });
+    renderPage();
+    fireEvent.click(await screen.findByText('bim.federation.open'));
+    fireEvent.click(await screen.findByTestId('federation-toggle-visible-bm1'));
+    await waitFor(() =>
+      expect(federationWorkspaceApi.patchMember).toHaveBeenCalledWith('f1', 'bm1', { visible: false }),
+    );
+  });
+});

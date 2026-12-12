@@ -28279,6 +28279,7 @@ const resource = {
     "bim.federation.viewer.pick_node": "Nod",
     "bim.federation.viewer.pick_unknown_model": "Okänd",
     "bim.federation.viewer.selected": "Valt element",
+    "bim.federation.load_failed": "Det gick inte att läsa in federationerna",
     "bim.filter_summary_matching": "matchning \"{{query}}\"",
     "bim.filter_summary_types": "typer ({{count}})",
     "bim.filtered_summary": "Filtrerad sammanfattning",

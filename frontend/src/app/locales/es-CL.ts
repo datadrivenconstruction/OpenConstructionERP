@@ -26923,6 +26923,7 @@ const resource = {
     "bim.federation.viewer.pick_node": "Nodo",
     "bim.federation.viewer.pick_unknown_model": "Desconocido",
     "bim.federation.viewer.selected": "Elemento seleccionado",
+    "bim.federation.load_failed": "No se pudieron cargar las federaciones",
     "bim.filter_summary_matching": "coincidiendo \"{{query}}\"",
     "bim.filter_summary_types": "tipos ({{count}})",
     "bim.filtered_summary": "Resumen filtrado",

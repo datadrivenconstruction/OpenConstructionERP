@@ -29064,6 +29064,7 @@ const resource = {
     "bim.federation.viewer.pick_node": "Węzeł",
     "bim.federation.viewer.pick_unknown_model": "Nieznany",
     "bim.federation.viewer.selected": "Wybrany element",
+    "bim.federation.load_failed": "Nie udało się wczytać federacji",
     "bim.filter_summary_matching": "dopasowanie \"{{query}}\"",
     "bim.filter_summary_types": "typy ({{count}})",
     "bim.filtered_summary": "Podsumowanie odfiltrowane",

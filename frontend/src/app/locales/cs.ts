@@ -28604,6 +28604,7 @@ const resource = {
     "bim.federation.viewer.pick_node": "Uzel",
     "bim.federation.viewer.pick_unknown_model": "Neznámý",
     "bim.federation.viewer.selected": "Vybraný prvek",
+    "bim.federation.load_failed": "Federace se nepodařilo načíst",
     "bim.filter_summary_matching": "odpovídá \"{{query}}\"",
     "bim.filter_summary_types": "typy ({{count}})",
     "bim.filtered_summary": "Filtrovaný souhrn",

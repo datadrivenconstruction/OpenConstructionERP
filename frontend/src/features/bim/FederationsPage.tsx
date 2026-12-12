@@ -57,6 +57,7 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 
 import { FederationTypeTree } from './FederationTypeTree';
+import { federationWorkspaceApi } from './federationWorkspaceApi';
 import {
   diffHasChanges,
   diffSummaryCounts,
@@ -1004,13 +1005,23 @@ function FederationDetailDrawer({
   );
 
   const handleToggleVisible = useCallback(
-    (_member: FederationMember) => {
-      // Slice 1: visible/z_order edits are read-only in this slice.
-      // The PATCH-member endpoint that flips visibility / re-orders
-      // membership lands in Slice 2 alongside the federated 3D viewer.
-      onChanged();
+    async (member: FederationMember) => {
+      if (!data) return;
+      setBusy(true);
+      setError(null);
+      try {
+        await federationWorkspaceApi.patchMember(data.id, member.bim_model_id, {
+          visible: !member.visible,
+        });
+        await refetch();
+        onChanged();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+      } finally {
+        setBusy(false);
+      }
     },
-    [onChanged],
+    [data, refetch, onChanged],
   );
 
   if (!open) return null;
@@ -1186,7 +1197,9 @@ function FederationDetailDrawer({
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => handleToggleVisible(m)}
+                            onClick={() => void handleToggleVisible(m)}
+                            disabled={busy}
+                            data-testid={`federation-toggle-visible-${m.bim_model_id}`}
                             className="text-xs text-content-tertiary hover:text-content-secondary"
                           >
                             {m.visible
@@ -1599,7 +1612,7 @@ export function FederationsPage() {
     if (next && next !== projectId) setProjectId(next);
   }, [activeProjectId, projects, projectId]);
 
-  const { data: federations, isLoading, refetch } = useQuery({
+  const { data: federations, isLoading, isError, refetch } = useQuery({
     queryKey: ['bim-federations', projectId],
     queryFn: () => fetchFederations(projectId),
     enabled: !!projectId,
@@ -1701,6 +1714,13 @@ export function FederationsPage() {
           <p className="px-2 py-6 text-sm text-content-tertiary">
             {t('bim.federation.loading')}
           </p>
+        ) : isError ? (
+          <div role="alert" className="flex flex-col items-center gap-3 px-2 py-10 text-sm text-semantic-error">
+            <p>{t('bim.federation.load_failed', { defaultValue: 'Could not load federations' })}</p>
+            <Button variant="ghost" size="sm" onClick={() => void refetch()}>
+              {t('common.retry', { defaultValue: 'Retry' })}
+            </Button>
+          </div>
         ) : !federations || federations.total === 0 ? (
           <EmptyState
             title={t('bim.federation.empty_title')}

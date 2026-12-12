@@ -28494,6 +28494,7 @@ const resource = {
     "bim.federation.viewer.pick_node": "Nœud",
     "bim.federation.viewer.pick_unknown_model": "Inconnu",
     "bim.federation.viewer.selected": "Élément sélectionné",
+    "bim.federation.load_failed": "Impossible de charger les fédérations",
     "bim.filter_summary_matching": "correspondant à \"{{query}}\"",
     "bim.filter_summary_types": "types ({{count}})",
     "bim.filtered_summary": "Résumé filtré",

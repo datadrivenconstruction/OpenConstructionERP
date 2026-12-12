@@ -27091,6 +27091,7 @@ const resource = {
     "bim.federation.viewer.pick_node": "নোড",
     "bim.federation.viewer.pick_unknown_model": "অজানা",
     "bim.federation.viewer.selected": "নির্বাচিত এলিমেন্ট",
+    "bim.federation.load_failed": "ফেডারেশন লোড করা যায়নি",
     "bim.filter_summary_matching": "\"{{query}}\"-এর সাথে মিলে যাচ্ছে",
     "bim.filter_summary_types": "টাইপ ({{count}})",
     "bim.filtered_summary": "ফিল্টার করা সারাংশ",

@@ -44099,6 +44099,7 @@ const resource = {
     "bcf.dashboard_workload": "Khối lượng công việc mở theo người được gán",
     "bim.upload_format_note": "Nhập IFC và RVT với đầy đủ thuộc tính, số lượng và phân loại. Các định dạng lưới (glTF, OBJ, STL, DAE, FBX, PLY, 3DS) chỉ chứa hình học - xem và đo, không có dữ liệu BIM.",
     "bim.federation.viewer.measure_second": "Nhấp vào điểm thứ hai",
+    "bim.federation.load_failed": "Không thể tải các liên kết mô hình",
     "bim.mesh_import.geometry_only_note": "Nhập chỉ hình học: số lượng bên dưới được đo từ hình dạng lưới. Tệp lưới không chứa thuộc tính, vật liệu hoặc phân loại BIM - đối với những thứ đó, hãy nhập mô hình IFC hoặc RVT.",
     "rulePacks.intro_title": "Mẫu yêu cầu là gì",
   "rulePacks.format_hint_revit": "Mẫu Revit® chọn theo danh mục (Tường, Phòng, Cửa) và kiểm tra tham số Revit, bao gồm tham số Type, Instance và Shared.",

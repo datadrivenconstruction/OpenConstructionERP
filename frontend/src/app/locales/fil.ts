@@ -27091,6 +27091,7 @@ const resource = {
     "bim.federation.viewer.pick_node": "Punto",
     "bim.federation.viewer.pick_unknown_model": "Hindi Alam",
     "bim.federation.viewer.selected": "Napiling elemento",
+    "bim.federation.load_failed": "Hindi ma-load ang mga federation",
     "bim.filter_summary_matching": "tumutugma sa \"{{query}}\"",
     "bim.filter_summary_types": "uri ({{count}})",
     "bim.filtered_summary": "Buod na na-filter",

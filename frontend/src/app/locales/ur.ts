@@ -27288,6 +27288,7 @@ const resource = {
     "bim.federation.viewer.pick_node": "نوڈ",
     "bim.federation.viewer.pick_unknown_model": "نامعلوم",
     "bim.federation.viewer.selected": "منتخب عنصر",
+    "bim.federation.load_failed": "فیڈریشنز لوڈ نہیں ہو سکیں",
     "bim.filter_summary_matching": "\"{{query}}\" سے میل کھاتا",
     "bim.filter_summary_types": "اقسام ({{count}})",
     "bim.filtered_summary": "فلٹر شدہ خلاصہ",

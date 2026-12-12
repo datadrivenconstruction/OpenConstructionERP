@@ -28093,6 +28093,7 @@ const resource = {
     "bim.federation.viewer.pick_node": "Csomópont",
     "bim.federation.viewer.pick_unknown_model": "Ismeretlen",
     "bim.federation.viewer.selected": "Kijelölt elem",
+    "bim.federation.load_failed": "A föderációkat nem sikerült betölteni",
     "bim.filter_summary_matching": "egyezés: „{{query}}”",
     "bim.filter_summary_types": "típus ({{count}})",
     "bim.filtered_summary": "Szűrt összesítő",

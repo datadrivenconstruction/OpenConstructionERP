@@ -28374,6 +28374,7 @@ const resource = {
     "bim.federation.viewer.pick_node": "Čvor",
     "bim.federation.viewer.pick_unknown_model": "Nepoznato",
     "bim.federation.viewer.selected": "Odabrani element",
+    "bim.federation.load_failed": "Federacije nije moguće učitati",
     "bim.filter_summary_matching": "podudaranje \"{{query}}\"",
     "bim.filter_summary_types": "vrste ({{count}})",
     "bim.filtered_summary": "Filtrirani sažetak",

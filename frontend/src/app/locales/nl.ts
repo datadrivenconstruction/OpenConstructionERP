@@ -28235,6 +28235,7 @@ const resource = {
     "bim.federation.viewer.pick_node": "Knooppunt",
     "bim.federation.viewer.pick_unknown_model": "Onbekend",
     "bim.federation.viewer.selected": "Geselecteerd element",
+    "bim.federation.load_failed": "Federaties konden niet worden geladen",
     "bim.filter_summary_matching": "overeenkomend \"{{query}}\"",
     "bim.filter_summary_types": "types ({{count}})",
     "bim.filtered_summary": "Gefilterde samenvatting",

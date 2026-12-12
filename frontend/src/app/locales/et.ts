@@ -28189,6 +28189,7 @@ const resource = {
     "bim.federation.viewer.pick_node": "Sõlm",
     "bim.federation.viewer.pick_unknown_model": "Teadmata",
     "bim.federation.viewer.selected": "Valitud element",
+    "bim.federation.load_failed": "Föderatsioone ei õnnestunud laadida",
     "bim.filter_summary_matching": "vastab päringule \"{{query}}\"",
     "bim.filter_summary_types": "tüübid ({{count}})",
     "bim.filtered_summary": "Filtreeritud kokkuvõte",

@@ -28465,6 +28465,7 @@ const resource = {
     "bim.federation.viewer.pick_node": "Knoten",
     "bim.federation.viewer.pick_unknown_model": "Unbekannt",
     "bim.federation.viewer.selected": "Ausgewähltes Element",
+    "bim.federation.load_failed": "Föderationen konnten nicht geladen werden",
     "bim.filter_summary_matching": "Übereinstimmung mit \"{{query}}\"",
     "bim.filter_summary_types": "Typen ({{count}})",
     "bim.filtered_summary": "Gefilterte Zusammenfassung",
