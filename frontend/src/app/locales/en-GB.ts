@@ -4743,6 +4743,8 @@ const resource = {
     "schedule.logic_review.clean_hint_other": "{{count}} linked elements checked: every dependent element comes after what it needs.",
     "schedule.logic_review.kind_inverted": "Opposite link",
     "schedule.logic_review.inverted_detail": "The schedule already links these activities the other way round. Fix that link first.",
+    "schedule.logic_review.truncated": "Showing the {{shown}} most severe of {{total}} findings. Fix those and run the check again.",
+    "schedule.logic_review.skipped": "{{count}} elements with oversized bounding boxes were not checked.",
     "schedule.logic_review.rooms": "Rooms",
     "schedule.logic_review.reviewed": "Reviewed",
     "schedule.logic_review.kind_conflict": "Wrong order",
@@ -4786,8 +4788,9 @@ const resource = {
     "schedule.logic_review.action_failed": "The action could not be completed. Try again.",
     "schedule.logic_review.proposal_failed": "The proposal could not be loaded.",
     "schedule.logic_review.room_empty": "No open findings in this room.",
-    "schedule.logic_review.truncated": "Only {{shown}} of {{total}} findings are listed. Resolve the listed ones and re-run to see the rest.",
     "schedule.logic_review.findings": "Findings",
+    "schedule.logic_review.propose_failed": "The link could not be proposed. Check the connection and try again.",
+    "schedule.logic_review.proposal_error": "The proposal could not be loaded.",
   }
 } as { translation: Record<string, string> };
 

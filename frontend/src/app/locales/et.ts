@@ -72137,6 +72137,8 @@ const resource = {
     "schedule.logic_review.missing_detail": "Kuupäevad on praegu korras, kuid miski ei taga seda.",
     "schedule.logic_review.pairs_one": "{{count}} elemendipaar.",
     "schedule.logic_review.pairs_other": "{{count}} elemendipaari.",
+    "schedule.logic_review.conflict_detail": "Algab {{days}} päeva enne, kui sõltuv töö on lõppenud ({{finish}}).",
+    "schedule.logic_review.pairs": "{{count}} elemendipaari.",
     "schedule.logic_review.propose": "Paku seost",
     "schedule.logic_review.title": "Loogikaülevaade",
     "schedule.logic_review.back": "Kõik ruumid",

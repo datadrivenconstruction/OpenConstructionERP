@@ -658,6 +658,8 @@ export class ElementManager {
   private fourDHiddenBatched = new Map<string, { batched: THREE.BatchedMesh; instanceId: number }>();
   /** Bumped whenever colour overrides are cleared, so incremental 4D callers know to repaint fully. */
   colorEpoch = 0;
+  /** Highlight kept on top of the 4D tint (see setFourDOverlay). */
+  private fourDOverlay: { ids: string[]; color: THREE.Color } | null = null;
   /**
    * Per-category materials cloned from the base material when the user
    * drags a transparency slider in the Layers tab.  Tracked separately from
@@ -3374,7 +3376,50 @@ export class ElementManager {
       assign(variant);
       ud.customMaterial = true;
     }
+    this.paintFourDOverlay();
     this.sceneManager.requestRender();
+  }
+
+  /** Keep ``ids`` in ``colorHex`` on top of the 4D tint; re-applied by every apply4dStates pass. */
+  setFourDOverlay(ids: readonly string[] | null, colorHex = 0xff3b30): void {
+    this.fourDOverlay = ids && ids.length > 0 ? { ids: [...ids], color: new THREE.Color(colorHex) } : null;
+  }
+
+  private paintFourDOverlay(): void {
+    const ov = this.fourDOverlay;
+    if (!ov) return;
+    for (const id of ov.ids) {
+      const mesh = this.meshMap.get(id);
+      if (!mesh) continue;
+      const ud = mesh.userData as {
+        customMaterial?: boolean;
+        originalMaterial?: THREE.Material | THREE.Material[];
+        batchHandle?: { batched: THREE.BatchedMesh; instanceId: number };
+      };
+      if (ud.batchHandle) {
+        ud.batchHandle.batched.setColorAt(ud.batchHandle.instanceId, ov.color);
+        let touched = this.tintedBatches.get(ud.batchHandle.batched);
+        if (!touched) this.tintedBatches.set(ud.batchHandle.batched, (touched = new Set()));
+        touched.add(ud.batchHandle.instanceId);
+        continue;
+      }
+      const base = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+      if (!base || !('clone' in base)) continue;
+      const key = `hl:${ov.color.getHexString()}:${base.uuid}`;
+      let variant = this.fourDVariants.get(key);
+      if (!variant) {
+        variant = base.clone();
+        const v = variant as THREE.Material & { color?: THREE.Color };
+        if (v.color) v.color.copy(ov.color);
+        variant.opacity = 1;
+        variant.transparent = false;
+        this.fourDVariants.set(key, variant);
+        this.createdMaterials.add(variant);
+      }
+      ud.originalMaterial ??= mesh.material;
+      mesh.material = variant;
+      ud.customMaterial = true;
+    }
   }
 
   /** Reset mesh colors back to their discipline-based material. */

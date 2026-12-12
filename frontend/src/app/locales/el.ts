@@ -72147,6 +72147,8 @@ const resource = {
     "schedule.logic_review.missing_detail": "Οι ημερομηνίες είναι σωστές σήμερα, αλλά καμία σύνδεση δεν το εξασφαλίζει.",
     "schedule.logic_review.pairs_one": "{{count}} ζεύγος στοιχείων.",
     "schedule.logic_review.pairs_other": "{{count}} ζεύγη στοιχείων.",
+    "schedule.logic_review.conflict_detail": "Ξεκινά {{days}} ημέρες πριν ολοκληρωθεί η εργασία από την οποία εξαρτάται ({{finish}}).",
+    "schedule.logic_review.pairs": "{{count}} ζεύγη στοιχείων.",
     "schedule.logic_review.propose": "Πρόταση σύνδεσης",
     "schedule.logic_review.title": "Έλεγχος λογικής",
     "schedule.logic_review.back": "Όλοι οι χώροι",

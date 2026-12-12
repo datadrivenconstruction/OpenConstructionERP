@@ -73068,6 +73068,8 @@ const resource = {
     "schedule.logic_review.missing_detail": "De data kloppen vandaag, maar geen koppeling borgt dat.",
     "schedule.logic_review.pairs_one": "{{count}} elementpaar.",
     "schedule.logic_review.pairs_other": "{{count}} elementparen.",
+    "schedule.logic_review.conflict_detail": "Begint {{days}} dagen voordat het werk waarvan het afhangt klaar is ({{finish}}).",
+    "schedule.logic_review.pairs": "{{count}} elementparen.",
     "schedule.logic_review.propose": "Koppeling voorstellen",
     "schedule.logic_review.title": "Logicabeoordeling",
     "schedule.logic_review.back": "Alle ruimten",

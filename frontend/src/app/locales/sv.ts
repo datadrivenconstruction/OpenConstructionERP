@@ -72799,6 +72799,7 @@ const resource = {
     "schedule.logic_review.kind_missing": "Ingen koppling",
     "schedule.logic_review.conflict_detail_one": "Startar {{days}} dag innan arbetet den beror på är klart ({{finish}}).",
     "schedule.logic_review.conflict_detail_other": "Startar {{days}} dagar innan arbetet den beror på är klart ({{finish}}).",
+    "schedule.logic_review.conflict_detail": "Startar {{days}} dagar innan arbetet den beror på är klart ({{finish}}).",
     "schedule.logic_review.missing_detail": "Datumen stämmer idag, men ingen koppling säkrar det.",
     "schedule.logic_review.pairs": "{{count}} elementpar.",
     "schedule.logic_review.propose": "Föreslå koppling",

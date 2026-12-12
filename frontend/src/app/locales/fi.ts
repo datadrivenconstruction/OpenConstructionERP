@@ -72191,6 +72191,8 @@ const resource = {
     "schedule.logic_review.missing_detail": "Päivämäärät ovat tänään kunnossa, mutta mikään linkki ei varmista sitä.",
     "schedule.logic_review.pairs_one": "{{count}} elementtipari.",
     "schedule.logic_review.pairs_other": "{{count}} elementtiparia.",
+    "schedule.logic_review.conflict_detail": "Alkaa {{days}} päivää ennen kuin työ, josta se riippuu, on valmis ({{finish}}).",
+    "schedule.logic_review.pairs": "{{count}} elementtiparia.",
     "schedule.logic_review.propose": "Ehdota linkitystä",
     "schedule.logic_review.title": "Logiikkatarkistus",
     "schedule.logic_review.back": "Kaikki tilat",

@@ -72184,6 +72184,7 @@ const resource = {
     "schedule.logic_review.kind_missing": "Ingen kobling",
     "schedule.logic_review.conflict_detail_one": "Starter {{days}} dag før det arbejde, den afhænger af, er færdigt ({{finish}}).",
     "schedule.logic_review.conflict_detail_other": "Starter {{days}} dage før det arbejde, den afhænger af, er færdigt ({{finish}}).",
+    "schedule.logic_review.conflict_detail": "Starter {{days}} dage før det arbejde, den afhænger af, er færdigt ({{finish}}).",
     "schedule.logic_review.missing_detail": "Datoerne er i orden i dag, men ingen kobling sikrer det.",
     "schedule.logic_review.pairs": "{{count}} elementpar.",
     "schedule.logic_review.propose": "Foreslå kobling",

@@ -273,6 +273,7 @@ async def get_logic_check(
         )
     ).one()
     cache_key = pairs_cache_key(model_version_id, int(count), model, el_updated, el_created)
+
     async def _build() -> ModelPairs:
         el_rows = (
             await session.execute(
@@ -341,10 +342,10 @@ async def propose_link(
     schedule = await _verify_schedule_access(session, schedule_id, user_id)
     wanted = {body.predecessor_activity_id, body.successor_activity_id}
     in_schedule = (
-        await session.execute(
-            select(Activity.id).where(Activity.id.in_(wanted), Activity.schedule_id == schedule_id)
-        )
-    ).scalars().all()
+        (await session.execute(select(Activity.id).where(Activity.id.in_(wanted), Activity.schedule_id == schedule_id)))
+        .scalars()
+        .all()
+    )
     if len(set(in_schedule)) != len(wanted):
         from app.modules.schedule.service import coded_http_error
 

@@ -72185,6 +72185,8 @@ const resource = {
     "schedule.logic_review.missing_detail": "Датите са в ред днес, но няма връзка, която да го запазва.",
     "schedule.logic_review.pairs_one": "{{count}} двойка елементи.",
     "schedule.logic_review.pairs_other": "{{count}} двойки елементи.",
+    "schedule.logic_review.conflict_detail": "Започва {{days}} дни преди да е приключила работата, от която зависи ({{finish}}).",
+    "schedule.logic_review.pairs": "{{count}} двойки елементи.",
     "schedule.logic_review.propose": "Предложи връзка",
     "schedule.logic_review.title": "Преглед на логиката",
     "schedule.logic_review.back": "Всички помещения",

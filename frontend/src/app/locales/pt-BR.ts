@@ -65043,6 +65043,8 @@ const resource = {
     "schedule.logic_review.missing_detail": "As datas estão em ordem hoje, mas nenhum vínculo garante isso.",
     "schedule.logic_review.pairs_one": "{{count}} par de elementos.",
     "schedule.logic_review.pairs_other": "{{count}} pares de elementos.",
+    "schedule.logic_review.conflict_detail": "Começa {{days}} dias antes de terminar o trabalho do qual depende ({{finish}}).",
+    "schedule.logic_review.pairs": "{{count}} pares de elementos.",
     "schedule.logic_review.propose": "Propor vínculo",
     "schedule.logic_review.title": "Revisão de lógica",
     "schedule.logic_review.back": "Todos os ambientes",
