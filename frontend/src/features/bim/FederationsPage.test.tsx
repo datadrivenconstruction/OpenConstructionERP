@@ -138,4 +138,14 @@ describe('FederationsPage', () => {
     fireEvent.click(screen.getByText('bim.federation.create'));
     expect(await screen.findByText(/already exists/)).toBeTruthy();
   });
+
+  it('drawer uses theme surface (dark mode) and no beta banner', async () => {
+    mockApi();
+    renderPage();
+    fireEvent.click(await screen.findByText('bim.federation.open'));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.className).not.toContain('bg-white');
+    expect(dialog.className).toContain('bg-surface-elevated');
+    expect(screen.queryByText(/work in progress/i)).toBeNull();
+  });
 });
