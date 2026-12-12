@@ -659,7 +659,7 @@ class GAEBXMLImporter:
     """Importer for GAEB DA XML 3.3 files (X81/X83/X84/X86)."""
 
     format_id: ClassVar[str] = "gaeb_xml"
-    extensions: ClassVar[tuple[str, ...]] = (".x81", ".x83", ".x84", ".x86", ".xml")
+    extensions: ClassVar[tuple[str, ...]] = (".x81", ".x82", ".x83", ".x84", ".x85", ".x86", ".xml")
     display_name: ClassVar[str] = "GAEB DA XML 3.3"
     rule_packs: ClassVar[tuple[str, ...]] = ("gaeb", "din276", "boq_quality")
 
@@ -675,7 +675,7 @@ class GAEBXMLImporter:
         # X31 and X89 are claimed too, only so that ``parse`` can refuse them
         # by name. Left unclaimed they would fall through to the model-assisted
         # import, which would happily turn an invoice into new positions.
-        if any(name.endswith(ext) for ext in (".x81", ".x83", ".x84", ".x86", ".x31", ".x89")):
+        if any(name.endswith(ext) for ext in (".x81", ".x82", ".x83", ".x84", ".x85", ".x86", ".x31", ".x89")):
             return True
         if not name.endswith(".xml"):
             return False
@@ -719,7 +719,7 @@ class GAEBXMLImporter:
             )
 
         da_kind = _detect_da_kind(root)
-        priced_phase = da_kind in ("x84", "x86")
+        priced_phase = da_kind in ("x82", "x84", "x85", "x86")
         mask_lengths, _index_align = _ozmask_separators(root)
         # Integer view of the mask widths for validation threading; only the
         # all-numeric prefix is meaningful as level widths.

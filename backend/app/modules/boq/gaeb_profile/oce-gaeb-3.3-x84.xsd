@@ -164,11 +164,10 @@
     </xs:sequence>
   </xs:complexType>
 
-  <!-- Langtext before Kurztext, which is the order the standard fixes. -->
+  <!-- The published bid schema allows the Langtext only; the Kurztext is the call for bids'. -->
   <xs:complexType name="CompleteTextBlock">
     <xs:sequence>
       <xs:element name="DetailTxt" type="LongText"/>
-      <xs:element name="OutlineText" type="OutlineTextBlock" minOccurs="0"/>
     </xs:sequence>
   </xs:complexType>
 
@@ -265,9 +264,7 @@
 
   <xs:complexType name="Position">
     <xs:sequence>
-      <xs:element name="Provis" type="ProvisionalKind" minOccurs="0"/>
       <xs:element name="Qty" type="Quantity" minOccurs="0"/>
-      <xs:element name="QU" type="UnitOfMeasure" minOccurs="0"/>
       <xs:element name="UP" type="UnitPrice" minOccurs="0"/>
       <xs:element name="UPComp1" type="UnitPrice" minOccurs="0"/>
       <xs:element name="UPComp2" type="UnitPrice" minOccurs="0"/>

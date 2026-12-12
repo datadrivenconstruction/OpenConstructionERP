@@ -29,12 +29,14 @@ _SIMPLE_BY_PHASE: dict[str, tuple[str, ...]] = {
     "81": (*_ALN, *_FLAGS),
     "82": (*_ALN, *_FLAGS),
     "83": (*_ALN[:2], *(f for f in _FLAGS if f != "ProvisAccpt")),
-    # The published X84 has no markers; Provis stays because the writer has always sent it.
-    "84": ("Provis",),
+    # The published bid schema carries no position markers at all.
+    "84": (),
     "85": (*_ALN[:2], *(f for f in _FLAGS if f != "ProvisAccpt")),
     "86": (*_ALN, *_FLAGS),
 }
 _QTY_PHASES = frozenset({"81", "82", "83", "85", "86"})
+# The alternative-bid schema (X85) has no open-quantity flag.
+_TBD_PHASES = frozenset({"81", "82", "83", "86"})
 _PRICED_PHASES = frozenset({"81", "82", "84", "85", "86"})
 _UP_COMPS = tuple(f"UPComp{i}" for i in range(1, 7))
 
@@ -188,7 +190,7 @@ def write_flags(item: ET.Element, meta: dict[str, Any], phase: str, extras: Item
 
 def qty_is_open(meta: dict[str, Any], phase: str) -> bool:
     """True when the file said the quantity is still to be determined."""
-    return phase in _QTY_PHASES and _leaf_text(_kept(meta).get("QtyTBD")) == "Yes"
+    return phase in _TBD_PHASES and _leaf_text(_kept(meta).get("QtyTBD")) == "Yes"
 
 
 def write_quantity_marker(item: ET.Element, meta: dict[str, Any], phase: str, extras: ItemExtras) -> bool:
@@ -196,7 +198,7 @@ def write_quantity_marker(item: ET.Element, meta: dict[str, Any], phase: str, ex
     if "QtyTBD" not in _kept(meta):
         return False
     if not qty_is_open(meta, phase):
-        extras.dropped.append(("QtyTBD", "not_in_phase" if phase not in _QTY_PHASES else "invalid_value"))
+        extras.dropped.append(("QtyTBD", "not_in_phase" if phase not in _TBD_PHASES else "invalid_value"))
         return False
     _leaf(item, "QtyTBD", "Yes")
     extras.written.append("QtyTBD")
@@ -244,6 +246,21 @@ def write_unit_price_components(item: ET.Element, meta: dict[str, Any], up: str,
             continue
         _leaf(item, tag, str(value.quantize(Decimal("0.001"))))
         extras.written.append(tag)
+
+
+def write_discount(item: ET.Element, meta: dict[str, Any], up: str, it: str, extras: ItemExtras) -> None:
+    """``DiscountPcnt`` after the components, only while ``UP`` and ``IT`` are the file's own."""
+    node = _kept(meta).get("DiscountPcnt")
+    if node is None:
+        return
+    value = _dec(_leaf_text(node))
+    if value is None:
+        extras.dropped.append(("DiscountPcnt", "invalid_value"))
+    elif _dec(meta.get("gaeb_up")) != _dec(up) or _dec(meta.get("gaeb_it")) != _dec(it):
+        extras.dropped.append(("DiscountPcnt", "price_changed"))
+    else:
+        _leaf(item, "DiscountPcnt", str(value.quantize(Decimal("0.000001"))))
+        extras.written.append("DiscountPcnt")
 
 
 def write_quantity_determination(item: ET.Element, meta: dict[str, Any], qty: str, extras: ItemExtras) -> None:

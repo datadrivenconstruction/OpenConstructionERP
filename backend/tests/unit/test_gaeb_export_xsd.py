@@ -91,6 +91,10 @@ _UNPRICED_ONLY_ELEMENTS = frozenset(
         "QtyTBD",
         "QtySplit",
         "NoUPComps",
+        # The published bid has neither unit, Bedarfsposition marker nor Kurztext.
+        "QU",
+        "Provis",
+        "OutlineText",
         *(f"LblUPComp{i}" for i in range(1, 7)),
     }
 )
@@ -98,7 +102,7 @@ _PRICED_ONLY_TYPES = frozenset({"UnitPrice", "Money", "Percent", "SurchargePosit
 
 #: The shared types whose content model is where the prices go, and so the
 #: only shared declarations allowed to differ between the two files.
-_PHASE_SHAPED_TYPES = frozenset({"Position", "PositionList", "Category", "BillInfo"})
+_PHASE_SHAPED_TYPES = frozenset({"Position", "PositionList", "Category", "BillInfo", "CompleteTextBlock"})
 
 _XS = "{http://www.w3.org/2001/XMLSchema}"
 

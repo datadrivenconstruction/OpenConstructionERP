@@ -402,6 +402,10 @@ def _oz_key(oz: str) -> tuple[str, ...]:
     return tuple(parts)
 
 
+#: GAEB phases whose export carries unit prices and totals (the call for bids does not).
+PRICED_GAEB_VARIANTS = frozenset({"x82", "x84", "x85", "x86"})
+
+
 def analyze_gaeb_export(
     structured: Any,
     trace: list[dict[str, Any]],
@@ -412,7 +416,8 @@ def analyze_gaeb_export(
 ) -> FidelityReport:
     """What a GAEB DA XML export of ``structured`` lost, from the writer's trace."""
     report = FidelityReport(direction="export", format_id="gaeb_xml", variant=variant)
-    priced = variant == "x84"
+    priced = variant in PRICED_GAEB_VARIANTS
+    is_bid = variant == "x84"
     written_items = {rec.get("id"): rec for rec in trace if rec.get("type") == "item"}
     boq_rec = next((rec for rec in trace if rec.get("type") == "boq"), {})
 
@@ -542,7 +547,7 @@ def analyze_gaeb_export(
             params={"reason": reason, **({"by_design": True} if reason == "not_in_phase" else {})},
         )
 
-    if priced and leaves:
+    if is_bid and leaves:
         report.add(
             "info",
             "dropped_attribute",

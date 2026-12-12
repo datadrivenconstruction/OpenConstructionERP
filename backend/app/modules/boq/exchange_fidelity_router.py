@@ -158,7 +158,7 @@ class ExchangeCheckRequest(BaseModel):
     """Which export to build in memory and how hard to check it."""
 
     format_id: Literal["gaeb_xml", "bc3", "excel", "csv"]
-    variant: Literal["", "x83", "x84"] = ""
+    variant: Literal["", "x81", "x82", "x83", "x84", "x85", "x86"] = ""
     roundtrip: bool = Field(True, description="Read the export back with the matching importer and diff it")
     embed_markups: bool | None = None
 

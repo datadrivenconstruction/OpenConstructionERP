@@ -292,3 +292,134 @@ def test_export_validates_against_the_published_schema(source: Any, fmt: str) ->
     etree, schema = _official(fmt)
     doc = etree.fromstring(_export(source, fmt).encode("utf-8"))
     assert schema.validate(doc), "; ".join(f"{e.line}:{e.message}" for e in schema.error_log[:6])
+
+
+# ── Wave 2: markup type, discount, X81 / X82 / X85 ───────────────────────────
+
+_DISCOUNT_X86 = SOURCE_X86.replace(
+    "<UPComp3>10.000</UPComp3>\n          <IT>1000.00</IT>",
+    "<UPComp3>10.000</UPComp3><DiscountPcnt>5.000000</DiscountPcnt>\n          <IT>1000.00</IT>",
+)
+
+
+def _with_markup(bill: SimpleNamespace) -> SimpleNamespace:
+    amount = (bill.direct_cost * Decimal("0.10")).quantize(Decimal("0.01"))
+    bill.markups = [
+        SimpleNamespace(
+            id="m1",
+            name="Gemeinkosten",
+            markup_type="percentage",
+            category="overhead",
+            percentage=10.0,
+            amount=amount,
+            is_active=True,
+            apply_to="direct_cost",
+        )
+    ]
+    bill.net_total = bill.direct_cost + amount
+    bill.grand_total = bill.net_total
+    return bill
+
+
+@pytest.mark.parametrize("fmt", ["x81", "x82", "x83", "x85", "x86"])
+def test_every_phase_validates_against_the_published_schema(source: Any, fmt: str) -> None:
+    etree, schema = _official(fmt)
+    bill = _with_markup(_bill(source)) if fmt not in ("x81", "x83") else _bill(source)
+    doc = etree.fromstring(_export(source, fmt, bill=bill).encode("utf-8"))
+    assert schema.validate(doc), "; ".join(f"{e.line}:{e.message}" for e in schema.error_log[:6])
+
+
+def test_x86_markup_item_names_its_type_and_base(source: Any) -> None:
+    xml = _export(source, "x86", bill=_with_markup(_bill(source)))
+    root = ET.fromstring(xml.split("-->", 1)[-1])
+    mk = next(e for e in root.iter() if _local(e.tag) == "MarkupItem")
+    assert [_local(c.tag) for c in mk][:3] == ["MarkupType", "ITMarkup", "Markup"]
+    assert mk.find("{*}MarkupType").text == "AllInCat"
+
+
+def test_x81_is_unpriced_and_x82_x85_x86_are_priced(source: Any) -> None:
+    for fmt, priced in (("x81", False), ("x82", True), ("x85", True), ("x86", True)):
+        item = _item(_export(source, fmt), "0010")
+        assert ("UP" in item) is priced, fmt
+        assert ("UPComp1" in item) is priced, fmt
+        assert "QtyDeterm" in item and "ALNGroupNo" in item, fmt
+
+
+def test_x85_has_no_open_quantity_flag_and_says_so(source: Any) -> None:
+    trace: list[dict[str, Any]] = []
+    xml = _export(source, "x85", trace)
+    assert "QtyTBD" not in _item(xml, "0030")
+    record = next(r for r in trace if r.get("type") == "item" and r["oz"].endswith("0030"))
+    assert ("QtyTBD", "not_in_phase") in [tuple(d) for d in record["extras_dropped"]]
+
+
+@pytest.mark.parametrize("fmt", ["x81", "x82", "x85"])
+def test_new_phases_roundtrip_through_the_reader(source: Any, fmt: str) -> None:
+    again = _parse(_export(source, fmt).encode("utf-8"))
+    assert again.metadata["da_kind"] == fmt
+    first, second = _items(source), _items(again)
+    assert sorted(second) == sorted(first)
+    for ordinal, pos in first.items():
+        assert second[ordinal].description == pos.description
+        assert second[ordinal].metadata.get("gaeb_long_text") == pos.metadata.get("gaeb_long_text")
+        if fmt != "x81":
+            assert second[ordinal].quantity == pos.quantity
+            assert second[ordinal].metadata["gaeb_it"] == pos.metadata["gaeb_it"]
+
+
+def test_discount_percent_roundtrips_while_the_prices_are_the_files_own() -> None:
+    src = _parse(_DISCOUNT_X86.encode("utf-8"))
+    xml = _export(src, "x86")
+    assert _item(xml, "0010")["DiscountPcnt"][0].text == "5.000000"
+    assert _order(xml, "0010").index("UPComp3") < _order(xml, "0010").index("DiscountPcnt") < _order(xml, "0010").index("IT")
+    meta = next(p for o, p in _items(_parse(xml.encode("utf-8"))).items() if o.endswith("0010")).metadata
+    kept = meta["gaeb_price_components"] + meta.get("gaeb_unmapped_elements", [])
+    assert any(n["tag"] == "DiscountPcnt" and n["text"] == "5.000000" for n in kept)
+
+
+def test_discount_percent_is_dropped_and_reported_when_the_price_changed() -> None:
+    src = _parse(_DISCOUNT_X86.encode("utf-8"))
+    bill = _bill(src)
+    bill.sections[0].positions[0].unit_rate = Decimal("90")
+    bill.sections[0].positions[0].total = Decimal("900.00")
+    trace: list[dict[str, Any]] = []
+    xml = _export(src, "x86", trace, bill)
+    assert "DiscountPcnt" not in _item(xml, "0010")
+    record = next(r for r in trace if r.get("type") == "item" and r["oz"].endswith("0010"))
+    assert ("DiscountPcnt", "price_changed") in [tuple(d) for d in record["extras_dropped"]]
+
+
+def test_fidelity_counts_x86_as_priced() -> None:
+    from app.modules.boq.exchange_fidelity import PRICED_GAEB_VARIANTS, analyze_gaeb_export
+
+    assert {"x82", "x84", "x85", "x86"} == set(PRICED_GAEB_VARIANTS)
+    src = _parse(SOURCE_X86.encode("utf-8"))
+    bill = _bill(src)
+    trace: list[dict[str, Any]] = []
+    _export(src, "x86", trace, bill)
+    report = analyze_gaeb_export(bill, trace, variant="x86")
+    assert not [i for i in report.items if i.field == "unit_rate" and (i.params or {}).get("by_design")]
+
+
+def test_x84_export_follows_the_published_schema_and_records_what_it_leaves_out(source: Any) -> None:
+    etree, schema = _official("x84")
+    trace: list[dict[str, Any]] = []
+    xml = _export(source, "x84", trace, _with_markup(_bill(source)))
+    doc = etree.fromstring(xml.encode("utf-8"))
+    assert schema.validate(doc), "; ".join(f"{e.line}:{e.message}" for e in schema.error_log[:6])
+    item = _item(xml, "0010")
+    assert not {"QU", "Provis"} & set(item)
+    assert "OutlineText" not in xml
+    record = next(r for r in trace if r.get("type") == "item" and r["oz"].endswith("0010"))
+    dropped = {tuple(d) for d in record["extras_dropped"]}
+    assert {("QU", "not_in_phase"), ("OutlineText", "not_in_phase"), ("Provis", "not_in_phase")} <= dropped
+
+
+def test_x84_dropped_unit_and_kurztext_reach_the_fidelity_report(source: Any) -> None:
+    from app.modules.boq.exchange_fidelity import analyze_gaeb_export
+
+    bill = _bill(source)
+    trace: list[dict[str, Any]] = []
+    _export(source, "x84", trace, bill)
+    fields = {i.field for i in analyze_gaeb_export(bill, trace, variant="x84").items}
+    assert {"QU", "OutlineText", "Provis"} <= fields
