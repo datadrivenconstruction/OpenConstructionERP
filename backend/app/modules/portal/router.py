@@ -53,6 +53,7 @@ from fastapi import (
 )
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
+from app.core.i18n import t
 from app.core.rate_limiter import client_identifier, registration_limiter, upload_limiter
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep
 from app.modules.bim_hub import file_storage as bim_file_storage
@@ -476,7 +477,9 @@ async def admin_publish_handover(
             session, project_id, [i.model_dump() for i in data.items], granted_by=user_id
         )
     except LookupError:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found") from None
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=t("portal.errors.document_not_found")
+        ) from None
     return HandoverPublishResult(**result)
 
 
@@ -488,7 +491,7 @@ async def admin_unpublish_handover(
     _perm: None = Depends(RequirePermission("portal.admin.access_rules.manage")),
 ) -> None:
     if not await handover_svc.unpublish_item(session, project_id, document_id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Handover item not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("portal.errors.handover_item_not_found"))
 
 
 @router.get("/me/projects/{project_id}/handover", response_model=HandoverList)
@@ -504,7 +507,7 @@ async def portal_me_handover(
     the shared-document endpoints, which write the audit log.
     """
     if not await service.enforce_rls(user.id, "project", project_id, required="view"):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("projects.not_found"))
     items = await handover_svc.list_for_portal_user(service, user.id, project_id)
     return HandoverList(items=items, total=len(items))
 
@@ -1410,7 +1413,7 @@ async def portal_list_milestones(
     instead of dropping out of the window.
     """
     if not await service.enforce_rls(user.id, "project", project_id, required="view"):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("projects.not_found"))
 
     items = await _client_milestones(session, project_id, days)
     return PortalMilestoneList(items=items, window_days=days)

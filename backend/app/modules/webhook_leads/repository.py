@@ -234,3 +234,7 @@ class TimeEntryRepository:
             .limit(limit)
         )
         return list((await self.session.execute(stmt)).scalars().all())
+
+    async def count_refs(self, source_id: uuid.UUID) -> int:
+        stmt = select(func.count()).select_from(TimeEntryRef).where(TimeEntryRef.source_id == source_id)
+        return int((await self.session.execute(stmt)).scalar_one())

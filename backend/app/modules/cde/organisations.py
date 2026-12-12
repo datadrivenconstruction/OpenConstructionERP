@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.core.events import publish_after_commit
+from app.core.i18n import t
 from app.modules.cde.models import ORG_ROLES, DocumentContainer, DocumentRevision, ProjectOrganisation
 from app.modules.teams.models import Team, TeamMembership
 
@@ -346,7 +347,9 @@ async def can_manage_members(session: AsyncSession, org: ProjectOrganisation, us
 
 async def _require_manage_members(session: AsyncSession, org: ProjectOrganisation, user_id: Any) -> None:
     if not await can_manage_members(session, org, user_id):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed to manage organisations")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail=t("cde.errors.manage_organisations_forbidden")
+        )
 
 
 # ── naming integration ───────────────────────────────────────────────────────

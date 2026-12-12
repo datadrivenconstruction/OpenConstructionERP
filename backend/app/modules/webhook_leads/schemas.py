@@ -194,3 +194,10 @@ class TimeEntryRefResponse(BaseModel):
     timesheet_id: UUID
     line_id: UUID | None = None
     created_at: datetime | None = None
+
+
+class WebhookLeadsListResponse(BaseModel):
+    items: list[TimeEntryRefResponse]
+    total: int
+    offset: int = 0
+    limit: int = 50

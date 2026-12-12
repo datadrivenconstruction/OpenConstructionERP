@@ -1174,6 +1174,7 @@ const resource = {
     "cde.flow_intro": "A common data environment is the agreed single source of truth for project documents. Files are organized into ISO 19650 containers, moved through the review states, and issued to the team, so everyone always works off the right version.",
     "cde.roles_intro": "ISO 19650 organizes information work around four functional roles. Agree who does what once and reuse it on every discipline - the same person can author their own package and only view another.",
     "cde.wizard_roles_help": "Assign the four ISO 19650 functional roles. These are responsibilities in the document workflow, not job titles - the reviewer promotes work into the shared area, the approver authorizes a publish.",
+    "cde.errors.manage_organisations_forbidden": "Not allowed to manage organizations",
     "clash.cost.labour": "Labor",
     "commissioning.location_placeholder": "e.g. Roof equipment room",
     "connectors.intro_more": "**How a file becomes a project record:**\n\n1. **Folder.** An operator points a connector at a folder on the server, inside the connectors area (for example a site drop share or a scan-to-folder destination).\n2. **Capture.** Each sync scans that folder, reads every file and fingerprints it, so the same file is never brought in twice.\n3. **Inbound.** New files are registered on the project and show up in Inbound Capture alongside captured email and chat, so everything that arrives lands in one place.\n4. **Records.** From there each file is a first-class project document: searchable, on the timeline and ready to attach to correspondence, bid schedule items or issues.\n\nSyncing is manual and admin-only today, and it only reads. It never moves, renames or deletes anything in the watched folder.",
@@ -1780,6 +1781,9 @@ const resource = {
     "guided_route.risks.desc": "Review the risk register and the bid packages before you commit.",
     "guided_route.field.title": "Field approvals",
     "guided_route.field.desc": "Approve what the site reports before it reaches the books.",
+    "portal.errors.document_not_found": "Document not found",
+    "portal.errors.handover_item_not_found": "Handover item not found",
+    "webhook_leads.errors.no_time_entry_map": "No time entry map on this source",
   }
 } as { translation: Record<string, string> };
 

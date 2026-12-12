@@ -41,6 +41,7 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi import HTTPException, status
 
+from app.core.i18n import t
 from app.modules.webhook_leads.models import (
     PayloadMapping,
     WebhookLog,
@@ -846,7 +847,9 @@ class WebhookLeadsService:
         await self.get_source(source_id, user_id=user_id)  # 404 if missing / not owned
         row = await self.time_repo.get_map(source_id)
         if row is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No time entry map on this source")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail=t("webhook_leads.errors.no_time_entry_map")
+            )
         return row
 
     async def put_time_map(self, source_id: uuid.UUID, field_map: dict[str, Any], user_id: str | None = None):
@@ -856,13 +859,19 @@ class WebhookLeadsService:
     async def delete_time_map(self, source_id: uuid.UUID, user_id: str | None = None) -> None:
         await self.get_source(source_id, user_id=user_id)
         if not await self.time_repo.delete_map(source_id):
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No time entry map on this source")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail=t("webhook_leads.errors.no_time_entry_map")
+            )
 
     async def list_time_imports(
         self, source_id: uuid.UUID, *, offset: int = 0, limit: int = 50, user_id: str | None = None
     ):
         await self.get_source(source_id, user_id=user_id)
         return await self.time_repo.list_refs(source_id, offset=offset, limit=limit)
+
+    async def count_time_imports(self, source_id: uuid.UUID, *, user_id: str | None = None) -> int:
+        await self.get_source(source_id, user_id=user_id)
+        return await self.time_repo.count_refs(source_id)
 
     async def has_time_map(self, source_slug: str) -> bool:
         source = await self.source_repo.get_by_slug(source_slug)

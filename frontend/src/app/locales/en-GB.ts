@@ -3966,6 +3966,7 @@ const resource = {
     "cde.org_owner_badge": "Owned by {{name}}",
     "cde.org_notif_invited_title": "Your organisation was invited to a project",
     "cde.org_notif_invited_body": "{{organisation}} ({{code}}) was invited as {{role}}. Open the project settings to accept and assign your team.",
+    "cde.errors.manage_organisations_forbidden": "Not allowed to manage organisations",
     "document_tables.tab": "Tables",
     "document_tables.error": "The table operation failed",
     "document_tables.exported": "Schedule stored as version {{version}}",
@@ -4821,6 +4822,9 @@ const resource = {
     "guided_route.risks.desc": "Review the risk register and the bid packages before you commit.",
     "guided_route.field.title": "Field approvals",
     "guided_route.field.desc": "Approve what the site reports before it reaches the books.",
+    "portal.errors.document_not_found": "Document not found",
+    "portal.errors.handover_item_not_found": "Handover item not found",
+    "webhook_leads.errors.no_time_entry_map": "No time entry map on this source",
   }
 } as { translation: Record<string, string> };
 

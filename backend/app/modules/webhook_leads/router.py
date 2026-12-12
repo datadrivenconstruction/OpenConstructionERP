@@ -27,6 +27,7 @@ from app.modules.webhook_leads.schemas import (
     TimeEntryMapPut,
     TimeEntryMapResponse,
     TimeEntryRefResponse,
+    WebhookLeadsListResponse,
     WebhookLogResponse,
     WebhookSourceCreate,
     WebhookSourceCreatedResponse,
@@ -284,7 +285,7 @@ async def delete_time_map(
     await service.delete_time_map(source_id, user_id=user_id)
 
 
-@router.get("/sources/{source_id}/time-imports/", response_model=list[TimeEntryRefResponse])
+@router.get("/sources/{source_id}/time-imports/", response_model=WebhookLeadsListResponse)
 async def list_time_imports(
     source_id: uuid.UUID,
     user_id: CurrentUserId,
@@ -292,9 +293,12 @@ async def list_time_imports(
     limit: int = Query(default=50, ge=1, le=200),
     _perm: None = Depends(RequirePermission("webhook_leads.read")),
     service: WebhookLeadsService = Depends(_get_service),
-) -> list[TimeEntryRefResponse]:
+) -> WebhookLeadsListResponse:
     items = await service.list_time_imports(source_id, offset=offset, limit=limit, user_id=user_id)
-    return [TimeEntryRefResponse.model_validate(r) for r in items]
+    total = await service.count_time_imports(source_id, user_id=user_id)
+    return WebhookLeadsListResponse(
+        items=[TimeEntryRefResponse.model_validate(r) for r in items], total=total, offset=offset, limit=limit
+    )
 
 
 # ── Logs (admin, read-only audit) ─────────────────────────────────────────
