@@ -63,7 +63,9 @@ def test_the_revision_is_the_only_head() -> None:
                 revisions.add(value)
             else:
                 parents.update([value] if isinstance(value, str) else value or [])
-    assert revisions - parents == {_load().revision}
+    # Later migrations may sit on top; the chain must still have one head and include this revision.
+    assert len(revisions - parents) == 1
+    assert _load().revision in revisions and _load().revision in parents
 
 
 @pytest.mark.asyncio
