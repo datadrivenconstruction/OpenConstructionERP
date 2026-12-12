@@ -2760,6 +2760,23 @@ def _rows_to_positions(
     return result
 
 
+_GUARDED_TEXT_FIELDS: tuple[str, ...] = ("ordinal", "description", "unit", "classification")
+
+
+def _unguard_formula_text(rows: list[dict[str, Any]]) -> None:
+    """Drop the apostrophe our exports put before a text that starts like a formula.
+
+    ``neutralise_formula`` writes ``'- Bodenklasse 3`` for ``- Bodenklasse 3`` so a
+    spreadsheet does not evaluate it; read back, the apostrophe is not part of
+    the text. A text that merely starts with an apostrophe is left alone.
+    """
+    for row in rows:
+        for key in _GUARDED_TEXT_FIELDS:
+            value = row.get(key)
+            if isinstance(value, str) and len(value) > 1 and value[0] == "'" and value[1] in "=+-@\t\r":
+                row[key] = value[1:]
+
+
 class ExcelImporter:
     """Generic Excel (.xlsx, .xls) / CSV importer with NRM + MasterFormat heuristics."""
 
@@ -2848,6 +2865,7 @@ class ExcelImporter:
                 "No data rows found. Check that the header row names the columns.", code="spreadsheet_no_rows"
             )
 
+        _unguard_formula_text(rows)
         language = import_meta.get("header_language")
         result = _rows_to_positions(
             rows,
