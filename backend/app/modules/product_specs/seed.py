@@ -37,7 +37,7 @@ from app.modules.product_specs.schemas import (
     ProductSpecCreate,
     RequiredParam,
 )
-from app.modules.product_specs.service import ProductSpecService, _today
+from app.modules.product_specs.service import ProductSpecService, _today, exact_unit_factor
 from app.modules.projects.models import Project
 from app.modules.supplier_catalogs.models import CatalogItem
 
@@ -181,11 +181,11 @@ DEMO_SPECS: tuple[dict[str, Any], ...] = (
                 },
             ),
         ],
-        # approve X, substitute Y after a manufacturer delay (+4.8 %, over the 3 % threshold), then order
+        # approve and order X, then substitute Y after a manufacturer delay (+4.8 %, over the 3 % threshold)
         "script": [
             ("approve", 0, None),
-            ("approve", 1, "Manufacturer of unit X announced a 14-week delay"),
             ("procure", None, None),
+            ("approve", 1, "Manufacturer of unit X announced a 14-week delay"),
         ],
         "derived": [
             _d("ISO-VIB", "Vibration isolators", "pcs", "per_piece", "4"),
@@ -214,15 +214,23 @@ async def _item(session: AsyncSession, sku: str, name: str, spec_json: dict[str,
     return item
 
 
-async def _positions(session: AsyncSession, project_id: uuid.UUID, count: int) -> list[Position]:
+async def _positions(session: AsyncSession, project_id: uuid.UUID, units: list[str]) -> list[Position | None]:
+    """One unused position per demo spec, measured in a unit that converts exactly to the spec's."""
     stmt = (
         select(Position)
         .join(BOQ, BOQ.id == Position.boq_id)
         .where(BOQ.project_id == project_id, Position.quantity != "0", Position.quantity != "")
         .order_by(Position.ordinal)
-        .limit(count)
+        .limit(2000)
     )
-    return list((await session.execute(stmt)).scalars().all())
+    pool = list((await session.execute(stmt)).scalars().all())
+    picked: list[Position | None] = []
+    for unit in units:
+        match = next((p for p in pool if exact_unit_factor(p.unit, unit) is not None), None)
+        if match is not None:
+            pool.remove(match)
+        picked.append(match)
+    return picked
 
 
 async def _evidence(
@@ -256,7 +264,7 @@ async def seed_product_specs_demo(session: AsyncSession, project_id: uuid.UUID) 
         return 0
     approver = str(project.owner_id) if project.owner_id else None
     currency = (project.currency or "EUR").upper()
-    positions = await _positions(session, project_id, len(DEMO_SPECS))
+    positions = await _positions(session, project_id, [str(d["unit"]) for d in DEMO_SPECS])
     svc = ProductSpecService(session)
     written = 0
     for idx, demo in enumerate(DEMO_SPECS):
@@ -271,7 +279,7 @@ async def seed_product_specs_demo(session: AsyncSession, project_id: uuid.UUID) 
                 benchmark_unit_rate=demo["benchmark"],
                 currency=currency,
                 rate_source=RATE_SOURCE,
-                position_ids=[positions[idx].id] if idx < len(positions) else [],
+                position_ids=[positions[idx].id] if positions[idx] is not None else [],
                 derived_rules=demo.get("derived", []),
             ),
             approver,

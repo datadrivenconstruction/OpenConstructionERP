@@ -18,12 +18,14 @@ from typing import Any
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.unit_conversion import strict_unit_factor
 from app.core.validation.engine import validation_engine
 from app.modules.allowances.models import Allowance, AllowanceDrawdown
 from app.modules.product_specs.compliance import (
     UNCONFIRMED_STATUSES,
     ApprovalError,
     SpecFigures,
+    allowance_entries,
     check_approval,
     compute_exposure,
     convert_rate,
@@ -57,6 +59,7 @@ from app.modules.product_specs.validators import (
     DEFAULT_CUTOFF_STAGE,
     DEFAULT_VARIANCE_THRESHOLD_PCT,
     PRODUCT_SPECS_RULE_SET,
+    neutrality_policy_of,
 )
 from app.modules.projects.models import Project
 
@@ -88,6 +91,20 @@ def candidate_missing_evidence(spec: ProductSpec, cand: ProductSpecCandidate) ->
     return missing_evidence(spec.required_params, rows, _today())
 
 
+def exact_unit_factor(from_unit: str | None, to_unit: str | None) -> Decimal | None:
+    """Factor turning ``from_unit`` quantities into ``to_unit``, only when it is exact both ways.
+
+    Same spelling is 1. A pair the unit service cannot convert, or converts only
+    approximately (m to ft), is ``None``: such quantities are never summed.
+    """
+    if (from_unit or "").strip().lower() == (to_unit or "").strip().lower():
+        return Decimal(1)
+    there, back = strict_unit_factor(from_unit, to_unit), strict_unit_factor(to_unit, from_unit)
+    if there is None or back is None or there * back != 1:
+        return None
+    return there
+
+
 def _as_uuid(value: Any) -> uuid.UUID | None:
     try:
         return uuid.UUID(str(value)) if value else None
@@ -116,6 +133,11 @@ class ProductSpecService:
     async def create_spec(self, data: ProductSpecCreate, user_id: str | None) -> ProductSpec:
         if await self.repo.get_by_code(data.project_id, data.code):
             raise HTTPException(status.HTTP_409_CONFLICT, detail=f"Spec code '{data.code}' already exists")
+        currency = (data.currency or "").upper()
+        if not currency:
+            # A spec made from a BOQ position prices in the project's currency, never a blank one.
+            project = await self.session.get(Project, data.project_id)
+            currency = ((project.currency if project else "") or "").upper()
         spec = ProductSpec(
             project_id=data.project_id,
             code=data.code,
@@ -125,13 +147,13 @@ class ProductSpecService:
             unit=data.unit,
             required_params=[p.model_dump(mode="json") for p in data.required_params],
             benchmark_unit_rate=data.benchmark_unit_rate,
-            currency=(data.currency or "").upper(),
+            currency=currency,
             rate_source=data.rate_source,
             status="placeholder",
             submittal_id=data.submittal_id,
             notes=data.notes,
             created_by=user_id,
-            derived_rules=await self._derived_rules(data.derived_rules),
+            derived_rules=await self._derived_rules(data.derived_rules, data.project_id, user_id),
             candidates=[],
             position_links=[],
         )
@@ -144,14 +166,24 @@ class ProductSpecService:
         await self._record_basis(spec)
         return spec
 
-    async def _derived_rules(self, rules: list[Any] | None) -> list[dict[str, Any]]:
-        """Store derived rules; a rule naming an assemblies component inherits its empty fields."""
+    async def _derived_rules(
+        self, rules: list[Any] | None, project_id: uuid.UUID, user_id: str | None
+    ) -> list[dict[str, Any]]:
+        """Store derived rules; a rule naming an assemblies component inherits its empty fields.
+
+        Only a component the project can see may be named: one of this project's
+        assemblies, or one owned by the project owner or the acting user. Anything
+        else reads as not found, so another tenant's recipe ids do not leak.
+        """
         out: list[dict[str, Any]] = []
+        project = await self.session.get(Project, project_id) if rules else None
+        owners = {str(o) for o in (getattr(project, "owner_id", None), user_id) if o}
         for rule in rules or []:
             row = rule.model_dump(mode="json")
             if rule.component_id is not None:
                 comp = await self.repo.get_component(rule.component_id)
-                if comp is None:
+                assembly = await self.repo.get_assembly(comp.assembly_id) if comp is not None else None
+                if comp is None or assembly is None or not self._visible_assembly(assembly, project_id, owners):
                     raise _not_found("Assembly component")
                 row["description"] = row["description"] or comp.description
                 row["unit"] = row["unit"] or comp.unit
@@ -160,7 +192,13 @@ class ProductSpecService:
             out.append(row)
         return out
 
-    async def update_spec(self, spec_id: uuid.UUID, data: ProductSpecUpdate) -> ProductSpec:
+    @staticmethod
+    def _visible_assembly(assembly: Any, project_id: uuid.UUID, owners: set[str]) -> bool:
+        if assembly.project_id is not None:
+            return assembly.project_id == project_id
+        return assembly.owner_id is not None and str(assembly.owner_id) in owners
+
+    async def update_spec(self, spec_id: uuid.UUID, data: ProductSpecUpdate, user_id: str | None = None) -> ProductSpec:
         spec = await self.get_spec(spec_id)
         fields = data.model_dump(exclude_unset=True)
         params_changed = "required_params" in fields
@@ -168,7 +206,7 @@ class ProductSpecService:
             if key == "required_params":
                 value = [p.model_dump(mode="json") for p in data.required_params or []]
             elif key == "derived_rules":
-                value = await self._derived_rules(data.derived_rules)
+                value = await self._derived_rules(data.derived_rules, spec.project_id, user_id)
             elif key == "currency":
                 value = (value or "").upper()
             setattr(spec, key, value)
@@ -194,6 +232,17 @@ class ProductSpecService:
         found = await self.repo.positions_in_project(spec.project_id, position_ids)
         if len({p.id for p in found}) != len(set(position_ids)):
             raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Some positions are not in this project")
+        foreign = sorted({p.unit or "" for p in found if exact_unit_factor(p.unit, spec.unit) is None})
+        if foreign:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail={
+                    "code": "unit_mismatch",
+                    "message": f"Positions measured in {', '.join(foreign) or '-'} cannot price a spec in {spec.unit}.",
+                    "units": foreign,
+                    "spec_unit": spec.unit,
+                },
+            )
         await self.repo.add_links(spec, [p.id for p in found])
         await self.session.flush()
         await self.sync_allowance(spec)
@@ -302,7 +351,10 @@ class ProductSpecService:
         spec = await self.get_spec(spec_id)
         cand = self._candidate(spec, data.candidate_id)
         previous = next((c for c in spec.candidates if c.id == spec.approved_candidate_id), None)
-        is_change = spec.status in ("approved", "procured") and previous is not None and previous.id != cand.id
+        confirmed = spec.status in ("approved", "procured") and previous is not None
+        # Re-approving the accepted candidate is a rate change (new FX or quote), never a silent reset.
+        same = confirmed and previous is not None and previous.id == cand.id
+        is_change = confirmed
         rate, fx = self._rate_in_spec_currency(spec, cand, data.fx_rate)
         if fx is None and cand.unit_rate is not None and self._foreign(spec, cand):
             suggestion = await self._suggested_fx(cand.currency, spec.currency)
@@ -312,6 +364,8 @@ class ProductSpecService:
                 "approve with an explicit exchange rate."
                 + (f" Platform rate today: {suggestion}." if suggestion else ""),
             )
+        if same and rate == spec.approved_unit_rate:
+            raise _conflict("already_approved", "This candidate is already approved at this rate; nothing changes.")
         gaps = candidate_missing_evidence(spec, cand)
         try:
             check_approval(
@@ -352,11 +406,17 @@ class ProductSpecService:
             if data.fx_source:
                 payload["fx_source"] = data.fx_source
         old_rate = spec.approved_unit_rate
+        qty = (await self._quantities([spec])).get(spec.id, Decimal("0"))
+        old_commitment = qty * old_rate if confirmed and old_rate is not None else Decimal("0")
+        new_commitment = qty * rate if rate is not None else None
         if is_change and previous is not None:
             payload.update(await self._swap_variance(spec, old_rate, rate))
-            previous.decision = "rejected"
-            previous.decision_reason = data.change_reason
-            previous.decided_by, previous.decided_at = user_id, now
+            if not same:
+                previous.decision = "rejected"
+                previous.decision_reason = data.change_reason
+                previous.decided_by, previous.decided_at = user_id, now
+        if new_commitment is not None:
+            payload["committed"] = str(new_commitment)
         cand.decision, cand.decided_by, cand.decided_at = "accepted", user_id, now
         cand.decision_reason = data.override_reason or None
         # A swap on an ordered spec stays ordered: the order is amended, not undone.
@@ -376,7 +436,7 @@ class ProductSpecService:
         self.session.add(
             ProductSpecEvent(
                 spec_id=spec.id,
-                action="supplier_changed" if is_change else "approved",
+                action="rate_changed" if same else ("supplier_changed" if is_change else "approved"),
                 from_item_id=previous.catalog_item_id if is_change and previous else None,
                 to_item_id=cand.catalog_item_id,
                 unit_rate=rate,
@@ -386,12 +446,46 @@ class ProductSpecService:
             )
         )
         await self.session.flush()
-        if is_change:
-            await self._draw_allowance(spec, to_decimal(payload.get("variance")), f"{spec.code}: supplier change")
-        else:
-            qty = (await self._quantities([spec])).get(spec.id, Decimal("0"))
-            await self._draw_allowance(spec, qty * rate if rate is not None else None, f"{spec.code}: approved")
+        label = "rate change" if same else ("supplier change" if is_change else "approved")
+        await self._commit_allowance(spec, old_commitment, new_commitment, f"{spec.code}: {label}", user_id)
         await self._record_basis(spec)
+        return spec
+
+    async def send_for_approval(self, spec_id: uuid.UUID, candidate_id: uuid.UUID, user_id: str) -> ProductSpec:
+        """Open a product-data submittal for one candidate and link it, so review runs in submittals."""
+        from app.modules.submittals.schemas import SubmittalCreate
+        from app.modules.submittals.service import SubmittalService
+
+        spec = await self.get_spec(spec_id)
+        cand = self._candidate(spec, candidate_id)
+        if spec.submittal_id is not None:
+            raise _conflict("submittal_exists", "This spec is already linked to a submittal.")
+        if cand.decision == "rejected":
+            raise _conflict("candidate_rejected", "A rejected candidate cannot be sent for approval.")
+        rate = f"{cand.unit_rate} {cand.currency}/{spec.unit}" if cand.unit_rate is not None else "-"
+        submittal = await SubmittalService(self.session).create_submittal(
+            SubmittalCreate(
+                project_id=spec.project_id,
+                title=f"{spec.code} {spec.name}: {cand.item_name or cand.item_sku}"[:500],
+                description=f"Product {cand.item_sku}, quoted {rate}; compliance "
+                f"{(cand.compliance or {}).get('overall', 'unknown')}.",
+                spec_section=spec.classification_ref,
+                submittal_type="product_data",
+            ),
+            user_id,
+        )
+        spec.submittal_id = submittal.id
+        self.session.add(
+            ProductSpecEvent(
+                spec_id=spec.id,
+                action="sent_for_approval",
+                to_item_id=cand.catalog_item_id,
+                unit_rate=cand.unit_rate,
+                actor_id=user_id,
+                payload={"submittal_id": str(submittal.id), "candidate_id": str(cand.id)},
+            )
+        )
+        await self.session.flush()
         return spec
 
     async def client_approve(self, spec_id: uuid.UUID, reference: str, user_id: str) -> ProductSpec:
@@ -486,13 +580,20 @@ class ProductSpecService:
         spec.allowance_id = allowance.id
         await self.session.flush()
 
-    async def _draw_allowance(self, spec: ProductSpec, amount: Decimal | None, note: str) -> None:
-        if not spec.allowance_id or amount is None or amount == 0:
+    async def _commit_allowance(
+        self, spec: ProductSpec, old: Decimal | None, new: Decimal | None, note: str, user_id: str | None
+    ) -> None:
+        """Move what the spec's allowance has drawn from the old commitment to the new one, once."""
+        entries = allowance_entries(old, new)
+        if not spec.allowance_id or not entries:
             return
         allowance = await self.session.get(Allowance, spec.allowance_id)
         if allowance is None:
             return
-        allowance.drawdowns.append(AllowanceDrawdown(allowance_id=allowance.id, amount=amount, note=note))
+        for kind, amount in entries:
+            allowance.drawdowns.append(
+                AllowanceDrawdown(allowance_id=allowance.id, amount=amount, kind=kind, note=note, created_by=user_id)
+            )
         await self.session.flush()
 
     async def _record_basis(self, spec: ProductSpec) -> None:
@@ -532,6 +633,8 @@ class ProductSpecService:
         spec = await self.get_spec(spec_id)
         if spec.status != "approved":
             raise HTTPException(status.HTTP_409_CONFLICT, detail="Only an approved spec can be marked procured")
+        if spec.client_approval == "required":
+            raise _conflict("client_approval_pending", "Record the client's approval before ordering this product.")
         spec.status = "procured"
         await self._record_basis(spec)
         self.session.add(
@@ -557,7 +660,10 @@ class ProductSpecService:
             total = Decimal("0")
             for link in spec.position_links:
                 pos = positions.get(link.boq_position_id)
-                total += (to_decimal(pos.quantity) if pos else None) or Decimal("0")
+                factor = exact_unit_factor(pos.unit, spec.unit) if pos else None
+                if factor is None:
+                    continue  # another unit is never added in
+                total += ((to_decimal(pos.quantity) if pos else None) or Decimal("0")) * factor
             out[spec.id] = total
         return out
 
@@ -587,7 +693,7 @@ class ProductSpecService:
         for allowance in await self.repo.allowances_by_ids([s.allowance_id for s in specs if s.allowance_id]):
             bucket = buckets.setdefault((allowance.currency or "").upper(), empty_bucket())
             bucket["allowance_held"] = bucket.get("allowance_held", Decimal("0")) + (allowance.held_amount or 0)
-            drawn = sum((d.amount or Decimal("0") for d in allowance.drawdowns), Decimal("0"))
+            drawn = sum((d.signed_amount for d in allowance.drawdowns), Decimal("0"))
             bucket["allowance_drawn"] = bucket.get("allowance_drawn", Decimal("0")) + drawn
         return {
             "project_id": project_id,
@@ -614,9 +720,13 @@ class ProductSpecService:
             }
             for e in await self.repo.swap_events([s.id for s in specs])
         ]
+        allowances = {
+            a.id: a for a in await self.repo.allowances_by_ids([s.allowance_id for s in specs if s.allowance_id])
+        }
         rows = []
         for s in specs:
             approved = next((c for c in s.candidates if c.id == s.approved_candidate_id), None)
+            allowance = allowances.get(s.allowance_id) if s.allowance_id else None
             rows.append(
                 {
                     "id": str(s.id),
@@ -634,6 +744,12 @@ class ProductSpecService:
                     "position_count": len(s.position_links),
                     "benchmark_unit_rate": str(s.benchmark_unit_rate) if s.benchmark_unit_rate is not None else None,
                     "allowance_id": str(s.allowance_id) if s.allowance_id else None,
+                    "allowance_held": str(allowance.held_amount) if allowance is not None else None,
+                    "allowance_committed": (
+                        str(sum((d.signed_amount for d in allowance.drawdowns), Decimal("0")))
+                        if allowance is not None
+                        else None
+                    ),
                     "client_approval": s.client_approval,
                     "missing_evidence": candidate_missing_evidence(s, approved) if approved else [],
                     "derived_rules": list(s.derived_rules or []),
@@ -656,6 +772,7 @@ class ProductSpecService:
             project_id, cutoff_stage or settings.cutoff_stage, settings.client_approval_threshold_pct
         )
         payload["public_procurement"] = settings.public_procurement
+        payload["neutrality_policy"] = await self._project_neutrality_policy(project_id)
         payload["price_unconfirmed_at_benchmark"] = settings.price_unconfirmed_at_benchmark
         report = await validation_engine.validate(
             payload,
@@ -672,11 +789,51 @@ class ProductSpecService:
                     "severity": r.severity.value,
                     "passed": r.passed,
                     "message": r.message,
+                    # A pack rule names i18n keys; the client renders them in the user's language.
+                    "message_key": (r.details or {}).get("message_key"),
+                    "suggestion_key": (r.details or {}).get("suggestion_key"),
+                    "params": (r.details or {}).get("params") or {},
                     "element_ref": r.element_ref,
                 }
                 for r in report.results
             ],
         }
+
+    async def _project_neutrality_policy(self, project_id: uuid.UUID) -> dict[str, Any] | None:
+        """The neutrality rule of the pack that speaks for this project's market, if any.
+
+        The project's country picks the pack; the install-wide pack counts only when
+        it serves that same country, or when the project names no country at all.
+        """
+        from app.core.demo_projects import PACK_DEMO_PROJECT
+        from app.core.partner_pack.discovery import discover_packs, get_active_pack
+        from app.core.partner_pack.project_pack import (
+            pick_project_pack,
+            project_country,
+            project_preferred_slugs,
+        )
+
+        project = await self.session.get(Project, project_id)
+        if project is None:
+            return None
+        try:
+            active = get_active_pack()
+            packs = discover_packs()
+        except Exception:  # noqa: BLE001 - no pack means no national rule
+            logger.debug("Pack discovery failed for product-spec validation", exc_info=True)
+            return None
+        flagship: dict[str, list[str]] = {}
+        for slug, demo_id in PACK_DEMO_PROJECT.items():
+            flagship.setdefault(demo_id, []).append(slug)
+        country = project_country(project.country_code, getattr(project, "region", None))
+        pack, _source = pick_project_pack(
+            packs,
+            country=country,
+            active=active,
+            subdivision=getattr(project, "subdivision_code", None),
+            preferred_slugs=project_preferred_slugs(project.metadata_, flagship),
+        )
+        return neutrality_policy_of(pack, country)
 
     # ── BIM element <-> derived items ────────────────────────────────────────
 

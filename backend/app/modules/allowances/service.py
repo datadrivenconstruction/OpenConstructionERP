@@ -182,7 +182,7 @@ class AllowanceService:
                 allowance_type=a.allowance_type,
                 currency=a.currency,
                 held=to_decimal(a.held_amount),
-                drawdowns=tuple(to_decimal(d.amount) for d in a.drawdowns),
+                drawdowns=tuple(to_decimal(d.signed_amount) for d in a.drawdowns),
             )
             for a in allowances
         ]
