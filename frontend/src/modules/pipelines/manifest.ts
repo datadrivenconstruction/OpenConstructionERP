@@ -5,7 +5,7 @@ import { Workflow } from 'lucide-react';
 import type { ModuleManifest } from '../_types';
 
 /**
- * Pipeline Builder — visual node-graph automation editor (BETA, Phase 1).
+ * Pipeline Builder — visual node-graph automation editor.
  *
  * Cloned from the EAC block-editor stack (`@xyflow/react` v12) — no new
  * dependency. Route `/pipelines`, advanced-only, registered via the central
@@ -16,8 +16,7 @@ import type { ModuleManifest } from '../_types';
  * `labelKey/to/icon/group/advancedOnly`, and the Sidebar derives the module
  * id from `labelKey.split('.')[1]` — so the labelKey is `nav.pipelines` to
  * resolve `isModuleEnabled('pipelines')`. The requested `badge:'BETA'` and
- * `data-tour="pipelines"` are not part of that contract; the BETA label is
- * surfaced in the page itself and `data-tour="pipelines"` is set on the page
+ * `data-tour="pipelines"` are not part of that contract; `data-tour` is set on the page
  * root for onboarding instead.
  */
 export const manifest: ModuleManifest = {
@@ -34,7 +33,7 @@ export const manifest: ModuleManifest = {
   // sidebar item is NOT gated by module-enabled, so the link showed while
   // the route was absent). Every other statically-listed feature module
   // (schedule, validation, tendering, cost-benchmark, …) is defaultEnabled
-  // too. BETA is still communicated via the in-page BetaBanner.
+  // too.
   defaultEnabled: true,
   depends: ['validation'],
   routes: [
