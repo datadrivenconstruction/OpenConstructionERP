@@ -72185,6 +72185,7 @@ const resource = {
     "schedule.logic_review.findings": "Mga natuklasan",
     "schedule.logic_review.propose_failed": "Hindi maimungkahi ang link. Suriin ang koneksyon at subukang muli.",
     "schedule.logic_review.proposal_error": "Hindi na-load ang mungkahi.",
+    "schedule.errors.xer_no_task_dates": "Walang task sa XER file ang may petsa",
     "boq.ac_semantic_search": "AI Semantic na Paghahanap",
     "boq.ac_matches_count": "Mga tugma: {{n}}",
     "boq.bim_qty_title": "Dami ng BIM",

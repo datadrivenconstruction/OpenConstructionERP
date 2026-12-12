@@ -75499,6 +75499,7 @@ const resource = {
     "schedule.logic_review.findings": "النتائج",
     "schedule.logic_review.propose_failed": "تعذر اقتراح الرابط. تحقق من الاتصال وحاول مرة أخرى.",
     "schedule.logic_review.proposal_error": "تعذر تحميل الاقتراح.",
+    "schedule.errors.xer_no_task_dates": "لا توجد مهمة في ملف XER تحتوي على تاريخ",
     "boq.ac_semantic_search": "البحث الدلالي (AI)",
     "boq.ac_matches_count": "النتائج: {{n}}",
     "boq.bim_qty_title": "كميات BIM",

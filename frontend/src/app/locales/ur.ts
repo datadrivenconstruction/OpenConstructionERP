@@ -72187,6 +72187,7 @@ const resource = {
     "schedule.logic_review.findings": "نتائج",
     "schedule.logic_review.propose_failed": "لنک کی تجویز نہیں دی جا سکی۔ کنیکشن چیک کریں اور دوبارہ کوشش کریں۔",
     "schedule.logic_review.proposal_error": "تجویز لوڈ نہیں ہو سکی۔",
+    "schedule.errors.xer_no_task_dates": "XER فائل میں کسی ٹاسک کی تاریخ نہیں ہے",
     "boq.ac_semantic_search": "AI سیمینٹک تلاش",
     "boq.ac_matches_count": "مماثلتیں: {{n}}",
     "boq.bim_qty_title": "BIM مقداریں",

@@ -65089,6 +65089,7 @@ const resource = {
     "schedule.logic_review.proposal_error": "Não foi possível carregar a proposta.",
     "schedule.logic_review.conflict_detail_many": "Começa {{count}} dias antes de terminar o trabalho do qual depende ({{finish}}).",
     "schedule.logic_review.pairs_many": "{{count}} pares de elementos.",
+    "schedule.errors.xer_no_task_dates": "Nenhuma tarefa do arquivo XER tem data",
     "workforce.more_findings_one": "e mais {{count}}",
     "workforce.more_findings_other": "e mais {{count}}",
     "workforce.row_sub_one": "{{count}} disponível · falta no pico {{short}}",

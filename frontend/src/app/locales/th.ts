@@ -71941,6 +71941,7 @@ const resource = {
     "schedule.logic_review.findings": "ข้อค้นพบ",
     "schedule.logic_review.propose_failed": "ไม่สามารถเสนอการเชื่อมโยงได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
     "schedule.logic_review.proposal_error": "ไม่สามารถโหลดข้อเสนอได้",
+    "schedule.errors.xer_no_task_dates": "ไม่มีงานใดในไฟล์ XER ที่มีวันที่",
     "boq.ac_semantic_search": "การค้นหาเชิงความหมายด้วย AI",
     "boq.ac_matches_count": "ผลลัพธ์ที่ตรง: {{n}}",
     "boq.bim_qty_title": "ปริมาณจาก BIM",

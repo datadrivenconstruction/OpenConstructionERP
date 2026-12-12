@@ -71949,6 +71949,7 @@ const resource = {
     "schedule.logic_review.findings": "Phát hiện",
     "schedule.logic_review.propose_failed": "Không thể đề xuất liên kết. Kiểm tra kết nối và thử lại.",
     "schedule.logic_review.proposal_error": "Không thể tải đề xuất.",
+    "schedule.errors.xer_no_task_dates": "Không có tác vụ nào trong tệp XER có ngày",
     "boq.ac_semantic_search": "Tìm kiếm ngữ nghĩa AI",
     "boq.ac_matches_count": "Kết quả khớp: {{n}}",
     "boq.bim_qty_title": "Khối lượng BIM",

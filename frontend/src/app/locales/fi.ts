@@ -72235,6 +72235,7 @@ const resource = {
     "schedule.logic_review.findings": "Löydökset",
     "schedule.logic_review.propose_failed": "Linkkiä ei voitu ehdottaa. Tarkista yhteys ja yritä uudelleen.",
     "schedule.logic_review.proposal_error": "Ehdotusta ei voitu ladata.",
+    "schedule.errors.xer_no_task_dates": "XER-tiedoston tehtävillä ei ole päivämäärää",
     "boq.ac_semantic_search": "Tekoälyhaku (semanttinen)",
     "boq.ac_matches_count": "Osumia: {{n}}",
     "boq.bim_qty_title": "BIM-määrät",

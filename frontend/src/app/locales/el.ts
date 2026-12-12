@@ -72191,6 +72191,7 @@ const resource = {
     "schedule.logic_review.findings": "Ευρήματα",
     "schedule.logic_review.propose_failed": "Η σύνδεση δεν μπόρεσε να προταθεί. Ελέγξτε τη σύνδεση και δοκιμάστε ξανά.",
     "schedule.logic_review.proposal_error": "Η πρόταση δεν μπόρεσε να φορτωθεί.",
+    "schedule.errors.xer_no_task_dates": "Καμία εργασία στο αρχείο XER δεν έχει ημερομηνία",
     "boq.ac_semantic_search": "Έξυπνη σημασιολογική αναζήτηση AI",
     "boq.ac_matches_count": "Αντιστοιχίες: {{n}}",
     "boq.bim_qty_title": "Ποσότητες BIM",

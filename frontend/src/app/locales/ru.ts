@@ -75560,6 +75560,7 @@ const resource = {
     "schedule.logic_review.findings": "Замечания",
     "schedule.logic_review.propose_failed": "Не удалось предложить связь. Проверьте соединение и повторите попытку.",
     "schedule.logic_review.proposal_error": "Не удалось загрузить предложение.",
+    "schedule.errors.xer_no_task_dates": "Ни одна задача в файле XER не имеет даты",
     "boq.ac_semantic_search": "Семантический поиск AI",
     "boq.ac_matches_count": "Совпадений: {{n}}",
     "boq.bim_qty_title": "Объёмы BIM",

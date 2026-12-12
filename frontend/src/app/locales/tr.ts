@@ -73102,6 +73102,7 @@ const resource = {
     "schedule.logic_review.findings": "Bulgular",
     "schedule.logic_review.propose_failed": "Bağlantı önerilemedi. Bağlantıyı kontrol edip yeniden deneyin.",
     "schedule.logic_review.proposal_error": "Öneri yüklenemedi.",
+    "schedule.errors.xer_no_task_dates": "XER dosyasındaki hiçbir görevin tarihi yok",
     "boq.ac_semantic_search": "Yapay Zeka Anlamsal Arama",
     "boq.ac_matches_count": "Eşleşme: {{n}}",
     "boq.bim_qty_title": "BIM Miktarları",

@@ -73499,6 +73499,7 @@ const resource = {
     "schedule.logic_review.findings": "Risultati",
     "schedule.logic_review.propose_failed": "Impossibile proporre il collegamento. Verificare la connessione e riprovare.",
     "schedule.logic_review.proposal_error": "Impossibile caricare la proposta.",
+    "schedule.errors.xer_no_task_dates": "Nessuna attività nel file XER ha una data",
     "boq.ac_semantic_search": "Ricerca semantica AI",
     "boq.ac_matches_count": "Corrispondenze: {{n}}",
     "boq.bim_qty_title": "Quantità BIM",

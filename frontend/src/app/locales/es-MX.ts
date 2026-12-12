@@ -64947,6 +64947,7 @@ const resource = {
     "schedule.logic_review.proposal_error": "No se pudo cargar la propuesta.",
     "schedule.logic_review.conflict_detail_many": "Comienza {{count}} días antes de que termine el trabajo del que depende ({{finish}}).",
     "schedule.logic_review.pairs_many": "{{count}} pares de elementos.",
+    "schedule.errors.xer_no_task_dates": "Ninguna tarea del archivo XER tiene fecha",
     "boq.ac_semantic_search": "Búsqueda semántica con IA",
     "boq.ac_matches_count": "Coincidencias: {{n}}",
     "boq.bim_qty_title": "Cantidades BIM",

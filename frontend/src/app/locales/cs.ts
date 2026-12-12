@@ -73608,6 +73608,7 @@ const resource = {
     "schedule.logic_review.findings": "Zjištění",
     "schedule.logic_review.propose_failed": "Propojení nelze navrhnout. Zkontrolujte připojení a zkuste to znovu.",
     "schedule.logic_review.proposal_error": "Návrh se nepodařilo načíst.",
+    "schedule.errors.xer_no_task_dates": "Žádná úloha v souboru XER nemá datum",
     "boq.ac_semantic_search": "AI sémantické vyhledávání",
     "boq.ac_matches_count": "Shody: {{n}}",
     "boq.bim_qty_title": "BIM množství",

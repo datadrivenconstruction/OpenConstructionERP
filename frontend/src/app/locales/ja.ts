@@ -73473,6 +73473,7 @@ const resource = {
     "schedule.logic_review.findings": "検出事項",
     "schedule.logic_review.propose_failed": "リンクを提案できませんでした。接続を確認して、もう一度お試しください。",
     "schedule.logic_review.proposal_error": "提案を読み込めませんでした。",
+    "schedule.errors.xer_no_task_dates": "XER ファイル内のタスクにはいずれも日付がありません",
     "boq.ac_semantic_search": "AI セマンティック検索",
     "boq.ac_matches_count": "一致: {{n}} 件",
     "boq.bim_qty_title": "BIM 数量",

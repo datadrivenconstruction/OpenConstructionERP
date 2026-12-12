@@ -71940,6 +71940,7 @@ const resource = {
     "schedule.logic_review.findings": "Temuan",
     "schedule.logic_review.propose_failed": "Tautan tidak dapat diusulkan. Periksa koneksi dan coba lagi.",
     "schedule.logic_review.proposal_error": "Usulan tidak dapat dimuat.",
+    "schedule.errors.xer_no_task_dates": "Tidak ada tugas dalam file XER yang memiliki tanggal",
     "boq.ac_semantic_search": "Pencarian Semantik AI",
     "boq.ac_matches_count": "Kecocokan: {{n}}",
     "boq.bim_qty_title": "Kuantitas BIM",

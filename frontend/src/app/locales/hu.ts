@@ -74786,6 +74786,7 @@ const resource = {
     "schedule.logic_review.findings": "Megállapítások",
     "schedule.logic_review.propose_failed": "A kapcsolat nem javasolható. Ellenőrizze a kapcsolatot, és próbálja újra.",
     "schedule.logic_review.proposal_error": "A javaslat nem tölthető be.",
+    "schedule.errors.xer_no_task_dates": "Az XER-fájl egyetlen feladatának sincs dátuma",
     "boq.ac_semantic_search": "MI szemantikus keresés",
     "boq.ac_matches_count": "Találatok: {{n}}",
     "boq.bim_qty_title": "BIM mennyiségek",

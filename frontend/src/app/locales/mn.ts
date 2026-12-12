@@ -72240,6 +72240,7 @@ const resource = {
     "schedule.logic_review.findings": "Олдворууд",
     "schedule.logic_review.propose_failed": "Холбоосыг санал болгож чадсангүй. Холболтоо шалгаад дахин оролдоно уу.",
     "schedule.logic_review.proposal_error": "Саналыг ачаалж чадсангүй.",
+    "schedule.errors.xer_no_task_dates": "XER файл дахь ямар ч даалгаварт огноо байхгүй байна",
     "boq.ac_semantic_search": "AI утгын хайлт",
     "boq.ac_matches_count": "Тохирлууд: {{n}}",
     "boq.bim_qty_title": "BIM хэмжээс",

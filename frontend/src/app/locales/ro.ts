@@ -72610,6 +72610,7 @@ const resource = {
     "schedule.logic_review.findings": "Constatări",
     "schedule.logic_review.propose_failed": "Legătura nu a putut fi propusă. Verificați conexiunea și încercați din nou.",
     "schedule.logic_review.proposal_error": "Propunerea nu a putut fi încărcată.",
+    "schedule.errors.xer_no_task_dates": "Nicio sarcină din fișierul XER nu are o dată",
     "boq.ac_semantic_search": "Căutare semantică AI",
     "boq.ac_matches_count": "Rezultate: {{n}}",
     "boq.bim_qty_title": "Cantități BIM",

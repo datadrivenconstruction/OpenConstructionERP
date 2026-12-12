@@ -72182,6 +72182,7 @@ const resource = {
     "schedule.logic_review.findings": "Табылғандар",
     "schedule.logic_review.propose_failed": "Байланысты ұсыну мүмкін болмады. Байланысты тексеріп, қайтадан көріңіз.",
     "schedule.logic_review.proposal_error": "Ұсынысты жүктеу мүмкін болмады.",
+    "schedule.errors.xer_no_task_dates": "XER файлындағы ешбір тапсырманың күні жоқ",
     "boq.ac_semantic_search": "AI мағыналық іздеу",
     "boq.ac_matches_count": "Сәйкестіктер: {{n}}",
     "boq.bim_qty_title": "BIM көлемдері",

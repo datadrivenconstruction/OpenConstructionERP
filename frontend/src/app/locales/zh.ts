@@ -74434,6 +74434,7 @@ const resource = {
     "schedule.logic_review.findings": "检查发现",
     "schedule.logic_review.propose_failed": "无法提出关联建议。请检查连接后重试。",
     "schedule.logic_review.proposal_error": "无法加载建议。",
+    "schedule.errors.xer_no_task_dates": "XER 文件中没有任何任务包含日期",
     "boq.ac_semantic_search": "AI 语义搜索",
     "boq.ac_matches_count": "匹配项：{{n}}",
     "boq.bim_qty_title": "BIM 工程量",

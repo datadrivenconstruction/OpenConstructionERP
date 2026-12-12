@@ -72181,6 +72181,7 @@ const resource = {
     "schedule.logic_review.findings": "Leiud",
     "schedule.logic_review.propose_failed": "Seost ei õnnestunud soovitada. Kontrolli ühendust ja proovi uuesti.",
     "schedule.logic_review.proposal_error": "Ettepaneku laadimine ebaõnnestus.",
+    "schedule.errors.xer_no_task_dates": "XER-failis ei ole ühelgi tegevusel kuupäeva",
     "boq.ac_semantic_search": "AI semantiline otsing",
     "boq.ac_matches_count": "Vasteid: {{n}}",
     "boq.bim_qty_title": "BIM-kogused",

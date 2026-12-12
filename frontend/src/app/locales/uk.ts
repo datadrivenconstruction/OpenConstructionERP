@@ -74404,6 +74404,7 @@ const resource = {
     "schedule.logic_review.findings": "Знахідки",
     "schedule.logic_review.propose_failed": "Не вдалося запропонувати зв'язок. Перевірте з'єднання і спробуйте ще раз.",
     "schedule.logic_review.proposal_error": "Не вдалося завантажити пропозицію.",
+    "schedule.errors.xer_no_task_dates": "Жодне завдання у файлі XER не має дати",
     "boq.ac_semantic_search": "Семантичний пошук ШІ",
     "boq.ac_matches_count": "Збігів: {{n}}",
     "boq.bim_qty_title": "Кількості BIM",

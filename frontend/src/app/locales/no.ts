@@ -72229,6 +72229,7 @@ const resource = {
     "schedule.logic_review.findings": "Funn",
     "schedule.logic_review.propose_failed": "Koblingen kunne ikke foreslås. Sjekk tilkoblingen og prøv igjen.",
     "schedule.logic_review.proposal_error": "Forslaget kunne ikke lastes.",
+    "schedule.errors.xer_no_task_dates": "Ingen oppgave i XER-filen har en dato",
     "boq.ac_semantic_search": "AI-semantisk søk",
     "boq.ac_matches_count": "Treff: {{n}}",
     "boq.bim_qty_title": "BIM-mengder",

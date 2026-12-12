@@ -66527,6 +66527,7 @@ const resource = {
     "schedule.logic_review.findings": "Findings",
     "schedule.logic_review.propose_failed": "The link could not be proposed. Check the connection and try again.",
     "schedule.logic_review.proposal_error": "The proposal could not be loaded.",
+    "schedule.errors.xer_no_task_dates": "No task in the XER file has a date",
     "boq.ac_semantic_search": "AI Semantic Search",
     "boq.ac_matches_count": "Matches: {{n}}",
     "boq.bim_qty_title": "BIM Quantities",

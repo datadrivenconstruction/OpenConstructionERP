@@ -72611,6 +72611,7 @@ const resource = {
     "schedule.logic_review.findings": "Nalazi",
     "schedule.logic_review.propose_failed": "Vezu nije bilo moguće predložiti. Provjerite vezu i pokušajte ponovo.",
     "schedule.logic_review.proposal_error": "Prijedlog nije moguće učitati.",
+    "schedule.errors.xer_no_task_dates": "Nijedan zadatak u XER datoteci nema datum",
     "boq.ac_semantic_search": "AI semantička pretraga",
     "boq.ac_matches_count": "Podudaranja: {{n}}",
     "boq.bim_qty_title": "BIM količine",

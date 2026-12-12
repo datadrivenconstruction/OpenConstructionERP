@@ -75203,6 +75203,7 @@ const resource = {
     "schedule.logic_review.findings": "Hallazgos",
     "schedule.logic_review.propose_failed": "No se pudo proponer el vínculo. Compruebe la conexión e inténtelo de nuevo.",
     "schedule.logic_review.proposal_error": "No se pudo cargar la propuesta.",
+    "schedule.errors.xer_no_task_dates": "Ninguna tarea del archivo XER tiene fecha",
     "boq.ac_semantic_search": "Búsqueda semántica con IA",
     "boq.ac_matches_count": "Coincidencias: {{n}}",
     "boq.bim_qty_title": "Cantidades BIM",

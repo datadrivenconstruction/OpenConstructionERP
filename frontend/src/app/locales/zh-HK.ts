@@ -74832,6 +74832,7 @@ const resource = {
     "schedule.logic_review.findings": "發現項目",
     "schedule.logic_review.propose_failed": "無法建議連結。請檢查連線後再試一次。",
     "schedule.logic_review.proposal_error": "無法載入建議。",
+    "schedule.errors.xer_no_task_dates": "XER 檔案中沒有任何工作有日期",
     "boq.ac_semantic_search": "AI 語意搜尋",
     "boq.ac_matches_count": "相符結果：{{n}}",
     "boq.bim_qty_title": "BIM 數量",

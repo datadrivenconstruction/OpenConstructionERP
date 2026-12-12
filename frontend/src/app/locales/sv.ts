@@ -72844,6 +72844,7 @@ const resource = {
     "schedule.logic_review.findings": "Resultat",
     "schedule.logic_review.propose_failed": "Kopplingen kunde inte föreslås. Kontrollera anslutningen och försök igen.",
     "schedule.logic_review.proposal_error": "Förslaget kunde inte laddas.",
+    "schedule.errors.xer_no_task_dates": "Ingen uppgift i XER-filen har ett datum",
     "boq.ac_semantic_search": "AI-semantisk sökning",
     "boq.ac_matches_count": "Träffar: {{n}}",
     "boq.bim_qty_title": "BIM-mängder",

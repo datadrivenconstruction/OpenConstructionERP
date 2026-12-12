@@ -73112,6 +73112,7 @@ const resource = {
     "schedule.logic_review.findings": "Bevindingen",
     "schedule.logic_review.propose_failed": "De koppeling kon niet worden voorgesteld. Controleer de verbinding en probeer het opnieuw.",
     "schedule.logic_review.proposal_error": "Het voorstel kon niet worden geladen.",
+    "schedule.errors.xer_no_task_dates": "Geen enkele taak in het XER-bestand heeft een datum",
     "boq.ac_semantic_search": "AI-semantisch zoeken",
     "boq.ac_matches_count": "Treffers: {{n}}",
     "boq.bim_qty_title": "BIM-hoeveelheden",

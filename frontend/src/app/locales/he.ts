@@ -72572,6 +72572,7 @@ const resource = {
     "schedule.logic_review.findings": "ממצאים",
     "schedule.logic_review.propose_failed": "לא ניתן להציע את הקישור. בדקו את החיבור ונסו שוב.",
     "schedule.logic_review.proposal_error": "לא ניתן לטעון את ההצעה.",
+    "schedule.errors.xer_no_task_dates": "אין במשימה כלשהי בקובץ XER תאריך",
     "boq.ac_semantic_search": "חיפוש סמנטי מבוסס AI",
     "boq.ac_matches_count": "התאמות: {{n}}",
     "boq.bim_qty_title": "כמויות BIM",

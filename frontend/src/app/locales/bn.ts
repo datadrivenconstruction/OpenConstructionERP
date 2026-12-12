@@ -72491,6 +72491,7 @@ const resource = {
     "schedule.logic_review.findings": "ফলাফল",
     "schedule.logic_review.propose_failed": "সংযোগের প্রস্তাব দেওয়া যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
     "schedule.logic_review.proposal_error": "প্রস্তাবটি লোড করা যায়নি।",
+    "schedule.errors.xer_no_task_dates": "XER ফাইলের কোনো টাস্কেরই তারিখ নেই",
     "boq.ac_semantic_search": "AI সিম্যান্টিক অনুসন্ধান",
     "boq.ac_matches_count": "মিল: {{n}}",
     "boq.bim_qty_title": "BIM পরিমাণ",

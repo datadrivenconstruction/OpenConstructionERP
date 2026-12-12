@@ -72181,6 +72181,7 @@ const resource = {
     "schedule.logic_review.findings": "یافته‌ها",
     "schedule.logic_review.propose_failed": "پیوند پیشنهاد نشد. اتصال را بررسی کنید و دوباره تلاش کنید.",
     "schedule.logic_review.proposal_error": "پیشنهاد بارگذاری نشد.",
+    "schedule.errors.xer_no_task_dates": "هیچ وظیفه‌ای در فایل XER تاریخ ندارد",
     "boq.ac_semantic_search": "جستجوی معنایی هوش مصنوعی",
     "boq.ac_matches_count": "تطابق‌ها: {{n}}",
     "boq.bim_qty_title": "مقادیر BIM",

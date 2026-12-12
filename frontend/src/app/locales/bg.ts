@@ -72229,6 +72229,7 @@ const resource = {
     "schedule.logic_review.findings": "Открити проблеми",
     "schedule.logic_review.propose_failed": "Връзката не можа да бъде предложена. Проверете връзката и опитайте отново.",
     "schedule.logic_review.proposal_error": "Предложението не можа да се зареди.",
+    "schedule.errors.xer_no_task_dates": "Нито една задача във файла XER няма дата",
     "boq.ac_semantic_search": "AI семантично търсене",
     "boq.ac_matches_count": "Съвпадения: {{n}}",
     "boq.bim_qty_title": "BIM количества",

@@ -72224,6 +72224,7 @@ const resource = {
     "schedule.logic_review.findings": "निष्कर्ष",
     "schedule.logic_review.propose_failed": "लिंक का प्रस्ताव नहीं दिया जा सका। कनेक्शन जाँचें और फिर से प्रयास करें।",
     "schedule.logic_review.proposal_error": "प्रस्ताव लोड नहीं हो सका।",
+    "schedule.errors.xer_no_task_dates": "XER फ़ाइल में किसी भी कार्य की तारीख नहीं है",
     "boq.ac_semantic_search": "AI सिमेंटिक खोज",
     "boq.ac_matches_count": "मिलान: {{n}}",
     "boq.bim_qty_title": "BIM मात्राएँ",

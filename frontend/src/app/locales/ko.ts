@@ -72557,6 +72557,7 @@ const resource = {
     "schedule.logic_review.findings": "발견 사항",
     "schedule.logic_review.propose_failed": "연결을 제안할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
     "schedule.logic_review.proposal_error": "제안을 불러올 수 없습니다.",
+    "schedule.errors.xer_no_task_dates": "XER 파일의 작업에 날짜가 없습니다",
     "boq.ac_semantic_search": "AI 의미 검색",
     "boq.ac_matches_count": "일치 항목: {{n}}",
     "boq.bim_qty_title": "BIM 수량",

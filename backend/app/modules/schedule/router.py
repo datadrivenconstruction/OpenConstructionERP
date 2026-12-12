@@ -42,7 +42,7 @@ logger = logging.getLogger(__name__)
 
 from app.core.content_disposition import attachment_disposition
 from app.core.csv_safety import neutralise_formula
-from app.core.i18n import get_locale
+from app.core.i18n import get_locale, t
 from app.core.validation.messages import translate
 from app.dependencies import (
     CurrentUserId,
@@ -1966,7 +1966,7 @@ async def import_xer(
             start_date, dates_derived = end_date, "start set to the finish"
         elif not start_date:
             if not anchor:
-                raise HTTPException(status_code=400, detail="No task in the XER file has a date")
+                raise HTTPException(status_code=400, detail=t("schedule.errors.xer_no_task_dates"))
             start_date, dates_derived = anchor, f"start set to {anchor_source} {anchor}"
         if not end_date:
             end_date = end_from_working_days(start_date, duration_days, _duration_of)
