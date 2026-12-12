@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
+## [20.9.0] - 2026-12-10
+
+The Design editor sits under one top bar, takeoff learns rooms and PDF vectors, and the 4D view repaints only what changed.
+
+### Added
+
+- Takeoff: a one-click room layer built by a topology engine, with hover preview and batch undo (#630).
+- Takeoff: a client-side PDF vector layer with a scale engine, vector snapping and a scale suggestion (#647).
+
+### Changed
+
+- The Design editor shows one top bar: the ERP bar carries the editor title row, undo and redo (#681).
+- The 4D view keeps element state indexed by time and repaints only the elements that changed (#651).
+- AI advisors answer in the reader's language, regional codes included (#654).
+
+### Fixed
+
+- AI estimate no longer fails when the response is cut at the token limit (#669).
+- The BC3 code-required check reads the key the contract path writes (#655).
+- Strings that showed in English on project, cost import and BOQ screens, and in Brazilian Portuguese, are translated (#641, #642).
+
 ## [20.8.0] - 2026-12-08
 
 The Design editor works with estimates end to end: a design revision becomes a bill, the editor chats through your own AI settings, and estimates stay inside their project.
