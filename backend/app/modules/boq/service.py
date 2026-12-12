@@ -8936,7 +8936,27 @@ class BOQService:
         sections: list[SectionResponse] = []
         direct_cost = Decimal("0")
 
-        for section_id, section_pos in section_map.items():
+        # Child sections sit directly under their parent (depth-first), however
+        # late they were created; sort_order alone put them at the end.
+        _ordered: list[tuple[uuid.UUID, int]] = []
+        _placed: set[uuid.UUID] = set()
+
+        def _walk(sid: uuid.UUID, depth: int) -> None:
+            if sid in _placed:
+                return
+            _placed.add(sid)
+            _ordered.append((sid, depth))
+            for csid in child_sections.get(sid, []):
+                _walk(csid, depth + 1)
+
+        for sid, spos in section_map.items():
+            if spos.parent_id is None or spos.parent_id not in section_map:
+                _walk(sid, 0)
+        for sid in section_map:  # parent cycles: keep them, never drop a section
+            _walk(sid, 0)
+
+        for section_id, _level in _ordered:
+            section_pos = section_map[section_id]
             child_responses: list[PositionResponse] = []
             for child in children_map.get(section_id, []):
                 child_responses.append(build_position_response(child))
@@ -8947,6 +8967,8 @@ class BOQService:
                     id=section_pos.id,
                     ordinal=section_pos.ordinal,
                     description=section_pos.description,
+                    parent_id=section_pos.parent_id if section_pos.parent_id in section_map else None,
+                    level=_level,
                     positions=child_responses,
                     subtotal=_round_currency(rolled),
                 )

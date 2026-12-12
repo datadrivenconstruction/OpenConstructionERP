@@ -144,6 +144,8 @@ export interface BIMUploadResponse {
 }
 
 export interface BIMCadUploadResponse {
+  /** Zero or negative IFC quantities the file states and the elements left out. */
+  quantity_warnings?: Array<{ set?: string; quantity: string; reason: string; value?: number }>;
   /** Nullable — preflight `converter_required` rejects return `null`
    *  because no BIMModel row is created in that path. */
   model_id: string | null;

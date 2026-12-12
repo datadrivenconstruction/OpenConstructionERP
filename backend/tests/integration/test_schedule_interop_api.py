@@ -559,3 +559,214 @@ async def test_revision_impact_names_the_boq_positions_and_variations_of_a_slipp
 
     foreign = await client.get(f"/api/v1/schedule/schedules/{sid}/revision-impact", headers=tenants["b"])
     assert foreign.status_code in (403, 404)
+
+
+XER_WBS = (
+    "ERMHDR\t19.12\n"
+    "%T\tPROJWBS\n"
+    "%F\twbs_id\tproj_node_flag\tparent_wbs_id\twbs_short_name\twbs_name\tseq_num\n"
+    "%R\t100\tY\t\tTWR\tTower\t0\n"
+    "%R\t101\tN\t100\tSTR\tStructure\t1\n"
+    "%R\t102\tN\t101\tFND\tFoundations\t1\n"
+    "%T\tTASK\n"
+    "%F\ttask_id\ttask_code\twbs_id\ttask_name\ttarget_start_date\ttarget_end_date\ttarget_drtn_hr_cnt\ttask_type\n"
+    "%R\t501\tA1000\t102\tExcavation\t2026-05-04 08:00\t2026-05-08 17:00\t40\tTT_Task\n"
+    "%T\tTASKPRED\n"
+    "%F\ttask_pred_id\ttask_id\tpred_task_id\tpred_type\tlag_hr_cnt\n"
+    "%E\n"
+)
+
+
+@pytest.mark.asyncio
+async def test_xer_import_keeps_the_wbs_hierarchy(client, tenants) -> None:
+    a = tenants["a"]
+    sid = await _schedule(client, tenants, "Imported WBS")
+    res = await client.post(
+        f"/api/v1/schedule/schedule/import/xer/?schedule_id={sid}",
+        files={"file": ("programme.xer", XER_WBS.encode("utf-8"), "text/plain")},
+        headers=a,
+    )
+    assert res.status_code == 201, res.text
+    assert res.json()["activities_imported"] == 3
+    listed = await client.get(f"/api/v1/schedule/schedules/{sid}/activities/", headers=a)
+    assert listed.status_code == 200, listed.text
+    rows = listed.json()
+    rows = rows.get("items", rows) if isinstance(rows, dict) else rows
+    by_name = {r["name"]: r for r in rows}
+    assert by_name["Structure"]["parent_id"] is None
+    assert by_name["Foundations"]["parent_id"] == by_name["Structure"]["id"]
+    assert by_name["Excavation"]["parent_id"] == by_name["Foundations"]["id"]
+    assert by_name["Structure"]["start_date"] == "2026-05-04"
+
+
+@pytest.mark.asyncio
+async def test_mspdi_round_trip_keeps_unnamed_tasks_notes_cost_minutes_and_resources(client, tenants) -> None:
+    from app.modules.schedule.mspdi_import import parse_mspdi
+    from tests.unit.test_mspdi_import import RICH
+
+    a = tenants["a"]
+    sid = await _schedule(client, tenants, "Fit-out round trip")
+    res = await client.post(f"/api/v1/schedule/schedule/import/msp-xml/?schedule_id={sid}", files=_xml(RICH), headers=a)
+    assert res.status_code == 201, res.text
+    body = res.json()
+    assert body["activities_imported"] == 3 and body["relationships_imported"] == 1
+    assert (body["resources_imported"], body["assignments_imported"]) == (2, 2)
+    assert any('"Task 1"' in w for w in body["warnings"])
+
+    exported = await client.get(f"/api/v1/schedule/schedule/export/msp-xml/?schedule_id={sid}", headers=a)
+    assert exported.status_code == 200
+    source, back = parse_mspdi(RICH), parse_mspdi(exported.content)
+
+    def tasks(doc):
+        return [
+            (t.uid, t.name, t.parent_uid, t.start, t.finish, t.duration_days, t.duration_minutes)
+            + (t.notes, t.cost, t.actual_start, t.percent_complete)
+            for t in doc.tasks
+        ]
+
+    def resources(doc):
+        return [(r.uid, r.name, r.type, r.max_units, r.standard_rate) for r in doc.resources]
+
+    def assignments(doc):
+        return sorted((x.task_uid, x.resource_uid, x.units, x.work_minutes, x.cost) for x in doc.assignments)
+
+    assert tasks(back) == tasks(source)
+    assert resources(back) == resources(source)
+    assert assignments(back) == assignments(source)
+
+
+async def test_xer_import_keeps_resources_notes_and_reports_dates_and_other_projects(client, tenants) -> None:
+    from tests.unit.test_xer_plan import TWO_PROJECTS
+
+    # Task B1 has only a start, B2 has no date at all: neither may land on a made-up day.
+    xer = TWO_PROJECTS.replace(
+        "%F\ttask_id\tproj_id\ttask_code\ttask_name\n%R\t1\t7\tA1\tOther site\n%R\t2\t8\tB1\tPour\n%R\t3\t8\tB2\tCure",
+        "%F\ttask_id\tproj_id\ttask_code\ttask_name\ttarget_start_date\ttarget_drtn_hr_cnt\n"
+        "%R\t1\t7\tA1\tOther site\t2026-03-02 08:00\t8\n"
+        "%R\t2\t8\tB1\tPour\t2026-04-08 08:00\t24\n"
+        "%R\t3\t8\tB2\tCure\t\t16",
+    )
+    a = tenants["a"]
+    sid = await _schedule(client, tenants, "Two-project XER")
+    res = await client.post(
+        f"/api/v1/schedule/schedule/import/xer/?schedule_id={sid}",
+        files={"file": ("programme.xer", xer.encode("utf-8"), "text/plain")},
+        headers=a,
+    )
+    assert res.status_code == 201, res.text
+    body = res.json()
+    assert body["activities_imported"] == 2
+    assert (body["resources_imported"], body["assignments_imported"]) == (3, 3)
+    text = " ".join(body["warnings"])
+    assert "SITE-A" in text and "1 links" in text and "missing from RSRC" in text
+    assert "B2" in text and "2026-04-06" in text
+
+    listed = await client.get(f"/api/v1/schedule/schedules/{sid}/activities/", headers=a)
+    rows = listed.json()
+    rows = rows.get("items", rows) if isinstance(rows, dict) else rows
+    by_name = {r["name"]: r for r in rows}
+    assert set(by_name) == {"Pour", "Cure"}
+    pour, cure = by_name["Pour"], by_name["Cure"]
+    assert (pour["start_date"], pour["end_date"]) == ("2026-04-08", "2026-04-10")
+    assert (cure["start_date"], cure["end_date"]) == ("2026-04-06", "2026-04-07")
+    assert pour["description"] == "Pour & vibrate\nnight shift"
+    assert [(r["name"], r["type"], r["allocation_pct"]) for r in pour["resources"]] == [
+        ("Concrete gang", "labor", 200.0),
+        ("Pump", "equipment", 100.0),
+    ]
+    assert float(pour["cost_planned"]) == 2750.5
+    assert "2026-01-01" not in listed.text
+
+
+def _xer_round_trip_source() -> str:
+    from tests.unit.test_xer_plan import CLNDR
+
+    rows = [
+        "ERMHDR\t19.12",
+        "%T\tPROJECT",
+        "%F\tproj_id\tproj_short_name\texport_flag\tplan_start_date",
+        "%R\t30\tDEPOT\tY\t2026-05-04 08:00",
+        "%T\tCALENDAR",
+        "%F\tclndr_id\tdefault_flag\tclndr_name\tday_hr_cnt\tclndr_data",
+        f"%R\t5\tY\tDepot week\t8\t{CLNDR}",
+        "%T\tPROJWBS",
+        "%F\twbs_id\tproj_id\tseq_num\tproj_node_flag\tparent_wbs_id\twbs_short_name\twbs_name",
+        "%R\t900\t30\t0\tY\t\tDEPOT\tDepot",
+        "%R\t901\t30\t1\tN\t900\tCIV\tCivil",
+        "%R\t902\t30\t1\tN\t901\tSLB\tSlab",
+        "%T\tRSRC",
+        "%F\trsrc_id\trsrc_name\trsrc_short_name\trsrc_type",
+        "%R\t60\tFormwork crew\tFWC\tRT_Labor",
+        "%R\t61\tCrane\tCRN\tRT_Equip",
+        "%T\tTASK",
+        "%F\ttask_id\tproj_id\twbs_id\tclndr_id\ttask_code\ttask_name\ttask_type\ttarget_drtn_hr_cnt"
+        "\ttarget_start_date\ttarget_end_date\tphys_complete_pct",
+        "%R\t700\t30\t902\t5\tC100\tFormwork\tTT_Task\t24\t2026-05-04 08:00\t2026-05-06 17:00\t50",
+        "%R\t701\t30\t902\t5\tC110\tPour slab\tTT_Task\t16\t2026-05-11 08:00\t2026-05-12 17:00\t0",
+        "%R\t702\t30\t901\t5\tC900\tCivil done\tTT_Mile\t0\t2026-05-12 17:00\t2026-05-12 17:00\t0",
+        "%T\tTASKPRED",
+        "%F\ttask_pred_id\ttask_id\tpred_task_id\tproj_id\tpred_proj_id\tpred_type\tlag_hr_cnt",
+        "%R\t1\t701\t700\t30\t30\tPR_FS\t16",
+        "%R\t2\t702\t701\t30\t30\tPR_FF\t0",
+        "%T\tTASKRSRC",
+        "%F\ttaskrsrc_id\ttask_id\tproj_id\trsrc_id\ttarget_qty_per_hr\ttarget_qty\ttarget_cost",
+        "%R\t1\t700\t30\t60\t2\t48\t1920",
+        "%R\t2\t701\t30\t61\t0.5\t8\t1200",
+        "%T\tTASKMEMO",
+        "%F\tmemo_id\ttask_id\tproj_id\ttask_memo",
+        "%R\t1\t700\t30\tReuse panels from block B",
+        "%E",
+    ]
+    return "\r\n".join(rows) + "\r\n"
+
+
+@pytest.mark.asyncio
+async def test_xer_export_import_round_trip_keeps_wbs_tasks_links_calendars_and_resources(client, tenants) -> None:
+    from app.modules.schedule.router import _parse_xer_tables
+    from app.modules.schedule.xer_plan import parse_clndr_data, plan_rows, task_assignments, task_notes
+
+    a = tenants["a"]
+    source = _xer_round_trip_source()
+    # A project of its own: the export lists every calendar of the project, and the module-wide
+    # project already holds calendars other tests imported.
+    own = await client.post(
+        "/api/v1/projects/", json={"name": f"XER rt {uuid.uuid4().hex[:6]}", "currency": "EUR"}, headers=a
+    )
+    assert own.status_code == 201, own.text
+    sid = await _schedule(client, {**tenants, "project_id": own.json()["id"]}, "XER round trip")
+    res = await client.post(
+        f"/api/v1/schedule/schedule/import/xer/?schedule_id={sid}",
+        files={"file": ("depot.xer", source.encode("utf-8"), "text/plain")},
+        headers=a,
+    )
+    assert res.status_code == 201, res.text
+    assert res.json()["warnings"] == []
+    exported = await client.get(f"/api/v1/schedule/schedule/export/xer/?schedule_id={sid}", headers=a)
+    assert exported.status_code == 200, exported.text
+
+    src, back = _parse_xer_tables(source), _parse_xer_tables(exported.text)
+
+    def shape(tables):
+        code_of = {t["task_id"]: t["task_code"] for t in tables["TASK"]}
+        rows = plan_rows(tables)
+        return (
+            [(r["kind"], r["code"], r["row"].get("wbs_name") or r["row"].get("task_name")) for r in rows],
+            sorted(
+                (t["task_code"], t["target_start_date"][:10], t["target_end_date"][:10])
+                + (float(t["target_drtn_hr_cnt"]), float(t.get("phys_complete_pct") or 0), t["task_type"])
+                for t in tables["TASK"]
+            ),
+            sorted(
+                (code_of[p["pred_task_id"]], code_of[p["task_id"]], p["pred_type"], float(p["lag_hr_cnt"]))
+                for p in tables["TASKPRED"]
+            ),
+            sorted(
+                (code_of[k], x["name"], x["type"], x["units"], x["qty"], x["cost"])
+                for k, v in task_assignments(tables).items()
+                for x in v
+            ),
+            {code_of[k]: v for k, v in task_notes(tables).items()},
+            [parse_clndr_data(c["clndr_data"]) for c in tables["CALENDAR"]],
+        )
+
+    assert shape(back) == shape(src)

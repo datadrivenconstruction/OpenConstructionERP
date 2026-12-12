@@ -11,6 +11,7 @@ import { CheckCircle2, Copy, Loader2 } from 'lucide-react';
 import { useBIMUploadStore, type BIMUploadJob } from '@/stores/useBIMUploadStore';
 import { ConversionStages } from '@/shared/ui/ConversionStages';
 import { BIM_STAGES } from '@/shared/lib/conversionStages';
+import { importWarningLines } from '@/features/boq/importWarnings';
 import { findUploadDuplicates, type BIMUploadDuplicate } from './api';
 
 /** Navigation state that keeps the upload panel open across the page's own
@@ -70,9 +71,16 @@ export function BIMUploadJobRow({ job, variant = 'panel' }: { job: BIMUploadJob;
         )}
       </div>
       {done ? (
-        <p className="text-2xs text-semantic-success">
-          {t('bim.upload_complete_count', { defaultValue: '{{count}} elements', count: job.elementCount })}
-        </p>
+        <>
+          <p className="text-2xs text-semantic-success">
+            {t('bim.upload_complete_count', { defaultValue: '{{count}} elements', count: job.elementCount })}
+          </p>
+          {importWarningLines({ quantity_warnings: job.quantityWarnings }, t).map((line, i) => (
+            <p key={i} data-testid="bim-upload-quantity-warning" className="mt-1 text-2xs text-semantic-warning">
+              {line}
+            </p>
+          ))}
+        </>
       ) : (
         <ConversionStages
           stages={BIM_STAGES}

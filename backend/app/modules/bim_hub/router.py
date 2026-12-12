@@ -1565,7 +1565,7 @@ async def _process_cad_in_background(
 
     from app.core.storage import copy_stored_blob_to_path, get_storage_backend
     from app.database import async_session_factory
-    from app.modules.bim_hub.ifc_processor import process_ifc_file
+    from app.modules.bim_hub.ifc_processor import process_ifc_file, quantity_warning_metadata
     from app.modules.bim_hub.models import BIMElement, BIMModel
     from app.modules.boq.ddc_runner import converter_slots_busy, slot_acquired_hook
 
@@ -1883,6 +1883,8 @@ async def _process_cad_in_background(
                         if (result.get("geometry_quality") or result.get("geometry_type")) == "placeholder"
                         else {}
                     ),
+                    # Zero or negative quantities the file states and the elements do not carry.
+                    **quantity_warning_metadata(result),
                     **({"converter_version": result["converter_version"]} if result.get("converter_version") else {}),
                     **({"converter_source": result["converter_source"]} if result.get("converter_source") else {}),
                     # Honesty signal - set when the import only succeeded
@@ -2720,6 +2722,7 @@ async def upload_cad_file(
         "element_count": element_count,
         "error_message": model.error_message,
         "geometry_type": (model.metadata_ or {}).get("geometry_type", "unknown"),
+        "quantity_warnings": (model.metadata_ or {}).get("quantity_warnings", []),
         "converter_id": None,
         "install_endpoint": None,
     }
@@ -2746,6 +2749,7 @@ async def create_model_from_document(
     """
     from pathlib import Path as _Path
 
+    from app.modules.bim_hub.ifc_processor import quantity_warning_metadata
     from app.modules.bim_hub.schemas import BIMModelCreate
     from app.modules.documents.repository import DocumentRepository
 
@@ -2777,6 +2781,9 @@ async def create_model_from_document(
                 "status": existing.status,
                 "element_count": getattr(existing, "element_count", 0) or 0,
                 "error_message": existing.error_message,
+                "quantity_warnings": quantity_warning_metadata(
+                    {"quantity_warnings": (existing.metadata_ or {}).get("quantity_warnings")}
+                ).get("quantity_warnings", []),
                 "already_existed": True,
             }
 

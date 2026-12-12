@@ -2284,12 +2284,15 @@
       "duplicate_link": "Aktivitet {ref} \"{name}\": en andre kobling fra forgjenger {predecessor} hoppes over, én kobling per par beholdes.",
       "self_link": "Aktivitet {ref} \"{name}\" er koblet til seg selv, koblingen hoppes over.",
       "unknown_link_type": "Aktivitet {ref} \"{name}\": koblingstype {type} er ukjent og leses som slutt-til-start.",
-      "suggestion": "Kontroller de logiske koblingene i kildeplanen."
+      "suggestion": "Kontroller de logiske koblingene i kildeplanen.",
+      "dangling_assignment": "Aktivitet {ref}: en tildeling peker til ressurs {resource} eller til en aktivitet som ikke finnes i filen; den hoppes over."
     },
     "values_in_range": {
       "percent_out_of_range": "Aktivitet {ref} \"{name}\": {value} % fullført er utenfor 0-100 og begrenses.",
       "outline_gap": "Aktivitet {ref} \"{name}\" hopper over et disposisjonsnivå ({level}); den plasseres under nærmeste sammendragsaktivitet over.",
-      "suggestion": "Kontroller % fullført og innrykk i kildeplanen."
+      "suggestion": "Kontroller % fullført og innrykk i kildeplanen.",
+      "unnamed_task": "Aktivitet {ref} har ikke navn; den importeres som \"{name}\", slik at underaktivitetene og koblingene beholdes.",
+      "unnamed_resource": "Ressurs {ref} har ikke navn; den importeres som \"{name}\"."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "Kalender {calendar} har ingen arbeidsdag.",

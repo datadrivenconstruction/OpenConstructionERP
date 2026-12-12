@@ -19,6 +19,7 @@ import { useToastStore } from '@/stores/useToastStore';
 import { activeLanguageTag, extractErrorMessageFromBody } from '@/shared/lib/api';
 import { fmtFixed } from '@/shared/lib/formatters';
 import { importIssueText, type ImportIssue } from './importIssueText';
+import { importWarningLines, type QuantityWarning } from './importWarnings';
 import { alreadyImported, importFailureFromBody, importFailureText } from './importFailureText';
 import { chooseColumn, columnMappingField, type ColumnMapping } from './columnMappingOverride';
 import {
@@ -373,6 +374,7 @@ export function ImportPreviewDialog({ open, onClose, boqId, onImported, onFideli
         source_format?: string;
         currency?: string;
         warnings?: ImportIssue[];
+        quantity_warnings?: QuantityWarning[];
         fidelity?: FidelityReport | null;
       };
       const fidelityId = result.fidelity?.id ?? null;
@@ -385,14 +387,14 @@ export function ImportPreviewDialog({ open, onClose, boqId, onImported, onFideli
           : undefined;
 
       const imported = result.imported ?? ((result.created ?? 0) + (result.updated ?? 0));
-      const unmapped = (result.warnings ?? []).filter((w) => w.code === 'column_mapping_not_applied');
+      const warningLines = importWarningLines(result, t, fmtNumber);
       addToast({
-        type: imported > 0 && unmapped.length === 0 ? 'success' : 'warning',
+        type: imported > 0 && warningLines.length === 0 ? 'success' : 'warning',
         title: t('boq.import_preview.import_success', {
           defaultValue: 'Imported {{count}} positions',
           count: imported,
         }),
-        message: unmapped.length > 0 ? unmapped.map((w) => importIssueText(w, t, fmtNumber)).join('\n') : undefined,
+        message: warningLines.length > 0 ? warningLines.join('\n') : undefined,
         action:
           fidelityAction ??
           (imported > 0 && onStructure

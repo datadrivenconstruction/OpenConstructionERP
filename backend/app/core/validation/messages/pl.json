@@ -2284,12 +2284,15 @@
       "duplicate_link": "Zadanie {ref} \"{name}\": drugie powiązanie z poprzednikiem {predecessor} pominięto, dla pary zostaje jedno powiązanie.",
       "self_link": "Zadanie {ref} „{name}” jest powiązane samo ze sobą, powiązanie jest pomijane.",
       "unknown_link_type": "Zadanie {ref} „{name}”: typ powiązania {type} jest nieznany i jest odczytywany jako zakończenie-rozpoczęcie.",
-      "suggestion": "Sprawdź powiązania logiczne w harmonogramie źródłowym."
+      "suggestion": "Sprawdź powiązania logiczne w harmonogramie źródłowym.",
+      "dangling_assignment": "Zadanie {ref}: przydział wskazuje zasób {resource} lub zadanie, którego nie ma w pliku; zostaje pominięty."
     },
     "values_in_range": {
       "percent_out_of_range": "Zadanie {ref} „{name}”: {value}% wykonania jest poza zakresem 0-100 i zostaje ograniczone.",
       "outline_gap": "Zadanie {ref} „{name}” pomija poziom konspektu ({level}); zostaje umieszczone pod najbliższym zadaniem sumarycznym powyżej.",
-      "suggestion": "Sprawdź % wykonania i wcięcia w harmonogramie źródłowym."
+      "suggestion": "Sprawdź % wykonania i wcięcia w harmonogramie źródłowym.",
+      "unnamed_task": "Zadanie {ref} nie ma nazwy; zostaje zaimportowane jako „{name}”, aby jego podzadania i powiązania pozostały na swoim miejscu.",
+      "unnamed_resource": "Zasób {ref} nie ma nazwy; zostaje zaimportowany jako „{name}”."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "Kalendarz {calendar} nie ma żadnego dnia roboczego.",

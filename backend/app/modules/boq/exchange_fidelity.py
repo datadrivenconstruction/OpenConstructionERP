@@ -402,6 +402,10 @@ def _oz_key(oz: str) -> tuple[str, ...]:
     return tuple(parts)
 
 
+#: GAEB phases whose export carries unit prices and totals (the call for bids does not).
+PRICED_GAEB_VARIANTS = frozenset({"x82", "x84", "x85", "x86"})
+
+
 def analyze_gaeb_export(
     structured: Any,
     trace: list[dict[str, Any]],
@@ -412,7 +416,8 @@ def analyze_gaeb_export(
 ) -> FidelityReport:
     """What a GAEB DA XML export of ``structured`` lost, from the writer's trace."""
     report = FidelityReport(direction="export", format_id="gaeb_xml", variant=variant)
-    priced = variant == "x84"
+    priced = variant in PRICED_GAEB_VARIANTS
+    is_bid = variant == "x84"
     written_items = {rec.get("id"): rec for rec in trace if rec.get("type") == "item"}
     boq_rec = next((rec for rec in trace if rec.get("type") == "boq"), {})
 
@@ -525,7 +530,24 @@ def analyze_gaeb_export(
                 **ref,
             )
 
-    if priced and leaves:
+    # Item elements the file carried (price components, flags, quantity split and
+    # determination) that this phase or the edited bill no longer allows.
+    left_out: dict[tuple[str, str], list[str]] = {}
+    for rec in written_items.values():
+        for tag, reason in rec.get("extras_dropped") or []:
+            left_out.setdefault((str(tag), str(reason)), []).append(str(rec.get("oz") or ""))
+    for (tag, reason), ozs in sorted(left_out.items()):
+        report.add(
+            "info" if reason == "not_in_phase" else "warning",
+            "dropped_attribute",
+            tag,
+            position_ref=ozs[0],
+            count=len(ozs),
+            detail=f"GAEB element {tag} not written ({reason}).",
+            params={"reason": reason, **({"by_design": True} if reason == "not_in_phase" else {})},
+        )
+
+    if is_bid and leaves:
         report.add(
             "info",
             "dropped_attribute",

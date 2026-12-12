@@ -4712,10 +4712,44 @@ def _resolve_cost_column_map(
     return column_map
 
 
-def _safe_float(value: Any, default: float = 0.0) -> float:
+_AMBIGUOUS_DOT_NUMBER = _re.compile(r"[+-]?\d{1,3}\.\d{3}")
+_COMMA_DECIMAL_EVIDENCE = _re.compile(r"\d\.\d{3},\d|\d,\d{1,2}$|\d,\d{4,}$")
+_POINT_DECIMAL_EVIDENCE = _re.compile(r"\d,\d{3}\.\d|\d\.\d{1,2}$|\d\.\d{4,}$")
+
+
+def _is_ambiguous_dot_number(value: Any) -> bool:
+    """``"1.234"``: a thousands group in a file that writes a decimal comma, a decimal in one that writes a point."""
+    return isinstance(value, str) and _AMBIGUOUS_DOT_NUMBER.fullmatch(_re.sub(r"[^0-9.,+-]", "", value)) is not None
+
+
+def _rate_dot_convention(rates: Iterator[Any] | Any) -> bool | None:
+    """Whether a rate column writes a dot as the thousands separator.
+
+    ``True`` when some cell can only be read with a decimal comma ("1.234,56",
+    "12,5"), ``False`` when some can only be read with a decimal point
+    ("1,234.56", "12.5"), ``None`` when the column never says: "1.234" then stays
+    ambiguous and the import warns about it.
+    """
+    comma = point = False
+    for value in rates:
+        if not isinstance(value, str):
+            continue
+        text = _re.sub(r"[^0-9.,+-]", "", value)
+        comma = comma or _COMMA_DECIMAL_EVIDENCE.search(text) is not None
+        point = point or _POINT_DECIMAL_EVIDENCE.search(text) is not None
+        if comma and point:
+            return None
+    if comma != point:
+        return comma
+    return None
+
+
+def _safe_float(value: Any, default: float = 0.0, *, dot_thousands: bool | None = None) -> float:
     """Parse a value to float, returning *default* on failure.
 
     Handles strings with comma decimal separators (e.g. "1.234,56" -> 1234.56).
+    ``dot_thousands`` is the file's convention (see :func:`_rate_dot_convention`):
+    when true a lone "1.234" is one thousand two hundred thirty-four.
     """
     if value is None:
         return default
@@ -4724,6 +4758,8 @@ def _safe_float(value: Any, default: float = 0.0) -> float:
     text = str(value).strip()
     if not text:
         return default
+    if dot_thousands and _is_ambiguous_dot_number(text):
+        return float(_re.sub(r"[^0-9+-]", "", text))
     # Scientific notation ("1E+05") parses directly but would be mangled by
     # the separator stripping below ("1E+05" -> "+05" -> 5), so try the raw
     # string first. Reject non-finite results ("inf", "nan") - those are not
@@ -4773,72 +4809,144 @@ def _safe_float(value: Any, default: float = 0.0) -> float:
         return default
 
 
+def _cost_csv_encoding(content_bytes: bytes) -> str:
+    """The codec to read a price-list CSV with, found without decoding the whole file at once.
+
+    A byte-order mark names UTF-16/32; a file that decodes as UTF-8 from end to end
+    (checked chunk by chunk) is UTF-8; anything else is a single-byte code page,
+    which the BOQ importer's reader picks from the first 64 KB (Windows-1252, or
+    -1250 for Czech/Polish headers).
+    """
+    import codecs
+
+    from app.modules.boq.importers._encoding import wide_bom_codec
+    from app.modules.boq.importers.excel import _decode_csv
+
+    wide = wide_bom_codec(content_bytes)
+    if wide is not None:
+        return wide
+    decoder = codecs.getincrementaldecoder("utf-8-sig")()
+    try:
+        for start in range(0, len(content_bytes), 1 << 20):
+            decoder.decode(content_bytes[start : start + (1 << 20)], final=False)
+        decoder.decode(b"", final=True)
+        return "utf-8-sig"
+    except UnicodeDecodeError:
+        pass
+    try:
+        return _decode_csv(content_bytes[: 1 << 16])[1]
+    except UnicodeDecodeError as exc:
+        raise ValueError("Unable to decode CSV file -- unsupported encoding") from exc
+
+
+def _cost_csv_reader(content_bytes: bytes) -> Iterator[list[str]]:
+    """Rows of a price-list CSV, decoded and split as the stream is read.
+
+    Excel writes UTF-8 with a mark, UTF-16 for "Unicode text" and the local code
+    page for a plain "CSV"; a European file separates fields with ";" and writes a
+    decimal comma, which a sniffer working on the first rows alone confuses with a
+    delimiter. The delimiter is read from the first 16 KB, a leading ``sep=`` line
+    is honoured and skipped.
+    """
+    from app.modules.boq.importers.excel import _sep_directive, _sniff_delimiter
+
+    encoding = _cost_csv_encoding(content_bytes)
+    sample = content_bytes[:20000].decode(encoding, errors="ignore")
+    named, sample = _sep_directive(sample)
+    delimiter = named or _sniff_delimiter(sample)
+    text = io.TextIOWrapper(io.BytesIO(content_bytes), encoding=encoding, errors="replace", newline="")
+    rows = csv.reader(text, delimiter=delimiter)
+    first = True
+    for row in rows:
+        if first:
+            first = False
+            if named and row and row[0].lower().startswith("sep="):
+                continue
+        yield row
+
+
+class _CostRows:
+    """The data rows of a price-list CSV as a sequence that is read from the bytes each time.
+
+    Nothing is kept: ``for`` walks the file again, so a file of hundreds of
+    thousands of rows costs one row of memory, not a list of dicts.
+    ``len`` counts once and remembers.
+    """
+
+    def __init__(self, content_bytes: bytes, column_map: dict[int, str]) -> None:
+        self._content = content_bytes
+        self._column_map = column_map
+        self._length: int | None = None
+
+    _skip_none = False
+
+    def _data_rows(self) -> Iterator[Any]:
+        reader = _cost_csv_reader(self._content)
+        next((r for r in reader if any(c.strip() for c in r)), None)  # the header
+        yield from reader
+
+    def _cell(self, val: Any) -> Any:
+        return val.strip() if isinstance(val, str) else val
+
+    def __iter__(self) -> Iterator[dict[str, Any]]:
+        count = 0
+        for raw_row in self._data_rows():
+            row: dict[str, Any] = {}
+            for idx, val in enumerate(raw_row):
+                canonical = self._column_map.get(idx)
+                if canonical and not (val is None and self._skip_none):
+                    row[canonical] = self._cell(val)
+            if row:
+                count += 1
+                yield row
+        self._length = count
+
+    def __len__(self) -> int:
+        if self._length is None:
+            for _ in self:
+                pass
+        return self._length or 0
+
+    def __bool__(self) -> bool:
+        return next(iter(self), None) is not None
+
+    def __getitem__(self, index: int) -> dict[str, Any]:
+        import itertools
+
+        if index < 0:
+            raise IndexError("negative index")
+        try:
+            return next(itertools.islice(iter(self), index, None))
+        except StopIteration:
+            raise IndexError(index) from None
+
+
 def _parse_cost_rows_from_csv(
     content_bytes: bytes,
     overrides: dict[str, str] | None = None,
-) -> tuple[list[dict[str, Any]], set[str]]:
-    """Parse rows from a CSV file for cost import.
-
-    Tries UTF-8 first, then Latin-1 as fallback (common for DACH region files).
+) -> tuple[_CostRows, set[str]]:
+    """Parse rows from a CSV file for cost import, streaming.
 
     Returns:
-        ``(rows, mapped_keys)`` where ``mapped_keys`` is the set of canonical
-        column names the header row resolved to (auto-detection + overrides),
-        so the caller can enforce required-column coverage with a clear error
-        instead of silently dropping unmapped columns.
+        ``(rows, mapped_keys)`` where ``rows`` is a re-iterable sequence read lazily
+        from the bytes and ``mapped_keys`` is the set of canonical column names the
+        header row resolved to (auto-detection + overrides), so the caller can
+        enforce required-column coverage with a clear error instead of silently
+        dropping unmapped columns.
     """
-    for encoding in ("utf-8-sig", "utf-8", "latin-1"):
-        try:
-            text = content_bytes.decode(encoding)
-            break
-        except UnicodeDecodeError:
-            continue
-    else:
-        raise ValueError("Unable to decode CSV file -- unsupported encoding")
-
-    sniffer = csv.Sniffer()
-    try:
-        dialect = sniffer.sniff(text[:4096], delimiters=",;\t|")
-    except csv.Error:
-        dialect = csv.excel  # type: ignore[assignment]
-
-    reader = csv.reader(io.StringIO(text), dialect)
-    raw_headers = next(reader, None)
+    reader = _cost_csv_reader(content_bytes)
+    raw_headers = next((r for r in reader if any(c.strip() for c in r)), None)
     if not raw_headers:
         raise ValueError("CSV file is empty or has no header row")
 
     column_map = _resolve_cost_column_map(list(raw_headers), overrides)
-
-    rows: list[dict[str, Any]] = []
-    for raw_row in reader:
-        row: dict[str, Any] = {}
-        for idx, val in enumerate(raw_row):
-            canonical = column_map.get(idx)
-            if canonical:
-                row[canonical] = val.strip() if isinstance(val, str) else val
-        if row:
-            rows.append(row)
-
-    return rows, set(column_map.values())
+    return _CostRows(content_bytes, column_map), set(column_map.values())
 
 
 def _csv_headers_and_sample(content_bytes: bytes, sample: int = 5) -> tuple[list[str], list[list[str]]]:
     """Return (raw_headers, first ``sample`` data rows) for the mapping preview."""
-    text = None
-    for encoding in ("utf-8-sig", "utf-8", "latin-1"):
-        try:
-            text = content_bytes.decode(encoding)
-            break
-        except UnicodeDecodeError:
-            continue
-    if text is None:
-        raise ValueError("Unable to decode CSV file -- unsupported encoding")
-    try:
-        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t|")
-    except csv.Error:
-        dialect = csv.excel  # type: ignore[assignment]
-    reader = csv.reader(io.StringIO(text), dialect)
-    raw_headers = next(reader, None)
+    reader = _cost_csv_reader(content_bytes)
+    raw_headers = next((r for r in reader if any(c.strip() for c in r)), None)
     if not raw_headers:
         raise ValueError("CSV file is empty or has no header row")
     rows: list[list[str]] = []
@@ -4849,40 +4957,50 @@ def _csv_headers_and_sample(content_bytes: bytes, sample: int = 5) -> tuple[list
     return [str(h) for h in raw_headers], rows
 
 
+class _CostXlsxRows(_CostRows):
+    """The data rows of the first sheet of a price-list workbook, read with openpyxl's read-only mode each pass."""
+
+    _skip_none = True
+
+    def _data_rows(self) -> Iterator[Any]:
+        from openpyxl import load_workbook
+
+        wb = load_workbook(io.BytesIO(self._content), read_only=True, data_only=True)
+        try:
+            ws = wb.active
+            rows = ws.iter_rows(values_only=True) if ws is not None else iter(())
+            next(rows, None)  # the header
+            yield from rows
+        finally:
+            wb.close()
+
+    def _cell(self, val: Any) -> Any:
+        return val
+
+
 def _parse_cost_rows_from_excel(
     content_bytes: bytes,
     overrides: dict[str, str] | None = None,
-) -> tuple[list[dict[str, Any]], set[str]]:
-    """Parse rows from an Excel (.xlsx) file for cost import.
+) -> tuple[_CostRows, set[str]]:
+    """Parse rows from an Excel (.xlsx) file for cost import, streaming.
 
     Returns ``(rows, mapped_keys)`` - see :func:`_parse_cost_rows_from_csv`.
     """
     from openpyxl import load_workbook
 
     wb = load_workbook(io.BytesIO(content_bytes), read_only=True, data_only=True)
-    ws = wb.active
-    if ws is None:
-        raise ValueError("Excel file has no worksheets")
-
-    rows_iter = ws.iter_rows(values_only=True)
-    raw_headers = next(rows_iter, None)
+    try:
+        ws = wb.active
+        if ws is None:
+            raise ValueError("Excel file has no worksheets")
+        raw_headers = next(ws.iter_rows(values_only=True), None)
+    finally:
+        wb.close()
     if not raw_headers:
         raise ValueError("Excel file is empty or has no header row")
 
     column_map = _resolve_cost_column_map(list(raw_headers), overrides)
-
-    rows: list[dict[str, Any]] = []
-    for raw_row in rows_iter:
-        row: dict[str, Any] = {}
-        for idx, val in enumerate(raw_row):
-            canonical = column_map.get(idx)
-            if canonical and val is not None:
-                row[canonical] = val
-        if row:
-            rows.append(row)
-
-    wb.close()
-    return rows, set(column_map.values())
+    return _CostXlsxRows(content_bytes, column_map), set(column_map.values())
 
 
 def _excel_headers_and_sample(content_bytes: bytes, sample: int = 5) -> tuple[list[str], list[list[str]]]:
@@ -5368,6 +5486,10 @@ async def import_cost_file(
     auto_code_salt = uuid.uuid4().hex[:6]
     mixed_currency_count = 0
     rate_parse_failures = 0
+    # One pass over the rate column settles whether a dot there is a thousands
+    # separator; a "1.234" the column cannot settle is imported as written and reported.
+    rate_dot_convention = _rate_dot_convention(row.get("rate") for row in rows)
+    ambiguous_rates: list[str] = []
 
     # The import is ATOMIC, and this is where that is decided rather than
     # inherited. Nothing below commits: ``bulk_import`` adds and flushes, and
@@ -5427,7 +5549,9 @@ async def import_cost_file(
                 # unparseable" from a genuine 0 - _safe_float itself never
                 # returns NaN (non-finite direct parses fall to the default).
                 raw_rate = row.get("rate")
-                rate = _safe_float(raw_rate, default=_math.nan)
+                if rate_dot_convention is None and _is_ambiguous_dot_number(raw_rate):
+                    ambiguous_rates.append(str(raw_rate).strip())
+                rate = _safe_float(raw_rate, default=_math.nan, dot_thousands=rate_dot_convention)
                 if _math.isnan(rate):
                     if raw_rate is not None and str(raw_rate).strip():
                         rate_parse_failures += 1
@@ -5549,6 +5673,21 @@ async def import_cost_file(
         # Rows whose rate cell held a value that could not be parsed to a
         # number (imported with rate 0). Surfaced as a warning, not a block.
         "rate_parse_failures": rate_parse_failures,
+        "warnings": (
+            [
+                {
+                    "code": "ambiguous_rate_separator",
+                    "count": len(ambiguous_rates),
+                    "examples": ambiguous_rates[:5],
+                    "message": (
+                        "Rates like '1.234' were read as a decimal point; nothing else in the rate column "
+                        "shows whether a dot separates thousands. Check them or write the rates with a decimal comma."
+                    ),
+                }
+            ]
+            if ambiguous_rates
+            else []
+        ),
     }
 
 

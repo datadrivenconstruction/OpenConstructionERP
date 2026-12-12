@@ -294,3 +294,108 @@ def test_tree_order_puts_parents_first_with_their_depth() -> None:
         ("x", 1),
         ("y", 1),
     ]
+
+
+def test_sub_day_task_stays_a_task_and_half_day_lag_is_kept() -> None:
+    raw = b"""<?xml version="1.0" encoding="UTF-8"?>
+<Project xmlns="http://schemas.microsoft.com/project"><MinutesPerDay>480</MinutesPerDay><Tasks>
+<Task><UID>1</UID><Name>Pour</Name><OutlineLevel>1</OutlineLevel><Start>2026-05-04T08:00:00</Start>
+<Finish>2026-05-04T12:00:00</Finish><Duration>PT4H0M0S</Duration></Task>
+<Task><UID>2</UID><Name>Cure</Name><OutlineLevel>1</OutlineLevel><Start>2026-05-05T08:00:00</Start>
+<Finish>2026-05-06T17:00:00</Finish><Duration>PT16H0M0S</Duration>
+<PredecessorLink><PredecessorUID>1</PredecessorUID><Type>1</Type><LinkLag>-2400</LinkLag></PredecessorLink></Task>
+</Tasks></Project>"""
+    doc = parse_mspdi(raw)
+    pour = doc.tasks[0]
+    assert pour.activity_type == "task"
+    assert pour.duration_days == 1
+    assert doc.links[0].lag_days == -1
+
+
+# Notes, cost, actual dates, a 3.5 h task on a 7 h day, an unnamed summary with
+# a child and a link to it, two resources (work and material) with assignments.
+RICH = b"""<?xml version="1.0" encoding="UTF-8"?>
+<Project xmlns="http://schemas.microsoft.com/project">
+  <Name>Fit-out</Name>
+  <MinutesPerDay>420</MinutesPerDay>
+  <Tasks>
+    <Task><UID>1</UID><OutlineLevel>1</OutlineLevel><Summary>1</Summary>
+      <Start>2026-06-01T08:00:00</Start><Finish>2026-06-05T17:00:00</Finish><Duration>PT35H0M0S</Duration></Task>
+    <Task><UID>2</UID><Name>Screed</Name><OutlineLevel>2</OutlineLevel>
+      <Start>2026-06-01T08:00:00</Start><Finish>2026-06-03T17:00:00</Finish><Duration>PT21H0M0S</Duration>
+      <Notes>Pump from the north gate.</Notes><Cost>12500.5</Cost>
+      <ActualStart>2026-06-01T08:00:00</ActualStart><PercentComplete>30</PercentComplete></Task>
+    <Task><UID>3</UID><Name>Inspection</Name><OutlineLevel>2</OutlineLevel>
+      <Start>2026-06-04T08:00:00</Start><Finish>2026-06-04T11:30:00</Finish><Duration>PT3H30M0S</Duration>
+      <PredecessorLink><PredecessorUID>2</PredecessorUID><Type>1</Type></PredecessorLink></Task>
+    <Task><UID>4</UID><IsNull>1</IsNull></Task>
+  </Tasks>
+  <Resources>
+    <Resource><UID>0</UID><Name>Unassigned</Name></Resource>
+    <Resource><UID>7</UID><Name>Screed crew</Name><Type>1</Type><MaxUnits>2</MaxUnits><StandardRate>45</StandardRate></Resource>
+    <Resource><UID>8</UID><Name>Screed mix</Name><Type>0</Type></Resource>
+  </Resources>
+  <Assignments>
+    <Assignment><UID>1</UID><TaskUID>2</TaskUID><ResourceUID>7</ResourceUID><Units>0.5</Units>
+      <Work>PT10H30M0S</Work><Cost>472.5</Cost></Assignment>
+    <Assignment><UID>2</UID><TaskUID>2</TaskUID><ResourceUID>8</ResourceUID><Units>1</Units></Assignment>
+    <Assignment><UID>3</UID><TaskUID>3</TaskUID><ResourceUID>-65535</ResourceUID></Assignment>
+  </Assignments>
+</Project>
+"""
+
+
+def test_unnamed_task_is_kept_and_reported_not_dropped() -> None:
+    doc = parse_mspdi(RICH)
+    tasks = _by_uid(doc)
+    assert sorted(tasks) == ["1", "2", "3"]
+    assert tasks["1"].name == "Task 1" and tasks["2"].parent_uid == "1"
+    assert [(i.code, i.ref) for i in doc.issues] == [("unnamed_task", "1")]
+
+
+def test_notes_cost_actuals_exact_minutes_and_resources_are_read() -> None:
+    doc = parse_mspdi(RICH)
+    screed, insp = _by_uid(doc)["2"], _by_uid(doc)["3"]
+    assert (screed.notes, screed.cost, screed.actual_start) == ("Pump from the north gate.", "12500.5", "2026-06-01")
+    assert screed.duration_minutes is None and insp.duration_minutes == 210
+    assert [(r.uid, r.name, r.type, r.max_units, r.standard_rate) for r in doc.resources] == [
+        ("7", "Screed crew", "labor", 2.0, "45"),
+        ("8", "Screed mix", "material", None, None),
+    ]
+    assert [(a.task_uid, a.resource_uid, a.units, a.work_minutes, a.cost) for a in doc.assignments] == [
+        ("2", "7", 0.5, 630.0, "472.5"),
+        ("2", "8", 1.0, None, None),
+    ]
+
+
+def test_calendar_working_times_and_finish_follow_the_calendar_day() -> None:
+    from app.modules.schedule.mspdi_export import MspdiAssignmentOut, MspdiResourceOut
+
+    project = MspdiProject(
+        name="Long days",
+        hours_per_day=10,
+        currency="EUR",
+        calendars=[MspdiCalendar(uid=1, name="Ten-hour week", hours_per_day=10)],
+        project_calendar_uid=1,
+        resources=[MspdiResourceOut(uid=3, name="Crew")],
+        activities=[
+            MspdiActivity(
+                uid=1,
+                name="Pour",
+                start_date="2026-05-04",
+                end_date="2026-05-05",
+                duration_days=2,
+                notes="n",
+                cost="5",
+                assignments=[MspdiAssignmentOut(resource_uid=3)],
+            )
+        ],
+    )
+    xml = build_mspdi_xml(project)
+    assert "<IsBaseCalendar>1</IsBaseCalendar>" in xml
+    assert "<FromTime>13:00:00</FromTime><ToTime>19:00:00</ToTime>" in xml
+    assert "<Finish>2026-05-05T19:00:00</Finish>" in xml and "17:00" not in xml
+    assert xml.index("<SaveVersion>") < xml.index("<Name>") < xml.index("<CurrencyCode>") < xml.index("<Calendars>")
+    task = xml[xml.index("<Task>") :]
+    assert task.index("<Type>") < task.index("<OutlineLevel>") < task.index("<Cost>") < task.index("<Notes>")
+    assert parse_mspdi(xml.encode()).calendars[0].hours_per_day == 10

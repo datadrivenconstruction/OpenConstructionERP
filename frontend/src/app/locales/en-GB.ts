@@ -252,6 +252,10 @@ const resource = {
     "boq.provenance_design": "Created from the design model: {{count}} elements.",
     "boq.filter_design": "From Design ({{count}})",
     "boq.show_in_design_model": "Show in design model ({{count}})",
+    "boq.import_issue.ambiguous_rate_separator": "{{count}} rates such as {{examples}} were read with a decimal point: nothing in the rate column shows whether a dot separates thousands. Check them",
+    "boq.import_issue.quantity_zero": "{{quantity}} ({{set}}) is zero and was left out of the quantities",
+    "boq.import_issue.quantity_negative": "{{quantity}} ({{set}}) is negative and was left out of the quantities",
+    "boq.import_issue.more": "and {{count}} more",
     "auth.or": "or",
     "auth.sso_login": "Sign in with SSO",
     "auth.oidc_errors.no_code": "No authorisation code received from the identity provider.",
@@ -867,6 +871,7 @@ const resource = {
     "projects.company_pick_contact": "Choose from contacts...",
     "projects.company_search_contact": "Search the contact list for a company",
     "projects.filter_contact_companies": "Contact companies",
+    "projects.client_owner_pick_placeholder": "Pick a company from Contacts or type a name",
     "module_packages.upload_failed": "The archive was refused",
     "module_packages.installed_active": "Module installed and active",
     "module_packages.installed_disabled": "Module installed, switched off",
@@ -4791,6 +4796,7 @@ const resource = {
     "schedule.logic_review.findings": "Findings",
     "schedule.logic_review.propose_failed": "The link could not be proposed. Check the connection and try again.",
     "schedule.logic_review.proposal_error": "The proposal could not be loaded.",
+    "schedule.errors.xer_no_task_dates": "No task in the XER file has a date",
   }
 } as { translation: Record<string, string> };
 

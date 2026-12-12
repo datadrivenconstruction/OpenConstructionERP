@@ -5379,8 +5379,10 @@ async def _build_csv_export(
     content = await asyncio.to_thread(
         _render_boq_csv, structured, base_ccy, fx_map, image_reference=image_reference, image_fallback=image_fallback
     )
+    # The byte-order mark is what makes Excel on Windows read the file as UTF-8
+    # instead of the local code page (umlauts, Spanish letters, m³).
     return _BuiltExport(
-        content=content.encode("utf-8"),
+        content=content.encode("utf-8-sig"),
         filename=f"{structured.name}.csv",
         media_type="text/csv; charset=utf-8",
         structured=structured,
@@ -5542,6 +5544,16 @@ def _embed_xlsx_image(ws: Any, blob: Any, row: int, col: int) -> None:
     ws.row_dimensions[row].height = max(ws.row_dimensions[row].height or 0, img.height * 0.75 + 4)
 
 
+def _xl_text(value: Any) -> Any:
+    """A text for a workbook cell, as typed.
+
+    The guard against a spreadsheet evaluating it is the cell's text type plus
+    its quote-prefix flag (``app.core.xlsx_text``), neither of which shows in
+    the cell; an added apostrophe would.
+    """
+    return value
+
+
 def _render_boq_xlsx(
     boq_data: Any,
     structured_data: Any,
@@ -5676,7 +5688,7 @@ def _render_boq_xlsx(
         full_label = f"Subtotal: {sec_ordinal} {sec_desc}".strip().rstrip(":")
         if full_label == "Subtotal":
             full_label = "Subtotal"
-        label_cell = ws.cell(row=row, column=2, value=neutralise_formula(full_label))
+        label_cell = ws.cell(row=row, column=2, value=_xl_text(full_label))
         label_cell.font = subtotal_font
         label_cell.fill = light_gray_fill
         total_cell = ws.cell(row=row, column=6, value=subtotal)
@@ -5705,8 +5717,8 @@ def _render_boq_xlsx(
             current_section_id = str(pos.id)
             for c in range(1, len(headers) + 1):
                 ws.cell(row=current_row, column=c).fill = gray_fill
-            ws.cell(row=current_row, column=1, value=neutralise_formula(pos.ordinal)).font = section_font
-            desc_cell = ws.cell(row=current_row, column=2, value=neutralise_formula(pos.description))
+            ws.cell(row=current_row, column=1, value=_xl_text(pos.ordinal)).font = section_font
+            desc_cell = ws.cell(row=current_row, column=2, value=_xl_text(pos.description))
             desc_cell.font = section_font
             desc_cell.fill = gray_fill
             # Round-trip identity: sections carry their id too so a renamed
@@ -5717,15 +5729,15 @@ def _render_boq_xlsx(
             continue
 
         # Regular position row - user-controlled strings neutralised on output.
-        ws.cell(row=current_row, column=1, value=neutralise_formula(pos.ordinal))
-        desc_cell = ws.cell(row=current_row, column=2, value=neutralise_formula(pos.description))
+        ws.cell(row=current_row, column=1, value=_xl_text(pos.ordinal))
+        desc_cell = ws.cell(row=current_row, column=2, value=_xl_text(pos.description))
         # AI Act art. 50(2): the Source column already holds the raw value; the
         # cell comment carries the parsable marker on the text itself.
         ai_src = ai_origin(pos)
         if ai_src:
             ai_row_count += 1
             desc_cell.comment = Comment(ai_mark_text(ai_src), "OpenConstructionERP")
-        ws.cell(row=current_row, column=3, value=neutralise_formula(pos.unit))
+        ws.cell(row=current_row, column=3, value=_xl_text(pos.unit))
 
         # Pass Decimal to openpyxl so Excel stores as number (enables SUM,
         # sorting, and avoids the 'Number stored as text' warning triangle).
@@ -5761,39 +5773,39 @@ def _render_boq_xlsx(
         ws.cell(
             row=current_row,
             column=7,
-            value=neutralise_formula(_xl_row_currency(pos)),
+            value=_xl_text(_xl_row_currency(pos)),
         )
         ws.cell(
             row=current_row,
             column=8,
-            value=neutralise_formula(_get_classification_code(classification_)),
+            value=_xl_text(_get_classification_code(classification_)),
         )
         ws.cell(
             row=current_row,
             column=9,
-            value=neutralise_formula(_json.dumps(classification_, ensure_ascii=False) if classification_ else ""),
+            value=_xl_text(_json.dumps(classification_, ensure_ascii=False) if classification_ else ""),
         )
         ws.cell(
             row=current_row,
             column=10,
-            value=neutralise_formula(getattr(pos, "source", "") or ""),
+            value=_xl_text(getattr(pos, "source", "") or ""),
         )
         conf = getattr(pos, "confidence", None)
         ws.cell(row=current_row, column=11, value=float(conf) if conf is not None else None)
         ws.cell(
             row=current_row,
             column=12,
-            value=neutralise_formula(getattr(pos, "wbs_code", "") or getattr(pos, "wbs_id", "") or ""),
+            value=_xl_text(getattr(pos, "wbs_code", "") or getattr(pos, "wbs_id", "") or ""),
         )
         ws.cell(
             row=current_row,
             column=13,
-            value=neutralise_formula(",".join(str(x) for x in cad_ids) if isinstance(cad_ids, list) else ""),
+            value=_xl_text(",".join(str(x) for x in cad_ids) if isinstance(cad_ids, list) else ""),
         )
         ws.cell(
             row=current_row,
             column=14,
-            value=neutralise_formula(_json.dumps(pos_meta_raw, ensure_ascii=False) if pos_meta_raw else ""),
+            value=_xl_text(_json.dumps(pos_meta_raw, ensure_ascii=False) if pos_meta_raw else ""),
         )
         # ── Round-trip identity (GitHub #360) ────────────────────────────
         # The stable position UUID. A plain UUID string can never start with
@@ -5818,7 +5830,7 @@ def _render_boq_xlsx(
                 cell = ws.cell(
                     row=current_row,
                     column=n_standard + 1 + offset,
-                    value=neutralise_formula(value),
+                    value=_xl_text(value),
                 )
                 if col_type == "number" and value not in (None, ""):
                     try:
@@ -5830,7 +5842,7 @@ def _render_boq_xlsx(
             ws.cell(
                 row=current_row,
                 column=n_standard + len(custom_columns) + 1,
-                value=neutralise_formula(drawing_refs.get(str(pos.id), "")),
+                value=_xl_text(drawing_refs.get(str(pos.id), "")),
             )
         if pos.id in xl_images:
             _embed_xlsx_image(ws, xl_images[pos.id], current_row, image_col)
@@ -5847,12 +5859,12 @@ def _render_boq_xlsx(
     # than the sum of the Total column by the markup delta, with nothing on the
     # sheet explaining the gap (markups silently vanish from the deliverable).
     def _write_money_row(row_idx: int, label: str, amount: Any) -> int:
-        lbl = ws.cell(row=row_idx, column=2, value=neutralise_formula(label))
+        lbl = ws.cell(row=row_idx, column=2, value=_xl_text(label))
         lbl.font = bold_font
         amt = ws.cell(row=row_idx, column=6, value=amount)
         amt.number_format = number_format
         amt.alignment = right_align
-        ws.cell(row=row_idx, column=7, value=neutralise_formula(base_ccy or ""))
+        ws.cell(row=row_idx, column=7, value=_xl_text(base_ccy or ""))
         return row_idx + 1
 
     current_row = _write_money_row(current_row, "Direct Cost", structured_data.direct_cost)
@@ -5876,7 +5888,7 @@ def _render_boq_xlsx(
     grand_total_cell.number_format = number_format
     grand_total_cell.alignment = right_align
     grand_total_cell.border = top_border
-    ccy_cell = ws.cell(row=total_row, column=7, value=neutralise_formula(base_ccy or ""))
+    ccy_cell = ws.cell(row=total_row, column=7, value=_xl_text(base_ccy or ""))
     ccy_cell.font = grand_total_font
     ccy_cell.border = top_border
 
@@ -5892,7 +5904,7 @@ def _render_boq_xlsx(
         ws.cell(
             row=appendix_row + 1,
             column=2,
-            value=neutralise_formula(base_ccy or ""),
+            value=_xl_text(base_ccy or ""),
         )
         from decimal import Decimal as _DecFx
         from decimal import InvalidOperation as _InvOpFx
@@ -5901,22 +5913,22 @@ def _render_boq_xlsx(
             try:
                 d = _DecFx(str(raw).strip())
             except (_InvOpFx, ValueError, TypeError):
-                return neutralise_formula(str(raw))
-            return d if d.is_finite() else neutralise_formula(str(raw))
+                return _xl_text(str(raw))
+            return d if d.is_finite() else _xl_text(str(raw))
 
         rate_row = appendix_row + 2
         for _code, _rate in sorted(fx_map.items()):
             ws.cell(
                 row=rate_row,
                 column=1,
-                value=neutralise_formula(f"1 {_code}"),
+                value=_xl_text(f"1 {_code}"),
             )
             rc = ws.cell(row=rate_row, column=2, value=_rate_value(_rate))
             rc.number_format = number_format
             ws.cell(
                 row=rate_row,
                 column=3,
-                value=neutralise_formula(base_ccy or ""),
+                value=_xl_text(base_ccy or ""),
             )
             rate_row += 1
         last_row = rate_row
@@ -6379,7 +6391,7 @@ async def export_boq_gaeb(
     # NB: query-string alias is still ``?format=x84`` for backward-compat with
     # the documented URL; the Python parameter is ``gaeb_format`` to avoid
     # shadowing the stdlib ``format`` builtin used by the XML builder.
-    gaeb_format: Literal["x83", "x84", "x86"] = Query(
+    gaeb_format: Literal["x81", "x82", "x83", "x84", "x85", "x86"] = Query(
         "x83",
         alias="format",
         description=(
@@ -6709,6 +6721,18 @@ def build_gaeb_xml(
     from decimal import Decimal
 
     from app.modules.boq.drawing_refs import export_text as drawing_export_text
+    from app.modules.boq.gaeb_item_extras import (
+        ItemExtras,
+        unwritten_kept_tags,
+        up_comp_info,
+        write_discount,
+        write_flags,
+        write_qty_split,
+        write_quantity_determination,
+        write_quantity_marker,
+        write_unit_price_components,
+        write_up_comp_info,
+    )
 
     today = date.today().isoformat()
 
@@ -6717,7 +6741,7 @@ def build_gaeb_xml(
     # the 3.0 namespace (.../GAEB_DA_XML/200407) while GAEBInfo/Version said
     # "3.3", which fails XSD validation against the 3.3 schema. DP 83 and 84
     # share the DA83/DA84 envelope; we emit the matching DA<nn>/3.3 URI.
-    dp_code = {"x84": "84", "x86": "86"}.get(gaeb_format, "83")
+    dp_code = gaeb_format[1:] if gaeb_format in ("x81", "x82", "x84", "x85", "x86") else "83"
     ns = f"http://www.gaeb.de/GAEB_DA_XML/DA{dp_code}/3.3"
     ET.register_namespace("", ns)
 
@@ -6744,7 +6768,7 @@ def build_gaeb_xml(
     # forbids UP/IT on items and Totals on the LV. X84 (Angebotsabgabe) is the
     # priced bid: it carries UP/IT, Totals, and priced MarkupItems. We emit the
     # phase-correct element set for each so both validate against the 3.3 XSD.
-    is_priced = dp_code in ("84", "86")
+    is_priced = dp_code in ("82", "84", "85", "86")
     # The award restates the bill as the call for bids did (texts, labels);
     # only the bid return is the restricted, text-less priced set.
     full_text = dp_code != "84"
@@ -6781,7 +6805,7 @@ def build_gaeb_xml(
     _re_date = _re.compile(r"^\d{4}-\d{2}-\d{2}$")
     _re_time = _re.compile(r"^\d{2}:\d{2}:\d{2}$")
     open_date = str(gaeb_header.get("submission_date") or "").strip()
-    if _re_date.match(open_date):
+    if dp_code in ("81", "82", "83") and _re_date.match(open_date):
         ET.SubElement(award_info, "OpenDate").text = open_date
         open_time = str(gaeb_header.get("submission_time") or "").strip()
         if _re_time.match(open_time):
@@ -6793,7 +6817,14 @@ def build_gaeb_xml(
     # exporting org and leave the postal fields as placeholders the user
     # completes in their AVA tool (the values are not load-bearing for the
     # BoQ money, which is what this export carries).
-    if is_priced:
+    if dp_code == "86":
+        # The award names the issuer (OWN) before the awarded firm (CTR).
+        own = ET.SubElement(award, "OWN")
+        own_addr = ET.SubElement(own, "Address")
+        owner = gaeb_header.get("owner") if isinstance(gaeb_header.get("owner"), dict) else {}
+        for tag, fallback in (("Name1", "-"), ("Street", "-"), ("PCode", "-"), ("City", "-")):
+            ET.SubElement(own_addr, tag).text = (str(owner.get(tag) or "").strip() or fallback)[:60]
+    if dp_code in ("84", "85", "86"):
         ctr = ET.SubElement(award, "CTR")
         addr = ET.SubElement(ctr, "Address")
         ET.SubElement(addr, "Name1").text = (contractor_name.strip() or "OpenConstructionERP")[:40]
@@ -7143,17 +7174,26 @@ def build_gaeb_xml(
             RNoPart=_rnopart(leaf, 9),
         )
         provis = str(meta.get("gaeb_provis") or "").strip()
-        if provis in ("WithTotal", "WithoutTotal"):
-            ET.SubElement(item, "Provis").text = provis
+        extras = ItemExtras()
+        write_flags(item, meta, dp_code, extras, provis=provis if provis in ("WithTotal", "WithoutTotal") else "")
         qty_s, up_s, it_s = _gaeb_line_prices(pos.quantity, pos.unit_rate, pos.total)
-        ET.SubElement(item, "Qty").text = qty_s
+        qty_open = write_quantity_marker(item, meta, dp_code, extras)
+        if not (qty_open and dp_code == "83"):
+            ET.SubElement(item, "Qty").text = qty_s
+        write_qty_split(item, meta, dp_code, qty_s, extras)
         qu_written: str | None = None
         if not _unit_was_invented(pos):
-            qu_written = _unit_for_export(pos) or None
-            if qu_written:
+            unit_text = _unit_for_export(pos) or None
+            if unit_text and dp_code == "84":
+                # The published bid schema has no QU: the unit lives in the call for bids.
+                extras.dropped.append(("QU", "not_in_phase"))
+            elif unit_text:
+                qu_written = unit_text
                 ET.SubElement(item, "QU").text = qu_written
         if is_priced:
             ET.SubElement(item, "UP").text = up_s
+            write_unit_price_components(item, meta, up_s, extras)
+            write_discount(item, meta, up_s, it_s, extras)
             ET.SubElement(item, "IT").text = it_s
         pos_id = str(getattr(pos, "id", "") or "")
         image, image_status = None, None
@@ -7197,7 +7237,10 @@ def build_gaeb_xml(
             description = f"{description}\n{ai_line}"
         if drawing_line and full_text:
             description = f"{description}\n{drawing_line}"
-        _set_description(item, description, short_text if (long_text or not full_text) else "", image)
+        _set_description(item, description, short_text if (full_text and long_text) else "", image)
+        if not full_text and short_text.strip():
+            # The bid's Description holds only DetailTxt; the Kurztext stays in the X83.
+            extras.dropped.append(("OutlineText", "not_in_phase"))
         # Schema order: BidComm follows Description in the X84 Item.
         comm_lines = _alt_rationale_lines(pos) if is_alternate_bid else []
         if ai_line and not full_text:
@@ -7206,6 +7249,11 @@ def build_gaeb_xml(
             comm_lines = [*comm_lines, drawing_line]
         if comm_lines:
             _set_ml_text(item, "BidComm", "\n".join(comm_lines))
+        write_quantity_determination(item, meta, qty_s, extras)
+        extras.dropped.extend(unwritten_kept_tags(meta, extras, dp_code))
+        if trace is not None and (extras.written or extras.dropped):
+            trace[-1]["extras_written"] = list(extras.written)
+            trace[-1]["extras_dropped"] = [list(d) for d in extras.dropped]
 
     def _emit_markup_item(parent_list: ET.Element, m: Any, idx: int, base: Decimal) -> None:
         """Write one priced ``MarkupItem`` (Zuschlagsposition) into an Itemlist.
@@ -7230,9 +7278,12 @@ def build_gaeb_xml(
             ID=_mint_id("oeMarkup"),
             RNoPart=_rnopart(f"Z{idx}", 9),
         )
+        if dp_code != "84":
+            # The base is stated in ITMarkup, so the surcharge applies to what it names.
+            ET.SubElement(mk, "MarkupType").text = "AllInCat"
         ET.SubElement(mk, "ITMarkup").text = _fmt_price(base)
         pct = getattr(m, "percentage", 0) or 0
-        if pct:
+        if pct or dp_code == "86":
             pct_dec = _to_dec(pct)
             ET.SubElement(mk, "Markup").text = str(
                 pct_dec.quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP) if pct_dec is not None else Decimal("0")
@@ -7343,6 +7394,8 @@ def build_gaeb_xml(
         )
         if is_priced and active_markups:
             mk_ctgy = ET.SubElement(boq_body, "BoQCtgy", ID=_mint_id("oeCtgy"), RNoPart=_rnopart("Z", 0))
+            if full_text:
+                _set_ml_text(mk_ctgy, "LblTx", "Markups")
             mk_body = ET.SubElement(mk_ctgy, "BoQBody")
             mk_list = ET.SubElement(mk_body, "Itemlist")
             running_subtotal = _to_dec(boq_data.direct_cost) or Decimal("0")
@@ -7405,6 +7458,8 @@ def build_gaeb_xml(
         # Markups → their own category (priced phase only).
         if is_priced and active_markups:
             mk_ctgy = ET.SubElement(boq_body, "BoQCtgy", ID=_mint_id("oeCtgy"), RNoPart=_rnopart("Z", 0))
+            if full_text:
+                _set_ml_text(mk_ctgy, "LblTx", "Markups")
             mk_body = ET.SubElement(mk_ctgy, "BoQBody")
             mk_list = ET.SubElement(mk_body, "Itemlist")
             running_subtotal = _to_dec(boq_data.direct_cost) or Decimal("0")
@@ -7429,6 +7484,11 @@ def build_gaeb_xml(
                 base = _markup_base_for(m, running_subtotal)
                 _emit_markup_item(root_itemlist, m, idx, base)
                 running_subtotal += _to_dec(getattr(m, "amount", 0)) or Decimal("0")
+
+    # The price-component declaration of the source bill (X83 / X86), after the OZ mask.
+    if full_text:
+        bkdn_at = max((i for i, el in enumerate(boq_info) if el.tag == "BoQBkdn"), default=-1) + 1
+        write_up_comp_info(boq_info, up_comp_info(gaeb_header), dp_code, bkdn_at)
 
     # ── BoQInfo / Totals (reconciliation), priced phase only ───────────────
     # The X84 schema places <Totals> as the last child of <BoQInfo> (the X83
@@ -7610,6 +7670,8 @@ def _prepared_row_to_create(
         unit_rate=Decimal(str(pr.get("unit_rate", 0) or 0)),
         classification=pr.get("classification") or {},
         source=pr.get("source", "excel_import"),
+        confidence=pr.get("confidence"),
+        cad_element_ids=list(pr.get("cad_element_ids") or []),
         metadata=dict(pr.get("metadata") or {}),
     )
 
@@ -7631,7 +7693,8 @@ def _resolve_import_parent(
     so by the time a row is created every ancestor it can name already has an
     id. Three rules, most explicit first:
 
-    * a SECTION nests under the deepest previously created section whose
+    * a SECTION that names its parent (``import_parent_section``) nests under it; otherwise
+      under the deepest previously created section whose
       dotted ordinal is a proper prefix of its own ("01.02" under "01");
       no such ancestor means top-level;
     * an ITEM that names its enclosing section (the GAEB importer stamps
@@ -7644,6 +7707,11 @@ def _resolve_import_parent(
       keep their historic behaviour.
     """
     if pr.get("is_section"):
+        named = (pr.get("metadata") or {}).get("import_parent_section", _NO_SECTION_SIGNAL)
+        if named is not _NO_SECTION_SIGNAL:
+            # The reader names the parent chapter itself (BC3 codes are not dotted paths).
+            key = str(named or "").strip()
+            return section_id_by_ordinal.get(key) if key else None
         parts = [p for p in str(pr.get("ordinal") or "").strip().split(".") if p]
         for cut in range(len(parts) - 1, 0, -1):
             parent = section_id_by_ordinal.get(".".join(parts[:cut]))
@@ -8796,7 +8864,7 @@ async def import_boq_gaeb(
     await service._ensure_boq_writable(boq_id)
 
     filename = (file.filename or "").lower()
-    if not filename.endswith((".x81", ".x83", ".x84", ".xml")):
+    if not filename.endswith((".x81", ".x82", ".x83", ".x84", ".x85", ".x86", ".xml")):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=("Unsupported file type. Please upload a GAEB XML file (.x81, .x83, .x84, or .xml)."),
@@ -8987,6 +9055,8 @@ async def _persist_imported_boq(
                 "unit_rate": row.unit_rate,
                 "classification": _carry_national_code(row.classification, code_key, is_section=is_section),
                 "source": row.source,
+                "confidence": getattr(row, "confidence", None),
+                "cad_element_ids": list(getattr(row, "cad_element_ids", None) or []),
                 "metadata": {**meta, "import_source": file_name},
                 "is_section": is_section,
             }
