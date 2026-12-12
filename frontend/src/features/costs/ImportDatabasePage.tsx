@@ -1435,7 +1435,7 @@ interface VectorStatus {
   url?: string;
   error?: string;
   collections?: string[];
-  cost_collection?: { vectors_count: number; points_count: number; status: string } | null;
+  cost_collection?: { vectors_count: number; points_count: number; status: string; dimension?: number | null } | null;
   can_restore_snapshots?: boolean;
   can_generate_locally?: boolean;
 }
@@ -1463,6 +1463,10 @@ interface VectorRegionStat {
 interface V3CataloguesResponse {
   catalogues?: CataloguesPayloadCatalogue[];
   server?: { reachable?: boolean };
+  // Distinct positions across all bases, each base counted once, and the
+  // share of them loaded on this server. Absent on older backends.
+  positions_total?: number;
+  positions_loaded?: number;
 }
 
 // Exported for the readiness wiring test. This card is the only place in the
@@ -1470,7 +1474,7 @@ interface V3CataloguesResponse {
 // two vector stores can be observed disagreeing - which is the property that
 // test pins. The page below is the sole runtime consumer.
 export function VectorDatabaseSection() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
   const queryClient = useQueryClient();
   const [loadingRegion, setLoadingRegion] = useState<string | null>(null);
@@ -1571,6 +1575,12 @@ export function VectorDatabaseSection() {
   // Build a set of regions that already have vectors
   const vectorizedRegions = new Set(
     (vectorRegionStats ?? []).filter((r) => r.count > 0).map((r) => r.region),
+  );
+  // Catalogue size per region from the backend; a national base is not 55,719.
+  const positionsByRegion: Record<string, number> = Object.fromEntries(
+    unwrapCataloguesPayload(v3Catalogues)
+      .filter((c) => typeof (c as { positions?: number }).positions === 'number')
+      .map((c) => [c.region, (c as { positions?: number }).positions as number]),
   );
   const vectorCountByRegion = Object.fromEntries(
     (vectorRegionStats ?? []).map((r) => [r.region, r.count]),
@@ -1861,11 +1871,16 @@ export function VectorDatabaseSection() {
                     <span className="h-1.5 w-1.5 rounded-full bg-semantic-success" />
                     {t('costs.vector_ready', { defaultValue: 'Ready' })}
                   </span>
-                  {vectorStatus?.backend === 'qdrant' ? (
-                    <Badge variant="success" size="sm" className="text-2xs px-1.5 py-0">Qdrant (3072d)</Badge>
-                  ) : (
-                    <Badge variant="blue" size="sm" className="text-2xs px-1.5 py-0">LanceDB (384d)</Badge>
-                  )}
+                  <span data-testid="vector-backend-badge">
+                    <Badge
+                      variant={vectorStatus?.backend === 'qdrant' ? 'success' : 'blue'}
+                      size="sm"
+                      className="text-2xs px-1.5 py-0"
+                    >
+                      {vectorStatus?.backend === 'qdrant' ? 'Qdrant' : 'LanceDB'}
+                      {vectorStatus?.cost_collection?.dimension ? ` (${vectorStatus.cost_collection.dimension}d)` : ''}
+                    </Badge>
+                  </span>
                 </>
               ) : (
                 <span className="flex items-center gap-1 text-2xs font-medium text-content-quaternary">
@@ -1875,14 +1890,16 @@ export function VectorDatabaseSection() {
               )}
             </div>
             <p className="text-xs text-content-tertiary">
-              {t('costs_import.vectors_per_region', {
-                defaultValue: '{{vectors}} vectors per region',
-                vectors: (55719).toLocaleString(i18n.language),
-              })}{' '}&middot;{' '}
-              {vectorStatus?.backend === 'qdrant'
-                ? t('costs.vector_embeddings_3072', { defaultValue: '3072d embeddings (text-embedding-3-large)' })
-                : t('costs.vector_embeddings_384', { defaultValue: '384d embeddings (all-MiniLM-L6-v2)' })}{' '}
-              &middot; {t('costs_import.by_ddc', { defaultValue: 'by Data Driven Construction' })}
+              {v3Catalogues?.positions_total ? (
+                <span data-testid="vector-positions-total">
+                  {t('costs_import.vector_positions_total', {
+                    defaultValue: '{{loaded}} of {{total}} positions loaded',
+                    loaded: (v3Catalogues.positions_loaded ?? 0).toLocaleString(getNumberLocale()),
+                    total: v3Catalogues.positions_total.toLocaleString(getNumberLocale()),
+                  })}
+                </span>
+              ) : null}{' '}&middot;{' '}
+{t('costs_import.by_ddc', { defaultValue: 'by Data Driven Construction' })}
             </p>
           </div>
         </div>
@@ -1970,7 +1987,11 @@ export function VectorDatabaseSection() {
                               {vecCount.toLocaleString(getNumberLocale())} vectors
                             </span>
                           ) : (
-                            <span className="text-2xs text-content-quaternary">55,719 vectors</span>
+                            positionsByRegion[db.id] ? (
+                              <span className="text-2xs text-content-quaternary">
+                                {(positionsByRegion[db.id] ?? 0).toLocaleString(getNumberLocale())} vectors
+                              </span>
+                            ) : null
                           )}
                           <Badge variant="blue" size="sm" className="text-2xs px-1.5 py-0">
                             AI
@@ -2240,9 +2261,8 @@ export function VectorDatabaseSection() {
                     : t('costs.vector_generate_all', { defaultValue: 'Generate All Regions' })}
               </Button>
               <span className="text-2xs text-content-tertiary">
-                {vectorStatus?.backend === 'qdrant'
-                  ? t('costs.vector_model_qdrant', { defaultValue: 'Model: text-embedding-3-large (3072d) \u00b7 Qdrant snapshots from GitHub' })
-                  : t('costs.vector_model_lance', { defaultValue: 'Model: all-MiniLM-L6-v2 (384d) \u00b7 Runs on your machine \u00b7 No API key' })}
+                {vectorStatus?.backend === 'qdrant' ? 'Qdrant' : 'LanceDB \u00b7 Runs on your machine \u00b7 No API key'}
+                {vectorStatus?.cost_collection?.dimension ? ` \u00b7 ${vectorStatus.cost_collection.dimension}d` : ''}
               </span>
             </div>
           </>
@@ -2256,9 +2276,9 @@ export function VectorDatabaseSection() {
             <>
               <span>Qdrant</span>
               <span>&middot;</span>
-              <span>text-embedding-3-large</span>
-              <span>&middot;</span>
-              <span>{t('costs.vector_cosine_3072', { defaultValue: '3072d cosine similarity' })}</span>
+              <span>
+                {vectorStatus?.cost_collection?.dimension ? `${vectorStatus.cost_collection.dimension}d ` : ''}cosine similarity
+              </span>
               <span>&middot;</span>
               <span>{t('costs.vector_snapshot_restore', { defaultValue: 'Snapshot restore' })}</span>
             </>

@@ -40,7 +40,7 @@ def _pure_routing(monkeypatch: pytest.MonkeyPatch):
 def test_registry_size_is_intentional():
     """Region target from v3 plan §2.1 + Africa pack + HF region expansion —
     guards against accidental drops."""
-    assert len(CWICR_V3_CATALOGUES) == 48
+    assert len(CWICR_V3_CATALOGUES) == 56  # 48 global markets + 8 national bases
 
 
 def test_no_duplicate_regions():

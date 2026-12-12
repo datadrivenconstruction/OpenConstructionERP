@@ -783,9 +783,7 @@
   "features/costs/ImportDatabasePage.tsx": {
    "jsx_text": {
     "FastEmbed ONNX": 1,
-    "LanceDB (384d)": 1,
     "Qdrant": 1,
-    "Qdrant (3072d)": 1,
     "docker run -p 6333:6333 qdrant/qdrant": 1,
     "pip install lancedb sentence-transformers": 1
    }
@@ -1748,5 +1746,5 @@
    }
   }
  },
- "total": 854
+ "total": 852
 }

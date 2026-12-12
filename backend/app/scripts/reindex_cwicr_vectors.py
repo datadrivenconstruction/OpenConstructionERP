@@ -582,9 +582,25 @@ def _unified_payload(adapter: _CwicrCatalogueAdapter, row: _WorkItem) -> dict[st
 
 def _default_encode(texts: list[str]) -> dict[str, Any]:
     """BGE-M3 dense + sparse through the match path's own encoder, as REST-ready JSON."""
-    from app.modules.costs.qdrant_adapter import _encode
+    from app.modules.costs.qdrant_adapter import _get_encoder
 
-    out = _encode(texts)
+    # Same model as the match path; a 512-token cap and small batches keep CPU
+    # indexing ~3x faster, and no catalogue description comes near the cap.
+    raw = _get_encoder().encode(
+        texts,
+        batch_size=int(os.environ.get("CWICR_INDEX_BATCH", "32")),
+        max_length=512,
+        return_dense=True,
+        return_sparse=True,
+        return_colbert_vecs=False,
+    )
+    out = {
+        "dense": [list(map(float, v)) for v in raw["dense_vecs"]],
+        "sparse": [
+            type("S", (), {"indices": [int(k) for k in w], "values": [float(x) for x in w.values()]})()
+            for w in raw["lexical_weights"]
+        ],
+    }
     return {
         "dense": out["dense"],
         "sparse": [{"indices": list(v.indices), "values": list(v.values)} for v in out["sparse"]],
@@ -701,6 +717,26 @@ def _unified_batch(args: argparse.Namespace, *, rest: Any, encode: Any = None) -
     return failures
 
 
+def _compact_for_export(rest: Any, collection: str, *, timeout_s: float = 600.0) -> None:
+    """Merge segments before a snapshot: each segment ships preallocated mmap
+    space, so a small region in four segments exported at ~2.3x its merged size."""
+    import time
+
+    rest.request(
+        "PATCH",
+        f"/collections/{collection}",
+        json={"optimizers_config": {"default_segment_number": 1, "max_segment_size": 2_000_000}},
+    )
+    time.sleep(3)  # let the optimizer pick the change up before polling
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        info = rest.request("GET", f"/collections/{collection}") or {}
+        res = info.get("result", info)
+        if res.get("status") == "green" and res.get("optimizer_status") == "ok":
+            return
+        time.sleep(3)
+
+
 def _unified_main(args: argparse.Namespace, *, rest: Any = None, encode: Any = None) -> int:
     """``--unified`` path: write BGE-M3 points into the unified collection, optionally export a snapshot."""
     from app.modules.costs.cwicr_unified import QdrantRest, export_snapshot, unified_collection_name
@@ -753,6 +789,7 @@ def _unified_main(args: argparse.Namespace, *, rest: Any = None, encode: Any = N
         written = _run_unified(items, region=region, collection=collection, rest=rest, adapter=adapter, encode=encode)
         print(f"done: wrote {written} points of {region} into {collection}.")
     if args.export_snapshot:
+        _compact_for_export(rest, collection)
         dest = export_snapshot(rest, Path(args.export_snapshot).expanduser(), name=collection)
         print(f"exported {collection} to {dest}")
     if not items and not args.export_snapshot and not (args.manifest or args.source_dir):

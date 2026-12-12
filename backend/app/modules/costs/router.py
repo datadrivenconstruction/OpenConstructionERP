@@ -3378,7 +3378,7 @@ async def list_v3_catalogues() -> dict:
     * ``coming_soon`` - registry knows the region but the snapshot
       hasn't shipped yet. CTA is disabled with a "coming soon" hint.
     """
-    from app.modules.costs.cwicr_v3_catalogue import CWICR_V3_CATALOGUES
+    from app.modules.costs.cwicr_v3_catalogue import CWICR_V3_CATALOGUES, catalogue_positions, total_positions
 
     qdrant_url = _v3_qdrant_url()
 
@@ -3412,8 +3412,12 @@ async def list_v3_catalogues() -> dict:
         snapshot_cached = cache_path.exists() and cache_path.stat().st_size > 1_000_000
         collection = unified_name if cat.region in unified_regions else cat.collection
 
+        # A national base never lives in a shared language collection, so only
+        # its own region in the unified collection says it is loaded.
         if cat.region in unified_regions or (
-            cat.collection in server_collections and cwicr_unified.collection_layout() != "unified"
+            cat.collection in server_collections
+            and cwicr_unified.collection_layout() != "unified"
+            and not base_registry.is_national_region(cat.region)
         ):
             install_status = "loaded"
         elif not cat.available:
@@ -3430,6 +3434,7 @@ async def list_v3_catalogues() -> dict:
                 "currency": cat.currency,
                 "collection": collection,
                 "size_mb": cat.size_mb,
+                "positions": catalogue_positions(cat.region)[1],
                 "available": cat.available,
                 "snapshot_cached": snapshot_cached,
                 "install_status": install_status,
@@ -3444,6 +3449,9 @@ async def list_v3_catalogues() -> dict:
 
     return {
         "catalogues": catalogues,
+        # Distinct positions, each base counted once: all bases, and those loaded here.
+        "positions_total": total_positions(),
+        "positions_loaded": total_positions(c["region"] for c in catalogues if c["install_status"] == "loaded"),
         # Public-demo flag so the frontend can disable installs and show the
         # "download to self-host" notice. False on every normal install.
         "demo_mode": _demo_mode_enabled(),
