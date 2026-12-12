@@ -915,6 +915,9 @@ const SiteLogisticsPage = lazy(() =>
 const CommissioningPage = lazy(() =>
   import('@/features/commissioning').then((m) => ({ default: m.CommissioningPage }))
 );
+const ProductSpecsPage = lazy(() =>
+  import('@/features/product-specs').then((m) => ({ default: m.ProductSpecsPage }))
+);
 const EsgPage = lazy(() =>
   import('@/features/esg').then((m) => ({ default: m.EsgPage }))
 );
@@ -1642,6 +1645,8 @@ export default function App() {
         <Route path="/site-logistics" element={<P title="Site Logistics"><SiteLogisticsPage /></P>} />
         <Route path="/commissioning" element={<P title="Commissioning"><CommissioningPage /></P>} />
         <Route path="/esg" element={<P title="ESG Site Performance"><EsgPage /></P>} />
+        <Route path="/product-specs" element={<P title="Product specs"><ProductSpecsPage /></P>} />
+        <Route path="/product-specs/:specId" element={<P title="Product specs"><ProductSpecsPage /></P>} />
         <Route path="/forms" element={<P title="Forms & checklists"><FormsPage /></P>} />
 
         <Route path="/funding" element={<P title="Public Funding"><FundingPage /></P>} />
