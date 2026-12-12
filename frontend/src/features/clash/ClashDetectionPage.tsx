@@ -122,6 +122,7 @@ import { ClashRunDiffBadge } from './ClashRunDiffBadge';
 import { ClashRuleEditor } from './ClashRuleEditor';
 import { ClashRuleSuggestionBanner } from './ClashRuleSuggestionBanner';
 import { ClashKpiPanel } from './ClashKpiPanel';
+import { ClashRiskMatrixPanel } from './ClashRiskMatrixPanel';
 import { ClashSmartIssuesPanel } from './ClashSmartIssuesPanel';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
 import { ClashCostImpactColumn } from './ClashCostImpactColumn';
@@ -559,6 +560,7 @@ export function ClashDetectionPage() {
   // Wave A4 — UI flags for the new rule editor modal + KPI dashboard tab.
   const [rulesOpen, setRulesOpen] = useState(false);
   const [kpiTabOpen, setKpiTabOpen] = useState(false);
+  const [riskTabOpen, setRiskTabOpen] = useState(false);
   // Project-wide Smart Issues management panel (persistent clash identities
   // + suppress/unsuppress). Toggled from the run header like the KPI tab.
   const [issuesTabOpen, setIssuesTabOpen] = useState(false);
@@ -2860,6 +2862,16 @@ export function ClashDetectionPage() {
                       ? t('clash.kpi_panel.hide', { defaultValue: 'Hide KPI dashboard' })
                       : t('clash.kpi_panel.show', { defaultValue: 'KPI dashboard' })}
                   </Button>
+                  <Button
+                    variant={riskTabOpen ? 'primary' : 'secondary'}
+                    size="sm"
+                    onClick={() => setRiskTabOpen((v) => !v)}
+                    data-testid="clash-risk-toggle"
+                  >
+                    {riskTabOpen
+                      ? t('clash.risk_matrix.hide', { defaultValue: 'Hide schedule risk' })
+                      : t('clash.risk_matrix.show', { defaultValue: 'Schedule risk' })}
+                  </Button>
                 </div>
               </div>
               {issuesTabOpen && (
@@ -2868,6 +2880,7 @@ export function ClashDetectionPage() {
               {kpiTabOpen && (
                 <ClashKpiPanel projectId={projectId} runId={runId} />
               )}
+              {riskTabOpen && <ClashRiskMatrixPanel projectId={projectId} />}
               <ClashRuleEditor
                 open={rulesOpen}
                 onClose={() => setRulesOpen(false)}
