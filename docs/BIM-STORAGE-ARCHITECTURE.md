@@ -252,6 +252,22 @@ element list in one HTTP request. For 100 k+ element models this is a
    at 200 items per group; the lookup-on-click fetch fills in details
    only when needed.
 
+### Design-revision geometry benchmark
+
+`scripts/design_geometry_bench.py` measures the revision viewer on three deterministic revisions (small, medium and
+a GLB of about 50 MB). Nothing large is committed: the GLBs are generated into the gitignored `.bench-cache/`.
+With the backend and `npm run dev` up:
+
+```
+py scripts/design_geometry_bench.py fixture   # backend venv + app DB: projects, wrapped revisions, fixtures.json
+py scripts/design_geometry_bench.py run       # frontend/bench via playwright.design-bench.config.ts
+```
+
+Per model it appends one line to `docs/perf/design_geometry_bench.jsonl`: commit, machine, time to first frame (cold and
+warm), orbit FPS over 5 s, JS heap, GLB bytes on the wire (single GLB or tiles; large models are tiled) and ModelPreview edit-to-frame latency p50/p95 over 20 edits.
+The spec lives in `frontend/bench/` and is not reached by any CI config. Timings come from the `oe:geometry-start`,
+`oe:geometry-loaded` and `oe:first-frame` User Timing marks in `BIMViewer`. Compare lines from the same machine only.
+
 ## Storage scaling cheatsheet
 
 | Backend       | Best for                   | Scaling cap                         |
