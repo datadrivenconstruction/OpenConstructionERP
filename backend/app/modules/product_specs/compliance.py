@@ -196,7 +196,9 @@ def check_approval(
             f"The candidate's compliance is '{compliance_overall}'; approving it needs an override reason.",
         )
     if is_supplier_change and not (change_reason or "").strip():
-        raise ApprovalError("change_reason_required", "Replacing the approved supplier needs a change reason.")
+        raise ApprovalError(
+            "change_reason_required", "Replacing the approved supplier or its rate needs a change reason."
+        )
     if spec_type == "performance" and mandatory_param_count == 0:
         raise ApprovalError(
             "performance_without_params", "A performance spec needs at least one mandatory parameter before approval."
@@ -242,6 +244,23 @@ def convert_rate(unit_rate: Decimal | None, fx_rate: Decimal | None) -> Decimal 
     if unit_rate is None or fx_rate is None:
         return None
     return (unit_rate * fx_rate).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+
+
+def allowance_entries(old_commitment: Decimal | None, new_commitment: Decimal | None) -> list[tuple[str, Decimal]]:
+    """Ledger rows that move an allowance from one committed cost to the next.
+
+    The allowance holds the benchmark; what is drawn always nets to the approved
+    commitment. A dearer commitment draws the difference, a cheaper one releases
+    it back as a positive ``release`` row, never as a negative drawdown.
+    """
+    if new_commitment is None:
+        return []
+    delta = new_commitment - (old_commitment or Decimal("0"))
+    if delta > 0:
+        return [("drawdown", delta)]
+    if delta < 0:
+        return [("release", -delta)]
+    return []
 
 
 def needs_client_approval(spec_type: str, variance_pct: Decimal | None, threshold_pct: Decimal) -> bool:

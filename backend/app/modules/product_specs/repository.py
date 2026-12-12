@@ -11,7 +11,7 @@ from sqlalchemy import String, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.allowances.models import Allowance
-from app.modules.assemblies.models import Component
+from app.modules.assemblies.models import Assembly, Component
 from app.modules.bim_hub.models import BIMElement, BIMModel, BOQElementLink
 from app.modules.boq.models import BOQ, Position
 from app.modules.estimate_basis.models import EstimateBasis
@@ -55,11 +55,11 @@ class ProductSpecRepository:
         return list((await self.session.execute(stmt)).scalars().all())
 
     async def swap_events(self, spec_ids: list[uuid.UUID]) -> list[ProductSpecEvent]:
-        """Supplier substitutions recorded for the given specs."""
+        """Supplier substitutions and rate changes recorded for the given specs."""
         if not spec_ids:
             return []
         stmt = select(ProductSpecEvent).where(
-            ProductSpecEvent.spec_id.in_(spec_ids), ProductSpecEvent.action == "supplier_changed"
+            ProductSpecEvent.spec_id.in_(spec_ids), ProductSpecEvent.action.in_(("supplier_changed", "rate_changed"))
         )
         return list((await self.session.execute(stmt)).scalars().all())
 
@@ -149,6 +149,9 @@ class ProductSpecRepository:
 
     async def get_component(self, component_id: uuid.UUID) -> Component | None:
         return await self.session.get(Component, component_id)
+
+    async def get_assembly(self, assembly_id: uuid.UUID) -> Assembly | None:
+        return await self.session.get(Assembly, assembly_id)
 
     async def get_attachment(self, attachment_id: uuid.UUID) -> CatalogItemAttachment | None:
         return await self.session.get(CatalogItemAttachment, attachment_id)

@@ -105,8 +105,17 @@ class AllowanceDrawdown(Base):
     )
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    # "drawdown" consumes the allowance; "release" hands a positive amount back
+    # (a cheaper commitment), so history never carries a negative drawdown.
+    kind: Mapped[str] = mapped_column(String(10), nullable=False, default="drawdown", server_default="drawdown")
 
     allowance: Mapped["Allowance"] = relationship(back_populates="drawdowns")
+
+    @property
+    def signed_amount(self) -> Decimal:
+        """The amount as it counts towards drawn: a release counts negative."""
+        amount = self.amount if self.amount is not None else Decimal("0")
+        return -amount if self.kind == "release" else amount
 
     def __repr__(self) -> str:
         return f"<AllowanceDrawdown allowance={self.allowance_id} amount={self.amount}>"

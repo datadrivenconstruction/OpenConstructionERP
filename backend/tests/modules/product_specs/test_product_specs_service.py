@@ -158,6 +158,8 @@ async def test_approval_flow_keeps_history(session: AsyncSession) -> None:
     assert "product_specs.noncompliant_approval" not in failed
     assert "product_specs.unlinked_spec" not in failed
 
+    assert spec.client_approval == "required"
+    await svc.client_approve(spec_id, "Client letter 7", uid)
     spec = await svc.mark_procured(spec_id, uid)
     with pytest.raises(HTTPException) as exc:
         await svc.approve(spec_id, ApproveRequest(candidate_id=good.id), uid)

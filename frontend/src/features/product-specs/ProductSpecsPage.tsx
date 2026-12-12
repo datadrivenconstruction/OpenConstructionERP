@@ -10,7 +10,7 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Boxes, Plus } from 'lucide-react';
 import {
@@ -37,10 +37,10 @@ import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { ApproveDialog } from './ApproveDialog';
-import { ClientApprovalBanner, DerivedRulesPanel, EvidencePanel } from './SpecExtras';
+import { ClientApprovalBanner, DerivedRulesEditor, DerivedRulesPanel, EvidencePanel } from './SpecExtras';
 import { useDisplayQuantity } from '@/shared/hooks/useDisplayQuantity';
 import { productSpecsApi, type Candidate, type Constraint, type ProductSpec, type RequiredParam } from './api';
-import { checkFor, formatActual, formatRequired, isUnconfirmed, RESULT_VARIANT, rateDeltaPct, STATUS_VARIANT } from './logic';
+import { checkFor, formatActual, formatRequired, isUnconfirmed, needsFxRate, RESULT_VARIANT, rateDeltaPct, STATUS_VARIANT } from './logic';
 
 type DetailTab = 'requirements' | 'candidates' | 'positions' | 'history';
 const APPROVER_ROLES = new Set(['admin', 'manager']);
@@ -242,6 +242,11 @@ function SpecDetail({ spec, onBack }: { spec: ProductSpec; onBack: () => void })
             <span>{t(`product_specs.type.${spec.spec_type}`, { defaultValue: spec.spec_type })}</span>
             <span>{t('product_specs.benchmark', { defaultValue: 'Benchmark' })}: <MoneyDisplay amount={benchShown} currency={spec.currency} />/{dq.unitFor(spec.unit)}</span>
             {spec.rate_source && <span className="text-content-tertiary">{spec.rate_source}</span>}
+            {spec.submittal_id && (
+              <Link to="/submittals" className="text-xs text-oe-blue hover:underline">
+                {t('product_specs.submittal.linked', { defaultValue: 'Submittal linked' })}
+              </Link>
+            )}
           </div>
         </div>
         <div className="flex gap-2">
@@ -271,6 +276,7 @@ function SpecDetail({ spec, onBack }: { spec: ProductSpec; onBack: () => void })
         <>
           <PositionsTab spec={spec} />
           <DerivedRulesPanel spec={spec} />
+          <DerivedRulesEditor spec={spec} />
         </>
       )}
       {tab === 'history' && <HistoryTab spec={spec} />}
@@ -392,12 +398,18 @@ function CandidatesMatrix({ spec, canApprove, onApprove, onReject }: { spec: Pro
                   <Badge variant={RESULT_VARIANT[overall]}>{resultLabel(overall)}</Badge>
                   {c.confidence && <div className="text-xs text-content-tertiary">{t('product_specs.cand.suggested', { defaultValue: 'Suggested, confidence {{value}}', value: c.confidence })}</div>}
                   {!isApproved && c.decision !== 'rejected' && (
-                    <div className="flex gap-1">
+                    <div className="flex flex-wrap gap-1">
                       <Button size="sm" variant="secondary" disabled={!canApprove} title={canApprove ? undefined : t('product_specs.needs_manager', { defaultValue: 'Needs manager role' })} onClick={() => onApprove(c)}>
                         {t('product_specs.approve.action', { defaultValue: 'Approve...' })}
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => onReject(c)}>{t('product_specs.reject.action', { defaultValue: 'Reject...' })}</Button>
+                      {!spec.submittal_id && <SendForApprovalButton spec={spec} candidate={c} />}
                     </div>
+                  )}
+                  {isApproved && needsFxRate(spec, c) && (
+                    <Button size="sm" variant="ghost" disabled={!canApprove} onClick={() => onApprove(c)}>
+                      {t('product_specs.approve.change_rate', { defaultValue: 'Change rate...' })}
+                    </Button>
                   )}
                   {c.decision === 'rejected' && c.decision_reason && <div className="text-xs text-content-tertiary">{c.decision_reason}</div>}
                 </td>
@@ -407,6 +419,26 @@ function CandidatesMatrix({ spec, canApprove, onApprove, onReject }: { spec: Pro
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** Opens a product-data submittal for the candidate, so the review runs in Submittals. */
+function SendForApprovalButton({ spec, candidate }: { spec: ProductSpec; candidate: Candidate }) {
+  const { t } = useTranslation();
+  const invalidate = useInvalidate(spec.project_id);
+  const addToast = useToastStore((s) => s.addToast);
+  const m = useMutation({
+    mutationFn: () => productSpecsApi.sendForApproval(spec.id, candidate.id),
+    onSuccess: () => {
+      invalidate();
+      addToast({ type: 'success', title: t('product_specs.submittal.sent', { defaultValue: 'Submittal created and linked' }) });
+    },
+    onError: (e) => addToast({ type: 'error', title: getErrorMessage(e) }),
+  });
+  return (
+    <Button size="sm" variant="ghost" disabled={m.isPending} onClick={() => m.mutate()}>
+      {t('product_specs.submittal.send', { defaultValue: 'Send for approval' })}
+    </Button>
   );
 }
 

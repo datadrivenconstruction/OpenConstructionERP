@@ -11,6 +11,10 @@ dialect); money is ``NUMERIC(18, 4)`` like the catalogue's unit prices. The
 indexes ``app.core.pg_optimizations`` adds on the ``create_all`` path are
 declared here too, so an upgraded install matches a fresh one.
 
+It also adds ``kind`` to allowance drawdowns: a cheaper approved product hands
+money back as a positive ``release`` row instead of a negative drawdown. Every
+existing row is a drawdown, which the server default records.
+
 Nothing is backfilled: there is no earlier record of product approvals.
 Idempotent: every step is guarded by the inspector.
 
@@ -36,6 +40,7 @@ _CANDIDATE = "oe_product_specs_candidate"
 _LINK = "oe_product_specs_position_link"
 _EVENT = "oe_product_specs_event"
 _EVIDENCE = "oe_product_specs_evidence"
+_DRAWDOWN = "oe_allowances_drawdown"
 _ID = sa.String(36)
 _MONEY = sa.Numeric(18, 4)
 
@@ -168,6 +173,11 @@ def upgrade() -> None:
             sa.Column("added_by", sa.String(36), nullable=True),
         )
 
+    if _DRAWDOWN in tables:
+        columns = {c["name"] for c in sa.inspect(op.get_bind()).get_columns(_DRAWDOWN)}
+        if "kind" not in columns:
+            op.add_column(_DRAWDOWN, sa.Column("kind", sa.String(10), nullable=False, server_default="drawdown"))
+
     inspector = sa.inspect(op.get_bind())
     existing: dict[str, set[str]] = {}
     for name, table, columns in _INDEXES:
@@ -180,6 +190,10 @@ def upgrade() -> None:
 def downgrade() -> None:
     # Drops every recorded approval and supplier change; there is no other copy.
     tables = _tables()
+    if _DRAWDOWN in tables:
+        columns = {c["name"] for c in sa.inspect(op.get_bind()).get_columns(_DRAWDOWN)}
+        if "kind" in columns:
+            op.drop_column(_DRAWDOWN, "kind")
     for table in (_EVIDENCE, _EVENT, _LINK, _CANDIDATE, _SPEC):
         if table in tables:
             op.drop_table(table)
