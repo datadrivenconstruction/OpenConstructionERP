@@ -72,7 +72,7 @@ DEMO_SPECS: tuple[dict[str, Any], ...] = (
         ],
         "candidates": [
             (
-                "DEMO-PS-W01-A",
+                "PS-W01-A",
                 "Wall system A, 125 mm",
                 Decimal("54.20"),
                 {
@@ -82,7 +82,7 @@ DEMO_SPECS: tuple[dict[str, Any], ...] = (
                 },
             ),
             (
-                "DEMO-PS-W01-B",
+                "PS-W01-B",
                 "Wall system B, 100 mm",
                 Decimal("51.90"),
                 {
@@ -92,7 +92,7 @@ DEMO_SPECS: tuple[dict[str, Any], ...] = (
                 },
             ),
             (
-                "DEMO-PS-W01-C",
+                "PS-W01-C",
                 "Wall system C, 120 mm",
                 Decimal("55.80"),
                 {
@@ -126,20 +126,20 @@ DEMO_SPECS: tuple[dict[str, Any], ...] = (
         ],
         "candidates": [
             (
-                "DEMO-PS-WIN03-A",
+                "PS-WIN03-A",
                 "Window, named product",
                 Decimal("620.00"),
                 {"uw_value": {"value": "1.4", "unit": "W/(m2K)"}, "security_rating": "PAS 24"},
             ),
             (
-                "DEMO-PS-WIN03-B",
+                "PS-WIN03-B",
                 "Window, contractor alternative",
                 Decimal("575.00"),
                 {"uw_value": {"value": "1.3", "unit": "W/(m2K)"}},
             ),
         ],
         "script": [],  # still comparing: B has not stated its security rating yet
-        "no_evidence": {"DEMO-PS-WIN03-B": ["certificate"]},
+        "no_evidence": {"PS-WIN03-B": ["certificate"]},
         "derived": [
             _d("SEAL-PERIM", "Perimeter sealant, 4.9 m per window", "m", "per_perimeter", "4.9"),
             _d("FIX-WIN", "Frame fixings", "pcs", "per_piece", "8"),
@@ -159,7 +159,7 @@ DEMO_SPECS: tuple[dict[str, Any], ...] = (
         ],
         "candidates": [
             (
-                "DEMO-PS-AHU01-X",
+                "PS-AHU01-X",
                 "AHU unit X",
                 Decimal("139500.00"),
                 {
@@ -170,7 +170,7 @@ DEMO_SPECS: tuple[dict[str, Any], ...] = (
                 },
             ),
             (
-                "DEMO-PS-AHU01-Y",
+                "PS-AHU01-Y",
                 "AHU unit Y",
                 Decimal("146200.00"),
                 {
