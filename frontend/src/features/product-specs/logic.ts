@@ -59,7 +59,8 @@ export type ApprovalNeed = 'none' | 'override' | 'change' | 'override_and_change
 
 /** Which written reasons an approval of ``candidate`` needs (mirrors the backend rule). */
 export function approvalNeeds(spec: ProductSpec, candidate: Candidate): ApprovalNeed {
-  const override = (candidate.compliance?.overall ?? 'unknown') !== 'pass';
+  const override =
+    (candidate.compliance?.overall ?? 'unknown') !== 'pass' || (candidate.missing_evidence ?? []).length > 0;
   const change =
     (spec.status === 'approved' || spec.status === 'procured') &&
     !!spec.approved_candidate_id &&
@@ -82,4 +83,22 @@ export function countByStatus(specs: ProductSpec[]): Record<SpecStatus, number> 
   const out: Record<SpecStatus, number> = { placeholder: 0, candidates: 0, approved: 0, procured: 0 };
   for (const s of specs) out[s.status] = (out[s.status] ?? 0) + 1;
   return out;
+}
+
+/** A candidate quoted in another currency needs an explicit exchange rate to be approved. */
+export function needsFxRate(spec: Pick<ProductSpec, 'currency'>, candidate: Pick<Candidate, 'currency' | 'unit_rate'>): boolean {
+  const a = (candidate.currency || '').toUpperCase();
+  const b = (spec.currency || '').toUpperCase();
+  return !!a && !!b && a !== b && candidate.unit_rate != null;
+}
+
+/** A positive decimal string the backend will accept as an FX rate. */
+export function isValidFxRate(value: string): boolean {
+  const n = Number(value.trim().replace(',', '.'));
+  return value.trim() !== '' && Number.isFinite(n) && n > 0;
+}
+
+/** Whether an evidence row is expired on ``today`` (YYYY-MM-DD). */
+export function isExpired(validUntil: string | null | undefined, today: string): boolean {
+  return !!validUntil && validUntil.slice(0, 10) < today;
 }

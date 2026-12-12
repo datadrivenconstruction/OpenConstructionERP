@@ -83,4 +83,18 @@ async def test_seed_walks_every_status(session: AsyncSession) -> None:
 
     report = await svc.validate(project.id)
     failed = sorted({r["rule_id"] for r in report["results"] if not r["passed"]})
-    assert failed == ["product_specs.placeholder_past_stage", "product_specs.variance_over_threshold"]
+    # The unsourced acoustic-sealant factor on W-01 is seeded on purpose: shown, never priced.
+    assert failed == [
+        "product_specs.derived_unsourced",
+        "product_specs.placeholder_past_stage",
+        "product_specs.variance_over_threshold",
+    ]
+    # AHU swap +4.8 % is over the 3 % default: it waits for the client.
+    assert specs["AHU-01"].client_approval == "required"
+    assert specs["W-01"].client_approval is None
+    # Unconfirmed specs are carried in allowances; WIN-03-B lacks its PAS 24 certificate.
+    assert specs["WIN-03"].allowance_id is not None and specs["FL-01"].allowance_id is not None
+    win_b = specs["WIN-03"].candidates[1]
+    assert {e.evidence_type for e in win_b.evidence} == {"data sheet"}
+    derived = await svc.derived(wall.id)
+    assert [line["applied"] for line in derived["lines"]] == [True, True, False]

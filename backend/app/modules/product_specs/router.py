@@ -32,16 +32,20 @@ from app.modules.product_specs.schemas import (
     CandidateCreate,
     CandidateReject,
     CandidateResponse,
+    ClientApprovalRequest,
     DerivedItemsResponse,
+    DerivedLinesResponse,
+    EvidenceCreate,
     ExposureResponse,
     ParentElementsResponse,
     PositionLinkRequest,
     ProductSpecCreate,
     ProductSpecResponse,
+    ProductSpecSettings,
     ProductSpecUpdate,
     SpecEventResponse,
 )
-from app.modules.product_specs.service import ProductSpecService, _not_found
+from app.modules.product_specs.service import ProductSpecService, _not_found, candidate_missing_evidence
 
 router = APIRouter(tags=["product_specs"])
 _READ = [Depends(RequirePermission("product_specs.read"))]
@@ -57,7 +61,12 @@ def _out(spec: ProductSpec) -> ProductSpecResponse:
     return ProductSpecResponse.model_validate(spec).model_copy(
         update={
             "position_ids": [link.boq_position_id for link in spec.position_links],
-            "candidates": [CandidateResponse.model_validate(c) for c in spec.candidates],
+            "candidates": [
+                CandidateResponse.model_validate(c).model_copy(
+                    update={"missing_evidence": candidate_missing_evidence(spec, c)}
+                )
+                for c in spec.candidates
+            ],
         }
     )
 
@@ -204,6 +213,113 @@ async def approve(
     spec = await service.approve(spec_id, data, user_id)
     await session.commit()
     return _out(spec)
+
+
+@router.post(
+    "/specs/{spec_id}/candidates/{candidate_id}/evidence", response_model=ProductSpecResponse, dependencies=_WRITE
+)
+async def add_evidence(
+    spec_id: uuid.UUID,
+    candidate_id: uuid.UUID,
+    data: EvidenceCreate,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    service: ProductSpecService = Depends(_service),
+) -> ProductSpecResponse:
+    """Record a document (type, reference, issuer, expiry) a candidate holds."""
+    await _owned(spec_id, user_id, session, service)
+    spec = await service.add_evidence(spec_id, candidate_id, data, user_id)
+    await session.commit()
+    return _out(spec)
+
+
+@router.delete(
+    "/specs/{spec_id}/candidates/{candidate_id}/evidence/{evidence_id}",
+    response_model=ProductSpecResponse,
+    dependencies=_WRITE,
+)
+async def remove_evidence(
+    spec_id: uuid.UUID,
+    candidate_id: uuid.UUID,
+    evidence_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    service: ProductSpecService = Depends(_service),
+) -> ProductSpecResponse:
+    """Remove an evidence record entered by mistake."""
+    await _owned(spec_id, user_id, session, service)
+    spec = await service.remove_evidence(spec_id, candidate_id, evidence_id)
+    await session.commit()
+    return _out(spec)
+
+
+@router.post("/specs/{spec_id}/client-approval", response_model=ProductSpecResponse, dependencies=_APPROVE)
+async def client_approval(
+    spec_id: uuid.UUID,
+    data: ClientApprovalRequest,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    service: ProductSpecService = Depends(_service),
+) -> ProductSpecResponse:
+    """Record the client's sign-off (letter, instruction or submittal reference)."""
+    await _owned(spec_id, user_id, session, service)
+    spec = await service.client_approve(spec_id, data.reference, user_id)
+    await session.commit()
+    return _out(spec)
+
+
+@router.get("/specs/{spec_id}/derived", response_model=DerivedLinesResponse, dependencies=_READ)
+async def derived_lines(
+    spec_id: uuid.UUID, user_id: CurrentUserId, session: SessionDep, service: ProductSpecService = Depends(_service)
+) -> DerivedLinesResponse:
+    """Items the model does not draw, quantified from the linked positions. Unsourced factors are not applied."""
+    await _owned(spec_id, user_id, session, service)
+    return DerivedLinesResponse.model_validate(await service.derived(spec_id))
+
+
+@router.get("/settings", response_model=ProductSpecSettings, dependencies=_READ)
+async def get_settings(
+    user_id: CurrentUserId,
+    session: SessionDep,
+    project_id: uuid.UUID = Query(...),
+    service: ProductSpecService = Depends(_service),
+) -> ProductSpecSettings:
+    """Project settings: benchmark pricing, cut-off stage, client-approval threshold, public procurement."""
+    await verify_project_access(project_id, user_id, session)
+    return await service.get_settings(project_id)
+
+
+@router.put("/settings", response_model=ProductSpecSettings, dependencies=_APPROVE)
+async def save_settings(
+    data: ProductSpecSettings,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    project_id: uuid.UUID = Query(...),
+    service: ProductSpecService = Depends(_service),
+) -> ProductSpecSettings:
+    """Save the project settings (manager)."""
+    await verify_project_access(project_id, user_id, session)
+    out = await service.save_settings(project_id, data)
+    await session.commit()
+    return out
+
+
+@router.get("/positions/specs", dependencies=_READ)
+async def specs_by_position(
+    user_id: CurrentUserId,
+    session: SessionDep,
+    project_id: uuid.UUID = Query(...),
+    service: ProductSpecService = Depends(_service),
+) -> dict[str, list[dict[str, str]]]:
+    """Specs per BOQ position of a project, for the chip on the BOQ grid."""
+    await verify_project_access(project_id, user_id, session)
+    out: dict[str, list[dict[str, str]]] = {}
+    for spec in await service.list_specs(project_id):
+        for link in spec.position_links:
+            out.setdefault(str(link.boq_position_id), []).append(
+                {"id": str(spec.id), "code": spec.code, "status": spec.status}
+            )
+    return out
 
 
 @router.post("/specs/{spec_id}/procure", response_model=ProductSpecResponse, dependencies=_APPROVE)
