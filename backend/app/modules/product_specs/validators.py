@@ -13,6 +13,14 @@
 * ``product_specs.performance_without_params`` - ERROR. A performance spec states no
   mandatory parameter, so no candidate can be shown equivalent.
 * ``product_specs.self_approval``           - ERROR. The approver proposed the candidate.
+* ``product_specs.missing_evidence``        - ERROR. The approved candidate lacks or holds
+  expired evidence a mandatory parameter asks for.
+* ``product_specs.swap_without_variance``   - ERROR. A supplier change with no variance or reason.
+* ``product_specs.derived_unsourced``       - INFO. A derived-item factor without a source.
+* ``product_specs.unconfirmed_not_in_allowance`` - WARNING. Unconfirmed cost carried in no allowance.
+* ``product_specs.pack_neutrality``         - pack-defined. The active market pack may declare
+  (``metadata["product_specs"]["neutrality_rule"]``) that a named product without "or equal" is
+  refused on public projects; rule id, severity and wording come from the pack, never from core.
 * ``product_specs.variance_over_threshold`` - WARNING. A substitution moved the rate by
   more than the threshold (default 3 %); the client should sign it off.
 
@@ -30,6 +38,7 @@ import logging
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from app.core.partner_pack.discovery import get_active_pack
 from app.core.validation.engine import (
     RuleCategory,
     RuleResult,
@@ -292,6 +301,173 @@ class VarianceOverThresholdRule(ValidationRule):
         return results or [_result(self, True, "No substitution exceeded the variance threshold.")]
 
 
+def _spec_results(rule: ValidationRule, failing: list[tuple[dict[str, Any], str, str]], ok: str) -> list[RuleResult]:
+    out = [
+        _result(rule, False, msg, element_ref=str(spec.get("id")), suggestion=hint, details={"code": spec.get("code")})
+        for spec, msg, hint in failing
+    ]
+    return out or [_result(rule, True, ok)]
+
+
+class MissingEvidenceRule(ValidationRule):
+    """The approved product lacks a document a mandatory parameter asks for."""
+
+    rule_id = "product_specs.missing_evidence"
+    name = "Mandatory evidence missing or expired"
+    standard = "custom"
+    severity = Severity.ERROR
+    category = RuleCategory.COMPLIANCE
+    description = "Equivalence needs every mandatory evidence present and not expired."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        failing = [
+            (
+                spec,
+                f"Spec {spec.get('code')}: approved product lacks {', '.join(spec['missing_evidence'])}.",
+                "Add the document with its reference, issuer and expiry, or record an override reason.",
+            )
+            for spec in _specs(context)
+            if spec.get("status") in ("approved", "procured")
+            and spec.get("missing_evidence")
+            and not (spec.get("override_reason") or "").strip()
+        ]
+        return _spec_results(self, failing, "Every approved product holds its mandatory evidence.")
+
+
+class SwapWithoutVarianceRule(ValidationRule):
+    """A supplier change recorded without its cost effect or reason."""
+
+    rule_id = "product_specs.swap_without_variance"
+    name = "Supplier change without variance and reason"
+    standard = "custom"
+    severity = Severity.ERROR
+    category = RuleCategory.COMPLETENESS
+    description = "A substitution after approval records the variance it adds and why."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        swaps = _payload(context).get("swaps")
+        results = [
+            _result(
+                self,
+                False,
+                f"Supplier change on spec {swap.get('code')} has no variance or no reason.",
+                element_ref=str(swap.get("spec_id")),
+                suggestion="Give both rates and a reason for the change.",
+                details={"code": swap.get("code")},
+            )
+            for swap in (swaps if isinstance(swaps, list) else [])
+            if isinstance(swap, dict) and (swap.get("variance") is None or not (swap.get("reason") or "").strip())
+        ]
+        return results or [_result(self, True, "Every supplier change states its variance and reason.")]
+
+
+class DerivedUnsourcedRule(ValidationRule):
+    """A derived factor with no source is shown but never priced."""
+
+    rule_id = "product_specs.derived_unsourced"
+    name = "Derived factor without source"
+    standard = "custom"
+    severity = Severity.INFO
+    category = RuleCategory.QUALITY
+    description = "Derived-item factors without a source are shown, never applied."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        failing = [
+            (
+                spec,
+                f"Spec {spec.get('code')}: derived item {rule.get('derived_code')} has no source and is not applied.",
+                "Name the source of the factor (manufacturer guide, standard, company norm).",
+            )
+            for spec in _specs(context)
+            for rule in spec.get("derived_rules") or []
+            if isinstance(rule, dict) and not str(rule.get("source") or "").strip()
+        ]
+        return _spec_results(self, failing, "Every derived factor names its source.")
+
+
+class UnconfirmedNotInAllowanceRule(ValidationRule):
+    """Unconfirmed cost that no allowance carries."""
+
+    rule_id = "product_specs.unconfirmed_not_in_allowance"
+    name = "Unconfirmed cost not carried in an allowance"
+    standard = "custom"
+    severity = Severity.WARNING
+    category = RuleCategory.COMPLETENESS
+    description = "A placeholder priced at benchmark should be carried in an allowance until approval."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        if not _payload(context).get("price_unconfirmed_at_benchmark", True):
+            return [_result(self, True, "Benchmark pricing of unconfirmed products is switched off.")]
+        failing = [
+            (
+                spec,
+                f"Spec {spec.get('code')} is unconfirmed but carried in no allowance.",
+                "Set a benchmark rate and currency and link the spec to its BOQ positions.",
+            )
+            for spec in _specs(context)
+            if spec.get("status") in ("placeholder", "candidates")
+            and int(spec.get("position_count") or 0) > 0
+            and not spec.get("allowance_id")
+        ]
+        return _spec_results(self, failing, "Every unconfirmed spec is carried in an allowance.")
+
+
+def pack_neutrality_policy() -> dict[str, Any] | None:
+    """The active pack's neutrality rule, e.g. a public-procurement "or equal" requirement."""
+    try:
+        pack = get_active_pack()
+    except Exception:  # noqa: BLE001 - no pack means no national rule
+        return None
+    policy = ((pack.metadata or {}).get("product_specs") or {}).get("neutrality_rule") if pack else None
+    return policy if isinstance(policy, dict) and policy.get("rule_id") else None
+
+
+class PackNeutralityRule(ValidationRule):
+    """Named product without "or equal" on a public project, when the active pack forbids it."""
+
+    rule_id = "product_specs.pack_neutrality"
+    name = "Product-neutral specification (market pack)"
+    standard = "custom"
+    severity = Severity.ERROR
+    category = RuleCategory.COMPLIANCE
+    description = "Applies only when the active market pack declares a neutrality rule."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        policy = pack_neutrality_policy()
+        if policy is None:
+            return []
+        rule_id = str(policy["rule_id"])
+        severity = Severity(str(policy.get("severity") or "error").lower())
+        if policy.get("public_only", True) and not _payload(context).get("public_procurement"):
+            return []
+        message = str(policy.get("message") or "Named product without an 'or equal' clause.")
+        hint = str(policy.get("suggestion") or "Use a performance or 'or equal' specification.")
+        out = [
+            RuleResult(
+                rule_id=rule_id,
+                rule_name=self.name,
+                severity=severity,
+                category=self.category,
+                passed=False,
+                message=f"{spec.get('code')}: {message}",
+                element_ref=str(spec.get("id")),
+                suggestion=hint,
+                details={"code": spec.get("code"), "citation": policy.get("citation")},
+            )
+            for spec in _specs(context)
+            if spec.get("spec_type") == "proprietary"
+        ]
+        ok = RuleResult(
+            rule_id=rule_id,
+            rule_name=self.name,
+            severity=severity,
+            category=self.category,
+            passed=True,
+            message="Every specification is product-neutral or allows an equal product.",
+        )
+        return out or [ok]
+
+
 PRODUCT_SPECS_RULES: tuple[type[ValidationRule], ...] = (
     NoncompliantApprovalRule,
     PlaceholderPastStageRule,
@@ -300,6 +476,11 @@ PRODUCT_SPECS_RULES: tuple[type[ValidationRule], ...] = (
     PerformanceWithoutParamsRule,
     SelfApprovalRule,
     VarianceOverThresholdRule,
+    MissingEvidenceRule,
+    SwapWithoutVarianceRule,
+    DerivedUnsourcedRule,
+    UnconfirmedNotInAllowanceRule,
+    PackNeutralityRule,
 )
 
 

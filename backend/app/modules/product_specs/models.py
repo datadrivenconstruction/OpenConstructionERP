@@ -10,15 +10,18 @@ Tables:
     oe_product_specs_position_link  - which BOQ positions a spec prices. BIM elements are
                                       reached through ``bim_hub``'s element-to-position link,
                                       so the model itself never carries a product.
+    oe_product_specs_evidence       - documents a candidate holds for its mandatory parameters
+                                      (data sheet, test report, DoP, listing...), optionally
+                                      pointing at a supplier-catalogue attachment.
     oe_product_specs_event          - append-only history: approvals, supplier changes,
                                       procurement. A changed supplier never rewrites the past.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Date, DateTime, ForeignKey, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import GUID, Base
@@ -26,6 +29,7 @@ from app.database import GUID, Base
 SPEC_STATUSES: tuple[str, ...] = ("placeholder", "candidates", "approved", "procured")
 DECISIONS: tuple[str, ...] = ("pending", "accepted", "rejected")
 SPEC_TYPES: tuple[str, ...] = ("performance", "proprietary", "proprietary_or_equal", "descriptive")
+CLIENT_APPROVAL_STATES: tuple[str, ...] = ("required", "approved")
 
 
 class ProductSpec(Base):
@@ -69,6 +73,17 @@ class ProductSpec(Base):
     )
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    # Unconfirmed cost is carried in an allowances row and drawn down on approval.
+    allowance_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID(), ForeignKey("oe_allowances_allowance.id", ondelete="SET NULL"), nullable=True
+    )
+    # [{"derived_code", "description", "unit", "basis", "factor", "waste_pct", "source", "component_id"}]
+    derived_rules: Mapped[list] = mapped_column(  # type: ignore[assignment]
+        JSON, nullable=False, default=list, server_default="[]"
+    )
+    # None, "required" (named product or swap over threshold) or "approved" by the client.
+    client_approval: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    client_approval_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
     candidates: Mapped[list["ProductSpecCandidate"]] = relationship(
         back_populates="spec", cascade="all, delete-orphan", lazy="selectin", order_by="ProductSpecCandidate.created_at"
@@ -115,6 +130,32 @@ class ProductSpecCandidate(Base):
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     spec: Mapped[ProductSpec] = relationship(back_populates="candidates", lazy="raise_on_sql")
+    evidence: Mapped[list["ProductSpecEvidence"]] = relationship(
+        back_populates="candidate",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        order_by="ProductSpecEvidence.created_at",
+    )
+
+
+class ProductSpecEvidence(Base):
+    """A document proving a candidate meets a parameter: type, reference, issuer, expiry."""
+
+    __tablename__ = "oe_product_specs_evidence"
+
+    candidate_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(), ForeignKey("oe_product_specs_candidate.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    evidence_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    ref: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    issuer: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    valid_until: Mapped[date | None] = mapped_column(Date, nullable=True)
+    attachment_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID(), ForeignKey("oe_supplier_catalogs_item_attachment.id", ondelete="SET NULL"), nullable=True
+    )
+    added_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+
+    candidate: Mapped[ProductSpecCandidate] = relationship(back_populates="evidence", lazy="raise_on_sql")
 
 
 class ProductSpecPositionLink(Base):
