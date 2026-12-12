@@ -623,6 +623,13 @@ export const navGroups: NavGroup[] = [
           'Read supplier quotes, check them against the document, level and confirm.',
       },
       {
+        labelKey: 'product_specs.title',
+        to: '/product-specs',
+        icon: Boxes,
+        helpKey: 'sidebar.help.product_specs',
+        defaultHelp: 'Price on a neutral spec now; compare equivalent products and approve one later.',
+      },
+      {
         labelKey: 'nav.supplier_catalogs',
         to: '/supplier-catalogs',
         icon: ShoppingCart,

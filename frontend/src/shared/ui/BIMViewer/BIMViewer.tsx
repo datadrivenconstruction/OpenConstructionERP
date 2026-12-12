@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { disciplineLabel } from '@/shared/lib/disciplineLabel';
 import { placeholderFromConverterWithoutMesh } from '@/shared/lib/placeholderGeometry';
 import { MatchSuggestionsPanel } from '@/features/match';
+import { DerivedItemsSection } from '@/features/product-specs/DerivedItemsSection';
 import clsx from 'clsx';
 import {
   Home,
@@ -6069,6 +6070,7 @@ function BIMViewerInner({
                 </div>
               )}
             </div>
+            {(selectedElement.boq_links?.length ?? 0) > 0 && <DerivedItemsSection elementId={selectedElement.id} />}
 
             {/* Linked Documents — always rendered when callbacks present
                 so users can ADD links from an empty state too. */}

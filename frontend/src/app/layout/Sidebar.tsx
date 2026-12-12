@@ -390,6 +390,7 @@ export const ROUTE_BACKEND_MODULE: Record<string, string | readonly string[]> = 
   '/site-logistics': 'oe_site_logistics',
   '/commissioning': 'oe_commissioning',
   '/esg': 'oe_esg',
+  '/product-specs': 'oe_product_specs',
   '/forms': 'oe_forms',
   // Delivery-lifecycle registers (v11.11 backend, surfaced in this wave).
   '/site-prep': 'oe_site_prep',

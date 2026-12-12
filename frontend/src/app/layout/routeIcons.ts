@@ -326,6 +326,7 @@ const EXTRA_ROUTE_ICONS: Record<string, LucideIcon> = {
   '/site-logistics': Truck,
   '/commissioning': ClipboardCheck,
   '/esg': Leaf,
+  '/product-specs': Boxes,
   // ── Gap features ──────────────────────────────────────────────────
   '/forms': ClipboardList,
   // ── Footer CTA ────────────────────────────────────────────────────
