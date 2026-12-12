@@ -22470,6 +22470,7 @@ const resource = {
     "contracts.populate_committed": "已依据进度填充结算",
     "contracts.populate_edited": "已由您修正；现场测得：{{pct}}",
     "contracts.populate_empty": "本期内该合同无可用的进度观测数据。请针对与工程量清单关联的计量价目表明细记录现场进度，然后重试。",
+    "contracts.populate_empty_project_level": "进度记录在整个项目上。付款申请按每个价值表行所关联的工程量清单项目上记录的进度计费，请按项目记录进度后重试。",
     "contracts.populate_from_progress": "依据进度填充",
     "contracts.populate_include": "包含",
     "contracts.populate_include_line": "包含明细行 {{code}}",

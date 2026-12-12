@@ -22328,6 +22328,7 @@ const resource = {
     "contracts.populate_committed": "Abschlagsrechnung aus Leistungsstand befüllt",
     "contracts.populate_edited": "Von Ihnen korrigiert; vor Ort gemessen: {{pct}}",
     "contracts.populate_empty": "Für diesen Vertrag liegen im aktuellen Zeitraum keine Leistungsmeldungen vor. Erfassen Sie den Baufortschritt für die mit dem LV verknüpften Zahlungsplanpositionen und versuchen Sie es erneut.",
+    "contracts.populate_empty_project_level": "Der Fortschritt wurde für das gesamte Projekt erfasst. Eine Abschlagsrechnung rechnet jede Zahlungsplanposition nach dem Fortschritt ihrer LV-Position ab. Erfassen Sie den Fortschritt je Position und versuchen Sie es erneut.",
     "contracts.populate_from_progress": "Aus Leistungsstand befüllen",
     "contracts.populate_include": "Einbeziehen",
     "contracts.populate_include_line": "Position {{code}} einbeziehen",

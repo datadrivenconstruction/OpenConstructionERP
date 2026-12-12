@@ -22044,6 +22044,7 @@ const resource = {
     "contracts.populate_committed": "התביעה אוכלסה מהתקדמות",
     "contracts.populate_edited": "תוקן על ידיכם; נמדד באתר: {{pct}}",
     "contracts.populate_empty": "אין תצפיות התקדמות זמינות לחוזה זה בתקופה הנוכחית. תעדו התקדמות שטח מול שורות לוח ערכים המקושרות לכתב כמויות, ואז נסו שוב.",
+    "contracts.populate_empty_project_level": "ההתקדמות נרשמה לפרויקט כולו. החשבון החלקי מחייב כל שורה בלוח הערכים לפי ההתקדמות שנרשמה לסעיף כתב הכמויות שלה, לכן רשמו התקדמות לפי סעיף ונסו שוב.",
     "contracts.populate_from_progress": "אכלוס מהתקדמות",
     "contracts.populate_include": "כלול",
     "contracts.populate_include_line": "כלול שורה {{code}}",

@@ -785,6 +785,7 @@ const resource = {
     "contracts.empty_final_accounts_desc": "Final payments are opened when a contract is closed, completed or terminated contracts will appear here.",
     "contracts.pipeline_intro": "A contract formalises a won opportunity or an awarded bid package. Build the schedule of values, then bill work through progress claims and settle in the final payment. Variations adjust the contract sum mid-flight.",
     "contracts.populate_empty": "No progress observations are available for this contract in the current period. Record field progress against bid schedule-linked schedule-of-values lines, then try again.",
+    "contracts.populate_empty_project_level": "Your progress was recorded for the whole project. A claim bills each schedule-of-values line from progress recorded against its BOQ position, so record progress per position, then try again.",
     "contracts.populate_skipped_unlinked_one": "{{count}} schedule-of-values line skipped: not linked to a bid schedule position.",
     "contracts.populate_skipped_unlinked_other": "{{count}} schedule-of-values lines skipped: not linked to a bid schedule position.",
     "contracts.release_event": "Retainage release",

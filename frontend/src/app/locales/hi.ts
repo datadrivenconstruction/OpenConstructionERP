@@ -22630,6 +22630,7 @@ const resource = {
     "contracts.populate_committed": "प्रगति से क्लेम भरा गया",
     "contracts.populate_edited": "आपके द्वारा सुधारा गया; साइट पर मापा गया: {{pct}}",
     "contracts.populate_empty": "इस अनुबंध के लिए मौजूदा अवधि में कोई प्रगति अवलोकन उपलब्ध नहीं है। BOQ-लिंक्ड मूल्य अनुसूची लाइनों के विरुद्ध फ़ील्ड प्रगति दर्ज करें, फिर पुनः प्रयास करें।",
+    "contracts.populate_empty_project_level": "प्रगति पूरे प्रोजेक्ट के लिए दर्ज की गई थी। दावा मूल्य-सूची की हर पंक्ति को उसकी BOQ मद पर दर्ज प्रगति से बिल करता है, इसलिए हर मद पर प्रगति दर्ज करें और फिर से प्रयास करें।",
     "contracts.populate_from_progress": "प्रगति से भरें",
     "contracts.populate_include": "शामिल करें",
     "contracts.populate_include_line": "लाइन {{code}} शामिल करें",

@@ -22452,6 +22452,7 @@ const resource = {
     "contracts.populate_committed": "Zahtjev popunjen iz napretka",
     "contracts.populate_edited": "Ispravili ste; izmjereno na gradilištu: {{pct}}",
     "contracts.populate_empty": "Za ovaj ugovor u tekućem razdoblju nema dostupnih opažanja napretka. Zabilježite napredak na terenu na stavkama troškovnika povezanima s BOQ-om, zatim pokušajte ponovno.",
+    "contracts.populate_empty_project_level": "Napredak je evidentiran za cijeli projekt. Zahtjev za plaćanje obračunava svaki redak plana vrijednosti prema napretku evidentiranom na njegovoj stavci troškovnika, pa evidentirajte napredak po stavkama i pokušajte ponovno.",
     "contracts.populate_from_progress": "Popuni iz napretka",
     "contracts.populate_include": "Uključi",
     "contracts.populate_include_line": "Uključi stavku {{code}}",

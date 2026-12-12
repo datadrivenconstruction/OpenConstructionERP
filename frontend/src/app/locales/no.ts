@@ -22433,6 +22433,7 @@ const resource = {
     "contracts.populate_committed": "Krav fylt fra fremdrift",
     "contracts.populate_edited": "Korrigert av deg; målt på byggeplassen: {{pct}}",
     "contracts.populate_empty": "Ingen fremdriftsobservasjoner er tilgjengelige for denne kontrakten i gjeldende periode. Registrer fremdrift i felt mot BOQ-koblede verdiplanlinjer, og prøv igjen.",
+    "contracts.populate_empty_project_level": "Fremdriften ble registrert for hele prosjektet. Et betalingskrav fakturerer hver linje i verdiplanen ut fra fremdrift registrert på tilhørende mengdepost, så registrer fremdrift per post og prøv igjen.",
     "contracts.populate_from_progress": "Fyll fra fremdrift",
     "contracts.populate_include": "Inkluder",
     "contracts.populate_include_line": "Inkluder linje {{code}}",

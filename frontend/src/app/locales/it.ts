@@ -22520,6 +22520,7 @@ const resource = {
     "contracts.populate_committed": "Stato di avanzamento popolato dall'avanzamento",
     "contracts.populate_edited": "Corretto da te; misurato in cantiere: {{pct}}",
     "contracts.populate_empty": "Non sono disponibili rilevazioni di avanzamento per questo contratto nel periodo corrente. Registra l'avanzamento in cantiere sulle righe del preventivo lavori collegate al computo metrico, poi riprova.",
+    "contracts.populate_empty_project_level": "L'avanzamento è stato registrato per l'intero progetto. Lo stato d'avanzamento fattura ogni riga del piano dei valori in base all'avanzamento registrato sulla sua voce di computo: registra l'avanzamento per voce e riprova.",
     "contracts.populate_from_progress": "Popola dall'avanzamento",
     "contracts.populate_include": "Includi",
     "contracts.populate_include_line": "Includi la riga {{code}}",

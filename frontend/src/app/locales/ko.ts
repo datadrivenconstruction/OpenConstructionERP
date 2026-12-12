@@ -22422,6 +22422,7 @@ const resource = {
     "contracts.populate_committed": "공정 데이터로 기성 청구가 채워졌습니다",
     "contracts.populate_edited": "직접 수정함, 현장 측정값: {{pct}}",
     "contracts.populate_empty": "현재 기간에 이 계약에 사용할 수 있는 공정 관찰 데이터가 없습니다. 내역서에 연결된 기성 산출 명세 항목에 현장 공정을 기록한 후 다시 시도하세요.",
+    "contracts.populate_empty_project_level": "진척이 프로젝트 전체 기준으로 기록되었습니다. 청구는 각 기성 내역 행을 해당 내역서 항목에 기록된 진척으로 산정하므로, 항목별로 진척을 기록한 뒤 다시 시도하세요.",
     "contracts.populate_from_progress": "공정에서 채우기",
     "contracts.populate_include": "포함",
     "contracts.populate_include_line": "항목 {{code}} 포함",

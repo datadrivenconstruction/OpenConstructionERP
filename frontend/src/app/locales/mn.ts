@@ -22707,6 +22707,7 @@ const resource = {
     "contracts.populate_committed": "Нэхэмжлэлийг явцаас бөглөв",
     "contracts.populate_edited": "Таны зассан; талбай дээр хэмжсэн: {{pct}}",
     "contracts.populate_empty": "Энэ гэрээний хувьд тухайн хугацаанд явцын ажиглалт байхгүй байна. BOQ-той холбоотой үнэлгээний хуваарийн мөрүүдэд талбайн явцыг бүртгээд дахин оролдоно уу.",
+    "contracts.populate_empty_project_level": "Явцыг бүх төсөлд бүртгэсэн байна. Нэхэмжлэл үнийн хуваарийн мөр бүрийг түүний тоо хэмжээний жагсаалтын байрлалд бүртгэсэн явцаар тооцдог тул байрлал тус бүрээр явцыг бүртгээд дахин оролдоно уу.",
     "contracts.populate_from_progress": "Явцаас бөглөх",
     "contracts.populate_include": "Оруулах",
     "contracts.populate_include_line": "{{code}} мөрийг оруулах",

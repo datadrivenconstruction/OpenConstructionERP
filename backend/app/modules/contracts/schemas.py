@@ -1007,6 +1007,8 @@ class ProgressClaimPopulatePreviewResponse(BaseModel):
     skipped_unlinked: int = 0
     skipped_no_progress: int = 0
     skipped_foreign_currency: int = 0
+    # Progress exists only as whole-project readings, which never bill a line.
+    has_project_level_progress: bool = False
     gross: Decimal = Field(default=Decimal("0"))
     retention: Decimal = Field(default=Decimal("0"))
     prior_claims_total: Decimal = Field(default=Decimal("0"))

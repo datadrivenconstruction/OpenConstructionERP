@@ -21336,6 +21336,7 @@ const resource = {
     "contracts.populate_committed": "Pedido preenchido a partir do progresso",
     "contracts.populate_edited": "Corrigido por você; medido em obra: {{pct}}",
     "contracts.populate_empty": "Não há observações de progresso disponíveis para este contrato no período atual. Registe o progresso de campo em linhas do mapa de valores associadas a BOQ e tente novamente.",
+    "contracts.populate_empty_project_level": "O progresso foi registrado para o projeto inteiro. A medição fatura cada linha do cronograma de valores pelo progresso registrado no item da planilha correspondente; registre o progresso por item e tente novamente.",
     "contracts.populate_from_progress": "Preencher a partir do progresso",
     "contracts.populate_include": "Incluir",
     "contracts.populate_include_line": "Incluir a linha {{code}}",

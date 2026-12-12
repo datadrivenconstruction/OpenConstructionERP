@@ -22624,6 +22624,7 @@ const resource = {
     "contracts.populate_committed": "Nõue täidetud edenemise põhjal",
     "contracts.populate_edited": "Sinu parandatud; objektil mõõdetud: {{pct}}",
     "contracts.populate_empty": "Selle lepingu jaoks pole praeguses perioodis edenemistähelepanekuid saadaval. Registreerige objekti edenemine mahutabeliga seotud väärtuste ajakava ridade vastu ja proovige uuesti.",
+    "contracts.populate_empty_project_level": "Edenemine registreeriti kogu projektile. Maksenõue arvestab iga väärtuskava rea selle eelarvepositsioonile registreeritud edenemise järgi, seega registreerige edenemine positsioonide kaupa ja proovige uuesti.",
     "contracts.populate_from_progress": "Täida edenemise põhjal",
     "contracts.populate_include": "Kaasa",
     "contracts.populate_include_line": "Kaasa rida {{code}}",

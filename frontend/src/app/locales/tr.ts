@@ -23173,6 +23173,7 @@ const resource = {
     "contracts.populate_committed": "Hakediş ilerlemeden dolduruldu",
     "contracts.populate_edited": "Sizin tarafınızdan düzeltildi; sahada ölçülen: {{pct}}",
     "contracts.populate_empty": "Bu sözleşme için geçerli dönemde mevcut ilerleme gözlemi yok. BOQ bağlantılı değer cetveli satırlarına saha ilerlemesi kaydedin, ardından tekrar deneyin.",
+    "contracts.populate_empty_project_level": "İlerleme projenin tamamı için kaydedildi. Hakediş, değer çizelgesinin her satırını bağlı olduğu keşif kalemine kaydedilen ilerlemeye göre faturalandırır; ilerlemeyi kalem bazında kaydedip yeniden deneyin.",
     "contracts.populate_from_progress": "İlerlemeden doldur",
     "contracts.populate_include": "Dahil et",
     "contracts.populate_include_line": "{{code}} satırını dahil et",

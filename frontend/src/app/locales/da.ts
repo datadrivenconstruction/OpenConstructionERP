@@ -22613,6 +22613,7 @@ const resource = {
     "contracts.populate_committed": "Krav udfyldt ud fra fremdrift",
     "contracts.populate_edited": "Rettet af dig; målt på pladsen: {{pct}}",
     "contracts.populate_empty": "Der er ingen fremdriftsobservationer for denne kontrakt i den aktuelle periode. Registrér markfremdrift på BOQ-tilknyttede værdiskemalinjer, og prøv igen.",
+    "contracts.populate_empty_project_level": "Fremdriften blev registreret for hele projektet. En betalingsanmodning fakturerer hver linje i værdiplanen ud fra fremdrift registreret på dens tilbudslistepost, så registrér fremdrift pr. post og prøv igen.",
     "contracts.populate_from_progress": "Udfyld ud fra fremdrift",
     "contracts.populate_include": "Inkludér",
     "contracts.populate_include_line": "Inkludér linje {{code}}",

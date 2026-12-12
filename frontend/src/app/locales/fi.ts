@@ -22358,6 +22358,7 @@ const resource = {
     "contracts.populate_committed": "Maksuerä täytetty edistymästä",
     "contracts.populate_edited": "Korjasit itse; työmaalla mitattu: {{pct}}",
     "contracts.populate_empty": "Tälle sopimukselle ei ole saatavilla edistymähavaintoja kuluvalla jaksolla. Kirjaa kentän edistyminen BOQ-linkitettyihin määräluettelon riveihin ja yritä uudelleen.",
+    "contracts.populate_empty_project_level": "Edistyminen kirjattiin koko projektille. Maksuerä laskuttaa jokaisen arvotaulukon rivin sen määräluettelon nimikkeelle kirjatun edistymisen mukaan, joten kirjaa edistyminen nimikkeittäin ja yritä uudelleen.",
     "contracts.populate_from_progress": "Täytä edistymästä",
     "contracts.populate_include": "Sisällytä",
     "contracts.populate_include_line": "Sisällytä rivi {{code}}",

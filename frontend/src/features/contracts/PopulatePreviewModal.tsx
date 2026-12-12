@@ -28,6 +28,7 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Download, AlertTriangle, Info, RotateCcw } from 'lucide-react';
 
@@ -358,10 +359,20 @@ export function PopulatePreviewModal({
             data-testid="populate-empty"
           >
             <AlertTriangle size={16} className="text-semantic-warning" aria-hidden />
-            {emptyText ?? t('contracts.populate_empty', {
+            {emptyText ?? (previewQ.data?.has_project_level_progress ? (
+              <span className="flex flex-col gap-2">
+                {t('contracts.populate_empty_project_level', {
+                  defaultValue:
+                    'Your progress was recorded for the whole project. A claim bills each schedule-of-values line from progress recorded against its BOQ position, so record progress per position, then try again.',
+                })}
+                <Link to="/progress" className="font-medium text-oe-blue hover:underline" onClick={onClose}>
+                  {t('progress.record_title', { defaultValue: 'Record progress' })}
+                </Link>
+              </span>
+            ) : t('contracts.populate_empty', {
               defaultValue:
                 'No progress observations are available for this contract in the current period. Record field progress against BOQ-linked schedule-of-values lines, then try again.',
-            })}
+            }))}
           </div>
         ) : (
           <div className="overflow-x-auto">

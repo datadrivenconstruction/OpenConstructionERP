@@ -21604,6 +21604,7 @@ const resource = {
     "contracts.populate_committed": "Napunan ang claim mula sa progreso",
     "contracts.populate_edited": "Itinama mo; sinukat sa site: {{pct}}",
     "contracts.populate_empty": "Walang available na obserbasyon ng progreso para sa kontratang ito sa kasalukuyang panahon. Itala ang progreso sa field laban sa mga linyang schedule-of-values na naka-link sa BOQ, pagkatapos ay subukang muli.",
+    "contracts.populate_empty_project_level": "Naitala ang progreso para sa buong proyekto. Sinisingil ng claim ang bawat linya ng schedule of values mula sa progresong naitala sa BOQ position nito, kaya magtala ng progreso kada position at subukang muli.",
     "contracts.populate_from_progress": "Punan mula sa progreso",
     "contracts.populate_include": "Isama",
     "contracts.populate_include_line": "Isama ang linya {{code}}",

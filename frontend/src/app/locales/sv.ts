@@ -22625,6 +22625,7 @@ const resource = {
     "contracts.populate_committed": "Avrop ifyllt från lägesobservationer",
     "contracts.populate_edited": "Korrigerad av dig; uppmätt på plats: {{pct}}",
     "contracts.populate_empty": "Inga lägesobservationer finns för detta kontrakt under aktuell period. Registrera fältläge mot BOQ-länkade värdeplansrader och försök igen.",
+    "contracts.populate_empty_project_level": "Framdriften registrerades för hela projektet. En betalningsbegäran fakturerar varje rad i värdeplanen utifrån framdrift registrerad på dess mängdpost, så registrera framdrift per post och försök igen.",
     "contracts.populate_from_progress": "Fyll i från läge",
     "contracts.populate_include": "Inkludera",
     "contracts.populate_include_line": "Inkludera rad {{code}}",
