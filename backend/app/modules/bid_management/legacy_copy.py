@@ -302,6 +302,14 @@ def _import_models() -> None:
 # ── Map ──────────────────────────────────────────────────────────────────
 
 
+def _failed_table(source_table: str) -> str:
+    """``source_table`` value of the marker row for a source row whose copy failed.
+
+    A distinct value keeps every lookup keyed on the real source table blind to the marker.
+    """
+    return f"failed:{source_table}"
+
+
 class LegacyMap:
     """Read and write ``oe_tender_legacy_map`` rows for one connection."""
 
@@ -513,7 +521,7 @@ class LegacyCopier:
         if table is None:
             return []
         lm = self.t.need(LEGACY_MAP)
-        mapped = select(lm.c.source_id).where(lm.c.source_table == name)
+        mapped = select(lm.c.source_id).where(lm.c.source_table.in_([name, _failed_table(name)]))
         rows = self.conn.execute(
             select(table.c.id).where(table.c.id.not_in(mapped)).order_by(table.c.created_at, table.c.id)
         ).all()
@@ -1285,10 +1293,51 @@ class LegacyCopier:
             savepoint.rollback()
             self._codes = None
             self._tnd_next = None
-            logger.warning("tender legacy copy failed for %s:%s: %s", source_table, source_id, exc)
+            logger.warning(
+                "tender legacy copy failed for %s:%s: %s; not retried at start, an edit of the source retries it",
+                source_table,
+                source_id,
+                exc,
+            )
+            if apply:
+                self._mark_failed(source_table, source_id)
             return PackageReport(source_table, source_id, None, "failed", error=type(exc).__name__)
         savepoint.commit()
+        if apply and report.outcome in ("copied", "refreshed"):
+            self._clear_failed(source_table, source_id)
         return report
+
+    def _mark_failed(self, source_table: str, source_id: str) -> None:
+        """Record that a row failed so the start-up pass stops retrying (and logging) it."""
+        lm = self.t.get(LEGACY_MAP)
+        if lm is None:
+            return
+        marker = _failed_table(source_table)
+        try:
+            with self.conn.begin_nested():
+                self.conn.execute(delete(lm).where(lm.c.source_table == marker, lm.c.source_id == source_id))
+                self.conn.execute(
+                    insert(lm).values(
+                        id=str(uuid.uuid4()),
+                        source_table=marker,
+                        source_id=source_id,
+                        target_table="failed",
+                        target_id=source_id,
+                        package_id=None,
+                        copied_at=_now().isoformat(),
+                        created_at=_now(),
+                        updated_at=_now(),
+                    )
+                )
+        except Exception:  # noqa: BLE001 - the marker is an optimisation, never a reason to fail
+            logger.debug("could not record the failed legacy copy of %s:%s", source_table, source_id, exc_info=True)
+
+    def _clear_failed(self, source_table: str, source_id: str) -> None:
+        lm = self.t.get(LEGACY_MAP)
+        if lm is not None:
+            self.conn.execute(
+                delete(lm).where(lm.c.source_table == _failed_table(source_table), lm.c.source_id == source_id)
+            )
 
     def remove(self, source: str, source_id: str) -> bool:
         """Drop the mirror of a deleted source package and its map rows."""
@@ -1306,7 +1355,11 @@ class LegacyCopier:
             lm = self.t.need(LEGACY_MAP)
             self.conn.execute(delete(lm).where(lm.c.package_id == target))
         lm = self.t.need(LEGACY_MAP)
-        self.conn.execute(delete(lm).where(and_(lm.c.source_table == source_table, lm.c.source_id == source_id)))
+        self.conn.execute(
+            delete(lm).where(
+                and_(lm.c.source_table.in_([source_table, _failed_table(source_table)]), lm.c.source_id == source_id)
+            )
+        )
         return True
 
 

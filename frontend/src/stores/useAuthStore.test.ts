@@ -1,7 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { useAuthStore } from './useAuthStore';
+import { useAuthStore, dropSessionOnVersionChange } from './useAuthStore';
 import { COMPANY_TYPE_STORAGE_KEY } from '@/app/layout/useCompanyWorkspace';
 
 describe('useAuthStore', () => {
@@ -186,5 +186,31 @@ describe('field data purge on session change', () => {
     useAuthStore.getState().logout();
     expect(spy).toHaveBeenCalledTimes(2);
     spy.mockRestore();
+  });
+});
+
+describe('dropSessionOnVersionChange', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it('clears the stored session when the build changed', () => {
+    localStorage.setItem('oe_app_version', '1.0.0');
+    localStorage.setItem('oe_access_token', 'a');
+    localStorage.setItem('oe_refresh_token', 'r');
+    sessionStorage.setItem('oe_access_token', 'a');
+    expect(dropSessionOnVersionChange(localStorage, sessionStorage, '2.0.0')).toBe(true);
+    expect(localStorage.getItem('oe_access_token')).toBeNull();
+    expect(localStorage.getItem('oe_refresh_token')).toBeNull();
+    expect(sessionStorage.getItem('oe_access_token')).toBeNull();
+    expect(localStorage.getItem('oe_app_version')).toBe('2.0.0');
+  });
+
+  it('keeps the session on the same build and on a first stamp', () => {
+    localStorage.setItem('oe_access_token', 'a');
+    expect(dropSessionOnVersionChange(localStorage, sessionStorage, '2.0.0')).toBe(false);
+    expect(dropSessionOnVersionChange(localStorage, sessionStorage, '2.0.0')).toBe(false);
+    expect(localStorage.getItem('oe_access_token')).toBe('a');
   });
 });

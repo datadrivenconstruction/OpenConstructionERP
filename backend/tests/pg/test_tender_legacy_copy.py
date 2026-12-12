@@ -531,6 +531,33 @@ async def test_a_failing_package_does_not_stop_the_batch(pg_session, monkeypatch
     assert not report.ok
 
 
+async def test_a_failed_package_is_not_retried_or_logged_on_the_next_start(pg_session, monkeypatch, caplog) -> None:
+    project = await _project(pg_session)
+    bad, _ = await _tender(pg_session, project)
+
+    def _boom(self, source_id, *, apply=True):
+        raise RuntimeError("broken row")
+
+    monkeypatch.setattr(LegacyCopier, "copy_tender_package", _boom)
+    run = lambda: pg_session.run_sync(  # noqa: E731
+        lambda s: copy_all(s.connection(), apply=True, only_unmapped=True)
+    )
+    caplog.set_level("WARNING")
+    first = await run()
+    assert [p.outcome for p in first.packages] == ["failed"]
+    assert sum("legacy copy failed" in r.getMessage() for r in caplog.records) == 1
+    caplog.clear()
+    second = await run()
+    assert second.packages == []
+    assert not [r for r in caplog.records if "legacy copy failed" in r.getMessage()]
+    monkeypatch.undo()
+    healed = await _copy(pg_session)
+    assert {p.source_id: p.outcome for p in healed.packages}[str(bad.id)] == "copied"
+    assert not await pg_session.scalar(
+        select(func.count()).select_from(TenderLegacyMap).where(TenderLegacyMap.source_table.like("failed:%"))
+    )
+
+
 async def test_the_tender_card_reads_a_copy_with_every_tab(pg_session) -> None:
     from app.modules.bid_management.tenders import get_tender, list_tenders
 

@@ -171,3 +171,24 @@ def test_the_server_loop_keeps_accepting_after_several_reset_clients() -> None:
     assert outcome["second"] == b"ok", f"the next client was not served: {outcome}"
     assert outcome["listener_open"] is True
     assert outcome["reported"] == []
+
+
+def test_connection_lost_reset_is_logged_at_debug_not_as_a_traceback(caplog: pytest.LogCaptureFixture) -> None:
+    loop = SimpleNamespace(default_exception_handler=lambda ctx: pytest.fail("traceback path taken"))
+    ctx = {
+        "message": "Exception in callback _ProactorBasePipeTransport._call_connection_lost(None)",
+        "exception": ConnectionResetError(10054, "reset"),
+    }
+    with caplog.at_level("DEBUG", logger=server_loop.logger.name):
+        server_loop.quiet_connection_lost_handler(loop, ctx)  # type: ignore[arg-type]
+    assert [r.levelname for r in caplog.records] == ["DEBUG"]
+
+
+def test_other_loop_errors_still_reach_the_default_handler() -> None:
+    seen: list[dict] = []
+    loop = SimpleNamespace(default_exception_handler=seen.append)
+    ctx = {"message": "Exception in callback boom()", "exception": ConnectionResetError(10054, "reset")}
+    server_loop.quiet_connection_lost_handler(loop, ctx)  # type: ignore[arg-type]
+    ctx2 = {"message": "x _call_connection_lost", "exception": ValueError("bug")}
+    server_loop.quiet_connection_lost_handler(loop, ctx2)  # type: ignore[arg-type]
+    assert seen == [ctx, ctx2]

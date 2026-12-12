@@ -140,6 +140,12 @@ export const RECORDING_WHITELIST: readonly RecordingFilter[] = [
     path: /\/v1\/design\/projects\/[0-9a-f-]+\/brief\/?(?:$|\?)/i,
     status: 404,
   },
+  // 7) 401 on the startup probes after an update: a WebView that kept a token from the previous build asks
+  // /system/status and /users/me/* once before it is signed out and sent to login. Not a bug to report.
+  {
+    path: /\/(?:system\/status|v1\/users\/me(?:\/|\?|$))/i,
+    status: 401,
+  },
 ];
 
 /**
