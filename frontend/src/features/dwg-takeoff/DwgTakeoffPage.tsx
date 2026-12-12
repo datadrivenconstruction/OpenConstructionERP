@@ -3278,11 +3278,6 @@ export function DwgTakeoffPage() {
   }, [selectedEntityIds, selectedAnnotationId, contextMenu, handleUndo, handleRedo]);
 
   /* ── Render ──────────────────────────────────────────────────────── */
-  // WAVE-FOLLOWUP: BetaBanner cannot mount here because the page renders a
-  // full-screen drafting canvas (negative margins + 100vh-56px). A drafting
-  // surface absorbs the whole viewport; adding a banner row would crop the
-  // canvas. Surface beta status via the page header chip instead.
-
   const isViewerReady =
     !!selectedDrawingId && !isNeedsConversion && !isConverting && !isErrorStatus && !isEmptyStatus && !loadingEntities;
   const activeSnapLabels = [

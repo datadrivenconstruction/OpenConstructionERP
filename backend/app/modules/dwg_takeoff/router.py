@@ -840,7 +840,7 @@ async def update_layer_visibility(
     data: DwgLayerVisibilityUpdate,
     user_id: CurrentUserId = None,  # type: ignore[assignment]
     session: SessionDep = None,  # type: ignore[assignment]
-    _perm: None = Depends(RequirePermission("dwg_takeoff.read")),
+    _perm: None = Depends(RequirePermission("dwg_takeoff.update")),
     service: DwgTakeoffService = Depends(_get_service),
 ) -> DwgDrawingVersionResponse:
     """Toggle layer visibility in the latest drawing version.
