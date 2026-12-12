@@ -4796,6 +4796,11 @@ const resource = {
     "schedule.logic_review.findings": "Findings",
     "schedule.logic_review.propose_failed": "The link could not be proposed. Check the connection and try again.",
     "schedule.logic_review.proposal_error": "The proposal could not be loaded.",
+    "homeportal.overview_title": "All your projects",
+    "homeportal.overview_late": "{{count}} late",
+    "homeportal.overview_overdue": "{{count}} overdue",
+    "homeportal.overview_no_milestone": "No upcoming milestone",
+    "homeportal.overview_no_payment": "Nothing to pay",
   }
 } as { translation: Record<string, string> };
 

@@ -519,6 +519,50 @@ class PortalProjectSummary(BaseModel):
     project_code: str | None = None
 
 
+class PortalOverviewPayment(BaseModel):
+    """The soonest unpaid instalment of a project, as the client sees it."""
+
+    label: str
+    amount: FiniteDecimal
+    currency: str
+    status: str
+    due_date: str | None = None
+    days_until: int | None = None
+    days_overdue: int | None = None
+
+
+class PortalOverviewOutstanding(BaseModel):
+    """What is still unpaid on a project in one currency."""
+
+    currency: str
+    amount: FiniteDecimal
+
+
+class PortalProjectOverview(BaseModel):
+    """One project of the caller on the multi-project overview.
+
+    ``next_milestone`` is the soonest client-visible milestone not done yet
+    (a late one comes first). The payment fields are empty for roles that do
+    not see what the client pays.
+    """
+
+    id: UUID
+    name: str
+    project_code: str | None = None
+    next_milestone: PortalMilestoneEntry | None = None
+    late_milestones: int = 0
+    next_payment: PortalOverviewPayment | None = None
+    overdue_payments: int = 0
+    outstanding: list[PortalOverviewOutstanding] = Field(default_factory=list)
+
+
+class PortalOverviewList(BaseModel):
+    """Every project the caller can see, with its next milestone and payment."""
+
+    items: list[PortalProjectOverview] = Field(default_factory=list)
+    total: int = 0
+
+
 class PortalProjectSummaryList(BaseModel):
     """List of projects the portal caller can see."""
 
