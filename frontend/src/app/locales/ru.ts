@@ -34190,6 +34190,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Получение закрепленных проектов…",
     "geo_hub.rail.open_hint": "Открыть карту проекта",
     "geo_hub.rail.title": "Закрепленные проекты",
+    "geo_hub.rail.export_csv": "Экспорт проектов в CSV",
     "geo_hub.sidebar.aria": "Рельс набора плиток",
     "geo_hub.sidebar.collapse": "Скрыть наборы плиток",
     "geo_hub.sidebar.empty": "В этом проекте еще нет наборов плиток.",

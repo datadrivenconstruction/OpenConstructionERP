@@ -33928,6 +33928,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Preluare proiecte ancorate…",
     "geo_hub.rail.open_hint": "Deschidere hartă proiect",
     "geo_hub.rail.title": "Proiecte ancorate",
+    "geo_hub.rail.export_csv": "Exportă proiectele în CSV",
     "geo_hub.sidebar.aria": "Șină tileset",
     "geo_hub.sidebar.collapse": "Ascundere tilesets",
     "geo_hub.sidebar.empty": "Niciun tileset în acest proiect încă.",

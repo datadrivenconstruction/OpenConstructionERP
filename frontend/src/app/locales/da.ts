@@ -33799,6 +33799,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Henter forankrede projekter…",
     "geo_hub.rail.open_hint": "Åbn projektkort",
     "geo_hub.rail.title": "Forankrede projekter",
+    "geo_hub.rail.export_csv": "Eksportér projekter som CSV",
     "geo_hub.sidebar.aria": "Tileset-leje",
     "geo_hub.sidebar.collapse": "Skjul tilesets",
     "geo_hub.sidebar.empty": "Ingen tilesets i dette projekt endnu.",

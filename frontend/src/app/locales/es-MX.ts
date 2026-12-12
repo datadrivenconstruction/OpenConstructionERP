@@ -32475,6 +32475,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Obteniendo proyectos anclados…",
     "geo_hub.rail.open_hint": "Abrir mapa de proyecto",
     "geo_hub.rail.title": "Proyectos anclados",
+    "geo_hub.rail.export_csv": "Exportar proyectos a CSV",
     "geo_hub.sidebar.aria": "Riel de conjunto de mosaicos",
     "geo_hub.sidebar.collapse": "Ocultar conjuntos de mosaicos",
     "geo_hub.sidebar.empty": "Aún no hay conjuntos de mosaicos en este proyecto.",

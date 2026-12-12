@@ -4693,6 +4693,7 @@ const resource = {
     "site_notices.photo_draft.confirm": "Create draft",
     "site_notices.photo_draft.created": "Draft notice created from the photos",
     "geo_hub.autocomplete.no_results_paste": "No matches. Check the spelling, or paste coordinates or a map link.",
+    "geo_hub.rail.export_csv": "Export projects as CSV",
     "match.autoEstimate.title": "Build estimate automatically",
     "match.autoEstimate.run": "Build estimate automatically",
     "match.autoEstimate.help": "Matches every group to catalogue work items, confirms the confident ones and writes them with their resources to the BOQ. The rest stays for review.",

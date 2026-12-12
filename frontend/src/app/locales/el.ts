@@ -32751,6 +32751,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Λήψη αγκυρωμένων έργων…",
     "geo_hub.rail.open_hint": "Άνοιγμα χάρτη έργου",
     "geo_hub.rail.title": "Αγκυρωμένα έργα",
+    "geo_hub.rail.export_csv": "Εξαγωγή έργων σε CSV",
     "geo_hub.sidebar.aria": "Λωρίδα συνόλων πλακιδίων",
     "geo_hub.sidebar.collapse": "Απόκρυψη συνόλων πλακιδίων",
     "geo_hub.sidebar.empty": "Δεν υπάρχουν ακόμα σύνολα πλακιδίων σε αυτό το έργο.",

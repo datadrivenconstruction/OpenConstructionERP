@@ -33621,6 +33621,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Đang tìm nạp các dự án được neo…",
     "geo_hub.rail.open_hint": "Mở bản đồ dự án",
     "geo_hub.rail.title": "Các dự án được neo",
+    "geo_hub.rail.export_csv": "Xuất dự án ra CSV",
     "geo_hub.sidebar.aria": "Đường sắt Tileset",
     "geo_hub.sidebar.collapse": "Ẩn tilesets",
     "geo_hub.sidebar.empty": "Chưa có tilesets trong dự án này.",

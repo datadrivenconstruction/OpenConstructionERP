@@ -33666,6 +33666,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Ankurdatud projektide toomine…",
     "geo_hub.rail.open_hint": "Ava projekti kaart",
     "geo_hub.rail.title": "Ankurdatud projektid",
+    "geo_hub.rail.export_csv": "Ekspordi projektid CSV-na",
     "geo_hub.sidebar.aria": "Tellisekomplektide riba",
     "geo_hub.sidebar.collapse": "Peida tellisekomplektid",
     "geo_hub.sidebar.empty": "Selles projektis pole veel tellisekomplekte.",

@@ -33702,6 +33702,7 @@ const resource = {
     "geo_hub.rail.loading_long": "正在提取錨定的項目…",
     "geo_hub.rail.open_hint": "打開項目地圖",
     "geo_hub.rail.title": "錨定的項目",
+    "geo_hub.rail.export_csv": "將項目匯出為 CSV",
     "geo_hub.sidebar.aria": "瓷磚集導軌",
     "geo_hub.sidebar.collapse": "隱藏瓷磚集",
     "geo_hub.sidebar.empty": "此項目中還沒有瓷磚集。",

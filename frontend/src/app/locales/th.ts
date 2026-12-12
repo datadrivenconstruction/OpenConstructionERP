@@ -33610,6 +33610,7 @@ const resource = {
     "geo_hub.rail.loading_long": "ดึงโครงการที่ยึด…",
     "geo_hub.rail.open_hint": "เปิดแผนที่โครงการ",
     "geo_hub.rail.title": "โครงการที่ยึด",
+    "geo_hub.rail.export_csv": "ส่งออกโครงการเป็น CSV",
     "geo_hub.sidebar.aria": "ราง Tileset",
     "geo_hub.sidebar.collapse": "ซ่อน tilesets",
     "geo_hub.sidebar.empty": "ยังไม่มี tilesets ในโครงการนี้",

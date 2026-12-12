@@ -33254,6 +33254,7 @@ const resource = {
     "geo_hub.rail.loading_long": "एंकर किए गए प्रोजेक्ट प्राप्त कर रहे हैं…",
     "geo_hub.rail.open_hint": "प्रोजेक्ट मानचित्र खोलें",
     "geo_hub.rail.title": "एंकर किए गए प्रोजेक्ट",
+    "geo_hub.rail.export_csv": "प्रोजेक्ट CSV में निर्यात करें",
     "geo_hub.sidebar.aria": "टाइलसेट रेल",
     "geo_hub.sidebar.collapse": "टाइलसेट छिपाएं",
     "geo_hub.sidebar.empty": "इस प्रोजेक्ट में अभी कोई टाइलसेट नहीं है।",

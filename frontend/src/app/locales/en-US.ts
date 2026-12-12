@@ -1643,6 +1643,7 @@ const resource = {
     "formwork.flow_4_title": "Amortize and check",
     "geo_hub.cesium_init_failed_hint": "The 3D globe runtime loaded but failed to initialize. This usually means WebGL is blocked or hardware acceleration is disabled in your browser.",
     "geo_hub.picker.project_status_cancelled": "Canceled",
+    "geo_hub.rail.export_csv": "Export projects as CSV",
     "homeportal.tk_status_cancelled": "Canceled",
     "howto.crm.how.1": "Capture an inbound inquiry as a lead, qualify it, then convert the good ones into deals.",
     "howto.crm.when": "Use it from first inquiry to signed work, to keep every opportunity moving and nothing slipping through the cracks.",

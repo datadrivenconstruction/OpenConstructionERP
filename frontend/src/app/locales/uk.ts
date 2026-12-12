@@ -34487,6 +34487,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Отримання прив'язаних проєктів…",
     "geo_hub.rail.open_hint": "Відкрити карту проєкту",
     "geo_hub.rail.title": "Прив'язані проєкти",
+    "geo_hub.rail.export_csv": "Експорт проєктів у CSV",
     "geo_hub.sidebar.aria": "Панель наборів тайлів",
     "geo_hub.sidebar.collapse": "Сховати набори тайлів",
     "geo_hub.sidebar.empty": "У цьому проєкті ще немає наборів тайлів.",

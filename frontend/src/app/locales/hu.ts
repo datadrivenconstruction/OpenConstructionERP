@@ -33609,6 +33609,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Rögzített projektek lekérése…",
     "geo_hub.rail.open_hint": "Projekt térképének megnyitása",
     "geo_hub.rail.title": "Rögzített projektek",
+    "geo_hub.rail.export_csv": "Projektek exportálása CSV-be",
     "geo_hub.sidebar.aria": "Csempekészlet-sáv",
     "geo_hub.sidebar.collapse": "Csempekészletek elrejtése",
     "geo_hub.sidebar.empty": "Ebben a projektben még nincs csempekészlet.",

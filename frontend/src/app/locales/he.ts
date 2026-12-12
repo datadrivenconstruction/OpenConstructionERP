@@ -33032,6 +33032,7 @@ const resource = {
     "geo_hub.rail.loading_long": "מביא פרויקטים מעוגנים…",
     "geo_hub.rail.open_hint": "פתיחת מפת הפרויקט",
     "geo_hub.rail.title": "פרויקטים מעוגנים",
+    "geo_hub.rail.export_csv": "ייצוא פרויקטים ל-CSV",
     "geo_hub.sidebar.aria": "רצועת מערכי אריחים",
     "geo_hub.sidebar.collapse": "הסתרת מערכי אריחים",
     "geo_hub.sidebar.empty": "עדיין אין מערכי אריחים בפרויקט זה.",

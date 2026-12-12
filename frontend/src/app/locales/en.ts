@@ -30901,6 +30901,7 @@ const resource = {
     "geo_hub.rail.empty_inline": "No anchored projects yet. The empty-state card on the globe explains how to add one.",
     "geo_hub.rail.focus_hint": "Fly camera to this project",
     "geo_hub.rail.open_hint": "Open project map",
+    "geo_hub.rail.export_csv": "Export projects as CSV",
     "geo_hub.global_title": "Geo Hub - Global view",
     "geo_hub.global_eyebrow": "All your projects on a 3D globe",
     "geo_hub.global_subtitle_v2": "Drag to rotate · scroll to zoom · click a project pin to open. Click a project in the left list to fly the camera.",

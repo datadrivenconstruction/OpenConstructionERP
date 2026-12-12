@@ -34180,6 +34180,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Načítání kotvených projektů…",
     "geo_hub.rail.open_hint": "Otevřít mapu projektu",
     "geo_hub.rail.title": "Kotvené projekty",
+    "geo_hub.rail.export_csv": "Exportovat projekty do CSV",
     "geo_hub.sidebar.aria": "Panel sad dlaždic",
     "geo_hub.sidebar.collapse": "Skrýt sady dlaždic",
     "geo_hub.sidebar.empty": "V tomto projektu zatím žádné sady dlaždic.",

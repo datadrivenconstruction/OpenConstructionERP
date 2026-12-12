@@ -33966,6 +33966,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Ankerlangan loyihalar yuklanmoqda…",
     "geo_hub.rail.open_hint": "Loyiha xaritasini ochish",
     "geo_hub.rail.title": "Ankerlangan loyihalar",
+    "geo_hub.rail.export_csv": "Loyihalarni CSV sifatida eksport qilish",
     "geo_hub.sidebar.aria": "Tileset paneli",
     "geo_hub.sidebar.collapse": "Tilesetlarni yashirish",
     "geo_hub.sidebar.empty": "Bu loyihada hali tilesetlar yoʻq.",

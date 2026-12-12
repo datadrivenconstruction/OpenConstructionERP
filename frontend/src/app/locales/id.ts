@@ -33465,6 +33465,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Mengambil proyek yang terjangkar…",
     "geo_hub.rail.open_hint": "Buka peta proyek",
     "geo_hub.rail.title": "Proyek yang terjangkar",
+    "geo_hub.rail.export_csv": "Ekspor proyek ke CSV",
     "geo_hub.sidebar.aria": "Rel tileset",
     "geo_hub.sidebar.collapse": "Sembunyikan tileset",
     "geo_hub.sidebar.empty": "Belum ada tileset di proyek ini.",

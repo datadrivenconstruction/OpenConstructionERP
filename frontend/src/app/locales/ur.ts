@@ -32870,6 +32870,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Anchor شدہ پروجیکٹس لائے جا رہے ہیں…",
     "geo_hub.rail.open_hint": "پروجیکٹ نقشہ کھولیں",
     "geo_hub.rail.title": "Anchor شدہ پروجیکٹس",
+    "geo_hub.rail.export_csv": "پروجیکٹس کو CSV میں برآمد کریں",
     "geo_hub.sidebar.aria": "ٹائل سیٹ ریل",
     "geo_hub.sidebar.collapse": "Tilesets چھپائیں",
     "geo_hub.sidebar.empty": "اس پروجیکٹ میں ابھی تک کوئی tilesets نہیں۔",

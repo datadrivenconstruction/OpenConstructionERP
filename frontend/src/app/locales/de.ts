@@ -33895,6 +33895,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Verankerte Projekte werden abgerufen…",
     "geo_hub.rail.open_hint": "Projektkarte öffnen",
     "geo_hub.rail.title": "Verankerte Projekte",
+    "geo_hub.rail.export_csv": "Projekte als CSV exportieren",
     "geo_hub.sidebar.aria": "Tileset-Leiste",
     "geo_hub.sidebar.collapse": "Tilesets ausblenden",
     "geo_hub.sidebar.empty": "Noch keine Tilesets in diesem Projekt.",

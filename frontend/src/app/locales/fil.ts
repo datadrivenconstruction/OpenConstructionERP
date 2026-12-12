@@ -32656,6 +32656,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Kinukuha ang naka-anchor na mga proyekto…",
     "geo_hub.rail.open_hint": "Buksan ang mapa ng proyekto",
     "geo_hub.rail.title": "Naka-anchor na mga proyekto",
+    "geo_hub.rail.export_csv": "I-export ang mga proyekto bilang CSV",
     "geo_hub.sidebar.aria": "Rail ng tileset",
     "geo_hub.sidebar.collapse": "Itago ang mga tileset",
     "geo_hub.sidebar.empty": "Wala pang tileset sa proyektong ito.",

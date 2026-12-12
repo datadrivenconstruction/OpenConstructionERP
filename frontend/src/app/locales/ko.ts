@@ -33564,6 +33564,7 @@ const resource = {
     "geo_hub.rail.loading_long": "앵커된 프로젝트 가져오는 중…",
     "geo_hub.rail.open_hint": "프로젝트 지도 열기",
     "geo_hub.rail.title": "앵커된 프로젝트",
+    "geo_hub.rail.export_csv": "프로젝트를 CSV로 내보내기",
     "geo_hub.sidebar.aria": "타일셋 레일",
     "geo_hub.sidebar.collapse": "타일셋 숨기기",
     "geo_hub.sidebar.empty": "이 프로젝트에 아직 타일셋이 없습니다.",

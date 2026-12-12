@@ -33777,6 +33777,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Вземане на закрепени проекти…",
     "geo_hub.rail.open_hint": "Отвори картата на проекта",
     "geo_hub.rail.title": "Закрепени проекти",
+    "geo_hub.rail.export_csv": "Експортиране на проекти в CSV",
     "geo_hub.sidebar.aria": "Релса на тилесета",
     "geo_hub.sidebar.collapse": "Скрий тилесети",
     "geo_hub.sidebar.empty": "Няма тилесети в този проект до сега.",

@@ -33603,6 +33603,7 @@ const resource = {
     "geo_hub.rail.loading_long": "正在提取锚定的项目…",
     "geo_hub.rail.open_hint": "打开项目地图",
     "geo_hub.rail.title": "锚定的项目",
+    "geo_hub.rail.export_csv": "将项目导出为 CSV",
     "geo_hub.sidebar.aria": "瓷砖集导轨",
     "geo_hub.sidebar.collapse": "隐藏瓷砖集",
     "geo_hub.sidebar.empty": "此项目中还没有瓷砖集。",

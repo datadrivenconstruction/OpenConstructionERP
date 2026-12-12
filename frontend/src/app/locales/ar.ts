@@ -34707,6 +34707,7 @@ const resource = {
     "geo_hub.rail.loading_long": "جاري جلب المشاريع المرتبطة…",
     "geo_hub.rail.open_hint": "فتح خريطة المشروع",
     "geo_hub.rail.title": "المشاريع المرتبطة",
+    "geo_hub.rail.export_csv": "تصدير المشاريع إلى CSV",
     "geo_hub.sidebar.aria": "شريط مجموعة الألواح",
     "geo_hub.sidebar.collapse": "إخفاء مجموعات الألواح",
     "geo_hub.sidebar.empty": "لا توجد مجموعات ألواح في هذا المشروع حتى الآن.",

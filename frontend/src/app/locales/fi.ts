@@ -33658,6 +33658,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Haetaan ankkuroituja projekteja…",
     "geo_hub.rail.open_hint": "Avaa projektin kartta",
     "geo_hub.rail.title": "Ankkuroidut projektit",
+    "geo_hub.rail.export_csv": "Vie projektit CSV-muodossa",
     "geo_hub.sidebar.aria": "Laatta-kisko",
     "geo_hub.sidebar.collapse": "Piilota laatat",
     "geo_hub.sidebar.empty": "Ei laatoja tässä projektissa vielä.",
