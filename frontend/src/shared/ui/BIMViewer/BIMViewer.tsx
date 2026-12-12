@@ -2321,8 +2321,6 @@ function BIMViewerInner({
     progressByElementId,
     statusColorByElementId,
     diffChangeByStableId,
-    // Highlight changes repaint only in 4D mode; elsewhere the highlight effect owns colours.
-    fourDHighlightKey,
     // 4D mode is time-varying: recolour whenever the scrubber moves or
     // the schedule data re-arrives.  These deps are harmless for other
     // modes because `fourD.currentMs` is a stable 0 when unavailable.

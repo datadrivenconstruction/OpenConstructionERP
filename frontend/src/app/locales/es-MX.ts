@@ -64940,6 +64940,8 @@ const resource = {
     "schedule.logic_review.findings": "Hallazgos",
     "schedule.logic_review.propose_failed": "No se pudo proponer el vínculo. Revise la conexión e inténtelo de nuevo.",
     "schedule.logic_review.proposal_error": "No se pudo cargar la propuesta.",
+    "schedule.logic_review.conflict_detail_many": "Comienza {{count}} días antes de que termine el trabajo del que depende ({{finish}}).",
+    "schedule.logic_review.pairs_many": "{{count}} pares de elementos.",
     "boq.ac_semantic_search": "Búsqueda semántica con IA",
     "boq.ac_matches_count": "Coincidencias: {{n}}",
     "boq.bim_qty_title": "Cantidades BIM",
