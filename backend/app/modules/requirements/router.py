@@ -419,6 +419,7 @@ async def export_requirements_legacy(
     session: SessionDep,
     format: str = Query(default="csv", pattern="^(csv|json|xlsx)$"),
     user_id: CurrentUserId = None,  # type: ignore[assignment]
+    _perm: None = Depends(RequirePermission("requirements.read")),
     service: RequirementsService = Depends(_get_service),
 ):
     """Export all requirements (legacy ``?format=`` flavour kept for callers)."""
@@ -431,6 +432,7 @@ async def export_requirements(
     ext: str,
     user_id: CurrentUserId,
     session: SessionDep,
+    _perm: None = Depends(RequirePermission("requirements.read")),
     service: RequirementsService = Depends(_get_service),
 ):
     """Export all requirements as ``csv | json | xlsx``.
@@ -1436,6 +1438,30 @@ async def get_project_eir_matrix(
         deliverable_types=payload["deliverable_types"],
         rows=rows,
         coverage_pct=payload["coverage_pct"],
+    )
+
+
+@router.get("/projects/{project_id}/matrix/export.xlsx", response_model=None)
+async def export_project_eir_matrix(
+    project_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("requirements.read")),
+    deliverable_type: str | None = Query(default=None, max_length=64),
+    service: RequirementsService = Depends(_get_service),
+) -> Response:
+    """Download the project EIR matrix (requirements x deliverable types) as xlsx."""
+    await verify_project_access(project_id, str(user_id), session)
+    payload = await service.get_project_matrix(project_id, deliverable_type=deliverable_type)
+    sets, _total = await service.list_sets(project_id, limit=1000)
+    names = {s_.id: s_.name for s_ in sets}
+    from app.modules.requirements.excel_io import export_matrix_xlsx
+
+    data = await asyncio.to_thread(export_matrix_xlsx, payload, names)
+    return Response(
+        content=data,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": attachment_disposition("eir_matrix.xlsx")},
     )
 
 

@@ -530,6 +530,31 @@ export interface ClashGroupedSummary {
   has_system_data: boolean;
 }
 
+/** One open clash correlated against the schedule (GET /risk-matrix). */
+export interface ClashRiskMatrixItem {
+  clash_id: string;
+  severity: string;
+  trade_a: string;
+  trade_b: string;
+  cost_impact: string;
+  status: string;
+  overlaps: boolean;
+  overlap_days: number;
+  days_until_overlap: number | null;
+  gap_days: number | null;
+  risk_score: string;
+  explanation: string;
+}
+
+export interface ClashRiskMatrix {
+  project_id: string;
+  currency: string;
+  horizon_days: number;
+  generated_for: string;
+  counts: Record<string, number>;
+  items: ClashRiskMatrixItem[];
+}
+
 /** Wave A4 — KPI dashboard projection returned by GET /runs/{id}/kpi. */
 export interface ClashKpi {
   total: number;
@@ -983,6 +1008,12 @@ export const clashApi = {
       { rules },
     ),
 
+  /** Open clashes ranked against the schedule windows of their trades. */
+  riskMatrix: (projectId: string, horizonDays = 30) =>
+    apiGet<ClashRiskMatrix>(
+      `/v1/clash/projects/${projectId}/risk-matrix?horizon_days=${horizonDays}`,
+    ),
+
   /** Wave A4 — aggregate dashboard payload for the KPI tab. */
   kpi: (projectId: string, runId: string) =>
     apiGet<ClashKpi>(`/v1/clash/projects/${projectId}/runs/${runId}/kpi`),
@@ -993,11 +1024,6 @@ export const clashApi = {
   listProfiles: (projectId: string) =>
     apiGet<ClashProfile[]>(`/v1/clash/projects/${projectId}/profiles`),
 
-  /** One profile by id (404 if not in this project). */
-  getProfile: (projectId: string, profileId: string) =>
-    apiGet<ClashProfile>(
-      `/v1/clash/projects/${projectId}/profiles/${profileId}`,
-    ),
 
   /** Save a run configuration as a named profile (409 on a dup name). */
   createProfile: (projectId: string, body: ClashProfileCreateBody) =>

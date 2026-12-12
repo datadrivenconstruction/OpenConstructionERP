@@ -24,7 +24,7 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { BetaBanner, EmptyState, OnboardingTour } from '@/shared/ui';
+import { EmptyState, OnboardingTour } from '@/shared/ui';
 import type { TourStep } from '@/shared/ui';
 import { getErrorMessage } from '@/shared/lib/api';
 import { useToastStore } from '@/stores/useToastStore';
@@ -299,6 +299,18 @@ export function PipelinesPage() {
     }
     if (!id) return;
     try {
+      // The server runs the SAVED graph, so persist pending edits first.
+      if (usePipelineStore.getState().dirty) {
+        await updateMut.mutateAsync({
+          name:
+            meta.name.trim() ||
+            t('pipeline.untitled', { defaultValue: 'Untitled pipeline' }),
+          description: meta.description,
+          graph: toGraphJSON(),
+          is_published: meta.isPublished,
+        });
+        markSaved(id);
+      }
       const res = await runMut.mutateAsync();
       if (res?.run_id) {
         startRun(res.run_id);
@@ -314,7 +326,7 @@ export function PipelinesPage() {
         message: getErrorMessage(err),
       });
     }
-  }, [addToast, createMut, markSaved, runMut, startRun, t, toGraphJSON]);
+  }, [addToast, createMut, markSaved, runMut, startRun, t, toGraphJSON, updateMut]);
 
   const handleStop = useCallback(() => {
     // Phase-1: no cancel endpoint in the pinned contract — just detach the
@@ -464,6 +476,21 @@ export function PipelinesPage() {
     [searchParams, setSearchParams],
   );
 
+  // The open pipeline was deleted server-side: detach it so the next Save
+  // creates a new one instead of PUTting to a missing id (404).
+  const handleDeleted = useCallback(
+    (id: string) => {
+      if (usePipelineStore.getState().meta.id !== id) return;
+      patchMeta({ id: null, isPublished: false });
+      if (pipelineIdParam) {
+        const next = new URLSearchParams(searchParams);
+        next.delete('id');
+        setSearchParams(next, { replace: true });
+      }
+    },
+    [patchMeta, pipelineIdParam, searchParams, setSearchParams],
+  );
+
   const openLibrary = useCallback((tab: 'templates' | 'saved') => {
     setLibraryTab(tab);
     setLibraryOpen(true);
@@ -521,12 +548,6 @@ export function PipelinesPage() {
       data-tour="pipelines"
       className="flex flex-col -mx-4 -mt-6 -mb-4 h-[calc(100vh-var(--oe-header-height,56px))] overflow-hidden bg-surface-primary sm:-mx-7"
     >
-      {/* BETA notice stacks on TOP of the editor. It must not be a sibling of
-          the palette / canvas / inspector row: as a row child it collapsed into
-          a sliver column and broke the 3-zone layout (and the page also skipped
-          the full-bleed -mx negation, so it was inset by the app padding). The
-          row now lives in its own flex child below and the root is full-bleed. */}
-      <BetaBanner moduleKey="pipelines" className="mx-3 mt-3 shrink-0" />
       <div className="flex min-h-0 flex-1 overflow-hidden">
       <NodePalette
         nodeTypes={nodeTypes}
@@ -552,7 +573,27 @@ export function PipelinesPage() {
           className="relative min-h-0 flex-1"
           data-tour="pipeline-canvas"
         >
-          {nodeCount === 0 && !pipelineQuery.isLoading ? (
+          {pipelineQuery.isError ? (
+            <div
+              role="alert"
+              data-testid="pipeline-load-error"
+              className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-surface-primary p-6 text-center"
+            >
+              <p className="text-sm text-content-secondary">
+                {t('pipeline.load_failed', {
+                  defaultValue: 'Could not load this pipeline. It may have been deleted or you may not have access.',
+                })}
+              </p>
+              <button
+                type="button"
+                onClick={() => void pipelineQuery.refetch()}
+                className="rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-content-secondary hover:bg-surface-secondary"
+              >
+                {t('common.retry', { defaultValue: 'Retry' })}
+              </button>
+            </div>
+          ) : null}
+          {nodeCount === 0 && !pipelineQuery.isLoading && !pipelineQuery.isError ? (
             // pointer-events-none lets a first drag/drop fall through to the
             // canvas underneath so "drag a step onto the canvas" works even
             // while this guidance overlay is showing.
@@ -679,6 +720,7 @@ export function PipelinesPage() {
         initialTab={libraryTab}
         onPickTemplate={applyTemplate}
         onOpenSaved={openSaved}
+        onDeleted={handleDeleted}
       />
 
       <OnboardingTour steps={tourSteps} />

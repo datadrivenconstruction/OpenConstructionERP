@@ -815,7 +815,7 @@ async def update_drawing_scale(
     data: DwgDrawingScaleUpdate,
     user_id: CurrentUserId = None,  # type: ignore[assignment]
     session: SessionDep = None,  # type: ignore[assignment]
-    _perm: None = Depends(RequirePermission("dwg_takeoff.create")),
+    _perm: None = Depends(RequirePermission("dwg_takeoff.update")),
     service: DwgTakeoffService = Depends(_get_service),
 ) -> DwgDrawingResponse:
     """Persist the drawing's scale denominator + active scale mode.
@@ -840,7 +840,7 @@ async def update_layer_visibility(
     data: DwgLayerVisibilityUpdate,
     user_id: CurrentUserId = None,  # type: ignore[assignment]
     session: SessionDep = None,  # type: ignore[assignment]
-    _perm: None = Depends(RequirePermission("dwg_takeoff.read")),
+    _perm: None = Depends(RequirePermission("dwg_takeoff.update")),
     service: DwgTakeoffService = Depends(_get_service),
 ) -> DwgDrawingVersionResponse:
     """Toggle layer visibility in the latest drawing version.
@@ -1106,7 +1106,11 @@ def _request_is_loopback(request: Request) -> bool:
 
 
 @router.get("/offline-readiness/", response_model=DwgOfflineReadinessResponse)
-async def offline_readiness(request: Request) -> DwgOfflineReadinessResponse:
+async def offline_readiness(
+    request: Request,
+    _user_id: CurrentUserId = None,  # type: ignore[assignment]
+    _perm: None = Depends(RequirePermission("dwg_takeoff.read")),
+) -> DwgOfflineReadinessResponse:
     """Probe local-converter availability for the DWG takeoff page.
 
     The backend runs fully offline; this endpoint surfaces whether the

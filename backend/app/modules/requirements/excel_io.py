@@ -305,3 +305,54 @@ def export_xlsx(rows: list[dict[str, Any]], title: str = "Requirements") -> byte
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
+
+
+def export_matrix_xlsx(
+    payload: dict[str, Any],
+    set_names: dict[Any, str] | None = None,
+    title: str = "EIR matrix",
+) -> bytes:
+    """Workbook of the project EIR matrix: one row per requirement, one
+    column per deliverable type (``status [LOD/LOI]``), plus coverage."""
+    import openpyxl
+    from openpyxl.styles import Alignment, Font, PatternFill
+
+    types: list[str] = list(payload.get("deliverable_types") or [])
+    names = set_names or {}
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = title[:31]
+    header = ["set", "entity", "attribute", "priority", *types, "coverage_pct"]
+    fill = PatternFill(start_color="1F3864", end_color="1F3864", fill_type="solid")
+    for idx, col in enumerate(header, start=1):
+        c = ws.cell(row=1, column=idx, value=col)
+        c.fill = fill
+        c.font = Font(bold=True, color="FFFFFF", size=11)
+        c.alignment = Alignment(horizontal="center", vertical="center")
+        ws.column_dimensions[c.column_letter].width = max(14, len(col) + 6)
+    for r, row in enumerate(payload.get("rows") or [], start=2):
+        cells = row.get("cells") or {}
+        vals: list[Any] = [
+            names.get(row.get("requirement_set_id"), str(row.get("requirement_set_id") or "")),
+            row.get("entity", ""),
+            row.get("attribute", ""),
+            row.get("priority", ""),
+        ]
+        for t in types:
+            cell = cells.get(t) or {}
+            text = str(cell.get("status") or "missing")
+            lod, loi = cell.get("lod"), cell.get("loi")
+            if lod or loi:
+                text += f" [{lod or '-'}/{loi or '-'}]"
+            vals.append(text)
+        vals.append(row.get("coverage_pct", 0))
+        for c_idx, v in enumerate(vals, start=1):
+            ws.cell(row=r, column=c_idx, value=v)
+    ws.freeze_panes = "A2"
+
+    from app.core.xlsx_text import store_strings_as_text
+
+    store_strings_as_text(ws)
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()

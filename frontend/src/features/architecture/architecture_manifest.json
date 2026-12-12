@@ -219876,6 +219876,7 @@
         "data_paths.py",
         "manifest.py",
         "models.py",
+        "permissions.py",
         "pipeline_nodes.py",
         "repository.py",
         "router.py",
@@ -272696,14 +272697,14 @@
           "path": "/{set_id}/export/",
           "handler": "export_requirements_legacy",
           "response_model": "None",
-          "request_schema": "RequirementsService"
+          "request_schema": "None"
         },
         {
           "method": "GET",
           "path": "/{set_id}/export.{ext}",
           "handler": "export_requirements",
           "response_model": "None",
-          "request_schema": "RequirementsService"
+          "request_schema": "None"
         },
         {
           "method": "POST",
@@ -272872,6 +272873,13 @@
           "path": "/projects/{project_id}/matrix/",
           "handler": "get_project_eir_matrix",
           "response_model": "MatrixResponse",
+          "request_schema": "None"
+        },
+        {
+          "method": "GET",
+          "path": "/projects/{project_id}/matrix/export.xlsx",
+          "handler": "export_project_eir_matrix",
+          "response_model": "None",
           "request_schema": "None"
         }
       ],
@@ -360262,10 +360270,10 @@
     },
     {
       "name": "accommodation",
-      "ts_files": 11,
+      "ts_files": 13,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 11
+      "test_files": 3,
+      "total_files": 13
     },
     {
       "name": "accounting-sync",
@@ -360297,10 +360305,10 @@
     },
     {
       "name": "ai-estimator",
-      "ts_files": 25,
+      "ts_files": 27,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 25
+      "test_files": 4,
+      "total_files": 27
     },
     {
       "name": "allowances",
@@ -360318,10 +360326,10 @@
     },
     {
       "name": "approval-routes",
-      "ts_files": 21,
+      "ts_files": 22,
       "css_files": 0,
-      "test_files": 5,
-      "total_files": 21
+      "test_files": 6,
+      "total_files": 22
     },
     {
       "name": "architecture",
@@ -360409,10 +360417,10 @@
     },
     {
       "name": "bim",
-      "ts_files": 162,
+      "ts_files": 163,
       "css_files": 0,
-      "test_files": 64,
-      "total_files": 163
+      "test_files": 65,
+      "total_files": 164
     },
     {
       "name": "bim_requirements",
@@ -360437,10 +360445,10 @@
     },
     {
       "name": "buyer-portal",
-      "ts_files": 6,
+      "ts_files": 7,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "test_files": 2,
+      "total_files": 7
     },
     {
       "name": "cad-explorer",
@@ -360528,10 +360536,10 @@
     },
     {
       "name": "clash",
-      "ts_files": 24,
+      "ts_files": 26,
       "css_files": 0,
-      "test_files": 8,
-      "total_files": 24
+      "test_files": 9,
+      "total_files": 26
     },
     {
       "name": "closeout",
@@ -360612,10 +360620,10 @@
     },
     {
       "name": "coordination",
-      "ts_files": 11,
+      "ts_files": 12,
       "css_files": 0,
-      "test_files": 3,
-      "total_files": 11
+      "test_files": 4,
+      "total_files": 12
     },
     {
       "name": "correspondence",
@@ -360829,10 +360837,10 @@
     },
     {
       "name": "dwg-takeoff",
-      "ts_files": 60,
+      "ts_files": 63,
       "css_files": 0,
-      "test_files": 23,
-      "total_files": 60
+      "test_files": 25,
+      "total_files": 63
     },
     {
       "name": "eac",
@@ -361074,10 +361082,10 @@
     },
     {
       "name": "geo-hub",
-      "ts_files": 50,
+      "ts_files": 53,
       "css_files": 0,
-      "test_files": 13,
-      "total_files": 50
+      "test_files": 15,
+      "total_files": 53
     },
     {
       "name": "global_presence",
@@ -361438,10 +361446,10 @@
     },
     {
       "name": "pipelines",
-      "ts_files": 17,
+      "ts_files": 18,
       "css_files": 0,
-      "test_files": 0,
-      "total_files": 17
+      "test_files": 1,
+      "total_files": 18
     },
     {
       "name": "plan-room",
@@ -361669,10 +361677,10 @@
     },
     {
       "name": "requirements",
-      "ts_files": 4,
+      "ts_files": 5,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 4
+      "test_files": 2,
+      "total_files": 5
     },
     {
       "name": "resource-summary",
@@ -364362,11 +364370,11 @@
     "total_models": 1027,
     "total_columns": 12082,
     "total_relationships": 266,
-    "total_routes": 5822,
+    "total_routes": 5823,
     "total_schemas": 5490,
-    "total_python_files": 4260,
+    "total_python_files": 4261,
     "frontend_features": 261,
-    "frontend_ts_files": 4801,
+    "frontend_ts_files": 4819,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
