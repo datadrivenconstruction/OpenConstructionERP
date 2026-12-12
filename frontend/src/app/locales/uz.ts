@@ -73153,7 +73153,7 @@ const resource = {
     "schedule.logic_review.findings": "Topilmalar",
     "schedule.logic_review.propose_failed": "Bog‘lanish taklif qilinmadi. Ulanishni tekshirib, qayta urinib ko‘ring.",
     "schedule.logic_review.proposal_error": "Taklifni yuklab bo‘lmadi.",
-    "schedule.errors.xer_no_task_dates": "XER fayldagi hech bir vazifada sana yo'q",
+    "schedule.errors.xer_no_task_dates": "XER fayldagi hech bir vazifada sana yoʻq",
     "boq.ac_semantic_search": "AI semantik qidiruv",
     "boq.ac_matches_count": "Mos keladi: {{n}}",
     "boq.bim_qty_title": "BIM miqdorlari",
