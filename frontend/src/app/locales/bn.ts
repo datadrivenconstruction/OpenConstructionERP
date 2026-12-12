@@ -72523,6 +72523,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "শ্রম / উপকরণ / সরঞ্জাম / উপ-ঠিকাদারি গঠন, ওভারহেড, মুনাফা এবং প্রাদেশিক বিক্রয়কর ব্যবস্থা। কানাডা MasterFormat অনুযায়ী শ্রেণিবদ্ধ করে, তাই কোডগুলো CSI প্রিসেটে থাকে এবং এটি শুধু যা ভিন্ন তা ধারণ করে।",
     "boq.preset_def.bim.name": "BIM একীকরণ",
     "boq.preset_def.bim.description": "IFC GUID, উপাদান ID, তল ও জীবনচক্র পর্যায় - BoQ সারিগুলোকে BIM মডেলের সাথে যুক্ত করার জন্য",
+    "boq.export_format_source_xlsx": "ক্লায়েন্টের ওয়ার্কবুক, দামসহ (.xlsx)",
+    "boq.export_source_workbook_unavailable": "এই হিসাবে কোনো আপলোড করা .xlsx ওয়ার্কবুক নেই যা পূরণ করা যাবে। আগে ক্লায়েন্টের ফাইল আমদানি করুন।",
     "file_references.target_type.issue": "সমস্যা",
     "file_references.target_type.task": "কাজ",
     "file_references.target_type.submittal": "জমার নথি",

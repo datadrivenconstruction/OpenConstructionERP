@@ -72261,6 +72261,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Opbygning af arbejdskraft / materiale / udstyr / underentreprise, overhead, fortjeneste og den provinsielle salgsafgiftsordning. Canada klassificerer efter MasterFormat, så kodene forbliver i CSI-forudindstillingen, og denne indeholder kun det, der er forskelligt.",
     "boq.preset_def.bim.name": "BIM-integration",
     "boq.preset_def.bim.description": "IFC GUID, elements-ID, etage og livscyklusfase - til kobling af BoQ-rækker til BIM-modeller",
+    "boq.export_format_source_xlsx": "Kundens arbejdsbog, prissat (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Dette estimat har ingen uploadet .xlsx-arbejdsbog at udfylde. Importér først kundens fil.",
     "file_references.target_type.issue": "Sag",
     "file_references.target_type.task": "Opgave",
     "file_references.target_type.submittal": "Godkendelsesindlæg",

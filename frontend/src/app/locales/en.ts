@@ -66559,6 +66559,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Labour / material / equipment / subcontract buildup, overhead, profit and the provincial sales-tax regime. Canada classifies to MasterFormat, so the codes stay in the CSI preset and this one carries only what differs.",
     "boq.preset_def.bim.name": "BIM Integration",
     "boq.preset_def.bim.description": "IFC GUID, element ID, storey and lifecycle phase - for linking BoQ rows to BIM models",
+    "boq.export_format_source_xlsx": "Client workbook, priced (.xlsx)",
+    "boq.export_source_workbook_unavailable": "This estimate has no uploaded .xlsx workbook to fill. Import the client file first.",
     "file_references.target_type.issue": "Issue",
     "file_references.target_type.task": "Task",
     "file_references.target_type.submittal": "Submittal",

@@ -73505,6 +73505,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "労務費 / 材料費 / 機材費 / 下請費の積み上げ、諸経費、利益、および州の売上税制度。カナダは MasterFormat に分類されるため、コードは CSI プリセットに残し、このプリセットには差分のみを含めます。",
     "boq.preset_def.bim.name": "BIM 連携",
     "boq.preset_def.bim.description": "IFC GUID、要素 ID、階、ライフサイクルフェーズ - 内訳書の行を BIM モデルにリンク",
+    "boq.export_format_source_xlsx": "顧客ブック（単価入り）(.xlsx)",
+    "boq.export_source_workbook_unavailable": "この見積には入力する .xlsx ブックがアップロードされていません。先に顧客のファイルをインポートしてください。",
     "file_references.target_type.issue": "課題",
     "file_references.target_type.task": "タスク",
     "file_references.target_type.submittal": "提出図書",

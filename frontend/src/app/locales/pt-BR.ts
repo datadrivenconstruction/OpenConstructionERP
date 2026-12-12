@@ -65127,6 +65127,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Composição de mão de obra / material / equipamento / subcontratação, overhead, lucro e o regime provincial de imposto sobre vendas. O Canadá classifica pelo MasterFormat, então os códigos permanecem no predefinido CSI e este carrega apenas o que difere.",
     "boq.preset_def.bim.name": "Integração BIM",
     "boq.preset_def.bim.description": "GUID IFC, ID do elemento, pavimento e fase do ciclo de vida – para vincular linhas do BOQ a modelos BIM",
+    "boq.export_format_source_xlsx": "Planilha do cliente, com preços (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Este orçamento não tem uma planilha .xlsx enviada para preencher. Importe primeiro o arquivo do cliente.",
     "file_references.target_type.issue": "Pendência",
     "file_references.target_type.task": "Tarefa",
     "file_references.target_type.submittal": "Submissão de documento",

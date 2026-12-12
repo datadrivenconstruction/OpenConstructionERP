@@ -75230,6 +75230,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Décomposition main-d'œuvre / matériaux / équipement / sous-traitance, frais généraux, bénéfice et régime provincial de taxe de vente. Le Canada classe selon MasterFormat ; les codes restent dans le préréglage CSI et celui-ci ne contient que les différences.",
     "boq.preset_def.bim.name": "Intégration BIM",
     "boq.preset_def.bim.description": "GUID IFC, ID d'élément, niveau et phase de cycle de vie - pour lier les lignes du DQE aux maquettes BIM",
+    "boq.export_format_source_xlsx": "Classeur du client chiffré (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Ce chiffrage n'a pas de classeur .xlsx importé à remplir. Importez d'abord le fichier du client.",
     "file_references.target_type.issue": "Problème",
     "file_references.target_type.task": "Tâche",
     "file_references.target_type.submittal": "Document de soumission",

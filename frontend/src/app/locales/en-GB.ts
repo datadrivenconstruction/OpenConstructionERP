@@ -252,6 +252,8 @@ const resource = {
     "boq.provenance_design": "Created from the design model: {{count}} elements.",
     "boq.filter_design": "From Design ({{count}})",
     "boq.show_in_design_model": "Show in design model ({{count}})",
+    "boq.export_format_source_xlsx": "Client workbook, priced (.xlsx)",
+    "boq.export_source_workbook_unavailable": "This estimate has no uploaded .xlsx workbook to fill in. Import the client's file first.",
     "auth.or": "or",
     "auth.sso_login": "Sign in with SSO",
     "auth.oidc_errors.no_code": "No authorisation code received from the identity provider.",

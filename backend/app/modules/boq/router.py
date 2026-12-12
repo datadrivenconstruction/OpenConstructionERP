@@ -6578,6 +6578,58 @@ async def export_boq_bc3(
     return await _export_response(session, service, boq_id, built, _user_id)
 
 
+@router.get(
+    "/boqs/{boq_id}/export/source-workbook/",
+    summary="Export the priced bill inside the Excel workbook it was imported from",
+    dependencies=[Depends(RequirePermission("boq.export"))],
+)
+async def export_boq_source_workbook(
+    boq_id: uuid.UUID,
+    _user_id: CurrentUserId,
+    payload: CurrentUserPayload,
+    session: SessionDep,
+) -> StreamingResponse:
+    """Return the uploaded ``.xlsx`` with quantities, unit rates and totals written back.
+
+    The client's layout (sheets, styles, merged cells, formulas) is kept; only
+    the cells of lines that match a position by item number are filled. 404
+    when the bill was not imported from a spreadsheet, 422 with a ``code``
+    when the stored file cannot be filled (legacy ``.xls``, no matching rows,
+    file no longer on disk).
+    """
+    from app.modules.boq.exchange_source import latest_source
+    from app.modules.boq.exporters.source_workbook import fill_source_workbook
+    from app.modules.boq.repository import PositionRepository
+
+    await _verify_boq_owner(session, boq_id, _user_id, payload)
+    source = await latest_source(session, boq_id)
+    if source is None or source.format_id != "excel":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "no_source_workbook"})
+    try:
+        content = await asyncio.to_thread(Path(source.file_path).read_bytes) if source.file_path else b""
+    except OSError:
+        content = b""
+    if not content:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"code": "source_file_missing"})
+    positions = await PositionRepository(session).list_all_for_boq(boq_id)
+    try:
+        data, stats = await asyncio.to_thread(fill_source_workbook, content, positions)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"code": str(exc)}) from exc
+    name = source.file_name or "bill.xlsx"
+    if not name.lower().endswith(".xlsx"):
+        name = f"{name.rsplit('.', 1)[0]}.xlsx"
+    return StreamingResponse(
+        iter([data]),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": attachment_disposition(name),
+            "X-Cells-Written": str(stats["written"]),
+            "X-Lines-Unmatched": str(stats["unmatched"]),
+        },
+    )
+
+
 _IMAGE_EXT = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
 
 

@@ -74818,6 +74818,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Munkadíj / anyag / gép / alvállalkozói költségösszetétel, rezsi, nyereség és a tartományi forgalmi adó rendszere. Kanada a MasterFormat szerint osztályoz, ezért a kódok a CSI-presetben maradnak, ez a preset csak az eltérést tartalmazza.",
     "boq.preset_def.bim.name": "BIM-integráció",
     "boq.preset_def.bim.description": "IFC GUID, elem-azonosító, szint és életciklus-fázis – BoQ-sorok BIM-modellekhez kapcsolásához",
+    "boq.export_format_source_xlsx": "Ügyfél munkafüzete, árazva (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Ehhez a költségvetéshez nincs feltöltött .xlsx munkafüzet a kitöltéshez. Először importálja az ügyfél fájlját.",
     "file_references.target_type.issue": "Probléma",
     "file_references.target_type.task": "Feladat",
     "file_references.target_type.submittal": "Jóváhagyandó dokumentum",

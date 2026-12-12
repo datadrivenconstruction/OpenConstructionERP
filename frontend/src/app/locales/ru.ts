@@ -75592,6 +75592,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Построение по труду / материалам / оборудованию / субподряду, накладные расходы, прибыль и режим провинциального налога с продаж. Канада классифицирует по MasterFormat, поэтому коды остаются в пресете CSI, а этот содержит только отличия.",
     "boq.preset_def.bim.name": "Интеграция BIM",
     "boq.preset_def.bim.description": "IFC GUID, ID элемента, этаж и фаза жизненного цикла — для связи строк ВОР с BIM-моделями",
+    "boq.export_format_source_xlsx": "Файл заказчика с ценами (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Для этой сметы нет загруженного файла .xlsx. Сначала импортируйте файл заказчика.",
     "file_references.target_type.issue": "Замечание",
     "file_references.target_type.task": "Задача",
     "file_references.target_type.submittal": "Документ на согласование",

@@ -73185,6 +73185,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Mehnat / material / jihoz / subpudrat tuzilmasi, qoʻshimcha xarajatlar, foyda va provinsiya savdo soligʻi tartibi. Kanada MasterFormat boʻyicha tasniflanadi, shuning uchun kodlar CSI presetida qoladi, bu esa faqat farqlarni oʻz ichiga oladi.",
     "boq.preset_def.bim.name": "BIM integratsiyasi",
     "boq.preset_def.bim.description": "IFC GUID, element ID, qavat va hayot aylanishi bosqichi — BoQ qatorlarini BIM modellari bilan bogʻlash uchun",
+    "boq.export_format_source_xlsx": "Mijozning ish kitobi, narxlari bilan (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Bu smetada to‘ldirish uchun yuklangan .xlsx ish kitobi yo‘q. Avval mijoz faylini import qiling.",
     "file_references.target_type.issue": "Muammo",
     "file_references.target_type.task": "Vazifa",
     "file_references.target_type.submittal": "Taqdim etish hujjati",

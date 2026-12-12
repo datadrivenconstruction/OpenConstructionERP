@@ -72589,6 +72589,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "노무 / 자재 / 장비 / 하도급 구성, 간접비, 이윤 및 주별 판매세 체계. 캐나다는 MasterFormat으로 분류하므로 코드는 CSI 프리셋에 두고, 이 프리셋에는 차이점만 담습니다.",
     "boq.preset_def.bim.name": "BIM 연동",
     "boq.preset_def.bim.description": "IFC GUID, 요소 ID, 층 및 생애주기 단계 - 내역서 행을 BIM 모델과 연결",
+    "boq.export_format_source_xlsx": "고객용 통합문서(단가 포함) (.xlsx)",
+    "boq.export_source_workbook_unavailable": "이 견적에는 채울 .xlsx 통합문서가 업로드되어 있지 않습니다. 먼저 고객 파일을 가져오세요.",
     "file_references.target_type.issue": "이슈",
     "file_references.target_type.task": "작업",
     "file_references.target_type.submittal": "제출물",

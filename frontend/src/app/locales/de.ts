@@ -74934,6 +74934,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Aufbau aus Arbeit / Material / Geräte / Nachunternehmer, Gemeinkosten, Gewinn und die Umsatzsteuerregelung der Provinz. Kanada klassifiziert nach MasterFormat, daher bleiben die Codes im CSI-Preset und dieses enthält nur die Abweichungen.",
     "boq.preset_def.bim.name": "BIM-Integration",
     "boq.preset_def.bim.description": "IFC-GUID, Element-ID, Geschoss und Lebenszyklusphase – zur Verknüpfung von LV-Zeilen mit BIM-Modellen",
+    "boq.export_format_source_xlsx": "Kundenmappe mit Preisen (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Für dieses Angebot gibt es keine hochgeladene .xlsx-Datei zum Befüllen. Importieren Sie zuerst die Kundendatei.",
     "file_references.target_type.issue": "Problem",
     "file_references.target_type.task": "Aufgabe",
     "file_references.target_type.submittal": "Einreichung",

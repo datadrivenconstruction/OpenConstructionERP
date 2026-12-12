@@ -72217,6 +72217,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Buildup ng labor / material / equipment / subcontract, overhead, tubo, at rehimen ng provincial sales tax. Inuuri ng Canada ayon sa MasterFormat, kaya nananatili ang mga code sa CSI preset at ang preset na ito ay naglalaman lamang ng pagkakaiba.",
     "boq.preset_def.bim.name": "BIM Integration",
     "boq.preset_def.bim.description": "IFC GUID, element ID, storey, at lifecycle phase - para sa pag-link ng mga BoQ row sa mga BIM model",
+    "boq.export_format_source_xlsx": "Workbook ng kliyente, may presyo (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Walang na-upload na .xlsx workbook ang estimate na ito para punan. Mag-import muna ng file ng kliyente.",
     "file_references.target_type.issue": "Isyu",
     "file_references.target_type.task": "Gawain",
     "file_references.target_type.submittal": "Submittal",

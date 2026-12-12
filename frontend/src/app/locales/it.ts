@@ -73531,6 +73531,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Composizione di manodopera / materiali / attrezzature / subappalto, spese generali, utile e regime dell'imposta provinciale sulle vendite. Il Canada classifica secondo MasterFormat, quindi i codici restano nel preset CSI e questo contiene solo ciò che differisce.",
     "boq.preset_def.bim.name": "Integrazione BIM",
     "boq.preset_def.bim.description": "GUID IFC, ID elemento, piano e fase del ciclo di vita - per collegare le righe del computo ai modelli BIM",
+    "boq.export_format_source_xlsx": "Cartella di lavoro del cliente, con prezzi (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Questo preventivo non ha una cartella di lavoro .xlsx caricata da compilare. Importa prima il file del cliente.",
     "file_references.target_type.issue": "Problema",
     "file_references.target_type.task": "Attività",
     "file_references.target_type.submittal": "Documento di approvazione",

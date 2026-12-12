@@ -71973,6 +71973,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "โครงสร้างต้นทุนค่าแรง / วัสดุ / อุปกรณ์ / งานช่วง ค่าโสหุ้ย กำไร และระบบภาษีการขายระดับจังหวัด แคนาดาจัดหมวดตาม MasterFormat จึงคงรหัสไว้ในพรีเซ็ต CSI และพรีเซ็ตนี้มีเฉพาะส่วนที่แตกต่าง",
     "boq.preset_def.bim.name": "การเชื่อมต่อ BIM",
     "boq.preset_def.bim.description": "IFC GUID, element ID, ชั้น และเฟสวงจรชีวิต - สำหรับเชื่อมแถว BoQ กับโมเดล BIM",
+    "boq.export_format_source_xlsx": "สมุดงานของลูกค้า มีราคา (.xlsx)",
+    "boq.export_source_workbook_unavailable": "ใบประมาณราคานี้ไม่มีไฟล์ .xlsx ที่อัปโหลดไว้สำหรับกรอกข้อมูล โปรดนำเข้าไฟล์ของลูกค้าก่อน",
     "file_references.target_type.issue": "ปัญหา",
     "file_references.target_type.task": "งาน",
     "file_references.target_type.submittal": "เอกสารส่งตรวจ",

@@ -73640,6 +73640,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "Skladba práce / materiálu / techniky / subdodávek, režie, zisk a provinční režim daně z prodeje. Kanada se třídí podle MasterFormat, takže kódy zůstávají v předvolbě CSI a tato předvolba obsahuje jen rozdíly.",
     "boq.preset_def.bim.name": "Integrace BIM",
     "boq.preset_def.bim.description": "IFC GUID, ID prvku, podlaží a fáze životního cyklu – pro propojení řádků výkazu s modely BIM",
+    "boq.export_format_source_xlsx": "Sešit klienta s cenami (.xlsx)",
+    "boq.export_source_workbook_unavailable": "Tento odhad nemá nahraný sešit .xlsx k vyplnění. Nejprve importujte soubor klienta.",
     "file_references.target_type.issue": "Problém",
     "file_references.target_type.task": "Úkol",
     "file_references.target_type.submittal": "Předložení dokumentace",

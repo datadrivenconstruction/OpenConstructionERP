@@ -72256,6 +72256,8 @@ const resource = {
     "boq.preset_def.unit_price_canada.description": "श्रम / सामग्री / उपकरण / उप-ठेका बिल्डअप, ओवरहेड, लाभ और प्रांतीय बिक्री-कर व्यवस्था। कनाडा MasterFormat के अनुसार वर्गीकृत करता है, इसलिए कोड CSI प्रीसेट में रहते हैं और यह प्रीसेट केवल अंतर वाली जानकारी रखता है।",
     "boq.preset_def.bim.name": "BIM एकीकरण",
     "boq.preset_def.bim.description": "IFC GUID, एलिमेंट ID, मंज़िल और जीवनचक्र चरण - BoQ पंक्तियों को BIM मॉडल से लिंक करने के लिए",
+    "boq.export_format_source_xlsx": "ग्राहक की वर्कबुक, कीमतों के साथ (.xlsx)",
+    "boq.export_source_workbook_unavailable": "इस अनुमान में भरने के लिए कोई अपलोड की गई .xlsx वर्कबुक नहीं है। पहले ग्राहक की फ़ाइल आयात करें।",
     "file_references.target_type.issue": "समस्या",
     "file_references.target_type.task": "कार्य",
     "file_references.target_type.submittal": "सबमिटल",
