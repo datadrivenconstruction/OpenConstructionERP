@@ -2284,12 +2284,15 @@
       "duplicate_link": "タスク {ref} \"{name}\": 先行タスク {predecessor} からの 2 本目のリンクはスキップされます。ペアごとに 1 本のリンクを保持します。",
       "self_link": "タスク {ref}「{name}」は自身にリンクされているため、リンクをスキップします。",
       "unknown_link_type": "タスク {ref}「{name}」: リンクの種類 {type} は不明のため、終了-開始として読み込みます。",
-      "suggestion": "元の工程表の論理リンクを確認してください。"
+      "suggestion": "元の工程表の論理リンクを確認してください。",
+      "dangling_assignment": "タスク {ref}: 割り当てが、ファイル内にないリソース {resource} またはタスクを指しているため、スキップされます。"
     },
     "values_in_range": {
       "percent_out_of_range": "タスク {ref}「{name}」: 達成率 {value}% が 0～100 の範囲外のため、上限で制限します。",
       "outline_gap": "タスク {ref}「{name}」はアウトラインレベルを飛ばしています ({level})。上にある最も近いサマリータスクの下に配置します。",
-      "suggestion": "元の工程表で達成率とインデントを確認してください。"
+      "suggestion": "元の工程表で達成率とインデントを確認してください。",
+      "unnamed_task": "タスク {ref} には名前がないため、「{name}」として取り込まれます。サブタスクとリンクはそのまま維持されます。",
+      "unnamed_resource": "リソース {ref} には名前がないため、「{name}」として取り込まれます。"
     },
     "calendar_work_days": {
       "calendar_no_work_days": "カレンダー {calendar} に稼働日がありません。",

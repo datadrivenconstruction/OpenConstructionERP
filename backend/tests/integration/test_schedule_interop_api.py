@@ -597,3 +597,39 @@ async def test_xer_import_keeps_the_wbs_hierarchy(client, tenants) -> None:
     assert by_name["Foundations"]["parent_id"] == by_name["Structure"]["id"]
     assert by_name["Excavation"]["parent_id"] == by_name["Foundations"]["id"]
     assert by_name["Structure"]["start_date"] == "2026-05-04"
+
+
+@pytest.mark.asyncio
+async def test_mspdi_round_trip_keeps_unnamed_tasks_notes_cost_minutes_and_resources(client, tenants) -> None:
+    from app.modules.schedule.mspdi_import import parse_mspdi
+    from tests.unit.test_mspdi_import import RICH
+
+    a = tenants["a"]
+    sid = await _schedule(client, tenants, "Fit-out round trip")
+    res = await client.post(f"/api/v1/schedule/schedule/import/msp-xml/?schedule_id={sid}", files=_xml(RICH), headers=a)
+    assert res.status_code == 201, res.text
+    body = res.json()
+    assert body["activities_imported"] == 3 and body["relationships_imported"] == 1
+    assert (body["resources_imported"], body["assignments_imported"]) == (2, 2)
+    assert any('"Task 1"' in w for w in body["warnings"])
+
+    exported = await client.get(f"/api/v1/schedule/schedule/export/msp-xml/?schedule_id={sid}", headers=a)
+    assert exported.status_code == 200
+    source, back = parse_mspdi(RICH), parse_mspdi(exported.content)
+
+    def tasks(doc):
+        return [
+            (t.uid, t.name, t.parent_uid, t.start, t.finish, t.duration_days, t.duration_minutes)
+            + (t.notes, t.cost, t.actual_start, t.percent_complete)
+            for t in doc.tasks
+        ]
+
+    def resources(doc):
+        return [(r.uid, r.name, r.type, r.max_units, r.standard_rate) for r in doc.resources]
+
+    def assignments(doc):
+        return sorted((x.task_uid, x.resource_uid, x.units, x.work_minutes, x.cost) for x in doc.assignments)
+
+    assert tasks(back) == tasks(source)
+    assert resources(back) == resources(source)
+    assert assignments(back) == assignments(source)

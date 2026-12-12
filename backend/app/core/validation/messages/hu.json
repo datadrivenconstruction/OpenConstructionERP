@@ -2284,12 +2284,15 @@
       "duplicate_link": "{ref} \"{name}\" feladat: a(z) {predecessor} elődtől jövő második kapcsolat kimarad, páronként egy kapcsolat marad.",
       "self_link": "A(z) {ref} „{name}” feladat önmagához kapcsolódik, a kapcsolat kimarad.",
       "unknown_link_type": "A(z) {ref} „{name}” feladat: a(z) {type} kapcsolattípus ismeretlen, befejezés-kezdés kapcsolatként olvassuk.",
-      "suggestion": "Ellenőrizze a logikai kapcsolatokat a forrásütemtervben."
+      "suggestion": "Ellenőrizze a logikai kapcsolatokat a forrásütemtervben.",
+      "dangling_assignment": "{ref} feladat: egy hozzárendelés a(z) {resource} erőforrásra vagy a fájlban nem szereplő feladatra mutat; kihagyásra kerül."
     },
     "values_in_range": {
       "percent_out_of_range": "A(z) {ref} „{name}” feladat: a(z) {value}% készültség kívül esik a 0-100 tartományon, ezért korlátozzuk.",
       "outline_gap": "A(z) {ref} „{name}” feladat kihagy egy tagolási szintet ({level}); a felette lévő legközelebbi összesítő feladat alá kerül.",
-      "suggestion": "Ellenőrizze a készültségi %-ot és a behúzást a forrásütemtervben."
+      "suggestion": "Ellenőrizze a készültségi %-ot és a behúzást a forrásütemtervben.",
+      "unnamed_task": "A(z) {ref} feladatnak nincs neve; „{name}” néven kerül importálásra, hogy az alfeladatai és kapcsolatai a helyükön maradjanak.",
+      "unnamed_resource": "A(z) {ref} erőforrásnak nincs neve; „{name}” néven kerül importálásra."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "A(z) {calendar} naptárban nincs munkanap.",

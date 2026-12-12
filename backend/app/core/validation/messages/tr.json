@@ -2284,12 +2284,15 @@
       "duplicate_link": "Görev {ref} \"{name}\": {predecessor} öncülünden ikinci bağlantı atlandı, her çift için bir bağlantı tutulur.",
       "self_link": "{ref} \"{name}\" görevi kendisine bağlı, bağlantı atlanıyor.",
       "unknown_link_type": "{ref} \"{name}\" görevi: {type} bağlantı türü bilinmiyor ve bitiş-başlangıç olarak okunuyor.",
-      "suggestion": "Kaynak programdaki mantıksal bağlantıları kontrol edin."
+      "suggestion": "Kaynak programdaki mantıksal bağlantıları kontrol edin.",
+      "dangling_assignment": "{ref} görevi: bir atama, dosyada bulunmayan {resource} kaynağına veya göreve işaret ediyor; atlanır."
     },
     "values_in_range": {
       "percent_out_of_range": "{ref} \"{name}\" görevi: %{value} tamamlanma 0-100 aralığının dışında ve sınırlanıyor.",
       "outline_gap": "{ref} \"{name}\" görevi bir anahat düzeyini atlıyor ({level}); üstündeki en yakın özet görevin altına yerleştiriliyor.",
-      "suggestion": "Kaynak programdaki tamamlanma yüzdesini ve girintileri kontrol edin."
+      "suggestion": "Kaynak programdaki tamamlanma yüzdesini ve girintileri kontrol edin.",
+      "unnamed_task": "{ref} görevinin adı yok; alt görevleri ve bağlantıları yerinde kalsın diye \"{name}\" adıyla içe aktarılır.",
+      "unnamed_resource": "{ref} kaynağının adı yok; \"{name}\" adıyla içe aktarılır."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "{calendar} takviminde çalışma günü yok.",

@@ -2290,7 +2290,13 @@ async def export_schedule_msp_xml(
         MspdiProject,
         build_mspdi_xml,
     )
-    from app.modules.schedule.mspdi_export_context import calendar_uid_of, load_export_context, tree_order
+    from app.modules.schedule.mspdi_export_context import (
+        calendar_uid_of,
+        export_resources,
+        load_export_context,
+        task_extras,
+        tree_order,
+    )
 
     await _verify_schedule_owner(service, session, schedule_id, _user_id, payload)
     schedule = await service.get_schedule(schedule_id)
@@ -2301,6 +2307,7 @@ async def export_schedule_msp_xml(
     # An imported activity keeps the UID its file gave it, so a re-export
     # matches the original row for row; the rest are numbered after them.
     uid_by_act: dict[str, int] = stable_export_uids(activities)
+    resources, assignments_by_act = export_resources(schedule.metadata_, activities)
     mspdi_acts: list[MspdiActivity] = []
     # Parents first with their depth, so OutlineLevel carries the hierarchy.
     for act, level in tree_order(activities):
@@ -2323,6 +2330,8 @@ async def export_schedule_msp_xml(
                 baseline_end=baseline[1] if baseline else None,
                 baseline_duration_days=baseline[2] if baseline else None,
                 is_critical=bool(act.is_critical),
+                assignments=assignments_by_act.get(str(act.id), []),
+                **task_extras(act),
             )
         )
 
@@ -2382,6 +2391,7 @@ async def export_schedule_msp_xml(
             hours_per_day=ctx.hours_per_day,
             calendars=ctx.calendars,
             project_calendar_uid=ctx.project_calendar_uid,
+            resources=resources,
         ),
     )
 
