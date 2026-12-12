@@ -46658,6 +46658,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Объекты, добавленные за время",
     "accommodation.insights.geo_mapped": "На карте",
     "accommodation.insights.geo_none": "Без местоположения",
+    "accommodation.export_csv": "Экспорт в CSV",
     "markups.insights.title": "Аналитика по разметкам",
     "markups.insights.ds_markups": "Разметки",
     "markups.insights.f_title": "Разметка",

@@ -25382,6 +25382,7 @@ const resource = {
     "accommodation.pagination.load_more": "Load more",
     "accommodation.bulk_add.mode_aria": "Bulk add mode",
     "accommodation.calendar_loading": "Loading calendar",
+    "accommodation.export_csv": "Export CSV",
     "common.prev": "Previous page",
     "admin.permissions.bulk_aria": "Grant or revoke all {{module}} permissions",
     "admin.permissions.bulk_needs_edit": "Enable edit mode to grant a whole module at once",

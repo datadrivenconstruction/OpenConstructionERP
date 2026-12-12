@@ -46489,6 +46489,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Propriétés ajoutées au fil du temps",
     "accommodation.insights.geo_mapped": "Sur la carte",
     "accommodation.insights.geo_none": "Aucun emplacement",
+    "accommodation.export_csv": "Exporter en CSV",
     "markups.insights.title": "Insights sur les balises",
     "markups.insights.ds_markups": "Balises",
     "markups.insights.f_title": "Balise",
