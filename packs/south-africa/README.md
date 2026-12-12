@@ -60,3 +60,5 @@ public standards listed above. See CONTRIBUTORS.md.
 
 AGPL-3.0-or-later. OpenConstructionERP is authored and owned by
 DataDrivenConstruction.
+
+Escalation, preference scoring and contractor grading are specified with worked examples in [docs/partner-packs/south-africa-calculations.md](../../docs/partner-packs/south-africa-calculations.md). The JBCC payment certificate order is not built; that page says what is needed.
