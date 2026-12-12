@@ -26,7 +26,8 @@ vi.mock('./federationWorkspaceApi', () => ({
 }));
 vi.mock('./FederationTypeTree', () => ({ FederationTypeTree: () => null }));
 
-import { apiGet, apiPut } from '@/shared/lib/api';
+import { apiGet, apiPost, apiPut } from '@/shared/lib/api';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { federationWorkspaceApi } from './federationWorkspaceApi';
 import { FederationsPage } from './FederationsPage';
 
@@ -57,6 +58,7 @@ describe('FederationsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useProjectContextStore.setState({ activeProjectId: 'p1' });
+    useAuthStore.setState({ userRole: 'manager' });
   });
 
   it('shows an error state with retry when the list fails', async () => {
@@ -115,5 +117,25 @@ describe('FederationsPage', () => {
     fireEvent.click(await screen.findByText('bim.federation.open'));
     fireEvent.click(await screen.findByTestId('federation-open-workspace'));
     expect(navigateMock).toHaveBeenCalledWith('/bim/federations/f1');
+  });
+
+  it('viewer cannot edit, toggle visibility or create', async () => {
+    useAuthStore.setState({ userRole: 'viewer' });
+    mockApi();
+    renderPage();
+    fireEvent.click(await screen.findByText('bim.federation.open'));
+    expect((await screen.findByTestId('federation-edit')).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByTestId('federation-toggle-visible-bm1').hasAttribute('disabled')).toBe(true);
+    expect(screen.getByText('bim.federation.new').closest('button')!.hasAttribute('disabled')).toBe(true);
+  });
+
+  it('shows the server message inline when the name is a duplicate', async () => {
+    mockApi();
+    apiPost.mockRejectedValue(new Error('A federation with this name already exists in the project'));
+    renderPage();
+    fireEvent.click(await screen.findByText('bim.federation.new'));
+    fireEvent.change(await screen.findByPlaceholderText('bim.federation.placeholder_name'), { target: { value: 'Fed' } });
+    fireEvent.click(screen.getByText('bim.federation.create'));
+    expect(await screen.findByText(/already exists/)).toBeTruthy();
   });
 });

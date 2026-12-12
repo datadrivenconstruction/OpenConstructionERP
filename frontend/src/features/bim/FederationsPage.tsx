@@ -54,6 +54,8 @@ import { useConfirm } from '@/shared/hooks/useConfirm';
 import { useToastStore } from '@/stores/useToastStore';
 import { useTabKeyboardNav } from '@/shared/hooks/useTabKeyboardNav';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { usePermissionReason } from '@/shared/lib/permissionReason';
+import { useHasPermission } from '@/shared/lib/permissionGates';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 
 import { FederationTypeTree } from './FederationTypeTree';
@@ -872,6 +874,8 @@ function FederationDetailDrawer({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const open = federationId !== null;
+  const updateReason = usePermissionReason('bim.update');
+  const canUpdate = useHasPermission('bim.update');
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['bim-federation-detail', federationId],
@@ -1114,6 +1118,7 @@ function FederationDetailDrawer({
                 size="sm"
                 data-testid="federation-edit"
                 onClick={startEdit}
+                disabledReason={updateReason}
                 disabled={busy || editing}
               >
                 {t('bim.federation.edit', { defaultValue: 'Edit' })}
@@ -1287,7 +1292,8 @@ function FederationDetailDrawer({
                           <button
                             type="button"
                             onClick={() => void handleToggleVisible(m)}
-                            disabled={busy}
+                            disabled={busy || !canUpdate}
+                            title={updateReason}
                             data-testid={`federation-toggle-visible-${m.bim_model_id}`}
                             className="text-xs text-content-tertiary hover:text-content-secondary"
                           >
@@ -1299,6 +1305,7 @@ function FederationDetailDrawer({
                             variant="ghost"
                             size="sm"
                             onClick={() => handleRemove(m.bim_model_id)}
+                            disabledReason={updateReason}
                             disabled={busy}
                           >
                             {t('bim.federation.remove')}
@@ -1348,6 +1355,7 @@ function FederationDetailDrawer({
                   </label>
                   <Button
                     onClick={handleAdd}
+                    disabledReason={updateReason}
                     disabled={busy || !addingModelId}
                     size="sm"
                   >
@@ -1683,6 +1691,8 @@ export function FederationsPage() {
   const addToast = useToastStore((s) => s.addToast);
   const { confirm, ...confirmProps } = useConfirm();
   const activeProjectId = useProjectContextStore((s) => s.activeProjectId);
+  const createReason = usePermissionReason('bim.create');
+  const deleteReason = usePermissionReason('bim.delete');
   const [projectId, setProjectId] = useState<string>('');
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedFedId, setSelectedFedId] = useState<string | null>(null);
@@ -1763,6 +1773,7 @@ export function FederationsPage() {
         actions={
           <Button
             onClick={() => setCreateOpen(true)}
+            disabledReason={createReason}
             disabled={!projectId}
           >
             {t('bim.federation.new')}
@@ -1849,6 +1860,7 @@ export function FederationsPage() {
                       variant="ghost"
                       size="sm"
                       onClick={() => handleDelete(f.id)}
+                      disabledReason={deleteReason}
                     >
                       {t('bim.federation.delete')}
                     </Button>
