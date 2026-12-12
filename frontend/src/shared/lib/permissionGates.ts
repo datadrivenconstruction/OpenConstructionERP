@@ -36,6 +36,7 @@ export const PERMISSION_MIN_ROLE = {
   'estimate_basis.write': 'editor',
   'takeoff.update': 'editor',
   'dwg_takeoff.create': 'editor',
+  'dwg_takeoff.delete': 'manager',
   'schedule.create': 'editor',
   'schedule.update': 'editor',
   'schedule.delete': 'editor',
