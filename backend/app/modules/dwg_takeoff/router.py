@@ -1106,7 +1106,11 @@ def _request_is_loopback(request: Request) -> bool:
 
 
 @router.get("/offline-readiness/", response_model=DwgOfflineReadinessResponse)
-async def offline_readiness(request: Request) -> DwgOfflineReadinessResponse:
+async def offline_readiness(
+    request: Request,
+    _user_id: CurrentUserId = None,  # type: ignore[assignment]
+    _perm: None = Depends(RequirePermission("dwg_takeoff.read")),
+) -> DwgOfflineReadinessResponse:
     """Probe local-converter availability for the DWG takeoff page.
 
     The backend runs fully offline; this endpoint surfaces whether the

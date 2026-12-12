@@ -530,6 +530,17 @@ async def test_layer_visibility_write_needs_update_permission(client: AsyncClien
     assert resp.status_code == 403, resp.text
 
 
+@pytest.mark.asyncio
+async def test_offline_readiness_requires_authentication(client: AsyncClient) -> None:
+    """The converter probe reveals server state; anonymous callers get 401."""
+    anon = await client.get("/api/v1/dwg-takeoff/offline-readiness/")
+    assert anon.status_code == 401, anon.text
+
+    headers, _ = await _register_user(client, admin=False, role="viewer")
+    ok = await client.get("/api/v1/dwg-takeoff/offline-readiness/", headers=headers)
+    assert ok.status_code == 200, ok.text
+
+
 # ── IDOR — entity groups ───────────────────────────────────────────────────
 
 

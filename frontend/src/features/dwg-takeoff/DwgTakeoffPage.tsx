@@ -33,10 +33,10 @@ import {
 } from './lib/measurement';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { DrawingFilmstrip } from './components/DrawingFilmstrip';
 import { useHasPermission } from '@/shared/lib/permissionGates';
+import { usePermissionReason } from '@/shared/lib/permissionReason';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { formatDistanceToNow } from 'date-fns';
-import { getDateFnsLocale } from '@/shared/lib/dateFnsLocale';
 import clsx from 'clsx';
 import {
   Upload,
@@ -44,7 +44,6 @@ import {
   Trash2,
   Loader2,
   FileText,
-  Layers,
   Zap,
   MessageSquare,
   Info,
@@ -1673,6 +1672,8 @@ export function DwgTakeoffPage() {
   // drawing selection, so without this gate simply opening a drawing as a
   // viewer sent a refused PATCH.
   const canPersistScale = useHasPermission('dwg_takeoff.create');
+  const uploadReason = usePermissionReason('dwg_takeoff.create');
+  const canDelete = useHasPermission('dwg_takeoff.delete');
 
   // Persist drawing scale + mode to the backend so a page reload on another
   // device restores exactly what the estimator picked. Kept separate from
@@ -3303,6 +3304,7 @@ export function DwgTakeoffPage() {
                 variant="primary"
                 icon={<Upload size={16} />}
                 onClick={() => setShowUpload(true)}
+                disabledReason={uploadReason}
                 data-testid="dwg-header-upload"
               >
                 {t('dwg_takeoff.upload_drawing', { defaultValue: 'Upload drawing' })}
@@ -3437,8 +3439,8 @@ export function DwgTakeoffPage() {
           <button
             type="button"
             onClick={() => revisionInputRef.current?.click()}
-            disabled={revisionUploadMutation.isPending}
-            title={t('dwg_takeoff.upload_revision_title', {
+            disabled={revisionUploadMutation.isPending || !!uploadReason}
+            title={uploadReason ?? t('dwg_takeoff.upload_revision_title', {
               defaultValue: 'Upload a new revision of this drawing (adds a version)',
             })}
             className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-content-secondary transition-colors hover:bg-surface-secondary hover:text-content-primary disabled:pointer-events-none disabled:opacity-40"
@@ -3679,8 +3681,8 @@ export function DwgTakeoffPage() {
                 // version of the drawing, which only the confirmed Delete may do.
                 setShowUpload(true);
               }}
-              onUploadAnother={() => setShowUpload(true)}
-              onDelete={() => setConfirmDeleteId(selectedDrawingId)}
+              onUploadAnother={uploadReason ? undefined : () => setShowUpload(true)}
+              onDelete={canDelete ? () => setConfirmDeleteId(selectedDrawingId) : undefined}
             />
           ) : isConverting ? (
             <ConversionProgressCard
@@ -3704,14 +3706,14 @@ export function DwgTakeoffPage() {
                 // every earlier version of the drawing without asking.
                 setShowUpload(true);
               }}
-              onDelete={() => setConfirmDeleteId(selectedDrawingId)}
+              onDelete={canDelete ? () => setConfirmDeleteId(selectedDrawingId) : undefined}
             />
           ) : isEmptyStatus ? (
             <ConversionEmptyCard
               drawingName={selectedDrawingFromList?.name || selectedDrawingFromList?.filename || ''}
               message={drawingErrorMessage}
-              onDelete={() => setConfirmDeleteId(selectedDrawingId)}
-              onUploadAnother={() => setShowUpload(true)}
+              onDelete={canDelete ? () => setConfirmDeleteId(selectedDrawingId) : undefined}
+              onUploadAnother={uploadReason ? undefined : () => setShowUpload(true)}
             />
           ) : loadingEntities ? (
             <div className="flex flex-1 items-center justify-center bg-surface-secondary" role="status" aria-live="polite">
@@ -4984,8 +4986,9 @@ export function DwgTakeoffPage() {
           activeDrawingId={selectedDrawingId}
           entities={entities}
           onSelectDrawing={handleSelectDrawing}
-          onDeleteDrawing={(id) => setConfirmDeleteId(id)}
+          onDeleteDrawing={canDelete ? (id) => setConfirmDeleteId(id) : undefined}
           onUpload={() => setShowUpload(true)}
+          uploadDisabledReason={uploadReason}
         />
       )}
 
@@ -5394,186 +5397,6 @@ export function DwgTakeoffPage() {
 
 /* ── Bottom Drawing Filmstrip ────────────────────────────────────────── */
 
-interface DrawingFilmstripProps {
-  drawings: {
-    id: string;
-    name: string;
-    discipline: string;
-    entity_count: number;
-    created_at?: string;
-  }[];
-  isLoading: boolean;
-  activeDrawingId: string | null;
-  entities: DxfEntity[];
-  onSelectDrawing: (id: string) => void;
-  onDeleteDrawing: (id: string) => void;
-  onUpload: () => void;
-}
-
-/**
- * Bottom-of-page strip of drawing cards.
- *
- * Changes vs. the previous revision:
- *  - Cards are ~30% smaller in both axes (w-36 × h-[72px] vs. w-52 × h-[108px])
- *    so a wider set of drawings fits in one row without horizontal scroll.
- *  - Shows "Uploaded <relative>" using date-fns `formatDistanceToNow` so
- *    estimators can spot stale vs. fresh drawings at a glance.
- *  - Always visible - no auto-hide / collapse toggle. All drawings in the
- *    active project are always on screen. A compact header still shows
- *    the count.
- */
-function DrawingFilmstrip({
-  drawings,
-  isLoading,
-  activeDrawingId,
-  entities,
-  onSelectDrawing,
-  onDeleteDrawing,
-  onUpload,
-}: DrawingFilmstripProps) {
-  const { t } = useTranslation();
-
-  return (
-    <div
-      className="shrink-0 border-t border-border-light bg-surface-primary"
-      data-testid="dwg-filmstrip"
-    >
-      <div className="flex items-center gap-1.5 px-3 pt-2 sm:px-4">
-        <Layers size={14} className="shrink-0 text-content-tertiary" />
-        <span className="text-xs font-semibold text-content-secondary">
-          {t('dwg_takeoff.drawings', 'Drawings')}
-        </span>
-        <span className="rounded-full bg-surface-secondary px-1.5 text-2xs tabular-nums text-content-tertiary">
-          {drawings.length}
-        </span>
-      </div>
-
-      {/* Drawing cards, horizontally scrolling when the project has many. */}
-      <div className="flex items-stretch gap-2 overflow-x-auto px-3 pb-2.5 pt-1.5 sm:px-4">
-        {isLoading ? (
-          [0, 1, 2].map((i) => (
-            <div key={i} className="h-14 w-52 shrink-0 animate-pulse rounded-xl bg-surface-secondary" />
-          ))
-        ) : drawings.length > 0 ? (
-          drawings.map((d) => {
-            // Prefer date-fns' formatDistanceToNow for the upload label;
-            // fall back to empty if it's missing or malformed (older rows
-            // in dev DBs without a timestamp).
-            let uploadedLabel = '';
-            if (d.created_at) {
-              try {
-                const dt = new Date(d.created_at);
-                if (!Number.isNaN(dt.getTime())) {
-                  uploadedLabel = t('dwg_takeoff.uploaded_relative', {
-                    defaultValue: 'Uploaded {{when}}',
-                    // `locale` is required for a localised answer: date-fns
-                    // defaults to en-US rather than to the UI language.
-                    when: formatDistanceToNow(dt, {
-                      addSuffix: true,
-                      locale: getDateFnsLocale(),
-                    }),
-                  });
-                }
-              } catch {
-                uploadedLabel = '';
-              }
-            }
-
-            return (
-              // Card itself acts as a button (click selects); rendered as a
-              // <div role="button"> so the inner delete button can stay a
-              // real <button> - nesting buttons trips React's DOM warning.
-              <div
-                key={d.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => onSelectDrawing(d.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onSelectDrawing(d.id);
-                  }
-                }}
-                aria-current={activeDrawingId === d.id ? 'true' : undefined}
-                className={clsx(
-                  'group relative flex h-14 w-52 shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border ps-2 pe-7 text-start transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue/50',
-                  activeDrawingId === d.id
-                    ? 'border-oe-blue bg-oe-blue/5'
-                    : 'border-border-light bg-surface-primary hover:border-border hover:bg-surface-secondary',
-                )}
-                data-testid="dwg-filmstrip-card"
-              >
-                <span
-                  className={clsx(
-                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
-                    activeDrawingId === d.id ? 'bg-oe-blue/10 text-oe-blue' : 'bg-surface-secondary text-content-tertiary',
-                  )}
-                >
-                  <FileText size={16} />
-                </span>
-                <div className="flex min-w-0 flex-col">
-                  <span
-                    className={clsx(
-                      'truncate text-xs font-semibold',
-                      activeDrawingId === d.id ? 'text-oe-blue' : 'text-content-primary',
-                    )}
-                    title={d.name}
-                  >
-                    {d.name}
-                  </span>
-                  <div className="flex items-center gap-1 text-2xs text-content-tertiary">
-                    <span className="capitalize truncate">{d.discipline}</span>
-                    <span>&middot;</span>
-                    <span className="tabular-nums">
-                      {activeDrawingId === d.id && entities.length > 0
-                        ? entities.length
-                        : d.entity_count || '--'}
-                    </span>
-                  </div>
-                  {uploadedLabel && (
-                    <div
-                      className="text-2xs text-content-quaternary truncate"
-                      title={uploadedLabel}
-                    >
-                      {uploadedLabel}
-                    </div>
-                  )}
-                </div>
-                {/* Delete button */}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onDeleteDrawing(d.id);
-                  }}
-                  aria-label={t('dwg_takeoff.delete_drawing', { defaultValue: 'Delete drawing' })}
-                  title={t('dwg_takeoff.delete_drawing', { defaultValue: 'Delete drawing' })}
-                  className="absolute end-1 top-1 flex h-6 w-6 items-center justify-center rounded-lg text-content-tertiary opacity-0 transition-opacity hover:bg-semantic-error-bg hover:text-semantic-error focus-visible:opacity-100 group-hover:opacity-100"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            );
-          })
-        ) : (
-          <span className="self-center text-xs text-content-tertiary">
-            {t('dwg_takeoff.no_drawings', 'No drawings uploaded yet')}
-          </span>
-        )}
-        <button
-          type="button"
-          onClick={onUpload}
-          className="flex h-14 shrink-0 items-center gap-1.5 rounded-xl border border-dashed border-border px-4 text-xs font-medium text-content-secondary transition-colors hover:border-oe-blue hover:bg-oe-blue/5 hover:text-oe-blue"
-          title={t('dwg_takeoff.upload_drawing', 'Upload drawing')}
-          data-testid="dwg-filmstrip-upload"
-        >
-          <Plus size={16} />
-          <span className="hidden sm:inline">{t('dwg_takeoff.upload_drawing', 'Upload drawing')}</span>
-        </button>
-      </div>
-    </div>
-  );
-}
 
 /* ── Tiny sub-components ─────────────────────────────────────────────── */
 
