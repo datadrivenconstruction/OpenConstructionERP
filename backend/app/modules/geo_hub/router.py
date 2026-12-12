@@ -19,7 +19,7 @@ import uuid
 from collections import OrderedDict
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import httpx
 from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile
@@ -752,7 +752,16 @@ def _request_origin(request: Request) -> str:
     forwarded = request.headers.get("x-forwarded-proto", "")
     scheme = forwarded.split(",")[0].strip() or request.url.scheme
     host = request.headers.get("x-forwarded-host", "").split(",")[0].strip()
-    return f"{scheme}://{host or request.headers.get('host') or request.url.netloc}"
+    if host:
+        return f"{scheme}://{host}"
+    # No explicit proxy header: the page's own origin (Referer) is what the
+    # browser can reach same-origin. Host may be the upstream's, rewritten by
+    # a dev proxy (changeOrigin), which made sprite/glyph/tile requests
+    # cross-origin and CORS-blocked.
+    parts = urlsplit(request.headers.get("referer", ""))
+    if parts.scheme in ("http", "https") and parts.netloc and "@" not in parts.netloc:
+        return f"{parts.scheme}://{parts.netloc}"
+    return f"{scheme}://{request.headers.get('host') or request.url.netloc}"
 
 
 def absolutise_style(text: str, origin: str) -> bytes:
