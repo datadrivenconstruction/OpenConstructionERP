@@ -60,6 +60,7 @@ export const PERMISSION_MIN_ROLE = {
   'boq.import': 'editor',
   'photos.edit': 'editor',
   'bim.create': 'editor',
+  'bim.update': 'editor',
   'bim.delete': 'manager',
   'issue_anchors.write': 'editor',
   'hse_frame.edit': 'editor',

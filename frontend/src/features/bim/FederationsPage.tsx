@@ -33,7 +33,6 @@ import { apiGet, apiPost, apiPut, apiDelete } from '@/shared/lib/api';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import {
   Badge,
-  BetaBanner,
   Breadcrumb,
   Button,
   Card,
@@ -54,6 +53,8 @@ import { useConfirm } from '@/shared/hooks/useConfirm';
 import { useToastStore } from '@/stores/useToastStore';
 import { useTabKeyboardNav } from '@/shared/hooks/useTabKeyboardNav';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { usePermissionReason } from '@/shared/lib/permissionReason';
+import { useHasPermission } from '@/shared/lib/permissionGates';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 
 import { FederationTypeTree } from './FederationTypeTree';
@@ -458,7 +459,7 @@ function FederationHealthPanel({ federationId }: FederationHealthPanelProps) {
   return (
     <div data-testid="federation-health-panel" className="space-y-4">
       {/* Headline readiness */}
-      <div className="flex items-center justify-between rounded-lg border border-border bg-white px-4 py-3">
+      <div className="flex items-center justify-between rounded-lg border border-border bg-surface-elevated px-4 py-3">
         <div className="flex items-center gap-3">
           <HealthStateBadge state={data.overall_state} />
           <div>
@@ -872,6 +873,8 @@ function FederationDetailDrawer({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const open = federationId !== null;
+  const updateReason = usePermissionReason('bim.update');
+  const canUpdate = useHasPermission('bim.update');
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['bim-federation-detail', federationId],
@@ -1070,10 +1073,10 @@ function FederationDetailDrawer({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-y-0 right-0 z-drawer flex w-full max-w-2xl flex-col border-l border-border bg-white shadow-xl"
+      className="fixed inset-y-0 right-0 z-drawer flex w-full max-w-2xl flex-col border-l border-border bg-surface-elevated shadow-xl"
     >
-      <header className="flex items-start justify-between border-b border-border px-6 py-4">
-        <div>
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-4 sm:px-6">
+        <div className="min-w-0 flex-1 basis-48">
           <h2 className="oe-section-title text-content-primary">
             {data?.name ?? t('bim.federation.loading')}
           </h2>
@@ -1081,7 +1084,7 @@ function FederationDetailDrawer({
             <p className="mt-0.5 text-sm text-content-tertiary">{data.description}</p>
           ) : null}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* CONN-28: seed a clash run from the federation's member models.
               Clash detection needs a federated (>1 model) scope, so the
               action is only offered once the federation has at least two
@@ -1114,6 +1117,7 @@ function FederationDetailDrawer({
                 size="sm"
                 data-testid="federation-edit"
                 onClick={startEdit}
+                disabledReason={updateReason}
                 disabled={busy || editing}
               >
                 {t('bim.federation.edit', { defaultValue: 'Edit' })}
@@ -1139,7 +1143,7 @@ function FederationDetailDrawer({
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-6 py-4">
+      <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
         {isLoading ? (
           <p className="text-sm text-content-tertiary">
             {t('bim.federation.loading')}
@@ -1257,9 +1261,9 @@ function FederationDetailDrawer({
                     {data.members.map((m) => (
                       <li
                         key={m.id}
-                        className="flex items-center justify-between gap-3 px-3 py-2"
+                        className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2"
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex min-w-0 flex-wrap items-center gap-3">
                           <span
                             className="inline-block h-4 w-4 rounded"
                             style={{
@@ -1287,7 +1291,8 @@ function FederationDetailDrawer({
                           <button
                             type="button"
                             onClick={() => void handleToggleVisible(m)}
-                            disabled={busy}
+                            disabled={busy || !canUpdate}
+                            title={updateReason}
                             data-testid={`federation-toggle-visible-${m.bim_model_id}`}
                             className="text-xs text-content-tertiary hover:text-content-secondary"
                           >
@@ -1299,6 +1304,7 @@ function FederationDetailDrawer({
                             variant="ghost"
                             size="sm"
                             onClick={() => handleRemove(m.bim_model_id)}
+                            disabledReason={updateReason}
                             disabled={busy}
                           >
                             {t('bim.federation.remove')}
@@ -1348,6 +1354,7 @@ function FederationDetailDrawer({
                   </label>
                   <Button
                     onClick={handleAdd}
+                    disabledReason={updateReason}
                     disabled={busy || !addingModelId}
                     size="sm"
                   >
@@ -1683,6 +1690,8 @@ export function FederationsPage() {
   const addToast = useToastStore((s) => s.addToast);
   const { confirm, ...confirmProps } = useConfirm();
   const activeProjectId = useProjectContextStore((s) => s.activeProjectId);
+  const createReason = usePermissionReason('bim.create');
+  const deleteReason = usePermissionReason('bim.delete');
   const [projectId, setProjectId] = useState<string>('');
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedFedId, setSelectedFedId] = useState<string | null>(null);
@@ -1756,13 +1765,13 @@ export function FederationsPage() {
           { label: t('nav.bim_federations', { defaultValue: 'BIM Federations' }) },
         ]}
       />
-      <BetaBanner moduleKey="bim-federations" />
       <PageHeader
         srTitle={t('nav.bim_federations', { defaultValue: 'BIM Federations' })}
         subtitle={t('bim.federation.page_subtitle')}
         actions={
           <Button
             onClick={() => setCreateOpen(true)}
+            disabledReason={createReason}
             disabled={!projectId}
           >
             {t('bim.federation.new')}
@@ -1849,6 +1858,7 @@ export function FederationsPage() {
                       variant="ghost"
                       size="sm"
                       onClick={() => handleDelete(f.id)}
+                      disabledReason={deleteReason}
                     >
                       {t('bim.federation.delete')}
                     </Button>
