@@ -37,6 +37,7 @@ from app.modules.product_specs.schemas import (
     DerivedLinesResponse,
     EvidenceCreate,
     ExposureResponse,
+    Page,
     ParentElementsResponse,
     PositionLinkRequest,
     ProductSpecCreate,
@@ -78,17 +79,18 @@ async def _owned(spec_id: uuid.UUID, user_id: str, session: SessionDep, service:
     return spec
 
 
-@router.get("/specs/", response_model=list[ProductSpecResponse], dependencies=_READ)
+@router.get("/specs/", response_model=Page[ProductSpecResponse], dependencies=_READ)
 async def list_specs(
     user_id: CurrentUserId,
     session: SessionDep,
     project_id: uuid.UUID = Query(...),
     status_filter: str | None = Query(default=None, alias="status"),
     service: ProductSpecService = Depends(_service),
-) -> list[ProductSpecResponse]:
+) -> Page[ProductSpecResponse]:
     """List a project's product specs."""
     await verify_project_access(project_id, user_id, session)
-    return [_out(s) for s in await service.list_specs(project_id, status_filter)]
+    items = [_out(s) for s in await service.list_specs(project_id, status_filter)]
+    return Page(items=items, total=len(items), limit=len(items))
 
 
 @router.post("/specs/", response_model=ProductSpecResponse, status_code=status.HTTP_201_CREATED, dependencies=_WRITE)
@@ -349,13 +351,14 @@ async def procure(
     return _out(spec)
 
 
-@router.get("/specs/{spec_id}/events", response_model=list[SpecEventResponse], dependencies=_READ)
+@router.get("/specs/{spec_id}/events", response_model=Page[SpecEventResponse], dependencies=_READ)
 async def list_events(
     spec_id: uuid.UUID, user_id: CurrentUserId, session: SessionDep, service: ProductSpecService = Depends(_service)
-) -> list[SpecEventResponse]:
+) -> Page[SpecEventResponse]:
     """Approval and supplier history, newest first."""
     await _owned(spec_id, user_id, session, service)
-    return [SpecEventResponse.model_validate(e) for e in await service.list_events(spec_id)]
+    items = [SpecEventResponse.model_validate(e) for e in await service.list_events(spec_id)]
+    return Page(items=items, total=len(items), limit=len(items))
 
 
 @router.get("/exposure", response_model=ExposureResponse, dependencies=_READ)
