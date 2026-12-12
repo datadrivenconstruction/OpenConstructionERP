@@ -9,7 +9,6 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.database import Base
-
 from app.modules.bim_hub.models import BIMFederation, BIMFederationModel, BIMModel
 from app.modules.bim_hub.schemas import FederationCreate, FederationUpdate
 from app.modules.bim_hub.service import BIMHubService
