@@ -16,7 +16,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "vtw02_webhook_time_entries"
-down_revision: Union[str, Sequence[str], None] = "vsch05_activity_actual_dates"
+down_revision: Union[str, Sequence[str], None] = "vsch06_schedule_logic_review"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
