@@ -20,6 +20,7 @@ import { MarketPreviewModal } from './MarketPreviewModal';
 import { EInvoiceSetupCard } from '@/features/einvoice-clearance/EInvoiceSetupCard';
 import { einvoiceScopeMarkets } from '@/features/einvoice-clearance/useEInvoiceMarkets';
 import { SurveySetupCard } from '@/features/survey/SurveySetupCard';
+import { ProductSpecsSettingsSlot } from '@/features/product-specs/SettingsSlot';
 import { MARKET_QUERY_KEY, saveMarketProfile, useMarketScope, type MarketProfile } from './api';
 import { useRoleReason } from '@/shared/lib/permissionReason';
 import { DisabledGroup } from '@/shared/ui/DisabledGroup';
@@ -335,6 +336,7 @@ export function MarketSettings() {
       </Card>
       {einvoiceScopeMarkets(scope).length > 0 && <EInvoiceSetupCard canEdit={canEdit} />}
       <SurveySetupCard />
+      <ProductSpecsSettingsSlot />
       {pending && scope && (
         <MarketPreviewModal
           open

@@ -37,6 +37,8 @@ import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { ApproveDialog } from './ApproveDialog';
+import { ClientApprovalBanner, DerivedRulesPanel, EvidencePanel } from './SpecExtras';
+import { useDisplayQuantity } from '@/shared/hooks/useDisplayQuantity';
 import { productSpecsApi, type Candidate, type Constraint, type ProductSpec, type RequiredParam } from './api';
 import { checkFor, formatActual, formatRequired, isUnconfirmed, RESULT_VARIANT, rateDeltaPct, STATUS_VARIANT } from './logic';
 
@@ -114,7 +116,7 @@ export function ProductSpecsPage() {
               columns={4}
               items={[
                 { key: 'unconfirmed', label: t('product_specs.kpi.unconfirmed', { defaultValue: 'Unconfirmed' }), value: (counts?.placeholder ?? 0) + (counts?.candidates ?? 0), sub: b && b.unpriced_count ? t('product_specs.kpi.unpriced', { defaultValue: '{{count}} without benchmark', count: b.unpriced_count }) : undefined, tone: 'warning' },
-                { key: 'bench', label: t('product_specs.kpi.at_benchmark', { defaultValue: 'At benchmark' }), value: <MoneyDisplay amount={b?.unconfirmed_at_benchmark ?? 0} currency={b?.currency} /> },
+                { key: 'bench', label: t('product_specs.kpi.at_benchmark', { defaultValue: 'At benchmark' }), value: <MoneyDisplay amount={b?.unconfirmed_at_benchmark ?? 0} currency={b?.currency} />, sub: b && Number(b.allowance_held ?? 0) !== 0 ? t('product_specs.kpi.allowance', { defaultValue: 'Allowance {{held}}, drawn {{drawn}}', held: b.allowance_held, drawn: b.allowance_drawn ?? '0' }) : undefined },
                 { key: 'approved', label: t('product_specs.kpi.approved', { defaultValue: 'Approved cost' }), value: <MoneyDisplay amount={b?.approved_cost ?? 0} currency={b?.currency} />, sub: t('product_specs.kpi.approved_count', { defaultValue: '{{count}} approved or ordered', count: (counts?.approved ?? 0) + (counts?.procured ?? 0) }) },
                 { key: 'variance', label: t('product_specs.kpi.variance', { defaultValue: 'Variance to benchmark' }), value: <MoneyDisplay amount={b?.variance ?? 0} currency={b?.currency} />, sub: b && Number(b.swap_variance) !== 0 ? t('product_specs.kpi.swap_variance', { defaultValue: 'Supplier changes: {{amount}}', amount: b.swap_variance }) : undefined },
               ]}
@@ -201,10 +203,12 @@ function SpecDetail({ spec, onBack }: { spec: ProductSpec; onBack: () => void })
   const canApprove = APPROVER_ROLES.has(role ?? '');
   const addToast = useToastStore((s) => s.addToast);
   const invalidate = useInvalidate(spec.project_id);
+  const dq = useDisplayQuantity();
+  const benchShown = spec.benchmark_unit_rate != null ? String(dq.convertRate(Number(spec.benchmark_unit_rate), spec.unit)) : null;
 
   const approveM = useMutation({
-    mutationFn: (v: { candidate: Candidate; override: string; change: string }) =>
-      productSpecsApi.approve(spec.id, { candidate_id: v.candidate.id, override_reason: v.override || null, change_reason: v.change || null }),
+    mutationFn: (v: { candidate: Candidate; override: string; change: string; fx: string | null }) =>
+      productSpecsApi.approve(spec.id, { candidate_id: v.candidate.id, override_reason: v.override || null, change_reason: v.change || null, fx_rate: v.fx }),
     onSuccess: () => {
       setApproving(null);
       invalidate();
@@ -236,7 +240,7 @@ function SpecDetail({ spec, onBack }: { spec: ProductSpec; onBack: () => void })
           <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-content-secondary">
             <StatusPill status={spec.status} />
             <span>{t(`product_specs.type.${spec.spec_type}`, { defaultValue: spec.spec_type })}</span>
-            <span>{t('product_specs.benchmark', { defaultValue: 'Benchmark' })}: <MoneyDisplay amount={spec.benchmark_unit_rate} currency={spec.currency} />/{spec.unit}</span>
+            <span>{t('product_specs.benchmark', { defaultValue: 'Benchmark' })}: <MoneyDisplay amount={benchShown} currency={spec.currency} />/{dq.unitFor(spec.unit)}</span>
             {spec.rate_source && <span className="text-content-tertiary">{spec.rate_source}</span>}
           </div>
         </div>
@@ -249,17 +253,26 @@ function SpecDetail({ spec, onBack }: { spec: ProductSpec; onBack: () => void })
           )}
         </div>
       </div>
+      <ClientApprovalBanner spec={spec} canApprove={canApprove} />
       <TabBar tabs={tabs} activeId={tab} onChange={setTab} ariaLabel={t('product_specs.tabs_label', { defaultValue: 'Spec sections' })} />
       {tab === 'requirements' && <RequirementsTab spec={spec} />}
       {tab === 'candidates' && (
-        <CandidatesMatrix
-          spec={spec}
-          canApprove={canApprove}
-          onApprove={(c) => { setApproveError(null); setApproving(c); }}
-          onReject={setRejecting}
-        />
+        <>
+          <CandidatesMatrix
+            spec={spec}
+            canApprove={canApprove}
+            onApprove={(c) => { setApproveError(null); setApproving(c); }}
+            onReject={setRejecting}
+          />
+          <EvidencePanel spec={spec} />
+        </>
       )}
-      {tab === 'positions' && <PositionsTab spec={spec} />}
+      {tab === 'positions' && (
+        <>
+          <PositionsTab spec={spec} />
+          <DerivedRulesPanel spec={spec} />
+        </>
+      )}
       {tab === 'history' && <HistoryTab spec={spec} />}
       {approving && (
         <ApproveDialog
@@ -268,7 +281,7 @@ function SpecDetail({ spec, onBack }: { spec: ProductSpec; onBack: () => void })
           busy={approveM.isPending}
           error={approveError}
           onClose={() => setApproving(null)}
-          onSubmit={(override, change) => approveM.mutate({ candidate: approving, override, change })}
+          onSubmit={(override, change, fx) => approveM.mutate({ candidate: approving, override, change, fx })}
         />
       )}
       {rejecting && <RejectDialog spec={spec} candidate={rejecting} onClose={() => setRejecting(null)} />}
@@ -279,6 +292,14 @@ function SpecDetail({ spec, onBack }: { spec: ProductSpec; onBack: () => void })
 
 function RequirementsTab({ spec }: { spec: ProductSpec }) {
   const { t } = useTranslation();
+  const dq = useDisplayQuantity();
+  // Numeric scalars follow the user's measurement system; storage stays as entered.
+  const shown = (p: RequiredParam) => {
+    const n = typeof p.value === 'number' || (typeof p.value === 'string' && p.value.trim() !== '') ? Number(p.value) : NaN;
+    if (!p.unit || !Number.isFinite(n) || dq.system !== 'imperial') return { value: formatRequired(p), unit: p.unit };
+    const d = dq.convert(n, p.unit);
+    return { value: String(Math.round(d.value * 1000) / 1000), unit: d.unit };
+  };
   if (spec.required_params.length === 0) {
     return <p className="text-sm text-content-secondary">{t('product_specs.req.empty', { defaultValue: 'Add the parameters a product must meet, e.g. thickness min 12.5 mm.' })}</p>;
   }
@@ -298,8 +319,8 @@ function RequirementsTab({ spec }: { spec: ProductSpec }) {
           <tr key={p.name} className="border-t border-border">
             <td className="py-1">{p.name}{p.mandatory === false && <span className="ms-1 text-content-tertiary">({t('product_specs.req.optional', { defaultValue: 'optional' })})</span>}</td>
             <td className="py-1">{t(`product_specs.constraint.${p.constraint}`, { defaultValue: p.constraint })}</td>
-            <td className="py-1 tabular-nums">{formatRequired(p)}</td>
-            <td className="py-1">{p.unit}</td>
+            <td className="py-1 tabular-nums" dir="ltr">{shown(p).value}</td>
+            <td className="py-1">{shown(p).unit}</td>
             <td className="py-1">{p.evidence_type || '-'}</td>
           </tr>
         ))}
