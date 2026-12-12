@@ -6721,6 +6721,17 @@ def build_gaeb_xml(
     from decimal import Decimal
 
     from app.modules.boq.drawing_refs import export_text as drawing_export_text
+    from app.modules.boq.gaeb_item_extras import (
+        ItemExtras,
+        unwritten_kept_tags,
+        up_comp_info,
+        write_flags,
+        write_qty_split,
+        write_quantity_determination,
+        write_quantity_marker,
+        write_unit_price_components,
+        write_up_comp_info,
+    )
 
     today = date.today().isoformat()
 
@@ -6805,6 +6816,13 @@ def build_gaeb_xml(
     # exporting org and leave the postal fields as placeholders the user
     # completes in their AVA tool (the values are not load-bearing for the
     # BoQ money, which is what this export carries).
+    if dp_code == "86":
+        # The award names the issuer (OWN) before the awarded firm (CTR).
+        own = ET.SubElement(award, "OWN")
+        own_addr = ET.SubElement(own, "Address")
+        owner = gaeb_header.get("owner") if isinstance(gaeb_header.get("owner"), dict) else {}
+        for tag, fallback in (("Name1", "-"), ("Street", "-"), ("PCode", "-"), ("City", "-")):
+            ET.SubElement(own_addr, tag).text = (str(owner.get(tag) or "").strip() or fallback)[:60]
     if is_priced:
         ctr = ET.SubElement(award, "CTR")
         addr = ET.SubElement(ctr, "Address")
@@ -7155,10 +7173,13 @@ def build_gaeb_xml(
             RNoPart=_rnopart(leaf, 9),
         )
         provis = str(meta.get("gaeb_provis") or "").strip()
-        if provis in ("WithTotal", "WithoutTotal"):
-            ET.SubElement(item, "Provis").text = provis
+        extras = ItemExtras()
+        write_flags(item, meta, dp_code, extras, provis=provis if provis in ("WithTotal", "WithoutTotal") else "")
         qty_s, up_s, it_s = _gaeb_line_prices(pos.quantity, pos.unit_rate, pos.total)
-        ET.SubElement(item, "Qty").text = qty_s
+        qty_open = write_quantity_marker(item, meta, dp_code, extras)
+        if not (qty_open and dp_code == "83"):
+            ET.SubElement(item, "Qty").text = qty_s
+        write_qty_split(item, meta, dp_code, qty_s, extras)
         qu_written: str | None = None
         if not _unit_was_invented(pos):
             qu_written = _unit_for_export(pos) or None
@@ -7166,6 +7187,7 @@ def build_gaeb_xml(
                 ET.SubElement(item, "QU").text = qu_written
         if is_priced:
             ET.SubElement(item, "UP").text = up_s
+            write_unit_price_components(item, meta, up_s, extras)
             ET.SubElement(item, "IT").text = it_s
         pos_id = str(getattr(pos, "id", "") or "")
         image, image_status = None, None
@@ -7218,6 +7240,11 @@ def build_gaeb_xml(
             comm_lines = [*comm_lines, drawing_line]
         if comm_lines:
             _set_ml_text(item, "BidComm", "\n".join(comm_lines))
+        write_quantity_determination(item, meta, qty_s, extras)
+        extras.dropped.extend(unwritten_kept_tags(meta, extras, dp_code))
+        if trace is not None and (extras.written or extras.dropped):
+            trace[-1]["extras_written"] = list(extras.written)
+            trace[-1]["extras_dropped"] = [list(d) for d in extras.dropped]
 
     def _emit_markup_item(parent_list: ET.Element, m: Any, idx: int, base: Decimal) -> None:
         """Write one priced ``MarkupItem`` (Zuschlagsposition) into an Itemlist.
@@ -7355,6 +7382,8 @@ def build_gaeb_xml(
         )
         if is_priced and active_markups:
             mk_ctgy = ET.SubElement(boq_body, "BoQCtgy", ID=_mint_id("oeCtgy"), RNoPart=_rnopart("Z", 0))
+            if full_text:
+                _set_ml_text(mk_ctgy, "LblTx", "Markups")
             mk_body = ET.SubElement(mk_ctgy, "BoQBody")
             mk_list = ET.SubElement(mk_body, "Itemlist")
             running_subtotal = _to_dec(boq_data.direct_cost) or Decimal("0")
@@ -7417,6 +7446,8 @@ def build_gaeb_xml(
         # Markups → their own category (priced phase only).
         if is_priced and active_markups:
             mk_ctgy = ET.SubElement(boq_body, "BoQCtgy", ID=_mint_id("oeCtgy"), RNoPart=_rnopart("Z", 0))
+            if full_text:
+                _set_ml_text(mk_ctgy, "LblTx", "Markups")
             mk_body = ET.SubElement(mk_ctgy, "BoQBody")
             mk_list = ET.SubElement(mk_body, "Itemlist")
             running_subtotal = _to_dec(boq_data.direct_cost) or Decimal("0")
@@ -7441,6 +7472,11 @@ def build_gaeb_xml(
                 base = _markup_base_for(m, running_subtotal)
                 _emit_markup_item(root_itemlist, m, idx, base)
                 running_subtotal += _to_dec(getattr(m, "amount", 0)) or Decimal("0")
+
+    # The price-component declaration of the source bill (X83 / X86), after the OZ mask.
+    if full_text:
+        bkdn_at = max((i for i, el in enumerate(boq_info) if el.tag == "BoQBkdn"), default=-1) + 1
+        write_up_comp_info(boq_info, up_comp_info(gaeb_header), dp_code, bkdn_at)
 
     # ── BoQInfo / Totals (reconciliation), priced phase only ───────────────
     # The X84 schema places <Totals> as the last child of <BoQInfo> (the X83

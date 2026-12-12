@@ -73,7 +73,27 @@ def _load_schema(dp_code: str) -> etree.XMLSchema:
 #: (Angebotsaufforderung), goes out without prices, so a position has no unit
 #: price, item total or bidder comment, and there are no surcharge positions
 #: and no totals. X84, the priced bid (Angebotsabgabe), carries all of them.
-_PRICED_ONLY_ELEMENTS = frozenset({"UP", "IT", "BidComm", "MarkupItem", "Totals"})
+_PRICED_ONLY_ELEMENTS = frozenset(
+    {"UP", "IT", "BidComm", "MarkupItem", "Totals", *(f"UPComp{i}" for i in range(1, 7))}
+)
+#: What the call for bids (and not the bid) declares: the position-type markers
+#: of the tender, the open-quantity flag, the quantity split and the declaration
+#: of the unit-price components. The published X84 has none of them.
+_UNPRICED_ONLY_ELEMENTS = frozenset(
+    {
+        "ALNGroupNo",
+        "ALNSerNo",
+        "LumpSumItem",
+        "HourIt",
+        "KeyIt",
+        "UPBkdn",
+        "MarkupIt",
+        "QtyTBD",
+        "QtySplit",
+        "NoUPComps",
+        *(f"LblUPComp{i}" for i in range(1, 7)),
+    }
+)
 _PRICED_ONLY_TYPES = frozenset({"UnitPrice", "Money", "Percent", "SurchargePosition", "Totals"})
 
 #: The shared types whose content model is where the prices go, and so the
@@ -108,6 +128,7 @@ def _profile_drift(x83_text: str, x84_text: str) -> list[str]:
             ("element", e.get("name") or "", e.get("type") or "")
             for e in node.iter(f"{_XS}element")
             if not (priced_out and e.get("name") in _PRICED_ONLY_ELEMENTS)
+            and not (not priced_out and e.get("name") in _UNPRICED_ONLY_ELEMENTS)
         ]
         attributes = [
             ("attribute", a.get("name") or "", a.get("type") or "", a.get("use") or "")
