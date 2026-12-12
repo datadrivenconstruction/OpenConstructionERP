@@ -366,3 +366,36 @@ def test_notes_cost_actuals_exact_minutes_and_resources_are_read() -> None:
         ("2", "7", 0.5, 630.0, "472.5"),
         ("2", "8", 1.0, None, None),
     ]
+
+
+def test_calendar_working_times_and_finish_follow_the_calendar_day() -> None:
+    from app.modules.schedule.mspdi_export import MspdiAssignmentOut, MspdiResourceOut
+
+    project = MspdiProject(
+        name="Long days",
+        hours_per_day=10,
+        currency="EUR",
+        calendars=[MspdiCalendar(uid=1, name="Ten-hour week", hours_per_day=10)],
+        project_calendar_uid=1,
+        resources=[MspdiResourceOut(uid=3, name="Crew")],
+        activities=[
+            MspdiActivity(
+                uid=1,
+                name="Pour",
+                start_date="2026-05-04",
+                end_date="2026-05-05",
+                duration_days=2,
+                notes="n",
+                cost="5",
+                assignments=[MspdiAssignmentOut(resource_uid=3)],
+            )
+        ],
+    )
+    xml = build_mspdi_xml(project)
+    assert "<IsBaseCalendar>1</IsBaseCalendar>" in xml
+    assert "<FromTime>13:00:00</FromTime><ToTime>19:00:00</ToTime>" in xml
+    assert "<Finish>2026-05-05T19:00:00</Finish>" in xml and "17:00" not in xml
+    assert xml.index("<SaveVersion>") < xml.index("<Name>") < xml.index("<CurrencyCode>") < xml.index("<Calendars>")
+    task = xml[xml.index("<Task>") :]
+    assert task.index("<Type>") < task.index("<OutlineLevel>") < task.index("<Cost>") < task.index("<Notes>")
+    assert parse_mspdi(xml.encode()).calendars[0].hours_per_day == 10

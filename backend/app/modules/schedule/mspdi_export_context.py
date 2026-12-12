@@ -61,6 +61,7 @@ class ExportContext:
     calendar_uid_by_id: dict[str, int] = field(default_factory=dict)
     # activity id -> (start, finish, duration days)
     baseline_by_activity: dict[str, tuple[str, str, int | None]] = field(default_factory=dict)
+    currency: str = ""
 
 
 def _regional_calendar(region: str | None, activities: Sequence[Any]) -> MspdiCalendar:
@@ -93,6 +94,11 @@ async def load_export_context(
     from app.modules.schedule_advanced.models import Calendar
 
     ctx = ExportContext()
+    from app.modules.projects.models import Project
+
+    project = await session.get(Project, schedule.project_id)
+    code = (getattr(project, "currency", "") or "").strip().upper()
+    ctx.currency = code if len(code) == 3 and code.isalpha() else ""
     used = {a.calendar_id for a in activities if getattr(a, "calendar_id", None)}
     rows = await session.execute(select(Calendar).where(Calendar.project_id == schedule.project_id))
     project_cals = list(rows.scalars().all())
@@ -101,7 +107,11 @@ async def load_export_context(
     for uid, cal in enumerate(chosen, start=1):
         ctx.calendars.append(
             MspdiCalendar(
-                uid=uid, name=cal.name, work_days=list(cal.work_days or []), holidays=list(cal.holidays or [])
+                uid=uid,
+                name=cal.name,
+                work_days=list(cal.work_days or []),
+                holidays=list(cal.holidays or []),
+                hours_per_day=float(cal.work_hours_per_day) if cal.work_hours_per_day else None,
             )
         )
         ctx.calendar_uid_by_id[str(cal.id)] = uid

@@ -2467,6 +2467,7 @@ async def export_schedule_msp_xml(
             calendars=ctx.calendars,
             project_calendar_uid=ctx.project_calendar_uid,
             resources=resources,
+            currency=ctx.currency,
         ),
     )
 

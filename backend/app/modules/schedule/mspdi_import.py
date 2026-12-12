@@ -236,6 +236,7 @@ def _read_calendars(
         work: set[int] = set()
         holidays: list[str] = []
         stated = False
+        day_hours: list[float] = []
         week_el = r.find(cal_el, "WeekDays")
         for wd in r.findall(week_el, "WeekDay") if week_el is not None else []:
             day_type = r.text(wd, "DayType")
@@ -244,6 +245,7 @@ def _read_calendars(
                 stated = True
                 if working:
                     work.add(_MSP_DAY_TO_WEEKDAY[day_type])
+                    day_hours.append(_working_hours(r, wd))
             elif day_type == "0" and not working:
                 period = r.find(wd, "TimePeriod")
                 start = _day(r.text(period, "FromDate")) if period is not None else ""
@@ -263,11 +265,24 @@ def _read_calendars(
                 name=r.text(cal_el, "Name") or f"Calendar {uid}",
                 work_days=work_days,
                 holidays=sorted(set(holidays)),
-                hours_per_day=round(minutes_per_day / 60, 2),
+                hours_per_day=max(day_hours) if any(day_hours) else round(minutes_per_day / 60, 2),
                 is_base=r.text(cal_el, "IsBaseCalendar") != "0",
             )
         )
     return out
+
+
+def _working_hours(r: _Reader, weekday: ET.Element) -> float:
+    """Hours in a weekday's WorkingTimes (0 when it states none)."""
+    total = 0
+    times = r.find(weekday, "WorkingTimes")
+    for wt in r.findall(times, "WorkingTime") if times is not None else []:
+        start, finish = r.text(wt, "FromTime")[:5], r.text(wt, "ToTime")[:5]
+        if len(start) == 5 and len(finish) == 5 and start[2] == finish[2] == ":":
+            s_min = int(start[:2]) * 60 + int(start[3:])
+            f_min = int(finish[:2]) * 60 + int(finish[3:])
+            total += (f_min if f_min > s_min else f_min + 1440) - s_min
+    return round(total / 60, 2)
 
 
 def parse_mspdi(raw: bytes) -> MspdiDocument:
