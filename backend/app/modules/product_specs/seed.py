@@ -8,6 +8,11 @@ Every step goes through :class:`ProductSpecService`, so compliance, approval
 rules and history are exactly what a user would get. Products are proposed by
 the catalogue import (no proposer) and approved by the project owner.
 
+Each candidate carries the evidence its mandatory parameters ask for (one is
+left out on purpose so the comparison shows a gap), the specs carry derived-item
+rules (one unsourced, so it shows but is not priced), unconfirmed cost lands in
+an allowance, and the AHU swap over the threshold waits for client approval.
+
 Idempotent: a project that already has any product spec is left alone.
 """
 
@@ -15,6 +20,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -23,14 +29,28 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.boq.models import BOQ, Position
 from app.modules.product_specs.models import ProductSpec
-from app.modules.product_specs.schemas import ApproveRequest, CandidateCreate, ProductSpecCreate, RequiredParam
-from app.modules.product_specs.service import ProductSpecService
+from app.modules.product_specs.schemas import (
+    ApproveRequest,
+    CandidateCreate,
+    DerivedRule,
+    EvidenceCreate,
+    ProductSpecCreate,
+    RequiredParam,
+)
+from app.modules.product_specs.service import ProductSpecService, _today
 from app.modules.projects.models import Project
 from app.modules.supplier_catalogs.models import CatalogItem
 
 logger = logging.getLogger(__name__)
 
 RATE_SOURCE = "Demo fixture values, not market data"
+FACTOR_SOURCE = "Demo fixture factor, not a manufacturer value"
+
+
+def _d(code: str, description: str, unit: str, basis: str, factor: str, source: str = FACTOR_SOURCE) -> DerivedRule:
+    return DerivedRule(
+        derived_code=code, description=description, unit=unit, basis=basis, factor=Decimal(factor), source=source
+    )  # type: ignore[arg-type]
 
 
 def _p(name: str, constraint: str, value: Any, unit: str = "", evidence: str = "") -> RequiredParam:
@@ -88,6 +108,11 @@ DEMO_SPECS: tuple[dict[str, Any], ...] = (
             ("reject", 1, "Rw 45 dB is below the required 47 dB"),
             ("approve", 2, "Supplier A cannot deliver before the dry-lining start"),
         ],
+        "derived": [
+            _d("SCREW-TN25", "Drywall screws, 2.6 per m2 per board side, two sides", "pcs", "per_m2", "5.2"),
+            _d("TAPE-JOINT", "Joint tape", "m", "per_m2", "1.4"),
+            _d("SEAL-ACOUSTIC", "Acoustic sealant at the wall head", "m", "per_m2", "0.35", source=""),
+        ],
     },
     {
         "code": "WIN-03",
@@ -114,6 +139,11 @@ DEMO_SPECS: tuple[dict[str, Any], ...] = (
             ),
         ],
         "script": [],  # still comparing: B has not stated its security rating yet
+        "no_evidence": {"DEMO-PS-WIN03-B": ["certificate"]},
+        "derived": [
+            _d("SEAL-PERIM", "Perimeter sealant, 4.9 m per window", "m", "per_perimeter", "4.9"),
+            _d("FIX-WIN", "Frame fixings", "pcs", "per_piece", "8"),
+        ],
     },
     {
         "code": "AHU-01",
@@ -157,6 +187,10 @@ DEMO_SPECS: tuple[dict[str, Any], ...] = (
             ("approve", 1, "Manufacturer of unit X announced a 14-week delay"),
             ("procure", None, None),
         ],
+        "derived": [
+            _d("ISO-VIB", "Vibration isolators", "pcs", "per_piece", "4"),
+            _d("LAB-CTRL", "Controls commissioning labour", "h", "per_unit", "18"),
+        ],
     },
     {
         "code": "FL-01",
@@ -191,6 +225,25 @@ async def _positions(session: AsyncSession, project_id: uuid.UUID, count: int) -
     return list((await session.execute(stmt)).scalars().all())
 
 
+async def _evidence(
+    svc: ProductSpecService, spec: ProductSpec, candidate_id: uuid.UUID, sku: str, skip: list[str]
+) -> None:
+    """One document per mandatory evidence type, valid for two years from today."""
+    kinds = {str(p.get("evidence_type") or "").lower() for p in spec.required_params if p.get("mandatory", True)}
+    for kind in sorted(k for k in kinds if k and k not in skip):
+        await svc.add_evidence(
+            spec.id,
+            candidate_id,
+            EvidenceCreate(
+                evidence_type=kind,
+                ref=f"{sku}-{kind.replace(' ', '-').upper()}",
+                issuer="Demo test institute (fixture)",
+                valid_until=_today() + timedelta(days=730),
+            ),
+            None,
+        )
+
+
 async def seed_product_specs_demo(session: AsyncSession, project_id: uuid.UUID) -> int:
     """Seed the demo specs into one project; return the number of specs written."""
     existing = await session.scalar(
@@ -219,17 +272,19 @@ async def seed_product_specs_demo(session: AsyncSession, project_id: uuid.UUID) 
                 currency=currency,
                 rate_source=RATE_SOURCE,
                 position_ids=[positions[idx].id] if idx < len(positions) else [],
+                derived_rules=demo.get("derived", []),
             ),
             approver,
         )
         for sku, name, rate, spec_json in demo["candidates"]:
             item = await _item(session, sku, name, spec_json)
             await svc.add_candidate(spec.id, CandidateCreate(catalog_item_id=item.id, unit_rate=rate), None)
+            await _evidence(svc, spec, spec.candidates[-1].id, sku, demo.get("no_evidence", {}).get(sku, []))
         if approver:
             for action, cand_idx, reason in demo["script"]:
                 cand = spec.candidates[cand_idx] if cand_idx is not None else None
                 if action == "approve" and cand is not None:
-                    is_swap = spec.status == "approved"
+                    is_swap = spec.status in ("approved", "procured")
                     await svc.approve(
                         spec.id,
                         ApproveRequest(candidate_id=cand.id, change_reason=reason if is_swap else None),
