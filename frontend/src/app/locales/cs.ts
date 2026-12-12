@@ -46466,6 +46466,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Nemovitosti přidané v čase",
     "accommodation.insights.geo_mapped": "Na mapě",
     "accommodation.insights.geo_none": "Bez umístění",
+    "accommodation.export_csv": "Exportovat CSV",
     "markups.insights.title": "Přehled značek",
     "markups.insights.ds_markups": "Značky",
     "markups.insights.f_title": "Značka",

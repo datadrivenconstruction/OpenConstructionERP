@@ -45980,6 +45980,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Kiinteistöt lisätty ajan mittaan",
     "accommodation.insights.geo_mapped": "Kartalla",
     "accommodation.insights.geo_none": "Ei sijaintia",
+    "accommodation.export_csv": "Vie CSV",
     "markups.insights.title": "Merkintänäkymät",
     "markups.insights.ds_markups": "Merkinnät",
     "markups.insights.f_title": "Merkintä",

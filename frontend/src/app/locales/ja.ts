@@ -45896,6 +45896,7 @@ const resource = {
     "accommodation.insights.c_over_time": "期間別追加物件",
     "accommodation.insights.geo_mapped": "地図上",
     "accommodation.insights.geo_none": "場所なし",
+    "accommodation.export_csv": "CSVをエクスポート",
     "markups.insights.title": "マークアップのインサイト",
     "markups.insights.ds_markups": "マークアップ",
     "markups.insights.f_title": "マークアップ",

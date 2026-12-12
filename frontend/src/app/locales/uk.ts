@@ -46863,6 +46863,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Об'єкти додано в часі",
     "accommodation.insights.geo_mapped": "На карті",
     "accommodation.insights.geo_none": "Без розташування",
+    "accommodation.export_csv": "Експорт CSV",
     "markups.insights.title": "Аналітика анотацій",
     "markups.insights.ds_markups": "Анотації",
     "markups.insights.f_title": "Анотація",

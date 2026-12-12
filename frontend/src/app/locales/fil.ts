@@ -44914,6 +44914,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Ari-ariang idinagdag sa paglipas ng panahon",
     "accommodation.insights.geo_mapped": "Nasa mapa",
     "accommodation.insights.geo_none": "Walang lokasyon",
+    "accommodation.export_csv": "I-export ang CSV",
     "markups.insights.title": "Insight ng Markup",
     "markups.insights.ds_markups": "Mga Markup",
     "markups.insights.f_title": "Pagmamarka",

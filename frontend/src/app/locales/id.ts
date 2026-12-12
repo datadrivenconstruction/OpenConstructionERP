@@ -45854,6 +45854,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Properti ditambahkan dari waktu ke waktu",
     "accommodation.insights.geo_mapped": "Di peta",
     "accommodation.insights.geo_none": "Tanpa lokasi",
+    "accommodation.export_csv": "Ekspor CSV",
     "markups.insights.title": "Wawasan markup",
     "markups.insights.ds_markups": "Markup",
     "markups.insights.f_title": "Markup",

@@ -45971,6 +45971,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Имоти, добавени във времето",
     "accommodation.insights.geo_mapped": "На картата",
     "accommodation.insights.geo_none": "Без местоположение",
+    "accommodation.export_csv": "Експортиране на CSV",
     "markups.insights.title": "Преглед на маркировките",
     "markups.insights.ds_markups": "Маркировки",
     "markups.insights.f_title": "Маркировка",

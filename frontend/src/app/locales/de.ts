@@ -46208,6 +46208,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Immobilien über Zeit hinzugefügt",
     "accommodation.insights.geo_mapped": "Auf Karte",
     "accommodation.insights.geo_none": "Kein Standort",
+    "accommodation.export_csv": "CSV exportieren",
     "markups.insights.title": "Markup-Einblicke",
     "markups.insights.ds_markups": "Markierungen",
     "markups.insights.f_title": "Markierung",

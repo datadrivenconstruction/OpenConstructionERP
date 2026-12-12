@@ -45021,6 +45021,7 @@ const resource = {
     "accommodation.insights.c_over_time": "وقت کے ساتھ شامل کردہ پراپرٹیز",
     "accommodation.insights.geo_mapped": "نقشے پر",
     "accommodation.insights.geo_none": "کوئی مقام نہیں",
+    "accommodation.export_csv": "CSV برآمد کریں",
     "markups.insights.title": "Markup بصیرت",
     "markups.insights.ds_markups": "مارک اپس",
     "markups.insights.f_title": "نشان زدگی",

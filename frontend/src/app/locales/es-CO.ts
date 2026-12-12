@@ -44933,6 +44933,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Propiedades añadidas con el tiempo",
     "accommodation.insights.geo_mapped": "En el mapa",
     "accommodation.insights.geo_none": "Sin ubicación",
+    "accommodation.export_csv": "Exportar CSV",
     "markups.insights.title": "Información de marcas",
     "markups.insights.ds_markups": "Marcas",
     "markups.insights.f_title": "Marca",

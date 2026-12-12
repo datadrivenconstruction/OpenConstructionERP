@@ -47079,6 +47079,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Nieruchomości dodane w czasie",
     "accommodation.insights.geo_mapped": "Na mapie",
     "accommodation.insights.geo_none": "Brak lokalizacji",
+    "accommodation.export_csv": "Eksportuj CSV",
     "markups.insights.title": "Analizy dotyczące adnotacji",
     "markups.insights.ds_markups": "Adnotacje",
     "markups.insights.f_title": "Adnotacja",

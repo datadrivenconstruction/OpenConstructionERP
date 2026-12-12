@@ -45916,6 +45916,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Hozzáadott ingatlanok időben",
     "accommodation.insights.geo_mapped": "Térképen",
     "accommodation.insights.geo_none": "Nincs helyszín",
+    "accommodation.export_csv": "CSV exportálása",
     "markups.insights.title": "Jelölés-elemzés",
     "markups.insights.ds_markups": "Jelölések",
     "markups.insights.f_title": "Jelölés",

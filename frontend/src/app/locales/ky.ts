@@ -40804,6 +40804,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Кыймылсыз мүлк кошулган убакыт боюнча",
     "accommodation.insights.geo_mapped": "Картада",
     "accommodation.insights.geo_none": "Жайгашкан жери жок",
+    "accommodation.export_csv": "CSV экспорттоо",
     "markups.insights.title": "Маркировка боюнча түшүнүктөр",
     "markups.insights.ds_markups": "Маркировкалар",
     "markups.insights.f_title": "Маркировка",

@@ -46139,6 +46139,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Vaqt boʻyicha qoʻshilgan koʻchmas mulklar",
     "accommodation.insights.geo_mapped": "Xaritada",
     "accommodation.insights.geo_none": "Joylashuv belgilanmagan",
+    "accommodation.export_csv": "CSV eksport qilish",
     "markups.insights.title": "Belgilar tahlili",
     "markups.insights.ds_markups": "Ustamalar",
     "markups.insights.f_title": "Belgilash",

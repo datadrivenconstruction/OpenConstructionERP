@@ -44914,6 +44914,7 @@ const resource = {
     "accommodation.insights.c_over_time": "সময়ের সাথে যোগ হওয়া সম্পত্তি",
     "accommodation.insights.geo_mapped": "ম্যাপে আছে",
     "accommodation.insights.geo_none": "কোনো অবস্থান নেই",
+    "accommodation.export_csv": "CSV রপ্তানি করুন",
     "markups.insights.title": "মার্কআপ ইনসাইট",
     "markups.insights.ds_markups": "মার্কআপ",
     "markups.insights.f_title": "মার্কআপ",

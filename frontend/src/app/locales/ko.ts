@@ -45783,6 +45783,7 @@ const resource = {
     "accommodation.insights.c_over_time": "시간 경과에 따른 숙소 추가",
     "accommodation.insights.geo_mapped": "지도상",
     "accommodation.insights.geo_none": "위치 없음",
+    "accommodation.export_csv": "CSV 내보내기",
     "markups.insights.title": "마크업 통계",
     "markups.insights.ds_markups": "마크업",
     "markups.insights.f_title": "마크업",
