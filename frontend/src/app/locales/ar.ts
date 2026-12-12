@@ -29498,6 +29498,7 @@ const resource = {
     "buyer_portal.contact.sent": "شكراً - سيرد عليك وكيلك قريباً.",
     "buyer_portal.contact.submit": "إرسال رسالة",
     "buyer_portal.contact.title": "اتصل بوكيلك",
+    "buyer_portal.contact.error": "تعذّر إرسال رسالتك. يُرجى المحاولة مرة أخرى.",
     "buyer_portal.contract.number": "العقد #",
     "buyer_portal.contract.status": "الحالة",
     "buyer_portal.contract.title": "اتفاقية البيع والشراء",

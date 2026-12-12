@@ -29003,6 +29003,7 @@ const resource = {
     "buyer_portal.contact.sent": "Rahmat - agentingiz tez orada javob beradi.",
     "buyer_portal.contact.submit": "Xabar yuborish",
     "buyer_portal.contact.title": "Agentingiz bilan bogʻlaning",
+    "buyer_portal.contact.error": "Xabaringiz yuborilmadi. Iltimos, qayta urinib ko'ring.",
     "buyer_portal.contract.number": "Shartnoma №",
     "buyer_portal.contract.status": "Holat",
     "buyer_portal.contract.title": "Oldi-sotdi shartnomasi",

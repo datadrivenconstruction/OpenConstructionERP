@@ -28740,6 +28740,7 @@ const resource = {
     "buyer_portal.contact.sent": "謝謝 - 您的代理將很快回復。",
     "buyer_portal.contact.submit": "發送消息",
     "buyer_portal.contact.title": "聯繫您的代理",
+    "buyer_portal.contact.error": "無法發送您的訊息，請再試一次。",
     "buyer_portal.contract.number": "合約 #",
     "buyer_portal.contract.status": "狀態",
     "buyer_portal.contract.title": "買賣協議",

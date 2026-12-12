@@ -27531,6 +27531,7 @@ const resource = {
     "buyer_portal.contact.sent": "Salamat - sasagutin ka ng ahente mo sa lalong madaling panahon.",
     "buyer_portal.contact.submit": "Ipadala ang mensahe",
     "buyer_portal.contact.title": "Kontakin ang ahente mo",
+    "buyer_portal.contact.error": "Hindi naipadala ang iyong mensahe. Pakisubukan muli.",
     "buyer_portal.contract.number": "Kontrata #",
     "buyer_portal.contract.status": "Katayuan",
     "buyer_portal.contract.title": "Kasunduan sa Pagbili at Pagbenta",

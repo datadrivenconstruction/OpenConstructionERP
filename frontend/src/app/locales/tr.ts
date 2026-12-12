@@ -29258,6 +29258,7 @@ const resource = {
     "buyer_portal.contact.sent": "Teşekkürler - aracınız kısa süre içinde yanıt verecektir.",
     "buyer_portal.contact.submit": "Mesaj Gönder",
     "buyer_portal.contact.title": "Aracınızla İletişim Kurun",
+    "buyer_portal.contact.error": "Mesajınız gönderilemedi. Lütfen tekrar deneyin.",
     "buyer_portal.contract.number": "Sözleşme #",
     "buyer_portal.contract.status": "Durum",
     "buyer_portal.contract.title": "Satış ve Satın Alma Anlaşması",

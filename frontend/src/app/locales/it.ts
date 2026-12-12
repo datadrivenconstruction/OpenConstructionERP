@@ -28945,6 +28945,7 @@ const resource = {
     "buyer_portal.contact.sent": "Grazie - il tuo agente risponderà presto.",
     "buyer_portal.contact.submit": "Invia messaggio",
     "buyer_portal.contact.title": "Contatta il tuo agente",
+    "buyer_portal.contact.error": "Impossibile inviare il messaggio. Riprova.",
     "buyer_portal.contract.number": "Contratto #",
     "buyer_portal.contract.status": "Stato",
     "buyer_portal.contract.title": "Accordo di acquisto e vendita",

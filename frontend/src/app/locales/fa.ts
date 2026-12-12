@@ -27686,6 +27686,7 @@ const resource = {
     "buyer_portal.contact.sent": "سپاسگزاریم - نماینده شما به‌زودی پاسخ خواهد داد.",
     "buyer_portal.contact.submit": "ارسال پیام",
     "buyer_portal.contact.title": "تماس با نماینده خود",
+    "buyer_portal.contact.error": "پیام شما ارسال نشد. لطفاً دوباره تلاش کنید.",
     "buyer_portal.contract.number": "شماره قرارداد",
     "buyer_portal.contract.status": "وضعیت",
     "buyer_portal.contract.title": "قرارداد خرید و فروش",

@@ -29508,6 +29508,7 @@ const resource = {
     "buyer_portal.contact.sent": "Dziękuję - Twój agent wkrótce odpowie.",
     "buyer_portal.contact.submit": "Wyślij wiadomość",
     "buyer_portal.contact.title": "Skontaktuj się ze swoim agentem",
+    "buyer_portal.contact.error": "Nie udało się wysłać wiadomości. Spróbuj ponownie.",
     "buyer_portal.contract.number": "Umowa #",
     "buyer_portal.contract.status": "Status",
     "buyer_portal.contract.title": "Umowa kupna i sprzedaży",

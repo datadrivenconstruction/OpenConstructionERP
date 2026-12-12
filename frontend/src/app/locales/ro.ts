@@ -28892,6 +28892,7 @@ const resource = {
     "buyer_portal.contact.sent": "Mulțumesc - agentul dvs. va răspunde în scurt timp.",
     "buyer_portal.contact.submit": "Trimiteți mesaj",
     "buyer_portal.contact.title": "Contactați-vă agentul",
+    "buyer_portal.contact.error": "Mesajul dvs. nu a putut fi trimis. Vă rugăm să încercați din nou.",
     "buyer_portal.contract.number": "Contract #",
     "buyer_portal.contract.status": "Stare",
     "buyer_portal.contract.title": "Acord de vânzare și cumpărare",

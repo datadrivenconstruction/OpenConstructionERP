@@ -28138,6 +28138,7 @@ const resource = {
     "buyer_portal.contact.sent": "धन्यवाद - आपका एजेंट जल्द ही जवाब देगा।",
     "buyer_portal.contact.submit": "संदेश भेजें",
     "buyer_portal.contact.title": "अपने एजेंट से संपर्क करें",
+    "buyer_portal.contact.error": "आपका संदेश नहीं भेजा जा सका। कृपया पुनः प्रयास करें।",
     "buyer_portal.contract.number": "अनुबंध #",
     "buyer_portal.contract.status": "स्थिति",
     "buyer_portal.contract.title": "बिक्री और खरीद समझौता",

@@ -28443,6 +28443,7 @@ const resource = {
     "buyer_portal.contact.sent": "Баярлалаа - таны төлөөлөгч удахгүй хариулах.",
     "buyer_portal.contact.submit": "Мэдэгдэл явуулах",
     "buyer_portal.contact.title": "Таны төлөөлөгч руу холбоо барих",
+    "buyer_portal.contact.error": "Таны мессежийг илгээж чадсангүй. Дахин оролдоно уу.",
     "buyer_portal.contract.number": "Гэрээ #",
     "buyer_portal.contract.status": "Нөхцөл",
     "buyer_portal.contract.title": "Худалдан авах болон Худалдан авах Гэрээ",

@@ -28731,6 +28731,7 @@ const resource = {
     "buyer_portal.contact.sent": "Благодаря - вашият агент ще отговори скоро.",
     "buyer_portal.contact.submit": "Изпращане на съобщение",
     "buyer_portal.contact.title": "Свържете се с вашия агент",
+    "buyer_portal.contact.error": "Вашето съобщение не можа да бъде изпратено. Моля, опитайте отново.",
     "buyer_portal.contract.number": "Договор #",
     "buyer_portal.contract.status": "Статус",
     "buyer_portal.contract.title": "Продажба и договор за закупуване",

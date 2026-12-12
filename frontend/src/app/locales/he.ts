@@ -27872,6 +27872,7 @@ const resource = {
     "buyer_portal.contact.sent": "תודה - הסוכן שלכם ישיב בקרוב.",
     "buyer_portal.contact.submit": "שליחת הודעה",
     "buyer_portal.contact.title": "יצירת קשר עם הסוכן שלכם",
+    "buyer_portal.contact.error": "לא ניתן היה לשלוח את ההודעה שלך. נסה שוב.",
     "buyer_portal.contract.number": "חוזה מס'",
     "buyer_portal.contract.status": "סטטוס",
     "buyer_portal.contract.title": "הסכם מכר",

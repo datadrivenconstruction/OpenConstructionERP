@@ -27666,6 +27666,7 @@ const resource = {
     "buyer_portal.contact.sent": "Рахмет - агентіңіз жақында жауап береді.",
     "buyer_portal.contact.submit": "Хабарлама жіберу",
     "buyer_portal.contact.title": "Агентіңізбен байланысу",
+    "buyer_portal.contact.error": "Хабарламаңыз жіберілмеді. Қайтадан әрекет етіңіз.",
     "buyer_portal.contract.number": "Келісімшарт №",
     "buyer_portal.contract.status": "Мәртебе",
     "buyer_portal.contract.title": "Сату-сатып алу шарты",

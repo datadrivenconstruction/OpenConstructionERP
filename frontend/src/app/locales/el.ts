@@ -27715,6 +27715,7 @@ const resource = {
     "buyer_portal.contact.sent": "Ευχαριστούμε - ο αντιπρόσωπός σας θα απαντήσει σύντομα.",
     "buyer_portal.contact.submit": "Αποστολή μηνύματος",
     "buyer_portal.contact.title": "Επικοινωνία με τον αντιπρόσωπό σας",
+    "buyer_portal.contact.error": "Το μήνυμά σας δεν μπόρεσε να σταλεί. Δοκιμάστε ξανά.",
     "buyer_portal.contract.number": "Σύμβαση #",
     "buyer_portal.contract.status": "Κατάσταση",
     "buyer_portal.contract.title": "Σύμβαση Αγοραπωλησίας",

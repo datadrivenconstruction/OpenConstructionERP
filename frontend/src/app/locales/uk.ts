@@ -29504,6 +29504,7 @@ const resource = {
     "buyer_portal.contact.sent": "Дякуємо - ваш агент незабаром відповість.",
     "buyer_portal.contact.submit": "Надіслати повідомлення",
     "buyer_portal.contact.title": "Зв'язатися з вашим агентом",
+    "buyer_portal.contact.error": "Не вдалося надіслати ваше повідомлення. Будь ласка, спробуйте ще раз.",
     "buyer_portal.contract.number": "Договір №",
     "buyer_portal.contract.status": "Статус",
     "buyer_portal.contract.title": "Договір купівлі-продажу",

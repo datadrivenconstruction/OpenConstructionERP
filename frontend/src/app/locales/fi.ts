@@ -28609,6 +28609,7 @@ const resource = {
     "buyer_portal.contact.sent": "Kiitos - agentissasi vastaa pian.",
     "buyer_portal.contact.submit": "Lähetä viesti",
     "buyer_portal.contact.title": "Ota yhteyttä agenttiin",
+    "buyer_portal.contact.error": "Viestiäsi ei voitu lähettää. Yritä uudelleen.",
     "buyer_portal.contract.number": "Sopimus #",
     "buyer_portal.contract.status": "Tila",
     "buyer_portal.contract.title": "Myynti- ja ostosopimus",
