@@ -16,6 +16,7 @@ import { placeholderFromConverterWithoutMesh } from '@/shared/lib/placeholderGeo
 import { MatchSuggestionsPanel } from '@/features/match';
 import { RegionSelectOverlay } from '@/features/erp-chat/DocumentChat/RegionSelectOverlay';
 import { outlineOf, type Point2, type RegionMode } from '@/features/erp-chat/DocumentChat/useChatRegionStore';
+import { DerivedItemsSection } from '@/features/product-specs/DerivedItemsSection';
 import clsx from 'clsx';
 import {
   Home,
@@ -6201,6 +6202,7 @@ function BIMViewerInner({
                 </div>
               )}
             </div>
+            {(selectedElement.boq_links?.length ?? 0) > 0 && <DerivedItemsSection elementId={selectedElement.id} />}
 
             {/* Linked Documents — always rendered when callbacks present
                 so users can ADD links from an empty state too. */}
