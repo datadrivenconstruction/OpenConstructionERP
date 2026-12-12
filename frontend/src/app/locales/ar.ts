@@ -47095,6 +47095,7 @@ const resource = {
     "about.community_g2_title": "قيمنا على G2",
     "about.community_g2_badge": "يعني الكثير",
     "about.community_g2_desc": "سنكون ممتنين إذا قمت بتقييمنا أو كتبت مراجعة قصيرة - فهذا يساعد فرق البناء الأخرى في العثور على المنصة والثقة بها.",
+    "about.restart_required": "ما زال الخادم يعمل بالإصدار {{running}}، لكن الإصدار {{installed}} مثبّت. أغلق كل نسخة قيد التشغيل وأعد تشغيل التطبيق لاستخدام الإصدار الجديد.",
     "notifications.file_approval.needs_approver.title": "مستند يحتاج إلى موافقتك",
     "notifications.file_approval.needs_approver.body": "ينتظر {{file_kind}} موافقتك.",
     "notifications.file_approval.approved.title": "تمت الموافقة على مستندك",

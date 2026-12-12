@@ -22,6 +22,7 @@ import { APP_VERSION } from '@/shared/lib/version';
 import { CheckForUpdatesButton, UpdateInlineNotice } from '@/shared/ui/UpdateChecker';
 import { Changelog, getRecentReleases } from './Changelog';
 import { ThirdPartyLicenses } from './ThirdPartyLicenses';
+import { RunningVersion } from './RunningVersion';
 import { publicAsset } from '@/shared/lib/publicAsset';
 import { CONTRIBUTORS, acknowledgedUrl, type Acknowledged } from './acknowledgments';
 
@@ -233,6 +234,7 @@ export function AboutPage() {
             <span>&middot;</span>
             <Badge variant="blue" size="sm">AGPL-3.0</Badge>
           </div>
+          <RunningVersion />
         </div>
 
         {/* ── Right column — update notification + recent releases ──

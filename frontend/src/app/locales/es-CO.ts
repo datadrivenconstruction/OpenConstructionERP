@@ -50941,6 +50941,7 @@ const resource = {
     "about.team_name": "DataDrivenConstruction",
     "about.team_role": "Automatización, datos y estándares abiertos para la construcción",
     "about.team_linkedin": "DataDrivenConstruction en LinkedIn",
+    "about.restart_required": "El servidor sigue ejecutando la versión {{running}}, pero está instalada la versión {{installed}}. Cierra todas las instancias en ejecución y vuelve a iniciar la aplicación para usar la nueva versión.",
     // --- AI dock: docked assistant and human-confirmed AI actions ---
     "chat.dock.choose_project": "Elegir un proyecto",
     "chat.dock.composer_label": "Mensaje para el asistente",

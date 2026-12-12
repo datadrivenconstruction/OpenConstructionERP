@@ -54235,6 +54235,7 @@ const resource = {
     "about.team_name": "DataDrivenConstruction",
     "about.team_role": "Automation, data at bukas na pamantayan para sa konstruksyon",
     "about.team_linkedin": "DataDrivenConstruction sa LinkedIn",
+    "about.restart_required": "Tumatakbo pa rin ang server sa v{{running}}, ngunit naka-install ang v{{installed}}. Isara ang lahat ng tumatakbong instance at simulan muli ang app para magamit ang bagong bersyon.",
     // --- AI dock: docked assistant and human-confirmed AI actions ---
     "chat.dock.choose_project": "Pumili ng proyekto",
     "chat.dock.composer_label": "Mensahe sa katulong",

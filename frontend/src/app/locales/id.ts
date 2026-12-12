@@ -54030,6 +54030,7 @@ const resource = {
     "about.team_name": "DataDrivenConstruction",
     "about.team_role": "Otomasi, data, dan standar terbuka untuk konstruksi",
     "about.team_linkedin": "DataDrivenConstruction di LinkedIn",
+    "about.restart_required": "Server masih berjalan di v{{running}}, tetapi v{{installed}} sudah terpasang. Tutup semua instans yang berjalan dan mulai ulang aplikasi untuk menggunakan versi baru.",
     "contracts.sov_locked": "Kontrak yang telah ditandatangani ditagih berdasarkan baris-baris ini, sehingga tidak dapat diubah atau dihapus di sini. Sesuaikan lingkup dengan variasi.",
     "contracts.sov_billed_locked": "Baris yang sudah ditagih dalam klaim progres tidak dapat diubah atau dihapus di sini, karena klaim tersebut didasarkan padanya. Sesuaikan lingkup dengan variasi.",
     "contracts.delete_line_title": "Hapus baris ini",

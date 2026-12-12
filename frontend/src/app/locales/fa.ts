@@ -45030,6 +45030,7 @@ const resource = {
     "about.community_g2_title": "ما را در G2 بررسی کنید",
     "about.community_g2_badge": "برای ما ارزشمند است",
     "about.community_g2_desc": "سپاسگزار خواهیم بود اگر به ما امتیاز دهید یا یک بررسی کوتاه بنویسید - این به تیم‌های ساختمانی دیگر کمک می‌کند این پلتفرم را پیدا کرده و به آن اعتماد کنند.",
+    "about.restart_required": "سرور هنوز نسخه {{running}} را اجرا می‌کند، اما نسخه {{installed}} نصب شده است. برای استفاده از نسخه جدید، همه نمونه‌های در حال اجرا را ببندید و برنامه را دوباره راه‌اندازی کنید.",
     "notifications.file_approval.needs_approver.title": "یک سند به تأیید شما نیاز دارد",
     "notifications.file_approval.needs_approver.body": "یک {{file_kind}} در انتظار تأیید شماست.",
     "notifications.file_approval.approved.title": "سند شما تأیید شد",

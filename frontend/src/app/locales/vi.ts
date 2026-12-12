@@ -54050,6 +54050,7 @@ const resource = {
     "about.team_name": "DataDrivenConstruction",
     "about.team_role": "Tự động hóa, dữ liệu và tiêu chuẩn mở cho xây dựng",
     "about.team_linkedin": "DataDrivenConstruction trên LinkedIn",
+    "about.restart_required": "Máy chủ vẫn đang chạy phiên bản v{{running}}, nhưng phiên bản v{{installed}} đã được cài đặt. Hãy đóng tất cả các phiên bản đang chạy và khởi động lại ứng dụng để dùng phiên bản mới.",
     // --- AI dock: docked assistant and human-confirmed AI actions ---
     "chat.dock.choose_project": "Chọn một dự án",
     "chat.dock.composer_label": "Tin nhắn gửi trợ lý",

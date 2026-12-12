@@ -55574,6 +55574,7 @@ const resource = {
     "about.team_name": "DataDrivenConstruction",
     "about.team_role": "建設向け自動化・データ・オープンスタンダード",
     "about.team_linkedin": "DataDrivenConstruction（LinkedIn）",
+    "about.restart_required": "サーバーはまだ v{{running}} で動作していますが、v{{installed}} がインストールされています。実行中のインスタンスをすべて終了し、アプリを再起動すると新しいバージョンが使用されます。",
     // --- AI dock: docked assistant and human-confirmed AI actions ---
     "chat.dock.choose_project": "プロジェクトを選択",
     "chat.dock.composer_label": "アシスタントへのメッセージ",

@@ -45985,6 +45985,7 @@ const resource = {
     "about.community_g2_title": "Értékeljen minket a G2-n",
     "about.community_g2_badge": "Sokat számít",
     "about.community_g2_desc": "Hálásak lennénk, ha értékelne minket, vagy írna egy rövid véleményt - ez segít más építőipari csapatoknak megtalálni és megbízni a platformban.",
+    "about.restart_required": "A szerver még a(z) {{running}} verziót futtatja, de a(z) {{installed}} verzió van telepítve. Az új verzió használatához zárjon be minden futó példányt, és indítsa újra az alkalmazást.",
     "notifications.file_approval.needs_approver.title": "Egy dokumentum az Ön jóváhagyására vár",
     "notifications.file_approval.needs_approver.body": "Egy {{file_kind}} az Ön jóváhagyására vár.",
     "notifications.file_approval.approved.title": "A dokumentumát jóváhagyták",

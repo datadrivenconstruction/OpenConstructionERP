@@ -54042,6 +54042,7 @@ const resource = {
     "about.team_name": "DataDrivenConstruction",
     "about.team_role": "ระบบอัตโนมัติ ข้อมูล และมาตรฐานเปิดสำหรับการก่อสร้าง",
     "about.team_linkedin": "DataDrivenConstruction บน LinkedIn",
+    "about.restart_required": "เซิร์ฟเวอร์ยังคงทำงานด้วย v{{running}} แต่ติดตั้ง v{{installed}} แล้ว ปิดอินสแตนซ์ที่กำลังทำงานทั้งหมดและเปิดแอปใหม่อีกครั้งเพื่อใช้เวอร์ชันใหม่",
     // --- AI dock: docked assistant and human-confirmed AI actions ---
     "chat.dock.choose_project": "เลือกโครงการ",
     "chat.dock.composer_label": "ข้อความถึงผู้ช่วย",

@@ -45294,6 +45294,7 @@ const resource = {
     "about.community_g2_title": "דרג אותנו ב-G2",
     "about.community_g2_badge": "משמעותי מאוד",
     "about.community_g2_desc": "נשמח אם תדרג אותנו או תכתוב ביקורת קצרה - זה עוזר לצוותי בנייה אחרים למצוא ולסמוך על הפלטפורמה.",
+    "about.restart_required": "השרת עדיין פועל בגרסה {{running}}, אך מותקנת גרסה {{installed}}. סגרו את כל המופעים הפועלים והפעילו מחדש את היישום כדי להשתמש בגרסה החדשה.",
     "notifications.file_approval.needs_approver.title": "מסמך דורש את אישורך",
     "notifications.file_approval.needs_approver.body": "{{file_kind}} ממתין לאישורך.",
     "notifications.file_approval.approved.title": "המסמך שלך אושר",

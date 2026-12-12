@@ -46671,6 +46671,7 @@ const resource = {
     "about.community_g2_title": "Оцените нас на G2",
     "about.community_g2_badge": "Очень важно",
     "about.community_g2_desc": "Мы были бы признательны, если бы вы оценили нас или написали краткий отзыв - это помогает другим строительным командам находить платформу и доверять ей.",
+    "about.restart_required": "Сервер всё ещё работает на версии {{running}}, но установлена версия {{installed}}. Закройте все запущенные экземпляры и запустите приложение снова, чтобы использовать новую версию.",
     "notifications.file_approval.needs_approver.title": "Документ требует вашего одобрения",
     "notifications.file_approval.needs_approver.body": "{{file_kind}} ожидает вашего одобрения.",
     "notifications.file_approval.approved.title": "Ваш документ был одобрен",

@@ -47155,6 +47155,7 @@ const resource = {
     "about.community_g2_title": "Oceń nas na G2",
     "about.community_g2_badge": "Znaczy wiele",
     "about.community_g2_desc": "Bylibyśmy wdzięczni, gdybyś nas ocenił lub napisał krótką recenzję - pomaga to innym zespołom budowlanym znaleźć platformę i jej zaufać.",
+    "about.restart_required": "Serwer nadal działa w wersji {{running}}, ale zainstalowana jest wersja {{installed}}. Zamknij wszystkie uruchomione instancje i uruchom aplikację ponownie, aby korzystać z nowej wersji.",
     "notifications.file_approval.needs_approver.title": "Dokument wymaga Twojej akceptacji",
     "notifications.file_approval.needs_approver.body": "Plik {{file_kind}} czeka na Twoją akceptację.",
     "notifications.file_approval.approved.title": "Twój dokument został zaakceptowany",

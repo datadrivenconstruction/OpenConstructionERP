@@ -46222,6 +46222,7 @@ const resource = {
     "about.community_g2_title": "Оценете ни в G2",
     "about.community_g2_badge": "Значи много",
     "about.community_g2_desc": "Ще сме благодарни, ако ни оцените или напишете кратък преглед - това помага на други строителни екипи да намерят и да се доверят на платформата.",
+    "about.restart_required": "Сървърът все още работи с версия {{running}}, но е инсталирана версия {{installed}}. Затворете всички работещи копия и стартирайте приложението отново, за да използвате новата версия.",
     "notifications.file_approval.needs_approver.title": "Документът се нуждае от вашето одобрение",
     "notifications.file_approval.needs_approver.body": "{{file_kind}} чака вашето одобрение.",
     "notifications.file_approval.approved.title": "Вашият документ беше одобрен",

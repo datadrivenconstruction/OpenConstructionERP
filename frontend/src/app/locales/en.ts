@@ -25359,6 +25359,7 @@ const resource = {
     "about.changelog_title": "Changelog",
     "about.changelog_count": "{{count}} releases",
     "about.current_version": "Current",
+    "about.restart_required": "The server is still running v{{running}}, but v{{installed}} is installed. Close every running instance and start the app again to use the new version.",
     "common.unnamed": "(unnamed)",
     "accommodation.tabs.aria": "Accommodation sections",
     "accommodation.assign.checkout_before_checkin": "Check-out must be after check-in.",

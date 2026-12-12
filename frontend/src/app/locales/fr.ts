@@ -46396,6 +46396,7 @@ const resource = {
     "about.community_g2_title": "Évaluez-nous sur G2",
     "about.community_g2_badge": "Ça compte beaucoup",
     "about.community_g2_desc": "Nous vous serions reconnaissants si vous nous évaluiez ou écriviez un court avis - cela aide les autres équipes de construction à trouver et à faire confiance à la plateforme.",
+    "about.restart_required": "Le serveur fonctionne encore en v{{running}}, mais la v{{installed}} est installée. Fermez toutes les instances en cours et relancez l'application pour utiliser la nouvelle version.",
     "notifications.file_approval.needs_approver.title": "Un document nécessite votre approbation",
     "notifications.file_approval.needs_approver.body": "Un {{file_kind}} est en attente de votre approbation.",
     "notifications.file_approval.approved.title": "Votre document a été approuvé",

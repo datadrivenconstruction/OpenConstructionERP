@@ -46213,6 +46213,7 @@ const resource = {
     "about.community_g2_title": "Bedøm os på G2",
     "about.community_g2_badge": "Betyder meget",
     "about.community_g2_desc": "Vi ville sætte pris på, hvis du bedømmer os eller skriver en kort anmeldelse - det hjælper andre byggehold med at finde og stole på platformen.",
+    "about.restart_required": "Serveren kører stadig v{{running}}, men v{{installed}} er installeret. Luk alle kørende instanser, og start appen igen for at bruge den nye version.",
     "notifications.file_approval.needs_approver.title": "Et dokument kræver din godkendelse",
     "notifications.file_approval.needs_approver.body": "En {{file_kind}} afventer din godkendelse.",
     "notifications.file_approval.approved.title": "Dit dokument blev godkendt",

@@ -44940,6 +44940,7 @@ const resource = {
     "about.community_g2_title": "Бізді G2-де бағалаңыз",
     "about.community_g2_badge": "Көп нәрсе білдіреді",
     "about.community_g2_desc": "Бізді бағалап немесе қысқа пікір жазсаңыз риза болар едік - бұл басқа құрылыс топтарына платформаны табуға және оған сенуге көмектеседі.",
+    "about.restart_required": "Сервер әлі v{{running}} нұсқасында жұмыс істеп тұр, бірақ v{{installed}} орнатылған. Жаңа нұсқаны пайдалану үшін барлық іске қосылған даналарды жабыңыз да, қолданбаны қайта іске қосыңыз.",
     "notifications.file_approval.needs_approver.title": "Құжат сіздің мақұлдауыңызды қажет етеді",
     "notifications.file_approval.needs_approver.body": "{{file_kind}} сіздің мақұлдауыңызды күтуде.",
     "notifications.file_approval.approved.title": "Құжатыңыз мақұлданды",
