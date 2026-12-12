@@ -1124,6 +1124,7 @@ const resource = {
     "ai.apply_cwicr_rates_hint": "Save {{count}} line(s) with the regional cost-database rate ({{region}}) instead of the AI estimate. The catalog code is recorded on each position.",
     "ai.tab_excel": "Spreadsheet with Bid Schedule data",
     "ai.tab_pdf": "Bid schedule sheets, specs, tender docs",
+    "ai.export_csv": "Export CSV",
     "agents.apply.title": "Bid Schedule positions proposed",
     "agents.apply.detected": "{{count}} position(s) detected. Pick a bid schedule and apply them, or review first - nothing is added until you click Apply.",
     "agents.apply.review_in_boq": "Review in Bid Schedule editor",

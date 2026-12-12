@@ -4792,6 +4792,7 @@ const resource = {
     "schedule.logic_review.propose_failed": "The link could not be proposed. Check the connection and try again.",
     "schedule.logic_review.proposal_error": "The proposal could not be loaded.",
     "accommodation.export_csv": "Export CSV",
+    "ai.export_csv": "Export CSV",
   }
 } as { translation: Record<string, string> };
 

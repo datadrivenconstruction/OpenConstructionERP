@@ -34,6 +34,7 @@
 // Two variables, {{done}} and {{total}}, must both survive and must stay
 // reorderable - languages put the count and the total in the opposite order.
 
+import { useAuthStore } from '@/stores/useAuthStore';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -61,6 +62,8 @@ export function SemanticModelCard({
   onRetry,
 }: SemanticModelCardProps) {
   const { t } = useTranslation();
+  // The install is installation-wide, so only an admin may start it.
+  const isAdmin = useAuthStore((s) => s.userRole) === 'admin';
 
   const { data: status } = useQuery({
     queryKey: ['embedding-model-status'],
@@ -187,6 +190,7 @@ export function SemanticModelCard({
                   'The model could not be downloaded. Everything else keeps working.',
               })}
             </p>
+            {isAdmin && (
             <button
               type="button"
               onClick={handleRetry}
@@ -194,6 +198,7 @@ export function SemanticModelCard({
             >
               {t('onboarding.semantic_model_retry', { defaultValue: 'Try again' })}
             </button>
+            )}
           </div>
         </div>
       )}

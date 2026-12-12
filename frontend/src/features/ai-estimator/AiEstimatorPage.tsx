@@ -26,7 +26,7 @@ import { IntakePanel } from '@/features/ai/intake';
 import { projectsApi, type Project } from '@/features/projects/api';
 import { matchElementsApi } from '@/features/match-elements/api';
 import { fetchDocuments, uploadDocument } from '@/features/documents/api';
-import { BetaBanner, Button, Card, DismissibleInfo, ModuleGuideButton } from '@/shared/ui';
+import { Button, Card, DismissibleInfo, ModuleGuideButton } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
 import { ai_estimatorGuide } from './ai_estimatorGuide';
@@ -694,7 +694,6 @@ export function AiEstimatorPage() {
           })}
           actions={<ModuleGuideButton content={ai_estimatorGuide} onCta={openWizardNew} />}
         />
-        <BetaNotice />
         <IntroBanner />
         <AiStatusBanner readiness={readiness} />
         <RunsList
@@ -736,7 +735,6 @@ export function AiEstimatorPage() {
           </>
         }
       />
-      <BetaNotice />
       <AiStatusBanner readiness={readiness} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[240px_1fr_300px]">
@@ -955,26 +953,6 @@ export function AiEstimatorPage() {
 }
 
 // ── Small local presentational helpers ───────────────────────────────
-
-// Beta warning shown at the top of the module (both the runs list and the
-// wizard). Estimate Builder is still maturing, so it carries an honest
-// amber notice with an AI-specific message on top of the shared BetaBanner.
-// Dismissible per browser, same as every other beta module.
-function BetaNotice() {
-  const { t } = useTranslation();
-  return (
-    <BetaBanner
-      moduleKey="ai-estimator"
-      title={t('ai-estimator.beta_title', {
-        defaultValue: 'Estimate Builder is in beta',
-      })}
-      description={t('ai-estimator.beta_desc', {
-        defaultValue:
-          'This AI workflow is still maturing. Treat every grouped quantity and matched rate as a draft and review it before you rely on the estimate. Rates always come from your cost database and are never invented, but the grouping and matching can still miss or misread things.',
-      })}
-    />
-  );
-}
 
 function IntroBanner() {
   const { t } = useTranslation();
