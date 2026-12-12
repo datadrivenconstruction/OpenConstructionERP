@@ -58,6 +58,7 @@ export function openMessage(o: {
     locale: o.locale, theme: o.theme,
     permissions: { can_edit: o.canEdit, can_accept: o.canAccept },
     ai: { available: o.ai, chat: true, ...(o.ai && o.aiModel ? { model: o.aiModel.slice(0, 200) } : {}) },
+    ui: { title_bar: false },
   };
 }
 

@@ -60,7 +60,7 @@ on:
 # runs are superseded by a newer push; main, queue and called runs finish.
 concurrency:
   group: ci-postgres-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -119,6 +119,7 @@ jobs:
     # group); shard `misc` runs every other step of the old single job.
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         shard: ["1", "2", "3", "4", misc]
     runs-on: ubuntu-latest
@@ -1683,6 +1684,7 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
     defaults:
@@ -1727,6 +1729,7 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         shard: [1, 2, 3]
     defaults:

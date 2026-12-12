@@ -29,19 +29,6 @@ interface Window {
   e: number; // +Infinity when the activity has no end
 }
 
-/** Status at `b` (strict=false) or just after `b` (strict=true). */
-function statusAt(windows: readonly Window[], b: number, strict: boolean): FourDStateCode {
-  if (windows.length === 0) return FOURD_UNLINKED;
-  let anyCompleted = false;
-  for (const w of windows) {
-    const beforeStart = b < w.s;
-    const afterEnd = strict ? b >= w.e : b > w.e;
-    if (!beforeStart && !afterEnd) return FOURD_IN_PROGRESS;
-    if (afterEnd) anyCompleted = true;
-  }
-  return anyCompleted ? FOURD_COMPLETED : FOURD_NOT_STARTED;
-}
-
 export class FourDTimeIndex {
   /** Element ids in index order. */
   readonly ids: readonly string[];
@@ -57,9 +44,11 @@ export class FourDTimeIndex {
   private readonly evPrev: Uint8Array;
   private readonly rowOf: Map<string, number>;
   private cursor = 0;
+  private nanMode = false;
   private readonly stamp: Uint32Array;
   private epoch = 0;
   private readonly changedBuf: Uint32Array;
+  private readonly beforeBuf: Uint8Array;
 
   constructor(
     activityLinks: ReadonlyMap<string, readonly string[]>,
@@ -81,7 +70,8 @@ export class FourDTimeIndex {
     const nexts: number[] = [];
     const prevs: number[] = [];
     const windows: Window[] = [];
-    const points: Array<[number, boolean]> = [];
+    // [time, strict, window index]; strict points apply just after `time`.
+    const points: Array<[number, boolean, number]> = [];
 
     for (const [elId, actIds] of activityLinks) {
       if (!actIds || actIds.length === 0) continue;
@@ -92,23 +82,45 @@ export class FourDTimeIndex {
       }
       const row = ids.length;
       ids.push(elId);
-      let cur = statusAt(windows, -Infinity, false);
-      initial.push(cur);
-      if (windows.length === 0) continue;
-
-      points.length = 0;
-      for (const w of windows) {
-        if (Number.isFinite(w.s)) points.push([w.s, false]);
-        if (Number.isFinite(w.e)) points.push([w.e, true]);
+      if (windows.length === 0) {
+        initial.push(FOURD_UNLINKED);
+        continue;
       }
+
+      // Per-window status is not_started -> in_progress -> completed. A window
+      // with end < start never goes in_progress: it completes at its start,
+      // as resolveActivityStatus checks `t < start` first. A sweep over the
+      // sorted boundaries keeps the build O(L log L) for hub elements.
+      let act = 0;
+      let comp = 0;
+      points.length = 0;
+      for (let i = 0; i < windows.length; i++) {
+        const w = windows[i]!;
+        if (Number.isFinite(w.s)) {
+          points.push([w.s, false, i]);
+        } else act++;
+        if (Number.isFinite(w.e) && w.e >= w.s) points.push([w.e, true, i]);
+      }
+      const status = (): FourDStateCode =>
+        act > 0 ? FOURD_IN_PROGRESS : comp > 0 ? FOURD_COMPLETED : FOURD_NOT_STARTED;
+      let cur = status();
+      initial.push(cur);
+
       points.sort((p, q) => p[0] - q[0] || Number(p[1]) - Number(q[1]));
-      let lastT = NaN;
-      let lastStrict = false;
-      for (const [t, strict] of points) {
-        if (t === lastT && strict === lastStrict) continue;
-        lastT = t;
-        lastStrict = strict;
-        const next = statusAt(windows, t, strict);
+      for (let k = 0; k < points.length; ) {
+        const t = points[k]![0];
+        const strict = points[k]![1];
+        for (; k < points.length && points[k]![0] === t && points[k]![1] === strict; k++) {
+          const w = windows[points[k]![2]]!;
+          if (strict) {
+            act--;
+            comp++;
+          } else {
+            if (w.e >= w.s) act++;
+            else comp++;
+          }
+        }
+        const next = status();
         if (next === cur) continue;
         times.push(t);
         stricts.push(strict ? 1 : 0);
@@ -145,6 +157,7 @@ export class FourDTimeIndex {
     this.rowOf = new Map(ids.map((id, i) => [id, i]));
     this.stamp = new Uint32Array(ids.length);
     this.changedBuf = new Uint32Array(ids.length);
+    this.beforeBuf = new Uint8Array(ids.length);
   }
 
   /** Number of events applied at time `t` (binary search, monotone predicate). */
@@ -167,15 +180,17 @@ export class FourDTimeIndex {
    * call). Cost is proportional to the events crossed, not the element count.
    */
   seek(t: number): Uint32Array {
+    if (Number.isNaN(t)) return this.fullSeek(null);
+    if (this.nanMode) return this.fullSeek(this.appliedCount(t));
     const target = this.appliedCount(t);
     this.epoch = (this.epoch + 1) >>> 0 || 1;
     if (this.epoch === 1) this.stamp.fill(0);
-    const before = new Map<number, number>();
+    const before = this.beforeBuf;
     let count = 0;
     const touch = (row: number) => {
       if (this.stamp[row] !== this.epoch) {
         this.stamp[row] = this.epoch;
-        before.set(row, this.states[row]!);
+        before[row] = this.states[row]!;
         this.changedBuf[count++] = row;
       }
     };
@@ -197,8 +212,27 @@ export class FourDTimeIndex {
     let out = 0;
     for (let i = 0; i < count; i++) {
       const row = this.changedBuf[i]!;
-      if (before.get(row) !== this.states[row]) this.changedBuf[out++] = row;
+      if (before[row] !== this.states[row]) this.changedBuf[out++] = row;
     }
+    return this.changedBuf.subarray(0, out);
+  }
+
+  /** Rebuild states from scratch (NaN when `target` is null); returns changed rows. */
+  private fullSeek(target: number | null): Uint32Array {
+    const prev = this.states.slice();
+    if (target === null) {
+      for (let r = 0; r < this.states.length; r++) {
+        this.states[r] = this.initial[r] === FOURD_UNLINKED ? FOURD_UNLINKED : FOURD_IN_PROGRESS;
+      }
+      this.nanMode = true;
+    } else {
+      this.states.set(this.initial);
+      for (let i = 0; i < target; i++) this.states[this.evElem[i]!] = this.evState[i]!;
+      this.cursor = target;
+      this.nanMode = false;
+    }
+    let out = 0;
+    for (let r = 0; r < prev.length; r++) if (prev[r] !== this.states[r]) this.changedBuf[out++] = r;
     return this.changedBuf.subarray(0, out);
   }
 
@@ -206,6 +240,7 @@ export class FourDTimeIndex {
   reset(): void {
     this.states.set(this.initial);
     this.cursor = 0;
+    this.nanMode = false;
   }
 
   /** Status code of one element at the last seek; UNLINKED when not indexed. */

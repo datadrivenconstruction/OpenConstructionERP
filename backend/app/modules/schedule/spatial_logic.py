@@ -271,9 +271,7 @@ def _oversize(boxes: np.ndarray, active: np.ndarray) -> np.ndarray:
     lo = np.floor((boxes[:, :3] - TOUCH_TOL) / CELL)
     hi = np.floor((boxes[:, 3:] + TOUCH_TOL) / CELL)
     counts = np.prod(hi - lo + 1.0, axis=1)  # float: cannot overflow
-    bad = active & (
-        (np.abs(boxes) > _COORD_LIMIT).any(axis=1) | ~np.isfinite(counts) | (counts > MAX_BOX_CELLS)
-    )
+    bad = active & ((np.abs(boxes) > _COORD_LIMIT).any(axis=1) | ~np.isfinite(counts) | (counts > MAX_BOX_CELLS))
     ok = np.flatnonzero(active & ~bad)
     by_size = ok[np.argsort(counts[ok], kind="stable")]
     over = np.cumsum(counts[by_size]) > MAX_TOTAL_CELLS
@@ -422,7 +420,9 @@ class ModelPairs:
     rule: np.ndarray  # 1 supports, 2 penetrates, 3 hosts, 4 substrate
     room_code: np.ndarray  # room per element row (valid for dependent rows)
     room_names: list[str]  # display label per room code
-    room_keys: list[str] = field(default_factory=list)  # stable id per room code: the space element id, else ``level:<storey>``
+    room_keys: list[str] = field(
+        default_factory=list
+    )  # stable id per room code: the space element id, else ``level:<storey>``
     skipped: int = 0  # elements left out because their box is too large or out of range (see MAX_BOX_CELLS)
 
     @property
@@ -551,7 +551,10 @@ def derive_pairs(elements: list[Element], scale: float = 1.0) -> ModelPairs:
             room_names.append(name)
             room_keys.append(key)
         room_code[d] = code
-    return ModelPairs(ids, host.astype(np.int64), other.astype(np.int64), rule, room_code, room_names, room_keys, skipped)
+    return ModelPairs(
+        ids, host.astype(np.int64), other.astype(np.int64), rule, room_code, room_names, room_keys, skipped
+    )
+
 
 def check_logic(
     elements: list[Element],

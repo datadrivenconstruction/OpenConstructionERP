@@ -239,7 +239,14 @@ def test_large_multi_cell_scene_matches_the_scalar_reference_within_a_time_budge
 
 @pytest.mark.parametrize(
     ("factor", "declared", "expected"),
-    [(1.0, None, 1.0), (1000.0, None, 0.001), (1 / 0.3048, "ft", 0.3048), (1 / 0.3048, None, 1.0), (1000.0, "m", 1.0), (1.0, "mm", 0.001)],
+    [
+        (1.0, None, 1.0),
+        (1000.0, None, 0.001),
+        (1 / 0.3048, "ft", 0.3048),
+        (1 / 0.3048, None, 1.0),
+        (1000.0, "m", 1.0),
+        (1.0, "mm", 0.001),
+    ],
 )
 def test_model_units_are_declared_or_inferred_from_wall_height(factor, declared, expected):
     from app.modules.schedule.spatial_logic import metres_per_unit
@@ -263,7 +270,11 @@ def test_a_millimetre_model_finds_the_same_findings_as_metres():
     assert [(f.kind, f.rule) for f in found] == [("sequence_conflict", "penetrates")]
 
 
-_SLAB_WALL = ([SLAB, WALL], {"slab": ["s"], "wall": ["w"]}, acts(s=("2027-01-01", "2027-01-31"), w=("2027-02-01", "2027-02-20")))
+_SLAB_WALL = (
+    [SLAB, WALL],
+    {"slab": ["s"], "wall": ["w"]},
+    acts(s=("2027-01-01", "2027-01-31"), w=("2027-02-01", "2027-02-20")),
+)
 
 
 @pytest.mark.parametrize(
@@ -312,7 +323,7 @@ def test_oversized_and_non_finite_boxes_are_skipped_not_exploded():
     assert pairs.skipped == 1 and pairs.size == 1  # the slab is reported, the wall/pipe pair still works
     far = Element("far", "IfcWall", box(1e12, 0, 0, 1e12 + 1, 1, 3))
     assert derive_pairs([far, PIPE]).skipped == 1
-    assert (30000 / 4) ** 2 > MAX_BOX_CELLS
+    assert MAX_BOX_CELLS < (30000 / 4) ** 2
 
 
 def test_undated_activities_have_no_order_to_protect():
@@ -336,7 +347,11 @@ def _grid_model(n=6):
     for i in range(n):
         els.append(Element(f"w{i}", "IfcWall", box(i * 3, 0, 0, i * 3 + 0.2, 8, 3), storey="L1"))
         links[f"w{i}"] = [f"a{i % 3}", "x"]
-    a = acts(s=("2027-01-01", "2027-01-31"), x=("2027-02-01", "2027-02-02"), **{f"a{i}": ("2027-01-10", "2027-02-02") for i in range(3)})
+    a = acts(
+        s=("2027-01-01", "2027-01-31"),
+        x=("2027-02-01", "2027-02-02"),
+        **{f"a{i}": ("2027-01-10", "2027-02-02") for i in range(3)},
+    )
     return els, links, a
 
 
@@ -380,8 +395,13 @@ def test_capped_findings_keep_every_room_visible():
         Element("wc", "IfcWall", box(0, 0, 10, 0.2, 5, 13), storey="L2"),
     ]
     links = {"s1": ["s1"], "wa": ["a"], "wb": ["b"], "s2": ["s2"], "wc": ["c"]}
-    a = acts(s1=("2027-01-01", "2027-02-10"), a=("2027-01-01", "2027-01-05"), b=("2027-01-01", "2027-01-05"),
-             s2=("2027-01-01", "2027-01-31"), c=("2027-01-20", "2027-01-25"))
+    a = acts(
+        s1=("2027-01-01", "2027-02-10"),
+        a=("2027-01-01", "2027-01-05"),
+        b=("2027-01-01", "2027-01-05"),
+        s2=("2027-01-01", "2027-01-31"),
+        c=("2027-01-20", "2027-01-25"),
+    )
     res = check_pairs_capped(derive_pairs(els), links, a, [], limit=2)
     assert res.total == 3
     assert len(res.findings) == 2
@@ -389,7 +409,11 @@ def test_capped_findings_keep_every_room_visible():
     assert {r: tuple(c) for r, c in res.room_counts.items()} == {"level:L1": (2, 0), "level:L2": (1, 0)}
 
 
-_WP = ([WALL, PIPE], {"wall": ["w"], "pipe": ["p"]}, acts(w=("2027-03-01", "2027-03-10"), p=("2027-03-12", "2027-03-15")))
+_WP = (
+    [WALL, PIPE],
+    {"wall": ["w"], "pipe": ["p"]},
+    acts(w=("2027-03-01", "2027-03-10"), p=("2027-03-12", "2027-03-15")),
+)
 
 
 @pytest.mark.parametrize(

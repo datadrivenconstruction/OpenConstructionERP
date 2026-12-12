@@ -308,7 +308,9 @@ async def test_the_review_route_needs_schedule_update_and_a_teammate_sees_the_ma
     from app.modules.users.models import User
 
     route = next(
-        r for r in logic_check_router.routes if getattr(r, "path", "").endswith("/logic-check/reviewed") and "PUT" in r.methods
+        r
+        for r in logic_check_router.routes
+        if getattr(r, "path", "").endswith("/logic-check/reviewed") and "PUT" in r.methods
     )
     gates = [d.dependency for d in route.dependencies if isinstance(d.dependency, RequirePermission)]
     assert [g.permission for g in gates] == ["schedule.update"]
@@ -320,7 +322,11 @@ async def test_the_review_route_needs_schedule_update_and_a_teammate_sees_the_ma
     async with transactional_session(disable_fks=True) as session:
         user, schedule, model, _foreign, _walls, _pipes = await _site(session)
         mate = User(
-            email=f"mate-{uuid.uuid4().hex[:8]}@logic.io", hashed_password="x", full_name="Mate", role="admin", is_active=True
+            email=f"mate-{uuid.uuid4().hex[:8]}@logic.io",
+            hashed_password="x",
+            full_name="Mate",
+            role="admin",
+            is_active=True,
         )
         session.add(mate)
         await session.flush()
@@ -338,7 +344,11 @@ async def test_a_capped_payload_keeps_the_true_total(monkeypatch) -> None:  # no
         user, schedule, model, _foreign, _walls, _pipes = await _site(session)
         service = ScheduleService(session)
         wall = BIMElement(
-            model_id=model.id, stable_id="w2", element_type="IfcWall", storey="L2", bounding_box=_bbox(0, 0, 5, 10, 0.2, 8)
+            model_id=model.id,
+            stable_id="w2",
+            element_type="IfcWall",
+            storey="L2",
+            bounding_box=_bbox(0, 0, 5, 10, 0.2, 8),
         )
         pipe = BIMElement(
             model_id=model.id,
@@ -377,7 +387,9 @@ async def test_a_blank_room_is_refused_and_marks_are_capped(monkeypatch) -> None
     monkeypatch.setattr(lcr, "MAX_REVIEWED_ROOMS", 1)
     async with transactional_session(disable_fks=True) as session:
         user, schedule, model, _foreign, _walls, _pipes = await _site(session)
-        await lcr.mark_reviewed(schedule.id, lcr.ReviewMarkRequest(model_version_id=model.id, room="A"), session, str(user.id))
+        await lcr.mark_reviewed(
+            schedule.id, lcr.ReviewMarkRequest(model_version_id=model.id, room="A"), session, str(user.id)
+        )
         with pytest.raises(HTTPException) as exc:
             await lcr.mark_reviewed(
                 schedule.id, lcr.ReviewMarkRequest(model_version_id=model.id, room="B"), session, str(user.id)

@@ -1,0 +1,12 @@
+# History-only false positives (full-history scan). Each value was checked: locale strings,
+# a public reCAPTCHA site key and form token in a saved page, a Terraform test placeholder.
+08ab1adab0582f677bda857e83d191269dcb61da:deploy/terraform/stackit/modules/company/tests/company.tftest.hcl:hashicorp-tf-password:110
+105b24a550906c871c79d3cc87774ce9d3441e94:website-marketing/pro/breeze/assets/people/ddc_home.html:generic-api-key:2996
+105b24a550906c871c79d3cc87774ce9d3441e94:website-marketing/pro/breeze/assets/people/ddc_home.html:generic-api-key:3007
+105b24a550906c871c79d3cc87774ce9d3441e94:website-marketing/pro/breeze/assets/people/ddc_home.html:generic-api-key:3013
+21851231195a7246ece218fc48b21e242b547d1c:marketing-site/locales/fi.json:generic-api-key:2412
+81d488354a072151afeeda288c417529aace2891:deploy/terraform/stackit/modules/company/tests/company.tftest.hcl:hashicorp-tf-password:110
+9d52b761e0a582acd0a73409d5467a5dd073007d:marketing-site/locales/fi.json:generic-api-key:2412
+c268b5311c0f7c7e543f66765b0de236086ee81a:marketing-site/locales/fi.json:generic-api-key:2460
+df67933739e0dd005703869293cd74ff78e16d28:marketing-site/locales/fi.json:generic-api-key:2460
+f3bb742107b931bd141cade83d2d77e103ee1d7d:deploy/terraform/stackit/modules/company/tests/company.tftest.hcl:hashicorp-tf-password:110

@@ -14,6 +14,10 @@ on:
   workflow_call:
   workflow_dispatch:
 
+concurrency:
+  group: converter-pins-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

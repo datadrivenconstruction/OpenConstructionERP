@@ -94,7 +94,13 @@ import {
 } from './color5d';
 import { TimelineScrubber } from './TimelineScrubber';
 import { use4dTimeline } from './use4dTimeline';
-import { resolveElementStatus, type FourDStatus } from './4dStatus';
+import {
+  FOURD_IN_PROGRESS_HEX,
+  FOURD_NOT_STARTED_HEX,
+  FOURD_NOT_STARTED_OPACITY,
+  resolveElementStatus,
+  type FourDStatus,
+} from './4dStatus';
 import { FourDTimeIndex, needsFull4dPaint } from './fourDTimeIndex';
 import { INSTALL_STATUS_HEX, resolveInstallStatus } from './installStatus';
 import { YouAreHereMarker } from './YouAreHereMarker';
@@ -2082,12 +2088,16 @@ function BIMViewerInner({
   // so a deep-link that arrived before the GLB finished is re-applied.
   useEffect(() => {
     if (!elementMgrRef.current) return;
+    // highlight() wipes every colour override; in 4D mode the colour effect
+    // paints the highlight on top of the tint instead.
+    if (colorByMode === '4d_schedule' && fourD.isAvailable) return;
     if (clashHighlightIds && clashHighlightIds.length > 0) {
       elementMgrRef.current.highlight(clashHighlightIds, 0xff3b30);
     } else {
       elementMgrRef.current.highlight(highlightedIds ?? []);
     }
-  }, [highlightedIds, clashHighlightIds, elements, geometryReadyNonce]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [highlightedIds, clashHighlightIds, elements, geometryReadyNonce, colorByMode, fourD.isAvailable]);
 
   // Only 4D mode must repaint on these; other colour-by modes would wipe a highlight.
   const in4d = colorByMode === '4d_schedule';
@@ -2198,9 +2208,9 @@ function BIMViewerInner({
         }
         const rows = full ? null : index.seek(fourD.currentMs);
         mgr.apply4dStates(index.ids, index.states, rows, {
-          notStarted: new THREE.Color('#9ca3af'),
-          inProgress: new THREE.Color('#f59e0b'),
-          notStartedOpacity: 0.2,
+          notStarted: new THREE.Color(FOURD_NOT_STARTED_HEX),
+          inProgress: new THREE.Color(FOURD_IN_PROGRESS_HEX),
+          notStartedOpacity: FOURD_NOT_STARTED_OPACITY,
         });
         fourDPaintRef.current = { index, epoch: mgr.colorEpoch, mgr, geometry: fourDGeometry };
         // highlight() ran before this effect and cleared the tint; put it back on top.
