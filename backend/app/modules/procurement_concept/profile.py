@@ -109,6 +109,8 @@ class ProfileHeader(_Frozen):
     legacy_codes: tuple[str, ...] = ()
     authority_types: tuple[str, ...] = ()
     private_authority_type: str = Field(default="private", pattern=CODE_PATTERN, max_length=20)
+    # True while no legal reviewer has filled this level from its primary sources; it then only inherits.
+    needs_legal_review: bool = False
 
 
 class ThresholdRule(_Frozen):
@@ -379,6 +381,26 @@ def resolve(
             status = STATUS_STALE if stale else STATUS_CONFIRMED if (path, h) in ok else STATUS_UNCONFIRMED
             values[path] = ResolvedValue(path, e.value, e.attrs, level, status, h)
     return ResolvedProfile(code, tuple(chain), day, values)
+
+
+# Value families a reviewer fills per level; a level that holds none of a family still inherits its parent's.
+REVIEW_FAMILIES: tuple[str, ...] = (
+    "thresholds/",
+    "procedures/",
+    "publication/",
+    "requirements/",
+    "notification/standstill/",
+    "signature/bid_level",
+)
+
+
+def review_gaps(code: str, profiles: Mapping[str, ProcurementProfile]) -> list[str]:
+    """Families ``code`` itself holds no value for, if it is flagged ``needs_legal_review`` (else empty)."""
+    prof = profiles[code]
+    if not prof.header.needs_legal_review:
+        return []
+    own = [e.path for e in entries(prof)]
+    return [f for f in REVIEW_FAMILIES if not any(p.startswith(f) for p in own)]
 
 
 def load_shipped(directory: Path = PROFILE_DIR) -> dict[str, ProcurementProfile]:

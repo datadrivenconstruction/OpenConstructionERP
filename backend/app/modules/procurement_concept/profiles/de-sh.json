@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "header": {
+    "jurisdiction": "DE-SH",
+    "parent": "DE",
+    "name_key": "",
+    "legacy_codes": [],
+    "authority_types": [],
+    "private_authority_type": "private",
+    "needs_legal_review": true
+  }
+}
