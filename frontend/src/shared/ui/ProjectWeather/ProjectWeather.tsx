@@ -61,6 +61,8 @@ interface ProjectWeatherProps {
    *  `summary` — one-line two-stat chip with week + month averages
    *              (fits in a project list card). */
   variant?: 'full' | 'summary';
+  /** The project's own unit system; wins over the viewer's display preference. */
+  unitSystem?: 'metric' | 'imperial' | null;
 }
 
 interface DailyForecast {
@@ -236,12 +238,15 @@ function classifySeverity(day: { weatherCode: number; precipMm: number }): Weath
 }
 
 export function ProjectWeather({
-  lat, lng, locale, className, variant = 'full',
+  lat, lng, locale, className, variant = 'full', unitSystem,
 }: ProjectWeatherProps) {
   const { t, i18n } = useTranslation();
   const measurementSystem = usePreferencesStore((s) => s.measurementSystem);
-  const isImperial = measurementSystem === 'imperial';
+  const isImperial = (unitSystem ?? measurementSystem) === 'imperial';
   const tempUnit = isImperial ? '°F' : '°C';
+  // The forecast always arrives in mm (severity thresholds are metric); only the label converts.
+  const fmtPrecip = (mm: number, digits: number) =>
+    isImperial ? `${fmtFixed(mm / 25.4, 2)} in` : `${fmtFixed(mm, digits)} mm`;
   const [days, setDays] = useState<DailyForecast[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [refused, setRefused] = useState(false);
@@ -325,7 +330,7 @@ export function ProjectWeather({
           {weekRain > 0.5 && (
             <span className="flex items-center gap-0.5 text-blue-500">
               <Droplets size={9} />
-              {fmtFixed(weekRain, weekRain < 10 ? 1 : 0)}mm
+              {fmtPrecip(weekRain, weekRain < 10 ? 1 : 0)}
             </span>
           )}
         </span>
@@ -357,7 +362,7 @@ export function ProjectWeather({
             </span>
             <span className="flex items-center gap-1">
               <Droplets size={11} />
-              {fmtFixed(days[0].precipMm, 1)} mm
+              {fmtPrecip(days[0].precipMm, 1)}
             </span>
           </div>
         )}
@@ -424,7 +429,7 @@ export function ProjectWeather({
                 </div>
                 {d.precipMm > 0.1 && (
                   <span className="text-2xs text-blue-500 tabular-nums">
-                    {fmtFixed(d.precipMm, d.precipMm < 1 ? 1 : 0)}mm
+                    {fmtPrecip(d.precipMm, d.precipMm < 1 ? 1 : 0)}
                   </span>
                 )}
                 {tempRange < 0 && <span aria-hidden />}
