@@ -1272,6 +1272,7 @@ _KNOWN_TOUR_IDS: frozenset[str] = frozenset(
         "geo",
         "propdev",
         "dashboard",
+        "welcome",
     },
 )
 

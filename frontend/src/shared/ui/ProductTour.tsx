@@ -86,7 +86,10 @@ export type TourId =
   | 'bim'
   | 'geo'
   | 'propdev'
-  | 'dashboard';
+  | 'dashboard'
+  /** First-run welcome: stamped on the server the first time the welcome tour
+   *  opens, so a wiped localStorage / new origin never replays it. */
+  | 'welcome';
 
 /** Per-tour storage key.  `global` keeps the bare key for backward
  *  compatibility with installs upgraded from before this refactor. */
@@ -1189,7 +1192,9 @@ export function ProductTour({ steps, defaultTourId = 'global' }: ProductTourProp
           const stamped = Boolean(entry.dismissed_at) || Boolean(entry.completed_at);
           if (!stamped) continue;
           try {
-            localStorage.setItem(storageKeyFor(tid as TourId), 'true');
+            // The welcome stamp stands for the first-run (global) tour.
+            const local = tid === 'welcome' ? 'global' : (tid as TourId);
+            localStorage.setItem(storageKeyFor(local), 'true');
           } catch {
             /* localStorage unavailable */
           }
@@ -1304,6 +1309,12 @@ export function ProductTour({ steps, defaultTourId = 'global' }: ProductTourProp
         localStorage.setItem(autoStartedKeyFor(defaultTourId), 'true');
       } catch {
         /* ignore */
+      }
+      if (defaultTourId === 'global') {
+        void persistTourState('welcome', {
+          dismissed_at: null,
+          completed_at: new Date().toISOString(),
+        });
       }
       warnedRef.current.clear();
       setActiveTourId(defaultTourId);

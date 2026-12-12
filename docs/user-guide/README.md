@@ -63,6 +63,9 @@ You do not have to read them in order. The order below follows one common path: 
 19. [Monte Carlo confidence level and photo albums](./risk-confidence-and-photos.md)
    Choose the confidence level of a risk run and keep category and album in the photo drawer. Also in [German](./risk-confidence-and-photos.de.md) and [Russian](./risk-confidence-and-photos.ru.md).
 
+20. [First run: from a sample project to a report](./first-run-workflow.md)
+   The shortest path for a new user, and where the welcome tour is remembered. Also in [German](./first-run-workflow.de.md) and [Russian](./first-run-workflow.ru.md).
+
 ## A note on AI features
 
 Several workflows offer AI help: drafting an estimate from a description or a photo, suggesting a cost match, ranking clashes, answering questions about your project data, preparing changes you describe to the [AI assistant](./ai-assistant.md). In every case the platform shows a confidence score and asks a person to confirm before anything lands in your estimate. Treat AI output as a fast first draft that a qualified estimator checks, not as a final answer. You connect your own model provider with an API key, and the AI features degrade gracefully when no key is set, so the rest of the platform works without them.

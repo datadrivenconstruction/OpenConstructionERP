@@ -130,7 +130,10 @@ describe('ProductTour and the onboarding wizard', () => {
       navigateTo('/onboarding');
     });
     expect(tourShown()).toBe(false);
-    expect(api.put).not.toHaveBeenCalled();
+    // Opening stamps the welcome only; closing over the wizard records no dismissal.
+    expect(api.put).toHaveBeenCalledTimes(1);
+    expect(api.put.mock.calls[0]![1].tours.welcome.completed_at).toBeTruthy();
+    expect(api.put.mock.calls[0]![1].tours.global).toBeUndefined();
     expect(localStorage.getItem('oe.tour_completed')).toBeNull();
   });
 
@@ -145,5 +148,20 @@ describe('ProductTour and the onboarding wizard', () => {
     });
     await tourOpens();
     expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+});
+
+describe('ProductTour welcome state on the server', () => {
+  it('does not start when the server already holds the welcome stamp', async () => {
+    api.get.mockImplementation((url: string) => {
+      if (url === '/v1/users/me/tour-state/') {
+        return Promise.resolve({ tours: { welcome: { dismissed_at: null, completed_at: '2026-12-09T10:00:00+00:00' } } });
+      }
+      return Promise.resolve({ completed: true });
+    });
+    mountTour();
+    await pastTheAutoStartDelay();
+    expect(tourShown()).toBe(false);
+    expect(localStorage.getItem('oe.tour_completed')).toBe('true');
   });
 });
