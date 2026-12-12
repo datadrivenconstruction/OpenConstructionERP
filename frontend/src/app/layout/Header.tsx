@@ -323,6 +323,7 @@ export const TITLE_I18N_MAP: Record<string, string> = {
   'Handover & Closeout': 'closeout.title',
   'Defects Liability': 'defects_liability.title',
   'ESG Site Performance': 'nav.esg',
+  'Product specs': 'product_specs.title',
   // Communication & documentation
   'Inbox': 'inbox.title',
   'Timeline': 'nav.timeline',

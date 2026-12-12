@@ -187,6 +187,7 @@ const preloaders: Record<string, () => void> = {
   '/qms': () => void import('@/features/qms'),
   '/teams': () => void import('@/features/teams'),
   '/esg': () => void import('@/features/esg'),
+  '/product-specs': () => void import('@/features/product-specs'),
   '/jobs': () => void import('@/features/jobs'),
   '/portal': () => void import('@/features/portal'),
   '/credentials': () => void import('@/features/credentials/CredentialsPage'),

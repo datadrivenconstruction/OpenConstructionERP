@@ -1,0 +1,173 @@
+// DDC-CWICR-OE: DataDrivenConstruction - OpenConstructionERP
+// Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+/**
+ * API helpers for product specs. Money arrives as JSON strings (Decimal on the
+ * backend); never do arithmetic on them as strings.
+ */
+
+import { apiDelete, apiGet, apiPatch, apiPost } from '@/shared/lib/api';
+
+const BASE = '/v1/product-specs';
+
+export type SpecStatus = 'placeholder' | 'candidates' | 'approved' | 'procured';
+export type SpecType = 'performance' | 'proprietary' | 'proprietary_or_equal' | 'descriptive';
+export type Constraint = 'min' | 'max' | 'equals' | 'in' | 'between' | 'exists';
+export type ParamResult = 'pass' | 'fail' | 'unknown';
+
+export interface RequiredParam {
+  name: string;
+  constraint: Constraint;
+  value: unknown;
+  unit: string;
+  mandatory?: boolean;
+  evidence_type?: string;
+}
+
+export interface ParamCheck extends RequiredParam {
+  actual: unknown;
+  result: ParamResult;
+  reason: string;
+}
+
+export interface Candidate {
+  id: string;
+  spec_id: string;
+  catalog_item_id: string | null;
+  item_sku: string;
+  item_name: string;
+  unit_rate: string | null;
+  currency: string;
+  compliance: { overall?: ParamResult; params?: ParamCheck[] };
+  confidence: string | null;
+  added_by: string | null;
+  decision: 'pending' | 'accepted' | 'rejected';
+  decision_reason: string | null;
+  created_at: string;
+}
+
+export interface ProductSpec {
+  id: string;
+  project_id: string;
+  code: string;
+  name: string;
+  classification_ref: string | null;
+  spec_type: SpecType;
+  unit: string;
+  required_params: RequiredParam[];
+  benchmark_unit_rate: string | null;
+  currency: string;
+  rate_source: string | null;
+  status: SpecStatus;
+  approved_item_id: string | null;
+  approved_candidate_id: string | null;
+  approved_unit_rate: string | null;
+  approved_by: string | null;
+  approved_at: string | null;
+  override_reason: string | null;
+  submittal_id: string | null;
+  notes: string | null;
+  position_ids: string[];
+  candidates: Candidate[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SpecEvent {
+  id: string;
+  action: 'approved' | 'supplier_changed' | 'procured';
+  from_item_id: string | null;
+  to_item_id: string | null;
+  unit_rate: string | null;
+  reason: string | null;
+  actor_id: string | null;
+  payload: { variance?: string | null; variance_pct?: string | null; compliance?: string };
+  created_at: string;
+}
+
+export interface ExposureBucket {
+  currency: string;
+  unconfirmed_count: number;
+  unconfirmed_at_benchmark: string;
+  unpriced_count: number;
+  approved_count: number;
+  approved_cost: string;
+  approved_at_benchmark: string;
+  variance: string;
+  swap_variance: string;
+}
+
+export interface Exposure {
+  project_id: string;
+  status_counts: Record<SpecStatus, number>;
+  by_currency: ExposureBucket[];
+}
+
+export interface DerivedPosition {
+  position_id: string;
+  ordinal: string;
+  description: string;
+  unit: string;
+  quantity: string;
+  assembly_id: string | null;
+  spec_codes: string[];
+  components: {
+    component_id: string | null;
+    description: string;
+    resource_type: string | null;
+    unit: string;
+    quantity: string;
+    quantity_formula: string | null;
+  }[];
+}
+
+export interface CreateSpecPayload {
+  project_id: string;
+  code: string;
+  name: string;
+  spec_type: SpecType;
+  unit: string;
+  benchmark_unit_rate: string | null;
+  currency: string;
+  rate_source?: string | null;
+  required_params: RequiredParam[];
+}
+
+export interface ApprovePayload {
+  candidate_id: string;
+  override_reason?: string | null;
+  change_reason?: string | null;
+}
+
+export const productSpecsApi = {
+  list: (projectId: string) => apiGet<ProductSpec[]>(`${BASE}/specs/?project_id=${encodeURIComponent(projectId)}`),
+  get: (id: string) => apiGet<ProductSpec>(`${BASE}/specs/${id}`),
+  create: (body: CreateSpecPayload) => apiPost<ProductSpec, CreateSpecPayload>(`${BASE}/specs/`, body),
+  update: (id: string, body: Partial<CreateSpecPayload>) =>
+    apiPatch<ProductSpec, Partial<CreateSpecPayload>>(`${BASE}/specs/${id}`, body),
+  remove: (id: string) => apiDelete(`${BASE}/specs/${id}`),
+  addCandidate: (id: string, catalogItemId: string) =>
+    apiPost<ProductSpec>(`${BASE}/specs/${id}/candidates`, { catalog_item_id: catalogItemId }),
+  reject: (id: string, candidateId: string, reason: string) =>
+    apiPost<ProductSpec>(`${BASE}/specs/${id}/candidates/${candidateId}/reject`, { reason }),
+  approve: (id: string, body: ApprovePayload) => apiPost<ProductSpec, ApprovePayload>(`${BASE}/specs/${id}/approve`, body),
+  procure: (id: string) => apiPost<ProductSpec>(`${BASE}/specs/${id}/procure`, {}),
+  events: (id: string) => apiGet<SpecEvent[]>(`${BASE}/specs/${id}/events`),
+  exposure: (projectId: string) =>
+    apiGet<Exposure>(`${BASE}/exposure?project_id=${encodeURIComponent(projectId)}`),
+  derivedItems: (elementId: string) =>
+    apiGet<{ element_id: string; positions: DerivedPosition[] }>(`${BASE}/elements/${elementId}/derived-items`),
+  positionElements: (positionId: string) =>
+    apiGet<{ element_ids: string[]; stable_ids: string[] }>(`${BASE}/positions/${positionId}/elements`),
+  searchCatalog: (search: string) =>
+    apiGet<{ items: CatalogHit[]; total: number }>(
+      `/v1/supplier-catalogs/catalog-items?limit=20&search=${encodeURIComponent(search)}`,
+    ),
+};
+
+export interface CatalogHit {
+  id: string;
+  sku: string;
+  name: string;
+  manufacturer?: string | null;
+  unit_of_measure?: string;
+}

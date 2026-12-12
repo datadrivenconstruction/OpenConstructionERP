@@ -1,0 +1,310 @@
+# DDC-CWICR-OE: DataDrivenConstruction - OpenConstructionERP
+# Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+"""Product-spec validation rules (rule set ``product_specs``).
+
+* ``product_specs.noncompliant_approval``   - ERROR. Approved item fails or was not
+  verified against the spec and nobody wrote an override reason.
+* ``product_specs.placeholder_past_stage``  - WARNING. Positions still priced on a
+  placeholder once the project is past the configured stage (default ``tender``).
+* ``product_specs.unlinked_spec``           - WARNING. A spec prices no BOQ position,
+  so its cost appears nowhere.
+* ``product_specs.candidate_currency``      - WARNING. A candidate quoted in another
+  currency than the spec; its rate cannot be compared with the benchmark.
+* ``product_specs.performance_without_params`` - ERROR. A performance spec states no
+  mandatory parameter, so no candidate can be shown equivalent.
+* ``product_specs.self_approval``           - ERROR. The approver proposed the candidate.
+* ``product_specs.variance_over_threshold`` - WARNING. A substitution moved the rate by
+  more than the threshold (default 3 %); the client should sign it off.
+
+Payload (built by ``ProductSpecService.validation_payload``)::
+
+    {"specs": [{"id", "code", "status", "currency", "override_reason",
+                "approved_compliance", "position_count",
+                "candidates": [{"id", "item_sku", "currency"}]}],
+     "project_phase": "construction", "placeholder_cutoff_stage": "tender"}
+"""
+
+from __future__ import annotations
+
+import logging
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+from app.core.validation.engine import (
+    RuleCategory,
+    RuleResult,
+    Severity,
+    ValidationContext,
+    ValidationRule,
+    rule_registry,
+)
+
+logger = logging.getLogger(__name__)
+
+PRODUCT_SPECS_RULE_SET = "product_specs"
+# Neutral lifecycle order; a phase outside it is not judged.
+STAGE_ORDER: tuple[str, ...] = ("concept", "design", "tender", "construction", "handover")
+DEFAULT_CUTOFF_STAGE = "tender"
+# A substitution adding more than this share of the replaced rate needs client sign-off.
+DEFAULT_VARIANCE_THRESHOLD_PCT = Decimal("3")
+
+
+def _payload(context: ValidationContext) -> dict[str, Any]:
+    data = context.data
+    return data if isinstance(data, dict) else {}
+
+
+def _specs(context: ValidationContext) -> list[dict[str, Any]]:
+    specs = _payload(context).get("specs")
+    return [s for s in specs if isinstance(s, dict)] if isinstance(specs, list | tuple) else []
+
+
+def _result(rule: ValidationRule, passed: bool, message: str, **extra: Any) -> RuleResult:
+    return RuleResult(
+        rule_id=rule.rule_id,
+        rule_name=rule.name,
+        severity=rule.severity,
+        category=rule.category,
+        passed=passed,
+        message=message,
+        **extra,
+    )
+
+
+def stage_index(stage: str | None) -> int | None:
+    """Position of ``stage`` in :data:`STAGE_ORDER`, or ``None`` when unknown."""
+    key = (stage or "").strip().lower()
+    return STAGE_ORDER.index(key) if key in STAGE_ORDER else None
+
+
+class NoncompliantApprovalRule(ValidationRule):
+    """Approved item not shown to comply, with no override on record."""
+
+    rule_id = "product_specs.noncompliant_approval"
+    name = "Approved product does not meet its spec"
+    standard = "custom"
+    severity = Severity.ERROR
+    category = RuleCategory.COMPLIANCE
+    description = "An approved or procured spec whose item failed or was not verified needs an override reason."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        results: list[RuleResult] = []
+        for spec in _specs(context):
+            if spec.get("status") not in ("approved", "procured"):
+                continue
+            if spec.get("approved_compliance") == "pass" or (spec.get("override_reason") or "").strip():
+                continue
+            results.append(
+                _result(
+                    self,
+                    False,
+                    f"Spec {spec.get('code')} is approved with an item whose compliance is "
+                    f"'{spec.get('approved_compliance') or 'unknown'}' and no override reason.",
+                    element_ref=str(spec.get("id")),
+                    suggestion="Record why the item is acceptable, or approve a compliant candidate.",
+                    details={"code": spec.get("code"), "compliance": spec.get("approved_compliance")},
+                )
+            )
+        return results or [_result(self, True, "Every approved product meets its spec or has an override.")]
+
+
+class PlaceholderPastStageRule(ValidationRule):
+    """Positions still priced on a placeholder late in the project."""
+
+    rule_id = "product_specs.placeholder_past_stage"
+    name = "Cost still on a placeholder product"
+    standard = "custom"
+    severity = Severity.WARNING
+    category = RuleCategory.COMPLETENESS
+    description = "Once the project is past the cut-off stage, linked positions should be priced on approved products."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        payload = _payload(context)
+        current = stage_index(payload.get("project_phase"))
+        cutoff = stage_index(payload.get("placeholder_cutoff_stage") or DEFAULT_CUTOFF_STAGE)
+        if current is None or cutoff is None or current <= cutoff:
+            return [_result(self, True, "The project has not passed the placeholder cut-off stage.")]
+        results = [
+            _result(
+                self,
+                False,
+                f"Spec {spec.get('code')} still prices {spec.get('position_count', 0)} position(s) "
+                f"on a placeholder in phase '{payload.get('project_phase')}'.",
+                element_ref=str(spec.get("id")),
+                suggestion="Approve a candidate product for this spec.",
+                details={"code": spec.get("code"), "status": spec.get("status")},
+            )
+            for spec in _specs(context)
+            if spec.get("status") in ("placeholder", "candidates") and int(spec.get("position_count") or 0) > 0
+        ]
+        return results or [_result(self, True, "No position is still priced on a placeholder.")]
+
+
+class UnlinkedSpecRule(ValidationRule):
+    """A spec that prices no position."""
+
+    rule_id = "product_specs.unlinked_spec"
+    name = "Spec is not linked to any BOQ position"
+    standard = "custom"
+    severity = Severity.WARNING
+    category = RuleCategory.CONSISTENCY
+    description = "A spec without positions carries no cost and is invisible in the model."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        results = [
+            _result(
+                self,
+                False,
+                f"Spec {spec.get('code')} is not linked to any BOQ position.",
+                element_ref=str(spec.get("id")),
+                suggestion="Link the positions this product is priced in.",
+                details={"code": spec.get("code")},
+            )
+            for spec in _specs(context)
+            if int(spec.get("position_count") or 0) == 0
+        ]
+        return results or [_result(self, True, "Every spec is linked to at least one position.")]
+
+
+class CandidateCurrencyRule(ValidationRule):
+    """A candidate quoted in a different currency than its spec."""
+
+    rule_id = "product_specs.candidate_currency"
+    name = "Candidate currency differs from the spec"
+    standard = "custom"
+    severity = Severity.WARNING
+    category = RuleCategory.CONSISTENCY
+    description = "A rate in another currency cannot be compared with the benchmark without conversion."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        results: list[RuleResult] = []
+        for spec in _specs(context):
+            spec_currency = (spec.get("currency") or "").strip().upper()
+            for cand in spec.get("candidates") or []:
+                cand_currency = (cand.get("currency") or "").strip().upper()
+                if not spec_currency or not cand_currency or cand_currency == spec_currency:
+                    continue
+                results.append(
+                    _result(
+                        self,
+                        False,
+                        f"Candidate {cand.get('item_sku')} for spec {spec.get('code')} is quoted in "
+                        f"{cand_currency}, the spec in {spec_currency}.",
+                        element_ref=str(cand.get("id")),
+                        suggestion="Convert the quote to the spec currency before comparing.",
+                        details={"spec_currency": spec_currency, "candidate_currency": cand_currency},
+                    )
+                )
+        return results or [_result(self, True, "Every candidate is quoted in its spec currency.")]
+
+
+class PerformanceWithoutParamsRule(ValidationRule):
+    """A performance spec with nothing to perform against."""
+
+    rule_id = "product_specs.performance_without_params"
+    name = "Performance spec has no mandatory parameter"
+    standard = "custom"
+    severity = Severity.ERROR
+    category = RuleCategory.COMPLETENESS
+    description = "Equivalence is judged on mandatory parameters; a performance spec needs at least one."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        results = [
+            _result(
+                self,
+                False,
+                f"Performance spec {spec.get('code')} has no mandatory parameter.",
+                element_ref=str(spec.get("id")),
+                suggestion="Add the parameters a product must meet, e.g. thickness min 12.5 mm.",
+                details={"code": spec.get("code")},
+            )
+            for spec in _specs(context)
+            if (spec.get("spec_type") or "performance") == "performance"
+            and int(spec.get("mandatory_param_count") or 0) == 0
+        ]
+        return results or [_result(self, True, "Every performance spec states its mandatory parameters.")]
+
+
+class SelfApprovalRule(ValidationRule):
+    """The approver proposed the approved candidate."""
+
+    rule_id = "product_specs.self_approval"
+    name = "Candidate approved by its proposer"
+    standard = "custom"
+    severity = Severity.ERROR
+    category = RuleCategory.COMPLIANCE
+    description = "Whoever proposes a product never approves it."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        results = [
+            _result(
+                self,
+                False,
+                f"Spec {spec.get('code')} was approved by the user who proposed the product.",
+                element_ref=str(spec.get("id")),
+                suggestion="Have another user with approval rights review the candidate.",
+                details={"code": spec.get("code")},
+            )
+            for spec in _specs(context)
+            if spec.get("approved_by")
+            and spec.get("approved_proposer")
+            and str(spec.get("approved_by")) == str(spec.get("approved_proposer"))
+        ]
+        return results or [_result(self, True, "No product was approved by its proposer.")]
+
+
+def _pct(value: Any) -> Decimal | None:
+    try:
+        return Decimal(str(value)) if value is not None else None
+    except (InvalidOperation, ValueError):
+        return None
+
+
+class VarianceOverThresholdRule(ValidationRule):
+    """A substitution that moved the rate past the threshold."""
+
+    rule_id = "product_specs.variance_over_threshold"
+    name = "Substitution variance over threshold"
+    standard = "custom"
+    severity = Severity.WARNING
+    category = RuleCategory.QUALITY
+    description = "A supplier change above the variance threshold should be signed off by the client."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        payload = _payload(context)
+        threshold = _pct(payload.get("variance_threshold_pct")) or DEFAULT_VARIANCE_THRESHOLD_PCT
+        swaps = payload.get("swaps") if isinstance(payload.get("swaps"), list) else []
+        results = []
+        for swap in swaps:
+            pct = _pct(swap.get("variance_pct"))
+            if pct is None or abs(pct) <= threshold:
+                continue
+            results.append(
+                _result(
+                    self,
+                    False,
+                    f"Substitution on spec {swap.get('code')} changed the rate by {pct} %, over {threshold} %.",
+                    element_ref=str(swap.get("spec_id")),
+                    suggestion="Get the client's approval for the substitution and record it.",
+                    details={"variance_pct": str(pct), "threshold_pct": str(threshold)},
+                )
+            )
+        return results or [_result(self, True, "No substitution exceeded the variance threshold.")]
+
+
+PRODUCT_SPECS_RULES: tuple[type[ValidationRule], ...] = (
+    NoncompliantApprovalRule,
+    PlaceholderPastStageRule,
+    UnlinkedSpecRule,
+    CandidateCurrencyRule,
+    PerformanceWithoutParamsRule,
+    SelfApprovalRule,
+    VarianceOverThresholdRule,
+)
+
+
+def register_product_specs_rules() -> None:
+    """Register every rule under the ``product_specs`` set. Idempotent."""
+    for rule_cls in PRODUCT_SPECS_RULES:
+        rule_registry.register(rule_cls(), [PRODUCT_SPECS_RULE_SET])
+    logger.debug("Registered %d product_specs validation rules", len(PRODUCT_SPECS_RULES))

@@ -1,0 +1,85 @@
+// DDC-CWICR-OE: DataDrivenConstruction - OpenConstructionERP
+// Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+/** Pure helpers for the product-specs screens (unit-tested, no React). */
+
+import type { BadgeVariant } from '@/shared/ui/Badge';
+import type { Candidate, ParamCheck, ParamResult, ProductSpec, RequiredParam, SpecStatus } from './api';
+
+export const STATUS_ORDER: SpecStatus[] = ['placeholder', 'candidates', 'approved', 'procured'];
+
+export const STATUS_VARIANT: Record<SpecStatus, BadgeVariant> = {
+  placeholder: 'warning',
+  candidates: 'blue',
+  approved: 'success',
+  procured: 'purple',
+};
+
+export const RESULT_VARIANT: Record<ParamResult, BadgeVariant> = {
+  pass: 'success',
+  fail: 'error',
+  unknown: 'neutral',
+};
+
+/** Whether a spec is still priced at its benchmark. */
+export function isUnconfirmed(status: SpecStatus): boolean {
+  return status === 'placeholder' || status === 'candidates';
+}
+
+/** Short text of a required value: "12.5", "EI30, EI60", "600-800". */
+export function formatRequired(param: Pick<RequiredParam, 'constraint' | 'value'>): string {
+  const v = param.value;
+  if (param.constraint === 'exists') return '';
+  if (Array.isArray(v)) return param.constraint === 'between' ? v.join('-') : v.join(', ');
+  return v == null ? '' : String(v);
+}
+
+/** Text of a stated value, unwrapping {value, unit}. */
+export function formatActual(actual: unknown): string {
+  if (actual == null || actual === '') return '';
+  if (typeof actual === 'object' && actual !== null && 'value' in actual) {
+    return String((actual as { value: unknown }).value ?? '');
+  }
+  return String(actual);
+}
+
+/** The compliance row of one candidate for one required parameter (matched by name). */
+export function checkFor(candidate: Candidate, paramName: string): ParamCheck | undefined {
+  return candidate.compliance?.params?.find((p) => p.name === paramName);
+}
+
+/** Signed % of a rate versus the benchmark, or null when either is missing. */
+export function rateDeltaPct(rate: string | null, benchmark: string | null): number | null {
+  const r = rate == null ? NaN : Number(rate);
+  const b = benchmark == null ? NaN : Number(benchmark);
+  if (!Number.isFinite(r) || !Number.isFinite(b) || b === 0) return null;
+  return Math.round(((r - b) / b) * 1000) / 10;
+}
+
+export type ApprovalNeed = 'none' | 'override' | 'change' | 'override_and_change';
+
+/** Which written reasons an approval of ``candidate`` needs (mirrors the backend rule). */
+export function approvalNeeds(spec: ProductSpec, candidate: Candidate): ApprovalNeed {
+  const override = (candidate.compliance?.overall ?? 'unknown') !== 'pass';
+  const change =
+    (spec.status === 'approved' || spec.status === 'procured') &&
+    !!spec.approved_candidate_id &&
+    spec.approved_candidate_id !== candidate.id;
+  if (override && change) return 'override_and_change';
+  if (override) return 'override';
+  if (change) return 'change';
+  return 'none';
+}
+
+/** Whether the approve button may submit with the reasons typed so far. */
+export function canSubmitApproval(need: ApprovalNeed, overrideReason: string, changeReason: string): boolean {
+  const needsOverride = need === 'override' || need === 'override_and_change';
+  const needsChange = need === 'change' || need === 'override_and_change';
+  return (!needsOverride || overrideReason.trim() !== '') && (!needsChange || changeReason.trim() !== '');
+}
+
+/** Count specs per status, every status present. */
+export function countByStatus(specs: ProductSpec[]): Record<SpecStatus, number> {
+  const out: Record<SpecStatus, number> = { placeholder: 0, candidates: 0, approved: 0, procured: 0 };
+  for (const s of specs) out[s.status] = (out[s.status] ?? 0) + 1;
+  return out;
+}
