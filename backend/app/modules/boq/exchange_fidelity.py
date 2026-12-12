@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, Literal
 
+from app.core.classification_keys import classification_code
 from app.core.csv_safety import neutralise_formula
 from app.modules.boq.units import is_registry_unit, normalise_unit, unit_identity_key
 
@@ -618,9 +619,7 @@ def analyze_bc3_export(
         ref = {"position_ref": ordinal, "position_id": pid}
         classification = getattr(pos, "classification", None) or {}
         code_source = (
-            (str(classification.get("bc3_code") or "") if isinstance(classification, dict) else "")
-            or str(getattr(pos, "reference_code", "") or "")
-            or ordinal
+            classification_code(classification, "bc3") or str(getattr(pos, "reference_code", "") or "") or ordinal
         )
         if code_source and rec.get("code") != code_source:
             report.add("warning", "changed_identifier", "ordinal", original=code_source, written=rec.get("code"), **ref)
@@ -663,7 +662,7 @@ def analyze_bc3_export(
         )
 
     _add_dropped_resources(report, structured, "warning")
-    _add_dropped_classifications(report, structured, keep=frozenset({"bc3_code"}))
+    _add_dropped_classifications(report, structured, keep=frozenset({"bc3", "bc3_code"}))
     _add_hierarchy(report, tree, "warning")
     images = {rid: ("written" if rec.get("image_file") else "missing") for rid, rec in written_items.items()}
     if variant != "package":

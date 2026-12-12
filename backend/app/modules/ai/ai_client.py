@@ -281,7 +281,9 @@ async def call_anthropic(
         response.raise_for_status()
         data = response.json()
 
-    text = data["content"][0]["text"]
+    text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type", "text") == "text")
+    if data.get("stop_reason") == "max_tokens":
+        logger.warning("Anthropic response truncated at max_tokens=%d", max_tokens)
     tokens = data.get("usage", {}).get("input_tokens", 0) + data.get("usage", {}).get("output_tokens", 0)
     return text, tokens
 
@@ -1408,33 +1410,76 @@ def extract_json(text: str) -> Any:
     if not text:
         return None
 
-    text = text.strip()
+    text = _normalise_quotes(text.strip())
 
-    # Strategy 1: direct parse
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        pass
+    candidates = [text]
+    # Every fenced block (the model may add several, or leave the last unclosed).
+    candidates += [m.strip() for m in re.findall(r"```(?:json)?[ \t]*\n?(.*?)```", text, re.DOTALL)]
+    unclosed = re.search(r"```(?:json)?[ \t]*\n?(.*)\Z", text, re.DOTALL)
+    if unclosed:
+        candidates.append(unclosed.group(1).strip())
 
-    # Strategy 2: extract from markdown code blocks
-    match = re.search(r"```(?:json)?\s*\n?(.*?)\n?\s*```", text, re.DOTALL)
-    if match:
-        try:
-            return json.loads(match.group(1).strip())
-        except json.JSONDecodeError:
-            pass
+    for cand in candidates:
+        parsed = _loads_lenient(cand)
+        if parsed is not None:
+            return parsed
 
-    # Strategy 3: find JSON boundaries
-    for open_ch, close_ch in [("[", "]"), ("{", "}")]:
-        start = text.find(open_ch)
-        end = text.rfind(close_ch)
-        if start != -1 and end > start:
-            try:
-                return json.loads(text[start : end + 1])
-            except json.JSONDecodeError:
-                pass
+    # Truncated / prose-wrapped: pull complete values out of the first array or object.
+    for cand in candidates:
+        salvaged = _salvage_json(cand)
+        if salvaged is not None:
+            return salvaged
 
     logger.warning("Failed to extract JSON from AI response (length=%d)", len(text))
+    return None
+
+
+_SMART_QUOTES = str.maketrans({"\u201c": '"', "\u201d": '"', "\u201e": '"', "\u00ab": '"', "\u00bb": '"'})
+
+
+def _normalise_quotes(text: str) -> str:
+    # Only fix smart quotes when the payload has no straight quotes at all.
+    return text if '"' in text else text.translate(_SMART_QUOTES)
+
+
+def _loads_lenient(text: str) -> Any:
+    """json.loads, else the outermost [...] / {...} span, tolerating trailing commas."""
+    spans = [text]
+    for open_ch, close_ch in (("[", "]"), ("{", "}")):
+        start, end = text.find(open_ch), text.rfind(close_ch)
+        if start != -1 and end > start:
+            spans.append(text[start : end + 1])
+    for span in spans:
+        for variant in (span, re.sub(r",(\s*[\]}])", r"\1", span)):
+            try:
+                return json.loads(variant)
+            except json.JSONDecodeError:
+                continue
+    return None
+
+
+def _salvage_json(text: str) -> Any:
+    """Recover the complete elements of a truncated JSON array (or of an array inside an object).
+
+    Returns a list, or None when not even one complete element can be decoded.
+    """
+    decoder = json.JSONDecoder()
+    for m in re.finditer(r"\[", text):
+        pos = m.end()
+        items: list[Any] = []
+        while pos < len(text):
+            while pos < len(text) and text[pos] in " \t\r\n,":
+                pos += 1
+            if pos >= len(text) or text[pos] == "]":
+                break
+            try:
+                value, pos = decoder.raw_decode(text, pos)
+            except json.JSONDecodeError:
+                break
+            items.append(value)
+        if any(isinstance(i, dict) for i in items):
+            logger.warning("Salvaged %d complete items from truncated AI JSON", len(items))
+            return items
     return None
 
 

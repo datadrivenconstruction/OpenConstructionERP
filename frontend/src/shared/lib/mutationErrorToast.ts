@@ -17,6 +17,7 @@
  * the generic message.
  */
 import { useToastStore } from '@/stores/useToastStore';
+import i18n from '@/app/i18n';
 
 /**
  * How long the generic toast waits for the screen to speak first. Long enough
@@ -37,7 +38,7 @@ export interface FailedMutation {
  * Wired into the `MutationCache` in `main.tsx`.
  */
 export function notifyMutationError(error: unknown, mutation: FailedMutation | undefined): void {
-  const message = error instanceof Error ? error.message : 'Operation failed';
+  const message = error instanceof Error ? error.message : i18n.t('common.operation_failed', { defaultValue: 'Operation failed' });
   const status = (error as { status?: number } | null)?.status;
   const isAuthFailure = status === 401 || status === 403 || message.includes('401');
   if (isAuthFailure || mutation?.meta?.suppressGlobalErrorToast === true) return;
@@ -54,6 +55,6 @@ export function notifyMutationError(error: unknown, mutation: FailedMutation | u
       if (entry.type === 'error') return;
     }
     if (import.meta.env.DEV) console.warn('Mutation error:', message);
-    addToast({ type: 'error', title: 'Operation failed', message });
+    addToast({ type: 'error', title: i18n.t('common.operation_failed', { defaultValue: 'Operation failed' }), message });
   }, MUTATION_ERROR_TOAST_DELAY_MS);
 }

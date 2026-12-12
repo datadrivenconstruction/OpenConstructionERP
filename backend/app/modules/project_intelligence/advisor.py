@@ -21,6 +21,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.i18n import prompt_language
 from app.modules.project_intelligence.collector import ProjectState
 from app.modules.project_intelligence.scorer import CriticalGap, ProjectScore
 
@@ -219,7 +220,7 @@ SYSTEM_PROMPTS = {
 def _build_system_prompt(role: str, language: str, standard: str) -> str:
     """Build the system prompt for the given role."""
     template = SYSTEM_PROMPTS.get(role, SYSTEM_PROMPTS["estimator"])
-    return template.format(language=language, standard=standard or "international")
+    return template.format(language=prompt_language(language), standard=standard or "international")
 
 
 def _build_context_prompt(state: ProjectState, score: ProjectScore) -> str:
@@ -378,7 +379,7 @@ async def explain_gap(
             provider, api_key, model_override = provider_info
             system = (
                 f"You are a construction ERP expert explaining a project issue. "
-                f"Respond in {language}. Be specific, actionable, and concise."
+                f"Respond in {prompt_language(language)}. Be specific, actionable, and concise."
             )
             prompt = (
                 f"Project: {state.project_name} ({state.project_type or 'general'}, "

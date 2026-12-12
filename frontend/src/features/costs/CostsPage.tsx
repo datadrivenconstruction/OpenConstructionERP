@@ -2910,7 +2910,7 @@ function CreateCostItemModal({
       addToast({ type: 'success', title: t('costs.item_created', { defaultValue: 'Cost item created' }) });
       onCreated();
     } catch (err) {
-      addToast({ type: 'error', title: t('common.error'), message: err instanceof Error ? err.message : 'Failed' });
+      addToast({ type: 'error', title: t('common.error'), message: err instanceof Error ? err.message : t('common.failed', { defaultValue: 'Failed' }) });
     } finally {
       setIsSubmitting(false);
     }

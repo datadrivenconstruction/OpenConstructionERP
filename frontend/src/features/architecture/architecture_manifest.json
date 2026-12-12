@@ -360427,10 +360427,10 @@
     },
     {
       "name": "boq",
-      "ts_files": 322,
+      "ts_files": 323,
       "css_files": 0,
       "test_files": 156,
-      "total_files": 322
+      "total_files": 323
     },
     {
       "name": "buyer-portal",
@@ -361582,10 +361582,10 @@
     },
     {
       "name": "projects",
-      "ts_files": 53,
+      "ts_files": 55,
       "css_files": 0,
-      "test_files": 22,
-      "total_files": 53
+      "test_files": 23,
+      "total_files": 55
     },
     {
       "name": "property-dev",
@@ -364362,7 +364362,7 @@
     "total_schemas": 5490,
     "total_python_files": 4258,
     "frontend_features": 261,
-    "frontend_ts_files": 4796,
+    "frontend_ts_files": 4799,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
