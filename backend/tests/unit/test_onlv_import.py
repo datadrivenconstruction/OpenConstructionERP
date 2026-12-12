@@ -12,7 +12,8 @@ import asyncio
 
 import pytest
 
-from app.modules.boq.importers import REGISTERED_IMPORTERS, ImporterParseError
+from app.modules.boq import importers as boq_importers
+from app.modules.boq.importers import ImporterParseError
 from app.modules.boq.importers.onlv import OnlvImporter
 
 NS = "http://www.oenorm.at/schema/A2063/2021-03-01"
@@ -84,7 +85,7 @@ def test_detection_and_registry() -> None:
     assert OnlvImporter.detect(b"<x/>", "lv.onlv")
     assert OnlvImporter.detect(f'<onlv xmlns="{NS}">'.encode(), "lv.xml")
     assert not OnlvImporter.detect(b"<GAEB/>", "lv.xml")
-    assert OnlvImporter in REGISTERED_IMPORTERS
+    assert OnlvImporter in boq_importers.REGISTERED_IMPORTERS
 
 
 def test_not_an_onlv_file_is_refused() -> None:
