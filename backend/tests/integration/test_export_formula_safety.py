@@ -210,9 +210,7 @@ async def test_xlsx_export_neutralises_formula_payload(
     shared_client: AsyncClient,
     shared_auth: dict[str, str],
 ) -> None:
-    """openpyxl reads the cell back as plain text; the apostrophe is part of
-    the *stored* string value, which is exactly how Excel signals "this is
-    text, not a formula" when the file is opened."""
+    """A formula-looking text is stored as text with Excel's quote prefix."""
     from openpyxl import load_workbook
 
     boq_id = await _create_boq_with_positions(
@@ -225,23 +223,16 @@ async def test_xlsx_export_neutralises_formula_payload(
     assert resp.status_code == 200, resp.text
     assert "spreadsheetml" in resp.headers.get("content-type", "")
 
-    wb = load_workbook(io.BytesIO(resp.content), data_only=True)
-    ws = wb.active
+    ws = load_workbook(io.BytesIO(resp.content)).active
+    cells = {c.value: c for row in ws.iter_rows() for c in row if isinstance(c.value, str)}
 
-    # Collect every string value from the sheet — descriptions live in column
-    # 2 (Description) but we don't pin the row index because subtotal rows
-    # may shift it. Iterating the whole sheet is safer and still cheap.
-    cells: list[str] = []
-    for row in ws.iter_rows(values_only=True):
-        for v in row:
-            if isinstance(v, str):
-                cells.append(v)
-
+    # The guard is the cell's text type and quote-prefix flag: nothing is
+    # added to the text, so a re-import reads what the user wrote.
     for payload in (ATTACK_PAYLOAD, PLUS_PAYLOAD, MINUS_PAYLOAD, AT_PAYLOAD):
-        neutralised = "'" + payload
-        assert neutralised in cells, f"Expected neutralised payload {neutralised!r} in XLSX cells; got {cells!r}"
-        # The bare payload must NEVER appear — that's the vulnerability.
-        assert payload not in cells, f"Bare payload {payload!r} leaked into XLSX cells: {cells!r}"
+        assert payload in cells, f"{payload!r} missing from XLSX cells"
+        assert ("'" + payload) not in cells
+        assert cells[payload].data_type == "s", "a payload must never be stored as a formula"
+        assert cells[payload].quotePrefix
 
     # Sanity: legitimate text round-trips unchanged.
     assert SAFE_DESCRIPTION in cells

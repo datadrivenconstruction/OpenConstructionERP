@@ -5544,6 +5544,16 @@ def _embed_xlsx_image(ws: Any, blob: Any, row: int, col: int) -> None:
     ws.row_dimensions[row].height = max(ws.row_dimensions[row].height or 0, img.height * 0.75 + 4)
 
 
+def _xl_text(value: Any) -> Any:
+    """A text for a workbook cell, as typed.
+
+    The guard against a spreadsheet evaluating it is the cell's text type plus
+    its quote-prefix flag (``app.core.xlsx_text``), neither of which shows in
+    the cell; an added apostrophe would.
+    """
+    return value
+
+
 def _render_boq_xlsx(
     boq_data: Any,
     structured_data: Any,
@@ -5678,7 +5688,7 @@ def _render_boq_xlsx(
         full_label = f"Subtotal: {sec_ordinal} {sec_desc}".strip().rstrip(":")
         if full_label == "Subtotal":
             full_label = "Subtotal"
-        label_cell = ws.cell(row=row, column=2, value=neutralise_formula(full_label))
+        label_cell = ws.cell(row=row, column=2, value=_xl_text(full_label))
         label_cell.font = subtotal_font
         label_cell.fill = light_gray_fill
         total_cell = ws.cell(row=row, column=6, value=subtotal)
@@ -5707,8 +5717,8 @@ def _render_boq_xlsx(
             current_section_id = str(pos.id)
             for c in range(1, len(headers) + 1):
                 ws.cell(row=current_row, column=c).fill = gray_fill
-            ws.cell(row=current_row, column=1, value=neutralise_formula(pos.ordinal)).font = section_font
-            desc_cell = ws.cell(row=current_row, column=2, value=neutralise_formula(pos.description))
+            ws.cell(row=current_row, column=1, value=_xl_text(pos.ordinal)).font = section_font
+            desc_cell = ws.cell(row=current_row, column=2, value=_xl_text(pos.description))
             desc_cell.font = section_font
             desc_cell.fill = gray_fill
             # Round-trip identity: sections carry their id too so a renamed
@@ -5719,15 +5729,15 @@ def _render_boq_xlsx(
             continue
 
         # Regular position row - user-controlled strings neutralised on output.
-        ws.cell(row=current_row, column=1, value=neutralise_formula(pos.ordinal))
-        desc_cell = ws.cell(row=current_row, column=2, value=neutralise_formula(pos.description))
+        ws.cell(row=current_row, column=1, value=_xl_text(pos.ordinal))
+        desc_cell = ws.cell(row=current_row, column=2, value=_xl_text(pos.description))
         # AI Act art. 50(2): the Source column already holds the raw value; the
         # cell comment carries the parsable marker on the text itself.
         ai_src = ai_origin(pos)
         if ai_src:
             ai_row_count += 1
             desc_cell.comment = Comment(ai_mark_text(ai_src), "OpenConstructionERP")
-        ws.cell(row=current_row, column=3, value=neutralise_formula(pos.unit))
+        ws.cell(row=current_row, column=3, value=_xl_text(pos.unit))
 
         # Pass Decimal to openpyxl so Excel stores as number (enables SUM,
         # sorting, and avoids the 'Number stored as text' warning triangle).
@@ -5763,39 +5773,39 @@ def _render_boq_xlsx(
         ws.cell(
             row=current_row,
             column=7,
-            value=neutralise_formula(_xl_row_currency(pos)),
+            value=_xl_text(_xl_row_currency(pos)),
         )
         ws.cell(
             row=current_row,
             column=8,
-            value=neutralise_formula(_get_classification_code(classification_)),
+            value=_xl_text(_get_classification_code(classification_)),
         )
         ws.cell(
             row=current_row,
             column=9,
-            value=neutralise_formula(_json.dumps(classification_, ensure_ascii=False) if classification_ else ""),
+            value=_xl_text(_json.dumps(classification_, ensure_ascii=False) if classification_ else ""),
         )
         ws.cell(
             row=current_row,
             column=10,
-            value=neutralise_formula(getattr(pos, "source", "") or ""),
+            value=_xl_text(getattr(pos, "source", "") or ""),
         )
         conf = getattr(pos, "confidence", None)
         ws.cell(row=current_row, column=11, value=float(conf) if conf is not None else None)
         ws.cell(
             row=current_row,
             column=12,
-            value=neutralise_formula(getattr(pos, "wbs_code", "") or getattr(pos, "wbs_id", "") or ""),
+            value=_xl_text(getattr(pos, "wbs_code", "") or getattr(pos, "wbs_id", "") or ""),
         )
         ws.cell(
             row=current_row,
             column=13,
-            value=neutralise_formula(",".join(str(x) for x in cad_ids) if isinstance(cad_ids, list) else ""),
+            value=_xl_text(",".join(str(x) for x in cad_ids) if isinstance(cad_ids, list) else ""),
         )
         ws.cell(
             row=current_row,
             column=14,
-            value=neutralise_formula(_json.dumps(pos_meta_raw, ensure_ascii=False) if pos_meta_raw else ""),
+            value=_xl_text(_json.dumps(pos_meta_raw, ensure_ascii=False) if pos_meta_raw else ""),
         )
         # ── Round-trip identity (GitHub #360) ────────────────────────────
         # The stable position UUID. A plain UUID string can never start with
@@ -5820,7 +5830,7 @@ def _render_boq_xlsx(
                 cell = ws.cell(
                     row=current_row,
                     column=n_standard + 1 + offset,
-                    value=neutralise_formula(value),
+                    value=_xl_text(value),
                 )
                 if col_type == "number" and value not in (None, ""):
                     try:
@@ -5832,7 +5842,7 @@ def _render_boq_xlsx(
             ws.cell(
                 row=current_row,
                 column=n_standard + len(custom_columns) + 1,
-                value=neutralise_formula(drawing_refs.get(str(pos.id), "")),
+                value=_xl_text(drawing_refs.get(str(pos.id), "")),
             )
         if pos.id in xl_images:
             _embed_xlsx_image(ws, xl_images[pos.id], current_row, image_col)
@@ -5849,12 +5859,12 @@ def _render_boq_xlsx(
     # than the sum of the Total column by the markup delta, with nothing on the
     # sheet explaining the gap (markups silently vanish from the deliverable).
     def _write_money_row(row_idx: int, label: str, amount: Any) -> int:
-        lbl = ws.cell(row=row_idx, column=2, value=neutralise_formula(label))
+        lbl = ws.cell(row=row_idx, column=2, value=_xl_text(label))
         lbl.font = bold_font
         amt = ws.cell(row=row_idx, column=6, value=amount)
         amt.number_format = number_format
         amt.alignment = right_align
-        ws.cell(row=row_idx, column=7, value=neutralise_formula(base_ccy or ""))
+        ws.cell(row=row_idx, column=7, value=_xl_text(base_ccy or ""))
         return row_idx + 1
 
     current_row = _write_money_row(current_row, "Direct Cost", structured_data.direct_cost)
@@ -5878,7 +5888,7 @@ def _render_boq_xlsx(
     grand_total_cell.number_format = number_format
     grand_total_cell.alignment = right_align
     grand_total_cell.border = top_border
-    ccy_cell = ws.cell(row=total_row, column=7, value=neutralise_formula(base_ccy or ""))
+    ccy_cell = ws.cell(row=total_row, column=7, value=_xl_text(base_ccy or ""))
     ccy_cell.font = grand_total_font
     ccy_cell.border = top_border
 
@@ -5894,7 +5904,7 @@ def _render_boq_xlsx(
         ws.cell(
             row=appendix_row + 1,
             column=2,
-            value=neutralise_formula(base_ccy or ""),
+            value=_xl_text(base_ccy or ""),
         )
         from decimal import Decimal as _DecFx
         from decimal import InvalidOperation as _InvOpFx
@@ -5903,22 +5913,22 @@ def _render_boq_xlsx(
             try:
                 d = _DecFx(str(raw).strip())
             except (_InvOpFx, ValueError, TypeError):
-                return neutralise_formula(str(raw))
-            return d if d.is_finite() else neutralise_formula(str(raw))
+                return _xl_text(str(raw))
+            return d if d.is_finite() else _xl_text(str(raw))
 
         rate_row = appendix_row + 2
         for _code, _rate in sorted(fx_map.items()):
             ws.cell(
                 row=rate_row,
                 column=1,
-                value=neutralise_formula(f"1 {_code}"),
+                value=_xl_text(f"1 {_code}"),
             )
             rc = ws.cell(row=rate_row, column=2, value=_rate_value(_rate))
             rc.number_format = number_format
             ws.cell(
                 row=rate_row,
                 column=3,
-                value=neutralise_formula(base_ccy or ""),
+                value=_xl_text(base_ccy or ""),
             )
             rate_row += 1
         last_row = rate_row
@@ -7612,6 +7622,8 @@ def _prepared_row_to_create(
         unit_rate=Decimal(str(pr.get("unit_rate", 0) or 0)),
         classification=pr.get("classification") or {},
         source=pr.get("source", "excel_import"),
+        confidence=pr.get("confidence"),
+        cad_element_ids=list(pr.get("cad_element_ids") or []),
         metadata=dict(pr.get("metadata") or {}),
     )
 
@@ -8995,6 +9007,8 @@ async def _persist_imported_boq(
                 "unit_rate": row.unit_rate,
                 "classification": _carry_national_code(row.classification, code_key, is_section=is_section),
                 "source": row.source,
+                "confidence": getattr(row, "confidence", None),
+                "cad_element_ids": list(getattr(row, "cad_element_ids", None) or []),
                 "metadata": {**meta, "import_source": file_name},
                 "is_section": is_section,
             }
