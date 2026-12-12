@@ -75,7 +75,9 @@ async def _load(service: PipelineService, pipeline_id: str, user_id: str) -> Pip
 # Declared before /{id} so "node-types" is never captured as a pipeline id.
 
 
-@router.get("/node-types/", response_model=list[NodeTypeOut], dependencies=[Depends(RequirePermission("pipelines.read"))])
+@router.get(
+    "/node-types/", response_model=list[NodeTypeOut], dependencies=[Depends(RequirePermission("pipelines.read"))]
+)
 async def list_node_types(_user: CurrentUserId) -> list[NodeTypeOut]:
     """Return every registered node type (the palette catalog)."""
     return [NodeTypeOut(**spec.public_dict()) for spec in list_node_specs()]
@@ -131,7 +133,12 @@ async def list_pipelines(
     ]
 
 
-@router.post("/", response_model=PipelineDetail, status_code=status.HTTP_201_CREATED, dependencies=[Depends(RequirePermission("pipelines.write"))])
+@router.post(
+    "/",
+    response_model=PipelineDetail,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(RequirePermission("pipelines.write"))],
+)
 async def create_pipeline(
     body: PipelineCreate,
     session: SessionDep,
@@ -165,14 +172,18 @@ async def create_pipeline(
     return _detail(pipeline)
 
 
-@router.get("/{pipeline_id}", response_model=PipelineDetail, dependencies=[Depends(RequirePermission("pipelines.read"))])
+@router.get(
+    "/{pipeline_id}", response_model=PipelineDetail, dependencies=[Depends(RequirePermission("pipelines.read"))]
+)
 async def get_pipeline(pipeline_id: str, session: SessionDep, user_id: CurrentUserId) -> PipelineDetail:
     """Fetch a single pipeline by id."""
     service = PipelineService(session)
     return _detail(await _load(service, pipeline_id, user_id))
 
 
-@router.put("/{pipeline_id}", response_model=PipelineDetail, dependencies=[Depends(RequirePermission("pipelines.write"))])
+@router.put(
+    "/{pipeline_id}", response_model=PipelineDetail, dependencies=[Depends(RequirePermission("pipelines.write"))]
+)
 async def update_pipeline(
     pipeline_id: str,
     body: PipelineUpdate,
@@ -196,7 +207,11 @@ async def update_pipeline(
     return _detail(updated)
 
 
-@router.delete("/{pipeline_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(RequirePermission("pipelines.write"))])
+@router.delete(
+    "/{pipeline_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(RequirePermission("pipelines.write"))],
+)
 async def delete_pipeline(pipeline_id: str, session: SessionDep, user_id: CurrentUserId) -> None:
     """Delete a pipeline (cascades to its runs + node states)."""
     service = PipelineService(session)
@@ -207,7 +222,9 @@ async def delete_pipeline(pipeline_id: str, session: SessionDep, user_id: Curren
 # ── Runs ─────────────────────────────────────────────────────────────────
 
 
-@router.post("/{pipeline_id}/run", response_model=RunAccepted, dependencies=[Depends(RequirePermission("pipelines.run"))])
+@router.post(
+    "/{pipeline_id}/run", response_model=RunAccepted, dependencies=[Depends(RequirePermission("pipelines.run"))]
+)
 async def run_pipeline(
     pipeline_id: str,
     body: RunRequest,  # noqa: ARG001 - accepted for the pinned contract.
@@ -232,7 +249,9 @@ async def run_pipeline(
     )
 
 
-@router.get("/{pipeline_id}/runs/", response_model=list[RunSummary], dependencies=[Depends(RequirePermission("pipelines.read"))])
+@router.get(
+    "/{pipeline_id}/runs/", response_model=list[RunSummary], dependencies=[Depends(RequirePermission("pipelines.read"))]
+)
 async def list_runs(pipeline_id: str, session: SessionDep, user_id: CurrentUserId) -> list[RunSummary]:
     """List every run of a pipeline, newest first."""
     service = PipelineService(session)
