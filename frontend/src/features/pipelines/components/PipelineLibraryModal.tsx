@@ -45,6 +45,8 @@ export interface PipelineLibraryModalProps {
   onPickTemplate: (template: PipelineTemplate) => void;
   /** Reopen a saved workflow by id (page navigates + hydrates). */
   onOpenSaved: (id: string) => void;
+  /** Called after a saved workflow was deleted (page clears it if open). */
+  onDeleted?: (id: string) => void;
 }
 
 export function PipelineLibraryModal({
@@ -54,6 +56,7 @@ export function PipelineLibraryModal({
   initialTab = 'templates',
   onPickTemplate,
   onOpenSaved,
+  onDeleted,
 }: PipelineLibraryModalProps) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -110,6 +113,7 @@ export function PipelineLibraryModal({
       ) : (
         <SavedTab
           projectId={projectId}
+          onDeleted={onDeleted}
           onOpen={(id) => {
             onOpenSaved(id);
             onClose();
@@ -194,9 +198,11 @@ function TemplatesTab({ onPick }: { onPick: (tpl: PipelineTemplate) => void }) {
 function SavedTab({
   projectId,
   onOpen,
+  onDeleted,
 }: {
   projectId?: string | null;
   onOpen: (id: string) => void;
+  onDeleted?: (id: string) => void;
 }) {
   const { t } = useTranslation();
   const listQuery = usePipelineList(projectId);
@@ -207,6 +213,7 @@ function SavedTab({
   const handleDelete = async (id: string) => {
     try {
       await deleteMut.mutateAsync(id);
+      onDeleted?.(id);
       addToast({
         type: 'success',
         title: t('pipeline.library.deleted', { defaultValue: 'Workflow deleted' }),

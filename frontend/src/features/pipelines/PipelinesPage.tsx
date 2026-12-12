@@ -476,6 +476,21 @@ export function PipelinesPage() {
     [searchParams, setSearchParams],
   );
 
+  // The open pipeline was deleted server-side: detach it so the next Save
+  // creates a new one instead of PUTting to a missing id (404).
+  const handleDeleted = useCallback(
+    (id: string) => {
+      if (usePipelineStore.getState().meta.id !== id) return;
+      patchMeta({ id: null, isPublished: false });
+      if (pipelineIdParam) {
+        const next = new URLSearchParams(searchParams);
+        next.delete('id');
+        setSearchParams(next, { replace: true });
+      }
+    },
+    [patchMeta, pipelineIdParam, searchParams, setSearchParams],
+  );
+
   const openLibrary = useCallback((tab: 'templates' | 'saved') => {
     setLibraryTab(tab);
     setLibraryOpen(true);
@@ -705,6 +720,7 @@ export function PipelinesPage() {
         initialTab={libraryTab}
         onPickTemplate={applyTemplate}
         onOpenSaved={openSaved}
+        onDeleted={handleDeleted}
       />
 
       <OnboardingTour steps={tourSteps} />

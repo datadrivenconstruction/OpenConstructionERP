@@ -22,5 +22,8 @@ async def on_startup() -> None:
     run is enqueued.
     """
     from app.core.pipeline.executor import register_pipeline_job_handler
+    from app.modules.pipelines.permissions import register_pipelines_permissions
+
+    register_pipelines_permissions()
 
     register_pipeline_job_handler()

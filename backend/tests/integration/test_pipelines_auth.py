@@ -105,3 +105,39 @@ async def test_pipeline_mutations_require_auth(client: AsyncClient) -> None:
     ]:
         resp = await client.request(method, path, json=body)
         assert resp.status_code in (401, 403), f"{method} {path} must require auth, got {resp.status_code}"
+
+
+@pytest.mark.asyncio
+async def test_viewer_can_read_but_not_write_or_run(client: AsyncClient) -> None:
+    """RBAC: pipelines.read is viewer-level, pipelines.write / .run need editor."""
+    headers: dict[str, str] = {}
+    # The very first account on an empty DB may be promoted; the second is a plain viewer.
+    for _ in range(2):
+        unique = uuid.uuid4().hex[:8]
+        email = f"pl-rbac-{unique}@smoke.io"
+        password = f"PipelinesTest{unique}9!"
+        reg = await client.post(
+            "/api/v1/users/auth/register",
+            json={"email": email, "password": password, "full_name": "Pipelines Viewer"},
+        )
+        assert reg.status_code == 201, reg.text
+        login = await client.post("/api/v1/users/auth/login", json={"email": email, "password": password})
+        headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    pid = str(uuid.uuid4())
+    assert (await client.get("/api/v1/pipelines/", headers=headers)).status_code == 200
+    body = {"name": "x", "graph": {"nodes": [], "edges": []}}
+    assert (await client.post("/api/v1/pipelines/", json=body, headers=headers)).status_code == 403
+    assert (await client.put(f"/api/v1/pipelines/{pid}", json={"name": "y"}, headers=headers)).status_code == 403
+    assert (await client.delete(f"/api/v1/pipelines/{pid}", headers=headers)).status_code == 403
+    assert (await client.post(f"/api/v1/pipelines/{pid}/run", json={}, headers=headers)).status_code == 403
+
+
+def test_pipeline_permissions_are_registered() -> None:
+    from app.core.permissions import Role, permission_registry
+    from app.modules.pipelines.permissions import register_pipelines_permissions
+
+    register_pipelines_permissions()
+    assert permission_registry.role_has_permission(Role.VIEWER, "pipelines.read")
+    assert not permission_registry.role_has_permission(Role.VIEWER, "pipelines.write")
+    assert permission_registry.role_has_permission(Role.EDITOR, "pipelines.write")
+    assert permission_registry.role_has_permission(Role.EDITOR, "pipelines.run")

@@ -27,8 +27,13 @@ vi.mock('./canvas/PipelineCanvas', () => ({ PipelineCanvas: () => <div /> }));
 vi.mock('./components/NodePalette', () => ({ NodePalette: () => <div /> }));
 vi.mock('./components/InspectorPanel', () => ({ InspectorPanel: () => <div /> }));
 vi.mock('./components/RunDock', () => ({ RunDock: () => <div /> }));
-vi.mock('./components/PipelineLibraryModal', () => ({ PipelineLibraryModal: () => null }));
+vi.mock('./components/PipelineLibraryModal', () => ({
+  PipelineLibraryModal: ({ onDeleted }: { onDeleted?: (id: string) => void }) => (
+    <button data-testid="lib-delete" onClick={() => onDeleted?.('p1')} />
+  ),
+}));
 vi.mock('@/shared/ui', () => ({
+  BetaBanner: () => <div data-testid="beta-banner" />,
   EmptyState: () => <div />,
   OnboardingTour: () => null,
 }));
@@ -67,7 +72,7 @@ describe('PipelinesPage', () => {
 
   it('has no beta banner', () => {
     mount();
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByTestId('beta-banner')).toBeNull();
   });
 
   it('shows a load error instead of the empty-canvas guidance', () => {
@@ -87,5 +92,21 @@ describe('PipelinesPage', () => {
     expect(updateMutateAsync.mock.invocationCallOrder[0]).toBeLessThan(
       runMutateAsync.mock.invocationCallOrder[0],
     );
+  });
+
+  it('detaches the open pipeline from the store when it is deleted', () => {
+    mount();
+    usePipelineStore.getState().markSaved('p1');
+    fireEvent.click(screen.getByTestId('lib-delete'));
+    const { meta, dirty } = usePipelineStore.getState();
+    expect(meta.id).toBeNull();
+    expect(dirty).toBe(true);
+  });
+
+  it('keeps an unrelated open pipeline when another one is deleted', () => {
+    mount();
+    usePipelineStore.getState().markSaved('other');
+    fireEvent.click(screen.getByTestId('lib-delete'));
+    expect(usePipelineStore.getState().meta.id).toBe('other');
   });
 });
