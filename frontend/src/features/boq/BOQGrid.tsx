@@ -152,8 +152,8 @@ import { copyToClipboard, readClipboard } from '@/shared/lib/browser';
 import { parseDecimalInput, parsePastedNumber } from '@/shared/lib/parseDecimal';
 import { useHasPermission } from '@/shared/lib/permissionGates';
 import { isAltOrAltGraph } from './boqShortcuts';
-import { BoqPositionSpecChip, useSpecsByPosition } from '@/features/product-specs/SpecExtras';
-import { useModuleStore } from '@/stores/useModuleStore';
+import type { ProductSpec } from '@/features/product-specs/api';
+import { BoqPositionSpecChip } from '@/features/product-specs/SpecExtras';
 
 /* ── Column width persistence ─────────────────────────────────────── */
 
@@ -619,6 +619,8 @@ export interface BOQGridProps {
    * reads (collapse, price analysis, links, actuals) stays.
    */
   readOnly?: boolean;
+  /** Product specs per position id; the page fetches them once. Absent: no chip. */
+  specsByPosition?: Record<string, { id: string; code: string; status: ProductSpec['status'] }[]>;
   /**
    * Show the Material/Labor/Equipment % cost-driver split columns (tri-state
    * `columns` position). Toggled from the BOQ toolbar; off by default.
@@ -711,6 +713,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
   onDeletePosition,
   onAddPosition,
   readOnly = false,
+  specsByPosition,
   onSelectSuggestion: _onSelectSuggestion,
   onSaveToDatabase,
   onAddComment,
@@ -857,11 +860,8 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
   }, [variationTraces, variationUntracedBadge]);
 
   // Product-spec chip on the description cell, only while that module is on.
-  const productSpecsOn = useModuleStore((s) => s.isModuleEnabled('oe_product_specs'));
-  const specsByPositionQ = useSpecsByPosition(projectId, productSpecsOn);
-  const specsByPosition = specsByPositionQ.data;
   const renderSpecChip = useMemo(() => {
-    if (!productSpecsOn || !projectId || !specsByPosition) return undefined;
+    if (!projectId || !specsByPosition) return undefined;
     return (row: Record<string, unknown>) => (
       <BoqPositionSpecChip
         projectId={projectId}
@@ -874,7 +874,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
         specs={specsByPosition[String(row.id ?? '')]}
       />
     );
-  }, [productSpecsOn, projectId, specsByPosition]);
+  }, [projectId, specsByPosition]);
   useEffect(() => {
     gridApiRef.current?.refreshCells({ columns: ['description'], force: true });
   }, [renderSpecChip]);

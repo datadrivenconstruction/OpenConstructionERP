@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Badge, Button, MoneyDisplay, WideModal, WideModalField, WideModalSection } from '@/shared/ui';
 import { productSpecsApi, type Candidate, type ProductSpec } from './api';
 import { approvalNeeds, canSubmitApproval, isValidFxRate, moneyFlow, needsFxRate, RESULT_VARIANT, rateDeltaPct } from './logic';
+import { fmtFixed, fmtList, fmtNumber } from '@/shared/lib/formatters';
 
 /** Benchmark held -> committed -> variance, FX and client sign-off: the approval's money in one glance. */
 function MoneyFlowPanel({ spec, candidate, fxRate }: { spec: ProductSpec; candidate: Candidate; fxRate: string }) {
@@ -34,7 +35,7 @@ function MoneyFlowPanel({ spec, candidate, fxRate }: { spec: ProductSpec; candid
         {step(
           t('product_specs.flow.committed', { defaultValue: 'Committed' }),
           f.committed,
-          f.previous != null ? t('product_specs.flow.was', { defaultValue: 'was {{amount}}', amount: f.previous.toLocaleString() }) : undefined,
+          f.previous != null ? t('product_specs.flow.was', { defaultValue: 'was {{amount}}', amount: fmtNumber(f.previous) }) : undefined,
         )}
         <span aria-hidden="true" className="text-content-tertiary">=</span>
         {step(
@@ -48,7 +49,7 @@ function MoneyFlowPanel({ spec, candidate, fxRate }: { spec: ProductSpec; candid
         {needsFxRate(spec, candidate) && (
           <span>
             {f.rate != null
-              ? <span dir="ltr" className="tabular-nums">{`${candidate.unit_rate} ${candidate.currency} × ${fxRate} = ${f.rate.toFixed(2)} ${spec.currency}/${spec.unit}`}</span>
+              ? <span dir="ltr" className="tabular-nums">{`${candidate.unit_rate} ${candidate.currency} × ${fxRate} = ${fmtFixed(f.rate, 2)} ${spec.currency}/${spec.unit}`}</span>
               : t('product_specs.flow.fx_pending', { defaultValue: 'Enter the exchange rate to see the commitment' })}
           </span>
         )}
@@ -118,7 +119,7 @@ export function ApproveDialog({ spec, candidate, busy, error, onClose, onSubmit 
       </WideModalSection>
       {missing.length > 0 && (
         <p className="mb-3 text-sm text-semantic-warning">
-          {t('product_specs.approve.missing_evidence', { defaultValue: 'Missing or expired evidence: {{list}}', list: missing.join(', ') })}
+          {t('product_specs.approve.missing_evidence', { defaultValue: 'Missing or expired evidence: {{list}}', list: fmtList(missing) })}
         </p>
       )}
       {spec.spec_type === 'proprietary' && (
