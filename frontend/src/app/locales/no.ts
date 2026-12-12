@@ -28719,6 +28719,7 @@ const resource = {
     "buyer_portal.contact.sent": "Takk - din agent vil svare snart.",
     "buyer_portal.contact.submit": "Send melding",
     "buyer_portal.contact.title": "Kontakt agenten din",
+    "buyer_portal.contact.error": "Meldingen din kunne ikke sendes. Prøv igjen.",
     "buyer_portal.contract.number": "Kontrakt #",
     "buyer_portal.contract.status": "Status",
     "buyer_portal.contract.title": "Kjøps- og salgsavtale",

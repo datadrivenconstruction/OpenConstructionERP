@@ -28529,6 +28529,7 @@ const resource = {
     "buyer_portal.contact.sent": "Köszönjük - az ügynöke hamarosan válaszol.",
     "buyer_portal.contact.submit": "Üzenet küldése",
     "buyer_portal.contact.title": "Kapcsolatfelvétel az ügynökkel",
+    "buyer_portal.contact.error": "Üzenetét nem sikerült elküldeni. Kérjük, próbálja újra.",
     "buyer_portal.contract.number": "Szerződésszám",
     "buyer_portal.contract.status": "Állapot",
     "buyer_portal.contract.title": "Adásvételi szerződés",

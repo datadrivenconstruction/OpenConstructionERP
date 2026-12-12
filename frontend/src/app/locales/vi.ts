@@ -28476,6 +28476,7 @@ const resource = {
     "buyer_portal.contact.sent": "Cảm ơn - tác nhân của bạn sẽ trả lời sớm.",
     "buyer_portal.contact.submit": "Gửi tin nhắn",
     "buyer_portal.contact.title": "Liên hệ tác nhân của bạn",
+    "buyer_portal.contact.error": "Không thể gửi tin nhắn của bạn. Vui lòng thử lại.",
     "buyer_portal.contract.number": "Hợp đồng #",
     "buyer_portal.contract.status": "Trạng thái",
     "buyer_portal.contract.title": "Thỏa thuận bán & mua lại",

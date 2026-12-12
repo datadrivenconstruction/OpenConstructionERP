@@ -28675,6 +28675,7 @@ const resource = {
     "buyer_portal.contact.sent": "Dank je wel - je agent zal binnenkort antwoorden.",
     "buyer_portal.contact.submit": "Bericht verzenden",
     "buyer_portal.contact.title": "Contact met uw agent",
+    "buyer_portal.contact.error": "Uw bericht kon niet worden verzonden. Probeer het opnieuw.",
     "buyer_portal.contract.number": "Contract #",
     "buyer_portal.contract.status": "Status",
     "buyer_portal.contract.title": "Koop- en verkoopovereenkomst",

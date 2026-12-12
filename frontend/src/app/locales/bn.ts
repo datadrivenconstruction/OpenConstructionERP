@@ -27531,6 +27531,7 @@ const resource = {
     "buyer_portal.contact.sent": "ধন্যবাদ - আপনার এজেন্ট শীঘ্রই উত্তর দেবেন।",
     "buyer_portal.contact.submit": "বার্তা পাঠান",
     "buyer_portal.contact.title": "আপনার এজেন্টের সাথে যোগাযোগ করুন",
+    "buyer_portal.contact.error": "আপনার বার্তা পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।",
     "buyer_portal.contract.number": "চুক্তি #",
     "buyer_portal.contract.status": "স্ট্যাটাস",
     "buyer_portal.contract.title": "ক্রয়-বিক্রয় চুক্তি",

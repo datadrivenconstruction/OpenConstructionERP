@@ -28815,6 +28815,7 @@ const resource = {
     "buyer_portal.contact.sent": "Hvala - vaš agent će odgovoriti brzo.",
     "buyer_portal.contact.submit": "Pošalji poruku",
     "buyer_portal.contact.title": "Kontaktirajte svog agenta",
+    "buyer_portal.contact.error": "Vaša poruka nije poslana. Pokušajte ponovno.",
     "buyer_portal.contract.number": "Ugovor #",
     "buyer_portal.contract.status": "Status",
     "buyer_portal.contract.title": "Ugovor o kupoprodaji",

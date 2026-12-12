@@ -29048,6 +29048,7 @@ const resource = {
     "buyer_portal.contact.sent": "Děkujeme - váš agent vám brzy odpoví.",
     "buyer_portal.contact.submit": "Poslat zprávu",
     "buyer_portal.contact.title": "Kontaktujte svého agenta",
+    "buyer_portal.contact.error": "Vaši zprávu se nepodařilo odeslat. Zkuste to prosím znovu.",
     "buyer_portal.contract.number": "Smlouva č.",
     "buyer_portal.contract.status": "Stav",
     "buyer_portal.contract.title": "Kupní smlouva",

@@ -28468,6 +28468,7 @@ const resource = {
     "buyer_portal.contact.sent": "ขอบคุณ - ตัวแทนของคุณจะตอบกลับในไม่ช้า",
     "buyer_portal.contact.submit": "ส่งข้อความ",
     "buyer_portal.contact.title": "ติดต่อตัวแทนของคุณ",
+    "buyer_portal.contact.error": "ไม่สามารถส่งข้อความของคุณได้ กรุณาลองอีกครั้ง",
     "buyer_portal.contract.number": "สัญญา #",
     "buyer_portal.contract.status": "สถานะ",
     "buyer_portal.contract.title": "ข้อตกลงการขายและการซื้อ",

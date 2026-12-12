@@ -28462,6 +28462,7 @@ const resource = {
     "buyer_portal.contact.sent": "谢谢 - 您的代理将很快回复。",
     "buyer_portal.contact.submit": "发送消息",
     "buyer_portal.contact.title": "联系您的代理",
+    "buyer_portal.contact.error": "无法发送您的消息，请重试。",
     "buyer_portal.contract.number": "合同 #",
     "buyer_portal.contract.status": "状态",
     "buyer_portal.contract.title": "买卖协议",

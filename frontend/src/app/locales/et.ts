@@ -28629,6 +28629,7 @@ const resource = {
     "buyer_portal.contact.sent": "Aitäh - teie agent vastab peagi.",
     "buyer_portal.contact.submit": "Saada sõnum",
     "buyer_portal.contact.title": "Võtke ühendust oma agendiga",
+    "buyer_portal.contact.error": "Teie sõnumit ei õnnestunud saata. Palun proovige uuesti.",
     "buyer_portal.contract.number": "Lepingu nr",
     "buyer_portal.contract.status": "Olek",
     "buyer_portal.contract.title": "Müügi- ja ostuleping",

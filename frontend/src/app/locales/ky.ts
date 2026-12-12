@@ -26885,6 +26885,7 @@ const resource = {
     "buyer_portal.contact.message_placeholder": "Суроо бериңиз, жаңыртуу сураңыз…",
     "buyer_portal.contact.phone": "Чалуу үчүн телефон (милдеттүү эмес)",
     "buyer_portal.contact.submit": "Билдирүү жөнөтүү",
+    "buyer_portal.contact.error": "Билдириңиз жөнөтүлгөн жок. Кайра аракет кылыңыз.",
     "buyer_portal.welcome_back": "Кош келдиңиз, {{name}}",
     "buyer_portal.welcome.fallback": "Сиздин сатып алуучунун панели",
     "buyer_portal.hero.your_reservation_plot": "Сиздин ээлөөңүз · Участок {{plot}}",

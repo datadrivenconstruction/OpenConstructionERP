@@ -28412,6 +28412,7 @@ const resource = {
     "buyer_portal.contact.sent": "Terima kasih - agen Anda akan segera membalas.",
     "buyer_portal.contact.submit": "Kirim pesan",
     "buyer_portal.contact.title": "Hubungi agen Anda",
+    "buyer_portal.contact.error": "Pesan Anda tidak dapat dikirim. Silakan coba lagi.",
     "buyer_portal.contract.number": "Kontrak #",
     "buyer_portal.contract.status": "Status",
     "buyer_portal.contract.title": "Perjanjian Jual Beli",

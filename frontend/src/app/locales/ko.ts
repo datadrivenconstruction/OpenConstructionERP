@@ -28422,6 +28422,7 @@ const resource = {
     "buyer_portal.contact.sent": "감사합니다 - 에이전트가 곧 회신하겠습니다.",
     "buyer_portal.contact.submit": "메시지 보내기",
     "buyer_portal.contact.title": "에이전트에 문의하세요",
+    "buyer_portal.contact.error": "메시지를 보낼 수 없습니다. 다시 시도해 주세요.",
     "buyer_portal.contract.number": "계약 #",
     "buyer_portal.contract.status": "상태",
     "buyer_portal.contract.title": "매매 및 구매 계약",

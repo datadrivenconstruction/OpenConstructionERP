@@ -4793,6 +4793,7 @@ const resource = {
     "schedule.logic_review.proposal_error": "The proposal could not be loaded.",
     "accommodation.export_csv": "Export CSV",
     "ai.export_csv": "Export CSV",
+    "buyer_portal.contact.error": "Your message could not be sent. Please try again.",
   }
 } as { translation: Record<string, string> };
 

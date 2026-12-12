@@ -27728,6 +27728,7 @@ const resource = {
     "buyer_portal.contact.sent": "شکریہ - آپ کا agent جلد جواب دے گا۔",
     "buyer_portal.contact.submit": "پیغام بھیجیں",
     "buyer_portal.contact.title": "اپنے agent سے رابطہ کریں",
+    "buyer_portal.contact.error": "آپ کا پیغام نہیں بھیجا جا سکا۔ براہ کرم دوبارہ کوشش کریں۔",
     "buyer_portal.contract.number": "کنٹریکٹ #",
     "buyer_portal.contract.status": "اسٹیٹس",
     "buyer_portal.contract.title": "خرید و فروخت معاہدہ",

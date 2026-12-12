@@ -28423,6 +28423,7 @@ const resource = {
     "buyer_portal.contact.sent": "ありがとうございます - エージェントがすぐに返信します。",
     "buyer_portal.contact.submit": "メッセージを送信",
     "buyer_portal.contact.title": "エージェントに連絡",
+    "buyer_portal.contact.error": "メッセージを送信できませんでした。もう一度お試しください。",
     "buyer_portal.contract.number": "契約 #",
     "buyer_portal.contract.status": "ステータス",
     "buyer_portal.contract.title": "売買契約",
