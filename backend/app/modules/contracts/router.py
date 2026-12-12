@@ -79,6 +79,7 @@ from app.modules.contracts.schemas import (
     COUNTERPARTY_TYPES,
     AutoGenerateClaimRequest,
     ContractCloneRequest,
+    ContractSplitRequest,
     ContractCountryDefaultsResponse,
     ContractCreate,
     ContractDashboardResponse,
@@ -684,6 +685,32 @@ async def terminate_contract(
     service = ContractsService(session)
     contract = await service.transition_contract(contract_id, "terminated", user_id)
     return _contract_to_response(contract)
+
+
+@router.post(
+    "/contracts/{contract_id}/split",
+    response_model=ContractResponse,
+    status_code=201,
+)
+async def split_subcontract(
+    contract_id: uuid.UUID,
+    payload: ContractSplitRequest,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    _perm: None = Depends(RequirePermission("contracts.split")),
+) -> ContractResponse:
+    """Carve a draft subcontract out of a client contract (manager or higher)."""
+    await _verify_contract_access(session, contract_id, user_id)
+    service = ContractsService(session)
+    sub = await service.split_subcontract(
+        contract_id,
+        new_code=payload.new_code,
+        line_ids=payload.line_ids,
+        new_title=payload.new_title,
+        counterparty_id=payload.counterparty_id,
+        user_id=user_id,
+    )
+    return _contract_to_response(sub)
 
 
 @router.post(
