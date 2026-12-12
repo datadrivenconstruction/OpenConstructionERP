@@ -60,6 +60,8 @@ export interface Drawdown {
   allowance_id: string;
   amount: string;
   note: string | null;
+  /** A release hands a positive amount back (a cheaper commitment); it counts against drawn. */
+  kind?: 'drawdown' | 'release';
   created_by: string | null;
   created_at: string;
 }

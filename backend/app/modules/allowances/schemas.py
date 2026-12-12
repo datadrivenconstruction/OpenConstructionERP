@@ -108,6 +108,7 @@ class DrawdownResponse(BaseModel):
     allowance_id: UUID
     amount: DecimalMoney = Decimal("0")
     note: str | None = None
+    kind: str = "drawdown"
     created_by: str | None = None
     created_at: datetime
 

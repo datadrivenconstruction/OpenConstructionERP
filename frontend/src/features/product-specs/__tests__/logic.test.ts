@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { describe, expect, it } from 'vitest';
 import type { Candidate, ProductSpec } from '../api';
-import { approvalNeeds, canSubmitApproval, checkFor, countByStatus, formatActual, formatRequired, isExpired, isValidFxRate, needsFxRate, rateDeltaPct } from '../logic';
+import { approvalNeeds, canSubmitApproval, checkFor, countByStatus, formatActual, formatRequired, isExpired, isValidFxRate, moneyFlow, needsFxRate, rateDeltaPct } from '../logic';
 
 function candidate(over: Partial<Candidate> = {}): Candidate {
   return {
@@ -86,5 +86,32 @@ describe('evidence, currency and expiry', () => {
     expect(isExpired('2026-12-11', '2026-12-12')).toBe(true);
     expect(isExpired('2026-12-12', '2026-12-12')).toBe(false);
     expect(isExpired(null, '2026-12-12')).toBe(false);
+  });
+
+  it('re-approving the accepted candidate at a new rate needs a change reason', () => {
+    const approved = spec({ status: 'approved', approved_candidate_id: 'c1', approved_unit_rate: '50.00' });
+    expect(approvalNeeds(approved, candidate({ id: 'c1' }))).toBe('change');
+  });
+
+  it('money flow: wall placeholder approved below benchmark releases the difference', () => {
+    // 1,240 m2 x 58.00 = 71,920.00 held; candidate at 54.20 commits 67,208.00; 4,712.00 released.
+    const f = moneyFlow(spec(), candidate(), '1240', null);
+    expect(f).toMatchObject({ held: 71920, committed: 67208, variance: -4712, previous: null, clientSignOff: false });
+  });
+
+  it('money flow: a foreign quote waits for the FX rate, then converts', () => {
+    expect(moneyFlow(spec(), candidate({ currency: 'USD', unit_rate: '50' }), '1240', null).committed).toBeNull();
+    const f = moneyFlow(spec(), candidate({ currency: 'USD', unit_rate: '50' }), '1240', '1.10');
+    expect(f.rate).toBeCloseTo(55);
+    expect(f.committed).toBe(68200);
+  });
+
+  it('money flow: a swap past the threshold or a named product needs the client', () => {
+    const approved = spec({ status: 'approved', approved_candidate_id: 'c0', approved_unit_rate: '54.20' });
+    const f = moneyFlow(approved, candidate({ unit_rate: '55.80' }), '1240', null, '3');
+    expect(f.previous).toBe(67208);
+    expect(f.clientSignOff).toBe(false); // +2.95 %
+    expect(moneyFlow(approved, candidate({ unit_rate: '60' }), '1240', null, '3').clientSignOff).toBe(true);
+    expect(moneyFlow(spec({ spec_type: 'proprietary' }), candidate(), '1', null).clientSignOff).toBe(true);
   });
 });

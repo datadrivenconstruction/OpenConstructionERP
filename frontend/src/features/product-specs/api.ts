@@ -120,7 +120,7 @@ export interface ProductSpec {
 
 export interface SpecEvent {
   id: string;
-  action: 'approved' | 'supplier_changed' | 'procured' | 'client_approved';
+  action: 'approved' | 'supplier_changed' | 'rate_changed' | 'procured' | 'client_approved' | 'sent_for_approval';
   from_item_id: string | null;
   to_item_id: string | null;
   unit_rate: string | null;
@@ -232,6 +232,10 @@ export const productSpecsApi = {
   saveSettings: (projectId: string, body: ProductSpecSettings) =>
     apiPut<ProductSpecSettings, ProductSpecSettings>(`${BASE}/settings?project_id=${encodeURIComponent(projectId)}`, body),
   procure: (id: string) => apiPost<ProductSpec>(`${BASE}/specs/${id}/procure`, {}),
+  sendForApproval: (id: string, candidateId: string) =>
+    apiPost<ProductSpec>(`${BASE}/specs/${id}/send-for-approval`, { candidate_id: candidateId }),
+  updateDerivedRules: (id: string, rules: DerivedRule[]) =>
+    apiPatch<ProductSpec, { derived_rules: DerivedRule[] }>(`${BASE}/specs/${id}`, { derived_rules: rules }),
   events: (id: string) => apiGet<SpecEvent[]>(`${BASE}/specs/${id}/events`),
   exposure: (projectId: string) =>
     apiGet<Exposure>(`${BASE}/exposure?project_id=${encodeURIComponent(projectId)}`),
