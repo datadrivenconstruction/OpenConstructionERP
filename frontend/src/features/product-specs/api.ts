@@ -204,7 +204,8 @@ export interface EvidencePayload {
 }
 
 export const productSpecsApi = {
-  list: (projectId: string) => apiGet<ProductSpec[]>(`${BASE}/specs/?project_id=${encodeURIComponent(projectId)}`),
+  list: (projectId: string) =>
+    apiGet<{ items: ProductSpec[] }>(`${BASE}/specs/?project_id=${encodeURIComponent(projectId)}`).then((p) => p.items),
   get: (id: string) => apiGet<ProductSpec>(`${BASE}/specs/${id}`),
   create: (body: CreateSpecPayload) => apiPost<ProductSpec, CreateSpecPayload>(`${BASE}/specs/`, body),
   update: (id: string, body: Partial<CreateSpecPayload>) =>
@@ -236,7 +237,7 @@ export const productSpecsApi = {
     apiPost<ProductSpec>(`${BASE}/specs/${id}/send-for-approval`, { candidate_id: candidateId }),
   updateDerivedRules: (id: string, rules: DerivedRule[]) =>
     apiPatch<ProductSpec, { derived_rules: DerivedRule[] }>(`${BASE}/specs/${id}`, { derived_rules: rules }),
-  events: (id: string) => apiGet<SpecEvent[]>(`${BASE}/specs/${id}/events`),
+  events: (id: string) => apiGet<{ items: SpecEvent[] }>(`${BASE}/specs/${id}/events`).then((p) => p.items),
   exposure: (projectId: string) =>
     apiGet<Exposure>(`${BASE}/exposure?project_id=${encodeURIComponent(projectId)}`),
   derivedItems: (elementId: string) =>

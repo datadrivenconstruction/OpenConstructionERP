@@ -250,8 +250,8 @@ async def test_exposure_and_list_never_mix_projects(http_client, world):
     a, b = world["a"], world["b"]
     await _make_spec(http_client, b, world["pb"], "ISO-B1")
     listed = await http_client.get(f"{BASE}/specs/?project_id={world['pa']['id']}", headers=a["headers"])
-    assert all(s["project_id"] == world["pa"]["id"] for s in listed.json())
-    assert "ISO-B1" not in {s["code"] for s in listed.json()}
+    assert all(s["project_id"] == world["pa"]["id"] for s in listed.json()["items"])
+    assert "ISO-B1" not in {s["code"] for s in listed.json()["items"]}
 
 
 async def test_component_elements_requires_project_access(http_client, world):
@@ -295,7 +295,7 @@ async def test_swap_history_is_append_only_and_exposed_as_strings(http_client, w
             headers=a["headers"],
         )
         assert r.status_code == 200, r.text
-        events = (await http_client.get(f"{BASE}/specs/{sid}/events", headers=a["headers"])).json()
+        events = (await http_client.get(f"{BASE}/specs/{sid}/events", headers=a["headers"])).json()["items"]
         snapshots.append(events)
     # Earlier events are byte-identical after every later swap.
     older = {e["id"]: e for e in snapshots[0]}
@@ -328,7 +328,7 @@ async def test_procured_spec_cannot_be_deleted_and_supplier_swap_still_logs(http
     ).status_code == 200
     assert (await http_client.post(f"{BASE}/specs/{spec['id']}/procure", headers=a["headers"])).status_code == 200
     assert (await http_client.delete(f"{BASE}/specs/{spec['id']}", headers=a["headers"])).status_code == 409
-    events = (await http_client.get(f"{BASE}/specs/{spec['id']}/events", headers=a["headers"])).json()
+    events = (await http_client.get(f"{BASE}/specs/{spec['id']}/events", headers=a["headers"])).json()["items"]
     assert {e["action"] for e in events} == {"approved", "procured"}
 
 
