@@ -6,6 +6,8 @@ You do not have to read them in order. The order below follows one common path: 
 
 ## The workflows
 
+New here? Start with the [ten-minute walkthrough](./ten-minute-workflow.md) ([Deutsch](./ten-minute-workflow.de.md), [Русский](./ten-minute-workflow.ru.md)): one path from a demo project to an exported estimate.
+
 1. [Quantity takeoff from drawings and models](./quantity-takeoff.md)
    Start here. Measure from PDF drawings, 2D DWGs and 3D BIM models, then send the measured quantities straight into BOQ positions.
 
