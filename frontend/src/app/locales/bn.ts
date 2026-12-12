@@ -36032,6 +36032,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (নেদারল্যান্ডস)",
     "projects.standard_opt.knr": "KNR / KNNR (পোল্যান্ড)",
     "projects.standard_opt.hksmm4": "HKSMM4 (হংকং)",
+    "projects.client_owner_pick_placeholder": "পরিচিতি থেকে একটি কোম্পানি বেছে নিন বা নাম লিখুন",
     "propdev.actions": "কর্ম",
     "propdev.activate": "সক্রিয় করুন",
     "propdev.add_snag": "স্ন্যাগ যোগ করুন",

@@ -36079,6 +36079,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (هلند)",
     "projects.standard_opt.knr": "KNR / KNNR (لهستان)",
     "projects.standard_opt.hksmm4": "HKSMM4 (هنگ‌کنگ)",
+    "projects.client_owner_pick_placeholder": "یک شرکت را از مخاطبان انتخاب کنید یا نامی بنویسید",
     "propdev.actions": "اقدامات",
     "propdev.activate": "فعال‌سازی",
     "propdev.add_snag": "افزودن نقص",

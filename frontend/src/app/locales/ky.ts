@@ -39831,6 +39831,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (Нидерланды)",
     "projects.standard_opt.knr": "KNR / KNNR (Польша)",
     "projects.standard_opt.hksmm4": "HKSMM4 (Гонконг)",
+    "projects.client_owner_pick_placeholder": "Байланыштардан компанияны тандаңыз же атын киргизиңиз",
     "rfi.insights.f_age": "Ачык күндөр",
     "rfi.insights.f_open": "Ачык",
     "rfi.insights.f_overdue": "Мөөнөтү өткөн",

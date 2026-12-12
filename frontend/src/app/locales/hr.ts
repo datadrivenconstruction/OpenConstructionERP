@@ -37253,6 +37253,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (Nizozemska)",
     "projects.standard_opt.knr": "KNR / KNNR (Poljska)",
     "projects.standard_opt.hksmm4": "HKSMM4 (Hong Kong)",
+    "projects.client_owner_pick_placeholder": "Odaberite tvrtku iz Kontakata ili upišite naziv",
     "propdev.actions": "Akcije",
     "propdev.activate": "Aktiviraj",
     "propdev.add_snag": "Dodaj nedostatak",

@@ -37030,6 +37030,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (Hà Lan)",
     "projects.standard_opt.knr": "KNR / KNNR (Ba Lan)",
     "projects.standard_opt.hksmm4": "HKSMM4 (Hồng Kông)",
+    "projects.client_owner_pick_placeholder": "Chọn công ty từ Danh bạ hoặc nhập tên",
     "propdev.actions": "Hành động",
     "propdev.activate": "Kích hoạt",
     "propdev.add_snag": "Thêm khiếm khuyết",

@@ -44290,6 +44290,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (네덜란드)",
     "projects.standard_opt.knr": "KNR / KNNR (폴란드)",
     "projects.standard_opt.hksmm4": "HKSMM4 (홍콩)",
+    "projects.client_owner_pick_placeholder": "연락처에서 회사를 선택하거나 이름을 입력하세요",
     "project.settings.compliance.title": "규정 준수 규칙 팩",
     "project.settings.folder.title": "외부 폴더",
     "project.settings.folder.subtitle": "플랫폼 밖에 있는 프로젝트 파일 위치에 대한 링크입니다. 공유 드라이브나 클라우드 폴더 등. 프로젝트 페이지에 표시됩니다.",

@@ -35989,6 +35989,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (Нидерланды)",
     "projects.standard_opt.knr": "KNR / KNNR (Польша)",
     "projects.standard_opt.hksmm4": "HKSMM4 (Гонконг)",
+    "projects.client_owner_pick_placeholder": "Байланыстардан компанияны таңдаңыз немесе атауын енгізіңіз",
     "propdev.actions": "Әрекеттер",
     "propdev.activate": "Белсендіру",
     "propdev.add_snag": "Ақау қосу",

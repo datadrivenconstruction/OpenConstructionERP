@@ -37042,6 +37042,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (Holland)",
     "projects.standard_opt.knr": "KNR / KNNR (Poola)",
     "projects.standard_opt.hksmm4": "HKSMM4 (Hongkong)",
+    "projects.client_owner_pick_placeholder": "Valige ettevõte Kontaktidest või sisestage nimi",
     "propdev.actions": "Toimingud",
     "propdev.activate": "Aktiveeri",
     "propdev.add_snag": "Lisa puudus",

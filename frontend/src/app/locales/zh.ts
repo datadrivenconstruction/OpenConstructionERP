@@ -37041,6 +37041,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB（荷兰）",
     "projects.standard_opt.knr": "KNR / KNNR（波兰）",
     "projects.standard_opt.hksmm4": "HKSMM4（香港）",
+    "projects.client_owner_pick_placeholder": "从联系人中选择公司，或输入名称",
     "propdev.actions": "操作",
     "propdev.activate": "激活",
     "propdev.add_snag": "添加缺陷",

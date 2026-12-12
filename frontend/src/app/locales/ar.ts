@@ -37996,6 +37996,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (هولندا)",
     "projects.standard_opt.knr": "KNR / KNNR (بولندا)",
     "projects.standard_opt.hksmm4": "HKSMM4 (هونغ كونغ)",
+    "projects.client_owner_pick_placeholder": "اختر شركة من جهات الاتصال أو اكتب اسمًا",
     "propdev.actions": "الإجراءات",
     "propdev.activate": "تفعيل",
     "propdev.add_snag": "أضف عيب",

@@ -36661,6 +36661,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (नीदरलैंड)",
     "projects.standard_opt.knr": "KNR / KNNR (पोलैंड)",
     "projects.standard_opt.hksmm4": "HKSMM4 (हांगकांग)",
+    "projects.client_owner_pick_placeholder": "संपर्कों से कंपनी चुनें या नाम लिखें",
     "propdev.actions": "कार्य",
     "propdev.activate": "सक्रिय करें",
     "propdev.add_snag": "खामी जोड़ें",

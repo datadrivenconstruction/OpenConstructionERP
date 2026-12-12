@@ -37091,6 +37091,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (Alankomaat)",
     "projects.standard_opt.knr": "KNR / KNNR (Puola)",
     "projects.standard_opt.hksmm4": "HKSMM4 (Hongkong)",
+    "projects.client_owner_pick_placeholder": "Valitse yritys Yhteystiedoista tai kirjoita nimi",
     "propdev.actions": "Toiminnot",
     "propdev.activate": "Aktivoi",
     "propdev.add_snag": "Lisää vika",

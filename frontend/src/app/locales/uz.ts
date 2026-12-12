@@ -37228,6 +37228,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (Niderlandiya)",
     "projects.standard_opt.knr": "KNR / KNNR (Polsha)",
     "projects.standard_opt.hksmm4": "HKSMM4 (Gonkong)",
+    "projects.client_owner_pick_placeholder": "Kontaktlardan kompaniyani tanlang yoki nom kiriting",
     "propdev.actions": "Amallar",
     "propdev.activate": "Faollashtirish",
     "propdev.add_snag": "Nuqson qoʻshish",

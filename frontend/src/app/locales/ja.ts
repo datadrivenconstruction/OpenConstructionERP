@@ -36967,6 +36967,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (オランダ)",
     "projects.standard_opt.knr": "KNR / KNNR (ポーランド)",
     "projects.standard_opt.hksmm4": "HKSMM4 (香港)",
+    "projects.client_owner_pick_placeholder": "連絡先から会社を選ぶか、名前を入力してください",
     "propdev.actions": "アクション",
     "propdev.activate": "有効化",
     "propdev.add_snag": "スナグを追加",

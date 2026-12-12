@@ -37379,6 +37379,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (Țările de Jos)",
     "projects.standard_opt.knr": "KNR / KNNR (Polonia)",
     "projects.standard_opt.hksmm4": "HKSMM4 (Hong Kong)",
+    "projects.client_owner_pick_placeholder": "Alegeți o companie din Contacte sau scrieți un nume",
     "propdev.actions": "Acțiuni",
     "propdev.activate": "Activare",
     "propdev.add_snag": "Adăugați defect",

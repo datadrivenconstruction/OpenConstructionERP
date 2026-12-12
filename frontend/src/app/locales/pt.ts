@@ -37450,6 +37450,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (Países Baixos)",
     "projects.standard_opt.knr": "KNR / KNNR (Polónia)",
     "projects.standard_opt.hksmm4": "HKSMM4 (Hong Kong)",
+    "projects.client_owner_pick_placeholder": "Escolha uma empresa dos Contactos ou escreva um nome",
     "propdev.actions": "Ações",
     "propdev.activate": "Ativar",
     "propdev.add_snag": "Adicionar defeito",

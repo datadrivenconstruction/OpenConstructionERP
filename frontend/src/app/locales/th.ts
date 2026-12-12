@@ -37022,6 +37022,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (เนเธอร์แลนด์)",
     "projects.standard_opt.knr": "KNR / KNNR (โปแลนด์)",
     "projects.standard_opt.hksmm4": "HKSMM4 (ฮ่องกง)",
+    "projects.client_owner_pick_placeholder": "เลือกบริษัทจากรายชื่อติดต่อ หรือพิมพ์ชื่อ",
     "propdev.actions": "การกระทำ",
     "propdev.activate": "เปิดใช้งาน",
     "propdev.add_snag": "เพิ่มปัญหา",

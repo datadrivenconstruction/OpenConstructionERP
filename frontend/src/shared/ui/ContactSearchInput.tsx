@@ -40,6 +40,8 @@ export interface ContactSearchInputProps {
   browseContactTypes?: string[];
   /** Search only contacts that are a company, not a person. */
   companiesOnly?: boolean;
+  /** Called with the typed text on every edit, so a caller can keep it as free text when no contact is picked. */
+  onTextChange?: (text: string) => void;
 }
 
 function getDisplayName(c: ContactResult): string {
@@ -60,6 +62,7 @@ export function ContactSearchInput({
   showBrowse = true,
   browseContactTypes,
   companiesOnly = false,
+  onTextChange,
 }: ContactSearchInputProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState(displayValue || '');
@@ -139,11 +142,12 @@ export function ContactSearchInput({
       if (value) {
         onChange('', '');
       }
+      onTextChange?.(val);
       // Debounced search
       if (debounceRef.current) clearTimeout(debounceRef.current);
       debounceRef.current = setTimeout(() => doSearch(val), 300);
     },
-    [value, onChange, doSearch],
+    [value, onChange, onTextChange, doSearch],
   );
 
   const handleSelect = useCallback(

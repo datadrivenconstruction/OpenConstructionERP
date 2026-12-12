@@ -36020,6 +36020,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (Ολλανδία)",
     "projects.standard_opt.knr": "KNR / KNNR (Πολωνία)",
     "projects.standard_opt.hksmm4": "HKSMM4 (Χονγκ Κονγκ)",
+    "projects.client_owner_pick_placeholder": "Επιλέξτε εταιρεία από τις Επαφές ή πληκτρολογήστε όνομα",
     "propdev.actions": "Ενέργειες",
     "propdev.activate": "Ενεργοποίηση",
     "propdev.add_snag": "Προσθήκη εκκρεμότητας",

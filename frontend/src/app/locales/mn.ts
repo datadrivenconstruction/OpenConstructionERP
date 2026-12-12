@@ -36510,6 +36510,7 @@ const resource = {
     "projects.standard_opt.nlsfb": "NL/SfB (Нидерланд)",
     "projects.standard_opt.knr": "KNR / KNNR (Польш)",
     "projects.standard_opt.hksmm4": "HKSMM4 (Хонконг)",
+    "projects.client_owner_pick_placeholder": "Харилцагчаас компани сонгох эсвэл нэр бичнэ үү",
     "propdev.actions": "Үйлсүүд",
     "propdev.activate": "Идэвхжүүлэх",
     "propdev.add_snag": "Саадыг нэмэх",
