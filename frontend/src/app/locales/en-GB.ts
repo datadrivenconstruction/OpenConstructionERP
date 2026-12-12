@@ -4794,6 +4794,15 @@ const resource = {
     "accommodation.export_csv": "Export CSV",
     "ai.export_csv": "Export CSV",
     "buyer_portal.contact.error": "Your message could not be sent. Please try again.",
+    "clash.risk_matrix.show": "Schedule risk",
+    "clash.risk_matrix.hide": "Hide schedule risk",
+    "clash.risk_matrix.title": "Schedule risk of open clashes",
+    "clash.risk_matrix.error": "Could not load the schedule risk matrix.",
+    "clash.risk_matrix.empty": "No open clashes to correlate with the schedule.",
+    "clash.risk_matrix.col_trades": "Trades",
+    "clash.risk_matrix.col_status": "Schedule",
+    "clash.risk_matrix.col_cost": "Cost impact",
+    "clash.risk_matrix.col_score": "Risk score",
   }
 } as { translation: Record<string, string> };
 
