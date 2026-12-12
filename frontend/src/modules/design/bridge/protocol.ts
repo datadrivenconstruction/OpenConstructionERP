@@ -33,7 +33,14 @@ export interface OpenMsg {
   permissions: { can_edit: boolean; can_accept: boolean };
   /** `model` is a display name only: no key or address ever crosses the bridge. */
   ai: { available: boolean; chat?: boolean; model?: string };
+  /** title_bar false: the ERP bar carries the editor's title row (undo, redo, import, search, settings, help). */
+  ui?: { title_bar?: boolean };
 }
+
+/** Title-row commands the ERP bar may send; the editor runs nothing else. */
+export const HOST_COMMANDS = ['edit.undo', 'edit.redo', 'file.import', 'app.palette', 'mgr.settings', 'app.help'] as const;
+export type HostCommand = typeof HOST_COMMANDS[number];
+export interface UndoState { undo: boolean; redo: boolean }
 
 /** Wire of the editor's AI envelopes (host_bridge.rs). */
 export const AI_WIRE = 'ddc-web-bridge/1';
@@ -49,6 +56,7 @@ export type EditorMsg =
   | { bridge: 1; type: 'ai_request'; request_id: string; action: 'brief_from_text'; text: string }
   | { bridge: 1; type: 'ai_request'; request_id: string; action: 'chat' | 'models'; request?: Record<string, unknown> }
   | { bridge: 1; type: 'read_file'; request_id: string; path: string }
+  | { bridge: 1; type: 'state'; undo: boolean; redo: boolean }
   | { bridge: 1; type: 'select'; elements: SelectedElement[] };
 
 export type HostMsg =
@@ -60,10 +68,11 @@ export type HostMsg =
       brief_version?: number; brief?: Record<string, unknown>; confirmed?: string[]; error?: BridgeError;
       reply?: Record<string, unknown> }
   | { bridge: 1; type: 'file'; request_id: string; ok: boolean; bytes?: Binary; error?: BridgeError }
+  | { bridge: 1; type: 'command'; id: HostCommand }
   | { bridge: 1; type: 'select'; elements: SelectedElement[] };
 
-const FROM_EDITOR = new Set(['ready', 'dirty', 'save', 'ai_request', 'read_file', 'select']);
-const FROM_HOST = new Set(['open', 'refused', 'settings', 'save_result', 'ai_result', 'file', 'select']);
+const FROM_EDITOR = new Set(['ready', 'dirty', 'save', 'ai_request', 'read_file', 'select', 'state']);
+const FROM_HOST = new Set(['open', 'refused', 'settings', 'save_result', 'ai_result', 'file', 'select', 'command']);
 const BINARY = new Set(['package', 'bytes']);
 
 /** Binary members are not JSON: check them here, then the rest against the schema with a placeholder. */

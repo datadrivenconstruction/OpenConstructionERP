@@ -80,6 +80,7 @@ const CONVERTED = [
   'offline.synced_changes',
   'offline.failed_changes',
   'eac.logic_block.conditions_count',
+  'schedule.logic_review.pairs',
 ];
 
 /** The two-form keys the branches used to name. None may come back. */

@@ -101,7 +101,7 @@ import {
   resolveElementStatus,
   type FourDStatus,
 } from './4dStatus';
-import { FourDTimeIndex } from './fourDTimeIndex';
+import { FourDTimeIndex, needsFull4dPaint } from './fourDTimeIndex';
 import { INSTALL_STATUS_HEX, resolveInstallStatus } from './installStatus';
 import { YouAreHereMarker } from './YouAreHereMarker';
 import { isWithinBounds, modelPointFromGeo } from './geoLocate';
@@ -254,6 +254,10 @@ export interface BIMViewerProps {
   showBoundingBoxes?: boolean;
   /** Element IDs to isolate (hide everything else). Empty = show all. */
   isolatedIds?: string[] | null;
+  /** Moves the 4D timeline cursor to this time (ms) when it changes; the scrubber stays live. */
+  fourDTimeMs?: number | null;
+  /** Bump to re-apply the same fourDTimeMs after the user scrubbed away. */
+  fourDTimeSeq?: number;
   /** Fired when the user changes isolation from inside the viewer
    *  (keyboard `I`, context menu, "Isolate selection" button, "Show
    *  all" button).  Pass through to the parent so the filter panel
@@ -775,6 +779,8 @@ function BIMViewerInner({
   progressDateByElementId,
   statusColorByElementId,
   isolatedIds = null,
+  fourDTimeMs = null,
+  fourDTimeSeq = 0,
   onIsolationChange,
   highlightedIds = null,
   onGeometryLoaded,
@@ -1236,10 +1242,15 @@ function BIMViewerInner({
         : null,
     [fourD.isAvailable, fourD.elementToActivities, fourD.activitiesById],
   );
-  const fourDPaintRef = useRef<{ index: FourDTimeIndex | null; epoch: number; mgr: unknown }>({
+  const setFourDTime = fourD.setCurrentMs;
+  useEffect(() => {
+    if (fourDTimeMs != null) setFourDTime(fourDTimeMs);
+  }, [fourDTimeMs, fourDTimeSeq, setFourDTime]);
+  const fourDPaintRef = useRef<{ index: FourDTimeIndex | null; epoch: number; mgr: unknown; geometry: number }>({
     index: null,
     epoch: -1,
     mgr: null,
+    geometry: -1,
   });
 
   /** 5D cost rate stats — min / max unit_rate across all linked BOQ
@@ -2077,12 +2088,22 @@ function BIMViewerInner({
   // so a deep-link that arrived before the GLB finished is re-applied.
   useEffect(() => {
     if (!elementMgrRef.current) return;
+    // highlight() wipes every colour override; in 4D mode the colour effect
+    // paints the highlight on top of the tint instead.
+    if (colorByMode === '4d_schedule' && fourD.isAvailable) return;
     if (clashHighlightIds && clashHighlightIds.length > 0) {
       elementMgrRef.current.highlight(clashHighlightIds, 0xff3b30);
     } else {
       elementMgrRef.current.highlight(highlightedIds ?? []);
     }
-  }, [highlightedIds, clashHighlightIds, elements, geometryReadyNonce]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [highlightedIds, clashHighlightIds, elements, geometryReadyNonce, colorByMode, fourD.isAvailable]);
+
+  // Only 4D mode must repaint on these; other colour-by modes would wipe a highlight.
+  const in4d = colorByMode === '4d_schedule';
+  const fourDGeometry = in4d ? geometryReadyNonce : 0;
+  const fourDHighlight = in4d ? highlightedIds : undefined;
+  const fourDClash = in4d ? clashHighlightIds : undefined;
 
   // Apply color-by mode when it changes.
   // Field-based modes use the existing hash-to-hue palette via colorBy().
@@ -2172,8 +2193,14 @@ function BIMViewerInner({
       if (!index) return;
       import('three').then((THREE) => {
         const painted = fourDPaintRef.current;
-        const full =
-          painted.index !== index || painted.epoch !== mgr.colorEpoch || painted.mgr !== mgr;
+        // Geometry arriving later (meshMap was empty on the first pass) and a
+        // highlight() that dropped the tint both force a full repaint.
+        const full = needsFull4dPaint(painted, {
+          index,
+          epoch: mgr.colorEpoch,
+          mgr,
+          geometry: fourDGeometry,
+        });
         if (full) {
           mgr.resetColors();
           index.reset();
@@ -2185,7 +2212,13 @@ function BIMViewerInner({
           inProgress: new THREE.Color(FOURD_IN_PROGRESS_HEX),
           notStartedOpacity: FOURD_NOT_STARTED_OPACITY,
         });
-        fourDPaintRef.current = { index, epoch: mgr.colorEpoch, mgr };
+        fourDPaintRef.current = { index, epoch: mgr.colorEpoch, mgr, geometry: fourDGeometry };
+        // highlight() ran before this effect and cleared the tint; put it back on top.
+        if (fourDClash && fourDClash.length > 0) {
+          mgr.paintHighlight(fourDClash, 0xff3b30);
+        } else if (fourDHighlight && fourDHighlight.length > 0) {
+          mgr.paintHighlight(fourDHighlight);
+        }
       });
     } else if (colorByMode === '5d_cost') {
       // Build a rate map: for each element, pick the highest unit_rate
@@ -2296,9 +2329,10 @@ function BIMViewerInner({
     fourD.activitiesById,
     fourD.elementToActivities,
     fourDIndex,
-    // Meshes created after the first paint (progressive/late geometry) bump
-    // colorEpoch; this re-run turns that into a full repaint.
-    geometryReadyNonce,
+    // 4D repaint must follow late geometry and highlight() resets.
+    fourDGeometry,
+    fourDHighlight,
+    fourDClash,
   ]);
 
   // Sync per-category opacity (RFC 19 §4.2) from the shared store — materials
