@@ -80,7 +80,6 @@ import { MiniGeometryPreview } from '@/shared/ui/MiniGeometryPreview';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import {
   DismissibleInfo,
-  BetaBanner,
   Breadcrumb,
   ModuleGuideButton,
   CollapsibleSection,
@@ -4578,7 +4577,7 @@ function Header({
 }) {
   const { t } = useTranslation();
   // Canonical top block (MODULE_STYLE_GUIDE.md §2): Breadcrumb (project ->
-  // module, hidden when it has no depth), the shared BetaBanner, then the
+  // module, hidden when it has no depth), then the
   // shared PageHeader - the same order /bim/federations and the EIR matrix
   // use, so the three coordination pages read identically. The module name +
   // icon live in the global top app bar, so the page renders only its
@@ -4593,7 +4592,6 @@ function Header({
           { label: t('nav.clash_detection', { defaultValue: 'Clash Detection' }) },
         ]}
       />
-      <BetaBanner moduleKey="clash" />
       <PageHeader
         srTitle={t('clash.title', { defaultValue: 'Clash Detection' })}
         subtitle={t('clash.subtitle', {
