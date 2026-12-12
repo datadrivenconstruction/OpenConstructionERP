@@ -676,3 +676,91 @@ async def test_xer_import_keeps_resources_notes_and_reports_dates_and_other_proj
     ]
     assert float(pour["cost_planned"]) == 2750.5
     assert "2026-01-01" not in listed.text
+
+
+def _xer_round_trip_source() -> str:
+    from tests.unit.test_xer_plan import CLNDR
+
+    rows = [
+        "ERMHDR\t19.12",
+        "%T\tPROJECT",
+        "%F\tproj_id\tproj_short_name\texport_flag\tplan_start_date",
+        "%R\t30\tDEPOT\tY\t2026-05-04 08:00",
+        "%T\tCALENDAR",
+        "%F\tclndr_id\tdefault_flag\tclndr_name\tday_hr_cnt\tclndr_data",
+        f"%R\t5\tY\tDepot week\t8\t{CLNDR}",
+        "%T\tPROJWBS",
+        "%F\twbs_id\tproj_id\tseq_num\tproj_node_flag\tparent_wbs_id\twbs_short_name\twbs_name",
+        "%R\t900\t30\t0\tY\t\tDEPOT\tDepot",
+        "%R\t901\t30\t1\tN\t900\tCIV\tCivil",
+        "%R\t902\t30\t1\tN\t901\tSLB\tSlab",
+        "%T\tRSRC",
+        "%F\trsrc_id\trsrc_name\trsrc_short_name\trsrc_type",
+        "%R\t60\tFormwork crew\tFWC\tRT_Labor",
+        "%R\t61\tCrane\tCRN\tRT_Equip",
+        "%T\tTASK",
+        "%F\ttask_id\tproj_id\twbs_id\tclndr_id\ttask_code\ttask_name\ttask_type\ttarget_drtn_hr_cnt"
+        "\ttarget_start_date\ttarget_end_date\tphys_complete_pct",
+        "%R\t700\t30\t902\t5\tC100\tFormwork\tTT_Task\t24\t2026-05-04 08:00\t2026-05-06 17:00\t50",
+        "%R\t701\t30\t902\t5\tC110\tPour slab\tTT_Task\t16\t2026-05-11 08:00\t2026-05-12 17:00\t0",
+        "%R\t702\t30\t901\t5\tC900\tCivil done\tTT_Mile\t0\t2026-05-12 17:00\t2026-05-12 17:00\t0",
+        "%T\tTASKPRED",
+        "%F\ttask_pred_id\ttask_id\tpred_task_id\tproj_id\tpred_proj_id\tpred_type\tlag_hr_cnt",
+        "%R\t1\t701\t700\t30\t30\tPR_FS\t16",
+        "%R\t2\t702\t701\t30\t30\tPR_FF\t0",
+        "%T\tTASKRSRC",
+        "%F\ttaskrsrc_id\ttask_id\tproj_id\trsrc_id\ttarget_qty_per_hr\ttarget_qty\ttarget_cost",
+        "%R\t1\t700\t30\t60\t2\t48\t1920",
+        "%R\t2\t701\t30\t61\t0.5\t8\t1200",
+        "%T\tTASKMEMO",
+        "%F\tmemo_id\ttask_id\tproj_id\ttask_memo",
+        "%R\t1\t700\t30\tReuse panels from block B",
+        "%E",
+    ]
+    return "\r\n".join(rows) + "\r\n"
+
+
+@pytest.mark.asyncio
+async def test_xer_export_import_round_trip_keeps_wbs_tasks_links_calendars_and_resources(client, tenants) -> None:
+    from app.modules.schedule.router import _parse_xer_tables
+    from app.modules.schedule.xer_plan import parse_clndr_data, plan_rows, task_assignments, task_notes
+
+    a = tenants["a"]
+    source = _xer_round_trip_source()
+    sid = await _schedule(client, tenants, "XER round trip")
+    res = await client.post(
+        f"/api/v1/schedule/schedule/import/xer/?schedule_id={sid}",
+        files={"file": ("depot.xer", source.encode("utf-8"), "text/plain")},
+        headers=a,
+    )
+    assert res.status_code == 201, res.text
+    assert res.json()["warnings"] == []
+    exported = await client.get(f"/api/v1/schedule/schedule/export/xer/?schedule_id={sid}", headers=a)
+    assert exported.status_code == 200, exported.text
+
+    src, back = _parse_xer_tables(source), _parse_xer_tables(exported.text)
+
+    def shape(tables):
+        code_of = {t["task_id"]: t["task_code"] for t in tables["TASK"]}
+        rows = plan_rows(tables)
+        return (
+            [(r["kind"], r["code"], r["row"].get("wbs_name") or r["row"].get("task_name")) for r in rows],
+            sorted(
+                (t["task_code"], t["target_start_date"][:10], t["target_end_date"][:10])
+                + (float(t["target_drtn_hr_cnt"]), float(t.get("phys_complete_pct") or 0), t["task_type"])
+                for t in tables["TASK"]
+            ),
+            sorted(
+                (code_of[p["pred_task_id"]], code_of[p["task_id"]], p["pred_type"], float(p["lag_hr_cnt"]))
+                for p in tables["TASKPRED"]
+            ),
+            sorted(
+                (code_of[k], x["name"], x["type"], x["units"], x["qty"], x["cost"])
+                for k, v in task_assignments(tables).items()
+                for x in v
+            ),
+            {code_of[k]: v for k, v in task_notes(tables).items()},
+            [parse_clndr_data(c["clndr_data"]) for c in tables["CALENDAR"]],
+        )
+
+    assert shape(back) == shape(src)
