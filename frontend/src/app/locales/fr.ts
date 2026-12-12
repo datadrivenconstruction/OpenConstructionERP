@@ -75277,7 +75277,7 @@ const resource = {
     "guided_route.scale.desc": "Vérifiez une cote connue sur chaque plan pour que chaque quantité soit exacte.",
     "guided_route.takeoff.title": "Revoir le métré",
     "guided_route.takeoff.desc": "Passez en revue les quantités mesurées et corrigez ce qui semble faux.",
-    "guided_route.boq.title": "3D et BOQ",
+    "guided_route.boq.title": "3D et devis quantitatif",
     "guided_route.boq.desc": "Vérifiez la maquette et le bordereau chiffré qui en découle.",
     "guided_route.risks.title": "Risques et offres",
     "guided_route.risks.desc": "Examinez le registre des risques et les dossiers d'offre avant de vous engager.",
