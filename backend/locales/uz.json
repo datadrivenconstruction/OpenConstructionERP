@@ -203,6 +203,23 @@
         "empty": "Ikkala smeta bir xil.",
         "total": "Jami"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Taklif darajalari: xarajatlarni daraja bo'yicha taqsimlash",
+      "title_positions": "Taklif darajalari pozitsiyalar bo'yicha",
+      "tier_low": "Past daraja",
+      "tier_mid": "O'rta daraja",
+      "tier_high": "Yuqori daraja",
+      "cat_material_main": "Asosiy materiallar",
+      "cat_material_auxiliary": "Yordamchi materiallar",
+      "cat_labour": "Ishchi kuchi",
+      "cat_equipment": "Uskunalar",
+      "cat_subcontract": "Subpudrat",
+      "cat_site_costs": "Obyekt xarajatlari",
+      "cat_markups": "Ustama va soliqlar",
+      "cat_other": "Boshqa va taqsimlanmagan",
+      "col_category": "Xarajat turi",
+      "empty": "Bu smetalarda narxlangan pozitsiyalar yo'q."
     }
   },
   "costs": {

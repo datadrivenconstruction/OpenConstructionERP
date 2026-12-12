@@ -187,6 +187,23 @@
         "empty": "Oba rozpočty jsou shodné.",
         "total": "Celkem"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Cenové úrovně nabídky: rozdělení nákladů podle úrovně",
+      "title_positions": "Cenové úrovně nabídky podle položek",
+      "tier_low": "Nízká úroveň",
+      "tier_mid": "Střední úroveň",
+      "tier_high": "Vysoká úroveň",
+      "cat_material_main": "Hlavní materiály",
+      "cat_material_auxiliary": "Pomocné materiály",
+      "cat_labour": "Práce",
+      "cat_equipment": "Stroje a zařízení",
+      "cat_subcontract": "Subdodávky",
+      "cat_site_costs": "Náklady staveniště",
+      "cat_markups": "Přirážky a daně",
+      "cat_other": "Ostatní a nepřiřazené",
+      "col_category": "Kategorie nákladů",
+      "empty": "V těchto rozpočtech nejsou žádné oceněné položky."
     }
   },
   "costs": {

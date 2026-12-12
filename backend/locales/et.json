@@ -187,6 +187,23 @@
         "empty": "Kaks eelarvet on identsed.",
         "total": "Kokku"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Pakkumise tasemed: kulude jaotus tasemeti",
+      "title_positions": "Pakkumise tasemed positsioonide kaupa",
+      "tier_low": "Madal tase",
+      "tier_mid": "Keskmine tase",
+      "tier_high": "Kõrge tase",
+      "cat_material_main": "Põhimaterjalid",
+      "cat_material_auxiliary": "Abimaterjalid",
+      "cat_labour": "Tööjõud",
+      "cat_equipment": "Seadmed",
+      "cat_subcontract": "Alltöövõtt",
+      "cat_site_costs": "Ehitusplatsi kulud",
+      "cat_markups": "Juurdehindlused ja maksud",
+      "cat_other": "Muu ja jaotamata",
+      "col_category": "Kulukategooria",
+      "empty": "Neis hinnangutes pole hinnastatud positsioone."
     }
   },
   "costs": {

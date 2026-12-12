@@ -187,6 +187,23 @@
         "empty": "De två kalkylerna är identiska.",
         "total": "Summa"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Offertnivåer: kostnadsfördelning per nivå",
+      "title_positions": "Offertnivåer per post",
+      "tier_low": "Låg nivå",
+      "tier_mid": "Mellannivå",
+      "tier_high": "Hög nivå",
+      "cat_material_main": "Huvudmaterial",
+      "cat_material_auxiliary": "Hjälpmaterial",
+      "cat_labour": "Arbete",
+      "cat_equipment": "Maskiner",
+      "cat_subcontract": "Underentreprenad",
+      "cat_site_costs": "Platskostnader",
+      "cat_markups": "Påslag och skatter",
+      "cat_other": "Övrigt och ofördelat",
+      "col_category": "Kostnadskategori",
+      "empty": "Inga prissatta poster i dessa kalkyler."
     }
   },
   "costs": {

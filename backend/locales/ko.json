@@ -187,6 +187,23 @@
         "empty": "두 견적이 동일합니다.",
         "total": "합계"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "견적 단계: 단계별 원가 구성",
+      "title_positions": "견적 단계: 항목별",
+      "tier_low": "저가 단계",
+      "tier_mid": "중간 단계",
+      "tier_high": "고가 단계",
+      "cat_material_main": "주요 자재",
+      "cat_material_auxiliary": "보조 자재",
+      "cat_labour": "노무비",
+      "cat_equipment": "장비비",
+      "cat_subcontract": "외주비",
+      "cat_site_costs": "현장경비",
+      "cat_markups": "이윤 및 세금",
+      "cat_other": "기타 및 미배분",
+      "col_category": "원가 분류",
+      "empty": "이 견적에는 단가가 책정된 항목이 없습니다."
     }
   },
   "costs": {

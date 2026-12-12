@@ -187,6 +187,23 @@
         "empty": "De to overslagene er identiske.",
         "total": "Sum"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Tilbudsnivåer: kostnadsfordeling per nivå",
+      "title_positions": "Tilbudsnivåer per post",
+      "tier_low": "Lavt nivå",
+      "tier_mid": "Middels nivå",
+      "tier_high": "Høyt nivå",
+      "cat_material_main": "Hovedmaterialer",
+      "cat_material_auxiliary": "Hjelpematerialer",
+      "cat_labour": "Arbeid",
+      "cat_equipment": "Utstyr",
+      "cat_subcontract": "Underentreprise",
+      "cat_site_costs": "Rigg- og driftskostnader",
+      "cat_markups": "Påslag og avgifter",
+      "cat_other": "Øvrig og ufordelt",
+      "col_category": "Kostnadskategori",
+      "empty": "Ingen prissatte poster i disse overslagene."
     }
   },
   "costs": {

@@ -187,6 +187,23 @@
         "empty": "Die beiden Kalkulationen sind identisch.",
         "total": "Summe"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Angebotsstufen: Kostenaufteilung nach Stufe",
+      "title_positions": "Angebotsstufen nach Position",
+      "tier_low": "Niedrige Stufe",
+      "tier_mid": "Mittlere Stufe",
+      "tier_high": "Hohe Stufe",
+      "cat_material_main": "Hauptmaterial",
+      "cat_material_auxiliary": "Hilfsmaterial",
+      "cat_labour": "Lohn",
+      "cat_equipment": "Geräte",
+      "cat_subcontract": "Nachunternehmer",
+      "cat_site_costs": "Baustellengemeinkosten",
+      "cat_markups": "Zuschläge und Steuern",
+      "cat_other": "Sonstiges und nicht zugeordnet",
+      "col_category": "Kostenart",
+      "empty": "Keine bepreisten Positionen in diesen Kalkulationen."
     }
   },
   "costs": {

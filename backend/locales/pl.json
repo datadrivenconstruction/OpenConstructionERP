@@ -187,6 +187,23 @@
         "empty": "Oba kosztorysy są identyczne.",
         "total": "Razem"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Poziomy oferty: podział kosztów według poziomu",
+      "title_positions": "Poziomy oferty według pozycji",
+      "tier_low": "Poziom niski",
+      "tier_mid": "Poziom średni",
+      "tier_high": "Poziom wysoki",
+      "cat_material_main": "Materiały podstawowe",
+      "cat_material_auxiliary": "Materiały pomocnicze",
+      "cat_labour": "Robocizna",
+      "cat_equipment": "Sprzęt",
+      "cat_subcontract": "Podwykonawcy",
+      "cat_site_costs": "Koszty budowy",
+      "cat_markups": "Narzuty i podatki",
+      "cat_other": "Pozostałe i nieprzypisane",
+      "col_category": "Kategoria kosztów",
+      "empty": "Brak wycenionych pozycji w tych kosztorysach."
     }
   },
   "costs": {

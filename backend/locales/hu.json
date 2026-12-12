@@ -187,6 +187,23 @@
         "empty": "A két költségvetés azonos.",
         "total": "Összesen"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Ajánlati szintek: költségmegosztás szintenként",
+      "title_positions": "Ajánlati szintek tételenként",
+      "tier_low": "Alacsony szint",
+      "tier_mid": "Közepes szint",
+      "tier_high": "Magas szint",
+      "cat_material_main": "Fő anyagok",
+      "cat_material_auxiliary": "Segédanyagok",
+      "cat_labour": "Munkadíj",
+      "cat_equipment": "Gépek",
+      "cat_subcontract": "Alvállalkozás",
+      "cat_site_costs": "Építési helyszíni költségek",
+      "cat_markups": "Felárak és adók",
+      "cat_other": "Egyéb és nem felosztott",
+      "col_category": "Költségkategória",
+      "empty": "Ezekben a költségbecslésekben nincs árazott tétel."
     }
   },
   "costs": {
