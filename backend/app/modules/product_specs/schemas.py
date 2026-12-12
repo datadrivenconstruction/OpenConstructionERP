@@ -11,6 +11,18 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, model_validator
 
+from app.core.decimal_types import Decimal4_3, Decimal5_2, Decimal18_4, Decimal18_6
+
+
+class Page[T](BaseModel):
+    """Platform list envelope."""
+
+    items: list[T]
+    total: int
+    offset: int = 0
+    limit: int = 0
+
+
 DecimalStr = Annotated[Decimal, PlainSerializer(lambda v: str(v) if v is not None else None, return_type=str)]
 SpecType = Literal["performance", "proprietary", "proprietary_or_equal", "descriptive"]
 Constraint = Literal["min", "max", "equals", "in", "between", "exists"]
@@ -39,8 +51,8 @@ class DerivedRule(BaseModel):
     description: str = Field(default="", max_length=255)
     unit: str = Field(default="", max_length=20)
     basis: DerivedBasis = "per_unit"
-    factor: Decimal | None = Field(default=None, ge=0)
-    waste_pct: Decimal = Field(default=Decimal("0"), ge=0, le=100)
+    factor: Decimal18_4 | None = Field(default=None, ge=0)
+    waste_pct: Decimal5_2 = Field(default=Decimal("0"), ge=0, le=100)
     source: str = Field(default="", max_length=255)
     component_id: UUID | None = None
 
@@ -55,7 +67,7 @@ class ProductSpecCreate(BaseModel):
     spec_type: SpecType = "performance"
     unit: str = Field(default="pcs", min_length=1, max_length=20)
     required_params: list[RequiredParam] = Field(default_factory=list)
-    benchmark_unit_rate: Decimal | None = Field(default=None, ge=0)
+    benchmark_unit_rate: Decimal18_4 | None = Field(default=None, ge=0)
     currency: str = Field(default="", max_length=10)
     rate_source: str | None = Field(default=None, max_length=255)
     submittal_id: UUID | None = None
@@ -74,7 +86,7 @@ class ProductSpecUpdate(BaseModel):
     spec_type: SpecType | None = None
     unit: str | None = Field(default=None, min_length=1, max_length=20)
     required_params: list[RequiredParam] | None = None
-    benchmark_unit_rate: Decimal | None = Field(default=None, ge=0)
+    benchmark_unit_rate: Decimal18_4 | None = Field(default=None, ge=0)
     currency: str | None = Field(default=None, max_length=10)
     rate_source: str | None = Field(default=None, max_length=255)
     submittal_id: UUID | None = None
@@ -97,9 +109,9 @@ _NOT_NULL_FIELDS = frozenset({"name", "spec_type", "unit", "required_params", "c
 
 class CandidateCreate(BaseModel):
     catalog_item_id: UUID
-    unit_rate: Decimal | None = Field(default=None, ge=0)
+    unit_rate: Decimal18_4 | None = Field(default=None, ge=0)
     currency: str | None = Field(default=None, max_length=10)
-    confidence: Decimal | None = Field(default=None, ge=0, le=1)
+    confidence: Decimal4_3 | None = Field(default=None, ge=0, le=1)
 
 
 class CandidateReject(BaseModel):
@@ -111,7 +123,7 @@ class ApproveRequest(BaseModel):
     override_reason: str | None = Field(default=None, max_length=2000)
     change_reason: str | None = Field(default=None, max_length=2000)
     # Spec-currency units per one candidate-currency unit; required when the currencies differ.
-    fx_rate: Decimal | None = Field(default=None, gt=0)
+    fx_rate: Decimal18_6 | None = Field(default=None, gt=0)
     fx_source: str | None = Field(default=None, max_length=255)
 
 
@@ -151,7 +163,7 @@ class ProductSpecSettings(BaseModel):
 
     price_unconfirmed_at_benchmark: bool = True
     cutoff_stage: Literal["concept", "design", "tender", "construction", "handover"] = "tender"
-    client_approval_threshold_pct: Decimal = Field(default=Decimal("3"), ge=0, le=100)
+    client_approval_threshold_pct: Decimal5_2 = Field(default=Decimal("3"), ge=0, le=100)
     public_procurement: bool = False
 
 
