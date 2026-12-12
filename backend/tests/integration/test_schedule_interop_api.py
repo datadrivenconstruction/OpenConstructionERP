@@ -633,3 +633,46 @@ async def test_mspdi_round_trip_keeps_unnamed_tasks_notes_cost_minutes_and_resou
     assert tasks(back) == tasks(source)
     assert resources(back) == resources(source)
     assert assignments(back) == assignments(source)
+
+
+async def test_xer_import_keeps_resources_notes_and_reports_dates_and_other_projects(client, tenants) -> None:
+    from tests.unit.test_xer_plan import TWO_PROJECTS
+
+    # Task B1 has only a start, B2 has no date at all: neither may land on a made-up day.
+    xer = TWO_PROJECTS.replace(
+        "%F\ttask_id\tproj_id\ttask_code\ttask_name\n%R\t1\t7\tA1\tOther site\n%R\t2\t8\tB1\tPour\n%R\t3\t8\tB2\tCure",
+        "%F\ttask_id\tproj_id\ttask_code\ttask_name\ttarget_start_date\ttarget_drtn_hr_cnt\n"
+        "%R\t1\t7\tA1\tOther site\t2026-03-02 08:00\t8\n"
+        "%R\t2\t8\tB1\tPour\t2026-04-08 08:00\t24\n"
+        "%R\t3\t8\tB2\tCure\t\t16",
+    )
+    a = tenants["a"]
+    sid = await _schedule(client, tenants, "Two-project XER")
+    res = await client.post(
+        f"/api/v1/schedule/schedule/import/xer/?schedule_id={sid}",
+        files={"file": ("programme.xer", xer.encode("utf-8"), "text/plain")},
+        headers=a,
+    )
+    assert res.status_code == 201, res.text
+    body = res.json()
+    assert body["activities_imported"] == 2
+    assert (body["resources_imported"], body["assignments_imported"]) == (3, 3)
+    text = " ".join(body["warnings"])
+    assert "SITE-A" in text and "1 links" in text and "missing from RSRC" in text
+    assert "B2" in text and "2026-04-06" in text
+
+    listed = await client.get(f"/api/v1/schedule/schedules/{sid}/activities/", headers=a)
+    rows = listed.json()
+    rows = rows.get("items", rows) if isinstance(rows, dict) else rows
+    by_name = {r["name"]: r for r in rows}
+    assert set(by_name) == {"Pour", "Cure"}
+    pour, cure = by_name["Pour"], by_name["Cure"]
+    assert (pour["start_date"], pour["end_date"]) == ("2026-04-08", "2026-04-10")
+    assert (cure["start_date"], cure["end_date"]) == ("2026-04-06", "2026-04-07")
+    assert pour["description"] == "Pour & vibrate\nnight shift"
+    assert [(r["name"], r["type"], r["allocation_pct"]) for r in pour["resources"]] == [
+        ("Concrete gang", "labor", 200.0),
+        ("Pump", "equipment", 100.0),
+    ]
+    assert float(pour["cost_planned"]) == 2750.5
+    assert "2026-01-01" not in listed.text

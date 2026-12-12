@@ -5,7 +5,14 @@
 from __future__ import annotations
 
 from app.modules.schedule.router import _parse_xer_tables
-from app.modules.schedule.xer_plan import hours_per_day, hours_to_days, plan_rows
+from app.modules.schedule.xer_plan import (
+    hours_per_day,
+    hours_to_days,
+    plan_rows,
+    select_project,
+    task_assignments,
+    task_notes,
+)
 
 XER = "\n".join(
     [
@@ -46,3 +53,54 @@ def test_hours_use_the_calendar_day_length() -> None:
     assert hours_to_days(30, hpd) == 3
     assert hours_to_days(4, hpd, at_least_one=True) == 1
     assert hours_to_days(-6, hpd) == -1
+
+
+TWO_PROJECTS = "\n".join(
+    [
+        "%T\tPROJECT",
+        "%F\tproj_id\tproj_short_name\texport_flag\tplan_start_date",
+        "%R\t7\tSITE-A\tN\t2026-03-02 08:00",
+        "%R\t8\tSITE-B\tY\t2026-04-06 08:00",
+        "%T\tTASK",
+        "%F\ttask_id\tproj_id\ttask_code\ttask_name",
+        "%R\t1\t7\tA1\tOther site",
+        "%R\t2\t8\tB1\tPour",
+        "%R\t3\t8\tB2\tCure",
+        "%T\tTASKPRED",
+        "%F\ttask_pred_id\ttask_id\tpred_task_id",
+        "%R\t1\t3\t2",
+        "%R\t2\t2\t1",
+        "%T\tRSRC",
+        "%F\trsrc_id\trsrc_name\trsrc_type",
+        "%R\t40\tConcrete gang\tRT_Labor",
+        "%R\t41\tPump\tRT_Equip",
+        "%T\tTASKRSRC",
+        "%F\ttaskrsrc_id\ttask_id\tproj_id\trsrc_id\ttarget_qty_per_hr\ttarget_qty\ttarget_cost",
+        "%R\t1\t2\t8\t40\t2\t48\t1800",
+        "%R\t2\t2\t8\t41\t1\t8\t950.5",
+        "%R\t3\t3\t8\t99\t\t\t",
+        "%T\tTASKMEMO",
+        "%F\tmemo_id\ttask_id\tproj_id\ttask_memo",
+        "%R\t1\t2\t8\t<html><body><p>Pour &amp; vibrate</p><br>night shift</body></html>",
+    ]
+)
+
+
+def test_the_flagged_project_is_kept_and_the_others_are_named() -> None:
+    picked = select_project(_parse_xer_tables(TWO_PROJECTS))
+    assert picked["project"]["proj_short_name"] == "SITE-B"
+    assert picked["skipped"] == ["SITE-A"]
+    assert picked["cross_links"] == 1
+    assert [t["task_id"] for t in picked["tables"]["TASK"]] == ["2", "3"]
+    assert [(p["pred_task_id"], p["task_id"]) for p in picked["tables"]["TASKPRED"]] == [("2", "3")]
+
+
+def test_assignments_and_notes_are_read_without_loss() -> None:
+    tables = _parse_xer_tables(TWO_PROJECTS)
+    rows = task_assignments(tables)
+    assert [(a["name"], a["type"], a["units"], a["qty"], a["cost"]) for a in rows["2"]] == [
+        ("Concrete gang", "labor", 2.0, 48.0, 1800.0),
+        ("Pump", "equipment", 1.0, 8.0, 950.5),
+    ]
+    assert rows["3"][0]["name"] == "Resource 99" and rows["3"][0]["known"] is False
+    assert task_notes(tables) == {"2": "Pour & vibrate\nnight shift"}
