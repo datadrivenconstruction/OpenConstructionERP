@@ -358992,7 +358992,7 @@
           "method": "GET",
           "path": "/sources/{source_id}/time-imports/",
           "handler": "list_time_imports",
-          "response_model": "list[TimeEntryRefResponse]",
+          "response_model": "WebhookLeadsListResponse",
           "request_schema": "None"
         },
         {
@@ -359423,6 +359423,33 @@
               "name": "created_at",
               "type": "datetime | None",
               "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "WebhookLeadsListResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[TimeEntryRefResponse]"
+            },
+            {
+              "name": "total",
+              "type": "int"
+            },
+            {
+              "name": "offset",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "limit",
+              "type": "int",
+              "default": "50"
             }
           ]
         }
@@ -364814,7 +364841,7 @@
     "total_columns": 12088,
     "total_relationships": 266,
     "total_routes": 5832,
-    "total_schemas": 5502,
+    "total_schemas": 5503,
     "total_python_files": 4265,
     "frontend_features": 261,
     "frontend_ts_files": 4825,
