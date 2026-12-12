@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render as rtlRender, screen, cleanup, fireEvent } from '@testing-library/react';
 
 vi.mock('@/shared/lib/api', () => ({ triggerDownload: vi.fn() }));
 
@@ -7,6 +8,9 @@ import { triggerDownload } from '@/shared/lib/api';
 import { Stage4Review } from '../Stage4Review';
 
 afterEach(cleanup);
+
+const render = (ui: React.ReactElement) =>
+  rtlRender(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 
 const position = {
   group_id: 'g1', group_key: 'k', section_path: ['A'], description: 'Wall', unit: 'm2',
