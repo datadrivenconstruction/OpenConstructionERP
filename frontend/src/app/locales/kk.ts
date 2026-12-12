@@ -32725,6 +32725,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Тіркелген жобалар алынуда…",
     "geo_hub.rail.open_hint": "Жоба картасын ашу",
     "geo_hub.rail.title": "Тіркелген жобалар",
+    "geo_hub.rail.export_csv": "Жобаларды CSV ретінде экспорттау",
     "geo_hub.sidebar.aria": "Плитка жиынтығы тартпасы",
     "geo_hub.sidebar.collapse": "Плитка жиынтықтарын жасыру",
     "geo_hub.sidebar.empty": "Бұл жобада әлі плитка жиынтығы жоқ.",

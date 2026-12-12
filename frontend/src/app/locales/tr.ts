@@ -34332,6 +34332,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Bağlanan projeler alınıyor…",
     "geo_hub.rail.open_hint": "Proje haritasını aç",
     "geo_hub.rail.title": "Bağlanan projeler",
+    "geo_hub.rail.export_csv": "Projeleri CSV olarak dışa aktar",
     "geo_hub.sidebar.aria": "Tileset rayı",
     "geo_hub.sidebar.collapse": "Tileset'leri gizle",
     "geo_hub.sidebar.empty": "Bu projede henüz tileset yok.",

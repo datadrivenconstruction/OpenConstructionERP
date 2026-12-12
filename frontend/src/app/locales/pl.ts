@@ -34662,6 +34662,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Pobieranie zakotwiczonych projektów…",
     "geo_hub.rail.open_hint": "Otwórz mapę projektu",
     "geo_hub.rail.title": "Zakotwiczone projekty",
+    "geo_hub.rail.export_csv": "Eksportuj projekty do CSV",
     "geo_hub.sidebar.aria": "Tileset rail",
     "geo_hub.sidebar.collapse": "Ukryj tileset",
     "geo_hub.sidebar.empty": "Brak tileset w tym projekcie.",

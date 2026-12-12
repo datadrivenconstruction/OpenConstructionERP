@@ -34083,6 +34083,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Recupero dei progetti ancorati...",
     "geo_hub.rail.open_hint": "Apri mappa del progetto",
     "geo_hub.rail.title": "Progetti ancorati",
+    "geo_hub.rail.export_csv": "Esporta i progetti in CSV",
     "geo_hub.sidebar.aria": "Barra Tileset",
     "geo_hub.sidebar.collapse": "Nascondi tilesets",
     "geo_hub.sidebar.empty": "Nessun tileset ancora in questo progetto.",

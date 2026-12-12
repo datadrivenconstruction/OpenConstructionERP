@@ -33740,6 +33740,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Hämtar förankrade projekt…",
     "geo_hub.rail.open_hint": "Öppna projektkartan",
     "geo_hub.rail.title": "Förankrade projekt",
+    "geo_hub.rail.export_csv": "Exportera projekt som CSV",
     "geo_hub.sidebar.aria": "Bricksatsspår",
     "geo_hub.sidebar.collapse": "Dölj bricksatser",
     "geo_hub.sidebar.empty": "Inga bricksatser i detta projekt än.",

@@ -34076,6 +34076,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Récupération des projets ancrés…",
     "geo_hub.rail.open_hint": "Ouvrir la carte du projet",
     "geo_hub.rail.title": "Projets ancrés",
+    "geo_hub.rail.export_csv": "Exporter les projets en CSV",
     "geo_hub.sidebar.aria": "Rail d'ensemble de tuiles",
     "geo_hub.sidebar.collapse": "Masquer les ensembles de tuiles",
     "geo_hub.sidebar.empty": "Pas encore d'ensembles de tuiles dans ce projet.",

@@ -33562,6 +33562,7 @@ const resource = {
     "geo_hub.rail.loading_long": "アンカーされたプロジェクトを取得中…",
     "geo_hub.rail.open_hint": "プロジェクトマップを開く",
     "geo_hub.rail.title": "アンカーされたプロジェクト",
+    "geo_hub.rail.export_csv": "プロジェクトを CSV で書き出す",
     "geo_hub.sidebar.aria": "タイルセットレール",
     "geo_hub.sidebar.collapse": "タイルセットを非表示",
     "geo_hub.sidebar.empty": "このプロジェクトにはまだタイルセットがありません。",

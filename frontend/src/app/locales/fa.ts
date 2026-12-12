@@ -32815,6 +32815,7 @@ const resource = {
     "geo_hub.rail.loading_long": "در حال دریافت پروژه‌های لنگرانداخته‌شده…",
     "geo_hub.rail.open_hint": "باز کردن نقشه پروژه",
     "geo_hub.rail.title": "پروژه‌های لنگرانداخته‌شده",
+    "geo_hub.rail.export_csv": "برون‌بری پروژه‌ها به CSV",
     "geo_hub.sidebar.aria": "ریل مجموعه کاشی",
     "geo_hub.sidebar.collapse": "پنهان‌کردن مجموعه‌های کاشی",
     "geo_hub.sidebar.empty": "هنوز مجموعه کاشی‌ای در این پروژه نیست.",

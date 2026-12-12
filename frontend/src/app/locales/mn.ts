@@ -33178,6 +33178,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Сөхөлтөрлөөгүй төслүүдийг авалц байна…",
     "geo_hub.rail.open_hint": "Төслийн газрын зургийг нээх",
     "geo_hub.rail.title": "Сөхөлтөрлөөгүй төслүүд",
+    "geo_hub.rail.export_csv": "Төслүүдийг CSV болгон экспортлох",
     "geo_hub.sidebar.aria": "Tileset төрлийн сонголт",
     "geo_hub.sidebar.collapse": "Tileset нуух",
     "geo_hub.sidebar.empty": "Энэ төслийн дээр tileset байхгүй.",

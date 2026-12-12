@@ -33902,6 +33902,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Dohvaćanje sidrenih projekata…",
     "geo_hub.rail.open_hint": "Otvorite kartu projekta",
     "geo_hub.rail.title": "Sidreni projekti",
+    "geo_hub.rail.export_csv": "Izvezi projekte kao CSV",
     "geo_hub.sidebar.aria": "Šina seta pločica",
     "geo_hub.sidebar.collapse": "Sakrij setove pločica",
     "geo_hub.sidebar.empty": "Nema setova pločica u ovom projektu.",

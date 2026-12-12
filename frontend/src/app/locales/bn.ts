@@ -32661,6 +32661,7 @@ const resource = {
     "geo_hub.rail.loading_long": "অ্যাংকর করা প্রজেক্ট আনা হচ্ছে…",
     "geo_hub.rail.open_hint": "প্রজেক্ট মানচিত্র খুলুন",
     "geo_hub.rail.title": "অ্যাংকর করা প্রজেক্ট",
+    "geo_hub.rail.export_csv": "প্রকল্পগুলি CSV হিসেবে রপ্তানি করুন",
     "geo_hub.sidebar.aria": "টাইলসেট রেইল",
     "geo_hub.sidebar.collapse": "টাইলসেট লুকান",
     "geo_hub.sidebar.empty": "এই প্রজেক্টে এখনো কোনো টাইলসেট নেই।",

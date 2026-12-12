@@ -33795,6 +33795,7 @@ const resource = {
     "geo_hub.rail.loading_long": "Verankerde projecten ophalen…",
     "geo_hub.rail.open_hint": "Projectkaart openen",
     "geo_hub.rail.title": "Verankerde projecten",
+    "geo_hub.rail.export_csv": "Projecten exporteren als CSV",
     "geo_hub.sidebar.aria": "Tileset-rail",
     "geo_hub.sidebar.collapse": "Tilesets verbergen",
     "geo_hub.sidebar.empty": "Nog geen tilesets in dit project.",
