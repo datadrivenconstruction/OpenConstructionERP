@@ -44,6 +44,17 @@ reload a region, clear it first with `DELETE /actions/clear-region/{region}`.
 The parquet files are downloaded on first use and cached under `~/.openestimator/cache`, so a
 region you have loaded once survives losing network access later.
 
+### Small servers
+
+A region load reads the parquet file in slices of 5 000 rows and writes to the database in
+batches of 5 000 work items, so peak memory does not grow with the size of the region. A server
+with 3 to 4 GB of RAM can load Germany (Berlin base, about 55 700 work items). Give it swap
+and stop other heavy services while the first load runs.
+
+If the process is still killed (look for `Killed` or `oom` in `dmesg` or `docker logs`), send
+the output of `free -m`, the region id and the version to the support path in `SUPPORT.md`
+(GitHub issue or the community chat). A re-run resumes: batches already committed are skipped.
+
 ## Importing a spreadsheet
 
 Two calls: preview to agree the column mapping, then import.
