@@ -52920,6 +52920,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Objemy skládek, tuny a odchylka od účetního stavu.",
     "onboarding.mod_mine_survey_desc": "Měsíční plán proti zaměřenému objemu, kontrola jízd a výkaz.",
     "onboarding.mod_openings_desc": "Žádosti o prostupy mezi profesemi, od kolize po ověření na stavbě",
+    "onboarding.next_step_label": "Další krok",
+    "onboarding.next_step_dismiss": "Zavřít",
     "modules.pp_name_aus": "Stavební balíček Austrálie",
     "modules.pp_name_austria_at": "Stavební balíček Rakousko",
     "modules.pp_name_brazil_sinapi": "Stavební balíček Brazílie",

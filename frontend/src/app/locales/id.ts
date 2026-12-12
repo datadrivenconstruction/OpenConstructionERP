@@ -51379,6 +51379,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Volume timbunan, ton, dan selisih terhadap stok buku.",
     "onboarding.mod_mine_survey_desc": "Rencana bulanan terhadap volume terukur, pemeriksaan truk dan klaim.",
     "onboarding.mod_openings_desc": "Permintaan bukaan antardisiplin, dari benturan hingga diverifikasi di lapangan",
+    "onboarding.next_step_label": "Langkah berikutnya",
+    "onboarding.next_step_dismiss": "Tutup",
     "modules.pp_name_aus": "Paket Konstruksi Australia",
     "modules.pp_name_austria_at": "Paket Konstruksi Austria",
     "modules.pp_name_brazil_sinapi": "Paket Konstruksi Brasil",

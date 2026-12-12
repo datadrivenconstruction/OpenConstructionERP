@@ -51672,6 +51672,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "स्टॉकपाइल आयतन, टन और बही स्टॉक से अंतर।",
     "onboarding.mod_mine_survey_desc": "मासिक योजना बनाम सर्वेक्षित आयतन, ट्रक जाँच और दावा।",
     "onboarding.mod_openings_desc": "विभागों के बीच ओपनिंग अनुरोध, टकराव से साइट पर सत्यापन तक",
+    "onboarding.next_step_label": "अगला चरण",
+    "onboarding.next_step_dismiss": "बंद करें",
     "modules.pp_name_aus": "ऑस्ट्रेलिया निर्माण पैक",
     "modules.pp_name_austria_at": "ऑस्ट्रिया निर्माण पैक",
     "modules.pp_name_brazil_sinapi": "ब्राज़ील निर्माण पैक",

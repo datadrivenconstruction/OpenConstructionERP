@@ -1,5 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+import { NextStepStrip } from '@/features/onboarding/NextStepStrip';
 import { ProjectOffersWidget } from '@/features/offers/ProjectOffersWidget';
 import React, { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
@@ -1980,6 +1981,20 @@ export function ProjectDetailPage() {
           { label: project.name },
         ]}
       />
+      {!boqsLoading && !boqsFailed && (
+        <NextStepStrip
+          scope="project"
+          progress={{
+            hasDatabase: true,
+            hasVectors: true,
+            aiConfigured: true,
+            hasProjects: true,
+            hasBoqs: (boqs?.length ?? 0) > 0,
+            hasQuantities: (boqDetails ?? []).some((d) => d.positions.some((pos) => Number(pos.unit_rate) > 0)),
+          }}
+          boqId={boqs?.[0]?.id}
+        />
+      )}
       <PageHeader
         actions={
           <>

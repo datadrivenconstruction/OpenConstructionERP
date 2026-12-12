@@ -53529,6 +53529,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Depótérfogatok, tonna és eltérés a könyv szerinti készlettől.",
     "onboarding.mod_mine_survey_desc": "Havi terv a felmért térfogattal szemben, fuvarellenőrzés és igazolás.",
     "onboarding.mod_openings_desc": "Áttörési kérelmek szakágak között, az ütközéstől a helyszíni ellenőrzésig",
+    "onboarding.next_step_label": "Következő lépés",
+    "onboarding.next_step_dismiss": "Bezárás",
     "modules.pp_name_aus": "Ausztrál építőipari csomag",
     "modules.pp_name_austria_at": "Építőipari csomag: Ausztria",
     "modules.pp_name_brazil_sinapi": "Brazil építőipari csomag",

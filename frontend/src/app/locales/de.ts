@@ -54168,6 +54168,8 @@ const resource = {
     "onboarding.mod_land_parcels_desc": "Flurstücke, amtliche und berechnete Flächen, Eigentümer der Bauflächen",
     "onboarding.mod_monitoring_desc": "Setzungs- und Verschiebungsüberwachung mit Warn- und Alarmwerten",
     "onboarding.mod_openings_desc": "Durchbruchsanfragen zwischen Fachdisziplinen, von der Kollision bis zur Abnahme auf der Baustelle",
+    "onboarding.next_step_label": "Nächster Schritt",
+    "onboarding.next_step_dismiss": "Schließen",
     "modules.pp_name_aus": "Australien-Baupaket",
     "modules.pp_name_austria_at": "Österreich-Baupaket",
     "modules.pp_name_brazil_sinapi": "Brasilien-Baupaket",

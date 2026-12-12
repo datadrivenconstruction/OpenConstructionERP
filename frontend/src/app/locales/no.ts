@@ -51744,6 +51744,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Lagervolum, tonn og avvik mot bokført beholdning.",
     "onboarding.mod_mine_survey_desc": "Månedsplan mot målt volum, lastebilkontroll og oppgjør.",
     "onboarding.mod_openings_desc": "Forespørsler om hulltaking mellom fag, fra kollisjon til kontrollert på byggeplassen",
+    "onboarding.next_step_label": "Neste steg",
+    "onboarding.next_step_dismiss": "Lukk",
     "modules.pp_name_aus": "Byggepakke Australia",
     "modules.pp_name_austria_at": "Byggepakke Østerrike",
     "modules.pp_name_brazil_sinapi": "Byggepakke Brasil",

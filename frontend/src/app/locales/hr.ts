@@ -51952,6 +51952,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Volumeni deponija, tone i odstupanje od knjigovodstvenog stanja.",
     "onboarding.mod_mine_survey_desc": "Mjesečni plan prema izmjerenom volumenu, provjera vožnji i obračun.",
     "onboarding.mod_openings_desc": "Zahtjevi za otvore između struka, od kolizije do provjere na gradilištu",
+    "onboarding.next_step_label": "Sljedeći korak",
+    "onboarding.next_step_dismiss": "Zatvori",
     "modules.pp_name_aus": "Građevinski paket Australija",
     "modules.pp_name_austria_at": "Građevinski paket Austrija",
     "modules.pp_name_brazil_sinapi": "Građevinski paket Brazil",

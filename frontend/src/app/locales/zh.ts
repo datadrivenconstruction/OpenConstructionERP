@@ -53943,6 +53943,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "料堆体积、吨数以及与账面库存的差异。",
     "onboarding.mod_mine_survey_desc": "月度计划对比测量体积、车次核对与申报。",
     "onboarding.mod_openings_desc": "专业间洞口申请，从碰撞到现场验收",
+    "onboarding.next_step_label": "下一步",
+    "onboarding.next_step_dismiss": "关闭",
     "modules.pp_name_aus": "澳大利亚建筑数据包",
     "modules.pp_name_austria_at": "奥地利建筑数据包",
     "modules.pp_name_brazil_sinapi": "巴西建筑数据包",

@@ -52537,6 +52537,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Depotvolumes, tonnen en afwijking van de boekvoorraad.",
     "onboarding.mod_mine_survey_desc": "Maandplan tegenover opgemeten volume, vrachtcontrole en declaratie.",
     "onboarding.mod_openings_desc": "Sparingsaanvragen tussen disciplines, van clash tot gecontroleerd op de bouwplaats",
+    "onboarding.next_step_label": "Volgende stap",
+    "onboarding.next_step_dismiss": "Sluiten",
     "modules.pp_name_aus": "Bouwpakket Australië",
     "modules.pp_name_austria_at": "Bouwpakket Oostenrijk",
     "modules.pp_name_brazil_sinapi": "Bouwpakket Brazilië",

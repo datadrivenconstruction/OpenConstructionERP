@@ -43231,6 +43231,8 @@ const resource = {
     "onboarding.mod_land_parcels_desc": "Land parcels, legal and computed areas, owners of the land you work on",
     "onboarding.mod_monitoring_desc": "Settlement and movement monitoring with alert and action levels",
     "onboarding.mod_openings_desc": "Opening and penetration requests between disciplines, from clash to verified on site",
+    "onboarding.next_step_label": "Next step",
+    "onboarding.next_step_dismiss": "Dismiss",
     "settings.semantic_title": "Semantic search",
     "settings.semantic_desc": "Finds cost items, positions and documents by meaning, not only by exact words. Off by default to keep the app fast and light.",
     "settings.semantic_memory": "Needs about {{required}} MB of free memory when on. Available now: {{available}} MB.",

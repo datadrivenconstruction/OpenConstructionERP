@@ -52897,6 +52897,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "ストックパイルの体積、トン数、帳簿在庫との差異。",
     "onboarding.mod_mine_survey_desc": "月次計画と測量数量、運搬確認、請求。",
     "onboarding.mod_openings_desc": "工種間の開口依頼を、干渉検出から現場での確認まで管理",
+    "onboarding.next_step_label": "次のステップ",
+    "onboarding.next_step_dismiss": "閉じる",
     "modules.pp_name_aus": "オーストラリア建設パック",
     "modules.pp_name_austria_at": "オーストリア建設パック",
     "modules.pp_name_brazil_sinapi": "ブラジル建設パック",

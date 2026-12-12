@@ -53534,6 +53534,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "料堆體積、噸數以及與賬面庫存的差異。",
     "onboarding.mod_mine_survey_desc": "月度計劃對比測量體積、車次核對與申報。",
     "onboarding.mod_openings_desc": "專業之間的開孔申請，由碰撞到工地驗收",
+    "onboarding.next_step_label": "下一步",
+    "onboarding.next_step_dismiss": "關閉",
     "modules.pp_name_aus": "澳大利亞建築數據包",
     "modules.pp_name_austria_at": "奧地利建築數據包",
     "modules.pp_name_brazil_sinapi": "巴西建築數據包",

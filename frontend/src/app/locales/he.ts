@@ -51944,6 +51944,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "נפחי ערימות, טונות וסטייה מהמלאי בספרים.",
     "onboarding.mod_mine_survey_desc": "תכנית חודשית מול נפח נמדד, בדיקת משאיות וחשבון.",
     "onboarding.mod_openings_desc": "בקשות פתחים בין דיסציפלינות, מההתנגשות ועד אימות באתר",
+    "onboarding.next_step_label": "השלב הבא",
+    "onboarding.next_step_dismiss": "סגירה",
     "modules.pp_name_aus": "חבילת בנייה לאוסטרליה",
     "modules.pp_name_austria_at": "חבילת בנייה לאוסטריה",
     "modules.pp_name_brazil_sinapi": "חבילת בנייה לברזיל",

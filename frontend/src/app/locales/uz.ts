@@ -53717,6 +53717,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Uyum hajmlari, tonnalar va buxgalteriya qoldigʻidan chetlanish.",
     "onboarding.mod_mine_survey_desc": "Oylik reja va oʻlchangan hajm, mashinalar tekshiruvi va toʻlov talabi.",
     "onboarding.mod_openings_desc": "Boʻlimlar oʻrtasidagi teshik soʻrovlari, toʻqnashuvdan maydonda tekshirishgacha",
+    "onboarding.next_step_label": "Keyingi qadam",
+    "onboarding.next_step_dismiss": "Yopish",
     "modules.pp_name_aus": "Avstraliya qurilish paketi",
     "modules.pp_name_austria_at": "Avstriya qurilish paketi",
     "modules.pp_name_brazil_sinapi": "Braziliya qurilish paketi",

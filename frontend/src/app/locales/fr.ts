@@ -54235,6 +54235,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Volumes des tas, tonnes et écart avec le stock comptable.",
     "onboarding.mod_mine_survey_desc": "Plan mensuel face au volume levé, contrôle des camions et situation.",
     "onboarding.mod_openings_desc": "Demandes de réservation entre lots, du conflit jusqu'à la vérification sur chantier",
+    "onboarding.next_step_label": "Étape suivante",
+    "onboarding.next_step_dismiss": "Fermer",
     "modules.pp_name_aus": "Pack Construction Australie",
     "modules.pp_name_austria_at": "Pack Construction Autriche",
     "modules.pp_name_brazil_sinapi": "Pack Construction Brésil",

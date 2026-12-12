@@ -51698,6 +51698,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Όγκοι σωρών, τόνοι και απόκλιση από το λογιστικό απόθεμα.",
     "onboarding.mod_mine_survey_desc": "Μηνιαίο πλάνο έναντι μετρημένου όγκου, έλεγχος φορτηγών και λογαριασμός.",
     "onboarding.mod_openings_desc": "Αιτήματα ανοιγμάτων μεταξύ ειδικοτήτων, από τη σύγκρουση έως την επαλήθευση στο εργοτάξιο",
+    "onboarding.next_step_label": "Επόμενο βήμα",
+    "onboarding.next_step_dismiss": "Κλείσιμο",
     "modules.pp_name_aus": "Πακέτο Κατασκευών Αυστραλίας",
     "modules.pp_name_austria_at": "Πακέτο Κατασκευών: Αυστρία",
     "modules.pp_name_brazil_sinapi": "Πακέτο Κατασκευών Βραζιλίας",

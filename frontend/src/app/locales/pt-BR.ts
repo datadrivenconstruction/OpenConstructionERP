@@ -49535,6 +49535,8 @@ const resource = {
     "onboarding.mod_land_parcels_desc": "Lotes, áreas legais e calculadas, proprietários do terreno em que você trabalha",
     "onboarding.mod_monitoring_desc": "Monitoramento de recalque e deslocamento com níveis de alerta e de ação",
     "onboarding.mod_setting_out_desc": "Faça a locação do projeto na obra e confira o executado (as built) em relação à tolerância",
+    "onboarding.next_step_label": "Próximo passo",
+    "onboarding.next_step_dismiss": "Dispensar",
     "modules.pp_name_aus": "Pacote de Construção da Austrália",
     "modules.pp_name_austria_at": "Pacote de Construção: Áustria",
     "modules.pp_name_brazil_sinapi": "Pacote de Construção do Brasil",

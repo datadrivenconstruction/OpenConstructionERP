@@ -834,6 +834,8 @@ const resource = {
     "onboarding.country_pack_standin_base": "Closest available: {{base}} ({{city}}) prices, {{currency}}. No cost base for {{country}} yet.",
     "onboarding.mod_stockpiles_desc": "Stockpile volumes, tonnes and variance against book stock.",
     "onboarding.mod_openings_desc": "Opening and penetration requests between disciplines, from clash to verified on site",
+    "onboarding.next_step_label": "Next step",
+    "onboarding.next_step_dismiss": "Dismiss",
     "projects.delete_permanently": "Delete permanently",
     "projects.purge_title": "Delete this project permanently?",
     "projects.purge_body": "This removes the project and everything in it: BOQs, schedules, documents and uploaded files, tasks, finance, procurement, BIM models and all other linked records. The audit log keeps a record of the deletion. This cannot be undone.",

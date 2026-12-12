@@ -54612,6 +54612,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Volúmenes de acopios, toneladas y diferencia con el stock contable.",
     "onboarding.mod_mine_survey_desc": "Plan mensual frente al volumen levantado, control de camiones y certificación.",
     "onboarding.mod_openings_desc": "Solicitudes de huecos entre disciplinas, desde la interferencia hasta la verificación en obra",
+    "onboarding.next_step_label": "Siguiente paso",
+    "onboarding.next_step_dismiss": "Descartar",
     "modules.pp_name_aus": "Paquete de Construcción de Australia",
     "modules.pp_name_austria_at": "Paquete de Construcción de Austria",
     "modules.pp_name_brazil_sinapi": "Paquete de Construcción de Brasil",
