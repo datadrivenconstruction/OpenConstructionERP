@@ -1760,6 +1760,26 @@ const resource = {
     "design.quick.subtitle": "Type, floor area and storeys give a first model, a priced breakdown and a schedule. Nothing is saved.",
     "design.quick.kpi.programme": "Schedule",
     // 4D logic review and schedule links
+    "guided_route.heading": "Guided route",
+    "guided_route.progress": "{{done}} of {{total}} done",
+    "guided_route.open": "Open",
+    "guided_route.confirm": "I checked this",
+    "guided_route.reopen": "Reopen",
+    "guided_route.status.done": "Done",
+    "guided_route.status.review": "Needs your check",
+    "guided_route.status.todo": "Not started",
+    "guided_route.drawings.title": "Upload drawings",
+    "guided_route.drawings.desc": "Add the plans or models this project is built from.",
+    "guided_route.scale.title": "Verify scale",
+    "guided_route.scale.desc": "Check a known dimension on each drawing so every quantity is true to size.",
+    "guided_route.takeoff.title": "Review takeoff",
+    "guided_route.takeoff.desc": "Go through the measured quantities and correct what looks wrong.",
+    "guided_route.boq.title": "3D and BOQ",
+    "guided_route.boq.desc": "Check the model and the priced bill of quantities built from it.",
+    "guided_route.risks.title": "Risks and bids",
+    "guided_route.risks.desc": "Review the risk register and the bid packages before you commit.",
+    "guided_route.field.title": "Field approvals",
+    "guided_route.field.desc": "Approve what the site reports before it reaches the books.",
   }
 } as { translation: Record<string, string> };
 
