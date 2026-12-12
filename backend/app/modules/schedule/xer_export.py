@@ -1,6 +1,6 @@
 # DDC-CWICR-OE: DataDrivenConstruction - OpenConstructionERP
 # Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
-"""Write a schedule as a Primavera P6 XER file.
+"""Write a schedule as a XER schedule exchange file.
 
 Pure: activities, relationships and calendars in (ORM rows or anything with
 the same attributes), XER text out. The inverse of the XER import: summary
