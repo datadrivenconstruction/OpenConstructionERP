@@ -57,6 +57,7 @@ class MspdiActivity:
     baseline_start: str | None = None
     baseline_end: str | None = None
     baseline_duration_days: int | None = None
+    is_critical: bool = False
 
 
 @dataclass
@@ -179,6 +180,7 @@ def build_mspdi_xml(project: MspdiProject) -> str:
         SubElement(task_el, "PercentComplete").text = _percent(act.progress_pct)
         SubElement(task_el, "Milestone").text = "1" if is_milestone else "0"
         SubElement(task_el, "Summary").text = "1" if is_summary else "0"
+        SubElement(task_el, "Critical").text = "1" if act.is_critical else "0"
 
         if act.calendar_uid is not None:
             SubElement(task_el, "CalendarUID").text = str(act.calendar_uid)

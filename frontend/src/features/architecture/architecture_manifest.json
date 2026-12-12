@@ -287493,6 +287493,7 @@
       "files": [
         "__init__.py",
         "activity_move.py",
+        "baseline_boq_link.py",
         "baseline_revisions.py",
         "baseline_router.py",
         "boq_followup.py",
@@ -364363,7 +364364,7 @@
     "total_relationships": 266,
     "total_routes": 5822,
     "total_schemas": 5490,
-    "total_python_files": 4259,
+    "total_python_files": 4260,
     "frontend_features": 261,
     "frontend_ts_files": 4801,
     "frontend_backend_mapped": 232

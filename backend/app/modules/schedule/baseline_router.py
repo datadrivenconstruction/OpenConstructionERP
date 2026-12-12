@@ -109,6 +109,7 @@ async def capture_baseline(
     user_id: CurrentUserId,
 ) -> BaselineResponse:
     """Snapshot activities and logic on the server, label it, optionally approve it."""
+    from app.modules.schedule.baseline_boq_link import boq_revisions_of
     from app.modules.schedule.models import ScheduleBaseline
     from app.modules.schedule.router import _load_activities_relationships
     from app.modules.schedule.snapshot_envelope import live_envelope
@@ -130,6 +131,10 @@ async def capture_baseline(
         "captured_at": now.isoformat(timespec="seconds"),
         "activity_count": len(acts),
     }
+    linked = [pid for a in acts for pid in (getattr(a, "boq_position_ids", None) or [])]
+    boq_revisions = await boq_revisions_of(session, schedule.project_id, linked)
+    if boq_revisions:
+        meta["boq_revisions"] = boq_revisions
     if data.note:
         meta["note"] = data.note
     baseline = ScheduleBaseline(
