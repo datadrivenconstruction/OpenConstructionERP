@@ -5,7 +5,7 @@ Adds ``oe_webhook_leads_time_map`` (one JSON field map per source) and
 tables are untouched. Idempotent: skips tables that already exist.
 
 Revision ID: vtw02_webhook_time_entries
-Revises: vsch05_activity_actual_dates
+Revises: vsch06_schedule_logic_review
 """
 
 from __future__ import annotations
