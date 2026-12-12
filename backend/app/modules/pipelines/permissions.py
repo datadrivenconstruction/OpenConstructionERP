@@ -9,7 +9,7 @@ def register_pipelines_permissions() -> None:
         "pipelines",
         {
             "pipelines.read": Role.VIEWER,
-            "pipelines.write": Role.EDITOR,
-            "pipelines.run": Role.EDITOR,
+            "pipelines.write": Role.VIEWER,
+            "pipelines.run": Role.VIEWER,
         },
     )
