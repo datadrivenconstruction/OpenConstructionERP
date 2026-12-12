@@ -197,3 +197,104 @@ async def test_derived_items_and_reverse(session: AsyncSession) -> None:
     assert by_pos["stable_ids"] == ["W-1"]
     by_comp = await svc.parent_elements_for_component(t["project"].id, t["comp"].id)
     assert by_comp["element_ids"] == [t["element"].id]
+
+
+async def test_swap_after_procurement_keeps_the_procured_status(session: AsyncSession) -> None:
+    """A supplier swap on an ordered spec must not turn it back into a plain approved one."""
+    t = await _setup(session)
+    svc = ProductSpecService(session)
+    spec_id = await _spec(svc, t)
+    uid = str(t["user"].id)
+    a = (
+        await svc.add_candidate(
+            spec_id, CandidateCreate(catalog_item_id=t["good"].id, unit_rate=Decimal("19.10")), None
+        )
+    ).candidates[-1]
+    await svc.approve(spec_id, ApproveRequest(candidate_id=a.id), uid)
+    await svc.mark_procured(spec_id, uid)
+    b = (
+        await svc.add_candidate(
+            spec_id, CandidateCreate(catalog_item_id=t["other"].id, unit_rate=Decimal("19.50")), None
+        )
+    ).candidates[-1]
+    spec = await svc.approve(
+        spec_id, ApproveRequest(candidate_id=b.id, override_reason="Unverified", change_reason="Lead time"), uid
+    )
+    assert spec.status == "procured"
+    with pytest.raises(HTTPException) as exc:
+        await svc.delete_spec(spec_id)
+    assert exc.value.status_code == 409
+
+
+async def test_history_rows_are_never_rewritten_by_later_swaps(session: AsyncSession) -> None:
+    t = await _setup(session)
+    svc = ProductSpecService(session)
+    spec_id = await _spec(svc, t)
+    uid = str(t["user"].id)
+    cands = []
+    for key, rate in (("good", "19.10"), ("other", "19.50")):
+        spec = await svc.add_candidate(
+            spec_id, CandidateCreate(catalog_item_id=t[key].id, unit_rate=Decimal(rate)), None
+        )
+        cands.append(spec.candidates[-1])
+    await svc.approve(spec_id, ApproveRequest(candidate_id=cands[0].id), uid)
+    [first] = await svc.list_events(spec_id)
+    frozen = (first.id, first.action, first.to_item_id, first.unit_rate, dict(first.payload), first.created_at)
+    await svc.approve(
+        spec_id, ApproveRequest(candidate_id=cands[1].id, override_reason="Unverified", change_reason="Price"), uid
+    )
+    events = {e.id: e for e in await svc.list_events(spec_id)}
+    old = events[first.id]
+    assert (old.id, old.action, old.to_item_id, old.unit_rate, dict(old.payload), old.created_at) == frozen
+    assert len(events) == 2
+    assert Decimal(next(e for e in events.values() if e.action == "supplier_changed").payload["variance"]) == Decimal(
+        "168.00"
+    )
+
+
+async def test_exposure_is_per_project_and_per_currency(session: AsyncSession) -> None:
+    t = await _setup(session)
+    svc = ProductSpecService(session)
+    await _spec(svc, t)
+    usd = await svc.create_spec(
+        ProductSpecCreate(
+            project_id=t["project"].id,
+            code="USD-01",
+            name="Imported board",
+            unit="m2",
+            required_params=[RequiredParam(name="thickness", constraint="min", value="1")],
+            benchmark_unit_rate=Decimal("0.10"),
+            currency="usd",
+            position_ids=[t["pos"].id],
+        ),
+        str(t["user"].id),
+    )
+    assert usd.currency == "USD"
+    by_ccy = {b["currency"]: b for b in (await svc.exposure(t["project"].id))["by_currency"]}
+    assert by_ccy["EUR"]["unconfirmed_at_benchmark"] == Decimal("7728.0000")
+    assert by_ccy["USD"]["unconfirmed_at_benchmark"] == Decimal("42.0000")
+    other = await _setup(session)
+    assert (await svc.exposure(other["project"].id))["by_currency"] == []
+    assert await svc.list_specs(other["project"].id) == []
+
+
+async def test_a_position_of_another_project_cannot_be_linked(session: AsyncSession) -> None:
+    t = await _setup(session)
+    other = await _setup(session)
+    svc = ProductSpecService(session)
+    spec_id = await _spec(svc, t)
+    spec = await svc.get_spec(spec_id)
+    with pytest.raises(HTTPException) as exc:
+        await svc.link_positions(spec, [other["pos"].id])
+    assert exc.value.status_code == 400
+
+
+async def test_duplicate_code_in_a_project_is_refused_but_allowed_in_another(session: AsyncSession) -> None:
+    t = await _setup(session)
+    other = await _setup(session)
+    svc = ProductSpecService(session)
+    await _spec(svc, t)
+    with pytest.raises(HTTPException) as exc:
+        await _spec(svc, t)
+    assert exc.value.status_code == 409
+    await _spec(svc, other)
