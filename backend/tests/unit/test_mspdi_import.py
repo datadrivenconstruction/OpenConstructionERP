@@ -294,3 +294,19 @@ def test_tree_order_puts_parents_first_with_their_depth() -> None:
         ("x", 1),
         ("y", 1),
     ]
+
+
+def test_sub_day_task_stays_a_task_and_half_day_lag_is_kept() -> None:
+    raw = b"""<?xml version="1.0" encoding="UTF-8"?>
+<Project xmlns="http://schemas.microsoft.com/project"><MinutesPerDay>480</MinutesPerDay><Tasks>
+<Task><UID>1</UID><Name>Pour</Name><OutlineLevel>1</OutlineLevel><Start>2026-05-04T08:00:00</Start>
+<Finish>2026-05-04T12:00:00</Finish><Duration>PT4H0M0S</Duration></Task>
+<Task><UID>2</UID><Name>Cure</Name><OutlineLevel>1</OutlineLevel><Start>2026-05-05T08:00:00</Start>
+<Finish>2026-05-06T17:00:00</Finish><Duration>PT16H0M0S</Duration>
+<PredecessorLink><PredecessorUID>1</PredecessorUID><Type>1</Type><LinkLag>-2400</LinkLag></PredecessorLink></Task>
+</Tasks></Project>"""
+    doc = parse_mspdi(raw)
+    pour = doc.tasks[0]
+    assert pour.activity_type == "task"
+    assert pour.duration_days == 1
+    assert doc.links[0].lag_days == -1

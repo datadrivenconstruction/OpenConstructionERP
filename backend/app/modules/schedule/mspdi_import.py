@@ -165,7 +165,14 @@ def _days(value: str, minutes_per_day: int) -> int | None:
     total = _minutes(value)
     if total is None:
         return None
-    return max(0, round(total / minutes_per_day))
+    if total <= 0:
+        return 0
+    # Half-up, and never 0 for real work: a 4 h task is 1 day, not a milestone.
+    return max(1, int(total / minutes_per_day + 0.5))
+
+
+def _round_half_away(value: float) -> int:
+    return int(value + 0.5) if value >= 0 else -int(-value + 0.5)
 
 
 def _day(value: str) -> str:
@@ -353,7 +360,7 @@ def parse_mspdi(raw: bytes) -> MspdiDocument:
                 predecessor_uid=pred,
                 successor_uid=succ,
                 relationship_type=LINK_TYPES.get(type_code, "FS"),
-                lag_days=round(lag_tenths / (10 * minutes_per_day)),
+                lag_days=_round_half_away(lag_tenths / (10 * minutes_per_day)),
             )
         )
     return doc
