@@ -542,6 +542,10 @@ class DispatchService:
             c = crews.get(p.card_ref) if p.card_kind == "crew" else None
             if c and (c.foreman_user_id or c.foreman_resource_id) and p.location_id not in foreman_of_loc:
                 foreman_of_loc[p.location_id] = c
+        phones = await self._phones(
+            {c.foreman_resource_id for c in crews.values() if c.foreman_resource_id}
+            | {p.operator_ref for p in placements if p.operator_ref}
+        )
         plans: dict[str, dict[str, Any]] = {}
         for p in sorted(placements, key=lambda x: (x.start_time, str(x.location_id))):
             crew = foreman_of_loc.get(p.location_id)
@@ -550,7 +554,13 @@ class DispatchService:
                 foreman = facts.label("worker", crew.foreman_resource_id) if crew.foreman_resource_id else crew.name
             key = str(crew.id) if crew else ""
             plan = plans.setdefault(
-                key, {"foreman": foreman, "foreman_user_id": crew.foreman_user_id if crew else None, "lines": []}
+                key,
+                {
+                    "foreman": foreman,
+                    "foreman_user_id": crew.foreman_user_id if crew else None,
+                    "foreman_phone": phones.get(crew.foreman_resource_id or "", "") if crew else "",
+                    "lines": [],
+                },
             )
             who = facts.label(p.card_kind, p.card_ref)
             if p.card_kind == "crew":
@@ -564,6 +574,7 @@ class DispatchService:
                     "card_kind": p.card_kind,
                     "who_or_what": who,
                     "operator": facts.label("worker", p.operator_ref) if p.operator_ref else "",
+                    "operator_phone": phones.get(p.operator_ref or "", ""),
                     "start_time": p.start_time,
                     "notes": p.notes,
                 }
@@ -574,6 +585,30 @@ class DispatchService:
         from app.modules.dispatch.pdf import render_daily_plan
 
         return render_daily_plan(day, await self.daily_plan(day))
+
+    async def week_pdf(self, start: date) -> bytes:
+        from app.modules.dispatch.pdf import render_week
+
+        week = await self.week(start)
+        locs = week["locations"]
+        return render_week(start, [loc.name for loc in locs], [loc.id for loc in locs], week["days"])
+
+    async def _phones(self, resource_ids: set[str]) -> dict[str, str]:
+        """Primary phone of each worker whose resource is linked to a contact."""
+        from app.modules.contacts.models import Contact
+        from app.modules.resources.models import Resource
+
+        ids = [uuid.UUID(r) for r in resource_ids if _is_uuid(r)]
+        if not ids:
+            return {}
+        rows = (
+            await self.session.execute(
+                select(Resource.id, Contact.primary_phone)
+                .join(Contact, Contact.id == Resource.contact_id)
+                .where(Resource.id.in_(ids))
+            )
+        ).all()
+        return {str(rid): phone for rid, phone in rows if phone}
 
     async def share_plan(self, day: date) -> dict[str, Any]:
         """Send each foreman with a platform account a notification that links the plan."""
