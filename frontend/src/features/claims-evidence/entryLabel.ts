@@ -17,6 +17,6 @@ export function entryTitle(
   kindLabel: string,
 ): string {
   const title = (entry.title || '').trim();
-  if (!title || title === entry.kind || /^[a-z0-9_]+(\.[a-z0-9_]+)+$/.test(title)) return kindLabel;
+  if (!title || title === entry.kind || title.split(/\s+/).some((w) => /^[a-z0-9_]+(\.[a-z0-9_]+)+$/.test(w))) return kindLabel;
   return title;
 }
