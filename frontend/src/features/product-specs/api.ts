@@ -5,7 +5,7 @@
  * backend); never do arithmetic on them as strings.
  */
 
-import { apiDelete, apiGet, apiPatch, apiPost } from '@/shared/lib/api';
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '@/shared/lib/api';
 
 const BASE = '/v1/product-specs';
 
@@ -29,6 +29,46 @@ export interface ParamCheck extends RequiredParam {
   reason: string;
 }
 
+export interface Evidence {
+  id: string;
+  candidate_id: string;
+  evidence_type: string;
+  ref: string;
+  issuer: string | null;
+  valid_until: string | null;
+  attachment_id: string | null;
+  created_at: string;
+}
+
+export interface DerivedRule {
+  derived_code: string;
+  description?: string;
+  unit?: string;
+  basis?: 'per_unit' | 'per_m2' | 'per_m' | 'per_piece' | 'per_perimeter';
+  factor?: string | null;
+  waste_pct?: string;
+  source?: string;
+  component_id?: string | null;
+}
+
+export interface DerivedLine extends DerivedRule {
+  quantity: string | null;
+  applied: boolean;
+}
+
+export interface ProductSpecSettings {
+  price_unconfirmed_at_benchmark: boolean;
+  cutoff_stage: 'concept' | 'design' | 'tender' | 'construction' | 'handover';
+  client_approval_threshold_pct: string;
+  public_procurement: boolean;
+}
+
+export interface PositionSpecRef {
+  id: string;
+  code: string;
+  status: SpecStatus;
+}
+
 export interface Candidate {
   id: string;
   spec_id: string;
@@ -42,6 +82,8 @@ export interface Candidate {
   added_by: string | null;
   decision: 'pending' | 'accepted' | 'rejected';
   decision_reason: string | null;
+  evidence?: Evidence[];
+  missing_evidence?: string[];
   created_at: string;
 }
 
@@ -68,19 +110,30 @@ export interface ProductSpec {
   notes: string | null;
   position_ids: string[];
   candidates: Candidate[];
+  allowance_id?: string | null;
+  derived_rules?: DerivedRule[];
+  client_approval?: 'required' | 'approved' | null;
+  client_approval_ref?: string | null;
   created_at: string;
   updated_at: string;
 }
 
 export interface SpecEvent {
   id: string;
-  action: 'approved' | 'supplier_changed' | 'procured';
+  action: 'approved' | 'supplier_changed' | 'procured' | 'client_approved';
   from_item_id: string | null;
   to_item_id: string | null;
   unit_rate: string | null;
   reason: string | null;
   actor_id: string | null;
-  payload: { variance?: string | null; variance_pct?: string | null; compliance?: string };
+  payload: {
+    variance?: string | null;
+    variance_pct?: string | null;
+    compliance?: string;
+    fx_rate?: string;
+    fx_from?: string;
+    client_approval?: string;
+  };
   created_at: string;
 }
 
@@ -94,6 +147,8 @@ export interface ExposureBucket {
   approved_at_benchmark: string;
   variance: string;
   swap_variance: string;
+  allowance_held?: string;
+  allowance_drawn?: string;
 }
 
 export interface Exposure {
@@ -130,12 +185,22 @@ export interface CreateSpecPayload {
   currency: string;
   rate_source?: string | null;
   required_params: RequiredParam[];
+  position_ids?: string[];
+  classification_ref?: string | null;
 }
 
 export interface ApprovePayload {
   candidate_id: string;
   override_reason?: string | null;
   change_reason?: string | null;
+  fx_rate?: string | null;
+}
+
+export interface EvidencePayload {
+  evidence_type: string;
+  ref: string;
+  issuer?: string | null;
+  valid_until?: string | null;
 }
 
 export const productSpecsApi = {
@@ -150,6 +215,22 @@ export const productSpecsApi = {
   reject: (id: string, candidateId: string, reason: string) =>
     apiPost<ProductSpec>(`${BASE}/specs/${id}/candidates/${candidateId}/reject`, { reason }),
   approve: (id: string, body: ApprovePayload) => apiPost<ProductSpec, ApprovePayload>(`${BASE}/specs/${id}/approve`, body),
+  addEvidence: (id: string, candidateId: string, body: EvidencePayload) =>
+    apiPost<ProductSpec, EvidencePayload>(`${BASE}/specs/${id}/candidates/${candidateId}/evidence`, body),
+  removeEvidence: (id: string, candidateId: string, evidenceId: string) =>
+    apiDelete(`${BASE}/specs/${id}/candidates/${candidateId}/evidence/${evidenceId}`),
+  clientApprove: (id: string, reference: string) =>
+    apiPost<ProductSpec>(`${BASE}/specs/${id}/client-approval`, { reference }),
+  derived: (id: string) =>
+    apiGet<{ spec_id: string; parent_quantity: string; lines: DerivedLine[] }>(`${BASE}/specs/${id}/derived`),
+  linkPositions: (id: string, positionIds: string[]) =>
+    apiPost<ProductSpec>(`${BASE}/specs/${id}/positions`, { position_ids: positionIds }),
+  specsByPosition: (projectId: string) =>
+    apiGet<Record<string, PositionSpecRef[]>>(`${BASE}/positions/specs?project_id=${encodeURIComponent(projectId)}`),
+  settings: (projectId: string) =>
+    apiGet<ProductSpecSettings>(`${BASE}/settings?project_id=${encodeURIComponent(projectId)}`),
+  saveSettings: (projectId: string, body: ProductSpecSettings) =>
+    apiPut<ProductSpecSettings, ProductSpecSettings>(`${BASE}/settings?project_id=${encodeURIComponent(projectId)}`, body),
   procure: (id: string) => apiPost<ProductSpec>(`${BASE}/specs/${id}/procure`, {}),
   events: (id: string) => apiGet<SpecEvent[]>(`${BASE}/specs/${id}/events`),
   exposure: (projectId: string) =>

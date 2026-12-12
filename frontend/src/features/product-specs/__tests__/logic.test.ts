@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { describe, expect, it } from 'vitest';
 import type { Candidate, ProductSpec } from '../api';
-import { approvalNeeds, canSubmitApproval, checkFor, countByStatus, formatActual, formatRequired, rateDeltaPct } from '../logic';
+import { approvalNeeds, canSubmitApproval, checkFor, countByStatus, formatActual, formatRequired, isExpired, isValidFxRate, needsFxRate, rateDeltaPct } from '../logic';
 
 function candidate(over: Partial<Candidate> = {}): Candidate {
   return {
@@ -65,5 +65,26 @@ describe('product specs logic', () => {
     expect(checkFor(c, 'rw')?.result).toBe('fail');
     expect(checkFor(c, 'other')).toBeUndefined();
     expect(countByStatus([spec(), spec({ status: 'approved' })])).toEqual({ placeholder: 0, candidates: 1, approved: 1, procured: 0 });
+  });
+});
+
+describe('evidence, currency and expiry', () => {
+  it('missing evidence asks for an override reason even when every parameter passes', () => {
+    expect(approvalNeeds(spec(), candidate({ missing_evidence: ['ce dop'] }))).toBe('override');
+  });
+  it('a candidate in another currency needs an explicit rate', () => {
+    expect(needsFxRate(spec(), candidate({ currency: 'USD' }))).toBe(true);
+    expect(needsFxRate(spec(), candidate())).toBe(false);
+    expect(needsFxRate(spec(), candidate({ currency: 'USD', unit_rate: null }))).toBe(false);
+  });
+  it('accepts only a positive rate, comma or dot', () => {
+    expect(isValidFxRate('0,92')).toBe(true);
+    expect(isValidFxRate('0')).toBe(false);
+    expect(isValidFxRate('')).toBe(false);
+  });
+  it('evidence expires the day after valid_until', () => {
+    expect(isExpired('2026-12-11', '2026-12-12')).toBe(true);
+    expect(isExpired('2026-12-12', '2026-12-12')).toBe(false);
+    expect(isExpired(null, '2026-12-12')).toBe(false);
   });
 });

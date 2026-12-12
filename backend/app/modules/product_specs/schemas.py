@@ -4,16 +4,17 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
+from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, model_validator
 
 DecimalStr = Annotated[Decimal, PlainSerializer(lambda v: str(v) if v is not None else None, return_type=str)]
 SpecType = Literal["performance", "proprietary", "proprietary_or_equal", "descriptive"]
 Constraint = Literal["min", "max", "equals", "in", "between", "exists"]
+DerivedBasis = Literal["per_unit", "per_m2", "per_m", "per_piece", "per_perimeter"]
 
 
 class RequiredParam(BaseModel):
@@ -25,6 +26,23 @@ class RequiredParam(BaseModel):
     unit: str = Field(default="", max_length=20)
     mandatory: bool = True
     evidence_type: str = Field(default="", max_length=40)
+
+
+class DerivedRule(BaseModel):
+    """An item the model does not draw, quantified from the parent: e.g. 2.6 screws per m2.
+
+    ``component_id`` reuses an assemblies component as the recipe; its description,
+    unit and factor fill any field left empty here.
+    """
+
+    derived_code: str = Field(min_length=1, max_length=64)
+    description: str = Field(default="", max_length=255)
+    unit: str = Field(default="", max_length=20)
+    basis: DerivedBasis = "per_unit"
+    factor: Decimal | None = Field(default=None, ge=0)
+    waste_pct: Decimal = Field(default=Decimal("0"), ge=0, le=100)
+    source: str = Field(default="", max_length=255)
+    component_id: UUID | None = None
 
 
 class ProductSpecCreate(BaseModel):
@@ -43,6 +61,7 @@ class ProductSpecCreate(BaseModel):
     submittal_id: UUID | None = None
     notes: str | None = Field(default=None, max_length=4000)
     position_ids: list[UUID] = Field(default_factory=list)
+    derived_rules: list[DerivedRule] = Field(default_factory=list)
 
 
 class ProductSpecUpdate(BaseModel):
@@ -60,6 +79,20 @@ class ProductSpecUpdate(BaseModel):
     rate_source: str | None = Field(default=None, max_length=255)
     submittal_id: UUID | None = None
     notes: str | None = Field(default=None, max_length=4000)
+    derived_rules: list[DerivedRule] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_null_on_required(cls, data: Any) -> Any:
+        """``null`` on a column that cannot be empty is a client error, not a crash."""
+        if isinstance(data, dict):
+            nulls = sorted(k for k in _NOT_NULL_FIELDS if k in data and data[k] is None)
+            if nulls:
+                raise ValueError(f"Fields cannot be null: {', '.join(nulls)}")
+        return data
+
+
+_NOT_NULL_FIELDS = frozenset({"name", "spec_type", "unit", "required_params", "currency", "derived_rules"})
 
 
 class CandidateCreate(BaseModel):
@@ -77,6 +110,64 @@ class ApproveRequest(BaseModel):
     candidate_id: UUID
     override_reason: str | None = Field(default=None, max_length=2000)
     change_reason: str | None = Field(default=None, max_length=2000)
+    # Spec-currency units per one candidate-currency unit; required when the currencies differ.
+    fx_rate: Decimal | None = Field(default=None, gt=0)
+    fx_source: str | None = Field(default=None, max_length=255)
+
+
+class ClientApprovalRequest(BaseModel):
+    reference: str = Field(min_length=1, max_length=255)
+
+
+class EvidenceCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    evidence_type: str = Field(min_length=1, max_length=40)
+    ref: str = Field(default="", max_length=255)
+    issuer: str | None = Field(default=None, max_length=255)
+    valid_until: date | None = None
+    attachment_id: UUID | None = None
+
+
+class EvidenceResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    candidate_id: UUID
+    evidence_type: str
+    ref: str
+    issuer: str | None = None
+    valid_until: date | None = None
+    attachment_id: UUID | None = None
+    created_at: datetime
+
+
+class ProductSpecSettings(BaseModel):
+    """Per-project settings, kept in the project's metadata under ``product_specs``."""
+
+    price_unconfirmed_at_benchmark: bool = True
+    cutoff_stage: Literal["concept", "design", "tender", "construction", "handover"] = "tender"
+    client_approval_threshold_pct: Decimal = Field(default=Decimal("3"), ge=0, le=100)
+    public_procurement: bool = False
+
+
+class DerivedLine(BaseModel):
+    derived_code: str
+    description: str = ""
+    unit: str = ""
+    basis: str = "per_unit"
+    factor: str | None = None
+    waste_pct: str = "0"
+    source: str = ""
+    component_id: UUID | None = None
+    quantity: str | None = None
+    applied: bool = False
+
+
+class DerivedLinesResponse(BaseModel):
+    spec_id: UUID
+    parent_quantity: str
+    lines: list[DerivedLine]
 
 
 class PositionLinkRequest(BaseModel):
@@ -100,6 +191,8 @@ class CandidateResponse(BaseModel):
     decision_reason: str | None = None
     decided_by: str | None = None
     decided_at: datetime | None = None
+    evidence: list[EvidenceResponse] = Field(default_factory=list)
+    missing_evidence: list[str] = Field(default_factory=list)
     created_at: datetime
 
 
@@ -128,6 +221,10 @@ class ProductSpecResponse(BaseModel):
     notes: str | None = None
     position_ids: list[UUID] = Field(default_factory=list)
     candidates: list[CandidateResponse] = Field(default_factory=list)
+    allowance_id: UUID | None = None
+    derived_rules: list[dict[str, Any]] = Field(default_factory=list)
+    client_approval: str | None = None
+    client_approval_ref: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -156,6 +253,8 @@ class ExposureBucket(BaseModel):
     approved_at_benchmark: DecimalStr
     variance: DecimalStr
     swap_variance: DecimalStr = Decimal("0")
+    allowance_held: DecimalStr = Decimal("0")
+    allowance_drawn: DecimalStr = Decimal("0")
 
 
 class ExposureResponse(BaseModel):

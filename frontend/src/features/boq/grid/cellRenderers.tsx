@@ -1,6 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
-import { useState, useCallback, useRef, useMemo, useEffect, useLayoutEffect, forwardRef } from 'react';
+import { useState, useCallback, useRef, useMemo, useEffect, useLayoutEffect, forwardRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { ICellRendererParams, Column, GridApi } from 'ag-grid-community';
@@ -817,6 +817,8 @@ export type FullGridContext = ActionsContext & ResourceGridContext & SectionGrou
   projectId?: string | null;
   /** Units system of the project's market (falls back to the tenant default). */
   unitsSystem?: UnitsSystem;
+  /** Product-spec chip for a position row; absent when the module is off. */
+  renderSpecChip?: (row: Record<string, unknown>) => ReactNode;
   /**
    * Issue #435 - present only when the bill belongs to a variation request.
    * Keyed by position id; a line missing from the map is untraced and paints
@@ -1398,7 +1400,14 @@ export function DescriptionCellRenderer(params: ICellRendererParams) {
   ) : null;
   const editBtn = openTexts ? <TextEditButton onOpen={openTexts} label={editLabel} /> : null;
   // Kurztext line(s) on top, Langtext under it, the edit pencil at the right.
-  const withTexts = (head: JSX.Element): JSX.Element => {
+  const specChip = positionId && ctx?.renderSpecChip ? ctx.renderSpecChip(data as Record<string, unknown>) : null;
+  const withTexts = (head0: JSX.Element): JSX.Element => {
+    const head = specChip ? (
+      <span className="flex min-w-0 items-center gap-1">
+        {head0}
+        <span className="shrink-0">{specChip}</span>
+      </span>
+    ) : head0;
     if (!longBlock && !editBtn) return head;
     return (
       <div className={`flex w-full min-w-0 gap-1 ${descMultiline ? 'items-start py-[5px]' : 'items-center h-full'}`}>

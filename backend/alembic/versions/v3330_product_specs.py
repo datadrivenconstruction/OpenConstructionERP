@@ -35,6 +35,7 @@ _SPEC = "oe_product_specs_spec"
 _CANDIDATE = "oe_product_specs_candidate"
 _LINK = "oe_product_specs_position_link"
 _EVENT = "oe_product_specs_event"
+_EVIDENCE = "oe_product_specs_evidence"
 _ID = sa.String(36)
 _MONEY = sa.Numeric(18, 4)
 
@@ -48,6 +49,7 @@ _INDEXES: tuple[tuple[str, str, list[str]], ...] = (
     ("ix_oe_product_specs_position_link_spec_id", _LINK, ["spec_id"]),
     ("ix_oe_product_specs_position_link_boq_position_id", _LINK, ["boq_position_id"]),
     ("ix_oe_product_specs_event_spec_id", _EVENT, ["spec_id"]),
+    ("ix_oe_product_specs_evidence_candidate_id", _EVIDENCE, ["candidate_id"]),
 )
 
 
@@ -96,6 +98,12 @@ def upgrade() -> None:
             ),
             sa.Column("notes", sa.Text(), nullable=True),
             sa.Column("created_by", sa.String(36), nullable=True),
+            sa.Column(
+                "allowance_id", _ID, sa.ForeignKey("oe_allowances_allowance.id", ondelete="SET NULL"), nullable=True
+            ),
+            sa.Column("derived_rules", sa.JSON(), nullable=False, server_default="[]"),
+            sa.Column("client_approval", sa.String(20), nullable=True),
+            sa.Column("client_approval_ref", sa.String(255), nullable=True),
             sa.UniqueConstraint("project_id", "code", name="uq_oe_product_specs_spec_project_code"),
         )
     if _CANDIDATE not in tables:
@@ -142,6 +150,23 @@ def upgrade() -> None:
             sa.Column("actor_id", sa.String(36), nullable=True),
             sa.Column("payload", sa.JSON(), nullable=False, server_default="{}"),
         )
+    if _EVIDENCE not in tables:
+        op.create_table(
+            _EVIDENCE,
+            *_base_columns(),
+            sa.Column("candidate_id", _ID, sa.ForeignKey(f"{_CANDIDATE}.id", ondelete="CASCADE"), nullable=False),
+            sa.Column("evidence_type", sa.String(40), nullable=False),
+            sa.Column("ref", sa.String(255), nullable=False, server_default=""),
+            sa.Column("issuer", sa.String(255), nullable=True),
+            sa.Column("valid_until", sa.Date(), nullable=True),
+            sa.Column(
+                "attachment_id",
+                _ID,
+                sa.ForeignKey("oe_supplier_catalogs_item_attachment.id", ondelete="SET NULL"),
+                nullable=True,
+            ),
+            sa.Column("added_by", sa.String(36), nullable=True),
+        )
 
     inspector = sa.inspect(op.get_bind())
     existing: dict[str, set[str]] = {}
@@ -155,6 +180,6 @@ def upgrade() -> None:
 def downgrade() -> None:
     # Drops every recorded approval and supplier change; there is no other copy.
     tables = _tables()
-    for table in (_EVENT, _LINK, _CANDIDATE, _SPEC):
+    for table in (_EVIDENCE, _EVENT, _LINK, _CANDIDATE, _SPEC):
         if table in tables:
             op.drop_table(table)

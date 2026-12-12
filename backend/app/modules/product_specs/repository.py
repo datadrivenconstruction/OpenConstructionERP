@@ -10,16 +10,18 @@ from decimal import Decimal
 from sqlalchemy import String, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.allowances.models import Allowance
 from app.modules.assemblies.models import Component
 from app.modules.bim_hub.models import BIMElement, BIMModel, BOQElementLink
 from app.modules.boq.models import BOQ, Position
+from app.modules.estimate_basis.models import EstimateBasis
 from app.modules.product_specs.models import (
     ProductSpec,
     ProductSpecCandidate,
     ProductSpecEvent,
     ProductSpecPositionLink,
 )
-from app.modules.supplier_catalogs.models import CatalogEntry, CatalogItem, PriceList
+from app.modules.supplier_catalogs.models import CatalogEntry, CatalogItem, CatalogItemAttachment, PriceList
 
 
 class ProductSpecRepository:
@@ -147,6 +149,23 @@ class ProductSpecRepository:
 
     async def get_component(self, component_id: uuid.UUID) -> Component | None:
         return await self.session.get(Component, component_id)
+
+    async def get_attachment(self, attachment_id: uuid.UUID) -> CatalogItemAttachment | None:
+        return await self.session.get(CatalogItemAttachment, attachment_id)
+
+    async def allowances_by_ids(self, ids: list[uuid.UUID]) -> list[Allowance]:
+        if not ids:
+            return []
+        return list((await self.session.execute(select(Allowance).where(Allowance.id.in_(ids)))).scalars().all())
+
+    async def latest_estimate_basis(self, project_id: uuid.UUID) -> EstimateBasis | None:
+        stmt = (
+            select(EstimateBasis)
+            .where(EstimateBasis.project_id == project_id)
+            .order_by(EstimateBasis.created_at.desc())
+            .limit(1)
+        )
+        return (await self.session.execute(stmt)).scalars().first()
 
     async def project_positions_for_assembly(self, project_id: uuid.UUID, assembly_id: uuid.UUID) -> list[Position]:
         """Positions in a project created from ``assembly_id`` (``metadata['assembly_id']``)."""

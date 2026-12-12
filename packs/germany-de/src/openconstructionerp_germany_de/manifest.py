@@ -96,5 +96,17 @@ MANIFEST = PartnerPackManifest(
             "Dusseldorf",
         ],
         "support_email": "info@datadrivenconstruction.io",
+        # Read by the neutral product_specs module: public clients specify product-neutrally.
+        "product_specs": {
+            "neutrality_rule": {
+                "rule_id": "de.vob_a7_neutrality",
+                "severity": "error",
+                "public_only": True,
+                "citation": "VOB/A 2019 §7 Abs. 2",
+                "message": "Brand named without 'oder gleichwertig' on a public project (VOB/A §7(2)).",
+                "suggestion": "Specify by performance, or add 'oder gleichwertig' (spec type proprietary or equal).",
+            },
+            "equal_wording": "oder gleichwertig",
+        },
     },
 )

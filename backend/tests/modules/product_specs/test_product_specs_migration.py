@@ -19,6 +19,7 @@ from tests._pg import transactional_session
 _VERSIONS = Path(__file__).resolve().parents[3] / "alembic/versions"
 _PATH = _VERSIONS / "v3330_product_specs.py"
 _TABLES = (
+    "oe_product_specs_evidence",
     "oe_product_specs_event",
     "oe_product_specs_position_link",
     "oe_product_specs_candidate",
