@@ -16,7 +16,7 @@ export interface RevisionView {
   decided_at: string | null;
   decision_comment: string | null;
   created_at: string;
-  manifest?: { schema?: string };
+  manifest?: { schema?: string; files?: { path: string; role: string }[] };
 }
 
 /** A converter model wrapped as a revision (R16): no package, the BIM hub's own geometry. */
@@ -96,6 +96,10 @@ export function toggleCompare(selected: RevisionView[], rev: RevisionView): Revi
 }
 
 /** Revisions that can be opened in the viewer: they own a registered model. */
+/** Package path of the revision's preview image, when the editor shipped one (role `thumbnail`). */
+export const thumbnailPath = (r: Pick<RevisionView, 'manifest'>): string | null =>
+  r.manifest?.files?.find((f) => f.role === 'thumbnail')?.path ?? null;
+
 export const hasModel = (r: RevisionView): boolean => r.bim_model_id !== null;
 
 const TONES: Record<RevisionView['status'], Tone> = {
