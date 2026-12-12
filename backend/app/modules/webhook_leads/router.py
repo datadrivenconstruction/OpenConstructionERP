@@ -24,6 +24,9 @@ from app.modules.webhook_leads.schemas import (
     PayloadMappingResponse,
     PayloadMappingUpdate,
     SecretRotateResponse,
+    TimeEntryMapPut,
+    TimeEntryMapResponse,
+    TimeEntryRefResponse,
     WebhookLogResponse,
     WebhookSourceCreate,
     WebhookSourceCreatedResponse,
@@ -76,6 +79,25 @@ async def ingest_webhook(
 
     headers = {k.lower(): v for k, v in request.headers.items()}
     remote_ip = client_identifier(request)
+
+    if await service.has_time_map(source_slug):
+        outcome = await service.ingest_time_entry(
+            source_slug=source_slug,
+            raw_body=raw_body,
+            parsed_payload=parsed,
+            headers=headers,
+            remote_ip=remote_ip,
+        )
+        response.headers["X-Webhook-Log-Id"] = str(outcome.log.id)
+        if outcome.duplicate:
+            response.status_code = status.HTTP_200_OK
+        return IngestionResponse(
+            status="duplicate" if outcome.duplicate else "accepted",
+            log_id=outcome.log.id,
+            timesheet_id=outcome.timesheet_id,
+            line_id=outcome.line_id,
+            duplicate=outcome.duplicate,
+        )
 
     log, lead_id = await service.ingest(
         source_slug=source_slug,
@@ -226,6 +248,53 @@ async def delete_mapping(
     service: WebhookLeadsService = Depends(_get_service),
 ) -> None:
     await service.delete_mapping(mapping_id, user_id=user_id)
+
+
+# ── Time entry map (admin) ────────────────────────────────────────────────
+
+
+@router.get("/sources/{source_id}/time-map/", response_model=TimeEntryMapResponse)
+async def get_time_map(
+    source_id: uuid.UUID,
+    user_id: CurrentUserId,
+    _perm: None = Depends(RequirePermission("webhook_leads.read")),
+    service: WebhookLeadsService = Depends(_get_service),
+) -> TimeEntryMapResponse:
+    return TimeEntryMapResponse.model_validate(await service.get_time_map(source_id, user_id=user_id))
+
+
+@router.put("/sources/{source_id}/time-map/", response_model=TimeEntryMapResponse)
+async def put_time_map(
+    source_id: uuid.UUID,
+    data: TimeEntryMapPut,
+    user_id: CurrentUserId,
+    _perm: None = Depends(RequirePermission("webhook_leads.update")),
+    service: WebhookLeadsService = Depends(_get_service),
+) -> TimeEntryMapResponse:
+    return TimeEntryMapResponse.model_validate(await service.put_time_map(source_id, data.field_map, user_id=user_id))
+
+
+@router.delete("/sources/{source_id}/time-map/", status_code=204)
+async def delete_time_map(
+    source_id: uuid.UUID,
+    user_id: CurrentUserId,
+    _perm: None = Depends(RequirePermission("webhook_leads.update")),
+    service: WebhookLeadsService = Depends(_get_service),
+) -> None:
+    await service.delete_time_map(source_id, user_id=user_id)
+
+
+@router.get("/sources/{source_id}/time-imports/", response_model=list[TimeEntryRefResponse])
+async def list_time_imports(
+    source_id: uuid.UUID,
+    user_id: CurrentUserId,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=200),
+    _perm: None = Depends(RequirePermission("webhook_leads.read")),
+    service: WebhookLeadsService = Depends(_get_service),
+) -> list[TimeEntryRefResponse]:
+    items = await service.list_time_imports(source_id, offset=offset, limit=limit, user_id=user_id)
+    return [TimeEntryRefResponse.model_validate(r) for r in items]
 
 
 # ── Logs (admin, read-only audit) ─────────────────────────────────────────

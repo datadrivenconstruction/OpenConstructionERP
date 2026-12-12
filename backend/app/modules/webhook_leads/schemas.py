@@ -5,9 +5,10 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 # Auth methods supported on a webhook source.
 _AUTH_PATTERN = r"^(api_key|hmac|jwt)$"
@@ -151,5 +152,45 @@ class IngestionResponse(BaseModel):
     """Body returned to the calling external system on success."""
 
     status: str = "accepted"
-    lead_id: UUID
+    lead_id: UUID | None = None
     log_id: UUID
+    # Set when the source feeds time entries instead of CRM leads.
+    timesheet_id: UUID | None = None
+    line_id: UUID | None = None
+    duplicate: bool = False
+
+
+# ── Time entry map ────────────────────────────────────────────────────────
+
+
+class TimeEntryMapPut(BaseModel):
+    """Replace the source's payload → time entry field map."""
+
+    field_map: dict[str, Any]
+
+    @field_validator("field_map")
+    @classmethod
+    def _check_map(cls, value: dict[str, Any]) -> dict[str, Any]:
+        from app.modules.webhook_leads.time_entry_map import validate_field_map
+
+        errors = validate_field_map(value)
+        if errors:
+            raise ValueError("; ".join(errors))
+        return value
+
+
+class TimeEntryMapResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    source_id: UUID
+    field_map: dict[str, Any]
+    updated_at: datetime | None = None
+
+
+class TimeEntryRefResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    external_id: str
+    timesheet_id: UUID
+    line_id: UUID | None = None
+    created_at: datetime | None = None
