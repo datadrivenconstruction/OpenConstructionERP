@@ -20006,7 +20006,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "MAHARERA Form 5 (India)",
     "propdev.compliance.regulator.rera": "RERA / DLD (UAE)",
     "propdev.compliance.regulator_desc.214fz": "Quarterly na developer report na isinusumite sa EISZS.",
-    "propdev.compliance.regulator_desc.cma": "Bilingual na Wafi off-plan licence disclosure (Ingles + Arabic).",
+    "propdev.compliance.regulator_desc.rega": "Bilingual na Wafi off-plan licence disclosure (Ingles + Arabic).",
     "propdev.compliance.regulator_desc.maharera": "Form 5 quarterly progress at disclosure ng pinansya.",
     "propdev.compliance.regulator_desc.rera": "Quarterly disclosure ng Dubai Land Department para sa off-plan sales.",
     "propdev.compliance.regulator_downloaded": "Na-download ang report ng {{regulator}}",

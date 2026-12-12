@@ -21129,7 +21129,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "MAHARERA Form 5 (Hindistan)",
     "propdev.compliance.regulator.rera": "RERA / DLD (BAE)",
     "propdev.compliance.regulator_desc.214fz": "EISZS'ye sunulan üç aylık geliştirici raporu.",
-    "propdev.compliance.regulator_desc.cma": "İkidilli Wafi plan dışı lisans açıklaması (İngilizce + Arapça).",
+    "propdev.compliance.regulator_desc.rega": "İkidilli Wafi plan dışı lisans açıklaması (İngilizce + Arapça).",
     "propdev.compliance.regulator_desc.maharera": "Form 5 üç aylık ilerleme + mali açıklama.",
     "propdev.compliance.regulator_desc.rera": "Plan dışı satışlar için Dubai Tapu Dairesi üç aylık açıklaması.",
     "propdev.compliance.regulator_downloaded": "{{regulator}} raporu indirildi",

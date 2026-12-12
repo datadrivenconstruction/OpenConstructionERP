@@ -21634,7 +21634,7 @@ const resource = {
     "propdev.compliance.regulator.rega": "REGA / Wafi (Arabia Saudyjska)",
     "propdev.compliance.regulator.fz214": "214-FZ (Rosja)",
     "propdev.compliance.regulator.rera": "RERA / DLD (ZEA)",
-    "propdev.compliance.regulator_desc.cma": "Dwujęzyczne ujawnienie licencji off-plan Wafi (angielski + arabski).",
+    "propdev.compliance.regulator_desc.rega": "Dwujęzyczne ujawnienie licencji off-plan Wafi (angielski + arabski).",
     "propdev.compliance.regulator_desc.maharera": "Kwartalne raportowanie postępów i finansów, formularz 5.",
     "propdev.compliance.regulator_desc.rera": "Kwartalne ujawnienie Dubai Land Department dla sprzedaży off-plan.",
     "propdev.dashboards.cashflow.card_title": "Przepływ gotówki, waterfall",

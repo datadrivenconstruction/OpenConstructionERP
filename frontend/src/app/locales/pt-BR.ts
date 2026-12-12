@@ -18809,7 +18809,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "MAHARERA Formulário 5 (Índia)",
     "propdev.compliance.regulator.rera": "RERA / DLD (EAU)",
     "propdev.compliance.regulator_desc.214fz": "Relatório trimestral do promotor submetido ao EISZS.",
-    "propdev.compliance.regulator_desc.cma": "Divulgação de licença Wafi off-plan bilingue (inglês + árabe).",
+    "propdev.compliance.regulator_desc.rega": "Divulgação de licença Wafi off-plan bilingue (inglês + árabe).",
     "propdev.compliance.regulator_desc.maharera": "Divulgação trimestral de progresso e finanças do Formulário 5.",
     "propdev.compliance.regulator_desc.rera": "Divulgação trimestral do Dubai Land Department para vendas off-plan.",
     "propdev.compliance.regulator_downloaded": "Relatório {{regulator}} transferido",

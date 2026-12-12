@@ -14377,7 +14377,7 @@ const resource = {
     "propdev.compliance.regulator_desc.rera": "Dubay Yer Departamentining loyihada sotish boʻyicha choraklik hisoboti.",
     "propdev.compliance.regulator_desc.maharera": "5-shakl choraklik progress + moliya hisoboti.",
     "propdev.compliance.regulator_desc.214fz": "EISZS ga topshiriladigan devaloperning choraklik hisoboti.",
-    "propdev.compliance.regulator_desc.cma": "Ikki tilli Wafi loyihada sotish litsenziyasi hisoboti (Ingliz + Arab).",
+    "propdev.compliance.regulator_desc.rega": "Ikki tilli Wafi loyihada sotish litsenziyasi hisoboti (Ingliz + Arab).",
     "meetings.title_placeholder": "Yigʻilish sarlavhasi",
     "meetings.title_required": "Sarlavha talab qilinadi",
     "meetings.intro_title": "Qarorlar va vazifalar hech qachon yoʻqolmaydi",

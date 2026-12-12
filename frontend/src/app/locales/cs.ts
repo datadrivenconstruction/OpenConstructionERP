@@ -21164,7 +21164,7 @@ const resource = {
     "propdev.compliance.regulator.rega": "REGA / Wafi (Saúdská Arábie)",
     "propdev.compliance.regulator.fz214": "214-FZ (Rusko)",
     "propdev.compliance.regulator.rera": "RERA / DLD (SAE)",
-    "propdev.compliance.regulator_desc.cma": "Dvoujazyčné zveřejnění licence Wafi pro prodej mimo plán (angličtina + arabština).",
+    "propdev.compliance.regulator_desc.rega": "Dvoujazyčné zveřejnění licence Wafi pro prodej mimo plán (angličtina + arabština).",
     "propdev.compliance.regulator_desc.maharera": "Čtvrtletní zveřejnění postupu a financí podle formuláře 5.",
     "propdev.compliance.regulator_desc.rera": "Čtvrtletní zveřejnění Dubai Land Department pro prodej mimo plán.",
     "propdev.dashboards.cashflow.card_title": "Peněžní tok, vodopád",

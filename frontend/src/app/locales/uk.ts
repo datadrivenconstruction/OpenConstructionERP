@@ -13673,7 +13673,7 @@ const resource = {
     "propdev.compliance.regulator_desc.rera": "Квартальне розкриття інформації Земельного департаменту Дубая для продажів на етапі будівництва.",
     "propdev.compliance.regulator_desc.maharera": "Квартальне розкриття прогресу й фінансів за формою 5.",
     "propdev.compliance.regulator_desc.214fz": "Квартальний звіт забудовника, що подається до ЕІСЖС.",
-    "propdev.compliance.regulator_desc.cma": "Двомовне (англійська + арабська) розкриття ліцензії Wafi для продажів на етапі будівництва.",
+    "propdev.compliance.regulator_desc.rega": "Двомовне (англійська + арабська) розкриття ліцензії Wafi для продажів на етапі будівництва.",
     "meetings.title_placeholder": "Назва наради",
     "meetings.title_required": "Назва обов'язкова",
     "meetings.intro_title": "Рішення й дії ніколи не губляться",

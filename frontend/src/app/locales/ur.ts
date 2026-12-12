@@ -20371,7 +20371,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "MAHARERA Form 5 (بھارت)",
     "propdev.compliance.regulator.rera": "RERA / DLD (متحدہ عرب امارات)",
     "propdev.compliance.regulator_desc.214fz": "EISZS کو جمع کروائی گئی سہ ماہی ڈویلپر رپورٹ۔",
-    "propdev.compliance.regulator_desc.cma": "دو لسانی Wafi off-plan لائسنس انکشاف (انگریزی + عربی)۔",
+    "propdev.compliance.regulator_desc.rega": "دو لسانی Wafi off-plan لائسنس انکشاف (انگریزی + عربی)۔",
     "propdev.compliance.regulator_desc.maharera": "Form 5 سہ ماہی پیش رفت + مالیاتی انکشاف۔",
     "propdev.compliance.regulator_desc.rera": "Off-plan فروخت کے لیے Dubai Land Department کی سہ ماہی انکشاف۔",
     "propdev.compliance.regulator_downloaded": "{{regulator}} رپورٹ ڈاؤن لوڈ ہو گئی",

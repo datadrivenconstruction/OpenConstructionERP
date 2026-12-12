@@ -13982,7 +13982,7 @@ const resource = {
     "propdev.compliance.regulator_desc.rera": "Ежеквартальное раскрытие Dubai Land Department для off-plan продаж.",
     "propdev.compliance.regulator_desc.maharera": "Form 5: ежеквартальный отчёт о ходе строительства и финансах.",
     "propdev.compliance.regulator_desc.214fz": "Ежеквартальный отчёт застройщика для ЕИСЖС.",
-    "propdev.compliance.regulator_desc.cma": "Двуязычное раскрытие Wafi off-plan (английский + арабский).",
+    "propdev.compliance.regulator_desc.rega": "Двуязычное раскрытие Wafi off-plan (английский + арабский).",
     "meetings.title_placeholder": "Название совещания",
     "meetings.title_required": "Название обязательно",
     "ncr.subtitle": "Документируйте несоответствующие работы, первопричины и корректирующие действия",

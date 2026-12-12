@@ -20529,7 +20529,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "MAHARERA Form 5 (भारत)",
     "propdev.compliance.regulator.rera": "RERA / DLD (UAE)",
     "propdev.compliance.regulator_desc.214fz": "EISZS को सबमिट की गई त्रैमासिक डेवलपर रिपोर्ट।",
-    "propdev.compliance.regulator_desc.cma": "Wafi ऑफ-प्लान लाइसेंस प्रकटीकरण द्विभाषी (अंग्रेज़ी + अरबी)।",
+    "propdev.compliance.regulator_desc.rega": "Wafi ऑफ-प्लान लाइसेंस प्रकटीकरण द्विभाषी (अंग्रेज़ी + अरबी)।",
     "propdev.compliance.regulator_desc.maharera": "Form 5 त्रैमासिक प्रगति + वित्त प्रकटीकरण।",
     "propdev.compliance.regulator_desc.rera": "ऑफ-प्लान बिक्री के लिए Dubai Land Department त्रैमासिक प्रकटीकरण।",
     "propdev.compliance.regulator_downloaded": "{{regulator}} रिपोर्ट डाउनलोड हुई",

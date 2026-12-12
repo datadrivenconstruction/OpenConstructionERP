@@ -20210,7 +20210,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "MAHARERA Mẫu 5 (Ấn Độ)",
     "propdev.compliance.regulator.rera": "RERA / DLD (UAE)",
     "propdev.compliance.regulator_desc.214fz": "Báo cáo chủ đầu tư hàng quý nộp cho EISZS.",
-    "propdev.compliance.regulator_desc.cma": "Công bố giấy phép bán off-plan Wafi song ngữ (tiếng Anh + tiếng Ả Rập).",
+    "propdev.compliance.regulator_desc.rega": "Công bố giấy phép bán off-plan Wafi song ngữ (tiếng Anh + tiếng Ả Rập).",
     "propdev.compliance.regulator_desc.maharera": "Công bố tiến độ + tài chính hàng quý Mẫu 5.",
     "propdev.compliance.regulator_desc.rera": "Công bố hàng quý của Sở Đất đai Dubai cho doanh số bán off-plan.",
     "propdev.compliance.regulator_downloaded": "Đã tải báo cáo {{regulator}}",

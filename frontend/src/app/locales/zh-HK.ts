@@ -13765,7 +13765,7 @@ const resource = {
     "propdev.compliance.regulator_desc.rera": "迪拜土地局期房銷售季度披露報告。",
     "propdev.compliance.regulator_desc.maharera": "表格 5 季度進度與財務披露。",
     "propdev.compliance.regulator_desc.214fz": "向 EISZS 提交的季度開發商報告。",
-    "propdev.compliance.regulator_desc.cma": "Wafi 期房許可雙語披露（英語 + 阿拉伯語）。",
+    "propdev.compliance.regulator_desc.rega": "Wafi 期房許可雙語披露（英語 + 阿拉伯語）。",
     "meetings.title_placeholder": "會議標題",
     "meetings.title_required": "標題為必填項",
     "ncr.subtitle": "記錄不合格工作、根本原因和糾正措施",

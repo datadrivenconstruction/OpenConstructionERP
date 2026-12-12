@@ -20315,7 +20315,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "MAHARERA 5-Форма (Үндістан)",
     "propdev.compliance.regulator.rera": "RERA / DLD (БАӘ)",
     "propdev.compliance.regulator_desc.214fz": "ЕИСЖС-ге тапсырылатын тоқсандық дамытушы есебі.",
-    "propdev.compliance.regulator_desc.cma": "Екі тілдегі Wafi жоспар бойынша сату лицензиясының ашылымы (ағылшын + араб).",
+    "propdev.compliance.regulator_desc.rega": "Екі тілдегі Wafi жоспар бойынша сату лицензиясының ашылымы (ағылшын + араб).",
     "propdev.compliance.regulator_desc.maharera": "5-Форма тоқсандық барыс + қаржы ашылымы.",
     "propdev.compliance.regulator_desc.rera": "Жоспар бойынша сатылым үшін Дубай Жер Департаментінің тоқсандық ашылымы.",
     "propdev.compliance.regulator_downloaded": "{{regulator}} есебі жүктелді",

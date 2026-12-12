@@ -16513,7 +16513,7 @@ const resource = {
     "propdev.compliance.regulator_desc.rera": "Dubai Land Department kvartalsvise oplysning for off-plan salg.",
     "propdev.compliance.regulator_desc.maharera": "Formular 5 kvartalsvis fremdrift + finansiel oplysning.",
     "propdev.compliance.regulator_desc.214fz": "Kvartalsvise udviklingsrapport indsendt til EISZS.",
-    "propdev.compliance.regulator_desc.cma": "Tosproget Wafi off-plan-licens-oplysning (engelsk + arabisk).",
+    "propdev.compliance.regulator_desc.rega": "Tosproget Wafi off-plan-licens-oplysning (engelsk + arabisk).",
     "meetings.title_placeholder": "Mødetitel",
     "meetings.title_required": "Titel er påkrævet",
     "ncr.subtitle": "Dokumentér ikke-konformt arbejde, årsager og korrigerende handlinger",

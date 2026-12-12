@@ -21969,7 +21969,7 @@ const resource = {
     "propdev.compliance.regulator.maharera": "نموذج 5 MAHARERA (الهند)",
     "propdev.compliance.regulator.rera": "RERA / DLD (الإمارات)",
     "propdev.compliance.regulator_desc.214fz": "تقرير المطوّر الفصلي المقدَّم إلى EISZS.",
-    "propdev.compliance.regulator_desc.cma": "إفصاح ترخيص البيع على الخارطة ثنائي اللغة لـ Wafi (إنجليزي + عربي).",
+    "propdev.compliance.regulator_desc.rega": "إفصاح ترخيص البيع على الخارطة ثنائي اللغة لـ Wafi (إنجليزي + عربي).",
     "propdev.compliance.regulator_desc.maharera": "الإفصاح الفصلي عن التقدم والمالية بموجب النموذج 5.",
     "propdev.compliance.regulator_desc.rera": "الإفصاح الفصلي لدائرة الأراضي والأملاك في دبي للمبيعات على الخارطة.",
     "propdev.compliance.regulator_downloaded": "تم تنزيل تقرير {{regulator}}",

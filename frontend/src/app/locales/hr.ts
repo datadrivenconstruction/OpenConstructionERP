@@ -21025,7 +21025,7 @@ const resource = {
     "propdev.compliance.regulator.rega": "REGA / Wafi (Saudijska Arabija)",
     "propdev.compliance.regulator.fz214": "214-FZ (Rusija)",
     "propdev.compliance.regulator.rera": "RERA / DLD (UAE)",
-    "propdev.compliance.regulator_desc.cma": "Dvojezično Wafi off-plan licencno otkrivanje (engleski + arapski).",
+    "propdev.compliance.regulator_desc.rega": "Dvojezično Wafi off-plan licencno otkrivanje (engleski + arapski).",
     "propdev.compliance.regulator_desc.maharera": "Obrazac 5 kvartalni napredak i financijsko otkrivanje.",
     "propdev.compliance.regulator_desc.rera": "Kvartalno otkrivanje Dubai Land Departmenta za off-plan prodaju.",
     "propdev.dashboards.cashflow.card_title": "Vodopad novčanog toka",

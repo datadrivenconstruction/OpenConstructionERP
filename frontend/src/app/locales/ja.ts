@@ -20507,7 +20507,7 @@ const resource = {
     "propdev.compliance.regulator_desc.rera": "オフプラン販売向けドバイ土地局の四半期開示。",
     "propdev.compliance.regulator_desc.maharera": "Form 5 四半期進捗＋財務開示。",
     "propdev.compliance.regulator_desc.214fz": "EISZSに提出する四半期デベロッパーレポート。",
-    "propdev.compliance.regulator_desc.cma": "バイリンガル Wafi オフプランライセンス開示（英語＋アラビア語）。",
+    "propdev.compliance.regulator_desc.rega": "バイリンガル Wafi オフプランライセンス開示（英語＋アラビア語）。",
     "propdev.overview": "概要",
     "propdev.dashboards_short": "ダッシュボード",
     "propdev.open_dashboards": "分析ダッシュボードを開く",
