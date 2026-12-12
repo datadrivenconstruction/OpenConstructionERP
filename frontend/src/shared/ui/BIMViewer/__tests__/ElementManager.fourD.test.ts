@@ -73,6 +73,62 @@ describe('ElementManager.apply4dStates', () => {
     expect(c.getHexString()).toBe('ffffff');
     expect(mgr.colorEpoch).toBeGreaterThan(epoch);
   });
+
+  function batchedSetup() {
+    const ctx = setup(4);
+    const mesh = ctx.meshMap.get('el-1')!;
+    const batched = new THREE.BatchedMesh(4, 100, 100, new THREE.MeshStandardMaterial());
+    const inst = batched.addInstance(batched.addGeometry(mesh.geometry));
+    mesh.userData.batchHandle = { batched, instanceId: inst };
+    return { ...ctx, batched, inst };
+  }
+  const hex = (b: THREE.BatchedMesh, i: number) => {
+    const c = new THREE.Color();
+    b.getColorAt(i, c);
+    return c.getHexString();
+  };
+
+  it('hides not-started batched instances and restores them on every other state', () => {
+    const { mgr, ids, batched, inst } = batchedSetup();
+    mgr.apply4dStates(ids, Uint8Array.from([0, 1, 0, 0]), null, STYLE);
+    expect(batched.getVisibleAt(inst)).toBe(false);
+    expect(hex(batched, inst)).toBe('ffffff');
+    for (const state of [2, 3, 0]) {
+      mgr.apply4dStates(ids, Uint8Array.from([0, 1, 0, 0]), [1], STYLE);
+      expect(batched.getVisibleAt(inst)).toBe(false);
+      mgr.apply4dStates(ids, Uint8Array.from([0, state, 0, 0]), [1], STYLE);
+      expect(batched.getVisibleAt(inst)).toBe(true);
+      expect(hex(batched, inst)).toBe(state === 2 ? 'f59e0b' : 'ffffff');
+    }
+  });
+
+  it('does not unhide a batched instance the user hid, and resetColors restores ours', () => {
+    const { mgr, ids, batched, inst } = batchedSetup();
+    batched.setVisibleAt(inst, false);
+    mgr.apply4dStates(ids, Uint8Array.from([0, 1, 0, 0]), null, STYLE);
+    mgr.apply4dStates(ids, Uint8Array.from([0, 3, 0, 0]), [1], STYLE);
+    expect(batched.getVisibleAt(inst)).toBe(false);
+    batched.setVisibleAt(inst, true);
+    mgr.apply4dStates(ids, Uint8Array.from([0, 1, 0, 0]), [1], STYLE);
+    expect(batched.getVisibleAt(inst)).toBe(false);
+    mgr.resetColors();
+    expect(batched.getVisibleAt(inst)).toBe(true);
+  });
+
+  it('keeps a category opacity material when the 4D state changes and restores it on completion', () => {
+    const { mgr, meshMap, ids } = setup(4);
+    mgr.apply4dStates(ids, Uint8Array.from([0, 2, 0, 0]), null, STYLE);
+    const mesh = meshMap.get('el-1')!;
+    mgr.setCategoryOpacity('Walls', 0.4);
+    const category = mesh.material as THREE.MeshStandardMaterial;
+    expect(category.opacity).toBeCloseTo(0.4);
+    mgr.apply4dStates(ids, Uint8Array.from([0, 3, 0, 0]), [1], STYLE);
+    expect(mesh.material).toBe(category);
+    mgr.apply4dStates(ids, Uint8Array.from([0, 2, 0, 0]), [1], STYLE);
+    mgr.apply4dStates(ids, Uint8Array.from([0, 0, 0, 0]), [1], STYLE);
+    expect(mesh.material).toBe(category);
+  });
+
   it('highlight() drops the 4D tint and bumps the epoch; paintHighlight() keeps both intact', () => {
     const { mgr, meshMap, ids } = setup(4);
     mgr.apply4dStates(ids, new Uint8Array(4).fill(2), null, STYLE);
@@ -83,6 +139,60 @@ describe('ElementManager.apply4dStates', () => {
     expect((meshMap.get('el-1')!.material as THREE.MeshStandardMaterial).color.getHexString()).toBe('ff3b30');
     mgr.highlight(['el-1'], 0xff3b30);
     expect(mgr.colorEpoch).toBeGreaterThan(epoch);
+  });
+  it('highlight leaves no mesh holding a disposed 4D variant and clears the variant cache', () => {
+    const { mgr, meshMap, ids } = setup(6);
+    mgr.apply4dStates(ids, new Uint8Array(6).fill(2), null, STYLE);
+    const variant = meshMap.get('el-3')!.material as THREE.Material;
+    const dispose = vi.spyOn(variant, 'dispose');
+    mgr.highlight(['el-0']);
+    expect(dispose).toHaveBeenCalled();
+    expect(meshMap.get('el-3')!.material).not.toBe(variant);
+    expect((mgr as unknown as { fourDVariants: Map<string, unknown> }).fourDVariants.size).toBe(0);
+  });
+  it('clear() bumps colorEpoch and drops 4D variants and tinted batches of the old model', () => {
+    const { mgr, ids, batched } = batchedSetup();
+    mgr.apply4dStates(ids, Uint8Array.from([2, 2, 2, 2]), null, STYLE);
+    const internals = mgr as unknown as {
+      fourDVariants: Map<string, unknown>;
+      tintedBatches: Set<unknown>;
+    };
+    expect(internals.fourDVariants.size).toBeGreaterThan(0);
+    const epoch = mgr.colorEpoch;
+    const setColorAt = vi.spyOn(batched, 'setColorAt');
+    mgr.clear();
+    expect(mgr.colorEpoch).toBeGreaterThan(epoch);
+    expect(internals.fourDVariants.size).toBe(0);
+    expect(internals.tintedBatches.size).toBe(0);
+    mgr.resetColors();
+    expect(setColorAt).not.toHaveBeenCalled();
+  });
+
+  it('bumps colorEpoch when new meshes appear so a late mesh gets a full repaint', () => {
+    const { mgr } = setup(2);
+    const epoch = mgr.colorEpoch;
+    mgr.loadElements(
+      [{ id: 'late', name: 'L', element_type: 'Walls', discipline: 'architectural',
+         bounding_box: { min_x: 0, min_y: 0, min_z: 0, max_x: 1, max_y: 1, max_z: 1 } }],
+      { skipPlaceholders: false },
+    );
+    expect(mgr.colorEpoch).toBeGreaterThan(epoch);
+  });
+
+  it('does not clobber a selection/hover overlay; the 4D look lands on restore', () => {
+    const { mgr, meshMap, ids } = setup(4);
+    const mesh = meshMap.get('el-1')!;
+    const base = mesh.material;
+    const overlay = new THREE.MeshStandardMaterial({ color: 0xff00ff });
+    mesh.userData.overlayBase = base;
+    mesh.material = overlay;
+    mgr.apply4dStates(ids, Uint8Array.from([0, 2, 0, 0]), null, STYLE);
+    expect(mesh.material).toBe(overlay);
+    const inProgress = mesh.userData.overlayBase as THREE.MeshStandardMaterial;
+    expect(inProgress.color.getHexString()).toBe('f59e0b');
+    mgr.apply4dStates(ids, Uint8Array.from([0, 3, 0, 0]), [1], STYLE);
+    expect(mesh.material).toBe(overlay);
+    expect(mesh.userData.overlayBase).toBe(base);
   });
 });
 
