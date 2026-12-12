@@ -29609,6 +29609,7 @@
         "exporters/bc3.py",
         "gaeb_common.py",
         "gaeb_exchange_router.py",
+        "gaeb_item_extras.py",
         "gaeb_x31.py",
         "gaeb_x89.py",
         "glb_quantities.py",
@@ -29622,6 +29623,7 @@
         "importers/excel.py",
         "importers/gaeb_xml.py",
         "importers/hungary_workbook.py",
+        "importers/onlv.py",
         "importers/xpwe.py",
         "manifest.py",
         "markup_rule_inputs.py",
@@ -32779,6 +32781,16 @@
             {
               "name": "description",
               "type": "str"
+            },
+            {
+              "name": "parent_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "level",
+              "type": "int",
+              "default": "0"
             },
             {
               "name": "positions",
@@ -287574,7 +287586,9 @@
         "tabular_import_service.py",
         "validators.py",
         "wbs_numbering.py",
-        "xer_encoding.py"
+        "xer_encoding.py",
+        "xer_export.py",
+        "xer_plan.py"
       ],
       "manifest": {
         "name": "oe_schedule",
@@ -288716,6 +288730,12 @@
           "method": "GET",
           "path": "/schedule/export/csv/",
           "handler": "export_schedule_csv",
+          "request_schema": "ScheduleService"
+        },
+        {
+          "method": "GET",
+          "path": "/schedule/export/xer/",
+          "handler": "export_schedule_xer",
           "request_schema": "ScheduleService"
         },
         {
@@ -290557,6 +290577,16 @@
             },
             {
               "name": "calendars_imported",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "resources_imported",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "assignments_imported",
               "type": "int",
               "default": "0"
             },
@@ -360430,10 +360460,10 @@
     },
     {
       "name": "boq",
-      "ts_files": 323,
+      "ts_files": 325,
       "css_files": 0,
-      "test_files": 156,
-      "total_files": 323
+      "test_files": 157,
+      "total_files": 325
     },
     {
       "name": "buyer-portal",
@@ -364362,11 +364392,11 @@
     "total_models": 1027,
     "total_columns": 12082,
     "total_relationships": 266,
-    "total_routes": 5822,
+    "total_routes": 5823,
     "total_schemas": 5490,
-    "total_python_files": 4260,
+    "total_python_files": 4264,
     "frontend_features": 261,
-    "frontend_ts_files": 4801,
+    "frontend_ts_files": 4803,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
