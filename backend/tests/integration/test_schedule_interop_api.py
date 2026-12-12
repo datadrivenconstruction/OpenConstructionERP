@@ -727,7 +727,13 @@ async def test_xer_export_import_round_trip_keeps_wbs_tasks_links_calendars_and_
 
     a = tenants["a"]
     source = _xer_round_trip_source()
-    sid = await _schedule(client, tenants, "XER round trip")
+    # A project of its own: the export lists every calendar of the project, and the module-wide
+    # project already holds calendars other tests imported.
+    own = await client.post(
+        "/api/v1/projects/", json={"name": f"XER rt {uuid.uuid4().hex[:6]}", "currency": "EUR"}, headers=a
+    )
+    assert own.status_code == 201, own.text
+    sid = await _schedule(client, {**tenants, "project_id": own.json()["id"]}, "XER round trip")
     res = await client.post(
         f"/api/v1/schedule/schedule/import/xer/?schedule_id={sid}",
         files={"file": ("depot.xer", source.encode("utf-8"), "text/plain")},
