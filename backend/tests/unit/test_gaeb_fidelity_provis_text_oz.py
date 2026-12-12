@@ -201,9 +201,7 @@ def test_x84_nests_categories_like_the_source(x84: str) -> None:
     assert {c.get("ID") for c in _find_all(root, "BoQCtgy")} >= {"CT39", "CT391", "CT3911"}
 
 
-def test_x84_follows_the_published_bid_schema_and_x83_keeps_units_provis_and_kurztext(
-    imported: Any, x84: str
-) -> None:
+def test_x84_follows_the_published_bid_schema_and_x83_keeps_units_provis_and_kurztext(imported: Any, x84: str) -> None:
     # The published X84 has no QU, Provis or Kurztext: they travel in the X83 it answers.
     bid = ET.fromstring(x84)
     for tag in ("QU", "Provis", "OutlineText"):

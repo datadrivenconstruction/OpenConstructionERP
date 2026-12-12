@@ -77,6 +77,6 @@ def test_texts_that_start_like_a_formula_come_back_unchanged() -> None:
 
 
 def test_a_text_that_just_starts_with_an_apostrophe_is_kept() -> None:
-    raw = "Pos.,Description,Unit,Quantity,Unit Rate\n1,'Hand' work,m,1,1\n".encode()
+    raw = b"Pos.,Description,Unit,Quantity,Unit Rate\n1,'Hand' work,m,1,1\n"
     imported = asyncio.run(ExcelImporter.parse(raw))
     assert imported.positions[0].description == "'Hand' work"

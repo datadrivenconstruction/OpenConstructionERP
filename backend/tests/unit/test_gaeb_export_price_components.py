@@ -371,7 +371,11 @@ def test_discount_percent_roundtrips_while_the_prices_are_the_files_own() -> Non
     src = _parse(_DISCOUNT_X86.encode("utf-8"))
     xml = _export(src, "x86")
     assert _item(xml, "0010")["DiscountPcnt"][0].text == "5.000000"
-    assert _order(xml, "0010").index("UPComp3") < _order(xml, "0010").index("DiscountPcnt") < _order(xml, "0010").index("IT")
+    assert (
+        _order(xml, "0010").index("UPComp3")
+        < _order(xml, "0010").index("DiscountPcnt")
+        < _order(xml, "0010").index("IT")
+    )
     meta = next(p for o, p in _items(_parse(xml.encode("utf-8"))).items() if o.endswith("0010")).metadata
     kept = meta["gaeb_price_components"] + meta.get("gaeb_unmapped_elements", [])
     assert any(n["tag"] == "DiscountPcnt" and n["text"] == "5.000000" for n in kept)

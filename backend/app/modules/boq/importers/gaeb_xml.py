@@ -114,6 +114,7 @@ def _element_tree(el: ET.Element, budget: list[int]) -> dict[str, Any]:
         node["children"] = kids
     return node
 
+
 # DP (Datenaustauschphase) number → DA-kind token. The previous map only
 # covered 81/83/84/86 and returned "x" for DP80/82/85 (FA-GAEB-005, the
 # X86/DP80 file detected as "x"). Cover the full DP80..DP86 range.

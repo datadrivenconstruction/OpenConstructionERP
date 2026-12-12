@@ -57,7 +57,11 @@ def test_hierarchy_ordinals_and_nesting_keys(parsed) -> None:
     assert rows == [("01", True), ("01.A1", True), ("01.A1.01.A", False), ("01.A1.01.B", False)]
     item = parsed.positions[2]
     assert item.metadata["import_section"] == "01.A1"
-    assert (item.metadata["onlv_lg"], item.metadata["onlv_ulg"], item.metadata["onlv_grundtextnr"]) == ("01", "A1", "01")
+    assert (item.metadata["onlv_lg"], item.metadata["onlv_ulg"], item.metadata["onlv_grundtextnr"]) == (
+        "01",
+        "A1",
+        "01",
+    )
     assert parsed.document_order and parsed.currency == "EUR"
 
 

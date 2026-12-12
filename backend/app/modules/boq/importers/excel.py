@@ -2466,8 +2466,25 @@ _IMPORT_MAX_UNIT_RATE = 1e8
 # The values PositionCreate accepts for ``source``; a Source column holding
 # anything else (another tool's "Source" heading) is not ours and is left unread.
 EXPORTED_SOURCES: frozenset[str] = frozenset(
-    "manual cad_import ai_takeoff gaeb_import excel_import bc3_import xpwe_import takeoff smart_import "
-    "smart_import_ai cad_import_ai cost_database assembly cwicr enriched ai_match formwork".split()
+    [
+        "manual",
+        "cad_import",
+        "ai_takeoff",
+        "gaeb_import",
+        "excel_import",
+        "bc3_import",
+        "xpwe_import",
+        "takeoff",
+        "smart_import",
+        "smart_import_ai",
+        "cad_import_ai",
+        "cost_database",
+        "assembly",
+        "cwicr",
+        "enriched",
+        "ai_match",
+        "formwork",
+    ]
 )
 
 

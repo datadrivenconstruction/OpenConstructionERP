@@ -186,9 +186,7 @@ def _parse_sync(content: bytes) -> ImportedBOQ:
                     metadata["onlv_not_offered"] = True
                 if _text(props, "leistungsteil"):
                     metadata["onlv_leistungsteil"] = _text(props, "leistungsteil")
-                kept = [
-                    _tree(c, [_MAX_KEPT_NODES]) for c in props if _local(c.tag) not in _KNOWN_POSITION_CHILDREN
-                ]
+                kept = [_tree(c, [_MAX_KEPT_NODES]) for c in props if _local(c.tag) not in _KNOWN_POSITION_CHILDREN]
                 if kept:
                     metadata["onlv_unmapped_elements"] = kept
                     for node in kept:
@@ -219,7 +217,9 @@ def _parse_sync(content: bytes) -> ImportedBOQ:
             ulg_no = ulg.get("nr", "")
             uprops = _child(ulg, "ulg-eigenschaften")
             ordinal = f"{lg_no}.{ulg_no}"
-            add_section(ordinal, _text(uprops, "ueberschrift"), "ulg", ulg_no, _rich_lines(_child(uprops, "vorbemerkung")))
+            add_section(
+                ordinal, _text(uprops, "ueberschrift"), "ulg", ulg_no, _rich_lines(_child(uprops, "vorbemerkung"))
+            )
             positions = _child(ulg, "positionen")
             if positions is not None:
                 add_items(positions, lg_no, ulg_no, ordinal)
@@ -234,7 +234,9 @@ def _parse_sync(content: bytes) -> ImportedBOQ:
             count=count,
         )
     if any(p.metadata.get("onlv_quantity_missing") for p in result.positions if not p.is_section):
-        _fidelity(result, "missing_value", "lvmenge", "", "Positions without a quantity were imported with 0.", sev="info")
+        _fidelity(
+            result, "missing_value", "lvmenge", "", "Positions without a quantity were imported with 0.", sev="info"
+        )
     result.metadata.update({"onlv_sections": sections, "onlv_items": items})
     return result
 

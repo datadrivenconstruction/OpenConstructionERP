@@ -54,7 +54,7 @@ def test_resources_and_breakdown_survive_export_then_import() -> None:
 
 
 def test_a_broken_metadata_cell_is_reported_and_the_line_still_imports() -> None:
-    raw = ("Pos.,Description,Unit,Quantity,Unit Rate,Metadata JSON\n1,Wall,m2,2,3,{not json\n2,Slab,m2,1,1,[1]\n").encode()
+    raw = b"Pos.,Description,Unit,Quantity,Unit Rate,Metadata JSON\n1,Wall,m2,2,3,{not json\n2,Slab,m2,1,1,[1]\n"
     imported = _import(raw)
 
     assert [p.description for p in imported.positions] == ["Wall", "Slab"]
@@ -76,7 +76,7 @@ def test_source_confidence_wbs_and_cad_ids_come_back() -> None:
 
 
 def test_a_foreign_source_column_is_not_taken_for_ours() -> None:
-    raw = "Pos.,Description,Unit,Quantity,Unit Rate,Source,Confidence\n1,Wall,m2,2,3,DIN 276 table,high\n".encode()
+    raw = b"Pos.,Description,Unit,Quantity,Unit Rate,Source,Confidence\n1,Wall,m2,2,3,DIN 276 table,high\n"
     got = _import(raw).positions[0]
 
     assert got.source == "excel_import" and got.confidence is None
@@ -88,4 +88,11 @@ def test_every_exported_source_is_one_the_position_schema_accepts() -> None:
     from app.modules.boq.schemas import PositionCreate
 
     for value in EXPORTED_SOURCES:
-        PositionCreate(boq_id="00000000-0000-0000-0000-000000000001", ordinal="1", description="x", unit="m", quantity=1, source=value)
+        PositionCreate(
+            boq_id="00000000-0000-0000-0000-000000000001",
+            ordinal="1",
+            description="x",
+            unit="m",
+            quantity=1,
+            source=value,
+        )

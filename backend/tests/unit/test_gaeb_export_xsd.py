@@ -73,9 +73,7 @@ def _load_schema(dp_code: str) -> etree.XMLSchema:
 #: (Angebotsaufforderung), goes out without prices, so a position has no unit
 #: price, item total or bidder comment, and there are no surcharge positions
 #: and no totals. X84, the priced bid (Angebotsabgabe), carries all of them.
-_PRICED_ONLY_ELEMENTS = frozenset(
-    {"UP", "IT", "BidComm", "MarkupItem", "Totals", *(f"UPComp{i}" for i in range(1, 7))}
-)
+_PRICED_ONLY_ELEMENTS = frozenset({"UP", "IT", "BidComm", "MarkupItem", "Totals", *(f"UPComp{i}" for i in range(1, 7))})
 #: What the call for bids (and not the bid) declares: the position-type markers
 #: of the tender, the open-quantity flag, the quantity split and the declaration
 #: of the unit-price components. The published X84 has none of them.

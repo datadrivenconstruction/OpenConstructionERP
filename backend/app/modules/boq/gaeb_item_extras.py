@@ -305,7 +305,9 @@ def up_comp_info(header: Any) -> UpCompInfo | None:
         for entry in (raw.get("labels") or [])[:6]
         if isinstance(entry, dict)
     ]
-    labels = [(t, k if k in {"Wages", "Materials", "Plant", "Miscellaneous", "Unknown"} else "Unknown") for t, k in labels]
+    labels = [
+        (t, k if k in {"Wages", "Materials", "Plant", "Miscellaneous", "Unknown"} else "Unknown") for t, k in labels
+    ]
     return UpCompInfo(count=count, labels=labels)
 
 

@@ -2781,7 +2781,9 @@ async def create_model_from_document(
                 "status": existing.status,
                 "element_count": getattr(existing, "element_count", 0) or 0,
                 "error_message": existing.error_message,
-                "quantity_warnings": quantity_warning_metadata({"quantity_warnings": (existing.metadata_ or {}).get("quantity_warnings")}).get("quantity_warnings", []),
+                "quantity_warnings": quantity_warning_metadata(
+                    {"quantity_warnings": (existing.metadata_ or {}).get("quantity_warnings")}
+                ).get("quantity_warnings", []),
                 "already_existed": True,
             }
 
