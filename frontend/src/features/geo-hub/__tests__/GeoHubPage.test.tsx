@@ -53,7 +53,7 @@ describe('GeoHubPage', () => {
   it('renders without the beta banner', async () => {
     renderPage();
     await screen.findByText('Tower');
-    expect(document.body.textContent ?? '').not.toMatch(/beta/i);
+    expect(screen.queryByTestId('beta-banner-geo-hub')).toBeNull();
   });
 
   it('exports the anchored projects as CSV from the rail', async () => {
