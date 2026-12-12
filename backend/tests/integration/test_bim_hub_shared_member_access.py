@@ -231,3 +231,41 @@ async def test_owner_admin_can_open_bim_model(http_client, shared_bim_scenario):
     resp = await http_client.get(f"/api/v1/bim-hub/{model_id}", headers=a["headers"])
     assert resp.status_code == 200, f"owner/admin A should be able to open the model: {resp.text}"
     assert resp.json()["id"] == model_id
+
+
+_VIEWER_READ_PATHS = [
+    "/api/v1/bim-hub/?project_id={project_id}",
+    "/api/v1/bim-hub/models/{model_id}/elements/",
+    "/api/v1/bim-hub/models/{model_id}/geometry/",
+    "/api/v1/bim-hub/models/{model_id}/tiles/manifest/",
+    "/api/v1/bim-hub/models/{model_id}/schema/",
+    "/api/v1/bim-hub/models/{model_id}/parquet-status/",
+    "/api/v1/bim-hub/models/{model_id}/link-check/",
+    "/api/v1/bim-hub/models/{model_id}/unlinked-elements/",
+    "/api/v1/bim-hub/models/{model_id}/dataframe/schema/",
+    "/api/v1/bim-hub/links/?project_id={project_id}",
+    "/api/v1/bim-hub/quantity-maps/?project_id={project_id}",
+    "/api/v1/bim-hub/element-groups/?project_id={project_id}",
+]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("template", _VIEWER_READ_PATHS)
+async def test_shared_member_never_gets_project_not_found_in_the_viewer(
+    http_client, shared_bim_scenario, template
+):
+    """Every read the viewer makes on open must treat a shared member like the owner.
+
+    The first-run report was "Project Not Found" for a non-admin opening a
+    shared model; an endpoint that skips the membership branch would show it.
+    A model without converted geometry may still answer 404, but never with the
+    project-not-found message.
+    """
+    s = shared_bim_scenario
+    url = template.format(project_id=s["project_id"], model_id=s["model_id"])
+
+    resp = await http_client.get(url, headers=s["b"]["headers"])
+
+    assert resp.status_code != 403, f"{url}: {resp.text!r}"
+    assert "project not found" not in resp.text.lower(), f"{url}: shared member got {resp.text!r}"
+    assert resp.status_code < 500, f"{url}: {resp.status_code} {resp.text!r}"
