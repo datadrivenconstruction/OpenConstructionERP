@@ -371,15 +371,34 @@ _PHASE_CLASSES: dict[str, frozenset[str]] = {
     # frame: columns, beams, upper slabs, above-ground walls, stairs
     "3": frozenset(
         {
-            "structural columns", "structural framing", "ifccolumn", "ifcbeam", "ifcstair", "stairs",
-            "walls", "ifcwall", "ifcwallstandardcase", "floors", "ifcslab",
+            "structural columns",
+            "structural framing",
+            "ifccolumn",
+            "ifcbeam",
+            "ifcstair",
+            "stairs",
+            "walls",
+            "ifcwall",
+            "ifcwallstandardcase",
+            "floors",
+            "ifcslab",
         }
     ),
     # roof, doors, windows, glazing system
     "4": frozenset(
         {
-            "roofs", "ifcroof", "doors", "ifcdoor", "windows", "ifcwindow", "curtain wall panels",
-            "curtain wall mullions", "ifccurtainwall", "ifcplate", "ifcmember", "mass glazing all",
+            "roofs",
+            "ifcroof",
+            "doors",
+            "ifcdoor",
+            "windows",
+            "ifcwindow",
+            "curtain wall panels",
+            "curtain wall mullions",
+            "ifccurtainwall",
+            "ifcplate",
+            "ifcmember",
+            "mass glazing all",
         }
     ),
     # finishes
@@ -573,7 +592,11 @@ async def _seed_flagship_schedule_risk_co(
                     sort_order=i + 1,
                     metadata_={
                         "is_critical": critical,
-                        **({"logic_example": "starts before its FS predecessor finishes"} if ords[i] == LOGIC_EXAMPLE_PHASE else {}),
+                        **(
+                            {"logic_example": "starts before its FS predecessor finishes"}
+                            if ords[i] == LOGIC_EXAMPLE_PHASE
+                            else {}
+                        ),
                     },
                 )
             )
