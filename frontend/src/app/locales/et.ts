@@ -49603,6 +49603,7 @@ const resource = {
     "inspections.type_concrete_pour": "Betoonimine",
     "inspections.type_fire_stopping": "Tulekaitse tihendamine",
     "inspections.type_waterproofing": "Hüdroisolatsioon",
+    "inspections.export_pdf": "Ekspordi PDF",
     "postcalc.title": "Järelkalkulatsioon",
     "postcalc.subtitle": "Võrrelge eelarvet objektil tegelikult kirjendatud ja kulutatud mahtudega, rida rea haaval",
     "postcalc.select_project": "Avage kõigepealt projekt, et võrrelda selle eelarvet objekti tegelike andmetega.",

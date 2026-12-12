@@ -49475,6 +49475,7 @@ const resource = {
     "inspections.type_concrete_pour": "بتن‌ریزی",
     "inspections.type_fire_stopping": "درزبندی ضدحریق",
     "inspections.type_waterproofing": "آب‌بندی",
+    "inspections.export_pdf": "برون‌بری PDF",
     "postcalc.title": "محاسبه نهایی",
     "postcalc.subtitle": "برآورد را با آنچه واقعاً در کارگاه ثبت و مصرف شده، ردیف به ردیف مطابقت دهید",
     "postcalc.select_project": "ابتدا یک پروژه را باز کنید تا برآورد آن با داده‌های واقعی کارگاه مطابقت داده شود.",

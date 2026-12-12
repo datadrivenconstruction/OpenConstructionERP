@@ -49610,6 +49610,7 @@ const resource = {
     "inspections.type_concrete_pour": "کنکریٹ ڈالنا",
     "inspections.type_fire_stopping": "فائر سٹاپنگ",
     "inspections.type_waterproofing": "واٹر پروفنگ",
+    "inspections.export_pdf": "PDF ایکسپورٹ کریں",
     "postcalc.title": "بعد از تکمیل لاگت کا حساب",
     "postcalc.subtitle": "تخمینے کا سائٹ پر واقعی درج اور مکمل ہونے والے کام سے، شق بہ شق موازنہ",
     "postcalc.select_project": "سائٹ کے حقائق سے تخمینے کا موازنہ کرنے کے لیے پہلے کوئی پروجیکٹ کھولیں۔",

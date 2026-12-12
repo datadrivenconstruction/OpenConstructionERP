@@ -50700,6 +50700,7 @@ const resource = {
     "inspections.type_concrete_pour": "Getto di calcestruzzo",
     "inspections.type_fire_stopping": "Sigillatura antincendio",
     "inspections.type_waterproofing": "Impermeabilizzazione",
+    "inspections.export_pdf": "Esporta PDF",
     "postcalc.title": "Post-calcolo",
     "postcalc.subtitle": "Confronta il preventivo con quanto il cantiere ha realmente registrato e consumato, posizione per posizione",
     "postcalc.select_project": "Apri prima un progetto per confrontare il suo preventivo con i dati reali di cantiere.",

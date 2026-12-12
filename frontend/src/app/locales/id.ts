@@ -49199,6 +49199,7 @@ const resource = {
     "inspections.type_concrete_pour": "Pengecoran beton",
     "inspections.type_fire_stopping": "Penyekatan api",
     "inspections.type_waterproofing": "Waterproofing",
+    "inspections.export_pdf": "Ekspor PDF",
     "postcalc.title": "Kalkulasi pascakerja",
     "postcalc.subtitle": "Cocokkan anggaran biaya dengan yang benar-benar dicatat dan digunakan di lapangan, per pos pekerjaan",
     "postcalc.select_project": "Buka proyek terlebih dahulu untuk mencocokkan anggaran biayanya dengan data aktual lapangan.",

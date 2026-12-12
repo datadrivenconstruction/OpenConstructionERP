@@ -52476,6 +52476,7 @@ const resource = {
     "inspections.type_concrete_pour": "Concretagem",
     "inspections.type_fire_stopping": "Selagem corta-fogo",
     "inspections.type_waterproofing": "Impermeabilização",
+    "inspections.export_pdf": "Exportar PDF",
     "postcalc.title": "Apuramento pós-obra",
     "postcalc.subtitle": "Confronto do orçamento com o que foi efetivamente lançado e executado em obra, artigo a artigo",
     "postcalc.select_project": "Abra primeiro um projeto para confrontar o seu orçamento com os dados reais da obra.",

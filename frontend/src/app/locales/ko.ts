@@ -49917,6 +49917,7 @@ const resource = {
     "inspections.type_concrete_pour": "콘크리트 타설",
     "inspections.type_fire_stopping": "내화충전",
     "inspections.type_waterproofing": "방수",
+    "inspections.export_pdf": "PDF 내보내기",
     "postcalc.title": "사후 원가계산",
     "postcalc.subtitle": "견적을 현장에서 실제로 기록하고 소비한 내용과 항목별로 대조합니다",
     "postcalc.select_project": "먼저 프로젝트를 열어 견적을 현장 실적과 대조하세요.",

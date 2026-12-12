@@ -52492,6 +52492,7 @@ const resource = {
     "inspections.type_concrete_pour": "Hormigonado",
     "inspections.type_fire_stopping": "Sellado contra incendios",
     "inspections.type_waterproofing": "Impermeabilización",
+    "inspections.export_pdf": "Exportar PDF",
     "postcalc.title": "Postcálculo",
     "postcalc.subtitle": "Concilie el presupuesto con lo realmente registrado y consumido en obra, posición por posición",
     "postcalc.select_project": "Abra primero un proyecto para conciliar su presupuesto con los datos reales de obra.",

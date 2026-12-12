@@ -49570,6 +49570,7 @@ const resource = {
     "inspections.type_concrete_pour": "कंक्रीट डालना",
     "inspections.type_fire_stopping": "अग्नि रोधक सीलिंग",
     "inspections.type_waterproofing": "जलरोधन",
+    "inspections.export_pdf": "PDF निर्यात करें",
     "postcalc.title": "पश्च-गणना",
     "postcalc.subtitle": "अनुमान का मिलान साइट पर वास्तव में दर्ज और उपयोग की गई मात्रा से करें, मद-दर-मद",
     "postcalc.select_project": "साइट के वास्तविक आंकड़ों से अनुमान का मिलान करने के लिए पहले कोई प्रोजेक्ट खोलें।",

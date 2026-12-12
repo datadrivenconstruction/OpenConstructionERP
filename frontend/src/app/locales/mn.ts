@@ -49530,6 +49530,7 @@ const resource = {
     "inspections.type_concrete_pour": "Бетон цутгах",
     "inspections.type_fire_stopping": "Галын хаалт",
     "inspections.type_waterproofing": "Усны тусгаарлалт",
+    "inspections.export_pdf": "PDF болгож экспортлох",
     "postcalc.title": "Дараа тооцоо",
     "postcalc.subtitle": "Тооцоог талбай дээр бодитоор бүртгэсэн, зарцуулсан зүйлтэй ажлын зүйл тус бүрээр тулгах",
     "postcalc.select_project": "Тооцоог талбайн бодит мэдээлэлтэй тулгахын тулд эхлээд төслийг нээнэ үү.",

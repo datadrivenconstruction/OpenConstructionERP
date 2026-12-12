@@ -49640,6 +49640,7 @@ const resource = {
     "inspections.type_concrete_pour": "Бетониране",
     "inspections.type_fire_stopping": "Огнезащитно уплътнение",
     "inspections.type_waterproofing": "Хидроизолация",
+    "inspections.export_pdf": "Експорт в PDF",
     "postcalc.title": "Следкалкулация",
     "postcalc.subtitle": "Съпоставете сметната документация с реално отчетеното и вложеното на обекта, позиция по позиция",
     "postcalc.select_project": "Отворете първо проект, за да съпоставите неговата сметка с фактическите данни от обекта.",

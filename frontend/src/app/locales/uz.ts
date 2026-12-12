@@ -50543,6 +50543,7 @@ const resource = {
     "inspections.type_plumbing": "Santexnika",
     "inspections.type_structural": "Konstruktiv",
     "inspections.type_waterproofing": "Gidroizolyatsiya",
+    "inspections.export_pdf": "PDFga eksport",
     "ncr.status_closed": "Yopilgan",
     "ncr.status_corrective_action": "Tuzatuvchi chora",
     "ncr.status_identified": "Aniqlangan",

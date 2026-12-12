@@ -50435,6 +50435,7 @@ const resource = {
     "inspections.type_concrete_pour": "Betonstort",
     "inspections.type_fire_stopping": "Brandwerende afdichting",
     "inspections.type_waterproofing": "Waterdichting",
+    "inspections.export_pdf": "Exporteren naar PDF",
     "postcalc.title": "Nacalculatie",
     "postcalc.subtitle": "Vergelijk de begroting met wat er op de bouwplaats echt is geboekt en verbruikt, positie voor positie",
     "postcalc.select_project": "Open eerst een project om de begroting ervan te vergelijken met de werkelijke gegevens van de bouwplaats.",

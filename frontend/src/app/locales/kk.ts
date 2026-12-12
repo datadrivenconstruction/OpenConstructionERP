@@ -49509,6 +49509,7 @@ const resource = {
     "inspections.type_concrete_pour": "Бетон құю",
     "inspections.type_fire_stopping": "Өртке қарсы тығыздау",
     "inspections.type_waterproofing": "Гидрооқшаулау",
+    "inspections.export_pdf": "PDF-ге Экспорттау",
     "postcalc.title": "Кейінгі есептеу",
     "postcalc.subtitle": "Сметаны құрылыс алаңында нақты тіркелген және жұмсалған деректермен позиция бойынша салыстыру",
     "postcalc.select_project": "Сметаны алаңдағы нақты деректермен салыстыру үшін алдымен жобаны ашыңыз.",

@@ -49388,6 +49388,7 @@ const resource = {
     "inspections.type_concrete_pour": "การเทคอนกรีต",
     "inspections.type_fire_stopping": "การปิดกั้นไฟ",
     "inspections.type_waterproofing": "การกันซึม",
+    "inspections.export_pdf": "ส่งออก PDF",
     "postcalc.title": "การวิเคราะห์ต้นทุนหลังปฏิบัติงาน",
     "postcalc.subtitle": "กระทบยอดประมาณการกับสิ่งที่หน้างานบันทึกและดำเนินการจริง ทีละรายการ",
     "postcalc.select_project": "เปิดโครงการก่อน เพื่อกระทบยอดประมาณการกับข้อมูลจริงจากหน้างาน",

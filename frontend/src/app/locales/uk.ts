@@ -51584,6 +51584,7 @@ const resource = {
     "inspections.type_concrete_pour": "Бетонування",
     "inspections.type_fire_stopping": "Протипожежна герметизація",
     "inspections.type_waterproofing": "Гідроізоляція",
+    "inspections.export_pdf": "Експорт у PDF",
     "postcalc.title": "Постфактум-калькуляція",
     "postcalc.subtitle": "Звірка кошторису з тим, що реально списано і виконано на майданчику, позиція за позицією",
     "postcalc.select_project": "Спочатку відкрийте проєкт, щоб звірити його кошторис із фактом на майданчику.",

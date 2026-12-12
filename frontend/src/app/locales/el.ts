@@ -49596,6 +49596,7 @@ const resource = {
     "inspections.type_concrete_pour": "Σκυροδέτηση",
     "inspections.type_fire_stopping": "Πυροφραγή",
     "inspections.type_waterproofing": "Στεγανοποίηση",
+    "inspections.export_pdf": "Εξαγωγή PDF",
     "postcalc.title": "Απολογιστική κοστολόγηση",
     "postcalc.subtitle": "Συγκρίνετε την προμέτρηση με όσα πραγματικά καταχωρήθηκαν και αναλώθηκαν στο εργοτάξιο, ανά κωδικό εργασίας",
     "postcalc.select_project": "Ανοίξτε πρώτα ένα έργο για να συγκρίνετε την προμέτρησή του με τα πραγματικά στοιχεία του εργοταξίου.",

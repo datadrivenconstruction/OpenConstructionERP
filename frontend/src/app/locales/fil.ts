@@ -49433,6 +49433,7 @@ const resource = {
     "inspections.type_concrete_pour": "Pagbubuhos ng Konkreto",
     "inspections.type_fire_stopping": "Pagharang sa Apoy",
     "inspections.type_waterproofing": "Waterproofing",
+    "inspections.export_pdf": "I-export sa PDF",
     "postcalc.title": "Post-kalkulasyon",
     "postcalc.subtitle": "Itugma ang estimate sa aktwal na na-book at nagamit sa site, posisyon kada posisyon",
     "postcalc.select_project": "Magbukas muna ng proyekto para itugma ang estimate nito sa aktwal na datos ng site.",

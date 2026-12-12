@@ -49665,6 +49665,7 @@ const resource = {
     "inspections.type_concrete_pour": "Бетон куюу",
     "inspections.type_fire_stopping": "Өрткө каршы тыгыздоо",
     "inspections.type_waterproofing": "Гидроизоляция",
+    "inspections.export_pdf": "PDF экспорттоо",
     "postcalc.title": "Кийинки эсептөө",
     "postcalc.subtitle": "Сметаны курулуш аянтчасында чын эле катталган жана коротулган нерселер менен позиция боюнча салыштыруу",
     "postcalc.select_project": "Сметасын аянтчадагы иш жүзүндөгү маалыматтар менен салыштыруу үчүн алгач долбоорду ачыңыз.",

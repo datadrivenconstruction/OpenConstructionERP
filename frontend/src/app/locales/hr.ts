@@ -49832,6 +49832,7 @@ const resource = {
     "inspections.type_concrete_pour": "Betoniranje",
     "inspections.type_fire_stopping": "Protupožarno brtvljenje",
     "inspections.type_waterproofing": "Hidroizolacija",
+    "inspections.export_pdf": "Izvezi PDF",
     "postcalc.title": "Naknadna kalkulacija",
     "postcalc.subtitle": "Uskladi troškovnik s onim što je gradilište stvarno evidentiralo i utrošilo, stavku po stavku",
     "postcalc.select_project": "Prvo otvorite projekt kako biste uskladili njegov troškovnik sa stvarnim podacima s gradilišta.",

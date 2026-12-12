@@ -49874,6 +49874,7 @@ const resource = {
     "inspections.type_concrete_pour": "কংক্রিট ঢালাই",
     "inspections.type_fire_stopping": "অগ্নি প্রতিরোধ সিলিং",
     "inspections.type_waterproofing": "জলরোধীকরণ",
+    "inspections.export_pdf": "PDF এক্সপোর্ট করুন",
     "postcalc.title": "পোস্ট-ক্যালকুলেশন",
     "postcalc.subtitle": "সাইটে প্রকৃতপক্ষে বুক করা ও ব্যবহৃত পরিমাণের সাথে প্রাক্কলন মিলিয়ে দেখুন, পজিশন ধরে ধরে",
     "postcalc.select_project": "সাইটের প্রকৃত তথ্যের সাথে প্রাক্কলন মেলাতে প্রথমে একটি প্রজেক্ট খুলুন।",

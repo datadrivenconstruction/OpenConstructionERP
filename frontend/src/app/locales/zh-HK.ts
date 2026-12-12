@@ -51622,6 +51622,7 @@ const resource = {
     "inspections.type_concrete_pour": "混凝土澆築",
     "inspections.type_fire_stopping": "防火封堵",
     "inspections.type_waterproofing": "防水",
+    "inspections.export_pdf": "匯出 PDF",
     "postcalc.title": "結算後核算",
     "postcalc.subtitle": "逐條對比預算與地盤實際記錄和完成的情況",
     "postcalc.select_project": "請先打開一個項目，以便將其預算與地盤實際情況進行核對。",

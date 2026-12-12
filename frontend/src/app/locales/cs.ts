@@ -50782,6 +50782,7 @@ const resource = {
     "inspections.type_concrete_pour": "Betonáž",
     "inspections.type_fire_stopping": "Požární utěsnění",
     "inspections.type_waterproofing": "Hydroizolace",
+    "inspections.export_pdf": "Exportovat do PDF",
     "postcalc.title": "Následná kalkulace",
     "postcalc.subtitle": "Porovnejte rozpočet se skutečně vykázaným a spotřebovaným na stavbě, položku po položce",
     "postcalc.select_project": "Nejdřív otevřete projekt, abyste porovnali jeho rozpočet se skutečnými daty ze stavby.",

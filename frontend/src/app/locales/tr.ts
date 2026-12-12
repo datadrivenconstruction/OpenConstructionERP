@@ -50517,6 +50517,7 @@ const resource = {
     "inspections.type_concrete_pour": "Beton dökümü",
     "inspections.type_fire_stopping": "Yangın durdurma",
     "inspections.type_waterproofing": "Su yalıtımı",
+    "inspections.export_pdf": "PDF Dışa Aktar",
     "postcalc.title": "İş sonrası maliyet analizi",
     "postcalc.subtitle": "Metrajı şantiyenin gerçekte kaydettiği ve gerçekleştirdiği ile kalem kalem karşılaştırın",
     "postcalc.select_project": "Metrajını şantiye gerçekleriyle karşılaştırmak için önce bir proje açın.",

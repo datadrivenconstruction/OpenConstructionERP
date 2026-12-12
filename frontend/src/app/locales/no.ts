@@ -49642,6 +49642,7 @@ const resource = {
     "inspections.type_concrete_pour": "Betongstøping",
     "inspections.type_fire_stopping": "Brannteting",
     "inspections.type_waterproofing": "Vanntetting",
+    "inspections.export_pdf": "Eksporter PDF",
     "postcalc.title": "Etterkalkyle",
     "postcalc.subtitle": "Avstem kalkylen mot det som faktisk er ført og forbrukt på byggeplassen, post for post",
     "postcalc.select_project": "Åpne et prosjekt først for å avstemme kalkylen mot faktiske tall fra byggeplassen.",
