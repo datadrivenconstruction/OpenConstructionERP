@@ -187,8 +187,11 @@ X-API-Key: <your_api_key>
 | `GET /api/v1/geo-hub/ogc/` and everything below it (OGC API - Features: landing page, `conformance`, `collections`, `collections/{collection_id}`, `collections/{collection_id}/items`, `collections/{collection_id}/items/{feature_id}`) | `geo_hub.read` |
 | `POST /api/v1/inbound-capture/email` and `POST /api/v1/inbound-capture/{provider}/webhook` | `inbound.write` |
 | `GET /api/v1/integrations/calendar/{project_id}.ics/?token=<your_api_key>` (the key goes in the `token` query parameter, not the header) | `integrations.calendar_feed`, which must also be listed in the key's own `permissions` |
+| `GET /api/v1/costs/`, `GET /api/v1/costs/autocomplete/`, `GET /api/v1/costs/{id}` | `costs.read` |
 
 A key acts as its owner, and the `permissions` list you give when you create it can only narrow that: the request is allowed when the owner's role grants the permission and the list either is empty or contains it. The calendar feed is stricter and needs the permission listed explicitly. For everything else, sign in and use a bearer token as shown below.
+
+The cost search, cost autocomplete and single cost item routes also accept a key; see [Reading cost data over the API](./cost-data.md).
 
 MCP tokens are API keys scoped to the MCP endpoint only; see [Connecting an AI client over MCP](./mcp.md).
 

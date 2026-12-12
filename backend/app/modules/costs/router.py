@@ -32,7 +32,7 @@ from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile, status
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -58,6 +58,7 @@ from app.dependencies import (
     CurrentUserPayload,
     OptionalUserPayload,
     RequirePermission,
+    RequirePermissionOrApiKeyPayload,
     RequireRole,
     SessionDep,
     accessible_project_ids,
@@ -147,6 +148,12 @@ _MAX_COST_ZIP_ENTRIES = 10_000
 _ALLOWED_COST_IMPORT_SIGNATURES: frozenset[str] = frozenset({"zip", "ole"})
 
 router = APIRouter(tags=["costs"])
+
+# Read routes of the cost base also accept an X-API-Key whose owner may read costs.
+CostReaderPayload = Annotated[dict[str, Any], Depends(RequirePermissionOrApiKeyPayload("costs.read"))]
+CostReaderPayloadOptional = Annotated[
+    dict[str, Any] | None, Depends(RequirePermissionOrApiKeyPayload("costs.read", optional=True))
+]
 router.include_router(pricelist_router)  # the loader mounts this router only
 logger = logging.getLogger(__name__)
 
@@ -431,7 +438,7 @@ def _localize_response_payload(
 
 @router.get("/autocomplete/", response_model=list[CostAutocompleteItem])
 async def autocomplete_cost_items(
-    user_id: CurrentUserId = None,  # type: ignore[assignment]
+    user: CostReaderPayload = None,  # type: ignore[assignment]
     service: CostItemService = Depends(_get_service),
     q: str = Query(
         ...,
@@ -765,7 +772,7 @@ def _slim_list_row(payload: dict[str, Any]) -> dict[str, Any]:
 
 @router.get("/")
 async def search_cost_items(
-    user: CurrentUserPayload = None,  # type: ignore[assignment]
+    user: CostReaderPayload = None,  # type: ignore[assignment]
     service: CostItemService = Depends(_get_service),
     catalog_service: CostCatalogService = Depends(_get_catalog_service),
     q: str | None = Query(
@@ -4302,7 +4309,7 @@ async def _enforce_item_catalog_ownership(
 @router.get("/{item_id:uuid}")
 async def get_cost_item(
     item_id: uuid.UUID,
-    user: OptionalUserPayload,
+    user: CostReaderPayloadOptional,
     service: CostItemService = Depends(_get_service),
     catalog_service: CostCatalogService = Depends(_get_catalog_service),
     locale: str | None = Query(
