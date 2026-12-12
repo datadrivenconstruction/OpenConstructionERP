@@ -30,7 +30,6 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, ClassVar
 from xml.etree import ElementTree as ET
 
-from app.modules.boq.gaeb_common import parse_xml
 from app.modules.boq.importers._base import ImportedBOQ, ImportedPosition, ImporterParseError
 from app.modules.boq.importers._encoding import safe_float
 
@@ -105,6 +104,9 @@ def _decimal(text: str) -> Decimal | None:
 
 
 def _parse_sync(content: bytes) -> ImportedBOQ:
+    # gaeb_common imports this package, so a module-level import is circular.
+    from app.modules.boq.gaeb_common import parse_xml
+
     root = parse_xml(content, label="ÖNORM A 2063")
     if _local(root.tag) != "onlv":
         raise ImporterParseError("Not an ÖNORM A 2063 file: root element is not <onlv>", code="onlv_not_a_bill")
