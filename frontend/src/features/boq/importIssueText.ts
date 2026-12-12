@@ -29,6 +29,8 @@ import { fmtList } from '@/shared/lib/formatters';
 type Translate = (key: string, opts?: Record<string, unknown>) => string;
 
 export interface ImportIssue {
+  /** `info` notes (a zero rate, a recap line) are not worth interrupting the user with. */
+  severity?: string;
   row?: number;
   /** Warnings carry `message`; parse errors from the importer carry `error`. */
   message?: string;
@@ -54,6 +56,8 @@ export interface ImportIssue {
   first?: string;
   /** The signed sum of the lines an XPWE import moved into the bill's deductions line. */
   amount?: number;
+  /** Examples of the cells an `ambiguous_rate_separator` warning is about. */
+  examples?: string[];
 }
 
 function prefixOf(issue: ImportIssue, t: Translate): string {
@@ -255,6 +259,13 @@ export function importIssueText(
       defaultValue: '{{text}} was read as {{value}}: the comma separates thousands',
       text: issue.text,
       value: formatNumber(issue.value),
+    });
+  } else if (issue.code === 'ambiguous_rate_separator' && issue.count != null) {
+    return t('boq.import_issue.ambiguous_rate_separator', {
+      defaultValue:
+        '{{count}} rates such as {{examples}} were read with a decimal point: nothing in the rate column shows whether a dot separates thousands. Check them',
+      count: issue.count,
+      examples: (issue.examples ?? []).join(', '),
     });
   } else if (issue.code === 'column_mapping_not_applied') {
     const where = issue.sheet
