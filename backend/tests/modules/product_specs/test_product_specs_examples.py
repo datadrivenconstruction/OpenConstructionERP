@@ -153,20 +153,56 @@ def test_derived_rule_without_source_validates_but_is_flagged() -> None:
     assert rule.source == ""
 
 
-async def test_pack_neutrality_rule_is_silent_without_a_pack_policy(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(v, "pack_neutrality_policy", lambda: None)
+async def test_pack_neutrality_rule_is_silent_without_a_pack_policy() -> None:
     ctx = ValidationContext(data={"specs": [{"id": "1", "code": "B", "spec_type": "proprietary"}]})
     assert await v.PackNeutralityRule().validate(ctx) == []
 
 
-async def test_pack_neutrality_rule_uses_the_pack_rule_id_on_public_projects(monkeypatch: pytest.MonkeyPatch) -> None:
-    policy = {"rule_id": "xx.neutral", "severity": "error", "public_only": True, "message": "Named."}
-    monkeypatch.setattr(v, "pack_neutrality_policy", lambda: policy)
+async def test_pack_neutrality_rule_uses_the_pack_rule_id_on_public_projects() -> None:
+    policy = {"rule_id": "xx.neutral", "severity": "error", "public_only": True, "message_key": "xx.key"}
     specs = [{"id": "1", "code": "B", "spec_type": "proprietary"}, {"id": "2", "code": "C", "spec_type": "performance"}]
-    private = await v.PackNeutralityRule().validate(ValidationContext(data={"specs": specs}))
-    assert private == []
-    [res] = await v.PackNeutralityRule().validate(ValidationContext(data={"specs": specs, "public_procurement": True}))
+    data = {"specs": specs, "neutrality_policy": policy}
+    assert await v.PackNeutralityRule().validate(ValidationContext(data=data)) == []
+    [res] = await v.PackNeutralityRule().validate(ValidationContext(data={**data, "public_procurement": True}))
     assert res.rule_id == "xx.neutral" and not res.passed and res.element_ref == "1"
+    assert res.details["message_key"] == "xx.key"
+
+
+class _Pack:
+    def __init__(self, country: str, policy: dict | None) -> None:
+        self.market_country_code = country
+        self.metadata = {"product_specs": {"neutrality_rule": policy}} if policy else {}
+
+
+def test_the_neutrality_rule_follows_the_project_market_not_the_install() -> None:
+    policy = {"rule_id": "de.vob_a7_neutrality", "message_key": "product_specs.pack.de_vob_a7.message"}
+    de = _Pack("DE", policy)
+    assert v.neutrality_policy_of(de, "DE") == policy
+    assert v.neutrality_policy_of(de, "US") is None
+    assert v.neutrality_policy_of(de, None) == policy
+    assert v.neutrality_policy_of(None, "DE") is None
+
+
+def test_the_german_pack_names_i18n_keys_not_sentences() -> None:
+    import ast
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[4]
+    src = (root / "packs/germany-de/src/openconstructionerp_germany_de/manifest.py").read_text(encoding="utf-8")
+    tree = ast.parse(src)
+    rules = [
+        ast.literal_eval(value)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Dict)
+        for key, value in zip(node.keys, node.values, strict=True)
+        if isinstance(key, ast.Constant) and key.value == "neutrality_rule"
+    ]
+    assert rules, "the German pack declares a neutrality rule"
+    [rule] = rules
+    assert "message" not in rule and "suggestion" not in rule
+    assert rule["message_key"].startswith("product_specs.pack.") and rule["suggestion_key"].startswith(
+        "product_specs.pack."
+    )
 
 
 async def test_unsourced_derived_and_missing_allowance_rules() -> None:

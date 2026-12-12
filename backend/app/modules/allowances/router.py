@@ -69,7 +69,7 @@ def _allowance_out(allowance: Allowance) -> AllowanceResponse:
     runs the pure engine so the register's headline figures are computed one way,
     in one place. ``remaining`` may be negative on an over-draw.
     """
-    amounts = [d.amount for d in allowance.drawdowns]
+    amounts = [d.signed_amount for d in allowance.drawdowns]
     drawn = total_drawn(amounts)
     return AllowanceResponse(
         id=allowance.id,

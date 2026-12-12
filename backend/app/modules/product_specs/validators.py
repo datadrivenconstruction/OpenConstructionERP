@@ -38,7 +38,6 @@ import logging
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from app.core.partner_pack.discovery import get_active_pack
 from app.core.validation.engine import (
     RuleCategory,
     RuleResult,
@@ -412,36 +411,68 @@ class UnconfirmedNotInAllowanceRule(ValidationRule):
         return _spec_results(self, failing, "Every unconfirmed spec is carried in an allowance.")
 
 
-def pack_neutrality_policy() -> dict[str, Any] | None:
-    """The active pack's neutrality rule, e.g. a public-procurement "or equal" requirement."""
-    try:
-        pack = get_active_pack()
-    except Exception:  # noqa: BLE001 - no pack means no national rule
+class CommitmentOverAllowanceRule(ValidationRule):
+    """An approved commitment that draws more than its allowance holds."""
+
+    rule_id = "product_specs.commitment_over_allowance"
+    name = "Commitment exceeds held allowance"
+    standard = "custom"
+    severity = Severity.WARNING
+    category = RuleCategory.QUALITY
+    description = "The approved product costs more than the benchmark allowance carried for it."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        failing = []
+        for spec in _specs(context):
+            held = _pct(spec.get("allowance_held"))
+            committed = _pct(spec.get("allowance_committed"))
+            if held is not None and committed is not None and committed > held:
+                failing.append(
+                    (
+                        spec,
+                        f"Spec {spec.get('code')}: committed {committed} exceeds the {held} allowance held.",
+                        "Raise the allowance, draw on contingency, or choose a cheaper equal product.",
+                    )
+                )
+        return _spec_results(self, failing, "Every approved commitment fits within its held allowance.")
+
+
+def neutrality_policy_of(pack: Any, country: str | None = None) -> dict[str, Any] | None:
+    """A pack's neutrality rule, e.g. a public-procurement "or equal" requirement.
+
+    ``country`` is the project's market: a pack serving another country never applies.
+    The message and suggestion are i18n keys the pack names; no sentence comes from a pack.
+    """
+    if pack is None:
         return None
-    policy = ((pack.metadata or {}).get("product_specs") or {}).get("neutrality_rule") if pack else None
+    pack_country = getattr(pack, "market_country_code", None)
+    if country and pack_country and str(pack_country).upper() != country.upper():
+        return None
+    policy = ((getattr(pack, "metadata", None) or {}).get("product_specs") or {}).get("neutrality_rule")
     return policy if isinstance(policy, dict) and policy.get("rule_id") else None
 
 
 class PackNeutralityRule(ValidationRule):
-    """Named product without "or equal" on a public project, when the active pack forbids it."""
+    """Named product without "or equal" on a public project, when the project's market pack forbids it."""
 
     rule_id = "product_specs.pack_neutrality"
     name = "Product-neutral specification (market pack)"
     standard = "custom"
     severity = Severity.ERROR
     category = RuleCategory.COMPLIANCE
-    description = "Applies only when the active market pack declares a neutrality rule."
+    description = "Applies only when the project's market pack declares a neutrality rule."
 
     async def validate(self, context: ValidationContext) -> list[RuleResult]:
-        policy = pack_neutrality_policy()
-        if policy is None:
+        policy = _payload(context).get("neutrality_policy")
+        if not isinstance(policy, dict) or not policy.get("rule_id"):
             return []
         rule_id = str(policy["rule_id"])
         severity = Severity(str(policy.get("severity") or "error").lower())
         if policy.get("public_only", True) and not _payload(context).get("public_procurement"):
             return []
-        message = str(policy.get("message") or "Named product without an 'or equal' clause.")
-        hint = str(policy.get("suggestion") or "Use a performance or 'or equal' specification.")
+        message_key = policy.get("message_key")
+        suggestion_key = policy.get("suggestion_key")
+        citation = policy.get("citation")
         out = [
             RuleResult(
                 rule_id=rule_id,
@@ -449,10 +480,16 @@ class PackNeutralityRule(ValidationRule):
                 severity=severity,
                 category=self.category,
                 passed=False,
-                message=f"{spec.get('code')}: {message}",
+                message=f"{spec.get('code')}: named product without an equal-product clause.",
                 element_ref=str(spec.get("id")),
-                suggestion=hint,
-                details={"code": spec.get("code"), "citation": policy.get("citation")},
+                suggestion="Specify by performance, or allow an equal product.",
+                details={
+                    "code": spec.get("code"),
+                    "citation": citation,
+                    "message_key": message_key,
+                    "suggestion_key": suggestion_key,
+                    "params": {"code": spec.get("code"), "citation": citation},
+                },
             )
             for spec in _specs(context)
             if spec.get("spec_type") == "proprietary"
@@ -480,6 +517,7 @@ PRODUCT_SPECS_RULES: tuple[type[ValidationRule], ...] = (
     SwapWithoutVarianceRule,
     DerivedUnsourcedRule,
     UnconfirmedNotInAllowanceRule,
+    CommitmentOverAllowanceRule,
     PackNeutralityRule,
 )
 

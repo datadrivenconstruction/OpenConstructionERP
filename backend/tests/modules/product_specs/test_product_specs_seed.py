@@ -48,8 +48,8 @@ async def test_seed_walks_every_status(session: AsyncSession) -> None:
     boq = BOQ(project_id=project.id, name="Main")
     session.add(boq)
     await session.flush()
-    for i, qty in enumerate(("1240", "86", "1", "300")):
-        session.add(Position(boq_id=boq.id, ordinal=f"01.00{i}", description="x", unit="m2", quantity=qty))
+    for i, (qty, unit) in enumerate((("1240", "m2"), ("86", "pcs"), ("1", "pcs"), ("300", "m2"))):
+        session.add(Position(boq_id=boq.id, ordinal=f"01.00{i}", description="x", unit=unit, quantity=qty))
     await session.flush()
 
     assert await seed_product_specs_demo(session, project.id) == 4
@@ -72,7 +72,7 @@ async def test_seed_walks_every_status(session: AsyncSession) -> None:
     assert Decimal(swap.payload["variance"]) == Decimal("1984.00")
     assert swap.payload["variance_pct"] == "2.95"
 
-    [_procured, ahu_swap, _ahu] = await svc.list_events(specs["AHU-01"].id)
+    [ahu_swap, _procured, _ahu] = await svc.list_events(specs["AHU-01"].id)
     assert Decimal(ahu_swap.payload["variance"]) == Decimal("6700.00")
     assert ahu_swap.payload["variance_pct"] == "4.80"
 

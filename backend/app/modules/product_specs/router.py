@@ -43,6 +43,7 @@ from app.modules.product_specs.schemas import (
     ProductSpecResponse,
     ProductSpecSettings,
     ProductSpecUpdate,
+    SendForApprovalRequest,
     SpecEventResponse,
 )
 from app.modules.product_specs.service import ProductSpecService, _not_found, candidate_missing_evidence
@@ -122,7 +123,7 @@ async def update_spec(
 ) -> ProductSpecResponse:
     """Edit a spec; changed parameters re-check every candidate."""
     await _owned(spec_id, user_id, session, service)
-    spec = await service.update_spec(spec_id, data)
+    spec = await service.update_spec(spec_id, data, user_id)
     await session.commit()
     return _out(spec)
 
@@ -266,6 +267,21 @@ async def client_approval(
     spec = await service.client_approve(spec_id, data.reference, user_id)
     await session.commit()
     return _out(spec)
+
+
+@router.post("/specs/{spec_id}/send-for-approval", response_model=ProductSpecResponse, dependencies=_WRITE)
+async def send_for_approval(
+    spec_id: uuid.UUID,
+    data: SendForApprovalRequest,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    service: ProductSpecService = Depends(_service),
+) -> ProductSpecResponse:
+    """Open a product-data submittal for a candidate and link it to the spec."""
+    await _owned(spec_id, user_id, session, service)
+    spec = await service.send_for_approval(spec_id, data.candidate_id, user_id)
+    await session.commit()
+    return _out(await service.get_spec(spec.id))
 
 
 @router.get("/specs/{spec_id}/derived", response_model=DerivedLinesResponse, dependencies=_READ)
