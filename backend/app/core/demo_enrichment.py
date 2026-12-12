@@ -709,6 +709,18 @@ async def enrich_projects(project_ids: list[uuid.UUID]) -> dict[str, Any]:
             except Exception:
                 logger.warning("teams roster demo seed skipped for %s (non-fatal)", _pid, exc_info=True)
 
+        # Product specs: four specs through every status, two substitutions. Skips a
+        # project that already has specs, so a re-run is a no-op.
+        for _pid in _demo_pids:
+            try:
+                from app.modules.product_specs.seed import seed_product_specs_demo
+
+                async with async_session_factory() as _ps:
+                    if await seed_product_specs_demo(_ps, _pid):
+                        await _ps.commit()
+            except Exception:
+                logger.warning("product specs demo seed skipped for %s (non-fatal)", _pid, exc_info=True)
+
         # Certified payroll runs only on the US showcases and guards itself on an
         # existing wage determination, so other projects and re-runs are no-ops.
         for _pid in _demo_pids:
