@@ -61,10 +61,8 @@ export type ApprovalNeed = 'none' | 'override' | 'change' | 'override_and_change
 export function approvalNeeds(spec: ProductSpec, candidate: Candidate): ApprovalNeed {
   const override =
     (candidate.compliance?.overall ?? 'unknown') !== 'pass' || (candidate.missing_evidence ?? []).length > 0;
-  const change =
-    (spec.status === 'approved' || spec.status === 'procured') &&
-    !!spec.approved_candidate_id &&
-    spec.approved_candidate_id !== candidate.id;
+  // Re-approving the accepted candidate at a new rate or FX is a change too: it needs a reason.
+  const change = (spec.status === 'approved' || spec.status === 'procured') && !!spec.approved_candidate_id;
   if (override && change) return 'override_and_change';
   if (override) return 'override';
   if (change) return 'change';
@@ -101,4 +99,57 @@ export function isValidFxRate(value: string): boolean {
 /** Whether an evidence row is expired on ``today`` (YYYY-MM-DD). */
 export function isExpired(validUntil: string | null | undefined, today: string): boolean {
   return !!validUntil && validUntil.slice(0, 10) < today;
+}
+
+export interface MoneyFlow {
+  /** Benchmark carried in the allowance: quantity x benchmark rate. */
+  held: number | null;
+  /** What the approved product commits: quantity x rate in the spec currency. */
+  committed: number | null;
+  /** Committed minus held: positive is over the allowance, negative is released back. */
+  variance: number | null;
+  /** Commitment already drawn before this approval (a change), else null. */
+  previous: number | null;
+  /** Rate in the spec currency after FX, or null when it cannot be known yet. */
+  rate: number | null;
+  /** Whether the client must sign off once this is approved. */
+  clientSignOff: boolean;
+}
+
+const num = (v: string | number | null | undefined): number | null => {
+  if (v == null || v === '') return null;
+  const n = Number(String(v).replace(',', '.'));
+  return Number.isFinite(n) ? n : null;
+};
+const money = (n: number) => Math.round(n * 100) / 100;
+
+/** Benchmark held -> committed -> variance for one approval, and whether the client signs it off. */
+export function moneyFlow(
+  spec: Pick<ProductSpec, 'benchmark_unit_rate' | 'approved_unit_rate' | 'approved_candidate_id' | 'status' | 'spec_type' | 'currency'>,
+  candidate: Pick<Candidate, 'unit_rate' | 'currency'>,
+  quantity: string | number | null,
+  fxRate: string | null,
+  thresholdPct: string | number = 3,
+): MoneyFlow {
+  const qty = num(quantity);
+  const bench = num(spec.benchmark_unit_rate);
+  const quoted = num(candidate.unit_rate);
+  const foreign = needsFxRate(spec, candidate);
+  const fx = foreign ? num(fxRate) : 1;
+  const rate = quoted != null && fx != null && fx > 0 ? quoted * fx : null;
+  const held = qty != null && bench != null ? money(qty * bench) : null;
+  const committed = qty != null && rate != null ? money(qty * rate) : null;
+  const confirmed = (spec.status === 'approved' || spec.status === 'procured') && !!spec.approved_candidate_id;
+  const prevRate = confirmed ? num(spec.approved_unit_rate) : null;
+  const previous = qty != null && prevRate != null ? money(qty * prevRate) : null;
+  const swapPct = prevRate && rate != null ? Math.abs(((rate - prevRate) / prevRate) * 100) : null;
+  const threshold = num(thresholdPct) ?? 3;
+  return {
+    held,
+    committed,
+    variance: held != null && committed != null ? money(committed - held) : null,
+    previous,
+    rate,
+    clientSignOff: spec.spec_type === 'proprietary' || (swapPct != null && swapPct > threshold),
+  };
 }

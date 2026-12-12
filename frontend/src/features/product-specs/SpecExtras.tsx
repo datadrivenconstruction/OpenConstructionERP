@@ -13,7 +13,8 @@ import { Badge, Button, Card, DateDisplay, SkeletonText } from '@/shared/ui';
 import { getErrorMessage } from '@/shared/lib/api';
 import { useDisplayQuantity } from '@/shared/hooks/useDisplayQuantity';
 import { useToastStore } from '@/stores/useToastStore';
-import { productSpecsApi, type Candidate, type ProductSpec, type ProductSpecSettings } from './api';
+import { assembliesApi } from '@/features/assemblies/api';
+import { productSpecsApi, type Candidate, type DerivedRule, type ProductSpec, type ProductSpecSettings } from './api';
 import { isExpired, STATUS_VARIANT } from './logic';
 
 const INPUT = 'rounded-md border border-border bg-surface-primary px-2 py-1 text-sm';
@@ -200,6 +201,124 @@ export function DerivedRulesPanel({ spec }: { spec: ProductSpec }) {
           })}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+const EMPTY_RULE: DerivedRule = { derived_code: '', description: '', unit: '', basis: 'per_unit', factor: '', waste_pct: '0', source: '', component_id: null };
+
+/** Add, edit or remove the derived rules of a spec; a rule may reuse an assembly component as its recipe. */
+export function DerivedRulesEditor({ spec }: { spec: ProductSpec }) {
+  const { t } = useTranslation();
+  const refresh = useRefresh(spec.project_id);
+  const qc = useQueryClient();
+  const addToast = useToastStore((s) => s.addToast);
+  const rules = spec.derived_rules ?? [];
+  const [editing, setEditing] = useState<number | 'new' | null>(null);
+  const [form, setForm] = useState<DerivedRule>(EMPTY_RULE);
+  const [search, setSearch] = useState('');
+  const [assemblyId, setAssemblyId] = useState('');
+  const assembliesQ = useQuery({
+    queryKey: ['product-specs', 'assemblies', search],
+    queryFn: () => assembliesApi.list({ q: search, limit: '20' }),
+    enabled: editing !== null && search.trim().length >= 2,
+  });
+  const componentsQ = useQuery({
+    queryKey: ['product-specs', 'assembly', assemblyId],
+    queryFn: () => assembliesApi.get(assemblyId),
+    enabled: !!assemblyId,
+  });
+  const m = useMutation({
+    mutationFn: (next: DerivedRule[]) => productSpecsApi.updateDerivedRules(spec.id, next),
+    onSuccess: () => {
+      setEditing(null);
+      refresh();
+      void qc.invalidateQueries({ queryKey: ['product-specs', spec.project_id, 'derived', spec.id] });
+    },
+    onError: (e) => addToast({ type: 'error', title: getErrorMessage(e) }),
+  });
+  const clean = (r: DerivedRule): DerivedRule => ({ ...r, factor: r.factor === '' ? null : r.factor, derived_code: r.derived_code.trim() });
+  const save = () => {
+    const row = clean(form);
+    m.mutate(editing === 'new' ? [...rules, row] : rules.map((r, i) => (i === editing ? row : r)));
+  };
+  const open = (idx: number | 'new') => {
+    setForm(idx === 'new' ? EMPTY_RULE : { ...EMPTY_RULE, ...rules[idx] });
+    setAssemblyId('');
+    setSearch('');
+    setEditing(idx);
+  };
+  const field = (key: 'derived_code' | 'description' | 'unit' | 'factor' | 'waste_pct' | 'source', label: string, width = 'w-28') => (
+    <label className="flex flex-col text-xs text-content-tertiary">
+      {label}
+      <input className={`${INPUT} ${width}`} value={String(form[key] ?? '')} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+    </label>
+  );
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-semibold">{t('product_specs.rules.title', { defaultValue: 'Derived rules' })}</h3>
+        {editing === null && (
+          <Button size="sm" variant="secondary" onClick={() => open('new')}>{t('product_specs.rules.add', { defaultValue: 'Add rule' })}</Button>
+        )}
+      </div>
+      {rules.length > 0 && (
+        <ul className="space-y-1 text-sm">
+          {rules.map((r, i) => (
+            <li key={`${r.derived_code}-${i}`} className="flex flex-wrap items-center gap-2">
+              <span className="font-medium">{r.derived_code}</span>
+              <span className="text-content-tertiary">{r.description}</span>
+              <span className="tabular-nums">{r.factor ?? '-'} {r.unit}</span>
+              <Button size="sm" variant="ghost" onClick={() => open(i)}>{t('common.edit', { defaultValue: 'Edit' })}</Button>
+              <Button size="sm" variant="ghost" disabled={m.isPending} onClick={() => m.mutate(rules.filter((_, j) => j !== i))}>
+                {t('common.remove', { defaultValue: 'Remove' })}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {editing !== null && (
+        <div className="space-y-2 rounded-md border border-border p-2">
+          <div className="flex flex-wrap items-end gap-2">
+            {field('derived_code', t('product_specs.derived.code', { defaultValue: 'Item' }))}
+            {field('description', t('common.description', { defaultValue: 'Description' }), 'w-48')}
+            {field('unit', t('product_specs.req.unit', { defaultValue: 'Unit' }), 'w-20')}
+            {field('factor', t('product_specs.derived.factor', { defaultValue: 'Factor' }), 'w-20')}
+            {field('waste_pct', t('product_specs.rules.waste', { defaultValue: 'Waste %' }), 'w-20')}
+            {field('source', t('product_specs.derived.source', { defaultValue: 'Source' }), 'w-48')}
+          </div>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="flex flex-col text-xs text-content-tertiary">
+              {t('product_specs.rules.component', { defaultValue: 'Reuse an assembly component' })}
+              <input className={`${INPUT} w-48`} value={search} placeholder={t('product_specs.rules.search', { defaultValue: 'Search assemblies' })} onChange={(e) => setSearch(e.target.value)} />
+            </label>
+            {(assembliesQ.data?.items ?? []).length > 0 && (
+              <select aria-label={t('product_specs.rules.search', { defaultValue: 'Search assemblies' })} className={INPUT} value={assemblyId} onChange={(e) => setAssemblyId(e.target.value)}>
+                <option value="">-</option>
+                {(assembliesQ.data?.items ?? []).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}
+              </select>
+            )}
+            {(componentsQ.data?.components ?? []).length > 0 && (
+              <select
+                aria-label={t('product_specs.rules.component', { defaultValue: 'Reuse an assembly component' })}
+                className={INPUT}
+                value={form.component_id ?? ''}
+                onChange={(e) => {
+                  const c = componentsQ.data?.components.find((x) => x.id === e.target.value);
+                  setForm(c ? { ...form, component_id: c.id, description: form.description || c.description, unit: form.unit || c.unit, factor: form.factor || String(c.factor) } : { ...form, component_id: null });
+                }}
+              >
+                <option value="">-</option>
+                {(componentsQ.data?.components ?? []).map((c) => <option key={c.id} value={c.id}>{c.description} ({c.unit})</option>)}
+              </select>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" variant="primary" disabled={!form.derived_code.trim() || m.isPending} onClick={save}>{t('common.save', { defaultValue: 'Save' })}</Button>
+            <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>{t('common.cancel', { defaultValue: 'Cancel' })}</Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
