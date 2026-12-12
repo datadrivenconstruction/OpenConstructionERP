@@ -24803,6 +24803,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Mở sản phẩm bàn giao",
     "requirements.matrix.open_deliverable_hint": "Chuyển đến nơi chứa sản phẩm bàn giao {{type}} này để xem lại hoặc đính kèm bằng chứng đáp ứng yêu cầu.",
     "requirements.matrix.open_in_module": "Mở {{type}}",
+    "requirements.matrix.export_matrix": "Xuất ma trận",
     "resources.assignments_capacity": "Năng lực danh mục",
     "resources.col_project_task": "Dự án / Nhiệm vụ",
     "resources.intro_link_capacity": "Lập kế hoạch năng lực",

@@ -24007,6 +24007,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Deliverable کھولیں",
     "requirements.matrix.open_deliverable_hint": "اس {{type}} deliverable تک جائیں تاکہ requirement پورا کرنے والا evidence دیکھیں یا منسلک کریں۔",
     "requirements.matrix.open_in_module": "{{type}} کھولیں",
+    "requirements.matrix.export_matrix": "میٹرکس برآمد کریں",
     "resources.assignments_capacity": "پورٹ فولیو گنجائش",
     "resources.col_project_task": "پروجیکٹ / ٹاسک",
     "resources.intro_link_capacity": "گنجائش کی منصوبہ بندی",

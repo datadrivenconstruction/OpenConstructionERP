@@ -23994,6 +23994,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Άνοιγμα παραδοτέου",
     "requirements.matrix.open_deliverable_hint": "Μεταβείτε εκεί όπου βρίσκεται αυτό το παραδοτέο {{type}} για να ελέγξετε ή να επισυνάψετε το αποδεικτικό που ικανοποιεί την απαίτηση.",
     "requirements.matrix.open_in_module": "Άνοιγμα {{type}}",
+    "requirements.matrix.export_matrix": "Εξαγωγή πίνακα",
     "resources.assignments_capacity": "Χωρητικότητα χαρτοφυλακίου",
     "resources.col_project_task": "Έργο / Εργασία",
     "resources.intro_link_capacity": "Σχεδιασμός δυναμικότητας",

@@ -25737,6 +25737,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "فتح المُسلَّم",
     "requirements.matrix.open_deliverable_hint": "انتقل إلى مكان وجود هذا المُسلَّم من نوع {{type}} لمراجعته أو إرفاق الدليل الذي يحقق المتطلب.",
     "requirements.matrix.open_in_module": "فتح {{type}}",
+    "requirements.matrix.export_matrix": "تصدير المصفوفة",
     "resources.assignments_capacity": "سعة المحفظة",
     "resources.col_project_task": "المشروع / المهمة",
     "resources.intro_link_capacity": "تخطيط السعة",

@@ -25128,6 +25128,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "डिलिवरेबल खोलें",
     "requirements.matrix.open_deliverable_hint": "आवश्यकता को पूरा करने वाले साक्ष्य की समीक्षा या संलग्न करने के लिए वहाँ जाएँ जहाँ यह {{type}} डिलिवरेबल रहता है।",
     "requirements.matrix.open_in_module": "{{type}} खोलें",
+    "requirements.matrix.export_matrix": "मैट्रिक्स निर्यात करें",
     "resources.assignments_capacity": "पोर्टफोलियो क्षमता",
     "resources.col_project_task": "परियोजना / कार्य",
     "resources.intro_link_capacity": "क्षमता योजना",

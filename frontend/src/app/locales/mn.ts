@@ -25071,6 +25071,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Хүлээлгэн өгөх зүйлийг нээх",
     "requirements.matrix.open_deliverable_hint": "Шаардлагыг хангах нотлох баримтыг хянах эсвэл хавсаргахын тулд энэ {{type}} хүлээлгэн өгөх зүйл байрладаг газар руу шилж.",
     "requirements.matrix.open_in_module": "{{type}} нээх",
+    "requirements.matrix.export_matrix": "Матрицыг экспортлох",
     "resources.assignments_capacity": "Багцын багтаамж",
     "resources.col_project_task": "Төсөл / Даалгавар",
     "resources.intro_link_capacity": "Багтаамжийн төлөвлөлт",

@@ -23965,6 +23965,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "باز کردن تسلیمی",
     "requirements.matrix.open_deliverable_hint": "به جایی که این تسلیمی {{type}} قرار دارد بپرید تا مدرکی که الزام را برآورده می‌کند بازبینی یا پیوست کنید.",
     "requirements.matrix.open_in_module": "باز کردن {{type}}",
+    "requirements.matrix.export_matrix": "خروجی ماتریس",
     "resources.assignments_capacity": "ظرفیت پرتفوی",
     "resources.col_project_task": "پروژه / کار",
     "resources.intro_link_capacity": "برنامه‌ریزی ظرفیت",

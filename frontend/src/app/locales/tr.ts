@@ -25537,6 +25537,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Teslimatı aç",
     "requirements.matrix.open_deliverable_hint": "Bu {{type}} teslimatının bulunduğu yere gidin, gereksinimi karşılayan kanıtı gözden geçirin ya da ekleyin.",
     "requirements.matrix.open_in_module": "{{type}} aç",
+    "requirements.matrix.export_matrix": "Matrisi dışa aktar",
     "resources.assignments_capacity": "Portföy kapasitesi",
     "resources.col_project_task": "Proje / Görev",
     "resources.intro_link_capacity": "Kapasite Planlama",

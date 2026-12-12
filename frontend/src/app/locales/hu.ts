@@ -21196,6 +21196,7 @@ const resource = {
     "requirements.matrix.deliverable_new_sub": "Csatoljon egy új ISO 19650 szállítandót ehhez a követelményhez.",
     "requirements.matrix.deliverable_edit_sub": "Szerkessze ennek a szállítandónak az LOD / LOI szintjét és benyújtási időbélyegeit.",
     "requirements.matrix.load_failed": "Nem sikerült betölteni a követelménymátrixot:",
+    "requirements.matrix.export_matrix": "Mátrix exportálása",
     "procurement.invoice_requires_issue": "Adja ki a megrendelést a számlázás előtt",
     "dwg_takeoff.import_doc_failed": "Nem sikerült megnyitni ezt a dokumentumot a DWG mennyiségszámításban",
     "dwg_takeoff.opening_document": "Dokumentum megnyitása…",

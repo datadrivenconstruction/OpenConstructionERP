@@ -23834,6 +23834,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "ডেলিভারেবল খুলুন",
     "requirements.matrix.open_deliverable_hint": "প্রয়োজনীয়তা পূরণকারী প্রমাণ পর্যালোচনা বা সংযুক্ত করতে এই {{type}} ডেলিভারেবল যেখানে থাকে সেখানে লাফ দিন।",
     "requirements.matrix.open_in_module": "{{type}} খুলুন",
+    "requirements.matrix.export_matrix": "ম্যাট্রিক্স এক্সপোর্ট",
     "resources.assignments_capacity": "পোর্টফোলিও ক্যাপাসিটি",
     "resources.col_project_task": "প্রকল্প / কাজ",
     "resources.intro_link_capacity": "ক্যাপাসিটি পরিকল্পনা",

@@ -24147,6 +24147,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "פתיחת תוצר",
     "requirements.matrix.open_deliverable_hint": "קפצו למקום שבו תוצר {{type}} זה חי כדי לסקור או לצרף את הראיה שמספקת את הדרישה.",
     "requirements.matrix.open_in_module": "פתיחת {{type}}",
+    "requirements.matrix.export_matrix": "ייצוא מטריצה",
     "resources.assignments_capacity": "קיבולת תיק",
     "resources.col_project_task": "פרויקט / משימה",
     "resources.intro_link_capacity": "תכנון קיבולת",

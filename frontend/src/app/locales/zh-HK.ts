@@ -25153,6 +25153,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "打開交付物",
     "requirements.matrix.open_deliverable_hint": "跳轉到此 {{type}} 交付物所在之處，以複核或附加滿足要求的證據。",
     "requirements.matrix.open_in_module": "打開 {{type}}",
+    "requirements.matrix.export_matrix": "匯出矩陣",
     "resources.assignments_capacity": "組合產能",
     "resources.col_project_task": "項目 / 任務",
     "resources.intro_link_capacity": "產能規劃",

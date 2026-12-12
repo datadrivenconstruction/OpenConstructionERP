@@ -478,7 +478,7 @@ export const navGroups: NavGroup[] = [
       { labelKey: 'nav.model_issues', to: '/bcf', icon: MessageSquare, badge: 'BETA' },
       { labelKey: 'openings.title', to: '/openings', icon: SquareDashed, badge: 'BETA', moduleKey: 'openings' },
       { labelKey: 'nav.bim_rules', to: '/bim/rules?mode=requirements', icon: SlidersHorizontal },
-      { labelKey: 'nav.eir_matrix', to: '/requirements/matrix', icon: FileCheck, advancedOnly: true, badge: 'BETA' },
+      { labelKey: 'nav.eir_matrix', to: '/requirements/matrix', icon: FileCheck, advancedOnly: true },
     ],
   },
   // ── 7. SCHEDULING ──────────────────────────────────────────────────

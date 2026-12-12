@@ -25109,6 +25109,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Otevřít výstup",
     "requirements.matrix.open_deliverable_hint": "Přejít tam, kde tento výstup typu {{type}} sídlí, k posouzení nebo připojení důkazu, který splňuje požadavek.",
     "requirements.matrix.open_in_module": "Otevřít {{type}}",
+    "requirements.matrix.export_matrix": "Exportovat matici",
     "resources.assignments_capacity": "Kapacita portfolia",
     "resources.col_project_task": "Projekt / Úkol",
     "resources.intro_link_capacity": "Plánování kapacity",

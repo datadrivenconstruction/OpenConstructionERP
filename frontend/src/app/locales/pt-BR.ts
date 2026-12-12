@@ -24146,6 +24146,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Abrir entregável",
     "requirements.matrix.open_deliverable_hint": "Vá para onde este entregável de {{type}} se encontra para revisar ou anexar a evidência que satisfaz o requisito.",
     "requirements.matrix.open_in_module": "Abrir {{type}}",
+    "requirements.matrix.export_matrix": "Exportar matriz",
     "resources.assignments_capacity": "Capacidade do portfólio",
     "resources.col_project_task": "Projeto / Tarefa",
     "resources.intro_link_capacity": "Planejamento de Capacidade",

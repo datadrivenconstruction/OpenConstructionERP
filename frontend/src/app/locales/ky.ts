@@ -22047,6 +22047,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Натыйжаны ачуу",
     "requirements.matrix.open_deliverable_hint": "Талапты канааттандырган далилди карап чыгуу же тиркөө үчүн бул {{type}} натыйжасы жайгашкан жерге өтүү.",
     "requirements.matrix.open_in_module": "{{type}} ачуу",
+    "requirements.matrix.export_matrix": "Матрицаны экспорттоо",
     "resources.assignments_capacity": "Портфель сыйымдуулугу",
     "resources.col_project_task": "Долбоор / Тапшырма",
     "resources.intro_link_capacity": "Сыйымдуулукту Пландаштыруу",

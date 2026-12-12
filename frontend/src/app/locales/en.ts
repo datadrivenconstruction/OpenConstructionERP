@@ -21882,6 +21882,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Open deliverable",
     "requirements.matrix.open_deliverable_hint": "Jump to where this {{type}} deliverable lives to review or attach the evidence that satisfies the requirement.",
     "requirements.matrix.open_in_module": "Open {{type}}",
+    "requirements.matrix.export_matrix": "Export matrix",
     "resources.assignments_capacity": "Portfolio capacity",
     "resources.col_project_task": "Project / Task",
     "resources.intro_link_capacity": "Capacity Planning",

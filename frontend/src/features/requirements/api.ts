@@ -276,42 +276,29 @@ export async function exportRequirementsCSV(
   return new Blob([csv], { type: 'text/csv;charset=utf-8' });
 }
 
-/**
- * Export requirements as a real .xlsx workbook produced by the backend
- * (formatted headers, frozen first row).  Falls back to a TSV-with-BOM
- * blob only if the server endpoint is unreachable.
- */
-export async function exportRequirementsExcel(
-  setId: string,
-  requirements?: Requirement[],
-): Promise<Blob> {
-  try {
-    const res = await fetch(`/api/v1/requirements/${setId}/export.xlsx`, {
-      headers: {
-        Authorization: `Bearer ${useAuthStore.getState().accessToken ?? ''}`,
-        'X-DDC-Client': 'OE/1.0',
-      },
-    });
-    if (res.ok) {
-      return await res.blob();
-    }
-  } catch {
-    // fall through
-  }
-
-  // Best-effort fallback: TSV with UTF-8 BOM Excel can still open
-  const reqs = requirements ?? (await fetchRequirementSetDetail(setId)).requirements;
-  const header = EXPORT_COLUMNS.join('\t');
-  const rows = reqs.map((r) =>
-    EXPORT_COLUMNS.map((col) => {
-      const val = String(r[col as keyof Requirement] ?? '');
-      return val.replace(/\t/g, ' ');
-    }).join('\t'),
-  );
-  const tsv = '\uFEFF' + [header, ...rows].join('\n');
-  return new Blob([tsv], {
-    type: 'application/vnd.ms-excel;charset=utf-8',
+async function fetchXlsx(url: string): Promise<Blob> {
+  const res = await fetch(url, {
+    headers: {
+      Authorization: `Bearer ${useAuthStore.getState().accessToken ?? ''}`,
+      'X-DDC-Client': 'OE/1.0',
+    },
   });
+  if (!res.ok) {
+    throw new Error(`Export failed (HTTP ${res.status})`);
+  }
+  return await res.blob();
+}
+
+/** Export one requirement set as a .xlsx workbook built by the backend.
+ *  Throws on any HTTP/network error so the caller can toast it. */
+export async function exportRequirementsExcel(setId: string): Promise<Blob> {
+  return fetchXlsx(`/api/v1/requirements/${setId}/export.xlsx`);
+}
+
+/** Export the project EIR matrix (requirements x deliverable types) as .xlsx. */
+export async function exportEirMatrixExcel(projectId: string, deliverableType?: string): Promise<Blob> {
+  const q = deliverableType ? `?deliverable_type=${encodeURIComponent(deliverableType)}` : '';
+  return fetchXlsx(`/api/v1/requirements/projects/${projectId}/matrix/export.xlsx${q}`);
 }
 
 /* \u2500\u2500 Excel template, file import, and BIM validation \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */

@@ -20355,6 +20355,7 @@ const resource = {
     "requirements.matrix.deliverable_new_sub": "Adjunte un nuevo entregable ISO 19650 a este requisito.",
     "requirements.matrix.deliverable_edit_sub": "Edite el LOD / LOI y las marcas de tiempo de envío de este entregable.",
     "requirements.matrix.load_failed": "No se pudo cargar la matriz de requisitos:",
+    "requirements.matrix.export_matrix": "Exportar matriz",
     "procurement.invoice_requires_issue": "Emita la orden de compra antes de facturar",
     "dwg_takeoff.import_doc_failed": "No se pudo abrir este documento en Cantidades de obra DWG",
     "dwg_takeoff.opening_document": "Abriendo documento…",

@@ -25405,6 +25405,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Apri deliverable",
     "requirements.matrix.open_deliverable_hint": "Vai a dove risiede questo deliverable di tipo {{type}} per rivedere o allegare l'evidenza che soddisfa il requisito.",
     "requirements.matrix.open_in_module": "Apri {{type}}",
+    "requirements.matrix.export_matrix": "Esporta matrice",
     "resources.assignments_capacity": "Capacità del portfolio",
     "resources.col_project_task": "Progetto / Attività",
     "resources.intro_link_capacity": "Pianificazione Capacità",
