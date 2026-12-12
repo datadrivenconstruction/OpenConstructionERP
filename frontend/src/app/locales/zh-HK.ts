@@ -44881,6 +44881,8 @@ const resource = {
     "bim.upload_format_note": "支援完整的屬性、數量和分類的 IFC 和 RVT 匯入。網格格式（glTF、OBJ、STL、DAE、FBX、PLY、3DS）僅包含幾何資訊 - 可查看和測量，無 BIM 數據。",
     "bim.federation.viewer.pick_clear": "清除選擇",
     "bim.federation.load_failed": "無法載入聯合模型",
+    "bim.federation.edit": "編輯",
+    "bim.federation.open_workspace": "工作區",
     "bim.mesh_import.geometry_only_note": "僅幾何匯入：以下數量是從網格形狀測量的。網格文件不包含 BIM 屬性、材質或分類 - 如需這些資訊，請改用匯入 IFC 或 RVT 模型。",
     "bim.color_palette_fire_rating": "耐火等級(F30 / F60 / F90)",
     "bim.color_palette_diverging": "發散型 - 紅⇄藍",

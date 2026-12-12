@@ -28170,6 +28170,8 @@ const resource = {
     "bim.federation.viewer.pick_unknown_model": "Tuntematon",
     "bim.federation.viewer.selected": "Valittu elementti",
     "bim.federation.load_failed": "Federaatioiden lataus epäonnistui",
+    "bim.federation.edit": "Muokkaa",
+    "bim.federation.open_workspace": "Työtila",
     "bim.filter_summary_matching": "vastaa \"{{query}}\"",
     "bim.filter_summary_types": "tyyppejä ({{count}})",
     "bim.filtered_summary": "Suodatettu yhteenveto",

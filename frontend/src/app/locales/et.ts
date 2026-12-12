@@ -28190,6 +28190,8 @@ const resource = {
     "bim.federation.viewer.pick_unknown_model": "Teadmata",
     "bim.federation.viewer.selected": "Valitud element",
     "bim.federation.load_failed": "Föderatsioone ei õnnestunud laadida",
+    "bim.federation.edit": "Muuda",
+    "bim.federation.open_workspace": "Tööruum",
     "bim.filter_summary_matching": "vastab päringule \"{{query}}\"",
     "bim.filter_summary_types": "tüübid ({{count}})",
     "bim.filtered_summary": "Filtreeritud kokkuvõte",

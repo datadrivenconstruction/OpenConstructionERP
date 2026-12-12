@@ -28236,6 +28236,8 @@ const resource = {
     "bim.federation.viewer.pick_unknown_model": "Onbekend",
     "bim.federation.viewer.selected": "Geselecteerd element",
     "bim.federation.load_failed": "Federaties konden niet worden geladen",
+    "bim.federation.edit": "Bewerken",
+    "bim.federation.open_workspace": "Werkruimte",
     "bim.filter_summary_matching": "overeenkomend \"{{query}}\"",
     "bim.filter_summary_types": "types ({{count}})",
     "bim.filtered_summary": "Gefilterde samenvatting",

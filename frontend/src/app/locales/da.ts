@@ -44242,6 +44242,8 @@ const resource = {
     "bim.upload_format_note": "IFC- og RVT-import med fulde egenskaber, mængder og klassifikationer. Mesh-formater (glTF, OBJ, STL, DAE, FBX, PLY, 3DS) er kun geometri - vis og mål, ingen BIM-data.",
     "bim.federation.viewer.pick_clear": "Ryd markering",
     "bim.federation.load_failed": "Federationerne kunne ikke indlæses",
+    "bim.federation.edit": "Rediger",
+    "bim.federation.open_workspace": "Arbejdsområde",
     "bim.mesh_import.geometry_only_note": "Kun geometriimport: mængderne nedenfor måles fra mesh-formen. Mesh-filer indeholder ingen BIM-egenskaber, materialer eller klassifikationer - til dem, importer en IFC- eller RVT-model i stedet.",
     "rulePacks.intro_title": "Hvad en kravskabelon er",
     "rulePacks.intro_more": "**Sådan bruges den ved import.** Når du importerer en BIM-model, kører platformen alle installerede skabeloner mod den, før modellen gemmes.\n\n1. Hver regel vælger de elementer, den gælder for, efter IFC-entitetsklasse eller Revit®-kategori.\n2. Den kontrollerer, at den krævede egenskab eller parameter er til stede og gyldig på hvert matchende element.\n3. Du får en trafiklyserapport, bestået, advarsel eller fejl, knyttet tilbage til det nøjagtige element.\n\n**To varianter, ét formål.** Hvert krav leveres til begge formater. IFC-skabeloner læser Pset-egenskabsnavne på IFC-entitetsklasser; Revit-skabeloner læser Revit-parametre på Revit-kategorier og bemærker, om hver er en type-, instans- eller delt parameter. Vælg det format, dine modeller ankommer i.\n\n**Forhåndsvisning før installation.** Åbn enhver skabelon for at læse dens regler i almindeligt sprog og, når en model er indlæst, kør den i tørkørsel for at se præcis, hvad der ville bestå eller fejle.",

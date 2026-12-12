@@ -28819,6 +28819,8 @@ const resource = {
     "bim.federation.viewer.pick_unknown_model": "Bilinmeyen",
     "bim.federation.viewer.selected": "Seçilen öğe",
     "bim.federation.load_failed": "Federasyonlar yüklenemedi",
+    "bim.federation.edit": "Düzenle",
+    "bim.federation.open_workspace": "Çalışma alanı",
     "bim.filter_summary_matching": "\"{{query}}\" ile eşleşen",
     "bim.filter_summary_types": "türler ({{count}})",
     "bim.filtered_summary": "Filtrelenen özet",

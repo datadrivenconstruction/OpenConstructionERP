@@ -28293,6 +28293,8 @@ const resource = {
     "bim.federation.viewer.pick_unknown_model": "Неизвестен",
     "bim.federation.viewer.selected": "Избран елемент",
     "bim.federation.load_failed": "Федерациите не можаха да се заредят",
+    "bim.federation.edit": "Редактиране",
+    "bim.federation.open_workspace": "Работно пространство",
     "bim.filter_summary_matching": "съответствие на \"{{query}}\"",
     "bim.filter_summary_types": "типове ({{count}})",
     "bim.filtered_summary": "Филтрирано резюме",

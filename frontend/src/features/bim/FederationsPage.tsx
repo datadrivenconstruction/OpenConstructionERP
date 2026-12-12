@@ -29,7 +29,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import { Network, Layers, Activity, Boxes, ScanSearch, ArrowRight } from 'lucide-react';
 
-import { apiGet, apiPost, apiDelete } from '@/shared/lib/api';
+import { apiGet, apiPost, apiPut, apiDelete } from '@/shared/lib/api';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import {
   Badge,
@@ -58,6 +58,7 @@ import { useProjectContextStore } from '@/stores/useProjectContextStore';
 
 import { FederationTypeTree } from './FederationTypeTree';
 import { federationWorkspaceApi } from './federationWorkspaceApi';
+import { buildWorkspaceLink } from './federationWorkspace';
 import {
   diffHasChanges,
   diffSummaryCounts,
@@ -201,6 +202,13 @@ async function createFederation(body: CreateBody): Promise<FederationSummary> {
   return apiPost<FederationSummary, CreateBody>(`${BASE}/`, body);
 }
 
+async function updateFederation(
+  id: string,
+  body: { name: string; description: string | null; shared_units: string },
+): Promise<FederationDetail> {
+  return apiPut<FederationDetail, typeof body>(`${BASE}/${id}`, body);
+}
+
 async function deleteFederation(id: string): Promise<void> {
   await apiDelete(`${BASE}/${id}`);
 }
@@ -244,9 +252,6 @@ async function postFederationDiff(
     oldSnapshot,
   );
 }
-
-// PUT /federations/{id} is wired on the backend but the UI for inline
-// metadata editing lands in Slice 2 together with the federated viewer.
 
 /* ── Health tone → Tailwind classes ────────────────────────────────── */
 
@@ -885,6 +890,41 @@ function FederationDetailDrawer({
     useState<FederationDiscipline>('arch');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editUnits, setEditUnits] = useState('m');
+  const startEdit = useCallback(() => {
+    if (!data) return;
+    setEditName(data.name);
+    setEditDescription(data.description ?? '');
+    setEditUnits(data.shared_units);
+    setError(null);
+    setEditing(true);
+  }, [data]);
+  const handleSaveEdit = useCallback(async () => {
+    if (!data) return;
+    if (!editName.trim()) {
+      setError(t('bim.federation.error_name_required'));
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await updateFederation(data.id, {
+        name: editName.trim(),
+        description: editDescription.trim() || null,
+        shared_units: editUnits.trim() || 'm',
+      });
+      setEditing(false);
+      await refetch();
+      onChanged();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }, [data, editName, editDescription, editUnits, refetch, onChanged, t]);
   // Which sub-tab is visible inside the drawer.
   // The "3D" tab no longer mounts a federated viewer (the embedded scene
   // had unreliable geometry resolution for some members and surfaced raw
@@ -1067,6 +1107,27 @@ function FederationDetailDrawer({
               })}
             </Button>
           ) : null}
+          {data ? (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                data-testid="federation-edit"
+                onClick={startEdit}
+                disabled={busy || editing}
+              >
+                {t('bim.federation.edit', { defaultValue: 'Edit' })}
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                data-testid="federation-open-workspace"
+                onClick={() => navigate(buildWorkspaceLink(data.id))}
+              >
+                {t('bim.federation.open_workspace', { defaultValue: 'Workspace' })}
+              </Button>
+            </>
+          ) : null}
           <button
             type="button"
             onClick={onClose}
@@ -1085,6 +1146,34 @@ function FederationDetailDrawer({
           </p>
         ) : data ? (
           <>
+            {editing ? (
+              <div className="mb-4 space-y-2 rounded-lg border border-border p-3">
+                <Input
+                  aria-label={t('bim.federation.field_name')}
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                />
+                <Input
+                  aria-label={t('bim.federation.field_description')}
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                />
+                <Input
+                  aria-label={t('bim.federation.field_shared_units')}
+                  value={editUnits}
+                  onChange={(e) => setEditUnits(e.target.value)}
+                />
+                {error ? <p role="alert" className="text-sm text-semantic-error">{error}</p> : null}
+                <div className="flex justify-end gap-2">
+                  <Button variant="ghost" size="sm" onClick={() => setEditing(false)} disabled={busy}>
+                    {t('common.cancel', { defaultValue: 'Cancel' })}
+                  </Button>
+                  <Button size="sm" data-testid="federation-edit-save" onClick={() => void handleSaveEdit()} disabled={busy}>
+                    {t('common.save', { defaultValue: 'Save' })}
+                  </Button>
+                </div>
+              </div>
+            ) : null}
             <div className="mb-4 grid grid-cols-3 gap-3 text-sm">
               <div>
                 <div className="text-xs uppercase tracking-wide text-content-quaternary">

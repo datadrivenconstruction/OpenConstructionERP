@@ -3739,6 +3739,8 @@ const resource = {
     "bim.link_check_show_3d": "Show unlinked elements in 3D",
     "bim.link_check_show_3d_failed": "Could not load the unlinked elements",
     "bim.federation.load_failed": "Could not load federations",
+    "bim.federation.edit": "Edit",
+    "bim.federation.open_workspace": "Workspace",
     "bid_portal.files.insurance": "Upload insurance certificate",
     "bid_portal.files.insurance_valid_until": "Insurance valid until",
     "bid_portal.files.kind_insurance": "Insurance certificate",

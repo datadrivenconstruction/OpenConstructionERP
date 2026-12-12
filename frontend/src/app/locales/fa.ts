@@ -27247,6 +27247,8 @@ const resource = {
     "bim.federation.viewer.pick_unknown_model": "ناشناخته",
     "bim.federation.viewer.selected": "جزء انتخاب‌شده",
     "bim.federation.load_failed": "بارگذاری فدراسیون‌ها ممکن نشد",
+    "bim.federation.edit": "ویرایش",
+    "bim.federation.open_workspace": "فضای کار",
     "bim.filter_summary_matching": "مطابق با «{{query}}»",
     "bim.filter_summary_types": "نوع ({{count}})",
     "bim.filtered_summary": "خلاصه فیلترشده",

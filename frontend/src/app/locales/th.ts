@@ -28032,6 +28032,8 @@ const resource = {
     "bim.federation.viewer.pick_unknown_model": "ไม่ทราบ",
     "bim.federation.viewer.selected": "องค์ประกอบที่เลือก",
     "bim.federation.load_failed": "ไม่สามารถโหลดเฟเดอเรชันได้",
+    "bim.federation.edit": "แก้ไข",
+    "bim.federation.open_workspace": "พื้นที่ทำงาน",
     "bim.filter_summary_matching": "ตรงกับ \"{{query}}\"",
     "bim.filter_summary_types": "ประเภท ({{count}})",
     "bim.filtered_summary": "สรุปที่กรอง",

@@ -43975,6 +43975,8 @@ const resource = {
     "bim.upload_format_note": "전체 속성, 수량 및 분류를 갖춘 IFC 및 RVT 가져오기. 메쉬 형식(glTF, OBJ, STL, DAE, FBX, PLY, 3DS)은 기하학 정보만 제공합니다 - 보거나 측정할 수 있으며 BIM 데이터는 없습니다.",
     "bim.federation.viewer.measure_second": "두 번째 점 클릭",
     "bim.federation.load_failed": "페더레이션을 불러오지 못했습니다",
+    "bim.federation.edit": "편집",
+    "bim.federation.open_workspace": "워크스페이스",
     "bim.mesh_import.geometry_only_note": "기하학 정보만 가져오기: 아래 수량은 메쉬 모양에서 측정됩니다. 메쉬 파일은 BIM 속성, 재료 또는 분류를 포함하지 않습니다. 이러한 정보를 원하시면 대신 IFC 또는 RVT 모델을 가져오십시오.",
     "rulePacks.intro_title": "요구 사항 템플릿이란?",
     "rulePacks.intro_more": "**가져올 때 사용 방법.** BIM 모델을 가져오면 플랫폼은 설치된 모든 템플릿을 모델이 저장되기 전에 실행합니다.\n\n1. 각 규칙은 IFC 엔티티 클래스 또는 Revit® 범주별로 적용되는 요소를 선택합니다.\n2. 각 일치하는 요소에서 필요한 속성 또는 매개변수가 존재하고 유효한지 확인합니다.\n3. 정확한 요소에 연결된 신호등 보고서(통과, 경고 또는 오류)를 받습니다.\n\n**두 가지 맛, 하나의 의도.** 모든 요구 사항은 두 형식 모두에 대해 제공됩니다. IFC 템플릿은 IFC 엔티티 클래스의 Pset 속성 이름을 읽고, Revit 템플릿은 Revit 범주의 Revit 매개변수를 읽고 각 항목이 유형, 인스턴스 또는 공유 매개변수인지 확인합니다. 모델이 도착하는 형식을 선택하십시오.\n\n**설치 전에 미리 보기.** 템플릿을 열어 일반 언어로 규칙을 읽고, 모델이 로드되면 건식 실행하여 무엇이 통과하거나 실패하는지 정확히 확인하십시오.",

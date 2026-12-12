@@ -26635,6 +26635,8 @@ const resource = {
     "bim.federation.viewer.pick_discipline": "Дисциплина",
     "bim.federation.viewer.pick_node": "Түйүн",
     "bim.federation.load_failed": "Федерацияларды жүктөө мүмкүн болбоду",
+    "bim.federation.edit": "Түзөтүү",
+    "bim.federation.open_workspace": "Жумуш мейкиндиги",
     "bim_federations.flow_1_title": "Моделдерди топтоо",
     "bim_federations.flow_1_desc": "Архитектуралык, структуралык жана MEP моделдерин бир башталыш менен бириктирип кошуңуз.",
     "bim_federations.flow_2_title": "Даярдыгын текшерүү",

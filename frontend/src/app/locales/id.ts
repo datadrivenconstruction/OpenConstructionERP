@@ -27975,6 +27975,8 @@ const resource = {
     "bim.federation.viewer.pick_unknown_model": "Tidak dikenal",
     "bim.federation.viewer.selected": "Elemen yang dipilih",
     "bim.federation.load_failed": "Tidak dapat memuat federasi",
+    "bim.federation.edit": "Ubah",
+    "bim.federation.open_workspace": "Ruang kerja",
     "bim.filter_summary_matching": "cocok dengan \"{{query}}\"",
     "bim.filter_summary_types": "tipe ({{count}})",
     "bim.filtered_summary": "Ringkasan yang disaring",

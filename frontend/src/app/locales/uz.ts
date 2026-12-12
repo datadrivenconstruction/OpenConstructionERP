@@ -28565,6 +28565,8 @@ const resource = {
     "bim.federation.viewer.pick_unknown_model": "Nomaʼlum",
     "bim.federation.viewer.selected": "Tanlangan element",
     "bim.federation.load_failed": "Federatsiyalarni yuklab bo‘lmadi",
+    "bim.federation.edit": "Tahrirlash",
+    "bim.federation.open_workspace": "Ish maydoni",
     "bim.filter_summary_matching": "\"{{query}}\" ga mos",
     "bim.filter_summary_types": "turlar ({{count}})",
     "bim.filtered_summary": "Filtrlangan xulosa",

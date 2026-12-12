@@ -28605,6 +28605,8 @@ const resource = {
     "bim.federation.viewer.pick_unknown_model": "Neznámý",
     "bim.federation.viewer.selected": "Vybraný prvek",
     "bim.federation.load_failed": "Federace se nepodařilo načíst",
+    "bim.federation.edit": "Upravit",
+    "bim.federation.open_workspace": "Pracovní prostor",
     "bim.filter_summary_matching": "odpovídá \"{{query}}\"",
     "bim.filter_summary_types": "typy ({{count}})",
     "bim.filtered_summary": "Filtrovaný souhrn",

@@ -27986,6 +27986,8 @@ const resource = {
     "bim.federation.viewer.pick_unknown_model": "不明",
     "bim.federation.viewer.selected": "選択された要素",
     "bim.federation.load_failed": "フェデレーションを読み込めませんでした",
+    "bim.federation.edit": "編集",
+    "bim.federation.open_workspace": "ワークスペース",
     "bim.filter_summary_matching": "\"{{query}}\" に一致",
     "bim.filter_summary_types": "タイプ ({{count}})",
     "bim.filtered_summary": "フィルター済みサマリー",
