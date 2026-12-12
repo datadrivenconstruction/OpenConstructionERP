@@ -2605,6 +2605,8 @@ export class ElementManager {
    * every matching mesh orange while leaving the rest at normal colour.
    *
    * Passing an empty array clears the highlight and restores original colours.
+   * Disposes every colour override (4D tint included) and bumps `colorEpoch`,
+   * so a 4D viewer must repaint afterwards.
    *
    * `colorHex` overrides the default orange — used by the clash-review
    * deep-link to flag interfering elements in a distinct clash red so they
@@ -2613,7 +2615,15 @@ export class ElementManager {
   highlight(elementIds: string[], colorHex?: number): void {
     // Dispose previous colorBy/highlight materials before applying new ones
     this.disposeCreatedMaterials();
+    this.paintHighlight(elementIds, colorHex);
+  }
 
+  /**
+   * Colour the given elements without disposing existing colour overrides, so a
+   * 4D/colour-by paint stays intact underneath (the viewer repaints 4D first,
+   * then calls this to restore a highlight that `highlight()` had to drop).
+   */
+  paintHighlight(elementIds: string[], colorHex?: number): void {
     const highlightColor = new THREE.Color(colorHex ?? 0xff9500); // default orange
     const keep = new Set(elementIds);
     for (const [id, mesh] of this.meshMap) {

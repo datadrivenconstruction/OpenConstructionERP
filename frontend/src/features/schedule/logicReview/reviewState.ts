@@ -1,12 +1,25 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /** Pure helpers for the room-by-room logic review (grouping, ordering, reviewed marks). */
-import type { LogicFinding, LogicRoom } from './api';
+import type { LogicFinding, LogicRoom, ReviewedRoom } from './api';
 
-/** Findings of one room, conflicts first, then by how early the work starts and how many elements it touches. */
+/** Stable room key: rooms sharing a name stay distinct; older servers send the label only. */
+export const roomKey = (r: { room: string; room_id?: string }): string => r.room_id || r.room;
+
+/** Mark of a room: stored under the room id, or under the label by marks made before ids existed. */
+export function reviewMarkOf(marks: readonly ReviewedRoom[], room: LogicRoom): ReviewedRoom | undefined {
+  return marks.find((m) => m.room === roomKey(room)) ?? marks.find((m) => m.room === room.room);
+}
+
+/** Ids of the rooms that carry a review mark. */
+export function reviewedRoomIds(rooms: readonly LogicRoom[], marks: readonly ReviewedRoom[]): Set<string> {
+  return new Set(rooms.filter((r) => reviewMarkOf(marks, r)).map(roomKey));
+}
+
+/** Findings of one room (by room id), conflicts first, then by how early the work starts and how many elements it touches. */
 export function findingsOfRoom(findings: readonly LogicFinding[], room: string): LogicFinding[] {
   return findings
-    .filter((f) => f.room === room)
+    .filter((f) => roomKey(f) === room)
     .sort(
       (a, b) =>
         Number(a.kind === 'missing_logic') - Number(b.kind === 'missing_logic') ||
@@ -23,10 +36,10 @@ export function nextOpenRoom(
   current: string | null,
 ): string | null {
   if (rooms.length === 0) return null;
-  const start = current == null ? -1 : rooms.findIndex((r) => r.room === current);
+  const start = current == null ? -1 : rooms.findIndex((r) => roomKey(r) === current);
   for (let step = 1; step <= rooms.length; step++) {
     const r = rooms[(start + step + rooms.length) % rooms.length]!;
-    if (!reviewed.has(r.room) && r.conflicts + r.missing > 0) return r.room;
+    if (!reviewed.has(roomKey(r)) && r.conflicts + r.missing > 0) return roomKey(r);
   }
   return null;
 }
@@ -45,24 +58,4 @@ export function findingElementIds(f: LogicFinding): string[] {
   for (const [host] of f.examples) out.add(host);
   for (const [, other] of f.examples) out.add(other);
   return [...out];
-}
-
-const STORAGE_PREFIX = 'oe.logicReview.reviewed.';
-
-export function loadReviewed(scheduleId: string, modelId: string): Set<string> {
-  try {
-    const raw = localStorage.getItem(`${STORAGE_PREFIX}${scheduleId}.${modelId}`);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []);
-  } catch {
-    return new Set();
-  }
-}
-
-export function saveReviewed(scheduleId: string, modelId: string, rooms: ReadonlySet<string>): void {
-  try {
-    localStorage.setItem(`${STORAGE_PREFIX}${scheduleId}.${modelId}`, JSON.stringify([...rooms]));
-  } catch {
-    /* private mode or full storage: marks stay for this session only */
-  }
 }

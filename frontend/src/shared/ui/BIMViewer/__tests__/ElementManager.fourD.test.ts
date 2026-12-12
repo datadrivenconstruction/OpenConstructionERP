@@ -129,6 +129,17 @@ describe('ElementManager.apply4dStates', () => {
     expect(mesh.material).toBe(category);
   });
 
+  it('highlight() drops the 4D tint and bumps the epoch; paintHighlight() keeps both intact', () => {
+    const { mgr, meshMap, ids } = setup(4);
+    mgr.apply4dStates(ids, new Uint8Array(4).fill(2), null, STYLE);
+    const epoch = mgr.colorEpoch;
+    mgr.paintHighlight(['el-1'], 0xff3b30);
+    expect(mgr.colorEpoch).toBe(epoch);
+    expect((meshMap.get('el-0')!.material as THREE.MeshStandardMaterial).color.getHexString()).toBe('f59e0b');
+    expect((meshMap.get('el-1')!.material as THREE.MeshStandardMaterial).color.getHexString()).toBe('ff3b30');
+    mgr.highlight(['el-1'], 0xff3b30);
+    expect(mgr.colorEpoch).toBeGreaterThan(epoch);
+  });
   it('highlight leaves no mesh holding a disposed 4D variant and clears the variant cache', () => {
     const { mgr, meshMap, ids } = setup(6);
     mgr.apply4dStates(ids, new Uint8Array(6).fill(2), null, STYLE);
