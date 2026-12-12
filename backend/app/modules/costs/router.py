@@ -32,9 +32,10 @@ from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile, status
+from app.core.active_markets import ActiveMarkets
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -5835,7 +5836,11 @@ async def _find_cwicr_file(db_id: str) -> Path | None:
     dependencies=[Depends(RequirePermission("costs.read"))],
     include_in_schema=False,
 )
-async def get_base_catalog(session: SessionDep) -> dict:
+async def get_base_catalog(
+    session: SessionDep,
+    markets: ActiveMarkets,
+    scope: Literal["all", "profile"] = Query("all", description="'profile' keeps only the company's markets"),
+) -> dict:
     """Return the full catalog of loadable CWICR cost bases.
 
     Enumerates the nine base families and every loadable market variant with its
@@ -5854,7 +5859,7 @@ async def get_base_catalog(session: SessionDep) -> dict:
     # every screen and every browser shows what the rows hold rather than what
     # one browser remembers clicking.
     states = {region: state.public() for region, state in (await base_state.read_all_base_states(session)).items()}
-    return base_registry.public_catalog(loaded_counts, states)
+    return base_registry.public_catalog(loaded_counts, states, markets if scope == "profile" else None)
 
 
 @router.post(
