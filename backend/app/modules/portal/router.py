@@ -63,9 +63,13 @@ from app.modules.portal.dependencies import (
     PortalSessionToken,
     RequirePortalSession,
 )
+from app.modules.portal import handover as handover_svc
 from app.modules.portal.login_email import EmailKind, EmailStatus, send_login_email
 from app.modules.portal.models import PortalUser
 from app.modules.portal.schemas import (
+    HandoverList,
+    HandoverPublish,
+    HandoverPublishResult,
     AccessRuleCreate,
     AccessRuleList,
     AccessRuleResponse,
@@ -453,6 +457,56 @@ async def portal_consume_magic_link(
         portal_user=PortalUserResponse.model_validate(user),
         redirect_path=redirect_path,
     )
+
+
+@router.put(
+    "/admin/projects/{project_id}/handover",
+    response_model=HandoverPublishResult,
+)
+async def admin_publish_handover(
+    project_id: uuid.UUID,
+    data: HandoverPublish,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("portal.admin.access_rules.manage")),
+) -> HandoverPublishResult:
+    """Publish existing project documents to the project's end client as a handover package."""
+    try:
+        result = await handover_svc.publish_items(
+            session, project_id, [i.model_dump() for i in data.items], granted_by=user_id
+        )
+    except LookupError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found") from None
+    return HandoverPublishResult(**result)
+
+
+@router.delete("/admin/projects/{project_id}/handover/{document_id}", status_code=204)
+async def admin_unpublish_handover(
+    project_id: uuid.UUID,
+    document_id: uuid.UUID,
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("portal.admin.access_rules.manage")),
+) -> None:
+    if not await handover_svc.unpublish_item(session, project_id, document_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Handover item not found")
+
+
+@router.get("/me/projects/{project_id}/handover", response_model=HandoverList)
+async def portal_me_handover(
+    project_id: uuid.UUID,
+    user: RequirePortalSession,
+    service: PortalService = Depends(_get_service),
+) -> HandoverList:
+    """Manuals, warranties and maintenance material published for the caller's project.
+
+    A project the caller holds no ``project`` rule on reads as missing. Items
+    are listed only with a live ``document`` rule; open and download go through
+    the shared-document endpoints, which write the audit log.
+    """
+    if not await service.enforce_rls(user.id, "project", project_id, required="view"):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    items = await handover_svc.list_for_portal_user(service, user.id, project_id)
+    return HandoverList(items=items, total=len(items))
 
 
 @router.post("/auth/logout", status_code=204)

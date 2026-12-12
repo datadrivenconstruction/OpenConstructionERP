@@ -50,6 +50,42 @@ class PortalSharedDocumentList(BaseModel):
     total: int
 
 
+# ── Handover package ──────────────────────────────────────────────────────
+
+HANDOVER_KIND_PATTERN = r"^(manual|warranty|maintenance)$"
+
+
+class HandoverItemIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    document_id: UUID
+    kind: str = Field(..., pattern=HANDOVER_KIND_PATTERN)
+    video_url: str | None = Field(default=None, max_length=500, pattern=r"^https://\S+$")
+
+
+class HandoverPublish(BaseModel):
+    items: list[HandoverItemIn] = Field(..., min_length=1, max_length=200)
+
+
+class HandoverPublishResult(BaseModel):
+    published: int
+    recipients: int
+
+
+class HandoverItem(BaseModel):
+    id: UUID
+    name: str
+    kind: str
+    video_url: str | None = None
+    file_size: int = 0
+    mime_type: str = ""
+
+
+class HandoverList(BaseModel):
+    items: list[HandoverItem]
+    total: int
+
+
 # ── Users ─────────────────────────────────────────────────────────────────
 
 
@@ -838,6 +874,11 @@ class PortalUploadedDocument(BaseModel):
 
 
 __all__ = [
+    "HandoverItem",
+    "HandoverItemIn",
+    "HandoverList",
+    "HandoverPublish",
+    "HandoverPublishResult",
     "AccessRuleCreate",
     "AccessRuleList",
     "AccessRuleResponse",
