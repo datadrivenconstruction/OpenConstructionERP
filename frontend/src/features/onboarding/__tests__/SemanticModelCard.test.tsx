@@ -10,6 +10,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { SemanticModelCard } from '../SemanticModelCard';
+import { useAuthStore } from '@/stores/useAuthStore';
 
 vi.mock('@/features/ai-estimator/api', () => ({
   aiEstimatorApi: {
@@ -114,6 +115,7 @@ describe('SemanticModelCard', () => {
   });
 
   it('tells the reader a failure cost them nothing, and offers a retry', async () => {
+    useAuthStore.setState({ userRole: 'admin' });
     renderCard({
       fetchStatus: () =>
         Promise.resolve(statusOf({ state: 'failed', error: 'connection reset' })),
@@ -121,6 +123,15 @@ describe('SemanticModelCard', () => {
 
     await waitFor(() => expect(screen.getByText(/Everything else keeps working/i)).toBeTruthy());
     expect(screen.getByText(/Try again/i)).toBeTruthy();
+  });
+
+  it('hides the retry from a non-admin', async () => {
+    useAuthStore.setState({ userRole: 'editor' });
+    renderCard({
+      fetchStatus: () => Promise.resolve(statusOf({ state: 'failed', error: 'x' })),
+    });
+    await waitFor(() => expect(screen.getByText(/Everything else keeps working/i)).toBeTruthy());
+    expect(screen.queryByText(/Try again/i)).toBeNull();
   });
 
   it('does not offer a switch when this installation has no semantic library', async () => {

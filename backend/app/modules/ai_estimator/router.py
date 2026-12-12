@@ -759,7 +759,7 @@ async def embedding_model_status(_current_user_id: CurrentUserId) -> dict[str, o
 
 @router.post(
     "/embedding-model/install",
-    dependencies=[Depends(RequirePermission("ai_estimator.run"))],
+    dependencies=[Depends(RequireRole("admin"))],
 )
 async def embedding_model_install(_current_user_id: CurrentUserId) -> dict[str, object]:
     """Start the encoder download in the background and return the live state.
