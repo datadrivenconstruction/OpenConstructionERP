@@ -1517,8 +1517,9 @@ jobs:
   # Runs in parallel with the three jobs above, so it adds no wall-clock time
   # to this workflow as long as it stays inside their runtime.
   upgrade-from-previous-release:
-    needs: [changes]
-    if: ${{ needs.changes.outputs.light != 'true' }}
+    # Chained behind access-control to hold fewer concurrent runners; runs even if it failed.
+    needs: [changes, access-control]
+    if: ${{ !cancelled() && needs.changes.outputs.light != 'true' }}
     name: Upgrade from the previous release
     runs-on: ubuntu-latest
     # Two dependency installs, two application boots and a schema comparison.
@@ -1773,8 +1774,9 @@ jobs:
   # that only a source checkout can see goes red before a tag exists. The
   # frontend is a stub: the question is about the packs, not the bundle.
   pack-wheel:
-    needs: [changes]
-    if: ${{ needs.changes.outputs.light != 'true' }}
+    # Chained behind upgrade-from-previous-release to hold fewer concurrent runners; runs even if it failed.
+    needs: [changes, upgrade-from-previous-release]
+    if: ${{ !cancelled() && needs.changes.outputs.light != 'true' }}
     name: Packs in the installed wheel
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -1811,8 +1813,9 @@ jobs:
   # a red run is read from it. The file skips itself unless OE_API_SMOKE is set,
   # which keeps the full seed out of the main job's thirty minutes.
   api-smoke:
-    needs: [changes]
-    if: ${{ needs.changes.outputs.light != 'true' }}
+    # Chained behind pack-wheel to hold fewer concurrent runners; runs even if it failed.
+    needs: [changes, pack-wheel]
+    if: ${{ !cancelled() && needs.changes.outputs.light != 'true' }}
     name: API smoke on a fresh install
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -1860,8 +1863,9 @@ jobs:
           if-no-files-found: warn
 
   elf-qa-api:
-    needs: [changes]
-    if: ${{ needs.changes.outputs.light != 'true' }}
+    # Chained behind api-smoke to hold fewer concurrent runners; runs even if it failed.
+    needs: [changes, api-smoke]
+    if: ${{ !cancelled() && needs.changes.outputs.light != 'true' }}
     name: Eleven areas pack API stability
     runs-on: ubuntu-latest
     timeout-minutes: 60
