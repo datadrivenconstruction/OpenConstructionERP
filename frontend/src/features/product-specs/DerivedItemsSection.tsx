@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { productSpecsApi } from './api';
+import { fmtList } from '@/shared/lib/formatters';
 
 /**
  * "Derived items (not modelled)" for one BIM element: the assembly lines priced
@@ -28,7 +29,7 @@ export function DerivedItemsSection({ elementId }: { elementId: string }) {
             <div className="font-mono text-content-secondary">
               {p.ordinal}
               {p.spec_codes.length > 0 && (
-                <span className="ms-1 font-sans">{t('product_specs.derived.spec', { defaultValue: 'Spec: {{codes}}', codes: p.spec_codes.join(', ') })}</span>
+                <span className="ms-1 font-sans">{t('product_specs.derived.spec', { defaultValue: 'Spec: {{codes}}', codes: fmtList(p.spec_codes) })}</span>
               )}
             </div>
             <ul className="ps-2">

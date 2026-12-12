@@ -4,6 +4,7 @@
 
 import type { BadgeVariant } from '@/shared/ui/Badge';
 import type { Candidate, ParamCheck, ParamResult, ProductSpec, RequiredParam, SpecStatus } from './api';
+import { fmtList } from '@/shared/lib/formatters';
 
 export const STATUS_ORDER: SpecStatus[] = ['placeholder', 'candidates', 'approved', 'procured'];
 
@@ -29,7 +30,7 @@ export function isUnconfirmed(status: SpecStatus): boolean {
 export function formatRequired(param: Pick<RequiredParam, 'constraint' | 'value'>): string {
   const v = param.value;
   if (param.constraint === 'exists') return '';
-  if (Array.isArray(v)) return param.constraint === 'between' ? v.join('-') : v.join(', ');
+  if (Array.isArray(v)) return param.constraint === 'between' ? v.join('-') : fmtList(v.map(String));
   return v == null ? '' : String(v);
 }
 

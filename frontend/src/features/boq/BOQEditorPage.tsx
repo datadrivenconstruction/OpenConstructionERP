@@ -55,6 +55,8 @@ import {
 import { resourceSplitMoneyTotals, nextResourceSplitMode, type ResourceSplitMode } from './grid/columnDefs';
 import { ApiError } from '@/shared/lib/api';
 import { projectsApi, type Project, type ProjectFxRate } from '@/features/projects/api';
+import { useModuleStore } from '@/stores/useModuleStore';
+import { useSpecsByPosition } from '@/features/product-specs/SpecExtras';
 import { fetchBIMModels } from '@/features/bim/api';
 import { buildLinkFromModelUrl, buildQuantityRulesUrl } from '@/features/bim/quantityRuleLinks';
 // AutocompleteInput used in sub-components, not directly here
@@ -625,6 +627,8 @@ export function BOQEditorPage() {
     return null;
   }, [selectedPositionIds, activePositionId, boq?.positions]);
   const boqGridRef = useRef<BOQGridHandle>(null);
+  const productSpecsOn = useModuleStore((s) => s.isModuleEnabled('oe_product_specs'));
+  const specsByPositionQ = useSpecsByPosition(boq?.project_id, productSpecsOn);
   // The project's country narrows the unit picker's system.
   const projectUnitsSystem = useUnitsSystem(boq?.project_id ?? null);
 
@@ -5910,6 +5914,7 @@ export function BOQEditorPage() {
           ref={boqGridRef}
           projectId={boq?.project_id ?? null}
           unitsSystem={projectUnitsSystem}
+          specsByPosition={productSpecsOn ? specsByPositionQ.data : undefined}
           positions={filteredGridPositions}
           onUpdatePosition={trackedUpdate}
           onDeletePosition={trackedDelete}
