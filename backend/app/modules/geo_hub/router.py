@@ -314,10 +314,12 @@ def _cached_response(
     media_type: str,
     request: Request,
     cache_control: str = _TILE_CACHE_CONTROL,
+    vary: str | None = None,
 ) -> Response:
     """Build a cacheable 200 (or a bodiless 304) with validators."""
+    extra = {"Vary": vary} if vary else {}
     if request.headers.get("if-none-match") == etag:
-        return Response(status_code=304, headers={"Cache-Control": cache_control, "ETag": etag})
+        return Response(status_code=304, headers={"Cache-Control": cache_control, "ETag": etag, **extra})
     return Response(
         content=data,
         media_type=media_type,
@@ -325,6 +327,7 @@ def _cached_response(
             "Cache-Control": cache_control,
             "ETag": etag,
             "Content-Length": str(len(data)),
+            **extra,
         },
     )
 
@@ -805,7 +808,15 @@ async def basemap_style(name: str, request: Request) -> Response:
     if name not in _STYLE_NAMES or not path.is_file():
         return Response(status_code=404)
     body = absolutise_style(path.read_text(encoding="utf-8"), _request_origin(request))
-    return _cached_response(body, _etag_for(body), "application/json", request, _ASSET_CACHE_CONTROL)
+    # The body embeds the caller's origin, so a shared cache must key on it.
+    return _cached_response(
+        body,
+        _etag_for(body),
+        "application/json",
+        request,
+        _ASSET_CACHE_CONTROL,
+        vary="Host, X-Forwarded-Host, X-Forwarded-Proto",
+    )
 
 
 # ── Anchors ──────────────────────────────────────────────────────────────
