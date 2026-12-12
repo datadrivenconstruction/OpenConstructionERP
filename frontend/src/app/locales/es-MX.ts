@@ -61418,6 +61418,7 @@ const resource = {
     "dispatch.util_empty": "Aún no hay máquinas en el registro.",
     "dispatch.notify.plan_title": "Tu plan del día está listo",
     "dispatch.notify.plan_body": "Plan del {{day}}: {{lines}} líneas.",
+    "dispatch.print_week_pdf": "Semana (PDF)",
     "owner_schedule.title": "Cuadro de precios del propietario",
     "owner_schedule.menu": "Cuadro de precios del propietario (importar / archivo valorado)",
     "owner_schedule.failed": "No se pudo leer el archivo",

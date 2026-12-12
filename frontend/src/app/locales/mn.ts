@@ -66425,6 +66425,7 @@ const resource = {
     "dispatch.util_empty": "Бүртгэлд одоохондоо техник алга.",
     "dispatch.notify.plan_title": "Таны өдрийн төлөвлөгөө бэлэн боллоо",
     "dispatch.notify.plan_body": "{{day}}-ийн төлөвлөгөө: {{lines}} мөр.",
+    "dispatch.print_week_pdf": "7 хоног (PDF)",
     "owner_schedule.title": "Захиалагчийн хэмжээний жагсаалт",
     "owner_schedule.menu": "Захиалагчийн хэмжээний жагсаалт (импорт / үнэ бөглөсөн файл)",
     "owner_schedule.failed": "Файлыг уншиж чадсангүй",

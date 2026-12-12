@@ -66744,6 +66744,7 @@ const resource = {
     "dispatch.util_empty": "עדיין אין ציוד בפנקס.",
     "dispatch.notify.plan_title": "התוכנית היומית שלכם מוכנה",
     "dispatch.notify.plan_body": "תוכנית ל-{{day}}: {{lines}} שורות.",
+    "dispatch.print_week_pdf": "שבוע (PDF)",
     "owner_schedule.title": "כתב כמויות של המזמין",
     "owner_schedule.menu": "כתב כמויות של המזמין (ייבוא / קובץ עם מחירים)",
     "owner_schedule.failed": "לא ניתן לקרוא את הקובץ",

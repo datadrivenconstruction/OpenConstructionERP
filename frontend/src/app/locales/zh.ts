@@ -68650,6 +68650,7 @@ const resource = {
     "dispatch.util_empty": "登记册中还没有机械。",
     "dispatch.notify.plan_title": "您的每日计划已就绪",
     "dispatch.notify.plan_body": "{{day}} 的计划：{{lines}} 行。",
+    "dispatch.print_week_pdf": "每周 (PDF)",
     "owner_schedule.title": "业主工程量清单",
     "owner_schedule.menu": "业主工程量清单（导入 / 已定价文件）",
     "owner_schedule.failed": "无法读取文件",

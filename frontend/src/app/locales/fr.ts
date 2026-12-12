@@ -69368,6 +69368,7 @@ const resource = {
     "dispatch.util_empty": "Aucun engin dans le registre pour l'instant.",
     "dispatch.notify.plan_title": "Votre planning du jour est prêt",
     "dispatch.notify.plan_body": "Planning du {{day}} : {{lines}} lignes.",
+    "dispatch.print_week_pdf": "Semaine (PDF)",
     "owner_schedule.title": "Bordereau de prix du maître d'ouvrage",
     "owner_schedule.menu": "Bordereau de prix du maître d'ouvrage (import / fichier chiffré)",
     "owner_schedule.failed": "Impossible de lire le fichier",

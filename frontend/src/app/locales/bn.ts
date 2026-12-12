@@ -66707,6 +66707,7 @@ const resource = {
     "dispatch.util_empty": "রেজিস্টারে এখনও কোনো যন্ত্র নেই।",
     "dispatch.notify.plan_title": "আপনার দৈনিক পরিকল্পনা তৈরি",
     "dispatch.notify.plan_body": "{{day}}-এর পরিকল্পনা: {{lines}}টি লাইন।",
+    "dispatch.print_week_pdf": "সপ্তাহ (PDF)",
     "owner_schedule.title": "মালিকের পরিমাণ তালিকা",
     "owner_schedule.menu": "মালিকের পরিমাণ তালিকা (আমদানি / দর বসানো ফাইল)",
     "owner_schedule.failed": "ফাইলটি পড়া যায়নি",

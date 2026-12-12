@@ -53,6 +53,21 @@ def _today() -> date:
     return datetime.now(UTC).date()
 
 
+def _line_phones(p: DispatchPlacement, facts: logic.DayFacts, members: list[str]) -> str:
+    """Name and phone of each person on a plan line who has one on file."""
+    refs = [*members] if p.card_kind == "crew" else ([p.card_ref] if p.card_kind == "worker" else [])
+    if p.operator_ref:
+        refs.append(p.operator_ref)
+    seen: set[str] = set()
+    out: list[str] = []
+    for ref in refs:
+        phone = facts.phones.get(str(ref))
+        if phone and str(ref) not in seen:
+            seen.add(str(ref))
+            out.append(f"{facts.label('worker', str(ref))} {phone}")
+    return "; ".join(out)
+
+
 class DispatchService:
     """Board reads and writes."""
 
@@ -191,9 +206,12 @@ class DispatchService:
         facts = logic.DayFacts(day=day, placements=rows)
 
         crew_ids = {p.card_ref for p in placements if p.card_kind == "crew"}
+        foremen: set[str] = set()
         for c in await self.repo.crews_by_ids(crew_ids):
             facts.crews[str(c.id)] = {"name": c.name, "member_ids": list(c.member_ids or []), "min_size": c.min_size}
             facts.names[("crew", str(c.id))] = c.name
+            if c.foreman_resource_id:
+                foremen.add(str(c.foreman_resource_id))
 
         rental_ids = [uuid.UUID(p.card_ref) for p in placements if p.card_kind == "rental" and _is_uuid(p.card_ref)]
         if rental_ids:
@@ -231,15 +249,33 @@ class DispatchService:
             for eid, when, st in wos:
                 facts.work_orders.setdefault(str(eid), []).append({"scheduled_for": when, "status": st})
 
-        people: set[str] = set()
+        people: set[str] = set(foremen)
         for r in rows:
             people.update(logic.placement_people(r, facts))
         people_uuids = [uuid.UUID(p) for p in people if _is_uuid(p)]
         if people_uuids:
-            for rid, name in (
-                await self.session.execute(select(Resource.id, Resource.name).where(Resource.id.in_(people_uuids)))
+            contact_of: dict[uuid.UUID, uuid.UUID] = {}
+            for rid, name, cid in (
+                await self.session.execute(
+                    select(Resource.id, Resource.name, Resource.contact_id).where(Resource.id.in_(people_uuids))
+                )
             ).all():
                 facts.names[("worker", str(rid))] = name
+                if cid:
+                    contact_of[rid] = cid
+            if contact_of:
+                from app.modules.contacts.models import Contact
+
+                phone_of = dict(
+                    (
+                        await self.session.execute(
+                            select(Contact.id, Contact.primary_phone).where(Contact.id.in_(set(contact_of.values())))
+                        )
+                    ).all()
+                )
+                for rid, cid in contact_of.items():
+                    if phone_of.get(cid):
+                        facts.phones[str(rid)] = phone_of[cid]
             d = day.isoformat()
             for rid, ctype, valid_until in (
                 await self.session.execute(
@@ -550,9 +586,16 @@ class DispatchService:
                 foreman = facts.label("worker", crew.foreman_resource_id) if crew.foreman_resource_id else crew.name
             key = str(crew.id) if crew else ""
             plan = plans.setdefault(
-                key, {"foreman": foreman, "foreman_user_id": crew.foreman_user_id if crew else None, "lines": []}
+                key,
+                {
+                    "foreman": foreman,
+                    "foreman_phone": facts.phones.get(str(crew.foreman_resource_id), "") if crew else "",
+                    "foreman_user_id": crew.foreman_user_id if crew else None,
+                    "lines": [],
+                },
             )
             who = facts.label(p.card_kind, p.card_ref)
+            members: list[str] = []
             if p.card_kind == "crew":
                 members = facts.crews.get(p.card_ref, {}).get("member_ids") or []
                 who = f"{who}: " + ", ".join(facts.label("worker", m) for m in members)
@@ -564,6 +607,7 @@ class DispatchService:
                     "card_kind": p.card_kind,
                     "who_or_what": who,
                     "operator": facts.label("worker", p.operator_ref) if p.operator_ref else "",
+                    "phones": _line_phones(p, facts, members),
                     "start_time": p.start_time,
                     "notes": p.notes,
                 }
@@ -574,6 +618,14 @@ class DispatchService:
         from app.modules.dispatch.pdf import render_daily_plan
 
         return render_daily_plan(day, await self.daily_plan(day))
+
+    async def weekly_plan_pdf(self, day: date) -> bytes:
+        """Monday to Sunday of the week holding ``day``, a page per day."""
+        from app.modules.dispatch.pdf import render_weekly_plan
+
+        monday = day - timedelta(days=day.weekday())
+        days = [(d, await self.daily_plan(d)) for d in (monday + timedelta(days=i) for i in range(7))]
+        return render_weekly_plan(days)
 
     async def share_plan(self, day: date) -> dict[str, Any]:
         """Send each foreman with a platform account a notification that links the plan."""

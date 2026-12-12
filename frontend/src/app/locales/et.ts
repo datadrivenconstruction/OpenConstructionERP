@@ -66387,6 +66387,7 @@ const resource = {
     "dispatch.util_empty": "Registris pole veel masinaid.",
     "dispatch.notify.plan_title": "Teie päevaplaan on valmis",
     "dispatch.notify.plan_body": "Plaan kuupäevaks {{day}}: ridu {{lines}}.",
+    "dispatch.print_week_pdf": "Nädal (PDF)",
     "owner_schedule.title": "Tellija mahutabel",
     "owner_schedule.menu": "Tellija mahutabel (import / hinnastatud fail)",
     "owner_schedule.failed": "Faili ei õnnestunud lugeda",

@@ -66397,6 +66397,7 @@ const resource = {
     "dispatch.util_empty": "Δεν υπάρχουν ακόμη μηχανήματα στο μητρώο.",
     "dispatch.notify.plan_title": "Το πρόγραμμα ημέρας σας είναι έτοιμο",
     "dispatch.notify.plan_body": "Πρόγραμμα για {{day}}: {{lines}} γραμμές.",
+    "dispatch.print_week_pdf": "Εβδομάδα (PDF)",
     "owner_schedule.title": "Τιμολόγιο μελέτης του κυρίου του έργου",
     "owner_schedule.menu": "Τιμολόγιο μελέτης του κυρίου του έργου (εισαγωγή / αρχείο με τιμές)",
     "owner_schedule.failed": "Το αρχείο δεν ήταν δυνατό να διαβαστεί",

@@ -66181,6 +66181,7 @@ const resource = {
     "dispatch.util_empty": "ยังไม่มีเครื่องจักรในทะเบียน",
     "dispatch.notify.plan_title": "แผนประจำวันของคุณพร้อมแล้ว",
     "dispatch.notify.plan_body": "แผนสำหรับ {{day}}: {{lines}} บรรทัด",
+    "dispatch.print_week_pdf": "สัปดาห์ (PDF)",
     "owner_schedule.title": "ตารางปริมาณงานของเจ้าของงาน",
     "owner_schedule.menu": "ตารางปริมาณงานของเจ้าของงาน (นำเข้า / ไฟล์ที่ใส่ราคาแล้ว)",
     "owner_schedule.failed": "อ่านไฟล์ไม่ได้",

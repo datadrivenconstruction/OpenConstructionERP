@@ -66441,6 +66441,7 @@ const resource = {
     "dispatch.util_empty": "Rekisterissä ei ole vielä koneita.",
     "dispatch.notify.plan_title": "Päiväsuunnitelmasi on valmis",
     "dispatch.notify.plan_body": "Suunnitelma päivälle {{day}}: {{lines}} riviä.",
+    "dispatch.print_week_pdf": "Viikko (PDF)",
     "owner_schedule.title": "Tilaajan määräluettelo",
     "owner_schedule.menu": "Tilaajan määräluettelo (tuonti / hinnoiteltu tiedosto)",
     "owner_schedule.failed": "Tiedostoa ei voitu lukea",

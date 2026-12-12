@@ -88,6 +88,7 @@ class DayFacts:
     valid_certs: dict[str, set[str]] = field(default_factory=dict)
     absences: dict[str, str] = field(default_factory=dict)
     names: dict[tuple[str, str], str] = field(default_factory=dict)
+    phones: dict[str, str] = field(default_factory=dict)
 
     def label(self, kind: str, ref: str) -> str:
         return self.names.get((kind, ref)) or ref[:8]

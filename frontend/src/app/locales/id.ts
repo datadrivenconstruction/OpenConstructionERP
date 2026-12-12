@@ -66180,6 +66180,7 @@ const resource = {
     "dispatch.util_empty": "Belum ada alat dalam daftar.",
     "dispatch.notify.plan_title": "Rencana harian Anda siap",
     "dispatch.notify.plan_body": "Rencana untuk {{day}}: {{lines}} baris.",
+    "dispatch.print_week_pdf": "Minggu (PDF)",
     "owner_schedule.title": "Daftar kuantitas pemberi kerja",
     "owner_schedule.menu": "Daftar kuantitas pemberi kerja (impor / berkas berharga)",
     "owner_schedule.failed": "Berkas tidak dapat dibaca",

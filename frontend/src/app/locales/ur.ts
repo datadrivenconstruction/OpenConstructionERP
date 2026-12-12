@@ -66403,6 +66403,7 @@ const resource = {
     "dispatch.util_empty": "رجسٹر میں ابھی کوئی مشین نہیں۔",
     "dispatch.notify.plan_title": "آپ کا روزانہ منصوبہ تیار ہے",
     "dispatch.notify.plan_body": "{{day}} کا منصوبہ: {{lines}} سطریں۔",
+    "dispatch.print_week_pdf": "ہفتہ (PDF)",
     "owner_schedule.title": "مالک کی مقدار فہرست",
     "owner_schedule.menu": "مالک کی مقدار فہرست (درآمد / نرخ بھری فائل)",
     "owner_schedule.failed": "فائل پڑھی نہیں جا سکی",

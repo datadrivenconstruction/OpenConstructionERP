@@ -67318,6 +67318,7 @@ const resource = {
     "dispatch.util_empty": "Kayıtta henüz makine yok.",
     "dispatch.notify.plan_title": "Günlük planınız hazır",
     "dispatch.notify.plan_body": "{{day}} planı: {{lines}} satır.",
+    "dispatch.print_week_pdf": "Hafta (PDF)",
     "owner_schedule.title": "İşveren birim fiyat listesi",
     "owner_schedule.menu": "İşveren birim fiyat listesi (içe aktar / fiyatlı dosya)",
     "owner_schedule.failed": "Dosya okunamadı",

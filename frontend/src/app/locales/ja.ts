@@ -67713,6 +67713,7 @@ const resource = {
     "dispatch.util_empty": "台帳にまだ機械がありません。",
     "dispatch.notify.plan_title": "日次計画の準備ができました",
     "dispatch.notify.plan_body": "{{day}} の計画：{{lines}} 行。",
+    "dispatch.print_week_pdf": "週 (PDF)",
     "owner_schedule.title": "発注者の内訳書",
     "owner_schedule.menu": "発注者の内訳書（取込／単価入りファイル）",
     "owner_schedule.failed": "ファイルを読み込めませんでした",

@@ -68009,6 +68009,7 @@ const resource = {
     "dispatch.util_empty": "W rejestrze nie ma jeszcze maszyn.",
     "dispatch.notify.plan_title": "Twój plan dnia jest gotowy",
     "dispatch.notify.plan_body": "Plan na {{day}}: wierszy {{lines}}.",
+    "dispatch.print_week_pdf": "Tydzień (PDF)",
     "owner_schedule.title": "Przedmiar inwestora",
     "owner_schedule.menu": "Przedmiar inwestora (import / plik z cenami)",
     "owner_schedule.failed": "Nie udało się odczytać pliku",

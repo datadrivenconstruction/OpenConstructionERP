@@ -67052,6 +67052,7 @@ const resource = {
     "dispatch.util_empty": "Inga maskiner i registret ännu.",
     "dispatch.notify.plan_title": "Din dagsplan är klar",
     "dispatch.notify.plan_body": "Plan för {{day}}: {{lines}} rader.",
+    "dispatch.print_week_pdf": "Vecka (PDF)",
     "owner_schedule.title": "Beställarens mängdförteckning",
     "owner_schedule.menu": "Beställarens mängdförteckning (import / prissatt fil)",
     "owner_schedule.failed": "Filen kunde inte läsas",

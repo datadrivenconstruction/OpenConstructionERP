@@ -49,6 +49,7 @@ import {
   createCrew,
   createLocation,
   downloadPlanPdf,
+  downloadWeekPlanPdf,
   fetchBoard,
   fetchCards,
   fetchPlan,
@@ -890,6 +891,10 @@ function PlanPanel({ day, onClose }: { day: string; onClose: () => void }) {
         <Button size="sm" variant="secondary" onClick={() => void downloadPlanPdf(day)}>
           <FileDown size={14} className="mr-1" />
           {t('dispatch.print_pdf', { defaultValue: 'Print (PDF)' })}
+        </Button>
+        <Button size="sm" variant="secondary" onClick={() => void downloadWeekPlanPdf(day)}>
+          <FileDown size={14} className="mr-1" />
+          {t('dispatch.print_week_pdf', { defaultValue: 'Week (PDF)' })}
         </Button>
         <Button size="sm" variant="secondary" onClick={() => share.mutate()} disabled={share.isPending}>
           <Send size={14} className="mr-1" />

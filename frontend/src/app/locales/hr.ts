@@ -66795,6 +66795,7 @@ const resource = {
     "dispatch.util_empty": "U evidenciji još nema strojeva.",
     "dispatch.notify.plan_title": "Vaš plan dana je spreman",
     "dispatch.notify.plan_body": "Plan za {{day}}: redaka {{lines}}.",
+    "dispatch.print_week_pdf": "Tjedan (PDF)",
     "owner_schedule.title": "Troškovnik investitora",
     "owner_schedule.menu": "Troškovnik investitora (uvoz / datoteka s cijenama)",
     "owner_schedule.failed": "Datoteku nije bilo moguće pročitati",

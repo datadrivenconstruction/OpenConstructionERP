@@ -69587,6 +69587,7 @@ const resource = {
     "dispatch.util_empty": "لا معدات في السجل بعد.",
     "dispatch.notify.plan_title": "خطتك اليومية جاهزة",
     "dispatch.notify.plan_body": "خطة {{day}}: {{lines}} من السطور.",
+    "dispatch.print_week_pdf": "الأسبوع (PDF)",
     "owner_schedule.title": "جدول كميات المالك",
     "owner_schedule.menu": "جدول كميات المالك (استيراد / ملف مسعَّر)",
     "owner_schedule.failed": "تعذّرت قراءة الملف",
