@@ -25,6 +25,7 @@
  * (the band is `sticky z-20`; the grid creates competing stacking contexts).
  */
 
+import { anchoredMenuPlacement, type AnchoredMenuPlacement } from './anchoredMenuPlacement';
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
@@ -289,7 +290,7 @@ export function BOQToolbar({
   /* ── Export dropdown (portaled so it floats above the grid) ────────── */
   const [showExportMenu, setShowExportMenu] = useState(false);
   const exportBtnRef = useRef<HTMLButtonElement>(null);
-  const exportMenuPos = useAnchoredMenu(showExportMenu, exportBtnRef, 'left');
+  const exportMenuPos = useAnchoredMenu(showExportMenu, exportBtnRef, 'left', 288);
 
   // Close the export menu on outside click / Escape (the panel lives in a
   // portal, so an "outside" click must be measured against both the trigger
@@ -544,8 +545,8 @@ export function BOQToolbar({
                 <div
                   ref={exportMenuRef}
                   role="menu"
-                  style={{ position: 'fixed', top: exportMenuPos.top, left: exportMenuPos.left, zIndex: 1000 }}
-                  className="w-72 rounded-lg border border-border-light bg-surface-elevated shadow-md animate-fade-in"
+                  style={{ position: 'fixed', top: exportMenuPos.top, left: exportMenuPos.left, maxHeight: exportMenuPos.maxHeight, zIndex: 1000 }}
+                  className="w-72 overflow-y-auto rounded-lg border border-border-light bg-surface-elevated shadow-md animate-fade-in"
                   data-portal="boq-export-menu"
                 >
                   <ExportEmbeddingPanel t={t} boqId={boqId} enabled={exportEmbedMarkups} currency={summary?.currencyCode} readOnly={readOnly} />
@@ -914,8 +915,9 @@ function useAnchoredMenu(
   open: boolean,
   triggerRef: React.RefObject<HTMLElement | null>,
   align: 'left' | 'right',
-): { top: number; left?: number; right?: number } | null {
-  const [pos, setPos] = useState<{ top: number; left?: number; right?: number } | null>(null);
+  menuWidth = 0,
+): AnchoredMenuPlacement | null {
+  const [pos, setPos] = useState<AnchoredMenuPlacement | null>(null);
 
   useLayoutEffect(() => {
     if (!open) {
@@ -925,12 +927,14 @@ function useAnchoredMenu(
     const compute = () => {
       const el = triggerRef.current;
       if (!el) return;
-      const r = el.getBoundingClientRect();
-      if (align === 'right') {
-        setPos({ top: r.bottom + 6, right: Math.max(8, window.innerWidth - r.right) });
-      } else {
-        setPos({ top: r.bottom + 6, left: Math.max(8, r.left) });
-      }
+      setPos(
+        anchoredMenuPlacement(
+          el.getBoundingClientRect(),
+          { width: window.innerWidth, height: window.innerHeight },
+          align,
+          menuWidth,
+        ),
+      );
     };
     compute();
     window.addEventListener('resize', compute);
@@ -939,7 +943,7 @@ function useAnchoredMenu(
       window.removeEventListener('resize', compute);
       window.removeEventListener('scroll', compute, true);
     };
-  }, [open, triggerRef, align]);
+  }, [open, triggerRef, align, menuWidth]);
 
   return pos;
 }

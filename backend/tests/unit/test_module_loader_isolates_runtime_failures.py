@@ -175,3 +175,45 @@ async def test_shipped_module_failure_still_aborts_boot(runtime_root):
 
     with pytest.raises(RuntimeError, match="core bug"):
         await loader.load_all(FastAPI())
+
+
+async def test_installed_module_with_a_broken_manifest_is_listed_as_failed_and_boot_continues(runtime_root):
+    tag = _tag()
+    broken = _write_module(
+        runtime_root,
+        f"{tag}_oldapi",
+        manifest_body="raise ImportError('cannot import name removed_in_new_platform')\n",
+    )
+    dependent = _write_module(runtime_root, f"{tag}_child", depends=[broken])
+    good = _write_module(runtime_root, f"{tag}_fine")
+    loader = _loader_for(runtime_root)
+
+    await loader.load_all(FastAPI())
+
+    assert good in loader.loaded_modules
+    assert broken not in loader.loaded_modules
+    assert dependent not in loader.loaded_modules
+    row = next(m for m in loader.list_modules() if m["name"] == broken)
+    assert row["failed"] is True
+    assert "removed_in_new_platform" in row["failure_reason"]
+    assert module_state.load_module_states()[broken].enabled is False
+
+
+async def test_module_that_stopped_fitting_after_an_upgrade_is_turned_off_and_cannot_be_enabled(runtime_root):
+    tag = _tag()
+    name = _write_module(runtime_root, f"{tag}_mod", requires_platform=">=1.0")
+    before = _loader_for(runtime_root)
+    await before.load_all(FastAPI())
+    assert name in before.loaded_modules
+
+    # The platform moves on: the same files now demand a newer platform.
+    (runtime_root / f"{tag}_mod" / "module.json").write_text(
+        json.dumps({"requires_platform": ">=999"}), encoding="utf-8"
+    )
+    after = _loader_for(runtime_root)
+    await after.load_all(FastAPI())
+
+    assert name not in after.loaded_modules
+    assert module_state.load_module_states()[name].enabled is False
+    with pytest.raises(ValueError, match="999"):
+        await after.enable_module(name, FastAPI())

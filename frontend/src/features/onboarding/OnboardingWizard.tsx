@@ -169,6 +169,7 @@ import {
 import { SemanticModelCard } from './SemanticModelCard';
 import { StepLook } from './StepLook';
 import { SetupSummary } from './SetupSummary';
+import { MailCheckCard } from './MailCheckCard';
 import { onRadioGroupKeyDown, rovingTabIndex } from '@/shared/lib/rovingFocus';
 import { loadWizardProgress, saveWizardProgress, clearWizardProgress } from './wizardProgress';
 import { aiEstimatorApi } from '@/features/ai-estimator/api';
@@ -4830,6 +4831,8 @@ export function StepFinish({
         })}
       </p>
       <DesignOffer variant="tour" />
+
+      <MailCheckCard />
 
       {onEdit && (
         <SetupSummary

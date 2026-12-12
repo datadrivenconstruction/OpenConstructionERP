@@ -36,6 +36,7 @@ from __future__ import annotations
 import logging
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any, Literal
 
 from fastapi import (
@@ -52,12 +53,14 @@ from fastapi import (
 )
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
+from app.core.i18n import t
 from app.core.rate_limiter import client_identifier, registration_limiter, upload_limiter
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep
 from app.modules.bim_hub import file_storage as bim_file_storage
 from app.modules.bim_hub.models import NON_3D_MODEL_FORMATS, BIMModel
 from app.modules.bim_hub.schemas import BIMElementListResponse, BIMElementResponse
 from app.modules.bim_hub.service import BIMHubService
+from app.modules.portal import handover as handover_svc
 from app.modules.portal.dependencies import (
     PortalSessionToken,
     RequirePortalSession,
@@ -70,6 +73,9 @@ from app.modules.portal.schemas import (
     AccessRuleResponse,
     DocumentAccessLogCreate,
     DocumentAccessLogEntry,
+    HandoverList,
+    HandoverPublish,
+    HandoverPublishResult,
     MagicLinkConsume,
     MagicLinkRequest,
     MagicLinkResponse,
@@ -94,9 +100,13 @@ from app.modules.portal.schemas import (
     PortalInvoiceList,
     PortalMilestoneEntry,
     PortalMilestoneList,
+    PortalOverviewList,
+    PortalOverviewOutstanding,
+    PortalOverviewPayment,
     PortalPaymentPlanResponse,
     PortalProgressReportEntry,
     PortalProgressReportList,
+    PortalProjectOverview,
     PortalProjectSummary,
     PortalProjectSummaryList,
     PortalPurchaseOrderList,
@@ -448,6 +458,58 @@ async def portal_consume_magic_link(
         portal_user=PortalUserResponse.model_validate(user),
         redirect_path=redirect_path,
     )
+
+
+@router.put(
+    "/admin/projects/{project_id}/handover",
+    response_model=HandoverPublishResult,
+)
+async def admin_publish_handover(
+    project_id: uuid.UUID,
+    data: HandoverPublish,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("portal.admin.access_rules.manage")),
+) -> HandoverPublishResult:
+    """Publish existing project documents to the project's end client as a handover package."""
+    try:
+        result = await handover_svc.publish_items(
+            session, project_id, [i.model_dump() for i in data.items], granted_by=user_id
+        )
+    except LookupError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=t("portal.errors.document_not_found")
+        ) from None
+    return HandoverPublishResult(**result)
+
+
+@router.delete("/admin/projects/{project_id}/handover/{document_id}", status_code=204)
+async def admin_unpublish_handover(
+    project_id: uuid.UUID,
+    document_id: uuid.UUID,
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("portal.admin.access_rules.manage")),
+) -> None:
+    if not await handover_svc.unpublish_item(session, project_id, document_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("portal.errors.handover_item_not_found"))
+
+
+@router.get("/me/projects/{project_id}/handover", response_model=HandoverList)
+async def portal_me_handover(
+    project_id: uuid.UUID,
+    user: RequirePortalSession,
+    service: PortalService = Depends(_get_service),
+) -> HandoverList:
+    """Manuals, warranties and maintenance material published for the caller's project.
+
+    A project the caller holds no ``project`` rule on reads as missing. Items
+    are listed only with a live ``document`` rule; open and download go through
+    the shared-document endpoints, which write the audit log.
+    """
+    if not await service.enforce_rls(user.id, "project", project_id, required="view"):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("projects.not_found"))
+    items = await handover_svc.list_for_portal_user(service, user.id, project_id)
+    return HandoverList(items=items, total=len(items))
 
 
 @router.post("/auth/logout", status_code=204)
@@ -1235,6 +1297,97 @@ async def portal_me_projects(
     return PortalProjectSummaryList(items=items, total=len(items))
 
 
+@router.get(
+    "/me/overview",
+    response_model=PortalOverviewList,
+)
+async def portal_me_overview(
+    user: RequirePortalSession,
+    session: SessionDep,
+    service: PortalService = Depends(_get_service),
+) -> PortalOverviewList:
+    """One row per project the caller can see: next milestone and next payment.
+
+    For a client with several parallel projects. Projects are the caller's own
+    non-expired ``project`` grants, so none is revealed that was not granted.
+    Milestones and instalments follow the same visibility rules as the
+    per-project endpoints; a role that does not see the payment plan gets no
+    payment fields.
+    """
+    today = now_utc().date()
+    items: list[PortalProjectOverview] = []
+    for project in await service.list_accessible_projects(user.id):
+        milestones = await _client_milestones(session, project.id, None)
+        row = PortalProjectOverview(
+            id=project.id,
+            name=project.name,
+            project_code=project.project_code,
+            next_milestone=milestones[0] if milestones else None,
+            late_milestones=sum(1 for m in milestones if m.is_late),
+        )
+        plan = await service.client_payment_plan(user.id, project.id, portal_role=user.portal_role, today=today)
+        unpaid: list[tuple[str, Any]] = []
+        outstanding: dict[str, Decimal] = {}
+        for contract in (plan or {}).get("items", []):
+            for line in contract["lines"]:
+                if line["status"] == "paid":
+                    continue
+                unpaid.append((contract["currency"], line))
+                outstanding[contract["currency"]] = outstanding.get(contract["currency"], Decimal("0")) + line["amount"]
+        if unpaid:
+            currency, line = min(
+                unpaid, key=lambda cl: (cl[1]["forecast_due_date"] or "9999-12-31", cl[1]["milestone_name"])
+            )
+            row.next_payment = PortalOverviewPayment(
+                label=line["milestone_name"],
+                amount=line["amount"],
+                currency=currency,
+                status=line["status"],
+                due_date=line["forecast_due_date"],
+                days_until=line["days_until"],
+                days_overdue=line["days_overdue"],
+            )
+            row.overdue_payments = sum(1 for _, ln in unpaid if ln["status"] == "overdue")
+            row.outstanding = [PortalOverviewOutstanding(currency=c, amount=a) for c, a in sorted(outstanding.items())]
+        items.append(row)
+    return PortalOverviewList(items=items, total=len(items))
+
+
+async def _client_milestones(session: Any, project_id: uuid.UUID, days: int | None) -> list[PortalMilestoneEntry]:
+    """Client-visible milestones of a project, soonest first.
+
+    With ``days`` the list holds the ones expected inside that window plus the
+    late ones; with ``None`` it holds every milestone not done yet. The caller
+    has already checked the caller's access to ``project_id``.
+    """
+    from sqlalchemy import select as _select
+
+    from app.modules.schedule.models import Activity as _Activity
+    from app.modules.schedule.models import Schedule as _Schedule
+
+    stmt = (
+        _select(_Activity)
+        .join(_Schedule, _Schedule.id == _Activity.schedule_id)
+        .where(_Schedule.project_id == project_id)
+        .where(_Schedule.status != "archived")
+        .where(_Activity.activity_type == "milestone")
+        .where(_Activity.client_visible.is_(True))
+    )
+    rows = list((await session.execute(stmt)).scalars().all())
+    baseline_finish = await _baseline_finish_dates(session, project_id, {act.schedule_id for act in rows})
+
+    today = now_utc().date()
+    items: list[PortalMilestoneEntry] = []
+    for act in rows:
+        entry = _milestone_entry(act, today, baseline_finish.get(str(act.id)))
+        if entry is None or entry.is_done:
+            continue
+        if days is None or entry.is_late or 0 <= entry.days_until <= days:
+            items.append(entry)
+    items.sort(key=lambda e: (e.expected_date, e.name))
+    return items
+
+
 #: How far ahead the client's milestone list looks by default.
 _MILESTONE_WINDOW_DAYS = 14
 
@@ -1259,34 +1412,10 @@ async def portal_list_milestones(
     within ``days`` and the ones that are late, so a slip stays in view
     instead of dropping out of the window.
     """
-    from sqlalchemy import select as _select
-
-    from app.modules.schedule.models import Activity as _Activity
-    from app.modules.schedule.models import Schedule as _Schedule
-
     if not await service.enforce_rls(user.id, "project", project_id, required="view"):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("projects.not_found"))
 
-    stmt = (
-        _select(_Activity)
-        .join(_Schedule, _Schedule.id == _Activity.schedule_id)
-        .where(_Schedule.project_id == project_id)
-        .where(_Schedule.status != "archived")
-        .where(_Activity.activity_type == "milestone")
-        .where(_Activity.client_visible.is_(True))
-    )
-    rows = list((await session.execute(stmt)).scalars().all())
-    baseline_finish = await _baseline_finish_dates(session, project_id, {act.schedule_id for act in rows})
-
-    today = now_utc().date()
-    items: list[PortalMilestoneEntry] = []
-    for act in rows:
-        entry = _milestone_entry(act, today, baseline_finish.get(str(act.id)))
-        if entry is None:
-            continue
-        if entry.is_late or (not entry.is_done and 0 <= entry.days_until <= days):
-            items.append(entry)
-    items.sort(key=lambda e: (e.expected_date, e.name))
+    items = await _client_milestones(session, project_id, days)
     return PortalMilestoneList(items=items, window_days=days)
 
 
