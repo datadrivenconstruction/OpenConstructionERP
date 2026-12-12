@@ -25,8 +25,12 @@ async def session():
 async def test_baseline_reports_the_revision_of_the_bill_it_was_planned_on(session) -> None:
     project_id, r0 = await _seed(session)
     r1 = (await RevisionService(session).create_revision(r0, user_id=None)).id
-    slab_r0 = (await session.execute(select(Position.id).where(Position.boq_id == r0, Position.ordinal == "1"))).scalar_one()
-    slab_r1 = (await session.execute(select(Position.id).where(Position.boq_id == r1, Position.ordinal == "1"))).scalar_one()
+    slab_r0 = (
+        await session.execute(select(Position.id).where(Position.boq_id == r0, Position.ordinal == "1"))
+    ).scalar_one()
+    slab_r1 = (
+        await session.execute(select(Position.id).where(Position.boq_id == r1, Position.ordinal == "1"))
+    ).scalar_one()
 
     assert [e["revision"] for e in await boq_revisions_of(session, project_id, [str(slab_r0)])] == ["R0"]
     assert [e["revision"] for e in await boq_revisions_of(session, project_id, [slab_r1])] == ["R1"]
