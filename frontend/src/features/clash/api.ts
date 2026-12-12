@@ -1024,11 +1024,6 @@ export const clashApi = {
   listProfiles: (projectId: string) =>
     apiGet<ClashProfile[]>(`/v1/clash/projects/${projectId}/profiles`),
 
-  /** One profile by id (404 if not in this project). */
-  getProfile: (projectId: string, profileId: string) =>
-    apiGet<ClashProfile>(
-      `/v1/clash/projects/${projectId}/profiles/${profileId}`,
-    ),
 
   /** Save a run configuration as a named profile (409 on a dup name). */
   createProfile: (projectId: string, body: ClashProfileCreateBody) =>
