@@ -20012,6 +20012,7 @@ const resource = {
     "coordination_hub.trade_mep": "ІОВ",
     "coordination_hub.trade_other": "Інше",
     "coordination_hub.trade_struct": "Констр.",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "Додати вкладення",
     "correspondence.attachment_failed": "Завантаження не вдалося",
     "correspondence.attachment_uploaded": "Вкладення завантажено",

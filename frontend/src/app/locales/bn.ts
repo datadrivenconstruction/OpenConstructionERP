@@ -8678,6 +8678,7 @@ const resource = {
     "coordination_hub.trade_mep": "MEP",
     "coordination_hub.trade_other": "অন্যান্য",
     "coordination_hub.trade_struct": "স্ট্রাকচারাল",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "সংযুক্তি যোগ করুন",
     "correspondence.attachment_failed": "আপলোড ব্যর্থ হয়েছে",
     "correspondence.attachment_uploaded": "সংযুক্তি আপলোড হয়েছে",

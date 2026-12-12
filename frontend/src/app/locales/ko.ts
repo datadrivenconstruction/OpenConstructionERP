@@ -9588,6 +9588,7 @@ const resource = {
     "coordination_hub.trade_mep": "MEP",
     "coordination_hub.trade_other": "기타",
     "coordination_hub.trade_struct": "구조",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "첨부 파일 추가",
     "correspondence.attachment_failed": "업로드 실패",
     "correspondence.attachment_uploaded": "첨부 파일 업로드됨",

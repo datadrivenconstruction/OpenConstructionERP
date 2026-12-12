@@ -9588,6 +9588,7 @@ const resource = {
     "coordination_hub.trade_mep": "MEP",
     "coordination_hub.trade_other": "その他",
     "coordination_hub.trade_struct": "構造",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "添付を追加",
     "correspondence.attachment_failed": "アップロードに失敗しました",
     "correspondence.attachment_uploaded": "添付をアップロードしました",

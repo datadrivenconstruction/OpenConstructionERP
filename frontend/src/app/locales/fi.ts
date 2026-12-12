@@ -9509,6 +9509,7 @@ const resource = {
     "coordination_hub.trade_mep": "LVIS",
     "coordination_hub.trade_other": "Muu",
     "coordination_hub.trade_struct": "Rak",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "Lisää liite",
     "correspondence.attachment_failed": "Lataus epäonnistui",
     "correspondence.attachment_uploaded": "Liite ladattu",

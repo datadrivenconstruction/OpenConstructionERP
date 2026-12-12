@@ -9616,6 +9616,7 @@ const resource = {
     "coordination_hub.trade_mep": "機電",
     "coordination_hub.trade_other": "其他",
     "coordination_hub.trade_struct": "結構",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "添加附件",
     "correspondence.attachment_failed": "上載失敗",
     "correspondence.attachment_uploaded": "附件已上載",

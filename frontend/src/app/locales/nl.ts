@@ -19239,6 +19239,7 @@ const resource = {
     "coordination_hub.trade_mep": "Installaties",
     "coordination_hub.trade_other": "Overig",
     "coordination_hub.trade_struct": "Constr",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "Bijlage toevoegen",
     "correspondence.attachment_failed": "Upload mislukt",
     "correspondence.attachment_uploaded": "Bijlage geüpload",

@@ -19079,6 +19079,7 @@ const resource = {
     "coordination_hub.trade_mep": "MEP",
     "coordination_hub.trade_other": "Otro",
     "coordination_hub.trade_struct": "Estruct.",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "Añadir adjunto",
     "correspondence.attachment_failed": "Falló la subida",
     "correspondence.attachment_uploaded": "Adjunto subido",

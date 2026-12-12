@@ -9583,6 +9583,7 @@ const resource = {
     "coordination_hub.trade_mep": "Tekniske fag",
     "coordination_hub.trade_other": "Annet",
     "coordination_hub.trade_struct": "Bærende",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "Legg til vedlegg",
     "correspondence.attachment_failed": "Opplasting feilet",
     "correspondence.attachment_uploaded": "Vedlegg lastet opp",

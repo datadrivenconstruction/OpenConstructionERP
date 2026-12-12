@@ -8735,6 +8735,7 @@ const resource = {
     "coordination_hub.trade_mep": "מתע\"ן",
     "coordination_hub.trade_other": "אחר",
     "coordination_hub.trade_struct": "קונסטרוקציה",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "הוספת צרופה",
     "correspondence.attachment_failed": "ההעלאה נכשלה",
     "correspondence.attachment_uploaded": "הצרופה הועלתה",

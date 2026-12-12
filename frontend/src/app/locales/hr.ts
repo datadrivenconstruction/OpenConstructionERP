@@ -9552,6 +9552,7 @@ const resource = {
     "coordination_hub.trade_mep": "MEP",
     "coordination_hub.trade_other": "Ostalo",
     "coordination_hub.trade_struct": "Konstr",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "Dodaj privitak",
     "correspondence.attachment_failed": "Prijenos nije uspio",
     "correspondence.attachment_uploaded": "Privitak prenesen",

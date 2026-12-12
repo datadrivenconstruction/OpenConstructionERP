@@ -8704,6 +8704,7 @@ const resource = {
     "coordination_hub.trade_mep": "MEP",
     "coordination_hub.trade_other": "Басқа",
     "coordination_hub.trade_struct": "Құрым",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "Тіркеме қосу",
     "correspondence.attachment_failed": "Жүктеу сәтсіз аяқталды",
     "correspondence.attachment_uploaded": "Тіркеме жүктелді",

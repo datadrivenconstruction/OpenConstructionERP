@@ -9651,6 +9651,7 @@ const resource = {
     "coordination_hub.trade_mep": "MEP",
     "coordination_hub.trade_other": "अन्य",
     "coordination_hub.trade_struct": "संरचना",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "अनुलग्नक जोड़ें",
     "correspondence.attachment_failed": "अपलोड विफल",
     "correspondence.attachment_uploaded": "अनुलग्नक अपलोड हुआ",

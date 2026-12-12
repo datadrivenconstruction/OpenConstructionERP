@@ -10015,6 +10015,7 @@ const resource = {
     "coordination_hub.trade_mep": "MEP",
     "coordination_hub.trade_other": "Diğer",
     "coordination_hub.trade_struct": "Strüktür",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "Ek ekle",
     "correspondence.attachment_failed": "Yükleme başarısız oldu",
     "correspondence.attachment_uploaded": "Ek yüklendi",

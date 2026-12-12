@@ -19644,6 +19644,7 @@ const resource = {
     "coordination_hub.trade_mep": "TGA",
     "coordination_hub.trade_other": "Sonstige",
     "coordination_hub.trade_struct": "Tragwerk",
+    "coordination_hub.threshold_invalid_value": "Wert von 0 oder mehr eingeben",
     "correspondence.add_attachment": "Anhang hinzufügen",
     "correspondence.attachment_failed": "Upload fehlgeschlagen",
     "correspondence.attachment_uploaded": "Anhang hochgeladen",

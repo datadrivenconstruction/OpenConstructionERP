@@ -9708,6 +9708,7 @@ const resource = {
     "coordination_hub.trade_mep": "MEP",
     "coordination_hub.trade_other": "Прочее",
     "coordination_hub.trade_struct": "Констр.",
+    "coordination_hub.threshold_invalid_value": "Введите значение 0 или больше",
     "correspondence.add_attachment": "Добавить вложение",
     "correspondence.attachment_failed": "Не удалось загрузить",
     "correspondence.attachment_uploaded": "Вложение загружено",

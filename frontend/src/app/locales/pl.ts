@@ -10066,6 +10066,7 @@ const resource = {
     "coordination_hub.trade_mep": "MEP",
     "coordination_hub.trade_other": "Inne",
     "coordination_hub.trade_struct": "Konstr.",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "Dodaj załącznik",
     "correspondence.attachment_failed": "Wgrywanie nie powiodło się",
     "correspondence.attachment_uploaded": "Załącznik wgrany",

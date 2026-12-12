@@ -9650,6 +9650,7 @@ const resource = {
     "coordination_hub.trade_mep": "MEP",
     "coordination_hub.trade_other": "Muu",
     "coordination_hub.trade_struct": "Konstr.",
+    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "correspondence.add_attachment": "Lisa manus",
     "correspondence.attachment_failed": "Üleslaadimine ebaõnnestus",
     "correspondence.attachment_uploaded": "Manus üles laaditud",
