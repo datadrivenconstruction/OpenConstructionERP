@@ -8705,7 +8705,7 @@ const resource = {
     "coordination_hub.trade_mep": "MEP",
     "coordination_hub.trade_other": "Άλλο",
     "coordination_hub.trade_struct": "Φέρ. Κατ.",
-    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
+    "coordination_hub.threshold_invalid_value": "Εισαγάγετε τιμή 0 ή μεγαλύτερη",
     "correspondence.add_attachment": "Προσθήκη συνημμένου",
     "correspondence.attachment_failed": "Η μεταφόρτωση απέτυχε",
     "correspondence.attachment_uploaded": "Το συνημμένο ανέβηκε",

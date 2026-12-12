@@ -32,7 +32,7 @@ describe('Stage4Review export', () => {
   it('downloads the draft as CSV', () => {
     render(<Stage4Review {...props([position])} />);
     fireEvent.click(screen.getByTestId('aiest-export-csv'));
-    const [blob, name] = (triggerDownload as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [blob, name] = (triggerDownload as ReturnType<typeof vi.fn>).mock.calls[0]!;
     expect(name).toBe('estimate-r1.csv');
     expect((blob as Blob).type).toContain('text/csv');
   });

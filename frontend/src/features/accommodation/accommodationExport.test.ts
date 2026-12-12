@@ -12,8 +12,8 @@ describe('accommodationsToCsv', () => {
   it('emits a header and one line per property', () => {
     const lines = accommodationsToCsv([row({}), row({ name: 'B' })]).split('\r\n');
     expect(lines).toHaveLength(3);
-    expect(lines[0].startsWith('name,kind,address,capacity_total')).toBe(true);
-    expect(lines[1].startsWith('Camp A,worker_camp,,40')).toBe(true);
+    expect(lines[0]!.startsWith('name,kind,address,capacity_total')).toBe(true);
+    expect(lines[1]!.startsWith('Camp A,worker_camp,,40')).toBe(true);
   });
   it('quotes separators and defuses formulas', () => {
     expect(toCsvCell('a,"b"')).toBe('"a,""b"""');

@@ -89,8 +89,8 @@ describe('PipelinesPage', () => {
     fireEvent.click(screen.getByTestId('run'));
     await waitFor(() => expect(runMutateAsync).toHaveBeenCalled());
     expect(updateMutateAsync).toHaveBeenCalledTimes(1);
-    expect(updateMutateAsync.mock.invocationCallOrder[0]).toBeLessThan(
-      runMutateAsync.mock.invocationCallOrder[0],
+    expect(updateMutateAsync.mock.invocationCallOrder[0]!).toBeLessThan(
+      runMutateAsync.mock.invocationCallOrder[0]!,
     );
   });
 

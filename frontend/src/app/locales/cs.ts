@@ -9609,7 +9609,7 @@ const resource = {
     "coordination_hub.trade_mep": "TZB",
     "coordination_hub.trade_other": "Ostatní",
     "coordination_hub.trade_struct": "Statika",
-    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
+    "coordination_hub.threshold_invalid_value": "Zadejte hodnotu 0 nebo vyšší",
     "correspondence.add_attachment": "Přidat přílohu",
     "correspondence.attachment_failed": "Nahrávání selhalo",
     "correspondence.attachment_uploaded": "Příloha nahrána",

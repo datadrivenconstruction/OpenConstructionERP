@@ -9718,7 +9718,7 @@ const resource = {
     "coordination_hub.trade_mep": "ВиК/ОВК/Ел",
     "coordination_hub.trade_other": "Друго",
     "coordination_hub.trade_struct": "Констр",
-    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
+    "coordination_hub.threshold_invalid_value": "Въведете стойност 0 или по-голяма",
     "correspondence.add_attachment": "Добави прикачен файл",
     "correspondence.attachment_failed": "Качването се провали",
     "correspondence.attachment_uploaded": "Прикаченият файл е качен",

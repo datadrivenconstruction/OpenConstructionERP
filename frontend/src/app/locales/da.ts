@@ -9677,7 +9677,7 @@ const resource = {
     "coordination_hub.trade_mep": "VVS/EL",
     "coordination_hub.trade_other": "Andet",
     "coordination_hub.trade_struct": "Konstruktion",
-    "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
+    "coordination_hub.threshold_invalid_value": "Angiv en værdi på 0 eller højere",
     "correspondence.add_attachment": "Tilføj vedhæftning",
     "correspondence.attachment_failed": "Upload mislykkedes",
     "correspondence.attachment_uploaded": "Vedhæftning uploadet",
