@@ -45944,6 +45944,7 @@ const resource = {
     "accommodation.insights.c_over_time": "随时间添加的房产",
     "accommodation.insights.geo_mapped": "在地图上",
     "accommodation.insights.geo_none": "无位置",
+    "accommodation.export_csv": "导出 CSV",
     "markups.insights.title": "标记洞察",
     "markups.insights.ds_markups": "标记",
     "markups.insights.f_title": "标记",

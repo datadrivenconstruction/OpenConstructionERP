@@ -46265,6 +46265,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Proprietăți adăugate în timp",
     "accommodation.insights.geo_mapped": "Pe hartă",
     "accommodation.insights.geo_none": "Fără locație",
+    "accommodation.export_csv": "Exportă CSV",
     "markups.insights.title": "Analize marcaje",
     "markups.insights.ds_markups": "Marcaje",
     "markups.insights.f_title": "Marcaj",

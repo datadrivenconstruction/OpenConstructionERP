@@ -46020,6 +46020,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Thuộc tính thêm theo thời gian",
     "accommodation.insights.geo_mapped": "Trên bản đồ",
     "accommodation.insights.geo_none": "Không có vị trí",
+    "accommodation.export_csv": "Xuất CSV",
     "markups.insights.title": "Thông tin chi tiết về đánh dấu",
     "markups.insights.ds_markups": "Đánh dấu",
     "markups.insights.f_title": "Đánh dấu",

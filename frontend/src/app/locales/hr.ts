@@ -46375,6 +46375,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Imanja dodana tijekom vremena",
     "accommodation.insights.geo_mapped": "Na karti",
     "accommodation.insights.geo_none": "Nema lokacije",
+    "accommodation.export_csv": "Izvezi CSV",
     "markups.insights.title": "Uvid u marže",
     "markups.insights.ds_markups": "Marže",
     "markups.insights.f_title": "Marža",

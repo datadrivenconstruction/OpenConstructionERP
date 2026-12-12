@@ -46068,6 +46068,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Eigendommen toegevoegd over tijd",
     "accommodation.insights.geo_mapped": "Op kaart",
     "accommodation.insights.geo_none": "Geen locatie",
+    "accommodation.export_csv": "CSV exporteren",
     "markups.insights.title": "Markup inzichten",
     "markups.insights.ds_markups": "Markeringen",
     "markups.insights.f_title": "Markering",

@@ -45916,6 +45916,7 @@ const resource = {
     "accommodation.insights.c_over_time": "ทรัพย์สินที่เพิ่มขึ้นเมื่อเวลาผ่านไป",
     "accommodation.insights.geo_mapped": "บนแผนที่",
     "accommodation.insights.geo_none": "ไม่มีที่ตั้ง",
+    "accommodation.export_csv": "ส่งออก CSV",
     "markups.insights.title": "ข้อมูลเชิงลึกเกี่ยวกับมาร์กอัป",
     "markups.insights.ds_markups": "มาร์กอัป",
     "markups.insights.f_title": "มาร์กอัป",

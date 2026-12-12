@@ -47026,6 +47026,7 @@ const resource = {
     "accommodation.insights.c_over_time": "عقارات مضافة بمرور الوقت",
     "accommodation.insights.geo_mapped": "على الخريطة",
     "accommodation.insights.geo_none": "لا يوجد موقع",
+    "accommodation.export_csv": "تصدير CSV",
     "markups.insights.title": "رؤى العلامات",
     "markups.insights.ds_markups": "العلامات",
     "markups.insights.f_title": "علامة",

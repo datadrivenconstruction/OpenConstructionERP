@@ -44902,6 +44902,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Ακίνητα που προστέθηκαν στον χρόνο",
     "accommodation.insights.geo_mapped": "Στον χάρτη",
     "accommodation.insights.geo_none": "Χωρίς τοποθεσία",
+    "accommodation.export_csv": "Εξαγωγή CSV",
     "markups.insights.title": "Στατιστικά σχολιασμών",
     "markups.insights.ds_markups": "Σχολιασμοί",
     "markups.insights.f_title": "Σχολιασμός",

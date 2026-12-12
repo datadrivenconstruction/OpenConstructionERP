@@ -44961,6 +44961,7 @@ const resource = {
     "accommodation.insights.c_over_time": "املاک افزوده‌شده در طول زمان",
     "accommodation.insights.geo_mapped": "روی نقشه",
     "accommodation.insights.geo_none": "بدون مکان",
+    "accommodation.export_csv": "خروجی CSV",
     "markups.insights.title": "بینش‌های نشانه‌گذاری",
     "markups.insights.ds_markups": "نشانه‌گذاری‌ها",
     "markups.insights.f_title": "نشانه‌گذاری",

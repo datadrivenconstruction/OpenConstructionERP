@@ -46646,6 +46646,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Zaman içinde eklenen mülkler",
     "accommodation.insights.geo_mapped": "Haritada",
     "accommodation.insights.geo_none": "Konum yok",
+    "accommodation.export_csv": "CSV dışa aktar",
     "markups.insights.title": "İşaretleme içgörüleri",
     "markups.insights.ds_markups": "İşaretlemeler",
     "markups.insights.f_title": "İşaretleme",

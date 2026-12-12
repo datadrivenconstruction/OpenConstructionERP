@@ -46178,6 +46178,7 @@ const resource = {
     "accommodation.insights.c_over_time": "समय के साथ जोड़ी गई संपत्तियाँ",
     "accommodation.insights.geo_mapped": "मानचित्र पर",
     "accommodation.insights.geo_none": "कोई स्थान नहीं",
+    "accommodation.export_csv": "CSV निर्यात करें",
     "markups.insights.title": "मार्कअप अंतर्दृष्टि",
     "markups.insights.ds_markups": "मार्कअप",
     "markups.insights.f_title": "मार्कअप",

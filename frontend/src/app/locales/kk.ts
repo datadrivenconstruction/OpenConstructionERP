@@ -44871,6 +44871,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Уақыт бойынша қосылған мүліктер",
     "accommodation.insights.geo_mapped": "Картада",
     "accommodation.insights.geo_none": "Орналасуы жоқ",
+    "accommodation.export_csv": "CSV экспорттау",
     "markups.insights.title": "Белгілеу талдауы",
     "markups.insights.ds_markups": "Белгілеулер",
     "markups.insights.f_title": "Белгілеу",

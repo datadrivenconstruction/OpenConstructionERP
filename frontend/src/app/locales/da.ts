@@ -46138,6 +46138,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Ejendomme tilføjet over tid",
     "accommodation.insights.geo_mapped": "På kort",
     "accommodation.insights.geo_none": "Ingen placering",
+    "accommodation.export_csv": "Eksportér CSV",
     "markups.insights.title": "Markup-indsigter",
     "markups.insights.ds_markups": "Markups",
     "markups.insights.f_title": "Markup",

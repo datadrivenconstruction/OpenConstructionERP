@@ -44947,6 +44947,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Propriedades adicionadas ao longo do tempo",
     "accommodation.insights.geo_mapped": "No mapa",
     "accommodation.insights.geo_none": "Sem localização",
+    "accommodation.export_csv": "Exportar CSV",
     "markups.insights.title": "Estatísticas de marcações",
     "markups.insights.ds_markups": "Marcações",
     "markups.insights.f_title": "Marcação",

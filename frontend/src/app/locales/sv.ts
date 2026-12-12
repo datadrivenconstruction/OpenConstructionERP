@@ -46167,6 +46167,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Fastigheter tillagda över tid",
     "accommodation.insights.geo_mapped": "På karta",
     "accommodation.insights.geo_none": "Ingen plats",
+    "accommodation.export_csv": "Exportera CSV",
     "markups.insights.title": "Markeringsinsikter",
     "markups.insights.ds_markups": "Markeringar",
     "markups.insights.f_title": "Markering",

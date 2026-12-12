@@ -45953,6 +45953,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Үүссэн үл хөдлөх хөрөнгүүд цаг хугацаагаар",
     "accommodation.insights.geo_mapped": "Газрын зураг дээр",
     "accommodation.insights.geo_none": "Байршилгүй",
+    "accommodation.export_csv": "CSV экспортлох",
     "markups.insights.title": "Тэмдэглэлийн ойлголт",
     "markups.insights.ds_markups": "Тэмдэглэл",
     "markups.insights.f_title": "Тэмдэглэл",

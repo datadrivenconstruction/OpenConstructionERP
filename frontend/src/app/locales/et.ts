@@ -45924,6 +45924,7 @@ const resource = {
     "accommodation.insights.c_over_time": "Objektid lisatud ajas",
     "accommodation.insights.geo_mapped": "Kaardil",
     "accommodation.insights.geo_none": "Asukoht puudub",
+    "accommodation.export_csv": "Ekspordi CSV",
     "markups.insights.title": "Märgistuste analüütika",
     "markups.insights.ds_markups": "Märgistused",
     "markups.insights.f_title": "Märgistus",

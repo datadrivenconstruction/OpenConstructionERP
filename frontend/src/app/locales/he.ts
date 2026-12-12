@@ -45225,6 +45225,7 @@ const resource = {
     "accommodation.insights.c_over_time": "נכסים שנוספו לאורך זמן",
     "accommodation.insights.geo_mapped": "על המפה",
     "accommodation.insights.geo_none": "ללא מיקום",
+    "accommodation.export_csv": "ייצוא CSV",
     "markups.insights.title": "תובנות סימונים",
     "markups.insights.ds_markups": "סימונים",
     "markups.insights.f_title": "סימון",
