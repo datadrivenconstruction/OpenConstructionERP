@@ -24969,6 +24969,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "เปิดผลงานส่งมอบ",
     "requirements.matrix.open_deliverable_hint": "ข้ามไปยังที่ที่ผลงานส่งมอบ {{type}} นี้อยู่เพื่อตรวจสอบหรือแนบหลักฐานที่ตอบสนองข้อกำหนด",
     "requirements.matrix.open_in_module": "เปิด {{type}}",
+    "requirements.matrix.export_matrix": "ส่งออกเมทริกซ์",
     "resources.assignments_capacity": "กำลังการผลิตของพอร์ตโฟลิโอ",
     "resources.col_project_task": "โครงการ / งาน",
     "resources.intro_link_capacity": "การวางแผนกำลังการผลิต",

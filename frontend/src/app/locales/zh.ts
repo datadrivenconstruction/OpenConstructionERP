@@ -24971,6 +24971,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "打开交付物",
     "requirements.matrix.open_deliverable_hint": "跳转到此 {{type}} 交付物所在之处，以复核或附加满足要求的证据。",
     "requirements.matrix.open_in_module": "打开 {{type}}",
+    "requirements.matrix.export_matrix": "导出矩阵",
     "resources.assignments_capacity": "组合产能",
     "resources.col_project_task": "项目 / 任务",
     "resources.intro_link_capacity": "产能规划",

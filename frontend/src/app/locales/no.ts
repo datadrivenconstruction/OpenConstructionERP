@@ -24997,6 +24997,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Åpne leveranse",
     "requirements.matrix.open_deliverable_hint": "Gå til der denne {{type}}-leveransen ligger for å gjennomgå eller legge ved dokumentasjonen som oppfyller kravet.",
     "requirements.matrix.open_in_module": "Åpne {{type}}",
+    "requirements.matrix.export_matrix": "Eksporter matrise",
     "resources.assignments_capacity": "Porteføljekapasitet",
     "resources.col_project_task": "Prosjekt / Oppgave",
     "resources.intro_link_capacity": "Kapasitetsplanlegging",

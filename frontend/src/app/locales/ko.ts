@@ -24923,6 +24923,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "산출물 열기",
     "requirements.matrix.open_deliverable_hint": "이 {{type}} 산출물이 있는 위치로 이동하여 요구사항을 충족하는 증빙을 검토하거나 첨부하세요.",
     "requirements.matrix.open_in_module": "{{type}} 열기",
+    "requirements.matrix.export_matrix": "매트릭스 내보내기",
     "resources.assignments_capacity": "포트폴리오 용량",
     "resources.col_project_task": "프로젝트 / 작업",
     "resources.intro_link_capacity": "용량 계획",

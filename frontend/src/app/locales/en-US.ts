@@ -1012,6 +1012,7 @@ const resource = {
     "markups.open_linked_boq_hint": "Open the linked Bid Schedule position",
     "requirements.matrix.linked_boq": "Bid Schedule",
     "requirements.matrix.open_boq_position": "Open the linked Bid Schedule position",
+    "requirements.matrix.export_matrix": "Export matrix",
     "schedule.create_before_generate": "Create a schedule first, then it generates from your bid schedule.",
     "schedule.view_in_boq": "View in Bid Schedule ({{count}} position(s))",
     "schedule.view_in_boq_short": "Bid Schedule",

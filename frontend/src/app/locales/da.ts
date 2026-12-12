@@ -25177,6 +25177,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Åbn leverance",
     "requirements.matrix.open_deliverable_hint": "Spring til hvor denne {{type}}-leverance findes for at gennemgå eller vedhæfte den dokumentation der opfylder kravet.",
     "requirements.matrix.open_in_module": "Åbn {{type}}",
+    "requirements.matrix.export_matrix": "Eksportér matrix",
     "resources.assignments_capacity": "Porteføljekapacitet",
     "resources.col_project_task": "Projekt / Opgave",
     "resources.intro_link_capacity": "Kapacitetsplanlægning",

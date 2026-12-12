@@ -58,6 +58,7 @@ import {
   deleteDeliverable,
   deleteRequirement,
   deleteRequirementSet,
+  exportEirMatrixExcel,
   exportRequirementsExcel,
   fetchRequirementSets,
   getMatrix,
@@ -853,6 +854,15 @@ export function RequirementsMatrixPage() {
     },
   });
 
+  const exportMatrix = useMutation({
+    mutationFn: async () => {
+      triggerDownload(await exportEirMatrixExcel(projectId, typeFilter || undefined), 'eir_matrix.xlsx');
+    },
+    onError: (err) => {
+      toast({ type: 'error', title: t('common.error', { defaultValue: 'Error' }), message: (err as Error).message });
+    },
+  });
+
   const deleteReq = useMutation({
     mutationFn: async (row: MatrixRow) => {
       await deleteRequirement(row.requirement_set_id, row.requirement_id);
@@ -945,6 +955,18 @@ export function RequirementsMatrixPage() {
             >
               {t('requirements.matrix.refresh', { defaultValue: 'Refresh' })}
             </Button>
+            {hasSets && (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Download size={14} />}
+                onClick={() => exportMatrix.mutate()}
+                disabled={exportMatrix.isPending}
+                data-testid="requirements-export-matrix"
+              >
+                {t('requirements.matrix.export_matrix', { defaultValue: 'Export matrix' })}
+              </Button>
+            )}
             {hasSets && (
               <Button
                 variant="secondary"

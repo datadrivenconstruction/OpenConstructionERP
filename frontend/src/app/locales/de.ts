@@ -25133,6 +25133,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Liefergegenstand öffnen",
     "requirements.matrix.open_deliverable_hint": "Springen Sie dorthin, wo dieser {{type}}-Liefergegenstand liegt, um den Nachweis zu prüfen oder anzuhängen, der die Anforderung erfüllt.",
     "requirements.matrix.open_in_module": "{{type}} öffnen",
+    "requirements.matrix.export_matrix": "Matrix exportieren",
     "resources.assignments_capacity": "Portfolio-Kapazität",
     "resources.col_project_task": "Projekt / Aufgabe",
     "resources.intro_link_capacity": "Kapazitätsplanung",

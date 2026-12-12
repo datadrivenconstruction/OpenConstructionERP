@@ -25192,6 +25192,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Deschide livrabilul",
     "requirements.matrix.open_deliverable_hint": "Sari la locul unde se află acest livrabil {{type}} pentru a revizui sau atașa dovada care satisface cerința.",
     "requirements.matrix.open_in_module": "Deschide {{type}}",
+    "requirements.matrix.export_matrix": "Exportă matricea",
     "resources.assignments_capacity": "Capacitate portofoliu",
     "resources.col_project_task": "Proiect / Sarcină",
     "resources.intro_link_capacity": "Planificare capacitate",

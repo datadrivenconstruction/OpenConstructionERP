@@ -24895,6 +24895,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Avaa tuotos",
     "requirements.matrix.open_deliverable_hint": "Siirry sinne, missä tämä {{type}}-tuotos sijaitsee, tarkistaaksesi tai liittääksesi todisteet, jotka täyttävät vaatimuksen.",
     "requirements.matrix.open_in_module": "Avaa {{type}}",
+    "requirements.matrix.export_matrix": "Vie matriisi",
     "resources.assignments_capacity": "Portfolion kapasiteetti",
     "resources.col_project_task": "Projekti / Tehtävä",
     "resources.intro_link_capacity": "Kapasiteetin suunnittelu",

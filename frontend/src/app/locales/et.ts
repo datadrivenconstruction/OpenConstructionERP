@@ -24907,6 +24907,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Ava tarne",
     "requirements.matrix.open_deliverable_hint": "Hüppa selle {{type}} tarne juurde, et vaadata üle või lisada nõuet täitev tõend.",
     "requirements.matrix.open_in_module": "Ava {{type}}",
+    "requirements.matrix.export_matrix": "Ekspordi maatriks",
     "resources.assignments_capacity": "Portfoolio mahutavus",
     "resources.col_project_task": "Projekt / ülesanne",
     "resources.intro_link_capacity": "Mahutavuse planeerimine",

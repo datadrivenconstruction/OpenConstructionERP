@@ -25567,6 +25567,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Otwórz produkt",
     "requirements.matrix.open_deliverable_hint": "Przejdź do miejsca, gdzie znajduje się ten produkt typu {{type}}, aby przejrzeć lub dołączyć dowód spełniający wymaganie.",
     "requirements.matrix.open_in_module": "Otwórz {{type}}",
+    "requirements.matrix.export_matrix": "Eksportuj macierz",
     "resources.assignments_capacity": "Dostępność portfela",
     "resources.col_project_task": "Projekt / Zadanie",
     "resources.intro_link_capacity": "Planowanie dostępności",

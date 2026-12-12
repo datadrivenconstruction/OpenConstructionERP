@@ -25006,6 +25006,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Yetkazib beriladigan bandni ochish",
     "requirements.matrix.open_deliverable_hint": "Talabni qanoatlantiradigan dalilni koʻrib chiqish yoki biriktirish uchun bu {{type}} yetkazib beriladigan bandi joylashgan joyga oʻtish.",
     "requirements.matrix.open_in_module": "{{type}} ni ochish",
+    "requirements.matrix.export_matrix": "Matritsani eksport qilish",
     "resources.assignments_capacity": "Portfel sigʻimi",
     "resources.col_project_task": "Loyiha / Vazifa",
     "resources.intro_link_capacity": "Sigʻim rejalashtirish",

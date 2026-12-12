@@ -25032,6 +25032,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Ouvrir le livrable",
     "requirements.matrix.open_deliverable_hint": "Accédez à l'endroit où se trouve ce livrable {{type}} pour vérifier ou joindre la preuve qui satisfait l'exigence.",
     "requirements.matrix.open_in_module": "Ouvrir {{type}}",
+    "requirements.matrix.export_matrix": "Exporter la matrice",
     "resources.assignments_capacity": "Capacité du portefeuille",
     "resources.col_project_task": "Projet / Tâche",
     "resources.intro_link_capacity": "Planification de la capacité",

@@ -25149,6 +25149,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Deliverable openen",
     "requirements.matrix.open_deliverable_hint": "Ga naar waar deze {{type}}-deliverable staat om het bewijs dat aan de eis voldoet te beoordelen of toe te voegen.",
     "requirements.matrix.open_in_module": "{{type}} openen",
+    "requirements.matrix.export_matrix": "Matrix exporteren",
     "resources.assignments_capacity": "Portfoliocapaciteit",
     "resources.col_project_task": "Project / Taak",
     "resources.intro_link_capacity": "Capaciteitsplanning",

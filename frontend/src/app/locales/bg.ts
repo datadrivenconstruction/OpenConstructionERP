@@ -25201,6 +25201,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Отвори резултат",
     "requirements.matrix.open_deliverable_hint": "Преминете към мястото, където се намира този резултат {{type}}, за да прегледате или прикачите доказателството, което удовлетворява изискването.",
     "requirements.matrix.open_in_module": "Отвори {{type}}",
+    "requirements.matrix.export_matrix": "Експорт на матрицата",
     "resources.assignments_capacity": "Портфейлен капацитет",
     "resources.col_project_task": "Проект / Задача",
     "resources.intro_link_capacity": "Планиране на капацитета",

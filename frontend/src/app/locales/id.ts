@@ -24735,6 +24735,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Buka deliverable",
     "requirements.matrix.open_deliverable_hint": "Lompat ke tempat deliverable {{type}} ini berada untuk meninjau atau melampirkan bukti yang memenuhi persyaratan.",
     "requirements.matrix.open_in_module": "Buka {{type}}",
+    "requirements.matrix.export_matrix": "Ekspor matriks",
     "resources.assignments_capacity": "Kapasitas portofolio",
     "resources.col_project_task": "Proyek / Tugas",
     "resources.intro_link_capacity": "Perencanaan Kapasitas",

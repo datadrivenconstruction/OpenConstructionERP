@@ -25189,6 +25189,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Öppna leverabel",
     "requirements.matrix.open_deliverable_hint": "Gå till där denna {{type}}-leverabel finns för att granska eller bifoga det underlag som uppfyller kravet.",
     "requirements.matrix.open_in_module": "Öppna {{type}}",
+    "requirements.matrix.export_matrix": "Exportera matris",
     "resources.assignments_capacity": "Portföljkapacitet",
     "resources.col_project_task": "Projekt / Uppgift",
     "resources.intro_link_capacity": "Kapacitetsplanering",

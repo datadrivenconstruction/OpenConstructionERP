@@ -25577,6 +25577,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Открыть результат",
     "requirements.matrix.open_deliverable_hint": "Перейти туда, где находится этот результат типа {{type}}, чтобы проверить или приложить подтверждение выполнения требования.",
     "requirements.matrix.open_in_module": "Открыть {{type}}",
+    "requirements.matrix.export_matrix": "Экспорт матрицы",
     "resources.assignments_capacity": "Ёмкость портфеля",
     "resources.col_project_task": "Проект / Задача",
     "resources.intro_link_capacity": "Планирование ёмкости",

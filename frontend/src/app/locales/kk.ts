@@ -23944,6 +23944,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Жеткізілімді ашу",
     "requirements.matrix.open_deliverable_hint": "Талапты қанағаттандыратын дәлелді қарау немесе тіркеу үшін бұл {{type}} жеткізілімі тұрған жерге өту.",
     "requirements.matrix.open_in_module": "{{type}} ашу",
+    "requirements.matrix.export_matrix": "Матрицаны экспорттау",
     "resources.assignments_capacity": "Портфолио сыйымдылығы",
     "resources.col_project_task": "Жоба / Тапсырма",
     "resources.intro_link_capacity": "Сыйымдылықты Жоспарлау",

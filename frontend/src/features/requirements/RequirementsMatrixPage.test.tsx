@@ -17,13 +17,14 @@ vi.mock('./api', async (orig) => ({
   fetchRequirementSets: vi.fn(),
   getMatrix: vi.fn(),
   exportRequirementsExcel: vi.fn(),
+  exportEirMatrixExcel: vi.fn(),
 }));
 vi.mock('@/stores/useProjectContextStore', () => ({
   useProjectContextStore: (sel) => sel({ activeProjectId: 'p1', activeProjectName: 'P' }),
 }));
 
 import { triggerDownload } from '@/shared/lib/api';
-import { exportRequirementsExcel, fetchRequirementSets, getMatrix } from './api';
+import { exportEirMatrixExcel, exportRequirementsExcel, fetchRequirementSets, getMatrix } from './api';
 import { RequirementsMatrixPage } from './RequirementsMatrixPage';
 
 function renderPage() {
@@ -54,5 +55,25 @@ describe('RequirementsMatrixPage', () => {
     fireEvent.click(btn);
     await waitFor(() => expect(triggerDownload).toHaveBeenCalledWith(blob, 'Set_A.xlsx'));
     expect(exportRequirementsExcel).toHaveBeenCalledWith('s1');
+  });
+
+  it('exports the whole matrix (set x deliverables)', async () => {
+    const blob = new Blob(['m']);
+    exportEirMatrixExcel.mockResolvedValue(blob);
+    renderPage();
+    const btn = await screen.findByTestId('requirements-export-matrix');
+    fireEvent.click(btn);
+    await waitFor(() => expect(triggerDownload).toHaveBeenCalledWith(blob, 'eir_matrix.xlsx'));
+    expect(exportEirMatrixExcel).toHaveBeenCalledWith('p1', undefined);
+  });
+
+  it('surfaces an export failure instead of saving a fake file', async () => {
+    exportRequirementsExcel.mockRejectedValue(new Error('Export failed (HTTP 403)'));
+    renderPage();
+    const btn = await screen.findByTestId('requirements-export');
+    await waitFor(() => expect(btn.disabled).toBe(false));
+    fireEvent.click(btn);
+    await waitFor(() => expect(exportRequirementsExcel).toHaveBeenCalled());
+    expect(triggerDownload).not.toHaveBeenCalled();
   });
 });

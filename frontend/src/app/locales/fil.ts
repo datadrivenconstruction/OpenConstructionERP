@@ -23839,6 +23839,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Buksan ang deliverable",
     "requirements.matrix.open_deliverable_hint": "Tumalon sa kinaroroonan ng deliverable na {{type}} na ito para suriin o ilakip ang ebidensyang tumutugon sa kinakailangan.",
     "requirements.matrix.open_in_module": "Buksan ang {{type}}",
+    "requirements.matrix.export_matrix": "I-export ang matrix",
     "resources.assignments_capacity": "Kapasidad ng portfolio",
     "resources.col_project_task": "Proyekto / Gawain",
     "resources.intro_link_capacity": "Pagpaplano ng Kapasidad",

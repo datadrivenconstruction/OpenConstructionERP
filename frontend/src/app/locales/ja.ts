@@ -24923,6 +24923,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "成果物を開く",
     "requirements.matrix.open_deliverable_hint": "この {{type}} 成果物がある場所に移動して、要求事項を満たす証跡を確認または添付します。",
     "requirements.matrix.open_in_module": "{{type}} を開く",
+    "requirements.matrix.export_matrix": "マトリクスをエクスポート",
     "resources.assignments_capacity": "ポートフォリオキャパシティ",
     "resources.col_project_task": "プロジェクト / タスク",
     "resources.intro_link_capacity": "キャパシティ計画",

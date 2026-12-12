@@ -24912,6 +24912,7 @@ const resource = {
     "requirements.matrix.open_deliverable": "Otvori isporuku",
     "requirements.matrix.open_deliverable_hint": "Skočite na mjesto gdje se nalazi ova {{type}} isporuka da pregledate ili priložite dokaz koji ispunjava zahtjev.",
     "requirements.matrix.open_in_module": "Otvori {{type}}",
+    "requirements.matrix.export_matrix": "Izvezi matricu",
     "resources.assignments_capacity": "Kapacitet portfelja",
     "resources.col_project_task": "Projekt / Zadatak",
     "resources.intro_link_capacity": "Planiranje kapaciteta",
