@@ -5605,21 +5605,27 @@ def create_app() -> FastAPI:
 
     @app.on_event("shutdown")
     async def shutdown() -> None:
+        from app.core.desktop_shutdown import ShutdownTimer
+
         logger.info("Shutting down %s", settings.app_name)
+        timer = ShutdownTimer()
         _boot_task = getattr(app.state, "boot_task", None)
         if _boot_task is not None and not _boot_task.done():
             # Stopped mid-startup: end the sequence before the engine goes away.
             _boot_task.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):
-                await _boot_task
+                async with timer.step("boot task cancel"):
+                    await asyncio.wait_for(_boot_task, 5)
         from app.database import engine
 
         # Stop every registry process (schedulers, models, the embedding pool)
-        # before the event bus drains and the engine goes away.
+        # before the event bus drains and the engine goes away. Bounded: a
+        # process that ignores its stop must not hold the exit hostage.
         try:
             from app.core.processes import process_registry
 
-            await process_registry.stop_all()
+            async with timer.step("process registry"):
+                await asyncio.wait_for(process_registry.stop_all(), 8)
         except Exception:
             logger.debug("process registry stop failed", exc_info=True)
 
@@ -5629,7 +5635,8 @@ def create_app() -> FastAPI:
         try:
             from app.core.events import event_bus
 
-            await event_bus.drain()
+            async with timer.step("event bus drain"):
+                await event_bus.drain()
         except Exception:
             logger.debug("event bus drain failed", exc_info=True)
 
@@ -5638,10 +5645,11 @@ def create_app() -> FastAPI:
         try:
             from app.core.embedding_pool import shutdown_pool
 
-            warmup_task = getattr(app.state, "embedding_warmup_task", None)
-            if warmup_task is not None:
-                warmup_task.cancel()
-            shutdown_pool()
+            async with timer.step("embedding pool"):
+                warmup_task = getattr(app.state, "embedding_warmup_task", None)
+                if warmup_task is not None:
+                    warmup_task.cancel()
+                shutdown_pool()
         except Exception:
             logger.debug("embedding pool shutdown failed", exc_info=True)
 
@@ -5650,20 +5658,28 @@ def create_app() -> FastAPI:
         try:
             from app.modules.geo_hub.router import close_tile_client
 
-            await close_tile_client()
+            async with timer.step("geo tile client"):
+                await asyncio.wait_for(close_tile_client(), 3)
         except Exception:
             logger.debug("geo tile client shutdown failed", exc_info=True)
 
-        await engine.dispose()
+        try:
+            async with timer.step("engine dispose"):
+                await asyncio.wait_for(engine.dispose(), 8)
+        except Exception:
+            logger.warning("database engine dispose did not finish", exc_info=True)
 
         # Stop the embedded PostgreSQL cluster last (after the engine pool is
         # closed), if this process booted one. No-op otherwise.
         try:
             from app.core import embedded_pg
 
-            embedded_pg.shutdown()
+            async with timer.step("embedded postgres stop"):
+                await asyncio.to_thread(embedded_pg.shutdown)
         except Exception:  # noqa: BLE001
             logger.debug("embedded PostgreSQL shutdown skipped", exc_info=True)
+
+        timer.finish()
 
     # ── Frontend Static Files (CLI / single-image mode) ─────────────────────
     # Registered HERE, before the app is returned from create_app(), so the

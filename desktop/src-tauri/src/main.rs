@@ -4963,20 +4963,17 @@ const BACKEND_STOP_WAIT: Duration = Duration::from_secs(5);
 /// and returns the moment the process is gone, so a small cluster costs a
 /// fraction of a second and the full budget is only ever reached in the one case
 /// where the alternative is minutes of replay on the next start.
-const GRACEFUL_STOP_WAIT: Duration = Duration::from_secs(70);
+const GRACEFUL_STOP_WAIT: Duration = Duration::from_secs(40);
 
-/// The clean-stop budget the backend's cluster gets before it is terminated.
+/// The longest the backend's own bounded shutdown can take before it ends itself.
 ///
-/// `pg_ctl -w stop` with no `-t` is how `pixeltable-pgserver` stops the
-/// postmaster it started, and with `PGCTLTIMEOUT` set nowhere in the backend
-/// that waits pg_ctl's default of sixty seconds. Named here so the invariant
-/// that matters - the launcher must not give up before the backend has finished
-/// trying - is something a test can assert rather than something a reader has
-/// to notice. The `("fast", 20)` leg in the same Python module is a different
-/// path: it clears a mute postmaster found at START and says nothing about the
-/// one stopped on the way out.
+/// The backend stops the cluster with `pg_ctl -m fast` (20 s) then `-m immediate`
+/// (4 s), bounds every other step, and exits through a 6 s backstop (see
+/// `desktop_shutdown.py`, `embedded_pg._stop_for_desktop`). Named so the
+/// invariant - the launcher must not give up before the backend has finished
+/// trying - is something a test asserts.
 #[cfg(test)]
-const BACKEND_CLEAN_STOP_BUDGET: Duration = Duration::from_secs(60);
+const BACKEND_CLEAN_STOP_BUDGET: Duration = Duration::from_secs(35);
 
 /// How long the shutdown request itself may take to be answered.
 ///
