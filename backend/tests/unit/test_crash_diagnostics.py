@@ -34,7 +34,7 @@ def test_enable_crash_log_writes_header(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(cd.faulthandler, "enable", lambda **kw: enabled.append(kw))
     path = cd.enable_crash_log(tmp_path)
     try:
-        assert path == tmp_path / "logs" / "backend-crash.log"
+        assert path == tmp_path / "logs" / "backend-starts.log"
         assert enabled and enabled[0]["all_threads"] is True
         cd.write_crash_note("hello")
         text = path.read_text(encoding="utf-8")

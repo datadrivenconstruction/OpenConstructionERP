@@ -38,7 +38,7 @@ BOOT_PHASES: tuple[str, ...] = (
 )
 
 #: Paths answered normally while starting. Everything else under ``/api`` waits.
-_OPEN_PATHS: frozenset[str] = frozenset({"/api/health", "/api/health/"})
+_OPEN_PATHS: frozenset[str] = frozenset({"/api/health", "/api/health/", "/api/version"})
 
 #: Seconds a client should wait before asking again.
 RETRY_AFTER_S = 3

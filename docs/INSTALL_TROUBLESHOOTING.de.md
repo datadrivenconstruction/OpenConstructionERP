@@ -15,7 +15,7 @@ Wenn etwas schiefgeht, schreibt die App auf, was passiert ist. Wenn Sie uns schr
 | Datei | Wo sie liegt | Was sie enthält |
 |---|---|---|
 | `desktop-launcher.log` | Windows: `C:\Users\<Ihr Name>\.openestimate\`<br>macOS und Linux: `~/.openestimate/` | Alles, was die Desktop-App beim Start getan hat. Sie bleibt in Ihrem Benutzerordner, auch wenn `OE_DATA_DIR` die Daten verlegt |
-| `backend-crash.log` | im Ordner `logs` Ihres Datenordners, also im selben `.openestimate`, sofern Sie `OE_DATA_DIR` nicht gesetzt haben | Details zu einem unerwarteten Stopp. Sie zieht mit `OE_DATA_DIR` um |
+| `backend-starts.log` | im Ordner `logs` Ihres Datenordners, also im selben `.openestimate`, sofern Sie `OE_DATA_DIR` nicht gesetzt haben | Details zu einem unerwarteten Stopp. Sie zieht mit `OE_DATA_DIR` um |
 | Ordner `log` der Datenbank | `pgdata\log` in Ihrem Datenordner, standardmäßig also `.openestimate\pgdata\log`. Liegt in `.openestimate` eine Datei `pgdata.location`, der Ordner `log` in dem dort genannten Ordner | Warum die eingebaute Datenbank nicht gestartet ist |
 | `OpenConstructionERP-install-error.log` | Windows: `%TEMP%` (in die Adressleiste des Explorers eingeben) | Warum das Installationsprogramm abgebrochen hat |
 
@@ -95,7 +95,7 @@ Wenn Sie mit pip installiert haben, führen Sie im Terminal `openconstructionerp
 
 **Sie sehen:** "The application backend stopped, restarting", und das Fenster lädt neu.
 **Das heißt:** Der Hintergrundteil der App hat unerwartet angehalten, und die App hat ihn neu gestartet. Ihre gespeicherte Arbeit bleibt erhalten. Das geschieht höchstens zweimal in 30 Minuten.
-**Was tun:** Arbeiten Sie weiter. Passiert es immer wieder, oder sehen Sie danach "The application backend has stopped", senden Sie uns `desktop-launcher.log` und `logs\backend-crash.log`.
+**Was tun:** Arbeiten Sie weiter. Passiert es immer wieder, oder sehen Sie danach "The application backend has stopped", senden Sie uns `desktop-launcher.log` und `logs\backend-starts.log`.
 
 **Sie sehen:** Bei jedem Start der App sind Sie abgemeldet und die Sprache steht wieder auf Englisch.
 **Das heißt:** Ein anderes Programm belegt Port 8732, den Port, den die App normalerweise nutzt. Version 18.5.0 wählt dann bei jedem Start einen zufälligen freien Port, und das App-Fenster behandelt jeden neuen Port wie eine neue Website, findet also Ihre Anmeldung und Sprache nicht. Ihre Projekte sind nicht betroffen.

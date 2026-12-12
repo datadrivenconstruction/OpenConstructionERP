@@ -2867,6 +2867,11 @@ def create_app() -> FastAPI:
     # Store startup time for uptime calculation
     _startup_time: float = time.time()
 
+    @app.get("/api/version", tags=["System"])
+    async def api_version() -> dict[str, str]:
+        """The running build, answered even while startup is still in progress."""
+        return {"version": settings.app_version}
+
     @app.get("/api/health", tags=["System"], response_model=None)
     async def health_check() -> dict[str, Any] | JSONResponse:
         """Whether this process is running and fit to be used.

@@ -130,8 +130,20 @@ describe('ProductTour and the onboarding wizard', () => {
       navigateTo('/onboarding');
     });
     expect(tourShown()).toBe(false);
-    expect(api.put).not.toHaveBeenCalled();
+    // Only the stamp written when the tour first opened; closing adds none.
+    expect(api.put).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem('oe.tour_completed')).toBeNull();
+  });
+
+  it('records on the server that the first-run tour was shown, so a wiped local cache does not bring it back', async () => {
+    mountTour();
+    await answerOnboarding(true);
+    await tourOpens();
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
+    const body = api.put.mock.calls[0]![1] as {
+      tours: Record<string, { dismissed_at: string | null }>;
+    };
+    expect(body.tours.global?.dismissed_at).toBeTruthy();
   });
 
   it('starts at once when the wizard completes in this session', async () => {
