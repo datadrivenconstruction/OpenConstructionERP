@@ -11,6 +11,7 @@
 // file it under a claim basis and export it. The same project state always
 // yields the same pack and digest, so an export is reproducible for a claim.
 
+import { entryTitle, humanize } from './entryLabel';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -36,14 +37,6 @@ interface ProjectLite {
 // oriented rather than exhaustive.
 const BASES = ['dispute', 'valuation', 'delay', 'general'] as const;
 type Basis = (typeof BASES)[number];
-
-/** Best-effort title-case of a token like "change_order". */
-function humanize(token: string): string {
-  return (token || '')
-    .replace(/[_.-]+/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase())
-    .trim();
-}
 
 /** Locale-aware date for a pack timestamp, via the app-wide formatter. */
 function formatDate(iso: string | null): string {
@@ -254,7 +247,7 @@ export function ClaimsEvidencePage() {
                           {t(`claims_evidence.kind.${entry.kind}`, { defaultValue: humanize(entry.kind) })}
                         </Badge>
                         <span className="min-w-0 flex-1 text-content-secondary">
-                          {entry.title || t(`claims_evidence.kind.${entry.kind}`, { defaultValue: humanize(entry.kind) })}
+                          {entryTitle(entry, t(`claims_evidence.kind.${entry.kind}`, { defaultValue: humanize(entry.kind) }))}
                         </span>
                         {entry.occurred_at ? (
                           <span className="shrink-0 tabular-nums text-xs text-content-tertiary">
