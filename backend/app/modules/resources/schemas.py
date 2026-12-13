@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.core.decimal_types import Decimal18_4
 
@@ -395,6 +395,11 @@ class AssignmentResponse(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict, validation_alias="metadata_")
     created_at: datetime
     updated_at: datetime
+
+    @field_validator("priority", mode="before")
+    @classmethod
+    def _priority_default(cls, v: Any) -> Any:
+        return 3 if v is None else v
 
 
 class AssignmentProposeRequest(BaseModel):
@@ -784,8 +789,8 @@ class AssignmentActualHours(BaseModel):
     """Actual hours of one assignment and where the number comes from."""
 
     assignment_id: UUID
-    field_time_h: Decimal = Decimal("0")
-    override_h: Decimal | None = None
-    actual_h: Decimal = Decimal("0")
+    field_time_h: Decimal18_4 = Decimal("0")
+    override_h: Decimal18_4 | None = None
+    actual_h: Decimal18_4 = Decimal("0")
     # "manual" (override set), "field_time" (approved timesheet lines found), "none".
     source: str = "none"
