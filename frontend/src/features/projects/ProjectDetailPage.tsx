@@ -1,5 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+import { projectUnitSystem } from './ProjectUnitSystemCard';
 import { ProjectOffersWidget } from '@/features/offers/ProjectOffersWidget';
 import React, { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
@@ -62,6 +63,7 @@ import { ProjectLayoutManager } from './ProjectLayoutManager';
 import { ProjectStatusBadge, CURATED_PROJECT_STATUSES, useProjectStatusLabel } from './ProjectStatusBadge';
 import { folderLinkHref } from './folderLink';
 import { StatusHistoryTimeline } from './StatusHistoryTimeline';
+import { GuidedRouteStepper } from './GuidedRouteStepper';
 import { useProjectDetailLayoutStore } from '@/stores/useProjectDetailLayoutStore';
 import {
   RFIInboxWidget,
@@ -872,7 +874,7 @@ function ProjectLocationPanel({ project }: { project: Project }) {
         />
       )}
       {weatherEnabled && (
-        <ProjectWeather lat={resolved?.lat} lng={resolved?.lng} />
+        <ProjectWeather lat={resolved?.lat} lng={resolved?.lng} unitSystem={projectUnitSystem(project)} />
       )}
     </div>
     </>
@@ -2343,6 +2345,8 @@ export function ProjectDetailPage() {
         /* ── Location map + weather (toggleable in widget settings) ───── */
         <ProjectLocationPanel project={project} />
       )}
+
+      <GuidedRouteStepper project={project} />
 
       {!isWidgetHidden('phase-ribbon') && (
         /* ── Phase Ribbon ────────────────────────────────────────────── */

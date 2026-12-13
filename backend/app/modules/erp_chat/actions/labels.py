@@ -30,6 +30,7 @@ TITLES: dict[str, str] = {
     "punch.create_item": "Add punch item",
     "schedule.update_progress": "Update schedule progress",
     "schedule.shift_activity": "Move schedule activity",
+    "schedule.add_link": "Link schedule activities",
 }
 
 FIELDS: dict[str, str] = {
@@ -70,9 +71,20 @@ FIELDS: dict[str, str] = {
     # schedule.shift_activity
     "start_date": "Start",
     "end_date": "Finish",
+    # schedule.add_link
+    "predecessor": "First",
+    "successor": "Then",
+    "relationship_type": "Link type",
+    "lag_days": "Lag (days)",
 }
 
 OPTIONS: dict[str, dict[str, str]] = {
+    "relationship_type": {
+        "FS": "Finish to start",
+        "SS": "Start to start",
+        "FF": "Finish to finish",
+        "SF": "Start to finish",
+    },
     "priority": {
         "low": "Low",
         "normal": "Normal",
@@ -146,6 +158,8 @@ OPTIONS: dict[str, dict[str, str]] = {
 }
 
 NOTES: dict[str, str] = {
+    "link_recalculate": "Dates do not move until the schedule is recalculated.",
+    "link_exists": "These activities are already linked ({{type}}, lag {{lag}} days); applying changes that link.",
     "assignee_unmatched": ('No project member matches "{{name}}", so the task will be created without an assignee.'),
     "assignee_ambiguous": (
         'Several project members match "{{name}}", so the task will be created without an assignee. '
@@ -202,6 +216,7 @@ REVERT_HINTS: dict[str, str] = {
         "The risk was escalated as soon as it was logged, and the escalation notice has already gone out. "
         "Undo deletes the risk but cannot take that notice back."
     ),
+    "schedule_link": "Undo removes the link, or restores the link type and lag it had before.",
     "schedule_dates": "Undo puts the old start and finish back. Linked activities moved in the meantime stay where they are.",
     "schedule_status": (
         "Undo restores the old progress, and the activity's status is worked out from it again, "
@@ -251,6 +266,10 @@ ERRORS: dict[str, str] = {
         "The part of the platform this change belongs to is switched off, so the change cannot be made now."
     ),
     "activity_not_found": "That schedule activity was not found in this project.",
+    "link_other_schedule": "Both activities must be in the same schedule.",
+    "link_self": "An activity cannot be linked to itself.",
+    "link_type": "The link type must be FS, SS, FF or SF.",
+    "link_cycle": "This link would close a loop in the schedule logic.",
     "activity_ambiguous": "Several schedule activities match. Say which one to use.",
     "activity_no_dates": "That activity has no start and finish dates yet, so it cannot be moved. Set its dates first.",
 }

@@ -86,6 +86,34 @@ _MAX_LONG_TEXT_CHARS = 20000
 _READ_ITEM_TAGS: frozenset[str] = frozenset({"Qty", "QU", "UP", "IT", "Description", "Provis", "CtlgAssign"})
 _PRICE_COMPONENT_TAGS: frozenset[str] = frozenset({"UPComps", "UPBkdn"})
 _ATTACHMENT_TAGS: frozenset[str] = frozenset({"Attachment", "Image", "Picture"})
+# Cap on the stored copy of the item children this reader does not map (price
+# components, quantity determination, lump-sum / alternative markers ...).
+_MAX_KEPT_ELEMENT_NODES = 2000
+
+
+def _is_price_component(tag: str) -> bool:
+    return tag in _PRICE_COMPONENT_TAGS or tag.startswith(("UPComp", "UPBkdn"))
+
+
+def _element_tree(el: ET.Element, budget: list[int]) -> dict[str, Any]:
+    """Lossless plain-data copy of an element (tag, attributes, text, children)."""
+    budget[0] -= 1
+    node: dict[str, Any] = {"tag": _local(el.tag)}
+    if el.attrib:
+        node["attrs"] = dict(el.attrib)
+    text = (el.text or "").strip()
+    if text:
+        node["text"] = text
+    kids = []
+    for child in el:
+        if budget[0] <= 0:
+            node["truncated"] = True
+            break
+        kids.append(_element_tree(child, budget))
+    if kids:
+        node["children"] = kids
+    return node
+
 
 # DP (Datenaustauschphase) number → DA-kind token. The previous map only
 # covered 81/83/84/86 and returned "x" for DP80/82/85 (FA-GAEB-005, the
@@ -569,6 +597,19 @@ def _extract_header(root: ET.Element, award: ET.Element | None) -> dict[str, Any
             val = _text_of(prj, tag)
             if val:
                 header[key] = val
+    boq = _find_child(award, "BoQ") if award is not None else None
+    boq_info = _find_child(boq, "BoQInfo") if boq is not None else None
+    if boq_info is not None:
+        count = _text_of(boq_info, "NoUPComps")
+        if count.isdigit():
+            header["up_comps"] = {
+                "count": int(count),
+                "labels": [
+                    {"text": (lbl.text or "").strip(), "type": lbl.get("Type") or "Unknown"}
+                    for n in range(1, 7)
+                    if (lbl := _find_child(boq_info, f"LblUPComp{n}")) is not None
+                ],
+            }
     if award is not None:
         info = _find_child(award, "AwardInfo")
         if info is not None:
@@ -619,7 +660,7 @@ class GAEBXMLImporter:
     """Importer for GAEB DA XML 3.3 files (X81/X83/X84/X86)."""
 
     format_id: ClassVar[str] = "gaeb_xml"
-    extensions: ClassVar[tuple[str, ...]] = (".x81", ".x83", ".x84", ".x86", ".xml")
+    extensions: ClassVar[tuple[str, ...]] = (".x81", ".x82", ".x83", ".x84", ".x85", ".x86", ".xml")
     display_name: ClassVar[str] = "GAEB DA XML 3.3"
     rule_packs: ClassVar[tuple[str, ...]] = ("gaeb", "din276", "boq_quality")
 
@@ -635,7 +676,7 @@ class GAEBXMLImporter:
         # X31 and X89 are claimed too, only so that ``parse`` can refuse them
         # by name. Left unclaimed they would fall through to the model-assisted
         # import, which would happily turn an invoice into new positions.
-        if any(name.endswith(ext) for ext in (".x81", ".x83", ".x84", ".x86", ".x31", ".x89")):
+        if any(name.endswith(ext) for ext in (".x81", ".x82", ".x83", ".x84", ".x85", ".x86", ".x31", ".x89")):
             return True
         if not name.endswith(".xml"):
             return False
@@ -679,7 +720,7 @@ class GAEBXMLImporter:
             )
 
         da_kind = _detect_da_kind(root)
-        priced_phase = da_kind in ("x84", "x86")
+        priced_phase = da_kind in ("x82", "x84", "x85", "x86")
         mask_lengths, _index_align = _ozmask_separators(root)
         # Integer view of the mask widths for validation threading; only the
         # all-numeric prefix is meaningful as level widths.
@@ -777,12 +818,16 @@ class GAEBXMLImporter:
                         "params": {"limit": _MAX_DESCRIPTION_CHARS},
                     }
                 )
+            kept_components: list[dict[str, Any]] = []
+            kept_other: list[dict[str, Any]] = []
+            kept_budget = [_MAX_KEPT_ELEMENT_NODES]
             for child in item:
                 tag = _local(child.tag)
                 if tag in _READ_ITEM_TAGS:
                     continue
-                _note_unread(
-                    "dropped_attribute" if tag in _PRICE_COMPONENT_TAGS else "unsupported_element", tag, ordinal
+                _note_unread("dropped_attribute" if _is_price_component(tag) else "unsupported_element", tag, ordinal)
+                (kept_components if _is_price_component(tag) else kept_other).append(
+                    _element_tree(child, kept_budget) if kept_budget[0] > 0 else {"tag": tag, "truncated": True}
                 )
 
             # ── Money reconstruction ──────────────────────────────────────
@@ -907,6 +952,10 @@ class GAEBXMLImporter:
                 )
             if long_text and long_text != description:
                 metadata["gaeb_long_text"] = long_text
+            if kept_components:
+                metadata["gaeb_price_components"] = kept_components
+            if kept_other:
+                metadata["gaeb_unmapped_elements"] = kept_other
             descr_txc = _extract_descr_txc(item)
             if descr_txc is not None:
                 metadata["descr_txc"] = descr_txc

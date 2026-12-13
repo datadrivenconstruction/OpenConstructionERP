@@ -70,6 +70,13 @@ def _register_default_importers() -> None:
         importers.append(XpweImporter)
     except ImportError:
         pass
+    # ÖNORM A 2063 ONLV - Austria (precise: ``.onlv`` or the A2063 namespace).
+    try:
+        from app.modules.boq.importers.onlv import OnlvImporter
+
+        importers.append(OnlvImporter)
+    except ImportError:
+        pass
     # Excel/CSV - generic catch-all before LLM fallback.
     try:
         from app.modules.boq.importers.excel import ExcelImporter

@@ -201,8 +201,14 @@ def test_x84_nests_categories_like_the_source(x84: str) -> None:
     assert {c.get("ID") for c in _find_all(root, "BoQCtgy")} >= {"CT39", "CT391", "CT3911"}
 
 
-def test_x84_writes_units_provis_and_kurztext(x84: str) -> None:
-    root = ET.fromstring(x84)
+def test_x84_follows_the_published_bid_schema_and_x83_keeps_units_provis_and_kurztext(imported: Any, x84: str) -> None:
+    # The published X84 has no QU, Provis or Kurztext: they travel in the X83 it answers.
+    bid = ET.fromstring(x84)
+    for tag in ("QU", "Provis", "OutlineText"):
+        assert not _find_all(bid, tag), tag
+    root = ET.fromstring(
+        build_gaeb_xml(_bill_from(imported), project_name="Demo", project_currency="EUR", gaeb_format="x83")
+    )
     items = {i.get("ID"): i for i in _find_all(root, "Item")}
     assert _child(items["IT0001"], "QU").text == "m2"
     assert _child(items["IT0002"], "QU").text == "St"
@@ -226,10 +232,12 @@ def test_x84_totals_leave_out_bedarfspositionen(x84: str) -> None:
     assert _child(item, "IT").text == "200.00"
 
 
-def test_x84_header_answers_under_the_issuer_project(x84: str) -> None:
-    root = ET.fromstring(x84)
-    assert _find_all(root, "NamePrj")[0].text == "4711"
-    assert _find_all(root, "OpenDate")[0].text == "2026-12-01"
+def test_x84_header_answers_under_the_issuer_project(imported: Any, x84: str) -> None:
+    assert _find_all(ET.fromstring(x84), "NamePrj")[0].text == "4711"
+    # The bid's AwardInfo has no OpenDate; the call for bids it answers states it.
+    assert not _find_all(ET.fromstring(x84), "OpenDate")
+    x83 = build_gaeb_xml(_bill_from(imported), project_name="Demo", project_currency="EUR", gaeb_format="x83")
+    assert _find_all(ET.fromstring(x83), "OpenDate")[0].text == "2026-12-01"
 
 
 def test_x84_reimport_is_identical(imported: Any, x84: str) -> None:
@@ -237,9 +245,8 @@ def test_x84_reimport_is_identical(imported: Any, x84: str) -> None:
     first, second = _by_oz(imported), _by_oz(again)
     assert sorted(second) == sorted(first)
     for oz, pos in first.items():
-        assert second[oz].unit == pos.unit, oz
-        assert second[oz].description == pos.description, oz
-        assert second[oz].metadata.get("gaeb_provis") == pos.metadata.get("gaeb_provis"), oz
+        # Units, Kurztext and Provis are not in the published X84, only the prices are.
+        assert second[oz].quantity == pos.quantity, oz
     assert [p.ordinal for p in again.positions if p.is_section] == ["39", "39.1", "39.1.1", "39.2", "39.2.1"]
 
 

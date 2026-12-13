@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { legalEntitiesApi } from '@/features/legal-entities/api';
+import { ContactSearchInput } from '@/shared/ui/ContactSearchInput';
 import { ProjectCompanyFields, type ProjectCompanyValue } from '@/features/legal-entities/ProjectCompanyFields';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -657,6 +658,7 @@ export function CreateProjectModal({
   const [projectType, setProjectType] = useState('');
   const [works, setWorks] = useState<ProjectWorks | null>(null);
   const [clientName, setClientName] = useState('');
+  const [clientContactId, setClientContactId] = useState('');
   const [contractValue, setContractValue] = useState('');
   const [budgetEstimate, setBudgetEstimate] = useState('');
   const [plannedStart, setPlannedStart] = useState('');
@@ -724,6 +726,7 @@ export function CreateProjectModal({
       setProjectType('');
       setWorks(null);
       setClientName('');
+      setClientContactId('');
       setContractValue('');
       setBudgetEstimate('');
       setPlannedStart('');
@@ -995,9 +998,9 @@ export function CreateProjectModal({
       }
 
       const project = await projectsApi.create(data);
-      if (company.entityId) {
+      if (company.entityId || company.contactId) {
         try {
-          await legalEntitiesApi.assignProject(project.id, company.entityId, company.branchId);
+          await legalEntitiesApi.assignProject(project.id, company.entityId, company.branchId, company.contactId ?? null);
         } catch {
           // The project exists; its company can be set from Project Settings.
         }
@@ -1521,7 +1524,7 @@ export function CreateProjectModal({
                     </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {!isEdit && <ProjectCompanyFields value={company} onChange={setCompany} prefill />}
+                  {!isEdit && <ProjectCompanyFields value={company} onChange={setCompany} prefill allowContacts />}
                   <div>
                     <GroupedSelectField
                       label={t('projects.region', { defaultValue: 'Region' })}
@@ -1685,13 +1688,18 @@ export function CreateProjectModal({
                       text={t('projects.client_owner', { defaultValue: 'Client / owner' })}
                       optionalText={t('projects.create.optional_badge', { defaultValue: 'Optional' })}
                     />
-                    <input
-                      id="qc-client"
-                      type="text"
-                      value={clientName}
-                      onChange={(e) => setClientName(e.target.value)}
-                      maxLength={36}
-                      placeholder={t('projects.client_owner_placeholder', { defaultValue: 'Client or owner name' })}
+                    <ContactSearchInput
+                      value={clientContactId}
+                      displayValue={clientName}
+                      onChange={(id, name) => {
+                        setClientContactId(id);
+                        if (id) setClientName(name.slice(0, 36));
+                      }}
+                      onTextChange={(text) => setClientName(text.slice(0, 36))}
+                      companiesOnly
+                      placeholder={t('projects.client_owner_pick_placeholder', {
+                        defaultValue: 'Pick a company from Contacts or type a name',
+                      })}
                       className="oe-input oe-input-lg"
                     />
                   </div>
@@ -1933,7 +1941,7 @@ export function CreateProjectModal({
             <div className="space-y-4">
               <InfoHint text={t('projects.create_hint', { defaultValue: 'Region determines available cost databases and VAT rates. Classification standard defines the cost-structure schema for your BOQ. Currency sets all pricing in the BOQ.' })} />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {!isEdit && <ProjectCompanyFields value={company} onChange={setCompany} prefill />}
+                {!isEdit && <ProjectCompanyFields value={company} onChange={setCompany} prefill allowContacts />}
                 <div>
                   <GroupedSelectField
                     label={t('projects.region', { defaultValue: 'Region' })}

@@ -2284,12 +2284,15 @@
       "duplicate_link": "Taak {ref} \"{name}\": een tweede koppeling vanaf voorganger {predecessor} wordt overgeslagen, per paar blijft één koppeling.",
       "self_link": "Taak {ref} \"{name}\" is aan zichzelf gekoppeld, de koppeling wordt overgeslagen.",
       "unknown_link_type": "Taak {ref} \"{name}\": koppelingstype {type} is onbekend en wordt gelezen als einde-begin.",
-      "suggestion": "Controleer de logische koppelingen in de bronplanning."
+      "suggestion": "Controleer de logische koppelingen in de bronplanning.",
+      "dangling_assignment": "Taak {ref}: een toewijzing verwijst naar resource {resource} of naar een taak die niet in het bestand staat; ze wordt overgeslagen."
     },
     "values_in_range": {
       "percent_out_of_range": "Taak {ref} \"{name}\": {value}% voltooid ligt buiten 0-100 en wordt begrensd.",
       "outline_gap": "Taak {ref} \"{name}\" slaat een overzichtsniveau over ({level}); hij wordt onder de dichtstbijzijnde samenvattingstaak erboven geplaatst.",
-      "suggestion": "Controleer % voltooid en het inspringen in de bronplanning."
+      "suggestion": "Controleer % voltooid en het inspringen in de bronplanning.",
+      "unnamed_task": "Taak {ref} heeft geen naam; hij wordt geïmporteerd als \"{name}\", zodat de subtaken en koppelingen op hun plaats blijven.",
+      "unnamed_resource": "Resource {ref} heeft geen naam; hij wordt geïmporteerd als \"{name}\"."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "Kalender {calendar} heeft geen werkdag.",

@@ -329,6 +329,28 @@ def _installed_version(fallback: str) -> str:
         return fallback
 
 
+def version_state(running_version: str, *, code_path: str | None = None) -> dict[str, Any]:
+    """The running version beside what is installed on disk, for the About page.
+
+    Python keeps the modules it has loaded, so a ``pip install`` made outside
+    this process (a second terminal, an installer, another launcher) leaves the
+    old version serving until a restart. ``restart_required`` is only reported
+    for code that runs from site-packages: a source checkout reads its version
+    from ``pyproject.toml`` and would always look "out of date" against a stale
+    dist, and a frozen desktop bundle has no dist at all.
+    """
+    from pathlib import Path as _Path
+
+    here = code_path if code_path is not None else str(_Path(__file__).resolve())
+    installed = _installed_version("")
+    from_site_packages = "site-packages" in here
+    return {
+        "running_version": running_version,
+        "installed_version": installed,
+        "restart_required": bool(from_site_packages and installed and installed != running_version),
+    }
+
+
 def run_upgrade(job: UpgradeJob) -> UpgradeJob:
     """Run one claimed job to completion. Blocking, meant for a worker thread.
 
