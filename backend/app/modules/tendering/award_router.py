@@ -175,3 +175,21 @@ async def bid_gate(
     return await bidder_gate(
         session, await service._project(package.project_id), subcontractor_id=sub_id, contact_id=contact_id
     )
+
+
+@router.post("/packages/{package_id}/create-budget/")
+async def create_budget_from_award_route(
+    package_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    cost_type: str = Query(default="subcontractor", max_length=40),
+    _perm: None = Depends(RequirePermission("tendering.award")),
+) -> dict[str, Any]:
+    """Write the awarded lines as budget lines on their cost codes; re-running updates, never duplicates.
+
+    Refused (409) while the package is not awarded and (422) when no awarded line maps to a cost code.
+    """
+    await _package(session, package_id, user_id, "award_budget")
+    from app.modules.tendering.award_budget import create_budget_from_award  # noqa: PLC0415
+
+    return await create_budget_from_award(session, package_id, cost_type=cost_type)
