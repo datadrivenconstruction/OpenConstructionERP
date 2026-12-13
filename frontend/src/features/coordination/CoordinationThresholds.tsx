@@ -310,10 +310,16 @@ export function ThresholdEditorModal({
 
   // Client-side mirror of the backend warn<=error guard so the operator
   // sees the mistake before the round-trip 422s.
+  const isBad = (d: RowDraft) =>
+    toNum(d.warn) > toNum(d.error) ||
+    d.warn.trim() === '' ||
+    d.error.trim() === '' ||
+    Number.parseFloat(d.warn) < 0 ||
+    Number.parseFloat(d.error) < 0;
   const invalidRows = rows.filter((r) => {
     const d = drafts[r.metric];
     if (!d) return false;
-    return toNum(d.warn) > toNum(d.error);
+    return isBad(d);
   });
   const hasInvalid = invalidRows.length > 0;
 
@@ -384,7 +390,11 @@ export function ThresholdEditorModal({
                       ? t('coordination_hub.threshold_inverted', {
                           defaultValue: 'Warn must be ≤ Error',
                         })
-                      : undefined
+                      : isBad(d)
+                        ? t('coordination_hub.threshold_invalid_value', {
+                            defaultValue: 'Enter a value of 0 or more',
+                          })
+                        : undefined
                   }
                 >
                   <input

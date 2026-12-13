@@ -329,8 +329,32 @@ def _cached_response(
     )
 
 
+def _origin(url: str) -> tuple[str, str, int | None] | None:
+    """``(scheme, host, port)`` of an http(s) URL, or ``None`` for anything else."""
+    try:
+        u = httpx.URL(url.replace("{", "").replace("}", ""))
+    except (httpx.InvalidURL, ValueError):
+        return None
+    if u.scheme not in ("http", "https") or not u.host:
+        return None
+    return u.scheme, u.host.lower(), u.port
+
+
+def _allowed_origins() -> set[tuple[str, str, int | None]]:
+    """The only hosts the proxy may fetch: the configured basemap upstream and globe template."""
+    urls = [_basemap_upstream(), (get_settings().globe_street_tiles_url or "").strip()]
+    return {o for o in (_origin(u) for u in urls if u) if o is not None}
+
+
+_MAX_REDIRECTS = 3
+
+
 async def _fetch_upstream(url: str) -> bytes | None:
     """GET ``url`` and return its body, or ``None`` for anything unusable.
+
+    Only the configured tile hosts are reachable, and a redirect is followed
+    only while it stays on one of them, so an upstream cannot bounce the
+    server onto an internal address.
 
     An empty body counts as unusable on purpose. Measured against the live
     upstream: a real but featureless tile (mid-ocean) still carries 58 bytes,
@@ -338,9 +362,19 @@ async def _fetch_upstream(url: str) -> bytes | None:
     or a malformed path returns. So "200 with nothing in it" is never a
     legitimate answer here, and treating it as one is how a blank map ships.
     """
+    allowed = _allowed_origins()
     try:
         client = await _get_tile_client()
-        res = await client.get(url)
+        for _hop in range(_MAX_REDIRECTS + 1):
+            if _origin(url) not in allowed:
+                return None
+            res = await client.get(url, follow_redirects=False)
+            if res.status_code in (301, 302, 303, 307, 308) and res.headers.get("location"):
+                url = str(httpx.URL(url).join(res.headers["location"]))
+                continue
+            break
+        else:
+            return None
     except (httpx.HTTPError, OSError):
         return None
     if res.status_code != 200 or not res.content:
@@ -396,7 +430,8 @@ async def _planet_tile_template(*, force: bool = False) -> str | None:
             template = str(tilejson["tiles"][0])
         except (ValueError, KeyError, IndexError, TypeError):
             return _planet_template
-        if not template.startswith(upstream):
+        tpl_origin = _origin(template)
+        if tpl_origin is None or tpl_origin != _origin(upstream) or not template.startswith(upstream + "/"):
             # The TileJSON is upstream-controlled input. Refuse a template
             # that would send our fetches somewhere else entirely.
             return _planet_template
