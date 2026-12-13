@@ -15,6 +15,8 @@ from sqlalchemy.sql.elements import ClauseElement
 
 from app.modules.webhook_leads.models import (
     PayloadMapping,
+    TimeEntryMap,
+    TimeEntryRef,
     WebhookLog,
     WebhookSource,
 )
@@ -188,3 +190,51 @@ class WebhookLogRepository:
         self.session.add(log)
         await self.session.flush()
         return log
+
+
+# ── Time entry map / refs ─────────────────────────────────────────────────
+
+
+class TimeEntryRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def get_map(self, source_id: uuid.UUID) -> TimeEntryMap | None:
+        result = await self.session.execute(select(TimeEntryMap).where(TimeEntryMap.source_id == source_id))
+        return result.scalar_one_or_none()
+
+    async def save_map(self, source_id: uuid.UUID, field_map: dict[str, Any]) -> TimeEntryMap:
+        row = await self.get_map(source_id)
+        if row is None:
+            row = TimeEntryMap(source_id=source_id, field_map=field_map)
+            self.session.add(row)
+        else:
+            row.field_map = field_map
+        await self.session.flush()
+        return row
+
+    async def delete_map(self, source_id: uuid.UUID) -> bool:
+        row = await self.get_map(source_id)
+        if row is None:
+            return False
+        await self.session.delete(row)
+        await self.session.flush()
+        return True
+
+    async def get_ref(self, source_id: uuid.UUID, external_id: str) -> TimeEntryRef | None:
+        stmt = select(TimeEntryRef).where(TimeEntryRef.source_id == source_id, TimeEntryRef.external_id == external_id)
+        return (await self.session.execute(stmt)).scalar_one_or_none()
+
+    async def list_refs(self, source_id: uuid.UUID, *, offset: int = 0, limit: int = 50) -> list[TimeEntryRef]:
+        stmt = (
+            select(TimeEntryRef)
+            .where(TimeEntryRef.source_id == source_id)
+            .order_by(TimeEntryRef.created_at.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self.session.execute(stmt)).scalars().all())
+
+    async def count_refs(self, source_id: uuid.UUID) -> int:
+        stmt = select(func.count()).select_from(TimeEntryRef).where(TimeEntryRef.source_id == source_id)
+        return int((await self.session.execute(stmt)).scalar_one())

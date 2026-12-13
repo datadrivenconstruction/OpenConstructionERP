@@ -40,6 +40,8 @@ import {
 } from './vectorIndex';
 import { fmtList, formatFileSize } from '@/shared/lib/formatters';
 import { COMMON_CURRENCIES } from '@/features/boq/boqHelpers';
+import { importWarningLines, type QuantityWarning } from '@/features/boq/importWarnings';
+import type { ImportIssue } from '@/features/boq/importIssueText';
 // Pure payload module, not the panel component: importing the fetcher out of
 // CataloguesPanelCard would drag that whole component into this page's graph.
 import {
@@ -85,6 +87,9 @@ interface ImportResult {
   /** Rows whose own currency differs from the catalog currency. Imported
    *  as-is (never silently rewritten) - a warning, not a block. */
   mixed_currency_count?: number;
+  /** Notes about how the file was read, e.g. rates whose thousands separator is ambiguous. */
+  warnings?: ImportIssue[];
+  quantity_warnings?: QuantityWarning[];
 }
 
 // Result of the column-mapping preview endpoint. Drives the mapping panel:
@@ -3134,6 +3139,18 @@ export function ImportDatabasePage() {
                     currency: result.catalog_currency ?? '',
                   })}
                 </span>
+              </div>
+            )}
+
+            {/* What the reader could not settle on its own (ambiguous separators, left-out quantities) */}
+            {importWarningLines(result, t).length > 0 && (
+              <div className="flex items-start gap-2 rounded-lg border border-semantic-warning/30 bg-semantic-warning-bg px-3 py-2 text-xs text-semantic-warning">
+                <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+                <ul className="space-y-0.5">
+                  {importWarningLines(result, t).map((line, i) => (
+                    <li key={i}>{line}</li>
+                  ))}
+                </ul>
               </div>
             )}
 

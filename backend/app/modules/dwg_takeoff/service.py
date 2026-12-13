@@ -2680,6 +2680,8 @@ class DwgTakeoffService:
         """Create a new annotation on a drawing."""
         # Verify drawing exists
         await self.get_drawing(data.drawing_id)
+        if data.linked_boq_position_id:
+            await self._assert_position_in_project(data.linked_boq_position_id, data.project_id)
 
         item = DwgAnnotation(
             project_id=data.project_id,
@@ -2750,6 +2752,8 @@ class DwgTakeoffService:
 
         if not fields:
             return item
+        if fields.get("linked_boq_position_id"):
+            await self._assert_position_in_project(fields["linked_boq_position_id"], item.project_id)
 
         await self.annotation_repo.update_fields(annotation_id, **fields)
         await self.session.refresh(item)
