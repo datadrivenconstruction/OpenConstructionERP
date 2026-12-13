@@ -14,13 +14,11 @@ export interface EmailStatus {
   setup_doc: string;
 }
 
-export const EMAIL_STATUS_URL = '/v1/users/auth/email-status/';
-
 export function MailNotConfiguredNotice() {
   const { t } = useTranslation();
   const { data } = useQuery({
     queryKey: ['email-status'],
-    queryFn: () => apiGet<EmailStatus>(EMAIL_STATUS_URL),
+    queryFn: () => apiGet<EmailStatus>('/v1/users/auth/email-status/'),
     staleTime: 60_000,
     retry: false,
   });

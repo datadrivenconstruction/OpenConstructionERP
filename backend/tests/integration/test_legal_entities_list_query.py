@@ -11,7 +11,6 @@ from httpx import ASGITransport, AsyncClient
 
 from app.main import create_app
 
-
 pytestmark = __import__("pytest").mark.asyncio
 
 
@@ -26,7 +25,9 @@ async def client():
 async def _login(client, admin):
     unique = uuid.uuid4().hex[:8]
     email, password = f"le-{unique}@test.io", f"Legal{unique}9"
-    reg = await client.post("/api/v1/users/auth/register", json={"email": email, "password": password, "full_name": "Le"})
+    reg = await client.post(
+        "/api/v1/users/auth/register", json={"email": email, "password": password, "full_name": "Le"}
+    )
     assert reg.status_code == 201, reg.text
     if admin:
         from ._auth_helpers import promote_to_admin
@@ -40,7 +41,10 @@ async def _login(client, admin):
     raise AssertionError(data)
 
 
-@pytest.mark.parametrize("query", ["", "?include_inactive=true", "?include_inactive=false", "?include_inactive=", "?include_inactive=undefined"])
+@pytest.mark.parametrize(
+    "query",
+    ["", "?include_inactive=true", "?include_inactive=false", "?include_inactive=", "?include_inactive=undefined"],
+)
 async def test_list_answers_200_for_every_flag_the_app_can_send(client: AsyncClient, query: str) -> None:
     headers = await _login(client, True)
     res = await client.get("/api/v1/legal-entities/entities/" + query, headers=headers)
