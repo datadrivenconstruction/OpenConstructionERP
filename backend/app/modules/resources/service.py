@@ -1701,7 +1701,9 @@ class ResourcesService:
         from app.modules.projects.models import Project
 
         rows = (
-            await self.session.execute(select(Project.id, Project.name, Project.country_code).where(Project.id.in_(ids)))
+            await self.session.execute(
+                select(Project.id, Project.name, Project.country_code).where(Project.id.in_(ids))
+            )
         ).all()
         return {pid: name for pid, name, _c in rows}, {pid: c for pid, _n, c in rows}
 
@@ -1728,11 +1730,18 @@ class ResourcesService:
         out: dict[uuid.UUID, list[BucketLoad]] = {}
         for rid, resource in resources.items():
             meta_country = (resource.metadata_ or {}).get("country_code")
-            country = meta_country or (country_by_project.get(resource.home_project_id) if resource.home_project_id else None)
-            wins = [(w.window_type, _as_aware(w.start_at), _as_aware(w.end_at), w.recurrence_rule) for w in windows.get(rid, [])]
+            country = meta_country or (
+                country_by_project.get(resource.home_project_id) if resource.home_project_id else None
+            )
+            wins = [
+                (w.window_type, _as_aware(w.start_at), _as_aware(w.end_at), w.recurrence_rule)
+                for w in windows.get(rid, [])
+            ]
             absences, envelope = expand_windows(wins, lo, hi)
             cal = ResourceCalendar(
-                capacity_percent=resource.capacity_percent if resource.capacity_percent is not None else default_capacity,
+                capacity_percent=resource.capacity_percent
+                if resource.capacity_percent is not None
+                else default_capacity,
                 country_code=str(country) if country else None,
                 absences=tuple(absences) + tuple(leave.get(rid, ())),
                 available_envelope=tuple(envelope),
@@ -1744,9 +1753,7 @@ class ResourcesService:
             out[rid] = resource_capacity_grid(cal, bookings, ranges)
         return out
 
-    async def _leave_spans(
-        self, resources: Iterable[Resource], lo: date, hi: date
-    ) -> dict[uuid.UUID, list[DateSpan]]:
+    async def _leave_spans(self, resources: Iterable[Resource], lo: date, hi: date) -> dict[uuid.UUID, list[DateSpan]]:
         """Approved or taken staffing leave per resource, linked through the shared contact.
 
         Only dates cross the module boundary; the leave type stays in staffing.
@@ -1853,7 +1860,9 @@ class ResourcesService:
                 per_project: dict[uuid.UUID | None, int] = {}
                 for aid in worst.booking_ids:
                     per_project[asg_project[aid]] = per_project.get(asg_project[aid], 0) + pct_by_asg[aid]
-                cross = any(len({asg_project[i] for i in d.booking_ids if asg_project[i] is not None}) > 1 for d in load.days)
+                cross = any(
+                    len({asg_project[i] for i in d.booking_ids if asg_project[i] is not None}) > 1 for d in load.days
+                )
                 over = load.over_days > 0
                 total = int(round(load.peak_demand))
                 if over:
