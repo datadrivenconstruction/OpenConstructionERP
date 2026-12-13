@@ -260,6 +260,32 @@ OE_CSP_CONNECT_SRC_EXTRA=https://tiles.example.com,https://maps.example.com:8443
 
 Only `https://host[:port]` origins and `http://localhost[:port]` are accepted. Paths, wildcards and other plain-http hosts are logged once at startup and dropped. Restart the service after changing it.
 
+## 6c. Upgrades and backups on a self-hosted server
+
+**Where the data is.** With the default install the database is an embedded PostgreSQL cluster in `<data folder>/pgdata`, and uploaded files sit beside it in the same data folder. The data folder is `~/.openestimate` unless you set `OE_DATA_DIR` or start with `--data-dir`. With an external PostgreSQL (`DATABASE_URL`), the database is on that server and only the files stay in the data folder.
+
+**Back up.**
+
+- Inside the application, Settings has an export that downloads a ZIP of your projects and data. Use it for a copy you can restore into another install (`POST /api/v1/backup/export/` does the same for scripts).
+- For a whole-server copy, stop the service (`sudo systemctl stop openconstructionerp`), copy the whole data folder, and start it again. Do not copy `pgdata` while the server runs: the copy can be unusable.
+- With an external PostgreSQL, run `pg_dump -Fc` nightly and also copy the data folder. Check the dump is fresh with [backup monitoring](backup-monitoring.md).
+- Keep your `.env` and `JWT_SECRET` in a password vault. They are not part of any backup.
+- Restore once into a spare machine to prove the copy works. A backup that was never restored is a guess.
+
+**Upgrade.**
+
+1. Take a backup (above). Read the release notes of the new version.
+2. Activate the virtual environment and run `pip install --upgrade openconstructionerp` (or `pipx upgrade openconstructionerp`).
+3. `sudo systemctl restart openconstructionerp`. The application migrates its own schema when it starts, so expect a short downtime.
+4. Check `openconstructionerp --version` and `curl http://localhost:8080/api/health`.
+5. To go back, stop the service, restore the pre-upgrade backup and install the old version. Never start an older version on a database that a newer one has already migrated.
+
+If a start after an upgrade stops with a message about a PostgreSQL major version, the message lists your options. Take a dump with the older PostgreSQL first; `init-db --reset` deletes the cluster.
+
+**Running it for other people.** The platform is self-hosted software: you or your IT run the server, the backups and the upgrades. We do not host or install it as a free service. For managed hosting, installation for your company, or partner arrangements, write to info@datadrivenconstruction.io (see [SUPPORT](../SUPPORT.md) and the [commercial licence](legal/COMMERCIAL-LICENSE.md)).
+
+---
+
 ## 7. BIM/CAD converters (.rvt / .ifc / .dwg)
 
 Native CAD/BIM files are turned into element data (and, for RVT, 3D geometry) by
@@ -298,6 +324,7 @@ build; convert to DXF or IFC elsewhere and upload that.
 | `openconstructionerp: command not found` after pipx | Path not refreshed | `pipx ensurepath` then open a new shell |
 | The server stops answering while a country cost pack loads, nothing in the log | The kernel out of memory killer, not the application | Add swap and run 17.7.0 or newer (see "What the machine needs"), confirm with `dmesg \| grep -i "killed process"` |
 | Opens with `curl` on the server, unreachable from any other machine | The default bind is `127.0.0.1` | Start it as `openconstructionerp serve --host 0.0.0.0 --port 8080` (section 6) |
+| The service does not start after an upgrade and names a PostgreSQL version | The embedded database was written by another PostgreSQL major version | Follow the message; dump first, section 6c |
 | An RVT/DWG upload says the converter is not installed | The converter package has not been downloaded yet | Install it from Settings -> Converters, or copy the installed folder onto an offline server (section 7) |
 
 If you still cannot install, run `openconstructionerp doctor` (or `python -m openconstructionerp doctor`) and open an issue with the full output: https://github.com/datadrivenconstruction/OpenConstructionERP/issues

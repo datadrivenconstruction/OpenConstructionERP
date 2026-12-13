@@ -160,6 +160,11 @@ class PipelineService:
         cannot be published - :class:`GraphValidationError` is raised so the
         router returns 400 and the pipeline stays unpublished.
         """
+        # A published pipeline stays published only while its graph passes the
+        # gate: re-check on any graph edit unless the caller unpublishes.
+        will_be_published = pipeline.is_published if is_published is None else is_published
+        if will_be_published and (graph is not None or is_published):
+            await self._assert_publishable(graph if graph is not None else (pipeline.graph or {}))
         if name is not None:
             pipeline.name = name
         if description is not None:
@@ -170,8 +175,6 @@ class PipelineService:
         if policy is not None:
             pipeline.policy = policy
         if is_published is not None:
-            if is_published:
-                await self._assert_publishable(pipeline.graph or {})
             pipeline.is_published = is_published
         await self.session.commit()
         await self.session.refresh(pipeline)

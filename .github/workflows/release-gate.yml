@@ -34,7 +34,7 @@ on:
       previous_version:
         description: 'Release on PyPI to upgrade from'
         required: false
-        default: '18.6.4'
+        default: '18.9.0'  # oldest release still on PyPI; bump it when older wheels are pruned
         type: string
 
 permissions:
@@ -45,7 +45,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PREVIOUS_VERSION: ${{ inputs.previous_version || '18.6.4' }}
+  PREVIOUS_VERSION: ${{ inputs.previous_version || '18.9.0' }}
   PYTHONIOENCODING: utf-8
 
 jobs:
@@ -151,7 +151,7 @@ jobs:
           retention-days: 14
 
   upgrade-embedded:
-    name: Upgrade ${{ inputs.previous_version || '18.6.4' }} on embedded PostgreSQL (${{ matrix.os }})
+    name: Upgrade ${{ inputs.previous_version || '18.9.0' }} on embedded PostgreSQL (${{ matrix.os }})
     needs: build
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
@@ -206,7 +206,7 @@ jobs:
           retention-days: 14
 
   upgrade-postgres:
-    name: Upgrade ${{ inputs.previous_version || '18.6.4' }} on external PostgreSQL 16
+    name: Upgrade ${{ inputs.previous_version || '18.9.0' }} on external PostgreSQL 16
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 90

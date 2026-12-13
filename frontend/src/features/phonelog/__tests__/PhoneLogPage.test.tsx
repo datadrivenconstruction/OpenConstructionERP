@@ -96,4 +96,24 @@ describe('PhoneLogPage', () => {
       );
     });
   });
+
+  it('shows the empty state when no calls are logged', async () => {
+    vi.mocked(listPhoneLogs).mockResolvedValue([]);
+    renderPage();
+    expect(await screen.findByText(/No calls logged yet/i)).toBeInTheDocument();
+  });
+
+  it('shows the error state when the log cannot be loaded', async () => {
+    vi.mocked(listPhoneLogs).mockRejectedValue(new Error('boom'));
+    renderPage();
+    expect(await screen.findByText(/Could not load the phone log/i)).toBeInTheDocument();
+  });
+
+  it('shows the server error when logging a call fails', async () => {
+    vi.mocked(createPhoneLog).mockRejectedValue(new Error('save failed'));
+    renderPage();
+    fireEvent.change(screen.getByLabelText(/What was said/i), { target: { value: 'Pour the slab on Monday.' } });
+    fireEvent.click(screen.getByRole('button', { name: /Log the call/i }));
+    expect(await screen.findByText(/save failed/i)).toBeInTheDocument();
+  });
 });

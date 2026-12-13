@@ -166,3 +166,11 @@ def test_progress_and_critical_path_fields_round_trip() -> None:
     assert back[0].total_float_days == 3
     assert back[1].is_critical is False
     assert back[1].actual_start is None
+
+
+def test_critical_flag_follows_the_activity() -> None:
+    project = _project()
+    project.activities[0].is_critical = True
+    tasks = _tasks(_parse(build_mspdi_xml(project)))
+    assert _text(tasks[0], "Critical") == "1"
+    assert _text(tasks[1], "Critical") == "0"

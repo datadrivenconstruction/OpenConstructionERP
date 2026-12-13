@@ -29,11 +29,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import { Network, Layers, Activity, Boxes, ScanSearch, ArrowRight } from 'lucide-react';
 
-import { apiGet, apiPost, apiDelete } from '@/shared/lib/api';
+import { apiGet, apiPost, apiPut, apiDelete } from '@/shared/lib/api';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import {
   Badge,
-  BetaBanner,
   Breadcrumb,
   Button,
   Card,
@@ -54,9 +53,13 @@ import { useConfirm } from '@/shared/hooks/useConfirm';
 import { useToastStore } from '@/stores/useToastStore';
 import { useTabKeyboardNav } from '@/shared/hooks/useTabKeyboardNav';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { usePermissionReason } from '@/shared/lib/permissionReason';
+import { useHasPermission } from '@/shared/lib/permissionGates';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 
 import { FederationTypeTree } from './FederationTypeTree';
+import { federationWorkspaceApi } from './federationWorkspaceApi';
+import { buildWorkspaceLink } from './federationWorkspace';
 import {
   diffHasChanges,
   diffSummaryCounts,
@@ -200,6 +203,13 @@ async function createFederation(body: CreateBody): Promise<FederationSummary> {
   return apiPost<FederationSummary, CreateBody>(`${BASE}/`, body);
 }
 
+async function updateFederation(
+  id: string,
+  body: { name: string; description: string | null; shared_units: string },
+): Promise<FederationDetail> {
+  return apiPut<FederationDetail, typeof body>(`${BASE}/${id}`, body);
+}
+
 async function deleteFederation(id: string): Promise<void> {
   await apiDelete(`${BASE}/${id}`);
 }
@@ -243,9 +253,6 @@ async function postFederationDiff(
     oldSnapshot,
   );
 }
-
-// PUT /federations/{id} is wired on the backend but the UI for inline
-// metadata editing lands in Slice 2 together with the federated viewer.
 
 /* ── Health tone → Tailwind classes ────────────────────────────────── */
 
@@ -452,7 +459,7 @@ function FederationHealthPanel({ federationId }: FederationHealthPanelProps) {
   return (
     <div data-testid="federation-health-panel" className="space-y-4">
       {/* Headline readiness */}
-      <div className="flex items-center justify-between rounded-lg border border-border bg-white px-4 py-3">
+      <div className="flex items-center justify-between rounded-lg border border-border bg-surface-elevated px-4 py-3">
         <div className="flex items-center gap-3">
           <HealthStateBadge state={data.overall_state} />
           <div>
@@ -866,6 +873,8 @@ function FederationDetailDrawer({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const open = federationId !== null;
+  const updateReason = usePermissionReason('bim.update');
+  const canUpdate = useHasPermission('bim.update');
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['bim-federation-detail', federationId],
@@ -884,6 +893,41 @@ function FederationDetailDrawer({
     useState<FederationDiscipline>('arch');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editUnits, setEditUnits] = useState('m');
+  const startEdit = useCallback(() => {
+    if (!data) return;
+    setEditName(data.name);
+    setEditDescription(data.description ?? '');
+    setEditUnits(data.shared_units);
+    setError(null);
+    setEditing(true);
+  }, [data]);
+  const handleSaveEdit = useCallback(async () => {
+    if (!data) return;
+    if (!editName.trim()) {
+      setError(t('bim.federation.error_name_required'));
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await updateFederation(data.id, {
+        name: editName.trim(),
+        description: editDescription.trim() || null,
+        shared_units: editUnits.trim() || 'm',
+      });
+      setEditing(false);
+      await refetch();
+      onChanged();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }, [data, editName, editDescription, editUnits, refetch, onChanged, t]);
   // Which sub-tab is visible inside the drawer.
   // The "3D" tab no longer mounts a federated viewer (the embedded scene
   // had unreliable geometry resolution for some members and surfaced raw
@@ -1004,13 +1048,23 @@ function FederationDetailDrawer({
   );
 
   const handleToggleVisible = useCallback(
-    (_member: FederationMember) => {
-      // Slice 1: visible/z_order edits are read-only in this slice.
-      // The PATCH-member endpoint that flips visibility / re-orders
-      // membership lands in Slice 2 alongside the federated 3D viewer.
-      onChanged();
+    async (member: FederationMember) => {
+      if (!data) return;
+      setBusy(true);
+      setError(null);
+      try {
+        await federationWorkspaceApi.patchMember(data.id, member.bim_model_id, {
+          visible: !member.visible,
+        });
+        await refetch();
+        onChanged();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+      } finally {
+        setBusy(false);
+      }
     },
-    [onChanged],
+    [data, refetch, onChanged],
   );
 
   if (!open) return null;
@@ -1019,10 +1073,10 @@ function FederationDetailDrawer({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-y-0 right-0 z-drawer flex w-full max-w-2xl flex-col border-l border-border bg-white shadow-xl"
+      className="fixed inset-y-0 right-0 z-drawer flex w-full max-w-2xl flex-col border-l border-border bg-surface-elevated shadow-xl"
     >
-      <header className="flex items-start justify-between border-b border-border px-6 py-4">
-        <div>
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-4 sm:px-6">
+        <div className="min-w-0 flex-1 basis-48">
           <h2 className="oe-section-title text-content-primary">
             {data?.name ?? t('bim.federation.loading')}
           </h2>
@@ -1030,7 +1084,7 @@ function FederationDetailDrawer({
             <p className="mt-0.5 text-sm text-content-tertiary">{data.description}</p>
           ) : null}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* CONN-28: seed a clash run from the federation's member models.
               Clash detection needs a federated (>1 model) scope, so the
               action is only offered once the federation has at least two
@@ -1056,6 +1110,28 @@ function FederationDetailDrawer({
               })}
             </Button>
           ) : null}
+          {data ? (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                data-testid="federation-edit"
+                onClick={startEdit}
+                disabledReason={updateReason}
+                disabled={busy || editing}
+              >
+                {t('bim.federation.edit', { defaultValue: 'Edit' })}
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                data-testid="federation-open-workspace"
+                onClick={() => navigate(buildWorkspaceLink(data.id))}
+              >
+                {t('bim.federation.open_workspace', { defaultValue: 'Workspace' })}
+              </Button>
+            </>
+          ) : null}
           <button
             type="button"
             onClick={onClose}
@@ -1067,13 +1143,41 @@ function FederationDetailDrawer({
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-6 py-4">
+      <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
         {isLoading ? (
           <p className="text-sm text-content-tertiary">
             {t('bim.federation.loading')}
           </p>
         ) : data ? (
           <>
+            {editing ? (
+              <div className="mb-4 space-y-2 rounded-lg border border-border p-3">
+                <Input
+                  aria-label={t('bim.federation.field_name')}
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                />
+                <Input
+                  aria-label={t('bim.federation.field_description')}
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                />
+                <Input
+                  aria-label={t('bim.federation.field_shared_units')}
+                  value={editUnits}
+                  onChange={(e) => setEditUnits(e.target.value)}
+                />
+                {error ? <p role="alert" className="text-sm text-semantic-error">{error}</p> : null}
+                <div className="flex justify-end gap-2">
+                  <Button variant="ghost" size="sm" onClick={() => setEditing(false)} disabled={busy}>
+                    {t('common.cancel', { defaultValue: 'Cancel' })}
+                  </Button>
+                  <Button size="sm" data-testid="federation-edit-save" onClick={() => void handleSaveEdit()} disabled={busy}>
+                    {t('common.save', { defaultValue: 'Save' })}
+                  </Button>
+                </div>
+              </div>
+            ) : null}
             <div className="mb-4 grid grid-cols-3 gap-3 text-sm">
               <div>
                 <div className="text-xs uppercase tracking-wide text-content-quaternary">
@@ -1157,9 +1261,9 @@ function FederationDetailDrawer({
                     {data.members.map((m) => (
                       <li
                         key={m.id}
-                        className="flex items-center justify-between gap-3 px-3 py-2"
+                        className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2"
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex min-w-0 flex-wrap items-center gap-3">
                           <span
                             className="inline-block h-4 w-4 rounded"
                             style={{
@@ -1186,7 +1290,10 @@ function FederationDetailDrawer({
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => handleToggleVisible(m)}
+                            onClick={() => void handleToggleVisible(m)}
+                            disabled={busy || !canUpdate}
+                            title={updateReason}
+                            data-testid={`federation-toggle-visible-${m.bim_model_id}`}
                             className="text-xs text-content-tertiary hover:text-content-secondary"
                           >
                             {m.visible
@@ -1197,6 +1304,7 @@ function FederationDetailDrawer({
                             variant="ghost"
                             size="sm"
                             onClick={() => handleRemove(m.bim_model_id)}
+                            disabledReason={updateReason}
                             disabled={busy}
                           >
                             {t('bim.federation.remove')}
@@ -1246,6 +1354,7 @@ function FederationDetailDrawer({
                   </label>
                   <Button
                     onClick={handleAdd}
+                    disabledReason={updateReason}
                     disabled={busy || !addingModelId}
                     size="sm"
                   >
@@ -1581,6 +1690,8 @@ export function FederationsPage() {
   const addToast = useToastStore((s) => s.addToast);
   const { confirm, ...confirmProps } = useConfirm();
   const activeProjectId = useProjectContextStore((s) => s.activeProjectId);
+  const createReason = usePermissionReason('bim.create');
+  const deleteReason = usePermissionReason('bim.delete');
   const [projectId, setProjectId] = useState<string>('');
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedFedId, setSelectedFedId] = useState<string | null>(null);
@@ -1599,7 +1710,7 @@ export function FederationsPage() {
     if (next && next !== projectId) setProjectId(next);
   }, [activeProjectId, projects, projectId]);
 
-  const { data: federations, isLoading, refetch } = useQuery({
+  const { data: federations, isLoading, isError, refetch } = useQuery({
     queryKey: ['bim-federations', projectId],
     queryFn: () => fetchFederations(projectId),
     enabled: !!projectId,
@@ -1654,13 +1765,13 @@ export function FederationsPage() {
           { label: t('nav.bim_federations', { defaultValue: 'BIM Federations' }) },
         ]}
       />
-      <BetaBanner moduleKey="bim-federations" />
       <PageHeader
         srTitle={t('nav.bim_federations', { defaultValue: 'BIM Federations' })}
         subtitle={t('bim.federation.page_subtitle')}
         actions={
           <Button
             onClick={() => setCreateOpen(true)}
+            disabledReason={createReason}
             disabled={!projectId}
           >
             {t('bim.federation.new')}
@@ -1701,6 +1812,13 @@ export function FederationsPage() {
           <p className="px-2 py-6 text-sm text-content-tertiary">
             {t('bim.federation.loading')}
           </p>
+        ) : isError ? (
+          <div role="alert" className="flex flex-col items-center gap-3 px-2 py-10 text-sm text-semantic-error">
+            <p>{t('bim.federation.load_failed', { defaultValue: 'Could not load federations' })}</p>
+            <Button variant="ghost" size="sm" onClick={() => void refetch()}>
+              {t('common.retry', { defaultValue: 'Retry' })}
+            </Button>
+          </div>
         ) : !federations || federations.total === 0 ? (
           <EmptyState
             title={t('bim.federation.empty_title')}
@@ -1740,6 +1858,7 @@ export function FederationsPage() {
                       variant="ghost"
                       size="sm"
                       onClick={() => handleDelete(f.id)}
+                      disabledReason={deleteReason}
                     >
                       {t('bim.federation.delete')}
                     </Button>

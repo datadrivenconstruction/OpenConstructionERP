@@ -6,6 +6,7 @@
 import {
   AI_WIRE, BRIDGE_VERSION, DRAFT_FILE, checkMessage, sha256Hex, toBytes,
   type AiErrorKind, type AiReply, type BridgeError, type EditorMsg, type ErrorCode, type HostMsg, type DraftRef, type OpenMsg, type SelectedElement,
+  type HostCommand, type UndoState,
 } from './protocol';
 
 export interface Port {
@@ -81,6 +82,8 @@ export interface HostHandlers {
   select(elements: SelectedElement[]): void;
   dirty(dirty: boolean): void;
   state(state: BridgeState): void;
+  /** Undo and redo availability, sent only by an editor whose title row the ERP bar carries. */
+  undo?(state: UndoState): void;
 }
 
 export type BridgeState =
@@ -127,6 +130,8 @@ export interface BridgeHost {
   /** Highlight elements the person picked in an ERP list. */
   select(elements: SelectedElement[]): void;
   settings(locale: string, theme: 'light' | 'dark'): void;
+  /** A button of the ERP bar that stands in for the editor's title row. */
+  command(id: HostCommand): void;
   close(): void;
 }
 
@@ -231,6 +236,7 @@ export function connectBridge(port: Port, h: HostHandlers, opts: { readyTimeoutM
     else if (m.type === 'read_file') void onRead(m);
     else if (m.type === 'select') h.select(m.elements);
     else if (m.type === 'dirty') h.dirty(m.dirty);
+    else if (m.type === 'state') h.undo?.({ undo: m.undo, redo: m.redo });
   });
 
   return {
@@ -241,6 +247,7 @@ export function connectBridge(port: Port, h: HostHandlers, opts: { readyTimeoutM
     },
     select: (elements) => { if (open) send({ bridge: 1, type: 'select', elements }); },
     settings: (locale, theme) => { if (open) send({ bridge: 1, type: 'settings', locale, theme }); },
+    command: (id) => { if (open) send({ bridge: 1, type: 'command', id }); },
     close() {
       closed = true;
       clearTimeout(timer);

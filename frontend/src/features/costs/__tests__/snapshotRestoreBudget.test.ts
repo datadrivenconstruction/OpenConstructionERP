@@ -421,7 +421,7 @@ describe('the summary panel says which of the two things happened', () => {
     // The result strip specifically, addressed by the state it reads. The
     // page says "vectors indexed in" twice and the other one is a toast on the
     // LanceDB branch, which really did index what it counted.
-    const NEEDLE = 'vectors indexed in ${lastResult.duration}s';
+    const NEEDLE = "vectors indexed in {{duration}}s',\n                            vectors: lastResult.indexed";
     const at = source.indexOf(NEEDLE);
     expect(at, 'The result strip no longer carries the indexing wording this test guards.').toBeGreaterThan(-1);
     expect(
