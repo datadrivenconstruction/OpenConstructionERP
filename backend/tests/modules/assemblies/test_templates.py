@@ -112,11 +112,11 @@ async def _seed_costs(session: AsyncSession) -> None:
 
 @pytest.mark.asyncio
 async def test_seed_loads_25_templates(session: AsyncSession) -> None:
-    """The seed function inserts exactly the canonical 25 templates."""
+    """The seed function inserts every canonical template."""
     written = await seed_assembly_templates(session, force=True)
-    assert written == 25
+    assert written == len(ASSEMBLY_TEMPLATES)
     repo = AssemblyTemplateRepository(session)
-    assert await repo.count() == 25
+    assert await repo.count() == len(ASSEMBLY_TEMPLATES)
     # Spot-check a known template exists by name.
     tpl = await repo.get_by_name("Reinforced concrete wall C30/37 d=24cm")
     assert tpl is not None
@@ -135,8 +135,8 @@ async def test_list_templates_returns_seeded(session: AsyncSession) -> None:
     await seed_assembly_templates(session, force=True)
     repo = AssemblyTemplateRepository(session)
     items, total = await repo.list_all(limit=100, offset=0)
-    assert total == 25
-    assert len(items) == 25
+    assert total == len(ASSEMBLY_TEMPLATES)
+    assert len(items) == len(ASSEMBLY_TEMPLATES)
     names = {t.name for t in items}
     assert "Steel beam HEB200" in names
     assert "Open cut excavation up to 2m depth" in names

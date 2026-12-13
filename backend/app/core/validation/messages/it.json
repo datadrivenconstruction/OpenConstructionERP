@@ -2284,12 +2284,15 @@
       "duplicate_link": "Attività {ref} \"{name}\": un secondo legame dal predecessore {predecessor} viene ignorato, si mantiene un legame per coppia.",
       "self_link": "L'attività {ref} «{name}» è collegata a se stessa, il collegamento viene ignorato.",
       "unknown_link_type": "Attività {ref} «{name}»: il tipo di collegamento {type} è sconosciuto e viene letto come fine-inizio.",
-      "suggestion": "Controlla i collegamenti logici nel cronoprogramma di origine."
+      "suggestion": "Controlla i collegamenti logici nel cronoprogramma di origine.",
+      "dangling_assignment": "Attività {ref}: un'assegnazione punta alla risorsa {resource} o a un'attività non presente nel file; viene saltata."
     },
     "values_in_range": {
       "percent_out_of_range": "Attività {ref} «{name}»: {value}% completato è fuori da 0-100 e viene limitato.",
       "outline_gap": "L'attività {ref} «{name}» salta un livello di struttura ({level}); viene posta sotto il riepilogo più vicino sopra.",
-      "suggestion": "Controlla la % completata e il rientro nel cronoprogramma di origine."
+      "suggestion": "Controlla la % completata e il rientro nel cronoprogramma di origine.",
+      "unnamed_task": "L'attività {ref} non ha un nome; viene importata come «{name}» in modo che le sue sottoattività e i collegamenti restino al loro posto.",
+      "unnamed_resource": "La risorsa {ref} non ha un nome; viene importata come «{name}»."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "Il calendario {calendar} non ha giorni lavorativi.",

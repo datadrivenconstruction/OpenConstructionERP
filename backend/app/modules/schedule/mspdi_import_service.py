@@ -182,6 +182,10 @@ class MspdiImportService:
         calendar_ids = await self._calendars(schedule.project_id, doc)
         project_calendar = calendar_ids.get(doc.project_calendar_uid or "")
         by_uid: dict[str, Activity] = {}
+        resources = {res.uid: res for res in doc.resources}
+        assignments: dict[str, list[Any]] = {}
+        for asg in doc.assignments:
+            assignments.setdefault(asg.task_uid, []).append(asg)
         for idx, task in enumerate(doc.tasks):
             duration = task.duration_days
             if duration is None:
@@ -198,12 +202,26 @@ class MspdiImportService:
                     "finish": task.baseline_finish,
                     "duration_days": task.baseline_duration_days,
                 }
+            if task.duration_minutes is not None:
+                meta["msp_duration"] = {"minutes": task.duration_minutes, "days": duration}
+            own = assignments.get(task.uid, [])
+            if own:
+                meta["msp_assignments"] = [
+                    {
+                        "resource_uid": a.resource_uid,
+                        "name": resources[a.resource_uid].name,
+                        "units": a.units,
+                        "work_minutes": a.work_minutes,
+                        "cost": a.cost,
+                    }
+                    for a in own
+                ]
             parent = by_uid.get(task.parent_uid or "")
             activity = Activity(
                 schedule_id=schedule.id,
                 parent_id=parent.id if parent is not None else None,
                 name=task.name[:255],
-                description=task.name,
+                description=task.notes or task.name,
                 wbs_code=task.wbs[:50],
                 start_date=task.start,
                 end_date=task.finish,
@@ -212,8 +230,18 @@ class MspdiImportService:
                 status="completed" if pct >= 100 else ("in_progress" if pct > 0 else "not_started"),
                 activity_type=task.activity_type,
                 dependencies=[],
-                resources=[],
+                resources=[
+                    {
+                        "name": resources[a.resource_uid].name[:255],
+                        "type": resources[a.resource_uid].type,
+                        "allocation_pct": round(min(1000.0, max(0.0, a.units * 100)), 2),
+                    }
+                    for a in own
+                ],
                 boq_position_ids=[],
+                cost_planned=Decimal(task.cost) if task.cost else None,
+                actual_start=task.actual_start,
+                actual_end=task.actual_finish,
                 color="#dc2626" if task.activity_type == "milestone" else "#0071e3",
                 sort_order=idx + 1,
                 activity_code=f"ACT-{max_seq + idx + 1:03d}",
@@ -239,6 +267,20 @@ class MspdiImportService:
             rels.append(rel)
         await self.session.flush()
 
+        if doc.resources:
+            schedule.metadata_ = {
+                **(schedule.metadata_ or {}),
+                "msp_resources": [
+                    {
+                        "uid": res.uid,
+                        "name": res.name,
+                        "type": res.type,
+                        "max_units": res.max_units,
+                        "standard_rate": res.standard_rate,
+                    }
+                    for res in doc.resources
+                ],
+            }
         baseline_id = await self._baseline(schedule, doc, by_uid, rels, user_id, filename)
 
         created = [a.id for a in by_uid.values()]
@@ -249,6 +291,8 @@ class MspdiImportService:
             "activities_imported": len(created),
             "relationships_imported": len(rels),
             "calendars_imported": len(calendar_ids),
+            "resources_imported": len(doc.resources),
+            "assignments_imported": len(doc.assignments),
             "warnings": [i["message"] for i in issues],
             "source_document_id": source["document_id"],
             "baseline_id": str(baseline_id) if baseline_id else None,

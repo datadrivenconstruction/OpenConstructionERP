@@ -17,6 +17,7 @@ import { scheduleErrorMessage } from './errors';
 import { fmtList } from '@/shared/lib/formatters';
 import { useHasPermission } from '@/shared/lib/permissionGates';
 import { useRoleReason } from '@/shared/lib/permissionReason';
+import { TASK_TYPES, normalizeTaskType } from '@/shared/ui/BIMViewer/fourDTaskTypes';
 
 const TYPES = ['task', 'milestone', 'summary'] as const;
 
@@ -363,6 +364,11 @@ export function ActivityGrid({
     updateMutation.mutate({ id: a.id, body: { activity_type: type } });
   };
 
+  const commitTaskType = (a: Activity, type: string) => {
+    if (type === normalizeTaskType(a.task_type)) return;
+    updateMutation.mutate({ id: a.id, body: { task_type: type } });
+  };
+
   const commitConstraintType = (a: Activity, raw: string) => {
     const next = raw || null;
     if ((a.constraint_type ?? null) === next) return;
@@ -422,6 +428,7 @@ export function ActivityGrid({
       { key: 'wbs', label: t('schedule.wbs_code', { defaultValue: 'WBS' }), align: 'left' as const },
       { key: 'name', label: t('schedule.activity_name', { defaultValue: 'Activity' }), align: 'left' as const },
       { key: 'type', label: t('schedule.activity_type', { defaultValue: 'Type' }), align: 'left' as const },
+      { key: 'task_type', label: t('schedule.task_type', { defaultValue: '4D task type' }), align: 'left' as const },
       { key: 'section', label: t('schedule.parent_section', { defaultValue: 'Parent section' }), align: 'left' as const },
       { key: 'start', label: t('schedule.start_date', { defaultValue: 'Start' }), align: 'left' as const },
       { key: 'end', label: t('schedule.end_date', { defaultValue: 'End' }), align: 'left' as const },
@@ -599,6 +606,23 @@ export function ActivityGrid({
                         {TYPES.map((tp) => (
                           <option key={tp} value={tp}>
                             {t(`schedule.type_${tp}`, { defaultValue: tp })}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td>
+                      <select
+                        key={`task-type-${a.id}-${a.task_type}`}
+                        data-testid={`grid-task-type-${a.id}`}
+                        aria-label={t('schedule.task_type', { defaultValue: '4D task type' })}
+                        className={CELL_INPUT_CLS}
+                        defaultValue={normalizeTaskType(a.task_type)}
+                        disabled={cellsDisabled}
+                        onChange={(e) => commitTaskType(a, e.target.value)}
+                      >
+                        {TASK_TYPES.map((tp) => (
+                          <option key={tp} value={tp}>
+                            {t(`bim.4d_type_${tp}`, { defaultValue: tp })}
                           </option>
                         ))}
                       </select>

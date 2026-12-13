@@ -6,6 +6,8 @@ You do not have to read them in order. The order below follows one common path: 
 
 ## The workflows
 
+New here? Start with the [ten-minute walkthrough](./ten-minute-workflow.md) ([Deutsch](./ten-minute-workflow.de.md), [Русский](./ten-minute-workflow.ru.md)): one path from a demo project to an exported estimate.
+
 1. [Quantity takeoff from drawings and models](./quantity-takeoff.md)
    Start here. Measure from PDF drawings, 2D DWGs and 3D BIM models, then send the measured quantities straight into BOQ positions.
 
@@ -20,6 +22,9 @@ You do not have to read them in order. The order below follows one common path: 
 
 5. [World cost bases and multi-base comparison](./world-cost-bases.md)
    Price the same scope against national cost databases, keep each currency honest, and see how a rate moves from one region to another.
+
+6. [Where your files live](./where-files-live.md)
+   Where budgets, measurement sheets and drawings are stored, how to link a project folder, and how files relate to BOQ lines.
 
 6. [The validation pipeline](./validation.md)
    Run the traffic-light checks across imports and the estimate so problems surface early, with a quality score and a jump straight to the position that needs fixing.

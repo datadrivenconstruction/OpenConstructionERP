@@ -1872,7 +1872,7 @@ function WeatherCard({
               {t('daily_diary.precip', { defaultValue: 'Precipitation' })}
             </dt>
             <dd className="text-base font-semibold">
-              {weather.precipitation_mm != null ? `${weather.precipitation_mm} mm` : '—'}
+              {weather.precipitation_mm != null ? (isImperial ? `${Math.round(Number(weather.precipitation_mm) / 25.4 * 100) / 100} in` : `${weather.precipitation_mm} mm`) : '—'}
             </dd>
           </div>
           {weather.conditions_text && (

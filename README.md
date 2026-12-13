@@ -36,6 +36,18 @@ pip install --upgrade openconstructionerp && openconstructionerp
 
 <br/><br/>
 
+### Fully customizable: shape any process you run, fast
+
+```diff
++ Your own modules     build a module for any process your company runs, with the built-in module builder
+~ Modified modules     adapt the settings and validation rules of any module to how you work
+- Remove any module    switch off what you do not need, the core and every other module keep working
+```
+
+<sub>Every module is a plugin with its own manifest, so the platform is assembled from the parts you choose. See the <a href="docs/modules/README.md"><b>module catalogue</b></a>.</sub>
+
+<br/>
+
 ### Download the free desktop app
 
 <sub>No Python, no Docker, nothing to set up. Pick your system and run it.</sub>
