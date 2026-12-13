@@ -361211,10 +361211,10 @@
     },
     {
       "name": "costs",
-      "ts_files": 60,
+      "ts_files": 61,
       "css_files": 0,
-      "test_files": 27,
-      "total_files": 60
+      "test_files": 28,
+      "total_files": 61
     },
     {
       "name": "credentials",
@@ -364905,7 +364905,7 @@
     "total_schemas": 5503,
     "total_python_files": 4271,
     "frontend_features": 261,
-    "frontend_ts_files": 4848,
+    "frontend_ts_files": 4849,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
