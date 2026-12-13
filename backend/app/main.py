@@ -3606,6 +3606,17 @@ def create_app() -> FastAPI:
         width = max(len(left), len(right))
         return left + (0,) * (width - len(left)) == right + (0,) * (width - len(right))
 
+    @app.get("/api/system/version-info", tags=["System"])
+    async def version_info(_user_id: str = Depends(get_current_user_id)) -> dict:
+        """The version this process runs against the one installed on disk.
+
+        Local only, no network: About shows it so an upgrade that did not take
+        effect (old process still serving) is visible without reading logs.
+        """
+        from app.core.self_upgrade import version_state
+
+        return version_state(settings.app_version)
+
     @app.get("/api/system/version-check", tags=["System"])
     async def check_version(
         _user_id: str = Depends(get_current_user_id),
