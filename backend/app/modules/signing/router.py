@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 
 from app.dependencies import (
     CurrentUserId,
@@ -26,6 +26,7 @@ from app.dependencies import (
     SessionDep,
     verify_project_access,
 )
+from app.core.rate_limiter import client_ip
 from app.modules.signing import intl
 from app.modules.signing.models import Signature, SigningSession
 from app.modules.signing.providers import DEFAULT_PROVIDER
@@ -35,6 +36,7 @@ from app.modules.signing.schemas import (
     AttestationCreate,
     CertExpiryFlag,
     DeclineCreate,
+    NativeSignRequest,
     SignatureResponse,
     SigningSessionCreate,
     SigningSessionResponse,
@@ -249,6 +251,50 @@ async def decline(
     updated = await service.record_decline(session_id, data, user_id=user_id)
     signatures = await service.list_signatures(session_id)
     return _session_to_response(updated, signatures)
+
+
+@router.post(
+    "/sessions/{session_id}/sign",
+    response_model=SigningSessionResponse,
+    status_code=201,
+)
+async def sign(
+    session_id: uuid.UUID,
+    data: NativeSignRequest,
+    request: Request,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("signing.sign")),
+    service: SigningService = Depends(_get_service),
+) -> SigningSessionResponse:
+    """Sign in-app as the named user: typed name, explicit consent, server-side hash."""
+    existing = await service.get_session(session_id)
+    await verify_project_access(existing.project_id, user_id, session)
+    updated = await service.sign_native(
+        session_id,
+        data,
+        user_id=user_id,
+        ip=client_ip(request),
+        user_agent=request.headers.get("user-agent"),
+    )
+    signatures = await service.list_signatures(session_id)
+    return _session_to_response(updated, signatures)
+
+
+@router.get(
+    "/sessions/{session_id}/certificate",
+    dependencies=[Depends(RequirePermission("signing.read"))],
+)
+async def get_certificate(
+    session_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    service: SigningService = Depends(_get_service),
+) -> dict:
+    """Signature certificate: who signed, when, from where, and the document hash."""
+    existing = await service.get_session(session_id)
+    await verify_project_access(existing.project_id, user_id, session)
+    return await service.certificate(session_id)
 
 
 # ── Views ─────────────────────────────────────────────────────────────────

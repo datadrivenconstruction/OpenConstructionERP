@@ -15,6 +15,10 @@ async def on_startup() -> None:
     from app.modules.contracts.validators import register_contracts_validation_rules
 
     register_contracts_permissions()
+
+    from app.modules.contracts.signing_bridge import register_signing_hash_resolver
+
+    register_signing_hash_resolver()
     register_contracts_validation_rules()
 
     from app.core.doc_templates.layout.spec import register_layout_provider

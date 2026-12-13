@@ -27,6 +27,7 @@ import logging
 import uuid
 from datetime import UTC, datetime
 from datetime import date as _date
+from collections.abc import Awaitable, Callable
 from types import SimpleNamespace
 from typing import Any
 
@@ -34,11 +35,13 @@ from fastapi import HTTPException
 from fastapi import status as http_status
 
 from app.modules.signing.models import Signature, SigningSession
-from app.modules.signing.providers import get_provider
+from app.core.audit import audit_log
+from app.modules.signing.providers import NativeProvider, get_provider
 from app.modules.signing.repository import SigningRepository
 from app.modules.signing.schemas import (
     AttestationCreate,
     DeclineCreate,
+    NativeSignRequest,
     SigningSessionCreate,
     SigningSessionUpdate,
 )
@@ -69,18 +72,21 @@ def _required_roles(signatory_map: list) -> set[str]:
     return roles
 
 
-def _signed_roles(signatures: Any) -> set[str]:
+def _signed_roles(signatures: Any, current_hash: str | None = None) -> set[str]:
+    """Roles with a valid signature; with ``current_hash`` a stale one does not count."""
     return {
         _field(s, "signatory_role")
         for s in signatures
-        if _field(s, "status") == "signed" and _field(s, "signatory_role")
+        if _field(s, "status") == "signed"
+        and _field(s, "signatory_role")
+        and (current_hash is None or _field(s, "content_hash") == current_hash)
     }
 
 
 # ── Validation rule: all_required_signatories_signed ───────────────────────
 
 
-def all_required_signatories_signed(signatory_map: list, signatures: Any) -> bool:
+def all_required_signatories_signed(signatory_map: list, signatures: Any, current_hash: str | None = None) -> bool:
     """Return True when every *required* signatory has a ``signed`` attestation.
 
     This is the ``all_required_signatories_signed`` validation rule expressed as
@@ -90,7 +96,7 @@ def all_required_signatories_signed(signatory_map: list, signatures: Any) -> boo
     required = _required_roles(signatory_map)
     if not required:
         return False
-    return required <= _signed_roles(signatures)
+    return required <= _signed_roles(signatures, current_hash)
 
 
 # ── Status recompute ───────────────────────────────────────────────────────
@@ -103,6 +109,7 @@ def recompute_session_status(
     expires_at: datetime | None = None,
     now: datetime | None = None,
     current_status: str | None = None,
+    current_hash: str | None = None,
 ) -> str:
     """Derive the session status from its attestations, map and expiry.
 
@@ -123,13 +130,13 @@ def recompute_session_status(
     if any(_field(s, "status") == "declined" for s in signatures):
         return "declined"
 
-    if all_required_signatories_signed(signatory_map, signatures):
+    if all_required_signatories_signed(signatory_map, signatures, current_hash):
         return "fully_signed"
 
     if expires_at is not None and now is not None and now > expires_at:
         return "expired"
 
-    signed = _signed_roles(signatures)
+    signed = _signed_roles(signatures, current_hash)
     if signed:
         return "partially_signed"
     if current_status == "draft":
@@ -219,6 +226,59 @@ def issued_set_manifest(sessions: Any) -> dict[str, str]:
 # ── Service ────────────────────────────────────────────────────────────────
 
 
+#: Subject modules register how to recompute the hash of what they put up for
+#: signature, keyed by ``document_ref`` prefix. Native signing asks the resolver
+#: at sign time instead of trusting the stored hash, which a best-effort refresh
+#: may have left behind.
+HashResolver = Callable[[Any, str], Awaitable[str | None]]
+_HASH_RESOLVERS: dict[str, HashResolver] = {}
+
+
+def register_hash_resolver(prefix: str, resolver: HashResolver) -> None:
+    _HASH_RESOLVERS[prefix] = resolver
+
+
+async def _resolve_hash(session: Any, row: SigningSession) -> str | None:
+    for prefix, resolver in _HASH_RESOLVERS.items():
+        if row.document_ref.startswith(prefix):
+            return await resolver(session, row.document_ref)
+    return None
+
+
+def build_certificate(row: Any, signatures: Any) -> dict[str, Any]:
+    """Pure: the certificate document for a session."""
+    current = row.document_content_hash
+    return {
+        "session_id": str(row.id),
+        "document_ref": row.document_ref,
+        "document_content_hash": current,
+        "hash_algorithm": "SHA-256",
+        "hash_covers": (
+            "The canonical serialisation of the document record as it stood when the last signature was "
+            "recorded. Any later change gives a different hash."
+        ),
+        "status": row.status,
+        "locked": row.status == "fully_signed",
+        "capability": "simple_electronic",
+        "signatures": [
+            {
+                "signatory_name": s.signatory_name,
+                "signatory_role": s.signatory_role,
+                "typed_name": s.typed_name,
+                "method": s.method,
+                "status": s.status,
+                "signed_at": s.signed_at.isoformat() if s.signed_at else None,
+                "content_hash": s.content_hash,
+                "valid": s.status == "signed" and s.content_hash == current,
+                "consent_given": bool(s.consent_given),
+                "signer_ip": s.signer_ip,
+                "signer_user_agent": s.signer_user_agent,
+            }
+            for s in signatures
+        ],
+    }
+
+
 class SigningService:
     """Business logic for the e-signature registry."""
 
@@ -254,6 +314,7 @@ class SigningService:
                 # status and with signatories to collect is awaiting_signatures,
                 # not draft.
                 status=data.status,
+                document_content_hash=data.document_content_hash,
             ),
             [],
         ).status
@@ -359,6 +420,7 @@ class SigningService:
                 signatory_map=session_row.signatory_map,
                 expires_at=session_row.expires_at,
                 status=explicit_status or session_row.status,
+                document_content_hash=session_row.document_content_hash,
             ),
             signatures,
         ).status
@@ -439,12 +501,132 @@ class SigningService:
                 signatory_map=session_row.signatory_map,
                 expires_at=session_row.expires_at,
                 status=session_row.status,
+                document_content_hash=session_row.document_content_hash,
             ),
             signatures,
         ).status
         await self.session.flush()  # type: ignore[attr-defined]
         await self.session.refresh(session_row)  # type: ignore[attr-defined]
         return session_row
+
+    # ── Native in-app signing ───────────────────────────────────────────
+
+    async def _audit(self, action: str, row: SigningSession, user_id: str | None, ip: str | None, **details: Any) -> None:
+        await audit_log(
+            self.session,  # type: ignore[arg-type]
+            action=action,
+            entity_type="signing_session",
+            entity_id=str(row.id),
+            user_id=user_id,
+            ip_address=ip,
+            details={"document_ref": row.document_ref, "content_hash": row.document_content_hash, **details},
+        )
+
+    @staticmethod
+    def is_locked(row: SigningSession) -> bool:
+        """A fully signed document is sealed: nothing may change it any more."""
+        return row.status == "fully_signed"
+
+    async def sign_native(
+        self,
+        session_id: uuid.UUID,
+        data: NativeSignRequest,
+        *,
+        user_id: str,
+        ip: str | None = None,
+        user_agent: str | None = None,
+    ) -> SigningSession:
+        """The named signer signs in-app: typed name + consent, hash fixed server-side."""
+        row = await self.get_session(session_id)
+        self._reject_if_terminal(row)
+        if self.is_locked(row):
+            raise HTTPException(status_code=409, detail="This document is fully signed and locked.")
+        if not data.consent:
+            raise HTTPException(status_code=422, detail="Explicit consent is required to sign.")
+        mine = [e for e in (row.signatory_map or []) if e.get("user_id") == user_id]
+        if data.role:
+            mine = [e for e in mine if e.get("role") == data.role]
+        if not mine:
+            raise HTTPException(status_code=403, detail="You are not a named signer of this document.")
+        if len(mine) > 1:
+            raise HTTPException(status_code=422, detail="You hold several roles here; say which one you sign as.")
+        entry = mine[0]
+
+        # The bytes signed are whatever the document is right now, not whatever the
+        # signer's browser last saw.
+        current = await _resolve_hash(self.session, row) or row.document_content_hash
+        if current != row.document_content_hash:
+            await self.rehash(row, current, user_id=user_id, ip=ip)
+        if data.content_hash and data.content_hash != current:
+            raise HTTPException(status_code=409, detail="The document changed after you opened it; review it again.")
+
+        signatures = await self.repo.list_signatures_for_session(row.id)
+        for old in signatures:
+            if old.signatory_role != entry["role"] or old.status != "signed":
+                continue
+            if old.content_hash == current:
+                raise HTTPException(status_code=409, detail="You have already signed this version.")
+            old.status = "superseded"
+
+        provider = NativeProvider()
+        signature = Signature(
+            session_id=row.id,
+            project_id=row.project_id,
+            signatory_name=entry["name"],
+            signatory_role=entry["role"],
+            signed_at=self._now(),
+            content_hash=current,
+            status="signed",
+            method="native",
+            signer_user_id=user_id,
+            typed_name=data.typed_name,
+            consent_given=True,
+            signer_ip=ip,
+            signer_user_agent=(user_agent or "")[:512] or None,
+            created_by=user_id,
+        )
+        check = provider.verify_attestation(signature)
+        if not check.ok:
+            raise HTTPException(status_code=422, detail="; ".join(check.issues))
+        await self.repo.add_signature(signature)
+        row = await self._recompute_and_save(row)
+        await self._audit("sign", row, user_id, ip, role=entry["role"], typed_name=data.typed_name)
+        if self.is_locked(row):
+            await self._audit("lock", row, user_id, ip)
+        return row
+
+    async def rehash(
+        self,
+        row: SigningSession,
+        new_hash: str,
+        *,
+        user_id: str | None = None,
+        ip: str | None = None,
+    ) -> SigningSession:
+        """The document changed: move the session to the new hash.
+
+        Signatures made on the old hash stay as evidence but no longer count, so
+        the status falls back and those signers must sign again. A sealed
+        (fully signed) document refuses the change.
+        """
+        if row.document_content_hash == new_hash:
+            return row
+        if self.is_locked(row):
+            raise HTTPException(status_code=409, detail="This document is fully signed and locked.")
+        old = row.document_content_hash
+        row.document_content_hash = new_hash
+        signatures = await self.repo.list_signatures_for_session(row.id)
+        stale = sorted(delta_by_hash(signatures, new_hash))
+        row = await self._recompute_and_save(row)
+        if stale:
+            await self._audit("invalidate", row, user_id, ip, previous_hash=old, invalidated_signers=stale)
+        return row
+
+    async def certificate(self, session_id: uuid.UUID) -> dict[str, Any]:
+        """Everything a signature certificate page lists: signers, times, hash."""
+        row = await self.get_session(session_id)
+        signatures = await self.repo.list_signatures_for_session(session_id)
+        return build_certificate(row, signatures)
 
     # ── Views: stale, certs, manifest ───────────────────────────────────
 
