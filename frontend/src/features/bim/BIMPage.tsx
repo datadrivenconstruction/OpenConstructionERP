@@ -131,7 +131,7 @@ import {
 } from './uploadFormats';
 import type { BIMGroupFilterCriteria } from './api';
 import { useConverterRanges } from './useConverterRanges';
-import { Filter, Search } from 'lucide-react';
+import { Filter, ScanSearch, Search } from 'lucide-react';
 import { SmartViewsPanel } from '@/features/smart_views/SmartViewsPanel';
 import { useSmartViewState } from '@/features/smart_views/useSmartViewState';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
@@ -183,6 +183,8 @@ import {
   type BIMElementGroup,
 } from './api';
 import { fmtFixed } from '@/shared/lib/formatters';
+import { LogicReviewPanel, LOGIC_REVIEW_DOCK_CLASS, type LogicFocus } from '@/features/schedule/logicReview/LogicReviewPanel';
+import { NO_FOCUS_TIME, nextFocusTime, type FocusTime } from '@/features/schedule/logicReview/focusTime';
 
 /* ── Helpers ─────────────────────────────────────────────────────────── */
 
@@ -2086,6 +2088,52 @@ export function BIMPage() {
   const [clashHighlightIds, setClashHighlightIds] = useState<string[] | null>(
     null,
   );
+  const isolatedIdsRef = useRef(isolatedIds);
+  isolatedIdsRef.current = isolatedIds;
+  const clashHighlightIdsRef = useRef(clashHighlightIds);
+  clashHighlightIdsRef.current = clashHighlightIds;
+  const [logicReviewOpen, setLogicReviewOpen] = useState(false);
+  const [logicFocusTime, setLogicFocusTime] = useState<FocusTime>(NO_FOCUS_TIME);
+  // What the user had isolated or highlighted before the logic review took over the view.
+  const beforeLogicFocus = useRef<{ isolated: string[] | null; clash: string[] | null } | null>(null);
+  const handleLogicFocus = useCallback((focus: LogicFocus | null) => {
+    const on = !!focus && focus.elementIds.length > 0;
+    if (on && !beforeLogicFocus.current) {
+      beforeLogicFocus.current = { isolated: isolatedIdsRef.current, clash: clashHighlightIdsRef.current };
+    }
+    if (on) {
+      setIsolatedIds(focus.elementIds);
+      setClashHighlightIds(focus.elementIds);
+    } else if (beforeLogicFocus.current) {
+      setIsolatedIds(beforeLogicFocus.current.isolated);
+      setClashHighlightIds(beforeLogicFocus.current.clash);
+      beforeLogicFocus.current = null;
+    }
+    setLogicFocusTime((prev) => nextFocusTime(prev, focus?.timeMs));
+  }, []);
+  useEffect(() => {
+    if (colorByMode !== '4d_schedule') setLogicReviewOpen(false);
+  }, [colorByMode]);
+  // One side panel at a time over the viewport: the review and the summary share the same edge.
+  useEffect(() => {
+    if (logicReviewOpen) setSummaryPanelOpen(false);
+  }, [logicReviewOpen]);
+  useEffect(() => {
+    if (summaryPanelOpen) setLogicReviewOpen(false);
+  }, [summaryPanelOpen]);
+  useEffect(() => {
+    if (colorByMode !== '4d_schedule') return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.ctrlKey || e.metaKey || e.altKey || !el || el.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (e.key.toLowerCase() === 'r' || e.code === 'KeyR') {
+        e.preventDefault();
+        setLogicReviewOpen((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [colorByMode]);
   const [clashFocusPoint, setClashFocusPoint] = useState<{
     x: number;
     y: number;
@@ -3770,6 +3818,22 @@ export function BIMPage() {
               </option>
             </optgroup>
           </select>
+          {colorByMode === '4d_schedule' && projectId && (
+            <button
+              type="button"
+              onClick={() => setLogicReviewOpen((o) => !o)}
+              aria-pressed={logicReviewOpen}
+              aria-keyshortcuts="R"
+              data-testid="bim-logic-review-toggle"
+              className={clsx(
+                'flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue motion-reduce:transition-none',
+                logicReviewOpen ? 'bg-oe-blue-subtle text-oe-blue-text' : 'text-content-secondary hover:bg-surface-secondary',
+              )}
+            >
+              <ScanSearch className="h-3.5 w-3.5" aria-hidden />
+              {t('schedule.logic_review.title', { defaultValue: 'Logic review' })}
+            </button>
+          )}
           {/* Render-quality segment: 4 presets for pixel ratio, lighting and
               transparency, persisted by useBIMViewerStore. */}
           <div
@@ -4192,6 +4256,8 @@ export function BIMPage() {
             progressByElementId={progressByElementId}
             progressDateByElementId={progressDateByElementId}
             isolatedIds={isolatedIds}
+            fourDTimeMs={logicFocusTime.timeMs}
+            fourDTimeSeq={logicFocusTime.seq}
             onIsolationChange={(ids) => {
               setIsolatedIds(ids);
               // Clearing isolation (e.g. viewer "Show all") also drops the
@@ -4223,6 +4289,18 @@ export function BIMPage() {
             smartViewEvalResult={smartViewEvalStates}
             className="h-full"
           />
+
+          {logicReviewOpen && projectId && colorByMode === '4d_schedule' && (
+            <div className={LOGIC_REVIEW_DOCK_CLASS}>
+              <LogicReviewPanel
+                className="pointer-events-auto"
+                projectId={projectId}
+                modelId={activeModelId}
+                onFocus={handleLogicFocus}
+                onClose={() => setLogicReviewOpen(false)}
+              />
+            </div>
+          )}
 
           {projectId && (
             <IssueMarkersLayer

@@ -1232,12 +1232,18 @@ def _build_boq_table(
     row_idx = 1  # 0 = header
 
     # Sections with positions
+    depths = section_depths(boq_data.sections)
     for section_index, section in enumerate(boq_data.sections):
-        # Section header row
+        # Section header row; a sub-chapter's header sits under its chapter's.
+        header_style = styles["section_header"]
+        if depths.get(id(section), 0):
+            header_style = ParagraphStyle(
+                f"section_header_d{section_index}", parent=header_style, leftIndent=depths[id(section)] * 4 * mm
+            )
         table_data.append(
             [
-                _safe_para(section.ordinal, styles["section_header"]),
-                _safe_para(section.description, styles["section_header"]),
+                _safe_para(section.ordinal, header_style),
+                _safe_para(section.description, header_style),
                 _mark(_toc_section_key(section_index)),
                 "",
                 "",
@@ -1560,6 +1566,16 @@ def _table_of_contents(
     ]
 
 
+def section_depths(sections: Any) -> dict[int, int]:
+    """``id(section)`` -> how many chapters above it, read from the dotted ordinals ("01.02" under "01")."""
+    ordinals = {str(sec.ordinal or "").strip() for sec in sections}
+    depths: dict[int, int] = {}
+    for sec in sections:
+        parts = [part for part in str(sec.ordinal or "").strip().split(".") if part]
+        depths[id(sec)] = sum(1 for cut in range(1, len(parts)) if ".".join(parts[:cut]) in ordinals)
+    return depths
+
+
 def _section_summary_table(
     boq_data: Any,
     currency: str,
@@ -1580,7 +1596,8 @@ def _section_summary_table(
 
     The positions outside any section get a row of their own, summed line by
     line in the base currency the section subtotals are already in (see
-    :func:`_line_money`), so the rows add up to the direct cost.
+    :func:`_line_money`). A chapter's subtotal holds its sub-chapters, which are
+    indented under it, so only the top-level rows add up to the direct cost.
     """
     # ``subtotal`` carries the colon the section rows print it with.
     subtotal_heading = lb["subtotal"].rstrip(" :")
@@ -1597,14 +1614,21 @@ def _section_summary_table(
 
     table_data: list[list[Any]] = [header_row]
 
+    depths = section_depths(boq_data.sections)
     for section in boq_data.sections:
-        desc_cell: Any = _safe_para(section.description, styles["cell"])
+        # A chapter's subtotal already holds its sub-chapters, which are listed
+        # under it: the indent says so, so the column is not read as a flat sum.
+        indent = depths.get(id(section), 0) * 4 * mm
+        cell_style = styles["cell"]
+        if indent:
+            cell_style = ParagraphStyle(f"cell_d{id(section)}", parent=cell_style, leftIndent=indent)
+        desc_cell: Any = _safe_para(section.description, cell_style)
         thumb = position_thumbnail(image_blobs, section, image_fallback)
         if thumb is not None:
             desc_cell = [desc_cell, Spacer(1, 1 * mm), thumb]
         table_data.append(
             [
-                _safe_para(section.ordinal, styles["cell"]),
+                _safe_para(section.ordinal, cell_style),
                 desc_cell,
                 Paragraph(str(len(section.positions)), styles["cell_right"]),
                 Paragraph(_fc(section.subtotal), styles["cell_right"]),

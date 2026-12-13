@@ -168,28 +168,28 @@ export function HistoricalRangePanel({ positions }: { positions: HistoricalPosit
 
   return (
     <div className="mt-3 rounded-lg border border-border-light bg-surface-primary" data-testid="boq-historical-range">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-content-primary"
-      >
-        {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-        <History size={14} className="text-oe-blue" />
-        {t('analytics.hist.title', { defaultValue: 'Historical actuals for these positions' })}
-        <span className="font-normal text-content-tertiary">
-          {t('analytics.hist.subtitle', { defaultValue: 'labour hours per unit measured on your past projects' })}
-        </span>
-        <span className="ms-auto" onClick={(e) => e.stopPropagation()}>
-          <InfoHint
-            inline
-            text={t('analytics.hist.how', {
-              defaultValue:
-                'Matched by classification code and unit against your other projects: approved timesheet hours booked to positions over the installed quantity. The median and P25 - P75 are shown. This is not the market price range and not the estimate accuracy band. Nothing is changed in the bill.',
-            })}
-          />
-        </span>
-      </button>
+      <div className="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium text-content-primary">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+        >
+          {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          <History size={14} className="text-oe-blue" />
+          {t('analytics.hist.title', { defaultValue: 'Historical actuals for these positions' })}
+          <span className="font-normal text-content-tertiary">
+            {t('analytics.hist.subtitle', { defaultValue: 'labour hours per unit measured on your past projects' })}
+          </span>
+        </button>
+        <InfoHint
+          inline
+          text={t('analytics.hist.how', {
+            defaultValue:
+              'Matched by classification code and unit against your other projects: approved timesheet hours booked to positions over the installed quantity. The median and P25 - P75 are shown. This is not the market price range and not the estimate accuracy band. Nothing is changed in the bill.',
+          })}
+        />
+      </div>
       {open && (
         <div className="border-t border-border-light px-3 py-2 text-xs">
           {ctx.isLoading ? (

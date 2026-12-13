@@ -21,6 +21,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus, publish_after_commit
+from app.core.i18n import with_response_language
 from app.core.json_merge import merge_metadata
 from app.modules.changeorders.intl import REASON_CATEGORIES
 from app.modules.changeorders.models import (
@@ -1274,7 +1275,7 @@ class ChangeOrderService:
                 text, _tokens = await call_ai(
                     provider,
                     api_key,
-                    _DRAFT_SYSTEM,
+                    with_response_language(_DRAFT_SYSTEM),
                     _draft_prompt(source_kind, source_text, resolved_currency),
                     model=model,
                     max_tokens=1500,

@@ -11,6 +11,7 @@
  * Multiple uploads can run in parallel; each gets a unique job ID.
  */
 
+import type { QuantityWarning } from '@/features/boq/importWarnings';
 import { create } from 'zustand';
 import { uuid } from '@/shared/lib/browser';
 import {
@@ -32,6 +33,12 @@ export type BIMUploadStatus =
   | 'ready'
   | 'error'
   | 'converter_required';
+
+/** The IFC quantity warnings the server stored in the model's metadata. */
+export function modelQuantityWarnings(model: { metadata?: Record<string, unknown> | null }): QuantityWarning[] {
+  const found = model.metadata?.quantity_warnings;
+  return Array.isArray(found) ? (found as QuantityWarning[]) : [];
+}
 
 export interface BIMUploadJob {
   id: string;
@@ -73,6 +80,8 @@ export interface BIMUploadJob {
    *  (backend status `degraded`, typically the DDC converter is missing). The
    *  dock shows it instead of reporting a plain success. */
   quantitiesWarning?: BimQuantityWarningCode | null;
+  /** Zero or negative IFC quantities the file states and the elements left out. */
+  quantityWarnings?: QuantityWarning[];
 
   /** When true, the store will fire a background PDF-sheet generation
    *  request once the model record reaches status="ready" on the
@@ -268,6 +277,7 @@ export const useBIMUploadStore = create<BIMUploadState>((set, get) => {
           modelId,
           elementCount: model.element_count ?? 0,
           quantitiesWarning,
+          quantityWarnings: modelQuantityWarnings(model),
           completedAt: Date.now(),
         });
         if (generatePdf) void waitForReadyThenGeneratePdf(jobId, modelId);
@@ -344,6 +354,7 @@ export const useBIMUploadStore = create<BIMUploadState>((set, get) => {
               stage: 'bim_upload.stage_done',
               modelId: res.model_id,
               elementCount: cnt,
+              quantityWarnings: res.quantity_warnings ?? [],
               completedAt: Date.now(),
             });
             if (params.generatePdfSheets && res.model_id) {
@@ -373,6 +384,7 @@ export const useBIMUploadStore = create<BIMUploadState>((set, get) => {
               stage: 'bim_upload.stage_done',
               modelId: res.model_id,
               elementCount: cnt,
+              quantityWarnings: res.quantity_warnings ?? [],
               completedAt: Date.now(),
             });
           }

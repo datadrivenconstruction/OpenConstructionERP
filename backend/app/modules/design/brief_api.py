@@ -12,6 +12,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 
+from app.core.i18n import with_response_language
 from app.dependencies import SessionDep
 
 from .auth import PrincipalDep, require_project
@@ -72,7 +73,7 @@ async def provider_completer(session, user_id: uuid.UUID, *, editor: bool = Fals
             return await call_ai(
                 provider=provider,
                 api_key=api_key,
-                system=system,
+                system=with_response_language(system),
                 prompt=prompt,
                 image_base64=image_base64,
                 image_media_type=image_media_type,
