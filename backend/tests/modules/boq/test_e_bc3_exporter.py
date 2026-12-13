@@ -41,7 +41,7 @@ def _pos(
         meta["bc3_unit_original"] = bc3_unit_original
     classification: dict[str, str] = {}
     if bc3_code is not None:
-        classification["bc3_code"] = bc3_code
+        classification["bc3"] = bc3_code
     return SimpleNamespace(
         ordinal=ordinal,
         description=description,

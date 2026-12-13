@@ -884,11 +884,11 @@ export function QuantitiesPage() {
         queryClient.invalidateQueries({ queryKey: ['bim-converters-version-check'] });
       } catch (err: unknown) {
         const detail =
-          err instanceof Error ? err.message : 'Failed to install converter';
+          err instanceof Error ? err.message : t('converters.install_failed_generic', { defaultValue: 'Failed to install converter' });
         setInstallError(detail);
         addToast({
           type: 'error',
-          title: `Failed to install ${converter.name}`,
+          title: t('converters.install_failed', { defaultValue: 'Failed to install {{name}}', name: converter.name }),
           message: detail,
         });
       } finally {
@@ -929,10 +929,10 @@ export function QuantitiesPage() {
         queryClient.invalidateQueries({ queryKey: ['takeoff', 'converters'] });
       } catch (err: unknown) {
         const detail =
-          err instanceof Error ? err.message : 'Failed to uninstall converter';
+          err instanceof Error ? err.message : t('converters.uninstall_failed_generic', { defaultValue: 'Failed to uninstall converter' });
         addToast({
           type: 'error',
-          title: `Failed to uninstall ${name}`,
+          title: t('converters.uninstall_failed', { defaultValue: 'Failed to uninstall {{name}}', name }),
           message: detail,
         });
       } finally {

@@ -16,6 +16,7 @@ Endpoints:
     GET/POST   /moves, POST /moves/{id}/cancel     moves booked ahead
     POST       /moves/apply                        apply due moves now (also runs on board reads)
     GET        /plan?day=, /plan/pdf?day=          daily plan per foreman, printable
+    GET        /plan/week/pdf?day=                 week plan (Mon-Sun) as PDF, a page per day
     POST       /plan/share?day=                    notify foremen through the platform channels
     POST       /timesheet-prefill                  draft the site timesheet from the board
     GET        /utilisation?start=&end=            days on a job vs idle per unit
@@ -277,6 +278,22 @@ async def daily_plan_pdf(session: SessionDep, day: date | None = None, _perm: No
         # The plan's labels are written in English whatever the reader asked for.
         headers={
             "Content-Disposition": f'attachment; filename="daily-plan-{d.isoformat()}.pdf"',
+            "Content-Language": "en",
+        },
+    )
+
+
+@router.get("/plan/week/pdf")
+async def weekly_plan_pdf(session: SessionDep, day: date | None = None, _perm: None = _READ) -> Response:
+    """The Monday-to-Sunday plan of the week holding ``day`` as a printable PDF, a page per day."""
+    d = day or _today() + timedelta(days=1)
+    pdf = await DispatchService(session).weekly_plan_pdf(d)
+    monday = d - timedelta(days=d.weekday())
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="weekly-plan-{monday.isoformat()}.pdf"',
             "Content-Language": "en",
         },
     )

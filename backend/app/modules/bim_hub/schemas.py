@@ -1322,6 +1322,15 @@ class FederationUpdate(BaseModel):
     origin_offset: FederationOriginOffset | None = None
     shared_units: str | None = Field(default=None, min_length=1, max_length=20)
 
+    @field_validator("name", "shared_units", "origin_offset")
+    @classmethod
+    def _not_explicit_null(cls, v: object) -> object:
+        # Omit the key to leave a column unchanged; an explicit null would
+        # write NULL into a NOT NULL column and surface as a 500.
+        if v is None:
+            raise ValueError("must not be null")
+        return v
+
 
 class FederationModelAdd(BaseModel):
     """Add an existing BIM model to a federation."""

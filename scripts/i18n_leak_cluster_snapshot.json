@@ -2538,9 +2538,10 @@
   },
   {
     "locale_set": [
-      "hu"
+      "da",
+      "pt"
     ],
-    "key_count_at_seed": 4,
-    "note": "Hungarian spells Import and Export as English does, plus the NCR acronym and a Hungarian-named preset; independent coincidences, not a leak."
+    "key_count_at_seed": 3,
+    "note": "Download and Chance are in everyday use in both. The set appeared when pt-BR left it by saying Baixar and Probabilidade."
   }
 ]
