@@ -2284,12 +2284,15 @@
       "duplicate_link": "Úkol {ref} \"{name}\": druhá vazba od předchůdce {predecessor} je vynechána, pro dvojici zůstává jedna vazba.",
       "self_link": "Úkol {ref} „{name}“ je propojen sám se sebou, vazba se přeskočí.",
       "unknown_link_type": "Úkol {ref} „{name}“: typ vazby {type} je neznámý a čte se jako konec-začátek.",
-      "suggestion": "Zkontrolujte logické vazby ve zdrojovém harmonogramu."
+      "suggestion": "Zkontrolujte logické vazby ve zdrojovém harmonogramu.",
+      "dangling_assignment": "Úkol {ref}: přiřazení odkazuje na zdroj {resource} nebo na úkol, který v souboru není; přeskakuje se."
     },
     "values_in_range": {
       "percent_out_of_range": "Úkol {ref} „{name}“: {value} % dokončení je mimo rozsah 0-100 a je omezeno.",
       "outline_gap": "Úkol {ref} „{name}“ přeskakuje úroveň osnovy ({level}); je zařazen pod nejbližší souhrnný úkol nad ním.",
-      "suggestion": "Zkontrolujte % dokončení a odsazení ve zdrojovém harmonogramu."
+      "suggestion": "Zkontrolujte % dokončení a odsazení ve zdrojovém harmonogramu.",
+      "unnamed_task": "Úkol {ref} nemá název; importuje se jako „{name}“, aby jeho podúkoly a vazby zůstaly na místě.",
+      "unnamed_resource": "Zdroj {ref} nemá název; importuje se jako „{name}“."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "Kalendář {calendar} nemá žádný pracovní den.",

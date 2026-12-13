@@ -2284,12 +2284,15 @@
       "duplicate_link": "Aktivitet {ref} \"{name}\": en andra koppling från föregångare {predecessor} hoppas över, en koppling per par behålls.",
       "self_link": "Aktivitet {ref} \"{name}\" är länkad till sig själv, länken hoppas över.",
       "unknown_link_type": "Aktivitet {ref} \"{name}\": länktyp {type} är okänd och läses som slut-till-start.",
-      "suggestion": "Kontrollera de logiska länkarna i källplanen."
+      "suggestion": "Kontrollera de logiska länkarna i källplanen.",
+      "dangling_assignment": "Aktivitet {ref}: en tilldelning pekar på resurs {resource} eller på en aktivitet som inte finns i filen; den hoppas över."
     },
     "values_in_range": {
       "percent_out_of_range": "Aktivitet {ref} \"{name}\": {value} % färdigt ligger utanför 0-100 och begränsas.",
       "outline_gap": "Aktivitet {ref} \"{name}\" hoppar över en dispositionsnivå ({level}); den placeras under närmaste sammanfattningsaktivitet ovanför.",
-      "suggestion": "Kontrollera % färdigt och indraget i källplanen."
+      "suggestion": "Kontrollera % färdigt och indraget i källplanen.",
+      "unnamed_task": "Aktivitet {ref} saknar namn; den importeras som \"{name}\" så att dess underaktiviteter och länkar behålls.",
+      "unnamed_resource": "Resurs {ref} saknar namn; den importeras som \"{name}\"."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "Kalendern {calendar} har ingen arbetsdag.",

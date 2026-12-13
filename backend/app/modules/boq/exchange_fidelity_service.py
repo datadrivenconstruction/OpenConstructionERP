@@ -19,6 +19,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.boq.exchange_fidelity import (
+    PRICED_GAEB_VARIANTS,
     FidelityItem,
     FidelityReport,
     analyze_bc3_export,
@@ -111,7 +112,7 @@ async def roundtrip_items(format_id: str, variant: str, structured: Any, content
     except Exception as exc:  # noqa: BLE001 - a reader crash is a finding, not a failure
         logger.warning("Round trip of %s export could not be read back", format_id, exc_info=True)
         return [FidelityItem(severity="error", kind="roundtrip_mismatch", field="file", detail=type(exc).__name__)]
-    priced = not (format_id == "gaeb_xml" and variant != "x84")
+    priced = not (format_id == "gaeb_xml" and variant not in PRICED_GAEB_VARIANTS)
     return roundtrip_diff(
         structured,
         reimported,
