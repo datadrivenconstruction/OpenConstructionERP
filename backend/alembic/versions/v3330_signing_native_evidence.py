@@ -6,7 +6,7 @@ Adds method, signer user id, typed name, consent flag, IP and user agent to
 ``oe_signing_signature``. Additive and inspector-guarded.
 
 Revision ID: v3330_signing_native_evidence
-Revises: vsch06_schedule_logic_review
+Revises: vtw02_webhook_time_entries
 Create Date: 2026-12-13
 """
 
@@ -18,7 +18,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "v3330_signing_native_evidence"
-down_revision: Union[str, Sequence[str], None] = "vsch06_schedule_logic_review"
+down_revision: Union[str, Sequence[str], None] = "vtw02_webhook_time_entries"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
