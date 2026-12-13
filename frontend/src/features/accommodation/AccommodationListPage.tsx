@@ -38,12 +38,12 @@ import {
   BedDouble,
   Filter,
   X,
+  Download,
 } from 'lucide-react';
 
 import {
   Card,
   Badge,
-  BetaBanner,
   Button,
   DismissibleInfo,
   IntroRichText,
@@ -63,7 +63,7 @@ import { PageHeader } from '@/shared/ui/PageHeader';
 import { useToastStore } from '@/stores/useToastStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { projectsApi } from '@/features/projects/api';
-import { getErrorMessage } from '@/shared/lib/api';
+import { getErrorMessage, triggerDownload } from '@/shared/lib/api';
 import { useTabKeyboardNav } from '@/shared/hooks/useTabKeyboardNav';
 
 import {
@@ -73,6 +73,7 @@ import {
   type AccommodationKind,
 } from './api';
 import { HrAutobookModal } from './HrAutobookModal';
+import { accommodationsToCsv } from './accommodationExport';
 import { accommodationGuide } from './accommodationGuide';
 import { InsightsPanel, InsightsToggleButton, useModuleInsights } from '@/features/insights';
 import { buildAccommodationInsights } from './accommodationInsights';
@@ -273,6 +274,22 @@ export function AccommodationListPage() {
             <Button
               variant="secondary"
               size="sm"
+              onClick={() => {
+                const csv = accommodationsToCsv(filtered);
+                triggerDownload(
+                  new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }),
+                  'accommodation.csv',
+                );
+              }}
+              disabled={filtered.length === 0}
+              data-testid="accommodation-export-button"
+            >
+              <Download size={14} className="mr-1.5" aria-hidden="true" />
+              {t('accommodation.export_csv', { defaultValue: 'Export CSV' })}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => navigate('/accommodation/calendar')}
               data-testid="accommodation-calendar-link"
             >
@@ -334,8 +351,6 @@ export function AccommodationListPage() {
             'Track three kinds of stays in one place: worker camps for site crews, rentals for staff, and hotels for visiting consultants. Each property holds rooms, bookings and charges, and the calendar shows who is where across every date. Suggest a room for an employee to bridge directly from HR contacts into a booking.',
         })}
       </DismissibleInfo>
-
-      <BetaBanner moduleKey="accommodation" />
 
       {/* Summary KPI strip — collapses to a 2-col grid on phones,
           stretches to 4-col on desktop. Mute when nothing exists yet. */}

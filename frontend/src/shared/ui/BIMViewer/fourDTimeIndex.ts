@@ -11,9 +11,7 @@
  *
  * The status at any time is identical to `resolveElementStatus` (4dStatus.ts):
  * start inclusive, end inclusive, open-ended windows, and "completed" when a
- * window has ended and none is active. A window with end < start never
- * goes in progress; it is not started until its start, then completed.
- * `seek(NaN)` matches the resolver: every linked element is in progress.
+ * window has ended and none is active.
  */
 
 import { parseDate, type FourDActivity } from './4dStatus';
@@ -250,4 +248,17 @@ export class FourDTimeIndex {
     const row = this.rowOf.get(elementId);
     return row === undefined ? FOURD_UNLINKED : (this.states[row] as FourDStateCode);
   }
+}
+
+/** Whether the 4D colours must be repainted from scratch rather than by changed rows only. */
+export function needsFull4dPaint(
+  painted: { index: unknown; epoch: number; mgr: unknown; geometry: number },
+  now: { index: unknown; epoch: number; mgr: unknown; geometry: number },
+): boolean {
+  return (
+    painted.index !== now.index ||
+    painted.epoch !== now.epoch ||
+    painted.mgr !== now.mgr ||
+    painted.geometry !== now.geometry
+  );
 }
