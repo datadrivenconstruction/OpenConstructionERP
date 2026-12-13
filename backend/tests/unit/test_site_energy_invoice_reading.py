@@ -45,14 +45,46 @@ def test_unit_that_does_not_fit_the_carrier_is_rejected() -> None:
 
 def test_balance_groups_by_site_and_carrier() -> None:
     rows = [
-        {"site_id": "a", "site_name": "Site B", "carrier": "diesel", "period": "2025-01", "amount": 100, "unit": "L",
-         "energy_kwh": 1000, "co2e_kg": 266},
-        {"site_id": "a", "site_name": "Site B", "carrier": "electricity", "period": "2025-01", "amount": 500, "unit": "kWh",
-         "energy_kwh": 500, "co2e_kg": 190},
-        {"site_id": "a", "site_name": "Site B", "carrier": "diesel", "period": "2025-02", "amount": 50, "unit": "L",
-         "energy_kwh": 500, "co2e_kg": 133},
-        {"site_id": "b", "site_name": "Site A", "carrier": "electricity", "period": "2025-01", "amount": 10, "unit": "kWh",
-         "energy_kwh": 10, "co2e_kg": 3.8},
+        {
+            "site_id": "a",
+            "site_name": "Site B",
+            "carrier": "diesel",
+            "period": "2025-01",
+            "amount": 100,
+            "unit": "L",
+            "energy_kwh": 1000,
+            "co2e_kg": 266,
+        },
+        {
+            "site_id": "a",
+            "site_name": "Site B",
+            "carrier": "electricity",
+            "period": "2025-01",
+            "amount": 500,
+            "unit": "kWh",
+            "energy_kwh": 500,
+            "co2e_kg": 190,
+        },
+        {
+            "site_id": "a",
+            "site_name": "Site B",
+            "carrier": "diesel",
+            "period": "2025-02",
+            "amount": 50,
+            "unit": "L",
+            "energy_kwh": 500,
+            "co2e_kg": 133,
+        },
+        {
+            "site_id": "b",
+            "site_name": "Site A",
+            "carrier": "electricity",
+            "period": "2025-01",
+            "amount": 10,
+            "unit": "kWh",
+            "energy_kwh": 10,
+            "co2e_kg": 3.8,
+        },
     ]
     out = se.energy_balance(rows)
     assert [s["site_name"] for s in out["sites"]] == ["Site A", "Site B"]

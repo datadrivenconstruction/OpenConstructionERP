@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from app.core.demo_projects import DemoTemplate
 
-
 # ---------------------------------------------------------------------------
 # Demo: repair of a reinforced-concrete road bridge (concrete removal, shotcrete,
 # bearings, waterproofing, caps), DIN 276 cost view, unit-price contract.

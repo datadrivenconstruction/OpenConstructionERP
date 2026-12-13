@@ -69,11 +69,7 @@ async def test_seed_builds_balance_leaves_two_open_and_is_idempotent(session) ->
 
     svc = CarbonLifecycleService(session)
     rows, _ = await svc.collect_rows(2031, None, str(user.id), True)
-    e1 = sum(
-        (Decimal(str(r["co2e_kg"])) for r in rows if r["source"] == "oe_carbon_embodied_entry"), Decimal("0")
-    )
-    branch = sum(
-        (Decimal(p["embodied_co2e_kg"]) for b in rep["branches"] for p in b["projects"]), Decimal("0")
-    )
+    e1 = sum((Decimal(str(r["co2e_kg"])) for r in rows if r["source"] == "oe_carbon_embodied_entry"), Decimal("0"))
+    branch = sum((Decimal(p["embodied_co2e_kg"]) for b in rep["branches"] for p in b["projects"]), Decimal("0"))
     assert e1 == branch > 0
     assert rep["embodied_basis"] == "A1-A5"

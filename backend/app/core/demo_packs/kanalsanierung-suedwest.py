@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from app.core.demo_projects import DemoTemplate
 
-
 # ---------------------------------------------------------------------------
 # Demo: sewer rehabilitation of a municipal street, open trench and liner,
 # DIN 276 cost view (KG 200/520/540/700), unit-price contract per VOB/B.

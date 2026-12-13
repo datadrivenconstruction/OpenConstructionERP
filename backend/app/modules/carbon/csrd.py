@@ -232,7 +232,17 @@ def to_xlsx(report: dict[str, Any]) -> bytes:
     ws.title = "E1"
     ws.append(["Data point", "Label", "Value", "Unit", "Data quality", "Sources", "Basis"])
     for dp, d in report["datapoints"].items():
-        ws.append([dp, d["label"], float(Decimal(d["value"])), d["unit"], d["data_quality"], d["source_count"], d.get("basis", "")])
+        ws.append(
+            [
+                dp,
+                d["label"],
+                float(Decimal(d["value"])),
+                d["unit"],
+                d["data_quality"],
+                d["source_count"],
+                d.get("basis", ""),
+            ]
+        )
     trail = wb.create_sheet("Audit trail")
     trail.append(["Data point", "Source table", "Source id", "Project id", "Value", "Data quality"])
     for dp, items in report["audit"].items():
