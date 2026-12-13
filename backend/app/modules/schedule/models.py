@@ -124,6 +124,9 @@ class Activity(Base):
     end_date: Mapped[str] = mapped_column(String(40), nullable=False)
     duration_days: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     progress_pct: Mapped[str] = mapped_column(String(10), nullable=False, default="0")
+    # Earliest actual start / latest actual finish rolled up from progress entries (ISO date).
+    actual_start: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    actual_end: Mapped[str | None] = mapped_column(String(20), nullable=True)
     status: Mapped[str] = mapped_column(String(50), nullable=False, default="not_started", index=True)
     activity_type: Mapped[str] = mapped_column(String(50), nullable=False, default="task")
     dependencies: Mapped[list] = mapped_column(  # type: ignore[assignment]
@@ -610,6 +613,7 @@ from app.modules.schedule.codes_models import (  # noqa: E402,F401
 # EVM snapshots. Imported for the side effect of registering the
 # ``oe_schedule_evm_snapshot`` table on ``Base.metadata``.
 from app.modules.schedule.evm_snapshot_models import ScheduleEvmSnapshot  # noqa: E402,F401
+from app.modules.schedule.logic_review_models import ScheduleLogicReview  # noqa: E402,F401
 
 # Scheduling profiles. Imported for the side effect of registering the
 # ``oe_schedule_scheduling_profile`` table on ``Base.metadata``.

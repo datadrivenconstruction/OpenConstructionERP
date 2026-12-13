@@ -57,7 +57,8 @@ async def test_save_versions_and_if_match(client):
     uid, h = await make_user(client)
     pid = await make_project(uid)
     url = f"{BASE}/projects/{pid}/brief"
-    assert (await client.get(url, headers=h)).status_code == 404
+    empty = await client.get(url, headers=h)
+    assert (empty.status_code, empty.json()) == (200, {"version": 0, "brief": None})
 
     first = await client.put(url, json=EXAMPLE, headers=h)
     assert first.status_code == 200, first.text

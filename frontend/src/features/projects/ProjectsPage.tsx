@@ -14,6 +14,7 @@ import {
   Building2, DollarSign, Euro, PoundSterling, Globe2, MapPin, Layers, AlertTriangle,
 } from 'lucide-react';
 import { formatDistanceToNowStrict, isValid as isValidDate, parseISO } from 'date-fns';
+import { projectUnitSystem } from './ProjectUnitSystemCard';
 import { Button, Card, Badge, EmptyState, Skeleton, SkeletonGrid, Breadcrumb, ProjectMap, ProjectWeather, FileTypeChips, ConfirmDialog, ModuleGuideButton, RecoveryCard, type LatLng } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { DismissibleInfo, IntroRichText } from '@/shared/ui/DismissibleInfo';
@@ -412,7 +413,10 @@ export function ProjectsPage() {
 
     // Company filter: a project naming no company belongs to the default one.
     if (companiesUi.multiCompany && companyFilter !== 'all') {
-      list = list.filter((p) => effectiveEntityId(p, companiesUi.defaultEntityId) === companyFilter);
+      list =
+        companyFilter === 'contacts'
+          ? list.filter((p) => !!p.company_contact_id)
+          : list.filter((p) => effectiveEntityId(p, companiesUi.defaultEntityId) === companyFilter);
     }
     list = applyProjectFacets(list, facetFilters);
 
@@ -1723,6 +1727,7 @@ export function ProjectCard({
               variant="summary"
               lat={cardCoords.lat}
               lng={cardCoords.lng}
+              unitSystem={projectUnitSystem(project)}
             />
           </div>
         )}

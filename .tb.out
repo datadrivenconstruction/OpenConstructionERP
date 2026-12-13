@@ -1,0 +1,9 @@
+........................................................................ [ 72%]
+............................                                             [100%]
+============================== warnings summary ===============================
+tests\conftest.py:338
+  C:\tmp\old\650\backend\tests\conftest.py:338: UserWarning: embedded PostgreSQL: reaped 0 abandoned data dir(s), but 1 are still served by a live postmaster. Each of those is a cluster this machine never shut down; they hold their own disk until the process dies.
+    _reap_stale_pg_data_dirs()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+100 passed, 1 warning in 74.68s (0:01:14)

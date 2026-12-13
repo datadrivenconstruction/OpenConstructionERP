@@ -150,6 +150,7 @@ export type UndoOperation =
       previousMeasurement: Measurement | null;
     }
   | { kind: 'delete_measurement'; measurement: Measurement }
+  | { kind: 'add_measurements'; measurements: Measurement[] }
   | {
       kind: 'change_annotation';
       measurementId: string;

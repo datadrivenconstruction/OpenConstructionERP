@@ -2284,12 +2284,15 @@
       "duplicate_link": "Tarea {ref} \"{name}\": se omite un segundo vínculo desde el predecesor {predecessor}, se conserva un vínculo por par.",
       "self_link": "La tarea {ref} «{name}» está vinculada a sí misma, el vínculo se omite.",
       "unknown_link_type": "Tarea {ref} «{name}»: el tipo de vínculo {type} es desconocido y se lee como fin a comienzo.",
-      "suggestion": "Revise los vínculos lógicos en el programa de origen."
+      "suggestion": "Revise los vínculos lógicos en el programa de origen.",
+      "dangling_assignment": "Tarea {ref}: una asignación apunta al recurso {resource} o a una tarea que no está en el archivo; se omite."
     },
     "values_in_range": {
       "percent_out_of_range": "Tarea {ref} «{name}»: {value} % completado está fuera de 0-100 y se limita.",
       "outline_gap": "La tarea {ref} «{name}» salta un nivel de esquema ({level}); se coloca bajo el resumen más cercano por encima.",
-      "suggestion": "Revise el % completado y la sangría en el programa de origen."
+      "suggestion": "Revise el % completado y la sangría en el programa de origen.",
+      "unnamed_task": "La tarea {ref} no tiene nombre; se importa como «{name}» para que sus subtareas y enlaces se mantengan.",
+      "unnamed_resource": "El recurso {ref} no tiene nombre; se importa como «{name}»."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "El calendario {calendar} no tiene ningún día laborable.",
@@ -3156,5 +3159,11 @@
       "fail": "{document} deja de aplicarse el {end}, antes de entrar en vigor el {start}.",
       "suggestion": "Corrija las fechas de vigencia del documento."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "El asistente de IA no está disponible: este servidor ERP no tiene ninguna clave de IA configurada. Pida a su administrador del ERP que añada una o añada su propia clave en Ajustes > IA.",
+    "rate_limited": "Ha enviado demasiadas solicitudes de IA en poco tiempo. Espere aproximadamente un minuto y vuelva a intentarlo.",
+    "provider_limit": "El servicio de IA ha alcanzado su límite de uso por ahora. Vuelva a intentarlo en unos minutos; si sigue ocurriendo, avise a su administrador del ERP.",
+    "key_refused": "El proveedor de IA rechazó la clave de API guardada en sus ajustes. Abra Ajustes > IA y compruebe la clave."
   }
 }

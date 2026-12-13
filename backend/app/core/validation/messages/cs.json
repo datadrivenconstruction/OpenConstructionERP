@@ -2284,12 +2284,15 @@
       "duplicate_link": "Úkol {ref} \"{name}\": druhá vazba od předchůdce {predecessor} je vynechána, pro dvojici zůstává jedna vazba.",
       "self_link": "Úkol {ref} „{name}“ je propojen sám se sebou, vazba se přeskočí.",
       "unknown_link_type": "Úkol {ref} „{name}“: typ vazby {type} je neznámý a čte se jako konec-začátek.",
-      "suggestion": "Zkontrolujte logické vazby ve zdrojovém harmonogramu."
+      "suggestion": "Zkontrolujte logické vazby ve zdrojovém harmonogramu.",
+      "dangling_assignment": "Úkol {ref}: přiřazení odkazuje na zdroj {resource} nebo na úkol, který v souboru není; přeskakuje se."
     },
     "values_in_range": {
       "percent_out_of_range": "Úkol {ref} „{name}“: {value} % dokončení je mimo rozsah 0-100 a je omezeno.",
       "outline_gap": "Úkol {ref} „{name}“ přeskakuje úroveň osnovy ({level}); je zařazen pod nejbližší souhrnný úkol nad ním.",
-      "suggestion": "Zkontrolujte % dokončení a odsazení ve zdrojovém harmonogramu."
+      "suggestion": "Zkontrolujte % dokončení a odsazení ve zdrojovém harmonogramu.",
+      "unnamed_task": "Úkol {ref} nemá název; importuje se jako „{name}“, aby jeho podúkoly a vazby zůstaly na místě.",
+      "unnamed_resource": "Zdroj {ref} nemá název; importuje se jako „{name}“."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "Kalendář {calendar} nemá žádný pracovní den.",
@@ -3156,5 +3159,11 @@
       "fail": "Kontejner {name} má kód původce {originator}, ale patří organizaci {org_code}.",
       "suggestion": "Nastavte pole původce na kód vlastnící organizace nebo přesuňte kontejner k správné organizaci."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "Asistent AI není k dispozici: na tomto serveru ERP není nastaven žádný klíč AI. Požádejte správce ERP o jeho přidání, nebo zadejte vlastní klíč v Nastavení > AI.",
+    "rate_limited": "V krátké době jste odeslali příliš mnoho požadavků na AI. Počkejte asi minutu a zkuste to znovu.",
+    "provider_limit": "Služba AI prozatím dosáhla limitu využití. Zkuste to znovu za několik minut; pokud se to opakuje, informujte správce ERP.",
+    "key_refused": "Poskytovatel AI odmítl klíč API uložený ve vašem nastavení. Otevřete Nastavení > AI a zkontrolujte klíč."
   }
 }

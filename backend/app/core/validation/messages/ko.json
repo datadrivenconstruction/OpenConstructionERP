@@ -2284,12 +2284,15 @@
       "duplicate_link": "작업 {ref} \"{name}\": 선행 작업 {predecessor}의 두 번째 연결은 건너뜁니다. 쌍마다 연결 하나만 유지합니다.",
       "self_link": "작업 {ref} \"{name}\"이(가) 자기 자신과 연결되어 있어 연결을 건너뜁니다.",
       "unknown_link_type": "작업 {ref} \"{name}\": 연결 유형 {type}을(를) 알 수 없어 완료-시작으로 읽습니다.",
-      "suggestion": "원본 공정표의 논리 연결을 확인하세요."
+      "suggestion": "원본 공정표의 논리 연결을 확인하세요.",
+      "dangling_assignment": "작업 {ref}: 할당이 파일에 없는 리소스 {resource} 또는 작업을 가리켜 건너뜁니다."
     },
     "values_in_range": {
       "percent_out_of_range": "작업 {ref} \"{name}\": 진행률 {value}%가 0-100 범위를 벗어나 제한됩니다.",
       "outline_gap": "작업 {ref} \"{name}\"이(가) 개요 수준을 건너뜁니다({level}). 위쪽의 가장 가까운 요약 작업 아래에 배치됩니다.",
-      "suggestion": "원본 공정표에서 진행률과 들여쓰기를 확인하세요."
+      "suggestion": "원본 공정표에서 진행률과 들여쓰기를 확인하세요.",
+      "unnamed_task": "작업 {ref}에 이름이 없어 \"{name}\"(으)로 가져오며, 하위 작업과 링크는 그대로 유지됩니다.",
+      "unnamed_resource": "리소스 {ref}에 이름이 없어 \"{name}\"(으)로 가져옵니다."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "달력 {calendar}에 근무일이 없습니다.",
@@ -3156,5 +3159,11 @@
       "fail": "컨테이너 {name}의 originator 코드는 {originator}이지만 소유 조직은 {org_code}입니다.",
       "suggestion": "originator 필드를 소유 조직의 코드로 설정하거나 컨테이너를 올바른 조직으로 옮기세요."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "AI 도우미를 사용할 수 없습니다. 이 ERP 서버에 AI 키가 설정되어 있지 않습니다. ERP 관리자에게 키 추가를 요청하거나 설정 > AI에서 직접 키를 추가하세요.",
+    "rate_limited": "짧은 시간에 너무 많은 AI 요청을 보냈습니다. 1분 정도 기다린 후 다시 시도하세요.",
+    "provider_limit": "AI 서비스가 현재 사용 한도에 도달했습니다. 몇 분 후에 다시 시도하세요. 계속 발생하면 ERP 관리자에게 알려 주세요.",
+    "key_refused": "AI 제공업체가 설정에 저장된 API 키를 거부했습니다. 설정 > AI를 열고 키를 확인하세요."
   }
 }

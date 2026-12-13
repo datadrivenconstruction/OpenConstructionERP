@@ -27,6 +27,13 @@ describe('brief API client announces the link version', () => {
     expect(http.apiPost.mock.calls[0]![2].headers).toEqual({ 'X-DDC-Link': '1', 'If-Match': '"2"' });
   });
 
+  it('reads the empty state of a project without a brief as null', async () => {
+    http.apiGet.mockResolvedValue({ version: 0, brief: null });
+    await expect(fetchBrief('p1')).resolves.toBeNull();
+    http.apiGet.mockResolvedValue(doc);
+    await expect(fetchBrief('p1')).resolves.toBe(doc);
+  });
+
   it('adds If-Match once a version exists, and ?draft=true only for a draft', async () => {
     await saveBrief('p1', doc, 3);
     await saveBrief('p1', doc, 0, true);

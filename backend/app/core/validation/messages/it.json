@@ -2284,12 +2284,15 @@
       "duplicate_link": "Attività {ref} \"{name}\": un secondo legame dal predecessore {predecessor} viene ignorato, si mantiene un legame per coppia.",
       "self_link": "L'attività {ref} «{name}» è collegata a se stessa, il collegamento viene ignorato.",
       "unknown_link_type": "Attività {ref} «{name}»: il tipo di collegamento {type} è sconosciuto e viene letto come fine-inizio.",
-      "suggestion": "Controlla i collegamenti logici nel cronoprogramma di origine."
+      "suggestion": "Controlla i collegamenti logici nel cronoprogramma di origine.",
+      "dangling_assignment": "Attività {ref}: un'assegnazione punta alla risorsa {resource} o a un'attività non presente nel file; viene saltata."
     },
     "values_in_range": {
       "percent_out_of_range": "Attività {ref} «{name}»: {value}% completato è fuori da 0-100 e viene limitato.",
       "outline_gap": "L'attività {ref} «{name}» salta un livello di struttura ({level}); viene posta sotto il riepilogo più vicino sopra.",
-      "suggestion": "Controlla la % completata e il rientro nel cronoprogramma di origine."
+      "suggestion": "Controlla la % completata e il rientro nel cronoprogramma di origine.",
+      "unnamed_task": "L'attività {ref} non ha un nome; viene importata come «{name}» in modo che le sue sottoattività e i collegamenti restino al loro posto.",
+      "unnamed_resource": "La risorsa {ref} non ha un nome; viene importata come «{name}»."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "Il calendario {calendar} non ha giorni lavorativi.",
@@ -3156,5 +3159,11 @@
       "fail": "Il contenitore {name} ha il codice originatore {originator}, ma appartiene all'organizzazione {org_code}.",
       "suggestion": "Imposta il campo originatore sul codice dell'organizzazione proprietaria oppure sposta il contenitore nell'organizzazione corretta."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "L'assistente IA non è disponibile: su questo server ERP non è configurata alcuna chiave IA. Chiedi all'amministratore dell'ERP di aggiungerne una, oppure aggiungi la tua chiave in Impostazioni > IA.",
+    "rate_limited": "Hai inviato troppe richieste IA in poco tempo. Attendi circa un minuto e riprova.",
+    "provider_limit": "Il servizio IA ha raggiunto per ora il suo limite di utilizzo. Riprova tra qualche minuto; se continua a succedere, avvisa l'amministratore dell'ERP.",
+    "key_refused": "Il fornitore di IA ha rifiutato la chiave API salvata nelle impostazioni. Apri Impostazioni > IA e controlla la chiave."
   }
 }

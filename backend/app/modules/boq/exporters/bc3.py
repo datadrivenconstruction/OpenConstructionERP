@@ -53,6 +53,8 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from app.core.classification_keys import classification_code
+
 _PROGRAM = "OpenConstructionERP"
 
 # FIEBDC-3 concept type codes.
@@ -240,7 +242,7 @@ def build_bc3(
         classif = classif if isinstance(classif, dict) else {}
 
         base_code = (
-            str(classif.get("bc3_code") or "")
+            classification_code(classif, "bc3")
             or str(getattr(pos, "reference_code", "") or "")
             or str(getattr(pos, "ordinal", "") or "")
         )

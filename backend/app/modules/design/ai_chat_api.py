@@ -41,6 +41,14 @@ OPENAI_URL = "https://api.openai.com/v1/chat/completions"
 _CONTEXT_WORDS = ("context length", "context window", "maximum context", "too many tokens", "prompt is too long")
 
 
+def _say(key: str) -> str:
+    """A user-facing chat message in the request's language."""
+    from app.core.i18n import get_locale
+    from app.core.validation.messages import translate
+
+    return translate(f"design_ai_chat.{key}", locale=get_locale())
+
+
 def mask_secret(text: str, secret: str) -> str:
     """Replace the key and any prefix of it (8+ chars) that a provider may have echoed or cut."""
     if not secret:
@@ -405,7 +413,7 @@ async def ai_chat(
             return too_big
     allowed, _ = chat_limiter.is_allowed(f"design-ai:{principal.user_id}")
     if not allowed:
-        err = ChatError("rate_limited", "too many AI requests from this account; wait a minute", retry_after_s=60)
+        err = ChatError("rate_limited", _say("rate_limited"), retry_after_s=60)
         return JSONResponse(err.envelope(), status_code=429, headers={"Retry-After": "60"})
     try:
         envelope = json.loads(raw)
@@ -419,12 +427,18 @@ async def ai_chat(
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, f"expected a {BRIDGE} envelope with op chat or models"
         )
+    limit = envelope.get("max_output_tokens")
+    if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or limit < 1):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"max_output_tokens must be a whole number from 1 to {MAX_OUTPUT_TOKENS} (larger values are capped)",
+        )
 
     from .brief_api import resolve_ai
 
     resolved = await resolve_ai(session, principal.user_id, editor=True)
     if resolved is None:
-        return JSONResponse(ChatError("blocked", "No AI is set up in the ERP; open Settings > AI").envelope())
+        return JSONResponse(ChatError("blocked", _say("not_configured")).envelope())
     provider, api_key, model = resolved
     if envelope["op"] == "models":
         return JSONResponse({"bridge": BRIDGE, "models": await available_models(provider, api_key, model)})
@@ -435,6 +449,13 @@ async def ai_chat(
         reply, used = await call_provider(provider, api_key, model, envelope)
         usage = reply["usage"]
     except ChatError as exc:
+        if exc.kind == "auth":
+            # The provider's wording (key masked) stays in the log; the person reads their own language.
+            logger.info("design ai chat: provider refused the saved key: %s", mask_secret(str(exc), api_key)[:300])
+            exc = ChatError(exc.kind, _say("key_refused"))
+        if exc.kind == "rate_limited":
+            # The provider's quota (the server key's, for most people): say what to do, in their language.
+            exc = ChatError(exc.kind, _say("provider_limit"), **exc.extra)
         reply, outcome = exc.envelope(api_key), exc.kind
     duration_ms = int((time.monotonic() - started) * 1000)
     # Who, where, which model and how much: never the conversation or the key.

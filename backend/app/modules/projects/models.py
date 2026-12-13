@@ -156,6 +156,10 @@ class Project(Base):
     # The site (branch, office, yard) of that entity the project runs from. Optional, no
     # foreign key for the same reason; the module checks it belongs to the entity.
     legal_entity_branch_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, default=None)
+    # A company of the contact list named as the project's company instead of one of
+    # the group's own entities. Exclusive with legal_entity_id; no foreign key, the
+    # contacts module can be left out. Documents still answer from the default entity.
+    company_contact_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, default=None)
 
     # Whether the client is a public buyer: "public" or "private", the
     # vocabulary the state packs write their retention rules in. Where a

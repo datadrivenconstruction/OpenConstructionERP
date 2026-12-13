@@ -111,6 +111,8 @@ export interface ProjectEntity {
   /** `assigned` when the project names it, `default` when the default answers, `none` otherwise. */
   source: 'assigned' | 'default' | 'none';
   legal_entity_branch_id: string | null;
+  /** A contact-list company the project names instead of an own company. */
+  company_contact?: { id: string; name: string } | null;
   /** Outgoing invoices past draft; moving the project to another company leaves them behind. */
   issued_invoice_count: number;
   warnings: LegalEntityIssue[];
@@ -159,9 +161,11 @@ export const LEGAL_ENTITIES_UI_KEY = ['legal-entities', 'ui-state'] as const;
 
 /** The company a project belongs to when it names none: the default one. */
 export function effectiveEntityId(
-  project: { legal_entity_id?: string | null },
+  project: { legal_entity_id?: string | null; company_contact_id?: string | null },
   defaultEntityId: string | null | undefined,
 ): string | null {
+  // A project that names a contact-list company belongs to none of the group's own.
+  if (project.company_contact_id) return null;
   return project.legal_entity_id ?? defaultEntityId ?? null;
 }
 
@@ -179,11 +183,20 @@ export const legalEntitiesApi = {
   removeBranch: (entityId: string, branchId: string) =>
     apiDelete(`/v1/legal-entities/entities/${entityId}/branches/${branchId}`),
   projectEntity: (projectId: string) => apiGet<ProjectEntity>(`/v1/legal-entities/projects/${projectId}/entity`),
-  assignProject: (projectId: string, legalEntityId: string | null, branchId: string | null = null) =>
-    apiPut<ProjectEntity, { legal_entity_id: string | null; legal_entity_branch_id: string | null }>(
-      `/v1/legal-entities/projects/${projectId}/entity`,
-      { legal_entity_id: legalEntityId, legal_entity_branch_id: branchId },
-    ),
+  assignProject: (
+    projectId: string,
+    legalEntityId: string | null,
+    branchId: string | null = null,
+    companyContactId: string | null = null,
+  ) =>
+    apiPut<
+      ProjectEntity,
+      { legal_entity_id: string | null; legal_entity_branch_id: string | null; company_contact_id: string | null }
+    >(`/v1/legal-entities/projects/${projectId}/entity`, {
+      legal_entity_id: legalEntityId,
+      legal_entity_branch_id: branchId,
+      company_contact_id: companyContactId,
+    }),
   updateBranch: (entityId: string, branchId: string, body: Partial<BranchInput> & { is_active?: boolean }) =>
     apiPatch<Branch, Partial<BranchInput> & { is_active?: boolean }>(
       `/v1/legal-entities/entities/${entityId}/branches/${branchId}`,

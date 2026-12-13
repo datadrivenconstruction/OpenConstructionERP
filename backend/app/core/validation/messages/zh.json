@@ -2284,12 +2284,15 @@
       "duplicate_link": "任务 {ref} \"{name}\"：来自前置任务 {predecessor} 的第二个链接已跳过，每对任务只保留一个链接。",
       "self_link": "任务 {ref}“{name}”链接到自身，已跳过该链接。",
       "unknown_link_type": "任务 {ref}“{name}”：链接类型 {type} 未知，按完成-开始读取。",
-      "suggestion": "请检查源进度计划中的逻辑链接。"
+      "suggestion": "请检查源进度计划中的逻辑链接。",
+      "dangling_assignment": "任务 {ref}：分配指向了文件中不存在的资源 {resource} 或任务，已跳过。"
     },
     "values_in_range": {
       "percent_out_of_range": "任务 {ref}“{name}”：完成百分比 {value}% 超出 0-100，已被限制。",
       "outline_gap": "任务 {ref}“{name}”跳过了一个大纲级别 ({level})；已放在其上方最近的摘要任务下。",
-      "suggestion": "请检查源进度计划中的完成百分比和缩进。"
+      "suggestion": "请检查源进度计划中的完成百分比和缩进。",
+      "unnamed_task": "任务 {ref} 没有名称；将以“{name}”导入，以保持其子任务和链接不变。",
+      "unnamed_resource": "资源 {ref} 没有名称；将以“{name}”导入。"
     },
     "calendar_work_days": {
       "calendar_no_work_days": "日历 {calendar} 没有工作日。",
@@ -3156,5 +3159,11 @@
       "fail": "容器 {name} 的发起方代码为 {originator}，但它归属于组织 {org_code}。",
       "suggestion": "将发起方字段设为所属组织的代码，或将容器移至正确的组织。"
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "AI 助手不可用：此 ERP 服务器未配置 AI 密钥。请让 ERP 管理员添加一个，或在 设置 > AI 中添加您自己的密钥。",
+    "rate_limited": "您在短时间内发送了过多的 AI 请求。请等待约一分钟后重试。",
+    "provider_limit": "AI 服务暂时已达到使用上限。请几分钟后重试；如果问题持续，请告知 ERP 管理员。",
+    "key_refused": "AI 服务商拒绝了您在设置中保存的 API 密钥。请打开 设置 > AI 并检查该密钥。"
   }
 }

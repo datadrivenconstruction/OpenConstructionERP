@@ -204,6 +204,15 @@ class ProjectEntityAssign(BaseModel):
     legal_entity_id: UUID | None = None
     #: The site of that entity the project runs from; must belong to it.
     legal_entity_branch_id: UUID | None = None
+    #: A company of the contact list instead of an own entity; exclusive with ``legal_entity_id``.
+    company_contact_id: UUID | None = None
+
+
+class ProjectCompanyContact(BaseModel):
+    """The contact-list company a project names as its company."""
+
+    id: UUID
+    name: str
 
 
 class ProjectEntityResponse(BaseModel):
@@ -219,6 +228,8 @@ class ProjectEntityResponse(BaseModel):
     source: Literal["assigned", "default", "none"]
     legal_entity_branch_id: UUID | None = None
     #: Outgoing invoices past draft on the project; moving it to another company leaves them behind.
+    #: Set when the project names a contact-list company; ``legal_entity`` is then empty or the default.
+    company_contact: ProjectCompanyContact | None = None
     issued_invoice_count: int = 0
     warnings: list[IssueResponse] = Field(default_factory=list)
 

@@ -4,6 +4,7 @@
 
 import asyncio
 import contextlib
+import dataclasses
 import json
 import logging
 import math
@@ -58,6 +59,12 @@ def _takeoff_ai_max_cost_usd() -> float:
 
 
 # ── PDF stability gates (Indian-user ticket, v3.0.x) ────────────────────────
+
+
+def _points_for_export(points: Any, fmt: str) -> Any:
+    """A measurement's polygon: the list itself for JSON, JSON text for a CSV cell."""
+    value = points if isinstance(points, list) else []
+    return value if fmt == "json" else json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
 def _is_encrypted_pdf(content: bytes) -> bool:
@@ -2241,7 +2248,9 @@ class TakeoffService:
             limit=limit,
         )
 
-    async def detect_scale_from_text(self, doc_id: str) -> dict[str, Any]:
+    async def detect_scale_from_text(
+        self, doc_id: str, *, page: int | None = None, human_ratio: float | None = None
+    ) -> dict[str, Any]:
         """Detect an explicit drawing scale from a document's text layer.
 
         Tier-1, AI-free: scans the per-page ``text`` already extracted into
@@ -2264,6 +2273,9 @@ class TakeoffService:
             raise HTTPException(status_code=404, detail="Takeoff document not found")
 
         best, ranked = _scale_detect.detect_best_scale(doc.page_data or [])
+        decision, _page_ranked, _signals = _scale_detect.analyze_document(
+            doc.page_data or [], page=page, human_ratio=human_ratio
+        )
 
         def _as_dict(c: _scale_detect.ScaleCandidate) -> dict[str, Any]:
             return {
@@ -2280,6 +2292,7 @@ class TakeoffService:
             "best": _as_dict(best) if best is not None else None,
             "candidates": [_as_dict(c) for c in ranked],
             "source": "text_layer",
+            "decision": dataclasses.asdict(decision),
         }
 
     async def _persist_proposals(
@@ -3043,6 +3056,16 @@ class TakeoffService:
                     "scale_pixels_per_unit": m.scale_pixels_per_unit,
                     "linked_boq_position_id": m.linked_boq_position_id or "",
                     "is_deduction": bool(m.is_deduction),
+                    # The drawn geometry and where the number came from: without them
+                    # a spreadsheet cannot be traced back to the sheet it was measured on.
+                    "points": _points_for_export(m.points, fmt),
+                    "scale_source": m.scale_source or "",
+                    "drawing_number": m.drawing_number or "",
+                    "drawing_title": m.drawing_title or "",
+                    "drawing_revision": m.drawing_revision or "",
+                    "source": m.source or "",
+                    "confidence": m.confidence if m.confidence is not None else "",
+                    "review_status": m.review_status or "",
                     "created_by": m.created_by,
                     "created_at": m.created_at.isoformat() if m.created_at else "",
                 }

@@ -701,6 +701,8 @@ export class SelectionManager {
   private saveMaterial(elementId: string, mesh: THREE.Mesh): void {
     if (!this.originalMaterials.has(elementId)) {
       this.originalMaterials.set(elementId, mesh.material as THREE.Material);
+      // Lets 4D repaint the real material under the overlay (restored below).
+      mesh.userData.overlayBase = mesh.material;
     }
   }
 
@@ -709,7 +711,8 @@ export class SelectionManager {
     if (!original) return;
     const mesh = this.elementManager.getMesh(elementId);
     if (mesh) {
-      mesh.material = original;
+      mesh.material = (mesh.userData.overlayBase as THREE.Material | undefined) ?? original;
+      delete mesh.userData.overlayBase;
     }
     // Always remove from map — even if the mesh was removed, keeping the
     // entry would leak the material reference indefinitely.

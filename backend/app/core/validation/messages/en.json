@@ -2284,12 +2284,15 @@
       "duplicate_link": "Task {ref} \"{name}\": a second link from predecessor {predecessor} is skipped, one link per pair is kept.",
       "self_link": "Task {ref} \"{name}\" is linked to itself, the link is skipped.",
       "unknown_link_type": "Task {ref} \"{name}\": link type {type} is unknown and is read as finish-to-start.",
-      "suggestion": "Check the logic links in the source programme."
+      "suggestion": "Check the logic links in the source programme.",
+      "dangling_assignment": "Task {ref}: an assignment points at resource {resource} or a task that is not in the file, it is skipped."
     },
     "values_in_range": {
       "percent_out_of_range": "Task {ref} \"{name}\": {value}% complete is outside 0-100 and is capped.",
       "outline_gap": "Task {ref} \"{name}\" skips an outline level ({level}); it is placed under the nearest summary above it.",
-      "suggestion": "Check % complete and the indentation in the source programme."
+      "suggestion": "Check % complete and the indentation in the source programme.",
+      "unnamed_task": "Task {ref} has no name; it is imported as \"{name}\" so its subtasks and links stay in place.",
+      "unnamed_resource": "Resource {ref} has no name; it is imported as \"{name}\"."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "Calendar {calendar} has no working weekday.",
@@ -3156,5 +3159,11 @@
       "fail": "{document} stops applying on {end}, before it starts on {start}.",
       "suggestion": "Correct the effective dates of the document."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "The AI assistant is not available: this ERP server has no AI key configured. Ask your ERP administrator to add one, or add your own key in Settings > AI.",
+    "rate_limited": "You have sent too many AI requests in a short time. Wait about a minute and try again.",
+    "provider_limit": "The AI service has reached its usage limit for now. Try again in a few minutes; if it keeps happening, tell your ERP administrator.",
+    "key_refused": "The AI provider refused the API key saved in your settings. Open Settings > AI and check the key."
   }
 }

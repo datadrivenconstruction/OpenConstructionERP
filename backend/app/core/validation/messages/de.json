@@ -2284,12 +2284,15 @@
       "duplicate_link": "Vorgang {ref} \"{name}\": eine zweite Verknüpfung vom Vorgänger {predecessor} wird übersprungen, je Paar bleibt eine Verknüpfung.",
       "self_link": "Vorgang {ref} „{name}“ ist mit sich selbst verknüpft, die Verknüpfung wird übersprungen.",
       "unknown_link_type": "Vorgang {ref} „{name}“: Verknüpfungsart {type} ist unbekannt und wird als Ende-Anfang gelesen.",
-      "suggestion": "Prüfen Sie die Anordnungsbeziehungen im Quellterminplan."
+      "suggestion": "Prüfen Sie die Anordnungsbeziehungen im Quellterminplan.",
+      "dangling_assignment": "Vorgang {ref}: Eine Zuweisung verweist auf Ressource {resource} oder auf einen Vorgang, der nicht in der Datei enthalten ist; sie wird übersprungen."
     },
     "values_in_range": {
       "percent_out_of_range": "Vorgang {ref} „{name}“: {value} % abgeschlossen liegt außerhalb von 0-100 und wird begrenzt.",
       "outline_gap": "Vorgang {ref} „{name}“ überspringt eine Gliederungsebene ({level}); er wird unter den nächsten Sammelvorgang darüber gestellt.",
-      "suggestion": "Prüfen Sie % abgeschlossen und die Einrückung im Quellterminplan."
+      "suggestion": "Prüfen Sie % abgeschlossen und die Einrückung im Quellterminplan.",
+      "unnamed_task": "Vorgang {ref} hat keinen Namen; er wird als „{name}“ importiert, damit seine Untervorgänge und Verknüpfungen erhalten bleiben.",
+      "unnamed_resource": "Ressource {ref} hat keinen Namen; sie wird als „{name}“ importiert."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "Kalender {calendar} hat keinen Arbeitstag.",
@@ -3156,5 +3159,11 @@
       "fail": "{document} endet am {end}, bevor es am {start} beginnt.",
       "suggestion": "Korrigieren Sie die Geltungsdaten des Dokuments."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "Der KI-Assistent ist nicht verfügbar: Auf diesem ERP-Server ist kein KI-Schlüssel eingerichtet. Bitten Sie Ihren ERP-Administrator, einen einzurichten, oder hinterlegen Sie Ihren eigenen Schlüssel unter Einstellungen > KI.",
+    "rate_limited": "Sie haben in kurzer Zeit zu viele KI-Anfragen gesendet. Warten Sie etwa eine Minute und versuchen Sie es erneut.",
+    "provider_limit": "Der KI-Dienst hat sein Nutzungslimit vorerst erreicht. Versuchen Sie es in einigen Minuten erneut; wenn das weiter passiert, informieren Sie Ihren ERP-Administrator.",
+    "key_refused": "Der KI-Anbieter hat den in Ihren Einstellungen gespeicherten API-Schlüssel abgelehnt. Öffnen Sie Einstellungen > KI und prüfen Sie den Schlüssel."
   }
 }

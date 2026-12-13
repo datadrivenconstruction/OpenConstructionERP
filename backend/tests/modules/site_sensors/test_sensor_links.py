@@ -29,8 +29,12 @@ from app.modules.site_sensors.models import (
 )
 from app.modules.teams.models import RosterMember
 from app.modules.users.models import User
+from tests.conftest import SUITE_CLOCK
 
-NOW = datetime.now(UTC)
+# Pinned, not read at import: a run that collects before UTC midnight and
+# executes after it would otherwise compare two different days.
+pytestmark = pytest.mark.frozen_clock
+NOW = SUITE_CLOCK
 TODAY = NOW.date()
 
 

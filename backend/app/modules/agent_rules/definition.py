@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -212,7 +212,7 @@ def _check_condition(i: int, c: Condition, source: Source, problems: list[Proble
         return
     if fdef.type == "number" and to_number(c.value) is None:
         problems.append(Problem(f"{path}.value", "invalid_value", "Give a number."))
-    elif fdef.type == "date" and resolve_date(c.value, date.today()) is None:
+    elif fdef.type == "date" and resolve_date(c.value, datetime.now(UTC).date()) is None:
         problems.append(Problem(f"{path}.value", "invalid_value", "Give a date (YYYY-MM-DD) or 'today+N' / 'today-N'."))
     elif fdef.type == "bool" and not isinstance(c.value, bool):
         problems.append(Problem(f"{path}.value", "invalid_value", "Give true or false."))

@@ -2284,12 +2284,15 @@
       "duplicate_link": "Taak {ref} \"{name}\": een tweede koppeling vanaf voorganger {predecessor} wordt overgeslagen, per paar blijft één koppeling.",
       "self_link": "Taak {ref} \"{name}\" is aan zichzelf gekoppeld, de koppeling wordt overgeslagen.",
       "unknown_link_type": "Taak {ref} \"{name}\": koppelingstype {type} is onbekend en wordt gelezen als einde-begin.",
-      "suggestion": "Controleer de logische koppelingen in de bronplanning."
+      "suggestion": "Controleer de logische koppelingen in de bronplanning.",
+      "dangling_assignment": "Taak {ref}: een toewijzing verwijst naar resource {resource} of naar een taak die niet in het bestand staat; ze wordt overgeslagen."
     },
     "values_in_range": {
       "percent_out_of_range": "Taak {ref} \"{name}\": {value}% voltooid ligt buiten 0-100 en wordt begrensd.",
       "outline_gap": "Taak {ref} \"{name}\" slaat een overzichtsniveau over ({level}); hij wordt onder de dichtstbijzijnde samenvattingstaak erboven geplaatst.",
-      "suggestion": "Controleer % voltooid en het inspringen in de bronplanning."
+      "suggestion": "Controleer % voltooid en het inspringen in de bronplanning.",
+      "unnamed_task": "Taak {ref} heeft geen naam; hij wordt geïmporteerd als \"{name}\", zodat de subtaken en koppelingen op hun plaats blijven.",
+      "unnamed_resource": "Resource {ref} heeft geen naam; hij wordt geïmporteerd als \"{name}\"."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "Kalender {calendar} heeft geen werkdag.",
@@ -3156,5 +3159,11 @@
       "fail": "Container {name} heeft originatorcode {originator}, maar hoort bij organisatie {org_code}.",
       "suggestion": "Stel het veld originator in op de code van de eigenaarsorganisatie, of verplaats de container naar de juiste organisatie."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "De AI-assistent is niet beschikbaar: op deze ERP-server is geen AI-sleutel ingesteld. Vraag uw ERP-beheerder er een toe te voegen, of voeg uw eigen sleutel toe via Instellingen > AI.",
+    "rate_limited": "U hebt in korte tijd te veel AI-verzoeken verstuurd. Wacht ongeveer een minuut en probeer het opnieuw.",
+    "provider_limit": "De AI-dienst heeft voorlopig zijn gebruikslimiet bereikt. Probeer het over een paar minuten opnieuw; blijft dit gebeuren, laat het dan uw ERP-beheerder weten.",
+    "key_refused": "De AI-provider heeft de API-sleutel die in uw instellingen is opgeslagen, geweigerd. Open Instellingen > AI en controleer de sleutel."
   }
 }

@@ -223,6 +223,7 @@ class ContactService:
         offset: int = 0,
         sort_by: str | None = None,
         sort_order: str = "desc",
+        companies_only: bool = False,
     ) -> tuple[list[Contact], int]:
         """List contacts with filters.
 
@@ -243,6 +244,7 @@ class ContactService:
             offset=offset,
             sort_by=sort_by,
             sort_order=sort_order,
+            companies_only=companies_only,
         )
 
     async def list_contacts_keyset(

@@ -72,6 +72,7 @@ import {
 import { PortalBrandHeader } from './PortalBrandHeader';
 import { RequestSignInLink } from './RequestSignInLink';
 import { UpcomingMilestones } from './UpcomingMilestones';
+import { ProjectsOverviewCard } from './ProjectsOverviewCard';
 import { PaymentPlanCard } from './PaymentPlanCard';
 import { PORTAL_PAYMENTS_PATH } from './portalLanding';
 
@@ -362,6 +363,8 @@ function PortalHomeContent() {
           </Link>
         </Card>
       )}
+
+      <ProjectsOverviewCard showPayments={showInvoices} />
 
       <UpcomingMilestones />
 
