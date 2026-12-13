@@ -73279,11 +73279,11 @@ const resource = {
     "bim.plan_actual.plan": "Reja",
     "bim.plan_actual.actual": "Haqiqiy",
     "bim.plan_actual.variance": "Chetlanish",
-    "bim.plan_actual.critical": "Kritik yo'l",
-    "bim.plan_actual.no_cpm": "Avval jadvalda kritik yo'lni hisoblang",
+    "bim.plan_actual.critical": "Kritik yoʻl",
+    "bim.plan_actual.no_cpm": "Avval jadvalda kritik yoʻlni hisoblang",
     "bim.plan_actual.behind": "Rejadan orqada",
     "bim.plan_actual.ahead": "Rejadan oldinda",
-    "bim.plan_actual.on_plan": "Reja bo'yicha",
+    "bim.plan_actual.on_plan": "Reja boʻyicha",
   }
 } as { translation: Record<string, string> };
 
