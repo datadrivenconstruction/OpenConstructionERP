@@ -59,14 +59,32 @@ async def _awarded(s: AsyncSession, *, with_cost_lines: bool = True) -> dict:
     s.add(boq)
     await s.flush()
     positions = [
-        Position(boq_id=boq.id, ordinal="300.345", description="Drywall", unit="m2", quantity="10", unit_rate="90", total="900"),
-        Position(boq_id=boq.id, ordinal="300.346", description="Ceiling", unit="m2", quantity="5", unit_rate="180", total="900"),
+        Position(
+            boq_id=boq.id,
+            ordinal="300.345",
+            description="Drywall",
+            unit="m2",
+            quantity="10",
+            unit_rate="90",
+            total="900",
+        ),
+        Position(
+            boq_id=boq.id,
+            ordinal="300.346",
+            description="Ceiling",
+            unit="m2",
+            quantity="5",
+            unit_rate="180",
+            total="900",
+        ),
     ]
     s.add_all(positions)
     await s.flush()
     if with_cost_lines:
         s.add_all(
-            CostLine(project_id=project.id, code=p.ordinal, description=p.description, boq_position_id=p.id, boq_id=boq.id)
+            CostLine(
+                project_id=project.id, code=p.ordinal, description=p.description, boq_position_id=p.id, boq_id=boq.id
+            )
             for p in positions
         )
     package = TenderPackage(project_id=project.id, boq_id=boq.id, name="Drywall", status="evaluating", metadata_={})
@@ -79,8 +97,20 @@ async def _awarded(s: AsyncSession, *, with_cost_lines: bool = True) -> dict:
         currency="EUR",
         status="accepted",
         line_items=[
-            {"position_id": str(positions[0].id), "description": "Drywall", "unit": "m2", "quantity": 10, "unit_rate": "100"},
-            {"position_id": str(positions[1].id), "description": "Ceiling", "unit": "m2", "quantity": 5, "unit_rate": "200"},
+            {
+                "position_id": str(positions[0].id),
+                "description": "Drywall",
+                "unit": "m2",
+                "quantity": 10,
+                "unit_rate": "100",
+            },
+            {
+                "position_id": str(positions[1].id),
+                "description": "Ceiling",
+                "unit": "m2",
+                "quantity": 5,
+                "unit_rate": "200",
+            },
         ],
     )
     s.add(bid)
@@ -122,7 +152,9 @@ async def test_running_it_again_updates_and_never_duplicates(session: AsyncSessi
 async def test_a_position_the_estimate_already_budgeted_is_left_alone(session: AsyncSession) -> None:
     g = await _awarded(session)
     session.add(
-        BudgetLine(project_id=g["project"].id, boq_position_id=g["positions"][0].id, category="material", planned_amount="900")
+        BudgetLine(
+            project_id=g["project"].id, boq_position_id=g["positions"][0].id, category="material", planned_amount="900"
+        )
     )
     await session.flush()
     out = await create_budget_from_award(session, g["package"].id)

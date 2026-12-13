@@ -148454,6 +148454,12 @@
           "request_schema": "None"
         },
         {
+          "method": "GET",
+          "path": "/purchase-orders/{po_id}/line-billing/",
+          "handler": "purchase_order_line_billing",
+          "request_schema": "None"
+        },
+        {
           "method": "POST",
           "path": "/invoices/posting-check/",
           "handler": "check_invoice_posting",
@@ -344445,6 +344451,7 @@
         "addenda.py",
         "addenda_router.py",
         "addendum_email.py",
+        "award_budget.py",
         "award_exchange.py",
         "award_flow.py",
         "award_math.py",
@@ -362028,10 +362035,10 @@
     },
     {
       "name": "procurement",
-      "ts_files": 44,
+      "ts_files": 46,
       "css_files": 0,
-      "test_files": 17,
-      "total_files": 44
+      "test_files": 18,
+      "total_files": 46
     },
     {
       "name": "procurement_concept",
@@ -362497,10 +362504,10 @@
     },
     {
       "name": "tendering",
-      "ts_files": 49,
+      "ts_files": 50,
       "css_files": 0,
-      "test_files": 18,
-      "total_files": 49
+      "test_files": 19,
+      "total_files": 50
     },
     {
       "name": "tenders",
@@ -364878,11 +364885,11 @@
     "total_models": 1029,
     "total_columns": 12088,
     "total_relationships": 266,
-    "total_routes": 5834,
+    "total_routes": 5835,
     "total_schemas": 5503,
-    "total_python_files": 4270,
+    "total_python_files": 4271,
     "frontend_features": 261,
-    "frontend_ts_files": 4848,
+    "frontend_ts_files": 4851,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
