@@ -329,6 +329,7 @@ class AssignmentCreate(BaseModel):
     )
     planned_effort_h: Decimal18_4 | None = Field(default=None, ge=0)
     remaining_effort_h: Decimal18_4 | None = Field(default=None, ge=0)
+    actual_override_h: Decimal18_4 | None = Field(default=None, ge=0)
     priority: int = Field(default=3, ge=1, le=5)
     cost_rate: Decimal18_4 = Field(default=Decimal("0"), ge=0)
     currency: str = Field(default="", max_length=3)
@@ -354,6 +355,7 @@ class AssignmentUpdate(BaseModel):
     )
     planned_effort_h: Decimal18_4 | None = Field(default=None, ge=0)
     remaining_effort_h: Decimal18_4 | None = Field(default=None, ge=0)
+    actual_override_h: Decimal18_4 | None = Field(default=None, ge=0)
     priority: int | None = Field(default=None, ge=1, le=5)
     cost_rate: Decimal18_4 | None = Field(default=None, ge=0)
     currency: str | None = Field(default=None, max_length=3)
@@ -384,6 +386,7 @@ class AssignmentResponse(BaseModel):
     status: str = "proposed"
     planned_effort_h: Decimal | None = None
     remaining_effort_h: Decimal | None = None
+    actual_override_h: Decimal | None = None
     priority: int = 3
     cost_rate: Decimal = Decimal("0")
     currency: str = ""
@@ -775,3 +778,14 @@ class AssignmentValidationReport(BaseModel):
     error_count: int = 0
     warning_count: int = 0
     findings: list[AssignmentValidationFinding] = Field(default_factory=list)
+
+
+class AssignmentActualHours(BaseModel):
+    """Actual hours of one assignment and where the number comes from."""
+
+    assignment_id: UUID
+    field_time_h: Decimal = Decimal("0")
+    override_h: Decimal | None = None
+    actual_h: Decimal = Decimal("0")
+    # "manual" (override set), "field_time" (approved timesheet lines found), "none".
+    source: str = "none"

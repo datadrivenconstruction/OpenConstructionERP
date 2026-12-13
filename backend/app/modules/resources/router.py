@@ -23,6 +23,7 @@ from app.dependencies import (
 )
 from app.modules.resources.resource_depth_router import resource_depth_router
 from app.modules.resources.schemas import (
+    AssignmentActualHours,
     AssignmentCreate,
     AssignmentProposeRequest,
     AssignmentResponse,
@@ -521,6 +522,20 @@ async def get_assignment(
     if assignment.project_id is not None:
         await verify_project_access(assignment.project_id, user_id, session)
     return AssignmentResponse.model_validate(assignment)
+
+
+@router.get("/assignments/{assignment_id}/actual-hours", response_model=AssignmentActualHours)
+async def get_assignment_actual_hours(
+    assignment_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("resources.read")),
+    service: ResourcesService = Depends(_get_service),
+) -> AssignmentActualHours:
+    assignment = await service.get_assignment(assignment_id)
+    if assignment.project_id is not None:
+        await verify_project_access(assignment.project_id, user_id, session)
+    return AssignmentActualHours(**await service.get_assignment_actual_hours(assignment))
 
 
 @router.patch("/assignments/{assignment_id}", response_model=AssignmentResponse)

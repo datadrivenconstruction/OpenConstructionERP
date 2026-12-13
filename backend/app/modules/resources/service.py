@@ -844,6 +844,7 @@ class ResourcesService:
             status=data.status,
             planned_effort_h=data.planned_effort_h,
             remaining_effort_h=data.remaining_effort_h,
+            actual_override_h=data.actual_override_h,
             priority=data.priority,
             cost_rate=data.cost_rate,
             currency=data.currency,
@@ -859,6 +860,44 @@ class ResourcesService:
         if assignment is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Assignment not found")
         return assignment
+
+    async def get_assignment_actual_hours(self, assignment: Assignment) -> dict[str, Any]:
+        """Actual hours: manual override if set, else approved Field Time lines.
+
+        Lines count when the timesheet is approved, belongs to the assignment's
+        project, the line is for the assignment's resource and the timesheet date
+        falls inside the assignment window.
+        """
+        from sqlalchemy import func, select
+
+        from app.modules.field_time.models import FieldTimesheet, FieldTimesheetLine
+        from app.modules.resources.actual_hours import resolve_actual_hours
+
+        total: Decimal = Decimal("0")
+        found = False
+        if assignment.project_id is not None:
+            stmt = (
+                select(func.coalesce(func.sum(FieldTimesheetLine.hours), 0), func.count(FieldTimesheetLine.id))
+                .join(FieldTimesheet, FieldTimesheet.id == FieldTimesheetLine.timesheet_id)
+                .where(
+                    FieldTimesheet.status == "approved",
+                    FieldTimesheet.project_id == assignment.project_id,
+                    FieldTimesheet.date >= assignment.start_at.date(),
+                    FieldTimesheet.date <= assignment.end_at.date(),
+                    FieldTimesheetLine.resource_id == assignment.resource_id,
+                )
+            )
+            row = (await self.session.execute(stmt)).one()
+            total = Decimal(str(row[0] or 0))
+            found = bool(row[1])
+        actual, source = resolve_actual_hours(total, assignment.actual_override_h, has_field_time=found)
+        return {
+            "assignment_id": assignment.id,
+            "field_time_h": total,
+            "override_h": assignment.actual_override_h,
+            "actual_h": actual,
+            "source": source,
+        }
 
     async def list_assignments_for_resource(
         self,
