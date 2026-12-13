@@ -3441,8 +3441,11 @@ export class ElementManager {
 
   /** Show or hide one element for 4D without fighting the user's own hide list. */
   private setFourDVisible(id: string, mesh: THREE.Mesh, visible: boolean): void {
-    if (visible && !this.fourDHidden.has(id)) return;
+    const owned = this.fourDHidden.has(id);
+    if (visible === !owned) return;
     const handle = (mesh.userData as { batchHandle?: { batched: THREE.BatchedMesh; instanceId: number } }).batchHandle;
+    // Already hidden by the user or a filter: not ours to hide, so not ours to show again.
+    if (!visible && (handle ? !handle.batched.getVisibleAt(handle.instanceId) : !mesh.visible)) return;
     const shown = visible && !this.hiddenElementIds.has(id);
     if (handle) handle.batched.setVisibleAt(handle.instanceId, shown);
     else mesh.visible = shown;

@@ -5,7 +5,7 @@ before. Guarded: a column the boot heal or ``create_all`` already added is left
 alone.
 
 Revision ID: vsch07_activity_task_type
-Revises: vsch06_schedule_logic_review
+Revises: vtw02_webhook_time_entries
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "vsch07_activity_task_type"
-down_revision: str | Sequence[str] | None = "vsch06_schedule_logic_review"
+down_revision: str | Sequence[str] | None = "vtw02_webhook_time_entries"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
