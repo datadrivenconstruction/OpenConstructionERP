@@ -6,6 +6,8 @@ Tables:
     oe_webhook_leads_source   - a configured external webhook source
     oe_webhook_leads_log      - one row per ingestion attempt (audit)
     oe_webhook_leads_mapping  - payload-path → CRM-lead-field mapping rules
+    oe_webhook_leads_time_map - per-source JSON field map payload → time entry
+    oe_webhook_leads_time_ref - external id → created timesheet (idempotency)
 
 Notes:
     * ``project_id`` is a plain ``String(36)`` GUID with NO SQLAlchemy
@@ -29,6 +31,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -124,3 +127,43 @@ class WebhookLog(Base):
 
     def __repr__(self) -> str:
         return f"<WebhookLog {self.source_slug} {self.status} {self.http_status}>"
+
+
+class TimeEntryMap(Base):
+    """Per-source field map turning a payload into a time entry (see ``time_entry_map``).
+
+    A source that has one creates draft field timesheets instead of CRM leads.
+    """
+
+    __tablename__ = "oe_webhook_leads_time_map"
+
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(),
+        ForeignKey("oe_webhook_leads_source.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+    field_map: Mapped[dict] = mapped_column(  # type: ignore[assignment]
+        JSON, nullable=False, default=dict, server_default="{}"
+    )
+
+
+class TimeEntryRef(Base):
+    """Which timesheet an external entry id produced; the idempotency key.
+
+    ``timesheet_id`` is a plain GUID (no FK): a redelivery of an entry whose
+    draft was deleted on purpose stays a duplicate instead of coming back.
+    """
+
+    __tablename__ = "oe_webhook_leads_time_ref"
+    __table_args__ = (UniqueConstraint("source_id", "external_id", name="uq_oe_webhook_leads_time_ref_ext"),)
+
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(),
+        ForeignKey("oe_webhook_leads_source.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    external_id: Mapped[str] = mapped_column(String(255), nullable=False)
+    timesheet_id: Mapped[uuid.UUID] = mapped_column(GUID(), nullable=False)
+    line_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)

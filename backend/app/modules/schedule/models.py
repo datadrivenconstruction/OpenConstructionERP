@@ -613,6 +613,7 @@ from app.modules.schedule.codes_models import (  # noqa: E402,F401
 # EVM snapshots. Imported for the side effect of registering the
 # ``oe_schedule_evm_snapshot`` table on ``Base.metadata``.
 from app.modules.schedule.evm_snapshot_models import ScheduleEvmSnapshot  # noqa: E402,F401
+from app.modules.schedule.logic_review_models import ScheduleLogicReview  # noqa: E402,F401
 
 # Scheduling profiles. Imported for the side effect of registering the
 # ``oe_schedule_scheduling_profile`` table on ``Base.metadata``.
