@@ -28631,6 +28631,8 @@ const resource = {
   "auth.verify_invalid_title": "Link nieprawidłowy",
   "auth.verify_invalid_body": "Ten link potwierdzający wygasł lub jest nieprawidłowy. Poproś administratora o nowy.",
   "auth.registration_check_email": "Konto zostało utworzone. Otwórz link potwierdzający wysłany na Twój e-mail, aby je aktywować. Jeśli wiadomość nie dotrze, poproś administratora o link.",
+  "auth.reset_mail_not_configured_title": "Poczta e-mail nie jest skonfigurowana na tym serwerze",
+  "auth.reset_mail_not_configured_body": "Ten serwer nie może wysyłać e-maili, więc wiadomość do resetu hasła nie dotrze. Skontaktuj się z administratorem.",
     "backend_modules.badge": "API backend na żywo",
     "backend_modules.contact": "Skontaktuj się z nami",
     "backend_modules.cta_body": "Wyślij nam wiadomość - popularne żądania są tworzone za darmo.",
@@ -54535,6 +54537,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Klucz zapisany, jeszcze nie przetestowany",
     "settings.ai_test_reply": "Odpowiedź: {{reply}}",
     "settings.ai_return": "Wróć do poprzedniej strony",
+    "settings.mail_not_configured_title": "Poczta e-mail nie jest skonfigurowana",
+    "settings.mail_not_configured_body": "Serwer nie może wysyłać e-maili: resety haseł, zaproszenia i powiadomienia nie zostaną dostarczone. Ustaw w środowisku serwera i uruchom ponownie: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Zlecenie zmiany",
     "approvalRoutes.kind_contract": "Umowa",

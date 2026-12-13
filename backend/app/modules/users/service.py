@@ -17,6 +17,7 @@ import os
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import bcrypt
 from fastapi import BackgroundTasks, HTTPException, status
@@ -262,6 +263,16 @@ async def _send_verification_email(to: str, verify_url: str, recipient_name: str
             to,
             result.reason,
         )
+
+
+def _mail_configured(settings: Any) -> bool:
+    """Whether the server can really deliver mail (server-wide, same for every address)."""
+    from app.core.email.service import email_delivery_enabled
+
+    try:
+        return email_delivery_enabled(settings)
+    except AttributeError:
+        return True
 
 
 async def _send_reset_email(
@@ -1238,9 +1249,11 @@ class UserService:
         # Generic message regardless of whether the email exists
         message = "If this email exists, a password reset link has been sent."
 
+        configured = _mail_configured(self.settings)
+
         if user is None or not user.is_active:
             logger.info("Password reset requested for unknown/inactive email: %s", data.email)
-            return ForgotPasswordResponse(message=message)
+            return ForgotPasswordResponse(message=message, email_configured=configured)
 
         token = create_reset_token(user, self.settings)
 
@@ -1267,7 +1280,7 @@ class UserService:
         else:
             await _send_reset_email(user.email, reset_url, recipient_name, log_url, getattr(user, "locale", None))
 
-        return ForgotPasswordResponse(message=message)
+        return ForgotPasswordResponse(message=message, email_configured=configured)
 
     async def reset_password(self, data: ResetPasswordRequest) -> ResetPasswordResponse:
         """Reset user password using a valid reset token.

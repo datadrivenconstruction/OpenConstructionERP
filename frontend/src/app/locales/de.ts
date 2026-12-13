@@ -28032,6 +28032,8 @@ const resource = {
   "auth.verify_invalid_title": "Link ungültig",
   "auth.verify_invalid_body": "Dieser Bestätigungslink ist abgelaufen oder ungültig. Bitten Sie Ihre Administration um einen neuen.",
   "auth.registration_check_email": "Konto erstellt. Öffnen Sie den Bestätigungslink aus unserer E-Mail, um es zu aktivieren. Kommt sie nicht an, bitten Sie Ihre Administration um den Link.",
+  "auth.reset_mail_not_configured_title": "E-Mail ist auf diesem Server nicht eingerichtet",
+  "auth.reset_mail_not_configured_body": "Dieser Server kann keine E-Mails senden, daher kommt keine Nachricht zum Zurücksetzen an. Wenden Sie sich an Ihren Administrator.",
     "backend_modules.badge": "Backend-API verfügbar",
     "backend_modules.contact": "Kontaktieren Sie uns",
     "backend_modules.cta_body": "Schreiben Sie uns - beliebte Anfragen werden kostenlos realisiert.",
@@ -55519,6 +55521,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Schlüssel gespeichert, noch nicht getestet",
     "settings.ai_test_reply": "Antwort: {{reply}}",
     "settings.ai_return": "Zurück zur vorherigen Seite",
+    "settings.mail_not_configured_title": "E-Mail ist nicht konfiguriert",
+    "settings.mail_not_configured_body": "Dieser Server kann keine E-Mails senden: Passwort-Resets, Einladungen und Benachrichtigungen werden nicht zugestellt. Setzen Sie EMAIL_BACKEND=smtp und SMTP_HOST (sowie SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM) in der Serverumgebung und starten Sie neu. Siehe docs/email-setup.md.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Änderungsauftrag",
     "approvalRoutes.kind_contract": "Vertrag",

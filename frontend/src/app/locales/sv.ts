@@ -27847,6 +27847,8 @@ const resource = {
   "auth.verify_invalid_title": "Länken är ogiltig",
   "auth.verify_invalid_body": "Den här bekräftelselänken har gått ut eller är ogiltig. Be din administratör om en ny.",
   "auth.registration_check_email": "Kontot har skapats. Öppna bekräftelselänken som skickades till din e-post för att aktivera det. Om den inte kommer fram, be din administratör om länken.",
+  "auth.reset_mail_not_configured_title": "E-post är inte konfigurerad på den här servern",
+  "auth.reset_mail_not_configured_body": "Servern kan inte skicka e-post, så inget meddelande om återställning av lösenord kommer. Kontakta din administratör.",
     "backend_modules.badge": "Backend API live",
     "backend_modules.contact": "Kontakta oss",
     "backend_modules.cta_body": "Skicka oss ett meddelande - populära förfrågningar byggs gratis.",
@@ -53709,6 +53711,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Nyckel sparad, inte testad än",
     "settings.ai_test_reply": "Svar: {{reply}}",
     "settings.ai_return": "Tillbaka till föregående sida",
+    "settings.mail_not_configured_title": "E-post är inte konfigurerad",
+    "settings.mail_not_configured_body": "Servern kan inte skicka e-post: lösenordsåterställningar, inbjudningar och aviseringar levereras inte. Ange i servermiljön och starta om: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Ändringsorder",
     "approvalRoutes.kind_contract": "Kontrakt",

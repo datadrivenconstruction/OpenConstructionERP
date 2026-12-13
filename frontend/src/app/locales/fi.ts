@@ -27736,6 +27736,8 @@ const resource = {
   "auth.verify_invalid_title": "Linkki ei kelpaa",
   "auth.verify_invalid_body": "Tämä vahvistuslinkki on vanhentunut tai virheellinen. Pyydä ylläpitäjältä uusi.",
   "auth.registration_check_email": "Tili luotu. Aktivoi se avaamalla sähköpostiisi lähetetty vahvistuslinkki. Jos viesti ei tule, pyydä linkki ylläpitäjältä.",
+  "auth.reset_mail_not_configured_title": "Sähköpostia ei ole määritetty tällä palvelimella",
+  "auth.reset_mail_not_configured_body": "Palvelin ei voi lähettää sähköpostia, joten salasanan palautusviestiä ei tule. Ota yhteys ylläpitäjään.",
     "backend_modules.badge": "Backend API käytössä",
     "backend_modules.contact": "Ota yhteyttä",
     "backend_modules.cta_body": "Lähetä meille viesti - suositut pyynnöt toteutetaan ilmaiseksi.",
@@ -53092,6 +53094,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Avain tallennettu, ei vielä testattu",
     "settings.ai_test_reply": "Vastaus: {{reply}}",
     "settings.ai_return": "Takaisin edelliselle sivulle",
+    "settings.mail_not_configured_title": "Sähköpostia ei ole määritetty",
+    "settings.mail_not_configured_body": "Palvelin ei voi lähettää sähköpostia: salasanan palautukset, kutsut ja ilmoitukset eivät perille. Aseta palvelimen ympäristöön ja käynnistä uudelleen: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Muutostilaus",
     "approvalRoutes.kind_contract": "Sopimus",

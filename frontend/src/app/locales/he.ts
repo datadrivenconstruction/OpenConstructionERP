@@ -26997,6 +26997,8 @@ const resource = {
     "auth.verify_invalid_title": "הקישור אינו תקף",
     "auth.verify_invalid_body": "קישור האישור הזה פג תוקף או אינו תקף. בקשו מהמנהל קישור חדש.",
     "auth.registration_check_email": "החשבון נוצר. פתחו את קישור האישור שנשלח לדוא\"ל שלכם כדי להפעיל אותו. אם הוא לא הגיע, בקשו את הקישור מהמנהל.",
+    "auth.reset_mail_not_configured_title": "הדוא\"ל אינו מוגדר בשרת זה",
+    "auth.reset_mail_not_configured_body": "השרת אינו יכול לשלוח דוא\"ל, ולכן הודעת איפוס סיסמה לא תגיע. פנו למנהל המערכת.",
     "backend_modules.badge": "API שרת פעיל",
     "backend_modules.contact": "צרו קשר",
     "backend_modules.cta_body": "כתבו לנו - בקשות פופולריות נבנות בחינם.",
@@ -53335,6 +53337,8 @@ const resource = {
     "settings.ai_key_saved_untested": "המפתח נשמר, טרם נבדק",
     "settings.ai_test_reply": "תשובה: {{reply}}",
     "settings.ai_return": "חזרה לדף הקודם",
+    "settings.mail_not_configured_title": "הדוא\"ל אינו מוגדר",
+    "settings.mail_not_configured_body": "השרת אינו יכול לשלוח דוא\"ל: איפוסי סיסמה, הזמנות והתראות לא יימסרו. הגדירו בסביבת השרת והפעילו מחדש: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "צו שינוי",
     "approvalRoutes.kind_contract": "חוזה",

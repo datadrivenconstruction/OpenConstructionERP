@@ -15,6 +15,7 @@ export function ForgotPasswordPage() {
   const currentLang = getLanguageByCode(i18n.language);
   const [email, setEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [mailOff, setMailOff] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [langOpen, setLangOpen] = useState(false);
@@ -49,6 +50,8 @@ export function ForgotPasswordPage() {
         return;
       }
 
+      const body = await res.json().catch(() => null);
+      setMailOff(body?.email_configured === false);
       setSubmitted(true);
     } catch {
       setError(t('auth.server_error', 'Unable to connect to server. Please try again.'));
@@ -112,20 +115,36 @@ export function ForgotPasswordPage() {
               <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-semantic-success-bg text-semantic-success">
                 <CheckCircle2 size={28} />
               </div>
-              <h2 className="oe-section-title mb-2">
-                {t('auth.check_email', 'Check your email')}
-              </h2>
-              <p className="text-sm text-content-secondary mb-2">
-                {t('auth.reset_sent_generic', {
-                  defaultValue: "If an account exists for {{email}}, we've sent password reset instructions.",
-                  email,
-                })}
-              </p>
-              <p className="text-xs text-content-tertiary mb-6">
-                {t('auth.reset_check_spam', {
-                  defaultValue: "Didn't receive it? Check your spam folder or try again in a few minutes.",
-                })}
-              </p>
+              {mailOff ? (
+                <div role="alert" data-testid="reset-mail-not-configured">
+                  <h2 className="oe-section-title mb-2">
+                    {t('auth.reset_mail_not_configured_title', 'Email is not set up on this server')}
+                  </h2>
+                  <p className="text-sm text-content-secondary mb-6">
+                    {t(
+                      'auth.reset_mail_not_configured_body',
+                      'This server cannot send e-mail, so no password reset message will arrive. Please contact your administrator to reset your password.',
+                    )}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <h2 className="oe-section-title mb-2">
+                    {t('auth.check_email', 'Check your email')}
+                  </h2>
+                  <p className="text-sm text-content-secondary mb-2">
+                    {t('auth.reset_sent_generic', {
+                      defaultValue: "If an account exists for {{email}}, we've sent password reset instructions.",
+                      email,
+                    })}
+                  </p>
+                  <p className="text-xs text-content-tertiary mb-6">
+                    {t('auth.reset_check_spam', {
+                      defaultValue: "Didn't receive it? Check your spam folder or try again in a few minutes.",
+                    })}
+                  </p>
+                </>
+              )}
               <Link
                 to="/login"
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-oe-blue hover:text-oe-blue-hover transition-colors"

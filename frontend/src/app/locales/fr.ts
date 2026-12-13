@@ -28061,6 +28061,8 @@ const resource = {
   "auth.verify_invalid_title": "Lien non valide",
   "auth.verify_invalid_body": "Ce lien de confirmation a expiré ou n'est pas valide. Demandez un nouveau lien à votre administrateur.",
   "auth.registration_check_email": "Compte créé. Ouvrez le lien de confirmation envoyé à votre adresse e-mail pour l'activer. S'il n'arrive pas, demandez le lien à votre administrateur.",
+  "auth.reset_mail_not_configured_title": "L'e-mail n'est pas configuré sur ce serveur",
+  "auth.reset_mail_not_configured_body": "Ce serveur ne peut pas envoyer d'e-mails, aucun message de réinitialisation n'arrivera. Contactez votre administrateur.",
     "backend_modules.badge": "Backend API en direct",
     "backend_modules.contact": "Nous contacter",
     "backend_modules.cta_body": "Envoyez-nous un message - les demandes populaires sont construites gratuitement.",
@@ -55959,6 +55961,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Clé enregistrée, pas encore testée",
     "settings.ai_test_reply": "Réponse : {{reply}}",
     "settings.ai_return": "Revenir à la page précédente",
+    "settings.mail_not_configured_title": "L'e-mail n'est pas configuré",
+    "settings.mail_not_configured_body": "Ce serveur ne peut pas envoyer d'e-mails : réinitialisations, invitations et notifications ne seront pas livrées. Définissez EMAIL_BACKEND=smtp et SMTP_HOST (ainsi que SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM) dans l'environnement du serveur puis redémarrez. Voir docs/email-setup.md.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Ordre de modification",
     "approvalRoutes.kind_contract": "Contrat",

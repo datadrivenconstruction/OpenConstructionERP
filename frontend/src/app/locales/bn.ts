@@ -53327,6 +53327,8 @@ const resource = {
     "settings.ai_key_saved_untested": "কী সংরক্ষিত, এখনও পরীক্ষা করা হয়নি",
     "settings.ai_test_reply": "উত্তর: {{reply}}",
     "settings.ai_return": "আগের পৃষ্ঠায় ফিরে যান",
+    "settings.mail_not_configured_title": "ইমেল কনফিগার করা নেই",
+    "settings.mail_not_configured_body": "সার্ভার ইমেল পাঠাতে পারে না: পাসওয়ার্ড রিসেট, আমন্ত্রণ ও বিজ্ঞপ্তি পৌঁছাবে না। সার্ভার পরিবেশে সেট করে পুনরায় চালু করুন: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "পরিবর্তন আদেশ",
     "approvalRoutes.kind_contract": "চুক্তি",
@@ -54523,6 +54525,8 @@ const resource = {
     "auth.verify_invalid_title": "লিংক বৈধ নয়",
     "auth.verify_invalid_body": "এই নিশ্চিতকরণ লিংকের মেয়াদ শেষ হয়েছে বা এটি বৈধ নয়। প্রশাসকের কাছে নতুন লিংক চান।",
     "auth.registration_check_email": "অ্যাকাউন্ট তৈরি হয়েছে। সক্রিয় করতে আপনার ইমেলে পাঠানো নিশ্চিতকরণ লিংকটি খুলুন। ইমেল না এলে প্রশাসকের কাছে লিংক চান।",
+    "auth.reset_mail_not_configured_title": "এই সার্ভারে ইমেল কনফিগার করা নেই",
+    "auth.reset_mail_not_configured_body": "এই সার্ভার ইমেল পাঠাতে পারে না, তাই পাসওয়ার্ড রিসেটের বার্তা আসবে না। অনুগ্রহ করে প্রশাসকের সাথে যোগাযোগ করুন।",
     "schedule.activate": "সক্রিয় করুন",
     "schedule.activated": "সময়সূচী সক্রিয় করা হয়েছে",
     "schedule.activity_deleted": "কার্যক্রম মুছে ফেলা হয়েছে",

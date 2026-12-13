@@ -27847,6 +27847,8 @@ const resource = {
   "auth.verify_invalid_title": "Ugyldig lenke",
   "auth.verify_invalid_body": "Denne bekreftelseslenken er utløpt eller ugyldig. Be administratoren om en ny.",
   "auth.registration_check_email": "Kontoen er opprettet. Åpne bekreftelseslenken vi sendte til e-posten din for å aktivere den. Hvis den ikke kommer, be administratoren om lenken.",
+  "auth.reset_mail_not_configured_title": "E-post er ikke satt opp på denne serveren",
+  "auth.reset_mail_not_configured_body": "Denne serveren kan ikke sende e-post, så ingen melding om tilbakestilling av passord kommer. Kontakt administratoren din.",
     "backend_modules.badge": "Backend API live",
     "backend_modules.contact": "Kontakt oss",
     "backend_modules.cta_body": "Gi oss beskjed - populære forespørsler bygges gratis.",
@@ -53094,6 +53096,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Nøkkel lagret, ikke testet ennå",
     "settings.ai_test_reply": "Svar: {{reply}}",
     "settings.ai_return": "Tilbake til forrige side",
+    "settings.mail_not_configured_title": "E-post er ikke satt opp",
+    "settings.mail_not_configured_body": "Serveren kan ikke sende e-post: tilbakestilling av passord, invitasjoner og varsler leveres ikke. Sett i servermiljøet og start på nytt: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Endringsordre",
     "approvalRoutes.kind_contract": "Kontrakt",

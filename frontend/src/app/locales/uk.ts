@@ -28628,6 +28628,8 @@ const resource = {
     "auth.verify_invalid_title": "Посилання недійсне",
     "auth.verify_invalid_body": "Це посилання для підтвердження прострочене або недійсне. Попросіть адміністратора надіслати нове.",
     "auth.registration_check_email": "Обліковий запис створено. Відкрийте посилання для підтвердження, надіслане на вашу пошту, щоб активувати його. Якщо лист не надійшов, попросіть адміністратора надіслати посилання.",
+    "auth.reset_mail_not_configured_title": "Пошту не налаштовано на цьому сервері",
+    "auth.reset_mail_not_configured_body": "Цей сервер не може надсилати пошту, тому лист для скидання пароля не прийде. Зверніться до адміністратора.",
     "backend_modules.badge": "API бекенду працює",
     "backend_modules.contact": "Зв'язатися з нами",
     "backend_modules.cta_body": "Напишіть нам - популярні запити реалізуються безкоштовно.",
@@ -55076,6 +55078,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Ключ збережено, ще не перевірено",
     "settings.ai_test_reply": "Відповідь: {{reply}}",
     "settings.ai_return": "Повернутися назад",
+    "settings.mail_not_configured_title": "Пошту не налаштовано",
+    "settings.mail_not_configured_body": "Сервер не може надсилати пошту: скидання пароля, запрошення та сповіщення не будуть доставлені. Задайте в середовищі сервера та перезапустіть: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Розпорядження про зміни",
     "approvalRoutes.kind_contract": "Договір",
