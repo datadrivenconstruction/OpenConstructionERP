@@ -29574,6 +29574,7 @@
       "module_category": "core",
       "files": [
         "__init__.py",
+        "abc_report.py",
         "activity_text.py",
         "ai_prompts.py",
         "ai_provenance.py",
@@ -31269,6 +31270,13 @@
           "path": "/boqs/{boq_id}/import/smart/",
           "handler": "smart_import",
           "request_schema": "Response"
+        },
+        {
+          "method": "GET",
+          "path": "/boqs/{boq_id}/abc-report/",
+          "handler": "get_abc_report",
+          "response_model": "AbcReport",
+          "request_schema": "BOQService"
         },
         {
           "method": "GET",
@@ -360913,10 +360921,10 @@
     },
     {
       "name": "boq",
-      "ts_files": 326,
+      "ts_files": 327,
       "css_files": 0,
-      "test_files": 158,
-      "total_files": 326
+      "test_files": 159,
+      "total_files": 327
     },
     {
       "name": "buyer-portal",
@@ -364848,11 +364856,11 @@
     "total_models": 1029,
     "total_columns": 12088,
     "total_relationships": 266,
-    "total_routes": 5833,
+    "total_routes": 5834,
     "total_schemas": 5503,
-    "total_python_files": 4266,
+    "total_python_files": 4267,
     "frontend_features": 261,
-    "frontend_ts_files": 4846,
+    "frontend_ts_files": 4847,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
