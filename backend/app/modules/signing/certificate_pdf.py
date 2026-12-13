@@ -25,9 +25,7 @@ def render_certificate_pdf(cert: dict[str, Any]) -> bytes:
         blocks={
             "title": "Signature certificate",
             "intro": f"Document {cert['document_ref']}. {state}.",
-            "body": (
-                f"{cert['hash_algorithm']}: {cert['document_content_hash']}\n\n{cert['hash_covers']}"
-            ),
+            "body": (f"{cert['hash_algorithm']}: {cert['document_content_hash']}\n\n{cert['hash_covers']}"),
         },
         values={},
         meta=[("Document", cert["document_ref"]), (cert["hash_algorithm"], cert["document_content_hash"])],

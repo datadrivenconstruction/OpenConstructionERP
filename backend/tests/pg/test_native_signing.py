@@ -63,10 +63,19 @@ async def _setup(session):
     await session.flush()
     session.add_all(
         [
-            ContractParty(contract_id=contract.id, party_role="employer", party_type="external",
-                          display_name="Northlake Estates", is_primary=True),
-            ContractParty(contract_id=contract.id, party_role="contractor", party_type="external",
-                          display_name="Bramwell Civil Works"),
+            ContractParty(
+                contract_id=contract.id,
+                party_role="employer",
+                party_type="external",
+                display_name="Northlake Estates",
+                is_primary=True,
+            ),
+            ContractParty(
+                contract_id=contract.id,
+                party_role="contractor",
+                party_type="external",
+                display_name="Bramwell Civil Works",
+            ),
         ]
     )
     await session.flush()
@@ -99,7 +108,12 @@ async def test_only_the_named_user_can_sign_and_only_with_consent(pg_session) ->
 
     await signing.sign_native(row.id, _req(), user_id=emp, ip="203.0.113.7", user_agent="UA/1")
     (sig,) = await signing.list_signatures(row.id)
-    assert (sig.method, sig.signer_user_id, sig.typed_name, sig.consent_given) == ("native", emp, "Erika Employer", True)
+    assert (sig.method, sig.signer_user_id, sig.typed_name, sig.consent_given) == (
+        "native",
+        emp,
+        "Erika Employer",
+        True,
+    )
     assert (sig.signer_ip, sig.signer_user_agent) == ("203.0.113.7", "UA/1")
     assert sig.content_hash == row.document_content_hash
     with pytest.raises(HTTPException) as e:
@@ -149,9 +163,19 @@ async def test_a_fully_signed_contract_is_locked_and_certified(pg_session) -> No
     assert e.value.status_code == 409
     with pytest.raises(HTTPException) as e:
         await service.create_party(
-            type("D", (), {"contract_id": contract.id, "model_dump": lambda s, **k: {
-                "contract_id": contract.id, "party_role": "contractor", "party_type": "external",
-                "display_name": "Other Ltd"}})()
+            type(
+                "D",
+                (),
+                {
+                    "contract_id": contract.id,
+                    "model_dump": lambda s, **k: {
+                        "contract_id": contract.id,
+                        "party_role": "contractor",
+                        "party_type": "external",
+                        "display_name": "Other Ltd",
+                    },
+                },
+            )()
         )
     assert e.value.status_code == 409
 
@@ -160,9 +184,9 @@ async def test_a_fully_signed_contract_is_locked_and_certified(pg_session) -> No
     assert [s["typed_name"] for s in cert["signatures"]] == ["Erika Employer", "Carl Contractor"]
     assert all(s["valid"] and s["signer_ip"] is None for s in cert["signatures"])
 
-    actions = (await pg_session.execute(
-        select(AuditEntry.action).where(AuditEntry.entity_id == str(row.id))
-    )).scalars().all()
+    actions = (
+        (await pg_session.execute(select(AuditEntry.action).where(AuditEntry.entity_id == str(row.id)))).scalars().all()
+    )
     assert sorted(actions) == ["lock", "sign", "sign"]
 
 
@@ -170,13 +194,16 @@ async def test_a_fully_signed_contract_is_locked_and_certified(pg_session) -> No
 async def test_a_party_change_before_signing_invalidates_and_is_audited(pg_session) -> None:
     service, signing, contract, row, emp, _ = await _setup(pg_session)
     await signing.sign_native(row.id, _req(), user_id=emp)
-    pg_session.add(ContractParty(contract_id=contract.id, party_role="subcontractor", party_type="external",
-                                 display_name="Added Sub"))
+    pg_session.add(
+        ContractParty(
+            contract_id=contract.id, party_role="subcontractor", party_type="external", display_name="Added Sub"
+        )
+    )
     await pg_session.flush()
     await service.refresh_signing_content_hash(contract.id)
     await pg_session.refresh(row)
     assert row.status == "awaiting_signatures"
-    actions = (await pg_session.execute(
-        select(AuditEntry.action).where(AuditEntry.entity_id == str(row.id))
-    )).scalars().all()
+    actions = (
+        (await pg_session.execute(select(AuditEntry.action).where(AuditEntry.entity_id == str(row.id)))).scalars().all()
+    )
     assert "invalidate" in actions

@@ -19,6 +19,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 
+from app.core.rate_limiter import client_ip
 from app.dependencies import (
     CurrentUserId,
     LangDep,
@@ -26,7 +27,6 @@ from app.dependencies import (
     SessionDep,
     verify_project_access,
 )
-from app.core.rate_limiter import client_ip
 from app.modules.signing import intl
 from app.modules.signing.models import Signature, SigningSession
 from app.modules.signing.providers import DEFAULT_PROVIDER

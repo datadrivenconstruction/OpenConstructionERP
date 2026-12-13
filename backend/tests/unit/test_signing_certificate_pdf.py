@@ -13,14 +13,24 @@ HASH = "ab" * 32
 
 def _cert() -> dict:
     sig = {
-        "signatory_name": "Northlake Estates", "signatory_role": "employer", "typed_name": "Erika Employer",
-        "method": "native", "status": "signed", "signed_at": "2026-12-13T10:00:00+00:00",
-        "content_hash": HASH, "valid": True, "signer_ip": "203.0.113.7",
+        "signatory_name": "Northlake Estates",
+        "signatory_role": "employer",
+        "typed_name": "Erika Employer",
+        "method": "native",
+        "status": "signed",
+        "signed_at": "2026-12-13T10:00:00+00:00",
+        "content_hash": HASH,
+        "valid": True,
+        "signer_ip": "203.0.113.7",
     }
     stale = {**sig, "signatory_role": "contractor", "typed_name": "Carl Contractor", "valid": False, "signer_ip": None}
     return {
-        "document_ref": "contract:1", "document_content_hash": HASH, "hash_algorithm": "SHA-256",
-        "hash_covers": "The canonical serialisation of the record.", "status": "fully_signed", "locked": True,
+        "document_ref": "contract:1",
+        "document_content_hash": HASH,
+        "hash_algorithm": "SHA-256",
+        "hash_covers": "The canonical serialisation of the record.",
+        "status": "fully_signed",
+        "locked": True,
         "signatures": [sig, stale],
     }
 

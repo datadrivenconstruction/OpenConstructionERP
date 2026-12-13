@@ -25,17 +25,17 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from datetime import date as _date
-from collections.abc import Awaitable, Callable
 from types import SimpleNamespace
 from typing import Any
 
 from fastapi import HTTPException
 from fastapi import status as http_status
 
-from app.modules.signing.models import Signature, SigningSession
 from app.core.audit import audit_log
+from app.modules.signing.models import Signature, SigningSession
 from app.modules.signing.providers import NativeProvider, get_provider
 from app.modules.signing.repository import SigningRepository
 from app.modules.signing.schemas import (
@@ -511,7 +511,9 @@ class SigningService:
 
     # ── Native in-app signing ───────────────────────────────────────────
 
-    async def _audit(self, action: str, row: SigningSession, user_id: str | None, ip: str | None, **details: Any) -> None:
+    async def _audit(
+        self, action: str, row: SigningSession, user_id: str | None, ip: str | None, **details: Any
+    ) -> None:
         await audit_log(
             self.session,  # type: ignore[arg-type]
             action=action,

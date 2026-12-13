@@ -32,12 +32,12 @@ from app.modules.interface_management.register import (
 )
 from app.modules.interface_management.schemas import InterfaceRegisterResponse
 from app.modules.interface_management.validators import (
-    PhysicalHasLocationRule,
     ALL_RULES,
     AgreedHasAgreedDateRule,
     AgreedThroughRouteRule,
     ClosedWasAgreedRule,
     NeedByBeforeActivityFinishRule,
+    PhysicalHasLocationRule,
     RfiInProjectRule,
     ScheduleActivityInProjectRule,
 )
