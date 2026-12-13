@@ -2284,12 +2284,15 @@
       "duplicate_link": "Opgave {ref} \"{name}\": en anden kæde fra forgænger {predecessor} springes over, der beholdes én kæde pr. par.",
       "self_link": "Opgave {ref} \"{name}\" er kædet til sig selv, kædningen springes over.",
       "unknown_link_type": "Opgave {ref} \"{name}\": kædningstype {type} er ukendt og læses som slut-til-start.",
-      "suggestion": "Kontrollér de logiske kædninger i kildeplanen."
+      "suggestion": "Kontrollér de logiske kædninger i kildeplanen.",
+      "dangling_assignment": "Opgave {ref}: en tildeling peger på ressource {resource} eller en opgave, der ikke findes i filen; den springes over."
     },
     "values_in_range": {
       "percent_out_of_range": "Opgave {ref} \"{name}\": {value} % færdig ligger uden for 0-100 og begrænses.",
       "outline_gap": "Opgave {ref} \"{name}\" springer et dispositionsniveau over ({level}); den placeres under nærmeste overordnede opgave.",
-      "suggestion": "Kontrollér % færdig og indrykningen i kildeplanen."
+      "suggestion": "Kontrollér % færdig og indrykningen i kildeplanen.",
+      "unnamed_task": "Opgave {ref} har intet navn; den importeres som \"{name}\", så dens underopgaver og forbindelser bliver på plads.",
+      "unnamed_resource": "Ressource {ref} har intet navn; den importeres som \"{name}\"."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "Kalender {calendar} har ingen arbejdsdag.",
