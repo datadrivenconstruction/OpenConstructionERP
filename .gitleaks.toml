@@ -34,6 +34,8 @@ regexes = [
   # DOCK_WIDTH_STORAGE_KEY = 'oe_ai_dock_width_v1': an upper-case constant
   # naming a browser storage slot. Same lower-case snake anchor as above.
   '''[A-Z_]*KEY\s*=\s*['"][a-z][a-z0-9_]*(_[a-z0-9]+)+['"]''',
+  # PREFS_KEY = 'oe.takeoff.vectorSnap.v1': a browser storage slot under the app's own oe. prefix.
+  '''[A-Z_]*KEY\s*=\s*['"]oe(\.[A-Za-z0-9_]+)+['"]''',
 ]
 
 [[allowlists]]

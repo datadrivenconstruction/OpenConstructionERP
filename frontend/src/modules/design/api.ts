@@ -16,7 +16,9 @@ const base = (projectId: string) => `/v1/design/projects/${projectId}/brief`;
 /** The current brief, or null when the project has none yet. */
 export async function fetchBrief(projectId: string): Promise<BriefDoc | null> {
   try {
-    return await apiGet<BriefDoc>(base(projectId), { headers: LINK_HEADERS });
+    const got = await apiGet<BriefDoc | { version: 0; brief: null }>(base(projectId), { headers: LINK_HEADERS });
+    // A project without a brief answers 200 with `brief: null` (older servers: 404).
+    return 'brief' in got && got.brief === null ? null : (got as BriefDoc);
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return null;
     throw err;

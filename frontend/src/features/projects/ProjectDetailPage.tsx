@@ -62,6 +62,7 @@ import { ProjectLayoutManager } from './ProjectLayoutManager';
 import { ProjectStatusBadge, CURATED_PROJECT_STATUSES, useProjectStatusLabel } from './ProjectStatusBadge';
 import { folderLinkHref } from './folderLink';
 import { StatusHistoryTimeline } from './StatusHistoryTimeline';
+import { GuidedRouteStepper } from './GuidedRouteStepper';
 import { useProjectDetailLayoutStore } from '@/stores/useProjectDetailLayoutStore';
 import {
   RFIInboxWidget,
@@ -2343,6 +2344,8 @@ export function ProjectDetailPage() {
         /* ── Location map + weather (toggleable in widget settings) ───── */
         <ProjectLocationPanel project={project} />
       )}
+
+      <GuidedRouteStepper project={project} />
 
       {!isWidgetHidden('phase-ribbon') && (
         /* ── Phase Ribbon ────────────────────────────────────────────── */

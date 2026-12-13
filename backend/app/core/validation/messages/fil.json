@@ -3156,5 +3156,11 @@
       "fail": "May originator code na {originator} ang container na {name}, pero pag-aari ito ng organisasyong {org_code}.",
       "suggestion": "Itakda ang field ng originator sa code ng organisasyong may-ari, o ilipat ang container sa tamang organisasyon."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "Hindi available ang AI assistant: walang naka-configure na AI key sa ERP server na ito. Hilingin sa iyong ERP administrator na magdagdag nito, o idagdag ang sarili mong key sa Settings > AI.",
+    "rate_limited": "Masyadong maraming AI request ang naipadala mo sa maikling panahon. Maghintay nang mga isang minuto at subukang muli.",
+    "provider_limit": "Naabot na ng AI service ang limitasyon nito sa paggamit sa ngayon. Subukang muli pagkalipas ng ilang minuto; kung patuloy itong mangyari, sabihan ang iyong ERP administrator.",
+    "key_refused": "Tinanggihan ng AI provider ang API key na naka-save sa iyong settings. Buksan ang Settings > AI at tingnan ang key."
   }
 }

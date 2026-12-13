@@ -32,6 +32,7 @@ import {
   normalizeCurrencyCode,
   isValidCurrencyCode,
 } from '@/features/projects/currencyGroups';
+import { currencyOptionLabel, groupLabel } from '@/features/projects/optionLabels';
 
 export interface CurrencyPickerProps {
   /** Resolved currency code (e.g. "EUR", "USD", or a custom "XAF"). */
@@ -59,7 +60,7 @@ export function CurrencyPicker({
   id,
   disabled = false,
 }: CurrencyPickerProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   // A non-empty value that is not one of the catalogue codes means the user
   // (or a previously saved preference) is on a custom code; reflect that by
@@ -107,15 +108,13 @@ export function CurrencyPicker({
         {CURRENCY_GROUPS.map((g) => (
           <optgroup
             key={g.group}
-            label={t(`projects.group_${g.group.toLowerCase().replace(/[^a-z0-9]/g, '_')}`, {
-              defaultValue: g.group,
-            })}
+            label={groupLabel(t, g.group)}
           >
             {g.options.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.value === CUSTOM_CURRENCY_SENTINEL
                   ? t('currency_picker.custom_option', { defaultValue: 'Custom...' })
-                  : o.label}
+                  : currencyOptionLabel(o, i18n.language)}
               </option>
             ))}
           </optgroup>

@@ -3156,5 +3156,11 @@
       "fail": "{document} stops applying on {end}, before it starts on {start}.",
       "suggestion": "Correct the effective dates of the document."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "The AI assistant is not available: this ERP server has no AI key configured. Ask your ERP administrator to add one, or add your own key in Settings > AI.",
+    "rate_limited": "You have sent too many AI requests in a short time. Wait about a minute and try again.",
+    "provider_limit": "The AI service has reached its usage limit for now. Try again in a few minutes; if it keeps happening, tell your ERP administrator.",
+    "key_refused": "The AI provider refused the API key saved in your settings. Open Settings > AI and check the key."
   }
 }

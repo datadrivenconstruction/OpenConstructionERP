@@ -35,6 +35,7 @@ import { useFxRatesStore, getFxRate } from '@/stores/useFxRatesStore';
 import { getErrorMessage } from '@/shared/lib/api';
 import { projectsApi, type Project, type ProjectFxRate } from './api';
 import { CURRENCY_GROUPS, CreateProjectModal } from './CreateProjectPage';
+import { currencyOptionLabel, groupLabel } from './optionLabels';
 import { ProjectWorksField } from './ProjectWorksField';
 import { ProjectColorField } from './ProjectColorField';
 import { getVatPercent } from '../boq/boqHelpers';
@@ -43,6 +44,7 @@ import { MethodologyActiveCard } from '../methodology/MethodologyActiveCard';
 import { ProjectSubdivisionCard } from './ProjectSubdivisionCard';
 import { ProjectFolderLinkCard } from './ProjectFolderLinkCard';
 import { ProjectComponentTaxCard } from './ProjectComponentTaxCard';
+import { ProjectUnitSystemCard } from './ProjectUnitSystemCard';
 import { NormPricingCard } from '../norm-pricing/NormPricingCard';
 import { ProjectCompanyCard } from '../legal-entities/ProjectCompanyCard';
 import { CDEOrganisationsCard } from '../cde/CDEOrganisationsCard';
@@ -106,7 +108,7 @@ function FxRateModal({
   onCancel,
   onSave,
 }: FxRateModalProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isEdit = !!initial;
 
   const [code, setCode] = useState('');
@@ -208,7 +210,7 @@ function FxRateModal({
                 })}
               </option>
               {CURRENCY_GROUPS.map((g) => (
-                <optgroup key={g.group} label={g.group}>
+                <optgroup key={g.group} label={groupLabel(t, g.group)}>
                   {g.options.map((o) =>
                     o.value === '__custom__' ? (
                       <option key={o.value} value={o.value}>
@@ -218,7 +220,7 @@ function FxRateModal({
                       </option>
                     ) : (
                       <option key={o.value} value={o.value}>
-                        {o.label}
+                        {currencyOptionLabel(o, i18n.language)}
                       </option>
                     ),
                   )}
@@ -546,7 +548,7 @@ function ComplianceRulePacksCard({ project }: { project: Project }) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function ProjectSettingsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -911,7 +913,7 @@ export function ProjectSettingsPage() {
         initialStep={location.hash === '#site-location' ? 5 : undefined}
       />
 
-      {/* Company and site; renders only once the group has two companies. */}
+      {/* Company (own or from contacts) and, with two own companies, the site. */}
       <ProjectCompanyCard projectId={project.id} canEdit />
       <CDEOrganisationsCard projectId={project.id} />
 
@@ -985,7 +987,7 @@ export function ProjectSettingsPage() {
                 <option value={baseCurrency}>{baseCurrency}</option>
               )}
               {CURRENCY_GROUPS.map((g) => (
-                <optgroup key={g.group} label={g.group}>
+                <optgroup key={g.group} label={groupLabel(t, g.group)}>
                   {g.options.map((o) =>
                     o.value === '__custom__' ? (
                       <option key={o.value} value={o.value}>
@@ -995,7 +997,7 @@ export function ProjectSettingsPage() {
                       </option>
                     ) : (
                       <option key={o.value} value={o.value}>
-                        {o.label}
+                        {currencyOptionLabel(o, i18n.language)}
                       </option>
                     ),
                   )}
@@ -1226,6 +1228,8 @@ export function ProjectSettingsPage() {
       {/* The id="methodology" anchor is the deep-link target from the
           methodologies hub ("set which one a project uses in Settings"). */}
       <MethodologyActiveCard projectId={project.id} />
+
+      <ProjectUnitSystemCard project={project} />
 
       {/* ── Custom units (#93 item 3) ───────────────────────────────────── */}
       <Card padding="lg">

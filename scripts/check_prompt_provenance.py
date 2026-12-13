@@ -790,6 +790,8 @@ class Resolver:
         if isinstance(node, ast.Subscript):
             return Origin("runtime", f"subscript {ast.unparse(node)}")
         if isinstance(node, ast.Call):
+            if node.args and called_name(node) == "with_response_language":
+                return self.classify(node.args[0], mod, func, seen)
             if isinstance(node.func, ast.Attribute) and node.func.attr in {
                 "format",
                 "join",
@@ -909,13 +911,20 @@ class Resolver:
         return Origin("constant", f"every {name}({param}=...) in this file passes a constant")
 
 
+def unwrap_language_line(expr: ast.expr) -> ast.expr:
+    """``with_response_language(x)`` is ``x`` plus one fixed line naming a language from a closed table."""
+    if isinstance(expr, ast.Call) and expr.args and called_name(expr) == "with_response_language":
+        return unwrap_language_line(expr.args[0])
+    return expr
+
+
 def instruction_argument(node: ast.Call) -> ast.expr | None:
     """The expression filling ``call_ai``'s instruction slot."""
     for kw in node.keywords:
         if kw.arg == INSTRUCTION_KEYWORD:
-            return kw.value
+            return unwrap_language_line(kw.value)
     if len(node.args) > INSTRUCTION_POSITION:
-        return node.args[INSTRUCTION_POSITION]
+        return unwrap_language_line(node.args[INSTRUCTION_POSITION])
     return None
 
 

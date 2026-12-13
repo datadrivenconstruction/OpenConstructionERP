@@ -3156,5 +3156,11 @@
       "fail": "Container {name} heeft originatorcode {originator}, maar hoort bij organisatie {org_code}.",
       "suggestion": "Stel het veld originator in op de code van de eigenaarsorganisatie, of verplaats de container naar de juiste organisatie."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "De AI-assistent is niet beschikbaar: op deze ERP-server is geen AI-sleutel ingesteld. Vraag uw ERP-beheerder er een toe te voegen, of voeg uw eigen sleutel toe via Instellingen > AI.",
+    "rate_limited": "U hebt in korte tijd te veel AI-verzoeken verstuurd. Wacht ongeveer een minuut en probeer het opnieuw.",
+    "provider_limit": "De AI-dienst heeft voorlopig zijn gebruikslimiet bereikt. Probeer het over een paar minuten opnieuw; blijft dit gebeuren, laat het dan uw ERP-beheerder weten.",
+    "key_refused": "De AI-provider heeft de API-sleutel die in uw instellingen is opgeslagen, geweigerd. Open Instellingen > AI en controleer de sleutel."
   }
 }

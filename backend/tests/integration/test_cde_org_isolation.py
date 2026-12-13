@@ -233,6 +233,19 @@ async def test_b_cannot_join_or_manage_a(client, world):
     assert r.status_code == 409
 
 
+async def test_listing_flags_who_can_manage_members(client, world):
+    url = f"/api/v1/cde/organisations/?project_id={world['pid']}"
+
+    async def flag(who: str) -> dict[str, bool]:
+        r = await client.get(url, headers=world[who])
+        return {o["code"]: o["can_manage_members"] for o in r.json()["items"]}
+
+    assert (await flag("owner"))["ORGA"] is True
+    assert (await flag("a1"))["ORGA"] is True
+    assert (await flag("b1"))["ORGA"] is False
+    assert (await flag("a2"))["ORGA"] is False
+
+
 async def test_org_listing_roles_and_mine(client, world):
     r = await client.get(f"/api/v1/cde/organisations/?project_id={world['pid']}", headers=world["c"])
     assert r.status_code == 200

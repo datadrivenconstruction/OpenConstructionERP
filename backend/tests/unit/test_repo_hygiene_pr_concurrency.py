@@ -31,10 +31,15 @@ def _policy(event, ref, run_id):
     return "repo-hygiene-" + suffix, event == cancel[1]
 
 
-def test_existing_push_and_pr_triggers_and_required_job_names_remain():
+def test_triggers_and_required_job_names_remain():
     document = _document()
-    # PyYAML YAML 1.1 reads the key 'on' as True.
-    assert document.get("on", document.get(True)) == {"push": None, "pull_request": None}
+    # PyYAML YAML 1.1 reads the key 'on' as True. Pushes are main only: a branch
+    # with an open pull request is covered by the pull request run.
+    assert document.get("on", document.get(True)) == {
+        "push": {"branches": ["main"]},
+        "pull_request": None,
+        "merge_group": None,
+    }
     assert {job["name"] for job in document["jobs"].values()} == {
         "Whole-tree structural guards",
         "Commit history guards",

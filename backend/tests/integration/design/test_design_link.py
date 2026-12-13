@@ -163,7 +163,7 @@ async def test_open_in_editor_carries_the_project_and_revision_and_stays_in_scop
     opened = {"Authorization": f"Bearer {x.json()['token']}", **LINK}
     assert x.json()["project_id"] == str(pid)
     ctx = (await client.get(f"{BASE}/projects/{pid}/context", headers=opened)).json()
-    assert ctx["latest_revision"] == {"revision_id": rid, "number": 1, "status": "shared"}
+    assert ctx["latest_revision"] == {"revision_id": rid, "number": 1, "status": "shared", "imported": False}
     listed = (await client.get(f"{BASE}/revisions/{rid}", headers=opened)).json()["manifest"]["files"]
     path = next(f["path"] for f in listed if f["path"].endswith(".parquet"))
     assert (await client.get(f"{BASE}/revisions/{rid}/files/{path}", headers=opened)).status_code == 200

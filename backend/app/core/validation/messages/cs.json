@@ -3156,5 +3156,11 @@
       "fail": "Kontejner {name} má kód původce {originator}, ale patří organizaci {org_code}.",
       "suggestion": "Nastavte pole původce na kód vlastnící organizace nebo přesuňte kontejner k správné organizaci."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "Asistent AI není k dispozici: na tomto serveru ERP není nastaven žádný klíč AI. Požádejte správce ERP o jeho přidání, nebo zadejte vlastní klíč v Nastavení > AI.",
+    "rate_limited": "V krátké době jste odeslali příliš mnoho požadavků na AI. Počkejte asi minutu a zkuste to znovu.",
+    "provider_limit": "Služba AI prozatím dosáhla limitu využití. Zkuste to znovu za několik minut; pokud se to opakuje, informujte správce ERP.",
+    "key_refused": "Poskytovatel AI odmítl klíč API uložený ve vašem nastavení. Otevřete Nastavení > AI a zkontrolujte klíč."
   }
 }

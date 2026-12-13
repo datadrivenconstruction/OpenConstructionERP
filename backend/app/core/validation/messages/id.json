@@ -3156,5 +3156,11 @@
       "fail": "Kontainer {name} memiliki kode originator {originator}, tetapi dimiliki oleh organisasi {org_code}.",
       "suggestion": "Atur kolom originator ke kode organisasi pemilik, atau pindahkan kontainer ke organisasi yang tepat."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "Asisten AI tidak tersedia: server ERP ini belum memiliki kunci AI. Minta administrator ERP Anda untuk menambahkannya, atau tambahkan kunci Anda sendiri di Pengaturan > AI.",
+    "rate_limited": "Anda mengirim terlalu banyak permintaan AI dalam waktu singkat. Tunggu sekitar satu menit lalu coba lagi.",
+    "provider_limit": "Layanan AI untuk sementara telah mencapai batas penggunaannya. Coba lagi dalam beberapa menit; jika terus terjadi, beri tahu administrator ERP Anda.",
+    "key_refused": "Penyedia AI menolak kunci API yang tersimpan di pengaturan Anda. Buka Pengaturan > AI dan periksa kuncinya."
   }
 }

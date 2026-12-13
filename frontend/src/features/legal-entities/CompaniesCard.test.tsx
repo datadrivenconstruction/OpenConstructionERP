@@ -4,13 +4,13 @@
 // and show the table only once a second company exists.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('@/shared/lib/api', async () => {
   const actual = await vi.importActual<typeof import('@/shared/lib/api')>('@/shared/lib/api');
-  return { ...actual, apiGet: vi.fn() };
+  return { ...actual, apiGet: vi.fn(), apiPost: vi.fn() };
 });
 
 import * as api from '@/shared/lib/api';
@@ -18,6 +18,7 @@ import { CompaniesCard } from './CompaniesCard';
 import type { LegalEntity } from './api';
 
 const apiGetMock = vi.mocked(api.apiGet);
+const apiPostMock = vi.mocked(api.apiPost);
 
 function company(over: Partial<LegalEntity>): LegalEntity {
   return {
@@ -97,5 +98,25 @@ describe('CompaniesCard', () => {
     const add = await screen.findByRole('button', { name: /add company/i });
     expect(add).toBeDisabled();
     expect(add).toHaveAttribute('title', expect.stringMatching(/administrator/i));
+  });
+
+  it('asks for the currency instead of sending a company the server must refuse', async () => {
+    apiPostMock.mockReset();
+    renderCard([]);
+    fireEvent.click(await screen.findByRole('button', { name: /add company/i }));
+    fireEvent.change(await screen.findByLabelText('Display name'), { target: { value: 'Müller Bau' } });
+    fireEvent.change(screen.getByLabelText('Country'), { target: { value: 'de' } });
+    fireEvent.click(screen.getByTestId('company-drawer-save'));
+    expect(apiPostMock).not.toHaveBeenCalled();
+    const currency = await screen.findByLabelText('Currency');
+    fireEvent.change(currency, { target: { value: 'eur' } });
+    apiPostMock.mockResolvedValue({ id: 'n1' });
+    fireEvent.click(screen.getByTestId('company-drawer-save'));
+    await waitFor(() =>
+      expect(apiPostMock).toHaveBeenCalledWith(
+        '/v1/legal-entities/entities/',
+        expect.objectContaining({ code: 'MULLER-BAU', country_code: 'DE', functional_currency: 'EUR' }),
+      ),
+    );
   });
 });

@@ -548,6 +548,7 @@ def _try_cad2data(ifc_path: Path, output_dir: Path, *, conversion_depth: str = "
                 # uses the converter's GLB; a converter build without it keeps
                 # the box placeholders (flagged as such).
                 geometry_supported=fmt != "dwg",
+                ifc_source=ifc_path if fmt == "ifc" else None,
             )
             # Surface the converter version so the frontend can render a
             # "Processed with DDC v{X}" badge on the model card. Detection is
@@ -876,6 +877,7 @@ def _excel_elements_to_bim_result(
     real_dae_path: Path | None = None,
     real_glb_path: Path | None = None,
     geometry_supported: bool = True,
+    ifc_source: Path | None = None,
 ) -> dict[str, Any]:
     """Convert parsed Excel elements (from DDC converter) into BIM result format.
 
@@ -1471,6 +1473,7 @@ def _excel_elements_to_bim_result(
     geometry_path: Path | None = None
     bounding_box = None
     glb_direct: Path | None = None
+    ifc_meshed = False
     if real_glb_path and real_glb_path.exists() and real_glb_path.stat().st_size > 0:
         glb_direct = real_glb_path
         logger.info(
@@ -1484,7 +1487,21 @@ def _excel_elements_to_bim_result(
             real_dae_path.name,
             real_dae_path.stat().st_size // 1024,
         )
-    elif glb_direct is None and elements and geometry_supported:
+    elif glb_direct is None and elements and geometry_supported and ifc_source is not None:
+        # The converter wrote the table but no mesh: tessellate the IFC body
+        # representations ourselves, each element at its real placement.
+        try:
+            from app.modules.bim_hub.ifc_geometry import build_ifc_scene
+
+            geometry_path, bounding_box, scene = build_ifc_scene(
+                ifc_source, elements, output_dir, default_extents=_placeholder_default_extents
+            )
+            if scene.meshed:
+                ifc_meshed = True
+        except Exception as e:  # noqa: BLE001 - fall back to boxes below
+            logger.warning("IFC tessellation failed: %s", e, exc_info=True)
+            geometry_path = None
+    if geometry_path is None and glb_direct is None and elements and geometry_supported:
         try:
             geometry_path, bounding_box = _generate_collada_boxes(elements, output_dir)
             logger.info("Generated placeholder box geometry (no real COLLADA available)")
@@ -1530,6 +1547,8 @@ def _excel_elements_to_bim_result(
     is_real = glb_direct is not None or bool(
         real_dae_path and real_dae_path.exists() and geometry_path == real_dae_path
     )
+    # Own tessellation: real meshes; elements left as boxes say so per element.
+    is_real = is_real or (ifc_meshed and geometry_path is not None)
     # ``data_only`` is a normal, non-degraded outcome: the converter genuinely
     # can't produce geometry (e.g. DwgExporter), so no placeholder boxes were
     # synthesised and the elements carry no ``is_placeholder`` flag. Only the

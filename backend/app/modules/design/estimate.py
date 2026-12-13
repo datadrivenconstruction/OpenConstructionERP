@@ -613,7 +613,7 @@ async def recompute(
         await _apply_cost_rate(session, svc, project, est, rule, pos, c)
         row = Row(b, rule, pos, c, _overridden(pos, b, c.quantity))
         rows.append(row)
-        meta = _stamped(pos, rule, rev_id, c, override=row.override)
+        meta = _stamped(pos, rule, rev_id, c, override=row.override, model_id=model_id)
         b.model_quantity, b.element_keys, b.revision_id, b.provenance = (
             dstr(c.quantity),
             c.element_keys,
@@ -721,7 +721,7 @@ async def _write_rate(svc, pos, rate: Decimal, prov: dict[str, Any]) -> None:
     pos.unit_rate, pos.metadata_ = rs, meta
 
 
-def _stamped(pos, rule, rev_id, c: Computed, *, override: bool) -> dict[str, Any]:
+def _stamped(pos, rule, rev_id, c: Computed, *, override: bool, model_id=None) -> dict[str, Any]:
     """The position's metadata with its ``provenance`` (see app.core.provenance) for this run; not written."""
     q = rule.body.get("quantity") or {}
     meta = dict(pos.metadata_ or {})
@@ -736,6 +736,10 @@ def _stamped(pos, rule, rev_id, c: Computed, *, override: bool) -> dict[str, Any
         quantity=dstr(c.quantity),
         quantity_override=override,
         elements=len(c.element_keys or []),
+        # The BOQ grid offers "Show in design model" from these three (same keys as match_elements lines).
+        source="design",
+        bim_model_id=str(model_id) if model_id else None,
+        element_ids=[str(k) for k in (c.element_keys or [])],
         **_rate_fields(meta),
     )
     return meta

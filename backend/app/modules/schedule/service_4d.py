@@ -507,6 +507,19 @@ def _status_priority(status: str) -> int:
 # ── Progress service ────────────────────────────────────────────────────
 
 
+def rolled_actuals(activity: Activity, start: str | None, finish: str | None) -> dict[str, str]:
+    """Activity columns to set from one reported pair: earliest start and latest finish win, empty is filled.
+
+    Same reading as the data-date recalculation takes from the entry log (``load_recorded_actuals``).
+    """
+    out: dict[str, str] = {}
+    if start and (not activity.actual_start or start < activity.actual_start):
+        out["actual_start"] = start
+    if finish and (not activity.actual_end or finish > activity.actual_end):
+        out["actual_end"] = finish
+    return out
+
+
 class ScheduleProgressService:
     """Records progress entries and rolls them up onto the parent activity."""
 
@@ -562,6 +575,9 @@ class ScheduleProgressService:
             activity.status = STATUS_IN_PROGRESS
         else:
             activity.status = STATUS_NOT_STARTED
+
+        for column, value in rolled_actuals(activity, actual_start_date, actual_finish_date).items():
+            setattr(activity, column, value)
 
         await self.session.flush()
         await announce_if_milestone_reached(

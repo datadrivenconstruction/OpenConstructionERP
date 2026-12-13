@@ -71,6 +71,15 @@ nobody reads and hands back a module with no models, routes or schemas. A guard
 running there would report perfectly fresh commits as drifted and blame the
 modules it had itself failed to read.
 
+Two modes. Without arguments it is strict: the committed file must equal what
+the generator produces. With ``--base REF`` it asks a narrower question that a
+pull request can always answer for itself: does this change leave an entry
+disagreeing with the tree that did not already disagree at REF? Entries are
+identified by what the generator produces for them and by what is committed, so
+changing a module that was already stale counts as new drift, and fixing one is
+never an error. The strict mode runs nightly on main (architecture-manifest.yml),
+so the file converges without every pull request carrying a 10 MB edit.
+
 Exit codes:
     0  - the committed manifest is what the generator produces
     1  - it is not, either side could not be read, or the interpreter is too old
@@ -85,11 +94,15 @@ this file.
 
 from __future__ import annotations
 
+import argparse
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -319,8 +332,82 @@ def compare(committed_text: str, regenerated_text: str) -> list[str]:
     return failures
 
 
-def main() -> int:
+def _digest(value: Any) -> str:
+    return hashlib.sha1(json.dumps(value, sort_keys=True).encode("utf-8")).hexdigest()[:12]
+
+
+def drift_items(committed_text: str, regenerated_text: str) -> set[str]:
+    """Identify every entry on which the committed manifest and the tree disagree.
+
+    An item names the entry together with a digest of both sides, so the same
+    stale entry is the same item before and after an unrelated change, and a
+    change to the entry, or to what is committed for it, is a different item.
+    """
+    try:
+        committed = json.loads(committed_text)
+    except json.JSONDecodeError:
+        return {"file:committed-not-json"}
+    regenerated = json.loads(regenerated_text)
+    items: set[str] = set()
+    for section, key in (("modules", "module_id"), ("frontend_features", "name")):
+        left = {e[key]: e for e in committed.get(section) or [] if isinstance(e, dict) and key in e}
+        right = {e[key]: e for e in regenerated.get(section) or [] if isinstance(e, dict) and key in e}
+        for name in sorted(set(left) | set(right)):
+            if left.get(name) != right.get(name):
+                items.add(f"{section}:{name}:{_digest(left.get(name))}:{_digest(right.get(name))}")
+    for top in sorted((set(committed) | set(regenerated)) - {"modules", "frontend_features"}):
+        if committed.get(top) != regenerated.get(top):
+            items.add(f"{top}:{_digest(committed.get(top))}:{_digest(regenerated.get(top))}")
+    return items
+
+
+def _git(*args: str, cwd: Path = REPO_ROOT) -> bytes:
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True).stdout
+
+
+def base_drift(base: str) -> set[str]:
+    """Drift at ``base``, judged by the generator in this checkout.
+
+    The tree of the base commit is unpacked next to the repository and read with
+    the current generator, so a change to the generator moves both sides alike.
+    """
+    manifest_rel = MANIFEST_PATH.relative_to(REPO_ROOT).as_posix()
+    committed = _git("show", f"{base}:{manifest_rel}").decode("utf-8").replace(chr(13) + chr(10), chr(10))
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = _git("archive", base, "backend/app/modules", "frontend/src/features")
+        subprocess.run(["tar", "-x", "-C", tmp], input=archive, check=True)
+        regenerated, _ = render_tree(Path(tmp))
+    return drift_items(committed, regenerated)
+
+
+def run_against_base(base: str) -> int:
+    """Fail only on drift this change introduces relative to ``base``."""
+    committed_text = MANIFEST_PATH.read_text(encoding="utf-8")
+    regenerated_text, parse_warnings = render_tree()
+    head = drift_items(committed_text, regenerated_text)
+    before = base_drift(base)
+    new = sorted(head - before)
+    print(f"  drifting entries at base: {len(before)}   now: {len(head)}   introduced by this change: {len(new)}")
+    if parse_warnings:
+        print(f"[FAIL] the generator could not parse {len(parse_warnings)} file(s): {'; '.join(parse_warnings[:5])}")
+        return 1
+    if new:
+        print()
+        for item in new[:40]:
+            print(f"[FAIL] new drift: {':'.join(item.split(':')[:2])}")
+        print()
+        print(f"Fix: {FIX_COMMAND}")
+        print("Entries that were already stale at the base commit are not counted against this change.")
+        return 1
+    print("[OK] this change adds no drift between the committed manifest and the tree")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
     """Compare the committed manifest with the tree and print the populations beside the verdict."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--base", help="fail only on drift introduced relative to this git ref")
+    args = parser.parse_args(argv)
     if interpreter_too_old():
         running = ".".join(str(part) for part in sys.version_info[:3])
         required = ".".join(str(part) for part in REQUIRED_PYTHON)
@@ -341,6 +428,9 @@ def main() -> int:
             f"[FAIL] {GENERATOR_PATH.relative_to(REPO_ROOT).as_posix()}: not found, so there is nothing to compare against"
         )
         return 1
+
+    if args.base:
+        return run_against_base(args.base)
 
     # Universal newlines: see the note on line endings in this module's docstring.
     committed_text = MANIFEST_PATH.read_text(encoding="utf-8")

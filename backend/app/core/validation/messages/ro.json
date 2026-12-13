@@ -3156,5 +3156,11 @@
       "fail": "Containerul {name} are codul originatorului {originator}, dar aparține organizației {org_code}.",
       "suggestion": "Setați câmpul originator la codul organizației proprietare sau mutați containerul în organizația corectă."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "Asistentul AI nu este disponibil: pe acest server ERP nu este configurată nicio cheie AI. Cereți administratorului ERP să adauge una sau adăugați propria cheie în Setări > AI.",
+    "rate_limited": "Ați trimis prea multe cereri AI într-un timp scurt. Așteptați aproximativ un minut și încercați din nou.",
+    "provider_limit": "Serviciul AI și-a atins deocamdată limita de utilizare. Încercați din nou peste câteva minute; dacă problema persistă, anunțați administratorul ERP.",
+    "key_refused": "Furnizorul AI a respins cheia API salvată în setările dvs. Deschideți Setări > AI și verificați cheia."
   }
 }

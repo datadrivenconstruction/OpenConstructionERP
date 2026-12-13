@@ -27,12 +27,14 @@ on:
   push:
     branches:
       - 'wip/release-gate-*'
+    tags:
+      - 'v*'
   workflow_dispatch:
     inputs:
       previous_version:
         description: 'Release on PyPI to upgrade from'
         required: false
-        default: '18.6.4'
+        default: '18.9.0'  # oldest release still on PyPI; bump it when older wheels are pruned
         type: string
 
 permissions:
@@ -43,7 +45,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PREVIOUS_VERSION: ${{ inputs.previous_version || '18.6.4' }}
+  PREVIOUS_VERSION: ${{ inputs.previous_version || '18.9.0' }}
   PYTHONIOENCODING: utf-8
 
 jobs:
@@ -109,6 +111,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
+      max-parallel: 4
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
@@ -148,11 +151,12 @@ jobs:
           retention-days: 14
 
   upgrade-embedded:
-    name: Upgrade ${{ inputs.previous_version || '18.6.4' }} on embedded PostgreSQL (${{ matrix.os }})
+    name: Upgrade ${{ inputs.previous_version || '18.9.0' }} on embedded PostgreSQL (${{ matrix.os }})
     needs: build
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
+      max-parallel: 4
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
@@ -202,7 +206,7 @@ jobs:
           retention-days: 14
 
   upgrade-postgres:
-    name: Upgrade ${{ inputs.previous_version || '18.6.4' }} on external PostgreSQL 16
+    name: Upgrade ${{ inputs.previous_version || '18.9.0' }} on external PostgreSQL 16
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -263,3 +267,36 @@ jobs:
           name: upgrade-postgres-logs
           path: ${{ runner.temp }}/gate-out
           retention-days: 14
+
+  # The full CI, including the Windows and macOS legs that pull requests skip
+  # (frontend lint, type check, build and tests, and the embedded-PostgreSQL
+  # backend shards), and the PostgreSQL workflow. A release is not clear until
+  # both are green; release-gate-ok below fails otherwise.
+  full-ci:
+    name: Full CI (all operating systems)
+    uses: ./.github/workflows/ci.yml
+    with:
+      full_os: true
+
+  full-ci-postgres:
+    name: Full CI (PostgreSQL)
+    uses: ./.github/workflows/ci-postgres.yml
+
+  release-gate-ok:
+    name: Release gate required checks
+    needs: [build, fresh-install, upgrade-embedded, upgrade-postgres, full-ci, full-ci-postgres]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every release lane
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          bad = [f"{k}: {v['result']}" for k, v in json.loads(os.environ['NEEDS']).items() if v['result'] != 'success']
+          if bad:
+              print('Release gate failed: ' + ', '.join(bad))
+              sys.exit(1)
+          print('Release gate passed')
+          PY

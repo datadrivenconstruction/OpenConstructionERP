@@ -9596,6 +9596,8 @@
         "service.py",
         "tax_service.py",
         "templates_seed.py",
+        "templates_seed_landscape.py",
+        "templates_seed_steel.py",
         "validators.py"
       ],
       "manifest": {
@@ -24602,6 +24604,7 @@
         "federation_workspace_schemas.py",
         "file_storage.py",
         "glb_cache.py",
+        "ifc_geometry.py",
         "ifc_processor.py",
         "link_quantity.py",
         "manifest.py",
@@ -45320,6 +45323,11 @@
               "name": "container_count",
               "type": "int",
               "default": "0"
+            },
+            {
+              "name": "can_manage_members",
+              "type": "bool",
+              "default": "False"
             },
             {
               "name": "warnings",
@@ -68851,6 +68859,7 @@
         "locations",
         "ncr",
         "pointcloud",
+        "project_governance",
         "projects",
         "users"
       ]
@@ -86507,7 +86516,8 @@
         {
           "method": "GET",
           "path": "/base-catalog",
-          "handler": "get_base_catalog"
+          "handler": "get_base_catalog",
+          "request_schema": "ActiveMarkets"
         },
         {
           "method": "POST",
@@ -106060,6 +106070,7 @@
         "cost_suggest.py",
         "data_paths.py",
         "drafts_api.py",
+        "editor_api.py",
         "element_context.py",
         "estimate.py",
         "estimate_api.py",
@@ -106092,6 +106103,7 @@
         "schedule_api.py",
         "schema_check.py",
         "schemas.py",
+        "scope.py",
         "seed.py",
         "settings.py",
         "start_api.py",
@@ -106926,6 +106938,110 @@
             }
           ],
           "relationships": []
+        },
+        {
+          "class_name": "DesignIntent",
+          "tablename": "oe_design_intent",
+          "docstring": "One shared text of work wanted, edited from the editor and the ERP; ``version`` guards against lost words.",
+          "columns": [
+            {
+              "name": "project_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_projects_project.id"
+            },
+            {
+              "name": "uid",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "text",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "lang",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "version",
+              "annotation": "Mapped[int]",
+              "sql_type": "Integer",
+              "nullable": false
+            },
+            {
+              "name": "author",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "author_user_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "edited_at",
+              "annotation": "Mapped[datetime]",
+              "sql_type": "DateTime",
+              "nullable": false
+            },
+            {
+              "name": "subject",
+              "annotation": "Mapped[dict]",
+              "sql_type": "JSON",
+              "nullable": false
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "DesignSaveProblem",
+          "tablename": "oe_design_save_problem",
+          "docstring": "Why the editor of one person could not save a draft; cleared by the next draft that saves.",
+          "columns": [
+            {
+              "name": "project_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_projects_project.id"
+            },
+            {
+              "name": "user_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false
+            },
+            {
+              "name": "code",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "message",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "reported_at",
+              "annotation": "Mapped[datetime]",
+              "sql_type": "DateTime",
+              "nullable": false
+            }
+          ],
+          "relationships": []
         }
       ],
       "routes": [
@@ -107270,6 +107386,11 @@
             {
               "name": "manifest",
               "type": "dict"
+            },
+            {
+              "name": "imported",
+              "type": "bool",
+              "default": "False"
             }
           ]
         },
@@ -107380,6 +107501,7 @@
         "models.py",
         "numbering.py",
         "permissions.py",
+        "repairs.py",
         "router.py",
         "rules.py",
         "schemas.py",
@@ -111770,6 +111892,12 @@
           "request_schema": "date | None"
         },
         {
+          "method": "GET",
+          "path": "/plan/week/pdf",
+          "handler": "weekly_plan_pdf",
+          "request_schema": "date | None"
+        },
+        {
           "method": "POST",
           "path": "/plan/share",
           "handler": "share_plan",
@@ -112574,6 +112702,11 @@
               "default": "''"
             },
             {
+              "name": "phones",
+              "type": "str",
+              "default": "''"
+            },
+            {
               "name": "start_time",
               "type": "str"
             },
@@ -112593,6 +112726,11 @@
             {
               "name": "foreman",
               "type": "str"
+            },
+            {
+              "name": "foreman_phone",
+              "type": "str",
+              "default": "''"
             },
             {
               "name": "foreman_user_id",
@@ -112794,6 +112932,7 @@
         }
       ],
       "import_dependencies": [
+        "contacts",
         "equipment",
         "field_time",
         "notifications",
@@ -132568,6 +132707,7 @@
         "actions/rfi_create.py",
         "actions/risk_create.py",
         "actions/router.py",
+        "actions/schedule_link.py",
         "actions/schedule_progress.py",
         "actions/schedule_shift.py",
         "actions/service.py",
@@ -175726,6 +175866,7 @@
         "intl.py",
         "manifest.py",
         "models.py",
+        "pdf.py",
         "permissions.py",
         "repository.py",
         "router.py",
@@ -175899,6 +176040,11 @@
           "method": "GET",
           "path": "/export/",
           "handler": "export_inspections"
+        },
+        {
+          "method": "GET",
+          "path": "/export/pdf/",
+          "handler": "export_inspections_pdf"
         },
         {
           "method": "GET",
@@ -185369,6 +185515,28 @@
               "name": "legal_entity_branch_id",
               "type": "UUID | None",
               "default": "None"
+            },
+            {
+              "name": "company_contact_id",
+              "type": "UUID | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "ProjectCompanyContact",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The contact-list company a project names as its company.",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "name",
+              "type": "str"
             }
           ]
         },
@@ -185394,6 +185562,11 @@
             {
               "name": "legal_entity_branch_id",
               "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "company_contact",
+              "type": "ProjectCompanyContact | None",
               "default": "None"
             },
             {
@@ -185607,6 +185780,7 @@
         }
       ],
       "import_dependencies": [
+        "contacts",
         "finance",
         "projects",
         "users"
@@ -219733,6 +219907,7 @@
         "data_paths.py",
         "manifest.py",
         "models.py",
+        "permissions.py",
         "pipeline_nodes.py",
         "repository.py",
         "router.py",
@@ -224541,6 +224716,7 @@
         "data_paths.py",
         "deliveries.py",
         "dependencies.py",
+        "handover.py",
         "login_email.py",
         "manifest.py",
         "models.py",
@@ -225005,6 +225181,26 @@
           "request_schema": "MagicLinkConsume"
         },
         {
+          "method": "PUT",
+          "path": "/admin/projects/{project_id}/handover",
+          "handler": "admin_publish_handover",
+          "response_model": "HandoverPublishResult",
+          "request_schema": "HandoverPublish"
+        },
+        {
+          "method": "DELETE",
+          "path": "/admin/projects/{project_id}/handover/{document_id}",
+          "handler": "admin_unpublish_handover",
+          "request_schema": "None"
+        },
+        {
+          "method": "GET",
+          "path": "/me/projects/{project_id}/handover",
+          "handler": "portal_me_handover",
+          "response_model": "HandoverList",
+          "request_schema": "PortalService"
+        },
+        {
           "method": "POST",
           "path": "/auth/logout",
           "handler": "portal_logout",
@@ -225124,6 +225320,13 @@
           "path": "/me/projects",
           "handler": "portal_me_projects",
           "response_model": "PortalProjectSummaryList",
+          "request_schema": "PortalService"
+        },
+        {
+          "method": "GET",
+          "path": "/me/overview",
+          "handler": "portal_me_overview",
+          "response_model": "PortalOverviewList",
           "request_schema": "PortalService"
         },
         {
@@ -225250,6 +225453,110 @@
             {
               "name": "items",
               "type": "list[PortalSharedDocument]"
+            },
+            {
+              "name": "total",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "class_name": "HandoverItemIn",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "document_id",
+              "type": "UUID"
+            },
+            {
+              "name": "kind",
+              "type": "str"
+            },
+            {
+              "name": "video_url",
+              "type": "str | None"
+            }
+          ]
+        },
+        {
+          "class_name": "HandoverPublish",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[HandoverItemIn]"
+            }
+          ]
+        },
+        {
+          "class_name": "HandoverPublishResult",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "published",
+              "type": "int"
+            },
+            {
+              "name": "recipients",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "class_name": "HandoverItem",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "kind",
+              "type": "str"
+            },
+            {
+              "name": "video_url",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "file_size",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "mime_type",
+              "type": "str",
+              "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "HandoverList",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[HandoverItem]"
             },
             {
               "name": "total",
@@ -226332,6 +226639,127 @@
               "name": "project_code",
               "type": "str | None",
               "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "PortalOverviewPayment",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The soonest unpaid instalment of a project, as the client sees it.",
+          "fields": [
+            {
+              "name": "label",
+              "type": "str"
+            },
+            {
+              "name": "amount",
+              "type": "FiniteDecimal"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "status",
+              "type": "str"
+            },
+            {
+              "name": "due_date",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "days_until",
+              "type": "int | None",
+              "default": "None"
+            },
+            {
+              "name": "days_overdue",
+              "type": "int | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "PortalOverviewOutstanding",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "What is still unpaid on a project in one currency.",
+          "fields": [
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "amount",
+              "type": "FiniteDecimal"
+            }
+          ]
+        },
+        {
+          "class_name": "PortalProjectOverview",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "One project of the caller on the multi-project overview.\n\n``next_milestone`` is the soonest client-visible milestone not done yet\n(a late one comes first). The payment fields are empty for roles that do\nnot see what the client pays.",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "project_code",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "next_milestone",
+              "type": "PortalMilestoneEntry | None",
+              "default": "None"
+            },
+            {
+              "name": "late_milestones",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "next_payment",
+              "type": "PortalOverviewPayment | None",
+              "default": "None"
+            },
+            {
+              "name": "overdue_payments",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "outstanding",
+              "type": "list[PortalOverviewOutstanding]"
+            }
+          ]
+        },
+        {
+          "class_name": "PortalOverviewList",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Every project the caller can see, with its next milestone and payment.",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[PortalProjectOverview]"
+            },
+            {
+              "name": "total",
+              "type": "int",
+              "default": "0"
             }
           ]
         },
@@ -244168,6 +244596,12 @@
               "nullable": true
             },
             {
+              "name": "company_contact_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
               "name": "works",
               "annotation": "Mapped[str | None]",
               "sql_type": "String",
@@ -245681,6 +246115,11 @@
             },
             {
               "name": "legal_entity_branch_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "company_contact_id",
               "type": "UUID | None",
               "default": "None"
             },
@@ -272542,14 +272981,14 @@
           "path": "/{set_id}/export/",
           "handler": "export_requirements_legacy",
           "response_model": "None",
-          "request_schema": "RequirementsService"
+          "request_schema": "None"
         },
         {
           "method": "GET",
           "path": "/{set_id}/export.{ext}",
           "handler": "export_requirements",
           "response_model": "None",
-          "request_schema": "RequirementsService"
+          "request_schema": "None"
         },
         {
           "method": "POST",
@@ -272718,6 +273157,13 @@
           "path": "/projects/{project_id}/matrix/",
           "handler": "get_project_eir_matrix",
           "response_model": "MatrixResponse",
+          "request_schema": "None"
+        },
+        {
+          "method": "GET",
+          "path": "/projects/{project_id}/matrix/export.xlsx",
+          "handler": "export_project_eir_matrix",
+          "response_model": "None",
           "request_schema": "None"
         }
       ],
@@ -287339,6 +287785,7 @@
       "files": [
         "__init__.py",
         "activity_move.py",
+        "baseline_boq_link.py",
         "baseline_revisions.py",
         "baseline_router.py",
         "boq_followup.py",
@@ -287368,6 +287815,8 @@
         "interchange_router.py",
         "interchange_schemas.py",
         "interchange_service.py",
+        "logic_check_router.py",
+        "logic_review_models.py",
         "manifest.py",
         "milestone_events.py",
         "models.py",
@@ -287396,6 +287845,7 @@
         "realtime_router.py",
         "realtime_schemas.py",
         "realtime_service.py",
+        "relationship_write.py",
         "repository.py",
         "revision_impact.py",
         "router.py",
@@ -287409,6 +287859,7 @@
         "service_4d.py",
         "snapshot_cost.py",
         "snapshot_envelope.py",
+        "spatial_logic.py",
         "tabular_headers.py",
         "tabular_import.py",
         "tabular_import_router.py",
@@ -287571,6 +288022,18 @@
               "annotation": "Mapped[str]",
               "sql_type": "String",
               "nullable": false
+            },
+            {
+              "name": "actual_start",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "actual_end",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
             },
             {
               "name": "status",
@@ -289165,6 +289628,16 @@
             {
               "name": "progress_pct",
               "type": "float"
+            },
+            {
+              "name": "actual_start",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "actual_end",
+              "type": "str | None",
+              "default": "None"
             },
             {
               "name": "status",
@@ -291437,9 +291910,11 @@
         "costmodel",
         "documents",
         "eac",
+        "erp_chat",
         "projects",
         "saved_views",
         "schedule_advanced",
+        "users",
         "variations"
       ]
     },
@@ -336828,6 +337303,93 @@
           ]
         },
         {
+          "class_name": "ScaleChoiceOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "ratio",
+              "type": "int"
+            },
+            {
+              "name": "label",
+              "type": "str"
+            },
+            {
+              "name": "confidence",
+              "type": "float"
+            },
+            {
+              "name": "kinds",
+              "type": "list[str]"
+            },
+            {
+              "name": "evidence",
+              "type": "list[str]"
+            },
+            {
+              "name": "regions",
+              "type": "list[str]"
+            },
+            {
+              "name": "pages",
+              "type": "list[int]"
+            }
+          ]
+        },
+        {
+          "class_name": "ScaleDecisionOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "apply = prefill + one-click confirm, ask = choices, keep = leave as is.",
+          "fields": [
+            {
+              "name": "decision",
+              "type": "str"
+            },
+            {
+              "name": "reason",
+              "type": "str"
+            },
+            {
+              "name": "ratio",
+              "type": "int | None",
+              "default": "None"
+            },
+            {
+              "name": "label",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "confidence",
+              "type": "float",
+              "default": "0.0"
+            },
+            {
+              "name": "agreeing",
+              "type": "list[str]"
+            },
+            {
+              "name": "choices",
+              "type": "list[ScaleChoiceOut]"
+            },
+            {
+              "name": "nts",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "conflicts_with_human",
+              "type": "bool",
+              "default": "False"
+            }
+          ]
+        },
+        {
           "class_name": "ScaleDetectionResponse",
           "bases": [
             "BaseModel"
@@ -336847,6 +337409,11 @@
               "name": "source",
               "type": "str",
               "default": "'text_layer'"
+            },
+            {
+              "name": "decision",
+              "type": "ScaleDecisionOut | None",
+              "default": "None"
             }
           ]
         },
@@ -358087,13 +358654,14 @@
         "router.py",
         "schemas.py",
         "service.py",
-        "tests/__init__.py"
+        "tests/__init__.py",
+        "time_entry_map.py"
       ],
       "manifest": {
         "name": "oe_webhook_leads",
         "version": "0.1.0",
         "display_name": "Webhook Leads",
-        "description": "Secure incoming webhook endpoints that auto-create CRM leads from external sources (marketing forms, ad platforms, other CRMs). Per-source API key / HMAC / JWT auth, IP allowlisting, rate limiting, payload mapping, and full audit logging.",
+        "description": "Secure incoming webhook endpoints that auto-create CRM leads from external sources (marketing forms, ad platforms, other CRMs). Per-source API key / HMAC / JWT auth, IP allowlisting, rate limiting, payload mapping, and full audit logging. A source with a JSON field map records external time entries as draft field timesheets, idempotent by external id.",
         "author": "OpenConstructionERP Core Team",
         "category": "business",
         "depends": [
@@ -358274,6 +358842,62 @@
             }
           ],
           "relationships": []
+        },
+        {
+          "class_name": "TimeEntryMap",
+          "tablename": "oe_webhook_leads_time_map",
+          "docstring": "Per-source field map turning a payload into a time entry (see ``time_entry_map``).\n\nA source that has one creates draft field timesheets instead of CRM leads.",
+          "columns": [
+            {
+              "name": "source_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_webhook_leads_source.id"
+            },
+            {
+              "name": "field_map",
+              "annotation": "Mapped[dict]",
+              "sql_type": "JSON",
+              "nullable": false
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "TimeEntryRef",
+          "tablename": "oe_webhook_leads_time_ref",
+          "docstring": "Which timesheet an external entry id produced; the idempotency key.\n\n``timesheet_id`` is a plain GUID (no FK): a redelivery of an entry whose\ndraft was deleted on purpose stays a duplicate instead of coming back.",
+          "columns": [
+            {
+              "name": "source_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_webhook_leads_source.id"
+            },
+            {
+              "name": "external_id",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "timesheet_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false
+            },
+            {
+              "name": "line_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            }
+          ],
+          "relationships": []
         }
       ],
       "routes": [
@@ -358350,6 +358974,33 @@
           "method": "DELETE",
           "path": "/mappings/{mapping_id}",
           "handler": "delete_mapping",
+          "request_schema": "None"
+        },
+        {
+          "method": "GET",
+          "path": "/sources/{source_id}/time-map/",
+          "handler": "get_time_map",
+          "response_model": "TimeEntryMapResponse",
+          "request_schema": "None"
+        },
+        {
+          "method": "PUT",
+          "path": "/sources/{source_id}/time-map/",
+          "handler": "put_time_map",
+          "response_model": "TimeEntryMapResponse",
+          "request_schema": "TimeEntryMapPut"
+        },
+        {
+          "method": "DELETE",
+          "path": "/sources/{source_id}/time-map/",
+          "handler": "delete_time_map",
+          "request_schema": "None"
+        },
+        {
+          "method": "GET",
+          "path": "/sources/{source_id}/time-imports/",
+          "handler": "list_time_imports",
+          "response_model": "WebhookLeadsListResponse",
           "request_schema": "None"
         },
         {
@@ -358697,17 +359348,124 @@
             },
             {
               "name": "lead_id",
-              "type": "UUID"
+              "type": "UUID | None",
+              "default": "None"
             },
             {
               "name": "log_id",
               "type": "UUID"
+            },
+            {
+              "name": "timesheet_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "line_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "duplicate",
+              "type": "bool",
+              "default": "False"
+            }
+          ]
+        },
+        {
+          "class_name": "TimeEntryMapPut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Replace the source's payload → time entry field map.",
+          "fields": [
+            {
+              "name": "field_map",
+              "type": "dict[str, Any]"
+            }
+          ]
+        },
+        {
+          "class_name": "TimeEntryMapResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "source_id",
+              "type": "UUID"
+            },
+            {
+              "name": "field_map",
+              "type": "dict[str, Any]"
+            },
+            {
+              "name": "updated_at",
+              "type": "datetime | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "TimeEntryRefResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "external_id",
+              "type": "str"
+            },
+            {
+              "name": "timesheet_id",
+              "type": "UUID"
+            },
+            {
+              "name": "line_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "created_at",
+              "type": "datetime | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "WebhookLeadsListResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[TimeEntryRefResponse]"
+            },
+            {
+              "name": "total",
+              "type": "int"
+            },
+            {
+              "name": "offset",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "limit",
+              "type": "int",
+              "default": "50"
             }
           ]
         }
       ],
       "import_dependencies": [
         "crm",
+        "field_time",
+        "resources",
         "users"
       ]
     },
@@ -359980,17 +360738,17 @@
   "frontend_features": [
     {
       "name": "about",
-      "ts_files": 4,
+      "ts_files": 6,
       "css_files": 0,
-      "test_files": 0,
-      "total_files": 4
+      "test_files": 1,
+      "total_files": 6
     },
     {
       "name": "accommodation",
-      "ts_files": 11,
+      "ts_files": 13,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 11
+      "test_files": 3,
+      "total_files": 13
     },
     {
       "name": "accounting-sync",
@@ -360022,10 +360780,10 @@
     },
     {
       "name": "ai-estimator",
-      "ts_files": 25,
+      "ts_files": 27,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 25
+      "test_files": 4,
+      "total_files": 27
     },
     {
       "name": "allowances",
@@ -360036,17 +360794,17 @@
     },
     {
       "name": "analytics",
-      "ts_files": 12,
+      "ts_files": 13,
       "css_files": 0,
-      "test_files": 3,
-      "total_files": 12
+      "test_files": 4,
+      "total_files": 13
     },
     {
       "name": "approval-routes",
-      "ts_files": 21,
+      "ts_files": 22,
       "css_files": 0,
-      "test_files": 5,
-      "total_files": 21
+      "test_files": 6,
+      "total_files": 22
     },
     {
       "name": "architecture",
@@ -360134,10 +360892,10 @@
     },
     {
       "name": "bim",
-      "ts_files": 162,
+      "ts_files": 163,
       "css_files": 0,
-      "test_files": 64,
-      "total_files": 163
+      "test_files": 65,
+      "total_files": 164
     },
     {
       "name": "bim_requirements",
@@ -360155,17 +360913,17 @@
     },
     {
       "name": "boq",
-      "ts_files": 322,
+      "ts_files": 326,
       "css_files": 0,
-      "test_files": 156,
-      "total_files": 322
+      "test_files": 158,
+      "total_files": 326
     },
     {
       "name": "buyer-portal",
-      "ts_files": 6,
+      "ts_files": 7,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "test_files": 2,
+      "total_files": 7
     },
     {
       "name": "cad-explorer",
@@ -360204,10 +360962,10 @@
     },
     {
       "name": "cde",
-      "ts_files": 16,
+      "ts_files": 18,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 16
+      "test_files": 4,
+      "total_files": 18
     },
     {
       "name": "central-purchasing",
@@ -360246,17 +361004,17 @@
     },
     {
       "name": "claims-evidence",
-      "ts_files": 9,
+      "ts_files": 11,
       "css_files": 0,
-      "test_files": 3,
-      "total_files": 9
+      "test_files": 4,
+      "total_files": 11
     },
     {
       "name": "clash",
-      "ts_files": 24,
+      "ts_files": 27,
       "css_files": 0,
-      "test_files": 8,
-      "total_files": 24
+      "test_files": 10,
+      "total_files": 27
     },
     {
       "name": "closeout",
@@ -360337,10 +361095,10 @@
     },
     {
       "name": "coordination",
-      "ts_files": 11,
+      "ts_files": 12,
       "css_files": 0,
-      "test_files": 3,
-      "total_files": 11
+      "test_files": 4,
+      "total_files": 12
     },
     {
       "name": "correspondence",
@@ -360554,10 +361312,10 @@
     },
     {
       "name": "dwg-takeoff",
-      "ts_files": 60,
+      "ts_files": 63,
       "css_files": 0,
-      "test_files": 23,
-      "total_files": 60
+      "test_files": 25,
+      "total_files": 63
     },
     {
       "name": "eac",
@@ -360596,10 +361354,10 @@
     },
     {
       "name": "equipment",
-      "ts_files": 27,
+      "ts_files": 28,
       "css_files": 0,
-      "test_files": 5,
-      "total_files": 27
+      "test_files": 6,
+      "total_files": 28
     },
     {
       "name": "erp-chat",
@@ -360799,10 +361557,10 @@
     },
     {
       "name": "geo-hub",
-      "ts_files": 50,
+      "ts_files": 53,
       "css_files": 0,
-      "test_files": 13,
-      "total_files": 50
+      "test_files": 15,
+      "total_files": 53
     },
     {
       "name": "global_presence",
@@ -360953,10 +361711,10 @@
     },
     {
       "name": "legal-entities",
-      "ts_files": 12,
+      "ts_files": 13,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 12
+      "test_files": 3,
+      "total_files": 13
     },
     {
       "name": "lessons-learned",
@@ -360974,10 +361732,10 @@
     },
     {
       "name": "locations",
-      "ts_files": 11,
+      "ts_files": 12,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 11
+      "test_files": 2,
+      "total_files": 12
     },
     {
       "name": "market",
@@ -361002,10 +361760,10 @@
     },
     {
       "name": "match-elements",
-      "ts_files": 42,
+      "ts_files": 43,
       "css_files": 0,
-      "test_files": 14,
-      "total_files": 42
+      "test_files": 15,
+      "total_files": 43
     },
     {
       "name": "mcp",
@@ -361107,10 +361865,10 @@
     },
     {
       "name": "onboarding",
-      "ts_files": 43,
+      "ts_files": 45,
       "css_files": 0,
-      "test_files": 22,
-      "total_files": 43
+      "test_files": 23,
+      "total_files": 45
     },
     {
       "name": "openings",
@@ -361163,10 +361921,10 @@
     },
     {
       "name": "pipelines",
-      "ts_files": 17,
+      "ts_files": 18,
       "css_files": 0,
-      "test_files": 0,
-      "total_files": 17
+      "test_files": 1,
+      "total_files": 18
     },
     {
       "name": "plan-room",
@@ -361191,10 +361949,10 @@
     },
     {
       "name": "portal",
-      "ts_files": 24,
+      "ts_files": 26,
       "css_files": 0,
-      "test_files": 7,
-      "total_files": 24
+      "test_files": 8,
+      "total_files": 26
     },
     {
       "name": "portfolio",
@@ -361310,17 +362068,17 @@
     },
     {
       "name": "projects",
-      "ts_files": 51,
+      "ts_files": 58,
       "css_files": 0,
-      "test_files": 21,
-      "total_files": 51
+      "test_files": 24,
+      "total_files": 58
     },
     {
       "name": "property-dev",
-      "ts_files": 58,
+      "ts_files": 59,
       "css_files": 0,
-      "test_files": 16,
-      "total_files": 58
+      "test_files": 17,
+      "total_files": 59
     },
     {
       "name": "punchlist",
@@ -361331,10 +362089,10 @@
     },
     {
       "name": "qms",
-      "ts_files": 10,
+      "ts_files": 11,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 10
+      "test_files": 3,
+      "total_files": 11
     },
     {
       "name": "quality_concept",
@@ -361394,10 +362152,10 @@
     },
     {
       "name": "requirements",
-      "ts_files": 4,
+      "ts_files": 5,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 4
+      "test_files": 2,
+      "total_files": 5
     },
     {
       "name": "resource-summary",
@@ -361471,10 +362229,10 @@
     },
     {
       "name": "schedule",
-      "ts_files": 101,
+      "ts_files": 111,
       "css_files": 0,
-      "test_files": 44,
-      "total_files": 101
+      "test_files": 48,
+      "total_files": 111
     },
     {
       "name": "schedule-advanced",
@@ -361618,10 +362376,10 @@
     },
     {
       "name": "subcontractors",
-      "ts_files": 47,
+      "ts_files": 48,
       "css_files": 0,
-      "test_files": 15,
-      "total_files": 47
+      "test_files": 16,
+      "total_files": 48
     },
     {
       "name": "submittals",
@@ -361667,10 +362425,10 @@
     },
     {
       "name": "takeoff",
-      "ts_files": 60,
+      "ts_files": 108,
       "css_files": 0,
-      "test_files": 27,
-      "total_files": 61
+      "test_files": 38,
+      "total_files": 109
     },
     {
       "name": "tasks",
@@ -362270,6 +363028,7 @@
       "locations",
       "ncr",
       "pointcloud",
+      "project_governance",
       "projects",
       "users"
     ],
@@ -362554,6 +363313,7 @@
       "schedule"
     ],
     "dispatch": [
+      "contacts",
       "equipment",
       "field_time",
       "notifications",
@@ -363036,6 +363796,7 @@
       "property_dev"
     ],
     "legal_entities": [
+      "contacts",
       "finance",
       "projects",
       "users"
@@ -363739,9 +364500,11 @@
       "costmodel",
       "documents",
       "eac",
+      "erp_chat",
       "projects",
       "saved_views",
       "schedule_advanced",
+      "users",
       "variations"
     ],
     "schedule_advanced": [
@@ -364064,6 +364827,8 @@
     "waste_factors": [],
     "webhook_leads": [
       "crm",
+      "field_time",
+      "resources",
       "users"
     ],
     "win_loss": [
@@ -364080,14 +364845,14 @@
   "statistics": {
     "backend_modules": 271,
     "modules_with_manifests": 271,
-    "total_models": 1025,
-    "total_columns": 12065,
+    "total_models": 1029,
+    "total_columns": 12088,
     "total_relationships": 266,
-    "total_routes": 5822,
-    "total_schemas": 5487,
-    "total_python_files": 4250,
+    "total_routes": 5833,
+    "total_schemas": 5503,
+    "total_python_files": 4266,
     "frontend_features": 261,
-    "frontend_ts_files": 4740,
+    "frontend_ts_files": 4846,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

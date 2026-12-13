@@ -462,6 +462,8 @@ class ActivityResponse(BaseModel):
     end_date: str
     duration_days: int
     progress_pct: float
+    actual_start: str | None = None
+    actual_end: str | None = None
     status: str
     activity_type: str
     dependencies: list[dict[str, Any]]

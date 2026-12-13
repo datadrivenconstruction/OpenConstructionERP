@@ -3156,5 +3156,11 @@
       "fail": "Containern {name} har ursprungskoden {originator}, men tillhör organisationen {org_code}.",
       "suggestion": "Ange ursprungsfältet till den ägande organisationens kod eller flytta containern till rätt organisation."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "AI-assistenten är inte tillgänglig: ingen AI-nyckel är konfigurerad på den här ERP-servern. Be din ERP-administratör att lägga till en, eller lägg till din egen nyckel under Inställningar > AI.",
+    "rate_limited": "Du har skickat för många AI-förfrågningar på kort tid. Vänta ungefär en minut och försök igen.",
+    "provider_limit": "AI-tjänsten har nått sin användningsgräns för tillfället. Försök igen om några minuter; om det fortsätter, meddela din ERP-administratör.",
+    "key_refused": "AI-leverantören nekade API-nyckeln som är sparad i dina inställningar. Öppna Inställningar > AI och kontrollera nyckeln."
   }
 }

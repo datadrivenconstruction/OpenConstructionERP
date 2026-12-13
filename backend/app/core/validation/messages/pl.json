@@ -3156,5 +3156,11 @@
       "fail": "Kontener {name} ma kod wytwórcy {originator}, ale należy do organizacji {org_code}.",
       "suggestion": "Ustaw pole wytwórcy na kod organizacji właścicielskiej albo przenieś kontener do właściwej organizacji."
     }
+  },
+  "design_ai_chat": {
+    "not_configured": "Asystent AI jest niedostępny: na tym serwerze ERP nie skonfigurowano klucza AI. Poproś administratora ERP o jego dodanie lub dodaj własny klucz w Ustawienia > AI.",
+    "rate_limited": "Wysłano zbyt wiele zapytań AI w krótkim czasie. Odczekaj około minuty i spróbuj ponownie.",
+    "provider_limit": "Usługa AI osiągnęła na razie limit użycia. Spróbuj ponownie za kilka minut; jeśli problem się powtarza, poinformuj administratora ERP.",
+    "key_refused": "Dostawca AI odrzucił klucz API zapisany w Twoich ustawieniach. Otwórz Ustawienia > AI i sprawdź klucz."
   }
 }

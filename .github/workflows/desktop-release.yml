@@ -106,6 +106,7 @@ jobs:
     env:
       SIDECAR_BIN: ${{ matrix.os == 'windows-latest' && 'desktop/dist/openconstructionerp-server/openconstructionerp-server.exe' || 'desktop/dist/openconstructionerp-server' }}
     strategy:
+      max-parallel: 4
       # Build every OS even if one fails, so a single-platform break never
       # cancels the others and we still ship the installers that did build.
       fail-fast: false
@@ -1120,6 +1121,7 @@ jobs:
     # because a matrix job takes one number for every OS in it.
     timeout-minutes: 120
     strategy:
+      max-parallel: 4
       # Build every OS even if one fails, so a single-platform break never
       # cancels the others and we still ship the installers that did build.
       fail-fast: false

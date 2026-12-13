@@ -4,6 +4,7 @@
 
 import asyncio
 import contextlib
+import dataclasses
 import json
 import logging
 import math
@@ -2241,7 +2242,9 @@ class TakeoffService:
             limit=limit,
         )
 
-    async def detect_scale_from_text(self, doc_id: str) -> dict[str, Any]:
+    async def detect_scale_from_text(
+        self, doc_id: str, *, page: int | None = None, human_ratio: float | None = None
+    ) -> dict[str, Any]:
         """Detect an explicit drawing scale from a document's text layer.
 
         Tier-1, AI-free: scans the per-page ``text`` already extracted into
@@ -2264,6 +2267,9 @@ class TakeoffService:
             raise HTTPException(status_code=404, detail="Takeoff document not found")
 
         best, ranked = _scale_detect.detect_best_scale(doc.page_data or [])
+        decision, _page_ranked, _signals = _scale_detect.analyze_document(
+            doc.page_data or [], page=page, human_ratio=human_ratio
+        )
 
         def _as_dict(c: _scale_detect.ScaleCandidate) -> dict[str, Any]:
             return {
@@ -2280,6 +2286,7 @@ class TakeoffService:
             "best": _as_dict(best) if best is not None else None,
             "candidates": [_as_dict(c) for c in ranked],
             "source": "text_layer",
+            "decision": dataclasses.asdict(decision),
         }
 
     async def _persist_proposals(

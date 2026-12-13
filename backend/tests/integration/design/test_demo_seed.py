@@ -186,7 +186,7 @@ async def test_seed_writes_brief_and_revision_once(client):
     assert _generator_problems(brief) == []
     revs = (await client.get(f"{BASE}/projects/{pid}/revisions", headers=h)).json()["items"]
     assert [(r["number"], r["source_kind"], r["bim_model_id"]) for r in revs] == [(1, "imported", str(mid))]
-    assert (await client.get(f"{BASE}/projects/{plain}/brief", headers=h)).status_code == 404
+    assert (await client.get(f"{BASE}/projects/{plain}/brief", headers=h)).json() == {"version": 0, "brief": None}
 
     before = await _state(pid)
     assert before == (1, 2, 1), "DE residential: the starter rules are installed and run on revision 1"
