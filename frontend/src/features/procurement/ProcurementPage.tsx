@@ -70,6 +70,7 @@ import { SupplierConfirmationModal } from './SupplierConfirmationModal';
 import { POStatusPipeline } from './POStatusPipeline';
 import { RequisitionsTab } from './RequisitionsTab';
 import { POSourceRequisitions } from './POSourceRequisitions';
+import { POLineBilling } from './POLineBilling';
 import { DeliveryCountdownBadge } from './DeliveryCountdownBadge';
 import { RecordDeliveryModal } from './RecordDeliveryModal';
 import { LineRequirements, changedRequirements } from './LineRequirements';
@@ -1602,6 +1603,7 @@ function PurchaseOrdersTab({
               </div>
               {poErrors.items && <p className="mt-1.5 text-xs text-semantic-error">{poErrors.items}</p>}
               {editingPO && <POSourceRequisitions poId={editingPO} />}
+              {editingPO && <POLineBilling poId={editingPO} currency={displayCurrency} />}
 
               {/* Totals */}
               <div className="mt-4 space-y-2">
