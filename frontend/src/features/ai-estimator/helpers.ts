@@ -6,6 +6,7 @@
 // the assembly review never drift apart (the 4-file drift the dossier
 // warns about).
 import type { ConfidenceBand, GroupStatus, RunStatus, ValidationStatus } from './api';
+import type { PreviewPositionRow } from './api';
 import { DEFAULT_THRESHOLDS, type ScoreThresholds } from './meta';
 
 
@@ -156,4 +157,29 @@ export function resourceTypeBadge(type: string): string {
     default:
       return 'bg-surface-secondary text-content-secondary';
   }
+}
+
+/** CSV (RFC 4180, UTF-8 BOM for Excel) of the review positions: one row per
+ *  position, money kept as the backend's decimal strings. */
+export function buildPreviewCsv(positions: PreviewPositionRow[]): string {
+  const esc = (v: unknown) => {
+    const s = String(v ?? '');
+    return /[",\r\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const head = ['section', 'description', 'unit', 'quantity', 'unit_rate', 'currency', 'line_total', 'confidence'];
+  const rows = positions.map((p) =>
+    [
+      p.section_path.join(' / '),
+      p.description,
+      p.unit,
+      p.quantity,
+      p.unit_rate,
+      p.currency,
+      p.line_total,
+      p.confidence ?? '',
+    ]
+      .map(esc)
+      .join(','),
+  );
+  return '\uFEFF' + [head.join(','), ...rows].join('\r\n');
 }

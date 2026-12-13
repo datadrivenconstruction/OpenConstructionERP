@@ -31,6 +31,11 @@ export type FourDStatus =
 /** Minimal shape the resolver needs — a trimmed-down projection of the
  *  schedule Activity type so callers can pass whatever they have without
  *  pulling in cross-feature types. */
+/** Shared 3D/legend palette for 4D states. */
+export const FOURD_NOT_STARTED_HEX = '#9ca3af';
+export const FOURD_IN_PROGRESS_HEX = '#f59e0b';
+export const FOURD_NOT_STARTED_OPACITY = 0.2;
+
 export interface FourDActivity {
   id: string;
   name: string;

@@ -36,6 +36,7 @@ function OrgRow({ org, projectId, canManage }: { org: ProjectOrganisation; proje
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
   const [userId, setUserId] = useState('');
+  const canMembers = org.can_manage_members ?? canManage;
   const refresh = () => qc.invalidateQueries({ queryKey: [...KEY, projectId] });
   const onError = (e: unknown) => addToast({ type: 'error', title: getErrorMessage(e) });
   const addMember = useMutation({
@@ -91,6 +92,7 @@ function OrgRow({ org, projectId, canManage }: { org: ProjectOrganisation; proje
             {m.role === 'lead' && (
               <Badge variant="neutral" size="sm">{t('cde.org_member_lead', { defaultValue: 'Lead' })}</Badge>
             )}
+            {canMembers && (
             <button
               type="button"
               className="ms-auto text-content-tertiary hover:text-semantic-error"
@@ -99,9 +101,11 @@ function OrgRow({ org, projectId, canManage }: { org: ProjectOrganisation; proje
             >
               <Trash2 size={12} />
             </button>
+            )}
           </li>
         ))}
       </ul>
+      {canMembers && (
       <div className="flex gap-2 items-center">
         <ProjectPeopleSelect
           value={userId}
@@ -114,6 +118,7 @@ function OrgRow({ org, projectId, canManage }: { org: ProjectOrganisation; proje
           {t('cde.org_member_add', { defaultValue: 'Assign' })}
         </Button>
       </div>
+      )}
     </div>
   );
 }

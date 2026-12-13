@@ -262,7 +262,7 @@ export function BIMQuantityPicker({
       <div className="flex items-center justify-between px-3 py-2 border-b border-border-light dark:border-border-dark bg-surface-secondary/30">
         <div className="flex items-center gap-1.5">
           <Cuboid size={14} className="text-semantic-success" />
-          <span className="text-xs font-semibold text-content-primary">BIM Quantities</span>
+          <span className="text-xs font-semibold text-content-primary">{t('boq.bim_qty_title', { defaultValue: 'BIM Quantities' })}</span>
           <span className="text-2xs text-content-tertiary tabular-nums">
             (
             {t('boq.bim_qty_elements_count', {
@@ -303,7 +303,7 @@ export function BIMQuantityPicker({
         {isLoading && (
           <div className="flex items-center justify-center gap-2 py-8">
             <Loader2 size={16} className="animate-spin text-content-tertiary" />
-            <span className="text-xs text-content-tertiary">Loading elements...</span>
+            <span className="text-xs text-content-tertiary">{t('boq.bim_qty_loading', { defaultValue: 'Loading elements...' })}</span>
           </div>
         )}
 
@@ -382,7 +382,7 @@ export function BIMQuantityPicker({
               <div className="border-t border-border-light dark:border-border-dark bg-semantic-success/10">
                 <div className="px-3 py-1.5">
                   <span className="text-2xs font-semibold uppercase tracking-wider text-semantic-success">
-                    Totals
+                    {t('boq.bim_qty_totals', { defaultValue: 'Totals' })}
                   </span>
                 </div>
                 {sums.map((s) => (
