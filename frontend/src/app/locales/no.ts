@@ -72341,6 +72341,16 @@ const resource = {
     "guided_route.risks.desc": "Gjennomgå risikoregisteret og tilbudspakkene før du binder deg.",
     "guided_route.field.title": "Godkjenninger fra byggeplass",
     "guided_route.field.desc": "Godkjenn det byggeplassen rapporterer før det går til regnskapet.",
+    // 4D task types
+    "bim.4d_looks_title": "Utseende for oppgavetyper",
+    "bim.4d_look_visible": "Synlig",
+    "bim.4d_look_color": "Farge",
+    "bim.4d_type_construct": "Oppføre",
+    "bim.4d_type_demolish": "Rive",
+    "bim.4d_type_temporary": "Midlertidig",
+    "bim.4d_type_install": "Montere",
+    "bim.4d_type_maintain": "Vedlikeholde",
+    "schedule.task_type": "4D-oppgavetype",
   }
 } as { translation: Record<string, string> };
 

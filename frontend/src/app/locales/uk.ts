@@ -74516,6 +74516,16 @@ const resource = {
     "guided_route.risks.desc": "Перегляньте реєстр ризиків і тендерні пакети, перш ніж зобов'язуватися.",
     "guided_route.field.title": "Погодження з майданчика",
     "guided_route.field.desc": "Затвердіть те, про що повідомляє майданчик, перш ніж це потрапить в облік.",
+    // 4D task types
+    "bim.4d_looks_title": "Вигляд типів робіт",
+    "bim.4d_look_visible": "Видно",
+    "bim.4d_look_color": "Колір",
+    "bim.4d_type_construct": "Будівництво",
+    "bim.4d_type_demolish": "Демонтаж",
+    "bim.4d_type_temporary": "Тимчасова",
+    "bim.4d_type_install": "Монтаж",
+    "bim.4d_type_maintain": "Обслуговування",
+    "schedule.task_type": "Тип роботи 4D",
   }
 } as { translation: Record<string, string> };
 

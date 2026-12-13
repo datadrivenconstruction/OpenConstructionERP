@@ -73585,6 +73585,16 @@ const resource = {
     "guided_route.risks.desc": "確約する前に、リスク登録簿と入札パッケージを確認します。",
     "guided_route.field.title": "現場承認",
     "guided_route.field.desc": "現場からの報告を、帳簿に反映される前に承認します。",
+    // 4D task types
+    "bim.4d_looks_title": "タスク種別の表示",
+    "bim.4d_look_visible": "表示",
+    "bim.4d_look_color": "色",
+    "bim.4d_type_construct": "新設",
+    "bim.4d_type_demolish": "解体",
+    "bim.4d_type_temporary": "仮設",
+    "bim.4d_type_install": "設置",
+    "bim.4d_type_maintain": "保守",
+    "schedule.task_type": "4Dタスク種別",
   }
 } as { translation: Record<string, string> };
 

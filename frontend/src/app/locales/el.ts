@@ -72303,6 +72303,16 @@ const resource = {
     "guided_route.risks.desc": "Εξετάστε το μητρώο κινδύνων και τα πακέτα προσφορών πριν δεσμευτείτε.",
     "guided_route.field.title": "Εγκρίσεις εργοταξίου",
     "guided_route.field.desc": "Εγκρίνετε όσα αναφέρει το εργοτάξιο πριν περάσουν στα βιβλία.",
+    // 4D task types
+    "bim.4d_looks_title": "Εμφάνιση τύπων εργασίας",
+    "bim.4d_look_visible": "Ορατό",
+    "bim.4d_look_color": "Χρώμα",
+    "bim.4d_type_construct": "Κατασκευή",
+    "bim.4d_type_demolish": "Κατεδάφιση",
+    "bim.4d_type_temporary": "Προσωρινό",
+    "bim.4d_type_install": "Εγκατάσταση",
+    "bim.4d_type_maintain": "Συντήρηση",
+    "schedule.task_type": "Τύπος εργασίας 4D",
   }
 } as { translation: Record<string, string> };
 

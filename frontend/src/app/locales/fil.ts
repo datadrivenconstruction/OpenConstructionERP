@@ -72297,6 +72297,16 @@ const resource = {
     "guided_route.risks.desc": "Suriin ang risk register at mga bid package bago ka mangako.",
     "guided_route.field.title": "Mga pag-apruba sa site",
     "guided_route.field.desc": "Aprubahan ang iniulat ng site bago ito mapunta sa mga libro.",
+    // 4D task types
+    "bim.4d_looks_title": "Itsura ng mga uri ng gawain",
+    "bim.4d_look_visible": "Nakikita",
+    "bim.4d_look_color": "Kulay",
+    "bim.4d_type_construct": "Itayo",
+    "bim.4d_type_demolish": "Gibain",
+    "bim.4d_type_temporary": "Pansamantala",
+    "bim.4d_type_install": "I-install",
+    "bim.4d_type_maintain": "Panatilihin",
+    "schedule.task_type": "4D na uri ng gawain",
   }
 } as { translation: Record<string, string> };
 

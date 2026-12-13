@@ -72684,6 +72684,16 @@ const resource = {
     "guided_route.risks.desc": "עיינו במרשם הסיכונים ובחבילות ההצעות לפני שאתם מתחייבים.",
     "guided_route.field.title": "אישורי שטח",
     "guided_route.field.desc": "אשרו את מה שהאתר מדווח לפני שזה מגיע להנהלת החשבונות.",
+    // 4D task types
+    "bim.4d_looks_title": "מראה סוגי המשימות",
+    "bim.4d_look_visible": "גלוי",
+    "bim.4d_look_color": "צבע",
+    "bim.4d_type_construct": "בנייה",
+    "bim.4d_type_demolish": "הריסה",
+    "bim.4d_type_temporary": "זמני",
+    "bim.4d_type_install": "התקנה",
+    "bim.4d_type_maintain": "תחזוקה",
+    "schedule.task_type": "סוג משימה 4D",
   }
 } as { translation: Record<string, string> };
 

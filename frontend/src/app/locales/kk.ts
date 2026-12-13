@@ -72294,6 +72294,16 @@ const resource = {
     "guided_route.risks.desc": "Міндеттенбес бұрын тәуекелдер тізілімі мен тендер пакеттерін қарап шығыңыз.",
     "guided_route.field.title": "Алаңнан келісулер",
     "guided_route.field.desc": "Алаң хабарлағанды есеп жүйесіне түспей тұрып бекітіңіз.",
+    // 4D task types
+    "bim.4d_looks_title": "Тапсырма түрлерінің көрінісі",
+    "bim.4d_look_visible": "Көрінеді",
+    "bim.4d_look_color": "Түс",
+    "bim.4d_type_construct": "Салу",
+    "bim.4d_type_demolish": "Бұзу",
+    "bim.4d_type_temporary": "Уақытша",
+    "bim.4d_type_install": "Орнату",
+    "bim.4d_type_maintain": "Қызмет көрсету",
+    "schedule.task_type": "4D тапсырма түрі",
   }
 } as { translation: Record<string, string> };
 

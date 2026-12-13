@@ -65207,6 +65207,16 @@ const resource = {
     "guided_route.risks.desc": "Revise o registro de riscos e os pacotes de propostas antes de se comprometer.",
     "guided_route.field.title": "Aprovações de obra",
     "guided_route.field.desc": "Aprove o que a obra informa antes de chegar à contabilidade.",
+    // 4D task types
+    "bim.4d_looks_title": "Aparência dos tipos de tarefa",
+    "bim.4d_look_visible": "Visível",
+    "bim.4d_look_color": "Cor",
+    "bim.4d_type_construct": "Construir",
+    "bim.4d_type_demolish": "Demolir",
+    "bim.4d_type_temporary": "Temporário",
+    "bim.4d_type_install": "Instalar",
+    "bim.4d_type_maintain": "Manter",
+    "schedule.task_type": "Tipo de tarefa 4D",
   }
 } as { translation: Record<string, string> };
 
