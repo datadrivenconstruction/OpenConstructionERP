@@ -54194,6 +54194,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "GAEB-tiedosto on tyhjä.",
     "boq.import_error.gaeb_file_type": "Lataa {{format}}-tiedosto ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "Tiedosto on XML-muotoinen, mutta se ei ole GAEB-asiakirja: sen juurielementti on <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Tiedosto ei ole ÖNORM A 2063 -tiedosto: sen juurielementti ei ole <onlv>.",
+    "boq.import_error.onlv_no_bill": "ÖNORM A 2063 -tiedostossa ei ole laskelmaa: LG-rakennetta ei löytynyt.",
     "boq.import_error.gaeb_wrong_phase": "Tämä on vaiheen {{phase}} GAEB-tiedosto. Tämä toiminto edellyttää muotoa {{expected}}.",
     "boq.import_error.gaeb_missing_element": "{{format}}-tiedostosta puuttuu elementti <{{element}}>.",
     "boq.import_error.gaeb_no_measured_quantities": "Yhdelläkään nimikkeellä ei ole mitattuja määriä vietäväksi. Mittaa nimikkeet ensin tai vie määräluettelon määrät.",

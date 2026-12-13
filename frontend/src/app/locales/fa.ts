@@ -54163,6 +54163,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "این فایل GAEB خالی است.",
     "boq.import_error.gaeb_file_type": "یک فایل {{format}} بارگذاری کنید ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "فایل از نوع XML است، اما سند GAEB نیست: عنصر ریشهٔ آن <{{root}}> است.",
+    "boq.import_error.onlv_not_a_bill": "این فایل ÖNORM A 2063 نیست: عنصر ریشهٔ آن <onlv> نیست.",
+    "boq.import_error.onlv_no_bill": "فایل ÖNORM A 2063 هیچ صورت‌حسابی ندارد: ساختار LG یافت نشد.",
     "boq.import_error.gaeb_wrong_phase": "این یک فایل GAEB مربوط به مرحلهٔ {{phase}} است. این عملیات به {{expected}} نیاز دارد.",
     "boq.import_error.gaeb_missing_element": "عنصر <{{element}}> در فایل {{format}} وجود ندارد.",
     "boq.import_error.gaeb_no_measured_quantities": "هیچ ردیفی دارای مقدار اندازه‌گیری‌شده برای خروجی گرفتن نیست. ابتدا مقادیر ردیف‌ها را اندازه‌گیری کنید یا از مقادیر صورت‌مقادیر خروجی بگیرید.",

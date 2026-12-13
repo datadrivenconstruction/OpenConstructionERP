@@ -57068,6 +57068,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "Le fichier GAEB est vide.",
     "boq.import_error.gaeb_file_type": "Importez un fichier {{format}} ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "Le fichier est au format XML, mais ce n’est pas un document GAEB : son élément racine est <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Ce n’est pas un fichier ÖNORM A 2063 : son élément racine n’est pas <onlv>.",
+    "boq.import_error.onlv_no_bill": "Le fichier ÖNORM A 2063 ne contient aucun métré : aucune structure LG n’a été trouvée.",
     "boq.import_error.gaeb_wrong_phase": "Il s’agit d’un fichier GAEB de phase {{phase}}. Cette action nécessite {{expected}}.",
     "boq.import_error.gaeb_missing_element": "L’élément <{{element}}> est absent du fichier {{format}}.",
     "boq.import_error.gaeb_no_measured_quantities": "Aucun poste ne comporte de quantités mesurées à exporter. Effectuez d’abord le métré des postes ou exportez les quantités du bordereau.",

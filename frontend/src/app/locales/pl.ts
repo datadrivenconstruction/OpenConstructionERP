@@ -55646,6 +55646,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "Plik GAEB jest pusty.",
     "boq.import_error.gaeb_file_type": "Prześlij plik {{format}} ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "Plik ma format XML, ale nie jest dokumentem GAEB: jego element główny to <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "To nie jest plik ÖNORM A 2063: jego element główny to nie <onlv>.",
+    "boq.import_error.onlv_no_bill": "Plik ÖNORM A 2063 nie zawiera kosztorysu: nie znaleziono struktury LG.",
     "boq.import_error.gaeb_wrong_phase": "To plik GAEB fazy {{phase}}. Ta operacja wymaga {{expected}}.",
     "boq.import_error.gaeb_missing_element": "W pliku {{format}} brakuje elementu <{{element}}>.",
     "boq.import_error.gaeb_no_measured_quantities": "Żadna pozycja nie ma obmierzonych ilości do eksportu. Najpierw wykonaj obmiar pozycji lub wyeksportuj ilości z przedmiaru.",

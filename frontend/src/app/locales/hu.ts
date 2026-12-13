@@ -56766,6 +56766,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "A GAEB fájl üres.",
     "boq.import_error.gaeb_file_type": "Töltsön fel egy {{format}}-fájlt ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "A fájl XML formátumú, de nem GAEB-dokumentum: a gyökéreleme <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Ez nem ÖNORM A 2063 fájl: gyökéleme nem <onlv>.",
+    "boq.import_error.onlv_no_bill": "Az ÖNORM A 2063 fájl nem tartalmaz tételjegyzéket: nem található LG-struktúra.",
     "boq.import_error.gaeb_wrong_phase": "Ez egy {{phase}} fázisú GAEB-fájl. Ehhez a művelethez {{expected}} szükséges.",
     "boq.import_error.gaeb_missing_element": "A {{format}}-fájlból hiányzik a <{{element}}> elem.",
     "boq.import_error.gaeb_no_measured_quantities": "Egyik tételhez sem tartozik exportálható mért mennyiség. Először mérje fel a tételeket, vagy exportálja a költségvetési mennyiségeket.",

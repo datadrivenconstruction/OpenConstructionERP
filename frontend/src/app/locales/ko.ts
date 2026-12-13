@@ -54577,6 +54577,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "이 GAEB 파일이 비어 있습니다.",
     "boq.import_error.gaeb_file_type": "{{format}} 파일({{extensions}})을 업로드하세요.",
     "boq.import_error.gaeb_wrong_root": "이 파일은 XML이지만 GAEB 문서가 아닙니다. 루트 요소는 <{{root}}>입니다.",
+    "boq.import_error.onlv_not_a_bill": "이 파일은 ÖNORM A 2063 파일이 아닙니다. 루트 요소가 <onlv>가 아닙니다.",
+    "boq.import_error.onlv_no_bill": "ÖNORM A 2063 파일에 내역서가 없습니다. LG 구조를 찾을 수 없습니다.",
     "boq.import_error.gaeb_wrong_phase": "이 파일은 {{phase}} 단계의 GAEB 파일입니다. 이 작업에는 {{expected}}이(가) 필요합니다.",
     "boq.import_error.gaeb_missing_element": "{{format}} 파일에 <{{element}}> 요소가 없습니다.",
     "boq.import_error.gaeb_no_measured_quantities": "내보낼 실측 수량이 있는 항목이 없습니다. 먼저 항목을 측정하거나 내역서의 수량을 내보내세요.",

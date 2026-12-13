@@ -54816,6 +54816,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "GAEB-filen är tom.",
     "boq.import_error.gaeb_file_type": "Ladda upp en {{format}}-fil ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "Filen är XML men inte ett GAEB-dokument: dess rotelement är <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Detta är inte en ÖNORM A 2063-fil: dess rotelement är inte <onlv>.",
+    "boq.import_error.onlv_no_bill": "ÖNORM A 2063-filen innehåller ingen kostnadsberäkning: ingen LG-struktur hittades.",
     "boq.import_error.gaeb_wrong_phase": "Detta är en GAEB-fil för fas {{phase}}. Den här åtgärden kräver {{expected}}.",
     "boq.import_error.gaeb_missing_element": "Elementet <{{element}}> saknas i {{format}}-filen.",
     "boq.import_error.gaeb_no_measured_quantities": "Inga poster har uppmätta mängder att exportera. Mät först upp posterna eller exportera mängderna från mängdförteckningen.",

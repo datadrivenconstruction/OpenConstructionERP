@@ -55082,6 +55082,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "Het GAEB-bestand is leeg.",
     "boq.import_error.gaeb_file_type": "Upload een {{format}}-bestand ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "Het bestand is XML, maar geen GAEB-document: het hoofdelement is <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Dit is geen ÖNORM A 2063-bestand: het hoofdelement is niet <onlv>.",
+    "boq.import_error.onlv_no_bill": "Het ÖNORM A 2063-bestand bevat geen staat: er is geen LG-structuur gevonden.",
     "boq.import_error.gaeb_wrong_phase": "Dit is een GAEB-bestand van fase {{phase}}. Voor deze actie is {{expected}} vereist.",
     "boq.import_error.gaeb_missing_element": "Het element <{{element}}> ontbreekt in het {{format}}-bestand.",
     "boq.import_error.gaeb_no_measured_quantities": "Geen enkele post heeft gemeten hoeveelheden om te exporteren. Meet eerst de posten op of exporteer de bestekhoeveelheden.",

@@ -53968,6 +53968,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "Tệp GAEB này trống.",
     "boq.import_error.gaeb_file_type": "Tải lên tệp {{format}} ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "Tệp có định dạng XML nhưng không phải tài liệu GAEB: phần tử gốc là <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Đây không phải tệp ÖNORM A 2063: phần tử gốc không phải là <onlv>.",
+    "boq.import_error.onlv_no_bill": "Tệp ÖNORM A 2063 không chứa bảng khối lượng nào: không tìm thấy cấu trúc LG.",
     "boq.import_error.gaeb_wrong_phase": "Đây là tệp GAEB của giai đoạn {{phase}}. Thao tác này yêu cầu {{expected}}.",
     "boq.import_error.gaeb_missing_element": "Tệp {{format}} thiếu phần tử <{{element}}>.",
     "boq.import_error.gaeb_no_measured_quantities": "Không có hạng mục nào có khối lượng đo được để xuất. Hãy đo khối lượng các hạng mục trước hoặc xuất khối lượng từ bảng khối lượng.",

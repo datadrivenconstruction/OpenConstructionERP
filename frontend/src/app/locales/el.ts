@@ -54150,6 +54150,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "Το αρχείο GAEB είναι κενό.",
     "boq.import_error.gaeb_file_type": "Μεταφορτώστε ένα αρχείο {{format}} ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "Το αρχείο είναι XML αλλά δεν είναι έγγραφο GAEB: το ριζικό του στοιχείο είναι <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Αυτό δεν είναι αρχείο ÖNORM A 2063: το ριζικό του στοιχείο δεν είναι <onlv>.",
+    "boq.import_error.onlv_no_bill": "Το αρχείο ÖNORM A 2063 δεν περιέχει κατάσταση εργασιών: δεν βρέθηκε δομή LG.",
     "boq.import_error.gaeb_wrong_phase": "Αυτό είναι αρχείο GAEB της φάσης {{phase}}. Αυτή η ενέργεια απαιτεί {{expected}}.",
     "boq.import_error.gaeb_missing_element": "Από το αρχείο {{format}} λείπει το στοιχείο <{{element}}>.",
     "boq.import_error.gaeb_no_measured_quantities": "Καμία θέση δεν έχει επιμετρημένες ποσότητες για εξαγωγή. Επιμετρήστε πρώτα τις θέσεις ή εξαγάγετε τις ποσότητες του προϋπολογισμού.",

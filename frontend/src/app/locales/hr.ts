@@ -54485,6 +54485,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "GAEB datoteka je prazna.",
     "boq.import_error.gaeb_file_type": "Prenesite datoteku {{format}} ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "Datoteka je u XML formatu, ali nije GAEB dokument: njezin korijenski element je <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Ovo nije datoteka ÖNORM A 2063: njezin korijenski element nije <onlv>.",
+    "boq.import_error.onlv_no_bill": "Datoteka ÖNORM A 2063 ne sadrži troškovnik: nije pronađena struktura LG.",
     "boq.import_error.gaeb_wrong_phase": "Ovo je GAEB datoteka faze {{phase}}. Ova radnja zahtijeva {{expected}}.",
     "boq.import_error.gaeb_missing_element": "U datoteci {{format}} nedostaje element <{{element}}>.",
     "boq.import_error.gaeb_no_measured_quantities": "Nijedna stavka nema izmjerene količine za izvoz. Najprije izmjerite stavke ili izvezite količine iz troškovnika.",

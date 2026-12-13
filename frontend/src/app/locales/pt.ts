@@ -57057,6 +57057,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "O ficheiro GAEB está vazio.",
     "boq.import_error.gaeb_file_type": "Carregue um ficheiro {{format}} ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "O ficheiro é XML, mas não é um documento GAEB: o seu elemento raiz é <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Este não é um ficheiro ÖNORM A 2063: o seu elemento raiz não é <onlv>.",
+    "boq.import_error.onlv_no_bill": "O ficheiro ÖNORM A 2063 não contém nenhum orçamento: não foi encontrada nenhuma estrutura LG.",
     "boq.import_error.gaeb_wrong_phase": "Este é um ficheiro GAEB da fase {{phase}}. Esta ação requer {{expected}}.",
     "boq.import_error.gaeb_missing_element": "Falta o elemento <{{element}}> no ficheiro {{format}}.",
     "boq.import_error.gaeb_no_measured_quantities": "Nenhuma posição tem quantidades medidas para exportar. Efetue primeiro a medição das posições ou exporte as quantidades do mapa de quantidades.",

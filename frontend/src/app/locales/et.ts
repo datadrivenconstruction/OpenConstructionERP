@@ -54140,6 +54140,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "GAEB-fail on tühi.",
     "boq.import_error.gaeb_file_type": "Laadige üles {{format}}-fail ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "Fail on XML-vormingus, kuid pole GAEB-dokument: selle juurelement on <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "See ei ole ÖNORM A 2063 fail: selle juurelement ei ole <onlv>.",
+    "boq.import_error.onlv_no_bill": "ÖNORM A 2063 failis ei ole ühtegi arvet: LG struktuuri ei leitud.",
     "boq.import_error.gaeb_wrong_phase": "See on faasi {{phase}} GAEB-fail. See toiming nõuab vormingut {{expected}}.",
     "boq.import_error.gaeb_missing_element": "{{format}}-failist puudub element <{{element}}>.",
     "boq.import_error.gaeb_no_measured_quantities": "Ühelgi real pole eksporditavaid mõõdetud koguseid. Mõõtke esmalt ridade kogused või eksportige mahtude loendi kogused.",

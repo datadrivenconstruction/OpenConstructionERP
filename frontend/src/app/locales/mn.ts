@@ -54160,6 +54160,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "GAEB файл хоосон байна.",
     "boq.import_error.gaeb_file_type": "{{format}} файл байршуулна уу ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "Файл XML форматтай боловч GAEB баримт биш: үндсэн элемент нь <{{root}}> байна.",
+    "boq.import_error.onlv_not_a_bill": "Энэ нь ÖNORM A 2063 файл биш: үндсэн элемент нь <onlv> биш байна.",
+    "boq.import_error.onlv_no_bill": "ÖNORM A 2063 файлд тооцоо байхгүй: LG бүтэц олдсонгүй.",
     "boq.import_error.gaeb_wrong_phase": "Энэ нь {{phase}} үе шатны GAEB файл юм. Энэ үйлдэлд {{expected}} шаардлагатай.",
     "boq.import_error.gaeb_missing_element": "{{format}} файлд <{{element}}> элемент алга.",
     "boq.import_error.gaeb_no_measured_quantities": "Экспортлох хэмжсэн ажлын тоо хэмжээтэй мөр алга. Эхлээд мөрүүдийн ажлын хэмжээг хэмжинэ үү, эсвэл ажлын тоо хэмжээний жагсаалт дахь хэмжээг экспортлоно уу.",

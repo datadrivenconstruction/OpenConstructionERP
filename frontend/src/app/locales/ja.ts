@@ -55492,6 +55492,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "この GAEB ファイルは空です。",
     "boq.import_error.gaeb_file_type": "{{format}} ファイル（{{extensions}}）をアップロードしてください。",
     "boq.import_error.gaeb_wrong_root": "このファイルは XML ですが、GAEB 文書ではありません。ルート要素は <{{root}}> です。",
+    "boq.import_error.onlv_not_a_bill": "これは ÖNORM A 2063 ファイルではありません: ルート要素が <onlv> ではありません。",
+    "boq.import_error.onlv_no_bill": "ÖNORM A 2063 ファイルに内訳書がありません: LG 構造が見つかりませんでした。",
     "boq.import_error.gaeb_wrong_phase": "これはフェーズ {{phase}} の GAEB ファイルです。この操作には {{expected}} が必要です。",
     "boq.import_error.gaeb_missing_element": "{{format}} ファイルに <{{element}}> 要素がありません。",
     "boq.import_error.gaeb_no_measured_quantities": "エクスポートできる実測数量を持つ項目がありません。先に各項目を計測するか、内訳書の数量をエクスポートしてください。",

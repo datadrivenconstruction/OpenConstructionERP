@@ -54201,6 +54201,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "GAEB-filen er tom.",
     "boq.import_error.gaeb_file_type": "Upload en {{format}}-fil ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "Filen er XML, men ikke et GAEB-dokument: dens rodelement er <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Dette er ikke en ÖNORM A 2063-fil: dens rodelement er ikke <onlv>.",
+    "boq.import_error.onlv_no_bill": "ÖNORM A 2063-filen indeholder ingen opgørelse: der blev ikke fundet en LG-struktur.",
     "boq.import_error.gaeb_wrong_phase": "Dette er en GAEB-fil fra fase {{phase}}. Denne handling kræver {{expected}}.",
     "boq.import_error.gaeb_missing_element": "Elementet <{{element}}> mangler i {{format}}-filen.",
     "boq.import_error.gaeb_no_measured_quantities": "Ingen poster har opmålte mængder, der kan eksporteres. Opmål først posterne, eller eksportér mængderne fra tilbudslisten.",

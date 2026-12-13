@@ -50666,6 +50666,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "O arquivo GAEB está vazio.",
     "boq.import_error.gaeb_file_type": "Envie um arquivo {{format}} ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "O arquivo é XML, mas não é um documento GAEB: seu elemento raiz é <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Este não é um arquivo ÖNORM A 2063: seu elemento raiz não é <onlv>.",
+    "boq.import_error.onlv_no_bill": "O arquivo ÖNORM A 2063 não contém nenhum orçamento: nenhuma estrutura LG foi encontrada.",
     "boq.import_error.gaeb_wrong_phase": "Este é um arquivo GAEB da fase {{phase}}. Esta ação requer {{expected}}.",
     "boq.import_error.gaeb_missing_element": "O elemento <{{element}}> está ausente no arquivo {{format}}.",
     "boq.import_error.gaeb_no_measured_quantities": "Nenhum item tem quantidades medidas para exportar. Faça primeiro a medição dos itens ou exporte as quantidades da planilha orçamentária.",

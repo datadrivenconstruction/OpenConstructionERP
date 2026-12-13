@@ -54465,6 +54465,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "এই GAEB ফাইলটি খালি।",
     "boq.import_error.gaeb_file_type": "একটি {{format}} ফাইল আপলোড করুন ({{extensions}})।",
     "boq.import_error.gaeb_wrong_root": "ফাইলটি XML, তবে GAEB নথি নয়: এর মূল উপাদান হলো <{{root}}>।",
+    "boq.import_error.onlv_not_a_bill": "এটি ÖNORM A 2063 ফাইল নয়: এর মূল উপাদান <onlv> নয়।",
+    "boq.import_error.onlv_no_bill": "ÖNORM A 2063 ফাইলে কোনো বিল নেই: কোনো LG কাঠামো পাওয়া যায়নি।",
     "boq.import_error.gaeb_wrong_phase": "এটি {{phase}} পর্যায়ের একটি GAEB ফাইল। এই কাজের জন্য {{expected}} প্রয়োজন।",
     "boq.import_error.gaeb_missing_element": "{{format}} ফাইলে <{{element}}> উপাদানটি নেই।",
     "boq.import_error.gaeb_no_measured_quantities": "কোনো আইটেমে রপ্তানি করার মতো মাপা পরিমাণ নেই। প্রথমে আইটেমগুলোর পরিমাণ মাপুন অথবা পরিমাণ-তালিকার পরিমাণ রপ্তানি করুন।",

@@ -54307,6 +54307,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "GAEB файлы бош.",
     "boq.import_error.gaeb_file_type": "{{format}} файлын жүктөп бериңиз ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "Файл XML форматында, бирок GAEB документи эмес: анын түпкү элементи — <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Бул ÖNORM A 2063 файлы эмес: анын түпкү элементи — <onlv> эмес.",
+    "boq.import_error.onlv_no_bill": "ÖNORM A 2063 файлында эсеп жок: LG структурасы табылган жок.",
     "boq.import_error.gaeb_wrong_phase": "Бул — {{phase}} баскычынын GAEB файлы. Бул аракет үчүн {{expected}} талап кылынат.",
     "boq.import_error.gaeb_missing_element": "{{format}} файлында <{{element}}> элементи жок.",
     "boq.import_error.gaeb_no_measured_quantities": "Экспорттоо үчүн өлчөнгөн көлөмдөрү бар позициялар жок. Адегенде позицияларды өлчөңүз же көлөмдөр ведомостундагы көлөмдөрдү экспорттоңуз.",

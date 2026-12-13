@@ -54444,6 +54444,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "קובץ ה-GAEB ריק.",
     "boq.import_error.gaeb_file_type": "העלו קובץ {{format}} ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "הקובץ הוא XML אך אינו מסמך GAEB: אלמנט השורש שלו הוא <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "זהו אינו קובץ ÖNORM A 2063: אלמנט השורש שלו אינו <onlv>.",
+    "boq.import_error.onlv_no_bill": "קובץ ÖNORM A 2063 אינו מכיל כתב כמויות: לא נמצא מבנה LG.",
     "boq.import_error.gaeb_wrong_phase": "זהו קובץ GAEB לשלב {{phase}}. פעולה זו דורשת {{expected}}.",
     "boq.import_error.gaeb_missing_element": "האלמנט <{{element}}> חסר בקובץ {{format}}.",
     "boq.import_error.gaeb_no_measured_quantities": "אין סעיפים עם כמויות מדודות לייצוא. מדדו תחילה את הסעיפים, או ייצאו את הכמויות מכתב הכמויות.",

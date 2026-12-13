@@ -55385,6 +55385,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "Soubor GAEB je prázdný.",
     "boq.import_error.gaeb_file_type": "Nahrajte soubor {{format}} ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "Soubor je ve formátu XML, ale není dokumentem GAEB: jeho kořenový prvek je <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Toto není soubor ÖNORM A 2063: jeho kořenový prvek není <onlv>.",
+    "boq.import_error.onlv_no_bill": "Soubor ÖNORM A 2063 neobsahuje žádný výkaz: nebyla nalezena struktura LG.",
     "boq.import_error.gaeb_wrong_phase": "Jedná se o soubor GAEB fáze {{phase}}. Tato akce vyžaduje {{expected}}.",
     "boq.import_error.gaeb_missing_element": "V souboru {{format}} chybí prvek <{{element}}>.",
     "boq.import_error.gaeb_no_measured_quantities": "Žádná položka nemá naměřené množství k exportu. Nejprve zaměřte položky nebo exportujte množství z výkazu výměr.",

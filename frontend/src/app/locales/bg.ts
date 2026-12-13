@@ -54194,6 +54194,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "GAEB файлът е празен.",
     "boq.import_error.gaeb_file_type": "Качете файл {{format}} ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "Файлът е XML, но не е документ GAEB: неговият коренов елемент е <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Това не е файл ÖNORM A 2063: коренният му елемент не е <onlv>.",
+    "boq.import_error.onlv_no_bill": "Файлът ÖNORM A 2063 не съдържа опис: не е намерена структура LG.",
     "boq.import_error.gaeb_wrong_phase": "Това е GAEB файл за фаза {{phase}}. Това действие изисква {{expected}}.",
     "boq.import_error.gaeb_missing_element": "Във файла {{format}} липсва елементът <{{element}}>.",
     "boq.import_error.gaeb_no_measured_quantities": "Няма позиции с измерени количества за експортиране. Първо измерете позициите или експортирайте количествата от количествената сметка.",

@@ -54169,6 +54169,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "یہ GAEB فائل خالی ہے۔",
     "boq.import_error.gaeb_file_type": "{{format}} فائل اپ لوڈ کریں ({{extensions}})۔",
     "boq.import_error.gaeb_wrong_root": "فائل XML ہے، لیکن GAEB دستاویز نہیں ہے: اس کا بنیادی عنصر <{{root}}> ہے۔",
+    "boq.import_error.onlv_not_a_bill": "یہ ÖNORM A 2063 فائل نہیں ہے: اس کا بنیادی عنصر <onlv> نہیں ہے۔",
+    "boq.import_error.onlv_no_bill": "ÖNORM A 2063 فائل میں کوئی بل نہیں ہے: کوئی LG ڈھانچہ نہیں ملا۔",
     "boq.import_error.gaeb_wrong_phase": "یہ {{phase}} مرحلے کی GAEB فائل ہے۔ اس کارروائی کے لیے {{expected}} درکار ہے۔",
     "boq.import_error.gaeb_missing_element": "{{format}} فائل میں <{{element}}> عنصر موجود نہیں ہے۔",
     "boq.import_error.gaeb_no_measured_quantities": "کسی بھی مد میں برآمد کرنے کے لیے ناپی گئی مقداریں نہیں ہیں۔ پہلے مدوں کی پیمائش کریں یا مقداروں کی فہرست میں درج مقداریں برآمد کریں۔",

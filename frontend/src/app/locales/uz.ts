@@ -55122,6 +55122,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "GAEB fayli boʻsh.",
     "boq.import_error.gaeb_file_type": "{{format}} faylini yuklang ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "Fayl XML formatida, lekin GAEB hujjati emas: uning ildiz elementi — <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Bu ÖNORM A 2063 fayli emas: uning ildiz elementi — <onlv> emas.",
+    "boq.import_error.onlv_no_bill": "ÖNORM A 2063 faylida hisob-kitob yo‘q: LG tuzilmasi topilmadi.",
     "boq.import_error.gaeb_wrong_phase": "Bu {{phase}} bosqichidagi GAEB fayli. Bu amal uchun {{expected}} talab qilinadi.",
     "boq.import_error.gaeb_missing_element": "{{format}} faylida <{{element}}> elementi yo‘q.",
     "boq.import_error.gaeb_no_measured_quantities": "Eksport qilish uchun o‘lchangan hajmga ega bandlar yo‘q. Avval bandlar hajmini o‘lchang yoki hajmlar qaydnomasidagi hajmlarni eksport qiling.",

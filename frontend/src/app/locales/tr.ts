@@ -55071,6 +55071,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "GAEB dosyası boş.",
     "boq.import_error.gaeb_file_type": "Bir {{format}} dosyası yükleyin ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "Dosya XML biçimindedir ancak GAEB belgesi değildir: kök öğesi <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Bu bir ÖNORM A 2063 dosyası değil: kök öğesi <onlv> değil.",
+    "boq.import_error.onlv_no_bill": "ÖNORM A 2063 dosyası bir metraj içermiyor: LG yapısı bulunamadı.",
     "boq.import_error.gaeb_wrong_phase": "Bu, {{phase}} aşamasına ait bir GAEB dosyasıdır. Bu işlem {{expected}} gerektirir.",
     "boq.import_error.gaeb_missing_element": "{{format}} dosyasında <{{element}}> öğesi eksik.",
     "boq.import_error.gaeb_no_measured_quantities": "Hiçbir kalemde dışa aktarılacak ölçülmüş miktar yok. Önce kalemlerin ölçümünü yapın veya metraj listesindeki miktarları dışa aktarın.",

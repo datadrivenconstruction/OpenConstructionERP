@@ -50861,6 +50861,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "El archivo GAEB está vacío.",
     "boq.import_error.gaeb_file_type": "Sube un archivo {{format}} ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "El archivo es XML, pero no es un documento GAEB: su elemento raíz es <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Este no es un archivo ÖNORM A 2063: su elemento raíz no es <onlv>.",
+    "boq.import_error.onlv_no_bill": "El archivo ÖNORM A 2063 no contiene ningún presupuesto: no se encontró ninguna estructura LG.",
     "boq.import_error.gaeb_wrong_phase": "Este es un archivo GAEB de la fase {{phase}}. Esta acción requiere {{expected}}.",
     "boq.import_error.gaeb_missing_element": "Falta el elemento <{{element}}> en el archivo {{format}}.",
     "boq.import_error.gaeb_no_measured_quantities": "Ninguna partida tiene cantidades medidas para exportar. Mide primero las partidas o exporta las cantidades del presupuesto.",

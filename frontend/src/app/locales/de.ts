@@ -56625,6 +56625,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "Die GAEB-Datei ist leer.",
     "boq.import_error.gaeb_file_type": "Laden Sie eine {{format}}-Datei ({{extensions}}) hoch.",
     "boq.import_error.gaeb_wrong_root": "Die Datei ist XML, aber kein GAEB-Dokument: Ihr Wurzelelement ist <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Dies ist keine ÖNORM A 2063-Datei: Ihr Wurzelelement ist nicht <onlv>.",
+    "boq.import_error.onlv_no_bill": "Die ÖNORM A 2063-Datei enthält kein Leistungsverzeichnis: Es wurde keine LG-Struktur gefunden.",
     "boq.import_error.gaeb_wrong_phase": "Dies ist eine GAEB-Datei der Phase {{phase}}. Diese Aktion erfordert {{expected}}.",
     "boq.import_error.gaeb_missing_element": "In der {{format}}-Datei fehlt das Element <{{element}}>.",
     "boq.import_error.gaeb_no_measured_quantities": "Keine Position enthält Aufmaßmengen für den Export. Erfassen Sie zuerst das Aufmaß der Positionen oder exportieren Sie die LV-Mengen.",

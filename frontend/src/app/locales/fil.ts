@@ -54153,6 +54153,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "Walang laman ang file na GAEB na ito.",
     "boq.import_error.gaeb_file_type": "Mag-upload ng {{format}} file ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "XML ang file ngunit hindi ito GAEB na dokumento: ang root element nito ay <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Hindi ito ÖNORM A 2063 na file: hindi <onlv> ang root element nito.",
+    "boq.import_error.onlv_no_bill": "Walang bill ang ÖNORM A 2063 na file: walang nakitang LG structure.",
     "boq.import_error.gaeb_wrong_phase": "Ito ay GAEB file para sa yugtong {{phase}}. Kailangan ng {{expected}} para sa aksyong ito.",
     "boq.import_error.gaeb_missing_element": "Wala ang elementong <{{element}}> sa {{format}} file.",
     "boq.import_error.gaeb_no_measured_quantities": "Walang item na may nasukat na dami para i-export. Sukatin muna ang mga item, o i-export ang mga dami mula sa talaan ng mga dami.",

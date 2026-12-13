@@ -56429,6 +56429,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "该 GAEB 文件为空。",
     "boq.import_error.gaeb_file_type": "请上传 {{format}} 文件（{{extensions}}）。",
     "boq.import_error.gaeb_wrong_root": "该文件是 XML，但不是 GAEB 文档：其根元素为 <{{root}}>。",
+    "boq.import_error.onlv_not_a_bill": "该文件不是 ÖNORM A 2063 文件：其根元素不是 <onlv>。",
+    "boq.import_error.onlv_no_bill": "该 ÖNORM A 2063 文件不包含清单：未找到 LG 结构。",
     "boq.import_error.gaeb_wrong_phase": "这是 GAEB {{phase}} 阶段的文件。此操作需要 {{expected}}。",
     "boq.import_error.gaeb_missing_element": "{{format}} 文件缺少 <{{element}}> 元素。",
     "boq.import_error.gaeb_no_measured_quantities": "没有可供导出的项目实测工程量。请先测量各项目，或导出清单工程量。",

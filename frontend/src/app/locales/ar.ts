@@ -57093,6 +57093,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "ملف GAEB فارغ.",
     "boq.import_error.gaeb_file_type": "ارفع ملفًا بصيغة {{format}} ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "الملف بصيغة XML، لكنه ليس مستند GAEB: عنصره الجذر هو <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "هذا الملف ليس ملف ÖNORM A 2063: عنصره الجذر ليس <onlv>.",
+    "boq.import_error.onlv_no_bill": "ملف ÖNORM A 2063 لا يحتوي على أي جدول كميات: لم يتم العثور على بنية LG.",
     "boq.import_error.gaeb_wrong_phase": "هذا ملف GAEB للمرحلة {{phase}}. يتطلب هذا الإجراء {{expected}}.",
     "boq.import_error.gaeb_missing_element": "العنصر <{{element}}> مفقود من ملف {{format}}.",
     "boq.import_error.gaeb_no_measured_quantities": "لا توجد بنود لها كميات مقاسة لتصديرها. قِس كميات البنود أولًا، أو صدّر كميات جدول الكميات.",

@@ -53948,6 +53948,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "Berkas GAEB ini kosong.",
     "boq.import_error.gaeb_file_type": "Unggah berkas {{format}} ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "Berkas berformat XML, tetapi bukan dokumen GAEB: elemen akarnya adalah <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Ini bukan berkas ÖNORM A 2063: elemen akarnya bukan <onlv>.",
+    "boq.import_error.onlv_no_bill": "Berkas ÖNORM A 2063 tidak memuat tagihan: struktur LG tidak ditemukan.",
     "boq.import_error.gaeb_wrong_phase": "Ini adalah berkas GAEB untuk tahap {{phase}}. Tindakan ini memerlukan {{expected}}.",
     "boq.import_error.gaeb_missing_element": "Elemen <{{element}}> tidak ada dalam berkas {{format}}.",
     "boq.import_error.gaeb_no_measured_quantities": "Tidak ada item dengan kuantitas terukur untuk diekspor. Ukur item terlebih dahulu, atau ekspor kuantitas dari daftar kuantitas.",

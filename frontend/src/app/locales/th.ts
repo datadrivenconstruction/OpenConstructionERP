@@ -53960,6 +53960,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "ไฟล์ GAEB นี้ว่างเปล่า",
     "boq.import_error.gaeb_file_type": "อัปโหลดไฟล์ {{format}} ({{extensions}})",
     "boq.import_error.gaeb_wrong_root": "ไฟล์นี้เป็น XML แต่ไม่ใช่เอกสาร GAEB: องค์ประกอบรากคือ <{{root}}>",
+    "boq.import_error.onlv_not_a_bill": "นี่ไม่ใช่ไฟล์ ÖNORM A 2063: องค์ประกอบรากไม่ใช่ <onlv>",
+    "boq.import_error.onlv_no_bill": "ไฟล์ ÖNORM A 2063 ไม่มีรายการประมาณราคา: ไม่พบโครงสร้าง LG",
     "boq.import_error.gaeb_wrong_phase": "นี่คือไฟล์ GAEB ของขั้นตอน {{phase}} การดำเนินการนี้ต้องใช้ {{expected}}",
     "boq.import_error.gaeb_missing_element": "ไฟล์ {{format}} ไม่มีองค์ประกอบ <{{element}}>",
     "boq.import_error.gaeb_no_measured_quantities": "ไม่มีรายการที่มีปริมาณที่วัดแล้วสำหรับส่งออก โปรดวัดปริมาณของรายการก่อน หรือส่งออกปริมาณจากบัญชีปริมาณงาน",

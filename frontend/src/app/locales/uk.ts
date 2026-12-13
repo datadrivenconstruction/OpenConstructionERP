@@ -56182,6 +56182,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "Файл GAEB порожній.",
     "boq.import_error.gaeb_file_type": "Завантажте файл {{format}} ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "Файл має формат XML, але не є документом GAEB: його кореневий елемент — <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Це не файл ÖNORM A 2063: його кореневий елемент — не <onlv>.",
+    "boq.import_error.onlv_no_bill": "Файл ÖNORM A 2063 не містить відомості обсягів: структуру LG не знайдено.",
     "boq.import_error.gaeb_wrong_phase": "Це файл GAEB фази {{phase}}. Для цієї дії потрібен {{expected}}.",
     "boq.import_error.gaeb_missing_element": "У файлі {{format}} відсутній елемент <{{element}}>.",
     "boq.import_error.gaeb_no_measured_quantities": "Немає позицій із виміряними обсягами для експорту. Спочатку виконайте обміри позицій або експортуйте обсяги з відомості.",

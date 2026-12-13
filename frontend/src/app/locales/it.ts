@@ -55369,6 +55369,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "Il file GAEB è vuoto.",
     "boq.import_error.gaeb_file_type": "Carica un file {{format}} ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "Il file è in formato XML ma non è un documento GAEB: il suo elemento radice è <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Questo non è un file ÖNORM A 2063: il suo elemento radice non è <onlv>.",
+    "boq.import_error.onlv_no_bill": "Il file ÖNORM A 2063 non contiene alcun computo: non è stata trovata alcuna struttura LG.",
     "boq.import_error.gaeb_wrong_phase": "Questo è un file GAEB della fase {{phase}}. Questa operazione richiede {{expected}}.",
     "boq.import_error.gaeb_missing_element": "Nel file {{format}} manca l’elemento <{{element}}>.",
     "boq.import_error.gaeb_no_measured_quantities": "Nessuna voce contiene quantità misurate da esportare. Misura prima le voci oppure esporta le quantità del computo.",

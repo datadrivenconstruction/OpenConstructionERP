@@ -54486,6 +54486,8 @@ const resource = {
     "boq.import_error.gaeb_empty_file": "Fișierul GAEB este gol.",
     "boq.import_error.gaeb_file_type": "Încărcați un fișier {{format}} ({{extensions}}).",
     "boq.import_error.gaeb_wrong_root": "Fișierul este XML, dar nu este un document GAEB: elementul său rădăcină este <{{root}}>.",
+    "boq.import_error.onlv_not_a_bill": "Acesta nu este un fișier ÖNORM A 2063: elementul său rădăcină nu este <onlv>.",
+    "boq.import_error.onlv_no_bill": "Fișierul ÖNORM A 2063 nu conține niciun deviz: nu a fost găsită nicio structură LG.",
     "boq.import_error.gaeb_wrong_phase": "Acesta este un fișier GAEB pentru faza {{phase}}. Această acțiune necesită {{expected}}.",
     "boq.import_error.gaeb_missing_element": "Din fișierul {{format}} lipsește elementul <{{element}}>.",
     "boq.import_error.gaeb_no_measured_quantities": "Nicio poziție nu are cantități măsurate de exportat. Măsurați mai întâi pozițiile sau exportați cantitățile din deviz.",
