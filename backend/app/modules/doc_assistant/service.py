@@ -113,7 +113,9 @@ def _passages_prompt(question: str, hits: list[Hit], locale: str) -> str:
             if x
         )
         blocks.append(f"[{ref}] ({where})\n{p.text[:MAX_PASSAGE_CHARS]}")
-    return f"LOCALE: {locale}\nQUESTION: {question}\n\nPASSAGES:\n" + "\n\n".join(blocks)
+    from app.core.i18n import prompt_language
+
+    return f"LOCALE: {locale} ({prompt_language(locale)})\nQUESTION: {question}\n\nPASSAGES:\n" + "\n\n".join(blocks)
 
 
 def build_answer(claims: list[dict[str, Any]], hits: list[Hit]) -> tuple[str, list[dict[str, Any]], list[dict]]:

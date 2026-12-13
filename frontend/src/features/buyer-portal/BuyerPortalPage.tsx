@@ -70,7 +70,7 @@ import {
   X,
 } from 'lucide-react';
 
-import { BetaBanner, ModuleGuideButton } from '@/shared/ui';
+import { ModuleGuideButton } from '@/shared/ui';
 import { SUPPORTED_LANGUAGES } from '@/app/i18n';
 import { sortLanguagesByName } from '@/shared/lib/languageOrder';
 
@@ -140,6 +140,7 @@ export function BuyerPortalPage() {
   const [contactPhone, setContactPhone] = useState('');
   const [contactSending, setContactSending] = useState(false);
   const [contactSent, setContactSent] = useState(false);
+  const [contactError, setContactError] = useState(false);
 
   // Per-KYC-code multi-file staging map.
   // Why per-code: each KYC requirement (passport, address_proof, …) has
@@ -294,7 +295,11 @@ export function BuyerPortalPage() {
               ? t('buyer_portal.upload.too_large', {
                   defaultValue: 'File is too large. Maximum size is 20 MB.',
                 })
-              : msg;
+              : msg === 'INVALID'
+                ? t('buyer_portal.invalid.title', {
+                    defaultValue: 'Your access link has expired',
+                  })
+                : msg;
         setPendingByCode((prev) => ({
           ...prev,
           [code]: (prev[code] || []).map((p) =>
@@ -340,6 +345,7 @@ export function BuyerPortalPage() {
     const trimmed = contactMessage.trim();
     if (!trimmed) return;
     setContactSending(true);
+    setContactError(false);
     try {
       await contactPortalAgent(token, trimmed, contactPhone.trim() || undefined);
       setContactSent(true);
@@ -347,6 +353,7 @@ export function BuyerPortalPage() {
       setContactPhone('');
     } catch {
       setContactSent(false);
+      setContactError(true);
     } finally {
       setContactSending(false);
     }
@@ -464,7 +471,6 @@ export function BuyerPortalPage() {
       <main
         className="w-full max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-6 pb-32 sm:pb-6"
       >
-        <BetaBanner moduleKey="buyer-portal" className="mt-3" />
         {/* 1. Welcome hero with project banner + quick links */}
         <HeroSection
           firstName={firstName}
@@ -709,6 +715,17 @@ export function BuyerPortalPage() {
                   data-testid="contact-phone"
                 />
               </label>
+              {contactError && (
+                <p
+                  role="alert"
+                  data-testid="contact-error"
+                  className="rounded-lg bg-semantic-error/10 text-semantic-error px-3 py-2 text-xs"
+                >
+                  {t('buyer_portal.contact.error', {
+                    defaultValue: 'Your message could not be sent. Please try again.',
+                  })}
+                </p>
+              )}
               <button
                 type="submit"
                 disabled={contactSending || contactMessage.trim().length === 0}
@@ -1065,6 +1082,17 @@ function PaymentScheduleSection({
                   <tr
                     key={row.id}
                     onClick={() => setSelected(row)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelected(row);
+                      }
+                    }}
+                    tabIndex={0}
+                    aria-label={t('buyer_portal.payments.open_detail', {
+                      defaultValue: 'Open instalment {{n}} details',
+                      n: row.sequence,
+                    })}
                     className="cursor-pointer"
                   >
                     <td className="pr-3 tabular-nums text-content-tertiary">

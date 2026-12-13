@@ -67,6 +67,13 @@ const UNRELEASED: ChangelogEntry | null = null;
 // carry the long form and are left alone as the record of what shipped.
 const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '20.9.0',
+    date: '2026-12-10',
+    tag: 'NEW',
+    summary:
+      'The Design editor sits under one top bar with undo and redo, takeoff finds rooms and reads PDF vectors with scale snapping, and the 4D view repaints only what changed.',
+  },
+  {
     version: '20.8.0',
     date: '2026-12-08',
     tag: 'NEW',

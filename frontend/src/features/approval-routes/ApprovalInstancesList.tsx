@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, ListChecks, RefreshCw, Search } from 'lucide-react';
 
-import { Badge, Card, EmptyState, SkeletonTable } from '@/shared/ui';
+import { Badge, Card, EmptyState, RecoveryCard, SkeletonTable } from '@/shared/ui';
 import {
   approvalRoutesKeys,
   getMeta,
@@ -98,6 +98,8 @@ export function ApprovalInstancesList({
     data: instances = [],
     isLoading,
     isFetching,
+    isError,
+    error,
     refetch,
   } = useQuery({
     queryKey: instancesKey,
@@ -217,6 +219,10 @@ export function ApprovalInstancesList({
       {isLoading ? (
         <div className="p-3">
           <SkeletonTable rows={4} columns={5} />
+        </div>
+      ) : isError ? (
+        <div className="p-6">
+          <RecoveryCard error={error as Error} onRetry={() => void refetch()} />
         </div>
       ) : filtered.length === 0 ? (
         <div className="p-6">

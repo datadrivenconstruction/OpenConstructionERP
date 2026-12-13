@@ -655,6 +655,7 @@ ROUTER_HANDLERS: dict[str, list[str]] = {
     ],
     # v2.6.47 sweep
     "requirements": [
+        "export_project_eir_matrix",
         "get_set",
         "update_set",
         "delete_set",

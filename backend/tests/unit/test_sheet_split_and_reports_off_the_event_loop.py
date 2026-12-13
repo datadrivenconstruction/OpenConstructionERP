@@ -478,6 +478,7 @@ async def test_msp_xml_is_serialised_off_the_loop(monkeypatch: pytest.MonkeyPatc
             constraint_type=None,
             constraint_date=None,
             calendar_id=None,
+            is_critical=False,
             dependencies=deps,
         )
 

@@ -20,9 +20,11 @@ import {
   XCircle,
   CircleDashed,
   FileSpreadsheet,
+  Download,
   Info,
 } from 'lucide-react';
 import { Button, Card, AIDisclaimerBanner, AITrustNote } from '@/shared/ui';
+import { triggerDownload } from '@/shared/lib/api';
 import { ResourceBreakdown } from './ResourceBreakdown';
 import {
   fmtMoneyStr,
@@ -30,6 +32,7 @@ import {
   scoreColor,
   scorePercent,
   toNum,
+  buildPreviewCsv,
 } from '../helpers';
 import { useScoreThresholds } from '../meta';
 import type {
@@ -275,7 +278,7 @@ export function Stage4Review(props: Stage4ReviewProps) {
       )}
 
       {/* Position table with expandable resources */}
-      <div className="overflow-hidden rounded-lg border border-border-light">
+      <div className="overflow-x-auto rounded-lg border border-border-light">
         <table className="oe-table w-full">
           <thead>
             <tr>
@@ -428,6 +431,21 @@ export function Stage4Review(props: Stage4ReviewProps) {
               onClick={onApply}
             >
               {t('aiest.review.create_boq', { defaultValue: 'Create / append to BOQ' })}
+            </Button>
+            <Button
+              variant="secondary"
+              size="lg"
+              icon={<Download className="h-4 w-4" />}
+              disabled={preview.positions.length === 0}
+              data-testid="aiest-export-csv"
+              onClick={() =>
+                triggerDownload(
+                  new Blob([buildPreviewCsv(preview.positions)], { type: 'text/csv;charset=utf-8' }),
+                  `estimate-${runId ?? 'draft'}.csv`,
+                )
+              }
+            >
+              {t('ai.export_csv', { defaultValue: 'Export CSV' })}
             </Button>
             {hasErrors ? (
               <span className="inline-flex items-center gap-1 text-xs text-semantic-error">

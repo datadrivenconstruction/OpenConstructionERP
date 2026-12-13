@@ -269,6 +269,14 @@ class CoordinationThresholdUpdate(BaseModel):
     enabled: bool | None = Field(default=None)
 
     @model_validator(mode="after")
+    def _non_negative(self) -> CoordinationThresholdUpdate:
+        for name in ("warn_value", "error_value"):
+            val = getattr(self, name)
+            if val is not None and val < 0:
+                raise ValueError(f"{name} must be >= 0.")
+        return self
+
+    @model_validator(mode="after")
     def _at_least_one_field(self) -> CoordinationThresholdUpdate:
         if self.warn_value is None and self.error_value is None and self.enabled is None:
             raise ValueError("At least one of warn_value, error_value or enabled must be set.")

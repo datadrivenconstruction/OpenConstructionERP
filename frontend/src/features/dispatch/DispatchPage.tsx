@@ -49,7 +49,7 @@ import {
   createCrew,
   createLocation,
   downloadPlanPdf,
-  downloadWeekPdf,
+  downloadWeekPlanPdf,
   fetchBoard,
   fetchCards,
   fetchPlan,
@@ -892,6 +892,10 @@ function PlanPanel({ day, onClose }: { day: string; onClose: () => void }) {
           <FileDown size={14} className="mr-1" />
           {t('dispatch.print_pdf', { defaultValue: 'Print (PDF)' })}
         </Button>
+        <Button size="sm" variant="secondary" onClick={() => void downloadWeekPlanPdf(day)}>
+          <FileDown size={14} className="mr-1" />
+          {t('dispatch.print_week_pdf', { defaultValue: 'Week (PDF)' })}
+        </Button>
         <Button size="sm" variant="secondary" onClick={() => share.mutate()} disabled={share.isPending}>
           <Send size={14} className="mr-1" />
           {t('dispatch.send_foremen', { defaultValue: 'Send to foremen' })}
@@ -944,12 +948,6 @@ function WeekView({ start, onPickDay }: { start: string; onPickDay: (day: string
   const days = week.data?.days ?? [];
   return (
     <div className="overflow-x-auto">
-      <div className="mb-2">
-        <Button size="sm" variant="secondary" onClick={() => void downloadWeekPdf(start)}>
-          <FileDown size={14} className="mr-1" />
-          {t('dispatch.print_pdf', { defaultValue: 'Print (PDF)' })}
-        </Button>
-      </div>
       <table className="oe-table-compact w-full min-w-[720px]">
         <thead>
           <tr>

@@ -1,6 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { boqApi, type CostAutocompleteItem } from './api';
 import { AutocompleteTooltip } from './AutocompleteTooltip';
 import { highlightMatch } from './highlightMatch';
@@ -93,6 +94,7 @@ export function AutocompleteInput({
   onCancel,
   placeholder,
 }: AutocompleteInputProps) {
+  const { t } = useTranslation();
   const [inputValue, setInputValue] = useState(value);
   const [suggestions, setSuggestions] = useState<CostAutocompleteItem[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -317,10 +319,10 @@ export function AutocompleteInput({
               <path d="M8 1l1.5 4.5L14 7l-4.5 1.5L8 13l-1.5-4.5L2 7l4.5-1.5L8 1z" fill="currentColor" />
             </svg>
             <span className="text-2xs font-medium text-violet-600 dark:text-violet-400">
-              AI Semantic Search
+              {t('boq.ac_semantic_search', { defaultValue: 'AI Semantic Search' })}
             </span>
             <span className="text-2xs text-content-tertiary ml-auto">
-              {suggestions.length} matches
+              {t('boq.ac_matches_count', { defaultValue: 'Matches: {{n}}', n: suggestions.length })}
             </span>
           </div>
           {suggestions.map((item, idx) => (
