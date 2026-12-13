@@ -86239,7 +86239,7 @@
           "path": "/autocomplete/",
           "handler": "autocomplete_cost_items",
           "response_model": "list[CostAutocompleteItem]",
-          "request_schema": "CostItemService"
+          "request_schema": "CostReaderPayload"
         },
         {
           "method": "POST",
@@ -86266,7 +86266,7 @@
           "method": "GET",
           "path": "/",
           "handler": "search_cost_items",
-          "request_schema": "CostItemService"
+          "request_schema": "CostReaderPayload"
         },
         {
           "method": "GET",
@@ -86484,7 +86484,7 @@
           "method": "GET",
           "path": "/{item_id:uuid}",
           "handler": "get_cost_item",
-          "request_schema": "OptionalUserPayload"
+          "request_schema": "CostReaderPayloadOptional"
         },
         {
           "method": "POST",
