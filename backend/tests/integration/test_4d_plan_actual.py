@@ -18,7 +18,6 @@ from app.modules.schedule.service_4d import DefaultEacResolver
 from tests._pg import isolated_engine
 from tests.integration.test_4d_api import PROJECT_ID, TEST_USER_ID, TEST_USER_PAYLOAD, _seed_project
 
-
 _REAL_RESOLVE = DefaultEacResolver.resolve
 
 

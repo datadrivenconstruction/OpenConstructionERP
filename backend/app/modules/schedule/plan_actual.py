@@ -18,9 +18,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep
+from app.modules.schedule import service_4d
 from app.modules.schedule.models import Activity, EacScheduleLink, ScheduleProgressEntry
 from app.modules.schedule.router_4d import _parse_as_of, _verify_model_in_project, _verify_schedule_access
-from app.modules.schedule import service_4d
 from app.modules.schedule.service_4d import DefaultEacResolver, _parse_iso
 
 # Percentage points of lag or lead that still count as on track.
