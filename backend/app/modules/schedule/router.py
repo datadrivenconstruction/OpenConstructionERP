@@ -52,7 +52,6 @@ from app.dependencies import (
     verify_project_access,
 )
 from app.modules.schedule.constraints import normalize_constraint
-from app.modules.schedule.task_types import normalize_task_type
 from app.modules.schedule.import_source import ImportSourceService, stable_export_uids
 from app.modules.schedule.schemas import (
     ActivityBimLinkRequest,
@@ -110,6 +109,7 @@ from app.modules.schedule.service import (
     get_work_calendar,
     public_holidays_for_import,
 )
+from app.modules.schedule.task_types import normalize_task_type
 
 router = APIRouter(tags=["schedule"])
 

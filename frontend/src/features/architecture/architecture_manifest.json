@@ -287876,6 +287876,7 @@
         "tabular_import.py",
         "tabular_import_router.py",
         "tabular_import_service.py",
+        "task_types.py",
         "validators.py",
         "wbs_numbering.py",
         "xer_encoding.py",
@@ -288057,6 +288058,12 @@
             },
             {
               "name": "activity_type",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "task_type",
               "annotation": "Mapped[str]",
               "sql_type": "String",
               "nullable": false
@@ -289371,6 +289378,10 @@
               "type": "str"
             },
             {
+              "name": "task_type",
+              "type": "str"
+            },
+            {
               "name": "dependencies",
               "type": "list[ActivityDependency]"
             },
@@ -289521,6 +289532,10 @@
             {
               "name": "activity_type",
               "type": "str | None"
+            },
+            {
+              "name": "task_type",
+              "type": "str"
             },
             {
               "name": "client_visible",
@@ -289738,6 +289753,10 @@
               "name": "client_visible",
               "type": "bool",
               "default": "False"
+            },
+            {
+              "name": "task_type",
+              "type": "str"
             },
             {
               "name": "constraint_type",
@@ -290232,6 +290251,10 @@
               "name": "client_visible",
               "type": "bool",
               "default": "False"
+            },
+            {
+              "name": "task_type",
+              "type": "str"
             },
             {
               "name": "constraint_type",
@@ -364876,11 +364899,11 @@
     "backend_modules": 271,
     "modules_with_manifests": 271,
     "total_models": 1029,
-    "total_columns": 12088,
+    "total_columns": 12089,
     "total_relationships": 266,
     "total_routes": 5834,
     "total_schemas": 5503,
-    "total_python_files": 4270,
+    "total_python_files": 4271,
     "frontend_features": 261,
     "frontend_ts_files": 4848,
     "frontend_backend_mapped": 232

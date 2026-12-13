@@ -88,7 +88,6 @@ def _normalize_deps(deps: list | None) -> list[dict]:
 from app.modules.schedule.activity_move import MoveError, plan_move
 from app.modules.schedule.boq_plan import PlanFit
 from app.modules.schedule.constraints import normalize_constraint
-from app.modules.schedule.task_types import normalize_task_type
 from app.modules.schedule.milestone_events import announce_if_milestone_reached
 from app.modules.schedule.models import (
     Activity,
@@ -120,6 +119,7 @@ from app.modules.schedule.schemas import (
     WorkOrderCreate,
     WorkOrderUpdate,
 )
+from app.modules.schedule.task_types import normalize_task_type
 from app.modules.schedule.wbs_numbering import (
     order_with_block_under,
     sort_order_changes,

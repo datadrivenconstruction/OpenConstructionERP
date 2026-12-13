@@ -130,9 +130,7 @@ class Activity(Base):
     status: Mapped[str] = mapped_column(String(50), nullable=False, default="not_started", index=True)
     activity_type: Mapped[str] = mapped_column(String(50), nullable=False, default="task")
     # 4D appearance profile: construct / demolish / temporary / install / maintain.
-    task_type: Mapped[str] = mapped_column(
-        String(20), nullable=False, default="construct", server_default="construct"
-    )
+    task_type: Mapped[str] = mapped_column(String(20), nullable=False, default="construct", server_default="construct")
     dependencies: Mapped[list] = mapped_column(  # type: ignore[assignment]
         JSON,
         nullable=False,
