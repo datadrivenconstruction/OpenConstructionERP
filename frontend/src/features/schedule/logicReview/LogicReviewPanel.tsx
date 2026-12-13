@@ -11,7 +11,9 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { formatCount } from './formatCount';
+import { useProposalRefresh } from './useProposalRefresh';
 import { ArrowLeft, Check, ChevronRight, Link2, ScanSearch, X } from 'lucide-react';
 import clsx from 'clsx';
 import { Badge, Button, EmptyState, Skeleton } from '@/shared/ui';
@@ -82,6 +84,7 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
     staleTime: 30_000,
   });
   const result = checkQuery.data;
+  const qc = useQueryClient();
 
   const [reviewedRows, setReviewedRows] = useState<ReviewedRoom[] | null>(null);
   useEffect(() => setReviewedRows(null), [scheduleId, modelId]);
@@ -172,6 +175,10 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
     },
     [scheduleId, proposals, t, actionFailed],
   );
+
+  useProposalRefresh(Object.values(proposals), () => {
+    void qc.invalidateQueries({ queryKey: ['logic-check', scheduleId] });
+  });
 
   useEffect(() => () => onFocus(null), [onFocus]);
 
@@ -322,7 +329,7 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
                 >
                   <Badge variant="error" size="sm">
                     <span className="sr-only">{t('schedule.logic_review.kind_conflict', { defaultValue: 'Wrong order' })}: </span>
-                    {r.conflicts}
+                    {formatCount(r.conflicts)}
                   </Badge>
                 </span>
               )}
@@ -333,7 +340,7 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
                 >
                   <Badge variant="warning" size="sm">
                     <span className="sr-only">{t('schedule.logic_review.kind_missing', { defaultValue: 'No link' })}: </span>
-                    {r.missing}
+                    {formatCount(r.missing)}
                   </Badge>
                 </span>
               )}
@@ -412,7 +419,7 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
                       defaultValue_one: 'Starts {{days}} day before the work it depends on is finished ({{finish}}).',
                       defaultValue_other: 'Starts {{days}} days before the work it depends on is finished ({{finish}}).',
                       count: f.days_early,
-                      days: f.days_early,
+                      days: formatCount(f.days_early),
                       finish: fmtDay(f.predecessor_finish, i18n.language),
                     })
                   : t('schedule.logic_review.missing_detail', {
@@ -498,15 +505,15 @@ export function LogicReviewPanel({ projectId, modelId, onFocus, onClose, classNa
               {room != null
                 ? t('schedule.logic_review.room_summary', {
                     defaultValue: '{{conflicts}} in the wrong order · {{missing}} without a link',
-                    conflicts: roomFindings.filter((f) => f.kind !== 'missing_logic').length,
-                    missing: roomFindings.filter((f) => f.kind === 'missing_logic').length,
+                    conflicts: formatCount(roomFindings.filter((f) => f.kind !== 'missing_logic').length),
+                    missing: formatCount(roomFindings.filter((f) => f.kind === 'missing_logic').length),
                   })
                 : t('schedule.logic_review.summary', {
                     defaultValue: '{{conflicts}} in the wrong order · {{missing}} without a link · {{reviewed}}/{{rooms}} rooms reviewed',
-                    conflicts: totals.conflicts,
-                    missing: totals.missing,
-                    reviewed: reviewedCount,
-                    rooms: result.rooms.length,
+                    conflicts: formatCount(totals.conflicts),
+                    missing: formatCount(totals.missing),
+                    reviewed: formatCount(reviewedCount),
+                    rooms: formatCount(result.rooms.length),
                   })}
             </p>
           )}
