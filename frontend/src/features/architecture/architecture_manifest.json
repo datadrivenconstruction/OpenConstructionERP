@@ -361865,10 +361865,10 @@
     },
     {
       "name": "onboarding",
-      "ts_files": 45,
+      "ts_files": 48,
       "css_files": 0,
-      "test_files": 23,
-      "total_files": 45
+      "test_files": 24,
+      "total_files": 48
     },
     {
       "name": "openings",
@@ -364852,7 +364852,7 @@
     "total_schemas": 5503,
     "total_python_files": 4266,
     "frontend_features": 261,
-    "frontend_ts_files": 4846,
+    "frontend_ts_files": 4849,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
