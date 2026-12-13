@@ -23,7 +23,7 @@ vi.mock('../organisationsApi', async (orig) => ({
 import { cdeOrgApi } from '../organisationsApi';
 import { CDEOrganisationsCard } from '../CDEOrganisationsCard';
 
-const api = cdeOrgApi as unknown as Record<string, ReturnType<typeof vi.fn>>;
+const api = cdeOrgApi as unknown as Record<'list' | 'mine' | 'roles', ReturnType<typeof vi.fn>>;
 const org = {
   id: 'o1', project_id: 'p1', name: 'Acme Structures', code: 'ACM', role: 'lead_appointed_party', status: 'invited',
   contact_id: null, team_id: null, lead_user_id: 'u1', container_count: 0, warnings: ['org_code_not_in_mask_list'],

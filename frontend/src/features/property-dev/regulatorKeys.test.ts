@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 describe('CompliancePage regulator i18n keys', () => {
   const page = readFileSync(resolve(__dirname, 'CompliancePage.tsx'), 'utf8');
   const en = readFileSync(resolve(__dirname, '../../app/locales/en.ts'), 'utf8');
-  const codes = [...page.matchAll(/code: '([A-Z0-9]+)'/g)].map((m) => m[1].toLowerCase());
+  const codes = [...page.matchAll(/code: '([A-Z0-9]+)'/g)].map((m) => m[1]!.toLowerCase());
 
   it('has regulator codes', () => expect(codes.length).toBeGreaterThanOrEqual(4));
   it.each(codes)('regulator_desc.%s exists in en', (code) => {
