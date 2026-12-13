@@ -2263,7 +2263,6 @@ async def export_schedule_msp_xml(
                 baseline_start=baseline[0] if baseline else None,
                 baseline_end=baseline[1] if baseline else None,
                 baseline_duration_days=baseline[2] if baseline else None,
-                is_critical=bool(act.is_critical),
             )
         )
 
