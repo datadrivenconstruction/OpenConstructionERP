@@ -107,14 +107,20 @@ def _branch_response(branch: Branch, warnings: list[Issue]) -> BranchResponse:
     return out
 
 
+def _flag(raw: str | None) -> bool:
+    return (raw or "").strip().lower() in {"1", "true", "yes", "on", "t", "y"}
+
+
 @router.get("/entities/", response_model=LegalEntityListResponse)
 async def list_entities(
     session: SessionDep,
     _user_id: CurrentUserId,
-    include_inactive: bool = Query(default=False),
+    include_inactive: str | None = Query(default=None),
 ) -> LegalEntityListResponse:
+    # Lenient on purpose: a stale or hand-built client sending an empty or
+    # ``undefined`` flag gets the default list, not a 422 on the settings screen.
     service = LegalEntityService(session)
-    items = await service.list_entities(include_inactive=include_inactive)
+    items = await service.list_entities(include_inactive=_flag(include_inactive))
     projects, members, settings = (
         await service.project_counts(),
         await service.member_counts(),
