@@ -28,6 +28,12 @@ vi.mock('./api', () => ({
   listContractSigningSessions: vi.fn(),
   openContractSigningSession: vi.fn(),
   syncContractFromSigning: vi.fn(),
+  signContractDocument: vi.fn(),
+  fetchSigningCertificate: vi.fn(),
+}));
+
+vi.mock('@/stores/useAuthStore', () => ({
+  useAuthStore: (sel: (s: { userId: string | null }) => unknown) => sel({ userId: 'u-me' }),
 }));
 
 vi.mock('@/stores/useToastStore', () => ({
@@ -213,5 +219,41 @@ describe('<ContractSigningPanel>', () => {
 
     expect(await screen.findByText('Awaiting signatures')).toBeInTheDocument();
     expect(screen.getByText('Earlier attempts: 2')).toBeInTheDocument();
+  });
+
+  it('offers the named signer a typed-name and consent form and sends both', async () => {
+    const signMock = vi.mocked(api.signContractDocument);
+    signMock.mockResolvedValue({});
+    listMock.mockResolvedValue([
+      session({
+        signatory_map: [
+          { name: EMPLOYER, role: 'employer', required: true, user_id: 'u-me' },
+          { name: CONTRACTOR, role: 'contractor', required: true, user_id: 'u-other' },
+        ],
+      }),
+    ]);
+    renderPanel({ contractStatus: 'draft' });
+    const name = await screen.findByPlaceholderText('Type your full name');
+    const button = screen.getByRole('button', { name: 'Sign' });
+    expect(button).toBeDisabled();
+    fireEvent.change(name, { target: { value: 'Erika Employer' } });
+    expect(button).toBeDisabled(); // no consent yet
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(button).not.toBeDisabled();
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(signMock).toHaveBeenCalledWith('sess-1', {
+        typed_name: 'Erika Employer',
+        consent: true,
+        content_hash: 'ab12cd34ef56ab12cd34ef56',
+      }),
+    );
+  });
+
+  it('shows no sign form to someone who is not a named signer', async () => {
+    listMock.mockResolvedValue([session()]);
+    renderPanel({ contractStatus: 'draft' });
+    await screen.findByText(EMPLOYER);
+    expect(screen.queryByPlaceholderText('Type your full name')).toBeNull();
   });
 });

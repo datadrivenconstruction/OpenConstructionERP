@@ -15,7 +15,7 @@
 // so their labels come from the `signing.*` keys rather than from a second list
 // in this file that would drift away from the first.
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -25,16 +25,20 @@ import {
   Clock,
   AlertTriangle,
   RefreshCw,
+  Lock,
 } from 'lucide-react';
 import clsx from 'clsx';
 
 import { Button, Badge } from '@/shared/ui';
 import { useToastStore } from '@/stores/useToastStore';
 import { getErrorMessage } from '@/shared/lib/api';
+import { useAuthStore } from '@/stores/useAuthStore';
 import {
   listContractSigningSessions,
   openContractSigningSession,
   syncContractFromSigning,
+  signContractDocument,
+  fetchSigningCertificate,
   type ContractSigningSession,
 } from './api';
 import { fmtList } from '@/shared/lib/formatters';
@@ -122,6 +126,37 @@ export function ContractSigningPanel({
     [sessions, current],
   );
 
+  const userId = useAuthStore((s) => s.userId);
+  const [typedName, setTypedName] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [showCertificate, setShowCertificate] = useState(false);
+
+  const certQ = useQuery({
+    queryKey: ['contracts', 'signing-certificate', current?.id, current?.status],
+    queryFn: () => fetchSigningCertificate(current!.id),
+    enabled: showCertificate && current !== undefined,
+  });
+
+  const signMut = useMutation({
+    mutationFn: () =>
+      signContractDocument(current!.id, {
+        typed_name: typedName,
+        consent,
+        content_hash: current!.document_content_hash,
+      }),
+    onSuccess: () => {
+      setTypedName('');
+      setConsent(false);
+      invalidate();
+      onContractChanged();
+      addToast({
+        type: 'success',
+        title: t('contracts.esign.signed_toast', { defaultValue: 'Signature recorded' }),
+      });
+    },
+    onError: (err) => addToast({ type: 'error', title: getErrorMessage(err) }),
+  });
+
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ['contracts', 'signing-sessions', contractId] });
   };
@@ -172,6 +207,16 @@ export function ContractSigningPanel({
   const signedRoles = new Set(current?.signed_roles ?? []);
   const staleNames = current?.stale_signatories ?? [];
   const signatories = current?.signatory_map ?? [];
+  const isLocked = current?.status === 'fully_signed';
+  // A signature on an older version of the paper no longer counts, so the
+  // named signer is asked again whenever their role is not currently signed.
+  const myEntry = userId
+    ? signatories.find(
+        (s) =>
+          s.user_id === userId &&
+          (!signedRoles.has(s.role) || staleNames.includes(s.name)),
+      )
+    : undefined;
   const signedCount = signatories.filter((s) => signedRoles.has(s.role)).length;
 
   return (
@@ -366,6 +411,83 @@ export function ContractSigningPanel({
               n: earlier.length,
             })}
           </p>
+        )}
+
+        {sessionIsLive && myEntry && (
+          <div className="space-y-2 rounded-lg border border-border-light p-3">
+            <p className="text-sm font-medium text-content-primary">
+              {t('contracts.esign.sign_title', { defaultValue: 'Sign this contract' })}
+            </p>
+            <input
+              type="text"
+              value={typedName}
+              onChange={(e) => setTypedName(e.target.value)}
+              aria-label={t('contracts.esign.sign_typed_name', {
+                defaultValue: 'Type your full name',
+              })}
+              placeholder={t('contracts.esign.sign_typed_name', {
+                defaultValue: 'Type your full name',
+              })}
+              className="w-full rounded-md border border-border-light bg-surface-primary px-3 py-1.5 text-sm"
+            />
+            <label className="flex items-start gap-2 text-xs text-content-secondary">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+                className="mt-0.5"
+              />
+              {t('contracts.esign.sign_consent', {
+                defaultValue:
+                  'I have read this document and agree that my typed name is my legally binding electronic signature.',
+              })}
+            </label>
+            <Button
+              icon={<PenLine size={14} />}
+              onClick={() => signMut.mutate()}
+              loading={signMut.isPending}
+              disabled={!consent || typedName.trim().length < 2}
+            >
+              {t('contracts.esign.sign_button', { defaultValue: 'Sign' })}
+            </Button>
+          </div>
+        )}
+
+        {current && (
+          <div className="space-y-2">
+            <div className="flex items-center gap-3">
+              {isLocked && (
+                <Badge variant="success" size="sm">
+                  <Lock size={12} className="mr-1 inline" />
+                  {t('contracts.esign.locked', { defaultValue: 'Locked: fully signed' })}
+                </Badge>
+              )}
+              <button
+                type="button"
+                className="text-xs text-oe-blue hover:underline"
+                onClick={() => setShowCertificate((v) => !v)}
+              >
+                {t('contracts.esign.certificate', { defaultValue: 'Signature certificate' })}
+              </button>
+            </div>
+            {showCertificate && certQ.data && (
+              <div className="rounded-lg border border-border-light p-3 text-xs" data-testid="esign-certificate">
+                <p className="break-all font-mono">
+                  {certQ.data.hash_algorithm}: {certQ.data.document_content_hash}
+                </p>
+                <p className="mt-1 text-content-tertiary">{certQ.data.hash_covers}</p>
+                <ul className="mt-2 space-y-1">
+                  {certQ.data.signatures.map((sg, i) => (
+                    <li key={i}>
+                      {sg.typed_name ?? sg.signatory_name} ({sg.signatory_role}) · {sg.signed_at}
+                      {sg.signer_ip ? ` · ${sg.signer_ip}` : ''}
+                      {sg.valid ? '' : ' · ✗'}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         )}
 
         <div className="flex flex-wrap items-center gap-2 pt-1">

@@ -4809,6 +4809,13 @@ const resource = {
     "clash.risk_matrix.col_score": "Risk score",
     "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "requirements.matrix.export_matrix": "Export matrix",
+    "contracts.esign.sign_title": "Sign this contract",
+    "contracts.esign.sign_typed_name": "Type your full name",
+    "contracts.esign.sign_consent": "I have read this document and agree that my typed name is my legally binding electronic signature.",
+    "contracts.esign.sign_button": "Sign",
+    "contracts.esign.signed_toast": "Signature recorded",
+    "contracts.esign.certificate": "Signature certificate",
+    "contracts.esign.locked": "Locked: fully signed",
   }
 } as { translation: Record<string, string> };
 
