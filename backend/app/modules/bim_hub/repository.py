@@ -597,6 +597,22 @@ class BIMFederationRepository:
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
+    async def name_taken(
+        self,
+        project_id: uuid.UUID,
+        name: str,
+        *,
+        exclude_id: uuid.UUID | None = None,
+    ) -> bool:
+        """Whether another federation in the project has this name (trimmed, case-insensitive)."""
+        stmt = select(BIMFederation.id).where(
+            BIMFederation.project_id == project_id,
+            func.lower(func.trim(BIMFederation.name)) == name.strip().lower(),
+        )
+        if exclude_id is not None:
+            stmt = stmt.where(BIMFederation.id != exclude_id)
+        return (await self.session.execute(stmt.limit(1))).first() is not None
+
     async def create(self, federation: BIMFederation) -> BIMFederation:
         """Insert a new federation."""
         self.session.add(federation)

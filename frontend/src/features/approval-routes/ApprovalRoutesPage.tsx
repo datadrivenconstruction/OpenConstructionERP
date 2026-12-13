@@ -24,7 +24,6 @@ import {
 
 import {
   Badge,
-  BetaBanner,
   Breadcrumb,
   Button,
   Card,
@@ -153,7 +152,6 @@ export function ApprovalRoutesPage() {
           },
         ]}
       />
-      <BetaBanner moduleKey="approval-routes" className="mt-3" />
 
       <PageHeader
         srTitle={t('approvalRoutes.title', { defaultValue: 'Approval routes' })}

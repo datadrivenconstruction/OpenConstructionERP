@@ -464,6 +464,83 @@ async def test_link_annotation_to_same_project_position_succeeds(client: AsyncCl
     assert resp.json()["linked_boq_position_id"] == own_pos_id
 
 
+@pytest.mark.asyncio
+async def test_create_annotation_with_other_project_position_is_404(client: AsyncClient) -> None:
+    """Creating an annotation must not smuggle in a foreign-project BOQ position."""
+    a_headers, a_id = await _register_user(client, admin=False)
+    project_1 = await _create_project(client, a_headers, name="Create P1")
+    drawing_1 = await _seed_drawing_directly(project_1, created_by=a_id)
+    project_2 = await _create_project(client, a_headers, name="Create P2")
+    foreign_pos_id = await _seed_boq_position_directly(project_2)
+
+    resp = await client.post(
+        "/api/v1/dwg-takeoff/annotations/",
+        json={
+            "project_id": project_1,
+            "drawing_id": drawing_1,
+            "annotation_type": "text_pin",
+            "geometry": {"x": 1, "y": 1},
+            "linked_boq_position_id": foreign_pos_id,
+        },
+        headers=a_headers,
+    )
+    assert resp.status_code == 404, resp.text
+
+
+@pytest.mark.asyncio
+async def test_patch_annotation_with_other_project_position_is_404(client: AsyncClient) -> None:
+    """PATCH must apply the same position-in-project guard as link-boq."""
+    a_headers, a_id = await _register_user(client, admin=False)
+    project_1 = await _create_project(client, a_headers, name="Patch P1")
+    drawing_1 = await _seed_drawing_directly(project_1, created_by=a_id)
+    ann_id = await _seed_annotation_directly(project_1, drawing_1, created_by=a_id)
+    project_2 = await _create_project(client, a_headers, name="Patch P2")
+    foreign_pos_id = await _seed_boq_position_directly(project_2)
+
+    resp = await client.patch(
+        f"/api/v1/dwg-takeoff/annotations/{ann_id}",
+        json={"linked_boq_position_id": foreign_pos_id},
+        headers=a_headers,
+    )
+    assert resp.status_code == 404, resp.text
+
+    own_pos_id = await _seed_boq_position_directly(project_1)
+    ok = await client.patch(
+        f"/api/v1/dwg-takeoff/annotations/{ann_id}",
+        json={"linked_boq_position_id": own_pos_id},
+        headers=a_headers,
+    )
+    assert ok.status_code == 200, ok.text
+    assert ok.json()["linked_boq_position_id"] == own_pos_id
+
+
+@pytest.mark.asyncio
+async def test_layer_visibility_write_needs_update_permission(client: AsyncClient) -> None:
+    """A viewer (read-only) must not be able to change layer visibility."""
+    a_headers, a_id = await _register_user(client, admin=False)
+    project = await _create_project(client, a_headers, name="Layers perm")
+    drawing_id = await _seed_drawing_directly(project, created_by=a_id)
+    v_headers, _ = await _register_user(client, admin=False, role="viewer")
+
+    resp = await client.patch(
+        f"/api/v1/dwg-takeoff/drawings/{drawing_id}/layers",
+        json={"layers": {"0": False}},
+        headers=v_headers,
+    )
+    assert resp.status_code == 403, resp.text
+
+
+@pytest.mark.asyncio
+async def test_offline_readiness_requires_authentication(client: AsyncClient) -> None:
+    """The converter probe reveals server state; anonymous callers get 401."""
+    anon = await client.get("/api/v1/dwg-takeoff/offline-readiness/")
+    assert anon.status_code == 401, anon.text
+
+    headers, _ = await _register_user(client, admin=False, role="viewer")
+    ok = await client.get("/api/v1/dwg-takeoff/offline-readiness/", headers=headers)
+    assert ok.status_code == 200, ok.text
+
+
 # ── IDOR — entity groups ───────────────────────────────────────────────────
 
 

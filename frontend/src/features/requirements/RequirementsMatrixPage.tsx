@@ -27,6 +27,7 @@ import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import {
   ClipboardList,
+  Download,
   ExternalLink,
   Filter as FilterIcon,
   Link2,
@@ -37,7 +38,6 @@ import {
 } from 'lucide-react';
 
 import { ModuleGuideButton } from '@/shared/ui';
-import { BetaBanner } from '@/shared/ui/BetaBanner';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { DismissibleInfo, IntroRichText } from '@/shared/ui/DismissibleInfo';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -50,6 +50,7 @@ import { NormReferencesPanel } from '@/features/norms-registry';
 import { SkeletonTable } from '@/shared/ui/SkeletonLoader';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useToastStore } from '@/stores/useToastStore';
+import { triggerDownload } from '@/shared/lib/api';
 import {
   addRequirement,
   createDeliverable,
@@ -57,6 +58,8 @@ import {
   deleteDeliverable,
   deleteRequirement,
   deleteRequirementSet,
+  exportEirMatrixExcel,
+  exportRequirementsExcel,
   fetchRequirementSets,
   getMatrix,
   updateDeliverable,
@@ -840,6 +843,26 @@ export function RequirementsMatrixPage() {
   const totalRows = matrixQuery.data?.rows.length ?? 0;
   const filtersActive = !!typeFilter || !!statusFilter || !!setFilter;
 
+  const exportXlsx = useMutation({
+    mutationFn: async (set: RequirementSet) => {
+      const blob = await exportRequirementsExcel(set.id);
+      const safe = set.name.replace(/[^\w.-]+/g, '_').slice(0, 60) || 'requirements';
+      triggerDownload(blob, `${safe}.xlsx`);
+    },
+    onError: (err) => {
+      toast({ type: 'error', title: t('common.error', { defaultValue: 'Error' }), message: (err as Error).message });
+    },
+  });
+
+  const exportMatrix = useMutation({
+    mutationFn: async () => {
+      triggerDownload(await exportEirMatrixExcel(projectId, typeFilter || undefined), 'eir_matrix.xlsx');
+    },
+    onError: (err) => {
+      toast({ type: 'error', title: t('common.error', { defaultValue: 'Error' }), message: (err as Error).message });
+    },
+  });
+
   const deleteReq = useMutation({
     mutationFn: async (row: MatrixRow) => {
       await deleteRequirement(row.requirement_set_id, row.requirement_id);
@@ -906,7 +929,6 @@ export function RequirementsMatrixPage() {
           { label: t('nav.eir_matrix', { defaultValue: 'EIR Matrix (ISO 19650)' }) },
         ]}
       />
-      <BetaBanner moduleKey="requirements" className="mt-3" />
 
       {/* Header */}
       <PageHeader
@@ -933,6 +955,30 @@ export function RequirementsMatrixPage() {
             >
               {t('requirements.matrix.refresh', { defaultValue: 'Refresh' })}
             </Button>
+            {hasSets && (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Download size={14} />}
+                onClick={() => exportMatrix.mutate()}
+                disabled={exportMatrix.isPending}
+                data-testid="requirements-export-matrix"
+              >
+                {t('requirements.matrix.export_matrix', { defaultValue: 'Export matrix' })}
+              </Button>
+            )}
+            {hasSets && (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Download size={14} />}
+                onClick={() => targetSet && exportXlsx.mutate(targetSet)}
+                disabled={!targetSet || exportXlsx.isPending}
+                data-testid="requirements-export"
+              >
+                {t('common.export_excel', { defaultValue: 'Export Excel' })}
+              </Button>
+            )}
             {hasSets && (
               <Button
                 variant="primary"
