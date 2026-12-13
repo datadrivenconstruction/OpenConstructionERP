@@ -178499,6 +178499,7 @@
         "rfi",
         "schedule",
         "subcontractors",
+        "teams",
         "users"
       ]
     },
@@ -363730,6 +363731,7 @@
       "rfi",
       "schedule",
       "subcontractors",
+      "teams",
       "users"
     ],
     "issue_anchors": [
