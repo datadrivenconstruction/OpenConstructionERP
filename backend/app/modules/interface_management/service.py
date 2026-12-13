@@ -171,6 +171,9 @@ class InterfaceManagementService:
             rfi_id=str(payload.rfi_id) if payload.rfi_id is not None else None,
             schedule_activity_id=payload.schedule_activity_id,
             location=payload.location,
+            location_anchor=(
+                payload.location_anchor.model_dump(mode="json") if payload.location_anchor is not None else None
+            ),
             sort_order=payload.sort_order,
             notes=payload.notes,
             created_by=_as_optional_uuid(created_by),

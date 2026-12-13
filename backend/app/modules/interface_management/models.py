@@ -39,6 +39,7 @@ import uuid
 from datetime import date, datetime
 
 from sqlalchemy import (
+    JSON,
     DateTime,
     ForeignKey,
     Index,
@@ -118,6 +119,9 @@ class InterfaceRecord(Base):
     rfi_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     schedule_activity_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
     location: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Where the two elements meet: a sheet pin and/or BIM element ids, the same
+    # shape every other record uses (issue_anchors.schemas.LocationAnchor).
+    location_anchor: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
