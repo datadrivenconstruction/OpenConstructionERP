@@ -54,7 +54,7 @@ function looksLikeFallback(text: string): boolean {
 }
 
 export function AIAdvisorPanel({ projectId, role }: AIAdvisorPanelProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [recommendation, setRecommendation] = useState<string | null>(null);
   const [aiConfigured, setAiConfigured] = useState(true);
   const [loadingRec, setLoadingRec] = useState(false);
@@ -72,7 +72,7 @@ export function AIAdvisorPanel({ projectId, role }: AIAdvisorPanelProps) {
     try {
       const data = await apiPost<{ text: string; role: string; language: string }>(
         `/v1/project_intelligence/recommendations/?project_id=${projectId}`,
-        { role, language: 'en' },
+        { role, language: i18n.language },
         // The answer waits for an AI provider (issue #499).
         { longRunning: true },
       );
@@ -84,7 +84,7 @@ export function AIAdvisorPanel({ projectId, role }: AIAdvisorPanelProps) {
     } finally {
       setLoadingRec(false);
     }
-  }, [projectId, role]);
+  }, [projectId, role, i18n.language]);
 
   useEffect(() => {
     fetchRecommendations();
@@ -107,7 +107,7 @@ export function AIAdvisorPanel({ projectId, role }: AIAdvisorPanelProps) {
     try {
       const data = await apiPost<{ text: string; question: string }>(
         `/v1/project_intelligence/chat/?project_id=${projectId}`,
-        { question, role, language: 'en' },
+        { question, role, language: i18n.language },
         { longRunning: true },
       );
       setChatMessages((prev) => [
@@ -127,7 +127,7 @@ export function AIAdvisorPanel({ projectId, role }: AIAdvisorPanelProps) {
     } finally {
       setChatLoading(false);
     }
-  }, [chatInput, chatLoading, projectId, role, t]);
+  }, [chatInput, chatLoading, projectId, role, t, i18n.language]);
 
   return (
     <div className="bg-surface-secondary rounded-xl border border-border-light overflow-hidden">

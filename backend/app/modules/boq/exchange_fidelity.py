@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, Literal
 
+from app.core.classification_keys import classification_code
 from app.core.csv_safety import neutralise_formula
 from app.modules.boq.units import is_registry_unit, normalise_unit, unit_identity_key
 
@@ -401,6 +402,10 @@ def _oz_key(oz: str) -> tuple[str, ...]:
     return tuple(parts)
 
 
+#: GAEB phases whose export carries unit prices and totals (the call for bids does not).
+PRICED_GAEB_VARIANTS = frozenset({"x82", "x84", "x85", "x86"})
+
+
 def analyze_gaeb_export(
     structured: Any,
     trace: list[dict[str, Any]],
@@ -411,7 +416,8 @@ def analyze_gaeb_export(
 ) -> FidelityReport:
     """What a GAEB DA XML export of ``structured`` lost, from the writer's trace."""
     report = FidelityReport(direction="export", format_id="gaeb_xml", variant=variant)
-    priced = variant == "x84"
+    priced = variant in PRICED_GAEB_VARIANTS
+    is_bid = variant == "x84"
     written_items = {rec.get("id"): rec for rec in trace if rec.get("type") == "item"}
     boq_rec = next((rec for rec in trace if rec.get("type") == "boq"), {})
 
@@ -524,7 +530,24 @@ def analyze_gaeb_export(
                 **ref,
             )
 
-    if priced and leaves:
+    # Item elements the file carried (price components, flags, quantity split and
+    # determination) that this phase or the edited bill no longer allows.
+    left_out: dict[tuple[str, str], list[str]] = {}
+    for rec in written_items.values():
+        for tag, reason in rec.get("extras_dropped") or []:
+            left_out.setdefault((str(tag), str(reason)), []).append(str(rec.get("oz") or ""))
+    for (tag, reason), ozs in sorted(left_out.items()):
+        report.add(
+            "info" if reason == "not_in_phase" else "warning",
+            "dropped_attribute",
+            tag,
+            position_ref=ozs[0],
+            count=len(ozs),
+            detail=f"GAEB element {tag} not written ({reason}).",
+            params={"reason": reason, **({"by_design": True} if reason == "not_in_phase" else {})},
+        )
+
+    if is_bid and leaves:
         report.add(
             "info",
             "dropped_attribute",
@@ -618,9 +641,7 @@ def analyze_bc3_export(
         ref = {"position_ref": ordinal, "position_id": pid}
         classification = getattr(pos, "classification", None) or {}
         code_source = (
-            (str(classification.get("bc3_code") or "") if isinstance(classification, dict) else "")
-            or str(getattr(pos, "reference_code", "") or "")
-            or ordinal
+            classification_code(classification, "bc3") or str(getattr(pos, "reference_code", "") or "") or ordinal
         )
         if code_source and rec.get("code") != code_source:
             report.add("warning", "changed_identifier", "ordinal", original=code_source, written=rec.get("code"), **ref)
@@ -663,7 +684,7 @@ def analyze_bc3_export(
         )
 
     _add_dropped_resources(report, structured, "warning")
-    _add_dropped_classifications(report, structured, keep=frozenset({"bc3_code"}))
+    _add_dropped_classifications(report, structured, keep=frozenset({"bc3", "bc3_code"}))
     _add_hierarchy(report, tree, "warning")
     images = {rid: ("written" if rec.get("image_file") else "missing") for rid, rec in written_items.items()}
     if variant != "package":

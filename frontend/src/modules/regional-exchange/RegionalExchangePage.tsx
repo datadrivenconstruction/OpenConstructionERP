@@ -343,7 +343,7 @@ export default function RegionalExchangePage({ template }: RegionalExchangePageP
           addToast({
             type: 'success',
             title: t('regional.parsed_ok', { defaultValue: 'File parsed successfully' }),
-            message: `${result.positions.length} positions found`,
+            message: t('regional.positions_found_msg', { defaultValue: '{{n}} positions found', n: result.positions.length }),
           });
         }
       } catch {
@@ -532,7 +532,7 @@ export default function RegionalExchangePage({ template }: RegionalExchangePageP
       addToast({
         type: 'success',
         title: t('regional.export_complete', { defaultValue: 'Export complete' }),
-        message: `${result.positionCount} positions exported to ${result.filename}`,
+        message: t('regional.positions_exported_msg', { defaultValue: '{{n}} positions exported to {{filename}}', n: result.positionCount, filename: result.filename }),
       });
     } catch (err) {
       addToast({

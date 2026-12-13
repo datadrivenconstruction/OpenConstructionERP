@@ -67,3 +67,5 @@ Each image exposes `GET /api/health`, and the container `HEALTHCHECK` directive 
 One isolated instance per company on the German cloud STACKIT (Kubernetes, managed PostgreSQL, object storage): see [deploy/terraform/stackit](../terraform/stackit/README.md).
 
 Microsoft Azure (VM or Container Apps, Azure Database for PostgreSQL, Entra ID sign-in notes): see [docs/install/azure.md](../../docs/install/azure.md).
+
+Partners and IT teams running the platform on a cloud or for several companies: see [docs/DEPLOYMENT_CLOUD.md](../../docs/DEPLOYMENT_CLOUD.md).

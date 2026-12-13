@@ -1,0 +1,1752 @@
+{
+ "_doc": "Declared debt for scripts/check_hardcoded_ui_strings.py. May only shrink.",
+ "backend_detail_literals": {
+  "core/audit_router.py": 1,
+  "core/desktop_shutdown.py": 2,
+  "core/embedded_pg.py": 1,
+  "core/license_router.py": 1,
+  "core/market_router.py": 1,
+  "core/module_package_router.py": 3,
+  "core/partner_pack/router.py": 12,
+  "dependencies.py": 15,
+  "main.py": 3,
+  "modules/accommodation/router.py": 4,
+  "modules/accommodation/service.py": 12,
+  "modules/accounting_sync/router.py": 6,
+  "modules/accounting_sync/service.py": 5,
+  "modules/ai/router.py": 11,
+  "modules/ai/service.py": 2,
+  "modules/ai_agents/catalogue_router.py": 1,
+  "modules/ai_agents/router.py": 16,
+  "modules/ai_estimator/intake.py": 1,
+  "modules/ai_estimator/router.py": 3,
+  "modules/ai_estimator/service.py": 11,
+  "modules/allowances/service.py": 2,
+  "modules/approval_routes/router.py": 5,
+  "modules/approval_routes/service.py": 24,
+  "modules/assemblies/router.py": 2,
+  "modules/assemblies/service.py": 7,
+  "modules/assemblies/tax_service.py": 1,
+  "modules/assets/service.py": 3,
+  "modules/authority_submission/service.py": 4,
+  "modules/backup/router.py": 4,
+  "modules/bcf/opencde_router.py": 1,
+  "modules/bi_dashboards/service.py": 2,
+  "modules/bid_management/router.py": 8,
+  "modules/bid_management/service.py": 38,
+  "modules/bid_management/tenders.py": 2,
+  "modules/bim_hub/router.py": 24,
+  "modules/bim_hub/service.py": 13,
+  "modules/bimlv/router.py": 2,
+  "modules/boq/branch_service.py": 1,
+  "modules/boq/change_review.py": 2,
+  "modules/boq/copilot_service.py": 7,
+  "modules/boq/exchange_fidelity.py": 1,
+  "modules/boq/import_jobs.py": 1,
+  "modules/boq/pdf_details_router.py": 1,
+  "modules/boq/position_image_router.py": 5,
+  "modules/boq/public.py": 1,
+  "modules/boq/resource_review.py": 2,
+  "modules/boq/risk_contingency.py": 10,
+  "modules/boq/router.py": 22,
+  "modules/boq/service.py": 27,
+  "modules/boq/template_service.py": 4,
+  "modules/carbon/lifecycle_service.py": 2,
+  "modules/carbon/router.py": 3,
+  "modules/carbon/service.py": 12,
+  "modules/cases/router.py": 6,
+  "modules/catalog/router.py": 2,
+  "modules/catalog/service.py": 3,
+  "modules/cde/naming_service.py": 1,
+  "modules/cde/organisations.py": 4,
+  "modules/cde/router.py": 1,
+  "modules/cde/service.py": 9,
+  "modules/certified_payroll/service.py": 5,
+  "modules/change_intelligence/router.py": 2,
+  "modules/changeorders/router.py": 1,
+  "modules/changeorders/service.py": 11,
+  "modules/china_pack/router.py": 5,
+  "modules/claims_evidence/export_routes.py": 1,
+  "modules/claims_evidence/router.py": 4,
+  "modules/clash/router.py": 11,
+  "modules/clash/service.py": 24,
+  "modules/clash_ai_triage/router.py": 2,
+  "modules/clash_cost_impact/router.py": 1,
+  "modules/closeout/dossier_service.py": 7,
+  "modules/closeout/router.py": 4,
+  "modules/closeout/service.py": 6,
+  "modules/collaboration/router.py": 5,
+  "modules/collaboration/service.py": 11,
+  "modules/collaboration_locks/router.py": 2,
+  "modules/collaboration_locks/service.py": 2,
+  "modules/commissioning/router.py": 1,
+  "modules/commissioning/service.py": 10,
+  "modules/commitment_release/router.py": 1,
+  "modules/compliance/router.py": 2,
+  "modules/compliance_docs/router.py": 3,
+  "modules/compliance_docs/service.py": 2,
+  "modules/condition/service.py": 10,
+  "modules/connectors/router.py": 2,
+  "modules/construction_control/asbuilt_service.py": 3,
+  "modules/construction_control/gating_service.py": 7,
+  "modules/construction_control/handover_service.py": 7,
+  "modules/construction_control/service.py": 8,
+  "modules/construction_control/uer.py": 2,
+  "modules/contacts/lookup.py": 2,
+  "modules/contacts/parties_router.py": 3,
+  "modules/contacts/router.py": 11,
+  "modules/contacts/service.py": 3,
+  "modules/contracts/router.py": 31,
+  "modules/contracts/service.py": 14,
+  "modules/coordination_hub/router.py": 1,
+  "modules/correspondence/router.py": 7,
+  "modules/correspondence/service.py": 1,
+  "modules/cost_benchmarks/router.py": 1,
+  "modules/cost_benchmarks/service.py": 4,
+  "modules/cost_match/router.py": 6,
+  "modules/cost_recovery/service.py": 2,
+  "modules/costmodel/budget_ledger_service.py": 1,
+  "modules/costmodel/cashflow_forecast_router.py": 2,
+  "modules/costmodel/chain_service.py": 1,
+  "modules/costmodel/cost_control_service.py": 8,
+  "modules/costmodel/router.py": 15,
+  "modules/costmodel/service.py": 35,
+  "modules/costmodel/structure_service.py": 1,
+  "modules/costs/pricelist_router.py": 2,
+  "modules/costs/router.py": 24,
+  "modules/costs/service.py": 11,
+  "modules/credentials/service.py": 5,
+  "modules/crm/router.py": 2,
+  "modules/crm/service.py": 25,
+  "modules/cutting/router.py": 3,
+  "modules/cutting/service.py": 9,
+  "modules/cvr/service.py": 8,
+  "modules/daily_diary/router.py": 4,
+  "modules/daily_diary/service.py": 7,
+  "modules/dashboard/router.py": 2,
+  "modules/dashboards/router.py": 6,
+  "modules/dataflow/router.py": 2,
+  "modules/defects_liability/router.py": 2,
+  "modules/defects_liability/service.py": 4,
+  "modules/delivery_model/router.py": 2,
+  "modules/design_options/service.py": 6,
+  "modules/dispatch/service.py": 5,
+  "modules/doc_assistant/router.py": 2,
+  "modules/doc_templates/layout_router.py": 1,
+  "modules/doc_templates/layout_service.py": 12,
+  "modules/doc_templates/router.py": 3,
+  "modules/doc_templates/service.py": 10,
+  "modules/document_tables/router.py": 2,
+  "modules/documents/folder_permissions_service.py": 3,
+  "modules/documents/router.py": 31,
+  "modules/documents/service.py": 12,
+  "modules/documents/share_service.py": 13,
+  "modules/drawing_compare/service.py": 1,
+  "modules/dwg_takeoff/router.py": 15,
+  "modules/dwg_takeoff/service.py": 11,
+  "modules/eac/aliases/router.py": 1,
+  "modules/eac/router.py": 5,
+  "modules/economics/router.py": 1,
+  "modules/einvoice_clearance/router.py": 9,
+  "modules/einvoice_zatca/router.py": 4,
+  "modules/enterprise_workflows/service.py": 16,
+  "modules/equipment/router.py": 8,
+  "modules/equipment/service.py": 9,
+  "modules/erp_chat/router.py": 3,
+  "modules/estimate_archive/router.py": 4,
+  "modules/estimate_archive/service.py": 14,
+  "modules/estimate_basis/router.py": 1,
+  "modules/field_diary/router.py": 16,
+  "modules/field_diary/service.py": 10,
+  "modules/field_time/router.py": 1,
+  "modules/field_time/service.py": 6,
+  "modules/fieldreports/router.py": 9,
+  "modules/fieldreports/service.py": 6,
+  "modules/file_approvals/service.py": 7,
+  "modules/file_comments/router.py": 8,
+  "modules/file_distribution/router.py": 6,
+  "modules/file_favorites/router.py": 3,
+  "modules/file_links/router.py": 4,
+  "modules/file_references/router.py": 4,
+  "modules/file_saved_views/router.py": 7,
+  "modules/file_tags/router.py": 2,
+  "modules/file_transmittals/service.py": 3,
+  "modules/file_trash/service.py": 7,
+  "modules/file_versions/router.py": 1,
+  "modules/file_versions/service.py": 2,
+  "modules/finance/connector_service.py": 2,
+  "modules/finance/payment_run_service.py": 4,
+  "modules/finance/router.py": 21,
+  "modules/finance/service.py": 35,
+  "modules/forms/router.py": 5,
+  "modules/forms/service.py": 3,
+  "modules/formwork/router.py": 13,
+  "modules/full_evm/router.py": 1,
+  "modules/full_evm/service.py": 7,
+  "modules/funding/router.py": 3,
+  "modules/fx/router.py": 1,
+  "modules/geo_hub/ogc_features.py": 3,
+  "modules/geo_hub/ogc_router.py": 5,
+  "modules/geo_hub/router.py": 3,
+  "modules/geo_hub/service.py": 26,
+  "modules/geo_hub/survey_service.py": 2,
+  "modules/guarantees/router.py": 1,
+  "modules/guarantees/service.py": 15,
+  "modules/i18n_foundation/service.py": 12,
+  "modules/inbound_capture/router.py": 3,
+  "modules/inspections/router.py": 5,
+  "modules/inspections/service.py": 9,
+  "modules/integrations/router.py": 13,
+  "modules/interface_management/router.py": 1,
+  "modules/interface_management/service.py": 4,
+  "modules/issue_anchors/router.py": 4,
+  "modules/issues/guest.py": 4,
+  "modules/issues/router.py": 5,
+  "modules/issues/service.py": 3,
+  "modules/labor_rates/router.py": 3,
+  "modules/labor_rates/service.py": 2,
+  "modules/land_parcels/calc_service.py": 1,
+  "modules/land_parcels/service.py": 2,
+  "modules/leasing/router.py": 1,
+  "modules/leasing/service.py": 15,
+  "modules/legal_entities/router.py": 2,
+  "modules/legal_entities/service.py": 8,
+  "modules/letter_templates/service.py": 2,
+  "modules/list_views/router.py": 1,
+  "modules/locations/service.py": 3,
+  "modules/markups/router.py": 11,
+  "modules/markups/service.py": 7,
+  "modules/match/service.py": 1,
+  "modules/match_elements/router.py": 11,
+  "modules/match_elements/service.py": 2,
+  "modules/measurement_book/service.py": 2,
+  "modules/meetings/audio_router.py": 5,
+  "modules/meetings/audio_service.py": 11,
+  "modules/meetings/minutes_cde.py": 1,
+  "modules/meetings/router.py": 16,
+  "modules/meetings/service.py": 16,
+  "modules/methodology/service.py": 9,
+  "modules/mine_survey/plan_router.py": 1,
+  "modules/moc/service.py": 1,
+  "modules/module_builder/router.py": 1,
+  "modules/ncr/router.py": 2,
+  "modules/ncr/service.py": 6,
+  "modules/norm_expansion/router.py": 4,
+  "modules/notifications/digest_router.py": 3,
+  "modules/notifications/router.py": 6,
+  "modules/offers/router.py": 3,
+  "modules/offers/service.py": 7,
+  "modules/onboarding/router.py": 1,
+  "modules/opencde_api/service.py": 6,
+  "modules/openings/router.py": 1,
+  "modules/openings/service.py": 8,
+  "modules/payment_clock/router.py": 4,
+  "modules/payroll/period_service.py": 8,
+  "modules/payroll/service.py": 12,
+  "modules/permits/router.py": 1,
+  "modules/phonelog/router.py": 7,
+  "modules/pipelines/router.py": 4,
+  "modules/pipelines/service.py": 1,
+  "modules/plan_room/router.py": 4,
+  "modules/plan_room/service.py": 1,
+  "modules/pointcloud/scan_design_router.py": 2,
+  "modules/pointcloud/service.py": 7,
+  "modules/portal/deliveries.py": 2,
+  "modules/portal/dependencies.py": 3,
+  "modules/portal/router.py": 18,
+  "modules/portal/service.py": 11,
+  "modules/postcalc/router.py": 1,
+  "modules/prefab/service.py": 6,
+  "modules/preliminaries/service.py": 1,
+  "modules/price_index/resource_index_router.py": 4,
+  "modules/price_index/router.py": 3,
+  "modules/procurement/cost_spine.py": 1,
+  "modules/procurement/receiving.py": 4,
+  "modules/procurement/requisition_feed.py": 1,
+  "modules/procurement/requisition_service.py": 14,
+  "modules/procurement/router.py": 5,
+  "modules/procurement/service.py": 18,
+  "modules/progress/router.py": 2,
+  "modules/progress/service.py": 1,
+  "modules/progress/zones.py": 1,
+  "modules/project_catalogue/service.py": 1,
+  "modules/project_governance/router.py": 1,
+  "modules/project_intelligence/router.py": 4,
+  "modules/project_route/service.py": 2,
+  "modules/project_skills/router.py": 1,
+  "modules/project_skills/service.py": 1,
+  "modules/project_tax/router.py": 1,
+  "modules/projects/member_service.py": 5,
+  "modules/projects/router.py": 30,
+  "modules/projects/service.py": 4,
+  "modules/property_dev/bulk_operations.py": 8,
+  "modules/property_dev/portal_router.py": 20,
+  "modules/property_dev/router.py": 53,
+  "modules/property_dev/service.py": 59,
+  "modules/punchlist/router.py": 5,
+  "modules/punchlist/service.py": 6,
+  "modules/qms/router.py": 6,
+  "modules/rebar_schedule/bbs_service.py": 2,
+  "modules/rebar_schedule/router.py": 4,
+  "modules/record_publishing/service.py": 9,
+  "modules/reporting/service.py": 6,
+  "modules/requirements/router.py": 15,
+  "modules/requirements/service.py": 17,
+  "modules/resources/resource_depth_router.py": 1,
+  "modules/resources/router.py": 5,
+  "modules/resources/service.py": 12,
+  "modules/resumable_uploads/router.py": 6,
+  "modules/resumable_uploads/service.py": 1,
+  "modules/retrieval/router.py": 1,
+  "modules/review_authority/service.py": 4,
+  "modules/rfi/router.py": 10,
+  "modules/rfi/service.py": 3,
+  "modules/rfi/type_service.py": 5,
+  "modules/rfq_bidding/router.py": 1,
+  "modules/rfq_bidding/service.py": 17,
+  "modules/risk/router.py": 3,
+  "modules/risk/service.py": 7,
+  "modules/rom_estimate/router.py": 1,
+  "modules/safety/service.py": 2,
+  "modules/schedule/baseline_router.py": 4,
+  "modules/schedule/import_source.py": 2,
+  "modules/schedule/mspdi_import_service.py": 1,
+  "modules/schedule/profile_service.py": 3,
+  "modules/schedule/progress_service.py": 3,
+  "modules/schedule/router.py": 15,
+  "modules/schedule/service.py": 10,
+  "modules/schedule/tabular_import_service.py": 1,
+  "modules/schedule_advanced/lps.py": 1,
+  "modules/schedule_advanced/router.py": 12,
+  "modules/schedule_advanced/service.py": 20,
+  "modules/service/router.py": 1,
+  "modules/service/service.py": 11,
+  "modules/service_charges/router.py": 1,
+  "modules/service_charges/service.py": 2,
+  "modules/signing/service.py": 2,
+  "modules/site_inventory/router.py": 1,
+  "modules/site_inventory/service.py": 7,
+  "modules/site_logistics/service.py": 6,
+  "modules/site_notices/photo_draft.py": 9,
+  "modules/site_notices/router.py": 2,
+  "modules/site_notices/service.py": 9,
+  "modules/site_prep/router.py": 1,
+  "modules/site_prep/service.py": 3,
+  "modules/site_supervision/service.py": 3,
+  "modules/smart_views/router.py": 1,
+  "modules/smart_views/service.py": 13,
+  "modules/source_data/service.py": 4,
+  "modules/stakeholders/router.py": 1,
+  "modules/stockpiles/plan_router.py": 1,
+  "modules/subcontractors/change_chain.py": 10,
+  "modules/subcontractors/insurance.py": 2,
+  "modules/subcontractors/progress_service.py": 2,
+  "modules/subcontractors/router.py": 18,
+  "modules/subcontractors/service.py": 25,
+  "modules/submittals/router.py": 9,
+  "modules/submittals/service.py": 4,
+  "modules/supplier_catalogs/router.py": 1,
+  "modules/supplier_catalogs/service.py": 31,
+  "modules/surfaces_volumes/drawing_lines.py": 1,
+  "modules/surfaces_volumes/geometry_service.py": 1,
+  "modules/surfaces_volumes/tools_router.py": 2,
+  "modules/surfaces_volumes/tools_service.py": 1,
+  "modules/survey_core/dependencies.py": 1,
+  "modules/survey_core/field_book_router.py": 1,
+  "modules/survey_core/plan_router.py": 1,
+  "modules/survey_core/plan_service.py": 1,
+  "modules/survey_core/register_service.py": 11,
+  "modules/survey_core/service.py": 3,
+  "modules/survey_core/survey_links.py": 2,
+  "modules/takeoff/carry_over.py": 6,
+  "modules/takeoff/router.py": 42,
+  "modules/takeoff/service.py": 18,
+  "modules/tasks/router.py": 10,
+  "modules/tasks/service.py": 9,
+  "modules/tax_withholding/router.py": 13,
+  "modules/teams/access.py": 1,
+  "modules/teams/roster_router.py": 1,
+  "modules/teams/roster_service.py": 6,
+  "modules/teams/router.py": 2,
+  "modules/teams/service.py": 14,
+  "modules/temporary_works/router.py": 1,
+  "modules/temporary_works/service.py": 3,
+  "modules/tendering/addenda.py": 5,
+  "modules/tendering/addenda_router.py": 3,
+  "modules/tendering/award_exchange.py": 5,
+  "modules/tendering/award_flow.py": 5,
+  "modules/tendering/award_terms.py": 3,
+  "modules/tendering/bid_portal.py": 2,
+  "modules/tendering/router.py": 14,
+  "modules/tendering/service.py": 21,
+  "modules/transmittals/export_routes.py": 1,
+  "modules/transmittals/service.py": 12,
+  "modules/uploads/router.py": 2,
+  "modules/users/router.py": 14,
+  "modules/users/service.py": 32,
+  "modules/validation/router.py": 5,
+  "modules/value/router.py": 1,
+  "modules/variations/service.py": 34,
+  "modules/voice/router.py": 4,
+  "modules/waste_factors/router.py": 1,
+  "modules/webhook_leads/service.py": 7,
+  "modules/win_loss/service.py": 4,
+  "modules/wip_report/service.py": 3
+ },
+ "files": {
+  "app/layout/Sidebar.tsx": {
+   "jsx_text": {
+    "GitHub": 1
+   }
+  },
+  "features/about/AboutPage.tsx": {
+   "data_label": {
+    "CAD-BIM Converter": 1,
+    "DDC Excel Plugin": 1,
+    "DDC Guidebook": 1,
+    "DDC Pipeline": 1,
+    "DDC Skills for AI Agents": 1,
+    "DataDrivenConstruction": 1,
+    "GitHub": 1,
+    "LinkedIn": 1,
+    "OpenConstructionEstimate": 1,
+    "Telegram": 1,
+    "Website": 1,
+    "YouTube": 1
+   },
+   "jsx_text": {
+    "DDC CAD/BIM converters": 1,
+    "Data-Driven Construction": 1,
+    "Free": 1,
+    "LinkedIn": 1,
+    "Open Source": 1,
+    "OpenConstructionEstimate-DDC-CWICR": 1,
+    "Star the project": 1,
+    "Telegram": 1,
+    "X / Twitter": 1,
+    "become a sponsor": 1,
+    "on GitHub": 1
+   }
+  },
+  "features/admin/WebhookTargetsPage.tsx": {
+   "jsx_text": {
+    "Active · never fired": 1,
+    "Inactive": 1
+   }
+  },
+  "features/ai-agents/components/AccuracyScoreboard.tsx": {
+   "data_label": {
+    "Over-confident": 1,
+    "Under-confident": 1,
+    "Well calibrated": 1
+   }
+  },
+  "features/ai-agents/components/TrustEnvelopeCard.tsx": {
+   "data_label": {
+    "High confidence": 1,
+    "Low confidence": 1,
+    "Moderate confidence": 1,
+    "Very low confidence": 1
+   }
+  },
+  "features/ai/AdvisorPage.tsx": {
+   "data_label": {
+    "AI21 Labs": 1,
+    "Anthropic Claude": 1,
+    "Baidu ERNIE": 1,
+    "Cohere": 1,
+    "DeepSeek": 1,
+    "Fireworks AI": 1,
+    "GigaChat": 1,
+    "Google Gemini": 1,
+    "Groq": 1,
+    "Kimi": 1,
+    "Mistral AI": 1,
+    "Ollama": 1,
+    "OpenAI": 1,
+    "OpenRouter": 1,
+    "Perplexity": 1,
+    "Together AI": 1,
+    "Yandex GPT": 1,
+    "Zhipu AI": 1,
+    "xAI Grok": 1
+   }
+  },
+  "features/ai/QuickEstimatePage.tsx": {
+   "data_label": {
+    "Excel / CSV": 1,
+    "MasterFormat": 1,
+    "Paste": 1,
+    "Photo / Scan": 1,
+    "Text": 1,
+    "UniFormat": 1
+   },
+   "jsx_text": {
+    "Anthropic Claude": 1,
+    "Google Gemini": 1,
+    "Group by columns": 1,
+    "Group by:": 1,
+    "QTO Grouping": 1
+   },
+   "toast": {
+    "Parse the following BOQ/cost data and generate a structured estimate:\\n\\n{}": 1
+   }
+  },
+  "features/architecture/ArchitectureMapPage.tsx": {
+   "jsx_text": {
+    "Dependencies": 1,
+    "Models": 1,
+    "Routes": 1
+   }
+  },
+  "features/auth/AuthBackground.tsx": {
+   "jsx_text": {
+    "Actual": 1,
+    "BOQ BREAKDOWN": 1,
+    "COST PER TRADE": 1,
+    "PROJECT KPIs": 1,
+    "Planned": 1,
+    "S-CURVE - PLANNED vs ACTUAL": 1,
+    "total budget": 1
+   }
+  },
+  "features/auth/LoginPage.tsx": {
+   "jsx_text": {
+    "GitHub": 2,
+    "Open Source": 2,
+    "OpenConstructionERP.com": 3
+   }
+  },
+  "features/auth/LoginPageNext.tsx": {
+   "jsx_text": {
+    "Artem Boiko": 1,
+    "Preview · /login-next": 1
+   }
+  },
+  "features/auth/RegisterPage.tsx": {
+   "jsx_text": {
+    "GitHub": 1,
+    "OpenConstructionERP.com": 2
+   }
+  },
+  "features/bcf/issueReport.ts": {
+   "jsx_text": {
+    "OpenConstructionERP": 1
+   }
+  },
+  "features/bi-dashboards/BIDashboardsPage.tsx": {
+   "data_label": {
+    "Not specified": 2,
+    "Unassigned": 1
+   },
+   "jsx_text": {
+    "Excel (XLSX)": 1
+   }
+  },
+  "features/bid-day/BidDayPage.tsx": {
+   "jsx_text": {
+    "Excel": 1
+   }
+  },
+  "features/bim/AddToBOQModal.tsx": {
+   "data_label": {
+    "Area": 1,
+    "Count": 1,
+    "Length": 1,
+    "Volume": 1
+   }
+  },
+  "features/bim/AssetDetailDrawer.tsx": {
+   "jsx_text": {
+    "COBie": 1
+   }
+  },
+  "features/bim/BIMCRSPanel.tsx": {
+   "data_label": {
+    "ETRS89 / UTM zone 32N (Germany W)": 1,
+    "ETRS89 / UTM zone 33N (Germany E)": 1,
+    "OSGB36 / British National Grid (UK)": 1,
+    "RGF93 / Lambert-93 (France)": 1,
+    "SIRGAS 2000 / UTM zone 23S (Brazil)": 1,
+    "UTM zone 18N (US East / NYC)": 1,
+    "UTM zone 40N (UAE)": 1,
+    "UTM zone 43N (India W)": 1,
+    "UTM zone 44N (India E)": 1,
+    "WGS 84 (geographic, lat-lon)": 1
+   }
+  },
+  "features/bim/BIMGroupByPanel.tsx": {
+   "jsx_text": {
+    "Excel": 1
+   }
+  },
+  "features/bim/BIMQuantityRulesPage.tsx": {
+   "data_label": {
+    "Auto-create one BOQ position per wall type, sized by surface area (m²).": 1,
+    "Count every door element and create one supply-and-install position.": 1,
+    "Count windows and create a glazing position priced per piece.": 1,
+    "Created from BIM Rules page": 1,
+    "Doors - count": 1,
+    "Exterior walls and roofs must hit U-value targets; windows must declare U-value.": 1,
+    "Fire safety basics": 1,
+    "Roll up floor / slab elements into a concrete pour position (m³).": 1,
+    "Slabs - concrete volume": 1,
+    "Structural elements must declare a material grade and load-bearing flag.": 1,
+    "Structural integrity": 1,
+    "Thermal performance": 1,
+    "Walls - area": 1,
+    "Walls and doors must declare a fire rating; structural columns must match a code-compliant pattern.": 1,
+    "Windows - count": 1
+   },
+   "toast": {
+    "Imported from {}": 1
+   }
+  },
+  "features/bim/SmartViewBuilder.tsx": {
+   "data_label": {
+    "Above level 2": 1,
+    "Concrete elements": 1,
+    "DIN 276: Outer walls (330)": 1,
+    "Doors only": 1,
+    "Missing material": 1,
+    "Tall elements (h > 3 m)": 1,
+    "Unclassified": 1,
+    "Walls only": 1
+   }
+  },
+  "features/bim/printReport.ts": {
+   "jsx_text": {
+    "OpenConstructionERP": 1
+   }
+  },
+  "features/bim/reviewMinutes.ts": {
+   "jsx_text": {
+    "OpenConstructionERP": 1
+   }
+  },
+  "features/boq/BOQEditorPage.tsx": {
+   "jsx_text": {
+    "Alt+L": 1
+   }
+  },
+  "features/boq/BatchActionBar.tsx": {
+   "jsx_text": {
+    "MasterFormat": 1
+   }
+  },
+  "features/boq/CustomColumnsDialog.tsx": {
+   "data_label": {
+    "Net total": 1,
+    "Pull qty from another row": 1,
+    "Round to 2 decimals": 1,
+    "Total with German VAT": 1,
+    "Use a BOQ variable": 1,
+    "Volume discount": 1,
+    "if branch": 1,
+    "pos ref": 1,
+    "qty × rate": 1
+   }
+  },
+  "features/boq/ImportPreviewDialog.tsx": {
+   "data_label": {
+    "Classification": 1,
+    "Description": 1,
+    "Position number": 1,
+    "Quantity": 1,
+    "Skip": 1,
+    "Total": 1,
+    "Unit": 1,
+    "Unit rate": 1
+   }
+  },
+  "features/boq/grid/cellEditors.tsx": {
+   "jsx_text": {
+    "PI, E": 1,
+    "abs round": 1,
+    "floor ceil": 1,
+    "min max": 1,
+    "sin cos tan": 1
+   }
+  },
+  "features/cad-explorer/CadDataExplorerPage.tsx": {
+   "data_label": {
+    "Area proportional to value - best for proportion and share": 1,
+    "Charts": 1,
+    "Color intensity shows magnitude - great for multi-column comparison": 1,
+    "Crosstab: first group-by on rows, second on columns (requires 2 group-by)": 1,
+    "Data Table": 1,
+    "Dense grid with in-cell data bars (original view)": 1,
+    "Describe": 1,
+    "Filter, sort and search element data": 1,
+    "Group and aggregate data by any column": 1,
+    "Grouped horizontal bars - best for comparing groups": 1,
+    "Pivot": 1,
+    "Statistical summary of all numeric columns": 1,
+    "Visualize distributions and patterns": 1
+   }
+  },
+  "features/carbon/CarbonPage.tsx": {
+   "jsx_text": {
+    "GWP A4": 1,
+    "GWP A5": 1,
+    "GWP C": 1,
+    "GWP D": 1,
+    "absolute (kg CO2e)": 1,
+    "intensity per m²": 1,
+    "intensity per unit": 1
+   }
+  },
+  "features/carbon/LifecyclePanels.tsx": {
+   "jsx_text": {
+    "MasterFormat": 1
+   }
+  },
+  "features/catalog/CatalogPage.tsx": {
+   "data_label": {
+    "Austria": 1,
+    "EU Average": 1,
+    "Equipment": 1,
+    "France": 1,
+    "Germany": 1,
+    "India": 1,
+    "Labor": 1,
+    "Materials": 1,
+    "Operators": 1,
+    "Russia": 1,
+    "Switzerland": 1,
+    "UAE / Gulf": 1
+   },
+   "toast": {
+    "\"{}\" ${t('catalog.with_n_components', { defaultValue:": 1
+   }
+  },
+  "features/cde/CDEPage.tsx": {
+   "data_label": {
+    "Archived": 1,
+    "Forming": 1,
+    "Mature": 1,
+    "Not started": 1,
+    "Operational": 1,
+    "Published": 1,
+    "Shared": 1
+   }
+  },
+  "features/clash/ClashDetectionPage.tsx": {
+   "data_label": {
+    "Coarse · 25 mm": 1,
+    "Fine · 3 mm": 1,
+    "Precise · 1 mm": 1,
+    "Standard · 10 mm": 1
+   }
+  },
+  "features/commissioning/CommissioningPage.tsx": {
+   "data_label": {
+    "Commissioned": 1,
+    "Fail": 1,
+    "In progress": 1,
+    "Not started": 1,
+    "Pass": 1,
+    "Tests complete": 1
+   }
+  },
+  "features/contacts/ContactsPage.tsx": {
+   "data_label": {
+    "Consent": 1,
+    "Country": 1,
+    "Inbox": 1,
+    "Language": 1,
+    "Tier": 1,
+    "Topic": 1
+   }
+  },
+  "features/correspondence/CorrespondencePage.tsx": {
+   "data_label": {
+    "Received from external party": 1,
+    "Sent to external party": 1
+   }
+  },
+  "features/costs/CostsPage.tsx": {
+   "toast": {
+    "\"{}\" {}} components', count: items.length })}": 1
+   }
+  },
+  "features/costs/EscalationCalculator.tsx": {
+   "data_label": {
+    "Austria": 1,
+    "EU Average": 1,
+    "Germany": 1,
+    "Switzerland": 1,
+    "United Kingdom": 1,
+    "United States": 1
+   }
+  },
+  "features/costs/ImportDatabasePage.tsx": {
+   "jsx_text": {
+    "FastEmbed ONNX": 1,
+    "LanceDB (384d)": 1,
+    "Qdrant": 1,
+    "Qdrant (3072d)": 1,
+    "docker run -p 6333:6333 qdrant/qdrant": 1,
+    "pip install lancedb sentence-transformers": 1
+   }
+  },
+  "features/costs/RegionalAdjustPanel.tsx": {
+   "data_label": {
+    "Berlin": 1,
+    "Concrete": 1,
+    "Finishes": 1,
+    "Labor": 1,
+    "London": 1,
+    "Los Angeles": 1,
+    "Madrid": 1,
+    "Manchester": 1,
+    "Munich": 1,
+    "New York": 1,
+    "Paris": 1,
+    "Sitework": 1,
+    "Steel": 1
+   }
+  },
+  "features/dashboard/DashboardLayoutManager.tsx": {
+   "data_label": {
+    "Full": 1
+   }
+  },
+  "features/document-tables/DocumentTablesPanel.tsx": {
+   "data_label": {
+    "Description": 1
+   }
+  },
+  "features/dwg-takeoff/DwgTakeoffPage.tsx": {
+   "jsx_text": {
+    ".dwg, .dxf": 1
+   }
+  },
+  "features/eac/canvas/SlotConnection.tsx": {
+   "data_label": {
+    "Attribute": 1,
+    "Boolean": 1,
+    "Constraint": 1,
+    "Number": 1,
+    "Predicate": 1,
+    "Selector": 1,
+    "String": 1,
+    "Variable": 1
+   }
+  },
+  "features/eac/components/EacBlockPalette.stories.tsx": {
+   "data_label": {
+    "EAC/Palette": 1
+   }
+  },
+  "features/eac/components/EacBlockPalette.tsx": {
+   "data_label": {
+    "Alias": 1,
+    "Attribute + constraint": 1,
+    "Between": 1,
+    "Category": 1,
+    "Classification": 1,
+    "Equals (=)": 1,
+    "External walls thickness": 1,
+    "Greater or equal (≥)": 1,
+    "IFC class": 1,
+    "In set": 1,
+    "Level, zone, or room": 1,
+    "Local variable": 1,
+    "Match by IFC entity name": 1,
+    "Match by Revit® category": 1,
+    "Match by Uniformat / DIN / NRM": 1,
+    "Match property name pattern": 1,
+    "Pair a property with a comparison": 1,
+    "Property": 1,
+    "Regex": 1,
+    "Regex match": 1,
+    "Resolved through synonyms": 1,
+    "Selector + triplet + constraint": 1,
+    "Spatial": 1,
+    "Sum, avg, count, min, max, …": 1,
+    "pset.name reference": 1
+   },
+   "jsx_text": {
+    "Blocks": 1,
+    "Search blocks": 1
+   }
+  },
+  "features/eac/components/blocks/AttributeBlock.stories.tsx": {
+   "data_label": {
+    "EAC/Blocks/AttributeBlock": 1
+   }
+  },
+  "features/eac/components/blocks/BlockShell.stories.tsx": {
+   "data_label": {
+    "EAC/Blocks/BlockShell": 1,
+    "Starred attribute": 1,
+    "Variable": 1
+   },
+   "jsx_text": {
+    "Attribute body": 1,
+    "Constraint body": 1,
+    "Logic body": 1,
+    "Selector body": 1,
+    "Variable body": 1
+   }
+  },
+  "features/eac/components/blocks/ConstraintBlock.stories.tsx": {
+   "data_label": {
+    "EAC/Blocks/ConstraintBlock": 1
+   }
+  },
+  "features/eac/components/blocks/LogicBlock.stories.tsx": {
+   "data_label": {
+    "EAC/Blocks/LogicBlock": 1
+   }
+  },
+  "features/eac/components/blocks/SelectorBlock.stories.tsx": {
+   "data_label": {
+    "EAC/Blocks/SelectorBlock": 1
+   }
+  },
+  "features/eac/components/blocks/TripletBlock.stories.tsx": {
+   "data_label": {
+    "EAC/Blocks/TripletBlock": 1
+   }
+  },
+  "features/eac/components/blocks/VariableBlock.stories.tsx": {
+   "data_label": {
+    "EAC/Blocks/VariableBlock": 1
+   }
+  },
+  "features/eac/pages/EacDemoPage.tsx": {
+   "jsx_text": {
+    "EAC v2 - block primitives preview": 1,
+    "EAC-3.1 scaffolding. Canvas + slot system arrive in EAC-3.2.": 1
+   }
+  },
+  "features/erp-chat/AdminStatsPage.tsx": {
+   "jsx_text": {
+    "Chat observability": 1,
+    "Daily breakdown": 1,
+    "Loading metrics...": 1,
+    "No negative feedback in this window.": 1,
+    "Top thumbed-down prompts": 1
+   }
+  },
+  "features/erp-chat/full-page/right/ToolBadge.tsx": {
+   "jsx_text": {
+    "Refresh": 1
+   }
+  },
+  "features/erp-chat/full-page/right/renderers/CWICRRenderer.tsx": {
+   "jsx_text": {
+    "No CWICR results found": 1
+   }
+  },
+  "features/erp-chat/full-page/right/renderers/CompareRenderer.tsx": {
+   "data_label": {
+    "Budget estimate": 1,
+    "Contract value": 1,
+    "Currency": 1,
+    "Region": 1,
+    "Status": 1
+   }
+  },
+  "features/erp-chat/full-page/right/renderers/GenericTableRenderer.tsx": {
+   "jsx_text": {
+    "Empty data": 1,
+    "No data to display": 1
+   }
+  },
+  "features/erp-chat/full-page/right/renderers/ProjectsGridRenderer.tsx": {
+   "jsx_text": {
+    "No projects found": 1
+   }
+  },
+  "features/erp-chat/full-page/right/renderers/RiskMatrixRenderer.tsx": {
+   "jsx_text": {
+    "No risk data available": 1
+   }
+  },
+  "features/erp-chat/full-page/right/renderers/ScheduleRenderer.tsx": {
+   "jsx_text": {
+    "No schedule data available": 1
+   }
+  },
+  "features/erp-chat/full-page/right/renderers/ValidationRenderer.tsx": {
+   "jsx_text": {
+    "No validation results": 1
+   }
+  },
+  "features/esg/EsgPage.tsx": {
+   "data_label": {
+    "Environmental": 1,
+    "Governance": 1,
+    "Social": 1
+   }
+  },
+  "features/field/FieldShellPage.tsx": {
+   "data_label": {
+    "Capture": 1,
+    "Crew": 1,
+    "Issue": 1,
+    "Today": 1
+   }
+  },
+  "features/file-manager/SharePage.tsx": {
+   "jsx_text": {
+    "OpenConstructionERP · datadrivenconstruction.io": 1
+   }
+  },
+  "features/file-manager/components/CDEBadge.tsx": {
+   "data_label": {
+    "Archived": 1,
+    "Published": 1,
+    "Shared": 1
+   }
+  },
+  "features/file-manager/components/FileActionsBar.tsx": {
+   "data_label": {
+    "Archive (ZIP)": 1,
+    "BIM Family (RFA)": 1,
+    "BIM Model (RVT)": 1,
+    "Coordination Model (NWD)": 1,
+    "Design Web Format (DWF)": 1,
+    "Images": 1,
+    "MS Project (MPP)": 1,
+    "Office": 1,
+    "PowerPoint (PPTX)": 1,
+    "Word (DOCX)": 1
+   }
+  },
+  "features/file-references/LinkToEntityModal.tsx": {
+   "data_label": {
+    "BCF topic": 1,
+    "BOQ position": 1,
+    "Change order": 1,
+    "Clash run": 1,
+    "Contract": 1,
+    "Field report": 1,
+    "Inspection": 1,
+    "Issue": 1,
+    "Meeting": 1,
+    "Project": 1,
+    "Punch item": 1,
+    "Submittal": 1,
+    "Task": 1,
+    "Tender package": 1,
+    "Transmittal": 1
+   }
+  },
+  "features/file-saved-views/SaveViewDialog.tsx": {
+   "data_label": {
+    "Bar chart": 1,
+    "Bookmark": 1,
+    "Clipboard": 1,
+    "Document": 1,
+    "Image": 1,
+    "Layers": 1,
+    "Layout": 1
+   }
+  },
+  "features/finance/StatementsTab.tsx": {
+   "data_label": {
+    "Balance sheet": 1,
+    "Cash flow": 1,
+    "Income statement": 1,
+    "Trial balance": 1
+   }
+  },
+  "features/forms/TemplateBuilder.tsx": {
+   "jsx_text": {
+    "Fail": 1,
+    "Pass": 1,
+    "Ticked": 1,
+    "Unticked": 1
+   }
+  },
+  "features/geo-hub/CesiumViewer.tsx": {
+   "jsx_text": {
+    "Apache 2.0 · 3D globe runtime": 1,
+    "Apache 2.0 · autocomplete geocoder": 1,
+    "Cesium": 1,
+    "Natural Earth": 1,
+    "Nominatim": 1,
+    "ODbL · keyless tile hosting": 1,
+    "ODbL · map data and geocoding": 1,
+    "ODbL · structured geocoding": 1,
+    "OpenFreeMap": 1,
+    "OpenStreetMap": 1,
+    "Photon": 1,
+    "public domain · shaded relief base imagery": 1
+   }
+  },
+  "features/integrations/IntegrationsPage.tsx": {
+   "data_label": {
+    "Bot Token": 1,
+    "Chat ID": 1,
+    "Endpoint URL": 1,
+    "From Email": 1,
+    "Password": 1,
+    "Port": 1,
+    "SMTP Host": 1,
+    "Secret (optional)": 1,
+    "Username": 1,
+    "Webhook URL": 3
+   }
+  },
+  "features/markups/InlinePdfAnnotator.tsx": {
+   "data_label": {
+    "Arrow": 1,
+    "Cloud": 1,
+    "FOR REVIEW": 1,
+    "Highlight": 1,
+    "Rectangle": 1,
+    "Select": 1,
+    "Stamp": 1,
+    "Text": 1
+   }
+  },
+  "features/markups/MarkupsPage.tsx": {
+   "data_label": {
+    "Approved": 1,
+    "Final": 1,
+    "For Review": 1,
+    "Rejected": 1,
+    "Revised": 1
+   }
+  },
+  "features/markups/UnifiedMarkupsList.tsx": {
+   "data_label": {
+    "DWG takeoff": 1,
+    "Markups hub": 1,
+    "PDF takeoff": 1
+   }
+  },
+  "features/match-elements/GroupingPanel.tsx": {
+   "data_label": {
+    "By IFC class": 1,
+    "By IFC class + Type": 1,
+    "By Level + IFC class": 1,
+    "By Level + IFC class + Material": 1,
+    "By Material": 1
+   }
+  },
+  "features/match-elements/StageAdjustSheet.tsx": {
+   "jsx_text": {
+    "Top-K": 1
+   }
+  },
+  "features/meetings/MeetingsPage.tsx": {
+   "data_label": {
+    "Cisco Webex": 1,
+    "Design coordination meeting": 1,
+    "Google Meet": 1,
+    "Microsoft Teams": 1,
+    "Other": 1,
+    "Project closeout / handover": 1,
+    "Project kickoff": 1,
+    "Regular project progress review": 1,
+    "Safety toolbox talk / review": 1,
+    "Subcontractor coordination": 1,
+    "Valuation, variations and cost review": 1,
+    "Zoom": 1
+   }
+  },
+  "features/modules/ModulesPage.tsx": {
+   "jsx_text": {
+    "docker run -p 6333:6333 qdrant/qdrant": 1,
+    "pip install lancedb sentence-transformers": 1
+   }
+  },
+  "features/modules/PartnerPackDeactivateDialog.tsx": {
+   "data_label": {
+    "Refresh workspace": 1,
+    "Reset language to English": 1,
+    "Restore modules and release projects": 1
+   }
+  },
+  "features/onboarding/OnboardingWizard.tsx": {
+   "data_label": {
+    "Answers with sources": 1,
+    "Best for construction estimation": 1,
+    "ERNIE models": 1,
+    "Enterprise language models": 1,
+    "European open models": 1,
+    "Every module across the full construction lifecycle.": 1,
+    "Fast hosted open models": 1,
+    "Full Enterprise": 1,
+    "GLM models": 1,
+    "Grok models": 1,
+    "Jamba long-context models": 1,
+    "Long-context Chinese models": 1,
+    "Low cost, strong reasoning": 1,
+    "Multimodal capabilities": 1,
+    "One key for many models": 1,
+    "Open models at scale": 1,
+    "Runs models on your machine": 1,
+    "Sber hosted models": 1,
+    "Very fast inference": 1,
+    "Widely supported": 1,
+    "Yandex Cloud models": 1,
+    "Your own OpenAI-compatible server": 1
+   }
+  },
+  "features/pointcloud/PointCloudPage.tsx": {
+   "data_label": {
+    "Check quantities against reality": 1,
+    "Keep a dated site record": 1,
+    "Measure earthwork volumes": 1
+   }
+  },
+  "features/prefab/PrefabPage.tsx": {
+   "data_label": {
+    "Approved for production": 1,
+    "Delivered": 1,
+    "Design": 1,
+    "Dispatched": 1,
+    "In production": 1,
+    "Installed": 1,
+    "Unknown": 1
+   }
+  },
+  "features/project-intelligence/DomainDetails.tsx": {
+   "data_label": {
+    "Cost Model": 1,
+    "Documents": 1,
+    "Reports": 1,
+    "Risk": 1,
+    "Schedule": 1,
+    "Takeoff": 1,
+    "Tendering": 1,
+    "Validation": 1
+   }
+  },
+  "features/project-intelligence/GapCard.tsx": {
+   "jsx_text": {
+    "Affected items:": 1,
+    "Impact:": 1
+   }
+  },
+  "features/project-intelligence/components/ForecastInsightsPanel.tsx": {
+   "data_label": {
+    "High": 1,
+    "Moderate": 1
+   }
+  },
+  "features/project-intelligence/components/ForecastPanel.tsx": {
+   "data_label": {
+    "Critical": 1,
+    "Error": 1,
+    "Info": 1,
+    "Warning": 1
+   }
+  },
+  "features/projects/CreateProjectPage.tsx": {
+   "data_label": {
+    "AED (د.إ) - UAE Dirham": 1,
+    "ARS (AR$) - Argentine Peso": 1,
+    "AUD (A$) - Australian Dollar": 1,
+    "Australia": 1,
+    "BC3 (Spain)": 1,
+    "BDT (৳) - Bangladeshi Taka": 1,
+    "BHD (BD) - Bahraini Dinar": 1,
+    "BRL (R$) - Brazilian Real": 1,
+    "Birim Fiyat (Turkey)": 1,
+    "Brazil": 1,
+    "CAD (C$) - Canadian Dollar": 1,
+    "CHF (Fr.) - Swiss Franc": 1,
+    "CLP (CL$) - Chilean Peso": 1,
+    "CNY (¥) - Chinese Yuan": 1,
+    "COP (COL$) - Colombian Peso": 1,
+    "CZK (Kč) - Czech Koruna": 1,
+    "Canada": 1,
+    "China": 1,
+    "Croatia": 1,
+    "Custom...": 3,
+    "Czech Republic": 1,
+    "DACH (Germany, Austria, Switzerland)": 1,
+    "DIN 276 (Germany / DACH)": 1,
+    "DKK (kr) - Danish Krone": 1,
+    "DPGF (France, Senegal, Ivory Coast, Cameroon)": 1,
+    "EGP (E£) - Egyptian Pound": 1,
+    "ETB (Br) - Ethiopian Birr": 1,
+    "EUR (€) - Euro": 1,
+    "East Africa": 1,
+    "FJD (FJ$) - Fijian Dollar": 1,
+    "France": 1,
+    "GB/T (China)": 1,
+    "GBP (£) - British Pound": 1,
+    "GESN / FER (Russia, CIS)": 1,
+    "GHS (GH₵) - Ghanaian Cedi": 1,
+    "Gulf States (UAE, Saudi Arabia, Qatar)": 1,
+    "HKD (HK$) - Hong Kong Dollar": 1,
+    "HKSMM4 (Hong Kong)": 1,
+    "HUF (Ft) - Hungarian Forint": 1,
+    "Hungary": 1,
+    "IDR (Rp) - Indonesian Rupiah": 1,
+    "ILS (₪) - Israeli Shekel": 1,
+    "INR (₹) - Indian Rupee": 1,
+    "ISK (kr) - Icelandic Krona": 1,
+    "India": 1,
+    "International / Multi-region": 1,
+    "Ireland": 1,
+    "Italy": 1,
+    "JOD (JD) - Jordanian Dinar": 1,
+    "JPY (¥) - Japanese Yen": 1,
+    "Japan": 1,
+    "KBIM (South Korea)": 1,
+    "KES (KSh) - Kenyan Shilling": 1,
+    "KNR / KNNR (Poland)": 1,
+    "KRW (₩) - South Korean Won": 1,
+    "KWD (د.ك) - Kuwaiti Dinar": 1,
+    "LBP (ل.ل) - Lebanese Pound": 1,
+    "LKR (Rs) - Sri Lankan Rupee": 1,
+    "Latin America (Other)": 1,
+    "MAD (د.م.) - Moroccan Dirham": 1,
+    "MXN (Mex$) - Mexican Peso": 1,
+    "MYR (RM) - Malaysian Ringgit": 1,
+    "MasterFormat (US / Canada)": 1,
+    "Mexico": 1,
+    "Middle East (General)": 1,
+    "NGN (₦) - Nigerian Naira": 1,
+    "NL/SfB (Netherlands)": 1,
+    "NOK (kr) - Norwegian Krone": 1,
+    "NRM 1/2 (United Kingdom)": 1,
+    "NZD (NZ$) - New Zealand Dollar": 1,
+    "Netherlands": 1,
+    "New Zealand": 1,
+    "Nordics (Sweden, Norway, Denmark, Finland)": 1,
+    "North Africa": 1,
+    "OMR (ر.ع.) - Omani Rial": 1,
+    "PEN (S/) - Peruvian Sol": 1,
+    "PHP (₱) - Philippine Peso": 1,
+    "PKR (₨) - Pakistani Rupee": 1,
+    "PLN (zł) - Polish Zloty": 1,
+    "Poland": 1,
+    "QAR (﷼) - Qatari Riyal": 1,
+    "RON (lei) - Romanian Leu": 1,
+    "RUB (₽) - Russian Ruble": 1,
+    "Russia": 1,
+    "SAR (﷼) - Saudi Riyal": 1,
+    "SEK (kr) - Swedish Krona": 1,
+    "SGD (S$) - Singapore Dollar": 1,
+    "SINAPI (Brazil)": 1,
+    "Sekisan (Japan)": 1,
+    "South Africa": 1,
+    "South Korea": 1,
+    "Southeast Asia": 1,
+    "Spain": 1,
+    "THB (฿) - Thai Baht": 1,
+    "TND (DT) - Tunisian Dinar": 1,
+    "TRY (₺) - Turkish Lira": 1,
+    "TWD (NT$) - Taiwan Dollar": 1,
+    "TZS (TSh) - Tanzanian Shilling": 1,
+    "Turkey": 1,
+    "Tételrend (Hungary)": 1,
+    "UAH (₴) - Ukrainian Hryvnia": 1,
+    "UGX (USh) - Ugandan Shilling": 1,
+    "USD ($) - US Dollar": 1,
+    "Ukraine": 1,
+    "United Kingdom": 1,
+    "United States": 1,
+    "VND (₫) - Vietnamese Dong": 1,
+    "VOCI (Italy)": 1,
+    "West Africa": 1,
+    "ZAR (R) - South African Rand": 1
+   }
+  },
+  "features/projects/ProjectDetailPage.tsx": {
+   "jsx_text": {
+    "GitHub": 1
+   }
+  },
+  "features/property-dev/DocumentTemplatesSettingsPage.tsx": {
+   "data_label": {
+    "Markdown": 1,
+    "Plain text": 1
+   }
+  },
+  "features/property-dev/HouseTypeSettingsPage.tsx": {
+   "data_label": {
+    "All / global": 1,
+    "Deutschland (DE)": 1,
+    "España (ES)": 1,
+    "France (FR)": 1,
+    "Italia (IT)": 1,
+    "Polska (PL)": 1,
+    "Türkiye (TR)": 1,
+    "United Kingdom (GB)": 1,
+    "United States (US)": 1
+   }
+  },
+  "features/property-dev/PricingEnginePage.tsx": {
+   "data_label": {
+    "AED - UAE Dirham": 1,
+    "AUD - Australian Dollar": 1,
+    "Active": 2,
+    "BHD - Bahraini Dinar": 1,
+    "BRL - Brazilian Real": 1,
+    "CAD - Canadian Dollar": 1,
+    "CHF - Swiss Franc": 1,
+    "CNY - Chinese Yuan": 1,
+    "CZK - Czech Koruna": 1,
+    "Cancelled": 1,
+    "Converted": 1,
+    "DKK - Danish Krone": 1,
+    "Draft": 1,
+    "EUR - Euro": 1,
+    "Expired": 1,
+    "GBP - Pound Sterling": 1,
+    "HKD - Hong Kong Dollar": 1,
+    "IDR - Indonesian Rupiah": 1,
+    "INR - Indian Rupee": 1,
+    "JPY - Japanese Yen": 1,
+    "KRW - South Korean Won": 1,
+    "KWD - Kuwaiti Dinar": 1,
+    "NOK - Norwegian Krone": 1,
+    "NZD - New Zealand Dollar": 1,
+    "OMR - Omani Rial": 1,
+    "PLN - Polish Złoty": 1,
+    "QAR - Qatari Riyal": 1,
+    "RUB - Russian Ruble": 1,
+    "Refunded": 1,
+    "SAR - Saudi Riyal": 1,
+    "SEK - Swedish Krona": 1,
+    "SGD - Singapore Dollar": 1,
+    "Superseded": 1,
+    "THB - Thai Baht": 1,
+    "TRY - Turkish Lira": 1,
+    "USD - US Dollar": 1,
+    "ZAR - South African Rand": 1
+   },
+   "jsx_text": {
+    "Active": 1,
+    "Cancelled": 1,
+    "Converted": 1,
+    "Expired": 1,
+    "Refunded": 1
+   }
+  },
+  "features/property-dev/PropDevSubEntityTabs.tsx": {
+   "jsx_text": {
+    "- no plots -": 1,
+    "214-FZ (RU)": 1,
+    "CMA Saudi (legacy)": 1,
+    "MahaRERA": 1,
+    "Other": 1,
+    "REGA Saudi (Wafi)": 1,
+    "RERA Abu Dhabi": 1,
+    "RERA Dubai": 1,
+    "Section 32 (AU)": 1
+   }
+  },
+  "features/property-dev/PropertyDevPage.tsx": {
+   "data_label": {
+    "Deutschland (DE)": 1,
+    "España (ES)": 1,
+    "France (FR)": 1,
+    "Italia (IT)": 1,
+    "Polska (PL)": 1,
+    "Türkiye (TR)": 1,
+    "United Kingdom (UK)": 1,
+    "United States (US)": 1
+   }
+  },
+  "features/property-dev/TaxQuotePanel.tsx": {
+   "data_label": {
+    "Abu Dhabi (2%)": 1,
+    "Affordable (IN)": 1,
+    "Ajman (2%)": 1,
+    "Australia (state stamp duty)": 1,
+    "Austria": 1,
+    "Baden-Württemberg (5%)": 1,
+    "Bayern (3.5%)": 1,
+    "Berlin (6%)": 1,
+    "Bern (1.8%)": 1,
+    "Brandenburg (6.5%)": 1,
+    "Brazil (ITBI)": 1,
+    "California (0.11%)": 1,
+    "Commercial (IN)": 1,
+    "Delhi (6%)": 1,
+    "Dubai (4%)": 1,
+    "Entity / company (65%)": 1,
+    "Florida (0.7%)": 1,
+    "Foreigner (60%)": 1,
+    "Genève (3.3%)": 1,
+    "Germany (Grunderwerbsteuer)": 1,
+    "Hessen (6%)": 1,
+    "India (GST + state stamp duty)": 1,
+    "Karnataka (5%)": 1,
+    "Maharashtra (6%)": 1,
+    "New South Wales": 1,
+    "New York (0.4%)": 1,
+    "PR (first, 5%)": 1,
+    "PR (second, 30%)": 1,
+    "Premium (IN)": 1,
+    "Queensland": 1,
+    "Reduced": 1,
+    "Russia (госпошлина)": 1,
+    "SG Citizen (first home, 0%)": 1,
+    "SG Citizen (second, 20%)": 1,
+    "Saudi Arabia (RETT)": 1,
+    "Schleswig-Holstein (6.5%)": 1,
+    "Sharjah (2%)": 1,
+    "Singapore (BSD + ABSD)": 1,
+    "South Australia": 1,
+    "Standard": 1,
+    "Switzerland": 1,
+    "Tamil Nadu (7%)": 1,
+    "Texas (0%)": 1,
+    "United Arab Emirates (DLD)": 1,
+    "United Kingdom (SDLT)": 1,
+    "United States (state transfer tax)": 1,
+    "Uttar Pradesh (7%)": 1,
+    "Vaud (3.3%)": 1,
+    "Victoria": 1,
+    "Washington (1.28%)": 1,
+    "Western Australia": 1,
+    "Zero-rated": 1,
+    "Zürich (0%)": 1
+   }
+  },
+  "features/reports/ReportsPage.tsx": {
+   "data_label": {
+    "Excel": 1
+   }
+  },
+  "features/requirements/RequirementsMatrixPage.tsx": {
+   "jsx_text": {
+    "LOD (BIMForum)": 1,
+    "LOI (ISO 19650)": 1
+   }
+  },
+  "features/schedule/ProgressRigorPanel.tsx": {
+   "data_label": {
+    "% derived from installed / budgeted": 1,
+    "Duration": 1,
+    "Manual % or weighted steps": 1,
+    "Physical": 1,
+    "Remaining days derived from %": 1,
+    "Units": 1
+   }
+  },
+  "features/settings/BoqStylePreview.tsx": {
+   "data_label": {
+    "Concrete C30/37, foundations": 1,
+    "Formwork to walls": 1,
+    "Reinforcement steel B500B": 1
+   }
+  },
+  "features/settings/MenuAppearanceCard.tsx": {
+   "data_label": {
+    "Current item": 1,
+    "Icon colour": 1,
+    "Icon shape": 1,
+    "Icon weight": 1,
+    "Icons": 1,
+    "Layout": 1,
+    "Section headers": 1
+   }
+  },
+  "features/settings/RegionalSettings.tsx": {
+   "data_label": {
+    "A3 (297 x 420 mm)": 1,
+    "A4 (210 x 297 mm)": 1,
+    "Legal (8.5 x 14 in)": 1,
+    "Letter (8.5 x 11 in)": 1
+   }
+  },
+  "features/settings/ScimPanel.tsx": {
+   "data_label": {
+    "Identity provider provisioning (SCIM 2.0)": 1
+   }
+  },
+  "features/settings/VectorStatusCard.tsx": {
+   "jsx_text": {
+    "total indexed:": 1
+   }
+  },
+  "features/settings/WorkModesCard.tsx": {
+   "data_label": {
+    "Calm and professional: no effects, sharp corners, plain menu.": 1,
+    "Dense rows, spreadsheet tables, keyboard navigation on.": 1,
+    "Large text and touch targets for tablets on site.": 1,
+    "The platform as it ships.": 1
+   }
+  },
+  "features/site-logistics/SiteLogisticsPage.tsx": {
+   "data_label": {
+    "Approved": 1,
+    "Arrived": 1,
+    "Completed": 1,
+    "Rejected": 1,
+    "Requested": 1
+   }
+  },
+  "features/styles-lab/StylesLabPage.tsx": {
+   "data_label": {
+    "Backgrounds": 1,
+    "Buttons": 1,
+    "Headings": 1,
+    "Icons": 1,
+    "Tags": 1
+   },
+   "jsx_text": {
+    "12 BOQs · 4 active phases": 1,
+    "AI-suggested BOQ ready for review. 1,284 positions across 12 sections.": 1,
+    "Approve change order": 1,
+    "Approved": 2,
+    "Backgrounds": 1,
+    "Berlin Mitte · Tower B": 1,
+    "Buttons": 1,
+    "Composition · realistic row": 1,
+    "Concrete": 2,
+    "Draft": 2,
+    "Finish": 1,
+    "Grid": 1,
+    "Headings": 1,
+    "Icons": 1,
+    "In progress": 1,
+    "Internal · Design exploration": 1,
+    "List": 1,
+    "Live · 3 viewers": 1,
+    "Phase 02 · Cost Plan": 1,
+    "Phase 02 · Cost plan": 1,
+    "Project": 1,
+    "Project overview": 9,
+    "Rebar": 1,
+    "Styles Lab": 1,
+    "Thinking…": 1,
+    "View pricing details": 1,
+    "Waiting client": 1
+   }
+  },
+  "features/survey-calc/LsqPanel.tsx": {
+   "jsx_text": {
+    "E Bowditch": 1,
+    "E LSQ": 1,
+    "N Bowditch": 1,
+    "N LSQ": 1,
+    "a (mm)": 1,
+    "b (mm)": 1,
+    "ΔE / ΔN (mm)": 1
+   }
+  },
+  "features/survey/PointExportControl.tsx": {
+   "jsx_text": {
+    "LandXML": 1
+   }
+  },
+  "features/survey/SurveyExportMenu.tsx": {
+   "data_label": {
+    "Comma": 1,
+    "Semicolon": 1,
+    "Space": 1
+   }
+  },
+  "features/sustainability/SustainabilityPage.tsx": {
+   "jsx_text": {
+    "CO2e": 1,
+    "t CO2e": 1
+   }
+  },
+  "modules/_shared/SampleTemplateButton.tsx": {
+   "data_label": {
+    "Classification code": 1,
+    "Description": 1,
+    "Item / Position no.": 1,
+    "Quantity": 1,
+    "Section / trade": 1,
+    "Total": 1,
+    "Unit": 1,
+    "Unit rate": 1
+   }
+  },
+  "modules/_shared/pdfBOQExport.ts": {
+   "jsx_text": {
+    "Description": 1,
+    "Grand Total:": 1,
+    "Rate": 1,
+    "Total": 1,
+    "Unit": 1
+   }
+  },
+  "modules/gaeb-exchange/GAEBExchangeModule.tsx": {
+   "data_label": {
+    "Formwork to slab edges": 1,
+    "Reinforced concrete C30/37, foundation slab": 1,
+    "Substructure": 1
+   }
+  },
+  "modules/gaeb-exchange/data/gaebExport.ts": {
+   "jsx_text": {
+    "OpenConstructionERP": 1
+   }
+  },
+  "modules/pdf-takeoff/TakeoffViewerModule.tsx": {
+   "jsx_text": {
+    "Ctrl+D": 1,
+    "Shift+1": 1,
+    "Shift+2": 1,
+    "Shift+3": 1
+   }
+  },
+  "modules/sustainability/SustainabilityModule.tsx": {
+   "data_label": {
+    "Foundation concrete": 1,
+    "Mineral wool insulation": 1,
+    "Structural steel": 1
+   },
+   "jsx_text": {
+    "kg CO2e/m2": 1,
+    "t CO2e": 1
+   }
+  },
+  "shared/ui/CountryCombobox.tsx": {
+   "jsx_text": {
+    "Custom region": 1
+   }
+  },
+  "shared/ui/DemoBanner.tsx": {
+   "jsx_text": {
+    "GitHub": 1,
+    "Linux": 1,
+    "OpenConstructionERP": 1,
+    "PyPI": 1,
+    "Windows": 1
+   }
+  },
+  "shared/ui/Logo.tsx": {
+   "jsx_text": {
+    "OpenConstruction": 1
+   }
+  },
+  "shared/ui/OnboardingTour.tsx": {
+   "data_label": {
+    "Bill of Quantities": 1,
+    "Browse and manage cost rate databases including the built-in CWICR with 55 000+ positions across 24 languages.": 1,
+    "Build detailed estimates with the BOQ editor - hierarchical positions, assemblies, and real-time cost roll-up.": 1,
+    "Cost Databases": 1,
+    "Navigation Sidebar": 1,
+    "Projects": 1,
+    "Simple / Advanced Mode": 1,
+    "Start here by creating your first project. Each project holds BOQs, schedules, and documents in one place.": 1,
+    "The sidebar gives you quick access to all modules: projects, estimates, cost databases, schedules, and more.": 1,
+    "Toggle between Simple mode (essential tools) and Advanced mode (all features including tendering and scheduling).": 1
+   }
+  },
+  "shared/ui/ProjectMap/basemap.ts": {
+   "jsx_text": {
+    "OpenFreeMap": 1,
+    "OpenMapTiles": 1,
+    "OpenStreetMap": 1
+   }
+  },
+  "shared/ui/TableEnhancerHost.tsx": {
+   "jsx_text": {
+    "Ctrl": 2,
+    "Enter": 1
+   }
+  }
+ },
+ "total": 854
+}

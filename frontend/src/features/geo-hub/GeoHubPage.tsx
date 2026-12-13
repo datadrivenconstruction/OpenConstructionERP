@@ -40,12 +40,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Layers,
+  Download,
   X,
 } from 'lucide-react';
 
-import { ApiError } from '@/shared/lib/api';
+import { ApiError, triggerDownload } from '@/shared/lib/api';
 import {
-  BetaBanner,
   DismissibleInfo,
   ModuleGuideButton,
   ModuleHelpButton,
@@ -61,6 +61,7 @@ import type {
   GeoSceneMode,
   GeoSearchPin,
 } from './CesiumViewer';
+import { anchoredProjectsToCsv, defaultPanelCollapsed } from './anchoredProjectsCsv';
 import { geoHubGuide } from './geoHubGuide';
 import { GeoModePicker } from './GeoModePicker';
 import { GeoOverlayHud } from './GeoOverlayHud';
@@ -310,7 +311,7 @@ const PANEL_COLLAPSED_LS_KEY = 'oe.geo_hub.global_panel_collapsed.v1';
 function readPanelCollapsed(): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    return window.localStorage.getItem(PANEL_COLLAPSED_LS_KEY) === '1';
+    return defaultPanelCollapsed(PANEL_COLLAPSED_LS_KEY, window.innerWidth);
   } catch {
     return false;
   }
@@ -388,9 +389,6 @@ function AnchoredProjectsOverlay({
         'absolute top-3 left-3 z-20 flex w-72 max-w-[calc(100vw-1.5rem)] flex-col',
         'rounded-xl border border-border bg-surface-elevated/95',
         'shadow-lg shadow-black/20 ring-1 ring-black/5 backdrop-blur-md',
-        // Hide on phone-width so it doesn't cover the whole map; users
-        // get the collapsed pill instead (rendered when toggled).
-        'hidden md:flex',
       ].join(' ')}
       aria-label={t('geo_hub.rail.aria', {
         defaultValue: 'Anchored projects',
@@ -416,6 +414,33 @@ function AnchoredProjectsOverlay({
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          {!isLoading && !isError && projects.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                triggerDownload(
+                  new Blob(['\ufeff', anchoredProjectsToCsv(projects)], {
+                    type: 'text/csv;charset=utf-8',
+                  }),
+                  'geo-hub-projects.csv',
+                )
+              }
+              className={[
+                'inline-flex h-7 w-7 items-center justify-center rounded-md',
+                'text-content-tertiary hover:bg-surface-secondary hover:text-content-primary',
+                'focus:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue',
+              ].join(' ')}
+              aria-label={t('geo_hub.rail.export_csv', {
+                defaultValue: 'Export projects as CSV',
+              })}
+              title={t('geo_hub.rail.export_csv', {
+                defaultValue: 'Export projects as CSV',
+              })}
+              data-testid="geo-rail-export"
+            >
+              <Download size={14} strokeWidth={2} />
+            </button>
+          )}
           {isError && (
             <button
               type="button"
@@ -797,7 +822,7 @@ export function GeoHubPage() {
     retry: 1,
   });
 
-  const projects = projectsQuery.data ?? [];
+  const projects = useMemo(() => projectsQuery.data ?? [], [projectsQuery.data]);
   const pins = useMemo<GeoPinBundle>(
     () => ({
       hse: [],
@@ -946,7 +971,6 @@ export function GeoHubPage() {
     // so the globe fills the viewport, then claim exactly viewport-minus-header
     // height so the Cesium canvas never spills past the visible browser area.
     <div className="-mx-4 -mt-6 -mb-4 flex h-[calc(100dvh-var(--oe-header-height,52px))] w-[calc(100%+2rem)] flex-col sm:-mx-7 sm:w-[calc(100%+3.5rem)]">
-      <BetaBanner moduleKey="geo-hub" className="mt-3" />
       <header
         className={[
           // flex-wrap: the picker cluster on the right is 811px wide, so on a

@@ -229,7 +229,9 @@ def test_the_classification_key_the_rules_read_is_the_standard_they_classify_aga
         encoding="utf-8"
     )
     body = source[source.index("def _hu_code(") : source.index("class HungarianItemCodeRequired")]
-    assert re.search(r'get\(\s*"tetelrend"', body), "the Hungarian rules no longer read the tetelrend key"
+    assert re.search(r'(?:get\(\s*|classification_code\([^,]+,\s*)"tetelrend"', body), (
+        "the Hungarian rules no longer read the tetelrend key"
+    )
 
 
 @pytest.mark.parametrize(
