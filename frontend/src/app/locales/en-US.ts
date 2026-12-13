@@ -1592,14 +1592,6 @@ const resource = {
     "contracts.retention_release": "Retainage release",
     "contracts.tpl_family_hint": "Free text used to group the catalog, not a fixed list.",
     "contracts.payment_terms.pay_when_paid_hint": "Some prompt-payment laws make such a clause void. The validation report says so when yours does.",
-    "contracts.esign.sign_title": "Sign this contract",
-    "contracts.esign.sign_typed_name": "Type your full name",
-    "contracts.esign.sign_consent": "I have read this document and agree that my typed name is my legally binding electronic signature.",
-    "contracts.esign.sign_button": "Sign",
-    "contracts.esign.signed_toast": "Signature recorded",
-    "contracts.esign.certificate": "Signature certificate",
-    "contracts.esign.locked": "Locked: fully signed",
-    "contracts.esign.certificate_pdf": "Download PDF",
     "credentials.empty_desc": "Add the licenses, certifications and training the people and firms on this project hold, and the register starts warning you before any of them lapse.",
     "credentials.flow_1_desc": "Licenses, certifications, statutory memberships, indemnity cover, registrations and training, each with the authority that issued it and the dates it runs between.",
     "credentials.page_subtitle": "Licenses, certifications and training on this project, what the project requires of whom, and who that leaves unable to work today.",
@@ -1758,7 +1750,6 @@ const resource = {
     "design.panel.none.procurement": "No bid package holds this selection.",
     "design.quick.subtitle": "Type, floor area and storeys give a first model, a priced breakdown and a schedule. Nothing is saved.",
     "design.quick.kpi.programme": "Schedule",
-    "issue_anchors.kind_interface": "Interface",
     // 4D logic review and schedule links
   }
 } as { translation: Record<string, string> };
