@@ -13,6 +13,7 @@ directory's cluster goes.
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -28,6 +29,8 @@ _GBK_INITDB = (
 )
 # The same line for a Russian account, in cp1251.
 _CP1251_INITDB = b'will be owned by user "\xc8\xe2\xe0\xed".\r\n'
+# A Turkish account "Gül" (cp1254), and the locale name initdb must never see.
+_CP1254_INITDB = b'will be owned by user "G\xfcl".\r\nlocale "Turkish_T\xfcrkiye.1254"\r\n'
 
 
 def _fake_bin(tmp_path: Path, name: str, payload: bytes, exit_code: int = 0) -> Path:
@@ -62,7 +65,7 @@ def run_fake(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     return tmp_path
 
 
-@pytest.mark.parametrize("payload", [_GBK_INITDB, _CP1251_INITDB], ids=["gbk", "cp1251"])
+@pytest.mark.parametrize("payload", [_GBK_INITDB, _CP1251_INITDB, _CP1254_INITDB], ids=["gbk", "cp1251", "cp1254"])
 def test_a_successful_initdb_printing_ansi_bytes_is_a_success(run_fake: Path, payload: bytes) -> None:
     _fake_bin(run_fake, "initdb", payload)
 
@@ -96,7 +99,7 @@ def test_the_library_binding_used_by_get_server_is_replaced_too() -> None:
         pgexec_module.pgexec, server_module.pgexec = original
 
 
-@pytest.mark.parametrize("raw", [_GBK_INITDB, _CP1251_INITDB, b"\xff\xfe\x00broken"])
+@pytest.mark.parametrize("raw", [_GBK_INITDB, _CP1251_INITDB, _CP1254_INITDB, b"\xff\xfe\x00broken"])
 def test_decoding_child_output_never_raises(raw: bytes) -> None:
     assert isinstance(embedded_pg.decode_child_output(raw), str)
 
@@ -105,6 +108,28 @@ def test_decoding_reads_gbk_as_gbk_on_a_chinese_windows(monkeypatch: pytest.Monk
     monkeypatch.setattr(embedded_pg, "_windows_ansi_encoding", lambda: "cp936")
 
     assert "田田" in embedded_pg.decode_child_output(_GBK_INITDB)
+
+
+@pytest.mark.parametrize(
+    ("codec", "payload", "expected"),
+    [("cp1251", _CP1251_INITDB, "Иван"), ("cp1254", _CP1254_INITDB, "Gül")],
+    ids=["russian", "turkish"],
+)
+def test_decoding_reads_cyrillic_and_turkish_ansi_output(
+    monkeypatch: pytest.MonkeyPatch, codec: str, payload: bytes, expected: str
+) -> None:
+    monkeypatch.setattr(embedded_pg, "_windows_ansi_encoding", lambda: codec)
+
+    assert expected in embedded_pg.decode_child_output(payload)
+
+
+def test_the_forced_locale_is_ascii_whatever_the_windows_locale_is(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LC_ALL", "Turkish_Türkiye.1254")
+
+    embedded_pg._apply_ascii_locale_env()
+
+    assert all(v.isascii() and v == "C" for k, v in embedded_pg._ASCII_LOCALE_ENV.items())
+    assert os.environ["LC_ALL"] == "C"
 
 
 class TestWhereTheClusterLives:
@@ -131,6 +156,9 @@ class TestWhereTheClusterLives:
         # and boot must all agree on where the cluster is.
         assert embedded_pg.resolve_pgdata(data_dir) == pgdata
         assert embedded_pg.resolve_pgdata(tmp_path / "Users" / "Иван" / ".openestimate") != pgdata
+        turkish = embedded_pg.resolve_pgdata(tmp_path / "Users" / "Gül" / ".openestimate")
+        assert str(turkish).isascii()
+        assert turkish != pgdata
 
     def test_initdb_debris_on_the_non_ascii_path_does_not_pin_the_cluster_there(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path

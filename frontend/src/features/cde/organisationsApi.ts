@@ -26,6 +26,7 @@ export interface ProjectOrganisation {
   lead_user_id: string | null;
   members: OrganisationMember[];
   container_count: number;
+  can_manage_members?: boolean;
   warnings: string[];
 }
 

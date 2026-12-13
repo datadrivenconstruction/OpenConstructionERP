@@ -938,9 +938,23 @@ UNKNOWN_BASE_STATE: dict = {
 }
 
 
+def _in_markets(v: BaseVariant, markets: list[str] | None, loaded_counts: dict[str, int]) -> bool:
+    """Whether a base card shows for the company's markets.
+
+    ``markets=None`` is no scoping. A base already loaded stays visible so an
+    upgrade never hides data in use, and a card with no country flag is global.
+    """
+    if markets is None or loaded_counts.get(v.base_region, 0) > 10 or not v.flag:
+        return True
+    from app.core import market_scope as ms  # noqa: PLC0415
+
+    return ms.is_visible([v.flag.upper()], markets)
+
+
 def public_catalog(
     loaded_counts: dict[str, int] | None = None,
     base_states: dict[str, dict] | None = None,
+    markets: list[str] | None = None,
 ) -> dict:
     """Serialize the catalog for the API, merging live loaded counts.
 
@@ -961,7 +975,10 @@ def public_catalog(
     states = base_states or {}
     families = []
     for fam in BASE_FAMILIES:
-        variants = [_variant_public(v, counts, states) for v in fam.variants]
+        shown = [v for v in fam.variants if _in_markets(v, markets, counts)]
+        if not shown:
+            continue
+        variants = [_variant_public(v, counts, states) for v in shown]
         families.append(
             {
                 "key": fam.key,
@@ -970,13 +987,13 @@ def public_catalog(
                 "origin": fam.origin,
                 "origin_flag": fam.origin_flag,
                 "description": fam.description,
-                "market_count": len(fam.variants),
+                "market_count": len(shown),
                 "repriceable_markets": fam.repriceable_markets,
                 "attribution": fam.attribution or None,
                 "licence": fam.licence or None,
                 # Representative catalogue size: markets in a family share the
                 # same work-item count, so the first variant is representative.
-                "positions": fam.variants[0].positions if fam.variants else 0,
+                "positions": shown[0].positions,
                 "loaded_count": sum(1 for v in variants if v["loaded"]),
                 "variants": variants,
             }
@@ -985,8 +1002,9 @@ def public_catalog(
     return {
         "repo": REPO,
         "families": families,
-        "total_bases": len(all_variants),
-        "total_families": len(BASE_FAMILIES),
+        "total_bases": sum(len(f["variants"]) for f in families) if markets is not None else len(all_variants),
+        "total_families": len(families) if markets is not None else len(BASE_FAMILIES),
+        "scoped_to_markets": markets is not None,
         "loaded_regions": sorted(r for r, c in counts.items() if c > 10),
         "base_states": {
             region: dict(states.get(region) or UNKNOWN_BASE_STATE)
