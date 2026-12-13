@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.core.events import publish_after_commit
+from app.core.i18n import t
 from app.modules.cde.models import ORG_ROLES, DocumentContainer, DocumentRevision, ProjectOrganisation
 from app.modules.teams.models import Team, TeamMembership
 
@@ -336,11 +337,19 @@ async def _require_manage(session: AsyncSession, project_id: uuid.UUID, user_id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed to manage organisations")
 
 
-async def _require_manage_members(session: AsyncSession, org: ProjectOrganisation, user_id: Any) -> None:
+async def can_manage_members(session: AsyncSession, org: ProjectOrganisation, user_id: Any) -> bool:
+    """The org's own lead (while active), or anyone who can manage the project."""
     uid = _uuid(user_id)
     if uid is not None and org.status == "active" and await _is_org_lead(session, org, uid):
-        return
-    await _require_manage(session, org.project_id, user_id)
+        return True
+    return await can_manage_project(session, org.project_id, user_id)
+
+
+async def _require_manage_members(session: AsyncSession, org: ProjectOrganisation, user_id: Any) -> None:
+    if not await can_manage_members(session, org, user_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail=t("cde.errors.manage_organisations_forbidden")
+        )
 
 
 # ── naming integration ───────────────────────────────────────────────────────
@@ -638,6 +647,7 @@ __all__ = [
     "OrgScope",
     "accept_org",
     "add_member",
+    "can_manage_members",
     "assert_container_visible",
     "assert_document_visible",
     "can_manage_project",

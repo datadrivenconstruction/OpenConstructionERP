@@ -45,7 +45,11 @@ export function SheetBackground({
         const buf = await res.arrayBuffer();
         if (cancelled) return;
         doc = await openPdf(buf).promise;
-        if (cancelled) return;
+        // Cleanup already ran with doc still null; release the late arrival here.
+        if (cancelled) {
+          closePdf(doc);
+          return;
+        }
         onPageCount?.(doc.numPages);
         const pdfPage = await doc.getPage(Math.min(Math.max(1, page), doc.numPages));
         const base = pdfPage.getViewport({ scale: 1 });
