@@ -32,6 +32,7 @@ from app.modules.interface_management.register import (
 )
 from app.modules.interface_management.schemas import InterfaceRegisterResponse
 from app.modules.interface_management.validators import (
+    PhysicalHasLocationRule,
     ALL_RULES,
     AgreedHasAgreedDateRule,
     AgreedThroughRouteRule,
@@ -203,6 +204,17 @@ async def test_need_by_after_activity_finish_is_a_warning() -> None:
     assert [r.passed for r in results] == [False]
     assert results[0].severity == Severity.WARNING
     assert [r.passed for r in await _run(NeedByBeforeActivityFinishRule, on_time)] == [True]
+
+
+async def test_physical_interface_needs_a_location_as_a_warning() -> None:
+    bare = {"id": "1", "interface_type": "physical"}
+    bad = await _run(PhysicalHasLocationRule, bare)
+    assert [r.passed for r in bad] == [False]
+    assert bad[0].severity == Severity.WARNING
+    assert [r.passed for r in await _run(PhysicalHasLocationRule, {**bare, "location": "Level 3"})] == [True]
+    pin = {**bare, "location_anchor": {"model": {"bim_model_id": "m", "element_stable_ids": ["a"]}}}
+    assert [r.passed for r in await _run(PhysicalHasLocationRule, pin)] == [True]
+    assert await _run(PhysicalHasLocationRule, {"id": "2", "interface_type": "functional"}) == []
 
 
 def test_rule_ids_are_unique_and_namespaced() -> None:

@@ -67,6 +67,7 @@ import { InsightsPanel, InsightsToggleButton, useModuleInsights } from '@/featur
 import { ApprovalInstanceCard } from '@/features/approval-routes';
 import { buildInterfaceManagementInsights } from './interfaceManagementInsights';
 import { InterfaceHistoryPanel } from './InterfaceHistoryPanel';
+import { PinToSheetButton } from '@/features/issue-anchors/PinToSheetButton';
 import { RegisterAgeingPanel } from './RegisterAgeingPanel';
 
 /* -- Vocabulary display maps ---------------------------------------------- */
@@ -1122,6 +1123,12 @@ const InterfaceRow = React.memo(function InterfaceRow({
             projectId={iface.project_id}
             showEmpty
           />
+
+          {iface.interface_type === 'physical' && (
+            <div className="flex flex-wrap items-center gap-2" data-testid="interface-location-pin">
+              <PinToSheetButton kind="interface" id={iface.id} canWrite={iface.status !== 'closed'} />
+            </div>
+          )}
 
           <InterfaceHistoryPanel projectId={iface.project_id} interfaceId={iface.id} />
 

@@ -39,6 +39,7 @@ import {
   syncContractFromSigning,
   signContractDocument,
   fetchSigningCertificate,
+  downloadSigningCertificatePdf,
   type ContractSigningSession,
 } from './api';
 import { fmtList } from '@/shared/lib/formatters';
@@ -468,6 +469,17 @@ export function ContractSigningPanel({
                 onClick={() => setShowCertificate((v) => !v)}
               >
                 {t('contracts.esign.certificate', { defaultValue: 'Signature certificate' })}
+              </button>
+              <button
+                type="button"
+                className="text-xs text-oe-blue hover:underline"
+                onClick={() =>
+                  downloadSigningCertificatePdf(current.id).catch((err) =>
+                    addToast({ type: 'error', title: getErrorMessage(err) }),
+                  )
+                }
+              >
+                {t('contracts.esign.certificate_pdf', { defaultValue: 'Download PDF' })}
               </button>
             </div>
             {showCertificate && certQ.data && (

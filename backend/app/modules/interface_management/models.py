@@ -122,6 +122,7 @@ class InterfaceRecord(Base):
     # Where the two elements meet: a sheet pin and/or BIM element ids, the same
     # shape every other record uses (issue_anchors.schemas.LocationAnchor).
     location_anchor: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    anchor_document_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)

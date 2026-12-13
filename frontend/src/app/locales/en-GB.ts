@@ -4213,6 +4213,7 @@ const resource = {
     "issue_anchors.pin_to_sheet": "Pin to sheet",
     "issue_anchors.search_label": "Find an issue",
     "issue_anchors.search_placeholder": "Search by title...",
+    "issue_anchors.kind_interface": "Interface",
     "bi.open_register": "Open register",
     "bi.breakdown": "Breakdown",
     "bi.group_unspecified": "Not specified",
@@ -4816,6 +4817,7 @@ const resource = {
     "contracts.esign.signed_toast": "Signature recorded",
     "contracts.esign.certificate": "Signature certificate",
     "contracts.esign.locked": "Locked: fully signed",
+    "contracts.esign.certificate_pdf": "Download PDF",
   }
 } as { translation: Record<string, string> };
 

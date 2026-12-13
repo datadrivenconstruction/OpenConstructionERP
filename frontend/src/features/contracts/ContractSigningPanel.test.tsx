@@ -30,6 +30,7 @@ vi.mock('./api', () => ({
   syncContractFromSigning: vi.fn(),
   signContractDocument: vi.fn(),
   fetchSigningCertificate: vi.fn(),
+  downloadSigningCertificatePdf: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('@/stores/useAuthStore', () => ({
@@ -255,5 +256,14 @@ describe('<ContractSigningPanel>', () => {
     renderPanel({ contractStatus: 'draft' });
     await screen.findByText(EMPLOYER);
     expect(screen.queryByPlaceholderText('Type your full name')).toBeNull();
+  });
+
+  it('downloads the certificate PDF of the current session', async () => {
+    listMock.mockResolvedValue([session()]);
+    renderPanel({ contractStatus: 'draft' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Download PDF' }));
+    await waitFor(() =>
+      expect(vi.mocked(api.downloadSigningCertificatePdf)).toHaveBeenCalledWith('sess-1'),
+    );
   });
 });

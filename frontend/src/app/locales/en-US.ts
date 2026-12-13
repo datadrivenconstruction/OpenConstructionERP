@@ -1598,6 +1598,7 @@ const resource = {
     "contracts.esign.signed_toast": "Signature recorded",
     "contracts.esign.certificate": "Signature certificate",
     "contracts.esign.locked": "Locked: fully signed",
+    "contracts.esign.certificate_pdf": "Download PDF",
     "credentials.empty_desc": "Add the licenses, certifications and training the people and firms on this project hold, and the register starts warning you before any of them lapse.",
     "credentials.flow_1_desc": "Licenses, certifications, statutory memberships, indemnity cover, registrations and training, each with the authority that issued it and the dates it runs between.",
     "credentials.page_subtitle": "Licenses, certifications and training on this project, what the project requires of whom, and who that leaves unable to work today.",
@@ -1756,6 +1757,7 @@ const resource = {
     "design.panel.none.procurement": "No bid package holds this selection.",
     "design.quick.subtitle": "Type, floor area and storeys give a first model, a priced breakdown and a schedule. Nothing is saved.",
     "design.quick.kpi.programme": "Schedule",
+    "issue_anchors.kind_interface": "Interface",
     // 4D logic review and schedule links
   }
 } as { translation: Record<string, string> };

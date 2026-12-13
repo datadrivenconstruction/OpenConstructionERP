@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.dependencies import (
     CurrentUserId,
@@ -295,6 +295,29 @@ async def get_certificate(
     existing = await service.get_session(session_id)
     await verify_project_access(existing.project_id, user_id, session)
     return await service.certificate(session_id)
+
+
+@router.get(
+    "/sessions/{session_id}/certificate.pdf",
+    dependencies=[Depends(RequirePermission("signing.read"))],
+)
+async def get_certificate_pdf(
+    session_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    service: SigningService = Depends(_get_service),
+) -> Response:
+    """The signature certificate as a PDF appendix."""
+    from app.modules.signing.certificate_pdf import render_certificate_pdf
+
+    existing = await service.get_session(session_id)
+    await verify_project_access(existing.project_id, user_id, session)
+    pdf = render_certificate_pdf(await service.certificate(session_id))
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="signature-certificate.pdf"'},
+    )
 
 
 # ── Views ─────────────────────────────────────────────────────────────────

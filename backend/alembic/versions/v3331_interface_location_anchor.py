@@ -26,13 +26,21 @@ def upgrade() -> None:
     inspector = sa.inspect(op.get_bind())
     if _TABLE not in inspector.get_table_names():
         return
-    if "location_anchor" not in {c["name"] for c in inspector.get_columns(_TABLE)}:
+    have = {c["name"] for c in inspector.get_columns(_TABLE)}
+    if "location_anchor" not in have:
         op.add_column(_TABLE, sa.Column("location_anchor", sa.JSON(), nullable=True))
+    if "anchor_document_id" not in have:
+        op.add_column(_TABLE, sa.Column("anchor_document_id", sa.String(36), nullable=True))
+        op.create_index("ix_oe_interface_mgmt_interface_anchor_document_id", _TABLE, ["anchor_document_id"])
 
 
 def downgrade() -> None:
     inspector = sa.inspect(op.get_bind())
-    if _TABLE in inspector.get_table_names() and "location_anchor" in {
-        c["name"] for c in inspector.get_columns(_TABLE)
-    }:
+    if _TABLE not in inspector.get_table_names():
+        return
+    have = {c["name"] for c in inspector.get_columns(_TABLE)}
+    if "anchor_document_id" in have:
+        op.drop_index("ix_oe_interface_mgmt_interface_anchor_document_id", table_name=_TABLE)
+        op.drop_column(_TABLE, "anchor_document_id")
+    if "location_anchor" in have:
         op.drop_column(_TABLE, "location_anchor")

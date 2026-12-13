@@ -174,6 +174,11 @@ class InterfaceManagementService:
             location_anchor=(
                 payload.location_anchor.model_dump(mode="json") if payload.location_anchor is not None else None
             ),
+            anchor_document_id=(
+                payload.location_anchor.sheet.document_id
+                if payload.location_anchor is not None and payload.location_anchor.sheet is not None
+                else None
+            ),
             sort_order=payload.sort_order,
             notes=payload.notes,
             created_by=_as_optional_uuid(created_by),
@@ -300,6 +305,12 @@ class InterfaceManagementService:
             if new_status == "closed" and data.get("closed_date", interface.closed_date) is None:
                 data["closed_date"] = today
 
+        if "location_anchor" in data:
+            sheet = (data["location_anchor"] or {}).get("sheet")
+            data["location_anchor"] = (
+                payload.location_anchor.model_dump(mode="json") if payload.location_anchor is not None else None
+            )
+            data["anchor_document_id"] = sheet["document_id"] if sheet else None
         for key, value in data.items():
             setattr(interface, key, value)
         await self.session.flush()
@@ -691,6 +702,9 @@ class InterfaceManagementService:
                     "rfi_id": r.rfi_id,
                     "rfi_found": rfi_uuid is not None and rfi_uuid in rfis,
                     "approval_status": approvals.get(r.id),
+                    "interface_type": r.interface_type,
+                    "location": r.location,
+                    "location_anchor": r.location_anchor,
                 }
             )
         return {"interfaces": payload_rows}

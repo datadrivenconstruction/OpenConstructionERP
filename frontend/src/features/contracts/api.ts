@@ -2320,6 +2320,15 @@ export function signContractDocument(
   return apiPost(`/v1/signing/sessions/${sessionId}/sign`, body);
 }
 
+/** Download the signature certificate as a PDF appendix. */
+export function downloadSigningCertificatePdf(sessionId: string): Promise<void> {
+  return downloadRecordPdf(
+    `/v1/signing/sessions/${encodeURIComponent(sessionId)}/certificate.pdf`,
+    'en',
+    'signature-certificate',
+  );
+}
+
 export function fetchSigningCertificate(sessionId: string): Promise<SigningCertificate> {
   return apiGet<SigningCertificate>(`/v1/signing/sessions/${sessionId}/certificate`);
 }

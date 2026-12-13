@@ -54,8 +54,14 @@ async def test_a_physical_interface_stores_and_returns_its_sheet_and_model_ancho
     moved = {**ANCHOR, "model": {"bim_model_id": "m-1", "element_stable_ids": ["duct-17"]}}
     updated = await svc.update_interface(pid, created.id, InterfaceUpdate(location_anchor=moved))
     assert InterfaceResponse.model_validate(updated).location_anchor["model"]["element_stable_ids"] == ["duct-17"]
+    assert updated.anchor_document_id == "doc-1"
+    from app.modules.issue_anchors.sources import get_source
+
+    source = get_source("interface")
+    assert source is not None and source.model() is type(created)
+    assert source.read_anchor(updated)["sheet"]["document_id"] == "doc-1"
     cleared = await svc.update_interface(pid, created.id, InterfaceUpdate(location_anchor=None))
-    assert cleared.location_anchor is None
+    assert cleared.location_anchor is None and cleared.anchor_document_id is None
 
 
 async def test_an_anchor_with_no_place_is_refused() -> None:
