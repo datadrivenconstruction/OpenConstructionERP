@@ -90,11 +90,15 @@ async def test_split_refusals_carry_codes(session) -> None:
         "split_line_not_on_contract"
     )
     sub = await svc.split_subcontract(contract.id, "SUB-2", [lines[0].id])
-    assert (await _refusal(svc.split_subcontract(contract.id, "SUB-2", [lines[1].id])))["error"] == "contract_code_in_use"
+    assert (await _refusal(svc.split_subcontract(contract.id, "SUB-2", [lines[1].id])))[
+        "error"
+    ] == "contract_code_in_use"
     assert (await _refusal(svc.split_subcontract(sub.id, "SUB-3", [lines[0].id])))["error"] == "split_source_not_client"
 
     done, done_lines = await _client_contract(session, status="completed")
-    assert (await _refusal(svc.split_subcontract(done.id, "SUB-4", [done_lines[0].id])))["error"] == "split_source_closed"
+    assert (await _refusal(svc.split_subcontract(done.id, "SUB-4", [done_lines[0].id])))[
+        "error"
+    ] == "split_source_closed"
 
 
 def test_splitting_is_a_manager_permission() -> None:
