@@ -16,7 +16,7 @@ export interface RevisionView {
   decided_at: string | null;
   decision_comment: string | null;
   created_at: string;
-  manifest?: { schema?: string; files?: { path: string; role: string }[] };
+  manifest?: { schema?: string; files?: { path: string; role: string; bytes?: number; sha256?: string }[] };
 }
 
 /** A converter model wrapped as a revision (R16): no package, the BIM hub's own geometry. */
