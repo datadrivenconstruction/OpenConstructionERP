@@ -42,7 +42,7 @@ logger = logging.getLogger(__name__)
 
 from app.core.content_disposition import attachment_disposition
 from app.core.csv_safety import neutralise_formula
-from app.core.i18n import get_locale
+from app.core.i18n import get_locale, t
 from app.core.validation.messages import translate
 from app.dependencies import (
     CurrentUserId,
@@ -1759,6 +1759,44 @@ def _parse_xer_tables(content: str) -> dict[str, list[dict[str, str]]]:
     return tables
 
 
+async def _xer_project_calendars(
+    session: Any, project_id: uuid.UUID, tables: dict[str, list[dict[str, str]]]
+) -> dict[str, uuid.UUID]:
+    """Project calendars for the XER CALENDAR rows (reused when name and week match), by clndr_id."""
+    from sqlalchemy import select
+
+    from app.modules.schedule.xer_plan import hours_per_day, parse_clndr_data
+    from app.modules.schedule_advanced.models import Calendar
+
+    rows = tables.get("CALENDAR", [])
+    if not rows:
+        return {}
+    existing = list((await session.execute(select(Calendar).where(Calendar.project_id == project_id))).scalars())
+    out: dict[str, uuid.UUID] = {}
+    for row in rows:
+        cid = row.get("clndr_id") or ""
+        parsed = parse_clndr_data(row.get("clndr_data")) or {"work_days": [0, 1, 2, 3, 4], "holidays": []}
+        name = (row.get("clndr_name") or f"Calendar {cid}")[:255]
+        match = next((c for c in existing if c.name == name and sorted(c.work_days or []) == parsed["work_days"]), None)
+        if match is None:
+            match = Calendar(
+                project_id=project_id,
+                name=name,
+                work_days=parsed["work_days"],
+                work_hours_per_day=Decimal(
+                    str(hours_per_day(tables, cid) if row.get("day_hr_cnt") else (parsed.get("hours_per_day") or 8))
+                ),
+                holidays=parsed["holidays"],
+                special_shifts={},
+                is_default=(row.get("default_flag") or "").upper() == "Y" and not any(c.is_default for c in existing),
+            )
+            session.add(match)
+            await session.flush()
+            existing.append(match)
+        out[cid] = match.id
+    return out
+
+
 @router.post(
     "/schedule/import/xer/",
     response_model=ImportResult,
@@ -1779,7 +1817,16 @@ async def import_xer(
     activities and relationships in the target schedule.
     """
     from app.modules.schedule.models import Activity, ScheduleRelationship
+    from app.modules.schedule.service import end_from_working_days
     from app.modules.schedule.xer_encoding import decode_xer
+    from app.modules.schedule.xer_plan import (
+        hours_per_day,
+        hours_to_days,
+        plan_rows,
+        select_project,
+        task_assignments,
+        task_notes,
+    )
 
     # Verify schedule exists
     schedule = await _verify_schedule_owner(service, session, schedule_id, _user_id, payload)
@@ -1806,10 +1853,42 @@ async def import_xer(
             "Check the activity names if this is not the code page of the machine that exported it."
         )
 
+    picked = select_project(tables)
+    tables = picked["tables"]
+    project_row = picked["project"]
+    if picked["skipped"]:
+        warnings.append(
+            f"The file holds {len(picked['skipped']) + 1} projects; imported "
+            f"{project_row.get('proj_short_name') or project_row.get('proj_id')}, not imported: "
+            + ", ".join(picked["skipped"])
+            + (f". {picked['cross_links']} links to those projects are left out." if picked["cross_links"] else ".")
+        )
+
     # ── Parse TASK table ──────────────────────────────────────────────────
     tasks = tables.get("TASK", [])
     if not tasks:
         raise HTTPException(status_code=400, detail="No TASK table found in XER file")
+
+    def _duration_of(a: str, b: str) -> int:
+        return compute_duration(a, b, project_region)
+
+    # A task without dates is placed at the project's planned start (else the
+    # earliest date in the file) and reported; nothing is placed at a made-up day.
+    known_starts = sorted(
+        (t.get(k) or "")[:10]
+        for t in tasks
+        for k in ("target_start_date", "act_start_date", "early_start_date")
+        if (t.get(k) or "")[:10]
+    )
+    anchor = (project_row.get("plan_start_date") or "")[:10] or (known_starts[0] if known_starts else "")
+    anchor_source = "the project start" if (project_row.get("plan_start_date") or "")[:10] else "the earliest date"
+    calendar_ids = await _xer_project_calendars(session, schedule.project_id, tables)
+    notes_by_task = task_notes(tables)
+    assignments_by_task = task_assignments(tables)
+    resources_imported = len({a["rsrc_id"] for rows in assignments_by_task.values() for a in rows})
+    unknown_rsrc = sum(1 for rows in assignments_by_task.values() for a in rows if not a["known"])
+    if unknown_rsrc:
+        warnings.append(f"{unknown_rsrc} resource assignments name a resource missing from RSRC; kept by id.")
 
     # Map XER task_id -> our Activity UUID for relationship linking
     xer_id_to_uuid: dict[str, uuid.UUID] = {}
@@ -1819,7 +1898,42 @@ async def import_xer(
     # Get current max activity code for auto-gen
     max_seq = await service.activity_repo.get_max_activity_code_seq(schedule_id)
 
-    for task_idx, task_row in enumerate(tasks):
+    wbs_id_to_activity: dict[str, Any] = {}
+    created_tasks: list[Any] = []
+    task_hpd: dict[str, float] = {}
+    for task_idx, plan in enumerate(plan_rows(tables)):
+        task_row = plan["row"]
+        if plan["kind"] == "wbs":
+            # A PROJWBS node becomes a summary activity; its dates are the span
+            # of what sits under it, filled in once the tasks are known.
+            max_seq += 1
+            wbs_parent = wbs_id_to_activity.get(plan["parent"] or "")
+            wbs_activity = Activity(
+                schedule_id=schedule_id,
+                parent_id=wbs_parent.id if wbs_parent is not None else None,
+                name=(task_row.get("wbs_name") or plan["code"])[:255],
+                description=task_row.get("wbs_name", ""),
+                wbs_code=plan["code"][:50],
+                start_date="",
+                end_date="",
+                duration_days=0,
+                progress_pct="0",
+                status="not_started",
+                activity_type="summary",
+                dependencies=[],
+                resources=[],
+                boq_position_ids=[],
+                color="#0071e3",
+                sort_order=task_idx + 1,
+                activity_code=f"ACT-{max_seq:03d}",
+                metadata_={"source": "xer_import", "xer_wbs_id": plan["id"]},
+            )
+            session.add(wbs_activity)
+            await session.flush()
+            wbs_id_to_activity[plan["id"]] = wbs_activity
+            created_ids.append(wbs_activity.id)
+            activities_imported += 1
+            continue
         xer_task_id = task_row.get("task_id", "")
         task_code = task_row.get("task_code", "")
         task_name = task_row.get("task_name", "") or task_code or f"Task-{xer_task_id}"
@@ -1839,24 +1953,34 @@ async def import_xer(
         start_date = start_date[:10] if start_date else ""
         end_date = end_date[:10] if end_date else ""
 
-        if not start_date or not end_date:
-            warnings.append(f"Task {task_code}: missing start/end date, using defaults")
-            start_date = start_date or "2026-01-01"
-            end_date = end_date or "2026-01-15"
-
         # Duration
+        hpd = hours_per_day(tables, task_row.get("clndr_id"))
+        task_hpd[xer_task_id] = hpd
         try:
-            duration_days = int(float(task_row.get("target_drtn_hr_cnt", "0")) / 8)
+            duration_days = hours_to_days(float(task_row.get("target_drtn_hr_cnt", "0")), hpd, at_least_one=True)
         except (ValueError, TypeError):
             duration_days = 0
-        if duration_days == 0:
+
+        dates_derived = ""
+        if not start_date and end_date:
+            start_date, dates_derived = end_date, "start set to the finish"
+        elif not start_date:
+            if not anchor:
+                raise HTTPException(status_code=400, detail=t("schedule.errors.xer_no_task_dates"))
+            start_date, dates_derived = anchor, f"start set to {anchor_source} {anchor}"
+        if not end_date:
+            end_date = end_from_working_days(start_date, duration_days, _duration_of)
+            dates_derived = (dates_derived + ", " if dates_derived else "") + "finish counted from the duration"
+        if dates_derived:
+            warnings.append(f"Task {task_code or xer_task_id}: no date in the file; {dates_derived}. Check it.")
+        if duration_days == 0 and "Mile" not in task_row.get("task_type", ""):
             duration_days = max(1, compute_duration(start_date, end_date, project_region))
 
         # Task type
         task_type_xer = task_row.get("task_type", "TT_Task")
-        if "Mile" in task_type_xer or "WBS" in task_type_xer:
+        if "Mile" in task_type_xer:
             activity_type = "milestone"
-        elif "Summary" in task_type_xer or "LOE" in task_type_xer:
+        elif "Summary" in task_type_xer or "LOE" in task_type_xer or "WBS" in task_type_xer:
             activity_type = "summary"
         else:
             activity_type = "task"
@@ -1875,13 +1999,23 @@ async def import_xer(
 
         max_seq += 1
         activity_code = task_code if task_code else f"ACT-{max_seq:03d}"
+        wbs_parent_activity = wbs_id_to_activity.get(plan["parent"] or "")
+        task_meta: dict[str, Any] = {"source": "xer_import", "xer_task_id": xer_task_id}
+        if task_row.get("clndr_id"):
+            task_meta["xer_clndr_id"] = task_row["clndr_id"]
+        if dates_derived:
+            task_meta["xer_dates_derived"] = dates_derived
+        own = assignments_by_task.get(xer_task_id, [])
+        if own:
+            task_meta["xer_assignments"] = [{k: v for k, v in a.items() if k != "known"} for a in own]
+        costs = [a["cost"] for a in own if a["cost"] is not None]
 
         activity = Activity(
             schedule_id=schedule_id,
-            parent_id=None,
+            parent_id=wbs_parent_activity.id if wbs_parent_activity is not None else None,
             name=task_name[:255],
-            description=task_row.get("task_name", ""),
-            wbs_code=task_row.get("wbs_id", ""),
+            description=notes_by_task.get(xer_task_id) or task_row.get("task_name", ""),
+            wbs_code=(plan["code"] or task_row.get("wbs_id", ""))[:50],
             start_date=start_date,
             end_date=end_date,
             duration_days=duration_days,
@@ -1889,18 +2023,28 @@ async def import_xer(
             status="completed" if pct >= 100 else ("in_progress" if pct > 0 else "not_started"),
             activity_type=activity_type,
             dependencies=[],
-            resources=[],
+            resources=[
+                {
+                    "name": a["name"][:255],
+                    "type": a["type"],
+                    "allocation_pct": round(min(1000.0, max(0.0, (a["units"] or 1.0) * 100)), 2),
+                }
+                for a in own
+            ],
             boq_position_ids=[],
+            cost_planned=Decimal(str(round(sum(costs), 4))) if costs else None,
             color="#dc2626" if activity_type == "milestone" else "#0071e3",
             sort_order=task_idx + 1,
             activity_code=activity_code,
             constraint_type=constraint_type,
             constraint_date=constraint_date,
-            metadata_={"source": "xer_import", "xer_task_id": xer_task_id},
+            metadata_=task_meta,
+            calendar_id=calendar_ids.get(task_row.get("clndr_id") or ""),
         )
         session.add(activity)
         await session.flush()
         xer_id_to_uuid[xer_task_id] = activity.id
+        created_tasks.append(activity)
         created_ids.append(activity.id)
         activities_imported += 1
 
@@ -1933,7 +2077,7 @@ async def import_xer(
         rel_type = pred_type_map.get(rel_type_xer, "FS")
 
         try:
-            lag = int(float(pred_row.get("lag_hr_cnt", "0")) / 8)
+            lag = hours_to_days(float(pred_row.get("lag_hr_cnt", "0")), task_hpd.get(pred_task_id, 8.0))
         except (ValueError, TypeError):
             lag = 0
 
@@ -1947,16 +2091,48 @@ async def import_xer(
         session.add(rel)
         relationships_imported += 1
 
+    # Summary dates: the span of everything below each WBS node, deepest first.
+    if wbs_id_to_activity:
+        children_of: dict[Any, list[Any]] = {}
+        for act in [*wbs_id_to_activity.values(), *created_tasks]:
+            if act.parent_id is not None:
+                children_of.setdefault(act.parent_id, []).append(act)
+
+        def _span(act: Any) -> tuple[str, str]:
+            if act.activity_type != "summary" or not (act.metadata_ or {}).get("xer_wbs_id"):
+                return act.start_date, act.end_date
+            spans = [_span(c) for c in children_of.get(act.id, [])]
+            starts = [a for a, _ in spans if a]
+            ends = [b for _, b in spans if b]
+            act.start_date = min(starts) if starts else ""
+            act.end_date = max(ends) if ends else ""
+            return act.start_date, act.end_date
+
+        for act in wbs_id_to_activity.values():
+            _span(act)
+            if act.start_date and act.end_date:
+                act.duration_days = max(0, compute_duration(act.start_date, act.end_date, project_region))
+            else:
+                # An empty WBS node: placed at the project start, said out loud.
+                act.start_date = act.end_date = anchor
+                act.metadata_ = {**(act.metadata_ or {}), "xer_dates_derived": f"empty WBS node at {anchor_source}"}
+                warnings.append(f"WBS {act.wbs_code}: no tasks under it; placed at {anchor_source} {anchor}.")
     await session.flush()
 
     # ── Parse CALENDAR table ──────────────────────────────────────────────
     calendars = tables.get("CALENDAR", [])
     calendars_imported = len(calendars)
-    if calendars:
-        # Store calendar data in schedule metadata for reference
+    rsrc_rows = tables.get("RSRC", [])
+    if calendars or rsrc_rows or project_row:
+        # Every calendar and resource row is kept for re-export and for the person to check.
         schedule = await service.get_schedule(schedule_id)
         meta = dict(schedule.metadata_ or {})
-        meta["xer_calendars"] = calendars[:10]  # Limit stored data
+        if calendars:
+            meta["xer_calendars"] = calendars
+        if rsrc_rows:
+            meta["xer_resources"] = rsrc_rows
+        if project_row:
+            meta["xer_project"] = project_row
         await service.schedule_repo.update_fields(schedule_id, metadata_=meta)
 
     source = await ImportSourceService(session).record_import(
@@ -1966,6 +2142,8 @@ async def import_xer(
         activities_imported=activities_imported,
         relationships_imported=relationships_imported,
         calendars_imported=calendars_imported,
+        resources_imported=resources_imported,
+        assignments_imported=sum(len(v) for v in assignments_by_task.values()),
         warnings=warnings,
         source_document_id=source["document_id"],
     )
@@ -2199,6 +2377,41 @@ async def export_schedule_csv(
 
 
 @router.get(
+    "/schedule/export/xer/",
+    dependencies=[Depends(RequirePermission("schedule.read"))],
+)
+async def export_schedule_xer(
+    _user_id: CurrentUserId,
+    payload: CurrentUserPayload,
+    schedule_id: uuid.UUID = Query(..., description="Schedule to export"),
+    service: ScheduleService = Depends(_get_service),
+    session: SessionDep = None,
+) -> StreamingResponse:
+    """Export a schedule as a Primavera P6 XER file; round-trips with ``import_xer``."""
+    from sqlalchemy import select
+
+    from app.modules.schedule.models import ScheduleRelationship
+    from app.modules.schedule.xer_export import build_xer, xer_tables
+    from app.modules.schedule_advanced.models import Calendar
+
+    await _verify_schedule_owner(service, session, schedule_id, _user_id, payload)
+    schedule = await service.get_schedule(schedule_id)
+    activities, _ = await service.list_activities_for_schedule(schedule_id, limit=5000)
+    rels = (
+        await session.execute(select(ScheduleRelationship).where(ScheduleRelationship.schedule_id == schedule_id))
+    ).scalars()
+    cals = (await session.execute(select(Calendar).where(Calendar.project_id == schedule.project_id))).scalars()
+    tables = xer_tables(schedule.name or "Schedule", schedule.metadata_, activities, list(rels), list(cals))
+    text = await asyncio.to_thread(build_xer, tables)
+    filename = f"schedule_{(schedule.name or 'schedule').replace(' ', '_')[:40]}.xer"
+    return StreamingResponse(
+        io.BytesIO(text.encode("utf-8")),
+        media_type="text/plain",
+        headers={"Content-Disposition": attachment_disposition(filename)},
+    )
+
+
+@router.get(
     "/schedule/export/msp-xml/",
     dependencies=[Depends(RequirePermission("schedule.read"))],
 )
@@ -2227,7 +2440,13 @@ async def export_schedule_msp_xml(
         MspdiProject,
         build_mspdi_xml,
     )
-    from app.modules.schedule.mspdi_export_context import calendar_uid_of, load_export_context, tree_order
+    from app.modules.schedule.mspdi_export_context import (
+        calendar_uid_of,
+        export_resources,
+        load_export_context,
+        task_extras,
+        tree_order,
+    )
 
     await _verify_schedule_owner(service, session, schedule_id, _user_id, payload)
     schedule = await service.get_schedule(schedule_id)
@@ -2238,6 +2457,7 @@ async def export_schedule_msp_xml(
     # An imported activity keeps the UID its file gave it, so a re-export
     # matches the original row for row; the rest are numbered after them.
     uid_by_act: dict[str, int] = stable_export_uids(activities)
+    resources, assignments_by_act = export_resources(schedule.metadata_, activities)
     mspdi_acts: list[MspdiActivity] = []
     # Parents first with their depth, so OutlineLevel carries the hierarchy.
     for act, level in tree_order(activities):
@@ -2260,6 +2480,8 @@ async def export_schedule_msp_xml(
                 baseline_end=baseline[1] if baseline else None,
                 baseline_duration_days=baseline[2] if baseline else None,
                 is_critical=bool(act.is_critical),
+                assignments=assignments_by_act.get(str(act.id), []),
+                **task_extras(act),
             )
         )
 
@@ -2319,6 +2541,8 @@ async def export_schedule_msp_xml(
             hours_per_day=ctx.hours_per_day,
             calendars=ctx.calendars,
             project_calendar_uid=ctx.project_calendar_uid,
+            resources=resources,
+            currency=ctx.currency,
         ),
     )
 

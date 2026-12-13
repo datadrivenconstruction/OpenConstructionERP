@@ -779,7 +779,7 @@ class MspdiLinksResolve(_MspdiIssueRule):
     name = "Imported links resolve"
     severity = Severity.WARNING
     description = "A link to a task that is not in the file, a task linked to itself, or an unknown link type."
-    codes = frozenset({"dangling_link", "duplicate_link", "self_link", "unknown_link_type"})
+    codes = frozenset({"dangling_link", "duplicate_link", "self_link", "unknown_link_type", "dangling_assignment"})
 
 
 class MspdiValuesInRange(_MspdiIssueRule):
@@ -789,7 +789,7 @@ class MspdiValuesInRange(_MspdiIssueRule):
     name = "Imported values are in range"
     severity = Severity.WARNING
     description = "Percent complete outside 0-100, or an outline level that skips a level."
-    codes = frozenset({"percent_out_of_range", "outline_gap"})
+    codes = frozenset({"percent_out_of_range", "outline_gap", "unnamed_task", "unnamed_resource"})
 
 
 class MspdiCalendarWorkDays(_MspdiIssueRule):
