@@ -14,6 +14,7 @@ Conventions mirror ``app.modules.match_elements.schemas``:
 
 from __future__ import annotations
 
+import math
 import uuid
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
@@ -508,6 +509,14 @@ class GroupUpdate(BaseModel):
     candidate_id: str | None = None
     status: GroupStatus | None = None
     notes: str | None = None
+
+    @field_validator("quantities")
+    @classmethod
+    def _quantities_finite(cls, v: dict[str, float] | None) -> dict[str, float] | None:
+        # NaN / Infinity would flow into line totals and the BOQ.
+        if v is not None and any(not math.isfinite(x) for x in v.values()):
+            raise ValueError("quantities must be finite numbers")
+        return v
 
 
 class GroupMergeRequest(BaseModel):

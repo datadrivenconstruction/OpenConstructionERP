@@ -467,3 +467,36 @@ async def test_recent_model_keeps_model_age_ok(client: AsyncClient, auth: dict[s
     )
     by_metric = {t["metric"]: t for t in resp.json()["thresholds"]}
     assert by_metric["model_age_days_max"]["level"] == "ok"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("field", ["warn_value", "error_value"])
+async def test_put_rejects_negative_threshold(client: AsyncClient, auth: dict[str, str], project_id: str, field: str):
+    """A negative bar would alarm permanently - rejected with 422, nothing persisted."""
+    resp = await client.put(
+        f"/api/v1/coordination/projects/{project_id}/thresholds/open_clashes_total",
+        json={field: "-1"},
+        headers=auth,
+    )
+    assert resp.status_code == 422, resp.text
+    _invalidate_cache()
+    got = await client.get(f"/api/v1/coordination/projects/{project_id}/thresholds", headers=auth)
+    by_metric = {t["metric"]: t for t in got.json()["thresholds"]}
+    assert Decimal(by_metric["open_clashes_total"][field]) >= 0
+
+
+@pytest.mark.asyncio
+async def test_put_rejects_inverted_warn_error(client: AsyncClient, auth: dict[str, str], project_id: str):
+    """warn > error breaks the evaluator cascade - 422, and a partial patch is checked against the stored value."""
+    resp = await client.put(
+        f"/api/v1/coordination/projects/{project_id}/thresholds/open_clashes_total",
+        json={"warn_value": "90", "error_value": "10"},
+        headers=auth,
+    )
+    assert resp.status_code == 422, resp.text
+    resp = await client.put(
+        f"/api/v1/coordination/projects/{project_id}/thresholds/open_clashes_total",
+        json={"warn_value": "9999"},
+        headers=auth,
+    )
+    assert resp.status_code == 422, resp.text

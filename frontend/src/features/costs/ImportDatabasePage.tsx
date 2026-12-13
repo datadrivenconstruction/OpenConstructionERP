@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { useState, useCallback, useRef, useEffect, type DragEvent, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import i18n from '@/app/i18n';
 import { loadColumnProfile, saveColumnProfile } from './columnMappingProfiles';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -612,14 +613,14 @@ function CWICRDatabaseGrid(_props: { onLoadDatabase: (file: File) => void }) {
         if (status === 'already_loaded') {
           addToast({
             type: 'info',
-            title: `${db.name} already loaded`,
-            message: (data.message as string) ?? `${totalItems.toLocaleString(getNumberLocale())} items available`,
+            title: t('costs.vector_already_loaded', { defaultValue: '{{name}} already loaded', name: db.name }),
+            message: (data.message as string) ?? t('costs.vector_items_available', { defaultValue: '{{n}} items available', n: totalItems.toLocaleString(getNumberLocale()) }),
           });
         } else {
           addToast({
             type: 'success',
             title: t('costs.db_installed', { defaultValue: 'Database installed successfully' }),
-            message: `${imported.toLocaleString(getNumberLocale())} cost items imported`,
+            message: t('costs.vector_items_imported', { defaultValue: '{{n}} cost items imported', n: imported.toLocaleString(getNumberLocale()) }),
           });
         }
 
@@ -692,7 +693,7 @@ function CWICRDatabaseGrid(_props: { onLoadDatabase: (file: File) => void }) {
           addToast({
             type: 'success',
             title: t('costs.db_installed', { defaultValue: 'Database installed successfully' }),
-            message: `${landed.count.toLocaleString(getNumberLocale())} cost items imported`,
+            message: t('costs.vector_items_imported', { defaultValue: '{{n}} cost items imported', n: landed.count.toLocaleString(getNumberLocale()) }),
           });
           queryClient.invalidateQueries({ queryKey: ['costs'] });
           // Same background index, same reporting: this branch has just told the
@@ -1036,7 +1037,7 @@ async function downloadExcelExport(): Promise<void> {
 
   const response = await fetch('/api/v1/costs/actions/export-excel/', { method: 'GET', headers });
   if (!response.ok) {
-    let detail = `Export failed (HTTP ${response.status})`;
+    let detail = i18n.t('costs.export_failed_http', { defaultValue: 'Export failed (HTTP {{status}})', status: response.status });
     try {
       const body = await response.json();
       detail = extractErrorMessageFromBody(body) ?? detail;
@@ -1662,8 +1663,8 @@ export function VectorDatabaseSection() {
             setLastResult({ region: db.id, indexed, duration });
             addToast({
               type: 'success',
-              title: `${db.name} vectors loaded`,
-              message: `${indexed.toLocaleString(getNumberLocale())} vectors indexed in ${duration}s`,
+              title: t('costs.vector_loaded_title', { defaultValue: '{{name}} vectors loaded', name: db.name }),
+              message: t('costs.vector_indexed_in', { defaultValue: '{{vectors}} vectors indexed in {{duration}}s', vectors: indexed.toLocaleString(getNumberLocale()), duration }),
             });
           } catch (err) {
             if (import.meta.env.DEV) console.error('GitHub vector load failed, falling back to local generation:', err);
@@ -1744,7 +1745,7 @@ export function VectorDatabaseSection() {
       } catch (err) {
         addToast({
           type: 'error',
-          title: `Failed to load ${db.name} vectors`,
+          title: t('costs.vector_load_failed', { defaultValue: 'Failed to load {{name}} vectors', name: db.name }),
           message: err instanceof Error ? err.message : t('common.connection_error', { defaultValue: 'Connection error' }),
         });
       } finally {
@@ -1852,13 +1853,13 @@ export function VectorDatabaseSection() {
           <div className="flex-1">
             <div className="flex items-center gap-2">
               <h3 className="oe-card-title">
-                CWICR Vector Database - AI Semantic Search
+                {t('costs.vector_db_title', { defaultValue: 'CWICR Vector Database - AI Semantic Search' })}
               </h3>
               {isConnected ? (
                 <>
                   <span className="flex items-center gap-1 text-2xs font-medium text-semantic-success">
                     <span className="h-1.5 w-1.5 rounded-full bg-semantic-success" />
-                    Ready
+                    {t('costs.vector_ready', { defaultValue: 'Ready' })}
                   </span>
                   {vectorStatus?.backend === 'qdrant' ? (
                     <Badge variant="success" size="sm" className="text-2xs px-1.5 py-0">Qdrant (3072d)</Badge>
@@ -1869,7 +1870,7 @@ export function VectorDatabaseSection() {
               ) : (
                 <span className="flex items-center gap-1 text-2xs font-medium text-content-quaternary">
                   <span className="h-1.5 w-1.5 rounded-full bg-content-quaternary" />
-                  Offline
+                  {t('costs.vector_offline', { defaultValue: 'Offline' })}
                 </span>
               )}
             </div>
@@ -1878,7 +1879,9 @@ export function VectorDatabaseSection() {
                 defaultValue: '{{vectors}} vectors per region',
                 vectors: (55719).toLocaleString(i18n.language),
               })}{' '}&middot;{' '}
-              {vectorStatus?.backend === 'qdrant' ? '3072d embeddings (text-embedding-3-large)' : '384d embeddings (all-MiniLM-L6-v2)'}{' '}
+              {vectorStatus?.backend === 'qdrant'
+                ? t('costs.vector_embeddings_3072', { defaultValue: '3072d embeddings (text-embedding-3-large)' })
+                : t('costs.vector_embeddings_384', { defaultValue: '384d embeddings (all-MiniLM-L6-v2)' })}{' '}
               &middot; {t('costs_import.by_ddc', { defaultValue: 'by Data Driven Construction' })}
             </p>
           </div>
@@ -1895,15 +1898,15 @@ export function VectorDatabaseSection() {
         {!isConnected ? (
           <div className="rounded-xl border border-semantic-warning/30 bg-semantic-warning/10 p-4">
             <p className="text-sm font-medium text-semantic-warning mb-2">
-              Vector search not available
+              {t('costs.vector_unavailable', { defaultValue: 'Vector search not available' })}
             </p>
             <div className="space-y-2 text-xs text-content-tertiary">
               <div>
-                <strong className="text-content-secondary">Option A - Qdrant (best quality, 3072d):</strong><br/>
+                <strong className="text-content-secondary">{t('costs.vector_option_a', { defaultValue: 'Option A - Qdrant (best quality, 3072d):' })}</strong><br/>
                 <code className="text-2xs bg-surface-secondary px-1 py-0.5 rounded">docker run -p 6333:6333 qdrant/qdrant</code>
               </div>
               <div>
-                <strong className="text-content-secondary">Option B - LanceDB (lightweight, 384d):</strong><br/>
+                <strong className="text-content-secondary">{t('costs.vector_option_b', { defaultValue: 'Option B - LanceDB (lightweight, 384d):' })}</strong><br/>
                 <code className="text-2xs bg-surface-secondary px-1 py-0.5 rounded">pip install lancedb sentence-transformers</code>
               </div>
             </div>
@@ -2000,7 +2003,7 @@ export function VectorDatabaseSection() {
                 <div className="text-lg font-semibold tabular-nums text-content-primary">
                   {totalItems.toLocaleString(getNumberLocale())}
                 </div>
-                <div className="text-2xs text-content-tertiary">Cost items</div>
+                <div className="text-2xs text-content-tertiary">{t('costs.tile_cost_items', { defaultValue: 'Cost items' })}</div>
               </div>
               <div className="rounded-lg bg-surface-secondary p-3 text-center">
                 <div
@@ -2020,7 +2023,7 @@ export function VectorDatabaseSection() {
                 >
                   {isFullyIndexed ? '100%' : indexedCount > 0 ? `${Math.round((indexedCount / Math.max(totalItems, 1)) * 100)}%` : '0%'}
                 </div>
-                <div className="text-2xs text-content-tertiary">Coverage</div>
+                <div className="text-2xs text-content-tertiary">{t('costs.tile_coverage', { defaultValue: 'Coverage' })}</div>
               </div>
               <div
                 className="rounded-lg bg-surface-secondary p-3 text-center"
@@ -2210,7 +2213,11 @@ export function VectorDatabaseSection() {
                             vectors: lastResult.indexed.toLocaleString(getNumberLocale()),
                             duration: lastResult.duration,
                           })
-                        : `${lastResult.indexed.toLocaleString(getNumberLocale())} vectors indexed in ${lastResult.duration}s`}
+                        : t('costs.vector_indexed_in', {
+                            defaultValue: '{{vectors}} vectors indexed in {{duration}}s',
+                            vectors: lastResult.indexed.toLocaleString(getNumberLocale()),
+                            duration: lastResult.duration,
+                          })}
                     {lastResult.region !== 'all' && ` (${CWICR_DATABASES.find((d) => d.id === lastResult.region)?.name ?? lastResult.region})`}
                   </span>
                 </div>
@@ -2227,15 +2234,15 @@ export function VectorDatabaseSection() {
                 disabled={!hasRegions || isLoading}
               >
                 {isIndexingAll
-                  ? 'Generating Embeddings...'
+                  ? t('costs.vector_generating', { defaultValue: 'Generating Embeddings...' })
                   : isFullyIndexed
-                    ? 'Re-index All Regions'
-                    : 'Generate All Regions'}
+                    ? t('costs.vector_reindex_all', { defaultValue: 'Re-index All Regions' })
+                    : t('costs.vector_generate_all', { defaultValue: 'Generate All Regions' })}
               </Button>
               <span className="text-2xs text-content-tertiary">
                 {vectorStatus?.backend === 'qdrant'
-                  ? 'Model: text-embedding-3-large (3072d) \u00b7 Qdrant snapshots from GitHub'
-                  : 'Model: all-MiniLM-L6-v2 (384d) \u00b7 Runs on your machine \u00b7 No API key'}
+                  ? t('costs.vector_model_qdrant', { defaultValue: 'Model: text-embedding-3-large (3072d) \u00b7 Qdrant snapshots from GitHub' })
+                  : t('costs.vector_model_lance', { defaultValue: 'Model: all-MiniLM-L6-v2 (384d) \u00b7 Runs on your machine \u00b7 No API key' })}
               </span>
             </div>
           </>
@@ -2251,19 +2258,19 @@ export function VectorDatabaseSection() {
               <span>&middot;</span>
               <span>text-embedding-3-large</span>
               <span>&middot;</span>
-              <span>3072d cosine similarity</span>
+              <span>{t('costs.vector_cosine_3072', { defaultValue: '3072d cosine similarity' })}</span>
               <span>&middot;</span>
-              <span>Snapshot restore</span>
+              <span>{t('costs.vector_snapshot_restore', { defaultValue: 'Snapshot restore' })}</span>
             </>
           ) : (
             <>
-              <span>LanceDB embedded</span>
+              <span>{t('costs.vector_lance_embedded', { defaultValue: 'LanceDB embedded' })}</span>
               <span>&middot;</span>
               <span>FastEmbed ONNX</span>
               <span>&middot;</span>
-              <span>384d cosine similarity</span>
+              <span>{t('costs.vector_cosine_384', { defaultValue: '384d cosine similarity' })}</span>
               <span>&middot;</span>
-              <span>No Docker required</span>
+              <span>{t('costs.vector_no_docker', { defaultValue: 'No Docker required' })}</span>
             </>
           )}
         </div>

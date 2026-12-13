@@ -496,6 +496,33 @@ export function listProjectMilestones(projectId: string): Promise<PortalMileston
   );
 }
 
+export interface PortalOverviewPayment {
+  label: string;
+  amount: string;
+  currency: string;
+  status: string;
+  due_date: string | null;
+  days_until: number | null;
+  days_overdue: number | null;
+}
+
+export interface PortalProjectOverview {
+  id: string;
+  name: string;
+  project_code: string | null;
+  next_milestone: PortalMilestone | null;
+  late_milestones: number;
+  next_payment: PortalOverviewPayment | null;
+  overdue_payments: number;
+  outstanding: { currency: string; amount: string }[];
+}
+
+/** One row per project the caller can see: next milestone and next payment. */
+export async function listMyOverview(): Promise<PortalProjectOverview[]> {
+  const res = await portalFetch<{ items: PortalProjectOverview[]; total: number }>(`${PORTAL_ME_BASE}/overview`);
+  return res.items;
+}
+
 /** One instalment of a contract's payment plan, as the client sees it. */
 export interface PortalPaymentPlanLine {
   id: string;

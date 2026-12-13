@@ -3849,7 +3849,7 @@ _CLASSIFICATION_CODE_SETS: dict[str, str] = {
     "hungary": "tetelrend",
     "birimfiyat": "birimfiyat",
     "sekisan": "sekisan",
-    "bc3": "bc3_code",
+    "bc3": "bc3",
     "poland": "knr",
     "italy": "voci",
 }
@@ -3937,7 +3937,7 @@ def _national_code_value(key: str, value: str, classification: dict[str, Any]) -
     if key == "knr":
         recognised = national_rules._PL_KNR_REFERENCE.match(value) or national_rules._PL_OWN_CALCULATION.match(value)
         return value if recognised else None
-    if key == "bc3_code":
+    if key == "bc3":
         shaped = national_rules.BC3ValidCode._PATTERN.match(value) and not value.startswith(".")
         return value if shaped else None
     if key == "voci":
