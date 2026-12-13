@@ -140,6 +140,12 @@ export const RECORDING_WHITELIST: readonly RecordingFilter[] = [
     path: /\/v1\/design\/projects\/[0-9a-f-]+\/brief\/?(?:$|\?)/i,
     status: 404,
   },
+  // 7) GET /v1/schedule/schedules/{uuid}/import-source 404: a schedule built in the app was never imported
+  // from a file, so there is no source to compare; the panel renders nothing. Accept/restore subpaths still report.
+  {
+    path: /\/v1\/schedule\/schedules\/[0-9a-f-]+\/import-source\/?(?:$|\?)/i,
+    status: 404,
+  },
 ];
 
 /**

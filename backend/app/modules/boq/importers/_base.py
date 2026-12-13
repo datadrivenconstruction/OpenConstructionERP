@@ -97,6 +97,9 @@ class ImportedPosition:
     position_id: str | None = None
     # ``Position.version`` stamped by the export ("Row Version" column), or ``None``.
     row_version: int | None = None
+    # Provenance read back from the columns of our own export.
+    confidence: float | None = None
+    cad_element_ids: list[str] = field(default_factory=list)
 
 
 @dataclass(slots=True)
