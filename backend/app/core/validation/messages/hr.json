@@ -2284,12 +2284,15 @@
       "duplicate_link": "Zadatak {ref} \"{name}\": druga veza od prethodnika {predecessor} je preskočena, za par ostaje jedna veza.",
       "self_link": "Zadatak {ref} „{name}” povezan je sam sa sobom, veza se preskače.",
       "unknown_link_type": "Zadatak {ref} „{name}”: vrsta veze {type} nije poznata i čita se kao završetak-početak.",
-      "suggestion": "Provjerite logičke veze u izvornom planu."
+      "suggestion": "Provjerite logičke veze u izvornom planu.",
+      "dangling_assignment": "Zadatak {ref}: dodjela upućuje na resurs {resource} ili na zadatak koji nije u datoteci; preskače se."
     },
     "values_in_range": {
       "percent_out_of_range": "Zadatak {ref} „{name}”: {value}% dovršenosti izvan je raspona 0-100 i ograničava se.",
       "outline_gap": "Zadatak {ref} „{name}” preskače razinu strukture ({level}); smješta se pod najbliži sažeti zadatak iznad.",
-      "suggestion": "Provjerite % dovršenosti i uvlake u izvornom planu."
+      "suggestion": "Provjerite % dovršenosti i uvlake u izvornom planu.",
+      "unnamed_task": "Zadatak {ref} nema naziv; uvozi se kao „{name}” kako bi njegovi podzadaci i veze ostali na mjestu.",
+      "unnamed_resource": "Resurs {ref} nema naziv; uvozi se kao „{name}”."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "Kalendar {calendar} nema nijedan radni dan.",
