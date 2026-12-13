@@ -14,6 +14,7 @@ import {
   Building2, DollarSign, Euro, PoundSterling, Globe2, MapPin, Layers, AlertTriangle,
 } from 'lucide-react';
 import { formatDistanceToNowStrict, isValid as isValidDate, parseISO } from 'date-fns';
+import { projectUnitSystem } from './ProjectUnitSystemCard';
 import { Button, Card, Badge, EmptyState, Skeleton, SkeletonGrid, Breadcrumb, ProjectMap, ProjectWeather, FileTypeChips, ConfirmDialog, ModuleGuideButton, RecoveryCard, type LatLng } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { DismissibleInfo, IntroRichText } from '@/shared/ui/DismissibleInfo';
@@ -1726,6 +1727,7 @@ export function ProjectCard({
               variant="summary"
               lat={cardCoords.lat}
               lng={cardCoords.lng}
+              unitSystem={projectUnitSystem(project)}
             />
           </div>
         )}
