@@ -14,8 +14,8 @@
 # Caddyfile first and here second. Editing this file to make CI green ships a
 # route that still 404s for every visitor.
 #
-# Extracted from: Caddyfile.live (sha256 da4e4ddcbdd0560864ed737c61ecdc10816c2162c1ff24d25f8c8f19e120187d)
-# Segments: 245
+# Extracted from: Caddyfile.live (sha256 beea681d001ef3cf3012959268d0eb31c01a4ce9a66c144b2a769808bbea7f17)
+# Segments: 249
 5d
 about
 academy-courses
@@ -164,8 +164,10 @@ ncr
 nl-stabu-exchange
 nordic-ns3420-exchange
 norm-expansion
+norms-registry
 notifications
 onboarding
+openings
 packs
 payment-clock
 payroll
@@ -188,6 +190,7 @@ project-catalogue
 project-controls
 project-intelligence
 project-route
+project-skills
 projects
 property-dev
 punch-list
@@ -226,6 +229,7 @@ sheets
 signing
 site-inventory
 site-logistics
+site-notices
 site-prep
 site-sensors
 site-supervision

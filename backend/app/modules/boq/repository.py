@@ -792,8 +792,11 @@ class PositionRepository:
                 if name != "id":
                     set_committed_value(instance, name, value)
 
-    async def list_content_keys_for_boq(self, boq_id: uuid.UUID) -> list[Row]:
-        """Return ``(id, ordinal, description, unit, quantity, unit_rate)`` for every position of a BOQ.
+    async def list_content_keys_for_boq(self, boq_id: uuid.UUID, *, exclude_id: uuid.UUID | None = None) -> list[Row]:
+        """Return ``(ordinal, description, unit, quantity, unit_rate)`` for every position of a BOQ.
+
+        ``exclude_id`` leaves one position out. The id is not selected: decoding
+        a UUID per row cost more than the rest of the scan on a bill of thousands.
 
         The duplicate-content check (BUG-B-014) compares only these columns, and
         ``list_all_for_boq`` made it build a full ORM object and decode the
@@ -803,7 +806,6 @@ class PositionRepository:
         """
         stmt = (
             select(
-                Position.id,
                 Position.ordinal,
                 Position.description,
                 Position.unit,
@@ -813,6 +815,8 @@ class PositionRepository:
             .where(Position.boq_id == boq_id)
             .order_by(Position.sort_order, Position.ordinal)
         )
+        if exclude_id is not None:
+            stmt = stmt.where(Position.id != exclude_id)
         return list((await self.session.execute(stmt)).all())
 
     async def reference_code_exists_in_project(

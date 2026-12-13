@@ -564,6 +564,7 @@ class OrganisationResponse(BaseModel):
     invited_by: str | None = None
     members: list[OrganisationMemberResponse] = Field(default_factory=list)
     container_count: int = 0
+    can_manage_members: bool = False
     warnings: list[str] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
