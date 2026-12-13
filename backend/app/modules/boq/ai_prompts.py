@@ -14,13 +14,16 @@ def with_locale(system_prompt: str, locale: str = "en") -> str:
     Ensures LLM responses use the user's language for all text fields
     (descriptions, reasons, summaries) while keeping JSON keys in English.
     """
-    if not locale or locale == "en":
+    from app.core.i18n import language_name
+
+    lang = language_name(locale)
+    if not lang or lang == "English":
         return system_prompt
     return (
         f"{system_prompt}\n"
-        f"IMPORTANT: The user's language is '{locale}'. "
+        f"IMPORTANT: The user's language is {lang}. "
         f"ALL text values in your JSON response (descriptions, reasons, summaries, "
-        f"specifications, warnings) MUST be written in '{locale}'. "
+        f"specifications, warnings) MUST be written in {lang}. "
         f"JSON keys must remain in English."
     )
 

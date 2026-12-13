@@ -33,7 +33,7 @@ from app.core.file_signature import (
 from app.core.file_signature import (
     require as require_signature,
 )
-from app.core.i18n import get_locale, t
+from app.core.i18n import get_locale, prompt_language, t
 from app.core.validation.messages import translate
 from app.dependencies import (
     CurrentUserId,
@@ -1085,47 +1085,7 @@ async def advisor_chat(
             logger.debug("AI advisor: project context lookup failed", exc_info=True)
 
     # 4. Build prompt - locale-aware, allows general knowledge
-    _LOCALE_NAMES = {
-        "en": "English",
-        "de": "German",
-        "fr": "French",
-        "es": "Spanish",
-        "pt": "Portuguese",
-        "ru": "Russian",
-        "zh": "Chinese",
-        "ar": "Arabic",
-        "hi": "Hindi",
-        "tr": "Turkish",
-        "it": "Italian",
-        "nl": "Dutch",
-        "pl": "Polish",
-        "cs": "Czech",
-        "ja": "Japanese",
-        "ko": "Korean",
-        "sv": "Swedish",
-        "no": "Norwegian",
-        "da": "Danish",
-        "fi": "Finnish",
-        "bg": "Bulgarian",
-        "hu": "Hungarian",
-        "hr": "Croatian",
-        "id": "Indonesian",
-        "ro": "Romanian",
-        "th": "Thai",
-        "vi": "Vietnamese",
-        "uk": "Ukrainian",
-        "uz": "Uzbek",
-        "et": "Estonian",
-        "ky": "Kyrgyz",
-        "bn": "Bengali",
-        "kk": "Kazakh",
-        "fil": "Filipino",
-        "ur": "Urdu",
-        "fa": "Persian",
-        "he": "Hebrew",
-        "el": "Greek",
-    }
-    lang_name = _LOCALE_NAMES.get(locale, "English")
+    lang_name = prompt_language(locale)
 
     system_prompt = (
         f"You are an AI Cost Advisor for construction projects - a smart, interactive "

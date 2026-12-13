@@ -177,7 +177,7 @@ export function LinkToEntityModal({
             >
               {TARGET_TYPES.map((tt) => (
                 <option key={tt.value} value={tt.value}>
-                  {tt.label}
+                  {t(`file_references.target_type.${tt.value}`, { defaultValue: tt.label })}
                 </option>
               ))}
             </select>
