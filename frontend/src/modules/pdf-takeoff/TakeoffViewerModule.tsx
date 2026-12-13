@@ -3997,7 +3997,7 @@ export default function TakeoffViewerModule({
           // Depth is a typed real-world length in metres (D-TKC-016), not a
           // drawing distance, so a recalibration changes the base area only.
           const { value, label, unit, area } = recomputeMeasurement(m, m.points, scale);
-          return { ...m, value, label, unit, area };
+          return { ...m, value, label, unit: unit ?? m.unit, area };
         }
         return m;
       }),

@@ -4588,6 +4588,8 @@ const resource = {
     "boq.import_error.gaeb_x31_not_a_bill": "This is a GAEB X31 quantity determination, not a bill of quantities. Open the bill and use the GAEB X31 / X89 dialog to import its quantities.",
     "boq.import_error.gaeb_x89_not_a_bill": "This is a GAEB X89 invoice, not a bill of quantities. Open the bill and use the GAEB X31 / X89 dialog to check it.",
     "boq.import_error.gaeb_no_bill_body": "The file has no bill body (BoQBody). Is it a GAEB DA XML bill of quantities?",
+    "boq.import_error.onlv_not_a_bill": "This is not an ÖNORM A 2063 file: its root element is not <onlv>.",
+    "boq.import_error.onlv_no_bill": "The ÖNORM A 2063 file holds no bill: no LG structure was found.",
     "boq.import_error.column_mapping_out_of_range": "The column mapping names column {{column}}, but the header row has only {{width}} columns.",
     "boq.import_error.column_mapping_shared_target": "The column mapping sends columns {{columns}} all to {{field}}. Map the others to something else or leave them out.",
     "boq.import_error.spreadsheet_empty_file": "The file is empty.",

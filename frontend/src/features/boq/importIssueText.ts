@@ -265,7 +265,7 @@ export function importIssueText(
       defaultValue:
         '{{count}} rates such as {{examples}} were read with a decimal point: nothing in the rate column shows whether a dot separates thousands. Check them',
       count: issue.count,
-      examples: (issue.examples ?? []).join(', '),
+      examples: fmtList(issue.examples ?? []),
     });
   } else if (issue.code === 'column_mapping_not_applied') {
     const where = issue.sheet

@@ -480,6 +480,7 @@ async def test_msp_xml_is_serialised_off_the_loop(monkeypatch: pytest.MonkeyPatc
             calendar_id=None,
             is_critical=False,
             dependencies=deps,
+            resources=[],
         )
 
     activities = [
@@ -488,7 +489,7 @@ async def test_msp_xml_is_serialised_off_the_loop(monkeypatch: pytest.MonkeyPatc
     ]
     service = SimpleNamespace(
         get_schedule=AsyncMock(
-            return_value=SimpleNamespace(id=uuid.uuid4(), name="Riverside programme", project_id=uuid.uuid4())
+            return_value=SimpleNamespace(id=uuid.uuid4(), name="Riverside programme", project_id=uuid.uuid4(), metadata_={})
         ),
         resolve_project_region=AsyncMock(return_value=None),
         list_activities_for_schedule=AsyncMock(return_value=(activities, len(activities))),
@@ -497,6 +498,7 @@ async def test_msp_xml_is_serialised_off_the_loop(monkeypatch: pytest.MonkeyPatc
     no_relationships.scalars.return_value.all.return_value = []
     session = MagicMock()
     session.execute = AsyncMock(return_value=no_relationships)
+    session.get = AsyncMock(return_value=None)
 
     response = await schedule_router.export_schedule_msp_xml(
         _user_id="u1", payload={}, schedule_id=uuid.uuid4(), service=service, session=session
