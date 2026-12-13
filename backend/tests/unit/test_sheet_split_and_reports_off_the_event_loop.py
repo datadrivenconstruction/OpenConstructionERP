@@ -489,7 +489,9 @@ async def test_msp_xml_is_serialised_off_the_loop(monkeypatch: pytest.MonkeyPatc
     ]
     service = SimpleNamespace(
         get_schedule=AsyncMock(
-            return_value=SimpleNamespace(id=uuid.uuid4(), name="Riverside programme", project_id=uuid.uuid4(), metadata_={})
+            return_value=SimpleNamespace(
+                id=uuid.uuid4(), name="Riverside programme", project_id=uuid.uuid4(), metadata_={}
+            )
         ),
         resolve_project_region=AsyncMock(return_value=None),
         list_activities_for_schedule=AsyncMock(return_value=(activities, len(activities))),
