@@ -67,9 +67,7 @@ async def auth(client: AsyncClient) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-async def _bill(
-    client: AsyncClient, auth: dict[str, str], *, locale: str = "en", metadata: dict | None = None
-) -> str:
+async def _bill(client: AsyncClient, auth: dict[str, str], *, locale: str = "en", metadata: dict | None = None) -> str:
     """A euro project in Ireland with one euro line and one dollar line, in one section."""
     resp = await client.post(
         "/api/v1/projects/",
