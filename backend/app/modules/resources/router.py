@@ -11,7 +11,7 @@ import logging
 import uuid
 from datetime import date, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
 from app.dependencies import (
     CurrentTenantId,
@@ -856,6 +856,28 @@ async def portfolio_capacity(
         )
     payload = await service.portfolio_capacity(start, end, bucket=bucket)
     return PortfolioCapacityResponse.model_validate(payload)
+
+
+@router.get("/portfolio/capacity/export")
+async def portfolio_capacity_export(
+    start: datetime = Query(...),
+    end: datetime = Query(...),
+    bucket: str = Query(default="week", pattern=r"^(week|month)$"),
+    _perm: None = Depends(RequirePermission("resources.read")),
+    service: ResourcesService = Depends(_get_service),
+) -> Response:
+    """CSV of the portfolio capacity grid, built from the same payload as the screen."""
+    from app.modules.resources.capacity_export import capacity_csv
+
+    if end <= start:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="end must be after start")
+    payload = await service.portfolio_capacity(start, end, bucket=bucket)
+    body = capacity_csv(PortfolioCapacityResponse.model_validate(payload).model_dump())
+    return Response(
+        content="\ufeff" + body,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="capacity.csv"'},
+    )
 
 
 @router.get("/portfolio/workforce-demand", response_model=None)
