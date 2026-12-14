@@ -591,15 +591,22 @@ class ActionDraft:
     target: ActionEntityRef | None = None
     before_state: dict[str, Any] | None = None
     notes: list[ActionNote] = field(default_factory=list)
+    # Geometry to draw over the document before the person accepts (kind "shapes"): one dict per
+    # shape, ``{id, type, page, points, value, unit, confidence, label}``. Empty for most actions.
+    shapes: list[dict[str, Any]] = field(default_factory=list)
 
     def preview(self) -> dict[str, Any]:
         """The JSON stored in ``ChatAction.preview``."""
-        return {
+        out: dict[str, Any] = {
             "fields": [f.model_dump(mode="json") for f in self.fields],
             "subtitle": self.subtitle,
             "target": self.target.model_dump(mode="json") if self.target else None,
             "notes": [n.model_dump(mode="json") for n in self.notes],
         }
+        if self.shapes:
+            out["kind"] = "shapes"
+            out["shapes"] = self.shapes
+        return out
 
 
 @dataclass
