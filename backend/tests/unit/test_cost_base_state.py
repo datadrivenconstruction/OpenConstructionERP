@@ -357,7 +357,7 @@ async def test_the_catalog_reports_the_stored_market_and_unknown_without_one(db:
         await _load_home_base(s, BASE, extra=10)
         await _load_home_base(s, OTHER_BASE, extra=10)
         await base_state.write_base_state(s, BASE, active_market=MARKET, text_language="en")
-        out = await costs_router.get_base_catalog(s)
+        out = await costs_router.get_base_catalog(s, [])
 
     assert out["base_states"][BASE]["market_state"] == "market"
     assert out["base_states"][BASE]["active_market"] == MARKET
@@ -371,7 +371,7 @@ async def test_a_switch_in_flight_marks_no_card_active(db: AsyncEngine) -> None:
     async with _sessions(db)() as s:
         await _load_home_base(s, BASE, extra=10)
         await base_state.write_base_state(s, BASE, active_market=MARKET, switching_to="FR_PARIS_fr")
-        out = await costs_router.get_base_catalog(s)
+        out = await costs_router.get_base_catalog(s, [])
 
     assert out["base_states"][BASE]["market_state"] == "switching"
     china = next(f for f in out["families"] if f["key"] == "china")

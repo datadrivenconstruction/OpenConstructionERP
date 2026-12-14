@@ -11,12 +11,11 @@
  *
  * The status at any time is identical to `resolveElementStatus` (4dStatus.ts):
  * start inclusive, end inclusive, open-ended windows, and "completed" when a
- * window has ended and none is active. A window with end < start never
- * goes in progress; it is not started until its start, then completed.
- * `seek(NaN)` matches the resolver: every linked element is in progress.
+ * window has ended and none is active.
  */
 
 import { parseDate, type FourDActivity } from './4dStatus';
+import { normalizeTaskType, taskTypeCode } from './fourDTaskTypes';
 
 export const FOURD_UNLINKED = 0;
 export const FOURD_NOT_STARTED = 1;
@@ -36,6 +35,8 @@ export class FourDTimeIndex {
   readonly ids: readonly string[];
   /** Current status per element (index order). */
   readonly states: Uint8Array;
+  /** Task type code per element (index order): the type of its earliest-starting linked activity. */
+  readonly types: Uint8Array;
   readonly eventCount: number;
 
   private readonly initial: Uint8Array;
@@ -57,7 +58,9 @@ export class FourDTimeIndex {
     activitiesById: ReadonlyMap<string, FourDActivity>,
   ) {
     const winByAct = new Map<string, Window>();
+    const typeByAct = new Map<string, number>();
     for (const [id, a] of activitiesById) {
+      typeByAct.set(id, taskTypeCode(normalizeTaskType(a.task_type)));
       winByAct.set(id, {
         s: parseDate(a.start_date) ?? -Infinity,
         e: parseDate(a.end_date) ?? Infinity,
@@ -65,6 +68,7 @@ export class FourDTimeIndex {
     }
 
     const ids: string[] = [];
+    const typeCodes: number[] = [];
     const initial: number[] = [];
     const times: number[] = [];
     const stricts: number[] = [];
@@ -78,12 +82,20 @@ export class FourDTimeIndex {
     for (const [elId, actIds] of activityLinks) {
       if (!actIds || actIds.length === 0) continue;
       windows.length = 0;
+      let first: Window | null = null;
+      let typeCode = 0;
       for (const aid of actIds) {
         const w = winByAct.get(aid);
-        if (w) windows.push(w);
+        if (!w) continue;
+        windows.push(w);
+        if (!first || w.s < first.s) {
+          first = w;
+          typeCode = typeByAct.get(aid) ?? 0;
+        }
       }
       const row = ids.length;
       ids.push(elId);
+      typeCodes.push(typeCode);
       if (windows.length === 0) {
         initial.push(FOURD_UNLINKED);
         continue;
@@ -154,6 +166,7 @@ export class FourDTimeIndex {
     }
     this.eventCount = n;
     this.ids = ids;
+    this.types = Uint8Array.from(typeCodes);
     this.initial = Uint8Array.from(initial);
     this.states = Uint8Array.from(initial);
     this.rowOf = new Map(ids.map((id, i) => [id, i]));
@@ -250,4 +263,18 @@ export class FourDTimeIndex {
     const row = this.rowOf.get(elementId);
     return row === undefined ? FOURD_UNLINKED : (this.states[row] as FourDStateCode);
   }
+}
+
+/** Whether the 4D colours must be repainted from scratch rather than by changed rows only. */
+export function needsFull4dPaint(
+  painted: { index: unknown; epoch: number; mgr: unknown; geometry: number; looks?: unknown },
+  now: { index: unknown; epoch: number; mgr: unknown; geometry: number; looks?: unknown },
+): boolean {
+  return (
+    painted.index !== now.index ||
+    painted.epoch !== now.epoch ||
+    painted.mgr !== now.mgr ||
+    painted.geometry !== now.geometry ||
+    painted.looks !== now.looks
+  );
 }

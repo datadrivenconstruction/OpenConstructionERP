@@ -39,7 +39,11 @@ WRITE = Depends(RequirePermission("cde.update"))
 
 
 async def _response(
-    session: Any, org: ProjectOrganisation, counts: dict[uuid.UUID, int] | None = None, scheme: Any = None
+    session: Any,
+    org: ProjectOrganisation,
+    counts: dict[uuid.UUID, int] | None = None,
+    scheme: Any = None,
+    actor: Any = None,
 ) -> OrganisationResponse:
     return OrganisationResponse(
         id=org.id,
@@ -54,6 +58,7 @@ async def _response(
         invited_by=org.invited_by,
         members=await orgs.members_of(session, org),
         container_count=(counts or {}).get(org.id, 0),
+        can_manage_members=await orgs.can_manage_members(session, org, actor),
         warnings=orgs.code_warnings(org.code, scheme),
         created_at=org.created_at,
         updated_at=org.updated_at,
@@ -78,7 +83,7 @@ async def list_organisations(
     counts = await orgs.container_counts(session, project_id)
     scheme = await orgs._project_scheme(session, project_id)
     rows = await orgs.list_orgs(session, project_id, live_only=not include_removed)
-    items = [await _response(session, o, counts, scheme) for o in rows[offset : offset + limit]]
+    items = [await _response(session, o, counts, scheme, user_id) for o in rows[offset : offset + limit]]
     return OrganisationListResponse(items=items, total=len(rows), offset=offset, limit=limit)
 
 
@@ -90,7 +95,7 @@ async def my_organisation(
     org = await orgs.org_of_user(session, project_id, user_id)
     scope = await orgs.org_scope(session, project_id, user_id)
     return MyOrganisationResponse(
-        organisation=await _response(session, org) if org else None,
+        organisation=await _response(session, org, actor=user_id) if org else None,
         bypass=scope.bypass,
         can_manage=await orgs.can_manage_project(session, project_id, user_id),
     )
@@ -102,7 +107,7 @@ async def invite_organisation(
 ) -> OrganisationResponse:
     await verify_project_access(data.project_id, user_id, session)
     org = await orgs.invite_org(session, data, user_id)
-    return await _response(session, org)
+    return await _response(session, org, actor=user_id)
 
 
 async def _org(session: Any, org_id: uuid.UUID, user_id: str) -> ProjectOrganisation:
@@ -116,13 +121,13 @@ async def update_organisation(
     org_id: uuid.UUID, data: OrganisationUpdate, user_id: CurrentUserId, session: SessionDep
 ) -> OrganisationResponse:
     org = await orgs.update_org(session, await _org(session, org_id, user_id), data, user_id)
-    return await _response(session, org)
+    return await _response(session, org, actor=user_id)
 
 
 @router.post("/{org_id}/accept/", response_model=OrganisationResponse, dependencies=[READ])
 async def accept_organisation(org_id: uuid.UUID, user_id: CurrentUserId, session: SessionDep) -> OrganisationResponse:
     org = await orgs.accept_org(session, await _org(session, org_id, user_id), user_id)
-    return await _response(session, org)
+    return await _response(session, org, actor=user_id)
 
 
 @router.delete("/{org_id}", status_code=204, dependencies=[WRITE])
@@ -136,7 +141,7 @@ async def add_organisation_member(
 ) -> OrganisationResponse:
     org = await _org(session, org_id, user_id)
     await orgs.add_member(session, org, data.user_id, data.role, user_id)
-    return await _response(session, org)
+    return await _response(session, org, actor=user_id)
 
 
 @router.delete("/{org_id}/members/{member_id}", status_code=204, dependencies=[WRITE])

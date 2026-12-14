@@ -166,6 +166,7 @@ export function use4dTimeline(
         name: a.name,
         start_date: a.start_date ?? null,
         end_date: a.end_date ?? null,
+        task_type: a.task_type ?? null,
       });
     }
     return m;
