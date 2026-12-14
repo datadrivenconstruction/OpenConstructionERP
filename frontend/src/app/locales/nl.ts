@@ -73228,6 +73228,16 @@ const resource = {
     "guided_route.risks.desc": "Bekijk het risicoregister en de offertepakketten voordat u zich vastlegt.",
     "guided_route.field.title": "Goedkeuringen op de bouwplaats",
     "guided_route.field.desc": "Keur goed wat de bouwplaats meldt voordat het in de boeken komt.",
+    // 4D task types
+    "bim.4d_looks_title": "Weergave van taaktypen",
+    "bim.4d_look_visible": "Zichtbaar",
+    "bim.4d_look_color": "Kleur",
+    "bim.4d_type_construct": "Bouwen",
+    "bim.4d_type_demolish": "Slopen",
+    "bim.4d_type_temporary": "Tijdelijk",
+    "bim.4d_type_install": "Installeren",
+    "bim.4d_type_maintain": "Onderhouden",
+    "schedule.task_type": "4D-taaktype",
   }
 } as { translation: Record<string, string> };
 

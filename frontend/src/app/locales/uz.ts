@@ -73269,6 +73269,16 @@ const resource = {
     "guided_route.risks.desc": "Majburiyat olishdan oldin risklar reyestri va tender paketlarini koʻrib chiqing.",
     "guided_route.field.title": "Obyektdagi tasdiqlar",
     "guided_route.field.desc": "Obyekt xabar berganini hisobga tushishidan oldin tasdiqlang.",
+    // 4D task types
+    "bim.4d_looks_title": "Vazifa turlarining koʻrinishi",
+    "bim.4d_look_visible": "Koʻrinadi",
+    "bim.4d_look_color": "Rang",
+    "bim.4d_type_construct": "Qurish",
+    "bim.4d_type_demolish": "Buzish",
+    "bim.4d_type_temporary": "Vaqtinchalik",
+    "bim.4d_type_install": "Oʻrnatish",
+    "bim.4d_type_maintain": "Xizmat koʻrsatish",
+    "schedule.task_type": "4D vazifa turi",
   }
 } as { translation: Record<string, string> };
 

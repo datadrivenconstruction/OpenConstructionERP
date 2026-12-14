@@ -72065,6 +72065,16 @@ const resource = {
     "guided_route.risks.desc": "Xem lại sổ đăng ký rủi ro và các gói thầu trước khi cam kết.",
     "guided_route.field.title": "Phê duyệt tại công trường",
     "guided_route.field.desc": "Phê duyệt những gì công trường báo cáo trước khi vào sổ sách.",
+    // 4D task types
+    "bim.4d_looks_title": "Giao diện các loại công việc",
+    "bim.4d_look_visible": "Hiển thị",
+    "bim.4d_look_color": "Màu",
+    "bim.4d_type_construct": "Xây dựng",
+    "bim.4d_type_demolish": "Phá dỡ",
+    "bim.4d_type_temporary": "Tạm thời",
+    "bim.4d_type_install": "Lắp đặt",
+    "bim.4d_type_maintain": "Bảo trì",
+    "schedule.task_type": "Loại công việc 4D",
   }
 } as { translation: Record<string, string> };
 

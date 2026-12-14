@@ -72345,6 +72345,16 @@ const resource = {
     "guided_route.risks.desc": "Прегледайте регистъра на рисковете и пакетите оферти, преди да се ангажирате.",
     "guided_route.field.title": "Одобрения от обекта",
     "guided_route.field.desc": "Одобрете докладваното от обекта, преди да стигне до счетоводството.",
+    // 4D task types
+    "bim.4d_looks_title": "Вид на типовете задачи",
+    "bim.4d_look_visible": "Видим",
+    "bim.4d_look_color": "Цвят",
+    "bim.4d_type_construct": "Изграждане",
+    "bim.4d_type_demolish": "Разрушаване",
+    "bim.4d_type_temporary": "Временна",
+    "bim.4d_type_install": "Монтаж",
+    "bim.4d_type_maintain": "Поддръжка",
+    "schedule.task_type": "4D тип задача",
   }
 } as { translation: Record<string, string> };
 

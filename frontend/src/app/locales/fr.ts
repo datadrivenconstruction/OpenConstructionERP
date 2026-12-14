@@ -75314,6 +75314,16 @@ const resource = {
     "guided_route.risks.desc": "Examinez le registre des risques et les dossiers d'offre avant de vous engager.",
     "guided_route.field.title": "Validations chantier",
     "guided_route.field.desc": "Validez ce que le chantier signale avant que cela n'atteigne la comptabilité.",
+    // 4D task types
+    "bim.4d_looks_title": "Apparence des types de tâche",
+    "bim.4d_look_visible": "Visible",
+    "bim.4d_look_color": "Couleur",
+    "bim.4d_type_construct": "Construire",
+    "bim.4d_type_demolish": "Démolir",
+    "bim.4d_type_temporary": "Temporaire",
+    "bim.4d_type_install": "Installer",
+    "bim.4d_type_maintain": "Entretenir",
+    "schedule.task_type": "Type de tâche 4D",
   }
 } as { translation: Record<string, string> };
 

@@ -50,13 +50,16 @@ describe('FourDTimeIndex', () => {
         const j = Math.floor(r() * (i + 1));
         [times[i], times[j]] = [times[j]!, times[i]!];
       }
+      const mismatches: string[] = [];
       for (const t of times) {
         index.seek(t);
         for (const [elId] of links) {
           const want = resolveElementStatus(elId, t, links, acts);
-          expect(FOURD_STATUS_BY_CODE[index.stateOf(elId)], `${elId}@${t}`).toBe(want);
+          // Plain compare: a per-element expect() is ~360k calls and times out under CI load.
+          if (FOURD_STATUS_BY_CODE[index.stateOf(elId)] !== want) mismatches.push(`${elId}@${t}`);
         }
       }
+      expect(mismatches.slice(0, 5)).toEqual([]);
     }
   });
 
@@ -169,5 +172,6 @@ describe('needsFull4dPaint', () => {
     expect(needsFull4dPaint(base, { ...base, epoch: 4 })).toBe(true);
     expect(needsFull4dPaint(base, { ...base, index: {} })).toBe(true);
     expect(needsFull4dPaint(base, { ...base, mgr: {} })).toBe(true);
+    expect(needsFull4dPaint(base, { ...base, looks: [] })).toBe(true);
   });
 });
