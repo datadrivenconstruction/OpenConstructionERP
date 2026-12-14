@@ -194,12 +194,14 @@ class ProjectHeader:
         code: The project number, when it has one.
         currency: ISO 4217 code, upper-cased; empty when none is set.
         country: ISO 3166-1 alpha-2 of the project's country, when recorded.
+        unit_system: ``"metric"`` or ``"imperial"``, the project's display units.
     """
 
     name: str = ""
     code: str | None = None
     currency: str = ""
     country: str | None = None
+    unit_system: str = "metric"
 
     @property
     def label(self) -> str:

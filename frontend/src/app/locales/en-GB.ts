@@ -4794,6 +4794,11 @@ const resource = {
     "contracts.split_lines": "Schedule of values lines to carve out",
     "contracts.split_hint": "The client contract is not changed. The subcontract is a draft until signed.",
     "contracts.split_ok": "Subcontract created (draft)",
+    "plan.align.speed_mph": "Design speed (mph)",
+    "plan.align.min_radius_mph": "Minimum radius at {{v}} mph: {{r}}",
+    "carbon.lc.diesel_gal": "Diesel, US gallons",
+    "carbon.lc.distance_mi": "Supplier distance, mi",
+    "carbon.gallons": "US gallons",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} depends physically on {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Without room or level",

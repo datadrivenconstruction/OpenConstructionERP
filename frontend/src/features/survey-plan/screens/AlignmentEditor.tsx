@@ -19,6 +19,7 @@ import { fmtNumber } from '@/shared/lib/formatters';
 import { useToastStore } from '@/stores/useToastStore';
 import type { StakeoutRequestDetail } from '@/features/setting-out/api';
 import { centreline, chainageTicks, designAlignment, ipsFromStored, pointAt, tickSegment, type IpInput } from '../engine/alignmentGeom';
+import { useProjectUnits } from '@/shared/hooks/useWeatherUnits';
 import { usePlanConventions } from '../hooks';
 import { layer } from '../planLayers';
 import type { GridXY, PlanFeature, PlanLayerSpec } from '../types';
@@ -74,22 +75,25 @@ export function AlignmentEditor({ projectId, request, canWrite }: { projectId: s
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
   const { conventions: conv } = usePlanConventions(projectId);
+  const units = useProjectUnits(projectId);
   const axes = axisLabelFor(conv.axis);
   const stored = useMemo(() => ipsFromStored(request.alignment), [request.alignment]);
   const toText = (ips: IpInput[]): IpText[] =>
     ips.map((p) => ({ name: p.name ?? '', e: inputDistance(p.e, conv), n: inputDistance(p.n, conv), r: p.radius ? inputDistance(p.radius, conv) : '' }));
   const [rows, setRows] = useState<IpText[]>(() => toText(stored?.ips ?? []));
   const [startCh, setStartCh] = useState(String(stored?.startCh ?? 0));
-  const [speed, setSpeed] = useState(stored?.speed != null ? String(stored.speed) : '');
+  // Design speed is stored in km/h; the field shows and takes the project's speed unit.
+  const speedText = (kmh: number | null | undefined) => (kmh != null ? units.number('speed', kmh) : '');
+  const [speed, setSpeed] = useState(speedText(stored?.speed));
   const [adding, setAdding] = useState(!stored);
   const [selected, setSelected] = useState<number | null>(null);
   const [hoverCh, setHoverCh] = useState<number | null>(null);
   useEffect(() => {
     setRows(toText(stored?.ips ?? []));
     setStartCh(String(stored?.startCh ?? 0));
-    setSpeed(stored?.speed != null ? String(stored.speed) : '');
+    setSpeed(speedText(stored?.speed));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [request.id, stored]);
+  }, [request.id, stored, units.system]);
 
   const ips = useMemo<IpInput[]>(
     () =>
@@ -106,7 +110,7 @@ export function AlignmentEditor({ projectId, request, canWrite }: { projectId: s
   const ticks = useMemo(() => chainageTicks(design, TICK, LABEL), [design]);
 
   const body: AlignmentDesignIn | null =
-    ips.length >= 2 ? { name: request.name, ips, start_chainage: ch0, design_speed_kmh: Number(speed) > 0 ? Number(speed) : null, tick_interval: TICK, label_interval: LABEL } : null;
+    ips.length >= 2 ? { name: request.name, ips, start_chainage: ch0, design_speed_kmh: Number(speed) > 0 ? Number(units.toStored('speed', speed)) : null, tick_interval: TICK, label_interval: LABEL } : null;
   const [debounced, setDebounced] = useState<AlignmentDesignIn | null>(null);
   useEffect(() => {
     const h = setTimeout(() => setDebounced(body), 300);
@@ -231,7 +235,7 @@ export function AlignmentEditor({ projectId, request, canWrite }: { projectId: s
               <input className="oe-input w-full font-mono" dir="ltr" value={startCh} onChange={(e) => setStartCh(e.target.value)} />
             </label>
             <label className="w-32">
-              <span className="oe-label">{t('plan.align.speed', { defaultValue: 'Design speed (km/h)' })}</span>
+              <span className="oe-label">{units.isImperial ? t('plan.align.speed_mph', { defaultValue: 'Design speed (mph)' }) : t('plan.align.speed', { defaultValue: 'Design speed (km/h)' })}</span>
               <input className="oe-input w-full font-mono" dir="ltr" value={speed} onChange={(e) => setSpeed(e.target.value)} />
             </label>
             <div className="ms-auto text-end text-sm">
@@ -241,7 +245,9 @@ export function AlignmentEditor({ projectId, request, canWrite }: { projectId: s
           </div>
           {minR && (
             <p className="text-xs text-content-tertiary" data-testid="min-radius">
-              {t('plan.align.min_radius', { defaultValue: 'Minimum radius at {{v}} km/h: {{r}}', v: fmtNumber(minR.speed_kmh, 0), r: formatDistance(minR.radius_m, conv) })}{' '}
+              {units.isImperial
+                ? t('plan.align.min_radius_mph', { defaultValue: 'Minimum radius at {{v}} mph: {{r}}', v: units.number('speed', minR.speed_kmh), r: formatDistance(minR.radius_m, conv) })
+                : t('plan.align.min_radius', { defaultValue: 'Minimum radius at {{v}} km/h: {{r}}', v: fmtNumber(minR.speed_kmh, 0), r: formatDistance(minR.radius_m, conv) })}{' '}
               <Badge variant={minR.source === 'pack' ? 'neutral' : 'warning'} size="sm">
                 {minR.source === 'pack' ? minR.reference : t('plan.align.demo_table', { defaultValue: 'Demo values, not a standard' })}
               </Badge>

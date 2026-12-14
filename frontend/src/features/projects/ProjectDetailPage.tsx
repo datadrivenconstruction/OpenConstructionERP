@@ -88,6 +88,7 @@ import { activeLanguageTag, apiGet, apiPatch, ApiError, extractErrorMessageFromB
 import { importIssueText, type ImportIssue } from '@/features/boq/importIssueText';
 import { importFailureFromBody } from '@/features/boq/importFailureText';
 import clsx from 'clsx';
+import { projectUnitSystem } from './ProjectUnitSystemCard';
 import { projectsApi, type Project } from './api';
 import { PhotosTab } from './PhotosTab';
 import { CompliancePage } from '@/features/compliance-docs/CompliancePage';
