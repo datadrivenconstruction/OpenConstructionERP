@@ -73814,6 +73814,8 @@ const resource = {
     "boq.provenance.selects": "Vybírá",
     "boq.provenance.title": "Odkud tato položka pochází",
     "mcp.review_proposals": "Zkontrolovat návrhy agentů",
+    "boq.pdf_details_client_tax_id": "DIČ zákazníka",
+    "boq.pdf_details_footer_note": "Poznámka v zápatí",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} fyzicky závisí na {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Bez místnosti nebo podlaží",

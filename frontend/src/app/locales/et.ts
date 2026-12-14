@@ -72395,6 +72395,8 @@ const resource = {
     "boq.provenance.selects": "Valib",
     "boq.provenance.title": "Kust see rida pärineb",
     "mcp.review_proposals": "Vaata agentide ettepanekud üle",
+    "boq.pdf_details_client_tax_id": "Kliendi maksukood",
+    "boq.pdf_details_footer_note": "Jaluse märkus",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} sõltub füüsiliselt tööst {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Ilma ruumi või korruseta",

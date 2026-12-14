@@ -72442,6 +72442,8 @@ const resource = {
     "boq.provenance.selects": "चुनता है",
     "boq.provenance.title": "यह मद कहाँ से आती है",
     "mcp.review_proposals": "एजेंट प्रस्तावों की समीक्षा करें",
+    "boq.pdf_details_client_tax_id": "ग्राहक का कर आईडी",
+    "boq.pdf_details_footer_note": "फुटर नोट",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} भौतिक रूप से {{predecessor}} ({{room}}) पर निर्भर है।",
     "schedule.logic_review.no_room": "कमरे या स्तर के बिना",

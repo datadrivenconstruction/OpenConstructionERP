@@ -73710,6 +73710,8 @@ const resource = {
     "boq.provenance.selects": "Seleziona",
     "boq.provenance.title": "Da dove viene questa voce",
     "mcp.review_proposals": "Rivedi le proposte degli agenti",
+    "boq.pdf_details_client_tax_id": "Partita IVA del cliente",
+    "boq.pdf_details_footer_note": "Nota a piè di pagina",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} dipende fisicamente da {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Senza locale o livello",

@@ -1487,6 +1487,7 @@
         "tax_included_in_prices": "{tax} included in prices",
         "client": "Client",
         "client_address": "Client address",
+        "client_tax_id": "Client tax ID",
         "project_number": "Project number",
         "payment_terms": "Payment terms"
       }

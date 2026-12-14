@@ -75004,6 +75004,8 @@ const resource = {
     "boq.provenance.selects": "Kiválasztja",
     "boq.provenance.title": "Honnan származik ez a tétel",
     "mcp.review_proposals": "Ügynökjavaslatok áttekintése",
+    "boq.pdf_details_client_tax_id": "Megrendelő adószáma",
+    "boq.pdf_details_footer_note": "Lábjegyzet",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} fizikailag függ ettől: {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Helyiség vagy szint nélkül",

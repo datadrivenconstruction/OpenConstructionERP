@@ -73326,6 +73326,8 @@ const resource = {
     "boq.provenance.selects": "Selecteert",
     "boq.provenance.title": "Waar deze post vandaan komt",
     "mcp.review_proposals": "Voorstellen van agenten beoordelen",
+    "boq.pdf_details_client_tax_id": "Btw-nummer klant",
+    "boq.pdf_details_footer_note": "Voetnoot",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} is fysiek afhankelijk van {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Zonder ruimte of verdieping",

@@ -72790,6 +72790,8 @@ const resource = {
     "boq.provenance.selects": "בוחר",
     "boq.provenance.title": "מאיפה הסעיף הזה מגיע",
     "mcp.review_proposals": "בדיקת הצעות סוכנים",
+    "boq.pdf_details_client_tax_id": "מספר עוסק של הלקוח",
+    "boq.pdf_details_footer_note": "הערת כותרת תחתונה",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} תלוי פיזית ב-{{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "ללא חדר או קומה",

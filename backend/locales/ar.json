@@ -1487,6 +1487,7 @@
         "tax_included_in_prices": "{tax} مشمولة في الأسعار",
         "client": "العميل",
         "client_address": "عنوان العميل",
+        "client_tax_id": "الرقم الضريبي للعميل",
         "project_number": "رقم المشروع",
         "payment_terms": "شروط الدفع"
       }

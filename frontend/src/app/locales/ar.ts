@@ -75717,6 +75717,8 @@ const resource = {
     "boq.provenance.selects": "يختار",
     "boq.provenance.title": "من أين يأتي هذا البند",
     "mcp.review_proposals": "مراجعة مقترحات الوكلاء",
+    "boq.pdf_details_client_tax_id": "الرقم الضريبي للعميل",
+    "boq.pdf_details_footer_note": "ملاحظة التذييل",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} يعتمد فعلياً على {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "بدون غرفة أو طابق",

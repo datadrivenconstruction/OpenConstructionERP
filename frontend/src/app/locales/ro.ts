@@ -72828,6 +72828,8 @@ const resource = {
     "boq.provenance.selects": "Selectează",
     "boq.provenance.title": "De unde provine această poziție",
     "mcp.review_proposals": "Revizuiește propunerile agenților",
+    "boq.pdf_details_client_tax_id": "Cod fiscal client",
+    "boq.pdf_details_footer_note": "Notă de subsol",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} depinde fizic de {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Fără încăpere sau nivel",

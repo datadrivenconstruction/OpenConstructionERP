@@ -41,6 +41,7 @@ Work with the assistant:
 - [Importing your own cost database](./cost-database-import.md) - load your rates from Excel or CSV, as a flat rate sheet or as resource-based assemblies, straight into the cost database.
 - [Building a regional cost database](./US_COST_DATABASE_METHODOLOGY.md) - the decisions to make before you collect any numbers, where rates come from, and how to tell whether the result is defensible.
 - [A worked example](./US_COST_DATABASE_PILOT.md) - the whole pipeline end to end on the two template files that ship in this repository, with figures you can reproduce.
+- [Cost data: provenance, licence, accuracy](./cost-data-provenance.md) - where a rate comes from, the terms it carries, how far to trust it, and how to publish a pack for your own country.
 
 ## Modules
 
@@ -74,7 +75,6 @@ For developers extending or building on OpenConstructionERP.
 - [Linux install guide](./INSTALL_LINUX.md) - set up on a server.
 - [Microsoft Azure install guide](./install/azure.md) - VM or Container Apps with Azure Database for PostgreSQL, data residency, backups, and what works today for Entra ID sign-in (also in German and Russian).
 - [Desktop install guide](./desktop/INSTALL.md) - set up on a workstation.
-- [Frequently asked questions](./faq.md) - start after install, Mac and iOS, converter licence, cost data over the API, model to BOQ, self-hosted security.
 - [Installation help and troubleshooting](./INSTALL_TROUBLESHOOTING.md) - what a warning or error during install or start means and what to do about it (also in German and Russian).
 - [Desktop remote server](./desktop/REMOTE_SERVER.md) - point desktop installations at one server your organisation already runs, instead of a separate database per desk.
 - [Email and SMTP setup](./email-setup.md) - configure outbound mail for password resets, tender invitations and notifications, pick the right port, and check whether it is working.

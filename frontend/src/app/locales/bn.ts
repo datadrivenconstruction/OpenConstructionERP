@@ -72709,6 +72709,8 @@ const resource = {
     "boq.provenance.selects": "বেছে নেয়",
     "boq.provenance.title": "এই আইটেম কোথা থেকে আসে",
     "mcp.review_proposals": "এজেন্টের প্রস্তাব পর্যালোচনা করুন",
+    "boq.pdf_details_client_tax_id": "ক্লায়েন্টের কর আইডি",
+    "boq.pdf_details_footer_note": "ফুটার নোট",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} ভৌতভাবে {{predecessor}}-এর উপর নির্ভর করে ({{room}})।",
     "schedule.logic_review.no_room": "রুম বা স্তর ছাড়া",

@@ -1480,6 +1480,7 @@
         "tax_included_in_prices": "{tax} inclus în prețuri",
         "client": "Client",
         "client_address": "Adresa clientului",
+        "client_tax_id": "Cod fiscal client",
         "project_number": "Număr proiect",
         "payment_terms": "Condiții de plată"
       }

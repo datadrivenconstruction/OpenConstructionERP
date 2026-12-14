@@ -66742,6 +66742,8 @@ const resource = {
     "agent_proposals.undo_title": "Undo this change?",
     "agent_proposals.untraced": "No source for: {{values}}",
     "mcp.review_proposals": "Review agent proposals",
+    "boq.pdf_details_client_tax_id": "Client tax ID",
+    "boq.pdf_details_footer_note": "Footer note",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} depends physically on {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Without room or level",

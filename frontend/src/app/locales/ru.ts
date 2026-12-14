@@ -75778,6 +75778,8 @@ const resource = {
     "agent_proposals.undo_title": "Отменить это изменение?",
     "agent_proposals.untraced": "Нет источника для: {{values}}",
     "mcp.review_proposals": "Проверить предложения агентов",
+    "boq.pdf_details_client_tax_id": "ИНН заказчика",
+    "boq.pdf_details_footer_note": "Примечание в нижнем колонтитуле",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} физически зависит от {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Без помещения или уровня",

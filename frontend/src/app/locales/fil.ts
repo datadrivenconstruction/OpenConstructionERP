@@ -72403,6 +72403,8 @@ const resource = {
     "boq.provenance.selects": "Pinipili",
     "boq.provenance.title": "Saan galing ang item na ito",
     "mcp.review_proposals": "Suriin ang mga panukala ng ahente",
+    "boq.pdf_details_client_tax_id": "Tax ID ng kliyente",
+    "boq.pdf_details_footer_note": "Tala sa footer",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "Ang {{successor}} ay pisikal na nakadepende sa {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Walang kuwarto o palapag",

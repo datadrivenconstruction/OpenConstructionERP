@@ -88,3 +88,13 @@ def test_drop_columns_moves_total_captions_and_page_marks() -> None:
     assert rows[0] == ["Pos", "Desc", "Total"]
     assert mark in rows[1]
     assert rows[2][1] is caption
+
+
+def test_client_tax_id_and_footer_note_are_printed() -> None:
+    details = PdfDetails(client_name="Acme", client_tax_id="DE123456789", footer_note="IBAN XX00 1234 5678")
+    text = _pdf_text(generate_boq_pdf(_boq(), "Dock", "EUR", details=details))
+    assert "Client tax ID" in text
+    assert "DE123456789" in text
+    assert "IBAN XX00 1234 5678" in text
+    plain = _pdf_text(generate_boq_pdf(_boq(), "Dock", "EUR", details=PdfDetails(client_name="Acme")))
+    assert "Client tax ID" not in plain

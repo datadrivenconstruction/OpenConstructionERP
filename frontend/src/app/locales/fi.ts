@@ -72449,6 +72449,8 @@ const resource = {
     "boq.provenance.selects": "Valitsee",
     "boq.provenance.title": "Mistä tämä nimike tulee",
     "mcp.review_proposals": "Tarkista agenttien ehdotukset",
+    "boq.pdf_details_client_tax_id": "Asiakkaan verotunnus",
+    "boq.pdf_details_footer_note": "Alatunnisteen huomautus",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} riippuu fyysisesti kohteesta {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Ilman tilaa tai kerrosta",

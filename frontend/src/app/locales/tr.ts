@@ -73320,6 +73320,8 @@ const resource = {
     "boq.provenance.selects": "Seçer",
     "boq.provenance.title": "Bu kalem nereden geliyor",
     "mcp.review_proposals": "Ajan önerilerini incele",
+    "boq.pdf_details_client_tax_id": "Müşteri vergi numarası",
+    "boq.pdf_details_footer_note": "Alt bilgi notu",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}}, fiziksel olarak {{predecessor}} ({{room}}) bağlıdır.",
     "schedule.logic_review.no_room": "Oda veya kat olmadan",

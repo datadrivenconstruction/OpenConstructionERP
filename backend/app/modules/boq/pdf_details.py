@@ -42,15 +42,22 @@ class PdfDetails(BaseModel):
 
     client_name: str = Field(default="", max_length=200)
     client_address: str = Field(default="", max_length=500)
+    client_tax_id: str = Field(default="", max_length=60)
     project_number: str = Field(default="", max_length=60)
     site_address: str = Field(default="", max_length=500)
     payment_terms: str = Field(default="", max_length=2000)
+    footer_note: str = Field(default="", max_length=300)
     hidden_columns: list[str] = Field(default_factory=list)
 
-    @field_validator("client_name", "project_number", mode="before")
+    @field_validator("client_name", "project_number", "client_tax_id", mode="before")
     @classmethod
     def _one_line(cls, value: Any, info: Any) -> str:
         return _clean_text(value, 200 if info.field_name == "client_name" else 60)
+
+    @field_validator("footer_note", mode="before")
+    @classmethod
+    def _footer(cls, value: Any) -> str:
+        return _clean_text(value, 300)
 
     @field_validator("client_address", "site_address", mode="before")
     @classmethod
@@ -76,7 +83,7 @@ class PdfDetails(BaseModel):
     @property
     def has_header_block(self) -> bool:
         """Whether any of the client / project / site lines was filled in."""
-        return any((self.client_name, self.client_address, self.project_number, self.site_address))
+        return any((self.client_name, self.client_address, self.client_tax_id, self.project_number, self.site_address))
 
 
 def read_details(metadata: Any) -> PdfDetails:

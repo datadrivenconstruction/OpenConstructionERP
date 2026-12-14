@@ -1480,6 +1480,7 @@
         "tax_included_in_prices": "{tax} zahrnuta v cenách",
         "client": "Zákazník",
         "client_address": "Adresa zákazníka",
+        "client_tax_id": "DIČ zákazníka",
         "project_number": "Číslo projektu",
         "payment_terms": "Platební podmínky"
       }

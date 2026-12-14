@@ -73060,6 +73060,8 @@ const resource = {
     "boq.provenance.selects": "Väljer",
     "boq.provenance.title": "Var den här posten kommer ifrån",
     "mcp.review_proposals": "Granska agentförslag",
+    "boq.pdf_details_client_tax_id": "Kundens skatte-ID",
+    "boq.pdf_details_footer_note": "Anmärkning i sidfot",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} är fysiskt beroende av {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Utan rum eller våning",

@@ -73691,6 +73691,8 @@ const resource = {
     "boq.provenance.selects": "選択",
     "boq.provenance.title": "この項目の出どころ",
     "mcp.review_proposals": "エージェントの提案をレビュー",
+    "boq.pdf_details_client_tax_id": "顧客の税務ID",
+    "boq.pdf_details_footer_note": "フッターの注記",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} は {{predecessor}}（{{room}}）に物理的に依存しています。",
     "schedule.logic_review.no_room": "部屋・階なし",

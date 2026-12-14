@@ -72158,6 +72158,8 @@ const resource = {
     "boq.provenance.selects": "Memilih",
     "boq.provenance.title": "Dari mana item ini berasal",
     "mcp.review_proposals": "Tinjau usulan agen",
+    "boq.pdf_details_client_tax_id": "NPWP klien",
+    "boq.pdf_details_footer_note": "Catatan footer",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} secara fisik bergantung pada {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Tanpa ruangan atau lantai",

@@ -75402,6 +75402,8 @@ const resource = {
     "boq.provenance.selects": "Seleciona",
     "boq.provenance.title": "De onde vem esta posição",
     "mcp.review_proposals": "Rever propostas de agentes",
+    "boq.pdf_details_client_tax_id": "Identificação fiscal do cliente",
+    "boq.pdf_details_footer_note": "Nota de rodapé",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} depende fisicamente de {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Sem divisão ou piso",

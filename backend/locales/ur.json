@@ -1487,6 +1487,7 @@
         "tax_included_in_prices": "{tax} قیمتوں میں شامل ہے",
         "client": "گاہک",
         "client_address": "گاہک کا پتہ",
+        "client_tax_id": "کلائنٹ کی ٹیکس آئی ڈی",
         "project_number": "منصوبے کا نمبر",
         "payment_terms": "ادائیگی کی شرائط"
       }

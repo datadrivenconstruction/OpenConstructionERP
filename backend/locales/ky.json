@@ -1496,6 +1496,7 @@
         "tax_included_in_prices": "{tax} баага кирет",
         "client": "Буйрутмачы",
         "client_address": "Буйрутмачынын дареги",
+        "client_tax_id": "Кардардын салык номери",
         "project_number": "Долбоордун номери",
         "payment_terms": "Төлөм шарттары"
       }

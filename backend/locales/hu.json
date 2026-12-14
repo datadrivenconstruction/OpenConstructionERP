@@ -1480,6 +1480,7 @@
         "tax_included_in_prices": "{tax} az árakban foglaltatik",
         "client": "Megrendelő",
         "client_address": "A megrendelő címe",
+        "client_tax_id": "Megrendelő adószáma",
         "project_number": "Projektszám",
         "payment_terms": "Fizetési feltételek"
       }

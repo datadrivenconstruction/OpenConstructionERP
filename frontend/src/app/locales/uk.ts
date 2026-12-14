@@ -74622,6 +74622,8 @@ const resource = {
     "boq.provenance.selects": "Вибирає",
     "boq.provenance.title": "Звідки ця позиція",
     "mcp.review_proposals": "Перевірити пропозиції агентів",
+    "boq.pdf_details_client_tax_id": "Податковий номер замовника",
+    "boq.pdf_details_footer_note": "Примітка в нижньому колонтитулі",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} фізично залежить від {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Без приміщення або поверху",

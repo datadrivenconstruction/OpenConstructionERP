@@ -72167,6 +72167,8 @@ const resource = {
     "boq.provenance.selects": "Chọn",
     "boq.provenance.title": "Hạng mục này đến từ đâu",
     "mcp.review_proposals": "Xem xét đề xuất của tác nhân",
+    "boq.pdf_details_client_tax_id": "Mã số thuế của khách hàng",
+    "boq.pdf_details_footer_note": "Ghi chú chân trang",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} phụ thuộc về mặt vật lý vào {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Không có phòng hoặc tầng",

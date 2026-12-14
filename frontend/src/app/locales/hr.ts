@@ -72829,6 +72829,8 @@ const resource = {
     "boq.provenance.selects": "Odabire",
     "boq.provenance.title": "Odakle dolazi ova stavka",
     "mcp.review_proposals": "Pregledaj prijedloge agenata",
+    "boq.pdf_details_client_tax_id": "Porezni broj klijenta",
+    "boq.pdf_details_footer_note": "Napomena u podnožju",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} fizički ovisi o {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Bez prostorije ili etaže",

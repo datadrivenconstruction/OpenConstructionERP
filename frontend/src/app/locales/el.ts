@@ -72405,6 +72405,8 @@ const resource = {
     "boq.provenance.selects": "Επιλέγει",
     "boq.provenance.title": "Από πού προέρχεται αυτή η θέση",
     "mcp.review_proposals": "Έλεγχος προτάσεων πρακτόρων",
+    "boq.pdf_details_client_tax_id": "ΑΦΜ πελάτη",
+    "boq.pdf_details_footer_note": "Σημείωση υποσέλιδου",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "Το {{successor}} εξαρτάται φυσικά από το {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Χωρίς χώρο ή επίπεδο",

@@ -72445,6 +72445,8 @@ const resource = {
     "boq.provenance.selects": "Vælger",
     "boq.provenance.title": "Hvor denne position kommer fra",
     "mcp.review_proposals": "Gennemgå agentforslag",
+    "boq.pdf_details_client_tax_id": "Kundens skatte-ID",
+    "boq.pdf_details_footer_note": "Note i sidefod",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} afhænger fysisk af {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Uden rum eller etage",

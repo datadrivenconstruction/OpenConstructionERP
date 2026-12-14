@@ -74075,6 +74075,8 @@ const resource = {
     "boq.provenance.selects": "Wybiera",
     "boq.provenance.title": "Skąd pochodzi ta pozycja",
     "mcp.review_proposals": "Przejrzyj propozycje agentów",
+    "boq.pdf_details_client_tax_id": "NIP klienta",
+    "boq.pdf_details_footer_note": "Uwaga w stopce",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} fizycznie zależy od {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Bez pomieszczenia lub kondygnacji",

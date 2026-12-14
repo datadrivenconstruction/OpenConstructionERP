@@ -72399,6 +72399,8 @@ const resource = {
     "boq.provenance.selects": "انتخاب می‌کند",
     "boq.provenance.title": "این ردیف از کجا می‌آید",
     "mcp.review_proposals": "بازبینی پیشنهادهای عامل‌ها",
+    "boq.pdf_details_client_tax_id": "شناسه مالیاتی مشتری",
+    "boq.pdf_details_footer_note": "یادداشت پاورقی",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} از نظر فیزیکی به {{predecessor}} وابسته است ({{room}}).",
     "schedule.logic_review.no_room": "بدون اتاق یا طبقه",

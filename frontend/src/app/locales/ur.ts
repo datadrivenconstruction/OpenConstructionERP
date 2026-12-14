@@ -72405,6 +72405,8 @@ const resource = {
     "boq.provenance.selects": "منتخب کرتا ہے",
     "boq.provenance.title": "یہ آئٹم کہاں سے آتا ہے",
     "mcp.review_proposals": "ایجنٹ کی تجاویز کا جائزہ لیں",
+    "boq.pdf_details_client_tax_id": "کلائنٹ کی ٹیکس آئی ڈی",
+    "boq.pdf_details_footer_note": "فوٹر نوٹ",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} جسمانی طور پر {{predecessor}} ({{room}}) پر منحصر ہے۔",
     "schedule.logic_review.no_room": "کمرے یا منزل کے بغیر",

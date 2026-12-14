@@ -72443,6 +72443,8 @@ const resource = {
     "boq.provenance.selects": "Избира",
     "boq.provenance.title": "Откъде идва тази позиция",
     "mcp.review_proposals": "Преглед на предложенията на агенти",
+    "boq.pdf_details_client_tax_id": "Данъчен номер на клиента",
+    "boq.pdf_details_footer_note": "Бележка в долния колонтитул",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} физически зависи от {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Без помещение или етаж",

@@ -256,6 +256,8 @@ const resource = {
     "boq.import_issue.quantity_zero": "{{quantity}} ({{set}}) is zero and was left out of the quantities",
     "boq.import_issue.quantity_negative": "{{quantity}} ({{set}}) is negative and was left out of the quantities",
     "boq.import_issue.more": "and {{count}} more",
+    "boq.pdf_details_client_tax_id": "Client tax ID",
+    "boq.pdf_details_footer_note": "Footer note",
     "auth.or": "or",
     "auth.sso_login": "Sign in with SSO",
     "auth.oidc_errors.no_code": "No authorisation code received from the identity provider.",

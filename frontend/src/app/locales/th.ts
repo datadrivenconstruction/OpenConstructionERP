@@ -72159,6 +72159,8 @@ const resource = {
     "boq.provenance.selects": "เลือก",
     "boq.provenance.title": "รายการนี้มาจากไหน",
     "mcp.review_proposals": "ตรวจสอบข้อเสนอของเอเจนต์",
+    "boq.pdf_details_client_tax_id": "เลขประจำตัวผู้เสียภาษีของลูกค้า",
+    "boq.pdf_details_footer_note": "หมายเหตุท้ายกระดาษ",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} ขึ้นอยู่กับ {{predecessor}} ทางกายภาพ ({{room}}).",
     "schedule.logic_review.no_room": "ไม่มีห้องหรือชั้น",

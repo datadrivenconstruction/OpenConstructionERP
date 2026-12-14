@@ -1480,6 +1480,7 @@
         "tax_included_in_prices": "{tax} е включен в цените",
         "client": "Клиент",
         "client_address": "Адрес на клиента",
+        "client_tax_id": "Данъчен номер на клиента",
         "project_number": "Номер на проекта",
         "payment_terms": "Условия на плащане"
       }

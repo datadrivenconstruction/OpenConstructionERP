@@ -73371,6 +73371,8 @@ const resource = {
     "boq.provenance.selects": "Tanlaydi",
     "boq.provenance.title": "Bu band qayerdan keladi",
     "mcp.review_proposals": "Agent takliflarini koʻrib chiqish",
+    "boq.pdf_details_client_tax_id": "Buyurtmachining soliq raqami",
+    "boq.pdf_details_footer_note": "Pastki kolontitul izohi",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} jismonan {{predecessor}} ({{room}}) ga bog‘liq.",
     "schedule.logic_review.no_room": "Xona yoki qavatsiz",

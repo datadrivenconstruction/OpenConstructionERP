@@ -72400,6 +72400,8 @@ const resource = {
     "boq.provenance.selects": "Таңдайды",
     "boq.provenance.title": "Бұл позиция қайдан келген",
     "mcp.review_proposals": "Агент ұсыныстарын қарап шығу",
+    "boq.pdf_details_client_tax_id": "Тапсырыс берушінің салық нөмірі",
+    "boq.pdf_details_footer_note": "Төменгі колонтитул ескертпесі",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} физикалық түрде {{predecessor}} жұмысына тәуелді ({{room}}).",
     "schedule.logic_review.no_room": "Бөлмесіз немесе қабатсыз",

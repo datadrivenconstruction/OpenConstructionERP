@@ -72458,6 +72458,8 @@ const resource = {
     "boq.provenance.selects": "Сонгоно",
     "boq.provenance.title": "Энэ зүйл хаанаас ирсэн",
     "mcp.review_proposals": "Агентын саналыг хянах",
+    "boq.pdf_details_client_tax_id": "Захиалагчийн татварын дугаар",
+    "boq.pdf_details_footer_note": "Хөлийн тэмдэглэл",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} нь физикийн хувьд {{predecessor}}-с ({{room}}) хамаарна.",
     "schedule.logic_review.no_room": "Өрөө эсвэл давхаргагүй",

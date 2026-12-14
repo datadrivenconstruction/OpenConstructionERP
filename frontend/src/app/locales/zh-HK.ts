@@ -75050,6 +75050,8 @@ const resource = {
     "boq.provenance.selects": "選擇",
     "boq.provenance.title": "此項從何而來",
     "mcp.review_proposals": "審核代理建議",
+    "boq.pdf_details_client_tax_id": "客戶稅號",
+    "boq.pdf_details_footer_note": "頁腳備註",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} 實際上依賴 {{predecessor}}（{{room}}）。",
     "schedule.logic_review.no_room": "無房間或樓層",

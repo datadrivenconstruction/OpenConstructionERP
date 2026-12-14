@@ -75118,6 +75118,8 @@ const resource = {
     "agent_proposals.undo_title": "Diese Änderung rückgängig machen?",
     "agent_proposals.untraced": "Keine Quelle für: {{values}}",
     "mcp.review_proposals": "KI-Agenten-Vorschläge prüfen",
+    "boq.pdf_details_client_tax_id": "Steuernummer des Auftraggebers",
+    "boq.pdf_details_footer_note": "Hinweis in der Fußzeile",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} hängt physisch von {{predecessor}} ab ({{room}}).",
     "schedule.logic_review.no_room": "Ohne Raum oder Ebene",

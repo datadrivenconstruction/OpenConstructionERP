@@ -75414,6 +75414,8 @@ const resource = {
     "boq.provenance.selects": "Selecciona",
     "boq.provenance.title": "De dónde sale esta partida",
     "mcp.review_proposals": "Revisar propuestas de agentes",
+    "boq.pdf_details_client_tax_id": "Identificación fiscal del cliente",
+    "boq.pdf_details_footer_note": "Nota de pie de página",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} depende físicamente de {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Sin recinto ni nivel",

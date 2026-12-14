@@ -74652,6 +74652,8 @@ const resource = {
     "boq.provenance.selects": "选择",
     "boq.provenance.title": "此项从何而来",
     "mcp.review_proposals": "审核代理提案",
+    "boq.pdf_details_client_tax_id": "客户税号",
+    "boq.pdf_details_footer_note": "页脚备注",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} 实际依赖于 {{predecessor}}（{{room}}）。",
     "schedule.logic_review.no_room": "无房间或楼层",

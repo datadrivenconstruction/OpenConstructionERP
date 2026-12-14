@@ -72556,6 +72556,8 @@ const resource = {
     "boq.provenance.selects": "Тандайт",
     "boq.provenance.title": "Бул позиция кайдан келген",
     "mcp.review_proposals": "Агент сунуштарын карап чыгуу",
+    "boq.pdf_details_client_tax_id": "Кардардын салык номери",
+    "boq.pdf_details_footer_note": "Төмөнкү колонтитул эскертмеси",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} физикалык жактан {{predecessor}} ({{room}}) жумушуна көз каранды.",
     "schedule.logic_review.no_room": "Бөлмөсүз же кабатсыз",

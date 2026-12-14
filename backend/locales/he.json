@@ -1487,6 +1487,7 @@
         "tax_included_in_prices": "{tax} כלול במחירים",
         "client": "לקוח",
         "client_address": "כתובת הלקוח",
+        "client_tax_id": "מספר עוסק של הלקוח",
         "project_number": "מספר פרויקט",
         "payment_terms": "תנאי תשלום"
       }

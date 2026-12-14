@@ -72775,6 +72775,8 @@ const resource = {
     "boq.provenance.selects": "선택",
     "boq.provenance.title": "이 항목의 출처",
     "mcp.review_proposals": "에이전트 제안 검토",
+    "boq.pdf_details_client_tax_id": "고객 세금 ID",
+    "boq.pdf_details_footer_note": "바닥글 메모",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}}은(는) 물리적으로 {{predecessor}}({{room}})에 의존합니다.",
     "schedule.logic_review.no_room": "실 또는 층 없음",
