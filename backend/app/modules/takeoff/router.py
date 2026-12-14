@@ -134,8 +134,10 @@ from app.modules.takeoff.schemas import (
 from app.modules.takeoff.service import (
     TakeoffService,
     _max_upload_bytes,
+    _takeoff_documents_dir,
     no_text_layer_info,
     processing_is_stale,
+    stage_upload_stream,
 )
 
 logger = logging.getLogger(__name__)
@@ -3694,38 +3696,30 @@ async def upload_document(
             detail=f"Only PDF files are supported, got .{ext}",
         )
 
-    # Bounded read: pull at most cap+1 bytes so a multi-GB upload can never be
-    # fully materialised in the API process. Reading cap+1 lets us detect an
-    # over-cap file (len > cap) while capping our in-memory footprint to the
-    # allowed maximum. The service re-checks the same cap (defence in depth).
-    cap = _max_upload_bytes()
-    content = await file.read(cap + 1)
-    if len(content) > cap:
-        raise HTTPException(
-            status_code=413,
-            detail=(
-                f"PDF file is too large (over {cap // 1024 // 1024} MB). This "
-                "deployment caps takeoff uploads; raise the limit by setting "
-                "OE_TAKEOFF_MAX_UPLOAD_MB on the server."
-            ),
-        )
+    # Stream to disk in bounded chunks: a large PDF is never one bytes object
+    # in the API process, and an over-cap upload is cut off while it arrives.
+    staged = await stage_upload_stream(file, _takeoff_documents_dir(), _max_upload_bytes())
+    try:
+        # Magic byte check - every legitimate PDF starts with "%PDF-".
+        # Block JPGs/HTML/other files that have been renamed to .pdf to bypass
+        # the extension check (security finding from QA report).
+        with staged.open("rb") as fh:
+            head = fh.read(5)
+        if head != b"%PDF-":
+            raise HTTPException(
+                status_code=400,
+                detail="File does not appear to be a valid PDF (missing %PDF- header)",
+            )
 
-    # Magic byte check - every legitimate PDF starts with "%PDF-".
-    # Block JPGs/HTML/other files that have been renamed to .pdf to bypass
-    # the extension check (security finding from QA report).
-    if not content.startswith(b"%PDF-"):
-        raise HTTPException(
-            status_code=400,
-            detail="File does not appear to be a valid PDF (missing %PDF- header)",
+        doc = await service.upload_document(
+            filename=file.filename,
+            size_bytes=staged.stat().st_size,
+            owner_id=user_id,
+            project_id=project_id,
+            staged_path=staged,
         )
-
-    doc = await service.upload_document(
-        filename=file.filename,
-        content=content,
-        size_bytes=len(content),
-        owner_id=user_id,
-        project_id=project_id,
-    )
+    finally:
+        staged.unlink(missing_ok=True)
 
     # Cross-link: create Document record so takeoff PDFs appear in
     # Documents hub.  Uses the ORM Document model directly so the row
@@ -3742,7 +3736,7 @@ async def upload_document(
                 name=file.filename,
                 description="Takeoff document",
                 category="drawing",
-                file_size=len(content),
+                file_size=doc.size_bytes,
                 mime_type="application/pdf",
                 file_path=doc.file_path or "",
                 version=1,
@@ -3760,6 +3754,7 @@ async def upload_document(
             logger.exception("Failed to cross-link takeoff document to Documents hub")
 
     no_text_count, no_text_pages = no_text_layer_info(doc)
+
     return {
         "id": str(doc.id),
         "filename": doc.filename,

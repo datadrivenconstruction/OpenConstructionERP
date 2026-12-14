@@ -14,9 +14,11 @@ Stateless service layer. Handles:
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import os
 import re
+import shutil
 import threading
 import uuid
 from datetime import UTC, datetime
@@ -658,6 +660,20 @@ class DocumentService:
         category: str,
         user_id: str,
     ) -> Document:
+        """Store an uploaded file as a project document (streamed, never one bytes object in RAM)."""
+        # The staged temp file must outlive the checks and the copy into place,
+        # and be removed on every exit path, so it lives on an exit stack.
+        async with contextlib.AsyncExitStack() as stack:
+            return await self._store_upload(project_id, file, category, user_id, stack)
+
+    async def _store_upload(
+        self,
+        project_id: uuid.UUID,
+        file: UploadFile,
+        category: str,
+        user_id: str,
+        stack: contextlib.AsyncExitStack,
+    ) -> Document:
         """Upload a file and create a document record.
 
         Security measures:
@@ -714,8 +730,10 @@ class DocumentService:
         # for typical AEC drawings and contracts; oversized assets belong on
         # direct-to-S3 paths.
         try:
-            async with stream_upload_to_temp(file, max_bytes=MAX_FILE_SIZE) as staged:
-                content = staged.path.read_bytes()
+            staged = await stack.enter_async_context(stream_upload_to_temp(file, max_bytes=MAX_FILE_SIZE))
+            file_size = staged.path.stat().st_size
+            with staged.path.open("rb") as fh:
+                head = fh.read(4096)
         except ValueError as exc:
             raise HTTPException(
                 status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
@@ -746,7 +764,7 @@ class DocumentService:
         )
 
         allowed_signatures = ALLOWED_DOCUMENT_TYPES | ALLOWED_CAD_TYPES
-        detected_type = _sig_detect(content[:SIGNATURE_BYTES_REQUIRED])
+        detected_type = _sig_detect(head[:SIGNATURE_BYTES_REQUIRED])
         # Reject explicitly banned types (executables, scripts, …) even
         # if a future detector update surfaces them as named tokens.
         if detected_type is not None and detected_type in BANNED_SIGNATURE_TOKENS:
@@ -795,7 +813,7 @@ class DocumentService:
             project_id=project_id,
             name=safe_name,
             category=category,
-            file_size=len(content),
+            file_size=file_size,
             mime_type=stored_mime,
             file_path=str(file_path),
             uploaded_by=user_id,
@@ -806,7 +824,7 @@ class DocumentService:
 
         # Write file AFTER DB record so we can rollback cleanly
         try:
-            file_path.write_bytes(content)
+            shutil.copyfile(staged.path, file_path)
         except Exception:
             logger.exception("Failed to write file to disk: %s", file_path)
             raise HTTPException(
@@ -825,7 +843,7 @@ class DocumentService:
                     "document_id": str(document.id),
                     "name": safe_name,
                     "category": category,
-                    "file_size": len(content),
+                    "file_size": file_size,
                     "mime_type": stored_mime,
                     "uploaded_by": user_id,
                 },
@@ -874,7 +892,7 @@ class DocumentService:
                         "document_id": str(document.id),
                         "name": safe_name,
                         "file_path": str(file_path),
-                        "file_size": len(content),
+                        "file_size": file_size,
                         "extension": reality_capture_ext,
                     },
                     source_module="oe_documents",
@@ -885,7 +903,7 @@ class DocumentService:
         logger.info(
             "Document uploaded: %s (%d bytes) for project %s",
             safe_name,
-            len(content),
+            file_size,
             project_id,
         )
 
@@ -901,7 +919,7 @@ class DocumentService:
             {
                 "name": safe_name,
                 "category": category,
-                "file_size": len(content),
+                "file_size": file_size,
                 "mime_type": stored_mime,
             },
         )
@@ -917,7 +935,7 @@ class DocumentService:
             file_kind="document",
             entity=document,
             file_id=str(document.id),
-            file_size=len(content),
+            file_size=file_size,
             uploaded_by=user_id,
         )
 
