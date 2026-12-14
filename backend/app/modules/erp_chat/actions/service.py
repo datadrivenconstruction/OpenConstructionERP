@@ -173,6 +173,7 @@ class ChatActionService:
         message_id: str | uuid.UUID | None = None,
         summary: str | None = None,
         source: str = "chat",
+        provenance: dict[str, Any] | None = None,
     ) -> ChatAction:
         """Validate a tool call through its spec and store it as ``proposed``. No domain write.
 
@@ -186,6 +187,7 @@ class ChatActionService:
             message_id: The assistant message, when it is already persisted.
             summary: One line describing the change, if the caller has one.
             source: ``chat`` for the in-app assistant, ``mcp`` for an external client.
+            provenance: ``{provider, model, prompt_message_id}`` of the turn that made the proposal.
 
         Raises:
             ActionError: Validation, access or state problems, for the model to act on.
@@ -220,6 +222,9 @@ class ChatActionService:
             before_state=copy.deepcopy(draft.before_state) if draft.before_state is not None else None,
             batch_id=_short_text(batch_id, 64),
             source=_short_text(source, 16) or "chat",
+            ai_provider=_short_text((provenance or {}).get("provider"), 40),
+            ai_model=_short_text((provenance or {}).get("model"), 120),
+            prompt_message_id=coerce_uuid((provenance or {}).get("prompt_message_id")),
         )
         self.session.add(action)
         await self.session.flush()
@@ -574,6 +579,39 @@ class ChatActionService:
         await self.session.flush()
         return action
 
+    async def batch_revert(
+        self,
+        viewer: Viewer,
+        *,
+        batch_id: str | None = None,
+        ids: list[uuid.UUID] | None = None,
+        note: str | None = None,
+    ) -> tuple[list[ChatAction], list[dict[str, Any]]]:
+        """Undo the applied actions of one assistant turn, newest first, each on its own.
+
+        One refusal (a record edited since, a missing permission) never stops the others, and
+        each action keeps its own audit row, so "undo all" is one gesture but still one undo
+        per action. Returns the reverted actions and one error entry per refusal.
+        """
+        stmt = select(ChatAction).where(ChatAction.status == "applied")
+        if batch_id:
+            stmt = stmt.where(ChatAction.batch_id == batch_id)
+        elif ids:
+            stmt = stmt.where(ChatAction.id.in_(list(ids)))
+        else:
+            return [], []
+        candidates = [a for a in (await self.session.execute(stmt)).scalars().all() if viewer.can_see(a)]
+        candidates.sort(key=lambda a: (a.decided_at or a.created_at, a.created_at, str(a.id)), reverse=True)
+        reverted: list[ChatAction] = []
+        errors: list[dict[str, Any]] = []
+        for action in candidates:
+            action_id = action.id
+            try:
+                reverted.append(await self.revert(action_id, viewer, note))
+            except ActionError as exc:
+                errors.append(self._batch_error(action_id, exc))
+        return reverted, errors
+
     # ── Audit ─────────────────────────────────────────────────────────────
 
     async def _audit(
@@ -611,6 +649,9 @@ class ChatActionService:
             "session_id": str(action.session_id) if action.session_id else None,
             "edited_by_human": edited,
             "source": action.source or "chat",
+            "model": action.ai_model,
+            "provider": action.ai_provider,
+            "prompt_message_id": str(action.prompt_message_id) if action.prompt_message_id else None,
         }
         if url and url.startswith("/") and not url.startswith("//"):
             metadata["url"] = url
@@ -716,6 +757,8 @@ class ChatActionService:
             subtitle=preview.get("subtitle"),
             fields=[ActionField.model_validate(f) for f in preview.get("fields", [])],
             notes=[ActionNote.model_validate(n) for n in preview.get("notes", [])],
+            preview_kind=str(preview.get("kind") or "fields"),
+            shapes=list(preview.get("shapes") or []),
             payload=action.payload or {},
             original_payload=action.original_payload or {},
             edited=edited,
@@ -742,6 +785,9 @@ class ChatActionService:
             revert_hint=hint_text,
             batch_id=action.batch_id,
             source=action.source or "chat",
+            ai_provider=action.ai_provider,
+            ai_model=action.ai_model,
+            prompt_message_id=action.prompt_message_id,
             created_at=action.created_at,
             updated_at=action.updated_at,
         )
@@ -762,6 +808,7 @@ async def propose_action(
     message_id: str | uuid.UUID | None = None,
     summary: str | None = None,
     source: str = "chat",
+    provenance: dict[str, Any] | None = None,
 ) -> ChatActionResponse:
     """Store a proposal for a ``propose_*`` tool call and return its DTO. Flushes, never commits.
 
@@ -779,6 +826,7 @@ async def propose_action(
         message_id=message_id,
         summary=summary,
         source=source,
+        provenance=provenance,
     )
     viewer = await service.viewer(user_id)
     return (await service.to_dtos([action], viewer))[0]
@@ -820,6 +868,7 @@ async def propose_tool_result(
     message_id: str | uuid.UUID | None = None,
     summary: str | None = None,
     source: str = "chat",
+    provenance: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The tool result for a ``propose_*`` call, in the chat's renderer shape. Flushes, never commits.
 
@@ -841,6 +890,7 @@ async def propose_tool_result(
                 message_id=message_id,
                 summary=summary,
                 source=source,
+                provenance=provenance,
             )
     except ActionError as exc:
         return exc.to_tool_result()

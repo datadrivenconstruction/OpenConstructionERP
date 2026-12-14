@@ -1442,3 +1442,15 @@ TOOL_HANDLER_MAP: dict[str, Any] = {
     "search_anything": handle_search_anything,
     "propose_ui_action": handle_propose_ui_action,
 }
+
+
+# Document-chat read tools (grounded answers, bid gaps, quantity explanations) join the same maps.
+from app.modules.erp_chat.document_tools import (  # noqa: E402
+    DOCUMENT_TOOL_DEFINITIONS,
+    DOCUMENT_TOOL_HANDLERS,
+    DOCUMENT_TOOL_PERMISSIONS,
+)
+
+TOOL_DEFINITIONS.extend(DOCUMENT_TOOL_DEFINITIONS)
+TOOL_HANDLER_MAP.update(DOCUMENT_TOOL_HANDLERS)
+TOOL_PERMISSIONS.update(DOCUMENT_TOOL_PERMISSIONS)  # type: ignore[arg-type]
