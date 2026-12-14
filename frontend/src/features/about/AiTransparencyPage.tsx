@@ -43,7 +43,7 @@ export function AiTransparencyPage() {
   });
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6" data-testid="ai-transparency-page">
+    <div className="space-y-5 animate-fade-in" data-testid="ai-transparency-page">
       <Breadcrumb
         items={[
           { label: t('nav.about', { defaultValue: 'About' }), to: '/about' },

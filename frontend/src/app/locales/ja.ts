@@ -73752,7 +73752,7 @@ const resource = {
     "ai_transparency.features_title": "AIを使う機能",
     "ai_transparency.feature_chat": "AIアシスタント(チャットと提案された操作)",
     "ai_transparency.feature_estimator": "AI見積と簡易見積",
-    "ai_transparency.feature_boq": "数量内訳の提案と項目コパイロット",
+    "ai_transparency.feature_boq": "内訳書の提案と項目コパイロット",
     "ai_transparency.feature_match": "要素と原価項目の照合",
     "ai_transparency.feature_advisor": "原価アドバイザーとプロジェクトインテリジェンス",
     "ai_transparency.feature_invoices": "請求書項目の読み取り",
