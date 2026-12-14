@@ -137,6 +137,7 @@ import { useSmartViewState } from '@/features/smart_views/useSmartViewState';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
 import { useHasPermission } from '@/shared/lib/permissionGates';
 import { useBIMLinkSelectionStore } from '@/stores/useBIMLinkSelectionStore';
 import { useBIMUploadStore, type BIMUploadJob } from '@/stores/useBIMUploadStore';
@@ -4551,6 +4552,17 @@ export function BIMPage() {
       )}
       <ConfirmDialog {...confirmProps} />
       {projectId && <ImportAsk projectId={projectId} />}
+      {activeModelId && (
+        <DocumentChatPanel
+          document={{
+            kind: 'bim',
+            id: activeModelId,
+            selection: multiSelectedIds.length > 0 ? multiSelectedIds : selectedElementId ? [selectedElementId] : [],
+          }}
+          floating
+          defaultOpen={false}
+        />
+      )}
     </div>
   );
 }

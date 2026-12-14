@@ -137,6 +137,7 @@ import {
 } from './lib/auto-quantify';
 import { exportQuantifyToExcel } from './lib/dwg-quantify-export';
 import { annotationRealValue, annotationTotals, exportUnitLabel, quantifyTotals } from './lib/takeoff-totals';
+import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
 import { conversionErrorText } from './lib/conversion-error';
 import { ConverterReleaseNotice } from '@/shared/ui/ConverterReleaseNotice';
 import { ConversionStages } from '@/shared/ui/ConversionStages';
@@ -6963,6 +6964,9 @@ function NeedsConversionCard({
           </div>
         </div>
       </div>
+      {selectedDrawingId && (
+        <DocumentChatPanel document={{ kind: 'dwg', id: selectedDrawingId }} floating defaultOpen={false} />
+      )}
     </div>
   );
 }

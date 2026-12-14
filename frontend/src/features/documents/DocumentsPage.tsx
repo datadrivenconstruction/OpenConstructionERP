@@ -35,6 +35,7 @@ import { fmtFixed } from '@/shared/lib/formatters';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
 import { useNameCollator } from '@/shared/lib/collator';
 import { PageHeader } from '@/shared/ui/PageHeader';
+import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
 
 /* ── Types ───────────────────────────────────────────────────────────── */
 
@@ -1854,6 +1855,9 @@ export function DocumentsPage() {
       )}
       {previewDoc && (
         <PreviewModal doc={previewDoc} onClose={handleClosePreview} projectId={projectId} initialTab={previewTab} />
+      )}
+      {previewDoc && (
+        <DocumentChatPanel document={{ kind: 'document', id: previewDoc.id, title: previewDoc.name }} floating defaultOpen={false} />
       )}
     </div>
   );
