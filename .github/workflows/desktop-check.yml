@@ -79,7 +79,7 @@ jobs:
     # compiles the whole GTK stack, is the slow case this has to fit.
     timeout-minutes: 60
     strategy:
-      max-parallel: 4
+      max-parallel: 10
       # One platform failing must not cancel the others. Which platforms stay
       # green is the most useful thing this lane tells you, because it says
       # whether the break is in shared code or behind a cfg.
@@ -272,7 +272,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
-      max-parallel: 4
+      max-parallel: 10
       fail-fast: false
       matrix:
         include:
