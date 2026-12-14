@@ -274741,6 +274741,9 @@
       "module_category": "business",
       "files": [
         "__init__.py",
+        "actual_hours.py",
+        "capacity_core.py",
+        "capacity_export.py",
         "data_paths.py",
         "events.py",
         "intl.py",
@@ -275153,6 +275156,30 @@
               "nullable": false
             },
             {
+              "name": "planned_effort_h",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "remaining_effort_h",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "actual_override_h",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "priority",
+              "annotation": "Mapped[int]",
+              "sql_type": "Integer",
+              "nullable": false
+            },
+            {
               "name": "cost_rate",
               "annotation": "Mapped[Decimal]",
               "sql_type": "Numeric",
@@ -275526,6 +275553,13 @@
           "request_schema": "None"
         },
         {
+          "method": "GET",
+          "path": "/assignments/{assignment_id}/actual-hours",
+          "handler": "get_assignment_actual_hours",
+          "response_model": "AssignmentActualHours",
+          "request_schema": "None"
+        },
+        {
           "method": "PATCH",
           "path": "/assignments/{assignment_id}",
           "handler": "update_assignment",
@@ -275653,6 +275687,12 @@
           "path": "/portfolio/capacity",
           "handler": "portfolio_capacity",
           "response_model": "PortfolioCapacityResponse",
+          "request_schema": "datetime"
+        },
+        {
+          "method": "GET",
+          "path": "/portfolio/capacity/export",
+          "handler": "portfolio_capacity_export",
           "request_schema": "datetime"
         },
         {
@@ -276473,6 +276513,22 @@
               "type": "str"
             },
             {
+              "name": "planned_effort_h",
+              "type": "Decimal18_4 | None"
+            },
+            {
+              "name": "remaining_effort_h",
+              "type": "Decimal18_4 | None"
+            },
+            {
+              "name": "actual_override_h",
+              "type": "Decimal18_4 | None"
+            },
+            {
+              "name": "priority",
+              "type": "int"
+            },
+            {
               "name": "cost_rate",
               "type": "Decimal18_4"
             },
@@ -276533,6 +276589,22 @@
             {
               "name": "status",
               "type": "str | None"
+            },
+            {
+              "name": "planned_effort_h",
+              "type": "Decimal18_4 | None"
+            },
+            {
+              "name": "remaining_effort_h",
+              "type": "Decimal18_4 | None"
+            },
+            {
+              "name": "actual_override_h",
+              "type": "Decimal18_4 | None"
+            },
+            {
+              "name": "priority",
+              "type": "int | None"
             },
             {
               "name": "cost_rate",
@@ -276615,6 +276687,26 @@
               "name": "status",
               "type": "str",
               "default": "'proposed'"
+            },
+            {
+              "name": "planned_effort_h",
+              "type": "Decimal | None",
+              "default": "None"
+            },
+            {
+              "name": "remaining_effort_h",
+              "type": "Decimal | None",
+              "default": "None"
+            },
+            {
+              "name": "actual_override_h",
+              "type": "Decimal | None",
+              "default": "None"
+            },
+            {
+              "name": "priority",
+              "type": "int",
+              "default": "3"
             },
             {
               "name": "cost_rate",
@@ -276813,6 +276905,11 @@
               "type": "int"
             },
             {
+              "name": "capacity_percent",
+              "type": "int | None",
+              "default": "None"
+            },
+            {
               "name": "over_allocated",
               "type": "bool",
               "default": "False"
@@ -276821,6 +276918,16 @@
               "name": "cross_project",
               "type": "bool",
               "default": "False"
+            },
+            {
+              "name": "overload_days",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "available_days",
+              "type": "int",
+              "default": "0"
             },
             {
               "name": "projects",
@@ -277024,6 +277131,16 @@
               "name": "cross_project",
               "type": "bool",
               "default": "False"
+            },
+            {
+              "name": "overload_days",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "available_days",
+              "type": "int",
+              "default": "0"
             },
             {
               "name": "bookings",
@@ -277640,15 +277757,48 @@
               "type": "list[AssignmentValidationFinding]"
             }
           ]
+        },
+        {
+          "class_name": "AssignmentActualHours",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Actual hours of one assignment and where the number comes from.",
+          "fields": [
+            {
+              "name": "assignment_id",
+              "type": "UUID"
+            },
+            {
+              "name": "field_time_h",
+              "type": "Decimal18_4"
+            },
+            {
+              "name": "override_h",
+              "type": "Decimal18_4 | None",
+              "default": "None"
+            },
+            {
+              "name": "actual_h",
+              "type": "Decimal18_4"
+            },
+            {
+              "name": "source",
+              "type": "str",
+              "default": "'none'"
+            }
+          ]
         }
       ],
       "import_dependencies": [
         "contacts",
+        "field_time",
         "projects",
         "schedule",
         "schedule_advanced",
         "staffing",
-        "tasks"
+        "tasks",
+        "teams"
       ]
     },
     {
@@ -362229,10 +362379,10 @@
     },
     {
       "name": "resources",
-      "ts_files": 10,
+      "ts_files": 11,
       "css_files": 0,
-      "test_files": 3,
-      "total_files": 10
+      "test_files": 4,
+      "total_files": 11
     },
     {
       "name": "retrieval",
@@ -364482,11 +364632,13 @@
     ],
     "resources": [
       "contacts",
+      "field_time",
       "projects",
       "schedule",
       "schedule_advanced",
       "staffing",
       "tasks",
+      "teams",
       "users"
     ],
     "resumable_uploads": [
@@ -364909,13 +365061,13 @@
     "backend_modules": 271,
     "modules_with_manifests": 271,
     "total_models": 1029,
-    "total_columns": 12089,
+    "total_columns": 12093,
     "total_relationships": 266,
-    "total_routes": 5835,
-    "total_schemas": 5503,
-    "total_python_files": 4271,
+    "total_routes": 5837,
+    "total_schemas": 5504,
+    "total_python_files": 4274,
     "frontend_features": 261,
-    "frontend_ts_files": 4851,
+    "frontend_ts_files": 4852,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

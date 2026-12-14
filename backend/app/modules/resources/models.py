@@ -296,6 +296,13 @@ class Assignment(Base):
         server_default="proposed",
         index=True,
     )
+    # Effort model: planned and remaining hours stay fixed when the window is moved or resized.
+    planned_effort_h: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    remaining_effort_h: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    # Manual actual hours; when set it wins over the approved Field Time hours.
+    actual_override_h: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    # 1 (highest) .. 5 (lowest); drives which booking yields when capacity is short.
+    priority: Mapped[int] = mapped_column(Integer, nullable=False, default=3, server_default="3")
     cost_rate: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False, default=Decimal("0"), server_default="0")
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="", server_default="")
     notes: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
