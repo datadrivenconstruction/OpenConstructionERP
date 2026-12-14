@@ -74949,6 +74949,16 @@ const resource = {
     "guided_route.risks.desc": "在作出承諾之前，審閱風險登記冊和投標文件包。",
     "guided_route.field.title": "現場審批",
     "guided_route.field.desc": "在現場呈報的內容進入帳目之前先予批核。",
+    // 4D task types
+    "bim.4d_looks_title": "任務類型外觀",
+    "bim.4d_look_visible": "可見",
+    "bim.4d_look_color": "顏色",
+    "bim.4d_type_construct": "建造",
+    "bim.4d_type_demolish": "拆卸",
+    "bim.4d_type_temporary": "臨時",
+    "bim.4d_type_install": "安裝",
+    "bim.4d_type_maintain": "維護",
+    "schedule.task_type": "4D 任務類型",
   }
 } as { translation: Record<string, string> };
 

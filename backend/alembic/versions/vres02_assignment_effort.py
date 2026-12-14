@@ -5,7 +5,7 @@
 Additive nullable columns (priority has a server default). Inspector-guarded.
 
 Revision ID: vres02_assignment_effort
-Revises: vtw02_webhook_time_entries
+Revises: vsch07_activity_task_type
 Create Date: 2026-12-10
 """
 
@@ -17,7 +17,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "vres02_assignment_effort"
-down_revision: str | Sequence[str] | None = "vtw02_webhook_time_entries"
+down_revision: str | Sequence[str] | None = "vsch07_activity_task_type"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

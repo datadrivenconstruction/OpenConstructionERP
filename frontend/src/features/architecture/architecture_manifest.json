@@ -86239,7 +86239,7 @@
           "path": "/autocomplete/",
           "handler": "autocomplete_cost_items",
           "response_model": "list[CostAutocompleteItem]",
-          "request_schema": "CostItemService"
+          "request_schema": "CostReaderPayload"
         },
         {
           "method": "POST",
@@ -86266,7 +86266,7 @@
           "method": "GET",
           "path": "/",
           "handler": "search_cost_items",
-          "request_schema": "CostItemService"
+          "request_schema": "CostReaderPayload"
         },
         {
           "method": "GET",
@@ -86484,7 +86484,7 @@
           "method": "GET",
           "path": "/{item_id:uuid}",
           "handler": "get_cost_item",
-          "request_schema": "OptionalUserPayload"
+          "request_schema": "CostReaderPayloadOptional"
         },
         {
           "method": "POST",
@@ -288026,6 +288026,7 @@
         "tabular_import.py",
         "tabular_import_router.py",
         "tabular_import_service.py",
+        "task_types.py",
         "validators.py",
         "wbs_numbering.py",
         "xer_encoding.py",
@@ -288207,6 +288208,12 @@
             },
             {
               "name": "activity_type",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "task_type",
               "annotation": "Mapped[str]",
               "sql_type": "String",
               "nullable": false
@@ -289521,6 +289528,10 @@
               "type": "str"
             },
             {
+              "name": "task_type",
+              "type": "str"
+            },
+            {
               "name": "dependencies",
               "type": "list[ActivityDependency]"
             },
@@ -289671,6 +289682,10 @@
             {
               "name": "activity_type",
               "type": "str | None"
+            },
+            {
+              "name": "task_type",
+              "type": "str"
             },
             {
               "name": "client_visible",
@@ -289888,6 +289903,10 @@
               "name": "client_visible",
               "type": "bool",
               "default": "False"
+            },
+            {
+              "name": "task_type",
+              "type": "str"
             },
             {
               "name": "constraint_type",
@@ -290382,6 +290401,10 @@
               "name": "client_visible",
               "type": "bool",
               "default": "False"
+            },
+            {
+              "name": "task_type",
+              "type": "str"
             },
             {
               "name": "constraint_type",
@@ -361338,10 +361361,10 @@
     },
     {
       "name": "costs",
-      "ts_files": 60,
+      "ts_files": 61,
       "css_files": 0,
-      "test_files": 27,
-      "total_files": 60
+      "test_files": 28,
+      "total_files": 61
     },
     {
       "name": "credentials",
@@ -365028,13 +365051,13 @@
     "backend_modules": 271,
     "modules_with_manifests": 271,
     "total_models": 1029,
-    "total_columns": 12092,
+    "total_columns": 12093,
     "total_relationships": 266,
     "total_routes": 5836,
     "total_schemas": 5504,
-    "total_python_files": 4273,
+    "total_python_files": 4274,
     "frontend_features": 261,
-    "frontend_ts_files": 4849,
+    "frontend_ts_files": 4850,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

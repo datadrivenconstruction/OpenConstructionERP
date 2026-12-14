@@ -72346,6 +72346,16 @@ const resource = {
     "guided_route.risks.desc": "Gennemgå risikoregisteret og tilbudspakkerne, før du forpligter dig.",
     "guided_route.field.title": "Godkendelser fra pladsen",
     "guided_route.field.desc": "Godkend det, pladsen rapporterer, før det når bogholderiet.",
+    // 4D task types
+    "bim.4d_looks_title": "Opgavetypernes udseende",
+    "bim.4d_look_visible": "Synlig",
+    "bim.4d_look_color": "Farve",
+    "bim.4d_type_construct": "Opførelse",
+    "bim.4d_type_demolish": "Nedrivning",
+    "bim.4d_type_temporary": "Midlertidig",
+    "bim.4d_type_install": "Montering",
+    "bim.4d_type_maintain": "Vedligeholdelse",
+    "schedule.task_type": "4D-opgavetype",
   }
 } as { translation: Record<string, string> };
 

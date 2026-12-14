@@ -73616,6 +73616,16 @@ const resource = {
     "guided_route.risks.desc": "Esamina il registro dei rischi e i pacchetti di offerta prima di impegnarti.",
     "guided_route.field.title": "Approvazioni di cantiere",
     "guided_route.field.desc": "Approva ciò che segnala il cantiere prima che arrivi in contabilità.",
+    // 4D task types
+    "bim.4d_looks_title": "Aspetto dei tipi di attività",
+    "bim.4d_look_visible": "Visibile",
+    "bim.4d_look_color": "Colore",
+    "bim.4d_type_construct": "Costruire",
+    "bim.4d_type_demolish": "Demolire",
+    "bim.4d_type_temporary": "Temporaneo",
+    "bim.4d_type_install": "Installare",
+    "bim.4d_type_maintain": "Manutenere",
+    "schedule.task_type": "Tipo di attività 4D",
   }
 } as { translation: Record<string, string> };
 
