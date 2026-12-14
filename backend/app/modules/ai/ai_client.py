@@ -1133,6 +1133,26 @@ async def call_ai(
     return await _call_with_model_recovery(provider, _make_call, model, image_base64=image_base64, recover=recover)
 
 
+class AIDisabledError(ValueError):
+    """An administrator switched AI features off (``OE_AI_ENABLED=false``)."""
+
+
+AI_DISABLED_MESSAGE = "AI features are switched off by the administrator."
+
+
+def ai_enabled() -> bool:
+    """True unless the administrator turned AI off for the whole installation."""
+    from app.config import get_settings
+
+    return bool(get_settings().ai_enabled)
+
+
+def ensure_ai_enabled() -> None:
+    """Raise :class:`AIDisabledError` when the global AI switch is off."""
+    if not ai_enabled():
+        raise AIDisabledError(AI_DISABLED_MESSAGE)
+
+
 class AIKeyInvalidError(ValueError):
     """The provider refused the API key; shown to the user in their own language."""
 
@@ -1179,6 +1199,7 @@ async def _call_with_model_recovery[T](
     Raises:
         ValueError: With an actionable message for every mapped provider error.
     """
+    ensure_ai_enabled()
     # The actual model id this call will use (override or built-in default) -
     # surfaced in "model not found" errors so the user knows exactly what to
     # change in Settings > AI.
@@ -1596,6 +1617,7 @@ def resolve_provider_and_key(
     Raises:
         ValueError: If no API key is configured.
     """
+    ensure_ai_enabled()
     meta = getattr(settings, "metadata_", None) if settings else None
     # Bind before resolving: whichever provider this resolves to, the dispatch
     # that follows in this task must use THESE settings' endpoints, and a

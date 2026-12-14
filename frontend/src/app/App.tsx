@@ -926,6 +926,9 @@ const IntegrationsPage = lazy(() =>
 const AboutPage = lazy(() =>
   import('@/features/about/AboutPage').then((m) => ({ default: m.AboutPage }))
 );
+const AiTransparencyPage = lazy(() =>
+  import('@/features/about/AiTransparencyPage').then((m) => ({ default: m.AiTransparencyPage }))
+);
 const HowItWorksPage = lazy(() => import('@/features/help/HowItWorksPage'));
 // Cases (playbooks) - cross-module, end-to-end guided scenarios. Lazy so the
 // playbook data + runner stay out of the boot bundle.
@@ -1819,6 +1822,7 @@ export default function App() {
         <Route path="/saved-views" element={<P title="Saved Views"><SavedViewsPage /></P>} />
         <Route path="/projects/:projectId/saved-views" element={<P title="Saved Views"><SavedViewsPage /></P>} />
         <Route path="/about" element={<P title="About"><AboutPage /></P>} />
+        <Route path="/about/ai" element={<P title="AI in this product"><AiTransparencyPage /></P>} />
         <Route path="/how-it-works" element={<P title="How it works"><HowItWorksPage /></P>} />
         {/* Cases (playbooks) - list at /cases, the stepper at /cases/:playbookId
             (one component serves both so it stays a single lazy chunk).

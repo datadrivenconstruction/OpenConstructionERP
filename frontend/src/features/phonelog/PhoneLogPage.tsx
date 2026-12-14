@@ -20,7 +20,6 @@ import {
   Clock,
   ListChecks,
   Inbox,
-  Sparkles,
   ClipboardCheck,
   Pencil,
   Trash2,
@@ -65,6 +64,7 @@ import { hasRecording, isRecordingDraft, readProtocol } from './protocol';
 import type { PhoneChannel, PhoneDirection, PhoneLog } from './types';
 import { fmtList } from '@/shared/lib/formatters';
 import { PageHeader } from '@/shared/ui/PageHeader';
+import { AiBadge } from '@/shared/ui/AiBadge';
 
 // Badge variants, picker sets, translated labels, and formatDuration live in
 // ./labels so the filter bar and the edit dialog render a call the same way.
@@ -110,14 +110,7 @@ function PhoneLogCard({
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={DIRECTION_VARIANT[log.direction]}>{directionLabel(t, log.direction)}</Badge>
         <Badge variant={CHANNEL_VARIANT[log.channel]}>{channelLabel(t, log.channel)}</Badge>
-        {proto?.ai_generated && (
-          <Badge variant="blue" size="sm">
-            <span className="inline-flex items-center gap-1">
-              <Sparkles className="h-3 w-3" />
-              {t('phonelog.rec.ai_generated', { defaultValue: 'AI-drafted' })}
-            </span>
-          </Badge>
-        )}
+        {proto?.ai_generated && <AiBadge kind="generated" />}
         {log.occurred_at && (
           <span className="text-xs text-content-tertiary">{log.occurred_at.replace('T', ' ')}</span>
         )}

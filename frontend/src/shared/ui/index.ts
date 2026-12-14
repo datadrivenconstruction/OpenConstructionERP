@@ -7,6 +7,8 @@ export { FileTypeChips } from './FileTypeChips';
 export type { FileTypeChipsProps } from './FileTypeChips';
 
 export { AIDisclaimerBanner } from './AIDisclaimerBanner';
+export { AiBadge, AiGeneratedNotice } from './AiBadge';
+export type { AiBadgeProps, AiBadgeKind, AiGeneratedNoticeProps } from './AiBadge';
 
 export { BetaBanner } from './BetaBanner';
 export type { BetaBannerProps } from './BetaBanner';
