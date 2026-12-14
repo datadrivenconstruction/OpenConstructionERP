@@ -61,6 +61,7 @@ interface BookingProposal {
   cost_code: string | null;
   confidence: number;
   rationale: string[];
+  rationale_keys?: { key: string; params?: Record<string, string> }[];
 }
 
 interface Capture {
@@ -1093,12 +1094,15 @@ function CaptureDetail({
               </div>
               {capture.booking_proposal?.rationale?.length ? (
                 <ul className="mb-3 space-y-1 text-xs text-content-secondary">
-                  {capture.booking_proposal.rationale.map((r, i) => (
+                  {capture.booking_proposal.rationale.map((r, i) => {
+                    const why = capture.booking_proposal?.rationale_keys?.[i];
+                    return (
                     <li key={i} className="flex items-start gap-1.5">
                       <Info size={14} className="mt-0.5 shrink-0 text-oe-blue" />
-                      {r}
+                      {why ? t(why.key, { defaultValue: r, ...(why.params ?? {}) }) : r}
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               ) : null}
               {booking && (

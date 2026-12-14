@@ -1091,6 +1091,78 @@ class DocumentService:
             logger.debug("revision event publish failed", exc_info=True)
         return document
 
+    async def register_stored_file(
+        self,
+        project_id: uuid.UUID,
+        *,
+        name: str,
+        mime_type: str,
+        user_id: str,
+        source_ref: str,
+        local_path: Path | None = None,
+        chunks: Any = None,
+        category: str = "other",
+        tags: list[str] | None = None,
+    ) -> Document:
+        """Register a file another module already stores as a project document, without loading it into memory.
+
+        The bytes are copied to the document store in chunks (``local_path`` on disk, or the async iterator
+        ``chunks`` from a remote backend). ``source_ref`` makes it idempotent: a second call for the same
+        reference in the same project returns the first document.
+        """
+        existing = (
+            (
+                await self.session.execute(
+                    select(Document).where(Document.project_id == project_id, Document.name == name)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        for doc in existing:
+            if (doc.metadata_ or {}).get("source_ref") == source_ref:
+                return doc
+        safe_name = _sanitize_filename(name or "untitled")
+        if _blocked_extension_segment(safe_name) is not None:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="File type is not allowed.")
+        if category not in VALID_CATEGORIES:
+            category = "other"
+        upload_dir = UPLOAD_BASE / str(project_id)
+        upload_dir.mkdir(parents=True, exist_ok=True)
+        target = upload_dir / f"{uuid.uuid4().hex[:12]}_{safe_name}"
+
+        def _copy() -> int:
+            import shutil
+
+            if local_path is None:
+                return 0
+            shutil.copyfile(local_path, target)
+            return target.stat().st_size
+
+        size = await asyncio.to_thread(_copy)
+        if local_path is None:
+            with target.open("wb") as out:
+                async for chunk in chunks:
+                    out.write(chunk)
+                size = out.tell()
+        document = Document(
+            project_id=project_id,
+            name=safe_name,
+            category=category,
+            file_size=size,
+            mime_type=mime_type or "",
+            file_path=str(target),
+            uploaded_by=user_id,
+            tags=list(tags or []),
+            metadata_={"source_ref": source_ref},
+        )
+        try:
+            document = await self.repo.create(document)
+        except Exception:
+            _remove_file(str(target))
+            raise
+        return document
+
     # ── Read ───────────────────────────────────────────────────────────────
 
     async def get_document(self, document_id: uuid.UUID) -> Document:

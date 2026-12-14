@@ -160,6 +160,22 @@ describe('inbox review classification', () => {
     );
   });
 
+  it('shows each booking rationale line through its translation key', async () => {
+    mount({
+      booking_proposal: {
+        expense_account: null,
+        tax_account: null,
+        payable_account: null,
+        cost_code: null,
+        confidence: 0.5,
+        rationale: ['Credit to 2000 Accounts Payable.'],
+        rationale_keys: [{ key: 'finance.inbox.why_credit', params: { account: '2000 Accounts Payable' } }],
+      },
+    });
+    await openReview();
+    expect(await screen.findByText('Credit to 2000 Accounts Payable.')).toBeTruthy();
+  });
+
   it('tells an approved capture that its invoice is in the list', async () => {
     mount({ status: 'approved', posted_invoice_id: 'inv-1' });
     await openReview();

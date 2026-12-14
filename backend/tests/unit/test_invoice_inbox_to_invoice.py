@@ -92,6 +92,9 @@ def _row(**kw: Any) -> SimpleNamespace:
         "supplier_name": "",
         "supplier_tax_id": None,
         "category": "material",
+        "storage_key": None,
+        "original_filename": "scan.pdf",
+        "mime_type": "application/pdf",
         "approver_id": None,
         "approved_at": None,
     }
@@ -283,3 +286,53 @@ def test_the_export_carries_the_category_column() -> None:
 def test_posting_reuses_the_helper_names_the_router_expects() -> None:
     assert hasattr(svc_mod.InvoiceCaptureService, "_create_linked_invoice")
     assert hasattr(svc_mod.InvoiceCaptureService, "_withdraw_invoice")
+
+
+@pytest.mark.asyncio
+async def test_approval_attaches_the_stored_file_as_a_project_document(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.modules.documents import service as documents_service
+
+    doc_id = uuid.uuid4()
+    calls: list[dict[str, Any]] = []
+
+    async def _register(self: Any, project_id: Any, **kw: Any) -> Any:
+        calls.append({"project_id": project_id, **kw})
+        return SimpleNamespace(id=doc_id)
+
+    monkeypatch.setattr(documents_service.DocumentService, "register_stored_file", _register)
+    finance = _Finance()
+    row = _row(storage_key="invoice-capture/x/scan.pdf")
+    service = _service(_Session(), finance)
+    _approving(service, row)
+    await service.approve(row.id, str(uuid.uuid4()))
+    assert [str(d) for d in finance.created[0].document_ids] == [str(doc_id)]
+    assert calls[0]["project_id"] == row.project_id
+    assert calls[0]["source_ref"] == f"captured_invoice:{row.id}"
+    assert calls[0]["name"] == "scan.pdf"
+
+
+@pytest.mark.asyncio
+async def test_a_failing_document_registration_does_not_block_approval(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.modules.documents import service as documents_service
+
+    async def _boom(self: Any, project_id: Any, **kw: Any) -> Any:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(documents_service.DocumentService, "register_stored_file", _boom)
+    finance = _Finance()
+    row = _row(storage_key="invoice-capture/x/scan.pdf")
+    service = _service(_Session(), finance)
+    _approving(service, row)
+    await service.approve(row.id, str(uuid.uuid4()))
+    assert row.status == "approved"
+    assert finance.created[0].document_ids == []
+
+
+@pytest.mark.asyncio
+async def test_a_manual_capture_without_a_file_attaches_nothing() -> None:
+    finance = _Finance()
+    row = _row()
+    service = _service(_Session(), finance)
+    _approving(service, row)
+    await service.approve(row.id, str(uuid.uuid4()))
+    assert finance.created[0].document_ids == []

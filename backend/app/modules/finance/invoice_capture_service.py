@@ -648,6 +648,7 @@ class InvoiceCaptureService:
                 status="approved",
                 category=row.category,
                 purchase_order_id=row.purchase_order_id,
+                document_ids=await self._register_document(row, booking_project, user_id),
                 line_items=self._invoice_line_items(row, cost_lines),
                 metadata={
                     "captured_invoice_id": str(row.id),
@@ -667,6 +668,35 @@ class InvoiceCaptureService:
         )
         row.posted_invoice_id = linked.id
         return linked
+
+    async def _register_document(
+        self, row: CapturedInvoice, project_id: uuid.UUID, user_id: str | None
+    ) -> list[uuid.UUID]:
+        """Register the stored original as a project Document so the invoice can show and open it.
+
+        Idempotent per capture; a failure leaves the invoice without an attachment rather than blocking approval.
+        """
+        if not row.storage_key:
+            return []
+        from app.modules.documents.service import DocumentService
+
+        backend = get_storage_backend()
+        local = backend.local_path(row.storage_key)
+        try:
+            doc = await DocumentService(self.session).register_stored_file(
+                project_id,
+                name=row.original_filename or "invoice",
+                mime_type=row.mime_type or "",
+                user_id=user_id or "",
+                source_ref=f"captured_invoice:{row.id}",
+                local_path=local,
+                chunks=None if local else backend.open_stream(row.storage_key),
+                tags=["invoice"],
+            )
+        except Exception:
+            logger.warning("Could not register the document of capture %s", row.id, exc_info=True)
+            return []
+        return [doc.id]
 
     async def _withdraw_invoice(self, row: CapturedInvoice, user_id: str | None) -> None:
         """Cancel the invoice an approval created when the capture leaves ``approved``."""

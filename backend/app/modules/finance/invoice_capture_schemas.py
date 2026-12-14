@@ -163,6 +163,7 @@ class BookingProposalResponse(BaseModel):
     cost_code: str | None = None
     confidence: float = 0.0
     rationale: list[str] = Field(default_factory=list)
+    rationale_keys: list[dict] = Field(default_factory=list)
 
 
 class CaptureResponse(BaseModel):
