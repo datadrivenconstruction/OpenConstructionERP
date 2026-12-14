@@ -5508,3 +5508,8 @@ router.include_router(_revision_router)
 from app.modules.takeoff.io_router import io_router as _io_router  # noqa: E402
 
 router.include_router(_io_router)
+
+# Schedule reader routes live in their own file; mounted here so they share the module prefix.
+from app.modules.takeoff.schedules.router import router as _schedules_router  # noqa: E402
+
+router.include_router(_schedules_router)
