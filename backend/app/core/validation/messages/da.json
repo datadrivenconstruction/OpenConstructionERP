@@ -3165,5 +3165,63 @@
     "rate_limited": "Du har sendt for mange AI-forespørgsler på kort tid. Vent cirka et minut, og prøv igen.",
     "provider_limit": "AI-tjenesten har nået sin forbrugsgrænse for nu. Prøv igen om et par minutter; hvis det bliver ved, så giv din ERP-administrator besked.",
     "key_refused": "AI-udbyderen afviste API-nøglen, der er gemt i dine indstillinger. Åbn Indstillinger > AI, og kontrollér nøglen."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "Post {ordinal} er priset ved ressourceopbygning, men ingen ressourcerække prisfastsætter den",
+      "suggestion": "Tilføj arbejdskraft-, udstyrs- eller materialerækker, eller skift posten til enhedspris"
+    },
+    "unit_price_has_rate": {
+      "fail": "Post {ordinal} er priset som enhedspris, men satsen er nul",
+      "suggestion": "Indtast den tilbudte enhedspris, eller skift posten til ressourceopbygning"
+    },
+    "mode_known": {
+      "fail": "Post {ordinal} har en prisfastsættelsesmetode, som overslaget ikke kender",
+      "suggestion": "Sæt prismetoden til enhedspris eller ressourceopbygning"
+    },
+    "parked_buildup_diverges": {
+      "fail": "Post {ordinal}: den tilbudte enhedspris afviger fra den gemte ressourceopbygning",
+      "suggestion": "Kontroller tilbuddet mod din egen opbygning, før du stoler på det, eller skift tilbage til opbygningen"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "Fagskabelonen {template} har ingen sektioner",
+      "suggestion": "Tilføj mindst én sektion til skabelonen"
+    },
+    "section_described": {
+      "fail": "Fagskabelon {template}: sektion {ordinal} mangler en beskrivelse",
+      "suggestion": "Giv hver sektion en beskrivelse"
+    },
+    "ordinal_unique": {
+      "fail": "Fagskabelon {template}: løbenummer {ordinal} er brugt to gange",
+      "suggestion": "Nummerer sektionerne, så intet nummer gentages"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "Layoutet har intet navn",
+      "suggestion": "Navngiv layoutet, så firmaet kan finde det"
+    },
+    "has_columns": {
+      "fail": "Layoutet har ingen kolonner",
+      "suggestion": "Tilføj mindst én brugerdefineret kolonne, eller gem ikke layoutet"
+    },
+    "column_name_unique": {
+      "fail": "Kolonne {column} står to gange i layoutet",
+      "suggestion": "Omdøb eller fjern den dublerede kolonne"
+    },
+    "column_name_not_reserved": {
+      "fail": "Kolonne {column} bruger et navn, opgørelsen allerede har",
+      "suggestion": "Vælg et andet kolonnenavn"
+    },
+    "column_type_known": {
+      "fail": "Kolonne {column} har en type, opgørelsen ikke kender",
+      "suggestion": "Brug tekst, tal, dato, valg eller beregnet"
+    },
+    "calculated_has_formula": {
+      "fail": "Beregnet kolonne {column} har ingen formel",
+      "suggestion": "Indtast formlen, eller skift kolonnetypen"
+    }
   }
 }

@@ -1,13 +1,12 @@
 """Live link: a takeoff measurement that changes moves the position that is linked to it.
 
-The takeoff service announces ``takeoff.measurement.updated``; this subscriber follows it
-to the position (if any) and writes the new quantity with a history row. Takeoff stays
+The takeoff service announces ``takeoff.measurement.updated`` once its transaction has
+committed (``publish_after_commit``); this subscriber follows it to the position (if any) and writes the new quantity with a history row. Takeoff stays
 unaware of the bill.
 """
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import uuid
 
@@ -16,21 +15,16 @@ from app.database import async_session_factory
 
 logger = logging.getLogger(__name__)
 
-# The announcing request commits right after it publishes; read the row only then.
-COMMIT_GRACE_SECONDS = 0.5
-
 MEASUREMENT_UPDATED = "takeoff.measurement.updated"
 
 
-async def on_measurement_updated(event: Event, *, grace: float = COMMIT_GRACE_SECONDS) -> None:
+async def on_measurement_updated(event: Event) -> None:
     """Sync the position linked to the measurement named by the event."""
     raw = (event.data or {}).get("measurement_id")
     try:
         measurement_id = uuid.UUID(str(raw))
     except (ValueError, AttributeError):
         return
-    if grace:
-        await asyncio.sleep(grace)
     from app.modules.boq.measurement_link import MeasurementLinkService
     from app.modules.takeoff.models import TakeoffMeasurement
 

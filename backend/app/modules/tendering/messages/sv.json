@@ -8,5 +8,39 @@
       "fail": "Avslagsbrev inte skickade till {n} anbudsgivare.",
       "suggestion": "Skicka avslagsbreven från tilldelningssteget."
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "Paketet har ingen sista anbudsdag, så det finns ingen att påminna",
+      "suggestion": "Ange anbudsdatum på paketet"
+    },
+    "recipients_have_email": {
+      "fail": "Ingen inbjuden firma har en e-postadress att påminna",
+      "suggestion": "Lägg till e-postadress för de firmor du bjudit in"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "Ett ritningsutdrag anger en rad som inte ingår i paketet",
+      "suggestion": "Välj bara rader som paketet innehåller, eller lägg till dem i paketet först"
+    },
+    "document_present": {
+      "fail": "Ett ritningsutdrag anger ett dokument som projektet inte har",
+      "suggestion": "Ladda upp ritningen till projektet först"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "Anbudet som valts för avsnittet hör inte till detta paket",
+      "suggestion": "Välj ett anbud som lämnats till detta paket"
+    },
+    "section_in_scope": {
+      "fail": "Avsnittet ingår inte i detta paket",
+      "suggestion": "Välj ett avsnitt som paketet innehåller"
+    },
+    "bid_prices_section": {
+      "fail": "Det valda anbudet prissätter ingen rad i avsnittet",
+      "suggestion": "Välj en firma som prissatt detta avsnitt"
+    }
   }
 }

@@ -154,6 +154,9 @@ def check_rows(
             else:
                 continue
         elif position is None:
+            # A section heading is exported with its id but carries no price or quantity.
+            if not has_price and row.quantity is None:
+                continue
             check.issues.append("unknown_position")
         else:
             check.description = str(getattr(position, "description", "") or "")

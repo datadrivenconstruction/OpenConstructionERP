@@ -326,6 +326,7 @@ def _seed_position(session: _StubSession, boq_id: uuid.UUID, *, currency: str = 
         quantity="10",
         unit_rate="100",
         total="1000",
+        metadata_={},
     )
     return pos_id
 

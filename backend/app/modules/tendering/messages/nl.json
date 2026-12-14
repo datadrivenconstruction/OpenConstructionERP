@@ -8,5 +8,39 @@
       "fail": "Afwijzingsbrieven niet verstuurd aan {n} inschrijvers.",
       "suggestion": "Verstuur de afwijzingsbrieven vanuit de gunningsstap."
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "Het pakket heeft geen deadline, dus er is niemand om aan te herinneren",
+      "suggestion": "Stel de inschrijfdeadline in op het pakket"
+    },
+    "recipients_have_email": {
+      "fail": "Geen enkel uitgenodigd bedrijf heeft een e-mailadres om aan te herinneren",
+      "suggestion": "Voeg een e-mailadres toe aan de bedrijven die je hebt uitgenodigd"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "Een tekeningfragment verwijst naar een regel die niet bij het pakket hoort",
+      "suggestion": "Kies alleen regels die het pakket bevat, of voeg ze eerst toe aan het pakket"
+    },
+    "document_present": {
+      "fail": "Een tekeningfragment verwijst naar een document dat het project niet bevat",
+      "suggestion": "Upload eerst de tekening naar het project"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "De gekozen inschrijving voor de sectie is geen inschrijving op dit pakket",
+      "suggestion": "Kies een inschrijving die op dit pakket is ingediend"
+    },
+    "section_in_scope": {
+      "fail": "De sectie hoort niet bij dit pakket",
+      "suggestion": "Kies een sectie die het pakket bevat"
+    },
+    "bid_prices_section": {
+      "fail": "De gekozen inschrijving prijst geen enkele regel van de sectie",
+      "suggestion": "Kies een bedrijf dat deze sectie heeft geprijsd"
+    }
   }
 }

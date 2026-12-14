@@ -8,5 +8,39 @@
       "fail": "{n} ajánlattevő nem kapott elutasító levelet.",
       "suggestion": "Küldje el az elutasító leveleket az odaítélési lépésből."
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "A csomagnak nincs határideje, így nincs kinek emlékeztetőt küldeni",
+      "suggestion": "Állítsa be az ajánlattételi határidőt a csomagon"
+    },
+    "recipients_have_email": {
+      "fail": "A meghívott cégek közül egynek sincs e-mail-címe az emlékeztetőhöz",
+      "suggestion": "Adjon e-mail-címet a meghívott cégekhez"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "Egy rajzkivonat olyan tételsort nevez meg, amely nem tartozik a csomaghoz",
+      "suggestion": "Csak a csomaghoz tartozó tételsorokat válasszon, vagy előbb adja azokat a csomaghoz"
+    },
+    "document_present": {
+      "fail": "Egy rajzkivonat olyan dokumentumot nevez meg, amelyet a projekt nem tartalmaz",
+      "suggestion": "Előbb töltse fel a rajzot a projektbe"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "A szakaszhoz kiválasztott ajánlat nem ennek a csomagnak az ajánlata",
+      "suggestion": "Válasszon a csomaghoz benyújtott ajánlatot"
+    },
+    "section_in_scope": {
+      "fail": "A szakasz nem ennek a csomagnak a szakasza",
+      "suggestion": "Válasszon olyan szakaszt, amely a csomagban szerepel"
+    },
+    "bid_prices_section": {
+      "fail": "A kiválasztott ajánlat a szakasz egyetlen tételét sem árazza",
+      "suggestion": "Válasszon olyan céget, amely árazta ezt a szakaszt"
+    }
   }
 }

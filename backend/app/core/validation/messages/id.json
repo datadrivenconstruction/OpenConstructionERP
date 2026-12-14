@@ -3165,5 +3165,63 @@
     "rate_limited": "Anda mengirim terlalu banyak permintaan AI dalam waktu singkat. Tunggu sekitar satu menit lalu coba lagi.",
     "provider_limit": "Layanan AI untuk sementara telah mencapai batas penggunaannya. Coba lagi dalam beberapa menit; jika terus terjadi, beri tahu administrator ERP Anda.",
     "key_refused": "Penyedia AI menolak kunci API yang tersimpan di pengaturan Anda. Buka Pengaturan > AI dan periksa kuncinya."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "Pos {ordinal} dihargai dengan rincian sumber daya, tetapi tidak ada baris sumber daya yang memberi harganya",
+      "suggestion": "Tambahkan baris tenaga kerja, peralatan, atau material, atau ubah pos menjadi harga satuan"
+    },
+    "unit_price_has_rate": {
+      "fail": "Pos {ordinal} dihargai sebagai harga satuan, tetapi tarifnya nol",
+      "suggestion": "Masukkan harga satuan penawaran, atau ubah pos menjadi rincian sumber daya"
+    },
+    "mode_known": {
+      "fail": "Pos {ordinal} memakai mode penentuan harga yang tidak dikenali estimasi",
+      "suggestion": "Atur mode penentuan harga ke harga satuan atau rincian sumber daya"
+    },
+    "parked_buildup_diverges": {
+      "fail": "Pos {ordinal}: harga satuan penawaran berbeda dengan rincian sumber daya yang disimpan",
+      "suggestion": "Periksa penawaran terhadap rincian Anda sendiri sebelum memakainya, atau kembali ke rincian sumber daya"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "Templat paket pekerjaan {template} tidak memiliki bagian",
+      "suggestion": "Tambahkan minimal satu bagian ke templat"
+    },
+    "section_described": {
+      "fail": "Templat paket pekerjaan {template}: bagian {ordinal} tidak memiliki deskripsi",
+      "suggestion": "Beri deskripsi pada setiap bagian"
+    },
+    "ordinal_unique": {
+      "fail": "Templat paket pekerjaan {template}: nomor urut {ordinal} digunakan dua kali",
+      "suggestion": "Beri nomor pada bagian sehingga tidak ada nomor urut yang berulang"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "Tata letak tidak memiliki nama",
+      "suggestion": "Beri nama pada tata letak agar perusahaan dapat menemukannya"
+    },
+    "has_columns": {
+      "fail": "Tata letak tidak memiliki kolom",
+      "suggestion": "Tambahkan minimal satu kolom kustom, atau jangan simpan tata letak"
+    },
+    "column_name_unique": {
+      "fail": "Kolom {column} muncul dua kali dalam tata letak",
+      "suggestion": "Ganti nama atau hapus kolom yang duplikat"
+    },
+    "column_name_not_reserved": {
+      "fail": "Kolom {column} memakai nama yang sudah dipakai dalam daftar kuantitas",
+      "suggestion": "Pilih nama kolom lain"
+    },
+    "column_type_known": {
+      "fail": "Kolom {column} memiliki tipe yang tidak dikenali daftar kuantitas",
+      "suggestion": "Gunakan teks, angka, tanggal, pilihan, atau terhitung"
+    },
+    "calculated_has_formula": {
+      "fail": "Kolom terhitung {column} tidak memiliki rumus",
+      "suggestion": "Masukkan rumus atau ubah tipe kolom"
+    }
   }
 }

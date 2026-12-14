@@ -29,7 +29,7 @@ import { useBIMLinkSelectionStore } from '@/stores/useBIMLinkSelectionStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { usePreferencesStore, useNumberLocale } from '@/stores/usePreferencesStore';
 import { useDisplayQuantity } from '@/shared/hooks/useDisplayQuantity';
-import { orderAfterLineMove, orderAfterSectionMove, siblingDropTarget } from './boqReorder';
+import { orderAfterLineMove, orderAfterSectionMove, sectionMoveTarget, siblingDropTarget } from './boqReorder';
 import {
   boqApi,
   billDirectCost,
@@ -154,6 +154,7 @@ import {
 
 import { BOQToolbar } from './BOQToolbar';
 import { EstimateToolsBar } from './EstimateToolsBar';
+import { estimateToolsApi } from './estimateToolsApi';
 import { PriceReviewPanel } from './PriceReviewPanel';
 import { ExcelPasteModal, type PastedRow } from './ExcelPasteModal';
 import { pastedStructure } from './boqStructure';
@@ -2361,6 +2362,26 @@ export function BOQEditorPage() {
     },
   });
 
+  const moveSectionMutation = useMutation({
+    mutationFn: (body: { position_id: string; parent_id: string | null; index: number }) =>
+      estimateToolsApi.movePosition(boqId!, body),
+    onSuccess: () => {
+      invalidateAll();
+      addToast({
+        type: 'success',
+        title: t('boq.positions_reordered', { defaultValue: 'Positions reordered' }),
+      });
+    },
+    onError: (e: Error) => {
+      invalidateAll();
+      addToast({
+        type: 'error',
+        title: t('boq.reorder_failed', { defaultValue: 'Failed to reorder positions' }),
+        message: e.message,
+      });
+    },
+  });
+
   /* A drag sends the lines the grid showed; the server renumbers only what it
    * is given, so the full bill is completed here or the moved rows fall back. */
   const handleReorderPositions = useCallback(
@@ -2378,13 +2399,19 @@ export function BOQEditorPage() {
       // The drop may land on a line or sub-section inside a sibling section.
       const toId = siblingDropTarget(boq.positions, fromId, overId);
       const order = toId ? orderAfterSectionMove(boq.positions, fromId, toId) : null;
-      if (!order) {
-        invalidateAll();
+      if (order) {
+        reorderMutation.mutate(order);
         return;
       }
-      reorderMutation.mutate(order);
+      // Dropped into another section: nest it there (server renumbers the subtree).
+      const into = sectionMoveTarget(boq.positions, fromId, overId);
+      if (into) {
+        moveSectionMutation.mutate({ position_id: fromId, ...into });
+        return;
+      }
+      invalidateAll();
     },
-    [boq, reorderMutation, invalidateAll],
+    [boq, reorderMutation, moveSectionMutation, invalidateAll],
   );
 
   /* ── Delete section with all its positions ──────────────────── */

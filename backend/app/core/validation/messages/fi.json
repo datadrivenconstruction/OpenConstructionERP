@@ -3165,5 +3165,63 @@
     "rate_limited": "Olet lähettänyt liian monta tekoälypyyntöä lyhyessä ajassa. Odota noin minuutti ja yritä uudelleen.",
     "provider_limit": "Tekoälypalvelu on toistaiseksi saavuttanut käyttörajansa. Yritä uudelleen muutaman minuutin kuluttua; jos tämä toistuu, ilmoita ERP-ylläpitäjälle.",
     "key_refused": "Tekoälypalvelu hylkäsi asetuksiisi tallennetun API-avaimen. Avaa Asetukset > Tekoäly ja tarkista avain."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "Kohde {ordinal} on hinnoiteltu resurssilaskennalla, mutta yksikään resurssirivi ei hinnoittele sitä",
+      "suggestion": "Lisää työ-, kalusto- tai materiaalirivit tai vaihda kohde yksikköhintaan"
+    },
+    "unit_price_has_rate": {
+      "fail": "Kohde {ordinal} on hinnoiteltu yksikköhintaan, mutta hinta on nolla",
+      "suggestion": "Syötä tarjottu yksikköhinta tai vaihda kohde resurssilaskentaan"
+    },
+    "mode_known": {
+      "fail": "Kohteella {ordinal} on hinnoittelutapa, jota kustannusarvio ei tunne",
+      "suggestion": "Aseta hinnoittelutavaksi yksikköhinta tai resurssilaskenta"
+    },
+    "parked_buildup_diverges": {
+      "fail": "Kohde {ordinal}: tarjottu yksikköhinta poikkeaa tallennetusta resurssilaskelmasta",
+      "suggestion": "Tarkista tarjous omaa laskelmaasi vasten ennen luottamista siihen, tai palaa laskelmaan"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "Urakkamalli {template} ei sisällä osioita",
+      "suggestion": "Lisää malliin vähintään yksi osio"
+    },
+    "section_described": {
+      "fail": "Urakkamalli {template}: osiolla {ordinal} ei ole kuvausta",
+      "suggestion": "Anna jokaiselle osiolle kuvaus"
+    },
+    "ordinal_unique": {
+      "fail": "Urakkamalli {template}: järjestysnumero {ordinal} on käytetty kahdesti",
+      "suggestion": "Numeroi osiot niin, ettei mikään numero toistu"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "Asettelulla ei ole nimeä",
+      "suggestion": "Nimeä asettelu, jotta yritys löytää sen"
+    },
+    "has_columns": {
+      "fail": "Asettelussa ei ole sarakkeita",
+      "suggestion": "Lisää vähintään yksi mukautettu sarake tai älä tallenna asettelua"
+    },
+    "column_name_unique": {
+      "fail": "Sarake {column} esiintyy asettelussa kahdesti",
+      "suggestion": "Nimeä kaksoiskappale uudelleen tai poista se"
+    },
+    "column_name_not_reserved": {
+      "fail": "Sarake {column} käyttää nimeä, joka on jo määräluettelossa",
+      "suggestion": "Valitse toinen sarakkeen nimi"
+    },
+    "column_type_known": {
+      "fail": "Sarakkeen {column} tyyppiä ei tunneta määräluettelossa",
+      "suggestion": "Käytä tekstiä, lukua, päivämäärää, valintaa tai laskettua"
+    },
+    "calculated_has_formula": {
+      "fail": "Lasketulla sarakkeella {column} ei ole kaavaa",
+      "suggestion": "Syötä kaava tai vaihda sarakkeen tyyppi"
+    }
   }
 }

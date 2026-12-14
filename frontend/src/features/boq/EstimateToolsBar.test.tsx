@@ -90,7 +90,8 @@ describe('EstimateToolsBar', () => {
     const view = await screen.findByTestId('client-view');
     await waitFor(() => expect(view.textContent).toContain('Paving'));
     expect(view.textContent).toContain('400');
-    expect(view.textContent?.toLowerCase()).not.toContain('hour');
+    const table = view.querySelector('table');
+    expect(table?.textContent?.toLowerCase()).not.toMatch(/hour|resource/);
   });
 
   it('makes a package from the selected lines only', async () => {

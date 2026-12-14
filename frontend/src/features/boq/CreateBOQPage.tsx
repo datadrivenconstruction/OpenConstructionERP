@@ -586,7 +586,7 @@ export function CreateBOQModal({ open, onClose, defaultProjectId }: CreateBOQMod
       {tradeOpen && (
         <TradeTemplateDialog
           projectId={selectedProjectId}
-          country={projects?.find((p) => p.id === selectedProjectId)?.country ?? null}
+          country={projects?.find((p) => p.id === selectedProjectId)?.country_code ?? null}
           onClose={() => setTradeOpen(false)}
         />
       )}

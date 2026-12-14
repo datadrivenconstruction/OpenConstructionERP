@@ -3165,5 +3165,63 @@
     "rate_limited": "短時間に AI へのリクエストが多すぎます。1 分ほど待ってから、もう一度お試しください。",
     "provider_limit": "AI サービスは現在、利用上限に達しています。数分後にもう一度お試しください。繰り返し発生する場合は ERP 管理者にお知らせください。",
     "key_refused": "AI プロバイダーが設定に保存された API キーを拒否しました。設定 > AI を開き、キーを確認してください。"
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "項目{ordinal}は内訳積算で価格設定されていますが、価格を与える資源行がありません",
+      "suggestion": "労務・機械・材料の行を追加するか、項目を単価方式に切り替えてください"
+    },
+    "unit_price_has_rate": {
+      "fail": "項目{ordinal}は単価で価格設定されていますが、単価がゼロです",
+      "suggestion": "見積単価を入力するか、項目を内訳積算に切り替えてください"
+    },
+    "mode_known": {
+      "fail": "項目{ordinal}は、見積もりが認識しない価格設定方式になっています",
+      "suggestion": "価格設定方式を単価または内訳積算に設定してください"
+    },
+    "parked_buildup_diverges": {
+      "fail": "項目{ordinal}: 見積単価が保留中の内訳積算と一致しません",
+      "suggestion": "見積を自社の内訳と照合してから使用するか、内訳積算に戻してください"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "工種テンプレート{template}に区分がありません",
+      "suggestion": "テンプレートに区分を少なくとも1つ追加してください"
+    },
+    "section_described": {
+      "fail": "工種テンプレート{template}: 区分{ordinal}に説明がありません",
+      "suggestion": "すべての区分に説明を付けてください"
+    },
+    "ordinal_unique": {
+      "fail": "工種テンプレート{template}: 番号{ordinal}が2回使われています",
+      "suggestion": "区分に重複しない番号を付けてください"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "レイアウトに名前がありません",
+      "suggestion": "会社が見つけられるようレイアウトに名前を付けてください"
+    },
+    "has_columns": {
+      "fail": "レイアウトに列がありません",
+      "suggestion": "カスタム列を少なくとも1つ追加するか、レイアウトを保存しないでください"
+    },
+    "column_name_unique": {
+      "fail": "列{column}がレイアウト内に2回現れています",
+      "suggestion": "重複している列の名前を変更するか削除してください"
+    },
+    "column_name_not_reserved": {
+      "fail": "列{column}は、内訳書で既に使われている名前を使用しています",
+      "suggestion": "別の列名を選んでください"
+    },
+    "column_type_known": {
+      "fail": "列{column}の型は内訳書が認識しないものです",
+      "suggestion": "テキスト、数値、日付、選択、計算のいずれかを使用してください"
+    },
+    "calculated_has_formula": {
+      "fail": "計算列{column}に数式がありません",
+      "suggestion": "数式を入力するか、列の型を変更してください"
+    }
   }
 }

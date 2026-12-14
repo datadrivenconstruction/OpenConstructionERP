@@ -3165,5 +3165,63 @@
     "rate_limited": "Sie haben in kurzer Zeit zu viele KI-Anfragen gesendet. Warten Sie etwa eine Minute und versuchen Sie es erneut.",
     "provider_limit": "Der KI-Dienst hat sein Nutzungslimit vorerst erreicht. Versuchen Sie es in einigen Minuten erneut; wenn das weiter passiert, informieren Sie Ihren ERP-Administrator.",
     "key_refused": "Der KI-Anbieter hat den in Ihren Einstellungen gespeicherten API-Schlüssel abgelehnt. Öffnen Sie Einstellungen > KI und prüfen Sie den Schlüssel."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "Position {ordinal} wird über eine Ressourcenkalkulation bepreist, aber keine Ressourcenzeile bepreist sie",
+      "suggestion": "Lohn-, Geräte- oder Materialzeilen ergänzen oder die Position auf Einheitspreis umstellen"
+    },
+    "unit_price_has_rate": {
+      "fail": "Position {ordinal} ist als Einheitspreis bepreist, der Satz beträgt aber null",
+      "suggestion": "Den angebotenen Einheitspreis eintragen oder die Position auf Ressourcenkalkulation umstellen"
+    },
+    "mode_known": {
+      "fail": "Position {ordinal} hat einen Preisermittlungsmodus, den das Leistungsverzeichnis nicht kennt",
+      "suggestion": "Preisermittlungsmodus auf Einheitspreis oder Ressourcenkalkulation setzen"
+    },
+    "parked_buildup_diverges": {
+      "fail": "Position {ordinal}: Der angebotene Einheitspreis weicht von der hinterlegten Ressourcenkalkulation ab",
+      "suggestion": "Angebot mit der eigenen Kalkulation abgleichen, bevor man sich darauf verlässt, oder zur Kalkulation zurückwechseln"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "Gewerkevorlage {template} hat keine Abschnitte",
+      "suggestion": "Mindestens einen Abschnitt zur Vorlage hinzufügen"
+    },
+    "section_described": {
+      "fail": "Gewerkevorlage {template}: Abschnitt {ordinal} hat keine Beschreibung",
+      "suggestion": "Jedem Abschnitt eine Beschreibung geben"
+    },
+    "ordinal_unique": {
+      "fail": "Gewerkevorlage {template}: Ordnungszahl {ordinal} ist doppelt vergeben",
+      "suggestion": "Abschnitte so nummerieren, dass sich keine Ordnungszahl wiederholt"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "Das Layout hat keinen Namen",
+      "suggestion": "Das Layout benennen, damit die Firma es finden kann"
+    },
+    "has_columns": {
+      "fail": "Das Layout hat keine Spalten",
+      "suggestion": "Mindestens eine benutzerdefinierte Spalte hinzufügen oder das Layout nicht speichern"
+    },
+    "column_name_unique": {
+      "fail": "Spalte {column} erscheint im Layout zweimal",
+      "suggestion": "Die doppelte Spalte umbenennen oder entfernen"
+    },
+    "column_name_not_reserved": {
+      "fail": "Spalte {column} verwendet einen Namen, den das Leistungsverzeichnis bereits hat",
+      "suggestion": "Einen anderen Spaltennamen wählen"
+    },
+    "column_type_known": {
+      "fail": "Spalte {column} hat einen Typ, den das Leistungsverzeichnis nicht kennt",
+      "suggestion": "Text, Zahl, Datum, Auswahl oder berechnet verwenden"
+    },
+    "calculated_has_formula": {
+      "fail": "Berechnete Spalte {column} hat keine Formel",
+      "suggestion": "Formel eingeben oder den Spaltentyp ändern"
+    }
   }
 }
