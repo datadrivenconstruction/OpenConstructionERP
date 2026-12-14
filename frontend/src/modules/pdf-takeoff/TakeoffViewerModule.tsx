@@ -115,6 +115,7 @@ import {
   ratioFromScale,
   toMeters,
   fromMeters,
+  cutHole,
 } from './data/scale-helpers';
 import {
   type PageScales,
@@ -3292,20 +3293,7 @@ export default function TakeoffViewerModule({
       const targetId = holeTargetId;
       setHoleTargetId(null);
       setActivePoints([]);
-      setMeasurements((prev) =>
-        prev.map((m) => {
-          if (m.id !== targetId || m.type !== 'area') return m;
-          const holes = [...(m.holes ?? []), [...pts]];
-          const realArea = toRealArea(netAreaPixels(m.points, holes), scale);
-          const realPerim = toRealDistance(polygonPerimeterPixels(m.points), scale);
-          return {
-            ...m,
-            holes,
-            value: realArea,
-            label: `${formatMeasurement(realArea, scale.unitLabel + '\u00B2')} (P: ${formatMeasurement(realPerim, scale.unitLabel)})`,
-          };
-        }),
-      );
+      setMeasurements((prev) => prev.map((m) => (m.id === targetId ? cutHole(m, pts, scale) : m)));
       return;
     }
 

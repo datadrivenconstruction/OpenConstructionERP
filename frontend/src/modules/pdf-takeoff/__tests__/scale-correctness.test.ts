@@ -10,6 +10,7 @@ import {
   polygonAreaPixels,
   presetScale,
   toRealArea,
+  cutHole,
 } from '../data/scale-helpers';
 import { parseLengthInput } from '../data/length-input';
 import { fromApiFormat, pageScalesFromServer } from '../useMeasurementPersistence';
@@ -195,5 +196,35 @@ describe('R6: holes are subtracted from an area', () => {
       metadata: { holes: [hole] }, created_by: 'u', created_at: '', updated_at: '', version: 1,
     } as MeasurementResponse;
     expect(fromApiFormat(r).holes).toEqual([hole]);
+  });
+});
+
+describe('cutHole (R6)', () => {
+  const scale = { pixelsPerUnit: 10, unit: 'm', unitLabel: 'm' } as unknown as Parameters<typeof cutHole>[2];
+  const square = (x: number, y: number, s: number) => [
+    { x, y },
+    { x: x + s, y },
+    { x: x + s, y: y + s },
+    { x, y: y + s },
+  ];
+  const area = { type: 'area', points: square(0, 0, 100), value: 100, label: '' };
+
+  it('subtracts the opening from the stored area and keeps the hole', () => {
+    const out = cutHole(area, square(10, 10, 20), scale);
+    expect(out.holes).toHaveLength(1);
+    expect(out.value).toBeCloseTo(100 - 4, 6);
+    expect(out.label).toContain('96');
+  });
+
+  it('a second hole adds to the first', () => {
+    const once = cutHole(area, square(10, 10, 20), scale);
+    const twice = cutHole(once, square(50, 50, 10), scale);
+    expect(twice.holes).toHaveLength(2);
+    expect(twice.value).toBeCloseTo(100 - 4 - 1, 6);
+  });
+
+  it('leaves non-area measurements untouched', () => {
+    const line = { ...area, type: 'distance' };
+    expect(cutHole(line, square(10, 10, 20), scale)).toBe(line);
   });
 });

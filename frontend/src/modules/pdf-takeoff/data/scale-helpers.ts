@@ -340,3 +340,19 @@ export function formatScaleRatio(scale: ScaleConfig): string {
   const ratio = ratioFromScale(scale);
   return ratio > 0 ? `1:${ratio}` : '—';
 }
+
+/** Subtract a drawn opening from an area measurement: stores the hole and restates value and label. */
+export function cutHole<
+  M extends { type: string; points: { x: number; y: number }[]; holes?: { x: number; y: number }[][]; value: number; label: string },
+>(m: M, hole: { x: number; y: number }[], scale: ScaleConfig): M {
+  if (m.type !== 'area') return m;
+  const holes = [...(m.holes ?? []), [...hole]];
+  const realArea = toRealArea(netAreaPixels(m.points, holes), scale);
+  const realPerim = toRealDistance(polygonPerimeterPixels(m.points), scale);
+  return {
+    ...m,
+    holes,
+    value: realArea,
+    label: `${formatMeasurement(realArea, scale.unitLabel + '\u00B2')} (P: ${formatMeasurement(realPerim, scale.unitLabel)})`,
+  };
+}
