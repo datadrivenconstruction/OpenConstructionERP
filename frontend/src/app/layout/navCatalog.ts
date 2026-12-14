@@ -117,6 +117,8 @@ import {
 
 export interface NavItem {
   labelKey: string;
+  /** A name already resolved by the company menu; when set it is shown instead of `labelKey`. */
+  label?: string;
   /** Human English fallback shown until the `labelKey` locale string is
    *  added, passed to i18next as `defaultValue` so the row never renders a
    *  raw key (mirrors `NavGroup.defaultLabel`). */

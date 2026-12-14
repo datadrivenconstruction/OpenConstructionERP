@@ -17,7 +17,8 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 MENU_SCHEMA = "oe.menu/1"
-ROUTE_PATTERN = r"^/[A-Za-z0-9/_\-:.]{0,160}$"
+# Menu rows may point at a tab of a page (``/takeoff?tab=measurements``).
+ROUTE_PATTERN = r"^/[A-Za-z0-9/_\-:.?=&]{0,160}$"
 GROUP_PATTERN = r"^[a-z][a-z0-9_\-]{0,60}$"
 LOCALE_PATTERN = r"^[a-z]{2,3}(-[A-Za-z]{2,4})?$"
 

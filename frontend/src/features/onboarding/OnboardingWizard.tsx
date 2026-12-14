@@ -770,7 +770,7 @@ function bgStepDetail(step: string, detail: Record<string, unknown>): string | u
  *   continue), or ``false`` if the install failed before language was applied
  *   (apply step errored) so the caller can fall back to the step-by-step flow.
  */
-function startBackgroundReadyPackInstall(
+export function startBackgroundReadyPackInstall(
   slug: string,
   country: string,
   opts: {

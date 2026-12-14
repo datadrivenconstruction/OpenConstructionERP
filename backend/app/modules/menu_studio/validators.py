@@ -13,7 +13,7 @@ import; WARNING rules come back with the result and name what was skipped.
 * ``menu_studio.roles_known``       - ERROR. Role views name known job roles.
 * ``menu_studio.modules_known``     - WARNING. Rows of unknown modules are skipped.
 * ``menu_studio.roles_only_narrow`` - WARNING. A role view cannot add rows; adds are dropped.
-* ``menu_studio.menu_size``         - WARNING. Over 25 rows people stop finding things.
+* ``menu_studio.menu_size``         - WARNING. Over 30 rows people stop finding things.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 
 MENU_STUDIO_RULE_SET = "menu_studio"
 MAX_LABEL_CHARS = 40
-COMFORTABLE_ROWS = 25
+COMFORTABLE_ROWS = 30
 #: Routes that always stay in a company menu (Dashboard, Projects).
 CORE_ROUTES: tuple[str, ...] = ("/", "/projects")
 

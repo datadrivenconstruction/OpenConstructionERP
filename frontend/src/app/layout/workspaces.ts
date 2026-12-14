@@ -52,6 +52,8 @@ export interface WorkspaceRow {
   defaultLabel?: string;
   /** Required for a tab row, optional for a menu row. */
   icon?: LucideIcon;
+  /** A name already resolved (a company or pack name); wins over `labelKey`. */
+  label?: string;
 }
 
 /** A run of rows under one small heading. A long workspace is read by its
@@ -64,6 +66,8 @@ export interface WorkspaceSection {
   /** Stable id, for the test hook and the React key. */
   id: string;
   rows: readonly WorkspaceRow[];
+  /** A heading already resolved (a company name for the section); wins over `labelKey`. */
+  label?: string;
 }
 
 export interface Workspace {
@@ -398,6 +402,7 @@ export function resolveWorkspaceRow(row: WorkspaceRow): NavItem | null {
       ...exact,
       ...(row.labelKey ? { labelKey: row.labelKey, defaultLabel: row.defaultLabel } : {}),
       ...(row.icon ? { icon: row.icon } : {}),
+      ...(row.label ? { label: row.label } : {}),
     };
   }
   const page = NAV_ITEM_BY_ROUTE.get(row.to.split('?')[0]!);
