@@ -977,6 +977,30 @@ def _check_de_endpoints(inv: EInvoice) -> list[RuleViolation]:
     return out
 
 
+def _check_de_iban(inv: EInvoice) -> list[RuleViolation]:
+    """BR-DE-19: an account that is written as an IBAN must pass the mod-97 check, advisory.
+
+    A mistyped IBAN is the commonest way a payment goes astray. Only a value that
+    has the shape of an IBAN is judged; a domestic account number is not.
+    """
+    from app.modules.einvoice.bank import _IBAN_SHAPE, is_iban
+
+    account = (inv.payee_iban or "").strip()
+    compact = "".join(account.split()).replace("-", "").upper()
+    if not compact or is_iban(compact) or not _IBAN_SHAPE.match(compact):
+        return []
+    return [
+        RuleViolation(
+            "BR-DE-19",
+            WARNING,
+            f"The account {account!r} looks like an IBAN but its check digits do not agree (BT-84). "
+            f"Check it for a typing error {_SELLER_PARTY_HOME}.",
+            "BT-84",
+            {"iban": account},
+        )
+    ]
+
+
 def _check_de_service_date(inv: EInvoice) -> list[RuleViolation]:
     """BR-DE-TMP-32: the delivery or performance date (BT-72 or BG-14), advisory.
 
@@ -1033,7 +1057,7 @@ def _check_de_preceding(inv: EInvoice) -> list[RuleViolation]:
 # Out of scope for a different reason: BR-DE-CVD-* apply only to a document
 # whose CustomizationID is the Clean Vehicles Directive one, which this platform
 # does not issue. BR-DE-12, BR-DE-13 and BR-DE-29 no longer exist in the
-# artefact. BR-DE-18 (Skonto notation in BT-20), BR-DE-19/20 (IBAN check digits)
+# artefact. BR-DE-18 (Skonto notation in BT-20), BR-DE-20 (direct-debit IBAN)
 # are real gaps, not vacuous ones, and are tracked separately.
 
 
@@ -1051,6 +1075,7 @@ def check_profile(inv: EInvoice, profile: Profile) -> list[RuleViolation]:
         out += _check_de_type_code(inv)
         out += _check_de_contact_shape(inv)
         out += _check_de_endpoints(inv)
+        out += _check_de_iban(inv)
         out += _check_de_service_date(inv)
         out += _check_de_preceding(inv)
     if not profile.buyer_ref_required:

@@ -354,6 +354,16 @@ def test_zugferd_is_not_held_to_the_xrechnung_only_rules() -> None:
     assert not [v for v in found if v.severity == FATAL]
 
 
+def test_a_mistyped_iban_warns_under_br_de_19_and_a_valid_one_does_not() -> None:
+    invoice, lines = copy.deepcopy(CASES["normal"])
+    invoice["metadata"]["einvoice"]["payee_iban"] = "DE89370400440532013001"
+    found = violations_for(invoice=invoice, line_items=lines, profile="xrechnung", seller=SELLER, buyer=BUYER)
+    assert {v.rule_id: v.severity for v in found} == {"BR-DE-19": "warning"}
+    invoice["metadata"]["einvoice"]["payee_iban"] = "DE89 3704 0044 0532 0130 00"
+    found = violations_for(invoice=invoice, line_items=lines, profile="xrechnung", seller=SELLER, buyer=BUYER)
+    assert found == []
+
+
 # --- the validation rule that warns before issuing ------------------------------
 
 
