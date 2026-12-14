@@ -72732,6 +72732,16 @@ const resource = {
     "guided_route.risks.desc": "Pregledajte registar rizika i ponudbene pakete prije nego što se obvežete.",
     "guided_route.field.title": "Odobrenja s gradilišta",
     "guided_route.field.desc": "Odobrite ono što gradilište javlja prije nego što dođe u knjigovodstvo.",
+    // 4D task types
+    "bim.4d_looks_title": "Izgled vrsta zadataka",
+    "bim.4d_look_visible": "Vidljivo",
+    "bim.4d_look_color": "Boja",
+    "bim.4d_type_construct": "Izgradnja",
+    "bim.4d_type_demolish": "Rušenje",
+    "bim.4d_type_temporary": "Privremeno",
+    "bim.4d_type_install": "Ugradnja",
+    "bim.4d_type_maintain": "Održavanje",
+    "schedule.task_type": "4D vrsta zadatka",
   }
 } as { translation: Record<string, string> };
 

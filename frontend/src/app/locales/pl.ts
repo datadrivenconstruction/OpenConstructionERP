@@ -73990,6 +73990,16 @@ const resource = {
     "guided_route.risks.desc": "Przejrzyj rejestr ryzyk i pakiety ofertowe, zanim się zobowiążesz.",
     "guided_route.field.title": "Zatwierdzenia z budowy",
     "guided_route.field.desc": "Zatwierdź to, co zgłasza budowa, zanim trafi do ksiąg.",
+    // 4D task types
+    "bim.4d_looks_title": "Wygląd typów zadań",
+    "bim.4d_look_visible": "Widoczne",
+    "bim.4d_look_color": "Kolor",
+    "bim.4d_type_construct": "Budowa",
+    "bim.4d_type_demolish": "Rozbiórka",
+    "bim.4d_type_temporary": "Tymczasowe",
+    "bim.4d_type_install": "Montaż",
+    "bim.4d_type_maintain": "Konserwacja",
+    "schedule.task_type": "Typ zadania 4D",
   }
 } as { translation: Record<string, string> };
 
