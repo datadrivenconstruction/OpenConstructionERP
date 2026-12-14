@@ -201,7 +201,9 @@ def comparison_document(
         rows = [[tr(f"cat_{row[0]}"), *row[1:]] for row in summary_rows(tiers)]
         title = tr("title_summary")
     details = [(shared("project"), project_name or "-")]
-    details += [(h, f"{tier.name}: {format_amount(tier.total, style, currency)}") for h, tier in zip(heads, tiers)]
+    details += [
+        (h, f"{tier.name}: {format_amount(tier.total, style, currency)}") for h, tier in zip(heads, tiers, strict=True)
+    ]
     return RegisterDocument(
         title=title,
         columns=columns,
