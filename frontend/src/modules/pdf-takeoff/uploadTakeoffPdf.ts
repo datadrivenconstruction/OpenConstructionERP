@@ -1,4 +1,4 @@
-import { useAuthStore } from '../../stores/useAuthStore';
+import { trackedUpload } from '@/shared/lib/trackedUpload';
 
 export interface UploadedTakeoffDocument {
   id: string;
@@ -7,17 +7,19 @@ export interface UploadedTakeoffDocument {
   size_bytes: number;
 }
 
-/** Store a PDF as a takeoff document of the project, so its measurements sync. */
+/**
+ * Store a PDF as a takeoff document of the project, so its measurements sync.
+ *
+ * Goes through the tracked upload: real byte progress while sending, then the
+ * named "reading pages" stage while the server parses, visible in the queue
+ * panel and over the viewer. Rejects with the server's reason when refused.
+ */
 export async function uploadTakeoffPdf(file: File, projectId: string): Promise<UploadedTakeoffDocument> {
-  const formData = new FormData();
-  formData.append('file', file);
-  const token = useAuthStore.getState().accessToken;
-  const headers: HeadersInit = {};
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-  const response = await fetch(
-    `/api/v1/takeoff/documents/upload/?project_id=${encodeURIComponent(projectId)}`,
-    { method: 'POST', headers, body: formData },
-  );
+  const { response } = await trackedUpload({
+    file,
+    url: `/api/v1/takeoff/documents/upload/?project_id=${encodeURIComponent(projectId)}`,
+    stage: 'parse',
+  });
   if (!response.ok) {
     let detail = response.statusText;
     try {

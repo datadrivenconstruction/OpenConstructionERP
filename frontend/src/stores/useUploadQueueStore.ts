@@ -12,6 +12,9 @@ import { create } from 'zustand';
 export type TaskStatus = 'queued' | 'processing' | 'completed' | 'error';
 export type TaskType = 'cad_convert' | 'file_upload' | 'import';
 
+/** Where a tracked upload is: sending bytes, or waiting for the server to work on them. */
+export type TaskPhase = 'uploading' | 'processing';
+
 export interface QueueTask {
   id: string;
   type: TaskType;
@@ -24,6 +27,22 @@ export interface QueueTask {
   resultUrl?: string;        // for navigating to result
   startedAt: number;
   completedAt?: number;
+  /** Set by tracked uploads; the shared progress card renders from these fields. */
+  phase?: TaskPhase;
+  bytesLoaded?: number;
+  bytesTotal?: number;
+  speedBps?: number | null;
+  etaS?: number | null;
+  /** Named server stage while `phase` is processing. */
+  stage?: string;
+  /** When the server began working (ms since epoch), for the elapsed line. */
+  processingStartedAt?: number;
+  /** `type:name:size`, so the same file cannot be queued twice while one is active. */
+  fingerprint?: string;
+  /** Set while an automatic resend is waiting after a network error or an overloaded server. */
+  retrying?: { attempt: number; max: number; reason: 'network' | 'busy' };
+  cancel?: () => void;
+  retry?: () => void;
 }
 
 interface UploadQueueState {
@@ -33,6 +52,7 @@ interface UploadQueueState {
   removeTask: (id: string) => void;
   clearCompleted: () => void;
   activeCount: () => number;
+  findActive: (fingerprint: string) => QueueTask | undefined;
 }
 
 export const useUploadQueueStore = create<UploadQueueState>((set, get) => ({
@@ -59,4 +79,7 @@ export const useUploadQueueStore = create<UploadQueueState>((set, get) => ({
     })),
 
   activeCount: () => get().tasks.filter((t) => t.status === 'processing' || t.status === 'queued').length,
+
+  findActive: (fingerprint) =>
+    get().tasks.find((t) => t.fingerprint === fingerprint && (t.status === 'processing' || t.status === 'queued')),
 }));

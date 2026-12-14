@@ -5,6 +5,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { uploadTakeoffPdf } from '../uploadTakeoffPdf';
+import { FakeXhr, resetFakeXhr } from '@/shared/lib/__tests__/fakeXhr';
+import { useUploadQueueStore } from '@/stores/useUploadQueueStore';
 
 const srcRoot = [resolve(process.cwd(), 'src'), resolve(process.cwd(), 'frontend/src')].find((p) =>
   existsSync(join(p, 'modules/pdf-takeoff/TakeoffViewerModule.tsx')),
@@ -13,7 +15,10 @@ const viewer = readFileSync(join(srcRoot, 'modules/pdf-takeoff/TakeoffViewerModu
 const start = viewer.indexOf('const handleFileUpload = useCallback(');
 const handler = viewer.slice(start, viewer.indexOf('\n  }, [', start));
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  useUploadQueueStore.setState({ tasks: [] });
+});
 
 describe('a PDF dropped on the Measurements tab', () => {
   it('is uploaded to the project before its id is set', () => {
@@ -25,20 +30,17 @@ describe('a PDF dropped on the Measurements tab', () => {
   });
 
   it('posts the file under the project', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ id: 'doc-1', filename: 'a.pdf', pages: 1, size_bytes: 3 }), { status: 201 }),
-    );
-    vi.stubGlobal('fetch', fetchMock);
+    resetFakeXhr({ status: 201, body: { id: 'doc-1', filename: 'a.pdf', pages: 1, size_bytes: 3 } });
+    vi.stubGlobal('XMLHttpRequest', FakeXhr);
     const doc = await uploadTakeoffPdf(new File(['pdf'], 'a.pdf', { type: 'application/pdf' }), 'p 1');
     expect(doc.id).toBe('doc-1');
-    expect(fetchMock.mock.calls[0]![0]).toBe('/api/v1/takeoff/documents/upload/?project_id=p%201');
-    expect((fetchMock.mock.calls[0]![1] as RequestInit).body).toBeInstanceOf(FormData);
+    expect(FakeXhr.last!.url).toBe('/api/v1/takeoff/documents/upload/?project_id=p%201');
+    expect(FakeXhr.last!.sent).toBeInstanceOf(FormData);
   });
 
   it('surfaces the server reason when refused', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ detail: 'This PDF is password-protected' }), { status: 400 }),
-    ));
+    resetFakeXhr({ status: 400, body: { detail: 'This PDF is password-protected' } });
+    vi.stubGlobal('XMLHttpRequest', FakeXhr);
     await expect(uploadTakeoffPdf(new File(['x'], 'b.pdf'), 'p')).rejects.toThrow('This PDF is password-protected');
   });
 });

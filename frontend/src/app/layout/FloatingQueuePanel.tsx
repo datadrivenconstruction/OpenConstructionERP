@@ -21,6 +21,7 @@ import {
   FileUp,
 } from 'lucide-react';
 import { useUploadQueueStore } from '@/stores/useUploadQueueStore';
+import { QueueTaskProgress } from '@/shared/ui/QueueTaskProgress';
 
 export function FloatingQueuePanel() {
   const { t } = useTranslation();
@@ -103,7 +104,12 @@ export function FloatingQueuePanel() {
 
       {/* Task list */}
       <div className="max-h-60 overflow-y-auto">
-        {tasks.map((task) => (
+        {tasks.map((task) =>
+          task.fingerprint ? (
+            <div key={task.id} className="px-4 py-3 border-b border-border-light last:border-0">
+              <QueueTaskProgress task={task} onDismiss={() => removeTask(task.id)} />
+            </div>
+          ) : (
           <div
             key={task.id}
             className="flex items-start gap-3 px-4 py-3 border-b border-border-light last:border-0"
@@ -177,7 +183,8 @@ export function FloatingQueuePanel() {
               </button>
             )}
           </div>
-        ))}
+          ),
+        )}
       </div>
     </div>
   );

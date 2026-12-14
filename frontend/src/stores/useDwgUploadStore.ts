@@ -29,6 +29,11 @@ export interface DwgUploadJob {
   discipline: string;
   status: DwgUploadStatus;
   progress: number;
+  /** Measured upload state, for the size, speed and time-left line. */
+  bytesLoaded?: number;
+  bytesTotal?: number;
+  speedBps?: number | null;
+  etaS?: number | null;
   stage: string;
   drawingId: string | null;
   errorMessage: string | null;
@@ -193,6 +198,7 @@ export const useDwgUploadStore = create<DwgUploadState>((set, get) => {
         params.modelName,
         params.discipline,
         (percent) => patchJob(jobId, { progress: percent }),
+        (d) => patchJob(jobId, { bytesLoaded: d.loaded, bytesTotal: d.total, speedBps: d.speedBps, etaS: d.etaS }),
       );
       // POST returned with the drawing row. For .dwg the backend
       // dispatches the actual conversion in a background task and
