@@ -59,9 +59,7 @@ def _section_lines(positions: list[Any]) -> dict[str, tuple[Any, list[Any]]]:
             pid = parent[pid] or pid
         return pid
 
-    out: dict[str, tuple[Any, list[Any]]] = {
-        pid: (p, []) for pid, p in by_id.items() if parent.get(pid) is None
-    }
+    out: dict[str, tuple[Any, list[Any]]] = {pid: (p, []) for pid, p in by_id.items() if parent.get(pid) is None}
     for pid, p in by_id.items():
         r = root(pid)
         if r in out and _bill_line(p):
@@ -99,9 +97,7 @@ def build_plan(positions: Iterable[Any], packages: Iterable[Mapping[str, Any]]) 
     for pid, ids in scope.items():
         for line_id in ids:
             owners.setdefault(line_id, []).append(pid)
-    overlaps = sorted(
-        lid for lid, who in owners.items() if len(who) > 1 and not any(split[w] for w in who)
-    )
+    overlaps = sorted(lid for lid, who in owners.items() if len(who) > 1 and not any(split[w] for w in who))
 
     pk_by_id = {str(pk["id"]): pk for pk in live}
     rows: list[dict[str, Any]] = []
@@ -156,7 +152,9 @@ def build_plan(positions: Iterable[Any], packages: Iterable[Mapping[str, Any]]) 
                 "budget": _money(budget),
                 "awarded_total": None if awarded is None else _money(awarded),
                 "delta": None if delta is None else _money(delta),
-                "delta_pct": None if delta is None or budget == 0 else str((delta / budget * 100).quantize(Decimal("0.1"))),
+                "delta_pct": None
+                if delta is None or budget == 0
+                else str((delta / budget * 100).quantize(Decimal("0.1"))),
             }
         )
 
