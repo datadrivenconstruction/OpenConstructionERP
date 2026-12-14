@@ -4,8 +4,8 @@ Additive and guarded: a column the boot heal or ``create_all`` already added is
 left alone. Run it with ``alembic upgrade``; a stamp does not add the columns to
 an install that already has the tables.
 
-Revision ID: vinv01_invoice_category_documents
-Revises: vsch07_activity_task_type
+Revision ID: vinv01_invoice_category_docs
+Revises: vres03_actual_override
 """
 
 from __future__ import annotations
@@ -15,8 +15,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "vinv01_invoice_category_documents"
-down_revision: str | Sequence[str] | None = "vsch07_activity_task_type"
+revision: str = "vinv01_invoice_category_docs"
+down_revision: str | Sequence[str] | None = "vres03_actual_override"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
