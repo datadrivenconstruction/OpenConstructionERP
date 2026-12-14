@@ -10,6 +10,7 @@ Endpoints:
     GET    /position/{position_id}/summary  - Position summary (parent rollup)
     GET    /s-curve/?project_id=X           - Actual vs planned S-curve
     GET    /quantity-variance/?project_id=X - Design vs earned quantity variance
+    GET    /positions/?project_id=X         - BOQ positions progress can be recorded on
     POST   /plan/                           - Upsert a planned data point
     GET    /plan/?project_id=X              - List plan data points
 """
@@ -33,6 +34,7 @@ from app.modules.progress.schemas import (
     ProgressPlanCreate,
     ProgressPlanResponse,
     QuantityVarianceResponse,
+    RecordablePositionItem,
     SCurveResponse,
     WritebackResponse,
     ZonePlanCreate,
@@ -231,6 +233,19 @@ async def get_quantity_variance(
     """
     await verify_project_access(project_id, user_id, session)
     return await service.get_quantity_variance(project_id)
+
+
+@router.get("/positions/", response_model=list[RecordablePositionItem])
+async def list_recordable_positions(
+    session: SessionDep,
+    project_id: uuid.UUID = Query(...),
+    user_id: CurrentUserId = None,  # type: ignore[assignment]
+    _perm: None = Depends(RequirePermission("progress.read")),
+    service: ProgressService = Depends(_get_service),
+) -> list[RecordablePositionItem]:
+    """BOQ positions of the project that progress can be recorded against."""
+    await verify_project_access(project_id, user_id, session)
+    return await service.list_recordable_positions(project_id)
 
 
 # ── Plan management ───────────────────────────────────────────────────────────

@@ -129,6 +129,14 @@ export interface QuantityVarianceResponse {
   rollup: QuantityVarianceRollup;
 }
 
+/** A BOQ position progress can be recorded against, measured or not. */
+export interface RecordablePosition {
+  boq_position_id: string;
+  ordinal: string | null;
+  description: string | null;
+  unit: string | null;
+}
+
 /* ── Client functions ───────────────────────────────────────────────────── */
 
 /**
@@ -158,6 +166,12 @@ export function getProgressCumulative(
  * for a project. Requires the ``progress.read`` permission - a caller without
  * it gets a 403.
  */
+export function listRecordablePositions(projectId: string): Promise<RecordablePosition[]> {
+  return apiGet<RecordablePosition[]>(
+    `${BASE}/positions/?project_id=${encodeURIComponent(projectId)}`,
+  );
+}
+
 export function getQuantityVariance(
   projectId: string,
 ): Promise<QuantityVarianceResponse> {
