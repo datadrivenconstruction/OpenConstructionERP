@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveElementStatus, type FourDActivity } from '../4dStatus';
-import { FOURD_STATUS_BY_CODE, FourDTimeIndex } from '../fourDTimeIndex';
+import { FOURD_STATUS_BY_CODE, FourDTimeIndex, needsFull4dPaint } from '../fourDTimeIndex';
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 0, 1);
@@ -50,13 +50,16 @@ describe('FourDTimeIndex', () => {
         const j = Math.floor(r() * (i + 1));
         [times[i], times[j]] = [times[j]!, times[i]!];
       }
+      const mismatches: string[] = [];
       for (const t of times) {
         index.seek(t);
         for (const [elId] of links) {
           const want = resolveElementStatus(elId, t, links, acts);
-          expect(FOURD_STATUS_BY_CODE[index.stateOf(elId)], `${elId}@${t}`).toBe(want);
+          // Plain compare: a per-element expect() is ~360k calls and times out under CI load.
+          if (FOURD_STATUS_BY_CODE[index.stateOf(elId)] !== want) mismatches.push(`${elId}@${t}`);
         }
       }
+      expect(mismatches.slice(0, 5)).toEqual([]);
     }
   });
 
@@ -156,5 +159,19 @@ describe('FourDTimeIndex', () => {
     expect(index.seek(T0 - 10 * DAY).length).toBe(1);
     expect(FOURD_STATUS_BY_CODE[index.stateOf('e')]).toBe('not_started');
     expect(index.seek(T0 - 20 * DAY).length).toBe(0);
+  });
+});
+
+describe('needsFull4dPaint', () => {
+  const base = { index: {}, epoch: 3, mgr: {}, geometry: 1 };
+  it('is delta-only when nothing changed', () => {
+    expect(needsFull4dPaint(base, { ...base })).toBe(false);
+  });
+  it('goes full when geometry arrives late, colours were reset, or the index/manager changed', () => {
+    expect(needsFull4dPaint(base, { ...base, geometry: 2 })).toBe(true);
+    expect(needsFull4dPaint(base, { ...base, epoch: 4 })).toBe(true);
+    expect(needsFull4dPaint(base, { ...base, index: {} })).toBe(true);
+    expect(needsFull4dPaint(base, { ...base, mgr: {} })).toBe(true);
+    expect(needsFull4dPaint(base, { ...base, looks: [] })).toBe(true);
   });
 });

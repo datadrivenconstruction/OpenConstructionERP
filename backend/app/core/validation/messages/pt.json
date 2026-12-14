@@ -2284,12 +2284,15 @@
       "duplicate_link": "Tarefa {ref} \"{name}\": uma segunda ligação a partir do predecessor {predecessor} é ignorada, mantém-se uma ligação por par.",
       "self_link": "A tarefa {ref} «{name}» está ligada a si mesma, a ligação é ignorada.",
       "unknown_link_type": "Tarefa {ref} «{name}»: o tipo de ligação {type} é desconhecido e é lido como término-início.",
-      "suggestion": "Verifique as ligações lógicas no cronograma de origem."
+      "suggestion": "Verifique as ligações lógicas no cronograma de origem.",
+      "dangling_assignment": "Tarefa {ref}: uma atribuição aponta para o recurso {resource} ou para uma tarefa que não está no ficheiro; é ignorada."
     },
     "values_in_range": {
       "percent_out_of_range": "Tarefa {ref} «{name}»: {value}% concluído está fora de 0-100 e é limitado.",
       "outline_gap": "A tarefa {ref} «{name}» salta um nível de estrutura ({level}); é colocada sob o resumo mais próximo acima.",
-      "suggestion": "Verifique a % concluída e o recuo no cronograma de origem."
+      "suggestion": "Verifique a % concluída e o recuo no cronograma de origem.",
+      "unnamed_task": "A tarefa {ref} não tem nome; é importada como «{name}» para que as suas subtarefas e ligações se mantenham.",
+      "unnamed_resource": "O recurso {ref} não tem nome; é importado como «{name}»."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "O calendário {calendar} não tem nenhum dia útil.",

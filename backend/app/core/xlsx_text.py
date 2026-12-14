@@ -28,6 +28,8 @@ from typing import Any
 
 __all__ = ["store_strings_as_text"]
 
+_FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
+
 
 def store_strings_as_text(ws: Any) -> int:
     """Type every string cell on ``ws`` as text.
@@ -44,7 +46,14 @@ def store_strings_as_text(ws: Any) -> int:
         return 0
     retyped = 0
     for cell in cells.values():
-        if getattr(cell, "data_type", None) == "f" and isinstance(cell.value, str):
+        value = cell.value
+        if not isinstance(value, str):
+            continue
+        if getattr(cell, "data_type", None) == "f":
             cell.data_type = "s"
             retyped += 1
+        # Excel's own "quote prefix": the cell stays text when someone edits it,
+        # and no apostrophe appears in the cell.
+        if value[:1] in _FORMULA_STARTS:
+            cell.quotePrefix = True
     return retyped

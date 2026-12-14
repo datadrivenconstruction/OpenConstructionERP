@@ -105,3 +105,66 @@ async def test_pipeline_mutations_require_auth(client: AsyncClient) -> None:
     ]:
         resp = await client.request(method, path, json=body)
         assert resp.status_code in (401, 403), f"{method} {path} must require auth, got {resp.status_code}"
+
+
+async def _fresh_viewer_headers(client: AsyncClient) -> dict[str, str]:
+    """Register two accounts (the first on an empty DB may be promoted); return the second's headers."""
+    headers: dict[str, str] = {}
+    for _ in range(2):
+        unique = uuid.uuid4().hex[:8]
+        email = f"pl-rbac-{unique}@smoke.io"
+        password = f"PipelinesTest{unique}9!"
+        reg = await client.post(
+            "/api/v1/users/auth/register",
+            json={"email": email, "password": password, "full_name": "Pipelines User"},
+        )
+        assert reg.status_code == 201, reg.text
+        login = await client.post("/api/v1/users/auth/login", json={"email": email, "password": password})
+        headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    return headers
+
+
+@pytest.mark.asyncio
+async def test_default_role_can_create_run_and_delete_own_pipeline(client: AsyncClient) -> None:
+    """Default (viewer) users keep creating/running their own pipelines."""
+    headers = await _fresh_viewer_headers(client)
+    body = {"name": "mine", "graph": {"nodes": [], "edges": []}}
+    created = await client.post("/api/v1/pipelines/", json=body, headers=headers)
+    assert created.status_code == 201, created.text
+    pid = created.json()["id"]
+    assert (await client.put(f"/api/v1/pipelines/{pid}", json={"name": "renamed"}, headers=headers)).status_code == 200
+    run = await client.post(f"/api/v1/pipelines/{pid}/run", json={}, headers=headers)
+    assert run.status_code != 403, run.text
+    assert (await client.delete(f"/api/v1/pipelines/{pid}", headers=headers)).status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_role_lacking_the_permission_gets_403(client: AsyncClient) -> None:
+    """An admin can tighten pipelines.write / .run; reads stay open."""
+    from app.core.permissions import Role, permission_registry
+
+    prev_w = permission_registry.set_min_role("pipelines.write", Role.EDITOR)
+    prev_r = permission_registry.set_min_role("pipelines.run", Role.EDITOR)
+    try:
+        headers = await _fresh_viewer_headers(client)
+        pid = str(uuid.uuid4())
+        body = {"name": "x", "graph": {"nodes": [], "edges": []}}
+        assert (await client.get("/api/v1/pipelines/", headers=headers)).status_code == 200
+        assert (await client.post("/api/v1/pipelines/", json=body, headers=headers)).status_code == 403
+        assert (await client.put(f"/api/v1/pipelines/{pid}", json={"name": "y"}, headers=headers)).status_code == 403
+        assert (await client.delete(f"/api/v1/pipelines/{pid}", headers=headers)).status_code == 403
+        assert (await client.post(f"/api/v1/pipelines/{pid}/run", json={}, headers=headers)).status_code == 403
+    finally:
+        permission_registry.set_min_role("pipelines.write", prev_w)
+        permission_registry.set_min_role("pipelines.run", prev_r)
+
+
+def test_pipeline_permissions_are_registered() -> None:
+    from app.core.permissions import Role, permission_registry
+    from app.modules.pipelines.permissions import register_pipelines_permissions
+
+    register_pipelines_permissions()
+    assert permission_registry.role_has_permission(Role.VIEWER, "pipelines.read")
+    # Default role keeps today's behaviour; admins can raise these via set_min_role.
+    assert permission_registry.role_has_permission(Role.VIEWER, "pipelines.write")
+    assert permission_registry.role_has_permission(Role.VIEWER, "pipelines.run")
