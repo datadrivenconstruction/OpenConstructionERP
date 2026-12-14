@@ -70,6 +70,26 @@ describe('BIMUploadJobRow', () => {
     fireEvent.click(screen.getByText('Cancel'));
     expect(cancelUpload).toHaveBeenCalledWith('j-1');
   });
+
+  it('lists the zero and negative IFC quantities of a finished upload', () => {
+    const job = {
+      id: 'j-2',
+      fileName: 'house.ifc',
+      status: 'ready',
+      stage: 'bim_upload.stage_done',
+      progress: 100,
+      elementCount: 12,
+      quantityWarnings: [
+        { set: 'Qto_WallBaseQuantities', quantity: 'NetVolume', reason: 'zero' },
+        { set: 'Qto_SlabBaseQuantities', quantity: 'NetArea', reason: 'negative' },
+      ],
+    } as unknown as BIMUploadJob;
+    render(<BIMUploadJobRow job={job} />);
+    const lines = screen.getAllByTestId('bim-upload-quantity-warning').map((el) => el.textContent);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain('NetVolume');
+    expect(lines[1]).toContain('NetArea');
+  });
 });
 
 /** Mimics BIMPage: opens the panel on click and redirects itself once its

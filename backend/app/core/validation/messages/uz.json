@@ -2284,12 +2284,15 @@
       "duplicate_link": "Vazifa {ref} \"{name}\": {predecessor} oldingi vazifadan ikkinchi bogʻlanish oʻtkazib yuborildi, har bir juftga bitta bogʻlanish qoldiriladi.",
       "self_link": "{ref} «{name}» vazifasi oʻziga bogʻlangan, bogʻlanish oʻtkazib yuboriladi.",
       "unknown_link_type": "{ref} «{name}» vazifasi: {type} bogʻlanish turi nomaʼlum va tugash-boshlanish sifatida oʻqiladi.",
-      "suggestion": "Manba jadvalidagi mantiqiy bogʻlanishlarni tekshiring."
+      "suggestion": "Manba jadvalidagi mantiqiy bogʻlanishlarni tekshiring.",
+      "dangling_assignment": "{ref} vazifasi: tayinlash faylda mavjud bo‘lmagan {resource} resursiga yoki vazifaga ishora qiladi; u o‘tkazib yuboriladi."
     },
     "values_in_range": {
       "percent_out_of_range": "{ref} «{name}» vazifasi: {value}% bajarilish 0-100 oraligʻidan tashqarida va cheklanadi.",
       "outline_gap": "{ref} «{name}» vazifasi tuzilma darajasini oʻtkazib yuboradi ({level}); u yuqoridagi eng yaqin umumlashtiruvchi vazifa ostiga qoʻyiladi.",
-      "suggestion": "Manba jadvalidagi bajarilish foizi va chekinishlarni tekshiring."
+      "suggestion": "Manba jadvalidagi bajarilish foizi va chekinishlarni tekshiring.",
+      "unnamed_task": "{ref} vazifasining nomi yo‘q; uning kichik vazifalari va bog‘lanishlari joyida qolishi uchun u «{name}» nomi bilan import qilinadi.",
+      "unnamed_resource": "{ref} resursining nomi yo‘q; u «{name}» nomi bilan import qilinadi."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "{calendar} taqvimida ish kuni yoʻq.",

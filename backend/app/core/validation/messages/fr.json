@@ -2284,12 +2284,15 @@
       "duplicate_link": "Tâche {ref} \"{name}\" : un second lien depuis le prédécesseur {predecessor} est ignoré, un seul lien par paire est conservé.",
       "self_link": "La tâche {ref} « {name} » est liée à elle-même, le lien est ignoré.",
       "unknown_link_type": "Tâche {ref} « {name} » : le type de lien {type} est inconnu et est lu comme fin-début.",
-      "suggestion": "Vérifiez les liens logiques dans le planning source."
+      "suggestion": "Vérifiez les liens logiques dans le planning source.",
+      "dangling_assignment": "Tâche {ref} : une affectation pointe vers la ressource {resource} ou vers une tâche absente du fichier ; elle est ignorée."
     },
     "values_in_range": {
       "percent_out_of_range": "Tâche {ref} « {name} » : {value} % achevé est hors de 0-100 et est plafonné.",
       "outline_gap": "La tâche {ref} « {name} » saute un niveau hiérarchique ({level}) ; elle est placée sous le récapitulatif le plus proche au-dessus.",
-      "suggestion": "Vérifiez le % achevé et l'indentation dans le planning source."
+      "suggestion": "Vérifiez le % achevé et l'indentation dans le planning source.",
+      "unnamed_task": "La tâche {ref} n’a pas de nom ; elle est importée sous le nom « {name} » afin que ses sous-tâches et ses liens restent en place.",
+      "unnamed_resource": "La ressource {ref} n’a pas de nom ; elle est importée sous le nom « {name} »."
     },
     "calendar_work_days": {
       "calendar_no_work_days": "Le calendrier {calendar} n'a aucun jour ouvré.",

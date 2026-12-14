@@ -72,6 +72,21 @@ afterEach(() => {
 });
 
 describe('ProjectWeather', () => {
+  it('shows °F and inches for an imperial project and °C and mm otherwise', async () => {
+    const body = forecastBody();
+    body.daily.precipitation_sum = [25.4, 0, 0];
+    fetchMock.mockResolvedValue(answering(body));
+
+    render(<ProjectWeather lat={29.7604} lng={-95.3698} unitSystem="imperial" />);
+    expect((await screen.findAllByText(/1\.00 in/)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/°F/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/25\.4 mm/)).not.toBeInTheDocument();
+    cleanup();
+
+    render(<ProjectWeather lat={29.7605} lng={-95.3699} unitSystem="metric" />);
+    expect((await screen.findAllByText(/25\.4 mm/)).length).toBeGreaterThan(0);
+  });
+
   it('renders the forecast when the request succeeds', async () => {
     fetchMock.mockResolvedValue(answering(forecastBody()));
 

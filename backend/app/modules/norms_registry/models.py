@@ -95,8 +95,14 @@ def _tsvector_sqlite(_type: TSVECTOR, _compiler: Any, **_kw: Any) -> str:
 
 
 @compiles(Computed, "sqlite")
-def _computed_sqlite(_computed: Computed, _compiler: Any, **_kw: Any) -> str:
-    return ""
+def _computed_sqlite(computed: Computed, compiler: Any, **_kw: Any) -> str:
+    # Only this registry's PostgreSQL-only expression is dropped; any other table keeps a standard generated column.
+    table = getattr(getattr(computed, "column", None), "table", None)
+    if getattr(table, "name", "").startswith("oe_norms_registry_"):
+        return ""
+    sqltext = compiler.sql_compiler.process(computed.sqltext, include_table=False, literal_binds=True)
+    suffix = "" if computed.persisted is None else (" STORED" if computed.persisted else " VIRTUAL")
+    return f"GENERATED ALWAYS AS ({sqltext}){suffix}"
 
 
 class NormDocument(Base):

@@ -1504,6 +1504,11 @@ def _stamp_cost_item_compat(
     return False
 
 
+def _content_text_key(description: str | None, unit: str | None) -> tuple[str, str]:
+    """The text half of the content fingerprint, cheap enough to test on every row."""
+    return " ".join((description or "").split()).casefold(), (unit or "").strip().casefold()
+
+
 def _content_fingerprint(
     description: str | None,
     unit: str | None,
@@ -1519,8 +1524,7 @@ def _content_fingerprint(
     are compared at the stored 4 dp precision so "100" and "100.0000"
     collide. This is a *warning* signal only - never a hard block.
     """
-    desc = " ".join((description or "").split()).casefold()
-    u = (unit or "").strip().casefold()
+    desc, u = _content_text_key(description, unit)
     q = _quantize_money_str(quantity)
     r = _quantize_money_str(unit_rate)
     return (desc, u, q, r)
@@ -3258,18 +3262,12 @@ class BOQService:
         # (model refactor).
         try:
             target = _content_fingerprint(description, unit, quantity, unit_rate)
-            for pos in await self.position_repo.list_content_keys_for_boq(boq_id):
-                if exclude_id is not None and pos.id == exclude_id:
+            # Text first: the money columns are quantised only for the few rows
+            # that already read the same, not for every row of the bill.
+            for pos in await self.position_repo.list_content_keys_for_boq(boq_id, exclude_id=exclude_id):
+                if _content_text_key(pos.description, pos.unit) != target[:2]:
                     continue
-                if (
-                    _content_fingerprint(
-                        pos.description,
-                        pos.unit,
-                        pos.quantity,
-                        pos.unit_rate,
-                    )
-                    == target
-                ):
+                if (_quantize_money_str(pos.quantity), _quantize_money_str(pos.unit_rate)) == target[2:]:
                     return pos.ordinal
         except Exception:  # noqa: BLE001 - advisory only, never break the write
             logger.debug("Duplicate-content scan failed for BOQ %s", boq_id, exc_info=True)
@@ -8938,7 +8936,27 @@ class BOQService:
         sections: list[SectionResponse] = []
         direct_cost = Decimal("0")
 
-        for section_id, section_pos in section_map.items():
+        # Child sections sit directly under their parent (depth-first), however
+        # late they were created; sort_order alone put them at the end.
+        _ordered: list[tuple[uuid.UUID, int]] = []
+        _placed: set[uuid.UUID] = set()
+
+        def _walk(sid: uuid.UUID, depth: int) -> None:
+            if sid in _placed:
+                return
+            _placed.add(sid)
+            _ordered.append((sid, depth))
+            for csid in child_sections.get(sid, []):
+                _walk(csid, depth + 1)
+
+        for sid, spos in section_map.items():
+            if spos.parent_id is None or spos.parent_id not in section_map:
+                _walk(sid, 0)
+        for sid in section_map:  # parent cycles: keep them, never drop a section
+            _walk(sid, 0)
+
+        for section_id, _level in _ordered:
+            section_pos = section_map[section_id]
             child_responses: list[PositionResponse] = []
             for child in children_map.get(section_id, []):
                 child_responses.append(build_position_response(child))
@@ -8949,6 +8967,8 @@ class BOQService:
                     id=section_pos.id,
                     ordinal=section_pos.ordinal,
                     description=section_pos.description,
+                    parent_id=section_pos.parent_id if section_pos.parent_id in section_map else None,
+                    level=_level,
                     positions=child_responses,
                     subtotal=_round_currency(rolled),
                 )
