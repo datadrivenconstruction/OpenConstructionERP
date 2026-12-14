@@ -258,3 +258,17 @@ describe('the panel', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('what a viewer reports', () => {
+  it('fills the page, selection and scale the host did not pass, and the host wins when both are set', async () => {
+    const { renderHook } = await import('@testing-library/react');
+    const { useDocumentChatContext } = await import('../useDocumentChatContext');
+    useDocumentChatStore.setState({ viewer: { page: 5, selection: ['m1'], calibration: { scale: 0.25, unit: 'm', calibrated: true } } });
+    const { result } = renderHook(() => useDocumentChatContext({ kind: 'pdf', id: 'd-9', page: 2 }));
+    const doc = result.current().document;
+    expect(doc.page).toBe(2);
+    expect(doc.selection).toEqual(['m1']);
+    expect(doc.calibration).toMatchObject({ unit: 'm', calibrated: true });
+    useDocumentChatStore.setState({ viewer: {} });
+  });
+});

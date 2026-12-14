@@ -2522,7 +2522,13 @@ export function TakeoffPage() {
           currentDocumentId={activeDocId}
         />
       )}
-      {activeDocId && <DocumentChatPanel document={{ kind: 'pdf', id: activeDocId }} floating defaultOpen={false} />}
+      {activeDocId && (
+        <DocumentChatPanel
+          document={{ kind: 'pdf', id: activeDocId, page: Number(searchParams.get('page')) || 1 }}
+          floating
+          defaultOpen={false}
+        />
+      )}
       <ConfirmDialog {...confirmProps} />
     </div>
   );
