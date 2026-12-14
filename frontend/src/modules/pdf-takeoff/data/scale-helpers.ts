@@ -131,6 +131,17 @@ export function polygonAreaPixels(points: { x: number; y: number }[]): number {
   return Math.abs(area) / 2;
 }
 
+/** Polygon area in pixel units with every hole ring subtracted, never below zero. */
+export function netAreaPixels(
+  points: { x: number; y: number }[],
+  holes?: { x: number; y: number }[][],
+): number {
+  const gross = polygonAreaPixels(points);
+  if (!holes || holes.length === 0) return gross;
+  const cut = holes.reduce((sum, h) => sum + polygonAreaPixels(h), 0);
+  return Math.max(gross - cut, 0);
+}
+
 /** Convert pixel area to real-world area */
 export function toRealArea(
   pixelArea: number,
