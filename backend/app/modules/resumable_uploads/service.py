@@ -11,7 +11,6 @@ without a DB; this layer wires that math to the ORM and the filesystem.
 
 from __future__ import annotations
 
-import io
 import logging
 import os
 import tempfile
@@ -305,15 +304,16 @@ class ResumableUploadService:
             # assembled file into an UploadFile matches the single-shot
             # path, which itself does ``await file.read()`` of the whole
             # body; we do not fork the conversion path.
+            # The open handle goes straight in, so the assembled file is not
+            # copied into a second in-memory buffer first.
             with assembled_path.open("rb") as fh:
-                buffer = io.BytesIO(fh.read())
-            upload = UploadFile(filename=record.filename, file=buffer)
-            document = await document_service.upload_document(  # type: ignore[attr-defined]
-                record.project_id,
-                upload,
-                record.category,
-                user_id,
-            )
+                upload = UploadFile(filename=record.filename, file=fh)
+                document = await document_service.upload_document(  # type: ignore[attr-defined]
+                    record.project_id,
+                    upload,
+                    record.category,
+                    user_id,
+                )
 
             await record_document_name(
                 self.session, record.project_id, "document", document.id, record.filename, naming
