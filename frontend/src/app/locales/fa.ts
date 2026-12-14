@@ -72301,6 +72301,16 @@ const resource = {
     "guided_route.risks.desc": "پیش از تعهد، فهرست ریسک‌ها و بسته‌های پیشنهاد را بررسی کنید.",
     "guided_route.field.title": "تأییدهای کارگاه",
     "guided_route.field.desc": "آنچه کارگاه گزارش می‌دهد را پیش از ورود به حسابداری تأیید کنید.",
+    // 4D task types
+    "bim.4d_looks_title": "ظاهر انواع فعالیت",
+    "bim.4d_look_visible": "قابل مشاهده",
+    "bim.4d_look_color": "رنگ",
+    "bim.4d_type_construct": "ساخت",
+    "bim.4d_type_demolish": "تخریب",
+    "bim.4d_type_temporary": "موقت",
+    "bim.4d_type_install": "نصب",
+    "bim.4d_type_maintain": "نگهداری",
+    "schedule.task_type": "نوع فعالیت 4D",
   }
 } as { translation: Record<string, string> };
 

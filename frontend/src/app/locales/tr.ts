@@ -73222,6 +73222,16 @@ const resource = {
     "guided_route.risks.desc": "Taahhüt etmeden önce risk kaydını ve teklif paketlerini inceleyin.",
     "guided_route.field.title": "Saha onayları",
     "guided_route.field.desc": "Saha raporlarını muhasebeye girmeden önce onaylayın.",
+    // 4D task types
+    "bim.4d_looks_title": "Görev türlerinin görünümü",
+    "bim.4d_look_visible": "Görünür",
+    "bim.4d_look_color": "Renk",
+    "bim.4d_type_construct": "İnşa",
+    "bim.4d_type_demolish": "Yıkım",
+    "bim.4d_type_temporary": "Geçici",
+    "bim.4d_type_install": "Montaj",
+    "bim.4d_type_maintain": "Bakım",
+    "schedule.task_type": "4D görev türü",
   }
 } as { translation: Record<string, string> };
 

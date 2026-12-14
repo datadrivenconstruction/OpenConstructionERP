@@ -109,6 +109,7 @@ from app.modules.schedule.service import (
     get_work_calendar,
     public_holidays_for_import,
 )
+from app.modules.schedule.task_types import normalize_task_type
 
 router = APIRouter(tags=["schedule"])
 
@@ -204,6 +205,7 @@ def _activity_to_response(activity: object) -> ActivityResponse:
         free_float=getattr(activity, "free_float", None),
         is_critical=getattr(activity, "is_critical", False),
         client_visible=bool(getattr(activity, "client_visible", False)),
+        task_type=normalize_task_type(getattr(activity, "task_type", None)),
         # Constraint, code, BIM fields
         constraint_type=getattr(activity, "constraint_type", None),
         constraint_date=getattr(activity, "constraint_date", None),

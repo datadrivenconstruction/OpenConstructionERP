@@ -72677,6 +72677,16 @@ const resource = {
     "guided_route.risks.desc": "확정하기 전에 리스크 등록부와 입찰 패키지를 검토하세요.",
     "guided_route.field.title": "현장 승인",
     "guided_route.field.desc": "현장에서 보고한 내용을 장부에 반영하기 전에 승인하세요.",
+    // 4D task types
+    "bim.4d_looks_title": "작업 유형 표시",
+    "bim.4d_look_visible": "표시",
+    "bim.4d_look_color": "색상",
+    "bim.4d_type_construct": "시공",
+    "bim.4d_type_demolish": "철거",
+    "bim.4d_type_temporary": "가설",
+    "bim.4d_type_install": "설치",
+    "bim.4d_type_maintain": "유지보수",
+    "schedule.task_type": "4D 작업 유형",
   }
 } as { translation: Record<string, string> };
 
