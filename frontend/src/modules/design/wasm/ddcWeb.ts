@@ -71,17 +71,23 @@ export type WorkerIn = { type: 'gen'; id: number; brief: string };
 export type WorkerOut =
   | { type: 'ready' }
   | { type: 'failed'; error: string }
-  | { type: 'result'; id: number; result: GenResult };
+  | { type: 'result'; id: number; result: GenResult }
+  | { type: 'superseded'; id: number };
 
 /** The worker's logic without the worker: load once, then answer each brief. */
 export function createHandler(load: () => Promise<BufferSource>, post: (m: WorkerOut, transfer?: Transferable[]) => void) {
   const engine = load().then(loadEngine);
   engine.then(() => post({ type: 'ready' }), (e: unknown) => post({ type: 'failed', error: String(e) }));
+  let newest = 0;
   return async (m: WorkerIn) => {
     if (m.type !== 'gen') return;
+    newest = Math.max(newest, m.id);
     let result: GenResult;
     try {
-      result = (await engine).gen(m.brief);
+      const e = await engine;
+      // wasm runs to the end once started: a job a newer brief has overtaken is dropped before it starts
+      if (m.id < newest) { post({ type: 'superseded', id: m.id }); return; }
+      result = e.gen(m.brief);
     } catch (e) {
       result = { ok: false, error: String(e) };
     }

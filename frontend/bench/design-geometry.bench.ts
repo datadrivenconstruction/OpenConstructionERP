@@ -77,7 +77,25 @@ async function orbitFps(page: Page): Promise<number> {
   return frames / elapsed;
 }
 
-async function editLatencies(page: Page, fx: Fixture): Promise<number[]> {
+const STAGES = ['debounce', 'brief', 'worker', 'url', 'mount', 'load', 'frame'] as const;
+type Stage = typeof STAGES[number];
+
+/** Per-stage durations of one edit from the oe:edit-* and viewer marks after t0 (the input event). */
+async function stageTimes(page: Page, t0: number): Promise<Record<Stage, number>> {
+  return page.evaluate(({ t, model }) => {
+    const at = (name: string, last = false): number => {
+      const m = performance.getEntriesByName(name).filter((e) => e.startTime >= t
+        && (!name.startsWith('oe:geometry') && !name.startsWith('oe:first') || (e as PerformanceMark).detail?.modelId === model));
+      return m.length ? m[last ? m.length - 1 : 0].startTime : NaN;
+    };
+    const fire = at('oe:edit-fire', true), brief = at('oe:edit-brief', true), post = at('oe:edit-post', true);
+    const gen = at('oe:edit-gen', true), url = at('oe:edit-url', true), state = at('oe:edit-state', true);
+    const start = at('oe:geometry-start', true), loaded = at('oe:geometry-loaded', true), frame = at('oe:first-frame', true);
+    return { debounce: fire - t, brief: brief - fire, worker: gen - post, url: url - gen, mount: start - state, load: loaded - start, frame: frame - loaded };
+  }, { t: t0, model: PREVIEW_MODEL });
+}
+
+async function editLatencies(page: Page, fx: Fixture): Promise<{ totals: number[]; stages: Record<Stage, number[]> }> {
   await page.goto('/design/revisions');
   const input = page.locator('[data-testid="model-panel"] input[type="number"]:enabled').first();
   await input.waitFor({ timeout: 60_000 });
@@ -87,6 +105,7 @@ async function editLatencies(page: Page, fx: Fixture): Promise<number[]> {
   const hi = Number((await input.getAttribute('max')) ?? lo + 10);
   const step = Number((await input.getAttribute('step')) ?? 1) || 1;
   const out: number[] = [];
+  const stages = Object.fromEntries(STAGES.map((k) => [k, [] as number[]])) as Record<Stage, number[]>;
   for (let i = 0; i < EDITS; i++) {
     const v = Math.min(hi, lo + step * ((i % 5) + 1 + (i % 2 ? 0 : 5)));
     const seen = await page.evaluate(() => performance.now());
@@ -94,9 +113,11 @@ async function editLatencies(page: Page, fx: Fixture): Promise<number[]> {
     const t0 = await page.evaluate(() => (window as unknown as { __t0: number }).__t0);
     const end = await firstFrame(page, PREVIEW_MODEL, Math.max(seen, t0 - 1), 30_000);
     out.push(end - t0);
+    const st = await stageTimes(page, t0);
+    for (const k of STAGES) if (Number.isFinite(st[k])) stages[k].push(st[k]);
   }
   void fx;
-  return out;
+  return { totals: out, stages };
 }
 
 test.describe('design geometry @bench', () => {
@@ -126,10 +147,17 @@ test.describe('design geometry @bench', () => {
       const fps = await orbitFps(page);
       await page.reload();
       const warm = await firstFrame(page, fx.model_id);
-      const edits = (await editLatencies(page, fx)).sort((a, b) => a - b);
+      const run = await editLatencies(page, fx);
+      const edits = run.totals.sort((a, b) => a - b);
+      const stageMetrics: Record<string, number> = {};
+      for (const k of STAGES) {
+        const v = run.stages[k].sort((a, b) => a - b);
+        stageMetrics[`stage_${k}_p50_ms`] = v.length ? pct(v, 50) : NaN;
+        stageMetrics[`stage_${k}_p95_ms`] = v.length ? pct(v, 95) : NaN;
+      }
       const metrics = {
         ttff_cold_ms: cold, ttff_warm_ms: warm, orbit_fps: fps, js_heap_mb: heap, glb_bytes_transferred: transferred,
-        edit_p50_ms: pct(edits, 50), edit_p95_ms: pct(edits, 95), edit_samples: edits.length,
+        edit_p50_ms: pct(edits, 50), edit_p95_ms: pct(edits, 95), edit_samples: edits.length, ...stageMetrics,
       };
       fs.mkdirSync(OUT, { recursive: true });
       fs.writeFileSync(path.join(OUT, `${size}.json`), JSON.stringify({ metrics }, null, 2));

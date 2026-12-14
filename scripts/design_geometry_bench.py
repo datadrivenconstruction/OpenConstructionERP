@@ -40,6 +40,7 @@ METRICS = (
     "edit_p50_ms",
     "edit_p95_ms",
     "edit_samples",
+    *(f"stage_{k}_{q}_ms" for k in ("debounce", "brief", "worker", "url", "mount", "load", "frame") for q in ("p50", "p95")),
 )
 _NS = uuid.UUID("5b1d9a40-3c1e-4c53-8d0e-0b6f2a7c9d11")
 

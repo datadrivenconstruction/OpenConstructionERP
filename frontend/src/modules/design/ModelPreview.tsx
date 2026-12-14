@@ -18,9 +18,10 @@ import { fieldLabel } from './BriefFields';
 import { VIEWER_FRAME } from './useQuietViewer';
 import { countByClass, glbNodes, type GenResult, type WorkerOut } from './wasm/ddcWeb';
 import wasmUrl from './wasm/ddc_web.wasm?url';
+import { editMark } from './editMarks';
+import { debounceDelay, sameBytes } from './editLoop';
 import { fmtList } from '@/shared/lib/formatters';
 
-const DEBOUNCE_MS = 300;
 const LOAD_TIMEOUT_MS = 20_000;
 
 export type PreviewState =
@@ -45,6 +46,8 @@ export function usePreview(projectId: string, briefVersion: number | undefined, 
   const worker = useRef<Worker | null>(null);
   const waiting = useRef(new Map<number, (r: GenResult) => void>());
   const seq = useRef(0);
+  const lastChange = useRef<number | null>(null);
+  const lastGlb = useRef<Uint8Array | null>(null);
 
   useEffect(() => {
     const w = startWorker();
@@ -68,34 +71,50 @@ export function usePreview(projectId: string, briefVersion: number | undefined, 
     if (!ready || !worker.current || briefVersion === undefined) return;
     if (!enabled) { setState({ status: 'none', reason: '' }); return; }
     setState((s) => (s.status === 'ready' ? { ...s, building: true } : s));
+    editMark('key', seq.current + 1);
+    const now = performance.now();
+    const delay = debounceDelay(now, lastChange.current);
+    lastChange.current = now;
+    const abort = new AbortController();
     const timer = setTimeout(async () => {
       const id = ++seq.current;
+      editMark('fire', id);
       try {
-        const { brief, problems } = await previewBrief(projectId, briefVersion, JSON.parse(key) as Record<string, ModelValue>);
+        const { brief, problems } = await previewBrief(projectId, briefVersion, JSON.parse(key) as Record<string, ModelValue>, abort.signal);
+        editMark('brief', id);
         const w = worker.current;
         if (!w || id !== seq.current) return;
         if (brief == null) { setState({ status: 'none', reason: problems?.message ?? '', unconfirmed: problems?.unconfirmed }); return; }
         const result = await new Promise<GenResult>((resolve) => {
           waiting.current.set(id, resolve);
+          editMark('post', id);
           w.postMessage({ type: 'gen', id, brief: JSON.stringify(brief) });
         });
+        editMark('gen', id);
         if (id !== seq.current) return;
         if (!result.ok) { setState({ status: 'none', reason: result.error }); return; }
+        if (sameBytes(lastGlb.current, result.glb)) {
+          setState((s) => (s.status === 'ready' ? { ...s, building: false } : s));
+          return;
+        }
+        lastGlb.current = result.glb;
         const nodes = glbNodes(result.glb);
         // A data: URL, not blob:. The ERP viewer asks for the type with HEAD first, which blob: URLs refuse
         // with a console error on every preview.
         const url = await asDataUrl(new Blob([result.glb as BlobPart], { type: 'model/gltf-binary' }));
+        editMark('url', id);
         if (id !== seq.current) return;
+        editMark('state', id);
         setState({
           status: 'ready', seq: id, url, ms: Math.round(result.ms), building: false, counts: countByClass(nodes),
           elements: nodes.map((n) => ({ id: n.key, stable_id: n.key, mesh_ref: n.key, name: n.key, element_type: n.ifcClass,
             discipline: 'architectural' })),
         });
       } catch (e) {
-        if (id === seq.current) setState({ status: 'none', reason: e instanceof Error ? e.message : String(e) });
+        if (id === seq.current && !abort.signal.aborted) setState({ status: 'none', reason: e instanceof Error ? e.message : String(e) });
       }
-    }, DEBOUNCE_MS);
-    return () => clearTimeout(timer);
+    }, delay);
+    return () => { clearTimeout(timer); abort.abort(); };
   }, [ready, projectId, briefVersion, key, enabled]);
 
   return state;
@@ -137,8 +156,8 @@ export function ModelPreview({ projectId, state, onSelect, tall = false, genOff 
       <div ref={iso.box} className={`relative ${tall ? 'min-h-0 flex-1' : 'h-[320px]'} overflow-hidden rounded-lg border border-border-light ${VIEWER_FRAME}`}>
         {/* portal: a click shows the loaded element's own data; no /bim_hub request for a model the server lacks */}
         {state.status === 'ready' && (
-          <BIMViewer key={state.seq} modelId="design-model-preview" projectId={projectId} elements={state.elements}
-            geometryUrl={state.url} glbUpAxis="y" className="h-full"
+          <BIMViewer modelId="design-model-preview" projectId={projectId} elements={state.elements}
+            geometryUrl={state.url} glbUpAxis="y" className="h-full" swapGeometry
             portal readOnly
             onSceneReady={iso.onSceneReady} onGeometryLoaded={iso.onGeometryLoaded}
             onElementSelect={onSelect && ((id) => {
@@ -146,9 +165,15 @@ export function ModelPreview({ projectId, state, onSelect, tall = false, genOff 
               onSelect(el ? { element_key: el.id, ifc_class: el.element_type ?? 'IfcBuildingElementProxy' } : null);
             })} />
         )}
-        {(state.status === 'loading' || (state.status === 'ready' && state.building)) && (
+        {state.status === 'loading' && (
           <span className="absolute left-2 top-2 rounded bg-surface-primary/80 px-2 py-1 text-xs text-content-secondary">
             {m('design.model.preview.building')}
+          </span>
+        )}
+        {state.status === 'ready' && state.building && (
+          <span className="absolute left-2 top-2 rounded bg-surface-primary/70 px-2 py-0.5 text-xs text-content-tertiary"
+            data-testid="preview-draft" role="status">
+            {m('design.model.preview.draft')}
           </span>
         )}
         {state.status === 'none' && (

@@ -58941,6 +58941,7 @@ const resource = {
     "design.model.preview.label": "Pregled — pojednostavljen; reviziju generira generator",
     "design.model.preview.counts": "Elementi u pregledu",
     "design.model.preview.building": "Ažuriranje pregleda…",
+    "design.model.preview.draft": "Probni pregled",
     "design.model.preview.none": "Nema pregleda za ove vrijednosti",
     "design.model.preview.took": "Izgrađeno u pregledniku za {{ms}} ms",
     "design.model.preview.unconfirmed": "Pregled zahtijeva potvrđene vrijednosti projektnog zadatka: {{fields}}",
