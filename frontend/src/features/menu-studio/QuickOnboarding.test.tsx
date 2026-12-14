@@ -116,27 +116,28 @@ describe('Quick setup', () => {
   it('shows a retryable error and keeps the draft when saving fails', async () => {
     localStorage.setItem(
       'oe_quick_onboarding_v1',
-      JSON.stringify({ step: 4, country: 'de', presets: ['general_contractor'], menu: draftFromRoutes(['/', '/projects', '/boq']) }),
+      JSON.stringify({ step: 5, country: 'de', presets: ['general_contractor'], menu: draftFromRoutes(['/', '/projects', '/boq']) }),
     );
     api.apiPost.mockRejectedValue(new Error('server down'));
     mount(<QuickOnboarding onAdvanced={() => {}} />);
     fireEvent.click(await screen.findByTestId('quick-apply'));
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('server down');
-    expect(loadQuickDraft().step).toBe(4);
+    expect(loadQuickDraft().step).toBe(5);
     expect(screen.getByTestId('quick-apply')).toBeTruthy();
   });
 
   it('publishes the menu for an admin and finishes onboarding on apply', async () => {
     localStorage.setItem(
       'oe_quick_onboarding_v1',
-      JSON.stringify({ step: 4, country: 'de', presets: ['general_contractor'], menu: draftFromRoutes(['/', '/projects', '/boq']) }),
+      JSON.stringify({ step: 5, country: 'de', presets: ['general_contractor'], menu: draftFromRoutes(['/', '/projects', '/boq']) }),
     );
     api.apiPost.mockImplementation((url: string) =>
       Promise.resolve(url.includes('onboarding') ? { completed: true } : { version: { version: 1 }, findings: [], diff: {} }),
     );
     mount(<QuickOnboarding onAdvanced={() => {}} />);
     fireEvent.click(await screen.findByTestId('quick-apply'));
+    fireEvent.click(await screen.findByTestId('quick-open-app'));
     await waitFor(() => expect(screen.getByTestId('elsewhere')).toBeTruthy());
     const urls = api.apiPost.mock.calls.map((c) => c[0] as string);
     expect(urls.some((u) => u.includes('menu-studio/company/versions'))).toBe(true);
@@ -158,13 +159,51 @@ describe('Quick setup', () => {
     });
     localStorage.setItem(
       'oe_quick_onboarding_v1',
-      JSON.stringify({ step: 4, country: 'de', presets: [], menu: draftFromRoutes(['/', '/projects']) }),
+      JSON.stringify({ step: 5, country: 'de', presets: [], menu: draftFromRoutes(['/', '/projects']) }),
     );
     api.apiPost.mockResolvedValue({ completed: true });
     mount(<QuickOnboarding onAdvanced={() => {}} />);
     fireEvent.click(await screen.findByTestId('quick-apply'));
-    await waitFor(() => expect(screen.getByTestId('elsewhere')).toBeTruthy());
+    expect(await screen.findByTestId('quick-summary')).toBeTruthy();
     expect(api.apiPost.mock.calls.some((c) => String(c[0]).includes('versions'))).toBe(false);
+  });
+
+  it('shows the summary screen with the menu size and no cost base when no pack is chosen', async () => {
+    localStorage.setItem(
+      'oe_quick_onboarding_v1',
+      JSON.stringify({ step: 5, country: 'de', presets: [], menu: draftFromRoutes(['/', '/projects', '/boq']) }),
+    );
+    api.apiPost.mockResolvedValue({ completed: true });
+    mount(<QuickOnboarding onAdvanced={() => {}} />);
+    fireEvent.click(await screen.findByTestId('quick-apply'));
+    expect((await screen.findByTestId('quick-summary-menu')).textContent).toContain('3');
+    expect(screen.getByTestId('quick-summary-costs')).toBeTruthy();
+    expect(screen.getByTestId('setup-summary')).toBeTruthy();
+  });
+
+  it('offers the chosen pack\'s cost regions, all on, and lets one be switched off', async () => {
+    wire({
+      '/v1/partner-pack/installed': {
+        installed: [
+          { slug: 'germany-de', type: 'country', partner_name: 'DE', cwicr_regions: ['DE_BERLIN', 'UK_GBP'], metadata: { country: 'DE' } },
+        ],
+      },
+    });
+    localStorage.setItem(
+      'oe_quick_onboarding_v1',
+      JSON.stringify({ step: 4, country: 'de', packSlug: 'germany-de', presets: ['general_contractor'] }),
+    );
+    mount(<QuickOnboarding onAdvanced={() => {}} />);
+    const first = await screen.findByTestId('quick-cost-DE_BERLIN');
+    expect(first.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByTestId('quick-cost-UK_GBP'));
+    await waitFor(() => expect(loadQuickDraft().costRegions).toEqual(['DE_BERLIN']));
+  });
+
+  it('says plainly that nothing loads when no pack is chosen', async () => {
+    localStorage.setItem('oe_quick_onboarding_v1', JSON.stringify({ step: 4, country: 'de', presets: [] }));
+    mount(<QuickOnboarding onAdvanced={() => {}} />);
+    expect(await screen.findByTestId('quick-costs-none')).toBeTruthy();
   });
 
   it('survives an empty profile list and a failing pack list', async () => {
@@ -179,7 +218,7 @@ describe('Quick setup', () => {
     localStorage.setItem('oe_quick_onboarding_v1', '{not json');
     expect(loadQuickDraft().step).toBe(0);
     localStorage.setItem('oe_quick_onboarding_v1', JSON.stringify({ step: 99 }));
-    expect(loadQuickDraft().step).toBe(4);
+    expect(loadQuickDraft().step).toBe(5);
     localStorage.setItem('oe_quick_onboarding_v1', JSON.stringify({ step: -3 }));
     expect(loadQuickDraft().step).toBe(0);
   });
