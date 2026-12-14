@@ -33,6 +33,7 @@ from app.modules.erp_chat.actions.service import STATUSES, ChatActionService, Vi
 from app.modules.erp_chat.models import ChatAction
 from app.modules.erp_chat.schemas import (
     ChatActionBatchError,
+    ChatActionBatchRejectRequest,
     ChatActionBatchRequest,
     ChatActionBatchResponse,
     ChatActionDecisionRequest,
@@ -105,6 +106,23 @@ async def apply_batch(
     service = ChatActionService(session)
     viewer = await service.viewer(user_id)
     actions, errors = await service.apply_batch(list(body.ids), viewer)
+    await session.commit()
+    return ChatActionBatchResponse(
+        items=await service.to_dtos(actions, viewer),
+        errors=[ChatActionBatchError(**e) for e in errors],
+    )
+
+
+@router.post("/reject-batch/", response_model=ChatActionBatchResponse)
+async def reject_batch(
+    body: ChatActionBatchRejectRequest,
+    user_id: CurrentUserId,
+    session: SessionDep,
+) -> ChatActionBatchResponse:
+    """Decline several pending proposals. Each succeeds or fails on its own."""
+    service = ChatActionService(session)
+    viewer = await service.viewer(user_id)
+    actions, errors = await service.reject_batch(list(body.ids), viewer, body.note)
     await session.commit()
     return ChatActionBatchResponse(
         items=await service.to_dtos(actions, viewer),

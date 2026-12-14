@@ -343,6 +343,9 @@ class ChatActionResponse(BaseModel):
     revert_hint: str | None = None
     batch_id: str | None = None
     source: str = "chat"
+    # Origin record of an agent proposal (actor, method, evidence with links, grounding, review); None for chat.
+    provenance: dict[str, Any] | None = None
+    idempotency_key: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -371,6 +374,13 @@ class ChatActionBatchRequest(BaseModel):
     """Apply several proposals; each one succeeds or fails on its own."""
 
     ids: list[UUID] = Field(..., min_length=1, max_length=50)
+
+
+class ChatActionBatchRejectRequest(BaseModel):
+    """Decline several pending proposals with one shared note."""
+
+    ids: list[UUID] = Field(..., min_length=1, max_length=50)
+    note: str | None = Field(default=None, max_length=2000)
 
 
 class ChatActionBatchError(BaseModel):

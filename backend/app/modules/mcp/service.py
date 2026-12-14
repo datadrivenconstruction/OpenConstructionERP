@@ -15,7 +15,10 @@ from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit_log import log_activity
+from app.modules.mcp import grounding
 from app.modules.mcp.auth import SCOPE_ACCESS, SCOPE_PROPOSE, McpPrincipal, tool_call_limiter
+from app.modules.mcp.grounding import untraced_numbers
+from app.modules.mcp.meta_tools import CALL_TOOL
 from app.modules.mcp.models import DEFAULT_RATE_LIMIT_PER_MINUTE
 from app.modules.mcp.protocol import (
     INVALID_PARAMS,
@@ -25,12 +28,14 @@ from app.modules.mcp.protocol import (
     JsonRpcError,
     negotiate_version,
 )
+from app.modules.mcp.registry import DEFAULT_STAGES, META_STAGE, stage_of
 from app.modules.mcp.repository import (
     MCP_AUDIT_ENTITY,
     MCP_AUDIT_MODULE,
     McpCallLogRepository,
     McpSettingsRepository,
     McpTokenRepository,
+    McpTokenScopeRepository,
     is_mcp_key,
 )
 from app.modules.mcp.schemas import (
@@ -94,9 +99,10 @@ def _tool_result(outcome: ToolOutcome) -> dict[str, Any]:
 class McpServer:
     """The protocol methods for one authenticated MCP request."""
 
-    def __init__(self, session: AsyncSession, principal: McpPrincipal) -> None:
+    def __init__(self, session: AsyncSession, principal: McpPrincipal, stages: tuple[str, ...] | None = None) -> None:
         self.session = session
         self.principal = principal
+        self.stages = stages or principal.default_stages or DEFAULT_STAGES
 
     def dispatcher(self) -> Dispatcher:
         """A dispatcher bound to this caller."""
@@ -123,8 +129,9 @@ class McpServer:
         return {}
 
     async def tools_list(self, params: dict[str, Any]) -> dict[str, Any]:
-        """The tools this caller may use now (one page; the list is short)."""
-        return {"tools": [t.definition() for t in tools_for(self.principal)]}
+        """The tools of the selected stages plus the always-listed ``find_tools`` and ``call_tool``."""
+        listed = [t for t in tools_for(self.principal) if stage_of(t) in (*self.stages, META_STAGE)]
+        return {"tools": [t.definition() for t in listed]}
 
     async def tools_call(self, params: dict[str, Any]) -> dict[str, Any]:
         """Run one tool under the caller's rights, rate limit it and audit it."""
@@ -136,36 +143,50 @@ class McpServer:
             arguments = {}
         if not isinstance(arguments, dict):
             raise JsonRpcError(INVALID_PARAMS, "'arguments' must be an object.")
+        via: str | None = None
+        if name == CALL_TOOL:
+            name = arguments.get("name")
+            arguments = arguments.get("arguments") or {}
+            if not isinstance(name, str) or not name or name == CALL_TOOL or not isinstance(arguments, dict):
+                raise JsonRpcError(INVALID_PARAMS, "call_tool needs 'name' (another tool) and an 'arguments' object.")
+            via = CALL_TOOL
         tool = find_tool(name)
         if tool is None:
             raise JsonRpcError(INVALID_PARAMS, f"Unknown tool: {name}")
 
         started = time.monotonic()
         if not tool_call_limiter.allow(self.principal.token_id, self.principal.rate_limit_per_minute):
-            await self._audit(name, tool.kind, "rate_limited", started, arguments, error="rate_limited")
+            await self._audit(name, tool.kind, "rate_limited", started, arguments, error="rate_limited", via=via)
             raise JsonRpcError(
                 RATE_LIMITED,
                 "Rate limit exceeded.",
                 {"limit_per_minute": self.principal.rate_limit_per_minute, "retry_after_seconds": 60},
             )
         if not tool_allowed(tool, self.principal):
-            code = "proposals_not_allowed" if tool.kind == "propose" and not self.principal.can_propose else None
+            code = None
+            if tool.kind == "propose":
+                code = "proposals_not_allowed" if not self.principal.can_propose else "role_not_allowed"
             if code is None:
                 code = "module_disabled" if not tool_is_available(tool) else "permission_denied"
             message = {
                 "proposals_not_allowed": "This token may only read. Create a token that may propose changes.",
+                "role_not_allowed": "This token's agent role does not cover this kind of change.",
                 "module_disabled": "The module behind this tool is switched off on this server.",
                 "permission_denied": "Your role does not allow this tool.",
             }[code]
             outcome = ToolOutcome(
                 data={"error": code, "message": message}, summary=message, is_error=True, error_code=code
             )
-            await self._audit(name, tool.kind, "denied", started, arguments, error=code)
+            await self._audit(name, tool.kind, "denied", started, arguments, error=code, via=via)
             return _tool_result(outcome)
 
         try:
+            self._check_argument_scope(arguments)
             async with self.session.begin_nested():
                 outcome = await tool.handler(self.session, arguments, self.principal)
+                # Inside the savepoint: a refusal here rolls back whatever the handler wrote.
+                self._enforce_outcome_scope(outcome)
+                self._ground_outcome(tool, outcome)
         except ToolError as exc:
             outcome = ToolOutcome(
                 data={"error": exc.code, "message": exc.message},
@@ -191,8 +212,48 @@ class McpServer:
             error=outcome.error_code,
             project_id=outcome.project_id,
             action_id=outcome.action_id,
+            via=via,
         )
         return _tool_result(outcome)
+
+    def _check_argument_scope(self, arguments: dict[str, Any]) -> None:
+        """A token narrowed to some projects cannot name another one (the 404 posture of a missing project)."""
+        pid = arguments.get("project_id")
+        if pid not in (None, "") and not self.principal.allows_project(pid):
+            raise ToolError("project_not_found", "Project not found or not accessible.")
+
+    def _enforce_outcome_scope(self, outcome: ToolOutcome) -> None:
+        """The project a tool actually touched, and any project list it returned, must be inside the token's scope.
+
+        Handlers that resolve the project from another id (a bill, a sheet) are covered here, not by the argument check.
+        """
+        if self.principal.project_scope is None:
+            return
+        if not self.principal.allows_project(outcome.project_id):
+            raise ToolError("project_not_found", "Project not found or not accessible.")
+        projects = outcome.data.get("projects") if isinstance(outcome.data, dict) else None
+        if isinstance(projects, list) and projects and all(isinstance(p, dict) and "id" in p for p in projects):
+            kept = [p for p in projects if self.principal.allows_project(p["id"])]
+            outcome.data["projects"] = kept
+            if "total" in outcome.data:
+                outcome.data["total"] = len(kept)
+            if outcome.summary:
+                outcome.summary = f"{len(kept)} projects found"
+
+    @staticmethod
+    def _ground_outcome(tool: Any, outcome: ToolOutcome) -> None:
+        """Refuse an answer whose summary states a number its own data does not hold."""
+        if outcome.is_error or not outcome.summary:
+            return
+        missing = untraced_numbers(outcome.summary, outcome.data)
+        if not missing:
+            return
+        logger.warning("mcp: tool %s stated untraced numbers %s", tool.name, missing)
+        if grounding.STRICT:
+            raise ToolError(
+                "ungrounded_output",
+                f"The answer stated {', '.join(missing)} but no source data holds that number; not returned.",
+            )
 
     async def _audit(
         self,
@@ -205,6 +266,7 @@ class McpServer:
         error: str | None = None,
         project_id: str | None = None,
         action_id: str | None = None,
+        via: str | None = None,
     ) -> None:
         """One ``oe_activity_log`` row per call; argument values are not stored, only their names."""
         if project_id is None and isinstance(arguments.get("project_id"), str):
@@ -225,6 +287,7 @@ class McpServer:
                 "token_prefix": self.principal.token_prefix,
                 "project_id": project_id,
                 "action_id": action_id,
+                "via": via,
                 "error": error,
                 "argument_names": sorted(str(k) for k in arguments)[:20],
             },
@@ -234,8 +297,13 @@ class McpServer:
 # ── Settings surface (signed-in person) ─────────────────────────────────────
 
 
-def _token_dto(key: Any) -> McpTokenResponse:
+def _token_dto(key: Any, scope: Any = None) -> McpTokenResponse:
     return McpTokenResponse(
+        agent_role=scope.agent_role if scope is not None else "coordinator",
+        project_ids=[uuid.UUID(str(p)) for p in scope.project_ids]
+        if scope is not None and scope.project_ids is not None
+        else None,
+        stages=list(scope.stages) if scope is not None and scope.stages else None,
         id=key.id,
         name=key.name,
         key_prefix=key.key_prefix,
@@ -290,7 +358,9 @@ class McpService:
 
     async def list_tokens(self, user_id: uuid.UUID) -> list[McpTokenResponse]:
         """The caller's MCP tokens (never the secret)."""
-        return [_token_dto(k) for k in await self.token_repo.list_for_user(user_id, SCOPE_ACCESS)]
+        keys = await self.token_repo.list_for_user(user_id, SCOPE_ACCESS)
+        scopes = await McpTokenScopeRepository(self.session).get_many([k.id for k in keys])
+        return [_token_dto(k, scopes.get(k.id)) for k in keys]
 
     async def create_token(self, user_id: uuid.UUID, data: McpTokenCreate) -> McpTokenCreatedResponse:
         """Issue an MCP token through the platform's API-key service; the secret is returned once."""
@@ -308,6 +378,13 @@ class McpService:
                 permissions=scopes,
             ),
         )
+        await self._check_project_scope(user_id, data.project_ids)
+        await McpTokenScopeRepository(self.session).create(
+            created.id,
+            agent_role=data.agent_role,
+            project_ids=[str(p) for p in data.project_ids] if data.project_ids is not None else None,
+            stages=list(data.stages) if data.stages else None,
+        )
         await log_activity(
             self.session,
             actor_id=user_id,
@@ -315,7 +392,13 @@ class McpService:
             entity_id=str(created.id),
             action="created",
             module=MCP_AUDIT_MODULE,
-            metadata={"key_prefix": created.key_prefix, "scopes": scopes, "expires_at": str(created.expires_at)},
+            metadata={
+                "key_prefix": created.key_prefix,
+                "scopes": scopes,
+                "expires_at": str(created.expires_at),
+                "agent_role": data.agent_role,
+                "project_ids": [str(p) for p in data.project_ids] if data.project_ids is not None else None,
+            },
         )
         return McpTokenCreatedResponse(
             id=created.id,
@@ -326,8 +409,21 @@ class McpService:
             expires_at=created.expires_at,
             last_used_at=created.last_used_at,
             created_at=created.created_at,
+            agent_role=data.agent_role,
+            project_ids=data.project_ids,
+            stages=list(data.stages) if data.stages else None,
             token=created.key,
         )
+
+    async def _check_project_scope(self, user_id: uuid.UUID, project_ids: list[uuid.UUID] | None) -> None:
+        """A token can be narrowed only to projects its owner may open: anything else is a 404-style refusal."""
+        if not project_ids:
+            return
+        from app.dependencies import accessible_project_ids
+
+        reachable = await accessible_project_ids(self.session, str(user_id))
+        if reachable is not None and any(p not in reachable and str(p) not in reachable for p in project_ids):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
 
     async def revoke_token(self, user_id: uuid.UUID, token_id: uuid.UUID) -> None:
         """Deactivate one of the caller's MCP tokens; another person's id or a non-MCP key is 404."""
@@ -383,6 +479,7 @@ class McpService:
                 description=t.description,
                 permission=t.permissions[0] if t.permissions else None,
                 available=tool_is_available(t),
+                stage=stage_of(t),
             )
             for t in all_tools()
         ]
