@@ -84,6 +84,16 @@ what the first one already wrote.
 
 ---
 
+## Hosted trial for drawing workflows
+
+The 3 GB floor above is for the core with cost-pack imports. A hosted trial
+that lets several people upload drawings, parse them and measure on screen needs
+more: **8 GB of memory and 4 vCPU**. PDF and CAD parsing and the thumbnail and
+index builds are CPU and memory hungry and run beside the web process. Heavy
+background loads (cost-pack import, index build) wait while an upload or parse
+is in flight, so interactive work gets the machine first and a load never
+doubles the peak.
+
 ## 1. The PEP 668 trap (Ubuntu 23.04+)
 
 Modern Ubuntu and Debian mark the system Python as "externally-managed" and refuse `pip install`:
