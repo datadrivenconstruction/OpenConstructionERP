@@ -253,8 +253,32 @@ class ActionContext:
 
         return permission_registry.role_has_permission(self.role, permission)
 
+    @property
+    def has_editor_role(self) -> bool:
+        """Whether the role ranks at least ``editor``.
+
+        Viewers hold ``boq.update`` on purpose (issue #101), which is right for the REST
+        routes but not for a chat that writes on their behalf, so every chat write also
+        needs this rank.
+        """
+        from app.core.permissions import ROLE_HIERARCHY, Role, _resolve_role
+
+        resolved = _resolve_role(self.role)
+        return resolved is not None and ROLE_HIERARCHY.get(resolved, -1) >= ROLE_HIERARCHY[Role.EDITOR]
+
+    def can_write(self, permissions: tuple[str, ...]) -> bool:
+        """The module's write permissions AND at least the editor role."""
+        return self.has_editor_role and all(self.has_permission(p) for p in permissions)
+
+    def require_editor_role(self) -> None:
+        if not self.has_editor_role:
+            raise ActionPermissionError(
+                labels.ERRORS["forbidden"], code="forbidden", params={"permission": "editor_role"}
+            )
+
     def require_permissions(self, permissions: tuple[str, ...]) -> None:
-        """Raise 403 unless every permission is held, like ``RequirePermission`` on the route."""
+        """Raise 403 unless the editor role and every permission are held (the chat's write gate)."""
+        self.require_editor_role()
         for permission in permissions:
             if not self.has_permission(permission):
                 raise ActionPermissionError(

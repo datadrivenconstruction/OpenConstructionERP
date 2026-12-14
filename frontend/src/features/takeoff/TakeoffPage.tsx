@@ -2524,7 +2524,7 @@ export function TakeoffPage() {
       )}
       {activeDocId && (
         <DocumentChatPanel
-          document={{ kind: 'pdf', id: activeDocId, page: Number(searchParams.get('page')) || 1 }}
+          document={{ kind: 'pdf', id: activeDocId }}
           floating
           defaultOpen={false}
         />

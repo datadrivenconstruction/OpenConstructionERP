@@ -258,6 +258,22 @@ async def test_a_read_only_user_is_refused_and_nothing_is_written(pg_session, si
 
 
 @pytest.mark.asyncio
+async def test_a_viewer_cannot_apply_a_boq_markup_even_though_boq_update_allows_it(pg_session, site) -> None:
+    # Chat writes need the module's write permission AND at least the editor role.
+    service = ChatActionService(pg_session)
+    action = await _propose(pg_session, site, "propose_boq_markup", {"name": "Overhead", "percentage": 8}, who="viewer")
+    viewer = await service.viewer(site["viewer"].id)
+    assert viewer.ctx.has_permission("boq.update") and not viewer.ctx.has_editor_role
+    [dto] = await service.to_dtos([action], viewer)
+    assert not dto.can_apply and dto.blocked_reason_key == "erp_chat.action.blocked.permission"
+    with pytest.raises(ActionPermissionError):
+        await service.apply(action.id, viewer)
+    assert (await service.get_visible(action.id, viewer)).status == "proposed"
+    editor = await service.viewer(site["editor"].id)
+    assert editor.ctx.has_editor_role
+
+
+@pytest.mark.asyncio
 async def test_a_stranger_cannot_propose_into_the_project(pg_session, site) -> None:
     result = await propose_tool_result(
         pg_session,

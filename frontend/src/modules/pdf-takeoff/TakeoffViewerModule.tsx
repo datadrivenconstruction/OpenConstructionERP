@@ -68,6 +68,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import clsx from 'clsx';
+import { useDocumentChatStore } from '@/features/erp-chat/DocumentChat/useDocumentChatStore';
 import { useToastStore } from '../../stores/useToastStore';
 import { useProjectContextStore } from '../../stores/useProjectContextStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -1074,6 +1075,21 @@ export default function TakeoffViewerModule({
 
   // Selected measurement (drives the right-side Properties panel).
   const [selectedMeasurementId, setSelectedMeasurementId] = useState<string | null>(null);
+  // Tell the document chat what the person is looking at: page, selected measurement and the
+  // scale of this page (an uncalibrated page sends calibrated=false, never a guessed ratio).
+  const setChatViewer = useDocumentChatStore((s) => s.setViewer);
+  useEffect(() => {
+    setChatViewer({
+      page: currentPage,
+      selection: selectedMeasurementId ? [selectedMeasurementId] : [],
+      calibration: {
+        calibrated: isCalibrated,
+        ...(isCalibrated ? { pixels_per_unit: scale.pixelsPerUnit, unit: scale.unitLabel } : {}),
+      },
+    });
+  }, [setChatViewer, currentPage, selectedMeasurementId, isCalibrated, scale.pixelsPerUnit, scale.unitLabel]);
+  useEffect(() => () => setChatViewer({}), [setChatViewer]);
+
   // "Copy to pages" target selection (issue #332 wave): pages the properties
   // panel will replicate the selected measurement / its group onto. Cleared
   // after a copy and whenever the selection changes.

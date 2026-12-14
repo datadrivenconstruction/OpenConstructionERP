@@ -57,13 +57,13 @@ export function citationLabel(c: Citation, t: (key: string, o: { defaultValue: s
 
 /** Tokens used against the daily budget, with the model that answers. */
 export function UsageMeter({ usage }: { usage: ChatUsage | null }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   if (!usage) return null;
   const pct = usage.token_budget > 0 ? Math.min(100, Math.round((usage.tokens_24h / usage.token_budget) * 100)) : 0;
   const text = t('document_chat.usage', {
     defaultValue: '{{used}} of {{budget}} tokens today',
-    used: usage.tokens_24h.toLocaleString(),
-    budget: usage.token_budget.toLocaleString(),
+    used: usage.tokens_24h.toLocaleString(i18n.language),
+    budget: usage.token_budget.toLocaleString(i18n.language),
   });
   return (
     <div className="min-w-0 text-2xs text-content-tertiary" title={text}>
