@@ -24963,6 +24963,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Overlevering",
     "project_wizard.phase_opt.procurement": "Innkjop",
     "project_wizard.phase_opt.tender": "Anbud",
+    "project_wizard.unit_system": "Enheter",
+    "project_wizard.unit_system_hint": "Forhåndsvalgt ut fra regionen. Kan endres senere i prosjektinnstillinger.",
     "projects.address_hint": "Valgfritt - aktiverer plasseringskartet og værvarselet",
     "projects.create.grp_description_sub": "Omfang, kontekst - alt som er nyttig senere. Valgfritt.",
     "projects.create.grp_identification_sub": "Kode, type og kunde. Valgfritt - fylles ut automatisk der det er mulig.",
@@ -53131,6 +53133,7 @@ const resource = {
     "settings.ai_key_saved_untested": "Nøkkel lagret, ikke testet ennå",
     "settings.ai_test_reply": "Svar: {{reply}}",
     "settings.ai_return": "Tilbake til forrige side",
+    "settings.measurement_follow_project": "Bruk heller enhetssystemet til hvert prosjekt",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Endringsordre",
     "approvalRoutes.kind_contract": "Kontrakt",

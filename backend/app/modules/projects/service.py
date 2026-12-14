@@ -847,6 +847,12 @@ class ProjectService:
                         pack_meta["methodology_slug"] = _meth
         except Exception:  # noqa: BLE001 - creation must never break on pack lookup
             pass
+        # Display units follow the market until the creator or the project says otherwise.
+        if "unit_system" not in (project.metadata_ or {}):
+            from app.core.unit_system import default_unit_system
+
+            pack_meta.setdefault("unit_system", default_unit_system(country_code))
+            pack_meta.setdefault("unit_system_source", "country" if country_code else "default")
         project.metadata_ = merge_metadata(project.metadata_, pack_meta)
 
         try:

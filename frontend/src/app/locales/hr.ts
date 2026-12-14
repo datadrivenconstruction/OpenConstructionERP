@@ -24878,6 +24878,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Primopredaja",
     "project_wizard.phase_opt.procurement": "Nabava",
     "project_wizard.phase_opt.tender": "Natječaj",
+    "project_wizard.unit_system": "Jedinice",
+    "project_wizard.unit_system_hint": "Unaprijed odabrano prema regiji. Kasnije se može promijeniti u postavkama projekta.",
     "projects.address_hint": "Opcionalno - omogućuje kartu lokacije i vremensku prognozu",
     "projects.create.grp_description_sub": "Opseg, kontekst - bilo što korisno kasnije. Opcionalno.",
     "projects.create.grp_identification_sub": "Šifra, vrsta i klijent. Opcionalno - automatski popunjeno gdje je moguće.",
@@ -53418,6 +53420,7 @@ const resource = {
     "settings.ai_key_saved_untested": "Ključ spremljen, još nije testiran",
     "settings.ai_test_reply": "Odgovor: {{reply}}",
     "settings.ai_return": "Natrag na prethodnu stranicu",
+    "settings.measurement_follow_project": "Umjesto toga koristi sustav jedinica svakog projekta",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Nalog za izmjenu",
     "approvalRoutes.kind_contract": "Ugovor",

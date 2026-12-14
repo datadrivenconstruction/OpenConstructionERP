@@ -25167,6 +25167,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Предаване",
     "project_wizard.phase_opt.procurement": "Възлагане",
     "project_wizard.phase_opt.tender": "Търг",
+    "project_wizard.unit_system": "Мерни единици",
+    "project_wizard.unit_system_hint": "Предварително избрано според региона. Може да се промени по-късно в настройките на проекта.",
     "projects.address_hint": "Незадължително - активира картата на местоположението и прогнозата за времето",
     "projects.create.grp_description_sub": "Обхват, контекст - всичко полезно за по-късно. Незадължително.",
     "projects.create.grp_identification_sub": "Код, тип и клиент. Незадължително - попълва се автоматично, където е възможно.",
@@ -53129,6 +53131,7 @@ const resource = {
     "settings.ai_key_saved_untested": "Ключът е запазен, още не е тестван",
     "settings.ai_test_reply": "Отговор: {{reply}}",
     "settings.ai_return": "Назад към предишната страница",
+    "settings.measurement_follow_project": "Използвай мерната система на всеки проект",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Заповед за промяна",
     "approvalRoutes.kind_contract": "Договор",

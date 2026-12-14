@@ -24889,6 +24889,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "引渡し",
     "project_wizard.phase_opt.procurement": "調達",
     "project_wizard.phase_opt.tender": "入札",
+    "project_wizard.unit_system": "単位",
+    "project_wizard.unit_system_hint": "地域に応じて事前に選択されます。後でプロジェクト設定で変更できます。",
     "projects.address_hint": "任意 - 位置マップと天気予報を有効にします",
     "projects.create.grp_description_sub": "スコープ、背景 - 後で役立つ情報を何でも。任意です。",
     "projects.create.grp_identification_sub": "コード、種別、クライアント。任意 - 可能な範囲で自動入力されます。",
@@ -54392,6 +54394,7 @@ const resource = {
     "settings.ai_key_saved_untested": "キーを保存しました(未テスト)",
     "settings.ai_test_reply": "応答: {{reply}}",
     "settings.ai_return": "元のページに戻る",
+    "settings.measurement_follow_project": "代わりに各プロジェクトの単位系を使用する",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "変更指示",
     "approvalRoutes.kind_contract": "契約",

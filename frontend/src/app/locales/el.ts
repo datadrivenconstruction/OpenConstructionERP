@@ -24243,6 +24243,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Παράδοση",
     "project_wizard.phase_opt.procurement": "Προμήθειες",
     "project_wizard.phase_opt.tender": "Διαγωνισμός",
+    "project_wizard.unit_system": "Μονάδες",
+    "project_wizard.unit_system_hint": "Προεπιλογή βάσει περιοχής. Αλλάζει αργότερα στις ρυθμίσεις έργου.",
     "daily_diary.entries_sealed": "Το ημερολόγιο είναι σφραγισμένο - οι εγγραφές είναι μόνο για ανάγνωση.",
     "daily_diary.intro_link_field_reports": "Αναφορές πεδίου",
     "daily_diary.intro_link_payroll": "Μισθοδοσία",
@@ -53085,6 +53087,7 @@ const resource = {
     "settings.ai_key_saved_untested": "Το κλειδί αποθηκεύτηκε, δεν έχει ελεγχθεί ακόμη",
     "settings.ai_test_reply": "Απάντηση: {{reply}}",
     "settings.ai_return": "Επιστροφή στην προηγούμενη σελίδα",
+    "settings.measurement_follow_project": "Χρήση του συστήματος μονάδων κάθε έργου",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Εντολή αλλαγής",
     "approvalRoutes.kind_contract": "Σύμβαση",

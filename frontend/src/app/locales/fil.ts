@@ -24089,6 +24089,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Paglilipat",
     "project_wizard.phase_opt.procurement": "Panunustos",
     "project_wizard.phase_opt.tender": "Tender",
+    "project_wizard.unit_system": "Mga yunit",
+    "project_wizard.unit_system_hint": "Naka-preselect ayon sa rehiyon. Mababago mamaya sa Mga Setting ng Proyekto.",
     "daily_diary.entries_sealed": "Naka-seal ang diary - read-only ang mga entry.",
     "daily_diary.intro_link_field_reports": "Mga Field Report",
     "daily_diary.intro_link_payroll": "Talaan ng Sweldo",
@@ -53051,6 +53053,7 @@ const resource = {
     "settings.ai_key_saved_untested": "Na-save ang key, hindi pa nasusubukan",
     "settings.ai_test_reply": "Sagot: {{reply}}",
     "settings.ai_return": "Bumalik sa nakaraang pahina",
+    "settings.measurement_follow_project": "Gamitin na lang ang sistema ng yunit ng bawat proyekto",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Change order",
     "approvalRoutes.kind_contract": "Kontrata",

@@ -25093,6 +25093,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "हैंडओवर",
     "project_wizard.phase_opt.procurement": "खरीद",
     "project_wizard.phase_opt.tender": "निविदा",
+    "project_wizard.unit_system": "इकाइयाँ",
+    "project_wizard.unit_system_hint": "क्षेत्र के अनुसार पहले से चुना गया। बाद में प्रोजेक्ट सेटिंग्स में बदला जा सकता है।",
     "projects.address_hint": "वैकल्पिक - स्थान मानचित्र और मौसम पूर्वानुमान सक्षम करता है",
     "projects.create.grp_description_sub": "स्कोप, संदर्भ - कुछ भी जो बाद में उपयोगी हो। वैकल्पिक।",
     "projects.create.grp_identification_sub": "कोड, प्रकार और क्लाइंट। वैकल्पिक - जहाँ संभव हो स्वतः भरा जाता है।",
@@ -53136,6 +53138,7 @@ const resource = {
     "settings.ai_key_saved_untested": "कुंजी सहेजी गई, अभी परीक्षण नहीं हुआ",
     "settings.ai_test_reply": "उत्तर: {{reply}}",
     "settings.ai_return": "पिछले पृष्ठ पर वापस जाएँ",
+    "settings.measurement_follow_project": "इसके बजाय हर प्रोजेक्ट की इकाई प्रणाली का उपयोग करें",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "परिवर्तन आदेश",
     "approvalRoutes.kind_contract": "अनुबंध",

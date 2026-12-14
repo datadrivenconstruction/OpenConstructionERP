@@ -25143,6 +25143,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Aflevering",
     "project_wizard.phase_opt.procurement": "Indkøb",
     "project_wizard.phase_opt.tender": "Udbud",
+    "project_wizard.unit_system": "Enheder",
+    "project_wizard.unit_system_hint": "Forvalgt ud fra regionen. Kan ændres senere i projektindstillinger.",
     "projects.address_hint": "Valgfrit - aktiverer placeringskortet og vejrudsigten",
     "projects.create.grp_description_sub": "Scope, kontekst - alt der er nyttigt senere. Valgfrit.",
     "projects.create.grp_identification_sub": "Kode, type og kunde. Valgfrit - udfyldes automatisk hvor muligt.",
@@ -53131,6 +53133,7 @@ const resource = {
     "settings.ai_key_saved_untested": "Nøgle gemt, endnu ikke testet",
     "settings.ai_test_reply": "Svar: {{reply}}",
     "settings.ai_return": "Tilbage til forrige side",
+    "settings.measurement_follow_project": "Brug i stedet hvert projekts enhedssystem",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Ændringsordre",
     "approvalRoutes.kind_contract": "Kontrakt",

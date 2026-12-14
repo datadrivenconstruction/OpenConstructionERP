@@ -25036,6 +25036,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Хүлээлгэн өгөх",
     "project_wizard.phase_opt.procurement": "Худалдан авалт",
     "project_wizard.phase_opt.tender": "Тендер",
+    "project_wizard.unit_system": "Нэгж",
+    "project_wizard.unit_system_hint": "Бүс нутгаас хамааран урьдчилан сонгогдсон. Дараа нь төслийн тохиргоонд өөрчилж болно.",
     "projects.address_hint": "Заавал биш - байршлын газрын зураг болон цаг агаарын урьдчилсан мэдээг идэвхжүүлнэ",
     "projects.create.grp_description_sub": "Хамрах хүрээ, нөхцөл байдал - дараа хэрэг болох аливаа зүйл. Заавал биш.",
     "projects.create.grp_identification_sub": "Код, төрөл болон захиалагч. Заавал биш - боломжтой газар автоматаар бөглөгдөнө.",
@@ -53063,6 +53065,7 @@ const resource = {
     "settings.ai_key_saved_untested": "Түлхүүр хадгалагдсан, хараахан шалгаагүй",
     "settings.ai_test_reply": "Хариу: {{reply}}",
     "settings.ai_return": "Өмнөх хуудас руу буцах",
+    "settings.measurement_follow_project": "Оронд нь төсөл бүрийн нэгжийн системийг ашиглах",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Өөрчлөлтийн тушаал",
     "approvalRoutes.kind_contract": "Гэрээ",

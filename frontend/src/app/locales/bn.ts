@@ -24083,6 +24083,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "হস্তান্তর",
     "project_wizard.phase_opt.procurement": "ক্রয়",
     "project_wizard.phase_opt.tender": "দরপত্র",
+    "project_wizard.unit_system": "একক",
+    "project_wizard.unit_system_hint": "অঞ্চল অনুযায়ী আগে থেকে নির্বাচিত। পরে প্রকল্প সেটিংসে পরিবর্তন করা যাবে।",
     "daily_diary.entries_sealed": "ডায়েরি সিল করা - এন্ট্রি শুধুমাত্র-পঠনযোগ্য।",
     "daily_diary.intro_link_field_reports": "ফিল্ড রিপোর্ট",
     "daily_diary.intro_link_payroll": "পে-রোল",
@@ -53363,6 +53365,7 @@ const resource = {
     "settings.ai_key_saved_untested": "কী সংরক্ষিত, এখনও পরীক্ষা করা হয়নি",
     "settings.ai_test_reply": "উত্তর: {{reply}}",
     "settings.ai_return": "আগের পৃষ্ঠায় ফিরে যান",
+    "settings.measurement_follow_project": "এর পরিবর্তে প্রতিটি প্রকল্পের এককব্যবস্থা ব্যবহার করুন",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "পরিবর্তন আদেশ",
     "approvalRoutes.kind_contract": "চুক্তি",

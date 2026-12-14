@@ -24998,6 +24998,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Réceptionner",
     "project_wizard.phase_opt.procurement": "Marchés",
     "project_wizard.phase_opt.tender": "Appel d'offres",
+    "project_wizard.unit_system": "Unités",
+    "project_wizard.unit_system_hint": "Présélectionné selon la région. Modifiable plus tard dans les paramètres du projet.",
     "projects.address_hint": "Facultatif - active la carte de localisation et les prévisions météo",
     "projects.create.grp_description_sub": "Périmètre, contexte - tout ce qui pourra servir plus tard. Facultatif.",
     "projects.create.grp_identification_sub": "Code, type et client. Facultatif - prérempli quand c'est possible.",
@@ -55996,6 +55998,7 @@ const resource = {
     "settings.ai_key_saved_untested": "Clé enregistrée, pas encore testée",
     "settings.ai_test_reply": "Réponse : {{reply}}",
     "settings.ai_return": "Revenir à la page précédente",
+    "settings.measurement_follow_project": "Utiliser plutôt le système d'unités de chaque projet",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Ordre de modification",
     "approvalRoutes.kind_contract": "Contrat",

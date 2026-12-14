@@ -24256,6 +24256,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "ہینڈ اوور",
     "project_wizard.phase_opt.procurement": "خریداری",
     "project_wizard.phase_opt.tender": "ٹینڈر",
+    "project_wizard.unit_system": "اکائیاں",
+    "project_wizard.unit_system_hint": "علاقے کے مطابق پہلے سے منتخب۔ بعد میں پروجیکٹ کی ترتیبات میں تبدیل کیا جا سکتا ہے۔",
     "daily_diary.entries_sealed": "ڈائری sealed ہے - اندراجات صرف پڑھنے کے لیے ہیں۔",
     "daily_diary.intro_link_field_reports": "فیلڈ رپورٹس",
     "daily_diary.intro_link_payroll": "تنخواہ",
@@ -53099,6 +53101,7 @@ const resource = {
     "settings.ai_key_saved_untested": "کلید محفوظ، ابھی جانچ نہیں ہوئی",
     "settings.ai_test_reply": "جواب: {{reply}}",
     "settings.ai_return": "پچھلے صفحے پر واپس جائیں",
+    "settings.measurement_follow_project": "اس کی بجائے ہر پروجیکٹ کا اکائی نظام استعمال کریں",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "تبدیلی آرڈر",
     "approvalRoutes.kind_contract": "کنٹریکٹ",

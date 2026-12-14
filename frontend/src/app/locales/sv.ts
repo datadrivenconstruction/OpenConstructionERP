@@ -25155,6 +25155,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Överlämning",
     "project_wizard.phase_opt.procurement": "Upphandling",
     "project_wizard.phase_opt.tender": "Upphandling",
+    "project_wizard.unit_system": "Enheter",
+    "project_wizard.unit_system_hint": "Förvald utifrån regionen. Kan ändras senare i projektinställningarna.",
     "projects.address_hint": "Valfritt - aktiverar platskartan och väderprognosen",
     "projects.create.grp_description_sub": "Omfattning, sammanhang - vad som helst användbart senare. Valfritt.",
     "projects.create.grp_identification_sub": "Kod, typ och kund. Valfritt - autoifylls där det är möjligt.",
@@ -53746,6 +53748,7 @@ const resource = {
     "settings.ai_key_saved_untested": "Nyckel sparad, inte testad än",
     "settings.ai_test_reply": "Svar: {{reply}}",
     "settings.ai_return": "Tillbaka till föregående sida",
+    "settings.measurement_follow_project": "Använd i stället varje projekts enhetssystem",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Ändringsorder",
     "approvalRoutes.kind_contract": "Kontrakt",

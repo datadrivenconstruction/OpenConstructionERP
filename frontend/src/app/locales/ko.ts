@@ -24889,6 +24889,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "인계",
     "project_wizard.phase_opt.procurement": "조달",
     "project_wizard.phase_opt.tender": "입찰",
+    "project_wizard.unit_system": "단위",
+    "project_wizard.unit_system_hint": "지역에 따라 미리 선택됩니다. 나중에 프로젝트 설정에서 변경할 수 있습니다.",
     "projects.address_hint": "선택 - 위치 지도와 일기예보를 사용할 수 있습니다",
     "projects.create.grp_description_sub": "범위, 맥락 - 나중에 유용한 모든 것. 선택.",
     "projects.create.grp_identification_sub": "코드, 유형 및 발주처. 선택 - 가능한 경우 자동 입력됩니다.",
@@ -53477,6 +53479,7 @@ const resource = {
     "settings.ai_key_saved_untested": "키 저장됨, 아직 테스트 안 됨",
     "settings.ai_test_reply": "응답: {{reply}}",
     "settings.ai_return": "이전 페이지로 돌아가기",
+    "settings.measurement_follow_project": "대신 각 프로젝트의 단위 체계 사용",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "변경 지시",
     "approvalRoutes.kind_contract": "계약",

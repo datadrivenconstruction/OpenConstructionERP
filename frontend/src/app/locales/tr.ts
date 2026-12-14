@@ -25502,6 +25502,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Teslim",
     "project_wizard.phase_opt.procurement": "Tedarik",
     "project_wizard.phase_opt.tender": "İhale",
+    "project_wizard.unit_system": "Birimler",
+    "project_wizard.unit_system_hint": "Bölgeye göre önceden seçildi. Daha sonra Proje Ayarları'ndan değiştirilebilir.",
     "projects.address_hint": "İsteğe bağlı - konum haritasını ve hava durumu tahminini etkinleştirir",
     "projects.create.grp_description_sub": "Kapsam, bağlam - sonra işe yarayabilecek her şey. İsteğe bağlı.",
     "projects.create.grp_identification_sub": "Kod, tür ve müşteri. İsteğe bağlı - mümkün olduğunda otomatik doldurulur.",
@@ -54006,6 +54008,7 @@ const resource = {
     "settings.ai_key_saved_untested": "Anahtar kaydedildi, henüz test edilmedi",
     "settings.ai_test_reply": "Yanıt: {{reply}}",
     "settings.ai_return": "Önceki sayfaya dön",
+    "settings.measurement_follow_project": "Bunun yerine her projenin birim sistemini kullan",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Değişiklik emri",
     "approvalRoutes.kind_contract": "Sözleşme",

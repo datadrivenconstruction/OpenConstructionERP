@@ -25986,6 +25986,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "التسليم",
     "project_wizard.phase_opt.procurement": "المشتريات",
     "project_wizard.phase_opt.tender": "المناقصة",
+    "project_wizard.unit_system": "الوحدات",
+    "project_wizard.unit_system_hint": "يتم اختيارها مسبقًا حسب المنطقة. يمكن تغييرها لاحقًا في إعدادات المشروع.",
     "daily_diary.entries_sealed": "اليومية مُقفلة - الإدخالات للقراءة فقط.",
     "daily_diary.intro_link_field_reports": "التقارير الميدانية",
     "daily_diary.intro_link_payroll": "كشوف الرواتب",
@@ -56015,6 +56017,7 @@ const resource = {
     "settings.ai_key_saved_untested": "تم حفظ المفتاح، لم يُختبر بعد",
     "settings.ai_test_reply": "الرد: {{reply}}",
     "settings.ai_return": "العودة إلى الصفحة السابقة",
+    "settings.measurement_follow_project": "استخدم نظام وحدات كل مشروع بدلاً من ذلك",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "أمر تغيير",
     "approvalRoutes.kind_contract": "عقد",

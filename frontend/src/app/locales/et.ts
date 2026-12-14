@@ -25157,6 +25157,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Üleandmine",
     "project_wizard.phase_opt.procurement": "Hanked",
     "project_wizard.phase_opt.tender": "Hange",
+    "project_wizard.unit_system": "Ühikud",
+    "project_wizard.unit_system_hint": "Eelvalitud piirkonna järgi. Hiljem muudetav projekti seadetes.",
     "daily_diary.entries_sealed": "Päevik on suletud - kirjed on kirjutuskaitstud.",
     "daily_diary.intro_link_field_reports": "Objekti aruanded",
     "daily_diary.intro_link_payroll": "Palgaarvestus",
@@ -53056,6 +53058,7 @@ const resource = {
     "settings.ai_key_saved_untested": "Võti salvestatud, veel testimata",
     "settings.ai_test_reply": "Vastus: {{reply}}",
     "settings.ai_return": "Tagasi eelmisele lehele",
+    "settings.measurement_follow_project": "Kasuta hoopis iga projekti ühikusüsteemi",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Muudatuskorraldus",
     "approvalRoutes.kind_contract": "Leping",

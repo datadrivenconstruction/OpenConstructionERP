@@ -25115,6 +25115,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Opleveren",
     "project_wizard.phase_opt.procurement": "Inkoop",
     "project_wizard.phase_opt.tender": "Aanbesteding",
+    "project_wizard.unit_system": "Eenheden",
+    "project_wizard.unit_system_hint": "Voorgeselecteerd op basis van de regio. Later te wijzigen in de projectinstellingen.",
     "projects.address_hint": "Optioneel - schakelt de locatiekaart en weersvoorspelling in",
     "projects.create.grp_description_sub": "Scope, context - alles wat later van pas komt. Optioneel.",
     "projects.create.grp_identification_sub": "Code, type en klant. Optioneel - waar mogelijk automatisch ingevuld.",
@@ -54012,6 +54014,7 @@ const resource = {
     "settings.ai_key_saved_untested": "Sleutel opgeslagen, nog niet getest",
     "settings.ai_test_reply": "Antwoord: {{reply}}",
     "settings.ai_return": "Terug naar de vorige pagina",
+    "settings.measurement_follow_project": "Gebruik in plaats daarvan het eenhedenstelsel van elk project",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Wijzigingsopdracht",
     "approvalRoutes.kind_contract": "Contract",

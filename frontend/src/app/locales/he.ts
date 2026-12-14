@@ -24396,6 +24396,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "מסירה",
     "project_wizard.phase_opt.procurement": "רכש",
     "project_wizard.phase_opt.tender": "מכרז",
+    "project_wizard.unit_system": "יחידות",
+    "project_wizard.unit_system_hint": "נבחר מראש לפי האזור. ניתן לשנות מאוחר יותר בהגדרות הפרויקט.",
     "daily_diary.entries_sealed": "היומן חתום - הרשומות לקריאה בלבד.",
     "daily_diary.intro_link_field_reports": "דוחות שטח",
     "daily_diary.intro_link_payroll": "שכר",
@@ -53372,6 +53374,7 @@ const resource = {
     "settings.ai_key_saved_untested": "המפתח נשמר, טרם נבדק",
     "settings.ai_test_reply": "תשובה: {{reply}}",
     "settings.ai_return": "חזרה לדף הקודם",
+    "settings.measurement_follow_project": "השתמש במקום זאת במערכת היחידות של כל פרויקט",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "צו שינוי",
     "approvalRoutes.kind_contract": "חוזה",

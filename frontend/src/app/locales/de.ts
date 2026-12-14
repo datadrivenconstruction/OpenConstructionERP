@@ -25099,6 +25099,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Übergabe",
     "project_wizard.phase_opt.procurement": "Vergabe",
     "project_wizard.phase_opt.tender": "Ausschreibung",
+    "project_wizard.unit_system": "Einheiten",
+    "project_wizard.unit_system_hint": "Nach der Region vorausgewählt. Später in den Projekteinstellungen änderbar.",
     "projects.address_hint": "Optional - aktiviert Standortkarte und Wettervorhersage",
     "projects.create.grp_description_sub": "Umfang, Kontext - alles, was später nützlich ist. Optional.",
     "projects.create.grp_identification_sub": "Code, Typ und Kunde. Optional - wo möglich automatisch ausgefüllt.",
@@ -55556,6 +55558,7 @@ const resource = {
     "settings.ai_key_saved_untested": "Schlüssel gespeichert, noch nicht getestet",
     "settings.ai_test_reply": "Antwort: {{reply}}",
     "settings.ai_return": "Zurück zur vorherigen Seite",
+    "settings.measurement_follow_project": "Stattdessen das Einheitensystem des jeweiligen Projekts verwenden",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Änderungsauftrag",
     "approvalRoutes.kind_contract": "Vertrag",

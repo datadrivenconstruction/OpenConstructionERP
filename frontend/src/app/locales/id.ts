@@ -24701,6 +24701,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Serah terima",
     "project_wizard.phase_opt.procurement": "Pengadaan",
     "project_wizard.phase_opt.tender": "Tender",
+    "project_wizard.unit_system": "Satuan",
+    "project_wizard.unit_system_hint": "Dipilih otomatis berdasarkan wilayah. Dapat diubah nanti di Pengaturan Proyek.",
     "projects.address_hint": "Opsional - mengaktifkan peta lokasi dan prakiraan cuaca",
     "projects.create.grp_description_sub": "Ruang lingkup, konteks - apa pun yang berguna nanti. Opsional.",
     "projects.create.grp_identification_sub": "Kode, jenis dan klien. Opsional - terisi otomatis jika memungkinkan.",
@@ -52853,6 +52855,7 @@ const resource = {
     "settings.ai_key_saved_untested": "Kunci tersimpan, belum diuji",
     "settings.ai_test_reply": "Balasan: {{reply}}",
     "settings.ai_return": "Kembali ke halaman sebelumnya",
+    "settings.measurement_follow_project": "Gunakan sistem satuan setiap proyek",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Perintah perubahan",
     "approvalRoutes.kind_contract": "Kontrak",

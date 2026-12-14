@@ -25431,6 +25431,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Здача",
     "project_wizard.phase_opt.procurement": "Закупівлі",
     "project_wizard.phase_opt.tender": "Тендер",
+    "project_wizard.unit_system": "Одиниці",
+    "project_wizard.unit_system_hint": "Обрано наперед за регіоном. Пізніше можна змінити в налаштуваннях проєкту.",
     "projects.address_hint": "Необов'язково - вмикає карту розташування та прогноз погоди",
     "projects.create.grp_description_sub": "Обсяг, контекст - усе, що знадобиться пізніше. Необов'язково.",
     "projects.create.grp_identification_sub": "Код, тип і клієнт. Необов'язково - заповнюється автоматично, де можливо.",
@@ -55113,6 +55115,7 @@ const resource = {
     "settings.ai_key_saved_untested": "Ключ збережено, ще не перевірено",
     "settings.ai_test_reply": "Відповідь: {{reply}}",
     "settings.ai_return": "Повернутися назад",
+    "settings.measurement_follow_project": "Натомість використовувати систему одиниць кожного проєкту",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Розпорядження про зміни",
     "approvalRoutes.kind_contract": "Договір",

@@ -25158,6 +25158,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Predare",
     "project_wizard.phase_opt.procurement": "Achiziții",
     "project_wizard.phase_opt.tender": "Licitație",
+    "project_wizard.unit_system": "Unități",
+    "project_wizard.unit_system_hint": "Preselectat după regiune. Se poate schimba ulterior în setările proiectului.",
     "projects.address_hint": "Opțional, activează harta de localizare și prognoza meteo",
     "projects.create.grp_description_sub": "Scop, context, orice util mai târziu. Opțional.",
     "projects.create.grp_identification_sub": "Cod, tip și client. Opțional, completat automat unde este posibil.",
@@ -53414,6 +53416,7 @@ const resource = {
     "settings.ai_key_saved_untested": "Cheie salvată, încă netestată",
     "settings.ai_test_reply": "Răspuns: {{reply}}",
     "settings.ai_return": "Înapoi la pagina anterioară",
+    "settings.measurement_follow_project": "Folosește în schimb sistemul de unități al fiecărui proiect",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Dispoziție de modificare",
     "approvalRoutes.kind_contract": "Contract",

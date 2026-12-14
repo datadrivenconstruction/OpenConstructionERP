@@ -383,6 +383,7 @@ export function RegionalSettings({ animationDelay = '0ms' }: { animationDelay?: 
   const setPreference = usePreferencesStore((s) => s.setPreference);
   const storeCurrency = usePreferencesStore((s) => s.currency);
   const storeMeasurement = usePreferencesStore((s) => s.measurementSystem);
+  const measurementChosen = usePreferencesStore((s) => s.measurementSystemChosen);
   const storeDateFormat = usePreferencesStore((s) => s.dateFormat);
   const storeNumberLocale = usePreferencesStore((s) => s.numberLocale);
   const storeDigitSystem = usePreferencesStore((s) => s.digitSystem);
@@ -515,6 +516,7 @@ export function RegionalSettings({ animationDelay = '0ms' }: { animationDelay?: 
           break;
         case 'measurement_system':
           setPreference('measurementSystem', value as MeasurementSystem);
+          setPreference('measurementSystemChosen', true);
           break;
         case 'date_format':
           setPreference('dateFormat', value as DateFormat);
@@ -615,6 +617,17 @@ export function RegionalSettings({ animationDelay = '0ms' }: { animationDelay?: 
               ]}
               onChange={(val) => handleChange('measurement_system', val)}
             />
+            {measurementChosen && (
+              <button
+                type="button"
+                className="mt-1.5 text-xs text-oe-blue hover:underline"
+                onClick={() => setPreference('measurementSystemChosen', false)}
+              >
+                {t('settings.measurement_follow_project', {
+                  defaultValue: 'Use the unit system of each project instead',
+                })}
+              </button>
+            )}
           </div>
 
           {/* Paper Size */}

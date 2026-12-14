@@ -25370,6 +25370,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Consegna",
     "project_wizard.phase_opt.procurement": "Approvvigionamento",
     "project_wizard.phase_opt.tender": "Gara d'appalto",
+    "project_wizard.unit_system": "Unità",
+    "project_wizard.unit_system_hint": "Preselezionato in base alla regione. Modificabile in seguito nelle impostazioni del progetto.",
     "projects.address_hint": "Opzionale - abilita la mappa di localizzazione e le previsioni meteo",
     "projects.create.grp_description_sub": "Ambito, contesto - qualsiasi cosa utile in seguito. Opzionale.",
     "projects.create.grp_identification_sub": "Codice, tipo e cliente. Opzionale - compilati automaticamente dove possibile.",
@@ -54297,6 +54299,7 @@ const resource = {
     "settings.ai_key_saved_untested": "Chiave salvata, non ancora testata",
     "settings.ai_test_reply": "Risposta: {{reply}}",
     "settings.ai_return": "Torna alla pagina precedente",
+    "settings.measurement_follow_project": "Usa invece il sistema di unità di ogni progetto",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Ordine di modifica",
     "approvalRoutes.kind_contract": "Contratto",

@@ -50317,6 +50317,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Topshirish",
     "project_wizard.phase_opt.procurement": "Xarid",
     "project_wizard.phase_opt.tender": "Tender",
+    "project_wizard.unit_system": "Birliklar",
+    "project_wizard.unit_system_hint": "Hududga qarab oldindan tanlangan. Keyinroq loyiha sozlamalarida oʻzgartirish mumkin.",
     "propdev.development.sales_phase.closed": "Yopilgan",
     "propdev.development.sales_phase.handover": "Topshirish",
     "propdev.development.sales_phase.launch": "Boshlanish",
@@ -55105,6 +55107,7 @@ const resource = {
     "settings.ai_key_saved_untested": "Kalit saqlandi, hali sinovdan oʻtmagan",
     "settings.ai_test_reply": "Javob: {{reply}}",
     "settings.ai_return": "Oldingi sahifaga qaytish",
+    "settings.measurement_follow_project": "Buning oʻrniga har bir loyihaning birliklar tizimidan foydalanish",
     // --- /Settings → Company & documents ---
     "boq.import_preview.back": "Orqaga",
     "boq.import_preview.cancel": "Bekor qilish",

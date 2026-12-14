@@ -24861,6 +24861,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Luovutus",
     "project_wizard.phase_opt.procurement": "Hankinta",
     "project_wizard.phase_opt.tender": "Tarjouskilpailu",
+    "project_wizard.unit_system": "Yksiköt",
+    "project_wizard.unit_system_hint": "Esivalittu alueen mukaan. Muutettavissa myöhemmin projektin asetuksissa.",
     "projects.address_hint": "Valinnainen - ottaa käyttöön sijaintikartan ja sääennusteen",
     "projects.create.grp_description_sub": "Laajuus, konteksti - mikä tahansa myöhemmin hyödyllinen. Valinnainen.",
     "projects.create.grp_identification_sub": "Koodi, tyyppi ja asiakas. Valinnainen - täytetään automaattisesti, kun mahdollista.",
@@ -53129,6 +53131,7 @@ const resource = {
     "settings.ai_key_saved_untested": "Avain tallennettu, ei vielä testattu",
     "settings.ai_test_reply": "Vastaus: {{reply}}",
     "settings.ai_return": "Takaisin edelliselle sivulle",
+    "settings.measurement_follow_project": "Käytä sen sijaan kunkin projektin yksikköjärjestelmää",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Muutostilaus",
     "approvalRoutes.kind_contract": "Sopimus",
