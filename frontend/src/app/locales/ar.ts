@@ -57688,7 +57688,7 @@ const resource = {
     "erp_chat.validation.critical_count_many": "{{count}} مشكلةً حرجة",
     "erp_chat.validation.critical_count_other": "{{count}} مشكلة حرجة",
     "erp_chat.validation.error_count_zero": "لا أخطاء",
-    "erp_chat.validation.error_count_one": "خطأ واحد",
+    "erp_chat.validation.error_count_one": "{{count}} خطأ",
     "erp_chat.validation.error_count_two": "خطآن",
     "erp_chat.validation.error_count_few": "{{count}} أخطاء",
     "erp_chat.validation.error_count_many": "{{count}} خطأً",
