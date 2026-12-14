@@ -96,12 +96,16 @@ import { TimelineScrubber } from './TimelineScrubber';
 import { FourDLooksPanel } from './FourDLooksPanel';
 import { useFourDAppearance } from './fourDAppearanceStore';
 import { lookTable } from './fourDTaskTypes';
+import { Cost5dOverlay } from './Cost5dOverlay';
+import { pickScheduleId } from './cost5dCurve';
+import { GanttStrip } from './gantt/GanttStrip';
 import { use4dTimeline } from './use4dTimeline';
 import {
   resolveElementStatus,
   type FourDStatus,
 } from './4dStatus';
 import { FourDTimeIndex, needsFull4dPaint } from './fourDTimeIndex';
+import { FourDAutolink } from './FourDAutolink';
 import { INSTALL_STATUS_HEX, resolveInstallStatus } from './installStatus';
 import { YouAreHereMarker } from './YouAreHereMarker';
 import { isWithinBounds, modelPointFromGeo } from './geoLocate';
@@ -3224,6 +3228,27 @@ function BIMViewerInner({
     }
   }, [onIsolationChange]);
 
+  const ganttSelectedIds = useMemo(
+    () => selectionMgrRef.current?.getSelectedIds() ?? [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectionCount, selectedElement],
+  );
+
+  const handleGanttIsolate = useCallback(
+    (ids: string[]) => {
+      const mgr = elementMgrRef.current;
+      if (!mgr) return;
+      mgr.isolate(ids);
+      setIsIsolated(true);
+      onIsolationChange?.(ids);
+      const meshes = ids
+        .map((id) => mgr.getMesh(id))
+        .filter((m): m is NonNullable<typeof m> => m != null);
+      if (meshes.length > 0) sceneRef.current?.zoomToSelection(meshes);
+    },
+    [onIsolationChange],
+  );
+
   const handleSelectionHide = useCallback(() => {
     if (!selectionMgrRef.current || !elementMgrRef.current) return;
     const ids = selectionMgrRef.current.getSelectedIds();
@@ -4697,6 +4722,18 @@ function BIMViewerInner({
           mode AND when the project has a usable schedule.  The hook
           returns `isAvailable: false` for unscheduled projects so the
           viewer stays clean. */}
+      {colorByMode === '4d_schedule' &&
+        fourD.isAvailable &&
+        fourD.elementToActivities.size === 0 &&
+        projectId &&
+        modelId && <FourDAutolink projectId={projectId} modelId={modelId} />}
+
+      {colorByMode === '4d_schedule' && fourD.isAvailable && (
+        <Cost5dOverlay
+          scheduleId={pickScheduleId(fourD.activities as readonly { schedule_id?: string }[])}
+          currentMs={fourD.currentMs}
+        />
+      )}
       {colorByMode === '4d_schedule' && fourD.isAvailable && (
         <TimelineScrubber
           startMs={fourD.startMs}
@@ -4708,6 +4745,18 @@ function BIMViewerInner({
           speed={fourD.speed}
           onSpeedChange={fourD.setSpeed}
           activeActivity={fourD.activeActivityName}
+          gantt={
+            <GanttStrip
+              activities={fourD.activities}
+              elementToActivities={fourD.elementToActivities}
+              startMs={fourD.startMs}
+              endMs={fourD.endMs}
+              currentMs={fourD.currentMs}
+              onSeek={fourD.setCurrentMs}
+              selectedElementIds={ganttSelectedIds}
+              onIsolate={handleGanttIsolate}
+            />
+          }
         />
       )}
       {colorByMode === '4d_schedule' && fourD.isAvailable && <FourDLooksPanel />}
