@@ -1145,7 +1145,10 @@
     "boq_budget_no_positions": "数量表に項目がありません。予算化するものがありません。",
     "boq_fix_unit_rate_required": "負でない 'unit_rate' パラメータが必要です",
     "levy_code_taken": "このコードの賦課金はすでにカタログにあります。",
-    "role_required": "この操作には {role} 以上のロールが必要です"
+    "role_required": "この操作には {role} 以上のロールが必要です",
+    "unknown_role": "不明なロール {role}。",
+    "menu_not_found": "会社にはまだメニューがありません。",
+    "menu_file_too_large": "ファイルが大きすぎるためメニューとして扱えません。"
   },
   "variations": {
     "boq_lines_are_traced": {

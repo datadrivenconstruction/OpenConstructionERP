@@ -1145,7 +1145,10 @@
     "boq_budget_no_positions": "Количествената сметка няма позиции: няма какво да се бюджетира.",
     "boq_fix_unit_rate_required": "Изисква се неотрицателен параметър 'unit_rate'",
     "levy_code_taken": "В каталога вече има такса с този код.",
-    "role_required": "За това действие е нужна роля {role} или по-висока"
+    "role_required": "За това действие е нужна роля {role} или по-висока",
+    "unknown_role": "Неизвестна роля {role}.",
+    "menu_not_found": "Компанията все още няма меню.",
+    "menu_file_too_large": "Файлът е твърде голям за меню."
   },
   "variations": {
     "boq_lines_are_traced": {

@@ -1145,7 +1145,10 @@
     "boq_budget_no_positions": "Il computo non ha voci: niente da preventivare.",
     "boq_fix_unit_rate_required": "È richiesto un parametro 'unit_rate' non negativo",
     "levy_code_taken": "Nel catalogo esiste già un addebito con questo codice.",
-    "role_required": "Questa azione richiede il ruolo {role} o superiore"
+    "role_required": "Questa azione richiede il ruolo {role} o superiore",
+    "unknown_role": "Ruolo sconosciuto {role}.",
+    "menu_not_found": "L'azienda non ha ancora un menu.",
+    "menu_file_too_large": "Il file è troppo grande per essere un menu."
   },
   "variations": {
     "boq_lines_are_traced": {

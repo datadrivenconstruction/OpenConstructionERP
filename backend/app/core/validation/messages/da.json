@@ -1145,7 +1145,10 @@
     "boq_budget_no_positions": "Mængdefortegnelsen har ingen poster: intet at budgettere.",
     "boq_fix_unit_rate_required": "En ikke-negativ parameter 'unit_rate' er påkrævet",
     "levy_code_taken": "Der findes allerede en afgift med denne kode i kataloget.",
-    "role_required": "Denne handling kræver rollen {role} eller højere"
+    "role_required": "Denne handling kræver rollen {role} eller højere",
+    "unknown_role": "Ukendt rolle {role}.",
+    "menu_not_found": "Virksomheden har endnu ingen menu.",
+    "menu_file_too_large": "Filen er for stor til at være en menu."
   },
   "variations": {
     "boq_lines_are_traced": {

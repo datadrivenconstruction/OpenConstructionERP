@@ -1145,7 +1145,10 @@
     "boq_budget_no_positions": "Lista de cantități nu are poziții: nimic de bugetat.",
     "boq_fix_unit_rate_required": "Este necesar un parametru 'unit_rate' nenegativ",
     "levy_code_taken": "Există deja în catalog o taxă cu acest cod.",
-    "role_required": "Această acțiune necesită rolul {role} sau superior"
+    "role_required": "Această acțiune necesită rolul {role} sau superior",
+    "unknown_role": "Rol necunoscut {role}.",
+    "menu_not_found": "Compania nu are încă un meniu.",
+    "menu_file_too_large": "Fișierul este prea mare pentru un meniu."
   },
   "variations": {
     "boq_lines_are_traced": {

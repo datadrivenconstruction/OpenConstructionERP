@@ -1145,7 +1145,10 @@
     "boq_budget_no_positions": "صورت‌ریز مقادیر ردیفی ندارد: چیزی برای بودجه‌بندی نیست.",
     "boq_fix_unit_rate_required": "پارامتر 'unit_rate' غیرمنفی لازم است",
     "levy_code_taken": "هزینه‌ای با این کد از قبل در فهرست وجود دارد.",
-    "role_required": "این عملیات به نقش {role} یا بالاتر نیاز دارد"
+    "role_required": "این عملیات به نقش {role} یا بالاتر نیاز دارد",
+    "unknown_role": "نقش ناشناخته {role}.",
+    "menu_not_found": "شرکت هنوز منویی ندارد.",
+    "menu_file_too_large": "فایل برای منو بیش از حد بزرگ است."
   },
   "variations": {
     "boq_lines_are_traced": {
