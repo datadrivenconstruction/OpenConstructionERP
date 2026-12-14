@@ -373,7 +373,7 @@ const DEFAULT_DEMO = 'office-london';
 
 // ── CWICR Database definitions ──────────────────────────────────────────────
 
-interface CWICRDatabase {
+export interface CWICRDatabase {
   id: string;
   name: string;
   city: string;
@@ -382,7 +382,7 @@ interface CWICRDatabase {
   flagId: string;
 }
 
-const CWICR_DATABASES: CWICRDatabase[] = [
+export const CWICR_DATABASES: CWICRDatabase[] = [
   // Anglosphere
   { id: 'USA_USD', name: 'United States', city: 'New York', lang: 'English', currency: 'USD', flagId: 'us' },
   { id: 'UK_GBP', name: 'United Kingdom', city: 'London', lang: 'English', currency: 'GBP', flagId: 'gb' },
@@ -776,6 +776,8 @@ export function startBackgroundReadyPackInstall(
   opts: {
     onLanguageReady: (locale: string) => void;
     demoCount?: number;
+    /** Which of the pack's cost regions to load; omitted loads all of them. */
+    costRegions?: string[];
   },
 ): Promise<boolean> {
   const store = useBackgroundInstallStore.getState();
@@ -846,7 +848,7 @@ export function startBackgroundReadyPackInstall(
           finishLanguage(!applyFailed && evt.ok);
         }
       },
-      { demoCount: opts.demoCount ?? 2 },
+      { demoCount: opts.demoCount ?? 2, ...(opts.costRegions ? { costRegions: opts.costRegions } : {}) },
     ).catch(() => {
       // Transport failure: mark any still-running rows as errored and release
       // the caller so onboarding does not hang.

@@ -48,6 +48,7 @@ import { useToastStore } from '@/stores/useToastStore';
 import { normalizeRole } from '@/shared/lib/roles';
 import { getPresetIcon, type CompanyPresetAPI } from '@/features/modules/companyProfiles';
 import { ALL_MODULES, CORE_MODULE_KEYS } from '@/features/onboarding/modules';
+import { SetupSummary } from '@/features/onboarding/SetupSummary';
 import { COMPANY_PROFILE_ORDER } from '@/features/onboarding/profileGroups';
 import { fetchInstalledPacks, packCountryCode, type InstalledPartnerPack } from '@/features/onboarding/partnerPacksApi';
 import { isCountrysOwnPack, packVariantOf } from '@/features/onboarding/countryOffer';
@@ -56,6 +57,7 @@ import { useMeOnboardingQueryKey } from '@/app/layout/meOnboardingQuery';
 import { NAV_ITEM_BY_ROUTE } from '@/app/layout/workspaces';
 import { COMPANY_TYPE_STORAGE_KEY, type MeOnboarding } from '@/app/layout/useCompanyWorkspace';
 import {
+  CWICR_DATABASES,
   markOnboardingCompleted,
   startBackgroundReadyPackInstall,
 } from '@/features/onboarding/OnboardingWizard';
@@ -71,7 +73,8 @@ import { StepHeading, StudioShell } from './StudioShell';
 
 const DRAFT_KEY = 'oe_quick_onboarding_v1';
 export const ONBOARDING_MODE_KEY = 'oe_onboarding_mode';
-const STEPS = ['country', 'company', 'questions', 'menu'] as const;
+const STEPS = ['country', 'company', 'questions', 'costs', 'menu'] as const;
+const LAST_STEP = STEPS.length;
 const Q_ICONS: Record<string, LucideIcon> = { Box, Truck, HardHat, Sparkles, Leaf, Home };
 
 export interface QuickDraft {
@@ -80,18 +83,20 @@ export interface QuickDraft {
   packSlug: string | null;
   lang: string | null;
   presets: string[];
+  /** Cost regions of the chosen pack to load; null = all of them. */
+  costRegions: string[] | null;
   answers: Record<string, Answer>;
   menu: MenuDraft | null;
 }
 
-const EMPTY: QuickDraft = { step: 0, country: null, packSlug: null, lang: null, presets: [], answers: {}, menu: null };
+const EMPTY: QuickDraft = { step: 0, country: null, packSlug: null, lang: null, presets: [], costRegions: null, answers: {}, menu: null };
 
 export function loadQuickDraft(): QuickDraft {
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
     if (!raw) return EMPTY;
     const parsed = JSON.parse(raw) as Partial<QuickDraft>;
-    return { ...EMPTY, ...parsed, step: Math.min(4, Math.max(0, Number(parsed.step) || 0)) };
+    return { ...EMPTY, ...parsed, step: Math.min(LAST_STEP, Math.max(0, Number(parsed.step) || 0)) };
   } catch {
     return EMPTY;
   }
@@ -111,6 +116,22 @@ export function clearQuickDraft() {
   } catch {
     /* ignore */
   }
+}
+
+interface DoneSummary {
+  presetLabel: string | null;
+  enabledCount: number;
+  language: string;
+  packInstalled: boolean;
+  menuRows: number;
+  costRegions: string[];
+}
+
+/** Names of the cost regions that will load: the pick, or all the pack declares. */
+function costRegionNames(pack: InstalledPartnerPack | null, selected: string[] | null): string[] {
+  if (!pack) return [];
+  const ids = selected ?? pack.cwicr_regions;
+  return ids.map((id) => CWICR_DATABASES.find((d) => d.id === id)?.name ?? id);
 }
 
 function useOnline(): boolean {
@@ -154,6 +175,7 @@ export function QuickOnboarding({ onAdvanced }: { onAdvanced: () => void }) {
   const [previous, setPrevious] = useState<string[] | undefined>(undefined);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [summary, setSummary] = useState<DoneSummary | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => saveQuickDraft(draft), [draft]);
@@ -212,7 +234,7 @@ export function QuickOnboarding({ onAdvanced }: { onAdvanced: () => void }) {
     return [...new Set([...quickRoutes(modules), ...recRows])];
   }, [modules, recommendedModules]);
   const menu = draft.menu ?? draftFromRoutes(computedRoutes);
-  const liveRoutes = draft.step >= 4 ? menu.routes : draftFromRoutes(computedRoutes).routes;
+  const liveRoutes = draft.step >= LAST_STEP ? menu.routes : draftFromRoutes(computedRoutes).routes;
 
   // Highlight what the last answer added.
   const lastRoutes = useRef<string[]>(liveRoutes);
@@ -233,7 +255,7 @@ export function QuickOnboarding({ onAdvanced }: { onAdvanced: () => void }) {
   const ownPack = countryPacks.find(isCountrysOwnPack) ?? null;
 
   const goto = (step: number) => {
-    if (step === 4 && !draft.menu) update({ step, menu: draftFromRoutes(computedRoutes) });
+    if (step === LAST_STEP && !draft.menu) update({ step, menu: draftFromRoutes(computedRoutes) });
     else update({ step });
   };
   const canContinue =
@@ -286,7 +308,10 @@ export function QuickOnboarding({ onAdvanced }: { onAdvanced: () => void }) {
       const slug = draft.packSlug;
       if (isAdmin && slug && country) {
         // Same streamed install as the Advanced wizard: the banner shows live progress.
-        void startBackgroundReadyPackInstall(slug, country, { onLanguageReady: () => void changeLanguage(lang) });
+        void startBackgroundReadyPackInstall(slug, country, {
+          onLanguageReady: () => void changeLanguage(lang),
+          ...(draft.costRegions ? { costRegions: draft.costRegions } : {}),
+        });
       }
       clearQuickDraft();
       // i18next itself, not this render's `t`: the language changed a moment ago.
@@ -297,7 +322,14 @@ export function QuickOnboarding({ onAdvanced }: { onAdvanced: () => void }) {
           defaultValue: 'Every other module is under More modules and Ctrl+K. Change the menu any time in Customize menu.',
         }),
       });
-      navigate('/dashboard');
+      setSummary({
+        presetLabel: presets.find((p) => p.key === draft.presets[0])?.label ?? null,
+        enabledCount: modules.size,
+        language: lang,
+        packInstalled: !!(isAdmin && slug && country),
+        menuRows: menu.routes.length,
+        costRegions: costRegionNames(countryPacks.find((p) => p.slug === slug) ?? null, draft.costRegions),
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -315,6 +347,7 @@ export function QuickOnboarding({ onAdvanced }: { onAdvanced: () => void }) {
           country: t('onboarding.quick_step_country', { defaultValue: 'Country' }),
           company: t('onboarding.quick_step_company', { defaultValue: 'Company' }),
           questions: t('onboarding.quick_step_questions', { defaultValue: 'Questions' }),
+          costs: t('onboarding.quick_step_costs', { defaultValue: 'Cost base' }),
           menu: t('onboarding.quick_step_menu', { defaultValue: 'Menu' }),
         };
         return (
@@ -354,7 +387,7 @@ export function QuickOnboarding({ onAdvanced }: { onAdvanced: () => void }) {
     </div>
   );
 
-  const overline = (n: number) => t('onboarding.quick_step_of', { defaultValue: 'Step {{n}} of {{total}}', n, total: 4 });
+  const overline = (n: number) => t('onboarding.quick_step_of', { defaultValue: 'Step {{n}} of {{total}}', n, total: LAST_STEP });
   const preview = (
     <div className="hidden min-h-0 w-[260px] shrink-0 flex-col gap-2 lg:flex">
       <MenuPreview className="min-h-0 flex-1" routes={liveRoutes} previous={previous} />
@@ -391,7 +424,7 @@ export function QuickOnboarding({ onAdvanced }: { onAdvanced: () => void }) {
             {t('onboarding.quick_selected', { defaultValue: 'Selected: {{n}}', n: draft.presets.length })}
           </span>
         )}
-        {draft.step < 4 ? (
+        {draft.step < LAST_STEP ? (
           <Button
             variant="primary"
             data-testid="quick-next"
@@ -402,7 +435,7 @@ export function QuickOnboarding({ onAdvanced }: { onAdvanced: () => void }) {
           >
             {draft.step === 0
               ? t('onboarding.quick_start_setup', { defaultValue: 'Start Quick setup' })
-              : draft.step === 3
+              : draft.step === LAST_STEP - 1
                 ? t('onboarding.quick_review_menu', { defaultValue: 'Review menu' })
                 : t('common.continue', { defaultValue: 'Continue' })}
           </Button>
@@ -415,6 +448,42 @@ export function QuickOnboarding({ onAdvanced }: { onAdvanced: () => void }) {
       </div>
     </>
   );
+
+  if (summary) {
+    return (
+      <StudioShell
+        testId="quick-summary"
+        title={t('onboarding.quick_title', { defaultValue: 'Set up your company' })}
+        subtitle={t('onboarding.quick_summary_subtitle', { defaultValue: 'Done. This is what is set up.' })}
+        footer={
+          <Button className="ms-auto" variant="primary" data-testid="quick-open-app" icon={<ArrowRight size={14} />} iconPosition="right" onClick={() => navigate('/dashboard')}>
+            {t('onboarding.quick_open_app', { defaultValue: 'Open my dashboard' })}
+          </Button>
+        }
+      >
+        <div className="mx-auto w-full max-w-2xl" data-testid="quick-summary-body">
+          <SetupSummary
+            packInstalled={summary.packInstalled}
+            presetLabel={summary.presetLabel}
+            enabledCount={summary.enabledCount}
+            language={summary.language}
+            onEdit={() => navigate('/settings')}
+            onLeave={() => undefined}
+          />
+          <ul className="mt-3 grid gap-2 text-sm text-content-secondary sm:grid-cols-2">
+            <li className="rounded-lg bg-surface-secondary px-3 py-2" data-testid="quick-summary-menu">
+              {t('onboarding.quick_summary_menu', { defaultValue: 'Rows in your menu: {{n}}', n: summary.menuRows })}
+            </li>
+            <li className="rounded-lg bg-surface-secondary px-3 py-2" data-testid="quick-summary-costs">
+              {summary.costRegions.length
+                ? t('onboarding.quick_summary_costs', { defaultValue: 'Cost databases loading: {{list}}', list: summary.costRegions.join(', ') })
+                : t('onboarding.quick_summary_no_costs', { defaultValue: 'No cost database yet. Load one any time in Costs.' })}
+            </li>
+          </ul>
+        </div>
+      </StudioShell>
+    );
+  }
 
   return (
     <StudioShell
@@ -507,9 +576,17 @@ export function QuickOnboarding({ onAdvanced }: { onAdvanced: () => void }) {
           </div>
         )}
         {draft.step === 4 && (
+          <StepCosts
+            overline={overline(4)}
+            pack={countryPacks.find((p) => p.slug === draft.packSlug) ?? null}
+            selected={draft.costRegions}
+            onChange={(costRegions) => update({ costRegions })}
+          />
+        )}
+        {draft.step === 5 && (
           <div className="flex min-h-0 flex-1 flex-col">
             <StepHeading
-              overline={overline(4)}
+              overline={overline(5)}
               title={t('menu_studio.title', { defaultValue: 'Menu Studio' })}
               lead={t('menu_studio.lead', {
                 defaultValue:
@@ -1208,3 +1285,74 @@ function StepQuestions({
   );
 }
 
+
+// ── Step 4: cost base ────────────────────────────────────────────────────────
+
+function StepCosts({
+  overline,
+  pack,
+  selected,
+  onChange,
+}: {
+  overline: string;
+  pack: InstalledPartnerPack | null;
+  selected: string[] | null;
+  onChange: (regions: string[] | null) => void;
+}) {
+  const { t } = useTranslation();
+  const regions = pack?.cwicr_regions ?? [];
+  const chosen = new Set(selected ?? regions);
+  const toggle = (id: string) => {
+    const next = new Set(chosen);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    onChange(next.size === regions.length ? null : [...next]);
+  };
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" data-testid="quick-costs">
+      <StepHeading
+        overline={overline}
+        title={t('onboarding.quick_costs_title', { defaultValue: 'Which cost base do you want?' })}
+        lead={t('onboarding.quick_costs_lead', {
+          defaultValue: 'Prices for estimating load in the background while you work. You can add or change cost databases later in Costs.',
+        })}
+      />
+      {regions.length === 0 ? (
+        <p className="rounded-xl border border-border-light bg-surface-secondary px-4 py-3 text-sm text-content-secondary" data-testid="quick-costs-none">
+          {t('onboarding.quick_costs_none', {
+            defaultValue: 'No country pack with a cost base is chosen, so nothing loads now. Open Costs any time to load one.',
+          })}
+        </p>
+      ) : (
+        <ul className="grid gap-2 sm:grid-cols-2" role="group" aria-label={t('onboarding.quick_cost_regions', { defaultValue: 'Cost databases' })}>
+          {regions.map((id) => {
+            const db = CWICR_DATABASES.find((d) => d.id === id);
+            const on = chosen.has(id);
+            return (
+              <li key={id}>
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={on}
+                  data-testid={`quick-cost-${id}`}
+                  onClick={() => toggle(id)}
+                  className={clsx(
+                    'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start',
+                    on ? 'border-oe-blue bg-oe-blue/5' : 'border-border-light bg-surface-primary',
+                  )}
+                >
+                  {db && <CountryFlag code={db.flagId} size={18} />}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-content-primary">{db?.name ?? id}</span>
+                    {db && <span className="block truncate text-2xs text-content-tertiary">{db.city} · {db.currency}</span>}
+                  </span>
+                  {on && <Check size={14} className="text-oe-blue" aria-hidden />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
