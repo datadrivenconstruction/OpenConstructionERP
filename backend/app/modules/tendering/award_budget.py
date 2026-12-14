@@ -22,6 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cost_types import SUBCONTRACTOR, normalize_cost_type
+from app.core.json_merge import merge_metadata
 from app.modules.tendering.service import TenderingService
 
 #: ``BudgetLine.metadata_["source"]`` of the rows this module writes.
@@ -146,7 +147,7 @@ async def create_budget_from_award(
         if existing is not None:
             existing.planned_amount = _money(amount)
             existing.category = category
-            existing.metadata_ = {**(existing.metadata_ or {}), **meta}
+            existing.metadata_ = merge_metadata(existing.metadata_, meta)
             updated += 1
             continue
         session.add(
