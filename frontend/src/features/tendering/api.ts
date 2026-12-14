@@ -877,3 +877,129 @@ export function fileAwardDocuments(packageId: string): Promise<{ package_id: str
     {},
   );
 }
+
+/* ── Procurement plan and price mirror ────────────────────────────────── */
+
+const TENDERS_BASE = '/v1/bid-management/tenders/main-contract';
+
+export type PlanSectionState = 'unpackaged' | 'partial' | 'out_to_tender' | 'awarded';
+
+export interface PlanSection {
+  section_id: string;
+  ordinal: string;
+  description: string;
+  line_count: number;
+  covered_line_count: number;
+  budget: string;
+  state: PlanSectionState;
+  package_ids: string[];
+}
+
+export interface PlanPackage {
+  package_id: string;
+  name: string;
+  status: string;
+  line_count: number;
+  budget: string;
+  awarded_total: string | null;
+  delta: string | null;
+  delta_pct: string | null;
+}
+
+export interface ProcurementPlan {
+  sections: PlanSection[];
+  packages: PlanPackage[];
+  overlaps: string[];
+  totals: {
+    budget: string;
+    unpackaged_budget: string;
+    awarded_total: string;
+    awarded_budget: string;
+    awarded_delta: string;
+    section_count: number;
+    unpackaged_section_count: number;
+  };
+}
+
+export interface RuleOutcome {
+  rule_id: string;
+  severity: string;
+  passed: boolean;
+  message: string;
+  element_ref: string;
+  suggestion: string | null;
+}
+
+export function getProcurementPlan(projectId: string, boqId: string): Promise<ProcurementPlan> {
+  return apiGet<ProcurementPlan>(
+    `${TENDERS_BASE}/boq/${boqId}/procurement-plan/?project_id=${projectId}`,
+  );
+}
+
+export function getProcurementPlanValidation(
+  projectId: string,
+  boqId: string,
+): Promise<{ passed: boolean; results: RuleOutcome[] }> {
+  return apiGet(`${TENDERS_BASE}/boq/${boqId}/procurement-plan/validation/?project_id=${projectId}`);
+}
+
+export function splitBoqIntoPackages(
+  projectId: string,
+  boqId: string,
+  sectionIds: string[] = [],
+): Promise<Array<{ id: string; name: string }>> {
+  return apiPost(`${TENDERS_BASE}/packages/split-boq/`, {
+    project_id: projectId,
+    boq_id: boqId,
+    section_ids: sectionIds,
+  });
+}
+
+export interface MirrorCell {
+  bid_id: string;
+  priced: boolean;
+  rate: string | null;
+  total: string | null;
+  flag: 'high' | 'low' | null;
+  lowest: boolean;
+}
+
+export interface MirrorRow {
+  position_id: string | null;
+  ordinal: string;
+  description: string;
+  unit: string;
+  quantity: number;
+  budget_rate: string;
+  min_rate: string | null;
+  median_rate: string | null;
+  missing: number;
+  bids: MirrorCell[];
+}
+
+export interface MirrorBidder {
+  bid_id: string;
+  company_name: string;
+  currency: string;
+  comparable: boolean;
+  total: string;
+  lines: number;
+  priced: number;
+  missing: number;
+  high: number;
+  low: number;
+}
+
+export interface PriceMirror {
+  package_id: string;
+  currency: string;
+  outlier_threshold_pct: number;
+  bidders: MirrorBidder[];
+  rows: MirrorRow[];
+  totals: { line_count: number; missing_prices: number; outliers: number };
+  validation?: RuleOutcome[];
+}
+
+export function getPriceMirror(packageId: string): Promise<PriceMirror> {
+  return apiGet<PriceMirror>(`${TENDERS_BASE}/packages/${packageId}/price-mirror/?validate=true`);
+}
