@@ -207,7 +207,12 @@ describe('cutHole (R6)', () => {
     { x: x + s, y: y + s },
     { x, y: y + s },
   ];
-  const area = { type: 'area', points: square(0, 0, 100), value: 100, label: '' };
+  const area: { type: string; points: { x: number; y: number }[]; holes?: { x: number; y: number }[][]; value: number; label: string } = {
+    type: 'area',
+    points: square(0, 0, 100),
+    value: 100,
+    label: '',
+  };
 
   it('subtracts the opening from the stored area and keeps the hole', () => {
     const out = cutHole(area, square(10, 10, 20), scale);

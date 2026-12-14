@@ -512,6 +512,8 @@ interface Measurement {
    *  Mirrors the field of the same name on the shared `Measurement` in
    *  `features/takeoff/lib/takeoff-types.ts`. */
   scaleSource?: ScaleSource;
+  holes?: Point[][];
+  drawingAnnotation?: string;
 }
 
 /** Narrow to a measurement the server already holds, so a review decision can

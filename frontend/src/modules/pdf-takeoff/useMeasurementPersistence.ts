@@ -126,6 +126,12 @@ interface Measurement {
    *  ratio came from. Mirrors the field of the same name on the shared
    *  `Measurement` in `features/takeoff/lib/takeoff-types.ts`. */
   scaleSource?: ScaleSource;
+  /** Openings cut out of an area; the server subtracts them from the value. */
+  holes?: Point[][];
+  /** Dimension text read off the drawing next to this measurement. */
+  drawingAnnotation?: string;
+  /** Server version the row was read at; sent back on PATCH (409 when stale). */
+  version?: number;
 }
 
 interface ScaleConfig {
@@ -902,6 +908,10 @@ interface UseMeasurementPersistenceResult {
    * work instead of firing on every navigation.
    */
   hasUnsavedChanges: () => boolean;
+  /** Stale saves waiting for the user to pick a version. */
+  conflicts: MeasurementConflict[];
+  /** Settle one conflict: keep the stored row or re-send mine. */
+  resolveConflict: (serverId: string, choice: 'mine' | 'stored') => void;
 }
 
 export function useMeasurementPersistence({
