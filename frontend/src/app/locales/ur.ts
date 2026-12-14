@@ -51747,6 +51747,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "ڈھیروں کے حجم، ٹن اور کھاتے کے ذخیرے سے فرق۔",
     "onboarding.mod_mine_survey_desc": "ماہانہ منصوبہ بمقابلہ ناپا گیا حجم، ٹرک جانچ اور دعوی۔",
     "onboarding.mod_openings_desc": "شعبوں کے درمیان سوراخ درخواستیں، ٹکراؤ سے سائٹ پر تصدیق تک",
+    "onboarding.next_step_label": "اگلا مرحلہ",
+    "onboarding.next_step_dismiss": "بند کریں",
     "onboarding.mail_check_title": "ای میل کی ترسیل",
     "onboarding.mail_check_hint": "رجسٹریشن کی تصدیق اور پاس ورڈ ری سیٹ کے ای میلز صرف اس وقت بھیجے جاتے ہیں جب میل سرور ترتیب دیا گیا ہو۔ جانچنے کے لیے اپنے پتے پر ٹیسٹ پیغام بھیجیں۔ آپ یہ بعد میں ترتیبات > انضمامات میں بھی کر سکتے ہیں۔",
     "onboarding.mail_check_button": "ٹیسٹ ای میل بھیجیں",

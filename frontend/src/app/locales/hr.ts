@@ -51987,6 +51987,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Volumeni deponija, tone i odstupanje od knjigovodstvenog stanja.",
     "onboarding.mod_mine_survey_desc": "Mjesečni plan prema izmjerenom volumenu, provjera vožnji i obračun.",
     "onboarding.mod_openings_desc": "Zahtjevi za otvore između struka, od kolizije do provjere na gradilištu",
+    "onboarding.next_step_label": "Sljedeći korak",
+    "onboarding.next_step_dismiss": "Zatvori",
     "onboarding.mail_check_title": "Isporuka e-pošte",
     "onboarding.mail_check_hint": "Potvrde registracije i resetiranja lozinke šalju se samo kad je konfiguriran poslužitelj e-pošte. Za provjeru pošaljite testnu poruku na vlastitu adresu. To možete učiniti i kasnije u Postavke > Integracije.",
     "onboarding.mail_check_button": "Pošalji testnu e-poštu",

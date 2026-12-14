@@ -54647,6 +54647,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Volúmenes de acopios, toneladas y diferencia con el stock contable.",
     "onboarding.mod_mine_survey_desc": "Plan mensual frente al volumen levantado, control de camiones y certificación.",
     "onboarding.mod_openings_desc": "Solicitudes de huecos entre disciplinas, desde la interferencia hasta la verificación en obra",
+    "onboarding.next_step_label": "Siguiente paso",
+    "onboarding.next_step_dismiss": "Descartar",
     "onboarding.mail_check_title": "Entrega de correo electrónico",
     "onboarding.mail_check_hint": "Las confirmaciones de registro y los restablecimientos de contraseña solo se envían cuando hay un servidor de correo configurado. Envía un mensaje de prueba a tu propia dirección para comprobarlo. También puedes hacerlo más tarde en Configuración > Integraciones.",
     "onboarding.mail_check_button": "Enviar correo de prueba",

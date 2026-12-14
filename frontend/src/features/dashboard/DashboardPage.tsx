@@ -60,6 +60,7 @@ import { CompactProjectCard } from './components/CompactProjectCard';
 import { type ProjectPin } from './components/DashboardProjectsMap';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { DashboardLayoutManager } from './DashboardLayoutManager';
+import { NextStepStrip } from '@/features/onboarding/NextStepStrip';
 import { DASHBOARD_WIDGET_IDS, DASHBOARD_WIDGET_BY_ID } from './widgetRegistry';
 import {
   useDashboardLayoutStore,
@@ -2963,6 +2964,23 @@ function DashboardPageInner() {
           </CardContent>
         </Card>
       )}
+
+      <NextStepStrip
+        progress={{
+          hasDatabase: Boolean(regionStats && regionStats.length > 0),
+          hasVectors: vectorCount > 0,
+          aiConfigured: (() => {
+            try {
+              return Boolean(localStorage.getItem('oe_ai_provider'));
+            } catch {
+              return false;
+            }
+          })(),
+          hasProjects: Boolean(projects && projects.length > 0),
+          hasBoqs: Boolean(allBoqs && allBoqs.length > 0),
+          hasQuantities: Boolean(allBoqs && allBoqs.some((b) => b.hasPricedPositions)),
+        }}
+      />
 
       {/* Rollup-failure banner. The shared ``/v1/dashboard/rollup/`` feeds
           the KPI ribbon and most widgets below; when it fails they render

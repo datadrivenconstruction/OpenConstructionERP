@@ -51779,6 +51779,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Lagervolum, tonn og avvik mot bokført beholdning.",
     "onboarding.mod_mine_survey_desc": "Månedsplan mot målt volum, lastebilkontroll og oppgjør.",
     "onboarding.mod_openings_desc": "Forespørsler om hulltaking mellom fag, fra kollisjon til kontrollert på byggeplassen",
+    "onboarding.next_step_label": "Neste steg",
+    "onboarding.next_step_dismiss": "Lukk",
     "onboarding.mail_check_title": "E-postlevering",
     "onboarding.mail_check_hint": "Registreringsbekreftelser og tilbakestilling av passord sendes bare når en e-postserver er konfigurert. Send en testmelding til din egen adresse for å sjekke. Du kan også gjøre dette senere under Innstillinger > Integrasjoner.",
     "onboarding.mail_check_button": "Send test-e-post",

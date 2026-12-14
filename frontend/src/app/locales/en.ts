@@ -43267,6 +43267,8 @@ const resource = {
     "onboarding.mod_land_parcels_desc": "Land parcels, legal and computed areas, owners of the land you work on",
     "onboarding.mod_monitoring_desc": "Settlement and movement monitoring with alert and action levels",
     "onboarding.mod_openings_desc": "Opening and penetration requests between disciplines, from clash to verified on site",
+    "onboarding.next_step_label": "Next step",
+    "onboarding.next_step_dismiss": "Dismiss",
     "onboarding.mail_check_title": "E-mail delivery",
     "onboarding.mail_check_hint": "Sign-up confirmations and password resets are only sent when a mail server is configured. Send a test message to your own address to check. You can also do this later in Settings > Integrations.",
     "onboarding.mail_check_button": "Send test e-mail",

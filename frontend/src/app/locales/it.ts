@@ -52855,6 +52855,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Volumi dei cumuli, tonnellate e scostamento dalla giacenza contabile.",
     "onboarding.mod_mine_survey_desc": "Piano mensile a confronto con il volume rilevato, controllo camion e stato avanzamento.",
     "onboarding.mod_openings_desc": "Richieste di forometria tra discipline, dall'interferenza alla verifica in cantiere",
+    "onboarding.next_step_label": "Passo successivo",
+    "onboarding.next_step_dismiss": "Chiudi",
     "onboarding.mail_check_title": "Invio e-mail",
     "onboarding.mail_check_hint": "Le conferme di registrazione e i ripristini della password vengono inviati solo se è configurato un server di posta. Per verificare, invia un messaggio di prova al tuo indirizzo. Puoi farlo anche più tardi in Impostazioni > Integrazioni.",
     "onboarding.mail_check_button": "Invia e-mail di prova",

@@ -54270,6 +54270,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Volumes des tas, tonnes et écart avec le stock comptable.",
     "onboarding.mod_mine_survey_desc": "Plan mensuel face au volume levé, contrôle des camions et situation.",
     "onboarding.mod_openings_desc": "Demandes de réservation entre lots, du conflit jusqu'à la vérification sur chantier",
+    "onboarding.next_step_label": "Étape suivante",
+    "onboarding.next_step_dismiss": "Fermer",
     "onboarding.mail_check_title": "Distribution des e-mails",
     "onboarding.mail_check_hint": "Les confirmations d'inscription et les réinitialisations de mot de passe ne sont envoyées que si un serveur de messagerie est configuré. Envoyez un message de test à votre propre adresse pour vérifier. Vous pouvez aussi le faire plus tard dans Paramètres > Intégrations.",
     "onboarding.mail_check_button": "Envoyer un e-mail de test",

@@ -54203,6 +54203,8 @@ const resource = {
     "onboarding.mod_land_parcels_desc": "Flurstücke, amtliche und berechnete Flächen, Eigentümer der Bauflächen",
     "onboarding.mod_monitoring_desc": "Setzungs- und Verschiebungsüberwachung mit Warn- und Alarmwerten",
     "onboarding.mod_openings_desc": "Durchbruchsanfragen zwischen Fachdisziplinen, von der Kollision bis zur Abnahme auf der Baustelle",
+    "onboarding.next_step_label": "Nächster Schritt",
+    "onboarding.next_step_dismiss": "Schließen",
     "onboarding.mail_check_title": "E-Mail-Zustellung",
     "onboarding.mail_check_hint": "Registrierungsbestätigungen und Passwort-Zurücksetzungen werden nur gesendet, wenn ein Mailserver konfiguriert ist. Zum Prüfen senden Sie eine Testnachricht an Ihre eigene Adresse. Sie können dies auch später unter Einstellungen > Integrationen tun.",
     "onboarding.mail_check_button": "Test-E-Mail senden",

@@ -839,6 +839,8 @@ const resource = {
     "onboarding.country_pack_standin_base": "Closest available: {{base}} ({{city}}) prices, {{currency}}. No cost base for {{country}} yet.",
     "onboarding.mod_stockpiles_desc": "Stockpile volumes, tonnes and variance against book stock.",
     "onboarding.mod_openings_desc": "Opening and penetration requests between disciplines, from clash to verified on site",
+    "onboarding.next_step_label": "Next step",
+    "onboarding.next_step_dismiss": "Dismiss",
     "onboarding.mail_check_title": "E-mail delivery",
     "onboarding.mail_check_hint": "Sign-up confirmations and password resets are only sent when a mail server is configured. Send a test message to your own address to check. You can also do this later in Settings > Integrations.",
     "onboarding.mail_check_button": "Send test e-mail",

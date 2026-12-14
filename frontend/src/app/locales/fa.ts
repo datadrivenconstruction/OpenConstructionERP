@@ -51612,6 +51612,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "حجم انبارها، تن و اختلاف با موجودی دفتری.",
     "onboarding.mod_mine_survey_desc": "برنامه ماهانه در برابر حجم برداشت‌شده، کنترل کامیون و صورت‌وضعیت.",
     "onboarding.mod_openings_desc": "درخواست‌های بازشو بین رشته‌ها، از تداخل تا راستی‌آزمایی در کارگاه",
+    "onboarding.next_step_label": "گام بعدی",
+    "onboarding.next_step_dismiss": "بستن",
     "onboarding.mail_check_title": "تحویل ایمیل",
     "onboarding.mail_check_hint": "ایمیل‌های تأیید ثبت‌نام و بازیابی گذرواژه تنها زمانی ارسال می‌شوند که سرور ایمیل پیکربندی شده باشد. برای بررسی، یک پیام آزمایشی به نشانی خودتان بفرستید. این کار را بعداً هم می‌توانید در تنظیمات > یکپارچه‌سازی‌ها انجام دهید.",
     "onboarding.mail_check_button": "ارسال ایمیل آزمایشی",

@@ -52060,6 +52060,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Volume de depozite, tone și abatere față de stocul contabil.",
     "onboarding.mod_mine_survey_desc": "Plan lunar față de volumul măsurat, verificarea curselor și situația.",
     "onboarding.mod_openings_desc": "Cereri de goluri între specialități, de la coliziune la verificarea pe șantier",
+    "onboarding.next_step_label": "Pasul următor",
+    "onboarding.next_step_dismiss": "Închide",
     "onboarding.mail_check_title": "Livrare e-mail",
     "onboarding.mail_check_hint": "Confirmările de înregistrare și resetările parolei sunt trimise doar când este configurat un server de e-mail. Pentru a verifica, trimite un mesaj de test la propria adresă. Poți face asta și mai târziu, în Setări > Integrări.",
     "onboarding.mail_check_button": "Trimite e-mail de test",

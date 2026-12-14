@@ -51568,6 +51568,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Dami ng mga stockpile, tonelada, at pagkakaiba sa book stock.",
     "onboarding.mod_mine_survey_desc": "Buwanang plano laban sa nasukat na dami, pagsusuri ng trak at claim.",
     "onboarding.mod_openings_desc": "Mga kahilingan sa butas sa pagitan ng mga disiplina, mula clash hanggang napatunayan sa site",
+    "onboarding.next_step_label": "Susunod na hakbang",
+    "onboarding.next_step_dismiss": "Isara",
     "onboarding.mail_check_title": "Paghahatid ng e-mail",
     "onboarding.mail_check_hint": "Ang mga kumpirmasyon sa pagpapatala at pag-reset ng password ay ipinapadala lamang kapag may naka-configure na mail server. Magpadala ng test message sa sarili mong address para suriin ito. Maaari mo rin itong gawin mamaya sa Mga Setting > Mga Integration.",
     "onboarding.mail_check_button": "Magpadala ng test e-mail",

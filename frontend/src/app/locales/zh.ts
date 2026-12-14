@@ -53975,6 +53975,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "料堆体积、吨数以及与账面库存的差异。",
     "onboarding.mod_mine_survey_desc": "月度计划对比测量体积、车次核对与申报。",
     "onboarding.mod_openings_desc": "专业间洞口申请，从碰撞到现场验收",
+    "onboarding.next_step_label": "下一步",
+    "onboarding.next_step_dismiss": "关闭",
     "onboarding.mail_check_title": "邮件发送",
     "onboarding.mail_check_hint": "只有配置了邮件服务器，才会发送注册确认和密码重置邮件。请向您自己的邮箱发送一封测试邮件进行检查。您也可以稍后在 设置 > 集成 中进行此操作。",
     "onboarding.mail_check_button": "发送测试邮件",

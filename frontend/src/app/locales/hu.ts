@@ -53564,6 +53564,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Depótérfogatok, tonna és eltérés a könyv szerinti készlettől.",
     "onboarding.mod_mine_survey_desc": "Havi terv a felmért térfogattal szemben, fuvarellenőrzés és igazolás.",
     "onboarding.mod_openings_desc": "Áttörési kérelmek szakágak között, az ütközéstől a helyszíni ellenőrzésig",
+    "onboarding.next_step_label": "Következő lépés",
+    "onboarding.next_step_dismiss": "Bezárás",
     "onboarding.mail_check_title": "E-mail-kézbesítés",
     "onboarding.mail_check_hint": "A regisztrációs megerősítések és a jelszó-visszaállítások csak akkor küldődnek el, ha levelezőszerver van beállítva. Az ellenőrzéshez küldjön egy tesztüzenetet a saját címére. Ezt később is megteheti a Beállítások > Integrációk menüpontban.",
     "onboarding.mail_check_button": "Teszt e-mail küldése",

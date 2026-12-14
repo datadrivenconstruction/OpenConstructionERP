@@ -54655,6 +54655,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "أحجام الأكوام والأطنان والفرق عن المخزون الدفتري.",
     "onboarding.mod_mine_survey_desc": "الخطة الشهرية مقابل الحجم المسحي وفحص الشاحنات والمطالبة.",
     "onboarding.mod_openings_desc": "طلبات الفتحات بين التخصصات، من التعارض حتى التحقق في الموقع",
+    "onboarding.next_step_label": "الخطوة التالية",
+    "onboarding.next_step_dismiss": "إغلاق",
     "onboarding.mail_check_title": "تسليم البريد الإلكتروني",
     "onboarding.mail_check_hint": "لا تُرسل رسائل تأكيد التسجيل وإعادة تعيين كلمة المرور إلا عند إعداد خادم بريد. أرسل رسالة اختبار إلى عنوانك للتحقق. يمكنك أيضًا القيام بذلك لاحقًا في الإعدادات > التكاملات.",
     "onboarding.mail_check_button": "إرسال بريد إلكتروني تجريبي",

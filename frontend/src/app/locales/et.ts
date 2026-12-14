@@ -51704,6 +51704,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Hunnikute mahud, tonnid ja kõrvalekalle raamatupidamuslikust jäägist.",
     "onboarding.mod_mine_survey_desc": "Kuuplaan mõõdetud mahu vastu, veokite kontroll ja maksetaotlus.",
     "onboarding.mod_openings_desc": "Avade taotlused erialade vahel, kokkupõrkest kuni objektil kontrollimiseni",
+    "onboarding.next_step_label": "Järgmine samm",
+    "onboarding.next_step_dismiss": "Sulge",
     "onboarding.mail_check_title": "E-kirjade saatmine",
     "onboarding.mail_check_hint": "Registreerimise kinnitusi ja parooli lähtestamise kirju saadetakse ainult siis, kui postiserver on seadistatud. Kontrollimiseks saada testkiri enda aadressile. Seda saab teha ka hiljem jaotises Seaded > Integratsioonid.",
     "onboarding.mail_check_button": "Saada testkiri",

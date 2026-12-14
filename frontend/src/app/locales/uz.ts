@@ -53753,6 +53753,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Uyum hajmlari, tonnalar va buxgalteriya qoldigʻidan chetlanish.",
     "onboarding.mod_mine_survey_desc": "Oylik reja va oʻlchangan hajm, mashinalar tekshiruvi va toʻlov talabi.",
     "onboarding.mod_openings_desc": "Boʻlimlar oʻrtasidagi teshik soʻrovlari, toʻqnashuvdan maydonda tekshirishgacha",
+    "onboarding.next_step_label": "Keyingi qadam",
+    "onboarding.next_step_dismiss": "Yopish",
     "onboarding.mail_check_title": "Elektron pochta yetkazilishi",
     "onboarding.mail_check_hint": "Roʻyxatdan oʻtish tasdiqlari va parolni tiklash xabarlari faqat pochta serveri sozlangan boʻlsa yuboriladi. Tekshirish uchun oʻz manzilingizga sinov xabarini yuboring. Buni keyinroq Sozlamalar > Integratsiyalar boʻlimida ham qilishingiz mumkin.",
     "onboarding.mail_check_button": "Sinov xabarini yuborish",

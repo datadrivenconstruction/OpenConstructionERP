@@ -54631,6 +54631,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Volumes de pilhas, toneladas e diferença face ao stock contabilístico.",
     "onboarding.mod_mine_survey_desc": "Plano mensal face ao volume levantado, verificação de camiões e auto de medição.",
     "onboarding.mod_openings_desc": "Pedidos de abertura entre disciplinas, do conflito à verificação em obra",
+    "onboarding.next_step_label": "Próximo passo",
+    "onboarding.next_step_dismiss": "Dispensar",
     "onboarding.mail_check_title": "Entrega de e-mails",
     "onboarding.mail_check_hint": "As confirmações de registo e as redefinições de palavra-passe só são enviadas quando um servidor de correio está configurado. Envie uma mensagem de teste para o seu próprio endereço para verificar. Também pode fazê-lo mais tarde em Definições > Integrações.",
     "onboarding.mail_check_button": "Enviar e-mail de teste",

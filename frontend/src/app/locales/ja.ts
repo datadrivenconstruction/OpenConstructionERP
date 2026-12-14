@@ -52929,6 +52929,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "ストックパイルの体積、トン数、帳簿在庫との差異。",
     "onboarding.mod_mine_survey_desc": "月次計画と測量数量、運搬確認、請求。",
     "onboarding.mod_openings_desc": "工種間の開口依頼を、干渉検出から現場での確認まで管理",
+    "onboarding.next_step_label": "次のステップ",
+    "onboarding.next_step_dismiss": "閉じる",
     "onboarding.mail_check_title": "メール送信",
     "onboarding.mail_check_hint": "登録確認メールとパスワード再設定メールは、メールサーバーが設定されている場合にのみ送信されます。確認するには、ご自身のアドレスにテストメールを送信してください。後から 設定 > 連携 で行うこともできます。",
     "onboarding.mail_check_button": "テストメールを送信",

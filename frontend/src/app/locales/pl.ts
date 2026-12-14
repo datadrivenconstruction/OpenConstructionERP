@@ -53216,6 +53216,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Objętości zwałów, tony i różnica względem stanu księgowego.",
     "onboarding.mod_mine_survey_desc": "Plan miesięczny wobec zmierzonej objętości, kontrola kursów i rozliczenie.",
     "onboarding.mod_openings_desc": "Wnioski o otwory między branżami, od kolizji do sprawdzenia na budowie",
+    "onboarding.next_step_label": "Następny krok",
+    "onboarding.next_step_dismiss": "Zamknij",
     "onboarding.mail_check_title": "Dostarczanie e-maili",
     "onboarding.mail_check_hint": "Potwierdzenia rejestracji i resetowania hasła są wysyłane tylko wtedy, gdy skonfigurowano serwer pocztowy. Aby to sprawdzić, wyślij wiadomość testową na swój adres. Możesz to zrobić także później w Ustawienia > Integracje.",
     "onboarding.mail_check_button": "Wyślij testowy e-mail",

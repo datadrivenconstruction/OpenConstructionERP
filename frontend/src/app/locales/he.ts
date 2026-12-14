@@ -51979,6 +51979,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "נפחי ערימות, טונות וסטייה מהמלאי בספרים.",
     "onboarding.mod_mine_survey_desc": "תכנית חודשית מול נפח נמדד, בדיקת משאיות וחשבון.",
     "onboarding.mod_openings_desc": "בקשות פתחים בין דיסציפלינות, מההתנגשות ועד אימות באתר",
+    "onboarding.next_step_label": "השלב הבא",
+    "onboarding.next_step_dismiss": "סגירה",
     "onboarding.mail_check_title": "שליחת דוא\"ל",
     "onboarding.mail_check_hint": "אישורי הרשמה ואיפוס סיסמה נשלחים רק כאשר שרת דואר מוגדר. כדי לבדוק, שלחו הודעת בדיקה לכתובת שלכם. אפשר לעשות זאת גם מאוחר יותר תחת הגדרות > אינטגרציות.",
     "onboarding.mail_check_button": "שליחת דוא\"ל בדיקה",

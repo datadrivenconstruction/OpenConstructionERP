@@ -51604,6 +51604,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Kasojen tilavuudet, tonnit ja poikkeama kirjanpitosaldosta.",
     "onboarding.mod_mine_survey_desc": "Kuukausisuunnitelma mitattua tilavuutta vastaan, ajotarkistus ja maksuerä.",
     "onboarding.mod_openings_desc": "Reikävarauspyynnöt suunnittelualojen välillä törmäyksestä työmaalla varmistettuun",
+    "onboarding.next_step_label": "Seuraava vaihe",
+    "onboarding.next_step_dismiss": "Sulje",
     "onboarding.mail_check_title": "Sähköpostin toimitus",
     "onboarding.mail_check_hint": "Rekisteröitymisvahvistuksia ja salasanan palautuksia lähetetään vain, kun postipalvelin on määritetty. Tarkista lähettämällä testiviesti omaan osoitteeseesi. Voit tehdä tämän myöhemmin kohdassa Asetukset > Integraatiot.",
     "onboarding.mail_check_button": "Lähetä testisähköposti",

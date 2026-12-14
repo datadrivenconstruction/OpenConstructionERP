@@ -51506,6 +51506,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "ปริมาตรกองวัสดุ ตัน และผลต่างจากสต็อกตามบัญชี",
     "onboarding.mod_mine_survey_desc": "แผนรายเดือนเทียบปริมาตรที่สำรวจ ตรวจสอบรถบรรทุก และใบเบิกงวด",
     "onboarding.mod_openings_desc": "คำขอช่องเปิดระหว่างสาขา ตั้งแต่การชนจนถึงตรวจยืนยันที่หน้างาน",
+    "onboarding.next_step_label": "ขั้นตอนถัดไป",
+    "onboarding.next_step_dismiss": "ปิด",
     "onboarding.mail_check_title": "การส่งอีเมล",
     "onboarding.mail_check_hint": "อีเมลยืนยันการลงทะเบียนและการรีเซ็ตรหัสผ่านจะส่งออกไปเฉพาะเมื่อตั้งค่าเมลเซิร์ฟเวอร์แล้วเท่านั้น ส่งข้อความทดสอบไปยังที่อยู่อีเมลของคุณเพื่อตรวจสอบ คุณยังทำได้ภายหลังในการตั้งค่า > การผสานรวม",
     "onboarding.mail_check_button": "ส่งอีเมลทดสอบ",

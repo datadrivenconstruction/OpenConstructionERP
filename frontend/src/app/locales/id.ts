@@ -51411,6 +51411,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Volume timbunan, ton, dan selisih terhadap stok buku.",
     "onboarding.mod_mine_survey_desc": "Rencana bulanan terhadap volume terukur, pemeriksaan truk dan klaim.",
     "onboarding.mod_openings_desc": "Permintaan bukaan antardisiplin, dari benturan hingga diverifikasi di lapangan",
+    "onboarding.next_step_label": "Langkah berikutnya",
+    "onboarding.next_step_dismiss": "Tutup",
     "onboarding.mail_check_title": "Pengiriman email",
     "onboarding.mail_check_hint": "Konfirmasi pendaftaran dan pengaturan ulang kata sandi hanya dikirim jika server email sudah dikonfigurasi. Kirim pesan uji ke alamat Anda sendiri untuk memeriksanya. Anda juga bisa melakukannya nanti di Pengaturan > Integrasi.",
     "onboarding.mail_check_button": "Kirim email uji",

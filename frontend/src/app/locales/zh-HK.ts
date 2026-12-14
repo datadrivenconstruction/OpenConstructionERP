@@ -53560,6 +53560,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "料堆體積、噸數以及與賬面庫存的差異。",
     "onboarding.mod_mine_survey_desc": "月度計劃對比測量體積、車次核對與申報。",
     "onboarding.mod_openings_desc": "專業之間的開孔申請，由碰撞到工地驗收",
+    "onboarding.next_step_label": "下一步",
+    "onboarding.next_step_dismiss": "關閉",
     "onboarding.mail_check_title": "電郵發送",
     "onboarding.mail_check_hint": "只有設定了郵件伺服器，才會發送註冊確認及重設密碼電郵。請向您自己的電郵地址發送一封測試電郵以作檢查。您也可以稍後在 設定 > 整合 中進行。",
     "onboarding.mail_check_button": "發送測試電郵",

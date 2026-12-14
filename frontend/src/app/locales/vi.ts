@@ -51514,6 +51514,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Thể tích bãi tập kết, số tấn và chênh lệch so với tồn kho sổ sách.",
     "onboarding.mod_mine_survey_desc": "Kế hoạch tháng so với khối lượng đo, kiểm tra xe và thanh toán.",
     "onboarding.mod_openings_desc": "Yêu cầu lỗ mở giữa các bộ môn, từ xung đột đến xác nhận tại công trường",
+    "onboarding.next_step_label": "Bước tiếp theo",
+    "onboarding.next_step_dismiss": "Đóng",
     "onboarding.mail_check_title": "Gửi email",
     "onboarding.mail_check_hint": "Email xác nhận đăng ký và đặt lại mật khẩu chỉ được gửi khi đã cấu hình máy chủ email. Để kiểm tra, hãy gửi một email thử nghiệm đến địa chỉ của bạn. Bạn cũng có thể làm việc này sau trong Cài đặt > Tích hợp.",
     "onboarding.mail_check_button": "Gửi email thử nghiệm",

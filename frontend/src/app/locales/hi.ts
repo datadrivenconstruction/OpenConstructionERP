@@ -51707,6 +51707,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "स्टॉकपाइल आयतन, टन और बही स्टॉक से अंतर।",
     "onboarding.mod_mine_survey_desc": "मासिक योजना बनाम सर्वेक्षित आयतन, ट्रक जाँच और दावा।",
     "onboarding.mod_openings_desc": "विभागों के बीच ओपनिंग अनुरोध, टकराव से साइट पर सत्यापन तक",
+    "onboarding.next_step_label": "अगला चरण",
+    "onboarding.next_step_dismiss": "बंद करें",
     "onboarding.mail_check_title": "ईमेल डिलीवरी",
     "onboarding.mail_check_hint": "साइन-अप पुष्टिकरण और पासवर्ड रीसेट केवल तभी भेजे जाते हैं जब मेल सर्वर कॉन्फ़िगर हो। जाँचने के लिए अपने पते पर एक टेस्ट संदेश भेजें। आप यह बाद में सेटिंग्स > इंटीग्रेशन में भी कर सकते हैं।",
     "onboarding.mail_check_button": "टेस्ट ईमेल भेजें",

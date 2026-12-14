@@ -51779,6 +51779,8 @@ const resource = {
     "onboarding.mod_stockpiles_desc": "Depotvolumener, tons og afvigelse fra bogført beholdning.",
     "onboarding.mod_mine_survey_desc": "Månedsplan mod målt volumen, lastbilkontrol og afregning.",
     "onboarding.mod_openings_desc": "Hulanmodninger mellem fag, fra kollision til kontrol på pladsen",
+    "onboarding.next_step_label": "Næste trin",
+    "onboarding.next_step_dismiss": "Luk",
     "onboarding.mail_check_title": "E-mail-levering",
     "onboarding.mail_check_hint": "Bekræftelser ved oprettelse og nulstilling af adgangskoder sendes kun, når en mailserver er konfigureret. Send en testbesked til din egen adresse for at kontrollere det. Du kan også gøre det senere under Indstillinger > Integrationer.",
     "onboarding.mail_check_button": "Send test-e-mail",

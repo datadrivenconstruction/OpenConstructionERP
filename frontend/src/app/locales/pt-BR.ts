@@ -49575,6 +49575,8 @@ const resource = {
     "onboarding.mod_land_parcels_desc": "Lotes, áreas legais e calculadas, proprietários do terreno em que você trabalha",
     "onboarding.mod_monitoring_desc": "Monitoramento de recalque e deslocamento com níveis de alerta e de ação",
     "onboarding.mod_setting_out_desc": "Faça a locação do projeto na obra e confira o executado (as built) em relação à tolerância",
+    "onboarding.next_step_label": "Próximo passo",
+    "onboarding.next_step_dismiss": "Dispensar",
     "onboarding.mail_check_title": "Entrega de e-mails",
     "onboarding.mail_check_hint": "As confirmações de cadastro e as redefinições de senha só são enviadas quando um servidor de e-mail está configurado. Envie uma mensagem de teste para o seu próprio endereço para verificar. Você também pode fazer isso depois em Configurações > Integrações.",
     "onboarding.mail_check_button": "Enviar e-mail de teste",
