@@ -88,6 +88,7 @@ export const PERMISSION_MIN_ROLE = {
   'survey.confirm': 'manager',
   'rfq.update': 'editor',
   'costs.update': 'editor',
+  'coordination.write': 'editor',
   'costs.delete': 'manager',
 } as const satisfies Record<string, RankedRole>;
 

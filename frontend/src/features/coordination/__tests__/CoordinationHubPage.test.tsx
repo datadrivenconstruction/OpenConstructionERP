@@ -76,6 +76,7 @@ vi.mock('@/stores/usePreferencesStore', async (importOriginal) => ({
 
 import { apiGet } from '@/shared/lib/api';
 import { CoordinationHubPage } from '../CoordinationHubPage';
+import { useAuthStore } from '@/stores/useAuthStore';
 
 const apiGetMock = apiGet as unknown as ReturnType<typeof vi.fn>;
 
@@ -321,5 +322,32 @@ describe('CoordinationHubPage', () => {
     expect(
       screen.queryByTestId('coordination-error'),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('CoordinationHubPage write gate', () => {
+  async function thresholdsButton() {
+    configureMocks();
+    renderPage();
+    return waitFor(() => screen.getByTestId('coordination-configure-thresholds'));
+  }
+
+  it('offers the thresholds editor to an editor', async () => {
+    useAuthStore.setState({ userRole: 'editor' });
+    expect(await thresholdsButton()).toBeEnabled();
+  });
+
+  it('keeps the control visible but disabled, with the reason, for a viewer', async () => {
+    useAuthStore.setState({ userRole: 'viewer' });
+    const btn = await thresholdsButton();
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAttribute('title', 'Only an editor, manager or administrator can do this.');
+  });
+
+  it('follows the shared permission map, not a local role list', async () => {
+    // 'site_foreman' ranks below the viewer; the old hardcoded set let unknown
+    // roles like it through only by accident of its contents.
+    useAuthStore.setState({ userRole: 'site_foreman' });
+    expect(await thresholdsButton()).toBeDisabled();
   });
 });

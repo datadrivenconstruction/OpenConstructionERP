@@ -47,6 +47,11 @@ describe('roleHasPermission', () => {
     expect(roleHasPermission('manager', 'design.manage')).toBe(true);
   });
 
+  it('lets an editor write in the coordination hub, as coordination_hub/permissions.py does', () => {
+    expect(roleHasPermission('viewer', 'coordination.write')).toBe(false);
+    expect(roleHasPermission('editor', 'coordination.write')).toBe(true);
+  });
+
   it('never lets a field role through, those rank below the viewer', () => {
     expect(roleHasPermission('site_foreman', 'takeoff.update')).toBe(false);
     expect(roleHasPermission('field_worker', 'takeoff.update')).toBe(false);
