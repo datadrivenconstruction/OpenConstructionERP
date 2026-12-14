@@ -72324,6 +72324,15 @@ const resource = {
     "bim.4d_type_install": "I-install",
     "bim.4d_type_maintain": "Panatilihin",
     "schedule.task_type": "4D na uri ng gawain",
+    "bim.plan_actual.label": "Plano kontra aktwal",
+    "bim.plan_actual.plan": "Plano",
+    "bim.plan_actual.actual": "Aktwal",
+    "bim.plan_actual.variance": "Paglihis",
+    "bim.plan_actual.critical": "Kritikal na landas",
+    "bim.plan_actual.no_cpm": "Kalkulahin muna ang kritikal na landas sa iskedyul",
+    "bim.plan_actual.behind": "Nahuhuli sa plano",
+    "bim.plan_actual.ahead": "Mas maaga sa plano",
+    "bim.plan_actual.on_plan": "Ayon sa plano",
   }
 } as { translation: Record<string, string> };
 

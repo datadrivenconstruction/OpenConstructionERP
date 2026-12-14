@@ -72750,6 +72750,15 @@ const resource = {
     "bim.4d_type_install": "Ugradnja",
     "bim.4d_type_maintain": "Održavanje",
     "schedule.task_type": "4D vrsta zadatka",
+    "bim.plan_actual.label": "Plan naspram stvarnog",
+    "bim.plan_actual.plan": "Plan",
+    "bim.plan_actual.actual": "Stvarno",
+    "bim.plan_actual.variance": "Odstupanje",
+    "bim.plan_actual.critical": "Kritični put",
+    "bim.plan_actual.no_cpm": "Najprije izračunajte kritični put u terminskom planu",
+    "bim.plan_actual.behind": "Kasni za planom",
+    "bim.plan_actual.ahead": "Ispred plana",
+    "bim.plan_actual.on_plan": "Prema planu",
   }
 } as { translation: Record<string, string> };
 

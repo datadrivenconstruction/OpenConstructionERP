@@ -72374,6 +72374,15 @@ const resource = {
     "bim.4d_type_install": "Asennus",
     "bim.4d_type_maintain": "Kunnossapito",
     "schedule.task_type": "4D-tehtävätyyppi",
+    "bim.plan_actual.label": "Suunnitelma vs. toteuma",
+    "bim.plan_actual.plan": "Suunnitelma",
+    "bim.plan_actual.actual": "Toteuma",
+    "bim.plan_actual.variance": "Poikkeama",
+    "bim.plan_actual.critical": "Kriittinen polku",
+    "bim.plan_actual.no_cpm": "Laske ensin aikataulun kriittinen polku",
+    "bim.plan_actual.behind": "Jäljessä suunnitelmasta",
+    "bim.plan_actual.ahead": "Edellä suunnitelmaa",
+    "bim.plan_actual.on_plan": "Suunnitelman mukainen",
   }
 } as { translation: Record<string, string> };
 

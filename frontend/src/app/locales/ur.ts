@@ -72326,6 +72326,15 @@ const resource = {
     "bim.4d_type_install": "تنصیب",
     "bim.4d_type_maintain": "دیکھ بھال",
     "schedule.task_type": "4D کام کی قسم",
+    "bim.plan_actual.label": "منصوبہ بمقابلہ اصل",
+    "bim.plan_actual.plan": "منصوبہ",
+    "bim.plan_actual.actual": "اصل",
+    "bim.plan_actual.variance": "انحراف",
+    "bim.plan_actual.critical": "کریٹیکل پاتھ",
+    "bim.plan_actual.no_cpm": "پہلے شیڈول میں کریٹیکل پاتھ کا حساب لگائیں",
+    "bim.plan_actual.behind": "منصوبے سے پیچھے",
+    "bim.plan_actual.ahead": "منصوبے سے آگے",
+    "bim.plan_actual.on_plan": "منصوبے کے مطابق",
   }
 } as { translation: Record<string, string> };
 

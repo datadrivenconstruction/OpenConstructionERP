@@ -72363,6 +72363,15 @@ const resource = {
     "bim.4d_type_install": "स्थापना",
     "bim.4d_type_maintain": "रखरखाव",
     "schedule.task_type": "4D कार्य प्रकार",
+    "bim.plan_actual.label": "योजना बनाम वास्तविक",
+    "bim.plan_actual.plan": "योजना",
+    "bim.plan_actual.actual": "वास्तविक",
+    "bim.plan_actual.variance": "विचलन",
+    "bim.plan_actual.critical": "क्रिटिकल पाथ",
+    "bim.plan_actual.no_cpm": "पहले शेड्यूल में क्रिटिकल पाथ की गणना करें",
+    "bim.plan_actual.behind": "योजना से पीछे",
+    "bim.plan_actual.ahead": "योजना से आगे",
+    "bim.plan_actual.on_plan": "योजना के अनुसार",
   }
 } as { translation: Record<string, string> };
 

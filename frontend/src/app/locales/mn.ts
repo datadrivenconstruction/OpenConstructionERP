@@ -72379,6 +72379,15 @@ const resource = {
     "bim.4d_type_install": "Суурилуулалт",
     "bim.4d_type_maintain": "Засвар үйлчилгээ",
     "schedule.task_type": "4D ажлын төрөл",
+    "bim.plan_actual.label": "Төлөвлөгөө ба бодит",
+    "bim.plan_actual.plan": "Төлөвлөгөө",
+    "bim.plan_actual.actual": "Бодит",
+    "bim.plan_actual.variance": "Хазайлт",
+    "bim.plan_actual.critical": "Эгзэгц зам",
+    "bim.plan_actual.no_cpm": "Эхлээд хуваарьт эгзэгц замыг тооцоолно уу",
+    "bim.plan_actual.behind": "Төлөвлөгөөнөөс хоцорсон",
+    "bim.plan_actual.ahead": "Төлөвлөгөөнөөс түрүүлсэн",
+    "bim.plan_actual.on_plan": "Төлөвлөгөөний дагуу",
   }
 } as { translation: Record<string, string> };
 

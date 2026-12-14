@@ -287995,6 +287995,7 @@
         "ordering.py",
         "pdf_table.py",
         "permissions.py",
+        "plan_actual.py",
         "plan_confidence.py",
         "profile_models.py",
         "profile_router.py",
@@ -362449,10 +362450,10 @@
     },
     {
       "name": "schedule",
-      "ts_files": 111,
+      "ts_files": 117,
       "css_files": 0,
-      "test_files": 48,
-      "total_files": 111
+      "test_files": 50,
+      "total_files": 117
     },
     {
       "name": "schedule-advanced",
@@ -365072,9 +365073,9 @@
     "total_relationships": 266,
     "total_routes": 5838,
     "total_schemas": 5504,
-    "total_python_files": 4275,
+    "total_python_files": 4276,
     "frontend_features": 261,
-    "frontend_ts_files": 4855,
+    "frontend_ts_files": 4861,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

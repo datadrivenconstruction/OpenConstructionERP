@@ -72320,6 +72320,15 @@ const resource = {
     "bim.4d_type_install": "نصب",
     "bim.4d_type_maintain": "نگهداری",
     "schedule.task_type": "نوع فعالیت 4D",
+    "bim.plan_actual.label": "برنامه در برابر واقعی",
+    "bim.plan_actual.plan": "برنامه",
+    "bim.plan_actual.actual": "واقعی",
+    "bim.plan_actual.variance": "انحراف",
+    "bim.plan_actual.critical": "مسیر بحرانی",
+    "bim.plan_actual.no_cpm": "ابتدا مسیر بحرانی را در زمان‌بندی محاسبه کنید",
+    "bim.plan_actual.behind": "عقب‌تر از برنامه",
+    "bim.plan_actual.ahead": "جلوتر از برنامه",
+    "bim.plan_actual.on_plan": "مطابق برنامه",
   }
 } as { translation: Record<string, string> };
 

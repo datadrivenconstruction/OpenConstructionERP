@@ -74925,6 +74925,15 @@ const resource = {
     "bim.4d_type_install": "Beépítés",
     "bim.4d_type_maintain": "Karbantartás",
     "schedule.task_type": "4D feladattípus",
+    "bim.plan_actual.label": "Terv és tény",
+    "bim.plan_actual.plan": "Terv",
+    "bim.plan_actual.actual": "Tény",
+    "bim.plan_actual.variance": "Eltérés",
+    "bim.plan_actual.critical": "Kritikus út",
+    "bim.plan_actual.no_cpm": "Előbb számítsa ki az ütemterv kritikus útját",
+    "bim.plan_actual.behind": "Terv mögött",
+    "bim.plan_actual.ahead": "Terv előtt",
+    "bim.plan_actual.on_plan": "Terv szerint",
   }
 } as { translation: Record<string, string> };
 
