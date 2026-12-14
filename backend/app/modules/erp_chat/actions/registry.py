@@ -61,6 +61,7 @@ def _ensure_builtins() -> None:
     from app.modules.erp_chat.actions.schedule_link import ScheduleAddLinkSpec
     from app.modules.erp_chat.actions.schedule_progress import ScheduleUpdateProgressSpec
     from app.modules.erp_chat.actions.schedule_shift import ScheduleShiftActivitySpec
+    from app.modules.erp_chat.actions.takeoff_add_measurement import TakeoffAddMeasurementSpec
     from app.modules.erp_chat.actions.task_create import TaskCreateSpec
 
     builtins = (
@@ -72,6 +73,7 @@ def _ensure_builtins() -> None:
         PunchCreateItemSpec(),
         ScheduleUpdateProgressSpec(),
         ScheduleShiftActivitySpec(),
+        TakeoffAddMeasurementSpec(),
         ScheduleAddLinkSpec(),
     )
     for spec in builtins:

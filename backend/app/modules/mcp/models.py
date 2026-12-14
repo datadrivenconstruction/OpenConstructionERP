@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import Boolean, ForeignKey, Integer
+from sqlalchemy import JSON, Boolean, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import GUID, Base
@@ -54,3 +54,29 @@ class McpSettings(Base):
 
     def __repr__(self) -> str:
         return f"<McpSettings user={self.user_id} enabled={self.enabled}>"
+
+
+class McpTokenScope(Base):
+    """What one MCP token may do beyond its owner's role: an agent role, a project list and default stages.
+
+    Kept beside the API key rather than inside its ``permissions`` list, which only holds registered
+    permission names. A token without a row here behaves as before: the ``estimator`` role, every project
+    its owner can open, the ``setup`` stage listed by default.
+    """
+
+    __tablename__ = "oe_mcp_token_scope"
+
+    token_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(),
+        ForeignKey("oe_users_api_key.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    agent_role: Mapped[str] = mapped_column(String(24), nullable=False, default="estimator", server_default="estimator")
+    # NULL = every project the owner may open; a list narrows the token to those project ids.
+    project_ids: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    stages: Mapped[list | None] = mapped_column(JSON, nullable=True)
+
+    def __repr__(self) -> str:
+        return f"<McpTokenScope token={self.token_id} role={self.agent_role}>"
