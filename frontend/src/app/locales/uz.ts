@@ -1675,6 +1675,7 @@ const resource = {
     "teams.entityType.daily_diary": "Kunlik kundalik yozuvi",
     "teams.entityType.punch_item": "Nuqson bandi",
     "teams.entityType.inspection": "Tekshiruv",
+    "teams.entityType.interface": "Interfeys reyestri yozuvi",
     "teams.site_role_planner": "Rejalashtiruvchi",
     "teams.site_role_procurement": "Taʼminot",
     "teams.site_role_project_manager": "Loyiha rahbari",

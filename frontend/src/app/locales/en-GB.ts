@@ -4812,6 +4812,7 @@ const resource = {
     "agent_proposals.undo_title": "Undo this change?",
     "agent_proposals.untraced": "No source for: {{values}}",
     "mcp.review_proposals": "Review agent proposals",
+    "teams.entityType.interface": "Interface register entry",
     // 4D logic review and schedule links
     "schedule.logic_review.rationale": "{{successor}} depends physically on {{predecessor}} ({{room}}).",
     "schedule.logic_review.no_room": "Without room or level",
