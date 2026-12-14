@@ -1,0 +1,80 @@
+name: SBOM check
+
+# Cheap proof that the release SBOMs can still be generated and are valid
+# CycloneDX 1.6. It runs only when something that feeds them changes. The release
+# itself is built by sbom-and-licenses.yml with the same script.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/pyproject.toml"
+      - "frontend/package.json"
+      - "frontend/package-lock.json"
+      - "desktop/src-tauri/Cargo.toml"
+      - "desktop/src-tauri/Cargo.lock"
+      - "scripts/sbom_*"
+      - ".github/workflows/sbom-check.yml"
+  pull_request:
+    paths:
+      - "backend/pyproject.toml"
+      - "frontend/package.json"
+      - "frontend/package-lock.json"
+      - "desktop/src-tauri/Cargo.toml"
+      - "desktop/src-tauri/Cargo.lock"
+      - "scripts/sbom_*"
+      - ".github/workflows/sbom-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sbom-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    name: SBOM generates
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24"
+
+      - name: Cache cargo-cyclonedx
+        id: cargo-tool
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cargo/bin/cargo-cyclonedx
+          key: cargo-cyclonedx-0.5.10-${{ runner.os }}
+
+      - name: Install generators (pinned)
+        run: |
+          pip install cyclonedx-bom==7.3.1 "cyclonedx-python-lib[json-validation]"
+          if [ ! -x "$HOME/.cargo/bin/cargo-cyclonedx" ]; then
+            cargo install cargo-cyclonedx --version 0.5.10 --locked
+          fi
+
+      - name: Generate and validate
+        run: |
+          {
+            echo "### SBOM check"
+            echo
+            echo "| scope | components | purl | licences | hashes | supplier | check |"
+            echo "|---|---|---|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("backend/pyproject.toml","rb"))["project"]["version"])')
+          bash scripts/sbom_generate.sh sbom-out "$version"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sbom-check
+          path: sbom-out/
+          retention-days: 7
