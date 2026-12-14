@@ -96,7 +96,7 @@ async def test_autocomplete_returns_exactly_limit_rows(session: AsyncSession) ->
     """Service returns ``limit`` rows, never more."""
     service = CostItemService(session)
     out = await autocomplete_cost_items(
-        user_id=None,
+        user=None,
         service=service,
         q="concrete",
         region=None,
@@ -119,7 +119,7 @@ async def test_autocomplete_items_with_components_lead(session: AsyncSession) ->
     """
     service = CostItemService(session)
     out = await autocomplete_cost_items(
-        user_id=None,
+        user=None,
         service=service,
         q="concrete",
         region=None,
@@ -144,7 +144,7 @@ async def test_autocomplete_within_bucket_sorts_by_code_asc(
     """Within the same priority bucket, rows come back in code ASC order."""
     service = CostItemService(session)
     out = await autocomplete_cost_items(
-        user_id=None,
+        user=None,
         service=service,
         q="concrete",
         region=None,
@@ -162,7 +162,7 @@ async def test_autocomplete_respects_region_filter(session: AsyncSession) -> Non
     """Region filter narrows the result set in SQL (not post-filter)."""
     service = CostItemService(session)
     out_de = await autocomplete_cost_items(
-        user_id=None,
+        user=None,
         service=service,
         q="concrete",
         region="DE_BERLIN",
@@ -175,7 +175,7 @@ async def test_autocomplete_respects_region_filter(session: AsyncSession) -> Non
     assert all(item.region == "DE_BERLIN" for item in out_de)
 
     out_us = await autocomplete_cost_items(
-        user_id=None,
+        user=None,
         service=service,
         q="concrete",
         region="US_NYC",
@@ -209,7 +209,7 @@ async def test_autocomplete_single_query_no_overfetch(session: AsyncSession) -> 
     service = CostItemService(session)
     try:
         out = await autocomplete_cost_items(
-            user_id=None,
+            user=None,
             service=service,
             q="concrete",
             region=None,
