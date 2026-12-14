@@ -77,6 +77,6 @@ describe('AwardFollowUpPanel budget action', () => {
     mount();
     fireEvent.click(await screen.findByTestId('create-budget-from-award'));
     await waitFor(() => expect(api.addToast).toHaveBeenCalled());
-    expect(api.addToast.mock.calls[0][0].type).toBe('error');
+    expect(api.addToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' }));
   });
 });
