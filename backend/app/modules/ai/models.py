@@ -72,6 +72,18 @@ class AISettings(Base):
         # track mutation, so changing the existing dict would not be saved.
         self.metadata_ = with_vllm_api_key(self.metadata_, ciphertext)
 
+    # The Azure OpenAI key is kept the same way (a per-user Azure deployment needs no schema change).
+    @property
+    def azure_openai_api_key(self) -> str | None:
+        """Ciphertext of the Azure OpenAI key, or None when none is stored."""
+        meta = self.metadata_ if isinstance(self.metadata_, dict) else {}
+        value = meta.get(AZURE_API_KEY_META)
+        return value if isinstance(value, str) and value else None
+
+    @azure_openai_api_key.setter
+    def azure_openai_api_key(self, ciphertext: str | None) -> None:
+        self.metadata_ = with_azure_api_key(self.metadata_, ciphertext)
+
     def __repr__(self) -> str:
         return f"<AISettings user={self.user_id} model={self.preferred_model}>"
 
@@ -152,3 +164,19 @@ class AITenantSettings(Base):
 
     def __repr__(self) -> str:
         return f"<AITenantSettings {self.provider}/{self.model}>"
+
+
+#: ``metadata`` keys of a per-user Azure OpenAI deployment (the deployment name is the model override).
+AZURE_API_KEY_META = "azure_openai_api_key"
+AZURE_ENDPOINT_META = "azure_endpoint"
+AZURE_API_VERSION_META = "azure_api_version"
+
+
+def with_azure_api_key(metadata: Any, ciphertext: str | None) -> dict[str, Any]:
+    """Return a copy of *metadata* holding the Azure key ciphertext, or without it when empty."""
+    merged: dict[str, Any] = dict(metadata) if isinstance(metadata, dict) else {}
+    if ciphertext:
+        merged[AZURE_API_KEY_META] = ciphertext
+    else:
+        merged.pop(AZURE_API_KEY_META, None)
+    return merged

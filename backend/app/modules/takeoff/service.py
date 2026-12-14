@@ -2398,152 +2398,39 @@ class TakeoffService:
         ``notes='no_vector_layer'`` rather than fabricated geometry, with a
         pointer to the online ``analyze`` path.
         """
-        from app.modules.takeoff import recognize as _recognize
-
         doc = await self.repo.get_by_id(uuid.UUID(doc_id))
         if doc is None:
             raise HTTPException(status_code=404, detail="Takeoff document not found")
         validate_page_for_document(doc, page)
 
-        # Read-only back-compat resolution: probe the active root and every
-        # platform-owned data root (and the legacy ~/.openestimator path) so a
-        # PDF written under a different data-dir resolution is still found,
-        # before falling back to the persisted path.
-        file_path = _find_existing_takeoff_pdf(doc_id)
-        if file_path is None and doc.file_path:
-            candidate = Path(doc.file_path)
-            if candidate.exists():
-                file_path = candidate
-        if file_path is None:
+        from app.modules.takeoff.ai_pipeline_service import AiPipelineService
+
+        # The offline reading is the AI takeoff pipeline without the model step: one code
+        # path for quality class, vector extraction, legend matching and the raster fallback.
+        out = await AiPipelineService(self.session).recognize_page(doc, page, scale_pixels_per_unit, user_id=user_id)
+        if out["failure"] == "pdf_not_on_disk":
             raise HTTPException(
                 status_code=404,
                 detail="The stored PDF for this document is no longer on disk. Re-upload it to recognize.",
             )
-
-        try:
-            from app.core import pdf_reader  # noqa: PLC0415 - lazy so a broken wheel degrades to a clear 400
-        except ImportError as exc:
-            # The bundle ships the PDF reader, and "reinstall openconstructionerp"
-            # is a pip command a frozen reader cannot run. Same reading, routed.
-            #
-            # Only the reinstall goes inside the call. ``repair_hint`` replaces
-            # the whole of its argument on a frozen build, so the fallback would
-            # have been swallowed there - and the desktop reader, the one who
-            # cannot run pip, is precisely the one for whom online analysis is
-            # the remedy that still works. It is offered to both.
-            from app.core.self_upgrade import repair_hint  # noqa: PLC0415
-
-            raise HTTPException(
-                status_code=400,
-                detail=(
-                    "Vector recognition could not load its PDF reader (pypdfium2). It ships with "
-                    "the platform, so this usually means a broken install. "
-                    + repair_hint("Reinstall openconstructionerp.")
-                    + " Or use the online AI analysis instead."
-                ),
-            ) from exc
-
-        # Render DPI for the raster fallback. The raster detector's morphology
-        # kernel is tuned in absolute pixels for ~150 DPI, so keep this in sync
-        # with app.modules.takeoff.raster_recognize.
-        raster_dpi = 150
-        raster_payload: tuple[bytes, int, int, int] | None = None
-        page_w_pt = page_h_pt = 0.0
-        try:
-            content = file_path.read_bytes()
-            pdf = pdf_reader.open_pdf(content)
-            try:
-                pg = pdf[page - 1]
-                drawings = pg.drawings()
-                page_w_pt = float(pg.rect.width)
-                page_h_pt = float(pg.rect.height)
-                # No vector layer => scanned/raster page. Rasterise it so the
-                # OpenCV-based detector can still find rooms and walls.
-                if not drawings:
-                    try:
-                        pix = pg.render(dpi=raster_dpi)
-                        raster_payload = (pix.samples, pix.height, pix.width, pix.n)
-                    except Exception:
-                        logger.exception("takeoff.recognize raster render failed for doc %s page %s", doc_id, page)
-                        raster_payload = None
-            finally:
-                pdf.close()
-        except HTTPException:
-            raise
-        except Exception:
-            logger.exception("takeoff.recognize failed to read page for doc %s page %s", doc_id, page)
+        if out["failure"]:
             raise HTTPException(
                 status_code=422,
                 detail="Could not read this page. The PDF may be corrupt or password-protected.",
-            ) from None
-
-        # Vector layer present -> deterministic vector detector.
-        if drawings:
-            candidates = _recognize.recognize_candidates(drawings, scale_pixels_per_unit)
-            candidates = await self._persist_proposals(
-                doc,
-                page,
-                candidates,
-                detector="vector_recognize",
-                scale_pixels_per_unit=scale_pixels_per_unit,
-                user_id=user_id,
             )
-            return {
-                "candidates": candidates,
-                "page": page,
-                "source": "vector_recognize",
-                "notes": None if candidates else "no_features",
-            }
-
-        # Scanned / raster page -> OpenCV room + wall detection. OpenCV and
-        # numpy are base dependencies, so this runs in every default install;
-        # only the OCR engine sits behind the optional 'cv' extra.
-        if raster_payload is not None:
-            try:
-                import numpy as np  # noqa: PLC0415 - base dep; lazy so a broken wheel degrades instead of failing at import
-
-                from app.modules.takeoff import raster_recognize as _raster  # noqa: PLC0415
-
-                samples, height, width, channels = raster_payload
-                arr = np.frombuffer(samples, dtype=np.uint8).reshape(height, width, channels)
-                # The render is RGB; OpenCV wants contiguous BGR.
-                if channels >= 3:
-                    image_bgr = np.ascontiguousarray(arr[:, :, 2::-1])
-                else:
-                    image_bgr = arr.reshape(height, width)
-                candidates = _raster.recognize_raster(image_bgr, page_w_pt, page_h_pt, scale_pixels_per_unit)
-                candidates = await self._persist_proposals(
-                    doc,
-                    page,
-                    candidates,
-                    detector="raster_recognize",
-                    scale_pixels_per_unit=scale_pixels_per_unit,
-                    user_id=user_id,
-                )
-                return {
-                    "candidates": candidates,
-                    "page": page,
-                    "source": "raster_recognize",
-                    "notes": None if candidates else "raster_no_features",
-                }
-            except ImportError:
-                # OpenCV / numpy ship with the platform, so an ImportError here
-                # means a broken install rather than a missing extra. Degrade
-                # honestly instead of pretending nothing was found.
-                return {
-                    "candidates": [],
-                    "page": page,
-                    "source": "raster_recognize",
-                    "notes": "raster_cv_unavailable",
-                }
-            except Exception:
-                logger.exception("takeoff.recognize raster detection failed for doc %s page %s", doc_id, page)
-
+        candidates = out["candidates"]
+        if candidates:
+            notes = None
+        elif out["pipeline"] == "none":
+            notes = "no_vector_layer"
+        else:
+            notes = "no_features" if out["pipeline"] == "vector" else "raster_no_features"
         return {
-            "candidates": [],
+            "candidates": candidates,
             "page": page,
-            "source": "vector_recognize",
-            "notes": "no_vector_layer",
+            "source": "raster_recognize" if out["pipeline"] == "raster" else "vector_recognize",
+            "notes": notes,
+            "run_id": out["run_id"],
         }
 
     async def find_similar_symbols(
@@ -3951,6 +3838,7 @@ class TakeoffService:
                 model_used=effective_model,
                 scale_pixels_per_unit=scale_pixels_per_unit,
                 do_cost_match=do_cost_match,
+                metadata_={"profile_key": "building", "pipeline": None, "quality": None, "legacy_mode": mode},
             )
         )
         await self.session.commit()
@@ -3958,31 +3846,10 @@ class TakeoffService:
         return run
 
     def _schedule_plan_read(self, run_id: uuid.UUID, *, user_id: str) -> None:
-        """Detach the reading coroutine on its own DB session.
+        """Hand the run to the AI takeoff pipeline (its own DB session, detached task)."""
+        from app.modules.takeoff.ai_pipeline_router import schedule_run
 
-        Mirrors the event-bus / job-runner pattern: the background task owns a
-        fresh ``AsyncSession`` so it never touches the request session after the
-        response is sent. Tests call ``_run_plan_read`` directly with a stub,
-        so this thin scheduler is the only un-unit-tested seam.
-        """
-        import asyncio
-
-        async def _runner() -> None:
-            from app.database import async_session_factory
-
-            async with async_session_factory() as bg_session:
-                svc = TakeoffService(bg_session)
-                try:
-                    await svc._run_plan_read(run_id, user_id=user_id)
-                    await bg_session.commit()
-                except Exception:
-                    logger.exception("plan_read background run %s failed", run_id)
-                    await bg_session.rollback()
-
-        try:
-            asyncio.create_task(_runner())  # noqa: RUF006 - detached background job
-        except RuntimeError:
-            logger.warning("plan_read run %s: no running loop to schedule on", run_id)
+        schedule_run(run_id, user_id)
 
     async def _run_plan_read(self, run_id: uuid.UUID, *, user_id: str) -> None:
         """Execute one plan-read run: rasterize, read, validate, persist.
@@ -4303,6 +4170,10 @@ class TakeoffService:
                 continue
             verdict = (prop.metadata_ or {}).get("verdict") if isinstance(prop.metadata_, dict) else None
             if verdict == "error":
+                blocked += 1
+                continue
+            # An unsure pipeline row needs the explicit acknowledgement of the review panel.
+            if isinstance(prop.metadata_, dict) and prop.metadata_.get("unsure"):
                 blocked += 1
                 continue
             # The DB write is identical for every confirmed row; flip the row to

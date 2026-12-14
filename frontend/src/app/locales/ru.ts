@@ -56027,6 +56027,9 @@ const resource = {
     "settings.ai_return": "Вернуться назад",
     "settings.mail_not_configured_title": "Почта не настроена",
     "settings.mail_not_configured_body": "Сервер не может отправлять почту: сброс пароля, приглашения и уведомления не будут доставлены. Задайте EMAIL_BACKEND=smtp и SMTP_HOST (а также SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM) в окружении сервера и перезапустите. См. docs/email-setup.md.",
+    "settings.ai_azure_endpoint": "Endpoint Azure",
+    "settings.ai_azure_endpoint_hint": "Адрес ресурса на хосте Azure. Имя развёртывания укажите в поле модели ниже.",
+    "settings.ai_desc_azure_openai": "Ваше собственное развёртывание Azure OpenAI. Введите endpoint ресурса, ключ и имя развёртывания в качестве модели.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Распоряжение об изменении",
     "approvalRoutes.kind_contract": "Договор",

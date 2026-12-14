@@ -48303,6 +48303,9 @@ const resource = {
     "settings.ai_return": "Back to where you came from",
     "settings.mail_not_configured_title": "E-mail is not configured",
     "settings.mail_not_configured_body": "This server cannot send e-mail: password resets, invitations and notifications will not be delivered. Set EMAIL_BACKEND=smtp and SMTP_HOST (plus SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM) in the server environment and restart. See docs/email-setup.md.",
+    "settings.ai_azure_endpoint": "Azure endpoint",
+    "settings.ai_azure_endpoint_hint": "The resource address on an Azure host. Put the deployment name in the model field below.",
+    "settings.ai_desc_azure_openai": "Your own Azure OpenAI deployment. Enter the resource endpoint, the key and the deployment name as the model.",
     // --- /Settings → Company & documents ---
     // --- AI dock: docked assistant and human-confirmed AI actions ---
     "chat.dock.choose_project": "Choose a project",

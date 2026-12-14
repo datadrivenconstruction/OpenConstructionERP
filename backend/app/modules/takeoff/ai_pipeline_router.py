@@ -159,7 +159,7 @@ async def meta(user_id: CurrentUserId, session: SessionDep, svc: AiPipelineServi
 # ── runs (R12) ──────────────────────────────────────────────────────────────
 
 
-def _schedule(run_id: uuid.UUID, user_id: str) -> None:
+def schedule_run(run_id: uuid.UUID, user_id: str) -> None:
     async def _runner() -> None:
         from app.database import async_session_factory
         from app.modules.ai import tenant_settings as ts
@@ -211,7 +211,7 @@ async def start_run(
     except PipelineError as exc:
         raise _http(exc) from exc
     await session.commit()
-    _schedule(run.id, str(user_id))
+    schedule_run(run.id, str(user_id))
     return _run_view(run)
 
 

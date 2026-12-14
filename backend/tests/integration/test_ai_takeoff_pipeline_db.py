@@ -137,3 +137,30 @@ async def test_tenant_ai_settings_round_trip_and_key_is_encrypted(session: Async
                                   azure_endpoint="", azure_api_version="", cost_cap_usd=None)  # fmt: skip
     resolved = await ts.resolve_for_user(session, uid)
     assert (resolved.provider, resolved.source, resolved.api_key) == ("openai", "tenant", "tk")
+
+
+async def test_legacy_recognize_runs_through_the_pipeline(session: AsyncSession) -> None:
+    project_id, user_id = await _project(session)
+    doc = TakeoffDocument(filename="plan.pdf", pages=1, size_bytes=1, content_type="application/pdf",
+                          owner_id=user_id, project_id=str(project_id))  # fmt: skip
+    session.add(doc)
+    await session.flush()
+    spec = bench.landscape_good()
+    pdf = pdf_reader.open_pdf(bench.render_vector_pdf(spec))
+    drawings, words = pdf[0].drawings(), pdf[0].words()
+    pdf.close()
+
+    svc = AiPipelineService(session)
+    out = await svc.recognize_page(
+        doc, 1, spec.scale, user_id=user_id,
+        pdf_loader=lambda _d, _p: {"drawings": drawings, "words": words, "page_w": spec.width, "page_h": spec.height},
+    )  # fmt: skip
+    assert out["failure"] is None and out["pipeline"] == "vector" and out["candidates"]
+    run = await svc.get_run(uuid.UUID(out["run_id"]))
+    assert run is not None and run.proposal_count == len(out["candidates"])
+    assert all(c["measurement_id"] and c["dimension"] for c in out["candidates"])
+
+    missing = await svc.recognize_page(
+        doc, 1, None, user_id=user_id, pdf_loader=lambda _d, _p: (_ for _ in ()).throw(FileNotFoundError())
+    )
+    assert missing["failure"] == "pdf_not_on_disk" and missing["candidates"] == []

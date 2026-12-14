@@ -23,6 +23,7 @@ from app.modules.ai.ai_client import (
     AZURE_DEFAULT_API_VERSION,
     DEFAULT_MODELS,
     SELF_HOSTED_PROVIDERS,
+    azure_settings,
     call_ai,
     normalise_azure_endpoint,
     resolve_provider_key_model,
@@ -159,6 +160,9 @@ async def resolve_for_user(session: AsyncSession, user_id: str) -> ResolvedAI:
         if resolved is None:
             raise AINotConfiguredError("ai_not_configured") from None
         return resolved
+    if provider == "azure_openai":
+        az = azure_settings(getattr(settings, "metadata_", None))
+        return ResolvedAI(provider, key, model, az.get("endpoint"), az.get("api_version"), "user", cap)
     return ResolvedAI(provider, key, model, None, None, "user", cap)
 
 

@@ -56005,6 +56005,9 @@ const resource = {
     "settings.ai_return": "Volver a la página anterior",
     "settings.mail_not_configured_title": "El correo no está configurado",
     "settings.mail_not_configured_body": "Este servidor no puede enviar correos: restablecimientos, invitaciones y notificaciones no se entregarán. Defina EMAIL_BACKEND=smtp y SMTP_HOST (además de SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM) en el entorno del servidor y reinicie. Vea docs/email-setup.md.",
+    "settings.ai_azure_endpoint": "Endpoint de Azure",
+    "settings.ai_azure_endpoint_hint": "La dirección del recurso en un host de Azure. Escriba el nombre del despliegue en el campo de modelo de abajo.",
+    "settings.ai_desc_azure_openai": "Su propio despliegue de Azure OpenAI. Introduzca el endpoint del recurso, la clave y el nombre del despliegue como modelo.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Orden de cambio",
     "approvalRoutes.kind_contract": "Contrato",

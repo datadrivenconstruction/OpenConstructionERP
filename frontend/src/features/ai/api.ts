@@ -25,7 +25,7 @@ export type AIProvider =
   | 'yandex'
   // Final batch: a hosted Chinese provider plus three self-hosted /
   // OpenAI-compatible endpoints (two local runtimes and a hosted one).
-  | 'gigachat' | 'ollama' | 'kimi' | 'vllm';
+  | 'gigachat' | 'ollama' | 'kimi' | 'vllm' | 'azure_openai';
 
 export type AIConnectionStatus = 'connected' | 'configured' | 'not_configured' | 'error';
 
@@ -63,6 +63,9 @@ export interface AISettings {
   ollama_base_url: string | null; vllm_base_url: string | null;
   /** The OpenAI-compatible endpoint (id `vllm`) takes an optional key. */
   vllm_api_key_set?: boolean;
+  /** Azure OpenAI: key flag and the saved resource endpoint (the model field is the deployment name). */
+  azure_openai_api_key_set?: boolean;
+  azure_endpoint?: string | null;
   /** Saved tool calling mode per self-hosted endpoint, and the server default. */
   tool_calling?: Record<string, ToolCallingMode>;
   tool_calling_defaults?: Record<string, ToolCallingMode>;
@@ -116,6 +119,8 @@ export interface AISettingsUpdate {
   ollama_base_url?: string | null; vllm_base_url?: string | null;
   /** Optional key of the OpenAI-compatible endpoint. A blank string clears it. */
   vllm_api_key?: string | null;
+  azure_openai_api_key?: string | null;
+  azure_endpoint?: string | null;
   /** Per self-hosted endpoint; a blank string returns it to the server default. */
   tool_calling?: Record<string, ToolCallingMode | ''>;
   /** Per-provider timeout in seconds; null clears it. */

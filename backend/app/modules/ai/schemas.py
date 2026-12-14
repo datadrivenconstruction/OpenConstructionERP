@@ -65,6 +65,10 @@ class AISettingsUpdate(BaseModel):
     baidu_api_key: str | None = None
     yandex_api_key: str | None = None
     gigachat_api_key: str | None = None
+    # Azure OpenAI: the deployment name is the model override of provider "azure_openai".
+    azure_openai_api_key: str | None = None
+    azure_endpoint: str | None = None
+    azure_api_version: str | None = None
     # Self-hosted endpoints (Ollama / vLLM); accepts a host root such as
     # "http://host:11434" and the path is appended downstream.
     ollama_base_url: str | None = None  # Ollama host root
@@ -87,6 +91,16 @@ class AISettingsUpdate(BaseModel):
         default=None,
         description="Per-provider model id override (provider -> model id).",
     )
+
+    @field_validator("azure_endpoint")
+    @classmethod
+    def _azure_hosts_only(cls, v: str | None) -> str | None:
+        """Only Azure's own HTTPS hosts: a saved endpoint must not redirect the key elsewhere."""
+        if v is None or not v.strip():
+            return v
+        from app.modules.ai.ai_client import normalise_azure_endpoint
+
+        return normalise_azure_endpoint(v.strip())
 
     @field_validator("ollama_base_url", "vllm_base_url")
     @classmethod
@@ -174,6 +188,9 @@ class AISettingsResponse(BaseModel):
     baidu_api_key_set: bool = False
     yandex_api_key_set: bool = False
     gigachat_api_key_set: bool = False
+    azure_openai_api_key_set: bool = False
+    azure_endpoint: str | None = None
+    azure_api_version: str | None = None
     vllm_api_key_set: bool = False
     # Echo back any saved self-hosted endpoints so the UI can prefill them.
     ollama_base_url: str | None = None  # saved Ollama host root

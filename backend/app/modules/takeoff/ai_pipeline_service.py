@@ -178,6 +178,56 @@ class AiPipelineService:
         )
         return run
 
+    async def recognize_page(
+        self,
+        doc: Any,
+        page: int,
+        scale_pixels_per_unit: float | None,
+        *,
+        user_id: str,
+        profile_key: str = "building",
+        pdf_loader: Any | None = None,
+    ) -> dict[str, Any]:
+        """Offline reading of one page: the pipeline with no model step, run inline.
+
+        Backs the legacy ``/recognize/`` URL. Returns the proposals in the old candidate shape
+        plus the run id; ``failure`` carries the run's failure reason when it did not finish.
+        """
+        run = await self.start_run(
+            project_id=doc.project_id,
+            document_id=str(doc.id),
+            page=page,
+            profile_key=profile_key,
+            scale_pixels_per_unit=scale_pixels_per_unit,
+            user_id=user_id,
+        )
+        await self.execute_run(run.id, user_id=user_id, pdf_loader=pdf_loader)
+        run = await self.run_repo.get_by_id(run.id)
+        failure = run.failure_reason if run is not None and run.status == "failed" else None
+        pipeline = str((run.metadata_ or {}).get("pipeline") or "none") if run is not None else "none"
+        dimension = {"area": "area", "distance": "length", "count": "count"}
+        candidates = []
+        for row in await self.run_rows(run.id) if run is not None else []:
+            m = row.metadata_ if isinstance(row.metadata_, dict) else {}
+            candidates.append(
+                {
+                    "type": row.type,
+                    "points": row.points,
+                    "value": row.measurement_value,
+                    "dimension": dimension.get(row.type, ""),
+                    "count": row.count_value,
+                    "confidence": row.confidence or 0.0,
+                    "reason": str(m.get("reason") or ""),
+                    "measurement_id": str(row.id),
+                }
+            )
+        return {
+            "candidates": candidates,
+            "pipeline": pipeline,
+            "failure": failure,
+            "run_id": str(run.id) if run is not None else None,
+        }
+
     async def _fail(self, run_id: uuid.UUID, reason: str, started: float, meta: dict[str, Any]) -> None:
         await self.run_repo.update_fields(
             run_id,

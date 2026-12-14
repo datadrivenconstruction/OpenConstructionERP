@@ -575,3 +575,65 @@ async def test_rule_reports_accepted_unsure_quantities() -> None:
     assert bad[0].passed is False and "2" in bad[0].message
     good = await rule.validate(ValidationContext(data={}, metadata={UNSURE_ACCEPTED_META_KEY: 0}))
     assert good[0].passed is True
+
+
+# ── a user's own Azure OpenAI deployment ────────────────────────────────────
+
+
+class TestUserAzure:
+    def _settings(self) -> Any:
+        from types import SimpleNamespace
+
+        from app.core.crypto import encrypt_secret
+
+        return SimpleNamespace(
+            preferred_model="azure_openai",
+            azure_openai_api_key=encrypt_secret("az-key"),
+            metadata_={
+                "azure_endpoint": "https://acme.openai.azure.com/",
+                "azure_api_version": "2024-10-21",
+                "model_overrides": {"azure_openai": "gpt4o-dep"},
+            },
+        )
+
+    def test_resolves_to_azure_with_key_deployment_and_endpoint(self) -> None:
+        from app.modules.ai import ai_client
+
+        s = self._settings()
+        provider, key, model = ai_client.resolve_provider_key_model(s)
+        assert (provider, key, model) == ("azure_openai", "az-key", "gpt4o-dep")
+        assert ai_client.azure_settings(s.metadata_) == {
+            "endpoint": "https://acme.openai.azure.com",
+            "api_version": "2024-10-21",
+        }
+
+    def test_a_non_azure_endpoint_is_never_bound(self) -> None:
+        from app.modules.ai import ai_client
+
+        assert ai_client.azure_settings({"azure_endpoint": "https://evil.example.com"}) == {}
+
+    def test_the_settings_schema_rejects_a_foreign_host(self) -> None:
+        from pydantic import ValidationError
+
+        from app.modules.ai.schemas import AISettingsUpdate
+
+        assert (
+            AISettingsUpdate(azure_endpoint="https://a.openai.azure.com").azure_endpoint == "https://a.openai.azure.com"
+        )
+        with pytest.raises(ValidationError):
+            AISettingsUpdate(azure_endpoint="https://evil.example.com")
+
+    @pytest.mark.asyncio
+    async def test_call_ai_uses_the_bound_endpoint(self, monkeypatch) -> None:
+        from app.modules.ai import ai_client
+
+        got: dict[str, Any] = {}
+
+        async def fake(api_key, system, prompt, image, media, **kw):  # noqa: ANN001, ANN003
+            got.update(kw)
+            return "ok", 1
+
+        monkeypatch.setattr(ai_client, "call_azure_openai", fake)
+        ai_client.resolve_provider_key_model(self._settings())
+        await ai_client.call_ai("azure_openai", "k", "s", "p", model="gpt4o-dep")
+        assert got["endpoint"] == "https://acme.openai.azure.com" and got["api_version"] == "2024-10-21"

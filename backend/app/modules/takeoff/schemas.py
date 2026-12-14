@@ -160,6 +160,8 @@ class RecognizeResponse(BaseModel):
     page: int
     source: str = "vector_recognize"
     notes: str | None = None
+    # The AI takeoff run these proposals belong to (review, undo and usage live there).
+    run_id: str | None = None
 
 
 class SimilarSymbolHit(BaseModel):

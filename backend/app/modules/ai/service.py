@@ -534,6 +534,7 @@ def _build_settings_response(settings: AISettings) -> AISettingsResponse:
         "baidu_api_key",
         "yandex_api_key",
         "gigachat_api_key",
+        "azure_openai_api_key",
     )
     has_cloud_key = any(_usable(getattr(settings, attr, None)) for attr in _CLOUD_KEY_ATTRS)
     has_local_provider = bool(ollama_url) or bool(vllm_url)
@@ -585,6 +586,9 @@ def _build_settings_response(settings: AISettings) -> AISettingsResponse:
         yandex_api_key_set=_usable(getattr(settings, "yandex_api_key", None)),
         gigachat_api_key_set=_usable(getattr(settings, "gigachat_api_key", None)),
         vllm_api_key_set=_usable(getattr(settings, "vllm_api_key", None)),
+        azure_openai_api_key_set=_usable(getattr(settings, "azure_openai_api_key", None)),
+        azure_endpoint=(meta.get("azure_endpoint") or None) if _meta_is_dict else None,
+        azure_api_version=(meta.get("azure_api_version") or None) if _meta_is_dict else None,
         ollama_base_url=ollama_url,
         vllm_base_url=vllm_url,
         tool_calling=tool_calling,
@@ -917,9 +921,19 @@ class AIService:
             and an empty value removes the entry. The endpoint key is stored
             encrypted, exactly like the key columns.
             """
-            from app.modules.ai.models import with_vllm_api_key
+            from app.modules.ai.models import with_azure_api_key, with_vllm_api_key
 
             merged: dict[str, Any] = dict(current) if isinstance(current, dict) else {}
+            if data.azure_openai_api_key is not None:
+                merged = with_azure_api_key(
+                    merged, encrypt_secret(data.azure_openai_api_key) if data.azure_openai_api_key else None
+                )
+            for meta_key, supplied in (
+                ("azure_endpoint", data.azure_endpoint),
+                ("azure_api_version", data.azure_api_version),
+            ):
+                if supplied is not None:
+                    merged[meta_key] = supplied.strip() or None
             if data.tool_calling is not None:
                 existing = merged.get("tool_calling")
                 modes: dict[str, str] = dict(existing) if isinstance(existing, dict) else {}
@@ -943,7 +957,12 @@ class AIService:
             return merged
 
         has_endpoint_options = (
-            data.tool_calling is not None or data.timeouts is not None or data.vllm_api_key is not None
+            data.tool_calling is not None
+            or data.timeouts is not None
+            or data.vllm_api_key is not None
+            or data.azure_openai_api_key is not None
+            or data.azure_endpoint is not None
+            or data.azure_api_version is not None
         )
 
         if settings is None:
@@ -988,7 +1007,15 @@ class AIService:
                 or fields.get("preferred_model", settings.preferred_model) != settings.preferred_model
             ) or any(
                 (new_meta or {}).get(k) != old_meta.get(k)
-                for k in ("model_overrides", "ollama_base_url", "vllm_base_url", VLLM_API_KEY_META)
+                for k in (
+                    "model_overrides",
+                    "ollama_base_url",
+                    "vllm_base_url",
+                    VLLM_API_KEY_META,
+                    "azure_openai_api_key",
+                    "azure_endpoint",
+                    "azure_api_version",
+                )
             )
             if changed:
                 # A test of the old key or model says nothing about the new one.

@@ -56000,6 +56000,9 @@ const resource = {
     "settings.ai_return": "Revenir à la page précédente",
     "settings.mail_not_configured_title": "L'e-mail n'est pas configuré",
     "settings.mail_not_configured_body": "Ce serveur ne peut pas envoyer d'e-mails : réinitialisations, invitations et notifications ne seront pas livrées. Définissez EMAIL_BACKEND=smtp et SMTP_HOST (ainsi que SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM) dans l'environnement du serveur puis redémarrez. Voir docs/email-setup.md.",
+    "settings.ai_azure_endpoint": "Point de terminaison Azure",
+    "settings.ai_azure_endpoint_hint": "L'adresse de la ressource sur un hôte Azure. Saisissez le nom du déploiement dans le champ modèle ci-dessous.",
+    "settings.ai_desc_azure_openai": "Votre propre déploiement Azure OpenAI. Saisissez le point de terminaison de la ressource, la clé et le nom du déploiement comme modèle.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Ordre de modification",
     "approvalRoutes.kind_contract": "Contrat",

@@ -38,6 +38,7 @@ export function hasLlmKey(settings: AISettings | undefined): boolean {
     'yandex_api_key_set',
     'gigachat_api_key_set',
     'kimi_api_key_set',
+    'azure_openai_api_key_set',
   ];
   if (keyFlags.some((k) => settings[k] === true)) return true;
   // Local runtimes only count when a base url is configured.

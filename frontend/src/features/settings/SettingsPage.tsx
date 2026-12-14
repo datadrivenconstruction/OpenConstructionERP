@@ -297,6 +297,9 @@ const AI_PROVIDERS: ProviderInfo[] = [
     nameKey: 'settings.ai_name_ollama',
     keyPrefix: '', docsUrl: 'https://ollama.ai/', description: 'settings.ai_desc_ollama',
     descriptionDefault: 'Ollama - run local LLMs via OpenAI-compatible API. No API key required.' },
+  { id: 'azure_openai', region: 'global', name: 'Azure OpenAI',
+    keyPrefix: '', docsUrl: 'https://learn.microsoft.com/azure/ai-services/openai/', description: 'settings.ai_desc_azure_openai',
+    descriptionDefault: 'Your own Azure OpenAI deployment. Enter the resource endpoint, the key and the deployment name as the model.' },
   { id: 'kimi', region: 'global', name: 'Kimi (Moonshot AI)', keyPrefix: 'sk-',
     docsUrl: 'https://platform.moonshot.cn/console/api-keys', description: 'settings.ai_desc_kimi',
     descriptionDefault: 'Kimi 2.6 - Moonshot AI with strong reasoning and long context for construction documents.' },
@@ -450,7 +453,7 @@ export function AIConfigurationCard() {
         xai: 'xai', grok: 'xai',
         zhipu: 'zhipu', glm: 'zhipu',
         baidu: 'baidu', ernie: 'baidu',
-        yandex: 'yandex', ollama: 'ollama',
+        yandex: 'yandex', ollama: 'ollama', azure: 'azure_openai',
         vllm: 'vllm', kimi: 'kimi', moonshot: 'kimi',
       };
       const matched = Object.entries(providerMap).find(([key]) => model.includes(key));
@@ -472,16 +475,18 @@ export function AIConfigurationCard() {
   // picked; any other provider leaves the field empty.
   const ollamaUrl = settings?.ollama_base_url;
   const vllmUrl = settings?.vllm_base_url;
+  const azureUrl = settings?.azure_endpoint;
   useEffect(
     function syncSavedEndpoint() {
       const savedByProvider: Partial<Record<AIProvider, string | null | undefined>> = {
         ollama: ollamaUrl,
         vllm: vllmUrl,
+        azure_openai: azureUrl,
       };
       setBaseUrlInput(savedByProvider[selectedProvider] ?? '');
       setBaseUrlTouched(false); // freshly loaded value is not a user edit
     },
-    [selectedProvider, ollamaUrl, vllmUrl],
+    [selectedProvider, ollamaUrl, vllmUrl, azureUrl],
   );
   // Load the saved tool calling mode and timeout of the selected provider.
   const savedToolModes = settings?.tool_calling;
@@ -500,6 +505,7 @@ export function AIConfigurationCard() {
   const defaultModel = settings?.default_models?.[selectedProvider] ?? '';
   const hasKeySet = isKeySetForProvider(settings, selectedProvider);
   const isSelfHosted = SELF_HOSTED_PROVIDERS.includes(selectedProvider);
+  const isAzure = selectedProvider === 'azure_openai';
   const { data: providerModels } = useQuery({
     queryKey: ['ai-models', selectedProvider, hasKeySet],
     queryFn: () => aiApi.listModels(selectedProvider),
@@ -549,7 +555,7 @@ export function AIConfigurationCard() {
       changed = true;
     }
     if (baseUrlTouched) {
-      update[`${selectedProvider}_base_url`] = baseUrlInput.trim() || null;
+      update[isAzure ? 'azure_endpoint' : `${selectedProvider}_base_url`] = baseUrlInput.trim() || null;
       changed = true;
     }
     if (toolModeTouched) {
@@ -862,6 +868,23 @@ export function AIConfigurationCard() {
           )}
 
           {/* The endpoint input only appears for self-hosted runtimes. */}
+          {isAzure ? (
+            <div><label htmlFor="ai-base-url" className={baseUrlLabelClass}>{
+                t('settings.ai_azure_endpoint', { defaultValue: 'Azure endpoint' })
+              }</label>
+              <input id="ai-base-url" type="text" autoComplete="off" spellCheck={false}
+                value={baseUrlInput} className={baseUrlInputClass}
+                placeholder="https://your-resource.openai.azure.com"
+                onChange={(event) => {
+                  setBaseUrlInput(event.currentTarget.value);
+                  setBaseUrlTouched(true);
+                }} />
+              <p className={baseUrlHintClass}>{
+                t('settings.ai_azure_endpoint_hint', {
+                  defaultValue: 'The resource address on an Azure host. Put the deployment name in the model field below.',
+                })
+              }</p></div>
+          ) : null}
           {isSelfHosted ? (
             <div><label htmlFor="ai-base-url" className={baseUrlLabelClass}>{
                 t('settings.ai_base_url', { defaultValue: 'Server URL' })

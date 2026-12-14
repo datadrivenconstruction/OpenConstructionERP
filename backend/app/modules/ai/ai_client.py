@@ -692,6 +692,25 @@ def self_hosted_endpoints(saved_meta: dict | None) -> dict[str, str]:
     return found
 
 
+_USER_AZURE: ContextVar[dict[str, str] | None] = ContextVar("oe_ai_user_azure", default=None)
+
+
+def azure_settings(saved_meta: dict | None) -> dict[str, str]:
+    """The Azure OpenAI endpoint and API version one user's settings name (only Azure hosts pass)."""
+    meta = saved_meta if isinstance(saved_meta, dict) else {}
+    out: dict[str, str] = {}
+    raw = meta.get("azure_endpoint")
+    if isinstance(raw, str) and raw.strip():
+        try:
+            out["endpoint"] = normalise_azure_endpoint(raw)
+        except ValueError:
+            pass
+    ver = meta.get("azure_api_version")
+    if isinstance(ver, str) and ver.strip():
+        out["api_version"] = ver.strip()
+    return out
+
+
 def use_self_hosted_endpoints(saved_meta: dict | None) -> None:
     """Bind the self-hosted endpoints of the settings being resolved right now.
 
@@ -1163,8 +1182,8 @@ async def call_ai(
             model=model,
             max_tokens=max_tokens,
             timeout=timeout,
-            endpoint=base_url or "",
-            api_version=azure_api_version,
+            endpoint=base_url or (_USER_AZURE.get() or {}).get("endpoint", ""),
+            api_version=azure_api_version or (_USER_AZURE.get() or {}).get("api_version"),
         )
 
     # Build the provider coroutine for a given model id. Parameterising the
@@ -1682,6 +1701,7 @@ def resolve_provider_and_key(
     # that follows in this task must use THESE settings' endpoints, and a
     # failed resolution must not leave the previous user's timeout behind.
     use_self_hosted_endpoints(meta)
+    _USER_AZURE.set(azure_settings(meta))
     _USER_AI_TIMEOUT.set(None)
     provider, api_key = _resolve_provider_and_key(settings, preferred_model)
     _USER_AI_TIMEOUT.set(_saved_timeouts(meta).get(provider))
@@ -1704,6 +1724,7 @@ def _resolve_provider_and_key(settings: Any, preferred_model: str | None) -> tup
         (["claude", "anthropic"], "anthropic", "anthropic_api_key"),
         (["gpt", "openai"], "openai", "openai_api_key"),
         (["gemini", "google"], "gemini", "gemini_api_key"),
+        (["azure"], "azure_openai", "azure_openai_api_key"),
         (["openrouter", "router"], "openrouter", "openrouter_api_key"),
         (["mistral"], "mistral", "mistral_api_key"),
         # Self-hosted keyless runtimes must be matched BEFORE the generic
@@ -1748,6 +1769,7 @@ def _resolve_provider_and_key(settings: Any, preferred_model: str | None) -> tup
         ("anthropic", "anthropic_api_key"),
         ("openai", "openai_api_key"),
         ("gemini", "gemini_api_key"),
+        ("azure_openai", "azure_openai_api_key"),
         ("openrouter", "openrouter_api_key"),
         ("mistral", "mistral_api_key"),
         ("groq", "groq_api_key"),
