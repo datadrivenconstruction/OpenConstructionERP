@@ -26,7 +26,7 @@ References:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from xml.etree import ElementTree as ET  # noqa: N817 - trusted, we build not parse
 
@@ -39,8 +39,9 @@ from app.modules.einvoice.rules import FATAL, RuleViolation, check, check_profil
 RSM = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"
 RAM = "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"
 UDT = "urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100"
+QDT = "urn:un:unece:uncefact:data:standard:QualifiedDataType:100"
 
-_NS = {"rsm": RSM, "ram": RAM, "udt": UDT}
+_NS = {"rsm": RSM, "ram": RAM, "udt": UDT, "qdt": QDT}
 for _p, _u in _NS.items():
     ET.register_namespace(_p, _u)
 
@@ -138,6 +139,13 @@ class Party:
     contact_id_scheme: str | None = None  # e.g. Leitweg endpoint scheme
     electronic_address: str | None = None  # BT-34 / BT-49 (Peppol endpoint)
 
+    @property
+    def endpoint(self) -> str | None:
+        """BT-34 / BT-49 as written: the address itself, else the contact email (scheme EM)."""
+        if self.electronic_address:
+            return self.electronic_address
+        return None if self.contact_id_scheme else self.contact_email
+
 
 @dataclass
 class EInvoiceLine:
@@ -166,6 +174,14 @@ class TaxSubtotal:
     # family in ``rules`` polices both directions.
     exemption_reason: str | None = None  # BT-120
     exemption_reason_code: str | None = None  # BT-121
+
+
+@dataclass
+class PrecedingInvoice:
+    """A reference to an earlier invoice (BG-3): number BT-25, issue date BT-26."""
+
+    number: str
+    date: str | None = None
 
 
 @dataclass
@@ -213,6 +229,10 @@ class EInvoice:
     # is an inference rather than a statement. Defaults to True so a
     # hand-assembled invoice is taken at its word.
     vat_declared: bool = True
+    delivery_date: str | None = None  # BT-72 (ISO)
+    period_start: str | None = None  # BT-73
+    period_end: str | None = None  # BT-74
+    preceding_invoices: list[PrecedingInvoice] = field(default_factory=list)  # BG-3
 
 
 # --- formatting helpers ---------------------------------------------------
@@ -271,9 +291,9 @@ def _sub(parent: ET.Element, prefix: str, local: str, text: str | None = None) -
     return el
 
 
-def _date_el(parent: ET.Element, prefix: str, local: str, iso: str) -> None:
+def _date_el(parent: ET.Element, prefix: str, local: str, iso: str, *, qualified: bool = False) -> None:
     wrap = _sub(parent, prefix, local)
-    ds = _sub(wrap, "udt", "DateTimeString", _cii_date(iso))
+    ds = _sub(wrap, "qdt" if qualified else "udt", "DateTimeString", _cii_date(iso))
     ds.set("format", "102")
 
 
@@ -354,9 +374,9 @@ def _party(parent: ET.Element, tag_local: str, p: Party) -> None:
     # BT-34 / BT-49, and only once. The contact email is BT-43 and now lives in
     # the group above; writing it here as well produced a second
     # URIUniversalCommunication on a party where the term is 0..1.
-    if p.electronic_address:
+    if p.endpoint:
         comm = _sub(tp, "ram", "URIUniversalCommunication")
-        uri = _sub(comm, "ram", "URIID", p.electronic_address)
+        uri = _sub(comm, "ram", "URIID", p.endpoint)
         uri.set("schemeID", p.contact_id_scheme or "EM")
     if p.vat_id:
         reg = _sub(tp, "ram", "SpecifiedTaxRegistration")
@@ -393,6 +413,11 @@ def build_cii_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
 
     # 1. ExchangedDocumentContext (guideline / profile)
     ctx = _sub(root, "rsm", "ExchangedDocumentContext")
+    # BT-23. The XRechnung CIUS demands it (PEPPOL-EN16931-R001); ZUGFeRD and
+    # plain EN 16931 do not carry one. It sits before the guideline in D16B.
+    if profile.profile_id:
+        bp = _sub(ctx, "ram", "BusinessProcessSpecifiedDocumentContextParameter")
+        _sub(bp, "ram", "ID", profile.profile_id)
     gp = _sub(ctx, "ram", "GuidelineSpecifiedDocumentContextParameter")
     _sub(gp, "ram", "ID", profile.guideline)
 
@@ -404,6 +429,10 @@ def build_cii_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
     if inv.note:
         note = _sub(doc, "ram", "IncludedNote")
         _sub(note, "ram", "Content", inv.note)
+    if len(inv.preceding_invoices) > 1:
+        listing = ", ".join(f"{r.number} ({r.date})" if r.date else r.number for r in inv.preceding_invoices)
+        note = _sub(doc, "ram", "IncludedNote")
+        _sub(note, "ram", "Content", f"Preceding invoices / Vorherige Rechnungen: {listing}")
 
     # 3. SupplyChainTradeTransaction
     tx = _sub(root, "rsm", "SupplyChainTradeTransaction")
@@ -457,11 +486,15 @@ def build_cii_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
             if site.get(key):
                 _sub(addr, "ram", tag, site[key])
 
+    if inv.delivery_date:
+        event = _sub(dlv, "ram", "ActualDeliverySupplyChainEvent")
+        _date_el(event, "ram", "OccurrenceDateTime", inv.delivery_date)
+
     # 3d. Header settlement (currency, tax breakdown, payment, totals)
     stl = _sub(tx, "ram", "ApplicableHeaderTradeSettlement")
-    _sub(stl, "ram", "InvoiceCurrencyCode", inv.currency)
     if inv.tax_currency:
         _sub(stl, "ram", "TaxCurrencyCode", inv.tax_currency)
+    _sub(stl, "ram", "InvoiceCurrencyCode", inv.currency)
 
     if inv.payment_means_code:
         pm = _sub(stl, "ram", "SpecifiedTradeSettlementPaymentMeans")
@@ -469,7 +502,7 @@ def build_cii_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
         # BG-17 credit transfer: the account the buyer pays into (BT-84/BT-85),
         # without which a credit transfer instruction fails BR-61.
         if inv.payee_iban:
-            acct = _sub(pm, "ram", "PayeePartyCreditAccountID")
+            acct = _sub(pm, "ram", "PayeePartyCreditorFinancialAccount")
             # BT-84 is an account identifier, not an IBAN, and D16B gives it two
             # homes accordingly. Writing a domestic account number into IBANID
             # would produce a document that passes every check we can run here
@@ -507,6 +540,14 @@ def build_cii_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
             _sub(tax, "ram", "ExemptionReasonCode", grp.exemption_reason_code)
         _sub(tax, "ram", "RateApplicablePercent", _pct(grp.rate))
 
+    # BG-14, the performance period of a construction invoice (Leistungszeitraum).
+    if inv.period_start or inv.period_end:
+        period = _sub(stl, "ram", "BillingSpecifiedPeriod")
+        if inv.period_start:
+            _date_el(period, "ram", "StartDateTime", inv.period_start)
+        if inv.period_end:
+            _date_el(period, "ram", "EndDateTime", inv.period_end)
+
     if inv.due_date or inv.payment_terms:
         terms = _sub(stl, "ram", "SpecifiedTradePaymentTerms")
         if inv.payment_terms:
@@ -529,6 +570,17 @@ def build_cii_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
     if inv.prepaid_amount:
         _sub(summ, "ram", "TotalPrepaidAmount", _money(inv.prepaid_amount, inv.currency))
     _sub(summ, "ram", "DuePayableAmount", _money(inv.due_payable, inv.currency))
+
+    # BG-3 preceding invoices: the partial invoices a final invoice deducts, or
+    # the invoice a credit note corrects.
+    # The CII binding holds one such reference, so the most recent is written
+    # there and the full list travels in the invoice note above.
+    if inv.preceding_invoices:
+        ref = inv.preceding_invoices[-1]
+        doc_ref = _sub(stl, "ram", "InvoiceReferencedDocument")
+        _sub(doc_ref, "ram", "IssuerAssignedID", ref.number)
+        if ref.date:
+            _date_el(doc_ref, "ram", "FormattedIssueDateTime", ref.date, qualified=True)
 
     ET.indent(root, space="  ")
     return b'<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="utf-8")

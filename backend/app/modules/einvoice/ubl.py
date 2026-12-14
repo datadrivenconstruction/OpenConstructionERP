@@ -101,10 +101,10 @@ def _iso_date(iso: str) -> str:
 def _party(parent: ET.Element, wrapper_local: str, p: Party) -> None:
     wrap = _sub(parent, "cac", wrapper_local)
     party = _sub(wrap, "cac", "Party")
-    if p.electronic_address:
-        ep = _sub(party, "cbc", "EndpointID", p.electronic_address)
-        if p.contact_id_scheme:
-            ep.set("schemeID", p.contact_id_scheme)
+    if p.endpoint:
+        ep = _sub(party, "cbc", "EndpointID", p.endpoint)
+        # BR-62 / BR-63: the endpoint always names its scheme, EM (email) by default.
+        ep.set("schemeID", p.contact_id_scheme or "EM")
     pn = _sub(party, "cac", "PartyName")
     _sub(pn, "cbc", "Name", p.name)
     addr = _sub(party, "cac", "PostalAddress")
@@ -184,9 +184,23 @@ def build_ubl_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
     _sub(root, "cbc", "DocumentCurrencyCode", cur)
     if inv.buyer_reference:
         _sub(root, "cbc", "BuyerReference", inv.buyer_reference)
+    # BG-14, the performance period (Leistungszeitraum) of a construction invoice.
+    if inv.period_start or inv.period_end:
+        period = _sub(root, "cac", "InvoicePeriod")
+        if inv.period_start:
+            _sub(period, "cbc", "StartDate", _iso_date(inv.period_start))
+        if inv.period_end:
+            _sub(period, "cbc", "EndDate", _iso_date(inv.period_end))
     if inv.order_reference:
         oref = _sub(root, "cac", "OrderReference")
         _sub(oref, "cbc", "ID", inv.order_reference)
+    # BG-3: the partial invoices a final invoice deducts, or the one a credit note corrects.
+    for prev in inv.preceding_invoices:
+        billing = _sub(root, "cac", "BillingReference")
+        doc_ref = _sub(billing, "cac", "InvoiceDocumentReference")
+        _sub(doc_ref, "cbc", "ID", prev.number)
+        if prev.date:
+            _sub(doc_ref, "cbc", "IssueDate", _iso_date(prev.date))
     # BT-11. A UBL CreditNote has no ProjectReference element; it is left off there.
     if inv.project_reference and not credit:
         pref = _sub(root, "cac", "ProjectReference")
@@ -196,8 +210,12 @@ def build_ubl_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
     _party(root, "AccountingCustomerParty", inv.buyer)
 
     site = _delivery_address(inv)
+    if site or inv.delivery_date:
+        delivery = _sub(root, "cac", "Delivery")
+        if inv.delivery_date:
+            _sub(delivery, "cbc", "ActualDeliveryDate", _iso_date(inv.delivery_date))
     if site:
-        loc = _sub(_sub(root, "cac", "Delivery"), "cac", "DeliveryLocation")
+        loc = _sub(delivery, "cac", "DeliveryLocation")
         addr = _sub(loc, "cac", "Address")
         for key, tag in (("line1", "StreetName"), ("city", "CityName"), ("postcode", "PostalZone")):
             if site.get(key):

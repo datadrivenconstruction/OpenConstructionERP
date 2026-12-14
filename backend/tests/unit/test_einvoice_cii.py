@@ -51,6 +51,7 @@ def _invoice() -> dict:
                     "postcode": "12345",
                     "city": "Beispielstadt",
                     "country_code": "DE",
+                    "electronic_address": "einkauf@stadt.example",
                 },
                 "buyer_reference": "04011000-1234512345-06",
             }
@@ -115,7 +116,7 @@ def test_totals_reconcile_and_no_validation_problems():
         ("facturx", "urn:cen.eu:en16931:2017"),
         (
             "xrechnung",
-            "urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_3.0",
+            "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0",
         ),
     ],
 )

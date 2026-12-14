@@ -22,6 +22,18 @@ stored or exported::
 compares what it can and leaves the held figure to the rule that owns it. The
 comparison itself is :func:`app.modules.finance.einvoice_tr.agreement_problems`,
 which the e-invoice export calls too, so the two cannot give different answers.
+
+A second rule, ``finance.outgoing_invoice_einvoice_ready`` (WARNING), runs the
+EN 16931 and XRechnung rules over an outgoing invoice before it is issued, so a
+missing Leitweg-ID, buyer address, seller VAT id or performance date is raised
+while it can still be fixed. It reads::
+
+    {"record_type": "outgoing_invoice", "invoice": {...}, "line_items": [...],
+     "defaults": {...}, "profile": "xrechnung"}
+
+with the same dicts the e-invoice export takes. A blocking finding of the
+engine is a WARNING here: the invoice can still be saved, it just cannot be
+issued as an e-invoice yet.
 """
 
 from __future__ import annotations
@@ -45,13 +57,17 @@ logger = logging.getLogger(__name__)
 __all__ = [
     "FINANCE_RULE_SET",
     "RECORD_CLAIM_INVOICE",
+    "RECORD_OUTGOING_INVOICE",
     "InvoiceAgreesWithCertificate",
+    "OutgoingInvoiceEInvoiceReady",
     "evaluate_claim_invoice",
+    "evaluate_outgoing_invoice",
     "register_finance_rules",
 ]
 
 FINANCE_RULE_SET = "finance"
 RECORD_CLAIM_INVOICE = "claim_invoice"
+RECORD_OUTGOING_INVOICE = "outgoing_invoice"
 
 
 def _amount(value: Any) -> Decimal | None:
@@ -124,7 +140,49 @@ class InvoiceAgreesWithCertificate(ValidationRule):
         ]
 
 
-_FINANCE_RULES: tuple[ValidationRule, ...] = (InvoiceAgreesWithCertificate(),)
+class OutgoingInvoiceEInvoiceReady(ValidationRule):
+    rule_id = "finance.outgoing_invoice_einvoice_ready"
+    name = "Outgoing Invoice Is Ready To Issue As An E-Invoice"
+    standard = "en16931"
+    severity = Severity.WARNING
+    category = RuleCategory.COMPLETENESS
+    description = (
+        "An outgoing invoice carries every field the e-invoice profile demands (XRechnung by default): "
+        "seller identity and contact, buyer address and electronic address, Buyer reference, bank account and "
+        "the date or period of the performance."
+    )
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        from app.modules.einvoice import violations_for
+
+        record = context.data if isinstance(context.data, dict) else {}
+        if str(record.get("record_type") or "") != RECORD_OUTGOING_INVOICE:
+            return []
+        invoice = record.get("invoice") if isinstance(record.get("invoice"), dict) else {}
+        number = str(invoice.get("invoice_number") or "")
+        found = violations_for(
+            invoice=invoice,
+            line_items=list(record.get("line_items") or []),
+            profile=str(record.get("profile") or "xrechnung"),
+            defaults=record.get("defaults") if isinstance(record.get("defaults"), dict) else None,
+        )
+        return [
+            RuleResult(
+                rule_id=self.rule_id,
+                rule_name=self.name,
+                severity=self.severity if v.severity == "fatal" else Severity.INFO,
+                category=self.category,
+                passed=False,
+                message=v.message,
+                element_ref=number or None,
+                suggestion=v.message,
+                details={"rule": v.rule_id, "term": v.term, "blocking": v.severity == "fatal", **(v.params or {})},
+            )
+            for v in found
+        ]
+
+
+_FINANCE_RULES: tuple[ValidationRule, ...] = (InvoiceAgreesWithCertificate(), OutgoingInvoiceEInvoiceReady())
 
 
 def register_finance_rules() -> None:
@@ -155,6 +213,28 @@ async def evaluate_claim_invoice(record: dict[str, Any], *, record_id: str = "")
         logger.warning("finance validation failed for record %s", record_id, exc_info=True)
         return []
     return [result for result in report.results if not result.passed and not result.is_engine_error]
+
+
+async def evaluate_outgoing_invoice(record: dict[str, Any], *, record_id: str = "") -> list[RuleResult]:
+    """Run the e-invoice readiness rule over one outgoing invoice and return the findings.
+
+    Guarded like the other runners: a broken rule degrades to no findings and a log line.
+    """
+    try:
+        report = await validation_engine.validate(
+            data={**record, "record_type": RECORD_OUTGOING_INVOICE},
+            rule_sets=[FINANCE_RULE_SET],
+            target_type=RECORD_OUTGOING_INVOICE,
+            target_id=record_id,
+        )
+    except Exception:  # noqa: BLE001 - validation augments; it never breaks the caller
+        logger.warning("e-invoice readiness check failed for record %s", record_id, exc_info=True)
+        return []
+    return [
+        result
+        for result in report.results
+        if result.rule_id == OutgoingInvoiceEInvoiceReady.rule_id and not result.passed and not result.is_engine_error
+    ]
 
 
 # Booking export rules (booking.*) register on import.
