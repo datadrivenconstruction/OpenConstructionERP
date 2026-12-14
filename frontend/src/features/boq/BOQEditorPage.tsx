@@ -153,6 +153,7 @@ import {
 } from './boqHelpers';
 
 import { BOQToolbar } from './BOQToolbar';
+import { EstimateToolsBar } from './EstimateToolsBar';
 import { PriceReviewPanel } from './PriceReviewPanel';
 import { ExcelPasteModal, type PastedRow } from './ExcelPasteModal';
 import { pastedStructure } from './boqStructure';
@@ -5782,6 +5783,14 @@ export function BOQEditorPage() {
           </div>
         )}
 
+        <EstimateToolsBar
+          boqId={boq.id}
+          boqName={boq.name}
+          projectId={boq.project_id}
+          positions={boq.positions}
+          selectedIds={selectedPositionIds}
+          readOnly={Boolean(boq.is_locked)}
+        />
         <BOQToolbar
           readOnly={Boolean(boq.is_locked)}
           t={t}

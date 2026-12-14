@@ -42,6 +42,23 @@ RULE_SECTION_AWARD_SECTION_IN_SCOPE = "tendering.section_award.section_in_scope"
 RULE_SECTION_AWARD_BID_PRICES_SECTION = "tendering.section_award.bid_prices_section"
 
 
+def check_award(entry: dict[str, Any]) -> list[dict[str, str]]:
+    """Findings for one section award; ``entry`` carries what the service resolved for it.
+
+    Keys: ``section_id``, ``section_in_package`` (a section of this package), ``bid_in_package``,
+    ``section_lines`` and ``priced_lines`` (counts of lines of the section and of those the bid prices).
+    """
+    sid = str(entry.get("section_id") or "")
+    out: list[dict[str, str]] = []
+    if not entry.get("section_in_package"):
+        out.append({"rule_id": RULE_SECTION_AWARD_SECTION_IN_SCOPE, "section_id": sid})
+    if not entry.get("bid_in_package"):
+        out.append({"rule_id": RULE_SECTION_AWARD_BID_OF_PACKAGE, "section_id": sid})
+    if int(entry.get("section_lines") or 0) and not int(entry.get("priced_lines") or 0):
+        out.append({"rule_id": RULE_SECTION_AWARD_BID_PRICES_SECTION, "section_id": sid})
+    return out
+
+
 def stamp_price_source(
     metadata: Mapping[str, Any] | None,
     *,

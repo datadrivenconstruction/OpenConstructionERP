@@ -1315,6 +1315,46 @@
       "suggestion": "Check the quote against your own build-up before relying on it, or switch back to the build-up"
     }
   },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "Trade template {template} has no sections",
+      "suggestion": "Add at least one section to the template"
+    },
+    "section_described": {
+      "fail": "Trade template {template}: section {ordinal} has no description",
+      "suggestion": "Give every section a description"
+    },
+    "ordinal_unique": {
+      "fail": "Trade template {template}: ordinal {ordinal} is used twice",
+      "suggestion": "Number the sections so no ordinal repeats"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "The layout has no name",
+      "suggestion": "Name the layout so the company can find it"
+    },
+    "has_columns": {
+      "fail": "The layout has no columns",
+      "suggestion": "Add at least one custom column, or do not save the layout"
+    },
+    "column_name_unique": {
+      "fail": "Column {column} appears twice in the layout",
+      "suggestion": "Rename or remove the duplicate column"
+    },
+    "column_name_not_reserved": {
+      "fail": "Column {column} uses a name the bill already has",
+      "suggestion": "Choose another column name"
+    },
+    "column_type_known": {
+      "fail": "Column {column} has a type the bill does not know",
+      "suggestion": "Use text, number, date, select or calculated"
+    },
+    "calculated_has_formula": {
+      "fail": "Calculated column {column} has no formula",
+      "suggestion": "Enter the formula or change the column type"
+    }
+  },
   "boq_resources": {
     "unit_rate_not_rederived": {
       "fail": "Position {ordinal}: the resource rows cannot price the line, so the unit rate was not re-derived from them",

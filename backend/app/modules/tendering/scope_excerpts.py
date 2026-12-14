@@ -42,6 +42,15 @@ def normalise(items: Iterable[PackageExcerpt]) -> list[dict[str, Any]]:
     return list(out.values())
 
 
+def documents_missing(entries: list[dict[str, Any]], known_ids: set[str]) -> list[dict[str, str]]:
+    """Findings for excerpts that name a document the project does not hold."""
+    return [
+        {"rule_id": RULE_EXCERPT_DOCUMENT_PRESENT, "document_id": e["document_id"]}
+        for e in entries
+        if e["document_id"] not in known_ids
+    ]
+
+
 def lines_outside_scope(entries: list[dict[str, Any]], scope_ids: set[str]) -> list[dict[str, str]]:
     """Findings for excerpt lines that are not lines of the package; an empty scope is the whole bill."""
     if not scope_ids:
