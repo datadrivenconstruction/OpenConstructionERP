@@ -166,10 +166,11 @@ export function getProgressCumulative(
  * for a project. Requires the ``progress.read`` permission - a caller without
  * it gets a 403.
  */
-export function listRecordablePositions(projectId: string): Promise<RecordablePosition[]> {
-  return apiGet<RecordablePosition[]>(
-    `${BASE}/positions/?project_id=${encodeURIComponent(projectId)}`,
+export async function listRecordablePositions(projectId: string): Promise<RecordablePosition[]> {
+  const page = await apiGet<{ items: RecordablePosition[] }>(
+    `${BASE}/positions/?project_id=${encodeURIComponent(projectId)}&limit=5000`,
   );
+  return page.items;
 }
 
 export function getQuantityVariance(

@@ -34,7 +34,7 @@ from app.modules.progress.schemas import (
     ProgressPlanCreate,
     ProgressPlanResponse,
     QuantityVarianceResponse,
-    RecordablePositionItem,
+    RecordablePositionListResponse,
     SCurveResponse,
     WritebackResponse,
     ZonePlanCreate,
@@ -235,17 +235,22 @@ async def get_quantity_variance(
     return await service.get_quantity_variance(project_id)
 
 
-@router.get("/positions/", response_model=list[RecordablePositionItem])
+@router.get("/positions/", response_model=RecordablePositionListResponse)
 async def list_recordable_positions(
     session: SessionDep,
     project_id: uuid.UUID = Query(...),
+    offset: int = Query(0, ge=0),
+    limit: int = Query(5000, ge=1, le=5000),
     user_id: CurrentUserId = None,  # type: ignore[assignment]
     _perm: None = Depends(RequirePermission("progress.read")),
     service: ProgressService = Depends(_get_service),
-) -> list[RecordablePositionItem]:
+) -> RecordablePositionListResponse:
     """BOQ positions of the project that progress can be recorded against."""
     await verify_project_access(project_id, user_id, session)
-    return await service.list_recordable_positions(project_id)
+    items = await service.list_recordable_positions(project_id)
+    return RecordablePositionListResponse(
+        items=items[offset : offset + limit], total=len(items), offset=offset, limit=limit
+    )
 
 
 # ── Plan management ───────────────────────────────────────────────────────────

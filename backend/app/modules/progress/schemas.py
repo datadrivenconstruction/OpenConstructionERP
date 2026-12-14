@@ -355,6 +355,13 @@ class ZonePlanResponse(BaseModel):
     planned_pct: float
 
 
+class RecordablePositionListResponse(BaseModel):
+    items: list[RecordablePositionItem]
+    total: int
+    offset: int = 0
+    limit: int = 5000
+
+
 class ZonePlanListResponse(BaseModel):
     items: list[ZonePlanResponse]
     total: int
