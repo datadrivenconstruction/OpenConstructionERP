@@ -6,6 +6,7 @@ import {
   COMMON_SCALES,
   ENGINEERING_SCALES,
   deriveScale,
+  netAreaPixels,
   polygonAreaPixels,
   presetScale,
   toRealArea,
@@ -174,5 +175,25 @@ describe('R8: a page scale rebuilt from rows follows the rows, not the last one'
     const m = fromApiFormat(r as MeasurementResponse);
     expect(m.version).toBe(3);
     expect(m.drawingAnnotation).toBe('375 SF');
+  });
+});
+
+describe('R6: holes are subtracted from an area', () => {
+  const outer = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }];
+  const hole = [{ x: 10, y: 10 }, { x: 30, y: 10 }, { x: 30, y: 30 }, { x: 10, y: 30 }];
+  it('nets the area and never goes below zero', () => {
+    expect(netAreaPixels(outer, [hole])).toBe(10000 - 400);
+    expect(netAreaPixels(outer)).toBe(10000);
+    const big = [{ x: -5, y: -5 }, { x: 50, y: -5 }, { x: 50, y: 500 }, { x: -5, y: 500 }, { x: -5, y: -5 }];
+    expect(netAreaPixels(outer, [big, big, big, big, big, big, big, big, big, big, big])).toBe(0);
+  });
+  it('carries the holes through a server row', () => {
+    const r = {
+      id: 'h', project_id: 'p', document_id: 'd', page: 1, type: 'area', group_name: 'G', group_color: null,
+      annotation: null, points: outer, measurement_value: 96, measurement_unit: 'm2', depth: null, volume: null,
+      perimeter: null, count_value: null, scale_pixels_per_unit: 10, linked_boq_position_id: null,
+      metadata: { holes: [hole] }, created_by: 'u', created_at: '', updated_at: '', version: 1,
+    } as MeasurementResponse;
+    expect(fromApiFormat(r).holes).toEqual([hole]);
   });
 });
