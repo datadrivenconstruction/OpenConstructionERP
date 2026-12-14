@@ -112,8 +112,8 @@ Wenn Sie mit pip installiert haben, führen Sie im Terminal `openconstructionerp
 ## macOS
 
 **Sie sehen:** Die App läuft auf Ihrem Mac gar nicht.
-**Das heißt:** Die Mac-Version ist nur für Apple Silicon (M1 und neuer). Für Intel-Macs gibt es keine.
-**Was tun:** Auf einem Intel-Mac nutzen Sie pip oder Docker wie im README beschrieben.
+**Das heißt:** Sie haben die Mac-Version für den anderen Prozessor geöffnet. Es gibt je ein Build für Apple Silicon (M1 und neuer) und für Intel-Macs.
+**Was tun:** Laden Sie von der Release-Seite die `.dmg`, die zu Ihrem Mac passt.
 
 **Sie sehen:** "OpenConstructionERP ist beschädigt und kann nicht geöffnet werden" oder "kann nicht geöffnet werden, da der Entwickler nicht verifiziert werden kann".
 **Das heißt:** Die App ist von Apple noch nicht notarisiert, und macOS blockiert heruntergeladene Apps, die es nicht prüfen kann. Die App ist nicht beschädigt.
