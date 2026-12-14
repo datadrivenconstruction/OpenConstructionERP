@@ -70,6 +70,7 @@ class _MeasurementStub:
         self.linked_boq_position_id = None
         self.metadata_ = {}
         self.created_by = ""
+        self.version = 1
 
 
 def _make_service() -> TakeoffService:
