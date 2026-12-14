@@ -46,9 +46,9 @@ describe('PlanActualLegend', () => {
   it('counts variance states and open critical activities', () => {
     render(<PlanActualLegend mode="variance" critical activities={[a('late', true), a('late'), a('ahead')]} />);
     const rows = screen.getByTestId('plan-actual-legend').querySelectorAll('li');
-    expect(rows[0].textContent).toContain('Behind plan2');
-    expect(rows[1].textContent).toContain('Ahead of plan1');
-    expect(rows[3].textContent).toContain('Critical path1');
+    expect(rows[0]?.textContent).toContain('Behind plan2');
+    expect(rows[1]?.textContent).toContain('Ahead of plan1');
+    expect(rows[3]?.textContent).toContain('Critical path1');
   });
 
   it('renders nothing when nothing is painted', () => {

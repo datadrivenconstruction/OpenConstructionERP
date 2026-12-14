@@ -2207,7 +2207,7 @@ function BIMViewerInner({
       }
       if (planActualColors) {
         // The status index no longer matches what is painted: force a full pass when it is back.
-        fourDPaintRef.current = { index: null, epoch: -1, mgr };
+        fourDPaintRef.current = { index: null, epoch: -1, mgr, geometry: -1, looks: null };
         import('three').then((THREE) => {
           mgr.colorByDirect(
             (el) => (planActualColors[el.id] ? new THREE.Color(planActualColors[el.id]) : null),
