@@ -8,7 +8,7 @@
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/shared/lib/api';
 import { isModuleLoaded } from '@/shared/lib/moduleProbe';
 import { useAuthStore } from '@/stores/useAuthStore';
-import { postWithUploadProgress } from '@/shared/lib/uploadWithProgress';
+import { postWithUploadProgress, type UploadProgressDetail } from '@/shared/lib/uploadWithProgress';
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
 
@@ -288,6 +288,7 @@ export async function uploadDrawing(
   name: string,
   discipline: string,
   onProgress?: (percent: number) => void,
+  onDetail?: (detail: UploadProgressDetail) => void,
 ): Promise<DwgDrawing> {
   const token = useAuthStore.getState().accessToken;
   const form = new FormData();
@@ -306,7 +307,7 @@ export async function uploadDrawing(
   };
   // fetch cannot report upload progress; XHR can.
   const res = onProgress
-    ? await postWithUploadProgress(url, headers, form, onProgress)
+    ? await postWithUploadProgress(url, headers, form, onProgress, undefined, onDetail)
     : await fetch(url, { method: 'POST', headers, body: form });
   if (!res.ok) {
     const err = await res.text();

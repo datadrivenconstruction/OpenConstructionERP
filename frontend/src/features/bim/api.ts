@@ -27,7 +27,7 @@ import i18next from 'i18next';
 import { isModuleLoaded } from '@/shared/lib/moduleProbe';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { BIMElementData, BIMModelData } from '@/shared/ui/BIMViewer';
-import { postWithUploadProgress } from '@/shared/lib/uploadWithProgress';
+import { postWithUploadProgress, type UploadProgressDetail } from '@/shared/lib/uploadWithProgress';
 import type { SandboxMatchRow, SandboxRule, SandboxRunResult, SandboxSkipRow } from './ruleSandbox';
 import type { PropertyFilterValue } from './ruleOperators';
 import type { BimLinkQuantityRecord } from '@/features/boq/grid/bimLinkProvenance';
@@ -1859,6 +1859,7 @@ export async function uploadCADFile(
   conversionDepth?: 'standard' | 'medium' | 'complete',
   parentModelId?: string | null,
   onProgress?: (percent: number) => void,
+  onDetail?: (detail: UploadProgressDetail) => void,
 ): Promise<BIMCadUploadResponse> {
   const formData = new FormData();
   formData.append('file', file);
@@ -1882,7 +1883,7 @@ export async function uploadCADFile(
     const url = `/api/v1/bim_hub/upload-cad/?${params.toString()}`;
     // fetch cannot report how much of the body has left the browser; XHR can.
     response = onProgress
-      ? await postWithUploadProgress(url, headers, formData, onProgress, signal)
+      ? await postWithUploadProgress(url, headers, formData, onProgress, signal, onDetail)
       : await fetch(url, { method: 'POST', headers, body: formData, signal });
   } catch (networkErr) {
     // Re-throw AbortError as-is so callers can distinguish cancellation

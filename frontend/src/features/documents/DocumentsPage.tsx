@@ -20,11 +20,9 @@ import { DocumentRevisionsDialog } from './DocumentRevisionsDialog';
 import { DocumentTablesPanel } from '../document-tables/DocumentTablesPanel';
 import { isTableSource } from '../document-tables/mapping';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
-import { uuid } from '@/shared/lib/browser';
 import { useToastStore } from '@/stores/useToastStore';
-import { useAuthStore } from '@/stores/useAuthStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
-import { useUploadQueueStore } from '@/stores/useUploadQueueStore';
+import { trackedUpload, DuplicateUploadError } from '@/shared/lib/trackedUpload';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { listSessions } from '../cad-explorer/api';
 import { fetchBIMModels } from '../bim/api';
@@ -754,9 +752,6 @@ export function DocumentsPage() {
 
   /* ── Upload handler (background queue) ───────────────────────────────── */
 
-  const addQueueTask = useUploadQueueStore((s) => s.addTask);
-  const updateQueueTask = useUploadQueueStore((s) => s.updateTask);
-
   // Files the naming mask refused, kept so the user can retry under the suggested name.
   const [namingRefusals, setNamingRefusals] = useState<{ id: string; file: File; refusal: NamingRefusal }[]>([]);
 
@@ -777,80 +772,39 @@ export function DocumentsPage() {
     const validFiles = fileArray;
     if (validFiles.length === 0) return;
 
-    const token = useAuthStore.getState().accessToken;
     const cat = category === 'all' ? 'other' : category;
 
-    // Add each file to the global queue and upload in background
+    // Each file goes through the shared tracked upload: real byte progress,
+    // cancel, and a refusal when the same file is already in flight.
     for (const file of validFiles) {
-      const taskId = uuid();
-
-      addQueueTask({
-        id: taskId,
-        type: 'file_upload',
-        filename: file.name,
-        status: 'processing',
-        progress: 0,
-        message: t('documents.uploading', { defaultValue: 'Uploading...' }),
-      });
-
-      // Fire-and-forget: upload runs in background
-      (async () => {
-        try {
-          const formData = new FormData();
-          formData.append('file', file);
-
-          const headers: Record<string, string> = { 'X-DDC-Client': 'OE/1.0' };
-          if (token) headers['Authorization'] = `Bearer ${token}`;
-
-          // Simulate progress based on file size
-          const estimatedMs = Math.max(2000, (file.size / (1024 * 1024)) * 500);
-          const progressTimer = setInterval(() => {
-            const task = useUploadQueueStore.getState().tasks.find((t) => t.id === taskId);
-            if (task && task.status === 'processing' && task.progress < 90) {
-              updateQueueTask(taskId, { progress: task.progress + 5 });
-            }
-          }, estimatedMs / 18);
-
-          const response = await fetch(
-            `/api/v1/documents/upload/?project_id=${projectId}&category=${cat}`,
-            { method: 'POST', headers, body: formData },
-          );
-
-          clearInterval(progressTimer);
-
-          if (!response.ok) {
-            let detail = file.name;
-            let body: unknown = null;
-            try { body = await response.json(); } catch { /* */ }
-            const refusal = namingRefusalFrom(body);
-            if (refusal) {
-              detail = t('cde.naming.refused', {
-                defaultValue: '"{{name}}" does not follow the naming mask.',
-                name: file.name,
-              });
-              setNamingRefusals((prev) => [...prev, { id: taskId, file, refusal }]);
-            } else {
-              const d = (body as { detail?: unknown } | null)?.detail;
-              if (typeof d === 'string' && d) detail = d;
-            }
-            updateQueueTask(taskId, { status: 'error', error: detail, completedAt: Date.now() });
-          } else {
-            updateQueueTask(taskId, {
-              status: 'completed',
-              progress: 100,
-              message: t('documents.uploaded', { defaultValue: 'Uploaded' }),
-              completedAt: Date.now(),
-            });
-            queryClient.invalidateQueries({ queryKey: ['documents'] });
-          }
-        } catch (err) {
-          updateQueueTask(taskId, {
-            status: 'error',
-            error: err instanceof Error ? err.message : 'Upload failed',
-            completedAt: Date.now(),
+      trackedUpload({
+        file,
+        url: `/api/v1/documents/upload/?project_id=${projectId}&category=${cat}`,
+        resumable: { projectId, category: cat },
+        doneMessage: t('documents.uploaded', { defaultValue: 'Uploaded' }),
+        describeError: (body, taskId) => {
+          const refusal = namingRefusalFrom(body);
+          if (!refusal) return null;
+          setNamingRefusals((prev) => [...prev, { id: taskId, file, refusal }]);
+          return t('cde.naming.refused', {
+            defaultValue: '"{{name}}" does not follow the naming mask.',
+            name: file.name,
+          });
+        },
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: ['documents'] });
+        },
+      }).catch((err: unknown) => {
+        if (err instanceof DuplicateUploadError) {
+          addToast({
+            type: 'warning',
+            title: t('upload_progress.already_processing', {
+              defaultValue: '{{name}} is already being uploaded or processed.',
+              name: file.name,
+            }),
           });
         }
-      })();
+      });
     }
 
     addToast({
@@ -860,7 +814,7 @@ export function DocumentsPage() {
 
     // Reset input so re-selecting the same file works
     if (fileInputRef.current) fileInputRef.current.value = '';
-  }, [projectId, category, addToast, t, queryClient, addQueueTask, updateQueueTask]);
+  }, [projectId, category, addToast, t, queryClient]);
 
   /* ── Drag & Drop ────────────────────────────────────────────────────── */
 

@@ -18,13 +18,9 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { uuid } from '@/shared/lib/browser';
-import { extractErrorMessageFromBody } from '@/shared/lib/api';
 import { useToastStore } from '@/stores/useToastStore';
-import { useAuthStore } from '@/stores/useAuthStore';
-import { useUploadQueueStore } from '@/stores/useUploadQueueStore';
+import { trackedUpload, DuplicateUploadError } from '@/shared/lib/trackedUpload';
 import { fileManagerKeys } from './hooks';
-import { uploadResumable, RESUMABLE_THRESHOLD_BYTES } from './resumableUpload';
 import type { FileKind } from './types';
 // Name-only mesh check (three.js-free) so recognising a 3D file here does not
 // pull the BIM viewer's loader graph into the file-manager bundle.
@@ -49,8 +45,6 @@ export function useFileUpload(projectId: string | null | undefined): UseFileUplo
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
-  const addQueueTask = useUploadQueueStore((s) => s.addTask);
-  const updateQueueTask = useUploadQueueStore((s) => s.updateTask);
   const [uploading, setUploading] = useState(false);
 
   // Resolve where a kind's upload should go. ``bim_model`` and
@@ -86,7 +80,6 @@ export function useFileUpload(projectId: string | null | undefined): UseFileUplo
       const validFiles = Array.from(files);
       if (validFiles.length === 0) return;
 
-      const token = useAuthStore.getState().accessToken;
       const cat = categoryForKind(kind);
       // Non-null for BIM/DWG/photo kinds -> upload goes straight to that
       // module's ingest endpoint (single-shot, server-streamed) instead of
@@ -107,112 +100,40 @@ export function useFileUpload(projectId: string | null | undefined): UseFileUplo
         const isMesh = isMeshImportFile(file.name);
         if (isMesh) meshCount += 1;
         const fileDirectUrl = isMesh ? null : directUrl;
-        const taskId = uuid();
-        addQueueTask({
-          id: taskId,
-          type: 'file_upload',
-          filename: file.name,
-          status: 'processing',
-          progress: 0,
-          message: t('files.uploading', { defaultValue: 'Uploading…' }),
+        const refreshLists = () => {
+          queryClient.invalidateQueries({ queryKey: [fileManagerKeys.tree, projectId] });
+          queryClient.invalidateQueries({ queryKey: [fileManagerKeys.list, projectId] });
+          if (kind === 'photo') {
+            queryClient.invalidateQueries({
+              predicate: (q) =>
+                q.queryKey.some((k) => typeof k === 'string' && k.toLowerCase().includes('photo')),
+            });
+          }
+        };
+
+        // Every upload goes through the tracked upload: real byte progress,
+        // then a named server stage, cancel, automatic retry on a dropped
+        // connection or an overloaded server, and no second upload of a file
+        // still in flight. Large documents are sent in resumable chunks;
+        // BIM/DWG/photo files post to their own ingest endpoint.
+        trackedUpload({
+          file,
+          url: fileDirectUrl ?? `/api/v1/documents/upload/?project_id=${projectId}&category=${cat}`,
+          stage: fileDirectUrl && kind !== 'photo' ? 'convert' : 'process',
+          resumable: fileDirectUrl ? undefined : { projectId, category: cat },
+          doneMessage: t('files.uploaded', { defaultValue: 'Uploaded' }),
+          onSuccess: refreshLists,
+        }).catch((err: unknown) => {
+          if (err instanceof DuplicateUploadError) {
+            addToast({
+              type: 'warning',
+              title: t('upload_progress.already_processing', {
+                defaultValue: '{{name}} is already being uploaded or processed.',
+                name: file.name,
+              }),
+            });
+          }
         });
-
-        // Fire-and-forget — same pattern as DocumentsPage so progress shows
-        // up in the global FloatingQueuePanel.
-        (async () => {
-          const markDone = () => {
-            updateQueueTask(taskId, {
-              status: 'completed',
-              progress: 100,
-              message: t('files.uploaded', { defaultValue: 'Uploaded' }),
-              completedAt: Date.now(),
-            });
-            queryClient.invalidateQueries({ queryKey: [fileManagerKeys.tree, projectId] });
-            queryClient.invalidateQueries({ queryKey: [fileManagerKeys.list, projectId] });
-            if (kind === 'photo') {
-              queryClient.invalidateQueries({
-                predicate: (q) =>
-                  q.queryKey.some(
-                    (k) => typeof k === 'string' && k.toLowerCase().includes('photo'),
-                  ),
-              });
-            }
-          };
-          const markError = (detail: string) => {
-            updateQueueTask(taskId, {
-              status: 'error',
-              error: detail,
-              completedAt: Date.now(),
-            });
-          };
-
-          // Large document files take the resumable, chunked path: real
-          // progress and per-chunk retry. Small files keep the single-shot
-          // multipart upload. BIM/DWG/photo always take the single-shot path
-          // to their own endpoint (which streams server-side regardless).
-          if (!fileDirectUrl && file.size >= RESUMABLE_THRESHOLD_BYTES) {
-            try {
-              updateQueueTask(taskId, {
-                message: t('files.uploading_chunked', {
-                  defaultValue: 'Uploading large file…',
-                }),
-              });
-              await uploadResumable(file, {
-                projectId,
-                category: cat,
-                onProgress: (percent) => updateQueueTask(taskId, { progress: percent }),
-              });
-              markDone();
-            } catch (err) {
-              markError(
-                err instanceof Error
-                  ? err.message
-                  : t('files.upload_resume_failed', {
-                      defaultValue: 'Upload interrupted. Try again to resume.',
-                    }),
-              );
-            }
-            return;
-          }
-
-          try {
-            const formData = new FormData();
-            formData.append('file', file);
-
-            const headers: Record<string, string> = { 'X-DDC-Client': 'OE/1.0' };
-            if (token) headers['Authorization'] = `Bearer ${token}`;
-
-            const estimatedMs = Math.max(2000, (file.size / (1024 * 1024)) * 500);
-            const progressTimer = setInterval(() => {
-              const task = useUploadQueueStore.getState().tasks.find((tk) => tk.id === taskId);
-              if (task && task.status === 'processing' && task.progress < 90) {
-                updateQueueTask(taskId, { progress: task.progress + 5 });
-              }
-            }, estimatedMs / 18);
-
-            const res = await fetch(
-              fileDirectUrl ?? `/api/v1/documents/upload/?project_id=${projectId}&category=${cat}`,
-              { method: 'POST', headers, body: formData },
-            );
-
-            clearInterval(progressTimer);
-
-            if (!res.ok) {
-              let detail = file.name;
-              try {
-                const body = await res.json();
-                detail = extractErrorMessageFromBody(body) ?? detail;
-              } catch {
-                /* ignore — keep filename */
-              }
-              markError(detail);
-            } else {
-              markDone();
-            }
-          } catch (err) {
-            markError(err instanceof Error ? err.message : 'Upload failed');
-          }
-        })();
       }
 
       addToast({
@@ -242,7 +163,7 @@ export function useFileUpload(projectId: string | null | undefined): UseFileUplo
       setUploading(false);
       onDone?.();
     },
-    [projectId, directUploadUrl, addToast, addQueueTask, updateQueueTask, queryClient, t],
+    [projectId, directUploadUrl, addToast, queryClient, t],
   );
 
   return { doUpload, uploading };

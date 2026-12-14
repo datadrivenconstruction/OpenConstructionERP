@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, Loader2 } from 'lucide-react';
 import clsx from 'clsx';
 import { formatDuration } from '@/shared/lib/duration';
+import { formatBytes } from '@/shared/ui/UploadProgress';
 import { limitMinutes, stageStates, stageText, type ConversionStageId } from '@/shared/lib/conversionStages';
 
 export interface ConversionStagesProps {
@@ -25,6 +26,8 @@ export interface ConversionStagesProps {
   limitS?: number | null;
   /** Real upload percent, shown while the upload stage is current. */
   uploadPercent?: number | null;
+  /** Bytes sent, speed and time left, shown under the bar while uploading. */
+  uploadDetail?: { loaded?: number; total?: number; speedBps?: number | null; etaS?: number | null } | null;
   /** `compact` is one line for a small dock; `full` lists every stage. */
   variant?: 'full' | 'compact';
 }
@@ -36,6 +39,7 @@ export function ConversionStages({
   startedAt,
   limitS,
   uploadPercent,
+  uploadDetail,
   variant = 'full',
 }: ConversionStagesProps) {
   const { t } = useTranslation();
@@ -55,6 +59,24 @@ export function ConversionStages({
   const isUpload = current === 'upload';
   const percent = Math.max(0, Math.min(100, Math.round(uploadPercent ?? 0)));
   const longStep = current === 'convert' || current === 'model3d' || current === 'table' || current === 'entities';
+
+  const detail = isUpload && uploadDetail && uploadDetail.total
+    ? [
+        t('upload_progress.of_size', {
+          defaultValue: '{{loaded}} of {{total}}',
+          loaded: formatBytes(uploadDetail.loaded ?? 0),
+          total: formatBytes(uploadDetail.total),
+        }),
+        uploadDetail.speedBps
+          ? t('upload_progress.speed', { defaultValue: '{{speed}}/s', speed: formatBytes(Math.round(uploadDetail.speedBps)) })
+          : null,
+        uploadDetail.etaS
+          ? t('upload_progress.eta', { defaultValue: '{{eta}} left', eta: formatDuration(t, uploadDetail.etaS, 's', { parts: 2 }) })
+          : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : null;
 
   const timeLine = startedAt && !isUpload ? (
     <p className="text-2xs text-content-tertiary tabular-nums" data-testid="conversion-elapsed">
@@ -100,6 +122,7 @@ export function ConversionStages({
           {text.label}
           {isUpload ? ` · ${percent}%` : ''}
         </p>
+        {detail && <p className="text-2xs text-content-quaternary tabular-nums" data-testid="conversion-upload-detail">{detail}</p>}
         {startedAt && !isUpload && (
           <p className="text-2xs text-content-quaternary tabular-nums">
             {t('conv.elapsed_short', { defaultValue: '{{elapsed}} of up to {{minutes}} min', elapsed, minutes })}
@@ -165,6 +188,11 @@ export function ConversionStages({
                   <span className="mt-1 block space-y-1.5">
                     <span className="block text-2xs leading-snug text-content-tertiary">{text.hint}</span>
                     {(isUpload || longStep) && bar}
+                    {detail && (
+                      <span className="block text-2xs text-content-quaternary tabular-nums" data-testid="conversion-upload-detail">
+                        {detail}
+                      </span>
+                    )}
                     {timeLine}
                   </span>
                 )}
