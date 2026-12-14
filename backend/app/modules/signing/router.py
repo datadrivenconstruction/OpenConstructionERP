@@ -316,7 +316,10 @@ async def get_certificate_pdf(
     return Response(
         content=pdf,
         media_type="application/pdf",
-        headers={"Content-Disposition": 'attachment; filename="signature-certificate.pdf"'},
+        headers={
+            "Content-Disposition": 'attachment; filename="signature-certificate.pdf"',
+            "Content-Language": "en",
+        },
     )
 
 
