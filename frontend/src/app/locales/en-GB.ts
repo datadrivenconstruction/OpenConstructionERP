@@ -1048,6 +1048,7 @@ const resource = {
     "settings.document_templates.kind_tendering_rejection_letter": "Rejection letter",
     "settings.document_templates.kind_tendering_invitation_email": "Invitation to tender",
     "settings.document_templates.kind_users_password_reset": "Password reset email",
+    "settings.mail_not_configured_body": "This server cannot send e-mail: password resets, invitations and notifications will not be delivered. Set in the server environment and restart: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "catalog.category_concrete_cement": "Concrete & Cement",
     "catalog.category_steel_metal": "Steel & Metal",
     "catalog.category_welding": "Welding",
