@@ -5503,3 +5503,8 @@ router.include_router(_vector_router)
 from app.modules.takeoff.revision_router import router as _revision_router  # noqa: E402
 
 router.include_router(_revision_router)
+
+# Import / export endpoints live in their own module; this is the single mount point.
+from app.modules.takeoff.io_router import io_router as _io_router  # noqa: E402
+
+router.include_router(_io_router)
