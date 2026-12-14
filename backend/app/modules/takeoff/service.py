@@ -25,6 +25,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.heavy_work import heavy_slot
 from app.modules.takeoff.models import AiTakeoffRun, TakeoffDocument, TakeoffMeasurement
 from app.modules.takeoff.repository import (
     AiTakeoffRunRepository,
@@ -1682,7 +1683,7 @@ class TakeoffService:
             extracted_text="",
             page_data=[],
             file_path=str(file_path),
-            metadata_={"stage": "parsing", "processing_started_at": datetime.now(UTC).isoformat()},
+            metadata_={"stage": "queued", "processing_started_at": datetime.now(UTC).isoformat()},
             source_document_id=source_document_id,
         )
         try:
@@ -1698,7 +1699,12 @@ class TakeoffService:
             raise
         await self._release_connection()
         try:
-            parsed = await _parse_pdf_isolated(file_path, filename=filename)
+            # One heavy parse at a time on a small server; a second upload
+            # waits here and its row reads "queued" until its turn.
+            async with heavy_slot(f"pdf parse {filename}"):
+                await self.repo.update_fields(doc_id, metadata_={**placeholder.metadata_, "stage": "parsing"})
+                await self._release_connection()
+                parsed = await _parse_pdf_isolated(file_path, filename=filename)
         except BaseException:
             await self._mark_processing_failed(
                 doc_id, "Parsing was interrupted.", own_file=file_path if wrote_own_file else None

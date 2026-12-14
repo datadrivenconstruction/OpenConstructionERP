@@ -153,3 +153,30 @@ def test_processing_is_stale_reads_the_start_time():
     assert takeoff_service.processing_is_stale(old)
     assert takeoff_service.processing_is_stale(no_stamp)
     assert not takeoff_service.processing_is_stale(done)
+
+
+@pytest.mark.asyncio
+async def test_second_parse_waits_for_the_heavy_slot_and_shows_queued(monkeypatch, tmp_path):
+    import asyncio
+
+    from app.core.heavy_work import heavy_slot
+
+    monkeypatch.setattr(takeoff_service, "_takeoff_documents_dir", lambda: tmp_path)
+    session = _Session()
+    repo = _Repo(session=session)
+    parsed = asyncio.Event()
+
+    async def _parse(*_a, **_k):
+        parsed.set()
+        return PAGES
+
+    monkeypatch.setattr(takeoff_service, "_parse_pdf_isolated", _parse)
+    async with heavy_slot("another heavy load"):
+        task = asyncio.create_task(_upload(_service(repo, session)))
+        await asyncio.sleep(0.05)
+        assert not parsed.is_set()
+        assert repo.doc.status == "processing"
+        assert repo.doc.metadata_["stage"] == "queued"
+    doc = await task
+    assert parsed.is_set()
+    assert doc.status == "uploaded"
