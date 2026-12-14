@@ -28387,6 +28387,8 @@ const resource = {
   "auth.verify_invalid_title": "Bağlantı geçersiz",
   "auth.verify_invalid_body": "Bu onay bağlantısının süresi dolmuş veya geçersiz. Yöneticinizden yeni bir bağlantı isteyin.",
   "auth.registration_check_email": "Hesap oluşturuldu. Etkinleştirmek için e-postanıza gönderilen onay bağlantısını açın. E-posta ulaşmazsa yöneticinizden bağlantı isteyin.",
+  "auth.reset_mail_not_configured_title": "Bu sunucuda e-posta yapılandırılmamış",
+  "auth.reset_mail_not_configured_body": "Bu sunucu e-posta gönderemez, bu yüzden parola sıfırlama iletisi ulaşmaz. Lütfen yöneticinizle iletişime geçin.",
     "backend_modules.badge": "Backend API canlı",
     "backend_modules.contact": "Bizimle iletişime geçin",
     "backend_modules.cta_body": "Bize bir satır gönderin - popüler istekler ücretsiz olarak inşa edilir.",
@@ -54006,6 +54008,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Anahtar kaydedildi, henüz test edilmedi",
     "settings.ai_test_reply": "Yanıt: {{reply}}",
     "settings.ai_return": "Önceki sayfaya dön",
+    "settings.mail_not_configured_title": "E-posta yapılandırılmamış",
+    "settings.mail_not_configured_body": "Sunucu e-posta gönderemiyor: parola sıfırlama, davet ve bildirimler iletilmeyecek. Sunucu ortamında ayarlayıp yeniden başlatın: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Değişiklik emri",
     "approvalRoutes.kind_contract": "Sözleşme",

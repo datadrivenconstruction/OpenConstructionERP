@@ -129,6 +129,13 @@ def diagnose_email_config(settings: Settings) -> str | None:
             f"intended - this message stops either way. See {EMAIL_SETUP_DOC}."
         )
 
+    if backend in ("noop", "memory") and settings.app_env != "development":
+        return (
+            f"EMAIL_BACKEND={backend!r} silently drops every message, so password resets, invitations "
+            f"and notifications never reach anyone on this APP_ENV={settings.app_env!r} deployment. "
+            f"Set EMAIL_BACKEND=smtp together with SMTP_HOST to deliver them. See {EMAIL_SETUP_DOC}."
+        )
+
     if backend == "smtp" and not settings.smtp_host:
         return (
             f"EMAIL_BACKEND=smtp but SMTP_HOST is empty, so no mail can be sent. "

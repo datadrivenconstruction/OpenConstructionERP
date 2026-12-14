@@ -52860,6 +52860,8 @@ const resource = {
     "settings.ai_key_saved_untested": "บันทึกคีย์แล้ว ยังไม่ได้ทดสอบ",
     "settings.ai_test_reply": "คำตอบ: {{reply}}",
     "settings.ai_return": "กลับไปหน้าก่อนหน้า",
+    "settings.mail_not_configured_title": "ยังไม่ได้ตั้งค่าอีเมล",
+    "settings.mail_not_configured_body": "เซิร์ฟเวอร์ส่งอีเมลไม่ได้: การรีเซ็ตรหัสผ่าน คำเชิญ และการแจ้งเตือนจะไม่ถูกส่ง ตั้งค่าในสภาพแวดล้อมของเซิร์ฟเวอร์แล้วรีสตาร์ท: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "คำสั่งเปลี่ยนแปลง",
     "approvalRoutes.kind_contract": "สัญญา",
@@ -54061,6 +54063,8 @@ const resource = {
     "auth.verify_invalid_title": "ลิงก์ไม่ถูกต้อง",
     "auth.verify_invalid_body": "ลิงก์ยืนยันนี้หมดอายุหรือไม่ถูกต้อง โปรดขอลิงก์ใหม่จากผู้ดูแลระบบ",
     "auth.registration_check_email": "สร้างบัญชีแล้ว เปิดลิงก์ยืนยันที่ส่งไปยังอีเมลของคุณเพื่อเปิดใช้งาน หากอีเมลไม่ถึง โปรดขอลิงก์จากผู้ดูแลระบบ",
+    "auth.reset_mail_not_configured_title": "ยังไม่ได้ตั้งค่าอีเมลบนเซิร์ฟเวอร์นี้",
+    "auth.reset_mail_not_configured_body": "เซิร์ฟเวอร์นี้ส่งอีเมลไม่ได้ จึงจะไม่มีข้อความรีเซ็ตรหัสผ่านส่งถึง โปรดติดต่อผู้ดูแลระบบ",
     "schedule.activate": "เปิดใช้งาน",
     "schedule.activated": "เปิดใช้งานกำหนดการแล้ว",
     "schedule.activity_deleted": "ลบกิจกรรมแล้ว",

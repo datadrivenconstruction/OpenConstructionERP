@@ -55329,6 +55329,8 @@ const resource = {
     "settings.ai_key_saved_untested": "密钥已保存,尚未测试",
     "settings.ai_test_reply": "回复:{{reply}}",
     "settings.ai_return": "返回上一页",
+    "settings.mail_not_configured_title": "未配置电子邮件",
+    "settings.mail_not_configured_body": "服务器无法发送电子邮件：密码重置、邀请和通知都不会送达。请在服务器环境中设置后重启: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "变更单",
     "approvalRoutes.kind_contract": "合同",
@@ -56530,6 +56532,8 @@ const resource = {
     "auth.verify_invalid_title": "链接无效",
     "auth.verify_invalid_body": "此确认链接已过期或无效。请向管理员索取新的链接。",
     "auth.registration_check_email": "账户已创建。请打开我们发送到您邮箱的确认链接以激活账户。如果未收到邮件，请向管理员索取链接。",
+    "auth.reset_mail_not_configured_title": "此服务器未配置电子邮件",
+    "auth.reset_mail_not_configured_body": "此服务器无法发送电子邮件，因此不会收到密码重置邮件。请联系管理员。",
     "schedule.activate": "启用",
     "schedule.activated": "计划已启用",
     "schedule.activity_deleted": "活动已删除",
