@@ -33,3 +33,14 @@ def test_template_shape(tpl: dict) -> None:
         assert c["role"] in _ROLES
         assert c["factor"] > 0
         assert c["cost_match_query"] and c["unit"] and c["description"]
+
+
+def test_concrete_driveway_is_seeded_with_every_part_of_a_self_performed_pour() -> None:
+    driveway = next(t for t in LANDSCAPE_POOL_TEMPLATES if t["name"].startswith("Concrete driveway"))
+    by_query = {c["cost_match_query"]: c for c in driveway["components"]}
+    text = " ".join(by_query)
+    for part in ("rock base", "concrete", "reinforcing", "forms"):
+        assert part in text
+    roles = {c["role"] for c in driveway["components"]}
+    assert {"material", "labor", "equipment"} <= roles
+    assert driveway["unit"] == "m2" and "driveway" in driveway["tags"]

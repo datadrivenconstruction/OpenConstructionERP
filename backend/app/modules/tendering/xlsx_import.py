@@ -1,0 +1,299 @@
+# DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
+# Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+"""Read a priced bidder workbook back into a tender package's bid comparison.
+
+The workbook the buyer sends (``render_bidder_xlsx``) carries the position id of
+every line in a hidden column. A bidder fills in unit prices and notes and sends
+it back; each line is matched to the package by that id, never by row number or
+text, so a sorted, filtered or re-typed sheet still lands on the right lines.
+
+A line is taken only when it names a position of the package, keeps its quantity
+and carries a price it can read. Every other row is reported with its reason and
+left out; the import is refused only when nothing at all can be taken. A bidder
+may price the bill, not change it.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import logging
+import uuid
+from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+from fastapi import HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.tendering.schemas import BidCreate, BidLineItem, XlsxImportPreview, XlsxRowCheck
+
+logger = logging.getLogger(__name__)
+
+MAX_XLSX_BYTES = 20 * 1024 * 1024
+
+# The column layout of ``render_bidder_xlsx``; the table starts below a company header of varying height.
+COL_ORDINAL, COL_QTY, COL_PRICE, COL_NOTE, COL_ID = 1, 4, 5, 7, 8
+BIDDER_CELL = (1, 2)
+
+#: Row issues that leave the row out of the bid.
+EXCLUDING_ISSUES = frozenset(
+    {"unknown_position", "missing_id", "quantity_changed", "duplicate_position", "invalid_price"}
+)
+FILE_ISSUES_BLOCKING = frozenset({"not_a_workbook", "no_bill", "nothing_priced"})
+
+_THOUSANDTH = Decimal("0.001")
+
+
+def _decimal(value: object) -> Decimal | None:
+    if value is None or isinstance(value, bool):
+        return None
+    text = str(value).strip().replace(" ", "").replace(" ", "")
+    if not text:
+        return None
+    if "," in text and "." not in text:
+        text = text.replace(",", ".")
+    try:
+        out = Decimal(text)
+    except (InvalidOperation, ValueError):
+        return None
+    return out if out.is_finite() else None
+
+
+def _header_index(rows: list[tuple[Any, ...]]) -> int | None:
+    """Index of the column-heading row: the first of the top rows whose eight columns all hold text."""
+    for index, values in enumerate(rows[:60]):
+        padded = list(values) + [None] * (COL_ID - len(values))
+        if all(isinstance(v, str) and v.strip() for v in padded[:COL_ID]):
+            return index
+    return None
+
+
+@dataclass
+class SheetRow:
+    """One data row read from the workbook."""
+
+    row: int
+    ordinal: str
+    position_id: str
+    quantity: Decimal | None
+    price_raw: object
+    note: str
+
+
+@dataclass
+class ParsedSheet:
+    """The readable content of a bidder workbook."""
+
+    bidder: str = ""
+    rows: list[SheetRow] = field(default_factory=list)
+
+
+def parse_bidder_xlsx(content: bytes) -> ParsedSheet:
+    """Read ids, quantities, prices and notes; raises ``ValueError`` when it is no workbook."""
+    from openpyxl import load_workbook
+
+    try:
+        wb = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+    except Exception as exc:  # noqa: BLE001 - any parser fault means "not a workbook we can read"
+        raise ValueError("not_a_workbook") from exc
+    try:
+        ws = wb.worksheets[0]
+        cells = list(ws.iter_rows(min_row=1, max_col=COL_ID, values_only=True))
+    finally:
+        wb.close()
+    header = _header_index(cells)
+    if header is None:
+        return ParsedSheet()
+    # The company header above the table has no fixed height; the bidder's
+    # name sits three rows above the column headings.
+    name_row = cells[header - 3] if header >= 3 else ()
+    bidder = str(name_row[BIDDER_CELL[1] - 1] or "").strip() if len(name_row) >= BIDDER_CELL[1] else ""
+    parsed = ParsedSheet(bidder=bidder)
+    for index, values in enumerate(cells[header + 1 :], start=header + 2):
+        padded = list(values) + [None] * (COL_ID - len(values))
+        pid = str(padded[COL_ID - 1] or "").strip()
+        price = padded[COL_PRICE - 1]
+        ordinal = str(padded[COL_ORDINAL - 1] or "").strip()
+        if not pid and price in (None, "") and not ordinal:
+            continue
+        parsed.rows.append(
+            SheetRow(
+                row=index,
+                ordinal=ordinal,
+                position_id=pid,
+                quantity=_decimal(padded[COL_QTY - 1]),
+                price_raw=price,
+                note=str(padded[COL_NOTE - 1] or "").strip(),
+            )
+        )
+    return parsed
+
+
+def check_rows(
+    rows: list[SheetRow], priceable: dict[str, Any]
+) -> tuple[list[XlsxRowCheck], dict[str, Decimal], dict[str, str], list[str]]:
+    """Match rows to the bill by id.
+
+    Returns:
+        ``(checks, prices, notes, missing)``: one check per row, the accepted price and note
+        per position id, and the ordinals of package lines the sheet does not price.
+    """
+    checks: list[XlsxRowCheck] = []
+    prices: dict[str, Decimal] = {}
+    notes: dict[str, str] = {}
+    seen: set[str] = set()
+    for row in rows:
+        check = XlsxRowCheck(row=row.row, ordinal=row.ordinal, position_id=row.position_id or None)
+        position = priceable.get(row.position_id) if row.position_id else None
+        has_price = row.price_raw not in (None, "")
+        if not row.position_id:
+            # A text-only row without an id (a section heading) is not an error.
+            if has_price:
+                check.issues.append("missing_id")
+            else:
+                continue
+        elif position is None:
+            check.issues.append("unknown_position")
+        else:
+            check.description = str(getattr(position, "description", "") or "")
+            if row.position_id in seen:
+                check.issues.append("duplicate_position")
+            seen.add(row.position_id)
+            bill_qty = _decimal(getattr(position, "quantity", None))
+            if (
+                row.quantity is not None
+                and bill_qty is not None
+                and row.quantity.quantize(_THOUSANDTH) != bill_qty.quantize(_THOUSANDTH)
+            ):
+                check.issues.append("quantity_changed")
+            price = _decimal(row.price_raw) if has_price else None
+            if has_price and (price is None or price < 0):
+                check.issues.append("invalid_price")
+            elif not has_price:
+                check.issues.append("unpriced")
+            elif not (set(check.issues) & EXCLUDING_ISSUES):
+                prices[row.position_id] = price  # type: ignore[assignment]
+                if row.note:
+                    notes[row.position_id] = row.note
+            check.unit_rate = format(price, "f") if price is not None else None
+        checks.append(check)
+    missing = [str(getattr(p, "ordinal", "") or pid) for pid, p in priceable.items() if pid not in seen]
+    return checks, prices, notes, missing
+
+
+class XlsxBidImportService:
+    """Check a bidder workbook against a package and write it as a bid."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        from app.modules.tendering.service import TenderingService
+        from app.modules.tendering.x84_import import X84BidImportService
+
+        self.session = session
+        self.tendering = TenderingService(session)
+        self._x84 = X84BidImportService(session)
+
+    async def check(self, package_id: uuid.UUID, filename: str, content: bytes) -> tuple[XlsxImportPreview, Any, dict]:
+        """Parse and match the file; nothing is stored."""
+        from app.modules.boq.gaeb_common import is_excluded_from_total
+
+        if len(content) > MAX_XLSX_BYTES:
+            raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, detail="file_too_large")
+        package = await self.tendering.get_package(package_id)
+        file_issues: list[str] = []
+        try:
+            sheet = parse_bidder_xlsx(content)
+        except ValueError:
+            sheet = ParsedSheet()
+            file_issues.append("not_a_workbook")
+        _, currency = await self.tendering._project_name_and_currency(package)  # noqa: SLF001
+        if not currency:
+            meta_currency = (package.metadata_ or {}).get("currency")
+            currency = meta_currency.strip().upper() if isinstance(meta_currency, str) else ""
+        priceable = await self._x84._priceable(package)  # noqa: SLF001 - the same scope the portal and X84 read
+        checks, prices, notes, missing = check_rows(sheet.rows, priceable)
+        if not priceable:
+            file_issues.append("no_bill")
+        if not prices and "not_a_workbook" not in file_issues:
+            file_issues.append("nothing_priced")
+        total = sum(
+            (
+                prices[pid] * (_decimal(priceable[pid].quantity) or Decimal("0"))
+                for pid in prices
+                if not is_excluded_from_total(priceable[pid])
+            ),
+            Decimal("0"),
+        )
+        unmatched = [c for c in checks if set(c.issues) & {"unknown_position", "missing_id"}]
+        preview = XlsxImportPreview(
+            filename=filename,
+            sha256=hashlib.sha256(content).hexdigest(),
+            bidder=sheet.bidder,
+            currency=currency,
+            file_issues=file_issues,
+            rows=checks,
+            matched=sum(1 for c in checks if c.position_id and "unknown_position" not in c.issues),
+            priced=len(prices),
+            unmatched=unmatched,
+            missing_ordinals=missing,
+            total_amount=format(total.quantize(Decimal("0.01")), "f"),
+            blocking=bool(set(file_issues) & FILE_ISSUES_BLOCKING),
+        )
+        return preview, package, {"prices": prices, "notes": notes, "priceable": priceable, "currency": currency}
+
+    async def import_bid(
+        self,
+        package_id: uuid.UUID,
+        filename: str,
+        content: bytes,
+        *,
+        company_name: str,
+        contact_email: str = "",
+    ) -> Any:
+        """Write the priced lines as a submitted bid; refused while the file cannot be taken at all."""
+        preview, package, ctx = await self.check(package_id, filename, content)
+        if preview.blocking:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="xlsx_has_blocking_issues")
+        prices: dict[str, Decimal] = ctx["prices"]
+        priceable: dict[str, Any] = ctx["priceable"]
+        items: list[BidLineItem] = []
+        for pid, position in priceable.items():
+            if pid not in prices:
+                continue
+            quantity = _decimal(position.quantity) or Decimal("0")
+            items.append(
+                BidLineItem(
+                    position_id=pid,
+                    description=position.description or "",
+                    unit=position.unit or "",
+                    quantity=float(quantity),
+                    unit_rate=prices[pid],
+                    total=float(prices[pid] * quantity),
+                )
+            )
+        unpriced = [pid for pid in priceable if pid not in prices]
+        return await self.tendering.create_bid(
+            package.id,
+            BidCreate(
+                company_name=company_name,
+                contact_email=contact_email,
+                total_amount=preview.total_amount,
+                currency=ctx["currency"],
+                status="submitted",
+                line_items=items,
+                metadata={
+                    "source": "excel",
+                    "file_name": filename[:255],
+                    "file_sha256": preview.sha256,
+                    "unpriced_position_ids": unpriced,
+                    "unpriced_count": len(unpriced),
+                    "unmatched_rows": [c.row for c in preview.unmatched][:200],
+                    "line_notes": notes_for_metadata(ctx["notes"]),
+                },
+            ),
+        )
+
+
+def notes_for_metadata(notes: dict[str, str]) -> dict[str, str]:
+    """Bidder notes per position, cut to what fits a bid's metadata."""
+    return {pid: text[:500] for pid, text in list(notes.items())[:2000]}

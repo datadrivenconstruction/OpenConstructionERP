@@ -548,6 +548,55 @@ class UnitRateNotRederivedFromUntrustedBuildup(ValidationRule):
         return results
 
 
+class PricingModeIsConsistent(ValidationRule):
+    """A position's declared pricing mode matches the data it prices from.
+
+    A build-up position with no resource row that prices it, a unit-price position with
+    no rate, an unknown mode, and a unit-price position whose parked build-up has drifted
+    from the quoted rate (worth a look, not wrong: the quote is the price).
+    """
+
+    rule_id = "boq.pricing_mode.consistent"
+    name = "Pricing mode matches the position data"
+    standard = "universal"
+    severity = Severity.WARNING
+    category = RuleCategory.CONSISTENCY
+    description = "The pricing mode of a position (unit price or resource build-up) agrees with its rate and resources."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        """One finding per leaf position whose mode contradicts its data."""
+        from types import SimpleNamespace
+
+        from app.modules.boq.pricing_mode import check_position
+
+        locale = _locale(context)
+        results: list[RuleResult] = []
+        for position in _leaf_positions(context):
+            probe = SimpleNamespace(
+                id=position.get("id") or "",
+                unit_rate=position.get("unit_rate"),
+                metadata_=_position_metadata(position),
+            )
+            for finding in check_position(probe):
+                suffix = finding["rule_id"].rsplit(".", 1)[-1]
+                results.append(
+                    RuleResult(
+                        rule_id=self.rule_id,
+                        rule_name=self.name,
+                        severity=self.severity,
+                        category=self.category,
+                        passed=False,
+                        message=translate(
+                            f"boq_pricing.{suffix}.fail", locale, ordinal=str(position.get("ordinal") or "?")
+                        ),
+                        element_ref=str(position.get("id")) if position.get("id") else None,
+                        suggestion=translate(f"boq_pricing.{suffix}.suggestion", locale),
+                        details={"check": finding["rule_id"]},
+                    )
+                )
+        return results
+
+
 # ── Drawing traceability rules ──────────────────────────────────────────────
 
 
@@ -1051,6 +1100,7 @@ _BOQ_RESOURCE_RULES: tuple[ValidationRule, ...] = (
     InheritLinkAncestorWithoutElements(),
     AlignedPriceNotInRate(),
     UnitRateNotRederivedFromUntrustedBuildup(),
+    PricingModeIsConsistent(),
     EmbeddedExportRoundingGap(),
     TakeoffQuantityWithoutDrawingRevision(),
     PositionOnSupersededDrawing(),

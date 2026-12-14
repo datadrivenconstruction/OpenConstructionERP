@@ -615,6 +615,9 @@ def render_bidder_xlsx(
 
     for letter, width in (("A", 12), ("B", 56), ("C", 8), ("D", 12), ("E", 16), ("F", 16), ("G", 28), ("H", 12)):
         ws.column_dimensions[letter].width = width
+    # The position ids are how a returned sheet is matched to the bill; the
+    # bidder has no use for them, so the column is hidden (and locked below).
+    ws.column_dimensions["H"].hidden = True
     ws.freeze_panes = ws.cell(row=header_row + 1, column=3)
 
     # Quantities and texts are the tender; the bidder only adds prices and

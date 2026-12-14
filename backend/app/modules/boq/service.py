@@ -335,6 +335,7 @@ from app.modules.boq.peer_lines import (
     same_unit,
 )
 from app.modules.boq.price_list_carry import PRICE_LIST_KEY, carry_from_link, linked_cost_item_id
+from app.modules.boq.pricing_mode import MODE_UNIT_PRICE, pricing_mode_of
 from app.modules.boq.repository import (
     ActivityLogRepository,
     BOQRepository,
@@ -4860,6 +4861,11 @@ class BOQService:
             triggered_by_resources = True
         if _basis == PER_POSITION and triggered_by_qty and isinstance(meta, dict):
             triggered_by_resources = True
+        # A position priced as a unit price keeps its rate; its parked resource
+        # rows are not allowed to re-derive it (see ``pricing_mode``).
+        _unit_price_mode = pricing_mode_of(position.metadata_) == MODE_UNIT_PRICE
+        if _unit_price_mode:
+            triggered_by_resources = False
 
         # ── FX context (resolved once, reused below for warning detection) ──
         # Resolving the project FX table here lets the resource→unit_rate
@@ -4934,7 +4940,7 @@ class BOQService:
         # Without this, the cost breakdown reads stale resource subtotals
         # that diverge from the position's new unit_rate (e.g. +5% on the
         # position but unchanged resource rows).
-        if "unit_rate" in fields and not triggered_by_resources:
+        if "unit_rate" in fields and not triggered_by_resources and not _unit_price_mode:
             existing_meta = position.metadata_ if isinstance(position.metadata_, dict) else {}
             existing_resources = existing_meta.get("resources")
             if isinstance(existing_resources, list) and _has_contributing_resources(existing_resources):
