@@ -52,14 +52,14 @@ export function useCompanyMenuView(): CompanyMenuView {
   return useMemo(() => {
     const composed = composeMenu({
       doc: data?.payload ?? null,
-      role: data?.personal.role ?? null,
+      role: data?.personal?.role ?? null,
       locale,
       packLabels: pack?.menu_labels,
-      density: data?.personal.density ?? null,
+      density: data?.personal?.density ?? null,
     });
     return {
       workspace: composed && composed.rowCount > 0 ? workspaceFromComposed(composed) : null,
-      density: composed?.density ?? data?.personal.density ?? 'normal',
+      density: composed?.density ?? data?.personal?.density ?? 'normal',
       version: data?.version ?? null,
       canPublish: data?.can_publish ?? false,
       loaded: isFetched,

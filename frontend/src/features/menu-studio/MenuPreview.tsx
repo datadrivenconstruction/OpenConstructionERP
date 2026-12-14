@@ -93,7 +93,7 @@ export function MenuPreview({
   const label = (route: string): string => {
     const item = NAV_ITEM_BY_ROUTE.get(route);
     if (names[route]) return names[route]!;
-    return item ? t(item.labelKey, { defaultValue: item.defaultLabel }) : route;
+    return item ? t(item.labelKey, { defaultValue: item.defaultLabel ?? item.labelKey }) : route;
   };
 
   // Which highlighted rows sit outside the visible box, per edge.

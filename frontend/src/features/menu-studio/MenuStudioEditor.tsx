@@ -115,7 +115,7 @@ export function MenuStudioEditor({
 
   const name = (route: string): string => {
     const item = NAV_ITEM_BY_ROUTE.get(route);
-    return item ? t(item.labelKey, { defaultValue: item.defaultLabel }) : route;
+    return item ? t(item.labelKey, { defaultValue: item.defaultLabel ?? item.labelKey }) : route;
   };
 
   const toggle = (route: string) => {
@@ -279,7 +279,7 @@ export function MenuStudioEditor({
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-oe-blue text-white">
                   <Icon size={11} aria-hidden />
                 </span>
-                {t(a.labelKey, { defaultValue: a.defaultLabel })}
+                {t(a.labelKey, { defaultValue: a.defaultLabel ?? a.labelKey })}
                 <span className="tabular-nums text-content-tertiary">{count}</span>
               </button>
             );

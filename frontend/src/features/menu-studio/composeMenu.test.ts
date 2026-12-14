@@ -152,3 +152,23 @@ describe('quick questions', () => {
     for (const m of keep) expect(without.has(m)).toBe(true);
   });
 });
+
+describe('role views and the way back', () => {
+  it('hides what the role removes but never Dashboard or Projects', () => {
+    const doc = docFromRoutes(['/', '/projects', '/boq', '/schedule'], {
+      roles: { site: { add: [], remove: ['/', '/projects', '/boq'] } },
+    });
+    const menu = composeMenu({ doc, role: 'site', locale: 'en' });
+    const rows = menu!.sections.flatMap((s) => s.rows.map((r) => r.route));
+    expect(rows).toContain('/');
+    expect(rows).toContain('/projects');
+    expect(rows).toContain('/schedule');
+    expect(rows).not.toContain('/boq');
+  });
+
+  it('shows the whole company menu to a role that has no view', () => {
+    const doc = docFromRoutes(['/', '/projects', '/boq'], { roles: { site: { add: [], remove: ['/boq'] } } });
+    const rows = composeMenu({ doc, role: 'estimator', locale: 'en' })!.sections.flatMap((s) => s.rows.map((r) => r.route));
+    expect(rows).toContain('/boq');
+  });
+});

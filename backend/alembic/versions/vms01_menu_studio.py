@@ -7,7 +7,7 @@ highest version is live) and ``oe_menu_studio_template`` (saved menus). Both
 are new tables, so the boot heal builds them on an existing install too.
 
 Revision ID: vms01_menu_studio
-Revises: vsch07_activity_task_type
+Revises: vres03_actual_override
 Create Date: 2026-12-13
 """
 
@@ -19,7 +19,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "vms01_menu_studio"
-down_revision: str | Sequence[str] | None = "vsch07_activity_task_type"
+down_revision: str | Sequence[str] | None = "vres03_actual_override"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
