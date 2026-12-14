@@ -28020,6 +28020,8 @@ const resource = {
   "auth.verify_invalid_title": "Link nevalid",
   "auth.verify_invalid_body": "Acest link de confirmare a expirat sau nu este valid. Cereți administratorului unul nou.",
   "auth.registration_check_email": "Cont creat. Deschideți linkul de confirmare trimis pe e-mail pentru a-l activa. Dacă nu ajunge, cereți linkul administratorului.",
+  "auth.reset_mail_not_configured_title": "E-mailul nu este configurat pe acest server",
+  "auth.reset_mail_not_configured_body": "Acest server nu poate trimite e-mailuri, deci mesajul de resetare a parolei nu va ajunge. Contactați administratorul.",
     "backend_modules.badge": "API backend în direct",
     "backend_modules.contact": "Contactați-ne",
     "backend_modules.cta_body": "Trimiți-ne o linie - cererile populare sunt construite gratuit.",
@@ -53422,6 +53424,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Cheie salvată, încă netestată",
     "settings.ai_test_reply": "Răspuns: {{reply}}",
     "settings.ai_return": "Înapoi la pagina anterioară",
+    "settings.mail_not_configured_title": "E-mailul nu este configurat",
+    "settings.mail_not_configured_body": "Serverul nu poate trimite e-mailuri: resetările de parolă, invitațiile și notificările nu vor fi livrate. Setați în mediul serverului și reporniți: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Dispoziție de modificare",
     "approvalRoutes.kind_contract": "Contract",

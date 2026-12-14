@@ -26795,6 +26795,8 @@ const resource = {
     "auth.verify_invalid_title": "Сілтеме жарамсыз",
     "auth.verify_invalid_body": "Бұл растау сілтемесінің мерзімі өтті немесе жарамсыз. Әкімшіден жаңасын сұраңыз.",
     "auth.registration_check_email": "Есептік жазба жасалды. Оны белсендіру үшін поштаңызға жіберілген растау сілтемесін ашыңыз. Хат келмесе, әкімшіден сілтемені сұраңыз.",
+    "auth.reset_mail_not_configured_title": "Бұл серверде электрондық пошта бапталмаған",
+    "auth.reset_mail_not_configured_body": "Бұл сервер хат жібере алмайды, сондықтан құпиясөзді қалпына келтіру хабары келмейді. Әкімшіге хабарласыңыз.",
     "backend_modules.badge": "Бэкенд API жұмыс істейді",
     "backend_modules.contact": "Бізбен байланысыңыз",
     "backend_modules.cta_body": "Бізге хабарласыңыз - танымал сұраныстар тегін жасалады.",
@@ -53094,6 +53096,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Кілт сақталды, әлі тексерілмеген",
     "settings.ai_test_reply": "Жауап: {{reply}}",
     "settings.ai_return": "Алдыңғы бетке оралу",
+    "settings.mail_not_configured_title": "Электрондық пошта бапталмаған",
+    "settings.mail_not_configured_body": "Сервер хат жібере алмайды: құпиясөзді қалпына келтіру, шақырулар және хабарландырулар жеткізілмейді. Сервер ортасында орнатып, қайта іске қосыңыз: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Өзгеріс бұйрығы",
     "approvalRoutes.kind_contract": "Келісімшарт",

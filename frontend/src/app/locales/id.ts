@@ -52861,6 +52861,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Kunci tersimpan, belum diuji",
     "settings.ai_test_reply": "Balasan: {{reply}}",
     "settings.ai_return": "Kembali ke halaman sebelumnya",
+    "settings.mail_not_configured_title": "Email belum dikonfigurasi",
+    "settings.mail_not_configured_body": "Server tidak dapat mengirim email: reset kata sandi, undangan, dan notifikasi tidak akan terkirim. Setel di lingkungan server lalu mulai ulang: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Perintah perubahan",
     "approvalRoutes.kind_contract": "Kontrak",
@@ -54057,6 +54059,8 @@ const resource = {
     "auth.verify_invalid_title": "Tautan tidak valid",
     "auth.verify_invalid_body": "Tautan konfirmasi ini sudah kedaluwarsa atau tidak valid. Minta tautan baru kepada administrator.",
     "auth.registration_check_email": "Akun dibuat. Buka tautan konfirmasi yang kami kirim ke email Anda untuk mengaktifkannya. Jika tidak sampai, minta tautannya kepada administrator.",
+    "auth.reset_mail_not_configured_title": "Email belum dikonfigurasi di server ini",
+    "auth.reset_mail_not_configured_body": "Server ini tidak dapat mengirim email, sehingga pesan reset kata sandi tidak akan tiba. Hubungi administrator Anda.",
     "schedule.activate": "Aktifkan",
     "schedule.activated": "Jadwal diaktifkan",
     "schedule.activity_deleted": "Aktivitas dihapus",

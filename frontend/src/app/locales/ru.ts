@@ -28320,6 +28320,8 @@ const resource = {
   "auth.verify_invalid_title": "Ссылка недействительна",
   "auth.verify_invalid_body": "Срок действия ссылки истёк или она недействительна. Попросите администратора прислать новую.",
   "auth.registration_check_email": "Учётная запись создана. Откройте ссылку подтверждения из письма, чтобы её активировать. Если письмо не пришло, попросите ссылку у администратора.",
+  "auth.reset_mail_not_configured_title": "Почта не настроена на этом сервере",
+  "auth.reset_mail_not_configured_body": "Этот сервер не может отправлять почту, поэтому письмо для сброса пароля не придёт. Обратитесь к администратору, чтобы сбросить пароль.",
     "backend_modules.badge": "Backend API работает",
     "backend_modules.contact": "Свяжитесь с нами",
     "backend_modules.cta_body": "Напишите нам - популярные запросы реализуются бесплатно.",
@@ -56031,6 +56033,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Ключ сохранён, ещё не проверен",
     "settings.ai_test_reply": "Ответ: {{reply}}",
     "settings.ai_return": "Вернуться назад",
+    "settings.mail_not_configured_title": "Почта не настроена",
+    "settings.mail_not_configured_body": "Сервер не может отправлять почту: сброс пароля, приглашения и уведомления не будут доставлены. Задайте EMAIL_BACKEND=smtp и SMTP_HOST (а также SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM) в окружении сервера и перезапустите. См. docs/email-setup.md.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Распоряжение об изменении",
     "approvalRoutes.kind_contract": "Договор",

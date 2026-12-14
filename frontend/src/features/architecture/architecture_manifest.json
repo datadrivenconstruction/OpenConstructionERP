@@ -351055,6 +351055,11 @@
         },
         {
           "method": "GET",
+          "path": "/auth/email-status/",
+          "handler": "email_status"
+        },
+        {
+          "method": "GET",
           "path": "/auth/oidc/config/",
           "handler": "oidc_config"
         },
@@ -351970,11 +351975,16 @@
           "bases": [
             "BaseModel"
           ],
-          "docstring": "Forgot password response.\n\nAlways returns a generic message to prevent email enumeration.\nThe reset token is NEVER included in the response - it must only\nbe delivered via a secure side-channel (email).",
+          "docstring": "Forgot password response.\n\nAlways returns a generic message to prevent email enumeration.\nThe reset token is NEVER included in the response - it must only\nbe delivered via a secure side-channel (email).\n\n``email_configured`` describes the server, not the account: it is the same\nfor every address, so it does not reveal whether one exists.",
           "fields": [
             {
               "name": "message",
               "type": "str"
+            },
+            {
+              "name": "email_configured",
+              "type": "bool",
+              "default": "True"
             }
           ]
         },
@@ -361179,10 +361189,10 @@
     },
     {
       "name": "auth",
-      "ts_files": 25,
+      "ts_files": 26,
       "css_files": 0,
-      "test_files": 8,
-      "total_files": 25
+      "test_files": 9,
+      "total_files": 26
     },
     {
       "name": "authority-submission",
@@ -362621,10 +362631,10 @@
     },
     {
       "name": "settings",
-      "ts_files": 74,
+      "ts_files": 75,
       "css_files": 0,
       "test_files": 26,
-      "total_files": 74
+      "total_files": 75
     },
     {
       "name": "setup",
@@ -365201,11 +365211,11 @@
     "total_models": 1029,
     "total_columns": 12101,
     "total_relationships": 266,
-    "total_routes": 5839,
+    "total_routes": 5840,
     "total_schemas": 5505,
     "total_python_files": 4275,
     "frontend_features": 261,
-    "frontend_ts_files": 4850,
+    "frontend_ts_files": 4852,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

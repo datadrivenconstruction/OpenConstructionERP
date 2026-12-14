@@ -27861,6 +27861,8 @@ const resource = {
   "auth.verify_invalid_title": "Невалиден линк",
   "auth.verify_invalid_body": "Този линк за потвърждение е изтекъл или е невалиден. Поискайте нов от администратора.",
   "auth.registration_check_email": "Акаунтът е създаден. Отворете линка за потвърждение, изпратен на имейла ви, за да го активирате. Ако не пристигне, поискайте линка от администратора.",
+  "auth.reset_mail_not_configured_title": "Имейлът не е настроен на този сървър",
+  "auth.reset_mail_not_configured_body": "Сървърът не може да изпраща имейли, затова съобщение за нулиране на паролата няма да пристигне. Свържете се с администратора.",
     "backend_modules.badge": "Backend API наживо",
     "backend_modules.contact": "Свържи се с нас",
     "backend_modules.cta_body": "Напишете ни - популярните искания се изграждат безплатно.",
@@ -53137,6 +53139,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Ключът е запазен, още не е тестван",
     "settings.ai_test_reply": "Отговор: {{reply}}",
     "settings.ai_return": "Назад към предишната страница",
+    "settings.mail_not_configured_title": "Имейлът не е настроен",
+    "settings.mail_not_configured_body": "Сървърът не може да изпраща имейли: нулиране на парола, покани и известия няма да се доставят. Задайте в средата на сървъра и рестартирайте: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Заповед за промяна",
     "approvalRoutes.kind_contract": "Договор",

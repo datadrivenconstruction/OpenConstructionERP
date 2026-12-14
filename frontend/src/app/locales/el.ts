@@ -26844,6 +26844,8 @@ const resource = {
     "auth.verify_invalid_title": "Μη έγκυρος σύνδεσμος",
     "auth.verify_invalid_body": "Αυτός ο σύνδεσμος επιβεβαίωσης έχει λήξει ή δεν είναι έγκυρος. Ζητήστε νέο από τον διαχειριστή σας.",
     "auth.registration_check_email": "Ο λογαριασμός δημιουργήθηκε. Ανοίξτε τον σύνδεσμο επιβεβαίωσης που στείλαμε στο email σας για να τον ενεργοποιήσετε. Αν δεν έχει φτάσει, ζητήστε τον σύνδεσμο από τον διαχειριστή σας.",
+    "auth.reset_mail_not_configured_title": "Το e-mail δεν έχει ρυθμιστεί σε αυτόν τον διακομιστή",
+    "auth.reset_mail_not_configured_body": "Ο διακομιστής δεν μπορεί να στείλει e-mail, άρα δεν θα φτάσει μήνυμα επαναφοράς κωδικού. Επικοινωνήστε με τον διαχειριστή.",
     "backend_modules.badge": "Backend API ενεργό",
     "backend_modules.contact": "Επικοινωνήστε μαζί μας",
     "backend_modules.cta_body": "Στείλτε μας μήνυμα - δημοφιλή αιτήματα κατασκευάζονται δωρεάν.",
@@ -53093,6 +53095,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Το κλειδί αποθηκεύτηκε, δεν έχει ελεγχθεί ακόμη",
     "settings.ai_test_reply": "Απάντηση: {{reply}}",
     "settings.ai_return": "Επιστροφή στην προηγούμενη σελίδα",
+    "settings.mail_not_configured_title": "Το e-mail δεν έχει ρυθμιστεί",
+    "settings.mail_not_configured_body": "Ο διακομιστής δεν μπορεί να στείλει e-mail: επαναφορές κωδικού, προσκλήσεις και ειδοποιήσεις δεν θα παραδοθούν. Ορίστε στο περιβάλλον του διακομιστή και κάντε επανεκκίνηση: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Εντολή αλλαγής",
     "approvalRoutes.kind_contract": "Σύμβαση",

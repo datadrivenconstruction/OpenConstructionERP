@@ -41383,6 +41383,8 @@ const resource = {
   "auth.verify_invalid_title": "Шилтеме жарактуу эмес",
   "auth.verify_invalid_body": "Бул ырастоо шилтемесинин мөөнөтү бүттү же жарамсыз. Администратордон жаңысын сураңыз.",
   "auth.registration_check_email": "Эсеп түзүлдү. Аны активдештирүү үчүн электрондук почтаңызга жөнөтүлгөн ырастоо шилтемесин ачыңыз. Кат келбесе, администратордон шилтемени сураңыз.",
+  "auth.reset_mail_not_configured_title": "Бул серверде электрондук почта жөндөлгөн эмес",
+  "auth.reset_mail_not_configured_body": "Бул сервер кат жөнөтө албайт, ошондуктан сырсөздү калыбына келтирүү кабары келбейт. Администраторго кайрылыңыз.",
     "catalogues.col_action": "Аракет",
     "catalogues.col_currency": "Валюта",
     "catalogues.col_language": "Тил",
@@ -53250,6 +53252,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Ачкыч сакталды, азырынча текшерилген жок",
     "settings.ai_test_reply": "Жооп: {{reply}}",
     "settings.ai_return": "Мурунку баракка кайтуу",
+    "settings.mail_not_configured_title": "Электрондук почта жөндөлгөн эмес",
+    "settings.mail_not_configured_body": "Сервер кат жөнөтө албайт: сырсөздү калыбына келтирүү, чакыруулар жана билдирүүлөр жеткирилбейт. Сервердин чөйрөсүндө коюп, кайра иштетиңиз: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Өзгөртүү буйругу",
     "approvalRoutes.kind_contract": "Келишим",

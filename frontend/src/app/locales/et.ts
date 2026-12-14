@@ -27758,6 +27758,8 @@ const resource = {
     "auth.verify_invalid_title": "Link pole kehtiv",
     "auth.verify_invalid_body": "See kinnituslink on aegunud või kehtetu. Küsige administraatorilt uus link.",
     "auth.registration_check_email": "Konto on loodud. Aktiveerimiseks avage meie teile saadetud kinnituslink. Kui kiri ei saabu, küsige link administraatorilt.",
+    "auth.reset_mail_not_configured_title": "E-post pole sellel serveril seadistatud",
+    "auth.reset_mail_not_configured_body": "See server ei saa e-kirju saata, seega parooli lähtestamise teadet ei tule. Võtke ühendust administraatoriga.",
     "backend_modules.badge": "Taustaprogrammi API töötab",
     "backend_modules.contact": "Võtke meiega ühendust",
     "backend_modules.cta_body": "Kirjutage meile - populaarsed soovid ehitatakse tasuta.",
@@ -53064,6 +53066,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Võti salvestatud, veel testimata",
     "settings.ai_test_reply": "Vastus: {{reply}}",
     "settings.ai_return": "Tagasi eelmisele lehele",
+    "settings.mail_not_configured_title": "E-post pole seadistatud",
+    "settings.mail_not_configured_body": "Server ei saa e-kirju saata: parooli lähtestamised, kutsed ja teavitused ei jõua kohale. Määrake serveri keskkonnas ja taaskäivitage: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Muudatuskorraldus",
     "approvalRoutes.kind_contract": "Leping",

@@ -26815,6 +26815,8 @@ const resource = {
     "auth.verify_invalid_title": "لینک معتبر نیست",
     "auth.verify_invalid_body": "این لینک تأیید منقضی شده یا معتبر نیست. از مدیر سیستم لینک جدید بخواهید.",
     "auth.registration_check_email": "حساب ایجاد شد. برای فعال‌سازی، لینک تأییدی را که به ایمیلتان فرستاده‌ایم باز کنید. اگر نرسید، لینک را از مدیر سیستم بخواهید.",
+    "auth.reset_mail_not_configured_title": "ایمیل روی این سرور پیکربندی نشده است",
+    "auth.reset_mail_not_configured_body": "این سرور نمی‌تواند ایمیل بفرستد، پس پیام بازنشانی گذرواژه نمی‌رسد. لطفاً با مدیر تماس بگیرید.",
     "backend_modules.badge": "API بک‌اند فعال",
     "backend_modules.contact": "تماس با ما",
     "backend_modules.cta_body": "برای ما پیام بگذارید - درخواست‌های محبوب رایگان ساخته می‌شوند.",
@@ -53101,6 +53103,8 @@ const resource = {
     "settings.ai_key_saved_untested": "کلید ذخیره شد، هنوز آزمایش نشده",
     "settings.ai_test_reply": "پاسخ: {{reply}}",
     "settings.ai_return": "بازگشت به صفحه قبل",
+    "settings.mail_not_configured_title": "ایمیل پیکربندی نشده است",
+    "settings.mail_not_configured_body": "سرور نمی‌تواند ایمیل بفرستد: بازنشانی گذرواژه، دعوت‌ها و اعلان‌ها تحویل داده نمی‌شوند. در محیط سرور تنظیم و راه‌اندازی مجدد کنید: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "دستور تغییر",
     "approvalRoutes.kind_contract": "قرارداد",

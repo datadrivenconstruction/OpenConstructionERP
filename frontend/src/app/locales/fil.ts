@@ -53059,6 +53059,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Na-save ang key, hindi pa nasusubukan",
     "settings.ai_test_reply": "Sagot: {{reply}}",
     "settings.ai_return": "Bumalik sa nakaraang pahina",
+    "settings.mail_not_configured_title": "Hindi naka-configure ang email",
+    "settings.mail_not_configured_body": "Hindi makapagpadala ng email ang server: hindi maihahatid ang password reset, imbitasyon at notipikasyon. Itakda sa kapaligiran ng server at i-restart: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Change order",
     "approvalRoutes.kind_contract": "Kontrata",
@@ -54262,6 +54264,8 @@ const resource = {
     "auth.verify_invalid_title": "Hindi wasto ang link",
     "auth.verify_invalid_body": "Nag-expire na o hindi wasto ang link ng kumpirmasyong ito. Humingi ng bagong link sa iyong administrator.",
     "auth.registration_check_email": "Nagawa na ang account. Buksan ang link ng kumpirmasyon na ipinadala sa iyong email para ma-activate ito. Kung hindi ito dumating, humingi ng link sa iyong administrator.",
+    "auth.reset_mail_not_configured_title": "Hindi naka-set up ang email sa server na ito",
+    "auth.reset_mail_not_configured_body": "Hindi makapagpadala ng email ang server na ito, kaya walang darating na mensahe sa pag-reset ng password. Makipag-ugnayan sa administrator.",
     "schedule.activate": "I-activate",
     "schedule.activated": "Na-activate na ang iskedyul",
     "schedule.activity_deleted": "Natanggal na ang aktibidad",
