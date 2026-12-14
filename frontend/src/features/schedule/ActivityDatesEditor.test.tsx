@@ -81,6 +81,15 @@ describe('ActivityDatesEditor', () => {
     expect(scheduleApi.updateActivity).not.toHaveBeenCalled();
   });
 
+  it('rejects a negative duration and a cleared start without a request', () => {
+    renderEditor();
+    commit('activity-duration-input', '-2');
+    expect(screen.getByTestId('activity-dates-error')).toBeTruthy();
+    commit('activity-start-input', '');
+    expect(screen.getByTestId('activity-dates-error')).toBeTruthy();
+    expect(scheduleApi.updateActivity).not.toHaveBeenCalled();
+  });
+
   it('a milestone moves by its start only', () => {
     renderEditor({ ...task, activity_type: 'milestone', end_date: '2026-03-02', duration_days: 0 });
     expect(screen.getByTestId('activity-start-input').disabled).toBe(false);
@@ -101,5 +110,6 @@ describe('ActivityDatesEditor', () => {
     expect(parseDuration('0')).toBeNull();
     expect(parseDuration('2.5')).toBeNull();
     expect(parseDuration('')).toBeNull();
+    expect(parseDuration('-3')).toBeNull();
   });
 });
