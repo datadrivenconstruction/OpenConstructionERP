@@ -5036,6 +5036,7 @@ async def carry_over_measurements(
         measurement_ids=body.measurement_ids,
         align=body.align,
         page_map=body.page_map,
+        use_geometry=body.use_geometry,
     )
     return CarryOverResponse(**result)
 
@@ -5062,6 +5063,7 @@ async def preview_carry_over(
         body.to_document_id,
         align=body.align,
         page_map=body.page_map,
+        use_geometry=body.use_geometry,
     )
     return CarryPreviewResponse(**result)
 
@@ -5497,3 +5499,7 @@ router.include_router(_materials_router, prefix="/materials")
 from app.modules.takeoff.vector_router import router as _vector_router  # noqa: E402
 
 router.include_router(_vector_router)
+
+from app.modules.takeoff.revision_router import router as _revision_router  # noqa: E402
+
+router.include_router(_revision_router)

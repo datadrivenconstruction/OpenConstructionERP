@@ -615,6 +615,8 @@ class CarryOverRequest(BaseModel):
     align: Literal["none", "auto"] = "none"
     #: Human override of the sheet match, old page -> new page.
     page_map: dict[int, int] | None = Field(default=None, max_length=2000)
+    #: Also compare the linework of the two sheets; changed measurements leave the bulk-accept band.
+    use_geometry: bool = False
 
 
 class CarryPreviewRequest(BaseModel):
@@ -625,6 +627,7 @@ class CarryPreviewRequest(BaseModel):
     to_document_id: str = Field(..., min_length=1, max_length=255)
     align: Literal["none", "auto"] = "auto"
     page_map: dict[int, int] | None = Field(default=None, max_length=2000)
+    use_geometry: bool = False
 
 
 class CarryPagePreview(BaseModel):
@@ -646,6 +649,12 @@ class CarryItemPreview(BaseModel):
     #: ``high`` (>= 0.85), ``review`` (0.6 - 0.85) or ``remeasure`` (< 0.6, not copied).
     band: str = "remeasure"
     points_after: list[dict[str, float]] = Field(default_factory=list)
+    #: Linework verdict when ``use_geometry`` was asked: unchanged / affected / moved / removed.
+    change_status: str | None = None
+    change_reason: str | None = None
+    #: ``linework`` when the measurement follows vector lines, ``none`` when the diff cannot vouch for it.
+    change_basis: str | None = None
+    regions: list[list[float]] = Field(default_factory=list)
 
 
 class CarryPreviewResponse(BaseModel):
