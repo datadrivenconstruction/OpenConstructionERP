@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} hajm hisoblash taklifi hali koʻrib chiqishni kutmoqda va bu yerda narxlanmagan",
       "suggestion": "Tasdiqlangan miqdorlar chizmaga mos kelishi uchun koʻrib chiqish navbatini yakunlang"
+    },
+    "unsure_accepted": {
+      "fail": "Noaniq deb belgilangan {count} ta SI hajmi qabul qilindi",
+      "suggestion": "Narxlashdan oldin har birini chizma bilan solishtiring"
     }
   },
   "boq_quality": {

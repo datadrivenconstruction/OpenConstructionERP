@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} propostas de levantamento de quantitativos ainda aguardam revisão e não estão orçadas aqui",
       "suggestion": "Revise as propostas pendentes para que as quantidades confirmadas correspondam ao desenho"
+    },
+    "unsure_accepted": {
+      "fail": "{count} quantitativos de IA foram aceitos embora marcados como incertos",
+      "suggestion": "Confira cada um no desenho antes de orçar"
     }
   },
   "boq_quality": {

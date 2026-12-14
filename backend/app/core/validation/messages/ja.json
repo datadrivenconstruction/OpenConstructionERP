@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} 件の数量拾い提案が未確認のため、ここでは金額に含まれていません",
       "suggestion": "確認待ちの提案を処理し、確定数量を図面と一致させてください"
+    },
+    "unsure_accepted": {
+      "fail": "不確実と判定された AI 数量が {count} 件承認されました",
+      "suggestion": "価格を付ける前に、それぞれを図面で確認してください"
     }
   },
   "boq_quality": {

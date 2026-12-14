@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "仍有 {count} 条工程量提取建议等待审核，尚未纳入此处计价。",
       "suggestion": "请完成待审核队列，确保确认的工程量与图纸一致。"
+    },
+    "unsure_accepted": {
+      "fail": "有 {count} 项被标记为不确定的 AI 工程量已被接受",
+      "suggestion": "计价前请对照图纸逐项核对"
     }
   },
   "boq_quality": {

@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} propuneri de extragere a cantităților așteaptă încă verificarea și nu sunt evaluate aici",
       "suggestion": "Parcurgeți lista de verificare pentru ca volumele confirmate să corespundă desenului"
+    },
+    "unsure_accepted": {
+      "fail": "{count} cantități AI au fost acceptate deși fuseseră marcate ca nesigure",
+      "suggestion": "Verificați fiecare cantitate pe desen înainte de evaluare"
     }
   },
   "boq_quality": {

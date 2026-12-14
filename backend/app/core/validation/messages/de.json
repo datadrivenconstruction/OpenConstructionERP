@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} Aufmaß-Vorschläge warten noch auf Prüfung und sind hier nicht bepreist",
       "suggestion": "Prüfliste abarbeiten, damit die bestätigten Mengen zur Zeichnung passen"
+    },
+    "unsure_accepted": {
+      "fail": "{count} KI-Mengen wurden übernommen, obwohl die Pipeline sie als unsicher markiert hatte",
+      "suggestion": "Prüfen Sie jede Menge vor der Preisbildung an der Zeichnung"
     }
   },
   "boq_quality": {

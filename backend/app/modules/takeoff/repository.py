@@ -317,6 +317,17 @@ class MeasurementRepository:
         result = await self.session.execute(stmt)
         return int(result.scalar_one_or_none() or 0)
 
+    async def count_unsure_confirmed_for_project(self, project_id: uuid.UUID) -> int:
+        """Count confirmed AI-pipeline quantities that were flagged unsure when accepted."""
+        stmt = select(func.count(TakeoffMeasurement.id)).where(
+            TakeoffMeasurement.project_id == project_id,
+            TakeoffMeasurement.review_status == "confirmed",
+            TakeoffMeasurement.source == "ai_takeoff",
+            TakeoffMeasurement.metadata_["unsure"].as_boolean().is_(True),
+        )
+        result = await self.session.execute(stmt)
+        return int(result.scalar_one_or_none() or 0)
+
     async def list_proposals_for_run(self, run_id: uuid.UUID) -> list[TakeoffMeasurement]:
         """Return all proposal rows minted by one plan-read run.
 

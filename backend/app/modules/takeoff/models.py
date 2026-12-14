@@ -340,3 +340,26 @@ class AiTakeoffRun(Base):
 
     def __repr__(self) -> str:
         return f"<AiTakeoffRun {self.status} mode={self.mode} page={self.page}>"
+
+
+class TakeoffRecognitionProfile(Base):
+    """An admin-editable recognition profile for the AI takeoff pipeline (R13).
+
+    Built-in profiles live in code (:mod:`app.modules.takeoff.ai_profiles`); a row here with
+    the same ``key`` overrides the built-in, a row with a new key adds one. ``data`` is the
+    profile document (classes, prompt, legend hints, thresholds) so the shape can grow without
+    a migration.
+    """
+
+    __tablename__ = "oe_takeoff_recognition_profile"
+    __table_args__ = (Index("ix_takeoff_recog_profile_key", "key", unique=True),)
+
+    key: Mapped[str] = mapped_column(String(48), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    trade: Mapped[str] = mapped_column(String(64), nullable=False, default="", server_default="")
+    enabled: Mapped[bool] = mapped_column(default=True, server_default="1")
+    data: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")  # type: ignore[assignment]
+    updated_by: Mapped[str] = mapped_column(String(64), nullable=False, default="", server_default="")
+
+    def __repr__(self) -> str:
+        return f"<TakeoffRecognitionProfile {self.key}>"

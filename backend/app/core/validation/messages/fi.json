@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} määrälaskentaehdotusta odottaa vielä tarkastusta, eikä niitä ole hinnoiteltu tässä",
       "suggestion": "Käy tarkastusjono läpi, jotta vahvistetut määrät vastaavat piirustusta"
+    },
+    "unsure_accepted": {
+      "fail": "{count} tekoälymäärää hyväksyttiin, vaikka ne oli merkitty epävarmoiksi",
+      "suggestion": "Tarkista jokainen piirustuksesta ennen hinnoittelua"
     }
   },
   "boq_quality": {
