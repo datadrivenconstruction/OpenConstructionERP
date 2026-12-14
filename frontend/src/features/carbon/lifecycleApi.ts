@@ -6,7 +6,7 @@
  * Backed by backend/app/modules/carbon/lifecycle_router.py.
  */
 
-import { apiGet, apiPost, downloadWithAuth, fetchWithAuth, getErrorMessage } from '@/shared/lib/api';
+import { apiDelete, apiGet, apiPost, downloadWithAuth, fetchWithAuth, getErrorMessage } from '@/shared/lib/api';
 import { fetchAllPages } from '@/shared/lib/apiHelpers';
 
 export type DataQuality = 'measured' | 'calculated' | 'estimated';
@@ -46,6 +46,7 @@ export interface E1Datapoint {
   xbrl_element: string;
   data_quality: DataQuality;
   source_count: number;
+  basis?: string;
 }
 
 export interface CompanyReport {
@@ -130,6 +131,114 @@ export function exportCompanyReport(report: CompanyReport, fmt: ExportFormat): P
     `/api/v1/carbon/company/reports/${report.id}/export?fmt=${fmt}`,
     `${report.template}_${report.reporting_year}.${ext}`,
   );
+}
+
+export type EnergyCarrier = 'electricity' | 'district_heat' | 'natural_gas' | 'diesel' | 'heating_oil';
+export const ENERGY_CARRIERS: EnergyCarrier[] = ['electricity', 'district_heat', 'natural_gas', 'diesel', 'heating_oil'];
+
+export interface SiteActivity {
+  id: string;
+  project_id: string | null;
+  carrier: EnergyCarrier | '';
+  period: string;
+  scope: number;
+  activity_amount: string;
+  activity_unit: string;
+  energy_kwh: string;
+  emission_factor: string;
+  factor_source: string;
+  co2e_kg: string;
+  status: 'suggested' | 'confirmed';
+  confidence: string | null;
+  document_ref: string;
+  description: string;
+}
+
+export interface EnergyBalance {
+  year: number;
+  pending_confirmation: number;
+  sites: {
+    site_id: string | null;
+    site_name: string;
+    energy_kwh: string;
+    co2e_kg: string;
+    carriers: { carrier: EnergyCarrier; amount: string; unit: string; energy_kwh: string; co2e_kg: string }[];
+    months: Record<string, string>;
+  }[];
+  by_carrier: Record<string, { energy_kwh: string; co2e_kg: string }>;
+  total: { energy_kwh: string; co2e_kg: string };
+}
+
+export interface InvoiceBody {
+  project_id: string;
+  text?: string;
+  carrier?: string;
+  amount?: string;
+  unit?: string;
+  period?: string;
+  reporting_year?: number;
+  document_ref?: string;
+}
+
+export function invoiceToActivity(body: InvoiceBody): Promise<SiteActivity> {
+  return apiPost<SiteActivity>('/v1/carbon/company/activities/from-invoice', body);
+}
+
+export function confirmActivity(id: string, body: Record<string, string>): Promise<SiteActivity> {
+  return apiPost<SiteActivity>(`/v1/carbon/company/activities/${id}/confirm`, body);
+}
+
+export function rejectActivity(id: string): Promise<void> {
+  return apiDelete(`/v1/carbon/company/activities/${id}`);
+}
+
+export async function listSuggestedActivities(year: number): Promise<SiteActivity[]> {
+  const { items } = await fetchAllPages<SiteActivity>((offset, limit) =>
+    apiGet<{ items: SiteActivity[] }>(
+      `/v1/carbon/company/activities?year=${year}&status=suggested&offset=${offset}&limit=${limit}`,
+    ),
+  );
+  return items;
+}
+
+export function getEnergyBalance(year: number): Promise<EnergyBalance> {
+  return apiGet<EnergyBalance>(`/v1/carbon/company/energy-balance?year=${year}`);
+}
+
+export interface BranchProject {
+  id: string;
+  name: string;
+  inventory_id: string | null;
+  entries: number;
+  activity_ids: string[];
+  embodied_co2e_kg: string;
+  site_energy_kwh: string;
+  site_energy_co2e_kg: string;
+  co2e_kg: string;
+}
+
+export interface BranchReport {
+  year: number;
+  branches: {
+    id: string;
+    name: string;
+    own: {
+      energy_kwh: string;
+      scope1_co2e_kg: string;
+      scope2_co2e_kg: string;
+      co2e_kg: string;
+      activity_ids: string[];
+    };
+    projects: BranchProject[];
+    projects_co2e_kg: string;
+    energy_kwh: string;
+    co2e_kg: string;
+  }[];
+  total: { own_co2e_kg: string; projects_co2e_kg: string; co2e_kg: string; energy_kwh: string };
+}
+
+export function getBranchReport(year: number): Promise<BranchReport> {
+  return apiGet<BranchReport>(`/v1/carbon/company/branch-report?year=${year}`);
 }
 
 export interface BidCarbonLine {

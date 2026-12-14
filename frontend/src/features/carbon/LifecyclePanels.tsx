@@ -442,6 +442,9 @@ export function CompanyReportPanel() {
               ))}
             </tbody>
           </table>
+          <p className="mt-2 text-xs text-content-tertiary">
+            {t('carbon.basis.projects_a1a5', { defaultValue: 'Projects: A1–A5 per EN 15978' })}
+          </p>
         </Card>
       )}
     </div>
