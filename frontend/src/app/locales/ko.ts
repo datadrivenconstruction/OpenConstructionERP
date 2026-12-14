@@ -53477,6 +53477,8 @@ const resource = {
     "settings.ai_key_saved_untested": "키 저장됨, 아직 테스트 안 됨",
     "settings.ai_test_reply": "응답: {{reply}}",
     "settings.ai_return": "이전 페이지로 돌아가기",
+    "settings.mail_not_configured_title": "이메일이 설정되지 않았습니다",
+    "settings.mail_not_configured_body": "서버가 이메일을 보낼 수 없어 비밀번호 재설정, 초대, 알림이 전달되지 않습니다. 서버 환경에 설정하고 다시 시작하세요: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "변경 지시",
     "approvalRoutes.kind_contract": "계약",
@@ -54678,6 +54680,8 @@ const resource = {
     "auth.verify_invalid_title": "유효하지 않은 링크",
     "auth.verify_invalid_body": "이 확인 링크는 만료되었거나 유효하지 않습니다. 관리자에게 새 링크를 요청하세요.",
     "auth.registration_check_email": "계정이 생성되었습니다. 이메일로 보낸 확인 링크를 열어 계정을 활성화하세요. 이메일이 오지 않으면 관리자에게 링크를 요청하세요.",
+    "auth.reset_mail_not_configured_title": "이 서버에는 이메일이 설정되어 있지 않습니다",
+    "auth.reset_mail_not_configured_body": "이 서버는 이메일을 보낼 수 없어 비밀번호 재설정 메시지가 도착하지 않습니다. 관리자에게 문의하세요.",
     "schedule.activate": "활성화",
     "schedule.activated": "일정이 활성화되었습니다",
     "schedule.activity_deleted": "활동이 삭제되었습니다",

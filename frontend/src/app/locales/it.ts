@@ -28073,6 +28073,8 @@ const resource = {
   "auth.verify_invalid_title": "Link non valido",
   "auth.verify_invalid_body": "Questo link di conferma è scaduto o non è valido. Chiedi un nuovo link all'amministratore.",
   "auth.registration_check_email": "Account creato. Apri il link di conferma inviato alla tua e-mail per attivarlo. Se non arriva, chiedi il link all'amministratore.",
+  "auth.reset_mail_not_configured_title": "L'e-mail non è configurata su questo server",
+  "auth.reset_mail_not_configured_body": "Questo server non può inviare e-mail, quindi nessun messaggio di reimpostazione password arriverà. Contatta l'amministratore.",
     "backend_modules.badge": "Backend API live",
     "backend_modules.contact": "Contattaci",
     "backend_modules.cta_body": "Scrivici - le richieste popolari vengono realizzate gratuitamente.",
@@ -54297,6 +54299,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Chiave salvata, non ancora testata",
     "settings.ai_test_reply": "Risposta: {{reply}}",
     "settings.ai_return": "Torna alla pagina precedente",
+    "settings.mail_not_configured_title": "E-mail non configurata",
+    "settings.mail_not_configured_body": "Il server non può inviare e-mail: reimpostazioni password, inviti e notifiche non verranno consegnati. Imposta nell'ambiente del server e riavvia: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Ordine di modifica",
     "approvalRoutes.kind_contract": "Contratto",

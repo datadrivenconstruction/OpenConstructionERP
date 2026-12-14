@@ -53063,6 +53063,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Түлхүүр хадгалагдсан, хараахан шалгаагүй",
     "settings.ai_test_reply": "Хариу: {{reply}}",
     "settings.ai_return": "Өмнөх хуудас руу буцах",
+    "settings.mail_not_configured_title": "И-мэйл тохируулаагүй",
+    "settings.mail_not_configured_body": "Сервер и-мэйл илгээж чадахгүй: нууц үг сэргээх, урилга, мэдэгдэл хүрэхгүй. Серверийн орчинд тохируулж дахин эхлүүлнэ үү: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Өөрчлөлтийн тушаал",
     "approvalRoutes.kind_contract": "Гэрээ",
@@ -54261,6 +54263,8 @@ const resource = {
     "auth.verify_invalid_title": "Холбоос хүчингүй",
     "auth.verify_invalid_body": "Энэ баталгаажуулах холбоосын хугацаа дууссан эсвэл хүчингүй. Администратороосоо шинийг хүс.",
     "auth.registration_check_email": "Бүртгэл үүслээ. Идэвхжүүлэхийн тулд имэйлээр илгээсэн баталгаажуулах холбоосыг нээнэ үү. Ирэхгүй бол администратороосоо холбоосыг хүс.",
+    "auth.reset_mail_not_configured_title": "Энэ сервер дээр и-мэйл тохируулаагүй байна",
+    "auth.reset_mail_not_configured_body": "Энэ сервер и-мэйл илгээж чадахгүй тул нууц үг сэргээх зурвас ирэхгүй. Администратортайгаа холбогдоно уу.",
     "schedule.activate": "Идэвхжүүлэх",
     "schedule.activated": "Хуваарь идэвхжлээ",
     "schedule.activity_deleted": "Үйл ажиллагаа устгагдлаа",

@@ -52868,6 +52868,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Đã lưu khóa, chưa kiểm tra",
     "settings.ai_test_reply": "Phản hồi: {{reply}}",
     "settings.ai_return": "Quay lại trang trước",
+    "settings.mail_not_configured_title": "Email chưa được cấu hình",
+    "settings.mail_not_configured_body": "Máy chủ không thể gửi email: đặt lại mật khẩu, lời mời và thông báo sẽ không được gửi. Đặt trong môi trường máy chủ rồi khởi động lại: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Lệnh thay đổi",
     "approvalRoutes.kind_contract": "Hợp đồng",
@@ -54069,6 +54071,8 @@ const resource = {
     "auth.verify_invalid_title": "Liên kết không hợp lệ",
     "auth.verify_invalid_body": "Liên kết xác nhận này đã hết hạn hoặc không hợp lệ. Hãy yêu cầu quản trị viên cấp liên kết mới.",
     "auth.registration_check_email": "Đã tạo tài khoản. Mở liên kết xác nhận đã gửi đến email của bạn để kích hoạt. Nếu không nhận được, hãy yêu cầu quản trị viên gửi liên kết.",
+    "auth.reset_mail_not_configured_title": "Email chưa được cấu hình trên máy chủ này",
+    "auth.reset_mail_not_configured_body": "Máy chủ này không thể gửi email nên thư đặt lại mật khẩu sẽ không đến. Vui lòng liên hệ quản trị viên.",
     "schedule.activate": "Kích hoạt",
     "schedule.activated": "Đã kích hoạt lịch trình",
     "schedule.activity_deleted": "Đã xóa hoạt động",

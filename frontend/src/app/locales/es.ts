@@ -28032,6 +28032,8 @@ const resource = {
   "auth.verify_invalid_title": "Enlace no válido",
   "auth.verify_invalid_body": "Este enlace de confirmación ha caducado o no es válido. Pida a su administrador uno nuevo.",
   "auth.registration_check_email": "Cuenta creada. Abra el enlace de confirmación que le enviamos por correo para activarla. Si no le llega, pida el enlace a su administrador.",
+  "auth.reset_mail_not_configured_title": "El correo no está configurado en este servidor",
+  "auth.reset_mail_not_configured_body": "Este servidor no puede enviar correos, por lo que no llegará ningún mensaje de restablecimiento. Contacte a su administrador.",
     "backend_modules.badge": "API backend activa",
     "backend_modules.contact": "Contáctanos",
     "backend_modules.cta_body": "Cuéntanos - las solicitudes populares se construyen gratis.",
@@ -56001,6 +56003,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Clave guardada, aún sin probar",
     "settings.ai_test_reply": "Respuesta: {{reply}}",
     "settings.ai_return": "Volver a la página anterior",
+    "settings.mail_not_configured_title": "El correo no está configurado",
+    "settings.mail_not_configured_body": "Este servidor no puede enviar correos: restablecimientos, invitaciones y notificaciones no se entregarán. Defina EMAIL_BACKEND=smtp y SMTP_HOST (además de SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM) en el entorno del servidor y reinicie. Vea docs/email-setup.md.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Orden de cambio",
     "approvalRoutes.kind_contract": "Contrato",

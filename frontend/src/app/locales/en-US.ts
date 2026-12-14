@@ -1443,6 +1443,7 @@ const resource = {
     "settings.style_accent": "Accent color",
     "settings.style_look_hint": "Classic: neutral colors, one accent for actions and statuses, thin dividers, no gradients or glass.",
     "settings.style_subtitle_v2": "Colors, font, size, contrast and theme. Pick a ready style or tune each part below.",
+    "settings.mail_not_configured_body": "This server cannot send e-mail: password resets, invitations and notifications will not be delivered. Set in the server environment and restart: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "setup.vectorize_already_loaded": "Catalog already loaded - click the card to refresh and (re)build vectors.",
     "setup.vectorize_not_loaded": "Catalog not yet loaded - click the card to load and build vectors.",
     "setup.vectorize_target_title": "Click \"{{catalog}}\" to vectorize",
