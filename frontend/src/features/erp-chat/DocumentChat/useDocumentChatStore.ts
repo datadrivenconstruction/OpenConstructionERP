@@ -1,7 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko
 import { create } from 'zustand';
-import type { Citation, PreviewShape } from './types';
+import type { Citation, DocumentRef, PreviewShape } from './types';
 
 /**
  * What the chat tells the document viewer next to it: the citation the person
@@ -9,7 +9,16 @@ import type { Citation, PreviewShape } from './types';
  * (draw them). A host viewer subscribes with a selector and acts on it; the
  * chat never reaches into the viewer.
  */
+/** What a viewer knows about the document right now; merged into every message. */
+export interface ViewerState {
+  page?: number | null;
+  selection?: string[];
+  calibration?: DocumentRef['calibration'];
+}
+
 interface DocumentChatStoreState {
+  viewer: ViewerState;
+  setViewer: (viewer: ViewerState) => void;
   highlight: Citation | null;
   previewShapes: PreviewShape[];
   setHighlight: (citation: Citation | null) => void;
@@ -17,6 +26,8 @@ interface DocumentChatStoreState {
 }
 
 export const useDocumentChatStore = create<DocumentChatStoreState>((set) => ({
+  viewer: {},
+  setViewer: (viewer) => set({ viewer }),
   highlight: null,
   previewShapes: [],
   setHighlight: (highlight) => set({ highlight }),

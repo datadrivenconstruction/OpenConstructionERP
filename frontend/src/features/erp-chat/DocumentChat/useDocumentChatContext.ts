@@ -5,6 +5,7 @@ import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useModuleStore } from '@/stores/useModuleStore';
 import { assistantActionIds } from '@/shared/lib/actions/askAi';
 import type { DocumentRef } from './types';
+import { useDocumentChatStore, type ViewerState } from './useDocumentChatStore';
 
 /** `client_context` of a chat request, with the open document in it. */
 export interface DocumentClientContext {
@@ -49,13 +50,26 @@ export function buildDocumentClientContext(
 export function useDocumentChatContext(doc: DocumentRef): () => DocumentClientContext {
   const projectId = useProjectContextStore((s) => s.activeProjectId);
   const isModuleEnabled = useModuleStore((s) => s.isModuleEnabled);
+  // A viewer next to the chat reports its page, selection and scale through the store;
+  // what the host passes in `doc` wins when both are set.
+  const viewer = useDocumentChatStore((s) => s.viewer);
   return useMemo(
     () => () =>
-      buildDocumentClientContext(doc, {
+      buildDocumentClientContext({ ...viewerFields(viewer), ...definedOnly(doc), kind: doc.kind, id: doc.id }, {
         route: window.location.pathname,
         projectId: projectId ?? null,
         actions: assistantActionIds(isModuleEnabled),
       }),
-    [doc, projectId, isModuleEnabled],
+    [doc, viewer, projectId, isModuleEnabled],
   );
+}
+
+function viewerFields(viewer: ViewerState): Partial<DocumentRef> {
+  return definedOnly(viewer as Partial<DocumentRef>);
+}
+
+function definedOnly<T extends object>(obj: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([, v]) => v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0)),
+  ) as Partial<T>;
 }
