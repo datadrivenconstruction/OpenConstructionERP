@@ -74000,6 +74000,15 @@ const resource = {
     "bim.4d_type_install": "Montaż",
     "bim.4d_type_maintain": "Konserwacja",
     "schedule.task_type": "Typ zadania 4D",
+    "bim.plan_actual.label": "Plan a wykonanie",
+    "bim.plan_actual.plan": "Plan",
+    "bim.plan_actual.actual": "Wykonanie",
+    "bim.plan_actual.variance": "Odchylenie",
+    "bim.plan_actual.critical": "Ścieżka krytyczna",
+    "bim.plan_actual.no_cpm": "Najpierw obliczyć ścieżkę krytyczną w harmonogramie",
+    "bim.plan_actual.behind": "Opóźnione względem planu",
+    "bim.plan_actual.ahead": "Wyprzedza plan",
+    "bim.plan_actual.on_plan": "Zgodnie z planem",
   }
 } as { translation: Record<string, string> };
 

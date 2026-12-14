@@ -72080,6 +72080,15 @@ const resource = {
     "bim.4d_type_install": "Lắp đặt",
     "bim.4d_type_maintain": "Bảo trì",
     "schedule.task_type": "Loại công việc 4D",
+    "bim.plan_actual.label": "Kế hoạch so với thực tế",
+    "bim.plan_actual.plan": "Kế hoạch",
+    "bim.plan_actual.actual": "Thực tế",
+    "bim.plan_actual.variance": "Chênh lệch",
+    "bim.plan_actual.critical": "Đường găng",
+    "bim.plan_actual.no_cpm": "Hãy tính đường găng trong tiến độ trước",
+    "bim.plan_actual.behind": "Chậm so với kế hoạch",
+    "bim.plan_actual.ahead": "Vượt kế hoạch",
+    "bim.plan_actual.on_plan": "Đúng kế hoạch",
   }
 } as { translation: Record<string, string> };
 

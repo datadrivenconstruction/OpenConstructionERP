@@ -72360,6 +72360,15 @@ const resource = {
     "bim.4d_type_install": "Монтаж",
     "bim.4d_type_maintain": "Поддръжка",
     "schedule.task_type": "4D тип задача",
+    "bim.plan_actual.label": "План спрямо реално",
+    "bim.plan_actual.plan": "План",
+    "bim.plan_actual.actual": "Реално",
+    "bim.plan_actual.variance": "Отклонение",
+    "bim.plan_actual.critical": "Критичен път",
+    "bim.plan_actual.no_cpm": "Първо изчислете критичния път в графика",
+    "bim.plan_actual.behind": "Изоставане от плана",
+    "bim.plan_actual.ahead": "Изпреварване на плана",
+    "bim.plan_actual.on_plan": "По план",
   }
 } as { translation: Record<string, string> };
 

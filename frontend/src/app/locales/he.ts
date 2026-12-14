@@ -72703,6 +72703,15 @@ const resource = {
     "bim.4d_type_install": "התקנה",
     "bim.4d_type_maintain": "תחזוקה",
     "schedule.task_type": "סוג משימה 4D",
+    "bim.plan_actual.label": "תכנון מול ביצוע",
+    "bim.plan_actual.plan": "תכנון",
+    "bim.plan_actual.actual": "ביצוע",
+    "bim.plan_actual.variance": "סטייה",
+    "bim.plan_actual.critical": "נתיב קריטי",
+    "bim.plan_actual.no_cpm": "חשבו תחילה את הנתיב הקריטי בלוח הזמנים",
+    "bim.plan_actual.behind": "מאחר לתכנון",
+    "bim.plan_actual.ahead": "מקדים לתכנון",
+    "bim.plan_actual.on_plan": "לפי התכנון",
   }
 } as { translation: Record<string, string> };
 
