@@ -88,9 +88,9 @@ async def test_a_role_cannot_add_rows() -> None:
 
 
 @pytest.mark.asyncio
-async def test_more_than_twenty_five_rows_warns() -> None:
+async def test_more_than_thirty_rows_warns() -> None:
     items = _menu()["items"] + [
-        {"route": f"/x{n}", "module": None, "group": "overview", "order": 10 + n} for n in range(22)
+        {"route": f"/x{n}", "module": None, "group": "overview", "order": 10 + n} for n in range(27)
     ]
     assert "menu_studio.menu_size" in await _ids(_menu(items=items))
 
