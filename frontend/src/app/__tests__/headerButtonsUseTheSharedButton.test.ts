@@ -8,7 +8,7 @@
 //
 // Segments of a segmented toggle (`data-oe-segment`) may round inside their
 // group. Anything else needs an entry below with its reason.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -17,9 +17,10 @@ const FEATURES = resolve(__dirname, '../../features');
 const ALLOWED: Record<string, string> = {};
 
 function tsxFiles(dir: string, out: string[] = []): string[] {
-  for (const e of readdirSync(dir)) {
+  for (const d of readdirSync(dir, { withFileTypes: true })) {
+    const e = d.name;
     const abs = join(dir, e);
-    if (statSync(abs).isDirectory()) tsxFiles(abs, out);
+    if (d.isDirectory()) tsxFiles(abs, out);
     else if (e.endsWith('.tsx') && !e.includes('.test.')) out.push(abs);
   }
   return out;
