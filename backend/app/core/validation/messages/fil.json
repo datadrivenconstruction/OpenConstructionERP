@@ -1095,6 +1095,8 @@
     "boq_not_found": "Hindi nakita ang BOQ",
     "session_not_found": "Hindi nakita ang session",
     "document_not_found": "Hindi nakita ang dokumento",
+    "boq_variants_min_two": "Magbigay ng hindi bababa sa dalawa sa mababa, katamtaman at mataas.",
+    "boq_variants_same_project": "Dapat nasa iisang proyekto ang lahat ng variant.",
     "documents_batch_delete_referenced": "May mga rekord sa ibang bahagi na tumutukoy pa rin sa mga dokumento sa batch na ito. Suriin ang mga ugnayang mapuputol sa pagbura at kumpirmahin gamit ang acknowledge_references.",
     "invitation_not_found": "Hindi nakita ang imbitasyon",
     "agreement_not_found": "Hindi nakita ang kasunduan",

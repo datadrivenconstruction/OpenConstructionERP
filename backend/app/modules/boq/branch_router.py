@@ -238,7 +238,9 @@ async def export_quote_tiers(
     chosen = {"low": low, "mid": mid, "high": high}
     chosen = {k: v for k, v in chosen.items() if v is not None}
     if len(chosen) < 2:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Give at least two of low, mid and high")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, detail=translate("errors.boq_variants_min_two", locale=get_locale())
+        )
     project_id = await _verify_boq_access(session, boq_id, user_id)
     from app.modules.boq.service import BOQService
 
@@ -247,7 +249,8 @@ async def export_quote_tiers(
     for key, tier_id in chosen.items():
         if await _verify_boq_access(session, tier_id, user_id) != project_id:
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_CONTENT, detail="All variants must belong to the same project"
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=translate("errors.boq_variants_same_project", locale=get_locale()),
             )
         structured = await service.get_boq_structured(tier_id)
         named.append((key, structured, structured.name))
