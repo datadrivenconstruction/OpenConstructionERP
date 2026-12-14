@@ -187,6 +187,23 @@
         "empty": "两个估算完全相同。",
         "total": "合计"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "报价档位：按档位费用构成",
+      "title_positions": "按清单项报价档位",
+      "tier_low": "低档",
+      "tier_mid": "中档",
+      "tier_high": "高档",
+      "cat_material_main": "主材",
+      "cat_material_auxiliary": "辅材",
+      "cat_labour": "人工",
+      "cat_equipment": "机械",
+      "cat_subcontract": "分包",
+      "cat_site_costs": "措施费",
+      "cat_markups": "费用与税金",
+      "cat_other": "其他及未分配",
+      "col_category": "费用类别",
+      "empty": "这些估算中没有已计价的清单项。"
     }
   },
   "costs": {

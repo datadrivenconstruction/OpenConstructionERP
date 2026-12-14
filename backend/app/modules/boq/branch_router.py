@@ -39,7 +39,7 @@ from app.dependencies import (
     SessionDep,
     verify_project_access,
 )
-from app.modules.boq import branch_export
+from app.modules.boq import branch_export, quote_tiers
 from app.modules.boq.branch_schemas import (
     ApplyPlanRequest,
     ApplyPlanResponse,
@@ -213,6 +213,59 @@ async def export_branch_compare(
     content = await asyncio.to_thread(branch_export.render, document, fmt)
     media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" if fmt == "xlsx" else "application/pdf"
     name = branch_export.filename(compare["a_name"], compare["b_name"], fmt)
+    headers = {"Content-Disposition": attachment_disposition(name), "Content-Language": language}
+    return Response(content=content, media_type=media, headers=headers)
+
+
+@branch_router.get(
+    "/boqs/{boq_id}/quote-tiers/export",
+    summary="Export low, mid and high quote variants of one bill side by side",
+    response_class=Response,
+    dependencies=[Depends(RequirePermission("boq.export"))],
+)
+async def export_quote_tiers(
+    boq_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    low: uuid.UUID | None = Query(None, description="BOQ variant priced at the low material grade"),
+    mid: uuid.UUID | None = Query(None, description="BOQ variant priced at the mid material grade"),
+    high: uuid.UUID | None = Query(None, description="BOQ variant priced at the high material grade"),
+    fmt: Literal["xlsx", "pdf"] = Query("xlsx", alias="format"),
+    view: Literal["summary", "positions"] = Query("summary"),
+    locale: str | None = Query(None, max_length=16),
+) -> Response:
+    """Cost split (main and auxiliary material, labour, equipment, subcontract, site costs) per tier."""
+    chosen = {"low": low, "mid": mid, "high": high}
+    chosen = {k: v for k, v in chosen.items() if v is not None}
+    if len(chosen) < 2:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Give at least two of low, mid and high")
+    project_id = await _verify_boq_access(session, boq_id, user_id)
+    from app.modules.boq.service import BOQService
+
+    service = BOQService(session)
+    named: list[tuple[str, Any, str]] = []
+    for key, tier_id in chosen.items():
+        if await _verify_boq_access(session, tier_id, user_id) != project_id:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY, detail="All variants must belong to the same project"
+            )
+        structured = await service.get_boq_structured(tier_id)
+        named.append((key, structured, structured.name))
+    from app.modules.projects.models import Project
+
+    project = await session.get(Project, project_id)
+    language = normalize_document_locale(locale or get_locale(), SUPPORTED_LOCALES, "en")
+    document = quote_tiers.comparison_document(
+        quote_tiers.tiers_in_order(named),
+        view=view,
+        project_name=project.name if project else "",
+        country=getattr(project, "country_code", None) if project else None,
+        currency=(getattr(project, "currency", None) or "") if project else "",
+        locale=language,
+    )
+    content = await asyncio.to_thread(branch_export.render, document, fmt)
+    media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" if fmt == "xlsx" else "application/pdf"
+    name = branch_export.export_filename("quote_tiers_" + "_".join(chosen), "quote_tiers", fmt)
     headers = {"Content-Disposition": attachment_disposition(name), "Content-Language": language}
     return Response(content=content, media_type=media, headers=headers)
 
