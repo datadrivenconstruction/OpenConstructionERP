@@ -5395,6 +5395,9 @@ export function DwgTakeoffPage() {
           onClose={() => setLinkRequirementFor(null)}
         />
       )}
+      {selectedDrawingId && (
+        <DocumentChatPanel document={{ kind: 'dwg', id: selectedDrawingId }} floating defaultOpen={false} />
+      )}
     </div>
   );
 }
@@ -6964,9 +6967,6 @@ function NeedsConversionCard({
           </div>
         </div>
       </div>
-      {selectedDrawingId && (
-        <DocumentChatPanel document={{ kind: 'dwg', id: selectedDrawingId }} floating defaultOpen={false} />
-      )}
     </div>
   );
 }
