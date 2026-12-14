@@ -72248,6 +72248,16 @@ const resource = {
     "guided_route.risks.desc": "ตรวจสอบทะเบียนความเสี่ยงและชุดเสนอราคาก่อนตัดสินใจผูกพัน",
     "guided_route.field.title": "การอนุมัติจากไซต์งาน",
     "guided_route.field.desc": "อนุมัติสิ่งที่ไซต์งานรายงานก่อนเข้าสู่บัญชี",
+    // 4D task types
+    "bim.4d_looks_title": "รูปลักษณ์ของประเภทงาน",
+    "bim.4d_look_visible": "แสดง",
+    "bim.4d_look_color": "สี",
+    "bim.4d_type_construct": "ก่อสร้าง",
+    "bim.4d_type_demolish": "รื้อถอน",
+    "bim.4d_type_temporary": "ชั่วคราว",
+    "bim.4d_type_install": "ติดตั้ง",
+    "bim.4d_type_maintain": "บำรุงรักษา",
+    "schedule.task_type": "ประเภทงาน 4D",
   }
 } as { translation: Record<string, string> };
 

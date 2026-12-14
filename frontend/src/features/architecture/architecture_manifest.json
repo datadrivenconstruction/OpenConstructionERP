@@ -2452,701 +2452,6 @@
       ]
     },
     {
-      "module_id": "agent_rules",
-      "module_label": "Agent Rules",
-      "module_category": "core",
-      "files": [
-        "__init__.py",
-        "data_paths.py",
-        "definition.py",
-        "engine.py",
-        "events.py",
-        "manifest.py",
-        "models.py",
-        "permissions.py",
-        "router.py",
-        "scheduler.py",
-        "schemas.py",
-        "service.py",
-        "sources.py",
-        "templates.py"
-      ],
-      "manifest": {
-        "name": "oe_agent_rules",
-        "version": "0.1.0",
-        "display_name": "Agent Rules",
-        "description": "Build your own project agents without code: pick a trigger (an event, a schedule or a button), set conditions on BOQ lines, RFIs, budget lines, submittals or change orders, and choose what to propose. Every action is a proposal you preview, apply and roll back; rules run with your own permissions, are versioned and can be dry-run on the last 30 days",
-        "author": "OpenConstructionERP Core Team",
-        "category": "core",
-        "depends": [
-          "oe_users",
-          "oe_projects",
-          "oe_erp_chat"
-        ],
-        "auto_install": true,
-        "enabled": true
-      },
-      "models": [
-        {
-          "class_name": "AgentRule",
-          "tablename": "oe_agent_rules_rule",
-          "docstring": "A user's rule on one project. ``definition`` mirrors the latest version row.",
-          "columns": [
-            {
-              "name": "owner_id",
-              "annotation": "Mapped[uuid.UUID]",
-              "sql_type": "GUID",
-              "nullable": false,
-              "is_fk": true,
-              "fk_target": "oe_users_user.id"
-            },
-            {
-              "name": "project_id",
-              "annotation": "Mapped[uuid.UUID]",
-              "sql_type": "GUID",
-              "nullable": false,
-              "is_fk": true,
-              "fk_target": "oe_projects_project.id"
-            },
-            {
-              "name": "name",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "description",
-              "annotation": "Mapped[str]",
-              "sql_type": "Text",
-              "nullable": false
-            },
-            {
-              "name": "template_key",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "String",
-              "nullable": true
-            },
-            {
-              "name": "enabled",
-              "annotation": "Mapped[bool]",
-              "sql_type": "Boolean",
-              "nullable": false
-            },
-            {
-              "name": "version",
-              "annotation": "Mapped[int]",
-              "sql_type": "Integer",
-              "nullable": false
-            },
-            {
-              "name": "definition",
-              "annotation": "Mapped[dict]",
-              "sql_type": "JSON",
-              "nullable": false
-            },
-            {
-              "name": "trigger_type",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "trigger_event",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "String",
-              "nullable": true
-            },
-            {
-              "name": "next_run_at",
-              "annotation": "Mapped[datetime | None]",
-              "sql_type": "DateTime",
-              "nullable": true
-            },
-            {
-              "name": "last_run_at",
-              "annotation": "Mapped[datetime | None]",
-              "sql_type": "DateTime",
-              "nullable": true
-            }
-          ],
-          "relationships": []
-        },
-        {
-          "class_name": "AgentRuleVersion",
-          "tablename": "oe_agent_rules_version",
-          "docstring": "One saved definition of a rule; never updated after insert.",
-          "columns": [
-            {
-              "name": "rule_id",
-              "annotation": "Mapped[uuid.UUID]",
-              "sql_type": "GUID",
-              "nullable": false,
-              "is_fk": true,
-              "fk_target": "oe_agent_rules_rule.id"
-            },
-            {
-              "name": "version",
-              "annotation": "Mapped[int]",
-              "sql_type": "Integer",
-              "nullable": false
-            },
-            {
-              "name": "name",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "definition",
-              "annotation": "Mapped[dict]",
-              "sql_type": "JSON",
-              "nullable": false
-            },
-            {
-              "name": "saved_by",
-              "annotation": "Mapped[uuid.UUID]",
-              "sql_type": "GUID",
-              "nullable": false
-            },
-            {
-              "name": "note",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            }
-          ],
-          "relationships": []
-        },
-        {
-          "class_name": "AgentRuleRun",
-          "tablename": "oe_agent_rules_run",
-          "docstring": "One evaluation of a rule.",
-          "columns": [
-            {
-              "name": "rule_id",
-              "annotation": "Mapped[uuid.UUID]",
-              "sql_type": "GUID",
-              "nullable": false,
-              "is_fk": true,
-              "fk_target": "oe_agent_rules_rule.id"
-            },
-            {
-              "name": "version",
-              "annotation": "Mapped[int]",
-              "sql_type": "Integer",
-              "nullable": false
-            },
-            {
-              "name": "mode",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "trigger",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "status",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "started_by",
-              "annotation": "Mapped[uuid.UUID]",
-              "sql_type": "GUID",
-              "nullable": false
-            },
-            {
-              "name": "window_days",
-              "annotation": "Mapped[int | None]",
-              "sql_type": "Integer",
-              "nullable": true
-            },
-            {
-              "name": "scanned",
-              "annotation": "Mapped[int]",
-              "sql_type": "Integer",
-              "nullable": false
-            },
-            {
-              "name": "matched",
-              "annotation": "Mapped[int]",
-              "sql_type": "Integer",
-              "nullable": false
-            },
-            {
-              "name": "proposed",
-              "annotation": "Mapped[int]",
-              "sql_type": "Integer",
-              "nullable": false
-            },
-            {
-              "name": "skipped",
-              "annotation": "Mapped[int]",
-              "sql_type": "Integer",
-              "nullable": false
-            },
-            {
-              "name": "results",
-              "annotation": "Mapped[list]",
-              "sql_type": "JSON",
-              "nullable": false
-            },
-            {
-              "name": "error",
-              "annotation": "Mapped[dict | None]",
-              "sql_type": "JSON",
-              "nullable": true
-            },
-            {
-              "name": "finished_at",
-              "annotation": "Mapped[datetime | None]",
-              "sql_type": "DateTime",
-              "nullable": true
-            }
-          ],
-          "relationships": []
-        }
-      ],
-      "routes": [
-        {
-          "method": "GET",
-          "path": "/catalog",
-          "handler": "catalog"
-        },
-        {
-          "method": "GET",
-          "path": "/",
-          "handler": "list_rules",
-          "response_model": "AgentRulesListResponse"
-        },
-        {
-          "method": "POST",
-          "path": "/",
-          "handler": "create_rule",
-          "response_model": "RuleOut",
-          "request_schema": "RuleCreate"
-        },
-        {
-          "method": "GET",
-          "path": "/{rule_id}",
-          "handler": "get_rule",
-          "response_model": "RuleOut"
-        },
-        {
-          "method": "PATCH",
-          "path": "/{rule_id}",
-          "handler": "update_rule",
-          "response_model": "RuleOut",
-          "request_schema": "RuleUpdate"
-        },
-        {
-          "method": "POST",
-          "path": "/{rule_id}/enabled",
-          "handler": "set_enabled",
-          "response_model": "RuleOut",
-          "request_schema": "EnableBody"
-        },
-        {
-          "method": "DELETE",
-          "path": "/{rule_id}",
-          "handler": "delete_rule"
-        },
-        {
-          "method": "GET",
-          "path": "/{rule_id}/versions",
-          "handler": "versions",
-          "response_model": "AgentRuleVersionsListResponse"
-        },
-        {
-          "method": "POST",
-          "path": "/{rule_id}/versions/{version}/restore",
-          "handler": "restore",
-          "response_model": "RuleOut"
-        },
-        {
-          "method": "POST",
-          "path": "/{rule_id}/run",
-          "handler": "run",
-          "response_model": "RunOut",
-          "request_schema": "RunBody"
-        },
-        {
-          "method": "GET",
-          "path": "/{rule_id}/runs",
-          "handler": "runs",
-          "response_model": "AgentRuleRunsListResponse"
-        },
-        {
-          "method": "GET",
-          "path": "/{rule_id}/runs/{run_id}",
-          "handler": "run_detail",
-          "response_model": "RunOut"
-        },
-        {
-          "method": "POST",
-          "path": "/{rule_id}/runs/{run_id}/rollback",
-          "handler": "rollback"
-        }
-      ],
-      "schemas": [
-        {
-          "class_name": "RuleCreate",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "project_id",
-              "type": "uuid.UUID"
-            },
-            {
-              "name": "name",
-              "type": "str"
-            },
-            {
-              "name": "description",
-              "type": "str"
-            },
-            {
-              "name": "template_key",
-              "type": "str | None"
-            },
-            {
-              "name": "definition",
-              "type": "dict[str, Any] | None",
-              "default": "None"
-            }
-          ]
-        },
-        {
-          "class_name": "RuleUpdate",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "name",
-              "type": "str | None"
-            },
-            {
-              "name": "description",
-              "type": "str | None"
-            },
-            {
-              "name": "definition",
-              "type": "dict[str, Any] | None",
-              "default": "None"
-            },
-            {
-              "name": "note",
-              "type": "str"
-            }
-          ]
-        },
-        {
-          "class_name": "EnableBody",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "enabled",
-              "type": "bool"
-            }
-          ]
-        },
-        {
-          "class_name": "RunBody",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "dry_run",
-              "type": "bool",
-              "default": "False"
-            },
-            {
-              "name": "window_days",
-              "type": "int | None"
-            }
-          ]
-        },
-        {
-          "class_name": "RuleOut",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "id",
-              "type": "uuid.UUID"
-            },
-            {
-              "name": "project_id",
-              "type": "uuid.UUID"
-            },
-            {
-              "name": "name",
-              "type": "str"
-            },
-            {
-              "name": "description",
-              "type": "str"
-            },
-            {
-              "name": "template_key",
-              "type": "str | None"
-            },
-            {
-              "name": "enabled",
-              "type": "bool"
-            },
-            {
-              "name": "version",
-              "type": "int"
-            },
-            {
-              "name": "definition",
-              "type": "dict[str, Any]"
-            },
-            {
-              "name": "trigger_type",
-              "type": "str"
-            },
-            {
-              "name": "trigger_event",
-              "type": "str | None"
-            },
-            {
-              "name": "next_run_at",
-              "type": "datetime | None"
-            },
-            {
-              "name": "last_run_at",
-              "type": "datetime | None"
-            },
-            {
-              "name": "created_at",
-              "type": "datetime"
-            },
-            {
-              "name": "updated_at",
-              "type": "datetime"
-            }
-          ]
-        },
-        {
-          "class_name": "VersionOut",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "version",
-              "type": "int"
-            },
-            {
-              "name": "name",
-              "type": "str"
-            },
-            {
-              "name": "definition",
-              "type": "dict[str, Any]"
-            },
-            {
-              "name": "note",
-              "type": "str"
-            },
-            {
-              "name": "saved_by",
-              "type": "uuid.UUID"
-            },
-            {
-              "name": "created_at",
-              "type": "datetime"
-            }
-          ]
-        },
-        {
-          "class_name": "RunOut",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "id",
-              "type": "uuid.UUID"
-            },
-            {
-              "name": "rule_id",
-              "type": "uuid.UUID"
-            },
-            {
-              "name": "version",
-              "type": "int"
-            },
-            {
-              "name": "mode",
-              "type": "str"
-            },
-            {
-              "name": "trigger",
-              "type": "str"
-            },
-            {
-              "name": "status",
-              "type": "str"
-            },
-            {
-              "name": "window_days",
-              "type": "int | None"
-            },
-            {
-              "name": "scanned",
-              "type": "int"
-            },
-            {
-              "name": "matched",
-              "type": "int"
-            },
-            {
-              "name": "proposed",
-              "type": "int"
-            },
-            {
-              "name": "skipped",
-              "type": "int"
-            },
-            {
-              "name": "results",
-              "type": "list[dict[str, Any]]"
-            },
-            {
-              "name": "error",
-              "type": "dict[str, Any] | None"
-            },
-            {
-              "name": "created_at",
-              "type": "datetime"
-            },
-            {
-              "name": "finished_at",
-              "type": "datetime | None"
-            },
-            {
-              "name": "actions",
-              "type": "list[dict[str, Any]]"
-            }
-          ]
-        },
-        {
-          "class_name": "AgentRulesListResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "items",
-              "type": "list[RuleOut]"
-            },
-            {
-              "name": "total",
-              "type": "int"
-            },
-            {
-              "name": "offset",
-              "type": "int",
-              "default": "0"
-            },
-            {
-              "name": "limit",
-              "type": "int",
-              "default": "50"
-            }
-          ]
-        },
-        {
-          "class_name": "AgentRuleRunsListResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "items",
-              "type": "list[RunOut]"
-            },
-            {
-              "name": "total",
-              "type": "int"
-            },
-            {
-              "name": "offset",
-              "type": "int",
-              "default": "0"
-            },
-            {
-              "name": "limit",
-              "type": "int",
-              "default": "50"
-            }
-          ]
-        },
-        {
-          "class_name": "AgentRuleVersionsListResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "items",
-              "type": "list[VersionOut]"
-            },
-            {
-              "name": "total",
-              "type": "int"
-            },
-            {
-              "name": "offset",
-              "type": "int",
-              "default": "0"
-            },
-            {
-              "name": "limit",
-              "type": "int",
-              "default": "50"
-            }
-          ]
-        }
-      ],
-      "import_dependencies": [
-        "ai_agents",
-        "boq",
-        "changeorders",
-        "erp_chat",
-        "finance",
-        "reporting",
-        "rfi",
-        "submittals",
-        "users"
-      ]
-    },
-    {
       "module_id": "ai",
       "module_label": "AI Estimation",
       "module_category": "core",
@@ -86934,7 +86239,7 @@
           "path": "/autocomplete/",
           "handler": "autocomplete_cost_items",
           "response_model": "list[CostAutocompleteItem]",
-          "request_schema": "CostItemService"
+          "request_schema": "CostReaderPayload"
         },
         {
           "method": "POST",
@@ -86961,7 +86266,7 @@
           "method": "GET",
           "path": "/",
           "handler": "search_cost_items",
-          "request_schema": "CostItemService"
+          "request_schema": "CostReaderPayload"
         },
         {
           "method": "GET",
@@ -87179,7 +86484,7 @@
           "method": "GET",
           "path": "/{item_id:uuid}",
           "handler": "get_cost_item",
-          "request_schema": "OptionalUserPayload"
+          "request_schema": "CostReaderPayloadOptional"
         },
         {
           "method": "POST",
@@ -113653,11 +112958,8 @@
       "module_category": "core",
       "files": [
         "__init__.py",
-        "citations.py",
-        "clauses.py",
         "core.py",
         "data_paths.py",
-        "document_agent.py",
         "evaluation.py",
         "manifest.py",
         "models.py",
@@ -113666,7 +112968,6 @@
         "schemas.py",
         "service.py",
         "sources.py",
-        "units.py",
         "validators.py"
       ],
       "manifest": {
@@ -113784,23 +113085,6 @@
           "path": "/saved",
           "handler": "list_saved",
           "response_model": "SavedAnswerListResponse"
-        },
-        {
-          "method": "GET",
-          "path": "/document-agent/sources",
-          "handler": "document_agent_sources"
-        },
-        {
-          "method": "POST",
-          "path": "/document-agent/analyze",
-          "handler": "document_agent_analyze",
-          "request_schema": "DocumentRef"
-        },
-        {
-          "method": "POST",
-          "path": "/document-agent/ask",
-          "handler": "document_agent_ask",
-          "request_schema": "DocumentAskRequest"
         }
       ],
       "schemas": [
@@ -133432,7 +132716,6 @@
         "actions/labels.py",
         "actions/punch_create.py",
         "actions/registry.py",
-        "actions/review_stamp.py",
         "actions/rfi_create.py",
         "actions/risk_create.py",
         "actions/router.py",
@@ -133440,7 +132723,6 @@
         "actions/schedule_progress.py",
         "actions/schedule_shift.py",
         "actions/service.py",
-        "actions/takeoff_add_measurement.py",
         "actions/task_create.py",
         "data_paths.py",
         "events.py",
@@ -133826,24 +133108,6 @@
               "annotation": "Mapped[str]",
               "sql_type": "String",
               "nullable": false
-            },
-            {
-              "name": "provenance",
-              "annotation": "Mapped[dict | None]",
-              "sql_type": "JSON",
-              "nullable": true
-            },
-            {
-              "name": "idempotency_key",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "String",
-              "nullable": true
-            },
-            {
-              "name": "token_id",
-              "annotation": "Mapped[uuid.UUID | None]",
-              "sql_type": "GUID",
-              "nullable": true
             }
           ],
           "relationships": []
@@ -134627,16 +133891,6 @@
               "default": "'chat'"
             },
             {
-              "name": "provenance",
-              "type": "dict[str, Any] | None",
-              "default": "None"
-            },
-            {
-              "name": "idempotency_key",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
               "name": "created_at",
               "type": "datetime"
             },
@@ -134708,23 +133962,6 @@
           ]
         },
         {
-          "class_name": "ChatActionBatchRejectRequest",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "Decline several pending proposals with one shared note.",
-          "fields": [
-            {
-              "name": "ids",
-              "type": "list[UUID]"
-            },
-            {
-              "name": "note",
-              "type": "str | None"
-            }
-          ]
-        },
-        {
           "class_name": "ChatActionBatchError",
           "bases": [
             "BaseModel"
@@ -134781,7 +134018,6 @@
         "risk",
         "schedule",
         "search",
-        "takeoff",
         "tasks",
         "teams",
         "users",
@@ -192514,27 +191750,15 @@
         "__init__.py",
         "auth.py",
         "data_paths.py",
-        "grounding.py",
         "manifest.py",
-        "meta_tools.py",
         "models.py",
         "permissions.py",
-        "proposals.py",
         "protocol.py",
-        "provenance.py",
-        "registry.py",
         "repository.py",
         "router.py",
         "schemas.py",
-        "search.py",
         "service.py",
         "tools.py",
-        "tools_bim.py",
-        "tools_boq.py",
-        "tools_costs.py",
-        "tools_handoff.py",
-        "tools_schedule.py",
-        "tools_takeoff.py",
         "validators.py"
       ],
       "manifest": {
@@ -192577,40 +191801,6 @@
               "annotation": "Mapped[int]",
               "sql_type": "Integer",
               "nullable": false
-            }
-          ],
-          "relationships": []
-        },
-        {
-          "class_name": "McpTokenScope",
-          "tablename": "oe_mcp_token_scope",
-          "docstring": "What one MCP token may do beyond its owner's role: an agent role, a project list and default stages.\n\nKept beside the API key rather than inside its ``permissions`` list, which only holds registered\npermission names. A token without a row here behaves as before: the ``estimator`` role, every project\nits owner can open, the ``setup`` stage listed by default.",
-          "columns": [
-            {
-              "name": "token_id",
-              "annotation": "Mapped[uuid.UUID]",
-              "sql_type": "GUID",
-              "nullable": false,
-              "is_fk": true,
-              "fk_target": "oe_users_api_key.id"
-            },
-            {
-              "name": "agent_role",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "project_ids",
-              "annotation": "Mapped[list | None]",
-              "sql_type": "JSON",
-              "nullable": true
-            },
-            {
-              "name": "stages",
-              "annotation": "Mapped[list | None]",
-              "sql_type": "JSON",
-              "nullable": true
             }
           ],
           "relationships": []
@@ -192745,20 +191935,6 @@
               "name": "can_propose",
               "type": "bool",
               "default": "True"
-            },
-            {
-              "name": "agent_role",
-              "type": "Literal['reader', 'measurer', 'estimator', 'coordinator']",
-              "default": "'estimator'"
-            },
-            {
-              "name": "project_ids",
-              "type": "list[UUID] | None"
-            },
-            {
-              "name": "stages",
-              "type": "list[Literal['setup', 'measure', 'revise', 'handoff']] | None",
-              "default": "None"
             }
           ]
         },
@@ -192800,21 +191976,6 @@
             {
               "name": "created_at",
               "type": "datetime"
-            },
-            {
-              "name": "agent_role",
-              "type": "str",
-              "default": "'coordinator'"
-            },
-            {
-              "name": "project_ids",
-              "type": "list[UUID] | None",
-              "default": "None"
-            },
-            {
-              "name": "stages",
-              "type": "list[str] | None",
-              "default": "None"
             }
           ]
         },
@@ -192859,11 +192020,6 @@
               "name": "available",
               "type": "bool",
               "default": "True"
-            },
-            {
-              "name": "stage",
-              "type": "str",
-              "default": "'setup'"
             }
           ]
         },
@@ -193033,9 +192189,7 @@
         }
       ],
       "import_dependencies": [
-        "bim_hub",
         "boq",
-        "costs",
         "documents",
         "erp_chat",
         "project_skills",
@@ -193044,7 +192198,6 @@
         "rfi",
         "schedule",
         "submittals",
-        "takeoff",
         "users"
       ]
     },
@@ -288723,6 +287876,7 @@
         "tabular_import.py",
         "tabular_import_router.py",
         "tabular_import_service.py",
+        "task_types.py",
         "validators.py",
         "wbs_numbering.py",
         "xer_encoding.py",
@@ -288904,6 +288058,12 @@
             },
             {
               "name": "activity_type",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "task_type",
               "annotation": "Mapped[str]",
               "sql_type": "String",
               "nullable": false
@@ -290218,6 +289378,10 @@
               "type": "str"
             },
             {
+              "name": "task_type",
+              "type": "str"
+            },
+            {
               "name": "dependencies",
               "type": "list[ActivityDependency]"
             },
@@ -290368,6 +289532,10 @@
             {
               "name": "activity_type",
               "type": "str | None"
+            },
+            {
+              "name": "task_type",
+              "type": "str"
             },
             {
               "name": "client_visible",
@@ -290585,6 +289753,10 @@
               "name": "client_visible",
               "type": "bool",
               "default": "False"
+            },
+            {
+              "name": "task_type",
+              "type": "str"
             },
             {
               "name": "constraint_type",
@@ -291079,6 +290251,10 @@
               "name": "client_visible",
               "type": "bool",
               "default": "False"
+            },
+            {
+              "name": "task_type",
+              "type": "str"
             },
             {
               "name": "constraint_type",
@@ -337359,12 +336535,6 @@
               "nullable": false
             },
             {
-              "name": "origin",
-              "annotation": "Mapped[dict | None]",
-              "sql_type": "JSON",
-              "nullable": true
-            },
-            {
               "name": "created_by",
               "annotation": "Mapped[str]",
               "sql_type": "String",
@@ -361648,20 +360818,6 @@
       "total_files": 9
     },
     {
-      "name": "agent-proposals",
-      "ts_files": 11,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 11
-    },
-    {
-      "name": "agent-rules",
-      "ts_files": 8,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 8
-    },
-    {
       "name": "ai",
       "ts_files": 26,
       "css_files": 0,
@@ -362055,10 +361211,10 @@
     },
     {
       "name": "costs",
-      "ts_files": 60,
+      "ts_files": 61,
       "css_files": 0,
-      "test_files": 27,
-      "total_files": 60
+      "test_files": 28,
+      "total_files": 61
     },
     {
       "name": "credentials",
@@ -362185,13 +361341,6 @@
       "css_files": 0,
       "test_files": 3,
       "total_files": 19
-    },
-    {
-      "name": "document-agent",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 4
     },
     {
       "name": "document-tables",
@@ -363489,18 +362638,6 @@
       "projects",
       "users"
     ],
-    "agent_rules": [
-      "ai_agents",
-      "boq",
-      "changeorders",
-      "erp_chat",
-      "finance",
-      "projects",
-      "reporting",
-      "rfi",
-      "submittals",
-      "users"
-    ],
     "ai": [
       "boq",
       "costs",
@@ -364373,7 +363510,6 @@
       "risk",
       "schedule",
       "search",
-      "takeoff",
       "tasks",
       "teams",
       "users",
@@ -364763,9 +363899,7 @@
       "users"
     ],
     "mcp": [
-      "bim_hub",
       "boq",
-      "costs",
       "documents",
       "erp_chat",
       "project_skills",
@@ -364774,7 +363908,6 @@
       "rfi",
       "schedule",
       "submittals",
-      "takeoff",
       "users"
     ],
     "measurement": [],
@@ -365763,25 +364896,23 @@
     ]
   },
   "statistics": {
-    "backend_modules": 272,
-    "modules_with_manifests": 272,
-    "total_models": 1033,
-    "total_columns": 12128,
+    "backend_modules": 271,
+    "modules_with_manifests": 271,
+    "total_models": 1029,
+    "total_columns": 12089,
     "total_relationships": 266,
-    "total_routes": 5850,
-    "total_schemas": 5514,
-    "total_python_files": 4302,
-    "frontend_features": 264,
-    "frontend_ts_files": 4871,
-    "frontend_backend_mapped": 233
+    "total_routes": 5834,
+    "total_schemas": 5503,
+    "total_python_files": 4271,
+    "frontend_features": 261,
+    "frontend_ts_files": 4849,
+    "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
     "about": null,
     "accommodation": "accommodation",
     "accounting-sync": "accounting_sync",
     "admin": "admin",
-    "agent-proposals": null,
-    "agent-rules": "agent_rules",
     "ai": "ai",
     "ai-agents": "ai_agents",
     "ai-estimator": "ai_estimator",
@@ -365857,7 +364988,6 @@
     "dispatch": "dispatch",
     "doc-assistant": "doc_assistant",
     "doc-templates": "doc_templates",
-    "document-agent": null,
     "document-tables": "document_tables",
     "documents": "documents",
     "drawing-compare": "drawing_compare",

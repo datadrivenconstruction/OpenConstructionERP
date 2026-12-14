@@ -72247,6 +72247,16 @@ const resource = {
     "guided_route.risks.desc": "Tinjau daftar risiko dan paket penawaran sebelum Anda berkomitmen.",
     "guided_route.field.title": "Persetujuan lapangan",
     "guided_route.field.desc": "Setujui apa yang dilaporkan lapangan sebelum masuk ke pembukuan.",
+    // 4D task types
+    "bim.4d_looks_title": "Tampilan jenis tugas",
+    "bim.4d_look_visible": "Terlihat",
+    "bim.4d_look_color": "Warna",
+    "bim.4d_type_construct": "Bangun",
+    "bim.4d_type_demolish": "Bongkar",
+    "bim.4d_type_temporary": "Sementara",
+    "bim.4d_type_install": "Pasang",
+    "bim.4d_type_maintain": "Pemeliharaan",
+    "schedule.task_type": "Jenis tugas 4D",
   }
 } as { translation: Record<string, string> };
 

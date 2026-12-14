@@ -119,6 +119,7 @@ from app.modules.schedule.schemas import (
     WorkOrderCreate,
     WorkOrderUpdate,
 )
+from app.modules.schedule.task_types import normalize_task_type
 from app.modules.schedule.wbs_numbering import (
     order_with_block_under,
     sort_order_changes,
@@ -2010,6 +2011,7 @@ class ScheduleService:
             progress_pct=str(data.progress_pct),
             status=data.status,
             activity_type=data.activity_type,
+            task_type=data.task_type,
             dependencies=dependencies_data,
             resources=resources_data,
             boq_position_ids=boq_ids,
@@ -3536,6 +3538,7 @@ class ScheduleService:
                     ),
                     assignee_text=act.assignee_text,
                     client_visible=bool(act.client_visible),
+                    task_type=normalize_task_type(act.task_type),
                     constraint_type=normalize_constraint(act.constraint_type),
                     constraint_date=act.constraint_date,
                     metadata=act.metadata_ or {},

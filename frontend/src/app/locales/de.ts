@@ -75209,6 +75209,16 @@ const resource = {
     "guided_route.risks.desc": "Prüfen Sie das Risikoregister und die Angebotspakete, bevor Sie sich festlegen.",
     "guided_route.field.title": "Freigaben von der Baustelle",
     "guided_route.field.desc": "Geben Sie frei, was die Baustelle meldet, bevor es in die Bücher geht.",
+    // 4D task types
+    "bim.4d_looks_title": "Darstellung der Vorgangstypen",
+    "bim.4d_look_visible": "Sichtbar",
+    "bim.4d_look_color": "Farbe",
+    "bim.4d_type_construct": "Errichten",
+    "bim.4d_type_demolish": "Abbrechen",
+    "bim.4d_type_temporary": "Temporär",
+    "bim.4d_type_install": "Einbauen",
+    "bim.4d_type_maintain": "Instandhalten",
+    "schedule.task_type": "4D-Vorgangstyp",
   }
 } as { translation: Record<string, string> };
 

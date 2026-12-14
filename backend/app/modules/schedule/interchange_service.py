@@ -40,6 +40,7 @@ from app.modules.schedule.schedule_interchange import (
     validate_document,
 )
 from app.modules.schedule.service import ScheduleService
+from app.modules.schedule.task_types import normalize_task_type
 
 
 def _to_decimal(value: Any) -> Decimal | None:
@@ -298,6 +299,7 @@ class ScheduleInterchangeService:
                 resumed_at=ad.get("resumed_at"),
                 suspend_reason=ad.get("suspend_reason"),
                 client_visible=apply_client_visible and ad.get("client_visible") is True,
+                task_type=normalize_task_type(ad.get("task_type")),
             )
             created = await self.base.activity_repo.create(activity)
             if isinstance(ref, str) and ref:
