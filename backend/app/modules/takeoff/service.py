@@ -25,6 +25,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.events import event_bus
 from app.modules.takeoff.models import AiTakeoffRun, TakeoffDocument, TakeoffMeasurement
 from app.modules.takeoff.repository import (
     AiTakeoffRunRepository,
@@ -2911,6 +2912,13 @@ class TakeoffService:
         await self.session.refresh(item)
 
         logger.info("Measurement updated: %s (fields=%s)", measurement_id, list(fields.keys()))
+        if item.linked_boq_position_id:
+            # The bill follows a measurement it is linked to (boq.measurement_events).
+            event_bus.publish_detached(
+                "takeoff.measurement.updated",
+                {"measurement_id": str(measurement_id), "project_id": str(item.project_id)},
+                source_module="oe_takeoff",
+            )
         return item
 
     async def delete_measurement(
