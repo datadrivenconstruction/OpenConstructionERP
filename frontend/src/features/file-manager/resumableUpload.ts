@@ -170,12 +170,71 @@ async function readCompleteFailure(
   }
 }
 
+/** Where an interrupted session id is remembered, so re-selecting the same file after a refresh resumes it. */
+const RESUME_KEY_PREFIX = 'oe_resumable_upload:';
+
+function resumeKey(file: File, projectId: string, category: string): string {
+  return `${RESUME_KEY_PREFIX}${projectId}:${category}:${file.name}:${file.size}:${file.lastModified}`;
+}
+
+function rememberSession(key: string, id: string): void {
+  try {
+    localStorage.setItem(key, id);
+  } catch {
+    /* storage unavailable: the upload still works, it just cannot resume */
+  }
+}
+
+function forgetSession(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* nothing to forget */
+  }
+}
+
+/** The remembered session if the server still holds it open for this exact file, else null. */
+async function resumeSession(
+  key: string,
+  file: File,
+  signal?: AbortSignal,
+): Promise<SessionResponse | null> {
+  let id: string | null = null;
+  try {
+    id = localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+  if (!id) return null;
+  try {
+    const res = await fetch(`${API_BASE}/v1/resumable-uploads/sessions/${id}/`, {
+      headers: authHeaders(),
+      signal,
+    });
+    if (!res.ok) {
+      forgetSession(key);
+      return null;
+    }
+    const session = (await res.json()) as SessionResponse;
+    const fits = session.chunk_size > 0 && session.total_chunks === Math.ceil(file.size / session.chunk_size);
+    if (session.status !== 'in_progress' || !fits) {
+      forgetSession(key);
+      return null;
+    }
+    return session;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') throw err;
+    return null;
+  }
+}
+
 /** Upload a large file in resumable chunks and return the created document.
  *
  * The flow: create a session, send each still-missing chunk (retrying
  * transient failures), then call complete to assemble + convert. If the
- * server already had some chunks (a resumed session id is not surfaced to
- * callers here, so this always starts fresh), only missing chunks are sent.
+ * server already holds an open session for the same file (a failed upload,
+ * even across a page refresh, once the user picks the file again), only the
+ * missing chunks are sent.
  */
 export async function uploadResumable(
   file: File,
@@ -183,41 +242,53 @@ export async function uploadResumable(
 ): Promise<ResumableUploadResult> {
   const { projectId, category, onProgress, signal, completeParams } = options;
 
-  const sha = await sha256Hex(file);
+  const key = resumeKey(file, projectId, category);
+  const resumed = await resumeSession(key, file, signal);
 
-  // 1. Create the session.
-  const createRes = await fetch(`${API_BASE}/v1/resumable-uploads/sessions/`, {
-    method: 'POST',
-    headers: authHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({
-      project_id: projectId,
-      filename: file.name,
-      total_size: file.size,
-      chunk_size: RESUMABLE_CHUNK_SIZE,
-      category,
-      sha256: sha,
-    }),
-    signal,
-  });
-  if (!createRes.ok) {
-    let detail = `failed to start upload (${createRes.status})`;
-    try {
-      const j = await createRes.json();
-      if (j?.detail) detail = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail);
-    } catch {
-      /* keep default */
+  let session: SessionResponse;
+  if (resumed) {
+    session = resumed;
+  } else {
+    const sha = await sha256Hex(file);
+
+    // 1. Create the session.
+    const createRes = await fetch(`${API_BASE}/v1/resumable-uploads/sessions/`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        project_id: projectId,
+        filename: file.name,
+        total_size: file.size,
+        chunk_size: RESUMABLE_CHUNK_SIZE,
+        category,
+        sha256: sha,
+      }),
+      signal,
+    });
+    if (!createRes.ok) {
+      let detail = `failed to start upload (${createRes.status})`;
+      try {
+        const j = await createRes.json();
+        if (j?.detail) detail = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail);
+      } catch {
+        /* keep default */
+      }
+      throw new Error(detail);
     }
-    throw new Error(detail);
+    session = (await createRes.json()) as SessionResponse;
+    rememberSession(key, session.id);
   }
-  const session = (await createRes.json()) as SessionResponse;
   const chunkSize = session.chunk_size || RESUMABLE_CHUNK_SIZE;
   const totalChunks = session.total_chunks;
 
   // 2. Send the still-missing chunks. ``missing_chunks`` on a fresh session
   //    is the full range; on a resume it would be only the gaps.
+  const allReceived = !session.missing_chunks?.length && (session.received_chunks?.length ?? 0) >= totalChunks;
   const missing = session.missing_chunks?.length
     ? session.missing_chunks
-    : Array.from({ length: totalChunks }, (_, i) => i);
+    : allReceived
+      ? []
+      : Array.from({ length: totalChunks }, (_, i) => i);
 
   let done = totalChunks - missing.length;
   const report = () => onProgress?.(Math.min(99, Math.round((done / totalChunks) * 100)));
@@ -264,6 +335,7 @@ export async function uploadResumable(
   }
 
   if (failure) throw new Error(failure.detail);
+  forgetSession(key);
   const result = (await completeRes.json()) as CompleteResponse;
   onProgress?.(100);
   return {
