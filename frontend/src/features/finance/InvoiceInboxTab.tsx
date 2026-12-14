@@ -39,6 +39,8 @@ import { useToastStore } from '@/stores/useToastStore';
 import { InvoiceInboxOrderLink, hasOrderMismatch } from './InvoiceInboxOrderLink';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
 import { InvoiceMailboxSettings } from './InvoiceMailboxSettings';
+import { InvoiceCategorySelect } from './InvoiceClassification';
+import { ContactSearchInput } from '@/shared/ui/ContactSearchInput';
 import { captureSourceOf, uploadBatch, type CaptureSource } from './invoiceCaptureIntake';
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
@@ -73,6 +75,8 @@ interface Capture {
   supplier_name: string;
   supplier_tax_id: string | null;
   supplier_contact_id: string | null;
+  category: string | null;
+  posted_invoice_id: string | null;
   po_reference: string | null;
   purchase_order_id: string | null;
   invoice_number: string;
@@ -562,6 +566,15 @@ function CaptureDetail({
   });
 
   const capture = itemQuery.data;
+  const costLinesQuery = useQuery({
+    queryKey: ['finance-inbox-cost-lines', capture?.project_id],
+    queryFn: () =>
+      apiGet<Array<{ id: string; code: string; description: string }>>(
+        `/v1/costmodel/projects/${capture?.project_id}/spine/lines/?limit=200`,
+      ),
+    enabled: !!capture?.project_id,
+    retry: false,
+  });
   const editable = capture ? ['captured', 'coded', 'queried', 'rejected'].includes(capture.status) : false;
 
   // Local draft for editable fields; seeded from the loaded capture.
@@ -585,6 +598,8 @@ function CaptureDetail({
     setDraft({
       supplier_name: capture.supplier_name,
       supplier_tax_id: capture.supplier_tax_id,
+      supplier_contact_id: capture.supplier_contact_id,
+      category: capture.category,
       po_reference: capture.po_reference,
       invoice_number: capture.invoice_number,
       invoice_date: capture.invoice_date,
@@ -663,6 +678,49 @@ function CaptureDetail({
     onError: (e: Error) => addToast({ type: 'error', title: e.message }),
   });
 
+  const seedChartMut = useMutation({
+    mutationFn: () =>
+      apiPost(`/v1/finance/gaap/accounts/seed-defaults?project_id=${encodeURIComponent(capture?.project_id ?? '')}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['finance-gl-accounts'] });
+      addToast({ type: 'success', title: t('finance.inbox.chart_seeded', { defaultValue: 'Default chart of accounts added' }) });
+    },
+    onError: (e: Error) =>
+      addToast({ type: 'error', title: t('finance.inbox.action_failed', { defaultValue: 'Action failed' }), message: e.message }),
+  });
+
+  // A picked contact fills the tax ID from its record; the typed name stays editable.
+  const pickSupplier = async (contactId: string, name: string) => {
+    setDraft((d) => ({ ...(d ?? {}), supplier_contact_id: contactId || null }));
+    if (!contactId) return;
+    setDraft((d) => ({ ...(d ?? {}), supplier_name: name }));
+    try {
+      const c = await apiGet<{ company_name?: string | null; vat_number?: string | null }>(`/v1/contacts/${contactId}`);
+      setDraft((d) => ({
+        ...(d ?? {}),
+        supplier_name: c.company_name || name,
+        supplier_tax_id: c.vat_number || d?.supplier_tax_id || null,
+      }));
+    } catch {
+      /* the name is enough; the tax ID can be typed */
+    }
+  };
+
+  const createSupplierMut = useMutation({
+    mutationFn: () =>
+      apiPost<{ id: string }>('/v1/contacts/', {
+        contact_type: 'supplier',
+        company_name: (draft?.supplier_name ?? '').trim(),
+        vat_number: (draft?.supplier_tax_id ?? '').trim() || undefined,
+      }),
+    onSuccess: (c) => {
+      setDraft((d) => ({ ...(d ?? {}), supplier_contact_id: c.id }));
+      addToast({ type: 'success', title: t('finance.inbox.contact_created', { defaultValue: 'Supplier added to Contacts' }) });
+    },
+    onError: (e: Error) =>
+      addToast({ type: 'error', title: t('finance.inbox.action_failed', { defaultValue: 'Action failed' }), message: e.message }),
+  });
+
   const setField = (key: EditableField, value: string) =>
     setDraft((d) => ({ ...(d ?? {}), [key]: value }));
 
@@ -671,6 +729,8 @@ function CaptureDetail({
     saveMut.mutate({
       supplier_name: draft.supplier_name ?? '',
       supplier_tax_id: draft.supplier_tax_id ?? null,
+      supplier_contact_id: draft.supplier_contact_id || null,
+      category: draft.category || null,
       po_reference: draft.po_reference ?? '',
       invoice_number: draft.invoice_number ?? '',
       invoice_date: draft.invoice_date ?? '',
@@ -853,12 +913,32 @@ function CaptureDetail({
                 label={t('finance.inbox.supplier', { defaultValue: 'Supplier' })}
                 conf={capture.field_confidence?.['supplier_name']}
               >
-                <input
-                  className={inputCls}
-                  disabled={!editable}
-                  value={draft.supplier_name ?? ''}
-                  onChange={(e) => setField('supplier_name', e.target.value)}
-                />
+                {editable ? (
+                  <ContactSearchInput
+                    value={draft.supplier_contact_id ?? ''}
+                    displayValue={draft.supplier_name ?? ''}
+                    companiesOnly
+                    browseContactTypes={['supplier', 'subcontractor']}
+                    onChange={(id, name) => void pickSupplier(id, name)}
+                    onTextChange={(text) => setDraft((d) => ({ ...(d ?? {}), supplier_name: text }))}
+                    placeholder={t('finance.inbox.supplier_search', { defaultValue: 'Search suppliers in Contacts...' })}
+                  />
+                ) : (
+                  <input className={inputCls} disabled value={draft.supplier_name ?? ''} readOnly />
+                )}
+                {editable && !draft.supplier_contact_id && (draft.supplier_name ?? '').trim() && (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-content-secondary">
+                    <span>{t('finance.inbox.supplier_free_text', { defaultValue: 'Not linked to a contact.' })}</span>
+                    <button
+                      type="button"
+                      className="text-oe-blue hover:underline disabled:opacity-60"
+                      disabled={createSupplierMut.isPending}
+                      onClick={() => createSupplierMut.mutate()}
+                    >
+                      {t('finance.inbox.create_contact', { defaultValue: 'Create contact' })}
+                    </button>
+                  </div>
+                )}
               </Field>
               <Field
                 label={t('finance.inbox.tax_id', { defaultValue: 'Supplier tax ID' })}
@@ -901,6 +981,13 @@ function CaptureDetail({
                   disabled={!editable}
                   value={draft.due_date ?? ''}
                   onChange={(e) => setField('due_date', e.target.value)}
+                />
+              </Field>
+              <Field label={t('finance.category.label', { defaultValue: 'Category' })}>
+                <InvoiceCategorySelect
+                  value={draft.category}
+                  disabled={!editable}
+                  onChange={(category) => setDraft((d) => ({ ...(d ?? {}), category }))}
                 />
               </Field>
               <Field label={t('finance.inbox.currency', { defaultValue: 'Currency' })}>
@@ -1045,23 +1132,49 @@ function CaptureDetail({
                     <input
                       className={inputCls}
                       disabled={!editable}
+                      list="inbox-cost-lines"
                       value={booking.cost_code}
                       onChange={(e) => setBooking((b) => (b ? { ...b, cost_code: e.target.value } : b))}
+                      placeholder={t('finance.inbox.cost_code_ph', { defaultValue: 'Pick a budget line or type a code' })}
                     />
+                    <datalist id="inbox-cost-lines">
+                      {(Array.isArray(costLinesQuery.data) ? costLinesQuery.data : []).map((l) => (
+                        <option key={l.id} value={l.code}>
+                          {l.description}
+                        </option>
+                      ))}
+                    </datalist>
                   </Field>
                 </div>
               )}
               {accounts.length === 0 && (
                 <p className="mt-2 text-xs text-warning-strong">
-                  {t('finance.inbox.seed_chart', {
-                    defaultValue:
-                      'No chart of accounts is seeded yet. Seed the default chart in the GL settings to enable posting.',
-                  })}
+                  {t('finance.inbox.no_chart', {
+                    defaultValue: 'No chart of accounts yet. Add the default chart to choose accounts and enable posting.',
+                  })}{' '}
+                  <button
+                    type="button"
+                    className="font-medium text-oe-blue hover:underline disabled:opacity-60"
+                    disabled={seedChartMut.isPending}
+                    onClick={() => seedChartMut.mutate()}
+                    data-testid="inbox-seed-chart"
+                  >
+                    {t('finance.inbox.seed_chart_action', { defaultValue: 'Add default chart of accounts' })}
+                  </button>
                 </p>
               )}
             </section>
           ) : (
             <PostedArchivePanel capture={capture} verify={verify} />
+          )}
+
+          {capture.posted_invoice_id && (status === 'approved' || status === 'posted') && (
+            <p className="flex items-center gap-1.5 text-xs text-content-secondary" data-testid="inbox-invoice-created">
+              <Info size={14} className="shrink-0 text-oe-blue" />
+              {t('finance.inbox.in_invoices', {
+                defaultValue: 'This invoice is in the Invoices list, ready for payment.',
+              })}
+            </p>
           )}
 
           {/* Send-back actions for reviewers */}
