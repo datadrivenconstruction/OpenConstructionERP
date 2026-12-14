@@ -2285,16 +2285,7 @@
       "notifications.issues.assigned.title": "一个问题已分配给您",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "外部人员回复了问题",
-      "notifications.issues.guest_response.body": "{guest}（{company}）回复了“{title}”。",
-      "notification": {
-        "rfi_assigned_body": "RFI {rfi_number} - {subject}"
-      },
-      "dispatch": {
-        "notify": {
-          "plan_title": "您的每日计划已生成",
-          "plan_body": "{day} 的计划：共 {lines} 行。"
-        }
-      }
+      "notifications.issues.guest_response.body": "{guest}（{company}）回复了“{title}”。"
     },
     "schedule_headers": {
       "headers": {

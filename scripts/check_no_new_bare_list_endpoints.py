@@ -550,6 +550,7 @@ ALLOWED: frozenset[str] = frozenset(
         "price_index/router.py::list_series",
         "progress/router.py::list_entries",
         "progress/router.py::list_plan",
+        "progress/router.py::list_recordable_positions",
         "project_intelligence/router.py::list_actions",
         "project_route/router.py::get_route_options",
         "project_route/router.py::get_work_types",
