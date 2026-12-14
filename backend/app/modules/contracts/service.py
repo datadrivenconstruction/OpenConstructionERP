@@ -1908,6 +1908,128 @@ class ContractsService:
         await self.contract_repo.delete(contract_id)
         logger.info("Contract deleted: %s", contract_id)
 
+    async def split_subcontract(
+        self,
+        source_contract_id: uuid.UUID,
+        new_code: str,
+        line_ids: list[uuid.UUID],
+        *,
+        new_title: str | None = None,
+        counterparty_id: uuid.UUID | None = None,
+        user_id: str | None = None,
+    ) -> Contract:
+        """Carve a subcontract out of a client contract.
+
+        Rules (each refusal carries an ``error`` code):
+            * the source must be a client contract (``split_source_not_client``);
+              a subcontract is not split again;
+            * the source must still be open: draft, active or suspended
+              (``split_source_closed``);
+            * every line must belong to the source (``split_line_not_on_contract``);
+            * the code must be unused (``contract_code_in_use``).
+
+        The subcontract is always a draft and must be signed like any other.
+        It copies the chosen lines and sums them into its value; the client
+        contract is left as it was, so the client value does not change.
+        Permission: ``contracts.split`` (manager or higher).
+        """
+        source = await self.get_contract(source_contract_id)
+        if source.counterparty_type != "client":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "error": "split_source_not_client",
+                    "message": "Only a client contract can be split into a subcontract.",
+                },
+            )
+        if source.status not in ("draft", "active", "suspended"):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "error": "split_source_closed",
+                    "message": f"A {source.status} contract can no longer be split.",
+                    "contract_status": source.status,
+                },
+            )
+        if await self.contract_repo.get_by_code(new_code) is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "error": "contract_code_in_use",
+                    "message": f"Contract code {new_code!r} is already in use",
+                },
+            )
+        wanted = list(dict.fromkeys(line_ids))
+        by_id = {ln.id: ln for ln in await self.line_repo.list_for_contract(source.id)}
+        stray = [str(i) for i in wanted if i not in by_id]
+        if stray:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={
+                    "error": "split_line_not_on_contract",
+                    "message": "Some lines do not belong to this contract.",
+                    "line_ids": stray,
+                },
+            )
+        chosen = [by_id[i] for i in wanted]
+        total = sum((Decimal(str(ln.total_value or 0)) for ln in chosen), Decimal("0"))
+        meta = {"split_from_contract_id": str(source.id)}
+        sub = await self.contract_repo.create(
+            Contract(
+                code=new_code,
+                title=new_title or f"{source.title} (subcontract)",
+                contract_type="lump_sum",
+                counterparty_type="subcontractor",
+                counterparty_id=counterparty_id,
+                project_id=source.project_id,
+                parent_contract_id=source.id,
+                start_date=source.start_date,
+                end_date=source.end_date,
+                total_value=total,
+                currency=source.currency,
+                retention_percent=Decimal(str(source.retention_percent or 0)),
+                retention_release_event=source.retention_release_event,
+                status="draft",
+                signed_at=None,
+                terms={},
+                created_by=user_id,
+                metadata_=meta,
+            )
+        )
+        id_map: dict[uuid.UUID, uuid.UUID] = {}
+        for ln in chosen:
+            copy = await self.line_repo.create(
+                ContractLine(
+                    contract_id=sub.id,
+                    parent_line_id=None,
+                    code=ln.code,
+                    description=ln.description,
+                    scope_section=ln.scope_section,
+                    line_type=ln.line_type,
+                    unit=ln.unit,
+                    quantity=Decimal(str(ln.quantity or 0)),
+                    unit_rate=Decimal(str(ln.unit_rate or 0)),
+                    total_value=Decimal(str(ln.total_value or 0)),
+                    order_index=ln.order_index,
+                    metadata_=dict(getattr(ln, "metadata_", {}) or {}),
+                )
+            )
+            id_map[ln.id] = copy.id
+        for ln in chosen:
+            if ln.parent_line_id in id_map:
+                await self.line_repo.update_fields(id_map[ln.id], parent_line_id=id_map[ln.parent_line_id])
+        event_bus.publish_detached(
+            "contracts.contract.split",
+            data={
+                "source_contract_id": str(source.id),
+                "subcontract_id": str(sub.id),
+                "project_id": str(source.project_id),
+                "actor": user_id,
+            },
+            source_module="contracts",
+        )
+        return sub
+
     async def clone_contract(
         self,
         source_contract_id: uuid.UUID,

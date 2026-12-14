@@ -399,6 +399,22 @@ class ContractLineBulkCreate(BaseModel):
     lines: list[ContractLineCreate] = Field(default_factory=list)
 
 
+class ContractSplitRequest(BaseModel):
+    """Carve a subcontract out of a client contract.
+
+    The new contract is a draft with the subcontractor as counterparty, linked
+    to the client contract through ``parent_contract_id``. It copies the chosen
+    schedule-of-values lines; the client contract is not changed.
+    """
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    new_code: str = Field(..., min_length=1, max_length=80)
+    new_title: str | None = Field(default=None, max_length=500)
+    counterparty_id: UUID | None = None
+    line_ids: list[UUID] = Field(..., min_length=1, max_length=2000)
+
+
 class ContractCloneRequest(BaseModel):
     """Clone an existing contract into the same or a different project.
 
