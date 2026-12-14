@@ -1149,7 +1149,10 @@
     "boq_budget_no_positions": "לכתב הכמויות אין סעיפים: אין מה לתקצב.",
     "boq_fix_unit_rate_required": "נדרש פרמטר 'unit_rate' לא שלילי",
     "levy_code_taken": "היטל עם קוד זה כבר קיים בקטלוג.",
-    "role_required": "פעולה זו דורשת את התפקיד {role} או גבוה יותר"
+    "role_required": "פעולה זו דורשת את התפקיד {role} או גבוה יותר",
+    "unknown_role": "תפקיד לא ידוע {role}.",
+    "menu_not_found": "לחברה אין עדיין תפריט.",
+    "menu_file_too_large": "הקובץ גדול מדי בשביל תפריט."
   },
   "variations": {
     "boq_lines_are_traced": {

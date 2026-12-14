@@ -1149,7 +1149,10 @@
     "boq_budget_no_positions": "工程量清单没有项目：没有可编制预算的内容。",
     "boq_fix_unit_rate_required": "需要非负的“unit_rate”参数",
     "levy_code_taken": "目录中已有使用此代码的分摊费。",
-    "role_required": "此操作需要 {role} 或更高角色"
+    "role_required": "此操作需要 {role} 或更高角色",
+    "unknown_role": "未知角色 {role}。",
+    "menu_not_found": "公司尚无菜单。",
+    "menu_file_too_large": "文件过大，不可能是菜单。"
   },
   "variations": {
     "boq_lines_are_traced": {

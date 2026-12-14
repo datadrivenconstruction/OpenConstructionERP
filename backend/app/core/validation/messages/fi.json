@@ -1149,7 +1149,10 @@
     "boq_budget_no_positions": "Määräluettelossa ei ole nimikkeitä: ei mitään budjetoitavaa.",
     "boq_fix_unit_rate_required": "Ei-negatiivinen parametri 'unit_rate' vaaditaan",
     "levy_code_taken": "Luettelossa on jo maksu tällä koodilla.",
-    "role_required": "Tämä toiminto vaatii roolin {role} tai korkeamman"
+    "role_required": "Tämä toiminto vaatii roolin {role} tai korkeamman",
+    "unknown_role": "Tuntematon rooli {role}.",
+    "menu_not_found": "Yrityksellä ei ole vielä valikkoa.",
+    "menu_file_too_large": "Tiedosto on liian suuri valikoksi."
   },
   "variations": {
     "boq_lines_are_traced": {

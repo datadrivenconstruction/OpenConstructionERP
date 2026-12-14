@@ -1149,7 +1149,10 @@
     "boq_budget_no_positions": "Hajmlar qaydnomasida pozitsiyalar yo'q: byudjetlaydigan narsa yo'q.",
     "boq_fix_unit_rate_required": "Manfiy bo'lmagan 'unit_rate' parametri kerak",
     "levy_code_taken": "Bu kodli yigʻim katalogda allaqachon bor.",
-    "role_required": "Bu amal uchun {role} yoki undan yuqori rol kerak"
+    "role_required": "Bu amal uchun {role} yoki undan yuqori rol kerak",
+    "unknown_role": "Nomaʼlum rol {role}.",
+    "menu_not_found": "Kompaniyada hali menyu yoʻq.",
+    "menu_file_too_large": "Fayl menyu boʻlishi uchun juda katta."
   },
   "variations": {
     "boq_lines_are_traced": {

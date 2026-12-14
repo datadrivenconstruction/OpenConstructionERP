@@ -1149,7 +1149,10 @@
     "boq_budget_no_positions": "مقداروں کی فہرست میں کوئی آئٹم نہیں: بجٹ کرنے کو کچھ نہیں۔",
     "boq_fix_unit_rate_required": "غیر منفی 'unit_rate' پیرامیٹر درکار ہے",
     "levy_code_taken": "اس کوڈ کا چارج کیٹلاگ میں پہلے سے موجود ہے۔",
-    "role_required": "اس کارروائی کے لیے {role} یا اس سے اوپر کا کردار درکار ہے"
+    "role_required": "اس کارروائی کے لیے {role} یا اس سے اوپر کا کردار درکار ہے",
+    "unknown_role": "نامعلوم کردار {role}۔",
+    "menu_not_found": "کمپنی کا ابھی کوئی مینو نہیں ہے۔",
+    "menu_file_too_large": "فائل مینو ہونے کے لیے بہت بڑی ہے۔"
   },
   "variations": {
     "boq_lines_are_traced": {

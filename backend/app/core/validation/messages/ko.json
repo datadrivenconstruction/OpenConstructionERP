@@ -1149,7 +1149,10 @@
     "boq_budget_no_positions": "내역서에 항목이 없습니다: 예산화할 것이 없습니다.",
     "boq_fix_unit_rate_required": "음수가 아닌 'unit_rate' 매개변수가 필요합니다",
     "levy_code_taken": "이 코드의 공제 항목이 이미 카탈로그에 있습니다.",
-    "role_required": "이 작업에는 {role} 이상의 역할이 필요합니다"
+    "role_required": "이 작업에는 {role} 이상의 역할이 필요합니다",
+    "unknown_role": "알 수 없는 역할 {role}.",
+    "menu_not_found": "회사에 아직 메뉴가 없습니다.",
+    "menu_file_too_large": "파일이 너무 커서 메뉴로 사용할 수 없습니다."
   },
   "variations": {
     "boq_lines_are_traced": {

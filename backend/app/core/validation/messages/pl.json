@@ -1149,7 +1149,10 @@
     "boq_budget_no_positions": "Przedmiar nie ma pozycji: nie ma czego budżetować.",
     "boq_fix_unit_rate_required": "Wymagany jest nieujemny parametr 'unit_rate'",
     "levy_code_taken": "Opłata z tym kodem jest już w katalogu.",
-    "role_required": "Ta czynność wymaga roli {role} lub wyższej"
+    "role_required": "Ta czynność wymaga roli {role} lub wyższej",
+    "unknown_role": "Nieznana rola {role}.",
+    "menu_not_found": "Firma nie ma jeszcze menu.",
+    "menu_file_too_large": "Plik jest za duży, aby był menu."
   },
   "variations": {
     "boq_lines_are_traced": {

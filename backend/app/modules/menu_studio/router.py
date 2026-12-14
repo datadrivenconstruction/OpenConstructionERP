@@ -26,6 +26,8 @@ from typing import Any
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
 from fastapi.responses import JSONResponse
 
+from app.core.i18n import get_locale
+from app.core.validation.messages import translate
 from app.dependencies import CurrentUserId, CurrentUserPayload, RequirePermission, SessionDep
 from app.modules.menu_studio.models import MenuVersion
 from app.modules.menu_studio.schemas import (
@@ -164,7 +166,7 @@ async def preview_role(
 ) -> dict[str, Any]:
     """The live menu as one role sees it."""
     if role is not None and role not in MENU_ROLES:
-        raise HTTPException(status_code=422, detail=f"Unknown role {role!r}")
+        raise HTTPException(status_code=422, detail=translate("errors.unknown_role", locale=get_locale(), role=role))
     live = await _service(session, user_id, user_payload).live()
     return {"version": live.version if live else None, "menu": effective_menu(live.payload if live else None, role)}
 
@@ -174,7 +176,7 @@ async def export_menu(session: SessionDep, user_id: CurrentUserId, user_payload:
     """The live company menu as a downloadable ``oe.menu/1`` file."""
     live = await _service(session, user_id, user_payload).live()
     if live is None:
-        raise HTTPException(status_code=404, detail="The company has no menu yet")
+        raise HTTPException(status_code=404, detail=translate("errors.menu_not_found", locale=get_locale()))
     return JSONResponse(
         content=live.payload,
         headers={"Content-Disposition": f'attachment; filename="company-menu-v{live.version}.json"'},
@@ -195,7 +197,7 @@ async def import_menu(
 ) -> ImportResponse:
     """Validate an exported menu; dry run (default) only returns what would change."""
     if len(str(document)) > MAX_IMPORT_KEYS * 100:
-        raise HTTPException(status_code=413, detail="The file is too large to be a menu")
+        raise HTTPException(status_code=413, detail=translate("errors.menu_file_too_large", locale=get_locale()))
     service = _service(session, user_id, user_payload)
     valid, findings, diff, clean, row = await service.import_menu(document, dry_run=dry_run)
     return ImportResponse(

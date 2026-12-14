@@ -1149,7 +1149,10 @@
     "boq_budget_no_positions": "Көлөм ведомостунда позиция жок: бюджеттей турган эч нерсе жок.",
     "boq_fix_unit_rate_required": "Терс эмес 'unit_rate' параметри керек",
     "levy_code_taken": "Бул коддогу алым каталогдо мурунтан эле бар.",
-    "role_required": "Бул аракет үчүн {role} же андан жогорку роль керек"
+    "role_required": "Бул аракет үчүн {role} же андан жогорку роль керек",
+    "unknown_role": "Белгисиз роль {role}.",
+    "menu_not_found": "Компанияда азырынча меню жок.",
+    "menu_file_too_large": "Файл меню үчүн өтө чоң."
   },
   "variations": {
     "boq_lines_are_traced": {
