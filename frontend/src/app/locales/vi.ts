@@ -24768,6 +24768,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Bàn giao",
     "project_wizard.phase_opt.procurement": "Mua sắm",
     "project_wizard.phase_opt.tender": "Đấu thầu",
+    "project_wizard.unit_system": "Đơn vị",
+    "project_wizard.unit_system_hint": "Được chọn trước theo khu vực. Có thể đổi sau trong Cài đặt dự án.",
     "projects.address_hint": "Tùy chọn - bật bản đồ vị trí và dự báo thời tiết",
     "projects.create.grp_description_sub": "Phạm vi, bối cảnh - bất cứ điều gì hữu ích sau này. Tùy chọn.",
     "projects.create.grp_identification_sub": "Mã, loại và khách hàng. Tùy chọn - tự điền khi có thể.",
@@ -52870,6 +52872,7 @@ const resource = {
     "settings.ai_return": "Quay lại trang trước",
     "settings.mail_not_configured_title": "Email chưa được cấu hình",
     "settings.mail_not_configured_body": "Máy chủ không thể gửi email: đặt lại mật khẩu, lời mời và thông báo sẽ không được gửi. Đặt trong môi trường máy chủ rồi khởi động lại: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "Thay vào đó dùng hệ đơn vị của từng dự án",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Lệnh thay đổi",
     "approvalRoutes.kind_contract": "Hợp đồng",

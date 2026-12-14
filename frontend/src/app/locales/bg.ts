@@ -25167,6 +25167,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Предаване",
     "project_wizard.phase_opt.procurement": "Възлагане",
     "project_wizard.phase_opt.tender": "Търг",
+    "project_wizard.unit_system": "Мерни единици",
+    "project_wizard.unit_system_hint": "Предварително избрано според региона. Може да се промени по-късно в настройките на проекта.",
     "projects.address_hint": "Незадължително - активира картата на местоположението и прогнозата за времето",
     "projects.create.grp_description_sub": "Обхват, контекст - всичко полезно за по-късно. Незадължително.",
     "projects.create.grp_identification_sub": "Код, тип и клиент. Незадължително - попълва се автоматично, където е възможно.",
@@ -53133,6 +53135,7 @@ const resource = {
     "settings.ai_return": "Назад към предишната страница",
     "settings.mail_not_configured_title": "Имейлът не е настроен",
     "settings.mail_not_configured_body": "Сървърът не може да изпраща имейли: нулиране на парола, покани и известия няма да се доставят. Задайте в средата на сървъра и рестартирайте: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "Използвай мерната система на всеки проект",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Заповед за промяна",
     "approvalRoutes.kind_contract": "Договор",

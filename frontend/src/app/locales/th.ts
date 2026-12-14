@@ -24935,6 +24935,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "ส่งมอบ",
     "project_wizard.phase_opt.procurement": "การจัดซื้อ",
     "project_wizard.phase_opt.tender": "การประมูล",
+    "project_wizard.unit_system": "หน่วย",
+    "project_wizard.unit_system_hint": "เลือกไว้ล่วงหน้าตามภูมิภาค เปลี่ยนภายหลังได้ในการตั้งค่าโครงการ",
     "projects.address_hint": "ไม่บังคับ - เปิดใช้แผนที่ตำแหน่งและพยากรณ์อากาศ",
     "projects.create.grp_description_sub": "ขอบเขตงาน, บริบท - อะไรก็ตามที่เป็นประโยชน์ในภายหลัง ไม่บังคับ",
     "projects.create.grp_identification_sub": "รหัส ประเภท และลูกค้า ไม่บังคับ - กรอกอัตโนมัติเมื่อเป็นไปได้",
@@ -52862,6 +52864,7 @@ const resource = {
     "settings.ai_return": "กลับไปหน้าก่อนหน้า",
     "settings.mail_not_configured_title": "ยังไม่ได้ตั้งค่าอีเมล",
     "settings.mail_not_configured_body": "เซิร์ฟเวอร์ส่งอีเมลไม่ได้: การรีเซ็ตรหัสผ่าน คำเชิญ และการแจ้งเตือนจะไม่ถูกส่ง ตั้งค่าในสภาพแวดล้อมของเซิร์ฟเวอร์แล้วรีสตาร์ท: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "ใช้ระบบหน่วยของแต่ละโครงการแทน",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "คำสั่งเปลี่ยนแปลง",
     "approvalRoutes.kind_contract": "สัญญา",

@@ -24256,6 +24256,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "ہینڈ اوور",
     "project_wizard.phase_opt.procurement": "خریداری",
     "project_wizard.phase_opt.tender": "ٹینڈر",
+    "project_wizard.unit_system": "اکائیاں",
+    "project_wizard.unit_system_hint": "علاقے کے مطابق پہلے سے منتخب۔ بعد میں پروجیکٹ کی ترتیبات میں تبدیل کیا جا سکتا ہے۔",
     "daily_diary.entries_sealed": "ڈائری sealed ہے - اندراجات صرف پڑھنے کے لیے ہیں۔",
     "daily_diary.intro_link_field_reports": "فیلڈ رپورٹس",
     "daily_diary.intro_link_payroll": "تنخواہ",
@@ -53103,6 +53105,7 @@ const resource = {
     "settings.ai_return": "پچھلے صفحے پر واپس جائیں",
     "settings.mail_not_configured_title": "ای میل ترتیب نہیں دی گئی",
     "settings.mail_not_configured_body": "سرور ای میل نہیں بھیج سکتا: پاس ورڈ ری سیٹ، دعوتیں اور اطلاعات نہیں پہنچیں گی۔ سرور کے ماحول میں سیٹ کریں اور دوبارہ شروع کریں: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "اس کی بجائے ہر پروجیکٹ کا اکائی نظام استعمال کریں",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "تبدیلی آرڈر",
     "approvalRoutes.kind_contract": "کنٹریکٹ",

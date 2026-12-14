@@ -25431,6 +25431,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Здача",
     "project_wizard.phase_opt.procurement": "Закупівлі",
     "project_wizard.phase_opt.tender": "Тендер",
+    "project_wizard.unit_system": "Одиниці",
+    "project_wizard.unit_system_hint": "Обрано наперед за регіоном. Пізніше можна змінити в налаштуваннях проєкту.",
     "projects.address_hint": "Необов'язково - вмикає карту розташування та прогноз погоди",
     "projects.create.grp_description_sub": "Обсяг, контекст - усе, що знадобиться пізніше. Необов'язково.",
     "projects.create.grp_identification_sub": "Код, тип і клієнт. Необов'язково - заповнюється автоматично, де можливо.",
@@ -55117,6 +55119,7 @@ const resource = {
     "settings.ai_return": "Повернутися назад",
     "settings.mail_not_configured_title": "Пошту не налаштовано",
     "settings.mail_not_configured_body": "Сервер не може надсилати пошту: скидання пароля, запрошення та сповіщення не будуть доставлені. Задайте в середовищі сервера та перезапустіть: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "Натомість використовувати систему одиниць кожного проєкту",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Розпорядження про зміни",
     "approvalRoutes.kind_contract": "Договір",

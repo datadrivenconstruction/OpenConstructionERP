@@ -24937,6 +24937,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "移交",
     "project_wizard.phase_opt.procurement": "采购管理",
     "project_wizard.phase_opt.tender": "招标",
+    "project_wizard.unit_system": "单位",
+    "project_wizard.unit_system_hint": "按地区预先选定。之后可在项目设置中更改。",
     "projects.address_hint": "可选 - 启用位置地图和天气预报",
     "projects.create.grp_description_sub": "范围、背景 - 任何以后有用的信息。可选。",
     "projects.create.grp_identification_sub": "编号、类型和客户。可选 - 尽可能自动填充。",
@@ -55331,6 +55333,7 @@ const resource = {
     "settings.ai_return": "返回上一页",
     "settings.mail_not_configured_title": "未配置电子邮件",
     "settings.mail_not_configured_body": "服务器无法发送电子邮件：密码重置、邀请和通知都不会送达。请在服务器环境中设置后重启: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "改用各项目自己的单位制",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "变更单",
     "approvalRoutes.kind_contract": "合同",

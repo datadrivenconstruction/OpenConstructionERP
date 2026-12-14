@@ -13565,6 +13565,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Entrega",
     "project_wizard.phase_opt.procurement": "Contratación",
     "project_wizard.phase_opt.tender": "Licitación",
+    "project_wizard.unit_system": "Unidades",
+    "project_wizard.unit_system_hint": "Preseleccionado según la región. Se puede cambiar después en los ajustes del proyecto.",
     "projects.address_hint": "Opcional - activa el mapa de ubicación y el pronóstico del tiempo",
     "projects.create.grp_description_sub": "Alcance, contexto - cualquier cosa útil más adelante. Opcional.",
     "projects.create.grp_identification_sub": "Código, tipo y cliente. Opcional - autocompletado cuando es posible.",
@@ -56005,6 +56007,7 @@ const resource = {
     "settings.ai_return": "Volver a la página anterior",
     "settings.mail_not_configured_title": "El correo no está configurado",
     "settings.mail_not_configured_body": "Este servidor no puede enviar correos: restablecimientos, invitaciones y notificaciones no se entregarán. Defina EMAIL_BACKEND=smtp y SMTP_HOST (además de SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM) en el entorno del servidor y reinicie. Vea docs/email-setup.md.",
+    "settings.measurement_follow_project": "Usar en su lugar el sistema de unidades de cada proyecto",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Orden de cambio",
     "approvalRoutes.kind_contract": "Contrato",

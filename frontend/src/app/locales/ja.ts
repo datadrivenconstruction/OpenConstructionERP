@@ -24889,6 +24889,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "引渡し",
     "project_wizard.phase_opt.procurement": "調達",
     "project_wizard.phase_opt.tender": "入札",
+    "project_wizard.unit_system": "単位",
+    "project_wizard.unit_system_hint": "地域に応じて事前に選択されます。後でプロジェクト設定で変更できます。",
     "projects.address_hint": "任意 - 位置マップと天気予報を有効にします",
     "projects.create.grp_description_sub": "スコープ、背景 - 後で役立つ情報を何でも。任意です。",
     "projects.create.grp_identification_sub": "コード、種別、クライアント。任意 - 可能な範囲で自動入力されます。",
@@ -54394,6 +54396,7 @@ const resource = {
     "settings.ai_return": "元のページに戻る",
     "settings.mail_not_configured_title": "メールが設定されていません",
     "settings.mail_not_configured_body": "サーバーがメールを送信できないため、パスワード再設定・招待・通知は配信されません。サーバー環境に設定して再起動してください: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "代わりに各プロジェクトの単位系を使用する",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "変更指示",
     "approvalRoutes.kind_contract": "契約",

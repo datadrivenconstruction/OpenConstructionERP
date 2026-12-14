@@ -24243,6 +24243,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Παράδοση",
     "project_wizard.phase_opt.procurement": "Προμήθειες",
     "project_wizard.phase_opt.tender": "Διαγωνισμός",
+    "project_wizard.unit_system": "Μονάδες",
+    "project_wizard.unit_system_hint": "Προεπιλογή βάσει περιοχής. Αλλάζει αργότερα στις ρυθμίσεις έργου.",
     "daily_diary.entries_sealed": "Το ημερολόγιο είναι σφραγισμένο - οι εγγραφές είναι μόνο για ανάγνωση.",
     "daily_diary.intro_link_field_reports": "Αναφορές πεδίου",
     "daily_diary.intro_link_payroll": "Μισθοδοσία",
@@ -53089,6 +53091,7 @@ const resource = {
     "settings.ai_return": "Επιστροφή στην προηγούμενη σελίδα",
     "settings.mail_not_configured_title": "Το e-mail δεν έχει ρυθμιστεί",
     "settings.mail_not_configured_body": "Ο διακομιστής δεν μπορεί να στείλει e-mail: επαναφορές κωδικού, προσκλήσεις και ειδοποιήσεις δεν θα παραδοθούν. Ορίστε στο περιβάλλον του διακομιστή και κάντε επανεκκίνηση: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "Χρήση του συστήματος μονάδων κάθε έργου",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Εντολή αλλαγής",
     "approvalRoutes.kind_contract": "Σύμβαση",

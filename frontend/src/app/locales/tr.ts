@@ -25502,6 +25502,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Teslim",
     "project_wizard.phase_opt.procurement": "Tedarik",
     "project_wizard.phase_opt.tender": "İhale",
+    "project_wizard.unit_system": "Birimler",
+    "project_wizard.unit_system_hint": "Bölgeye göre önceden seçildi. Daha sonra Proje Ayarları'ndan değiştirilebilir.",
     "projects.address_hint": "İsteğe bağlı - konum haritasını ve hava durumu tahminini etkinleştirir",
     "projects.create.grp_description_sub": "Kapsam, bağlam - sonra işe yarayabilecek her şey. İsteğe bağlı.",
     "projects.create.grp_identification_sub": "Kod, tür ve müşteri. İsteğe bağlı - mümkün olduğunda otomatik doldurulur.",
@@ -54010,6 +54012,7 @@ const resource = {
     "settings.ai_return": "Önceki sayfaya dön",
     "settings.mail_not_configured_title": "E-posta yapılandırılmamış",
     "settings.mail_not_configured_body": "Sunucu e-posta gönderemiyor: parola sıfırlama, davet ve bildirimler iletilmeyecek. Sunucu ortamında ayarlayıp yeniden başlatın: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "Bunun yerine her projenin birim sistemini kullan",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Değişiklik emri",
     "approvalRoutes.kind_contract": "Sözleşme",

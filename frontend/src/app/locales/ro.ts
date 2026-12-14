@@ -25158,6 +25158,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Predare",
     "project_wizard.phase_opt.procurement": "Achiziții",
     "project_wizard.phase_opt.tender": "Licitație",
+    "project_wizard.unit_system": "Unități",
+    "project_wizard.unit_system_hint": "Preselectat după regiune. Se poate schimba ulterior în setările proiectului.",
     "projects.address_hint": "Opțional, activează harta de localizare și prognoza meteo",
     "projects.create.grp_description_sub": "Scop, context, orice util mai târziu. Opțional.",
     "projects.create.grp_identification_sub": "Cod, tip și client. Opțional, completat automat unde este posibil.",
@@ -53418,6 +53420,7 @@ const resource = {
     "settings.ai_return": "Înapoi la pagina anterioară",
     "settings.mail_not_configured_title": "E-mailul nu este configurat",
     "settings.mail_not_configured_body": "Serverul nu poate trimite e-mailuri: resetările de parolă, invitațiile și notificările nu vor fi livrate. Setați în mediul serverului și reporniți: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "Folosește în schimb sistemul de unități al fiecărui proiect",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Dispoziție de modificare",
     "approvalRoutes.kind_contract": "Contract",

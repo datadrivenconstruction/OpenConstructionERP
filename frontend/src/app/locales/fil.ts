@@ -24089,6 +24089,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Paglilipat",
     "project_wizard.phase_opt.procurement": "Panunustos",
     "project_wizard.phase_opt.tender": "Tender",
+    "project_wizard.unit_system": "Mga yunit",
+    "project_wizard.unit_system_hint": "Naka-preselect ayon sa rehiyon. Mababago mamaya sa Mga Setting ng Proyekto.",
     "daily_diary.entries_sealed": "Naka-seal ang diary - read-only ang mga entry.",
     "daily_diary.intro_link_field_reports": "Mga Field Report",
     "daily_diary.intro_link_payroll": "Talaan ng Sweldo",
@@ -53053,6 +53055,7 @@ const resource = {
     "settings.ai_return": "Bumalik sa nakaraang pahina",
     "settings.mail_not_configured_title": "Hindi naka-configure ang email",
     "settings.mail_not_configured_body": "Hindi makapagpadala ng email ang server: hindi maihahatid ang password reset, imbitasyon at notipikasyon. Itakda sa kapaligiran ng server at i-restart: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "Gamitin na lang ang sistema ng yunit ng bawat proyekto",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Change order",
     "approvalRoutes.kind_contract": "Kontrata",

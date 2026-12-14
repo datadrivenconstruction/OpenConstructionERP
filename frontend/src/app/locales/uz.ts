@@ -50319,6 +50319,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Topshirish",
     "project_wizard.phase_opt.procurement": "Xarid",
     "project_wizard.phase_opt.tender": "Tender",
+    "project_wizard.unit_system": "Birliklar",
+    "project_wizard.unit_system_hint": "Hududga qarab oldindan tanlangan. Keyinroq loyiha sozlamalarida oʻzgartirish mumkin.",
     "propdev.development.sales_phase.closed": "Yopilgan",
     "propdev.development.sales_phase.handover": "Topshirish",
     "propdev.development.sales_phase.launch": "Boshlanish",
@@ -55109,6 +55111,7 @@ const resource = {
     "settings.ai_return": "Oldingi sahifaga qaytish",
     "settings.mail_not_configured_title": "Elektron pochta sozlanmagan",
     "settings.mail_not_configured_body": "Server xat yubora olmaydi: parolni tiklash, taklifnomalar va bildirishnomalar yetkazilmaydi. Server muhitida oʻrnating va qayta ishga tushiring: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "Buning oʻrniga har bir loyihaning birliklar tizimidan foydalanish",
     // --- /Settings → Company & documents ---
     "boq.import_preview.back": "Orqaga",
     "boq.import_preview.cancel": "Bekor qilish",

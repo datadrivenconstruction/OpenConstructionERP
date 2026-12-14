@@ -25143,6 +25143,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Aflevering",
     "project_wizard.phase_opt.procurement": "Indkøb",
     "project_wizard.phase_opt.tender": "Udbud",
+    "project_wizard.unit_system": "Enheder",
+    "project_wizard.unit_system_hint": "Forvalgt ud fra regionen. Kan ændres senere i projektindstillinger.",
     "projects.address_hint": "Valgfrit - aktiverer placeringskortet og vejrudsigten",
     "projects.create.grp_description_sub": "Scope, kontekst - alt der er nyttigt senere. Valgfrit.",
     "projects.create.grp_identification_sub": "Kode, type og kunde. Valgfrit - udfyldes automatisk hvor muligt.",
@@ -53135,6 +53137,7 @@ const resource = {
     "settings.ai_return": "Tilbage til forrige side",
     "settings.mail_not_configured_title": "E-mail er ikke sat op",
     "settings.mail_not_configured_body": "Serveren kan ikke sende e-mail: nulstilling af adgangskode, invitationer og notifikationer leveres ikke. Angiv i serverens miljø og genstart: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "Brug i stedet hvert projekts enhedssystem",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Ændringsordre",
     "approvalRoutes.kind_contract": "Kontrakt",

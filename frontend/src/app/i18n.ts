@@ -477,6 +477,17 @@ export function applyModuleTranslations(
 }
 
 /**
+ * The UI language a country's market opens in when nothing else chose one, or
+ * null when the country has no opinion. Only the United States has one: US
+ * English, whose dates and spelling differ from the neutral entry.
+ */
+export function defaultLanguageForCountry(country: string | null | undefined): string | null {
+  return (country ?? '').toLowerCase() === 'us' && SUPPORTED_LANGUAGES.some((l) => l.code === 'en-US')
+    ? 'en-US'
+    : null;
+}
+
+/**
  * Resolve the initial UI language.
  *
  * Priority chain (first match wins):
@@ -529,6 +540,11 @@ export function resolveInitialLanguage(): string {
   //    to "de", because we ship no de-CH.
   const browserMatch = matchSupportedLanguage(navigator.language);
   if (browserMatch) return browserMatch;
+
+  // 3b. A browser in the United States whose own language we do not ship
+  //    opens in US English, not in a language chosen for it by default.
+  const regionDefault = defaultLanguageForCountry(detectBrowserRegion());
+  if (regionDefault) return regionDefault;
 
   // 4. Final fallback.
   return 'en';

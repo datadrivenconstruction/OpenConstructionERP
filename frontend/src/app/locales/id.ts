@@ -24701,6 +24701,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Serah terima",
     "project_wizard.phase_opt.procurement": "Pengadaan",
     "project_wizard.phase_opt.tender": "Tender",
+    "project_wizard.unit_system": "Satuan",
+    "project_wizard.unit_system_hint": "Dipilih otomatis berdasarkan wilayah. Dapat diubah nanti di Pengaturan Proyek.",
     "projects.address_hint": "Opsional - mengaktifkan peta lokasi dan prakiraan cuaca",
     "projects.create.grp_description_sub": "Ruang lingkup, konteks - apa pun yang berguna nanti. Opsional.",
     "projects.create.grp_identification_sub": "Kode, jenis dan klien. Opsional - terisi otomatis jika memungkinkan.",
@@ -52855,6 +52857,7 @@ const resource = {
     "settings.ai_return": "Kembali ke halaman sebelumnya",
     "settings.mail_not_configured_title": "Email belum dikonfigurasi",
     "settings.mail_not_configured_body": "Server tidak dapat mengirim email: reset kata sandi, undangan, dan notifikasi tidak akan terkirim. Setel di lingkungan server lalu mulai ulang: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "Gunakan sistem satuan setiap proyek",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Perintah perubahan",
     "approvalRoutes.kind_contract": "Kontrak",
