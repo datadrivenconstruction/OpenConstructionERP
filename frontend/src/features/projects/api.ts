@@ -129,6 +129,8 @@ export interface CreateProjectData {
   budget_estimate?: string | null;
   planned_start_date?: string | null;
   planned_end_date?: string | null;
+  /** Omitted or null: the server stores the country's default. */
+  unit_system?: 'metric' | 'imperial' | null;
 }
 
 /** Patch payload — every field is optional; only included keys are updated. */

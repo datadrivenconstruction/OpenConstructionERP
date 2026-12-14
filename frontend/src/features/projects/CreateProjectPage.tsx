@@ -971,6 +971,7 @@ export function CreateProjectModal({
         planned_start_date: plannedStart.trim() || null,
         planned_end_date: plannedEnd.trim() || null,
         country_code: countryCode || null,
+        unit_system: unitSystemChoice || null,
       };
 
       // Edit mode (Slice 4): the project already exists — patch its
@@ -1001,13 +1002,6 @@ export function CreateProjectModal({
       }
 
       const project = await projectsApi.create(data);
-      if (unitSystemChoice) {
-        try {
-          await projectsApi.update(project.id, { metadata: { unit_system: unitSystemChoice } });
-        } catch {
-          // The project exists with its market default; the unit system can be set in Project Settings.
-        }
-      }
       if (company.entityId || company.contactId) {
         try {
           await legalEntitiesApi.assignProject(project.id, company.entityId, company.branchId, company.contactId ?? null);
