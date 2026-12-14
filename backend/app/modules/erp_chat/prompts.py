@@ -183,6 +183,9 @@ def build_context_block(
     project_currency: str | None = None,
     route: str | None = None,
     actions: tuple[str, ...] | list[str] = (),
+    project_region: str | None = None,
+    measurement_system: str | None = None,
+    document_lines: str | None = None,
 ) -> str:
     """The per-request facts appended to a system prompt.
 
@@ -195,6 +198,10 @@ def build_context_block(
         project_currency: That project's currency code.
         route: The path the person is looking at.
         actions: Palette action ids the browser can run, already validated.
+        project_region: The project's region tag (data from the project record).
+        measurement_system: ``metric`` or ``imperial`` as the project's regional pack declares it.
+        document_lines: The rendered block of the open document (see ``render_document_block``);
+            pass it only after the caller checked the person may open that document.
 
     Returns:
         A Markdown section beginning with a blank line, for appending.
@@ -219,6 +226,26 @@ def build_context_block(
         )
     else:
         lines.append("- Active project: none selected. Ask which project when a request needs one.")
+    if project_id:
+        region = re.sub(r"[^A-Za-z0-9_-]", "", project_region or "")[:32]
+        system = measurement_system if measurement_system in {"metric", "imperial"} else ""
+        if region or system:
+            lines.append(
+                "- Project settings: "
+                + (f"region {region}" if region else "")
+                + (", " if region and system else "")
+                + (f"units {system}" if system else "")
+                + ". Write every quantity with its unit, in the project's unit system and currency, "
+                "and convert before you compare numbers that use different units."
+            )
+    if document_lines:
+        lines.append(document_lines)
+        lines.append(
+            "- A document is open. Ground every statement about it in a source: call ask_documents (or "
+            "the matching read tool) and cite the page, element or cell. When no source supports an answer, "
+            "say you do not know and say what you looked at; never guess a number from memory. Changes go "
+            "through the propose_* tools, which show a diff and wait for the person."
+        )
     cleaned_route = _clean_route(route) if route else ""
     if cleaned_route:
         lines.append(f"- Current page: {cleaned_route}")
