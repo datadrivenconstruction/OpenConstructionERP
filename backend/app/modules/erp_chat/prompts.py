@@ -229,12 +229,20 @@ def build_context_block(
     if project_id:
         region = re.sub(r"[^A-Za-z0-9_-]", "", project_region or "")[:32]
         system = measurement_system if measurement_system in {"metric", "imperial"} else ""
-        if region or system:
+        money = re.sub(r"[^A-Za-z0-9]", "", project_currency or "")[:10]
+        parts = [
+            p
+            for p in (
+                f"region {region}" if region else "",
+                f"units {system}" if system else "",
+                f"currency {money}" if money else "",
+            )
+            if p
+        ]
+        if parts:
             lines.append(
                 "- Project settings: "
-                + (f"region {region}" if region else "")
-                + (", " if region and system else "")
-                + (f"units {system}" if system else "")
+                + ", ".join(parts)
                 + ". Write every quantity with its unit, in the project's unit system and currency, "
                 "and convert before you compare numbers that use different units."
             )

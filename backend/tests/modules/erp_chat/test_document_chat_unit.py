@@ -99,6 +99,7 @@ def test_prompt_states_units_region_and_the_grounding_rule_for_a_document() -> N
         document_lines=render_document_block(resolved, doc),
     )
     assert "units imperial" in block and "region US" in block
+    assert "Project settings: region US, units imperial, currency USD" in block
     assert "page 2" in block and "selection s1" in block
     assert "DRIVEWAY 375 SF" in block
     assert "empty" not in block  # empty facts are not sent
