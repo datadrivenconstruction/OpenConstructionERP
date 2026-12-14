@@ -56,6 +56,10 @@ NO_NOTICE_PERIODS_ON_PURPOSE: dict[str, str] = {
         "fallback window and nothing on screen says the period is neutral rather than PPC2000's. "
         "PPC2000 does state timescales; adding them is a domain decision, not a wiring one."
     ),
+    "vob_b_2016": (
+        "The VOB/B template code. Same consequence as VOB_B below: VOB/B Section 6(1) fixes no "
+        "notice count, so a record is timed by the standard-neutral fallback window."
+    ),
     "VOB_B": (
         "No notice periods configured, so a VOB/B record is timed by the standard-neutral "
         "fallback window while carrying its own clause reference. VOB/B Section 6(1) states the "

@@ -1693,6 +1693,42 @@ class StatementFinding(BaseModel):
     suggestion: str | None = None
 
 
+class ProgressSuggestionItem(BaseModel):
+    """One work package with a billable amount derived from measured progress."""
+
+    work_package_id: UUID
+    name: str = ""
+    contract_line_id: UUID | None = None
+    percent: Decimal
+    period_label: str | None = None
+    recorded_at: datetime | None = None
+    scheduled_value: Decimal
+    earned_to_date: Decimal
+    billed_to_date: Decimal
+    suggested_amount: Decimal
+    over_billed: bool = False
+
+
+class ProgressSuggestionSkipped(BaseModel):
+    """A work package with no suggestion, and the reason code."""
+
+    work_package_id: UUID
+    name: str = ""
+    contract_line_id: UUID | None = None
+    reason: str
+
+
+class ProgressSuggestionResponse(BaseModel):
+    """Lines a pay application could carry, from site progress. A suggestion only."""
+
+    agreement_id: UUID
+    as_of: date
+    currency: str = ""
+    items: list[ProgressSuggestionItem] = Field(default_factory=list)
+    skipped: list[ProgressSuggestionSkipped] = Field(default_factory=list)
+    total_suggested: Decimal = Decimal("0")
+
+
 class PayAppStatementResponse(BaseModel):
     """The progress statement of one pay application plus what the rules say."""
 
