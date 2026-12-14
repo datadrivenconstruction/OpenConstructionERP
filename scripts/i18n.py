@@ -182,6 +182,25 @@ class Bundle:
         os.replace(tmp, self.path)
 
 
+_UZ_DIGRAPH = re.compile(r"(?<=[OoGg])'")
+_UZ_TUTUQ = re.compile(r"(?<!\d)'")
+_EN_VARIANTS = {"en-US", "en-GB"}
+
+
+def normalize(lang: str, key: str, value: str, english: str | None) -> str | None:
+    """The value to write, or None when it must not be written at all.
+
+    en-US/en-GB carry only what differs from en.ts (they fall back to it), and
+    Uzbek Latin uses U+02BB after o/g and U+02BC elsewhere, never the ASCII
+    apostrophe; a digit before it is feet/inches notation and stays.
+    """
+    if lang in _EN_VARIANTS and english is not None and value == english:
+        return None
+    if lang == "uz" and value != english:
+        value = _UZ_TUTUQ.sub("\u02bc", _UZ_DIGRAPH.sub("\u02bb", value))
+    return value
+
+
 def all_langs() -> list[str]:
     return sorted(p.stem for p in LOCALES.glob("*.ts") if p.name not in NOT_LOCALES)
 
@@ -207,7 +226,12 @@ def cmd_add(args: argparse.Namespace) -> int:
     values = {lang: getattr(args, lang) for lang in all_langs() if getattr(args, lang, None)}
     if "en" not in values:
         raise SystemExit("add needs --en")
+    english = values["en"]
     for lang, text in values.items():
+        text = normalize(lang, args.key, text, None if lang == "en" else english)
+        if text is None:
+            print(f"{lang}: skipped {args.key}, same as en.ts")
+            continue
         bundle = Bundle(lang)
         if args.key in bundle.index:
             raise SystemExit(f"{lang}: key '{args.key}' already exists (use set)")
@@ -221,7 +245,10 @@ def cmd_set(args: argparse.Namespace) -> int:
     bundle = Bundle(args.lang)
     if args.key not in bundle.index:
         raise SystemExit(f"{args.lang}: key '{args.key}' not found (use add)")
-    bundle.set(args.key, args.value)
+    value = normalize(args.lang, args.key, args.value, Bundle("en").get(args.key))
+    if value is None:
+        raise SystemExit(f"{args.lang}: {args.key} would equal en.ts; remove the key instead")
+    bundle.set(args.key, value)
     bundle.save()
     print(f"{args.lang}: set {args.key}")
     return 0
@@ -319,6 +346,11 @@ def cmd_import(args: argparse.Namespace) -> int:
         if source is not None and not args.force and _placeholders(source) != _placeholders(value):
             print(f"skip '{key}': placeholders differ from English (use --force)", file=sys.stderr)
             continue
+        normalized = normalize(args.lang, key, value, source)
+        if normalized is None:
+            print(f"skip '{key}': same as en.ts", file=sys.stderr)
+            continue
+        value = normalized
         if key in bundle.index:
             bundle.set(key, value)
             updated += 1

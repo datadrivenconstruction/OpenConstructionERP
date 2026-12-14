@@ -28011,6 +28011,8 @@ const resource = {
   "auth.verify_invalid_title": "Link inválido",
   "auth.verify_invalid_body": "Este link de confirmação expirou ou não é válido. Peça um novo ao seu administrador.",
   "auth.registration_check_email": "Conta criada. Abra o link de confirmação que enviámos para o seu e-mail para a ativar. Se não chegar, peça o link ao seu administrador.",
+  "auth.reset_mail_not_configured_title": "O e-mail não está configurado neste servidor",
+  "auth.reset_mail_not_configured_body": "Este servidor não consegue enviar e-mails, por isso a mensagem de redefinição de senha não chegará. Contacte o administrador.",
     "backend_modules.badge": "API Backend ao vivo",
     "backend_modules.contact": "Contate-nos",
     "backend_modules.cta_body": "Deixe-nos uma mensagem - solicitações populares são construídas gratuitamente.",
@@ -55985,6 +55987,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Chave salva, ainda não testada",
     "settings.ai_test_reply": "Resposta: {{reply}}",
     "settings.ai_return": "Voltar à página anterior",
+    "settings.mail_not_configured_title": "E-mail não configurado",
+    "settings.mail_not_configured_body": "O servidor não consegue enviar e-mails: redefinições de senha, convites e notificações não serão entregues. Defina no ambiente do servidor e reinicie: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Ordem de alteração",
     "approvalRoutes.kind_contract": "Contrato",

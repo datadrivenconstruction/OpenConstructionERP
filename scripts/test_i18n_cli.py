@@ -123,3 +123,24 @@ def test_export_import_round_trip(locales, tmp_path, capsys):
     capsys.readouterr()
     assert run("missing", "--lang", "de") == 0
     assert capsys.readouterr().out.strip() == ""
+
+
+def test_english_variants_never_store_a_copy_of_english(locales, tmp_path):
+    (locales / "en-US.ts").write_bytes(DE.replace("Leistungsverzeichnis", "Bill of quantities (US)").encode())
+    assert run("add", "cost.vat", "--en", "VAT", "--en-US", "VAT", "--de", "MwSt") == 0
+    assert i18n.Bundle("en-US").get("cost.vat") is None
+    assert i18n.Bundle("de").get("cost.vat") == "MwSt"
+    patch = tmp_path / "us.json"
+    patch.write_text(json.dumps({"cost.net": "Net", "boq.add": "Add a {{name}}"}), encoding="utf-8")
+    assert run("import", "--lang", "en-US", str(patch)) == 0
+    us = i18n.Bundle("en-US")
+    assert us.get("cost.net") is None
+    assert us.get("boq.add") == "Add a {{name}}"
+
+
+def test_uzbek_gets_its_own_apostrophe_marks_but_feet_stay(locales, tmp_path):
+    (locales / "uz.ts").write_bytes(DE.encode())
+    patch = tmp_path / "uz.json"
+    patch.write_text(json.dumps({"cost.net": "O'rnating, bog'laning, ma'lumot 12'-6"}), encoding="utf-8")
+    assert run("import", "--lang", "uz", str(patch)) == 0
+    assert i18n.Bundle("uz").get("cost.net") == "O\u02bbrnating, bog\u02bblaning, ma\u02bclumot 12'-6"

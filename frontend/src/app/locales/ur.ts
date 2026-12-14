@@ -26857,6 +26857,8 @@ const resource = {
     "auth.verify_invalid_title": "لنک درست نہیں ہے",
     "auth.verify_invalid_body": "یہ تصدیقی لنک ختم ہو چکا ہے یا درست نہیں ہے۔ اپنے ایڈمنسٹریٹر سے نیا لنک مانگیں۔",
     "auth.registration_check_email": "اکاؤنٹ بن گیا ہے۔ اسے فعال کرنے کے لیے وہ تصدیقی لنک کھولیں جو ہم نے آپ کی ای میل پر بھیجا تھا۔ اگر وہ نہ پہنچے تو ایڈمنسٹریٹر سے لنک مانگیں۔",
+    "auth.reset_mail_not_configured_title": "اس سرور پر ای میل ترتیب نہیں دی گئی",
+    "auth.reset_mail_not_configured_body": "یہ سرور ای میل نہیں بھیج سکتا، اس لیے پاس ورڈ ری سیٹ کا پیغام نہیں آئے گا۔ براہ کرم اپنے منتظم سے رابطہ کریں۔",
     "backend_modules.badge": "Backend API لائیو",
     "backend_modules.contact": "ہم سے رابطہ کریں",
     "backend_modules.cta_body": "ہمیں پیغام بھیجیں - مقبول درخواستیں مفت بنائی جاتی ہیں۔",
@@ -53099,6 +53101,8 @@ const resource = {
     "settings.ai_key_saved_untested": "کلید محفوظ، ابھی جانچ نہیں ہوئی",
     "settings.ai_test_reply": "جواب: {{reply}}",
     "settings.ai_return": "پچھلے صفحے پر واپس جائیں",
+    "settings.mail_not_configured_title": "ای میل ترتیب نہیں دی گئی",
+    "settings.mail_not_configured_body": "سرور ای میل نہیں بھیج سکتا: پاس ورڈ ری سیٹ، دعوتیں اور اطلاعات نہیں پہنچیں گی۔ سرور کے ماحول میں سیٹ کریں اور دوبارہ شروع کریں: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "تبدیلی آرڈر",
     "approvalRoutes.kind_contract": "کنٹریکٹ",

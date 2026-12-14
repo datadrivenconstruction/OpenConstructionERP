@@ -28133,6 +28133,8 @@ const resource = {
     "auth.verify_invalid_title": "Havola yaroqsiz",
     "auth.verify_invalid_body": "Bu tasdiqlash havolasi muddati tugagan yoki yaroqsiz. Administratordan yangisini so‘rang.",
     "auth.registration_check_email": "Hisob yaratildi. Uni faollashtirish uchun elektron pochtangizga yuborilgan tasdiqlash havolasini oching. Xat kelmasa, havolani administratordan so‘rang.",
+    "auth.reset_mail_not_configured_title": "Bu serverda elektron pochta sozlanmagan",
+    "auth.reset_mail_not_configured_body": "Bu server xat yubora olmaydi, shuning uchun parolni tiklash xabari kelmaydi. Administrator bilan bogʻlaning.",
     "backend_modules.badge": "Backend API ishlamoqda",
     "backend_modules.contact": "Biz bilan bogʻlaning",
     "backend_modules.cta_body": "Bizga yozing - ommabop soʻrovlar bepul amalga oshiriladi.",
@@ -55105,6 +55107,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Kalit saqlandi, hali sinovdan oʻtmagan",
     "settings.ai_test_reply": "Javob: {{reply}}",
     "settings.ai_return": "Oldingi sahifaga qaytish",
+    "settings.mail_not_configured_title": "Elektron pochta sozlanmagan",
+    "settings.mail_not_configured_body": "Server xat yubora olmaydi: parolni tiklash, taklifnomalar va bildirishnomalar yetkazilmaydi. Server muhitida oʻrnating va qayta ishga tushiring: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "boq.import_preview.back": "Orqaga",
     "boq.import_preview.cancel": "Bekor qilish",

@@ -27804,6 +27804,8 @@ const resource = {
   "auth.verify_invalid_title": "Link niet geldig",
   "auth.verify_invalid_body": "Deze bevestigingslink is verlopen of niet geldig. Vraag de beheerder om een nieuwe.",
   "auth.registration_check_email": "Account aangemaakt. Open de bevestigingslink die we naar uw e-mail hebben gestuurd om het te activeren. Komt die niet aan, vraag de link dan bij uw beheerder op.",
+  "auth.reset_mail_not_configured_title": "E-mail is niet ingesteld op deze server",
+  "auth.reset_mail_not_configured_body": "Deze server kan geen e-mail verzenden, dus er komt geen bericht voor het opnieuw instellen van het wachtwoord. Neem contact op met uw beheerder.",
     "backend_modules.badge": "Backend-API beschikbaar",
     "backend_modules.contact": "Neem contact op",
     "backend_modules.cta_body": "Stuur ons een bericht - populaire verzoeken worden gratis gebouwd.",
@@ -54012,6 +54014,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Sleutel opgeslagen, nog niet getest",
     "settings.ai_test_reply": "Antwoord: {{reply}}",
     "settings.ai_return": "Terug naar de vorige pagina",
+    "settings.mail_not_configured_title": "E-mail is niet ingesteld",
+    "settings.mail_not_configured_body": "De server kan geen e-mail verzenden: wachtwoordresets, uitnodigingen en meldingen worden niet bezorgd. Stel in de serveromgeving in en herstart: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Wijzigingsopdracht",
     "approvalRoutes.kind_contract": "Contract",

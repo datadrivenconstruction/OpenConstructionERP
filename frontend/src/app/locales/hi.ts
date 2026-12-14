@@ -27267,6 +27267,8 @@ const resource = {
   "auth.verify_invalid_title": "लिंक मान्य नहीं है",
   "auth.verify_invalid_body": "यह पुष्टि लिंक समाप्त हो गया है या मान्य नहीं है। अपने व्यवस्थापक से नया लिंक माँगें।",
   "auth.registration_check_email": "खाता बन गया है। इसे सक्रिय करने के लिए हमने आपके ईमेल पर जो पुष्टि लिंक भेजा है, उसे खोलें। यदि वह न आए, तो अपने व्यवस्थापक से लिंक माँगें।",
+  "auth.reset_mail_not_configured_title": "इस सर्वर पर ईमेल कॉन्फ़िगर नहीं है",
+  "auth.reset_mail_not_configured_body": "यह सर्वर ईमेल नहीं भेज सकता, इसलिए पासवर्ड रीसेट संदेश नहीं आएगा। कृपया अपने व्यवस्थापक से संपर्क करें।",
     "backend_modules.badge": "Backend API लाइव",
     "backend_modules.contact": "हमसे संपर्क करें",
     "backend_modules.cta_body": "हमें एक लाइन भेजें - लोकप्रिय अनुरोध मुफ्त में बनाए जाते हैं।",
@@ -53136,6 +53138,8 @@ const resource = {
     "settings.ai_key_saved_untested": "कुंजी सहेजी गई, अभी परीक्षण नहीं हुआ",
     "settings.ai_test_reply": "उत्तर: {{reply}}",
     "settings.ai_return": "पिछले पृष्ठ पर वापस जाएँ",
+    "settings.mail_not_configured_title": "ईमेल कॉन्फ़िगर नहीं है",
+    "settings.mail_not_configured_body": "सर्वर ईमेल नहीं भेज सकता: पासवर्ड रीसेट, आमंत्रण और सूचनाएँ नहीं पहुँचेंगी। सर्वर परिवेश में सेट करें और पुनः आरंभ करें: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "परिवर्तन आदेश",
     "approvalRoutes.kind_contract": "अनुबंध",

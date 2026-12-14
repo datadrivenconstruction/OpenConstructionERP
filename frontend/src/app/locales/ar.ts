@@ -28619,6 +28619,8 @@ const resource = {
   "auth.verify_invalid_title": "الرابط غير صالح",
   "auth.verify_invalid_body": "انتهت صلاحية رابط التأكيد هذا أو أنه غير صالح. اطلب رابطًا جديدًا من المسؤول.",
   "auth.registration_check_email": "تم إنشاء الحساب. افتح رابط التأكيد الذي أرسلناه إلى بريدك الإلكتروني لتفعيله. إذا لم يصل، فاطلب الرابط من المسؤول.",
+  "auth.reset_mail_not_configured_title": "البريد الإلكتروني غير مُعدّ على هذا الخادم",
+  "auth.reset_mail_not_configured_body": "لا يستطيع هذا الخادم إرسال البريد، لذا لن تصل رسالة إعادة تعيين كلمة المرور. يرجى التواصل مع المسؤول.",
     "backend_modules.badge": "واجهة برمجة التطبيقات الخلفية مباشرة",
     "backend_modules.contact": "اتصل بنا",
     "backend_modules.cta_body": "أرسل لنا رسالة - الطلبات الشهيرة يتم بناؤها مجاناً.",
@@ -56015,6 +56017,8 @@ const resource = {
     "settings.ai_key_saved_untested": "تم حفظ المفتاح، لم يُختبر بعد",
     "settings.ai_test_reply": "الرد: {{reply}}",
     "settings.ai_return": "العودة إلى الصفحة السابقة",
+    "settings.mail_not_configured_title": "البريد الإلكتروني غير مُعدّ",
+    "settings.mail_not_configured_body": "لا يستطيع الخادم إرسال البريد، ولن تُسلَّم رسائل إعادة التعيين والدعوات والإشعارات. عيّن في بيئة الخادم ثم أعد التشغيل: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "أمر تغيير",
     "approvalRoutes.kind_contract": "عقد",

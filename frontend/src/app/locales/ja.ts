@@ -54392,6 +54392,8 @@ const resource = {
     "settings.ai_key_saved_untested": "キーを保存しました(未テスト)",
     "settings.ai_test_reply": "応答: {{reply}}",
     "settings.ai_return": "元のページに戻る",
+    "settings.mail_not_configured_title": "メールが設定されていません",
+    "settings.mail_not_configured_body": "サーバーがメールを送信できないため、パスワード再設定・招待・通知は配信されません。サーバー環境に設定して再起動してください: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "変更指示",
     "approvalRoutes.kind_contract": "契約",
@@ -55593,6 +55595,8 @@ const resource = {
     "auth.verify_invalid_title": "リンクが無効です",
     "auth.verify_invalid_body": "この確認リンクは期限切れか無効です。管理者に新しいリンクを依頼してください。",
     "auth.registration_check_email": "アカウントを作成しました。メールで届いた確認リンクを開くと有効になります。メールが届かない場合は、管理者にリンクを依頼してください。",
+    "auth.reset_mail_not_configured_title": "このサーバーではメールが設定されていません",
+    "auth.reset_mail_not_configured_body": "このサーバーはメールを送信できないため、パスワード再設定のメッセージは届きません。管理者にお問い合わせください。",
     "schedule.activate": "有効化",
     "schedule.activated": "スケジュールを有効化しました",
     "schedule.activity_deleted": "アクティビティを削除しました",

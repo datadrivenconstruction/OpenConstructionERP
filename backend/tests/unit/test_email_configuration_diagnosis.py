@@ -179,3 +179,17 @@ class TestPort465FailsFastInsteadOfStalling:
         assert result.ok is False
         assert "465" in result.reason
         assert "587" in result.reason
+
+
+class TestNoopBackendIsReported:
+    def test_noop_in_production_is_diagnosed_and_logged_at_startup(self, caplog: pytest.LogCaptureFixture) -> None:
+        from app.core.email.service import report_email_config_at_startup
+
+        settings = _settings(email_backend="noop", app_env="staging", jwt_secret="s" * 40)
+        assert "drops every message" in (diagnose_email_config(settings) or "")
+        with caplog.at_level(logging.WARNING, logger="app.core.email.service"):
+            report_email_config_at_startup(settings)
+        assert "[email]" in caplog.text
+
+    def test_noop_in_development_stays_quiet(self) -> None:
+        assert diagnose_email_config(_settings(email_backend="noop")) is None

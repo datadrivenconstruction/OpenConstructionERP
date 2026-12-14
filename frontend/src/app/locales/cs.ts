@@ -28173,6 +28173,8 @@ const resource = {
   "auth.verify_invalid_title": "Odkaz není platný",
   "auth.verify_invalid_body": "Tento potvrzovací odkaz vypršel nebo není platný. Požádejte správce o nový.",
   "auth.registration_check_email": "Účet byl vytvořen. Otevřete potvrzovací odkaz, který jsme vám poslali e-mailem, a aktivujte účet. Pokud e-mail nedorazí, požádejte správce o odkaz.",
+  "auth.reset_mail_not_configured_title": "E-mail na tomto serveru není nastaven",
+  "auth.reset_mail_not_configured_body": "Tento server nemůže odesílat e-maily, zpráva pro obnovení hesla proto nedorazí. Kontaktujte správce.",
     "backend_modules.badge": "Backend API je v provozu",
     "backend_modules.contact": "Kontaktujte nás",
     "backend_modules.cta_body": "Napište nám - oblíbené požadavky se budují zdarma.",
@@ -54311,6 +54313,8 @@ const resource = {
     "settings.ai_key_saved_untested": "Klíč uložen, zatím neotestován",
     "settings.ai_test_reply": "Odpověď: {{reply}}",
     "settings.ai_return": "Zpět na předchozí stránku",
+    "settings.mail_not_configured_title": "E-mail není nastaven",
+    "settings.mail_not_configured_body": "Server nemůže odesílat e-maily: obnovení hesla, pozvánky ani oznámení nebudou doručeny. Nastavte v prostředí serveru a restartujte: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Změnový příkaz",
     "approvalRoutes.kind_contract": "Smlouva",
