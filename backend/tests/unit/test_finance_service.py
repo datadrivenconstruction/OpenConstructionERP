@@ -89,6 +89,7 @@ class _StubInvoiceRepo:
         project_ids: set[uuid.UUID] | None = None,
         direction: str | None = None,
         status: str | None = None,
+        category: str | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> tuple[list[Any], int]:

@@ -13,6 +13,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.modules.finance.schemas import INVOICE_CATEGORY_PATTERN
+
 
 def _validate_non_negative_decimal(v: str, field_name: str = "value") -> str:
     try:
@@ -63,6 +65,7 @@ class CaptureManualCreate(BaseModel):
     supplier_name: str = Field(default="", max_length=255)
     supplier_tax_id: str | None = Field(default=None, max_length=60)
     supplier_contact_id: str | None = Field(default=None, max_length=36)
+    category: str | None = Field(default=None, pattern=INVOICE_CATEGORY_PATTERN, max_length=30)
     invoice_number: str = Field(default="", max_length=100)
     invoice_date: str = Field(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$", max_length=20)
     due_date: str | None = Field(default=None, pattern=r"^(\d{4}-\d{2}-\d{2})?$", max_length=20)
@@ -87,6 +90,7 @@ class CaptureUpdate(BaseModel):
     supplier_name: str | None = Field(default=None, max_length=255)
     supplier_tax_id: str | None = Field(default=None, max_length=60)
     supplier_contact_id: str | None = Field(default=None, max_length=36)
+    category: str | None = Field(default=None, pattern=INVOICE_CATEGORY_PATTERN, max_length=30)
     invoice_number: str | None = Field(default=None, max_length=100)
     invoice_date: str | None = Field(default=None, pattern=r"^(\d{4}-\d{2}-\d{2})?$", max_length=20)
     due_date: str | None = Field(default=None, pattern=r"^(\d{4}-\d{2}-\d{2})?$", max_length=20)
@@ -185,6 +189,7 @@ class CaptureResponse(BaseModel):
     supplier_name: str = ""
     supplier_tax_id: str | None = None
     supplier_contact_id: str | None = None
+    category: str | None = None
     invoice_number: str = ""
     invoice_date: str = ""
     due_date: str | None = None

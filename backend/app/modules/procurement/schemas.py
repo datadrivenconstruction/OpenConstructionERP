@@ -498,6 +498,14 @@ class PORetainageReleaseListResponse(BaseModel):
     limit: int = 100
 
 
+class POInvoiceCreateRequest(BaseModel):
+    """Optional body of ``POST /{po_id}/create-invoice/``: what the invoice bills for and its scanned copy."""
+
+    category: str | None = Field(default=None, pattern=r"^(material|equipment|subcontractor|other)$", max_length=30)
+    # Documents-module ids of the supplier's invoice (PDF or image), same project as the order.
+    document_ids: list[UUID] = Field(default_factory=list, max_length=20)
+
+
 class POInvoiceCreatedResponse(BaseModel):
     """Result of converting a PO into a draft payable invoice.
 

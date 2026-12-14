@@ -54,6 +54,7 @@ class InvoiceRepository:
         project_ids: set[uuid.UUID] | None = None,
         direction: str | None = None,
         status: str | None = None,
+        category: str | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> tuple[list[Invoice], int]:
@@ -74,6 +75,8 @@ class InvoiceRepository:
             base = base.where(Invoice.invoice_direction == direction)
         if status is not None:
             base = base.where(Invoice.status == status)
+        if category is not None:
+            base = base.where(Invoice.category == category)
 
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()

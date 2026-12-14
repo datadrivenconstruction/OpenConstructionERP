@@ -45,6 +45,8 @@ logger = logging.getLogger(__name__)
 __all__ = [
     "FINANCE_RULE_SET",
     "RECORD_CLAIM_INVOICE",
+    "RECORD_INVOICE",
+    "InvoiceCategoryKnown",
     "InvoiceAgreesWithCertificate",
     "evaluate_claim_invoice",
     "register_finance_rules",
@@ -52,6 +54,7 @@ __all__ = [
 
 FINANCE_RULE_SET = "finance"
 RECORD_CLAIM_INVOICE = "claim_invoice"
+RECORD_INVOICE = "invoice"
 
 
 def _amount(value: Any) -> Decimal | None:
@@ -124,7 +127,38 @@ class InvoiceAgreesWithCertificate(ValidationRule):
         ]
 
 
-_FINANCE_RULES: tuple[ValidationRule, ...] = (InvoiceAgreesWithCertificate(),)
+class InvoiceCategoryKnown(ValidationRule):
+    rule_id = "finance.invoice_category_known"
+    name = "Invoice Category Is Known"
+    standard = "finance"
+    severity = Severity.ERROR
+    category = RuleCategory.CONSISTENCY
+    description = "An invoice category, when given, is one of material, equipment, subcontractor or other."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        from app.modules.finance.schemas import INVOICE_CATEGORIES
+
+        record = context.data if isinstance(context.data, dict) else {}
+        if str(record.get("record_type") or "") != RECORD_INVOICE:
+            return []
+        value = str(record.get("category") or "").strip()
+        ok = not value or value in INVOICE_CATEGORIES
+        return [
+            RuleResult(
+                rule_id=self.rule_id,
+                rule_name=self.name,
+                severity=self.severity,
+                category=self.category,
+                passed=ok,
+                message="Invoice category is valid" if ok else f"Unknown invoice category: {value}",
+                element_ref=str(record.get("invoice_number") or "") or None,
+                suggestion=None if ok else "Use one of: " + ", ".join(INVOICE_CATEGORIES),
+                details={"category": value},
+            )
+        ]
+
+
+_FINANCE_RULES: tuple[ValidationRule, ...] = (InvoiceAgreesWithCertificate(), InvoiceCategoryKnown())
 
 
 def register_finance_rules() -> None:
