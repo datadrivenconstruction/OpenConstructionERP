@@ -27,6 +27,7 @@ directly.
 
 from __future__ import annotations
 
+import contextlib
 import locale
 import logging
 import os
@@ -2970,6 +2971,57 @@ def _prune_dead_holders(server: object) -> int:
         return 0
 
 
+#: Budgets of the desktop stop: a fast shutdown checkpoints and disconnects
+#: every session, immediate is the crash-safe fallback. Together they stay well
+#: inside the launcher's wait, unlike the library's sixty second default.
+_DESKTOP_FAST_STOP_SECONDS = 20
+_DESKTOP_IMMEDIATE_STOP_SECONDS = 4
+
+
+def _stop_for_desktop(server: object) -> bool:
+    """Stop the cluster the desktop app booted, whoever else is recorded as a holder.
+
+    The library stops the postmaster only when this process is its last
+    recorded holder, so a stale or foreign entry left it running after the app
+    closed, and its own stop waits up to a minute. The desktop app always stops
+    its database on exit, so this ignores the holder list, bounds the wait and
+    logs the timing. Returns ``True`` once no postmaster remains; ``False``
+    leaves the library's stop to run as the fallback.
+    """
+    try:
+        from app.config import desktop_mode
+
+        if not desktop_mode():
+            return False
+        pgdata = Path(getattr(server, "pgdata"))  # noqa: B009
+        pid = _read_pidfile_pid(pgdata)
+        if pid is None or not _pid_alive(pid):
+            return True
+        pg_ctl = _pg_ctl_path()
+        if pg_ctl is None:
+            return False
+        for mode, wait in (("fast", _DESKTOP_FAST_STOP_SECONDS), ("immediate", _DESKTOP_IMMEDIATE_STOP_SECONDS)):
+            began = time.monotonic()
+            try:
+                subprocess.run(  # noqa: S603
+                    [str(pg_ctl), "-D", str(pgdata), "-m", mode, "-w", "-t", str(wait), "stop"],
+                    capture_output=True,
+                    timeout=wait + 5,
+                    check=False,
+                )
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("pg_ctl stop -m %s failed at %s: %r", mode, pgdata, exc)
+            gone = not _pid_alive(pid)
+            logger.info("embedded PostgreSQL pg_ctl stop -m %s took %.2fs (stopped=%s)", mode, time.monotonic() - began, gone)
+            if gone:
+                with contextlib.suppress(Exception):
+                    server.global_process_id_list.get_and_remove(os.getpid())  # type: ignore[attr-defined]
+                return True
+    except Exception:  # noqa: BLE001
+        logger.warning("desktop PostgreSQL stop failed", exc_info=True)
+    return False
+
+
 def shutdown(*, force: bool = False) -> None:
     """Stop the embedded cluster if this process booted one (safe to always call).
 
@@ -2984,6 +3036,8 @@ def shutdown(*, force: bool = False) -> None:
         return
     _retained = False
     try:
+        if _stop_for_desktop(_server):
+            return
         # The library stops the postmaster only when the holders it reads back
         # are this process alone, and it never drops one a killed holder left
         # behind. Prune those first or the stop below is quietly skipped.

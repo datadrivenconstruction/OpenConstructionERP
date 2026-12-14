@@ -34,10 +34,14 @@ answer for every backend the launcher did not start.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import os
 import secrets
 import signal
+import threading
+import time
+from collections.abc import AsyncIterator
 
 from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel, Field
@@ -60,6 +64,35 @@ SHUTDOWN_TOKEN_HEADER = "X-Desktop-Shutdown-Token"  # noqa: S105 - header name, 
 #: in-flight requests, so this is a margin rather than the only thing keeping
 #: the caller from reading a closed socket.
 SHUTDOWN_SIGNAL_DELAY = 0.25
+
+
+#: Seconds after the last shutdown step before a launcher-started backend ends
+#: itself. By then the database is already stopped; this only covers a stray
+#: non-daemon thread (a model prewarm, a worker) that would keep the interpreter
+#: alive and make the launcher wait out its budget.
+EXIT_BACKSTOP_SECONDS = 6.0
+
+
+class ShutdownTimer:
+    """Logs how long each shutdown step took, and arms the exit backstop."""
+
+    def __init__(self) -> None:
+        self._start = time.monotonic()
+
+    @contextlib.asynccontextmanager
+    async def step(self, name: str) -> AsyncIterator[None]:
+        began = time.monotonic()
+        try:
+            yield
+        finally:
+            logger.info("shutdown step %r took %.2fs", name, time.monotonic() - began)
+
+    def finish(self) -> None:
+        logger.info("shutdown steps finished in %.2fs", time.monotonic() - self._start)
+        if configured_shutdown_token():
+            timer = threading.Timer(EXIT_BACKSTOP_SECONDS, os._exit, args=(0,))
+            timer.daemon = True
+            timer.start()
 
 
 def configured_shutdown_token() -> str:
