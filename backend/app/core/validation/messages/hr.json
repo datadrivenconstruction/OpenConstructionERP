@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} prijedloga izmjere još čeka pregled i ovdje nisu cjenovno obračunati",
       "suggestion": "Obradite red čekanja za pregled kako bi potvrđene količine odgovarale nacrtu"
+    },
+    "unsure_accepted": {
+      "fail": "Prihvaćeno je {count} količina iz AI-ja označenih kao nesigurne",
+      "suggestion": "Provjerite svaku na nacrtu prije obračuna"
     }
   },
   "boq_quality": {

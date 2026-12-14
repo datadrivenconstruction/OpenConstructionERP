@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} propuestas de medición siguen pendientes de revisión y no están valoradas aquí",
       "suggestion": "Revise la cola de verificación para que las cantidades confirmadas coincidan con el plano"
+    },
+    "unsure_accepted": {
+      "fail": "Se aceptaron {count} mediciones de IA que el sistema había marcado como dudosas",
+      "suggestion": "Compruebe cada una en el plano antes de valorar"
     }
   },
   "boq_quality": {

@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} forslag til mængdeudtræk afventer stadig gennemgang og prissættes ikke her",
       "suggestion": "Gennemgå forslagene, så de bekræftede mængder stemmer med tegningen"
+    },
+    "unsure_accepted": {
+      "fail": "{count} AI-mængder blev godkendt, selvom de var markeret som usikre",
+      "suggestion": "Kontroller hver enkelt mod tegningen før prisfastsættelse"
     }
   },
   "boq_quality": {

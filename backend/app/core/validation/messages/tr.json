@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} metraj önerisi hâlâ inceleme bekliyor ve burada fiyatlandırılmıyor",
       "suggestion": "Onaylanan miktarların çizimle eşleşmesi için inceleme kuyruğunu tamamlayın"
+    },
+    "unsure_accepted": {
+      "fail": "Belirsiz olarak işaretlenen {count} yapay zekâ metrajı kabul edildi",
+      "suggestion": "Fiyatlamadan önce her birini çizimde kontrol edin"
     }
   },
   "boq_quality": {

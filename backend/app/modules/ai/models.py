@@ -129,3 +129,26 @@ class AIEstimateJob(Base):
 
     def __repr__(self) -> str:
         return f"<AIEstimateJob {self.id} ({self.status})>"
+
+
+class AITenantSettings(Base):
+    """Instance-wide AI defaults (R16): provider, model, Azure OpenAI endpoint, key.
+
+    One row, ``scope='default'``. A user who has saved their own key keeps using it; a user with
+    none falls back to this row. The key is Fernet ciphertext and is never echoed to clients.
+    """
+
+    __tablename__ = "oe_ai_tenant_settings"
+
+    scope: Mapped[str] = mapped_column(String(32), nullable=False, unique=True, default="default")
+    provider: Mapped[str] = mapped_column(String(40), nullable=False, default="", server_default="")
+    model: Mapped[str] = mapped_column(String(120), nullable=False, default="", server_default="")
+    api_key: Mapped[str | None] = mapped_column(String(500), nullable=True, default=None)
+    # Azure OpenAI: resource endpoint, deployment name is ``model``, API version below.
+    azure_endpoint: Mapped[str] = mapped_column(String(300), nullable=False, default="", server_default="")
+    azure_api_version: Mapped[str] = mapped_column(String(32), nullable=False, default="", server_default="")
+    cost_cap_usd: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
+    updated_by: Mapped[str] = mapped_column(String(64), nullable=False, default="", server_default="")
+
+    def __repr__(self) -> str:
+        return f"<AITenantSettings {self.provider}/{self.model}>"

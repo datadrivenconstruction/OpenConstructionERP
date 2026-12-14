@@ -142,6 +142,11 @@ maybe_warn_disabled()
 
 router = APIRouter(tags=["takeoff"])
 
+# AI takeoff pipeline (profiles, runs, review): own file, mounted here.
+from app.modules.takeoff.ai_pipeline_router import router as _ai_pipeline_router  # noqa: E402
+
+router.include_router(_ai_pipeline_router)
+
 
 # ── Converter status ─────────────────────────────────────────────────────
 

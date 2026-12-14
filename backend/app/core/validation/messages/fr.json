@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} propositions de métré attendent encore leur examen et ne sont pas chiffrées ici",
       "suggestion": "Traitez la file d'examen pour que les quantités confirmées correspondent au plan"
+    },
+    "unsure_accepted": {
+      "fail": "{count} quantités de métré IA ont été acceptées alors que le pipeline les avait marquées incertaines",
+      "suggestion": "Vérifiez chacune d'elles sur le plan avant le chiffrage"
     }
   },
   "boq_quality": {

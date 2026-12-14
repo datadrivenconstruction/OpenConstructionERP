@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} mängdavtagningsförslag väntar fortfarande på granskning och prissätts inte här",
       "suggestion": "Gå igenom granskningskön så att de bekräftade mängderna stämmer med ritningen"
+    },
+    "unsure_accepted": {
+      "fail": "{count} AI-mängder godkändes trots att de markerats som osäkra",
+      "suggestion": "Kontrollera varje mängd mot ritningen innan prissättning"
     }
   },
   "boq_quality": {

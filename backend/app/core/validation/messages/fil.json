@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "May {count} mungkahing quantity takeoff na naghihintay pa ng pagsusuri at hindi pa napresyuhan dito",
       "suggestion": "Suriin ang mga nakapila upang tumugma ang mga nakumpirmang dami sa drawing"
+    },
+    "unsure_accepted": {
+      "fail": "{count} na dami mula sa AI ang tinanggap kahit minarkahang hindi sigurado",
+      "suggestion": "Suriin ang bawat isa sa drowing bago magpresyo"
     }
   },
   "boq_quality": {

@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "Er wachten nog {count} voorstellen voor hoeveelhedenbepaling op beoordeling; ze zijn hier niet geprijsd",
       "suggestion": "Werk de beoordelingswachtrij af zodat de bevestigde hoeveelheden overeenkomen met de tekening"
+    },
+    "unsure_accepted": {
+      "fail": "{count} AI-hoeveelheden zijn geaccepteerd hoewel ze als onzeker waren gemarkeerd",
+      "suggestion": "Controleer elk ervan op de tekening voordat u prijst"
     }
   },
   "boq_quality": {

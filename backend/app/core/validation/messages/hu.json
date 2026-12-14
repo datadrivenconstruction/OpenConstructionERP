@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} mennyiségkimutatási javaslat még ellenőrzésre vár, ezért itt nem szerepel beárazva",
       "suggestion": "Dolgozza fel az ellenőrzésre váró javaslatokat, hogy a jóváhagyott mennyiségek megfeleljenek a rajznak"
+    },
+    "unsure_accepted": {
+      "fail": "{count} mesterséges intelligenciás mennyiséget fogadtak el, bár bizonytalannak jelölték őket",
+      "suggestion": "Árazás előtt ellenőrizze mindegyiket a rajzon"
     }
   },
   "boq_quality": {

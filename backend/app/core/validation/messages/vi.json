@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} đề xuất bóc tách khối lượng vẫn chờ xem xét và chưa được tính giá ở đây",
       "suggestion": "Xử lý hàng đợi xem xét để khối lượng đã xác nhận khớp với bản vẽ"
+    },
+    "unsure_accepted": {
+      "fail": "Đã chấp nhận {count} khối lượng AI dù hệ thống đánh dấu là không chắc chắn",
+      "suggestion": "Hãy đối chiếu từng khối lượng với bản vẽ trước khi báo giá"
     }
   },
   "boq_quality": {
