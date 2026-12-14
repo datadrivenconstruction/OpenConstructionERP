@@ -106,6 +106,8 @@ export interface Assignment {
    *  UI labels the link generically rather than inventing a name. */
   activity_id?: string | null;
   work_order_id?: string | null;
+  /** Manual actual hours; when set it wins over approved Field Time hours. */
+  actual_override_h?: number | string | null;
   start_at: string;
   end_at: string;
   allocation_percent: number;
@@ -355,9 +357,22 @@ export interface UpdateAssignmentPayload {
   end_at?: string;
   allocation_percent?: number;
   status?: AssignmentStatus;
+  actual_override_h?: number | string | null;
   cost_rate?: number | string;
   currency?: string;
   notes?: string;
+}
+
+export interface AssignmentActualHours {
+  assignment_id: string;
+  field_time_h: number | string;
+  override_h: number | string | null;
+  actual_h: number | string;
+  source: 'manual' | 'field_time' | 'none';
+}
+
+export function getAssignmentActualHours(id: string): Promise<AssignmentActualHours> {
+  return apiGet<AssignmentActualHours>(`/v1/resources/assignments/${id}/actual-hours`);
 }
 
 export function updateAssignment(

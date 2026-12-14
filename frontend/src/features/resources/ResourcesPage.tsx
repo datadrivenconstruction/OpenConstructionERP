@@ -78,6 +78,7 @@ import {
   cancelAssignment,
   proposeAssignment,
   updateAssignment,
+  getAssignmentActualHours,
   deleteAssignment,
   listSkills,
   listWindows,
@@ -3618,6 +3619,12 @@ function EditAssignmentModal({
     allocation_percent: assignment.allocation_percent,
     status: assignment.status,
     notes: assignment.notes ?? '',
+    actual_override_h:
+      assignment.actual_override_h == null ? '' : String(assignment.actual_override_h),
+  });
+  const actualQ = useQuery({
+    queryKey: ['resources', 'assignment-actual', assignment.id],
+    queryFn: () => getAssignmentActualHours(assignment.id),
   });
 
   const isPast = new Date(assignment.end_at).getTime() < Date.now();
@@ -3634,6 +3641,8 @@ function EditAssignmentModal({
         allocation_percent: form.allocation_percent,
         status: form.status as AssignmentStatus,
         notes: form.notes,
+        // Empty clears the override so Field Time hours apply again.
+        actual_override_h: form.actual_override_h.trim() === '' ? null : Number(form.actual_override_h),
       }),
     onSuccess: () => {
       addToast({
@@ -3753,6 +3762,35 @@ function EditAssignmentModal({
             }
             className={inputCls}
           />
+        </WideModalField>
+        <WideModalField
+          label={t('resources.actual_hours', { defaultValue: 'Actual hours' })}
+          hint={t('resources.actual_hours_hint', {
+            defaultValue: 'Leave empty to use approved Field Time hours.',
+          })}
+        >
+          <input
+            type="number"
+            name="actual_override_h"
+            min={0}
+            step="0.25"
+            value={form.actual_override_h}
+            placeholder={actualQ.data ? String(actualQ.data.field_time_h) : ''}
+            onChange={(e) => setForm({ ...form, actual_override_h: e.target.value })}
+            className={inputCls}
+          />
+          {actualQ.data && (
+            <div data-testid="actual-hours-source" className="mt-1 text-xs text-content-secondary">
+              {actualQ.data.actual_h} h -{' '}
+              {actualQ.data.source === 'manual'
+                ? t('resources.actual_src_manual', { defaultValue: 'Source: manual override' })
+                : actualQ.data.source === 'field_time'
+                  ? t('resources.actual_src_field_time', {
+                      defaultValue: 'Source: Field Time (approved)',
+                    })
+                  : t('resources.actual_src_none', { defaultValue: 'No approved Field Time hours' })}
+            </div>
+          )}
         </WideModalField>
         <WideModalField label={t('resources.col_status', { defaultValue: 'Status' })}>
           <select

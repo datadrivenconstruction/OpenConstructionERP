@@ -32,6 +32,7 @@ import { useIsoFrame } from './frameView';
 import { useRevisionCompare } from './useRevisionCompare';
 import GenerationPanel from './GenerationPanel';
 import ModelPanel from './ModelPanel';
+import RevisionThumb from './RevisionThumb';
 import { useProjectFromUrl } from './useProjectFromUrl';
 import { fmtQuantity, getIntlLocale } from '@/shared/lib/formatters';
 
@@ -122,6 +123,7 @@ function Revisions({ projectId }: { projectId: string }) {
                       onChange={() => { setPicked((p) => toggleCompare(p, r)); setSelected(null); }}
                       className="mt-1"
                     />
+                    <RevisionThumb revision={r} />
                     <button type="button" className="min-w-0 flex-1 text-start" disabled={!hasModel(r)} onClick={() => open(r)}>
                       <div className="flex items-center gap-2">
                         <span className="font-medium">{tr(t, 'design.revisions.number', { number: r.number })}</span>

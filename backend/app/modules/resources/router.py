@@ -11,7 +11,7 @@ import logging
 import uuid
 from datetime import date, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
 from app.dependencies import (
     CurrentTenantId,
@@ -23,6 +23,7 @@ from app.dependencies import (
 )
 from app.modules.resources.resource_depth_router import resource_depth_router
 from app.modules.resources.schemas import (
+    AssignmentActualHours,
     AssignmentCreate,
     AssignmentProposeRequest,
     AssignmentResponse,
@@ -523,6 +524,20 @@ async def get_assignment(
     return AssignmentResponse.model_validate(assignment)
 
 
+@router.get("/assignments/{assignment_id}/actual-hours", response_model=AssignmentActualHours)
+async def get_assignment_actual_hours(
+    assignment_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("resources.read")),
+    service: ResourcesService = Depends(_get_service),
+) -> AssignmentActualHours:
+    assignment = await service.get_assignment(assignment_id)
+    if assignment.project_id is not None:
+        await verify_project_access(assignment.project_id, user_id, session)
+    return AssignmentActualHours(**await service.get_assignment_actual_hours(assignment))
+
+
 @router.patch("/assignments/{assignment_id}", response_model=AssignmentResponse)
 async def update_assignment(
     assignment_id: uuid.UUID,
@@ -856,6 +871,28 @@ async def portfolio_capacity(
         )
     payload = await service.portfolio_capacity(start, end, bucket=bucket)
     return PortfolioCapacityResponse.model_validate(payload)
+
+
+@router.get("/portfolio/capacity/export")
+async def portfolio_capacity_export(
+    start: datetime = Query(...),
+    end: datetime = Query(...),
+    bucket: str = Query(default="week", pattern=r"^(week|month)$"),
+    _perm: None = Depends(RequirePermission("resources.read")),
+    service: ResourcesService = Depends(_get_service),
+) -> Response:
+    """CSV of the portfolio capacity grid, built from the same payload as the screen."""
+    from app.modules.resources.capacity_export import capacity_csv
+
+    if end <= start:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="end must be after start")
+    payload = await service.portfolio_capacity(start, end, bucket=bucket)
+    body = capacity_csv(PortfolioCapacityResponse.model_validate(payload).model_dump())
+    return Response(
+        content="\ufeff" + body,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="capacity.csv"'},
+    )
 
 
 @router.get("/portfolio/workforce-demand", response_model=None)
