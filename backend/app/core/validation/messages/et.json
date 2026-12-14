@@ -1145,7 +1145,8 @@
     "boq_budget_no_positions": "Mahuloendis pole positsioone: pole mida eelarvestada.",
     "boq_fix_unit_rate_required": "Vajalik on mittenegatiivne parameeter 'unit_rate'",
     "levy_code_taken": "Selle koodiga tasu on kataloogis juba olemas.",
-    "role_required": "See toiming nõuab rolli {role} või kõrgemat"
+    "role_required": "See toiming nõuab rolli {role} või kõrgemat",
+    "file_type_not_allowed": "Failitüüp pole lubatud."
   },
   "variations": {
     "boq_lines_are_traced": {

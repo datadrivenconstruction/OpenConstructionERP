@@ -1145,7 +1145,8 @@
     "boq_budget_no_positions": "לכתב הכמויות אין סעיפים: אין מה לתקצב.",
     "boq_fix_unit_rate_required": "נדרש פרמטר 'unit_rate' לא שלילי",
     "levy_code_taken": "היטל עם קוד זה כבר קיים בקטלוג.",
-    "role_required": "פעולה זו דורשת את התפקיד {role} או גבוה יותר"
+    "role_required": "פעולה זו דורשת את התפקיד {role} או גבוה יותר",
+    "file_type_not_allowed": "סוג הקובץ אינו מותר."
   },
   "variations": {
     "boq_lines_are_traced": {

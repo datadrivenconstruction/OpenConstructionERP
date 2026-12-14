@@ -1145,7 +1145,8 @@
     "boq_budget_no_positions": "Lista de cantități nu are poziții: nimic de bugetat.",
     "boq_fix_unit_rate_required": "Este necesar un parametru 'unit_rate' nenegativ",
     "levy_code_taken": "Există deja în catalog o taxă cu acest cod.",
-    "role_required": "Această acțiune necesită rolul {role} sau superior"
+    "role_required": "Această acțiune necesită rolul {role} sau superior",
+    "file_type_not_allowed": "Tipul de fișier nu este permis."
   },
   "variations": {
     "boq_lines_are_traced": {

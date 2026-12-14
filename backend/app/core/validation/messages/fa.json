@@ -1145,7 +1145,8 @@
     "boq_budget_no_positions": "صورت‌ریز مقادیر ردیفی ندارد: چیزی برای بودجه‌بندی نیست.",
     "boq_fix_unit_rate_required": "پارامتر 'unit_rate' غیرمنفی لازم است",
     "levy_code_taken": "هزینه‌ای با این کد از قبل در فهرست وجود دارد.",
-    "role_required": "این عملیات به نقش {role} یا بالاتر نیاز دارد"
+    "role_required": "این عملیات به نقش {role} یا بالاتر نیاز دارد",
+    "file_type_not_allowed": "این نوع فایل مجاز نیست."
   },
   "variations": {
     "boq_lines_are_traced": {

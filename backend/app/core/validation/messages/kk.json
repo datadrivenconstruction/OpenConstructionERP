@@ -1145,7 +1145,8 @@
     "boq_budget_no_positions": "Көлем ведомосында позициялар жоқ: бюджеттейтін ештеңе жоқ.",
     "boq_fix_unit_rate_required": "Теріс емес 'unit_rate' параметрі қажет",
     "levy_code_taken": "Бұл кодпен алым каталогта бұрыннан бар.",
-    "role_required": "Бұл әрекет үшін {role} немесе одан жоғары рөл қажет"
+    "role_required": "Бұл әрекет үшін {role} немесе одан жоғары рөл қажет",
+    "file_type_not_allowed": "Бұл файл түріне рұқсат етілмейді."
   },
   "variations": {
     "boq_lines_are_traced": {

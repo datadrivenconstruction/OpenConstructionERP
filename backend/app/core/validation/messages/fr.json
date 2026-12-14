@@ -1145,7 +1145,8 @@
     "boq_budget_no_positions": "Le métré ne contient aucun poste : rien à budgétiser.",
     "boq_fix_unit_rate_required": "Un paramètre « unit_rate » non négatif est requis",
     "levy_code_taken": "Un prélèvement avec ce code existe déjà dans le catalogue.",
-    "role_required": "Cette action exige le rôle {role} ou supérieur"
+    "role_required": "Cette action exige le rôle {role} ou supérieur",
+    "file_type_not_allowed": "Ce type de fichier n'est pas autorisé."
   },
   "variations": {
     "boq_lines_are_traced": {

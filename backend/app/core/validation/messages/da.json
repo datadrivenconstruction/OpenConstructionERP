@@ -1145,7 +1145,8 @@
     "boq_budget_no_positions": "Mængdefortegnelsen har ingen poster: intet at budgettere.",
     "boq_fix_unit_rate_required": "En ikke-negativ parameter 'unit_rate' er påkrævet",
     "levy_code_taken": "Der findes allerede en afgift med denne kode i kataloget.",
-    "role_required": "Denne handling kræver rollen {role} eller højere"
+    "role_required": "Denne handling kræver rollen {role} eller højere",
+    "file_type_not_allowed": "Filtypen er ikke tilladt."
   },
   "variations": {
     "boq_lines_are_traced": {

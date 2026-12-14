@@ -1124,7 +1124,10 @@ class DocumentService:
                 return doc
         safe_name = _sanitize_filename(name or "untitled")
         if _blocked_extension_segment(safe_name) is not None:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="File type is not allowed.")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=translate("errors.file_type_not_allowed", locale=get_locale()),
+            )
         if category not in VALID_CATEGORIES:
             category = "other"
         upload_dir = UPLOAD_BASE / str(project_id)

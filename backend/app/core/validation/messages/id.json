@@ -1145,7 +1145,8 @@
     "boq_budget_no_positions": "Daftar kuantitas tidak memiliki item: tidak ada yang dianggarkan.",
     "boq_fix_unit_rate_required": "Parameter 'unit_rate' yang tidak negatif diperlukan",
     "levy_code_taken": "Pungutan dengan kode ini sudah ada di katalog.",
-    "role_required": "Tindakan ini memerlukan peran {role} atau lebih tinggi"
+    "role_required": "Tindakan ini memerlukan peran {role} atau lebih tinggi",
+    "file_type_not_allowed": "Jenis file tidak diizinkan."
   },
   "variations": {
     "boq_lines_are_traced": {

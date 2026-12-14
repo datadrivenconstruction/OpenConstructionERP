@@ -1163,7 +1163,8 @@
     "boq_budget_no_positions": "В ведомости объёмов нет позиций: бюджетировать нечего.",
     "boq_fix_unit_rate_required": "Нужен неотрицательный параметр 'unit_rate'",
     "levy_code_taken": "Сбор с таким кодом уже есть в каталоге.",
-    "role_required": "Для этого действия нужна роль {role} или выше"
+    "role_required": "Для этого действия нужна роль {role} или выше",
+    "file_type_not_allowed": "Этот тип файла не разрешён."
   },
   "variations": {
     "boq_lines_are_traced": {

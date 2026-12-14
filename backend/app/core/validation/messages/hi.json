@@ -1145,7 +1145,8 @@
     "boq_budget_no_positions": "मात्रा सूची में कोई मद नहीं है: बजट करने को कुछ नहीं।",
     "boq_fix_unit_rate_required": "एक गैर-ऋणात्मक 'unit_rate' पैरामीटर आवश्यक है",
     "levy_code_taken": "इस कोड वाला शुल्क कैटलॉग में पहले से है।",
-    "role_required": "इस कार्य के लिए {role} या उससे ऊपर की भूमिका आवश्यक है"
+    "role_required": "इस कार्य के लिए {role} या उससे ऊपर की भूमिका आवश्यक है",
+    "file_type_not_allowed": "यह फ़ाइल प्रकार अनुमत नहीं है।"
   },
   "variations": {
     "boq_lines_are_traced": {

@@ -1145,7 +1145,8 @@
     "boq_budget_no_positions": "Määräluettelossa ei ole nimikkeitä: ei mitään budjetoitavaa.",
     "boq_fix_unit_rate_required": "Ei-negatiivinen parametri 'unit_rate' vaaditaan",
     "levy_code_taken": "Luettelossa on jo maksu tällä koodilla.",
-    "role_required": "Tämä toiminto vaatii roolin {role} tai korkeamman"
+    "role_required": "Tämä toiminto vaatii roolin {role} tai korkeamman",
+    "file_type_not_allowed": "Tiedostotyyppi ei ole sallittu."
   },
   "variations": {
     "boq_lines_are_traced": {

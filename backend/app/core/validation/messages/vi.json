@@ -1145,7 +1145,8 @@
     "boq_budget_no_positions": "Bảng khối lượng không có hạng mục: không có gì để lập ngân sách.",
     "boq_fix_unit_rate_required": "Cần tham số 'unit_rate' không âm",
     "levy_code_taken": "Danh mục đã có khoản phí với mã này.",
-    "role_required": "Thao tác này cần vai trò {role} trở lên"
+    "role_required": "Thao tác này cần vai trò {role} trở lên",
+    "file_type_not_allowed": "Loại tệp này không được phép."
   },
   "variations": {
     "boq_lines_are_traced": {

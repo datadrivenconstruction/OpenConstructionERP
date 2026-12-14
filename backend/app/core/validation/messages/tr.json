@@ -1145,7 +1145,8 @@
     "boq_budget_no_positions": "Metraj cetvelinde poz yok: bütçelenecek bir şey yok.",
     "boq_fix_unit_rate_required": "Negatif olmayan bir 'unit_rate' parametresi gereklidir",
     "levy_code_taken": "Bu koda sahip bir kesinti katalogda zaten var.",
-    "role_required": "Bu işlem için {role} veya daha yüksek bir rol gerekir"
+    "role_required": "Bu işlem için {role} veya daha yüksek bir rol gerekir",
+    "file_type_not_allowed": "Bu dosya türüne izin verilmiyor."
   },
   "variations": {
     "boq_lines_are_traced": {

@@ -1145,7 +1145,8 @@
     "boq_budget_no_positions": "De bestekstaat heeft geen posten: niets om te begroten.",
     "boq_fix_unit_rate_required": "Een niet-negatieve parameter 'unit_rate' is vereist",
     "levy_code_taken": "Er staat al een heffing met deze code in de catalogus.",
-    "role_required": "Deze actie vereist de rol {role} of hoger"
+    "role_required": "Deze actie vereist de rol {role} of hoger",
+    "file_type_not_allowed": "Dit bestandstype is niet toegestaan."
   },
   "variations": {
     "boq_lines_are_traced": {

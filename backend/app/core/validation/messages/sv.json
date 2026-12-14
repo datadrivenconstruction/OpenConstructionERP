@@ -1145,7 +1145,8 @@
     "boq_budget_no_positions": "Mängdförteckningen har inga poster: inget att budgetera.",
     "boq_fix_unit_rate_required": "En icke-negativ parameter 'unit_rate' krävs",
     "levy_code_taken": "En avgift med den här koden finns redan i katalogen.",
-    "role_required": "Den här åtgärden kräver rollen {role} eller högre"
+    "role_required": "Den här åtgärden kräver rollen {role} eller högre",
+    "file_type_not_allowed": "Filtypen är inte tillåten."
   },
   "variations": {
     "boq_lines_are_traced": {
