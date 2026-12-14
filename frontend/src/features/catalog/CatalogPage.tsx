@@ -2947,7 +2947,7 @@ function CreateResourceModal({
       addToast({ type: 'success', title: t('catalog.resource_created', { defaultValue: 'Resource created' }) });
       onCreated();
     } catch (err) {
-      addToast({ type: 'error', title: t('common.error'), message: err instanceof Error ? err.message : 'Failed' });
+      addToast({ type: 'error', title: t('common.error'), message: err instanceof Error ? err.message : t('common.failed', { defaultValue: 'Failed' }) });
     } finally {
       setSubmitting(false);
     }

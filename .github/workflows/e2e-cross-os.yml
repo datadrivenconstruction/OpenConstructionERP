@@ -52,6 +52,7 @@ jobs:
     # lane nothing and buys back the signal.
     timeout-minutes: 90
     strategy:
+      max-parallel: 4
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]

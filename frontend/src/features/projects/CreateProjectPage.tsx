@@ -5,8 +5,10 @@ import {
   type ChangeEvent, type KeyboardEvent,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { legalEntitiesApi } from '@/features/legal-entities/api';
+import { ContactSearchInput } from '@/shared/ui/ContactSearchInput';
 import { ProjectCompanyFields, type ProjectCompanyValue } from '@/features/legal-entities/ProjectCompanyFields';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -33,7 +35,8 @@ import {
 import { ProjectWorksField } from './ProjectWorksField';
 import { useTelemetry } from '@/shared/lib/telemetry';
 import { lookupCountryDefault } from './currencyGroups';
-import { regionOptionLabel, type RegionOption } from './regionLabel';
+import { type RegionOption } from './regionLabel';
+import { groupLabel, labelInGroups, optionLabel, type OptionKind } from './optionLabels';
 import { onlyChangedFields } from '@/shared/lib/apiHelpers';
 import { fmtFixed } from '@/shared/lib/formatters';
 import { PROJECT_LANGUAGES } from './projectLanguages';
@@ -655,6 +658,7 @@ export function CreateProjectModal({
   const [projectType, setProjectType] = useState('');
   const [works, setWorks] = useState<ProjectWorks | null>(null);
   const [clientName, setClientName] = useState('');
+  const [clientContactId, setClientContactId] = useState('');
   const [contractValue, setContractValue] = useState('');
   const [budgetEstimate, setBudgetEstimate] = useState('');
   const [plannedStart, setPlannedStart] = useState('');
@@ -722,6 +726,7 @@ export function CreateProjectModal({
       setProjectType('');
       setWorks(null);
       setClientName('');
+      setClientContactId('');
       setContractValue('');
       setBudgetEstimate('');
       setPlannedStart('');
@@ -993,9 +998,9 @@ export function CreateProjectModal({
       }
 
       const project = await projectsApi.create(data);
-      if (company.entityId) {
+      if (company.entityId || company.contactId) {
         try {
-          await legalEntitiesApi.assignProject(project.id, company.entityId, company.branchId);
+          await legalEntitiesApi.assignProject(project.id, company.entityId, company.branchId, company.contactId ?? null);
         } catch {
           // The project exists; its company can be set from Project Settings.
         }
@@ -1519,13 +1524,14 @@ export function CreateProjectModal({
                     </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {!isEdit && <ProjectCompanyFields value={company} onChange={setCompany} prefill />}
+                  {!isEdit && <ProjectCompanyFields value={company} onChange={setCompany} prefill allowContacts />}
                   <div>
                     <GroupedSelectField
                       label={t('projects.region', { defaultValue: 'Region' })}
                       optional
                       optionalText={t('projects.create.optional_badge', { defaultValue: 'Optional' })}
                       value={form.region ?? ''}
+                      kind="region"
                       groups={REGION_GROUPS}
                       placeholder={t('projects.select_region', { defaultValue: '-- Select region --' })}
                       onChange={(v) => set('region', v)}
@@ -1545,6 +1551,7 @@ export function CreateProjectModal({
                       optional
                       optionalText={t('projects.create.optional_badge', { defaultValue: 'Optional' })}
                       value={form.classification_standard ?? ''}
+                      kind="standard"
                       groups={STANDARD_GROUPS}
                       placeholder={t('projects.select_standard', { defaultValue: '-- Select standard --' })}
                       onChange={(v) => set('classification_standard', v)}
@@ -1564,6 +1571,7 @@ export function CreateProjectModal({
                       optional
                       optionalText={t('projects.create.optional_badge', { defaultValue: 'Optional' })}
                       value={form.currency ?? ''}
+                      kind="currency"
                       groups={CURRENCY_GROUPS}
                       placeholder={t('projects.select_currency', { defaultValue: '-- Select currency --' })}
                       onChange={(v) => set('currency', v)}
@@ -1680,13 +1688,18 @@ export function CreateProjectModal({
                       text={t('projects.client_owner', { defaultValue: 'Client / owner' })}
                       optionalText={t('projects.create.optional_badge', { defaultValue: 'Optional' })}
                     />
-                    <input
-                      id="qc-client"
-                      type="text"
-                      value={clientName}
-                      onChange={(e) => setClientName(e.target.value)}
-                      maxLength={36}
-                      placeholder={t('projects.client_owner_placeholder', { defaultValue: 'Client or owner name' })}
+                    <ContactSearchInput
+                      value={clientContactId}
+                      displayValue={clientName}
+                      onChange={(id, name) => {
+                        setClientContactId(id);
+                        if (id) setClientName(name.slice(0, 36));
+                      }}
+                      onTextChange={(text) => setClientName(text.slice(0, 36))}
+                      companiesOnly
+                      placeholder={t('projects.client_owner_pick_placeholder', {
+                        defaultValue: 'Pick a company from Contacts or type a name',
+                      })}
                       className="oe-input oe-input-lg"
                     />
                   </div>
@@ -1928,12 +1941,13 @@ export function CreateProjectModal({
             <div className="space-y-4">
               <InfoHint text={t('projects.create_hint', { defaultValue: 'Region determines available cost databases and VAT rates. Classification standard defines the cost-structure schema for your BOQ. Currency sets all pricing in the BOQ.' })} />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {!isEdit && <ProjectCompanyFields value={company} onChange={setCompany} prefill />}
+                {!isEdit && <ProjectCompanyFields value={company} onChange={setCompany} prefill allowContacts />}
                 <div>
                   <GroupedSelectField
                     label={t('projects.region', { defaultValue: 'Region' })}
                     value={form.region ?? ''}
-                    groups={REGION_GROUPS}
+                    kind="region"
+                      groups={REGION_GROUPS}
                     placeholder={t('projects.select_region', { defaultValue: '-- Select region --' })}
                     onChange={(v) => set('region', v)}
                   />
@@ -1950,7 +1964,8 @@ export function CreateProjectModal({
                   <GroupedSelectField
                     label={t('projects.classification_standard', { defaultValue: 'Classification Standard' })}
                     value={form.classification_standard ?? ''}
-                    groups={STANDARD_GROUPS}
+                    kind="standard"
+                      groups={STANDARD_GROUPS}
                     placeholder={t('projects.select_standard', { defaultValue: '-- Select standard --' })}
                     onChange={(v) => set('classification_standard', v)}
                   />
@@ -1969,7 +1984,8 @@ export function CreateProjectModal({
                   <GroupedSelectField
                     label={t('projects.currency', { defaultValue: 'Currency' })}
                     value={form.currency ?? ''}
-                    groups={CURRENCY_GROUPS}
+                    kind="currency"
+                      groups={CURRENCY_GROUPS}
                     placeholder={t('projects.select_currency', { defaultValue: '-- Select currency --' })}
                     onChange={(v) => set('currency', v)}
                   />
@@ -2228,7 +2244,7 @@ export function CreateProjectModal({
                     value={
                       form.region === '__custom__'
                         ? (customRegion.trim() || '—')
-                        : (labelFor(REGION_GROUPS, form.region ?? '', i18n.language) || '—')
+                        : (labelFor(t, 'region', REGION_GROUPS, form.region ?? '', i18n.language) || '—')
                     }
                   />
                   <SummaryRow
@@ -2236,7 +2252,7 @@ export function CreateProjectModal({
                     value={
                       form.currency === '__custom__'
                         ? (customCurrency.trim() || '—')
-                        : (labelFor(CURRENCY_GROUPS, form.currency ?? '', i18n.language) || '—')
+                        : (labelFor(t, 'currency', CURRENCY_GROUPS, form.currency ?? '', i18n.language) || '—')
                     }
                   />
                   <SummaryRow
@@ -2244,7 +2260,7 @@ export function CreateProjectModal({
                     value={
                       form.classification_standard === '__custom__'
                         ? (customStandard.trim() || '—')
-                        : (labelFor(STANDARD_GROUPS, form.classification_standard ?? '', i18n.language) || '—')
+                        : (labelFor(t, 'standard', STANDARD_GROUPS, form.classification_standard ?? '', i18n.language) || '—')
                     }
                   />
                   <SummaryRow
@@ -2441,13 +2457,8 @@ function humanize(s: string): string {
 
 /** Resolve a select value to its human label by scanning the option
  *  groups. Falls back to the raw value (custom entries, unknown keys). */
-function labelFor(groups: OptionGroup[], value: string, lang: string): string {
-  if (!value) return '';
-  for (const g of groups) {
-    const o = g.options.find((x) => x.value === value);
-    if (o) return regionOptionLabel(o, lang);
-  }
-  return value;
+function labelFor(t: TFunction, kind: OptionKind, groups: OptionGroup[], value: string, lang: string): string {
+  return labelInGroups(t, kind, groups, value, lang);
 }
 
 function clampFactor(raw: string): number {
@@ -2555,9 +2566,10 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
 // ── Grouped Select (with <optgroup>) ──────────────────────────────────────
 
 function GroupedSelectField({
-  label, value, groups, placeholder, onChange, optional, optionalText,
+  label, kind, value, groups, placeholder, onChange, optional, optionalText,
 }: {
   label: string;
+  kind: OptionKind;
   value: string;
   groups: OptionGroup[];
   placeholder?: string;
@@ -2587,10 +2599,10 @@ function GroupedSelectField({
           </option>
         )}
         {groups.map((g) => (
-          <optgroup key={g.group} label={t(`projects.group_${g.group.toLowerCase().replace(/[^a-z0-9]/g, '_')}`, { defaultValue: g.group })}>
+          <optgroup key={g.group} label={groupLabel(t, g.group)}>
             {g.options.map((o) => (
               <option key={o.value} value={o.value}>
-                {regionOptionLabel(o, i18n.language)}
+                {optionLabel(t, kind, o, i18n.language)}
               </option>
             ))}
           </optgroup>

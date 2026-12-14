@@ -39,6 +39,12 @@
     },
     {
       "$ref": "#/$defs/settings"
+    },
+    {
+      "$ref": "#/$defs/command"
+    },
+    {
+      "$ref": "#/$defs/state"
     }
   ],
   "$defs": {
@@ -386,6 +392,17 @@
               "minimum": 0
             }
           }
+        },
+        "ui": {
+          "description": "How the host shows the editor. Absent on an older host: the editor keeps its own title row.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title_bar": {
+              "description": "false: the host bar carries the title row (undo, redo, import, settings, search, help); the editor hides its own.",
+              "type": "boolean"
+            }
+          }
         }
       }
     },
@@ -706,6 +723,59 @@
               }
             }
           }
+        }
+      }
+    },
+    "command": {
+      "description": "host -> editor: run a command of the hidden title row from the host bar.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bridge",
+        "type",
+        "id"
+      ],
+      "properties": {
+        "bridge": {
+          "$ref": "#/$defs/bridge"
+        },
+        "type": {
+          "const": "command"
+        },
+        "id": {
+          "enum": [
+            "edit.undo",
+            "edit.redo",
+            "file.import",
+            "mgr.settings",
+            "app.palette",
+            "app.help"
+          ]
+        }
+      }
+    },
+    "state": {
+      "description": "editor -> host: whether undo and redo can run now, for the host bar's buttons. Sent after open and on every change while the title row is hosted.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bridge",
+        "type",
+        "undo",
+        "redo"
+      ],
+      "properties": {
+        "bridge": {
+          "$ref": "#/$defs/bridge"
+        },
+        "type": {
+          "const": "state"
+        },
+        "undo": {
+          "type": "boolean"
+        },
+        "redo": {
+          "type": "boolean"
         }
       }
     }

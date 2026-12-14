@@ -64,6 +64,12 @@ CI_ONLY_BY_DESIGN = {
         "Self-test rather than a gate on the tree. Step: 'Check the accessibility "
         "ratchet can still see its own defects'."
     ),
+    "check_hardcoded_ui_strings.py": (
+        "Too slow for a hook: it reads every product source file under frontend/src "
+        "and backend/app (about a minute), so its cost is the size of the tree and not "
+        "of the commit. Step: 'Check for new hardcoded user-visible strings', with "
+        "'Check the hardcoded-string ratchet can still see its own defects' before it."
+    ),
     "check_docker_force_include_context.py": ("Self-test. Step: 'Prove the Docker force-include gate can fail'."),
     "check_prompt_provenance.py": ("Self-test. Step: 'Prove the prompt provenance guard can fail'."),
     "check_wheel_ships_every_pack.py": (

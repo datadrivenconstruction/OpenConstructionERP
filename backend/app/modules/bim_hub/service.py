@@ -5022,6 +5022,7 @@ class BIMHubService:
     ) -> FederationResponse:
         """Persist a new federation header (no members yet)."""
         repo = BIMFederationRepository(self.session)
+        await self._ensure_federation_name_free(repo, payload.project_id, payload.name)
         federation = BIMFederation(
             project_id=payload.project_id,
             name=payload.name,
@@ -5037,6 +5038,19 @@ class BIMHubService:
             federation.project_id,
         )
         return self._federation_to_response(federation)
+
+    @staticmethod
+    async def _ensure_federation_name_free(
+        repo: BIMFederationRepository,
+        project_id: uuid.UUID,
+        name: str,
+        exclude_id: uuid.UUID | None = None,
+    ) -> None:
+        if await repo.name_taken(project_id, name, exclude_id=exclude_id):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="A federation with this name already exists in the project",
+            )
 
     async def list_federations(
         self,
@@ -5091,6 +5105,10 @@ class BIMHubService:
                 fields["origin_offset"] = offset.model_dump()
         if fields:
             repo = BIMFederationRepository(self.session)
+            if "name" in fields:
+                await self._ensure_federation_name_free(
+                    repo, federation.project_id, fields["name"], exclude_id=federation_id
+                )
             await repo.update_fields(federation_id, **fields)
         await self.session.refresh(federation)
         return self._federation_to_full_response(federation)

@@ -147,7 +147,7 @@ async def session() -> AsyncSession:
 async def test_autocomplete_returns_cost_breakdown(session: AsyncSession) -> None:
     service = CostItemService(session)
     out = await autocomplete_cost_items(
-        user_id=None,
+        user=None,
         service=service,
         q="concrete",
         region=None,
@@ -179,7 +179,7 @@ async def test_autocomplete_returns_cost_breakdown(session: AsyncSession) -> Non
 async def test_autocomplete_row_without_metadata_is_clean(session: AsyncSession) -> None:
     service = CostItemService(session)
     out = await autocomplete_cost_items(
-        user_id=None,
+        user=None,
         service=service,
         q="concrete",
         region=None,
@@ -209,7 +209,7 @@ async def test_autocomplete_payload_size_bounded(session: AsyncSession) -> None:
 
     service = CostItemService(session)
     out = await autocomplete_cost_items(
-        user_id=None,
+        user=None,
         service=service,
         q="concrete",
         region=None,

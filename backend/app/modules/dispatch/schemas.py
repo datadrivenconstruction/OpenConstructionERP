@@ -238,12 +238,14 @@ class PlanLine(BaseModel):
     card_kind: str
     who_or_what: str
     operator: str = ""
+    phones: str = ""
     start_time: str
     notes: str
 
 
 class ForemanPlan(BaseModel):
     foreman: str
+    foreman_phone: str = ""
     foreman_user_id: uuid.UUID | None
     lines: list[PlanLine]
 

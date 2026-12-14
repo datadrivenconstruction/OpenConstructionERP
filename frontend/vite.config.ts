@@ -442,6 +442,8 @@ export default defineConfig({
           process.env.E2E_BACKEND ??
           'http://127.0.0.1:8000',
         changeOrigin: true,
+        // The backend builds the map style URLs from X-Forwarded-Host; changeOrigin hides the real host.
+        xfwd: true,
         // 30 minutes. Catalogue v3 installs (`/costs/catalogues-v3/{id}/install`)
         // download a 200–500 MB snapshot from Hugging Face, stream it
         // multipart into Qdrant, then poll Qdrant for collection
