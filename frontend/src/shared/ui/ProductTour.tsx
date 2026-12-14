@@ -86,10 +86,12 @@ export type TourId =
   | 'bim'
   | 'geo'
   | 'propdev'
-  | 'dashboard'
-  /** First-run welcome: stamped on the server the first time the welcome tour
-   *  opens, so a wiped localStorage / new origin never replays it. */
-  | 'welcome';
+  | 'dashboard';
+
+/** Ids the server stamps. `welcome` is the first-run stamp, written the first
+ *  time the welcome tour opens so a wiped localStorage / new origin never
+ *  replays it; it has no playlist of its own (it stands for `global`). */
+type TourStampId = TourId | 'welcome';
 
 /** Per-tour storage key.  `global` keeps the bare key for backward
  *  compatibility with installs upgraded from before this refactor. */
@@ -125,7 +127,7 @@ interface TourStatePayload {
  * re-open it.
  */
 async function persistTourState(
-  tourId: TourId,
+  tourId: TourStampId,
   patch: TourStateEntry,
 ): Promise<void> {
   try {
