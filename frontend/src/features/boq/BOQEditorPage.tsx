@@ -57,7 +57,6 @@ import { fetchBIMModels } from '@/features/bim/api';
 import { buildLinkFromModelUrl, buildQuantityRulesUrl } from '@/features/bim/quantityRuleLinks';
 // AutocompleteInput used in sub-components, not directly here
 // import { AutocompleteInput } from './AutocompleteInput';
-import { AIChatPanel } from './AIChatPanel';
 import { importFidelityNotice, importLanded, importToastText, type ImportToastResult } from './importToastText';
 import { editorErrorText } from './editorErrorText';
 import { exportImagePref, imageExportParams } from './ExportImageOptions';
@@ -125,6 +124,7 @@ import type { TenderPackageRef } from './api';
 import { BOQSheetMode, SheetModeToggle, useSheetMode } from './sheet/SheetMode';
 import { boqGuide } from './boqGuide';
 import { isTextEntryElement, resolveBoqShortcut } from './boqShortcuts';
+import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
 // evaluateFormula used in BOQGrid, not directly here
 // import { evaluateFormula } from './grid/cellEditors';
 
@@ -1687,29 +1687,6 @@ export function BOQEditorPage() {
     timer = setTimeout(land, URL_HIGHLIGHT_FIRST_MS);
     return () => clearTimeout(timer);
   }, [highlightPositionId, boq, setSearchParams]);
-
-  const aiChatContext = useMemo(
-    () => ({
-      project_name: boq?.name ?? 'Unnamed project',
-      // Empty currency / standard means "tell the AI the project doesn't
-      // carry one yet, so it can decline to make currency-specific
-      // recommendations" — preferable to lying with EUR/din276 on a
-      // project that's actually USD/MasterFormat.
-      currency: project?.currency ?? '',
-      standard: (project as unknown as Record<string, unknown>)?.classification_standard as string ?? '',
-      existing_positions_count: boq?.positions.length ?? 0,
-    }),
-    [boq?.name, boq?.positions.length, project?.currency, project],
-  );
-
-  const handleAIAddPositions = useCallback(
-    (items: CreatePositionData[]) => {
-      for (const item of items) {
-        addMutation.mutate(item);
-      }
-    },
-    [addMutation],
-  );
 
   /** Wrap updateMutation to record an undo entry before applying. */
   const trackedUpdate = useCallback(
@@ -6152,13 +6129,14 @@ export function BOQEditorPage() {
       />
 
       {/* ── AI Chat Panel ──────────────────────────────────────────────── */}
-      <AIChatPanel
-        boqId={boqId!}
-        context={aiChatContext}
-        isOpen={aiChatOpen}
-        onClose={() => setAiChatOpen(false)}
-        onAddPositions={handleAIAddPositions}
-      />
+      {boqId && (
+        <DocumentChatPanel
+          document={{ kind: 'boq', id: boqId }}
+          floating
+          open={aiChatOpen}
+          onOpenChange={setAiChatOpen}
+        />
+      )}
 
       {/* ── AI Cost Finder Panel ───────────────────────────────────── */}
       <AICostFinderPanel
