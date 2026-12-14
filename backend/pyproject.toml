@@ -802,7 +802,6 @@ ignore = [
     "B017",             # assert raises Exception - fine for tests verifying any failure
     "B023",             # function uses loop variable - sometimes intentional in tests
     "PT011",            # pytest.raises with broad Exception - fine for edge tests
-    "PT028",            # pytest parameter with default - fine for fixtures
     "F841",             # unused variable - IDEs catch this; sometimes intentional in tests
     "C416",             # unnecessary list/set comprehension - readability call
     "C401",             # unnecessary generator - readability call
