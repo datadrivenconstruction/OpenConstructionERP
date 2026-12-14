@@ -104,6 +104,7 @@ import {
   pixelDistance,
   toRealDistance,
   polygonAreaPixels,
+  netAreaPixels,
   toRealArea,
   polygonPerimeterPixels,
   formatMeasurement,
@@ -224,6 +225,7 @@ import { replicateMeasurementsToPages } from '../../features/takeoff/lib/takeoff
 import { CalibrationDialog } from '../../features/takeoff/components/CalibrationDialog';
 import { ScaleAutoDetect } from '../../features/takeoff/components/ScaleAutoDetect';
 import { ScaleCheckDialog } from '../../features/takeoff/components/ScaleCheckDialog';
+import { MeasurementConflictDialog } from '../../features/takeoff/components/MeasurementConflictDialog';
 import { useVectorSheet, useVectorSnap } from '../../features/takeoff/hooks/useVectorSnap';
 import { useSheetScale } from '../../features/takeoff/hooks/useSheetScale';
 import { usePageTextLines } from '../../features/takeoff/hooks/usePageTextLines';
@@ -1049,6 +1051,8 @@ export default function TakeoffViewerModule({
 
   // Volume depth input
   const [showVolumeDepthInput, setShowVolumeDepthInput] = useState(false);
+  /** Area that the next closed polygon is cut out of (R6); null when drawing normally. */
+  const [holeTargetId, setHoleTargetId] = useState<string | null>(null);
   const [volumeDepthValue, setVolumeDepthValue] = useState('1');
   const [pendingVolumePoints, setPendingVolumePoints] = useState<Point[]>([]);
 
@@ -1238,7 +1242,7 @@ export default function TakeoffViewerModule({
   // PDF / Excel export in-flight flags (drive button spinner state).
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isExportingXlsx, setIsExportingXlsx] = useState(false);
-  const { hasPersistedData, saveNow, clearPersisted, syncing, syncedToServer, registerDeletion, hasUnsavedChanges } = useMeasurementPersistence({
+  const { hasPersistedData, saveNow, clearPersisted, syncing, syncedToServer, registerDeletion, hasUnsavedChanges, conflicts, resolveConflict } = useMeasurementPersistence({
     fileName,
     // Stable document UUID drives both the localStorage key and server sync
     // (issue #238); a null id (fresh local drop) keeps everything local.
@@ -3281,6 +3285,28 @@ export default function TakeoffViewerModule({
       return;
     }
 
+    // Cut a hole: the polygon just drawn is subtracted from the chosen area (R6).
+    if (activeTool === 'area' && pts.length >= 3 && holeTargetId) {
+      const targetId = holeTargetId;
+      setHoleTargetId(null);
+      setActivePoints([]);
+      setMeasurements((prev) =>
+        prev.map((m) => {
+          if (m.id !== targetId || m.type !== 'area') return m;
+          const holes = [...(m.holes ?? []), [...pts]];
+          const realArea = toRealArea(netAreaPixels(m.points, holes), scale);
+          const realPerim = toRealDistance(polygonPerimeterPixels(m.points), scale);
+          return {
+            ...m,
+            holes,
+            value: realArea,
+            label: `${formatMeasurement(realArea, scale.unitLabel + '\u00B2')} (P: ${formatMeasurement(realPerim, scale.unitLabel)})`,
+          };
+        }),
+      );
+      return;
+    }
+
     // Area: close polygon with double-click
     if (activeTool === 'area' && pts.length >= 3) {
       const pixArea = polygonAreaPixels(pts);
@@ -3332,7 +3358,7 @@ export default function TakeoffViewerModule({
       setActivePoints([]);
       return;
     }
-  }, [activeTool, activePoints, zoom, scale, currentPage, pushUndo, nextAnnotation, activeGroup, annotationColor]);
+  }, [activeTool, activePoints, zoom, scale, currentPage, pushUndo, nextAnnotation, activeGroup, annotationColor, holeTargetId]);
   // Expose the finish routine to the earlier-defined click handler so
   // close-on-first-vertex can reuse it without a declaration cycle (#309).
   handleCanvasDblClickRef.current = handleCanvasDblClick;
@@ -4042,7 +4068,7 @@ export default function TakeoffViewerModule({
           return { ...m, value: totalReal, unit: scale.unitLabel, label: formatMeasurement(totalReal, scale.unitLabel) };
         }
         if (m.type === 'area' && m.points.length >= 3) {
-          const pixArea = polygonAreaPixels(m.points);
+          const pixArea = netAreaPixels(m.points, m.holes);
           const realArea = toRealArea(pixArea, scale);
           const perimPx = polygonPerimeterPixels(m.points);
           const realPerim = toRealDistance(perimPx, scale);
@@ -5261,6 +5287,7 @@ export default function TakeoffViewerModule({
    *  Suggestions are flagged (never persisted) until the user accepts them. */
   const handleRecognize = useCallback(async () => {
     if (recognizeBusy) return;
+    if (!isCalibratedRef.current) { notifyMeasureBlocked(); return; }
     // The server reads the stored PDF off disk, so it needs the takeoff
     // document's id. Null means the on-screen PDF has no server document
     // (a local drop), and recognition cannot run against it.
@@ -5438,6 +5465,7 @@ export default function TakeoffViewerModule({
    *  half-drawn shape never swallows the seed click) and prompts the user to
    *  click a symbol; clicking the button again cancels. */
   const toggleCountSimilar = useCallback(() => {
+    if (!isCalibratedRef.current) { notifyMeasureBlocked(); return; }
     const docId = documentId;
     if (!docId) {
       addToast({
@@ -5518,6 +5546,7 @@ export default function TakeoffViewerModule({
    *  reviews and accepts (human-confirmed). Never auto-applies. */
   const handleReadWithAi = useCallback(async () => {
     if (planReadBusy) return;
+    if (!isCalibratedRef.current) { notifyMeasureBlocked(); return; }
     const docId = documentId;
     const projectId = selectedProjectId || activeProjectId || '';
     if (!docId || !projectId) {
@@ -7101,6 +7130,7 @@ export default function TakeoffViewerModule({
       if (pressActiveRef.current) suppressNextClickRef.current = true;
     }
     setActiveTool(tool);
+    setHoleTargetId(null);
     setActivePoints([]);
     setRectStartPoint(null);
     setIsDraggingRect(false);
@@ -7134,6 +7164,11 @@ export default function TakeoffViewerModule({
     format: formatMeasurement,
     toast: (kind, title, message) => addToast({ type: kind, title, message }),
     onEnter: () => selectTool('select'),
+    blocked: () => {
+      if (isCalibratedRef.current) return false;
+      notifyMeasureBlocked();
+      return true;
+    },
   });
 
   /** Keyboard shortcuts: per-tool letters, Ctrl+Z/Y redo/undo, Esc cancel,
@@ -11001,6 +11036,14 @@ export default function TakeoffViewerModule({
         />
       )}
 
+      {conflicts[0] && (
+        <MeasurementConflictDialog
+          mine={conflicts[0].mine}
+          stored={conflicts[0].stored}
+          onResolve={(choice) => resolveConflict(conflicts[0]!.serverId, choice)}
+        />
+      )}
+
       {/* Scale dialog */}
       {showScaleDialog && (
         <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40">
@@ -11087,6 +11130,29 @@ export default function TakeoffViewerModule({
               <HelpCircle size={14} />
               <span className="flex-1">{t('takeoff_crosslink.create_rfi', { defaultValue: 'Create RFI' })}</span>
             </button>
+            {measurements.find((mm) => mm.id === contextMenu.measurementId)?.type === 'area' && (
+              <button
+                type="button"
+                onClick={() => {
+                  const id = contextMenu.measurementId;
+                  setContextMenu(null);
+                  selectTool('area');
+                  if (!isCalibratedRef.current) return;
+                  setHoleTargetId(id);
+                  addToast({
+                    type: 'info',
+                    title: t('takeoff_viewer.cut_hole', { defaultValue: 'Cut hole' }),
+                    message: t('takeoff_viewer.cut_hole_hint', { defaultValue: 'Draw the opening and double-click to close it. Its area is subtracted from the selected area.' }),
+                  });
+                }}
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-start text-xs text-content-primary hover:bg-surface-secondary transition-colors"
+                role="menuitem"
+                data-testid="context-cut-hole"
+              >
+                <Square size={14} />
+                <span className="flex-1">{t('takeoff_viewer.cut_hole', { defaultValue: 'Cut hole' })}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => { deleteMeasurement(contextMenu.measurementId); setContextMenu(null); }}
