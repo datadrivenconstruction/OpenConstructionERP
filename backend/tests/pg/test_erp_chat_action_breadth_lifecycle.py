@@ -428,14 +428,12 @@ async def test_applying_a_punch_item_opens_it_as_the_approver(pg_session, site) 
     assert item.created_by == str(site["director"].id)
     assert item.assigned_to == str(site["editor"].id)
     assert (item.priority, item.category, item.trade) == ("high", "finishing", "Tiler")
-    # Sent as the punch list's own form sends it (``YYYY-MM-DD``), so it is stored the same way: midnight
-    # in the database session's time zone, not in UTC.
-    local_due = (
-        await pg_session.execute(
-            select(func.timezone(func.current_setting("TimeZone"), PunchItem.due_date)).where(PunchItem.id == item.id)
-        )
+    # A calendar day is kept as midnight UTC of that day (CalendarDayDateTime), whatever zone the
+    # database session or the machine runs in.
+    utc_due = (
+        await pg_session.execute(select(func.timezone("UTC", PunchItem.due_date)).where(PunchItem.id == item.id))
     ).scalar_one()
-    assert local_due.isoformat() == "2026-10-02T00:00:00"
+    assert utc_due.isoformat() == "2026-10-02T00:00:00"
     assert item.rework_cost == "85.5" and item.rework_cost_currency == "EUR"
     assert item.metadata_["via"] == "ai_assistant" and item.metadata_["approved_by"] == str(site["director"].id)
 
