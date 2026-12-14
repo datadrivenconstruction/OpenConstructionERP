@@ -201,9 +201,20 @@ async def _load_elements(session: SessionDep, model_id: uuid.UUID) -> list[_El]:
     ]
 
 
-
 #: Header words of an explicit element-GUID column in a schedule sheet (normalised labels).
-GUID_HEADERS = frozenset({"ifc guid", "ifc globalid", "globalid", "global id", "guid", "bim guid", "bim guids", "element guid", "element guids"})
+GUID_HEADERS = frozenset(
+    {
+        "ifc guid",
+        "ifc globalid",
+        "globalid",
+        "global id",
+        "guid",
+        "bim guid",
+        "bim guids",
+        "element guid",
+        "element guids",
+    }
+)
 _GUID_SPLIT = re.compile(r"[;,\s|]+")
 
 
@@ -258,7 +269,11 @@ async def _run(
     by_guid = {e.stable_id: e.id for e in loaded if e.stable_id}
     elements = _Index(loaded)
     linked_tasks = set(
-        (await session.execute(select(EacScheduleLink.task_id).where(EacScheduleLink.task_id.in_([a.id for a in activities]))))
+        (
+            await session.execute(
+                select(EacScheduleLink.task_id).where(EacScheduleLink.task_id.in_([a.id for a in activities]))
+            )
+        )
         .scalars()
         .all()
     )
@@ -279,7 +294,15 @@ async def _run(
             act.bim_element_ids = m.element_ids
             if m.kinds == ["guid"]:
                 distinct.update(m.element_ids)
-                out.append(AutolinkActivity(activity_id=act.id, activity_name=act.name or "", status=m.status, kinds=m.kinds, matched_count=len(m.element_ids)))
+                out.append(
+                    AutolinkActivity(
+                        activity_id=act.id,
+                        activity_name=act.name or "",
+                        status=m.status,
+                        kinds=m.kinds,
+                        matched_count=len(m.element_ids),
+                    )
+                )
                 continue
             await service.create(
                 task_id=act.id,

@@ -50,7 +50,10 @@ async def env() -> AsyncGenerator[dict, None]:
 
         app.dependency_overrides[get_session] = _sess
         app.dependency_overrides[get_current_user_id] = lambda: TEST_USER_ID
-        app.dependency_overrides[get_current_user_payload] = lambda: {**TEST_USER_PAYLOAD, "permissions": [*TEST_USER_PAYLOAD["permissions"], "bim.read", "bim.create", "bim.update"]}
+        app.dependency_overrides[get_current_user_payload] = lambda: {
+            **TEST_USER_PAYLOAD,
+            "permissions": [*TEST_USER_PAYLOAD["permissions"], "bim.read", "bim.create", "bim.update"],
+        }
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             yield {"client": client, "factory": factory, "Activity": Activity, **ids}
 
@@ -69,8 +72,13 @@ async def test_reupload_rematches_links_by_stable_id_and_reports_lost(env):
     first = await _import(env, ["g-1", "g-2", "g-3"])
     async with env["factory"]() as s:
         act = env["Activity"](
-            schedule_id=uuid.UUID(env["schedule"]), name="Walls", wbs_code="1", start_date="2026-01-01",
-            end_date="2026-02-01", duration_days=31, progress_pct="0",
+            schedule_id=uuid.UUID(env["schedule"]),
+            name="Walls",
+            wbs_code="1",
+            start_date="2026-01-01",
+            end_date="2026-02-01",
+            duration_days=31,
+            progress_pct="0",
             bim_element_ids=[first["g-1"], first["g-2"], first["g-3"]],
         )
         s.add(act)
@@ -109,8 +117,13 @@ async def test_revision_accept_moves_links_to_the_next_model_by_element_key(env)
             await s.flush()
             new_ids[k] = str(e.id)
         act = env["Activity"](
-            schedule_id=uuid.UUID(env["schedule"]), name="W", wbs_code="1", start_date="2026-01-01",
-            end_date="2026-02-01", duration_days=31, progress_pct="0",
+            schedule_id=uuid.UUID(env["schedule"]),
+            name="W",
+            wbs_code="1",
+            start_date="2026-01-01",
+            end_date="2026-02-01",
+            duration_days=31,
+            progress_pct="0",
             bim_element_ids=[first["k-1"], first["k-2"]],
         )
         s.add(act)

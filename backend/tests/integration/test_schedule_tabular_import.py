@@ -608,7 +608,9 @@ async def test_commit_offers_autolink_and_a_guid_column_pins_those_elements(http
     async with async_session_factory() as s:
         act = (
             await s.execute(
-                select(Activity).where(Activity.schedule_id == uuid.UUID(body["schedule_id"]), Activity.activity_code == "A1")
+                select(Activity).where(
+                    Activity.schedule_id == uuid.UUID(body["schedule_id"]), Activity.activity_code == "A1"
+                )
             )
         ).scalar_one()
     assert sorted(act.bim_element_ids) == sorted([ids["g-1"], ids["g-2"]])

@@ -863,7 +863,9 @@ async def rematch_links_between_models(
     new = await identity_map(session, new_model_id)
     old = (
         await session.execute(
-            select(BIMElement.id, BIMElement.stable_id, BIMElement.properties).where(BIMElement.model_id == old_model_id)
+            select(BIMElement.id, BIMElement.stable_id, BIMElement.properties).where(
+                BIMElement.model_id == old_model_id
+            )
         )
     ).all()
     remap = {str(i): new[k] for i, sid, props in old if (k := identity_key(sid, props)) in new}
@@ -2608,12 +2610,16 @@ class BIMHubService:
         """
         model = await self.get_model(model_id)
 
+        from app.modules.schedule.element_identity import identity_key
+
         # Capture existing element ids so we can emit element.deleted
         # events for the vector store before wiping them.
-        existing_ids_stmt = select(BIMElement.id, BIMElement.stable_id).where(BIMElement.model_id == model_id)
+        existing_ids_stmt = select(BIMElement.id, BIMElement.stable_id, BIMElement.properties).where(
+            BIMElement.model_id == model_id
+        )
         existing_rows = (await self.session.execute(existing_ids_stmt)).all()
-        existing_ids = [row_id for row_id, _ in existing_rows]
-        old_stable = {str(row_id): sid for row_id, sid in existing_rows if sid}
+        existing_ids = [row[0] for row in existing_rows]
+        old_key = {str(row[0]): identity_key(row[1], row[2]) for row in existing_rows}
 
         # Delete existing elements
         deleted = await self.element_repo.delete_all_for_model(model_id)
@@ -2655,10 +2661,8 @@ class BIMHubService:
         # new rows by stable id / IFC GlobalId; ids with no match are dropped.
         # Runs inline on the active session so SQLite write-lock contention
         # can not bite us.
-        new_by_stable = {e.stable_id: str(e.id) for e in created if e.stable_id}
-        remap = {
-            old: new_by_stable[sid] for old, sid in old_stable.items() if sid in new_by_stable
-        }
+        new_by_key = {k: str(e.id) for e in created if (k := identity_key(e.stable_id, e.properties))}
+        remap = {old: new_by_key[k] for old, k in old_key.items() if k in new_by_key}
         relink = await _strip_orphaned_bim_links(
             self.session,
             [str(eid) for eid in existing_ids],

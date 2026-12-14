@@ -45,8 +45,13 @@ async def env() -> AsyncGenerator[dict, None]:
             acts = {}
             for i, name in enumerate(["Walls L2", "Slab Level 1", "Excavation", "Doors Level 9"]):
                 a = Activity(
-                    schedule_id=sched.id, name=name, wbs_code=str(i), start_date="2026-01-01",
-                    end_date="2026-02-01", duration_days=31, progress_pct="0",
+                    schedule_id=sched.id,
+                    name=name,
+                    wbs_code=str(i),
+                    start_date="2026-01-01",
+                    end_date="2026-02-01",
+                    duration_days=31,
+                    progress_pct="0",
                 )
                 s.add(a)
                 await s.flush()
@@ -87,7 +92,12 @@ async def test_preview_counts_per_activity_without_writing(env):
     assert a["Excavation"]["status"] == "no_rule"
     assert a["Doors Level 9"]["status"] == "no_elements"
     assert body["totals"] == {
-        "activities": 4, "will_link": 2, "already_linked": 0, "no_rule": 1, "no_elements": 1, "elements": 3,
+        "activities": 4,
+        "will_link": 2,
+        "already_linked": 0,
+        "no_rule": 1,
+        "no_elements": 1,
+        "elements": 3,
     }
     from sqlalchemy import select
 
