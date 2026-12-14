@@ -245,7 +245,7 @@ export function ProjectWeather({
   const wx = unitSystem ? unitsFor(unitSystem) : active;
   const deg = (c: number) => `${Math.round(weatherToDisplay('temperature', c, wx.system))}°`;
   const rain = (mm: number, digits: number) =>
-    `${fmtFixed(weatherToDisplay('precipitation', mm, wx.system), wx.isImperial ? Math.max(digits, 2) : digits)}${wx.isImperial ? ' ' : ''}${wx.label('precipitation')}`;
+    `${fmtFixed(weatherToDisplay('precipitation', mm, wx.system), wx.isImperial ? Math.max(digits, 2) : digits)} ${wx.label('precipitation')}`;
   const [days, setDays] = useState<DailyForecast[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [refused, setRefused] = useState(false);
