@@ -1095,6 +1095,8 @@
     "boq_not_found": "未找到工程量清单。",
     "session_not_found": "未找到会话。",
     "document_not_found": "未找到文档。",
+    "takeoff_pdf_missing_reupload": "此文档已保存的 PDF 已不在磁盘上。请重新上传后再搜索。",
+    "takeoff_page_unreadable": "无法读取此页面。PDF 可能已损坏或受密码保护。",
     "documents_batch_delete_referenced": "其他位置的记录仍引用此批次中的文档。请检查删除将断开的关联，并通过 acknowledge_references 确认。",
     "invitation_not_found": "未找到邀请。",
     "agreement_not_found": "未找到协议。",

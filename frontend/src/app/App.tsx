@@ -137,7 +137,7 @@ const ERPChatPage = lazy(() =>
   import('@/features/erp-chat/full-page/ChatFullPage')
 );
 const AgentProposalsPage = lazy(() =>
-  import('@/features/ai-agents/proposals/AgentProposalsPage')
+  import('@/features/agent-proposals/AgentProposalsPage')
 );
 const ERPChatAdminStatsPage = lazy(() =>
   import('@/features/erp-chat/AdminStatsPage')
