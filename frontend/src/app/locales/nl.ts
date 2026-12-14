@@ -73262,6 +73262,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} wordt al geüpload of verwerkt.",
     "upload_progress.retry_network": "Verbinding verbroken, opnieuw proberen ({{attempt}} van {{max}})",
     "upload_progress.retry_busy": "De server is druk, opnieuw proberen ({{attempt}} van {{max}})",
+    "upload_progress.status_queued": "Wacht op zijn beurt",
+    "upload_progress.error_interrupted": "De verwerking is onderbroken. Upload het bestand opnieuw.",
+    "upload_progress.error_unreadable": "Het bestand kon niet worden gelezen.",
   }
 } as { translation: Record<string, string> };
 

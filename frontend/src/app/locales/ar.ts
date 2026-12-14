@@ -75649,6 +75649,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} قيد الرفع أو المعالجة بالفعل.",
     "upload_progress.retry_network": "انقطع الاتصال، إعادة المحاولة ({{attempt}} من {{max}})",
     "upload_progress.retry_busy": "الخادم مشغول، إعادة المحاولة ({{attempt}} من {{max}})",
+    "upload_progress.status_queued": "بانتظار دوره",
+    "upload_progress.error_interrupted": "تمت مقاطعة المعالجة. ارفع الملف مرة أخرى.",
+    "upload_progress.error_unreadable": "تعذّرت قراءة الملف.",
   }
 } as { translation: Record<string, string> };
 

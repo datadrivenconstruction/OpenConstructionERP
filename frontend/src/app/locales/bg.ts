@@ -72379,6 +72379,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} вече се качва или обработва.",
     "upload_progress.retry_network": "Връзката е прекъсната, нов опит ({{attempt}} от {{max}})",
     "upload_progress.retry_busy": "Сървърът е зает, нов опит ({{attempt}} от {{max}})",
+    "upload_progress.status_queued": "Чака реда си",
+    "upload_progress.error_interrupted": "Обработката беше прекъсната. Качете файла отново.",
+    "upload_progress.error_unreadable": "Файлът не можа да бъде прочетен.",
   }
 } as { translation: Record<string, string> };
 

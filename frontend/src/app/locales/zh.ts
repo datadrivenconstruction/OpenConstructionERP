@@ -74584,6 +74584,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} 正在上传或处理中。",
     "upload_progress.retry_network": "连接已断开，正在重试（{{attempt}}/{{max}}）",
     "upload_progress.retry_busy": "服务器繁忙，正在重试（{{attempt}}/{{max}}）",
+    "upload_progress.status_queued": "正在排队等候",
+    "upload_progress.error_interrupted": "处理已中断。请重新上传文件。",
+    "upload_progress.error_unreadable": "无法读取该文件。",
   }
 } as { translation: Record<string, string> };
 

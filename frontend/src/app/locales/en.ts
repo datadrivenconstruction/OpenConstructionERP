@@ -66677,6 +66677,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} is already being uploaded or processed.",
     "upload_progress.retry_network": "Connection lost, trying again ({{attempt}} of {{max}})",
     "upload_progress.retry_busy": "The server is busy, trying again ({{attempt}} of {{max}})",
+    "upload_progress.status_queued": "Waiting for its turn",
+    "upload_progress.error_interrupted": "Processing was interrupted. Upload the file again.",
+    "upload_progress.error_unreadable": "The file could not be read.",
   }
 } as { translation: Record<string, string> };
 

@@ -72761,6 +72761,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} se već prenosi ili obrađuje.",
     "upload_progress.retry_network": "Veza prekinuta, ponovni pokušaj ({{attempt}} od {{max}})",
     "upload_progress.retry_busy": "Poslužitelj je zauzet, ponovni pokušaj ({{attempt}} od {{max}})",
+    "upload_progress.status_queued": "Čeka svoj red",
+    "upload_progress.error_interrupted": "Obrada je prekinuta. Ponovno prenesite datoteku.",
+    "upload_progress.error_unreadable": "Datoteku nije bilo moguće pročitati.",
   }
 } as { translation: Record<string, string> };
 

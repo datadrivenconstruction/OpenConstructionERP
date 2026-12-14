@@ -72099,6 +72099,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} đang được tải lên hoặc xử lý.",
     "upload_progress.retry_network": "Mất kết nối, đang thử lại ({{attempt}}/{{max}})",
     "upload_progress.retry_busy": "Máy chủ đang bận, đang thử lại ({{attempt}}/{{max}})",
+    "upload_progress.status_queued": "Đang chờ đến lượt",
+    "upload_progress.error_interrupted": "Quá trình xử lý bị gián đoạn. Hãy tải tệp lên lại.",
+    "upload_progress.error_unreadable": "Không thể đọc tệp.",
   }
 } as { translation: Record<string, string> };
 

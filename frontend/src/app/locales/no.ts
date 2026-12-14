@@ -72379,6 +72379,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} lastes allerede opp eller behandles.",
     "upload_progress.retry_network": "Tilkoblingen ble brutt, prøver igjen ({{attempt}} av {{max}})",
     "upload_progress.retry_busy": "Serveren er opptatt, prøver igjen ({{attempt}} av {{max}})",
+    "upload_progress.status_queued": "Venter på tur",
+    "upload_progress.error_interrupted": "Behandlingen ble avbrutt. Last opp filen på nytt.",
+    "upload_progress.error_unreadable": "Filen kunne ikke leses.",
   }
 } as { translation: Record<string, string> };
 

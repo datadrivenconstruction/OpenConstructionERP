@@ -73758,6 +73758,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} se již nahrává nebo zpracovává.",
     "upload_progress.retry_network": "Spojení přerušeno, zkouším znovu ({{attempt}} z {{max}})",
     "upload_progress.retry_busy": "Server je vytížený, zkouším znovu ({{attempt}} z {{max}})",
+    "upload_progress.status_queued": "Čeká na řadu",
+    "upload_progress.error_interrupted": "Zpracování bylo přerušeno. Nahrajte soubor znovu.",
+    "upload_progress.error_unreadable": "Soubor se nepodařilo přečíst.",
   }
 } as { translation: Record<string, string> };
 

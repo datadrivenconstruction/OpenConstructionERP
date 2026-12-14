@@ -72091,6 +72091,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} กำลังอัปโหลดหรือประมวลผลอยู่แล้ว",
     "upload_progress.retry_network": "การเชื่อมต่อขาด กำลังลองใหม่ ({{attempt}} จาก {{max}})",
     "upload_progress.retry_busy": "เซิร์ฟเวอร์ไม่ว่าง กำลังลองใหม่ ({{attempt}} จาก {{max}})",
+    "upload_progress.status_queued": "รอถึงคิว",
+    "upload_progress.error_interrupted": "การประมวลผลถูกขัดจังหวะ โปรดอัปโหลดไฟล์อีกครั้ง",
+    "upload_progress.error_unreadable": "ไม่สามารถอ่านไฟล์ได้",
   }
 } as { translation: Record<string, string> };
 

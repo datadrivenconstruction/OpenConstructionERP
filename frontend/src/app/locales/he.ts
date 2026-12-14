@@ -72722,6 +72722,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} כבר בהעלאה או בעיבוד.",
     "upload_progress.retry_network": "החיבור אבד, מנסה שוב ({{attempt}} מתוך {{max}})",
     "upload_progress.retry_busy": "השרת עסוק, מנסה שוב ({{attempt}} מתוך {{max}})",
+    "upload_progress.status_queued": "ממתין לתורו",
+    "upload_progress.error_interrupted": "העיבוד הופסק. העלו את הקובץ שוב.",
+    "upload_progress.error_unreadable": "לא ניתן היה לקרוא את הקובץ.",
   }
 } as { translation: Record<string, string> };
 

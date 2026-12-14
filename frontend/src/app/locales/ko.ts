@@ -72707,6 +72707,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}}은(는) 이미 업로드 또는 처리 중입니다.",
     "upload_progress.retry_network": "연결이 끊어졌습니다. 다시 시도 중 ({{attempt}}/{{max}})",
     "upload_progress.retry_busy": "서버가 바쁩니다. 다시 시도 중 ({{attempt}}/{{max}})",
+    "upload_progress.status_queued": "순서를 기다리는 중",
+    "upload_progress.error_interrupted": "처리가 중단되었습니다. 파일을 다시 업로드하세요.",
+    "upload_progress.error_unreadable": "파일을 읽을 수 없습니다.",
   }
 } as { translation: Record<string, string> };
 

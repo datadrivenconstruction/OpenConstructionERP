@@ -73252,6 +73252,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} zaten yükleniyor veya işleniyor.",
     "upload_progress.retry_network": "Bağlantı koptu, yeniden deneniyor ({{attempt}} / {{max}})",
     "upload_progress.retry_busy": "Sunucu meşgul, yeniden deneniyor ({{attempt}} / {{max}})",
+    "upload_progress.status_queued": "Sırasını bekliyor",
+    "upload_progress.error_interrupted": "İşlem yarıda kesildi. Dosyayı yeniden yükleyin.",
+    "upload_progress.error_unreadable": "Dosya okunamadı.",
   }
 } as { translation: Record<string, string> };
 

@@ -72374,6 +72374,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} पहले से अपलोड या प्रोसेस हो रहा है।",
     "upload_progress.retry_network": "कनेक्शन टूटा, फिर कोशिश ({{max}} में से {{attempt}})",
     "upload_progress.retry_busy": "सर्वर व्यस्त है, फिर कोशिश ({{max}} में से {{attempt}})",
+    "upload_progress.status_queued": "अपनी बारी की प्रतीक्षा में",
+    "upload_progress.error_interrupted": "प्रोसेसिंग बीच में रुक गई। फ़ाइल फिर से अपलोड करें।",
+    "upload_progress.error_unreadable": "फ़ाइल पढ़ी नहीं जा सकी।",
   }
 } as { translation: Record<string, string> };
 
