@@ -236,4 +236,5 @@ const localStorageMock = (() => {
     clear: () => { store = {}; },
   };
 })();
-Object.defineProperty(window, 'localStorage', { value: localStorageMock });
+// node-environment suites (native runtimes) have no window
+if (typeof window !== 'undefined') Object.defineProperty(window, 'localStorage', { value: localStorageMock });
