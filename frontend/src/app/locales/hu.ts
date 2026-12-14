@@ -75050,6 +75050,7 @@ const resource = {
     "ai_badge.suggested": "MI-javaslat",
     "ai_badge.tooltip": "MI-rendszer állította elő. Ellenőrizze, mielőtt támaszkodik rá.",
     "ai_badge.notice": "MI-rendszer hozta létre. Nézze át és hagyja jóvá, mielőtt használja.",
+    "ai_badge.off_note": "Az MI-funkciókat a rendszergazda kikapcsolta.",
     "ai_transparency.title": "MI ebben a termékben",
     "ai_transparency.status_title": "Állapot",
     "ai_transparency.on": "Az MI-funkciók be vannak kapcsolva",

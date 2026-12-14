@@ -79,3 +79,23 @@ export function AiGeneratedNotice({ children, className }: AiGeneratedNoticeProp
     </div>
   );
 }
+
+/** Short note shown in place of AI features when an administrator switched AI off. */
+export function AiOffNotice({ className }: { className?: string }) {
+  const { t } = useTranslation();
+  return (
+    <div
+      role="note"
+      data-testid="ai-off-notice"
+      className={clsx(
+        'flex items-start gap-2 rounded-lg border border-border-light bg-surface-secondary px-3 py-2 text-xs text-content-secondary',
+        className,
+      )}
+    >
+      <Info size={14} className="mt-0.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+      <p className="leading-snug">
+        {t('ai_badge.off_note', { defaultValue: 'AI features are switched off by your administrator.' })}
+      </p>
+    </div>
+  );
+}

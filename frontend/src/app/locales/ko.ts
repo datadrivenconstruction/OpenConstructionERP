@@ -72821,6 +72821,7 @@ const resource = {
     "ai_badge.suggested": "AI 제안",
     "ai_badge.tooltip": "AI 시스템이 만들었습니다. 의존하기 전에 확인하세요.",
     "ai_badge.notice": "AI 시스템이 생성했습니다. 사용하기 전에 검토하고 확인하세요.",
+    "ai_badge.off_note": "관리자가 AI 기능을 껐습니다.",
     "ai_transparency.title": "이 제품의 AI",
     "ai_transparency.status_title": "상태",
     "ai_transparency.on": "AI 기능이 켜져 있습니다",

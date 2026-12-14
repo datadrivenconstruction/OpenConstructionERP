@@ -73737,6 +73737,7 @@ const resource = {
     "ai_badge.suggested": "AIの提案",
     "ai_badge.tooltip": "AIシステムが作成しました。頼る前に確認してください。",
     "ai_badge.notice": "AIシステムが生成しました。使用する前に確認し、承認してください。",
+    "ai_badge.off_note": "管理者がAI機能をオフにしています。",
     "ai_transparency.title": "この製品のAI",
     "ai_transparency.status_title": "状態",
     "ai_transparency.on": "AI機能はオンです",

@@ -73366,6 +73366,7 @@ const resource = {
     "ai_badge.suggested": "Yapay zekâ önerisi",
     "ai_badge.tooltip": "Bir yapay zekâ sistemi tarafından üretildi. Güvenmeden önce kontrol edin.",
     "ai_badge.notice": "Bir yapay zekâ sistemi tarafından üretildi. Kullanmadan önce gözden geçirip onaylayın.",
+    "ai_badge.off_note": "Yöneticiniz yapay zekâ özelliklerini kapattı.",
     "ai_transparency.title": "Bu üründe yapay zekâ",
     "ai_transparency.status_title": "Durum",
     "ai_transparency.on": "Yapay zekâ özellikleri açık",

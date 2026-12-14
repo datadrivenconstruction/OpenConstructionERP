@@ -75824,6 +75824,7 @@ const resource = {
     "ai_badge.suggested": "Предложение ИИ",
     "ai_badge.tooltip": "Создано системой ИИ. Проверьте, прежде чем полагаться на это.",
     "ai_badge.notice": "Создано системой ИИ. Просмотрите и подтвердите, прежде чем использовать.",
+    "ai_badge.off_note": "Администратор выключил функции ИИ.",
     "ai_transparency.title": "ИИ в этом продукте",
     "ai_transparency.status_title": "Состояние",
     "ai_transparency.on": "Функции ИИ включены",

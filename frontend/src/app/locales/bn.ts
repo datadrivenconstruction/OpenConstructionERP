@@ -72755,6 +72755,7 @@ const resource = {
     "ai_badge.suggested": "এআই-এর পরামর্শ",
     "ai_badge.tooltip": "একটি এআই সিস্টেম তৈরি করেছে। ভরসা করার আগে যাচাই করুন।",
     "ai_badge.notice": "একটি এআই সিস্টেম তৈরি করেছে। ব্যবহারের আগে পর্যালোচনা করে নিশ্চিত করুন।",
+    "ai_badge.off_note": "প্রশাসক এআই সুবিধা বন্ধ করেছেন।",
     "ai_transparency.title": "এই পণ্যে এআই",
     "ai_transparency.status_title": "অবস্থা",
     "ai_transparency.on": "এআই সুবিধা চালু আছে",

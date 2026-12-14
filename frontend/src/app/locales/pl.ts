@@ -74133,6 +74133,7 @@ const resource = {
     "ai_badge.suggested": "Sugestia AI",
     "ai_badge.tooltip": "Wytworzone przez system AI. Sprawdź, zanim na tym polegasz.",
     "ai_badge.notice": "Wygenerowane przez system AI. Przejrzyj i potwierdź, zanim użyjesz.",
+    "ai_badge.off_note": "Administrator wyłączył funkcje AI.",
     "ai_transparency.title": "AI w tym produkcie",
     "ai_transparency.status_title": "Stan",
     "ai_transparency.on": "Funkcje AI są włączone",

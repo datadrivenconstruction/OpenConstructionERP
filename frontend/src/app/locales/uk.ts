@@ -74668,6 +74668,7 @@ const resource = {
     "ai_badge.suggested": "Пропозиція ШІ",
     "ai_badge.tooltip": "Створено системою ШІ. Перевірте, перш ніж на це покладатися.",
     "ai_badge.notice": "Створено системою ШІ. Перегляньте й підтвердьте, перш ніж використовувати.",
+    "ai_badge.off_note": "Адміністратор вимкнув функції ШІ.",
     "ai_transparency.title": "ШІ в цьому продукті",
     "ai_transparency.status_title": "Стан",
     "ai_transparency.on": "Функції ШІ увімкнено",

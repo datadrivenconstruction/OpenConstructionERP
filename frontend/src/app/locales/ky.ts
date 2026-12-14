@@ -72602,6 +72602,7 @@ const resource = {
     "ai_badge.suggested": "ЖИ сунушу",
     "ai_badge.tooltip": "ЖИ тутуму түзгөн. Ишенгенге чейин текшериңиз.",
     "ai_badge.notice": "ЖИ тутуму түзгөн. Колдонгонго чейин карап чыгып, ырастаңыз.",
+    "ai_badge.off_note": "ЖИ функцияларын администратор өчүрдү.",
     "ai_transparency.title": "Бул өнүмдөгү ЖИ",
     "ai_transparency.status_title": "Абалы",
     "ai_transparency.on": "ЖИ функциялары күйгүзүлгөн",

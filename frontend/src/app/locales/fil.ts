@@ -72449,6 +72449,7 @@ const resource = {
     "ai_badge.suggested": "Mungkahi ng AI",
     "ai_badge.tooltip": "Ginawa ng isang AI system. Suriin bago umasa rito.",
     "ai_badge.notice": "Ginawa ng isang AI system. Repasuhin at kumpirmahin bago gamitin.",
+    "ai_badge.off_note": "In-off ng iyong administrator ang mga feature ng AI.",
     "ai_transparency.title": "AI sa produktong ito",
     "ai_transparency.status_title": "Katayuan",
     "ai_transparency.on": "Naka-on ang mga feature ng AI",

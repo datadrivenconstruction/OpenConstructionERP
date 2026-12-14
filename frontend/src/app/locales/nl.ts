@@ -73376,6 +73376,7 @@ const resource = {
     "ai_badge.suggested": "AI-suggestie",
     "ai_badge.tooltip": "Gemaakt door een AI-systeem. Controleer het voordat u erop vertrouwt.",
     "ai_badge.notice": "Gemaakt door een AI-systeem. Bekijk het en bevestig het voordat u het gebruikt.",
+    "ai_badge.off_note": "Uw beheerder heeft de AI-functies uitgezet.",
     "ai_transparency.title": "AI in dit product",
     "ai_transparency.status_title": "Status",
     "ai_transparency.on": "AI-functies staan aan",

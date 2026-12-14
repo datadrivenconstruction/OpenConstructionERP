@@ -75462,6 +75462,7 @@ const resource = {
     "ai_badge.suggested": "Suggestion de l'IA",
     "ai_badge.tooltip": "Produit par un système d'IA. Vérifiez-le avant de vous y fier.",
     "ai_badge.notice": "Généré par un système d'IA. Relisez-le et confirmez-le avant de l'utiliser.",
+    "ai_badge.off_note": "Votre administrateur a désactivé les fonctions d'IA.",
     "ai_transparency.title": "L'IA dans ce produit",
     "ai_transparency.status_title": "Statut",
     "ai_transparency.on": "Les fonctions d'IA sont activées",

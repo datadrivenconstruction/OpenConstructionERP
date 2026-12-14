@@ -73417,6 +73417,7 @@ const resource = {
     "ai_badge.suggested": "SI taklifi",
     "ai_badge.tooltip": "SI tizimi yaratgan. Ishonishdan oldin tekshiring.",
     "ai_badge.notice": "SI tizimi yaratgan. Foydalanishdan oldin koʻrib chiqing va tasdiqlang.",
+    "ai_badge.off_note": "SI funksiyalarini administrator oʻchirgan.",
     "ai_transparency.title": "Ushbu mahsulotdagi SI",
     "ai_transparency.status_title": "Holat",
     "ai_transparency.on": "SI funksiyalari yoqilgan",

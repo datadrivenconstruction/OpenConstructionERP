@@ -72213,6 +72213,7 @@ const resource = {
     "ai_badge.suggested": "Gợi ý của AI",
     "ai_badge.tooltip": "Do hệ thống AI tạo ra. Hãy kiểm tra trước khi dựa vào.",
     "ai_badge.notice": "Do hệ thống AI tạo ra. Hãy xem lại và xác nhận trước khi dùng.",
+    "ai_badge.off_note": "Quản trị viên đã tắt các tính năng AI.",
     "ai_transparency.title": "AI trong sản phẩm này",
     "ai_transparency.status_title": "Trạng thái",
     "ai_transparency.on": "Tính năng AI đang bật",

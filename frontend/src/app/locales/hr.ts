@@ -72875,6 +72875,7 @@ const resource = {
     "ai_badge.suggested": "Prijedlog UI-ja",
     "ai_badge.tooltip": "Izradio sustav umjetne inteligencije. Provjerite prije nego se oslonite na to.",
     "ai_badge.notice": "Generirao sustav umjetne inteligencije. Pregledajte i potvrdite prije uporabe.",
+    "ai_badge.off_note": "Administrator je isključio funkcije umjetne inteligencije.",
     "ai_transparency.title": "Umjetna inteligencija u ovom proizvodu",
     "ai_transparency.status_title": "Stanje",
     "ai_transparency.on": "Funkcije umjetne inteligencije su uključene",

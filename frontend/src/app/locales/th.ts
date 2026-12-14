@@ -72205,6 +72205,7 @@ const resource = {
     "ai_badge.suggested": "คำแนะนำจาก AI",
     "ai_badge.tooltip": "สร้างโดยระบบ AI โปรดตรวจสอบก่อนนำไปใช้",
     "ai_badge.notice": "สร้างโดยระบบ AI โปรดตรวจทานและยืนยันก่อนใช้งาน",
+    "ai_badge.off_note": "ผู้ดูแลระบบปิดฟีเจอร์ AI แล้ว",
     "ai_transparency.title": "AI ในผลิตภัณฑ์นี้",
     "ai_transparency.status_title": "สถานะ",
     "ai_transparency.on": "ฟีเจอร์ AI เปิดอยู่",

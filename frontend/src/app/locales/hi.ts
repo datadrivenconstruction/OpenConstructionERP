@@ -72488,6 +72488,7 @@ const resource = {
     "ai_badge.suggested": "एआई का सुझाव",
     "ai_badge.tooltip": "एआई प्रणाली ने बनाया है। भरोसा करने से पहले जाँच लें।",
     "ai_badge.notice": "एआई प्रणाली ने बनाया है। उपयोग से पहले समीक्षा करें और पुष्टि करें।",
+    "ai_badge.off_note": "आपके व्यवस्थापक ने एआई सुविधाएँ बंद कर दी हैं।",
     "ai_transparency.title": "इस उत्पाद में एआई",
     "ai_transparency.status_title": "स्थिति",
     "ai_transparency.on": "एआई सुविधाएँ चालू हैं",

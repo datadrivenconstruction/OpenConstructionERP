@@ -75763,6 +75763,7 @@ const resource = {
     "ai_badge.suggested": "اقتراح من الذكاء الاصطناعي",
     "ai_badge.tooltip": "أنتجه نظام ذكاء اصطناعي. تحقق منه قبل أن تعتمد عليه.",
     "ai_badge.notice": "أنشأه نظام ذكاء اصطناعي. راجعه وأكده قبل استخدامه.",
+    "ai_badge.off_note": "تم إيقاف ميزات الذكاء الاصطناعي من قبل المسؤول.",
     "ai_transparency.title": "الذكاء الاصطناعي في هذا المنتج",
     "ai_transparency.status_title": "الحالة",
     "ai_transparency.on": "ميزات الذكاء الاصطناعي قيد التشغيل",

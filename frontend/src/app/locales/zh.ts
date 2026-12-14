@@ -75193,6 +75193,7 @@ const resource = {
     "ai_badge.suggested": "AI 建议",
     "ai_badge.tooltip": "由 AI 系统生成。使用前请先核对。",
     "ai_badge.notice": "由 AI 系统生成。使用前请审阅并确认。",
+    "ai_badge.off_note": "管理员已关闭 AI 功能。",
     "ai_transparency.title": "本产品中的 AI",
     "ai_transparency.status_title": "状态",
     "ai_transparency.on": "AI 功能已开启",

@@ -75096,6 +75096,7 @@ const resource = {
     "ai_badge.suggested": "AI 建議",
     "ai_badge.tooltip": "由 AI 系統生成。使用前請先核對。",
     "ai_badge.notice": "由 AI 系統生成。使用前請審閱並確認。",
+    "ai_badge.off_note": "管理員已關閉 AI 功能。",
     "ai_transparency.title": "本產品中的 AI",
     "ai_transparency.status_title": "狀態",
     "ai_transparency.on": "AI 功能已開啟",

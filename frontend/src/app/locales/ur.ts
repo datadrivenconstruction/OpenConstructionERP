@@ -72451,6 +72451,7 @@ const resource = {
     "ai_badge.suggested": "اے آئی کی تجویز",
     "ai_badge.tooltip": "اے آئی نظام نے تیار کیا۔ بھروسا کرنے سے پہلے جانچ لیں۔",
     "ai_badge.notice": "اے آئی نظام نے تیار کیا۔ استعمال سے پہلے جائزہ لیں اور تصدیق کریں۔",
+    "ai_badge.off_note": "آپ کے منتظم نے اے آئی خصوصیات بند کر دی ہیں۔",
     "ai_transparency.title": "اس پروڈکٹ میں اے آئی",
     "ai_transparency.status_title": "حیثیت",
     "ai_transparency.on": "اے آئی خصوصیات آن ہیں",

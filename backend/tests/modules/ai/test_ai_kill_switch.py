@@ -34,3 +34,29 @@ async def test_switch_off_refuses_the_provider_call(ai_off):
 def test_disabled_error_is_a_value_error_so_callers_show_it():
     assert issubclass(AIDisabledError, ValueError)
     assert "administrator" in ai_client.AI_DISABLED_MESSAGE
+
+
+@pytest.mark.asyncio
+async def test_switch_off_stops_speech_to_text_before_any_network_call(ai_off):
+    from app.modules.phonelog.transcription import transcribe_audio
+
+    result = await transcribe_audio(b"abc", "call.mp3", api_key="k")
+    assert result.available is False
+    assert "switched off" in (result.error or "")
+
+
+@pytest.mark.asyncio
+async def test_switch_off_stops_protocol_extraction(ai_off):
+    from app.modules.phonelog.transcription import extract_protocol
+
+    assert await extract_protocol("Anna: send the drawings", None, None) is None
+
+
+@pytest.mark.asyncio
+async def test_switch_off_leaves_match_ranking_unchanged(ai_off):
+    from app.core.match_service.reranker_ai import rerank_top_k
+
+    cands = [object()]
+    ranked, cost = await rerank_top_k(cands, object(), ai_settings=object())
+    assert ranked is cands
+    assert cost == 0.0

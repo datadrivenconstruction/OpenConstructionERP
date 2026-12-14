@@ -72836,6 +72836,7 @@ const resource = {
     "ai_badge.suggested": "הצעה של בינה מלאכותית",
     "ai_badge.tooltip": "הופק על ידי מערכת בינה מלאכותית. בדקו אותו לפני שאתם נסמכים עליו.",
     "ai_badge.notice": "נוצר על ידי מערכת בינה מלאכותית. עברו עליו ואשרו אותו לפני השימוש.",
+    "ai_badge.off_note": "המנהל שלכם כיבה את תכונות הבינה המלאכותית.",
     "ai_transparency.title": "בינה מלאכותית במוצר זה",
     "ai_transparency.status_title": "מצב",
     "ai_transparency.on": "תכונות הבינה המלאכותית פועלות",

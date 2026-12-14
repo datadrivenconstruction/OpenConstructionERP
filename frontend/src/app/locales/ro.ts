@@ -72874,6 +72874,7 @@ const resource = {
     "ai_badge.suggested": "Sugestie IA",
     "ai_badge.tooltip": "Produs de un sistem IA. Verificați-l înainte să vă bazați pe el.",
     "ai_badge.notice": "Generat de un sistem IA. Revizuiți-l și confirmați-l înainte de a-l folosi.",
+    "ai_badge.off_note": "Administratorul a dezactivat funcțiile IA.",
     "ai_transparency.title": "IA în acest produs",
     "ai_transparency.status_title": "Stare",
     "ai_transparency.on": "Funcțiile IA sunt activate",

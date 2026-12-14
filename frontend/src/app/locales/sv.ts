@@ -73108,6 +73108,7 @@ const resource = {
     "ai_badge.suggested": "AI-förslag",
     "ai_badge.tooltip": "Framställt av ett AI-system. Kontrollera det innan du förlitar dig på det.",
     "ai_badge.notice": "Genererat av ett AI-system. Granska och bekräfta innan du använder det.",
+    "ai_badge.off_note": "Din administratör har stängt av AI-funktionerna.",
     "ai_transparency.title": "AI i den här produkten",
     "ai_transparency.status_title": "Status",
     "ai_transparency.on": "AI-funktioner är på",

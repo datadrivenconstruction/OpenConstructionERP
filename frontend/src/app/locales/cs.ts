@@ -73872,6 +73872,7 @@ const resource = {
     "ai_badge.suggested": "Návrh AI",
     "ai_badge.tooltip": "Vytvořeno systémem AI. Před spoléháním na výsledek jej zkontrolujte.",
     "ai_badge.notice": "Vytvořeno systémem AI. Před použitím jej projděte a potvrďte.",
+    "ai_badge.off_note": "Funkce AI vypnul správce.",
     "ai_transparency.title": "AI v tomto produktu",
     "ai_transparency.status_title": "Stav",
     "ai_transparency.on": "Funkce AI jsou zapnuté",

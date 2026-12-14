@@ -72499,6 +72499,7 @@ const resource = {
     "ai_badge.suggested": "Tekoälyn ehdotus",
     "ai_badge.tooltip": "Tekoälyjärjestelmän tuottama. Tarkista se ennen kuin luotat siihen.",
     "ai_badge.notice": "Tekoälyjärjestelmän tuottama. Tarkista ja vahvista se ennen käyttöä.",
+    "ai_badge.off_note": "Ylläpitäjä on kytkenyt tekoälyominaisuudet pois.",
     "ai_transparency.title": "Tekoäly tässä tuotteessa",
     "ai_transparency.status_title": "Tila",
     "ai_transparency.on": "Tekoälyominaisuudet ovat päällä",

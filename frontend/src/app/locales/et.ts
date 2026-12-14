@@ -72445,6 +72445,7 @@ const resource = {
     "ai_badge.suggested": "TI soovitus",
     "ai_badge.tooltip": "Loodud tehisintellekti süsteemi poolt. Kontrollige enne, kui sellele toetute.",
     "ai_badge.notice": "Loodud tehisintellekti süsteemi poolt. Vaadake üle ja kinnitage enne kasutamist.",
+    "ai_badge.off_note": "Administraator on tehisintellekti funktsioonid välja lülitanud.",
     "ai_transparency.title": "Tehisintellekt selles tootes",
     "ai_transparency.status_title": "Olek",
     "ai_transparency.on": "Tehisintellekti funktsioonid on sees",

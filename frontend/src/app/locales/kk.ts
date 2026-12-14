@@ -72446,6 +72446,7 @@ const resource = {
     "ai_badge.suggested": "ЖИ ұсынысы",
     "ai_badge.tooltip": "ЖИ жүйесі жасады. Сенер алдында тексеріңіз.",
     "ai_badge.notice": "ЖИ жүйесі жасады. Пайдаланар алдында қарап шығып, растаңыз.",
+    "ai_badge.off_note": "ЖИ функцияларын әкімші өшірді.",
     "ai_transparency.title": "Осы өнімдегі ЖИ",
     "ai_transparency.status_title": "Күйі",
     "ai_transparency.on": "ЖИ функциялары қосулы",

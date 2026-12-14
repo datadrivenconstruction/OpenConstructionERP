@@ -75166,6 +75166,7 @@ const resource = {
     "ai_badge.suggested": "KI-Vorschlag",
     "ai_badge.tooltip": "Von einem KI-System erstellt. Prüfen Sie es, bevor Sie sich darauf verlassen.",
     "ai_badge.notice": "Von einem KI-System erstellt. Prüfen und bestätigen Sie es, bevor Sie es verwenden.",
+    "ai_badge.off_note": "KI-Funktionen wurden von Ihrem Administrator ausgeschaltet.",
     "ai_transparency.title": "KI in diesem Produkt",
     "ai_transparency.status_title": "Status",
     "ai_transparency.on": "KI-Funktionen sind eingeschaltet",

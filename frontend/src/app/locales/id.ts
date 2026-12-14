@@ -72204,6 +72204,7 @@ const resource = {
     "ai_badge.suggested": "Saran AI",
     "ai_badge.tooltip": "Dihasilkan oleh sistem AI. Periksa sebelum Anda mengandalkannya.",
     "ai_badge.notice": "Dibuat oleh sistem AI. Tinjau dan konfirmasi sebelum Anda menggunakannya.",
+    "ai_badge.off_note": "Fitur AI dimatikan oleh administrator Anda.",
     "ai_transparency.title": "AI di produk ini",
     "ai_transparency.status_title": "Status",
     "ai_transparency.on": "Fitur AI aktif",
