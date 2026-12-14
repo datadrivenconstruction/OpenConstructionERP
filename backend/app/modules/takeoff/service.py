@@ -1290,6 +1290,50 @@ def _parse_pdf_in_process(
     return page_count, pages, truncated, reader_error
 
 
+async def stage_upload_stream(file: Any, directory: Path, cap: int, chunk_size: int = 1024 * 1024) -> Path:
+    """Stream an uploaded file to a temp file in ``directory`` in bounded chunks.
+
+    Memory use is one chunk, whatever the file size. Raises 413 once more than
+    ``cap`` bytes arrive (and removes the partial file), so an oversized upload
+    is cut off instead of being read to the end.
+
+    Args:
+        file: Anything with an async ``read(size)`` (a FastAPI ``UploadFile``).
+        directory: Where the temp file goes; the same volume as the final home,
+            so the later move is a rename.
+        cap: Maximum accepted size in bytes.
+        chunk_size: Bytes read per step.
+
+    Returns:
+        The path of the staged file.
+    """
+    directory.mkdir(parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(prefix="upload_", suffix=".part", dir=directory)
+    path = Path(name)
+    written = 0
+    try:
+        with os.fdopen(fd, "wb") as out:
+            while True:
+                piece = await file.read(chunk_size)
+                if not piece:
+                    break
+                written += len(piece)
+                if cap > 0 and written > cap:
+                    raise HTTPException(
+                        status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                        detail=(
+                            f"PDF file is too large (over {cap // 1024 // 1024} MB). This "
+                            "deployment caps takeoff uploads; raise the limit by setting "
+                            "OE_TAKEOFF_MAX_UPLOAD_MB on the server."
+                        ),
+                    )
+                out.write(piece)
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+    return path
+
+
 def processing_is_stale(doc: TakeoffDocument) -> bool:
     """True when a ``processing`` row outlived the parser's wall-clock bound.
 
@@ -1550,14 +1594,19 @@ class TakeoffService:
         self,
         *,
         filename: str,
-        content: bytes,
+        content: bytes | None = None,
         size_bytes: int,
         owner_id: str,
         project_id: str | None = None,
         source_document_id: str | None = None,
         source_file_path: str | None = None,
+        staged_path: Path | None = None,
     ) -> TakeoffDocument:
         """Upload and process a PDF document for takeoff.
+
+        ``staged_path`` is an upload already streamed to disk (see
+        :func:`stage_upload_stream`); it is moved into place instead of writing
+        ``content``, so the PDF is never held in memory as one bytes object.
 
         ``source_file_path`` switches this from owning the bytes to borrowing
         them. A direct upload leaves it ``None`` and the content is written to
@@ -1593,8 +1642,19 @@ class TakeoffService:
           read a single page) → the written bytes are removed and a generic
           400 is returned; the diagnostic stays server-side.
         """
+        if staged_path is not None:
+            size_bytes = staged_path.stat().st_size
+            with staged_path.open("rb") as fh:
+                fh.seek(max(0, size_bytes - 8192))
+                tail = fh.read()
+            content_len = size_bytes
+        else:
+            content = content or b""
+            tail = content
+            content_len = len(content)
+
         # Gate 1: zero-byte upload.
-        if not content or size_bytes == 0:
+        if content_len == 0 or size_bytes == 0:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=("Uploaded file is empty. Please re-export the PDF and try again."),
@@ -1602,11 +1662,11 @@ class TakeoffService:
 
         # Gate 2: optional operator-configured size cap.
         cap = _max_upload_bytes()
-        if cap > 0 and len(content) > cap:
+        if cap > 0 and content_len > cap:
             raise HTTPException(
                 status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
                 detail=(
-                    f"PDF file is too large ({len(content) / 1024 / 1024:.1f} MB). "
+                    f"PDF file is too large ({content_len / 1024 / 1024:.1f} MB). "
                     f"This deployment caps takeoff uploads at "
                     f"{cap // 1024 // 1024} MB; raise the limit by setting "
                     f"OE_TAKEOFF_MAX_UPLOAD_MB on the server."
@@ -1616,7 +1676,7 @@ class TakeoffService:
         # Gate 3: password-protected PDFs. Catch BEFORE the parser
         # because pdfplumber will spin for a long time on these and
         # then return an opaque error.
-        if _is_encrypted_pdf(content):
+        if _is_encrypted_pdf(tail):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=(
@@ -1662,7 +1722,10 @@ class TakeoffService:
             documents_dir = _takeoff_documents_dir()
             documents_dir.mkdir(parents=True, exist_ok=True)
             file_path = documents_dir / f"{doc_id}.pdf"
-            file_path.write_bytes(content)
+            if staged_path is not None:
+                shutil.move(str(staged_path), str(file_path))
+            else:
+                file_path.write_bytes(content or b"")
         else:
             file_path = Path(str(source_file_path))
 

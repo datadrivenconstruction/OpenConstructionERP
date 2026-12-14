@@ -346,12 +346,13 @@ class TestSizeCap:
         assert exc.value.status_code == 413
 
     @pytest.mark.asyncio
-    async def test_router_bounds_read_and_rejects_oversize(self, monkeypatch):
-        """The route reads at most cap+1 bytes and rejects an over-cap upload."""
+    async def test_router_bounds_read_and_rejects_oversize(self, monkeypatch, tmp_path):
+        """The route streams in bounded chunks and cuts an over-cap upload off."""
         from app.modules.takeoff import router as takeoff_router
 
         monkeypatch.setenv("OE_TAKEOFF_MAX_UPLOAD_MB", "1")  # cap = 1 MB
         monkeypatch.setattr(takeoff_router.upload_limiter, "is_allowed", lambda _uid: (True, None))
+        monkeypatch.setattr(takeoff_router, "_takeoff_documents_dir", lambda: tmp_path)
         cap = service._max_upload_bytes()
 
         class _FakeUpload:
@@ -362,8 +363,9 @@ class TestSizeCap:
 
             async def read(self, n: int = -1) -> bytes:
                 self.read_calls.append(n)
-                size = self._avail if n is None or n < 0 else min(n, self._avail)
-                return b"%PDF-" + b"x" * (max(size, 5) - 5)
+                size = min(n, self._avail)
+                self._avail -= size
+                return b"%PDF-" + b"x" * (size - 5) if size >= 5 else b"x" * size
 
         up = _FakeUpload(cap + 100)
         with pytest.raises(HTTPException) as exc:
@@ -376,9 +378,10 @@ class TestSizeCap:
             )
 
         assert exc.value.status_code == 413
-        # Bounded: asked for exactly cap+1, never an unbounded read(-1).
-        assert up.read_calls == [cap + 1]
-        assert -1 not in up.read_calls
+        # Bounded: every read asks for a fixed chunk, never an unbounded read(-1).
+        assert up.read_calls
+        assert all(0 < n <= 1024 * 1024 for n in up.read_calls)
+        assert list(tmp_path.iterdir()) == []
 
 
 # ---------------------------------------------------------------------------
