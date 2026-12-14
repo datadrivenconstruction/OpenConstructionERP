@@ -45,7 +45,7 @@ def test_x84_carries_only_what_the_bid_schema_allows() -> None:
 def test_x86_names_owner_before_contractor_and_labels_the_markup_category() -> None:
     xml = build_gaeb_xml(gaeb_bill(), project_name="Demo", project_currency="EUR", gaeb_format="x86")
     assert xml.index("<OWN>") < xml.index("<CTR>")
-    assert "<MarkupType>IdentAsMark</MarkupType>" in xml
+    assert "<MarkupType>AllInCat</MarkupType>" in xml
 
 
 def _key(ordinal: str) -> str:
