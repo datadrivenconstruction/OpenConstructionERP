@@ -72870,6 +72870,14 @@ const resource = {
     "schedule.carry.dropped": "Odbačeno",
     "schedule.carry.apply": "Prenesi veze",
     "schedule.carry.applied": "{{n}} veza preneseno u novi model",
+    "schedule.task_duration_days": "Radni dani",
+    "schedule.task_dates_hint": "Radni dani prate kalendar ovog zadatka. Promjena jednog polja ažurira ostala.",
+    "schedule.task_dates_summary_hint": "Datumi odjeljka dolaze iz njegovih zadataka.",
+    "schedule.task_dates_milestone_hint": "Prekretnica nema trajanje. Promjena početka pomiče prekretnicu.",
+    "schedule.task_end_before_start": "Kraj ne može biti prije početka.",
+    "schedule.task_duration_invalid": "Unesite cijeli broj radnih dana, 1 ili više.",
+    "schedule.task_date_invalid": "Unesite valjan datum.",
+    "schedule.task_dates_save_failed": "Datume nije bilo moguće spremiti.",
   }
 } as { translation: Record<string, string> };
 

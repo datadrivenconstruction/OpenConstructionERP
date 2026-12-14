@@ -74128,6 +74128,14 @@ const resource = {
     "schedule.carry.dropped": "Odrzucone",
     "schedule.carry.apply": "Przenieś powiązania",
     "schedule.carry.applied": "{{n}} powiązań przeniesiono do nowego modelu",
+    "schedule.task_duration_days": "Dni robocze",
+    "schedule.task_dates_hint": "Dni robocze wynikają z kalendarza tego zadania. Zmiana jednego pola aktualizuje pozostałe.",
+    "schedule.task_dates_summary_hint": "Daty sekcji wynikają z jej zadań.",
+    "schedule.task_dates_milestone_hint": "Kamień milowy nie ma czasu trwania. Zmiana początku przesuwa kamień milowy.",
+    "schedule.task_end_before_start": "Koniec nie może być przed początkiem.",
+    "schedule.task_duration_invalid": "Wpisz całkowitą liczbę dni roboczych, 1 lub więcej.",
+    "schedule.task_date_invalid": "Wpisz poprawną datę.",
+    "schedule.task_dates_save_failed": "Nie udało się zapisać dat.",
   }
 } as { translation: Record<string, string> };
 

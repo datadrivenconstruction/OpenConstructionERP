@@ -72441,6 +72441,14 @@ const resource = {
     "schedule.carry.dropped": "Тасталды",
     "schedule.carry.apply": "Байланыстарды көшіру",
     "schedule.carry.applied": "{{n}} байланыс жаңа модельге көшірілді",
+    "schedule.task_duration_days": "Жұмыс күндері",
+    "schedule.task_dates_hint": "Жұмыс күндері осы тапсырманың күнтізбесіне сәйкес келеді. Бір өрісті өзгерту басқаларын жаңартады.",
+    "schedule.task_dates_summary_hint": "Бөлімнің күндері оның тапсырмаларынан алынады.",
+    "schedule.task_dates_milestone_hint": "Аралық кезеңнің ұзақтығы жоқ. Басталуын өзгерту оны жылжытады.",
+    "schedule.task_end_before_start": "Аяқталу басталудан бұрын болмайды.",
+    "schedule.task_duration_invalid": "Жұмыс күндерінің бүтін санын енгізіңіз, 1 немесе одан көп.",
+    "schedule.task_date_invalid": "Жарамды күнді енгізіңіз.",
+    "schedule.task_dates_save_failed": "Күндерді сақтау мүмкін болмады.",
   }
 } as { translation: Record<string, string> };
 

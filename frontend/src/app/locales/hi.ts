@@ -72483,6 +72483,14 @@ const resource = {
     "schedule.carry.dropped": "छोड़े गए",
     "schedule.carry.apply": "लिंक स्थानांतरित करें",
     "schedule.carry.applied": "{{n}} लिंक नए मॉडल में ले जाए गए",
+    "schedule.task_duration_days": "कार्यदिवस",
+    "schedule.task_dates_hint": "कार्यदिवस इस कार्य के कैलेंडर के अनुसार चलते हैं। एक फ़ील्ड बदलने पर बाकी अपडेट हो जाते हैं।",
+    "schedule.task_dates_summary_hint": "किसी अनुभाग की तारीखें उसके कार्यों से आती हैं।",
+    "schedule.task_dates_milestone_hint": "माइलस्टोन की कोई अवधि नहीं होती। उसकी शुरुआत बदलने से माइलस्टोन खिसकता है।",
+    "schedule.task_end_before_start": "समाप्ति शुरुआत से पहले नहीं हो सकती।",
+    "schedule.task_duration_invalid": "कार्यदिवसों की पूर्ण संख्या दर्ज करें, 1 या अधिक।",
+    "schedule.task_date_invalid": "मान्य तारीख दर्ज करें।",
+    "schedule.task_dates_save_failed": "तारीखें सहेजी नहीं जा सकीं।",
   }
 } as { translation: Record<string, string> };
 

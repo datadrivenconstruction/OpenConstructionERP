@@ -73361,6 +73361,14 @@ const resource = {
     "schedule.carry.dropped": "Bırakılan",
     "schedule.carry.apply": "Bağlantıları aktar",
     "schedule.carry.applied": "{{n}} bağlantı yeni modele aktarıldı",
+    "schedule.task_duration_days": "Çalışma günleri",
+    "schedule.task_dates_hint": "Çalışma günleri bu görevin takvimini izler. Bir alanı değiştirmek diğerlerini günceller.",
+    "schedule.task_dates_summary_hint": "Bir bölümün tarihleri görevlerinden gelir.",
+    "schedule.task_dates_milestone_hint": "Kilometre taşının süresi yoktur. Başlangıcı değiştirmek kilometre taşını kaydırır.",
+    "schedule.task_end_before_start": "Bitiş, başlangıçtan önce olamaz.",
+    "schedule.task_duration_invalid": "Çalışma günü olarak 1 veya daha büyük bir tam sayı girin.",
+    "schedule.task_date_invalid": "Geçerli bir tarih girin.",
+    "schedule.task_dates_save_failed": "Tarihler kaydedilemedi.",
   }
 } as { translation: Record<string, string> };
 

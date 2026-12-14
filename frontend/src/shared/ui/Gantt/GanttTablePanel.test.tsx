@@ -64,8 +64,8 @@ describe('GanttTablePanel', () => {
   it('picks a column from the menu', () => {
     renderPanel();
     fireEvent.click(screen.getByTestId('gantt-columns-button'));
-    fireEvent.click(screen.getByTestId('gantt-column-toggle-duration'));
-    expect(useGanttTablePrefsStore.getState().columns).toContain('duration');
+    fireEvent.click(screen.getByTestId('gantt-column-toggle-wbs'));
+    expect(useGanttTablePrefsStore.getState().columns).toContain('wbs');
     expect((screen.getByTestId('gantt-column-toggle-name') as HTMLInputElement).disabled).toBe(true);
   });
 

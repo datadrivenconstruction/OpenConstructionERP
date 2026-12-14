@@ -74,6 +74,7 @@ import { SchedulingProfilesPanel } from './SchedulingProfilesPanel';
 import { ImportSourcePanel } from './ImportSourcePanel';
 import { DependencyEditor } from './DependencyEditor';
 import { ActivityStartFloor } from './ActivityStartFloor';
+import { ActivityDatesEditor } from './ActivityDatesEditor';
 import { startFloorPatch, type StartFloorPatch } from './ganttFloor';
 import { MilestoneClientToggle } from './MilestoneClientToggle';
 import { BoqLinkEditor } from './BoqLinkEditor';
@@ -2510,6 +2511,7 @@ export function ScheduleDetail({
                 {formatDate(selectedActivity.start_date)} &ndash; {formatDate(selectedActivity.end_date)}
               </p>
             </div>
+            <ActivityDatesEditor scheduleId={schedule.id} activity={selectedActivity} canEdit={canEditSchedule} />
             {selectedActivity.activity_type === 'milestone' && (
               <MilestoneClientToggle scheduleId={schedule.id} activity={selectedActivity} />
             )}

@@ -72200,6 +72200,14 @@ const resource = {
     "schedule.carry.dropped": "ตัดออก",
     "schedule.carry.apply": "ย้ายลิงก์",
     "schedule.carry.applied": "ย้ายลิงก์ไปยังโมเดลใหม่ {{n}} รายการ",
+    "schedule.task_duration_days": "วันทำงาน",
+    "schedule.task_dates_hint": "วันทำงานเป็นไปตามปฏิทินของงานนี้ การแก้ไขช่องหนึ่งจะอัปเดตช่องอื่น",
+    "schedule.task_dates_summary_hint": "วันที่ของส่วนมาจากงานย่อยในส่วนนั้น",
+    "schedule.task_dates_milestone_hint": "หมุดหมายไม่มีระยะเวลา การเปลี่ยนวันเริ่มจะเลื่อนหมุดหมาย",
+    "schedule.task_end_before_start": "วันสิ้นสุดต้องไม่ก่อนวันเริ่ม",
+    "schedule.task_duration_invalid": "ป้อนจำนวนเต็มของวันทำงาน ตั้งแต่ 1 ขึ้นไป",
+    "schedule.task_date_invalid": "ป้อนวันที่ที่ถูกต้อง",
+    "schedule.task_dates_save_failed": "ไม่สามารถบันทึกวันที่ได้",
   }
 } as { translation: Record<string, string> };
 

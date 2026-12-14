@@ -72440,6 +72440,14 @@ const resource = {
     "schedule.carry.dropped": "Loobutud",
     "schedule.carry.apply": "Kanna lingid üle",
     "schedule.carry.applied": "{{n}} linki viidi uude mudelisse",
+    "schedule.task_duration_days": "Tööpäevad",
+    "schedule.task_dates_hint": "Tööpäevad järgivad selle ülesande kalendrit. Ühe välja muutmine uuendab teisi.",
+    "schedule.task_dates_summary_hint": "Jaotise kuupäevad tulevad selle ülesannetest.",
+    "schedule.task_dates_milestone_hint": "Vahe-eesmärgil puudub kestus. Alguse muutmine liigutab vahe-eesmärki.",
+    "schedule.task_end_before_start": "Lõpp ei saa olla enne algust.",
+    "schedule.task_duration_invalid": "Sisestage tööpäevade täisarv, 1 või rohkem.",
+    "schedule.task_date_invalid": "Sisestage kehtiv kuupäev.",
+    "schedule.task_dates_save_failed": "Kuupäevi ei saanud salvestada.",
   }
 } as { translation: Record<string, string> };
 

@@ -73103,6 +73103,14 @@ const resource = {
     "schedule.carry.dropped": "Avförda",
     "schedule.carry.apply": "För över länkar",
     "schedule.carry.applied": "{{n}} länkar flyttades till den nya modellen",
+    "schedule.task_duration_days": "Arbetsdagar",
+    "schedule.task_dates_hint": "Arbetsdagar följer den här uppgiftens kalender. Ändrar du ett fält uppdateras de andra.",
+    "schedule.task_dates_summary_hint": "Datumen för ett avsnitt kommer från dess uppgifter.",
+    "schedule.task_dates_milestone_hint": "En milstolpe har ingen varaktighet. Ändrar du starten flyttas milstolpen.",
+    "schedule.task_end_before_start": "Slutet kan inte ligga före starten.",
+    "schedule.task_duration_invalid": "Ange ett heltal arbetsdagar, 1 eller fler.",
+    "schedule.task_date_invalid": "Ange ett giltigt datum.",
+    "schedule.task_dates_save_failed": "Det gick inte att spara datumen.",
   }
 } as { translation: Record<string, string> };
 

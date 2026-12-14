@@ -72597,6 +72597,14 @@ const resource = {
     "schedule.carry.dropped": "Ташталды",
     "schedule.carry.apply": "Байланыштарды өткөрүү",
     "schedule.carry.applied": "{{n}} байланыш жаңы моделге өткөрүлдү",
+    "schedule.task_duration_days": "Иш күндөрү",
+    "schedule.task_dates_hint": "Иш күндөрү бул тапшырманын календарына ылайык. Бир талааны өзгөртсө, калгандары жаңырат.",
+    "schedule.task_dates_summary_hint": "Бөлүмдүн күндөрү анын тапшырмаларынан алынат.",
+    "schedule.task_dates_milestone_hint": "Аралык этаптын узактыгы жок. Башталышын өзгөртсө, ал жылат.",
+    "schedule.task_end_before_start": "Аякташ башталыштан эрте болбойт.",
+    "schedule.task_duration_invalid": "Иш күндөрүнүн бүтүн санын киргизиңиз, 1 же андан көп.",
+    "schedule.task_date_invalid": "Жарактуу күндү киргизиңиз.",
+    "schedule.task_dates_save_failed": "Күндөрдү сактоо мүмкүн болбоду.",
   }
 } as { translation: Record<string, string> };
 

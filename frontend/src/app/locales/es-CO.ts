@@ -65215,6 +65215,14 @@ const resource = {
     "schedule.carry.dropped": "Descartados",
     "schedule.carry.apply": "Trasladar vínculos",
     "schedule.carry.applied": "{{n}} vínculos trasladados al nuevo modelo",
+    "schedule.task_duration_days": "Días hábiles",
+    "schedule.task_dates_hint": "Los días hábiles siguen el calendario de esta tarea. Al cambiar un campo se actualizan los demás.",
+    "schedule.task_dates_summary_hint": "Las fechas de una sección provienen de sus tareas.",
+    "schedule.task_dates_milestone_hint": "Un hito no tiene duración. Al cambiar su inicio, el hito se mueve.",
+    "schedule.task_end_before_start": "El término no puede ser anterior al inicio.",
+    "schedule.task_duration_invalid": "Ingrese un número entero de días hábiles, 1 o más.",
+    "schedule.task_date_invalid": "Ingrese una fecha válida.",
+    "schedule.task_dates_save_failed": "No se pudieron guardar las fechas.",
   }
 } as { translation: Record<string, string> };
 

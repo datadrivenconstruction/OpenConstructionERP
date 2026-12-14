@@ -75462,6 +75462,14 @@ const resource = {
     "schedule.carry.dropped": "Descartados",
     "schedule.carry.apply": "Trasladar vínculos",
     "schedule.carry.applied": "{{n}} vínculos trasladados al nuevo modelo",
+    "schedule.task_duration_days": "Días laborables",
+    "schedule.task_dates_hint": "Los días laborables siguen el calendario de esta tarea. Cambiar un campo actualiza los demás.",
+    "schedule.task_dates_summary_hint": "Las fechas de una sección salen de sus tareas.",
+    "schedule.task_dates_milestone_hint": "Un hito no tiene duración. Cambiar su inicio mueve el hito.",
+    "schedule.task_end_before_start": "El fin no puede ser anterior al inicio.",
+    "schedule.task_duration_invalid": "Introduzca un número entero de días laborables, 1 o más.",
+    "schedule.task_date_invalid": "Introduzca una fecha válida.",
+    "schedule.task_dates_save_failed": "No se pudieron guardar las fechas.",
   }
 } as { translation: Record<string, string> };
 

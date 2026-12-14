@@ -75758,6 +75758,14 @@ const resource = {
     "schedule.carry.dropped": "المُسقَط",
     "schedule.carry.apply": "نقل الروابط",
     "schedule.carry.applied": "تم نقل {{n}} روابط إلى النموذج الجديد",
+    "schedule.task_duration_days": "أيام العمل",
+    "schedule.task_dates_hint": "تتبع أيام العمل تقويم هذه المهمة. تغيير حقل واحد يحدّث الحقلين الآخرين.",
+    "schedule.task_dates_summary_hint": "تأتي تواريخ القسم من مهامه.",
+    "schedule.task_dates_milestone_hint": "المعلم لا مدة له. تغيير بدايته ينقل المعلم.",
+    "schedule.task_end_before_start": "لا يمكن أن تسبق النهاية البداية.",
+    "schedule.task_duration_invalid": "أدخل عددًا صحيحًا من أيام العمل، 1 أو أكثر.",
+    "schedule.task_date_invalid": "أدخل تاريخًا صالحًا.",
+    "schedule.task_dates_save_failed": "تعذّر حفظ التواريخ.",
   }
 } as { translation: Record<string, string> };
 

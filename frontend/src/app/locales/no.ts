@@ -72488,6 +72488,14 @@ const resource = {
     "schedule.carry.dropped": "Droppet",
     "schedule.carry.apply": "Overfør lenker",
     "schedule.carry.applied": "{{n}} lenker overført til den nye modellen",
+    "schedule.task_duration_days": "Arbeidsdager",
+    "schedule.task_dates_hint": "Arbeidsdager følger kalenderen til denne oppgaven. Endrer du ett felt, oppdateres de andre.",
+    "schedule.task_dates_summary_hint": "Datoene for en seksjon kommer fra oppgavene i den.",
+    "schedule.task_dates_milestone_hint": "En milepæl har ingen varighet. Endrer du starten, flyttes milepælen.",
+    "schedule.task_end_before_start": "Slutten kan ikke være før starten.",
+    "schedule.task_duration_invalid": "Skriv inn et helt antall arbeidsdager, 1 eller flere.",
+    "schedule.task_date_invalid": "Skriv inn en gyldig dato.",
+    "schedule.task_dates_save_failed": "Kunne ikke lagre datoene.",
   }
 } as { translation: Record<string, string> };
 

@@ -75161,6 +75161,14 @@ const resource = {
     "schedule.carry.dropped": "Verworfen",
     "schedule.carry.apply": "Verknüpfungen übernehmen",
     "schedule.carry.applied": "{{n}} Verknüpfungen ins neue Modell übernommen",
+    "schedule.task_duration_days": "Arbeitstage",
+    "schedule.task_dates_hint": "Arbeitstage folgen dem Kalender dieser Aufgabe. Eine Änderung passt die anderen Felder an.",
+    "schedule.task_dates_summary_hint": "Die Termine eines Abschnitts ergeben sich aus seinen Aufgaben.",
+    "schedule.task_dates_milestone_hint": "Ein Meilenstein hat keine Dauer. Wird der Beginn geändert, verschiebt sich der Meilenstein.",
+    "schedule.task_end_before_start": "Das Ende darf nicht vor dem Beginn liegen.",
+    "schedule.task_duration_invalid": "Ganze Zahl an Arbeitstagen eingeben, mindestens 1.",
+    "schedule.task_date_invalid": "Gültiges Datum eingeben.",
+    "schedule.task_dates_save_failed": "Die Termine konnten nicht gespeichert werden.",
   }
 } as { translation: Record<string, string> };
 

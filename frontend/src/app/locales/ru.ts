@@ -75819,6 +75819,14 @@ const resource = {
     "schedule.carry.dropped": "Отброшено",
     "schedule.carry.apply": "Перенести связи",
     "schedule.carry.applied": "{{n}} связей перенесено в новую модель",
+    "schedule.task_duration_days": "Рабочих дней",
+    "schedule.task_dates_hint": "Рабочие дни считаются по календарю задачи. Изменение одного поля пересчитывает остальные.",
+    "schedule.task_dates_summary_hint": "Даты раздела берутся из его задач.",
+    "schedule.task_dates_milestone_hint": "У вехи нет длительности. Изменение начала переносит веху.",
+    "schedule.task_end_before_start": "Окончание не может быть раньше начала.",
+    "schedule.task_duration_invalid": "Введите целое число рабочих дней, не меньше 1.",
+    "schedule.task_date_invalid": "Введите корректную дату.",
+    "schedule.task_dates_save_failed": "Не удалось сохранить даты.",
   }
 } as { translation: Record<string, string> };
 

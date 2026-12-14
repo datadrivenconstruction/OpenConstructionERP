@@ -72199,6 +72199,14 @@ const resource = {
     "schedule.carry.dropped": "Dibuang",
     "schedule.carry.apply": "Pindahkan tautan",
     "schedule.carry.applied": "{{n}} tautan dipindahkan ke model baru",
+    "schedule.task_duration_days": "Hari kerja",
+    "schedule.task_dates_hint": "Hari kerja mengikuti kalender tugas ini. Mengubah satu kolom memperbarui yang lain.",
+    "schedule.task_dates_summary_hint": "Tanggal sebuah bagian berasal dari tugas-tugasnya.",
+    "schedule.task_dates_milestone_hint": "Milestone tidak memiliki durasi. Mengubah awalnya memindahkan milestone.",
+    "schedule.task_end_before_start": "Akhir tidak boleh sebelum awal.",
+    "schedule.task_duration_invalid": "Masukkan bilangan bulat hari kerja, 1 atau lebih.",
+    "schedule.task_date_invalid": "Masukkan tanggal yang valid.",
+    "schedule.task_dates_save_failed": "Tanggal tidak dapat disimpan.",
   }
 } as { translation: Record<string, string> };
 
