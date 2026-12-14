@@ -1440,31 +1440,48 @@
         "offer_days_after": "{event}后 {days} 天",
         "ai_generated": "AI 生成",
         "drawing": "图纸",
-        "cost_estimate": "COST ESTIMATE",
-        "summary": "SUMMARY",
-        "project": "Project:",
-        "boq": "BOQ:",
-        "date": "Date:",
-        "status": "Status:",
-        "prepared_by": "Prepared by:",
-        "pos": "Pos.",
-        "description": "Description",
-        "unit": "Unit",
-        "qty": "Qty",
-        "rate": "Rate",
-        "total": "Total",
-        "subtotal": "Subtotal:",
-        "other_positions": "Other",
-        "direct_cost": "Direct Cost:",
-        "net_total": "Net Total:",
-        "gross_total": "Gross Total",
-        "page": "Page",
-        "of": "of",
-        "generated": "Generated:",
+        "cost_estimate": "工程造价预算",
+        "summary": "汇总",
+        "project": "项目：",
+        "boq": "工程量清单：",
+        "date": "日期：",
+        "status": "状态：",
+        "prepared_by": "编制人：",
+        "pos": "序号",
+        "description": "项目名称",
+        "unit": "单位",
+        "qty": "工程量",
+        "rate": "综合单价",
+        "total": "合价",
+        "subtotal": "小计：",
+        "other_positions": "其他项目",
+        "direct_cost": "直接费：",
+        "net_total": "不含税合计：",
+        "gross_total": "含税合计",
+        "page": "页码",
+        "of": "/",
+        "generated": "生成时间：",
         "client": "客户",
         "client_address": "客户地址",
         "project_number": "项目编号",
-        "payment_terms": "付款条款"
+        "payment_terms": "付款条款",
+        "approved_by": "批准人：",
+        "signature_hint": "姓名 / 签字 / 日期",
+        "contents": "分部 / 清单项：",
+        "markups": "费用加成（不含税）：",
+        "summary_report": "汇总报告",
+        "positions_omitted": "{count} 个清单项（为保证性能，未列出完整明细）",
+        "section": "分部",
+        "items": "项目",
+        "cost_summary": "造价汇总",
+        "table_of_contents": "目录",
+        "resources_omitted": "未打印人材机组成：该清单的资源行过多，无法放入同一份 PDF。",
+        "status_draft": "草稿",
+        "status_final": "终稿",
+        "status_archived": "已归档",
+        "subject": "工程量清单",
+        "tax_vat": "增值税",
+        "tax_included_in_prices": "价格已含{tax}"
       }
     },
     "einvoice_pdf": {
@@ -1760,7 +1777,7 @@
     "site_sensors_evidence": {
       "strings": {
         "register_title": "传感器证据",
-        "register_filename": "sensor-evidence",
+        "register_filename": "传感器证据",
         "empty_register": "此期间无读数。",
         "device": "设备",
         "sensor_kind": "类型",
@@ -2251,7 +2268,16 @@
       "notifications.issues.assigned.title": "一个问题已分配给您",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "外部人员回复了问题",
-      "notifications.issues.guest_response.body": "{guest}（{company}）回复了“{title}”。"
+      "notifications.issues.guest_response.body": "{guest}（{company}）回复了“{title}”。",
+      "notification": {
+        "rfi_assigned_body": "RFI {rfi_number} - {subject}"
+      },
+      "dispatch": {
+        "notify": {
+          "plan_title": "您的每日计划已生成",
+          "plan_body": "{day} 的计划：共 {lines} 行。"
+        }
+      }
     },
     "schedule_headers": {
       "headers": {

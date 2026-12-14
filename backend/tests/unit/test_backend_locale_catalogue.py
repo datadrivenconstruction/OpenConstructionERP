@@ -214,7 +214,8 @@ def test_key_coverage_does_not_regress() -> None:
 
     regressions: list[str] = []
     for code in sorted(_locale_files() - {"en"}):
-        missing = sorted(k for k in en if k not in _load_locale(code))
+        present = _load_locale(code)
+        missing = sorted(k for k in en if k not in present)
         digest = hashlib.sha256("\n".join(missing).encode("utf-8")).hexdigest()[:16]
 
         if code not in recorded:
