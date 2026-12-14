@@ -5485,3 +5485,8 @@ async def create_boq_position_from_measurement(
         quantity=quantity,
         measurement=_measurement_to_response(existing),
     )
+
+
+from app.modules.takeoff.materials_router import router as _materials_router  # noqa: E402
+
+router.include_router(_materials_router, prefix="/materials")
