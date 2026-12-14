@@ -1136,6 +1136,7 @@ class TestSharedEngineIsReused:
                     },
                     "buyer": {
                         "name": "City Works Department",
+                        "electronic_address": "ap@cityworks.example",
                         "country_code": "DE",
                         "line1": "Market Square 1",
                         "postcode": "20095",

@@ -62,6 +62,7 @@ async def _a_contact(session, **over: object) -> Contact:
         "company_name": "City Works Department",
         "country_code": "DE",
         "address": {"text": "Market Square 1", "postcode": "20095", "city": "Hamburg"},
+        "primary_email": "einkauf@city-works.example",  # BT-49
         "is_active": True,
     }
     base.update(over)

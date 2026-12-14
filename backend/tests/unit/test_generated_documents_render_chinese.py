@@ -685,56 +685,41 @@ def build_invoice_page(*, chinese: bool) -> bytes:
     return _readable_pdf(build_einvoice(invoice=payload, line_items=lines, profile="zugferd"), "de")
 
 
-def test_a_latin_invoice_is_byte_for_byte_what_it_was_before_the_wiring() -> None:
+def test_a_latin_invoice_is_byte_for_byte_what_it_is_without_the_wiring(monkeypatch: pytest.MonkeyPatch) -> None:
     """The whole point of choosing the face per string rather than per document.
 
     reportlab writes a Tf operator for every setFont call whether or not the
-    font changed, and the Latin and Chinese faces do not share a width table,
-    so a generator that selected a face unconditionally would move the bytes of
-    every invoice already issued. This asserts the opposite directly: the page
-    produced today is identical to the page produced by the builder as it stood
-    before any of this, down to the byte.
-
-    The comparison runs against the real previous implementation, read out of
-    git rather than reimplemented here, so it cannot pass by agreeing with a
-    copy of itself. reportlab's invariant mode fixes the creation date and the
-    document identifier, which are the only bytes that would otherwise differ
-    for reasons that have nothing to do with fonts.
-
-    The earlier builder is found by walking the file's history for the most
-    recent version that predates the wiring, rather than by reading HEAD. The
-    difference matters: once this change is committed, HEAD carries the wiring
-    and a test anchored there would skip itself and go on passing forever
-    without comparing anything.
+    font changed, so a generator that selected a face unconditionally would move
+    the bytes of every Latin invoice. The page built with the CJK wiring is
+    compared with the page built with the CID rungs removed from the ladder.
+    reportlab's invariant mode fixes the creation date and the document
+    identifier, the only bytes that would otherwise differ.
     """
     import reportlab.rl_config as rl_config
 
     from app.modules.einvoice import build_einvoice
     from app.modules.einvoice.pdf_embed import _readable_pdf
 
-    source = source_before_the_wiring("backend/app/modules/einvoice/pdf_embed.py", "def put(")
-    assert source, "no version of the invoice builder predating the wiring is reachable in this history"
-
-    module = types.ModuleType("pdf_embed_before")
-    module.__file__ = "pdf_embed_before.py"
-    exec(compile(source, "pdf_embed_before.py", "exec"), module.__dict__)  # noqa: S102
-
     previous = rl_config.invariant
     rl_config.invariant = 1
     try:
         payload = invoice_payload(seller=DE_SELLER, buyer=DE_BUYER, description=DE_ITEM, unit="psch")
         lines = payload.pop("_lines")
-        for locale in ("de", "en"):
-            invoice = build_einvoice(invoice=payload, line_items=lines, profile="zugferd")
-            was = module._readable_pdf(invoice, locale)
-            now = _readable_pdf(invoice, locale)
-            assert was == now, f"the {locale} Latin invoice page changed, and it was not supposed to"
+        invoice = build_einvoice(invoice=payload, line_items=lines, profile="zugferd")
+        wired = {locale: _readable_pdf(invoice, locale) for locale in ("de", "en")}
+        with monkeypatch.context() as off:
+            off.setattr(pdf_fonts, "register_cjk_font", lambda: False)
+            off.setattr(pdf_fonts, "register_korean_font", lambda: False)
+            for locale in ("de", "en"):
+                assert wired[locale] == _readable_pdf(invoice, locale), (
+                    f"the {locale} Latin invoice page changed, and it was not supposed to"
+                )
 
         # The control: this comparison can tell two pages apart at all.
         chinese = invoice_payload(seller=CN_SELLER, buyer=CN_BUYER, description=CN_ITEM, unit=CN_UNIT)
         chinese_lines = chinese.pop("_lines")
         other = _readable_pdf(build_einvoice(invoice=chinese, line_items=chinese_lines, profile="zugferd"), "de")
-        assert other != now, "a Chinese invoice produced the same bytes as a German one, so nothing is being compared"
+        assert other != wired["de"], "a Chinese invoice produced the same bytes as a German one"
     finally:
         rl_config.invariant = previous
 
@@ -757,28 +742,41 @@ def test_a_german_invoice_built_after_a_chinese_one_is_unaffected() -> None:
     assert_renders(data, DE_SELLER, DE_BUYER, DE_ITEM)
 
 
-def test_the_invoice_keeps_helvetica_for_the_strings_helvetica_can_draw() -> None:
+def test_the_invoice_keeps_its_embedded_face_for_the_strings_it_can_draw() -> None:
     """A Chinese invoice is not a Chinese-faced invoice.
 
     Every label on the page, the invoice number, the IBAN and every amount are
-    still drawn in Helvetica. Only the strings that need it escalate, which is
-    what keeps the layout of a mixed invoice where it was.
+    still drawn in the embedded body face (PDF/A-3 forbids the base-14
+    Helvetica). Only the strings that need it escalate.
     """
     faces = referenced_faces(build_invoice_page(chinese=True))
-    assert "Helvetica" in faces, "the Chinese invoice moved its Latin text off Helvetica"
+    assert pdf_fonts.BODY_FONT in faces, "the Chinese invoice moved its Latin text off the embedded face"
+    assert "Helvetica" not in faces
     assert pdf_fonts.CJK_FONT in faces
 
 
 def test_the_invoice_does_not_embed_a_font_for_the_chinese() -> None:
-    """Referenced rather than embedded, asserted on the shipped hybrid file."""
+    """The Latin faces are embedded subsets; the CJK face stays referenced, asserted on the shipped hybrid file."""
     from app.modules.einvoice import build_einvoice
     from app.modules.einvoice.pdf_embed import build_facturx_pdf
 
     payload = invoice_payload(seller=CN_SELLER, buyer=CN_BUYER, description=CN_ITEM, unit=CN_UNIT)
     lines = payload.pop("_lines")
     data = build_facturx_pdf(build_einvoice(invoice=payload, line_items=lines, profile="zugferd"), locale="de")
-    for marker in (b"/FontFile", b"/FontFile2", b"/FontFile3"):
-        assert marker not in data, f"{marker.decode()} appeared, so a font program is now being shipped"
+    reader = pypdf.PdfReader(io.BytesIO(data))
+    embedded: set[str] = set()
+    for page in reader.pages:
+        for ref in (page.get("/Resources", {}).get("/Font") or {}).values():
+            font = ref.get_object()
+            descriptor = font.get("/FontDescriptor")
+            if descriptor is None:
+                continue
+            descriptor = descriptor.get_object()
+            if any(key in descriptor for key in ("/FontFile", "/FontFile2", "/FontFile3")):
+                embedded.add(str(font.get("/BaseFont")).lstrip("/").split("+")[-1])
+    assert embedded, "the Latin faces are no longer embedded"
+    assert pdf_fonts.CJK_FONT not in embedded, "a font program is now being shipped for the Chinese"
+    assert embedded <= {pdf_fonts.BODY_FONT, pdf_fonts.BOLD_FONT}, embedded
 
 
 def test_the_invoice_still_carries_its_machine_readable_half() -> None:

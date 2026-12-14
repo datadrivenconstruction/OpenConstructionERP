@@ -57,6 +57,7 @@ def _party(**over: object) -> Party:
         "contact_name": "Anke Reimann",
         "contact_phone": "+49 30 1234560",
         "contact_email": "rechnung@nordbau.example",
+        "electronic_address": "rechnung@nordbau.example",
     }
     base.update(over)
     return Party(**base)  # type: ignore[arg-type]
@@ -221,12 +222,14 @@ def _invoice_dict(**einvoice_overrides: object) -> dict:
             "contact_name": "Anke Reimann",
             "contact_phone": "+49 30 1234560",
             "contact_email": "rechnung@nordbau.example",
+            "electronic_address": "rechnung@nordbau.example",
         },
         "buyer": {
             "name": "Stadtwerke Muenster AG",
             "country_code": "DE",
             "postcode": "48143",
             "city": "Muenster",
+            "electronic_address": "rechnung@stadtwerke-muenster.example",
         },
         "buyer_reference": "04011000-1234512345-06",
     }

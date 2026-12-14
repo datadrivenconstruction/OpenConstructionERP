@@ -196,15 +196,16 @@ async def test_x83_to_x84_to_x86_round_trip(client, staff):
     assert ".X86" in award.headers["content-disposition"]
     assert "<DP>86</DP>" in award.text
 
+    # The published priced-phase schema has no QU in the item; the units travel in the X83.
+    assert "<QU>" not in award.text
     parsed = await GAEBXMLImporter.parse(award.content)
     lines = [p for p in parsed.positions if not p.is_section]
     source = {rno: (qty, unit, text) for rno, qty, unit, text in ITEMS}
     assert len(lines) == len(ITEMS)
     for line in lines:
         rno = line.ordinal.split(".")[-1]
-        qty, unit, text = source[rno]
+        qty, _unit, text = source[rno]
         assert float(line.quantity) == float(qty)
-        assert line.unit.lower().replace("³", "3") == unit
         assert text in line.description
         assert f"{float(line.unit_rate):.2f}" == PRICES[rno]
 

@@ -1224,6 +1224,8 @@ const resource = {
     "einvoice.rule.BR-Z-10": "VAT category Z must not carry a VAT exemption reason. Remove the reason on this invoice, or use an exempting category such as E.",
     "einvoice.rule.OCE-PAY-01": "No bank account is given, so the buyer cannot pay this invoice automatically. Add the IBAN in the e-invoice settings.",
     "einvoice.rule.OCE-VAT-01": "This invoice carries no VAT information, so it would be issued as zero rated (category Z). Enter the VAT amount or rate on this invoice, or declare the zero rating or an exemption explicitly.",
+    "einvoice.rule.PEPPOL-EN16931-R010": "Add the buyer electronic address (BT-49) on the contact this invoice bills; XRechnung requires it.",
+    "einvoice.rule.PEPPOL-EN16931-R020": "Add the seller electronic address (BT-34) in the e-invoice settings; XRechnung requires it.",
     "einvoice.rule.PEPPOL-EN16931-R003": "Add a Buyer reference (BT-10) or an Order reference (BT-13) on this invoice; {{label}} requires one of them.",
     "einvoice.rule.TR-PROFILE-01": "Scenario {{profile}} is not valid or not supported yet. Use TEMELFATURA, TICARIFATURA or EARSIVFATURA.",
     "einvoice.rule.TR-PROFILE-02": "A return invoice (IADE) cannot be issued in scenario {{profile}}. Use TEMELFATURA.",

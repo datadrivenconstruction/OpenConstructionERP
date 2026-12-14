@@ -6694,6 +6694,7 @@ def build_gaeb_xml(
     trace: list[dict[str, Any]] | None = None,
     contractor_name: str = "",
     images: Mapping[str, Any] | None = None,
+    owner_name: str = "",
 ) -> str:
     """Build a schema-valid GAEB DA XML 3.3 document string.
 
@@ -7039,8 +7040,9 @@ def build_gaeb_xml(
                     Name=image[0],
                     Type=image[1].mime.split("/")[-1].upper(),
                 ).text = base64.b64encode(image[1].data).decode("ascii")
-        # The Kurztext travels in both phases, so a returned bid keeps its names.
-        short = " ".join((short_text or "").split())[:_GAEB_SHORT_TEXT_MAX]
+        # The published X84 schema allows only DetailTxt inside CompleteText, so
+        # the Kurztext (OutlineText) belongs to the call for bids alone.
+        short = " ".join((short_text or "").split())[:_GAEB_SHORT_TEXT_MAX] if not is_priced else ""
         if short:
             outline = ET.SubElement(complete, "OutlineText")
             outl_txt = ET.SubElement(outline, "OutlTxt")

@@ -32,6 +32,7 @@ def _contact(**over: object) -> Contact:
         "company_name": "Stadtwerke Kiel",
         "country_code": "DE",
         "vat_number": "DE987654321",
+        "primary_email": "einkauf@stadtwerke-kiel.example",
         "address": {"text": "Werftstrasse 14", "postcode": "24143", "city": "Kiel"},
     }
     base.update(over)
@@ -139,6 +140,7 @@ def test_a_structured_address_answers_every_field_a_german_invoice_needs():
         "line1": "Werftstrasse 14",
         "postcode": "24143",
         "city": "Kiel",
+        "electronic_address": "einkauf@stadtwerke-kiel.example",
     }
 
 
@@ -185,6 +187,7 @@ def test_an_address_that_is_not_a_dict_is_ignored_rather_than_fatal():
         "name": "Stadtwerke Kiel",
         "country_code": "DE",
         "vat_id": "DE987654321",
+        "electronic_address": "einkauf@stadtwerke-kiel.example",
     }
 
 
@@ -290,7 +293,7 @@ def test_every_buyer_party_finding_sends_the_user_to_the_contact():
 
     # Also proves the set is closed: a fifth buyer rule would land here and fail
     # rather than ship pointing at a screen nobody checked.
-    assert set(messages) == {"BR-7", "BR-11", "BR-DE-8", "BR-DE-9"}, messages
+    assert set(messages) == {"BR-7", "BR-11", "BR-DE-8", "BR-DE-9", "PEPPOL-EN16931-R010"}, messages
     for rule_id, message in messages.items():
         assert "on the contact this invoice bills" in message, f"{rule_id}: {message}"
         assert "on this invoice" not in message, f"{rule_id}: {message}"

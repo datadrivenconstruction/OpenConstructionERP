@@ -78,6 +78,7 @@ def _metadata() -> dict:
                 "line1": "Market Square 1",
                 "postcode": "20095",
                 "city": "Hamburg",
+                "electronic_address": "einkauf@city-works.example",  # BT-49
             },
         }
     }
