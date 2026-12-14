@@ -58,6 +58,7 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { useModuleStore } from '@/stores/useModuleStore';
 import { useViewModeStore } from '@/stores/useViewModeStore';
 import { useSidebarCollapseStore } from '@/stores/useSidebarCollapseStore';
+import { useMenuStudioStore } from '@/features/menu-studio/useMenuStudioStore';
 
 function renderSidebar() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -77,7 +78,8 @@ const pinnedOrder = () => {
 
 const openEditor = () =>
   act(() => {
-    fireEvent.click(screen.getAllByRole('button', { name: /Edit menu/ })[0]!);
+    // Menu Studio's "My menu" hands the sidebar editor its request.
+    useMenuStudioStore.getState().requestSidebarEdit();
   });
 
 beforeEach(() => {

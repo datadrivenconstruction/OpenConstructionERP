@@ -581,7 +581,7 @@ function StepWelcome({ onQuick, onAdvanced }: { onQuick: () => void; onAdvanced:
                 return (
                   <div key={r} className={clsx('flex items-center gap-1.5 text-2xs leading-[15px]', added ? 'font-medium text-oe-blue' : 'text-content-secondary')}>
                     <span className={clsx('h-1.5 w-1.5 shrink-0 rounded-sm', added ? 'bg-oe-blue' : 'bg-border-light')} aria-hidden />
-                    <span className="truncate">{item ? t(item.labelKey, { defaultValue: item.defaultLabel }) : r}</span>
+                    <span className="truncate">{item ? t(item.labelKey, { defaultValue: item.defaultLabel ?? item.labelKey }) : r}</span>
                   </div>
                 );
               })}
@@ -1029,7 +1029,7 @@ function StepCompany({
               const adds = quickRoutes(new Set(p.enabled_modules)).filter((r) => !current.has(r) && !CORE_ROUTES.includes(r));
               const names = adds.slice(0, 3).map((r) => {
                 const item = NAV_ITEM(r);
-                return item ? t(item.labelKey, { defaultValue: item.defaultLabel }) : r;
+                return item ? t(item.labelKey, { defaultValue: item.defaultLabel ?? item.labelKey }) : r;
               });
               return (
                 <button
@@ -1163,7 +1163,7 @@ function StepQuestions({
                 <div className="text-sm text-content-secondary">{t(dk, { defaultValue: dd })}</div>
                 {rows.length > 0 && (
                   <div className="mt-0.5 truncate text-xs text-content-tertiary">
-                    + {rows.map((r) => { const i = NAV_ITEM(r); return i ? t(i.labelKey, { defaultValue: i.defaultLabel }) : r; }).join(', ')}
+                    + {rows.map((r) => { const i = NAV_ITEM(r); return i ? t(i.labelKey, { defaultValue: i.defaultLabel ?? i.labelKey }) : r; }).join(', ')}
                   </div>
                 )}
                 {preset && chosen.size > 0 && (

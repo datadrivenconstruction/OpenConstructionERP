@@ -24,7 +24,7 @@ from app.modules.menu_studio.schemas import (
     MenuPayload,
     PersonalMenu,
 )
-from app.modules.menu_studio.validators import check_menu, known_module_keys
+from app.modules.menu_studio.validators import CORE_ROUTES, check_menu, known_module_keys
 
 #: Key under ``User.metadata_`` where personal menu settings live.
 PERSONAL_KEY = "menu_studio"
@@ -52,7 +52,8 @@ def sanitise(doc: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
 
     Role views only narrow the company menu, so ``add`` is always emptied. A
     role ``remove`` naming a route not in the menu is dropped too: it would
-    narrow nothing and read like a live rule.
+    narrow nothing and read like a live rule. Dashboard and Projects are the way
+    back, so no role view hides them.
     """
     known = known_module_keys()
     items = [dict(i) for i in doc.get("items") or []]
@@ -60,7 +61,7 @@ def sanitise(doc: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     kept = [i for i in items if str(i["route"]) not in skipped]
     routes = {str(i["route"]) for i in kept}
     roles = {
-        r: {"add": [], "remove": [x for x in (o.get("remove") or []) if x in routes]}
+        r: {"add": [], "remove": [x for x in (o.get("remove") or []) if x in routes and x not in CORE_ROUTES]}
         for r, o in (doc.get("roles") or {}).items()
         if r in MENU_ROLES and isinstance(o, dict)
     }
@@ -107,7 +108,7 @@ def effective_menu(doc: dict[str, Any] | None, role: str | None) -> dict[str, An
     if not doc:
         return None
     override = (doc.get("roles") or {}).get(role or "") or {}
-    removed = set(override.get("remove") or [])
+    removed = set(override.get("remove") or []) - set(CORE_ROUTES)
     if not removed:
         return doc
     return {**doc, "items": [i for i in doc.get("items") or [] if i.get("route") not in removed]}

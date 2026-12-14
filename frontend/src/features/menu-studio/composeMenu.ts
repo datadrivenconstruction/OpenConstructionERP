@@ -182,7 +182,10 @@ function pickLabel(per: Record<string, string> | undefined, locale: string): str
 export function composeMenu(input: ComposeInput): ComposedMenu | null {
   const { doc } = input;
   if (!doc) return null;
-  const roleRemoved = new Set(input.role ? (doc.roles[input.role]?.remove ?? []) : []);
+  // Dashboard and Projects are the way back: a role view never hides them (the server enforces the same).
+  const roleRemoved = new Set(
+    (input.role ? (doc.roles[input.role]?.remove ?? []) : []).filter((r) => r !== '/' && r !== '/projects'),
+  );
   const hidden = new Set(input.hidden ?? []);
   const pinned = new Set(input.pinned ?? []);
   const groupOrder = new Map(doc.groups.map((g) => [g.id, g]));
