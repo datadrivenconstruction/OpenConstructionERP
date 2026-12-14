@@ -11,8 +11,6 @@ import {
 } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import { ApiError } from '@/shared/lib/api';
-import { useToastStore } from '@/stores/useToastStore';
-import i18n from '@/app/i18n';
 import { useHasPermission } from '@/shared/lib/permissionGates';
 import {
   takeoffApi,
@@ -437,6 +435,7 @@ function toApiFormat(
       // Quantity the drawing prints beside the shape; the server re-checks it
       // (validation rule takeoff.scale.annotation_mismatch).
       ...(m.drawingAnnotation ? { drawing_annotation: { text: m.drawingAnnotation } } : {}),
+      ...(m.holes && m.holes.length > 0 ? { holes: m.holes } : {}),
       // Per-page calibration intent (issue #277): distinguishes a real
       // calibration from a page left on the factory default on reload.
       scale_calibrated: scaleCalibrated,
@@ -462,6 +461,7 @@ export function syncSignature(m: Measurement): string {
   return JSON.stringify({
     // Geometry / quantity-bearing fields (server recomputes the value).
     p: m.points,
+    h: m.holes ?? null,
     d: m.depth ?? null,
     c: m.type === 'count' ? Math.round(m.value) : null,
     t: m.type,
@@ -532,6 +532,7 @@ export function syncSignature(m: Measurement): string {
 function geometrySignature(m: Measurement): string {
   return JSON.stringify({
     p: m.points,
+    h: m.holes ?? null,
     d: m.depth ?? null,
     c: m.type === 'count' ? Math.round(m.value) : null,
     t: m.type,
@@ -600,6 +601,7 @@ function toApiUpdate(
     area: areaValue ?? undefined,
     frontend_id: m.id,
     ...(m.drawingAnnotation ? { drawing_annotation: { text: m.drawingAnnotation } } : {}),
+    holes: m.holes && m.holes.length > 0 ? m.holes : null,
     linked_boq_id: m.linkedBoqId,
     linked_position_ordinal: m.linkedPositionOrdinal,
     linked_position_label: m.linkedPositionLabel,
@@ -662,12 +664,20 @@ function readOpenings(raw: unknown): WallOpening[] | undefined {
   return list.length > 0 ? list : undefined;
 }
 
+/** A PATCH the server refused as stale: my row next to the one now stored. */
+export interface MeasurementConflict {
+  serverId: string;
+  mine: Measurement;
+  stored: Measurement;
+}
+
 export function fromApiFormat(r: MeasurementResponse): Measurement {
   const meta = r.metadata || {};
   return {
     id: (meta.frontend_id as string) || r.id,
     serverId: r.id,
     version: r.version,
+    holes: Array.isArray(meta.holes) && meta.holes.length > 0 ? (meta.holes as Point[][]) : undefined,
     drawingAnnotation:
       typeof (meta.drawing_annotation as { text?: unknown } | undefined)?.text === 'string'
         ? ((meta.drawing_annotation as { text: string }).text)
@@ -934,6 +944,9 @@ export function useMeasurementPersistence({
   const lastIdentityRef = useRef<string | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [conflicts, setConflicts] = useState<MeasurementConflict[]>([]);
+  const conflictsRef = useRef(conflicts);
+  conflictsRef.current = conflicts;
   const [syncedToServer, setSyncedToServer] = useState(false);
   const serverSyncRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Edit-PATCH tracking (#194 Feature 1, broadened for #282). `syncSigRef`
@@ -1466,23 +1479,17 @@ export function useMeasurementPersistence({
             });
           } catch (err) {
             if (err instanceof ApiError && err.status === 409) {
-              // Someone else changed this row first. Take the stored row, keep
-              // nothing silently, and say which value is now shown.
+              // Someone else changed this row first. Nothing is overwritten
+              // either way: both versions go to the user, who picks one.
               try {
-                const stored = await takeoffApi.getMeasurement(serverId);
-                const fresh = fromApiFormat(stored);
-                syncSigRef.current.set(serverId, syncSignature(fresh));
-                geomSigRef.current.set(serverId, geometrySignature(fresh));
-                setMeasurementsRef.current((prev) =>
-                  prev.map((x) => (x.serverId === serverId ? { ...fresh, id: x.id } : x)),
-                );
-                useToastStore.getState().addToast({
-                  type: 'warning',
-                  title: i18n.t('takeoff_viewer.conflict_title', { defaultValue: 'Changed by someone else' }),
-                  message: i18n.t('takeoff_viewer.conflict_msg', {
-                    defaultValue: 'This measurement was changed elsewhere. The saved value is shown; your edit was not applied.',
-                  }),
-                });
+                const stored = fromApiFormat(await takeoffApi.getMeasurement(serverId));
+                // Hold the retry loop while the question is open.
+                syncSigRef.current.set(serverId, sig);
+                geomSigRef.current.set(serverId, geometrySignature(m));
+                setConflicts((prev) => [
+                  ...prev.filter((c) => c.serverId !== serverId),
+                  { serverId, mine: m, stored },
+                ]);
               } catch {
                 patchFailed = true;
               }
@@ -1581,6 +1588,27 @@ export function useMeasurementPersistence({
     };
   }, [canSync, documentId, pageScales, canPersistScales]);
 
+  /** Settle a 409: keep the stored row, or keep mine and re-send it with the fresh version. */
+  const resolveConflict = useCallback((serverId: string, choice: 'mine' | 'stored') => {
+    const c = conflictsRef.current.find((x) => x.serverId === serverId);
+    if (!c) return;
+    setConflicts((prev) => prev.filter((x) => x.serverId !== serverId));
+    if (choice === 'stored') {
+      syncSigRef.current.set(serverId, syncSignature(c.stored));
+      geomSigRef.current.set(serverId, geometrySignature(c.stored));
+      setMeasurementsRef.current((prev) =>
+        prev.map((x) => (x.serverId === serverId ? { ...c.stored, id: x.id } : x)),
+      );
+      return;
+    }
+    // A baseline that matches nothing marks the row dirty, so the next tick PATCHes it.
+    syncSigRef.current.set(serverId, 'conflict-keep-mine');
+    geomSigRef.current.set(serverId, 'conflict-keep-mine');
+    setMeasurementsRef.current((prev) =>
+      prev.map((x) => (x.serverId === serverId ? { ...x, version: c.stored.version } : x)),
+    );
+  }, []);
+
   // Manual save (the toolbar Save button). Persists locally now AND triggers
   // the server sync immediately rather than waiting out the 3s debounce, so a
   // deliberate Save reliably pushes creates/edits/deletes.
@@ -1666,5 +1694,7 @@ export function useMeasurementPersistence({
     syncedToServer,
     registerDeletion,
     hasUnsavedChanges,
+    conflicts,
+    resolveConflict,
   };
 }
