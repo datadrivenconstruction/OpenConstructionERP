@@ -848,7 +848,10 @@ class ProjectService:
         except Exception:  # noqa: BLE001 - creation must never break on pack lookup
             pass
         # Display units follow the market until the creator or the project says otherwise.
-        if "unit_system" not in (project.metadata_ or {}):
+        if data.unit_system:
+            pack_meta["unit_system"] = data.unit_system
+            pack_meta["unit_system_source"] = "user"
+        elif "unit_system" not in (project.metadata_ or {}):
             from app.core.unit_system import default_unit_system
 
             pack_meta.setdefault("unit_system", default_unit_system(country_code))
