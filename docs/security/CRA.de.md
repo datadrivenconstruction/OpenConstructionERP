@@ -55,11 +55,13 @@ Dieselben Dateien erzeugen Sie selbst mit `scripts/sbom_generate.sh`.
 
 ## Supportzeitraum
 
-Sicherheitsupdates für die kommerzielle Edition gibt es fünf Jahre ab dem ersten
-Release einer Hauptversion, bei längerer Vertragslaufzeit entsprechend länger.
-Die vorherige Nebenversion der aktuellen Hauptversion erhält nach ihrer
-Ablösung sechs Monate lang kritische Korrekturen. Das Ende des Supportzeitraums
-kündigen wir in den Release Notes mindestens sechs Monate vorher an.
+Das Produkt wird fünf Jahre ab dem Inverkehrbringen unterstützt, oder länger,
+wenn ein Kundenvertrag das vorsieht. Sicherheitskorrekturen erscheinen kostenlos
+in der aktuellen Version; Upgrades innerhalb des Produkts sind kostenlos und
+behalten alle Daten, Kunden bleiben also durch Aktualisieren abgesichert.
+Kritische Korrekturen werden zusätzlich sechs Monate lang in die vorherige
+Nebenversion übernommen. Das Ende des Supportzeitraums wird mindestens sechs
+Monate vorher in den Versionshinweisen angekündigt.
 
 ## Schwachstellen melden
 

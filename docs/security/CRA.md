@@ -54,11 +54,12 @@ Generate the same files yourself with `scripts/sbom_generate.sh`.
 
 ## Support period
 
-Security updates for the commercial edition are provided for five years from the
-first release of a major version, or for as long as a customer contract states if
-that is longer. The previous minor release of the current major version receives
-critical fixes for six months after it is superseded. The end of a support period is
-announced in the release notes at least six months ahead.
+The product is supported for five years from the date it is placed on the market,
+or longer if a customer contract says so. Security fixes ship free of charge in
+the current release; upgrades within the product are free and keep all data, so a
+customer stays covered by updating. Critical fixes are also backported to the
+previous minor release for six months after it is superseded. The end of the
+support period is announced in the release notes at least six months ahead.
 
 ## Reporting vulnerabilities
 
