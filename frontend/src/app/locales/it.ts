@@ -73639,6 +73639,15 @@ const resource = {
     "bim.4d_type_install": "Installare",
     "bim.4d_type_maintain": "Manutenere",
     "schedule.task_type": "Tipo di attività 4D",
+    "bim.plan_actual.label": "Previsto e reale",
+    "bim.plan_actual.plan": "Previsto",
+    "bim.plan_actual.actual": "Reale",
+    "bim.plan_actual.variance": "Scostamento",
+    "bim.plan_actual.critical": "Percorso critico",
+    "bim.plan_actual.no_cpm": "Calcola prima il percorso critico nel programma",
+    "bim.plan_actual.behind": "In ritardo sul piano",
+    "bim.plan_actual.ahead": "In anticipo sul piano",
+    "bim.plan_actual.on_plan": "Secondo il piano",
   }
 } as { translation: Record<string, string> };
 

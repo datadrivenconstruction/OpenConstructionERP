@@ -72081,6 +72081,15 @@ const resource = {
     "bim.4d_type_install": "ติดตั้ง",
     "bim.4d_type_maintain": "บำรุงรักษา",
     "schedule.task_type": "ประเภทงาน 4D",
+    "bim.plan_actual.label": "แผนเทียบกับจริง",
+    "bim.plan_actual.plan": "แผน",
+    "bim.plan_actual.actual": "จริง",
+    "bim.plan_actual.variance": "ส่วนต่าง",
+    "bim.plan_actual.critical": "เส้นทางวิกฤต",
+    "bim.plan_actual.no_cpm": "โปรดคำนวณเส้นทางวิกฤตในตารางงานก่อน",
+    "bim.plan_actual.behind": "ล่าช้ากว่าแผน",
+    "bim.plan_actual.ahead": "เร็วกว่าแผน",
+    "bim.plan_actual.on_plan": "ตามแผน",
   }
 } as { translation: Record<string, string> };
 

@@ -75042,6 +75042,15 @@ const resource = {
     "bim.4d_type_install": "Einbauen",
     "bim.4d_type_maintain": "Instandhalten",
     "schedule.task_type": "4D-Vorgangstyp",
+    "bim.plan_actual.label": "Soll/Ist",
+    "bim.plan_actual.plan": "Soll",
+    "bim.plan_actual.actual": "Ist",
+    "bim.plan_actual.variance": "Abweichung",
+    "bim.plan_actual.critical": "Kritischer Pfad",
+    "bim.plan_actual.no_cpm": "Berechnen Sie zuerst den kritischen Pfad im Terminplan",
+    "bim.plan_actual.behind": "Hinter dem Plan",
+    "bim.plan_actual.ahead": "Vor dem Plan",
+    "bim.plan_actual.on_plan": "Im Plan",
   }
 } as { translation: Record<string, string> };
 

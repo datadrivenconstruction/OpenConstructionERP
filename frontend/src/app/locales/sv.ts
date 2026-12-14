@@ -72984,6 +72984,15 @@ const resource = {
     "bim.4d_type_install": "Montera",
     "bim.4d_type_maintain": "Underhålla",
     "schedule.task_type": "4D-uppgiftstyp",
+    "bim.plan_actual.label": "Plan mot faktiskt",
+    "bim.plan_actual.plan": "Plan",
+    "bim.plan_actual.actual": "Faktiskt",
+    "bim.plan_actual.variance": "Avvikelse",
+    "bim.plan_actual.critical": "Kritisk linje",
+    "bim.plan_actual.no_cpm": "Beräkna först den kritiska linjen i tidplanen",
+    "bim.plan_actual.behind": "Efter plan",
+    "bim.plan_actual.ahead": "Före plan",
+    "bim.plan_actual.on_plan": "Enligt plan",
   }
 } as { translation: Record<string, string> };
 

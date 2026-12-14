@@ -72631,6 +72631,15 @@ const resource = {
     "bim.4d_type_install": "স্থাপন",
     "bim.4d_type_maintain": "রক্ষণাবেক্ষণ",
     "schedule.task_type": "4D টাস্ক টাইপ",
+    "bim.plan_actual.label": "পরিকল্পনা বনাম প্রকৃত",
+    "bim.plan_actual.plan": "পরিকল্পনা",
+    "bim.plan_actual.actual": "প্রকৃত",
+    "bim.plan_actual.variance": "বিচ্যুতি",
+    "bim.plan_actual.critical": "ক্রিটিক্যাল পাথ",
+    "bim.plan_actual.no_cpm": "আগে সময়সূচিতে ক্রিটিক্যাল পাথ গণনা করুন",
+    "bim.plan_actual.behind": "পরিকল্পনার পিছনে",
+    "bim.plan_actual.ahead": "পরিকল্পনার আগে",
+    "bim.plan_actual.on_plan": "পরিকল্পনা অনুযায়ী",
   }
 } as { translation: Record<string, string> };
 

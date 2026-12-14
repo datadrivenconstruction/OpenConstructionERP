@@ -72750,6 +72750,15 @@ const resource = {
     "bim.4d_type_install": "Instalare",
     "bim.4d_type_maintain": "Mentenanță",
     "schedule.task_type": "Tip de activitate 4D",
+    "bim.plan_actual.label": "Plan față de real",
+    "bim.plan_actual.plan": "Plan",
+    "bim.plan_actual.actual": "Real",
+    "bim.plan_actual.variance": "Abatere",
+    "bim.plan_actual.critical": "Drum critic",
+    "bim.plan_actual.no_cpm": "Calculați mai întâi drumul critic în grafic",
+    "bim.plan_actual.behind": "În urma planului",
+    "bim.plan_actual.ahead": "Înaintea planului",
+    "bim.plan_actual.on_plan": "Conform planului",
   }
 } as { translation: Record<string, string> };
 
