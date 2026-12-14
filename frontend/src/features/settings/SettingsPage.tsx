@@ -104,6 +104,7 @@ import { BIMConverterStatusBanner } from '@/features/bim/BIMConverterStatusBanne
 import { converterName, converterVersionLabel } from '@/features/bim/converterText';
 import { DataSecurityPanel } from '@/features/data-security';
 import { DeleteAccountDialog } from './DeleteAccountDialog';
+import { MailNotConfiguredNotice } from './MailNotConfiguredNotice';
 import { DemoLeftoversPanel } from './DemoLeftoversPanel';
 import { ReferenceDataPanel } from './ReferenceDataPanel';
 import { invalidateProjectLists } from '@/features/projects/invalidateProjectLists';
@@ -2107,6 +2108,8 @@ export function SettingsPage() {
                       </Button>
                     </div>
                   )}
+
+                  {profile?.role === 'admin' && <MailNotConfiguredNotice />}
 
                   {profile?.role === 'admin' && <DemoLeftoversPanel />}
 

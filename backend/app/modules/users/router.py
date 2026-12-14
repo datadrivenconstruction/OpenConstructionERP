@@ -461,6 +461,22 @@ async def registration_status(service: UserService = Depends(_get_service)) -> d
     return await service.registration_status()
 
 
+@router.get("/auth/email-status/", dependencies=[Depends(RequireRole("admin"))])
+async def email_status() -> dict[str, Any]:
+    """Admin only: can this server deliver e-mail, and if not, what to set."""
+    from app.config import get_settings
+    from app.core.email.service import EMAIL_SETUP_DOC, diagnose_email_config, email_delivery_enabled
+
+    settings = get_settings()
+    problem = diagnose_email_config(settings)
+    return {
+        "configured": email_delivery_enabled(settings) and problem is None,
+        "backend": settings.email_backend,
+        "problem": problem,
+        "setup_doc": EMAIL_SETUP_DOC,
+    }
+
+
 @router.get("/auth/oidc/config/")
 async def oidc_config() -> dict:
     """Return OIDC configuration for the frontend login page.

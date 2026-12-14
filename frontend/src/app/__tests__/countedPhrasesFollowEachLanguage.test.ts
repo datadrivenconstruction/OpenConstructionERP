@@ -1,6 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 
 import i18next from 'i18next';
@@ -212,16 +212,32 @@ describe('counted phrases follow each language, not the English branch', () => {
     });
   }
 
-  // Evaluates every locale file, regional variants included: about 13 s on
-  // an idle Windows machine and past the default 15 s next to a parallel run.
+  // Reads each bundle as text (one `"key": value` per line, the i18n.py
+  // layout) instead of evaluating it: evaluating 46 multi-MB files took 11 s.
+  // Keys are ASCII, so the bundle stays a Buffer: no multi-MB UTF-8 decode.
+  const declares = (src: Buffer, key: string) => {
+    const needle = `"${key}":`;
+    for (let at = src.indexOf(needle); at >= 0; at = src.indexOf(needle, at + 1)) {
+      const lineStart = src.lastIndexOf(10, at) + 1;
+      if (src.subarray(lineStart, at).toString('latin1').trim() === '') return true;
+    }
+    return false;
+  };
+
+  it('the text scan sees a key that exists and misses one that does not', () => {
+    const src = readFileSync(resolve(LOCALES_DIR, 'en.ts'));
+    expect(declares(src, 'boq.item_count_one')).toBe(true);
+    expect(declares(src, 'boq.item_count')).toBe(false);
+  });
+
   it('no locale file still carries a retired two-form key', () => {
     const leftovers: string[] = [];
     for (const code of LOCALE_CODES) {
-      const table = loadLocale(code);
-      for (const key of RETIRED) if (key in table) leftovers.push(`${code}: ${key}`);
+      const src = readFileSync(resolve(LOCALES_DIR, `${code}.ts`));
+      for (const key of RETIRED) if (declares(src, key)) leftovers.push(`${code}: ${key}`);
     }
     expect(leftovers).toEqual([]);
-  }, 60_000);
+  });
 });
 
 /**
@@ -238,13 +254,15 @@ const WORD_PAIR = /===\s*1\s*\?\s*'([a-z][a-z ]*)'\s*:\s*'\1(?:s|es)'/;
  * -> punch item, high priority, 82% confidence"), so translating the noun alone
  * would leave a sentence that is still English around it.
  */
+const CANDIDATE = ["'s'", "'es'", "'ren'", '=== 1'];
 const KNOWN = new Set(['features/clash/clashGroupAction.ts']);
 
 function walk(dir: string, out: string[] = []): string[] {
-  for (const entry of readdirSync(dir)) {
+  for (const dirent of readdirSync(dir, { withFileTypes: true })) {
+    const entry = dirent.name;
     if (entry === 'node_modules' || entry === 'dist' || entry === 'locales') continue;
     const full = join(dir, entry);
-    if (statSync(full).isDirectory()) {
+    if (dirent.isDirectory()) {
       walk(full, out);
       continue;
     }
@@ -273,7 +291,13 @@ describe('no English plural ending is glued on in JavaScript', () => {
     for (const file of files) {
       const rel = relative(SRC_DIR, file).split(sep).join('/');
       if (KNOWN.has(rel)) continue;
-      const lines = readFileSync(file, 'utf8').split('\n');
+      const buf = readFileSync(file);
+      // Both patterns need one of these bytes sequences; most files have none and are never decoded.
+      if (!CANDIDATE.some((n) => buf.includes(n))) continue;
+      const text = buf.toString('utf8');
+      // Every per-line match is also a match on the whole text, so a clean file skips the split.
+      if (!GLUED_SUFFIX.test(text) && !WORD_PAIR.test(text)) continue;
+      const lines = text.split('\n');
       lines.forEach((line, i) => {
         if (GLUED_SUFFIX.test(line) || WORD_PAIR.test(line)) found.push(`${rel}:${i + 1}  ${line.trim()}`);
       });

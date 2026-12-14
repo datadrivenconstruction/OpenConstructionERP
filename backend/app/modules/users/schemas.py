@@ -459,9 +459,13 @@ class ForgotPasswordResponse(BaseModel):
     Always returns a generic message to prevent email enumeration.
     The reset token is NEVER included in the response - it must only
     be delivered via a secure side-channel (email).
+
+    ``email_configured`` describes the server, not the account: it is the same
+    for every address, so it does not reveal whether one exists.
     """
 
     message: str
+    email_configured: bool = True
 
 
 class ResetPasswordRequest(BaseModel):
