@@ -47,6 +47,8 @@ interface CompleteResponse {
   filename: string;
   file_size: number;
   status: string;
+  /** The BIM or DWG ingest's own answer; absent for plain documents. */
+  result?: Record<string, unknown> | null;
 }
 
 export interface ResumableUploadOptions {
@@ -54,6 +56,8 @@ export interface ResumableUploadOptions {
   category: string;
   /** Called with a 0..100 integer whenever progress advances. */
   onProgress?: (percent: number) => void;
+  /** Extra query values for the finishing call, for example the model name of a BIM upload. */
+  completeParams?: Record<string, string>;
   /** AbortSignal to cancel the upload (also aborts the in-flight chunk). */
   signal?: AbortSignal;
 }
@@ -62,6 +66,8 @@ export interface ResumableUploadResult {
   documentId: string;
   filename: string;
   fileSize: number;
+  /** What the BIM or DWG ingest answered; null for documents. */
+  result: Record<string, unknown> | null;
 }
 
 function authHeaders(extra?: Record<string, string>): Record<string, string> {
@@ -175,7 +181,7 @@ export async function uploadResumable(
   file: File,
   options: ResumableUploadOptions,
 ): Promise<ResumableUploadResult> {
-  const { projectId, category, onProgress, signal } = options;
+  const { projectId, category, onProgress, signal, completeParams } = options;
 
   const sha = await sha256Hex(file);
 
@@ -233,12 +239,13 @@ export async function uploadResumable(
 
   // 3. Assemble + hand off to the document pipeline.
   const requestComplete = () =>
-    fetch(`${API_BASE}/v1/resumable-uploads/sessions/${session.id}/complete/`, {
+    fetch(`${API_BASE}/v1/resumable-uploads/sessions/${session.id}/complete/${completeQuery}`, {
       method: 'POST',
       headers: authHeaders(),
       signal,
     });
 
+  const completeQuery = completeParams ? `?${new URLSearchParams(completeParams).toString()}` : '';
   let completeRes = await requestComplete();
   let failure = completeRes.ok ? null : await readCompleteFailure(completeRes);
 
@@ -263,5 +270,6 @@ export async function uploadResumable(
     documentId: result.document_id,
     filename: result.filename,
     fileSize: result.file_size,
+    result: result.result ?? null,
   };
 }

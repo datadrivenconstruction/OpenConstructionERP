@@ -72337,6 +72337,9 @@ const resource = {
     "upload_progress.already_processing": "Το {{name}} μεταφορτώνεται ή επεξεργάζεται ήδη.",
     "upload_progress.retry_network": "Η σύνδεση χάθηκε, νέα προσπάθεια ({{attempt}} από {{max}})",
     "upload_progress.retry_busy": "Ο διακομιστής είναι απασχολημένος, νέα προσπάθεια ({{attempt}} από {{max}})",
+    "upload_progress.status_queued": "Αναμονή για τη σειρά του",
+    "upload_progress.error_interrupted": "Η επεξεργασία διακόπηκε. Ανεβάστε ξανά το αρχείο.",
+    "upload_progress.error_unreadable": "Δεν ήταν δυνατή η ανάγνωση του αρχείου.",
   }
 } as { translation: Record<string, string> };
 

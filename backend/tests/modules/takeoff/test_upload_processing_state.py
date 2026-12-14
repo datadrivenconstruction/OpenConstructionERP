@@ -135,7 +135,7 @@ async def test_unreadable_pdf_leaves_an_error_row_with_the_reason(monkeypatch, t
 
     assert exc.value.status_code == 400
     assert repo.doc.status == "error"
-    assert repo.doc.metadata_["error"]
+    assert repo.doc.metadata_["error_code"] == "unreadable"
     assert repo.doc.file_path is None
     assert session.commits == 2  # placeholder, then the failure
     assert list(tmp_path.iterdir()) == []

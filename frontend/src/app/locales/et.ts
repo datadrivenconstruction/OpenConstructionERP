@@ -72327,6 +72327,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} laaditakse juba üles või töödeldakse.",
     "upload_progress.retry_network": "Ühendus katkes, proovin uuesti ({{attempt}} / {{max}})",
     "upload_progress.retry_busy": "Server on hõivatud, proovin uuesti ({{attempt}} / {{max}})",
+    "upload_progress.status_queued": "Ootab oma järjekorda",
+    "upload_progress.error_interrupted": "Töötlemine katkestati. Laadige fail uuesti üles.",
+    "upload_progress.error_unreadable": "Faili ei õnnestunud lugeda.",
   }
 } as { translation: Record<string, string> };
 

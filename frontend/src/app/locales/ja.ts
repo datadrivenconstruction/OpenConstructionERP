@@ -73619,6 +73619,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} は既にアップロードまたは処理中です。",
     "upload_progress.retry_network": "接続が切れました。再試行中（{{attempt}}/{{max}}）",
     "upload_progress.retry_busy": "サーバーが混み合っています。再試行中（{{attempt}}/{{max}}）",
+    "upload_progress.status_queued": "順番待ち",
+    "upload_progress.error_interrupted": "処理が中断されました。ファイルを再度アップロードしてください。",
+    "upload_progress.error_unreadable": "ファイルを読み取れませんでした。",
   }
 } as { translation: Record<string, string> };
 

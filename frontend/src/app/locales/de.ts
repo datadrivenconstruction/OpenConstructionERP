@@ -75048,6 +75048,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} wird bereits hochgeladen oder verarbeitet.",
     "upload_progress.retry_network": "Verbindung unterbrochen, neuer Versuch ({{attempt}} von {{max}})",
     "upload_progress.retry_busy": "Der Server ist ausgelastet, neuer Versuch ({{attempt}} von {{max}})",
+    "upload_progress.status_queued": "Wartet auf seinen Platz in der Warteschlange",
+    "upload_progress.error_interrupted": "Die Verarbeitung wurde unterbrochen. Laden Sie die Datei erneut hoch.",
+    "upload_progress.error_unreadable": "Die Datei konnte nicht gelesen werden.",
   }
 } as { translation: Record<string, string> };
 

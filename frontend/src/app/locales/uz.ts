@@ -73299,6 +73299,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} allaqachon yuklanmoqda yoki qayta ishlanmoqda.",
     "upload_progress.retry_network": "Aloqa uzildi, qayta urinilmoqda ({{attempt}} / {{max}})",
     "upload_progress.retry_busy": "Server band, qayta urinilmoqda ({{attempt}} / {{max}})",
+    "upload_progress.status_queued": "Navbatini kutmoqda",
+    "upload_progress.error_interrupted": "Qayta ishlash toʻxtatildi. Faylni qayta yuklang.",
+    "upload_progress.error_unreadable": "Faylni oʻqib boʻlmadi.",
   }
 } as { translation: Record<string, string> };
 

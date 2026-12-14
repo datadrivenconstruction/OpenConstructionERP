@@ -74015,6 +74015,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} jest już wysyłany lub przetwarzany.",
     "upload_progress.retry_network": "Utracono połączenie, ponawiam ({{attempt}} z {{max}})",
     "upload_progress.retry_busy": "Serwer jest zajęty, ponawiam ({{attempt}} z {{max}})",
+    "upload_progress.status_queued": "Czeka na swoją kolej",
+    "upload_progress.error_interrupted": "Przetwarzanie zostało przerwane. Wyślij plik ponownie.",
+    "upload_progress.error_unreadable": "Nie udało się odczytać pliku.",
   }
 } as { translation: Record<string, string> };
 

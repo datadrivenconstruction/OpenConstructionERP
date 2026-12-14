@@ -72386,6 +72386,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} аль хэдийн байршуулагдаж эсвэл боловсруулагдаж байна.",
     "upload_progress.retry_network": "Холболт тасарлаа, дахин оролдож байна ({{attempt}} / {{max}})",
     "upload_progress.retry_busy": "Сервер завгүй, дахин оролдож байна ({{attempt}} / {{max}})",
+    "upload_progress.status_queued": "Дугаараа хүлээж байна",
+    "upload_progress.error_interrupted": "Боловсруулалт тасалдлаа. Файлыг дахин байршуулна уу.",
+    "upload_progress.error_unreadable": "Файлыг унших боломжгүй байна.",
   }
 } as { translation: Record<string, string> };
 

@@ -72331,6 +72331,9 @@ const resource = {
     "upload_progress.already_processing": "Ina-upload o pinoproseso na ang {{name}}.",
     "upload_progress.retry_network": "Naputol ang koneksyon, sinusubukan muli ({{attempt}} sa {{max}})",
     "upload_progress.retry_busy": "Abala ang server, sinusubukan muli ({{attempt}} sa {{max}})",
+    "upload_progress.status_queued": "Naghihintay ng turn",
+    "upload_progress.error_interrupted": "Naantala ang pagproseso. I-upload muli ang file.",
+    "upload_progress.error_unreadable": "Hindi mabasa ang file.",
   }
 } as { translation: Record<string, string> };
 

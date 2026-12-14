@@ -72086,6 +72086,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} sedang diunggah atau diproses.",
     "upload_progress.retry_network": "Koneksi terputus, mencoba lagi ({{attempt}} dari {{max}})",
     "upload_progress.retry_busy": "Server sibuk, mencoba lagi ({{attempt}} dari {{max}})",
+    "upload_progress.status_queued": "Menunggu giliran",
+    "upload_progress.error_interrupted": "Pemrosesan terhenti. Unggah file lagi.",
+    "upload_progress.error_unreadable": "File tidak dapat dibaca.",
   }
 } as { translation: Record<string, string> };
 

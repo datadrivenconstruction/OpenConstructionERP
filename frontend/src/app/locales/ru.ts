@@ -75706,6 +75706,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} уже загружается или обрабатывается.",
     "upload_progress.retry_network": "Соединение потеряно, повторная попытка ({{attempt}} из {{max}})",
     "upload_progress.retry_busy": "Сервер занят, повторная попытка ({{attempt}} из {{max}})",
+    "upload_progress.status_queued": "Ждёт своей очереди",
+    "upload_progress.error_interrupted": "Обработка прервана. Загрузите файл ещё раз.",
+    "upload_progress.error_unreadable": "Не удалось прочитать файл.",
   }
 } as { translation: Record<string, string> };
 

@@ -72328,6 +72328,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} қазірдің өзінде жүктелуде немесе өңделуде.",
     "upload_progress.retry_network": "Байланыс үзілді, қайталап көру ({{attempt}} / {{max}})",
     "upload_progress.retry_busy": "Сервер бос емес, қайталап көру ({{attempt}} / {{max}})",
+    "upload_progress.status_queued": "Кезегін күтуде",
+    "upload_progress.error_interrupted": "Өңдеу үзілді. Файлды қайта жүктеңіз.",
+    "upload_progress.error_unreadable": "Файлды оқу мүмкін болмады.",
   }
 } as { translation: Record<string, string> };
 

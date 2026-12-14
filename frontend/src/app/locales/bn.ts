@@ -72637,6 +72637,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} ইতিমধ্যে আপলোড বা প্রক্রিয়া হচ্ছে।",
     "upload_progress.retry_network": "সংযোগ বিচ্ছিন্ন, আবার চেষ্টা ({{max}} এর {{attempt}})",
     "upload_progress.retry_busy": "সার্ভার ব্যস্ত, আবার চেষ্টা ({{max}} এর {{attempt}})",
+    "upload_progress.status_queued": "নিজের পালার অপেক্ষায়",
+    "upload_progress.error_interrupted": "প্রক্রিয়া বাধাপ্রাপ্ত হয়েছে। ফাইলটি আবার আপলোড করুন।",
+    "upload_progress.error_unreadable": "ফাইলটি পড়া যায়নি।",
   }
 } as { translation: Record<string, string> };
 

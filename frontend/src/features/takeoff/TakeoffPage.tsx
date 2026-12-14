@@ -32,6 +32,7 @@ import {
   Scan,
 } from 'lucide-react';
 
+import { ProcessingBadge } from '@/shared/ui/ProcessingBadge';
 import { Button, Card, Badge, Input, Skeleton, DismissibleInfo, IntroRichText, Breadcrumb, ModuleGuideButton, ProjectFilePicker, TabBar, tabIds, ErrorState, EmptyState, ConfirmDialog, type PickedProjectFile } from '@/shared/ui';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -108,6 +109,10 @@ interface UploadedDocument {
   uploading?: boolean;
   /** Server-side status; `needs_ocr` marks a scanned set with no text layer. */
   status?: string;
+  /** Server stage while status is `processing`, and why a failed document failed. */
+  stage?: string | null;
+  processingStartedAt?: string | null;
+  errorCode?: string | null;
 }
 
 interface QuickMeasurement {
@@ -427,8 +432,10 @@ function DocumentCard({
     : 0;
   const totalCount = doc.analysis ? doc.analysis.elements.length : 0;
 
-  const hasError = !!doc.uploadError;
-  const isUploading = !!doc.uploading;
+  const serverFailed = doc.status === 'error';
+  const serverProcessing = doc.status === 'processing';
+  const hasError = !!doc.uploadError || serverFailed;
+  const isUploading = !!doc.uploading || serverProcessing;
   const needsOcr = doc.status === 'needs_ocr';
   const busy = doc.analyzing || doc.extractingTables;
   const ready = !isUploading && !hasError;
@@ -494,7 +501,9 @@ function DocumentCard({
             )}
             role={hasError || isUploading ? 'status' : undefined}
           >
-            {hasError
+            {serverFailed || serverProcessing
+              ? null
+              : hasError
               ? `${t('takeoff.upload_failed', 'Upload failed')}: ${doc.uploadError}`
               : isUploading
                 ? t('takeoff.uploading_reading', { defaultValue: 'Uploading and reading pages...' })
@@ -510,6 +519,17 @@ function DocumentCard({
                         .filter(Boolean)
                         .join(' · ')}
           </p>
+          {(serverFailed || serverProcessing) && (
+            <div className="mt-1">
+              <ProcessingBadge
+                state={serverFailed ? 'error' : doc.stage === 'queued' ? 'queued' : 'processing'}
+                stage={doc.stage}
+                startedAt={doc.processingStartedAt}
+                errorCode={doc.errorCode}
+                onRetry={serverFailed && onRetry ? () => onRetry(doc.id) : undefined}
+              />
+            </div>
+          )}
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1">
           {hasError && onRetry && (
@@ -2010,6 +2030,9 @@ export function TakeoffPage() {
         size_bytes: d.size_bytes,
         uploaded_at: d.uploaded_at ?? new Date().toISOString(),
         status: d.status,
+        stage: d.stage,
+        processingStartedAt: d.processing_started_at,
+        errorCode: d.error_code,
         analysis: null,
         analyzing: false,
         extractingTables: false,

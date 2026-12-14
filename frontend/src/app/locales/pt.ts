@@ -75337,6 +75337,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} já está a ser enviado ou processado.",
     "upload_progress.retry_network": "Ligação perdida, nova tentativa ({{attempt}} de {{max}})",
     "upload_progress.retry_busy": "O servidor está ocupado, nova tentativa ({{attempt}} de {{max}})",
+    "upload_progress.status_queued": "À espera da sua vez",
+    "upload_progress.error_interrupted": "O processamento foi interrompido. Envie o ficheiro novamente.",
+    "upload_progress.error_unreadable": "Não foi possível ler o ficheiro.",
   }
 } as { translation: Record<string, string> };
 

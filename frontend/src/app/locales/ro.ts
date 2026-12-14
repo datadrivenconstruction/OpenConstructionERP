@@ -72756,6 +72756,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} este deja în curs de încărcare sau procesare.",
     "upload_progress.retry_network": "Conexiune pierdută, se reîncearcă ({{attempt}} din {{max}})",
     "upload_progress.retry_busy": "Serverul este ocupat, se reîncearcă ({{attempt}} din {{max}})",
+    "upload_progress.status_queued": "Își așteaptă rândul",
+    "upload_progress.error_interrupted": "Procesarea a fost întreruptă. Încărcați din nou fișierul.",
+    "upload_progress.error_unreadable": "Fișierul nu a putut fi citit.",
   }
 } as { translation: Record<string, string> };
 

@@ -73645,6 +73645,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} è già in caricamento o in elaborazione.",
     "upload_progress.retry_network": "Connessione persa, nuovo tentativo ({{attempt}} di {{max}})",
     "upload_progress.retry_busy": "Il server è occupato, nuovo tentativo ({{attempt}} di {{max}})",
+    "upload_progress.status_queued": "In attesa del proprio turno",
+    "upload_progress.error_interrupted": "L'elaborazione è stata interrotta. Carica di nuovo il file.",
+    "upload_progress.error_unreadable": "Impossibile leggere il file.",
   }
 } as { translation: Record<string, string> };
 

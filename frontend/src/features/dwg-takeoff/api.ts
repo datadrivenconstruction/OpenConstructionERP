@@ -8,7 +8,8 @@
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/shared/lib/api';
 import { isModuleLoaded } from '@/shared/lib/moduleProbe';
 import { useAuthStore } from '@/stores/useAuthStore';
-import { postWithUploadProgress, type UploadProgressDetail } from '@/shared/lib/uploadWithProgress';
+import { createRateTracker, postWithUploadProgress, type UploadProgressDetail } from '@/shared/lib/uploadWithProgress';
+import { RESUMABLE_THRESHOLD_BYTES, uploadResumable } from '@/features/file-manager/resumableUpload';
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
 
@@ -299,6 +300,21 @@ export async function uploadDrawing(
     ...(name ? { name } : {}),
     ...(discipline ? { discipline } : {}),
   });
+
+  // Big drawings go in resumable chunks and reach the same ingest as one POST.
+  if (onProgress && file.size >= RESUMABLE_THRESHOLD_BYTES) {
+    const rate = createRateTracker();
+    const sent = await uploadResumable(file, {
+      projectId,
+      category: 'dwg_drawing',
+      completeParams: { name, discipline },
+      onProgress: (percent) => {
+        onProgress(percent);
+        onDetail?.(rate(Math.round((percent / 100) * file.size), file.size));
+      },
+    });
+    return sent.result as unknown as DwgDrawing;
+  }
 
   const url = `/api/v1/dwg_takeoff/drawings/upload/?${params.toString()}`;
   const headers = {

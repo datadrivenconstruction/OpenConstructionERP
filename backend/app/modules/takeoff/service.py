@@ -1769,9 +1769,7 @@ class TakeoffService:
                 await self._release_connection()
                 parsed = await _parse_pdf_isolated(file_path, filename=filename)
         except BaseException:
-            await self._mark_processing_failed(
-                doc_id, "Parsing was interrupted.", own_file=file_path if wrote_own_file else None
-            )
+            await self._mark_processing_failed(doc_id, "interrupted", own_file=file_path if wrote_own_file else None)
             raise
         if parsed is None:
             # The isolated parser could not complete (timeout / crash / OOM /
@@ -1846,7 +1844,7 @@ class TakeoffService:
             # user's stored project document, which must survive a parse failure.
             await self._mark_processing_failed(
                 doc_id,
-                "The PDF could not be read.",
+                "unreadable",
                 own_file=file_path if wrote_own_file else None,
             )
             logger.warning(
@@ -1911,14 +1909,17 @@ class TakeoffService:
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Upload was lost.")
         return doc
 
-    async def _mark_processing_failed(self, doc_id: uuid.UUID, reason: str, *, own_file: Path | None) -> None:
-        """Turn the committed placeholder into a visible error row and drop its bytes."""
+    async def _mark_processing_failed(self, doc_id: uuid.UUID, code: str, *, own_file: Path | None) -> None:
+        """Turn the committed placeholder into a visible error row and drop its bytes.
+
+        ``code`` is a stable reason the UI translates (``interrupted``, ``unreadable``).
+        """
         if own_file is not None:
             with contextlib.suppress(OSError):
                 own_file.unlink()
         fields: dict[str, Any] = {
             "status": "error",
-            "metadata_": {"error": reason, "stage": "failed", "failed_at": datetime.now(UTC).isoformat()},
+            "metadata_": {"error_code": code, "stage": "failed", "failed_at": datetime.now(UTC).isoformat()},
         }
         if own_file is not None:
             fields["file_path"] = None

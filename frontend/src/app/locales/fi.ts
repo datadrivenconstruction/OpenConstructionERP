@@ -72381,6 +72381,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} on jo lähetettävänä tai käsiteltävänä.",
     "upload_progress.retry_network": "Yhteys katkesi, yritetään uudelleen ({{attempt}}/{{max}})",
     "upload_progress.retry_busy": "Palvelin on varattu, yritetään uudelleen ({{attempt}}/{{max}})",
+    "upload_progress.status_queued": "Odottaa vuoroaan",
+    "upload_progress.error_interrupted": "Käsittely keskeytyi. Lähetä tiedosto uudelleen.",
+    "upload_progress.error_unreadable": "Tiedostoa ei voitu lukea.",
   }
 } as { translation: Record<string, string> };
 

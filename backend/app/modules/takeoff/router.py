@@ -3998,7 +3998,7 @@ async def list_documents(
                 # Live state of a document still parsing, or why it failed.
                 "stage": meta.get("stage"),
                 "processing_started_at": meta.get("processing_started_at"),
-                "error": "Processing was interrupted." if doc_status != d.status else meta.get("error"),
+                "error_code": "interrupted" if doc_status != d.status else meta.get("error_code"),
                 "uploaded_at": d.created_at.isoformat() if d.created_at else None,
                 # 8.2.0: how many pages have no text layer (likely scanned).
                 "pages_without_text": no_text_count,

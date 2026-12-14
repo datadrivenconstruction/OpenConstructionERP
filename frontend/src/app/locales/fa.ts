@@ -72327,6 +72327,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} هم‌اکنون در حال بارگذاری یا پردازش است.",
     "upload_progress.retry_network": "اتصال قطع شد، تلاش دوباره ({{attempt}} از {{max}})",
     "upload_progress.retry_busy": "سرور مشغول است، تلاش دوباره ({{attempt}} از {{max}})",
+    "upload_progress.status_queued": "در انتظار نوبت",
+    "upload_progress.error_interrupted": "پردازش قطع شد. پرونده را دوباره بارگذاری کنید.",
+    "upload_progress.error_unreadable": "پرونده خوانده نشد.",
   }
 } as { translation: Record<string, string> };
 

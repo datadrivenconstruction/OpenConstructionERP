@@ -74932,6 +74932,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} feltöltése vagy feldolgozása már folyamatban van.",
     "upload_progress.retry_network": "A kapcsolat megszakadt, újrapróbálás ({{attempt}}/{{max}})",
     "upload_progress.retry_busy": "A kiszolgáló foglalt, újrapróbálás ({{attempt}}/{{max}})",
+    "upload_progress.status_queued": "Várakozik a sorára",
+    "upload_progress.error_interrupted": "A feldolgozás megszakadt. Töltse fel újra a fájlt.",
+    "upload_progress.error_unreadable": "A fájlt nem sikerült beolvasni.",
   }
 } as { translation: Record<string, string> };
 

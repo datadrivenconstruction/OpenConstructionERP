@@ -72484,6 +72484,9 @@ const resource = {
     "upload_progress.already_processing": "{{name}} мурунтан эле жүктөлүүдө же иштетилүүдө.",
     "upload_progress.retry_network": "Байланыш үзүлдү, кайра аракет ({{attempt}} / {{max}})",
     "upload_progress.retry_busy": "Сервер бош эмес, кайра аракет ({{attempt}} / {{max}})",
+    "upload_progress.status_queued": "Кезегин күтүүдө",
+    "upload_progress.error_interrupted": "Иштетүү үзгүлтүккө учурады. Файлды кайра жүктөңүз.",
+    "upload_progress.error_unreadable": "Файлды окуу мүмкүн болгон жок.",
   }
 } as { translation: Record<string, string> };
 
