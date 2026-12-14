@@ -1,3 +1,0 @@
-ruff failed
-  Cause: Failed to write serialized cache to temporary file.
-  Cause: There is not enough space on the disk. (os error 112) at path "C:\\tmp\\old\\650\\backend\\.ruff_cache\\0.16.6\\.tmpGRprQd"
