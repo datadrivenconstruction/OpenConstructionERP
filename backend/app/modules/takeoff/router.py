@@ -5492,3 +5492,8 @@ async def create_boq_position_from_measurement(
 from app.modules.takeoff.materials_router import router as _materials_router  # noqa: E402
 
 router.include_router(_materials_router, prefix="/materials")
+
+# Symbol search lives in its own router file; included last so the shared helpers above exist.
+from app.modules.takeoff.vector_router import router as _vector_router  # noqa: E402
+
+router.include_router(_vector_router)
