@@ -42,6 +42,25 @@ class TakeoffRepository:
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
+    async def list_processing(
+        self,
+        owner_id: uuid.UUID,
+        *,
+        project_id: uuid.UUID | None,
+        filename: str,
+        size_bytes: int,
+    ) -> list[TakeoffDocument]:
+        """Rows of this user and project still parsing the same file (duplicate-upload guard)."""
+        stmt = select(TakeoffDocument).where(
+            TakeoffDocument.owner_id == owner_id,
+            TakeoffDocument.status == "processing",
+            TakeoffDocument.filename == filename,
+            TakeoffDocument.size_bytes == size_bytes,
+            TakeoffDocument.project_id == project_id if project_id else TakeoffDocument.project_id.is_(None),
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
     async def get_by_source_document_id(
         self, source_document_id: str, *, project_id: uuid.UUID
     ) -> TakeoffDocument | None:

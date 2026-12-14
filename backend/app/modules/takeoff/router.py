@@ -131,7 +131,12 @@ from app.modules.takeoff.schemas import (
     TakeoffMeasurementSummary,
     TakeoffMeasurementUpdate,
 )
-from app.modules.takeoff.service import TakeoffService, _max_upload_bytes, no_text_layer_info
+from app.modules.takeoff.service import (
+    TakeoffService,
+    _max_upload_bytes,
+    no_text_layer_info,
+    processing_is_stale,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -3986,13 +3991,19 @@ async def list_documents(
     rows: list[dict[str, Any]] = []
     for d in docs:
         no_text_count, no_text_pages = no_text_layer_info(d)
+        meta = d.metadata_ or {}
+        doc_status = "error" if processing_is_stale(d) else d.status
         rows.append(
             {
                 "id": str(d.id),
                 "filename": d.filename,
                 "pages": d.pages,
                 "size_bytes": d.size_bytes,
-                "status": d.status,
+                "status": doc_status,
+                # Live state of a document still parsing, or why it failed.
+                "stage": meta.get("stage"),
+                "processing_started_at": meta.get("processing_started_at"),
+                "error": "Processing was interrupted." if doc_status != d.status else meta.get("error"),
                 "uploaded_at": d.created_at.isoformat() if d.created_at else None,
                 # 8.2.0: how many pages have no text layer (likely scanned).
                 "pages_without_text": no_text_count,
