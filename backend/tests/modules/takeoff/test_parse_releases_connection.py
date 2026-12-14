@@ -25,7 +25,11 @@ class _Repo:
 
     async def create(self, doc):
         self.created.append(doc)
+        self.doc = self.doc or doc
         return doc
+
+    async def list_processing(self, *_a, **_k):
+        return []
 
     async def update_fields(self, doc_id, **fields):
         for k, v in fields.items():

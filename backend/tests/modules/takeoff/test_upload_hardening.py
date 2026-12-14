@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi import HTTPException
@@ -52,12 +52,26 @@ def _make_tiny_pdf(path, *, texts: list[str] | None = None) -> None:
 def _make_service():
     """A ``TakeoffService`` with a mocked session and an echo repository."""
     svc = object.__new__(service.TakeoffService)
-    svc.session = MagicMock(in_transaction=MagicMock(return_value=False))
+    svc.session = AsyncMock(in_transaction=MagicMock(return_value=False))
     svc.measurement_repo = MagicMock()
 
     class _Repo:
+        def __init__(self):
+            self.doc = None
+
         async def create(self, doc):
+            self.doc = doc
             return doc
+
+        async def list_processing(self, *_a, **_k):
+            return []
+
+        async def update_fields(self, doc_id, **fields):
+            for name, value in fields.items():
+                setattr(self.doc, name, value)
+
+        async def get_by_id(self, doc_id):
+            return self.doc
 
     svc.repo = _Repo()
     return svc

@@ -1289,6 +1289,25 @@ def _parse_pdf_in_process(
     return page_count, pages, truncated, reader_error
 
 
+def processing_is_stale(doc: TakeoffDocument) -> bool:
+    """True when a ``processing`` row outlived the parser's wall-clock bound.
+
+    The request that owned it died (restart, killed worker); the row must read
+    as failed instead of spinning forever. The margin covers DB and disk time
+    around the bounded parse.
+    """
+    if doc.status != "processing":
+        return False
+    started = (doc.metadata_ or {}).get("processing_started_at")
+    try:
+        began = datetime.fromisoformat(str(started))
+    except (TypeError, ValueError):
+        return True
+    if began.tzinfo is None:
+        began = began.replace(tzinfo=UTC)
+    return (datetime.now(UTC) - began).total_seconds() > _parse_timeout_s() + 180
+
+
 async def _parse_pdf_isolated(
     pdf_path: Path,
     *,
@@ -1612,6 +1631,23 @@ class TakeoffService:
         # isolated, memory-capped child process (``_parse_pdf_isolated``): a
         # huge, vector-dense or malformed PDF can crash or OOM that child, but
         # it can never take down the API worker (the P0 this fix closes).
+        # A second upload of the same file while the first is still parsing is
+        # the user not seeing progress; refuse it instead of parsing twice.
+        for pending in await self.repo.list_processing(
+            uuid.UUID(owner_id),
+            project_id=uuid.UUID(project_id) if project_id else None,
+            filename=filename,
+            size_bytes=size_bytes,
+        ):
+            if not processing_is_stale(pending):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=(
+                        f"{filename} is already being processed. Wait for it to finish, "
+                        "it will appear in the document list."
+                    ),
+                )
+
         doc_id = uuid.uuid4()
         # A from-source open REFERENCES the Project-Files blob instead of
         # copying it, so a PDF opened in takeoff exists on disk exactly once no
@@ -1632,8 +1668,42 @@ class TakeoffService:
         parse_degraded = False
         parse_truncated = False
         parse_reader_error: str | None = None
+        # Commit a visible "processing" row before the slow parse, so the
+        # document is listed (and survives a page refresh) while it works.
+        placeholder = TakeoffDocument(
+            id=doc_id,
+            filename=filename,
+            pages=0,
+            size_bytes=size_bytes,
+            content_type="application/pdf",
+            status="processing",
+            owner_id=uuid.UUID(owner_id),
+            project_id=uuid.UUID(project_id) if project_id else None,
+            extracted_text="",
+            page_data=[],
+            file_path=str(file_path),
+            metadata_={"stage": "parsing", "processing_started_at": datetime.now(UTC).isoformat()},
+            source_document_id=source_document_id,
+        )
+        try:
+            await self.repo.create(placeholder)
+        except IntegrityError:
+            # A concurrent from-source open won the (project_id,
+            # source_document_id) unique index (issue #369). Only a file this
+            # call wrote itself may be removed; a borrowed project blob is
+            # shared with the winning row.
+            if wrote_own_file:
+                with contextlib.suppress(OSError):
+                    file_path.unlink()
+            raise
         await self._release_connection()
-        parsed = await _parse_pdf_isolated(file_path, filename=filename)
+        try:
+            parsed = await _parse_pdf_isolated(file_path, filename=filename)
+        except BaseException:
+            await self._mark_processing_failed(
+                doc_id, "Parsing was interrupted.", own_file=file_path if wrote_own_file else None
+            )
+            raise
         if parsed is None:
             # The isolated parser could not complete (timeout / crash / OOM /
             # missing worker). Keep the upload so the user does not lose their
@@ -1705,9 +1775,11 @@ class TakeoffService:
             # Remove the bytes we wrote before rejecting so nothing is orphaned.
             # Only ever our own file: on the from-source path this points at the
             # user's stored project document, which must survive a parse failure.
-            if wrote_own_file:
-                with contextlib.suppress(OSError):
-                    file_path.unlink()
+            await self._mark_processing_failed(
+                doc_id,
+                "The PDF could not be read.",
+                own_file=file_path if wrote_own_file else None,
+            )
             logger.warning(
                 "takeoff.upload_document produced zero pages and empty text for "
                 "filename=%r size=%dB reader_error=%s - rejecting upload",
@@ -1757,42 +1829,32 @@ class TakeoffService:
             doc_metadata["parse_truncated"] = True
             doc_metadata["parse_page_limit"] = _parse_max_pages()
 
-        doc = TakeoffDocument(
-            id=doc_id,
-            filename=filename,
+        await self.repo.update_fields(
+            doc_id,
             pages=page_count,
-            size_bytes=size_bytes,
-            content_type="application/pdf",
             status=doc_status,
-            owner_id=uuid.UUID(owner_id),
-            project_id=uuid.UUID(project_id) if project_id else None,
             extracted_text=full_text,
             page_data=page_data,
-            file_path=str(file_path),
             metadata_=doc_metadata,
-            source_document_id=source_document_id,
         )
+        doc = await self.repo.get_by_id(doc_id)
+        if doc is None:  # pragma: no cover - the placeholder was committed above
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Upload was lost.")
+        return doc
 
-        try:
-            return await self.repo.create(doc)
-        except IntegrityError:
-            # A concurrent from-source open won the (project_id,
-            # source_document_id) unique index (issue #369). The PDF bytes this
-            # losing insert wrote to disk above are orphaned by the coming
-            # rollback, so remove them, then re-raise for the caller to resolve
-            # to the winning row. Only the from-source path passes a
-            # source_document_id and can trip this; a direct upload has a NULL
-            # source id and never collides.
-            #
-            # In practice that means ``file_path`` here is the borrowed project
-            # blob, which must be left alone - the winning row references the
-            # very same file. The guard stays explicit rather than dropping the
-            # unlink outright, so a future caller that writes its own file and
-            # then loses a race still cleans up after itself.
-            if wrote_own_file:
-                with contextlib.suppress(OSError):
-                    file_path.unlink()
-            raise
+    async def _mark_processing_failed(self, doc_id: uuid.UUID, reason: str, *, own_file: Path | None) -> None:
+        """Turn the committed placeholder into a visible error row and drop its bytes."""
+        if own_file is not None:
+            with contextlib.suppress(OSError):
+                own_file.unlink()
+        fields: dict[str, Any] = {
+            "status": "error",
+            "metadata_": {"error": reason, "stage": "failed", "failed_at": datetime.now(UTC).isoformat()},
+        }
+        if own_file is not None:
+            fields["file_path"] = None
+        await self.repo.update_fields(doc_id, **fields)
+        await self.session.commit()
 
     async def get_or_create_takeoff_from_source(
         self,
