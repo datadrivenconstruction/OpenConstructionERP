@@ -3486,7 +3486,8 @@ export function BOQEditorPage() {
        * from a printed estimate the grid itself totalled correctly. */
       const token = useAuthStore.getState().accessToken;
       // Map frontend format names to API endpoints and query params
-      const exportFormat = format === 'gaeb_x84' ? 'gaeb' : format;
+      const exportFormat =
+        format === 'gaeb_x84' ? 'gaeb' : format === 'source_xlsx' ? 'source-workbook' : format;
       const params = new URLSearchParams();
       // The route reads the phase from ``?format=``. It used to be sent as
       // ``?phase=84``, which the route ignores, so "with prices" downloaded
@@ -3523,7 +3524,7 @@ export function BOQEditorPage() {
       if (r.ok) {
         const blob = await r.blob();
         const extensions: Record<string, string> = {
-          excel: 'xlsx', csv: 'csv', pdf: 'pdf', gaeb: 'x83', gaeb_x84: 'x84', bc3: 'bc3',
+          excel: 'xlsx', source_xlsx: 'xlsx', csv: 'csv', pdf: 'pdf', gaeb: 'x83', gaeb_x84: 'x84', bc3: 'bc3',
         };
         triggerDownload(blob, `${boq?.name ?? 'boq'}.${extensions[format] ?? format}`);
         const fidelity = reportFromHeaders(r.headers);
@@ -3555,6 +3556,11 @@ export function BOQEditorPage() {
           // list is not a title.
           if (typeof errBody?.detail === 'string' && errBody.detail) {
             errorMsg = errBody.detail;
+          } else if (format === 'source_xlsx' && errBody?.detail?.code) {
+            errorMsg = t('boq.export_source_workbook_unavailable', {
+              defaultValue:
+                'This estimate has no uploaded .xlsx workbook to fill. Import the client file first.',
+            });
           }
         } catch {
           // Response was not JSON — use default message

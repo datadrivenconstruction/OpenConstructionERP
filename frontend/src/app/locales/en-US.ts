@@ -1174,6 +1174,8 @@ const resource = {
     "boq.branch.tier_view": "Detail",
     "boq.branch.tier_view_summary": "Cost split summary",
     "boq.branch.tier_view_positions": "By position",
+    "boq.export_format_source_xlsx": "Client workbook, priced (.xlsx)",
+    "boq.export_source_workbook_unavailable": "This estimate has no uploaded .xlsx workbook to fill. Import the client file first.",
     "explorer.feat_pivot_desc": "Group elements by story, discipline, or type. Aggregate volumes, areas, and counts.",
     "explorer.thresholds_subtitle": "Color pivot cells by value. Add up to {{max}} rules - one per numeric column.",
     "explorer.thresholds_empty_hint": "Add a rule to color cells red / amber / green based on their value.",
@@ -1665,9 +1667,9 @@ const resource = {
     "site_prep.gate_unknown_title": "Mobilization readiness not established",
     // Spellings an American reader would stumble over, found by reading every
     // en.ts value against a list of British forms and clearing the false
-    // alarms by hand. Three words look British and are not: "cancellation"
+    // alarms by hand. Three words look British and are not: "cancellation",
     // carries two Ls on both sides, "analyses" is usually the plural of
-    // analysis rather than the British verb, and "optimistic" and "realistic"
+    // analysis rather than the British verb, and "optimistic" and "realistic",
     // are not the -ise family at all.
     "moc.category_organizational": "Organizational",
     "accommodation.confirm.cancel_booking_message": "Canceling locks the booking, no further status changes are possible.",

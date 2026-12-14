@@ -265,6 +265,8 @@ const resource = {
     "boq.import_issue.quantity_zero": "{{quantity}} ({{set}}) is zero and was left out of the quantities",
     "boq.import_issue.quantity_negative": "{{quantity}} ({{set}}) is negative and was left out of the quantities",
     "boq.import_issue.more": "and {{count}} more",
+    "boq.export_format_source_xlsx": "Client workbook, priced (.xlsx)",
+    "boq.export_source_workbook_unavailable": "This estimate has no uploaded .xlsx workbook to fill in. Import the client's file first.",
     "auth.or": "or",
     "auth.sso_login": "Sign in with SSO",
     "auth.oidc_errors.no_code": "No authorisation code received from the identity provider.",

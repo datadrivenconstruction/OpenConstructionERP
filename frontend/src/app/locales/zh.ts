@@ -75057,6 +75057,8 @@ const resource = {
     "boq.filter_drawing_revised_zero": "位于已修订图纸上（{{count}}）",
     "boq.filter_drawing_revised_two": "位于已修订图纸上（{{count}}）",
     "boq.filter_drawing_revised_many": "位于已修订图纸上（{{count}}）",
+    "boq.export_format_source_xlsx": "客户工作簿（含价格）(.xlsx)",
+    "boq.export_source_workbook_unavailable": "此估算没有可填写的已上传 .xlsx 工作簿。请先导入客户文件。",
     "file_references.target_type.issue": "问题",
     "file_references.target_type.task": "任务",
     "file_references.target_type.submittal": "送审资料",
