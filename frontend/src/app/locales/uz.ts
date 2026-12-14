@@ -73413,13 +73413,13 @@ const resource = {
     "schedule.carry.apply": "Bogʻlanishlarni oʻtkazish",
     "schedule.carry.applied": "{{n}} ta bogʻlanish yangi modelga oʻtkazildi",
     "schedule.task_duration_days": "Ish kunlari",
-    "schedule.task_dates_hint": "Ish kunlari bu vazifaning kalendariga amal qiladi. Bitta maydonni o'zgartirsangiz, qolganlari yangilanadi.",
-    "schedule.task_dates_summary_hint": "Bo'lim sanalari uning vazifalaridan olinadi.",
-    "schedule.task_dates_milestone_hint": "Muhim bosqichning davomiyligi yo'q. Boshlanishini o'zgartirsangiz, bosqich siljiydi.",
-    "schedule.task_end_before_start": "Tugash sanasi boshlanishdan oldin bo'lishi mumkin emas.",
-    "schedule.task_duration_invalid": "Ish kunlarining butun sonini kiriting, 1 yoki undan ko'p.",
-    "schedule.task_date_invalid": "To'g'ri sanani kiriting.",
-    "schedule.task_dates_save_failed": "Sanalarni saqlab bo'lmadi.",
+    "schedule.task_dates_hint": "Ish kunlari bu vazifaning kalendariga amal qiladi. Bitta maydonni oʻzgartirsangiz, qolganlari yangilanadi.",
+    "schedule.task_dates_summary_hint": "Boʻlim sanalari uning vazifalaridan olinadi.",
+    "schedule.task_dates_milestone_hint": "Muhim bosqichning davomiyligi yoʻq. Boshlanishini oʻzgartirsangiz, bosqich siljiydi.",
+    "schedule.task_end_before_start": "Tugash sanasi boshlanishdan oldin boʻlishi mumkin emas.",
+    "schedule.task_duration_invalid": "Ish kunlarining butun sonini kiriting, 1 yoki undan koʻp.",
+    "schedule.task_date_invalid": "Toʻgʻri sanani kiriting.",
+    "schedule.task_dates_save_failed": "Sanalarni saqlab boʻlmadi.",
   }
 } as { translation: Record<string, string> };
 
