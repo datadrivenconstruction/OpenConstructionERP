@@ -486,6 +486,7 @@ function TemplateDrawer({
           quantity: 1,
           unit: c.unit,
           unit_cost: Number(c.unit_rate) || 0,
+          metadata: c.material_role ? { material_role: c.material_role } : undefined,
         });
       }
 
