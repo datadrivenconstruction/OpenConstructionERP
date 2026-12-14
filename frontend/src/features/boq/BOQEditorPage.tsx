@@ -1603,6 +1603,7 @@ export function BOQEditorPage() {
             queryClient.prefetchInfiniteQuery({
               queryKey: ['cost-search', firstRegion, '', ''],
               initialPageParam: null as string | null,
+              getNextPageParam: (last) => last.next_cursor,
               queryFn: () =>
                 fetchCostSearch({
                   region: firstRegion,
