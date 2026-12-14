@@ -336158,7 +336158,14 @@
         "schemas.py",
         "seed.py",
         "service.py",
-        "text_analyze.py"
+        "text_analyze.py",
+        "vector/extract.py",
+        "vector/geometry.py",
+        "vector/model.py",
+        "vector/spatial.py",
+        "vector/symbols.py",
+        "vector_router.py",
+        "vector_service.py"
       ],
       "manifest": {
         "name": "oe_takeoff",
@@ -362478,10 +362485,10 @@
     },
     {
       "name": "takeoff",
-      "ts_files": 108,
+      "ts_files": 113,
       "css_files": 0,
-      "test_files": 38,
-      "total_files": 109
+      "test_files": 40,
+      "total_files": 114
     },
     {
       "name": "tasks",
@@ -364903,9 +364910,9 @@
     "total_relationships": 266,
     "total_routes": 5834,
     "total_schemas": 5503,
-    "total_python_files": 4271,
+    "total_python_files": 4278,
     "frontend_features": 261,
-    "frontend_ts_files": 4849,
+    "frontend_ts_files": 4854,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
