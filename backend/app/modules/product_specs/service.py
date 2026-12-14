@@ -235,7 +235,7 @@ class ProductSpecService:
         foreign = sorted({p.unit or "" for p in found if exact_unit_factor(p.unit, spec.unit) is None})
         if foreign:
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={
                     "code": "unit_mismatch",
                     "message": f"Positions measured in {', '.join(foreign) or '-'} cannot price a spec in {spec.unit}.",
