@@ -67,7 +67,36 @@ export const COMMON_SCALES: { label: string; ratio: number }[] = [
   { label: '1:200', ratio: 200 },
   { label: '1:500', ratio: 500 },
   { label: '1:1000', ratio: 1000 },
+  { label: '1:2000', ratio: 2000 },
+  { label: '1:5000', ratio: 5000 },
 ];
+
+/** Inches of paper that stand for one real foot, for each architectural scale. */
+const ARCH_PAPER_INCHES: ReadonlyArray<{ label: string; paperInches: number }> = [
+  { label: '1/16"', paperInches: 1 / 16 },
+  { label: '3/32"', paperInches: 3 / 32 },
+  { label: '1/8"', paperInches: 1 / 8 },
+  { label: '3/16"', paperInches: 3 / 16 },
+  { label: '1/4"', paperInches: 1 / 4 },
+  { label: '3/8"', paperInches: 3 / 8 },
+  { label: '1/2"', paperInches: 1 / 2 },
+  { label: '3/4"', paperInches: 3 / 4 },
+  { label: '1"', paperInches: 1 },
+  { label: '1 1/2"', paperInches: 1.5 },
+  { label: '3"', paperInches: 3 },
+];
+
+/** Architectural scales (`1/4" = 1'-0"`), as paper-to-real ratios. */
+export const ARCHITECTURAL_SCALES: { label: string; ratio: number }[] = ARCH_PAPER_INCHES.map((s) => ({
+  label: `${s.label} = 1'-0"`,
+  ratio: 12 / s.paperInches,
+}));
+
+/** Engineering scales (`1" = 20'`): one paper inch stands for N real feet. */
+export const ENGINEERING_SCALES: { label: string; ratio: number }[] = [10, 20, 30, 40, 50, 60, 100].map((feet) => ({
+  label: `1" = ${feet}'`,
+  ratio: 12 * feet,
+}));
 
 /** Calculate distance between two points in pixels */
 export function pixelDistance(

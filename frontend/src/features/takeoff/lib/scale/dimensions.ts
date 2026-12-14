@@ -25,6 +25,13 @@ export function parseDimensionText(raw: string): DimValue | null {
     const v = Number(m[1]!.replace(',', '.')) * UNIT_MM[m[2]!.toLowerCase()]!;
     return v > 0 ? { mm: v, basis: 'explicit' } : null;
   }
+  // Unit words for imperial lengths: `15 ft`, `186 in`.
+  m = /^(\d+(?:[.,]\d+)?)\s*(ft|feet|foot|in|inch|inches)$/i.exec(s);
+  if (m) {
+    const n = Number(m[1]!.replace(',', '.'));
+    const inches = /^(?:ft|feet|foot)$/i.test(m[2]!) ? n * 12 : n;
+    return inches > 0 ? { mm: inches * 25.4, basis: 'imperial' } : null;
+  }
   m = /^(?:(\d+)\s*')?\s*-?\s*(?:(\d+(?:\.\d+)?)(?:\s+(\d+)\/(\d+))?\s*")?$/.exec(s);
   if (m && (m[1] !== undefined || m[2] !== undefined) && /['"]/.test(s)) {
     const inches = (m[1] ? Number(m[1]) * 12 : 0) + (m[2] ? Number(m[2]) : 0) + (m[3] && m[4] && Number(m[4]) ? Number(m[3]) / Number(m[4]) : 0);
