@@ -262,7 +262,8 @@ describe('check a dimension', () => {
   it('reports signed percent error and the corrected scale', () => {
     const c = checkDimension(1000, 100, 10.2)!; // measured 10.00 m vs 10.2 m
     expect(c.errorPct).toBeCloseTo(-1.96, 1);
-    expect(c.verdict).toBe('close');
+    expect(c.verdict).toBe('off'); // above the 1 % tolerance
+    expect(checkDimension(1000, 100, 10.08)!.verdict).toBe('close'); // 0.79 %
     expect(c.correctedPixelsPerUnit).toBeCloseTo(1000 / 10.2, 6);
     expect(checkDimension(1000, 100, 10)!.verdict).toBe('match');
     expect(checkDimension(1000, 100, 5)!.verdict).toBe('off');

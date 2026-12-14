@@ -4090,7 +4090,40 @@ async def update_document_page_scales(
     updated = await service.set_document_page_scales(doc_id, data.page_scales)
     if updated is None:
         raise HTTPException(status_code=404, detail=translate("errors.document_not_found", locale=get_locale()))
-    return {"id": str(updated.id), "page_scales": updated.page_scales}
+    # Rows re-derived by this calibration, so the viewer shows what is stored
+    # instead of keeping the values it computed before the change.
+    rescaled = [
+        {
+            "id": str(m.id),
+            "measurement_value": float(m.measurement_value) if m.measurement_value is not None else None,
+            "volume": float(m.volume) if m.volume is not None else None,
+            "perimeter": float(m.perimeter) if m.perimeter is not None else None,
+            "scale_pixels_per_unit": m.scale_pixels_per_unit,
+            "scale_id": m.scale_id,
+            "version": int(m.version or 1),
+        }
+        for m in getattr(service, "last_rescaled", [])
+    ]
+    return {"id": str(updated.id), "page_scales": updated.page_scales, "rescaled": rescaled}
+
+
+@router.get(
+    "/documents/{doc_id}/scale-validation/",
+    dependencies=[Depends(RequirePermission("takeoff.read"))],
+)
+async def validate_document_scales(
+    doc_id: str,
+    user_id: CurrentUserId = None,  # type: ignore[assignment]
+    service: TakeoffService = Depends(_get_service),
+    session: SessionDep = None,  # type: ignore[assignment]
+) -> dict[str, Any]:
+    """Validation rules for a document's scales: uncalibrated pages and annotation mismatches."""
+    doc = await service.get_document(doc_id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail=translate("errors.document_not_found", locale=get_locale()))
+    await _verify_takeoff_doc_access(doc, str(user_id) if user_id else "", session)
+    issues = await service.validate_scales(doc_id)
+    return {"document_id": doc_id, "issues": issues, "ok": not any(i["severity"] == "error" for i in issues)}
 
 
 # ── Extract tables ────────────────────────────────────────────────────────
@@ -4866,6 +4899,10 @@ def _measurement_to_response(item: object) -> TakeoffMeasurementResponse:
         perimeter=item.perimeter,  # type: ignore[attr-defined]
         count_value=item.count_value,  # type: ignore[attr-defined]
         scale_pixels_per_unit=item.scale_pixels_per_unit,  # type: ignore[attr-defined]
+        scale_source=getattr(item, "scale_source", None),
+        scale_id=getattr(item, "scale_id", None),
+        version=int(getattr(item, "version", 1) or 1),
+        is_deduction=bool(getattr(item, "is_deduction", False)),
         linked_boq_position_id=item.linked_boq_position_id,  # type: ignore[attr-defined]
         drawing_document_id=getattr(item, "drawing_document_id", None),
         drawing_sheet_id=getattr(item, "drawing_sheet_id", None),

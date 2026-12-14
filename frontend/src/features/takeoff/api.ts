@@ -60,6 +60,8 @@ export interface MeasurementCreate {
    *  re-scale would trust when deciding which rows to recompute. */
   scale_source?: ScaleSource | null;
   linked_boq_position_id?: string | null;
+  /** Version the caller read; a stale one answers 409 (optimistic lock). */
+  version?: number;
   /** Mark an area measurement as an opening / void; its area is subtracted
    *  from the group's gross area (net = gross - openings). Area-only. */
   is_deduction?: boolean;
@@ -89,6 +91,10 @@ export interface MeasurementResponse {
    *  Typed loosely on the way in so a value added server-side ahead of this
    *  client does not fail the parse; surfaces render an unknown value as-is. */
   scale_source?: string | null;
+  /** Id of the page calibration that produced the stored value. */
+  scale_id?: string | null;
+  /** Optimistic-lock stamp, bumped on every server-side change. */
+  version?: number;
   linked_boq_position_id: string | null;
   /** True when this area measurement is an opening / void subtracted from
    *  its group's gross area. False / absent for normal measurements. */
@@ -105,6 +111,32 @@ export interface MeasurementResponse {
   /** Review state: 'proposed' (unconfirmed AI suggestion), 'confirmed', or
    *  'rejected'. Manual measurements default to 'confirmed'. */
   review_status?: string;
+}
+
+/** A measurement the server re-derived after a page calibration changed. */
+export interface RescaledMeasurement {
+  id: string;
+  measurement_value: number | null;
+  volume: number | null;
+  perimeter: number | null;
+  scale_pixels_per_unit: number | null;
+  scale_id: string | null;
+  version: number;
+}
+
+export interface ScaleValidationIssue {
+  rule: string;
+  severity: 'error' | 'warning';
+  page: number;
+  measurement_id: string | null;
+  message_key: string;
+  params: Record<string, unknown>;
+}
+
+export interface ScaleValidationResponse {
+  document_id: string;
+  issues: ScaleValidationIssue[];
+  ok: boolean;
 }
 
 /* ── Tier-1 scale detection from the PDF text layer ────────────────────────
@@ -496,6 +528,10 @@ export const takeoffApi = {
   update: (id: string, data: Partial<MeasurementCreate>) =>
     apiPatch<MeasurementResponse>(`/v1/takeoff/measurements/${id}`, data),
 
+  /** Read one measurement (used to take the stored row after a 409). */
+  getMeasurement: (id: string) =>
+    apiGet<MeasurementResponse>(`/v1/takeoff/measurements/${id}`),
+
   /** Delete a measurement. */
   delete: (id: string) =>
     apiDelete(`/v1/takeoff/measurements/${id}`),
@@ -653,10 +689,15 @@ export const takeoffApi = {
    *  restores the exact per-sheet scales instead of losing them. ``pageScales``
    *  is sent verbatim in the frontend ``PageScales`` shape. */
   saveDocumentScales: (docId: string, pageScales: unknown) =>
-    apiPatch<{ id: string; page_scales: PageScalesDTO | null }>(
+    apiPatch<{ id: string; page_scales: PageScalesDTO | null; rescaled?: RescaledMeasurement[] }>(
       `/v1/takeoff/documents/${encodeURIComponent(docId)}/page-scales/`,
       { page_scales: pageScales },
     ),
+
+  /** Validation rules for a document's scales: uncalibrated pages and
+   *  measurements that disagree with the figure printed on the drawing. */
+  validateScales: (docId: string) =>
+    apiGet<ScaleValidationResponse>(`/v1/takeoff/documents/${encodeURIComponent(docId)}/scale-validation/`),
 
   /** Delete an uploaded takeoff document. */
   deleteDocument: (docId: string) =>

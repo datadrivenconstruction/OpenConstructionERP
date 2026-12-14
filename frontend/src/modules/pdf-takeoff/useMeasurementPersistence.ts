@@ -10,6 +10,9 @@ import {
   useState,
 } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
+import { ApiError } from '@/shared/lib/api';
+import { useToastStore } from '@/stores/useToastStore';
+import i18n from '@/app/i18n';
 import { useHasPermission } from '@/shared/lib/permissionGates';
 import {
   takeoffApi,
@@ -431,6 +434,9 @@ function toApiFormat(
       order: m.order,
       area: areaValue ?? undefined,
       frontend_id: m.id,
+      // Quantity the drawing prints beside the shape; the server re-checks it
+      // (validation rule takeoff.scale.annotation_mismatch).
+      ...(m.drawingAnnotation ? { drawing_annotation: { text: m.drawingAnnotation } } : {}),
       // Per-page calibration intent (issue #277): distinguishes a real
       // calibration from a page left on the factory default on reload.
       scale_calibrated: scaleCalibrated,
@@ -593,6 +599,7 @@ function toApiUpdate(
     order: m.order,
     area: areaValue ?? undefined,
     frontend_id: m.id,
+    ...(m.drawingAnnotation ? { drawing_annotation: { text: m.drawingAnnotation } } : {}),
     linked_boq_id: m.linkedBoqId,
     linked_position_ordinal: m.linkedPositionOrdinal,
     linked_position_label: m.linkedPositionLabel,
@@ -611,6 +618,8 @@ function toApiUpdate(
     linked_boq_position_id: m.linkedPositionId ?? null,
     is_deduction: m.type === 'area' ? Boolean(m.isDeduction) : false,
     metadata,
+    // Optimistic lock: the server refuses a PATCH made against a stale version.
+    ...(m.version !== undefined ? { version: m.version } : {}),
   };
   // Geometry-bearing fields + the page-scale stamp are sent ONLY when the
   // geometry actually moved (issue #334). On a pure colour / label / opacity
@@ -658,6 +667,11 @@ export function fromApiFormat(r: MeasurementResponse): Measurement {
   return {
     id: (meta.frontend_id as string) || r.id,
     serverId: r.id,
+    version: r.version,
+    drawingAnnotation:
+      typeof (meta.drawing_annotation as { text?: unknown } | undefined)?.text === 'string'
+        ? ((meta.drawing_annotation as { text: string }).text)
+        : undefined,
     // Carry the review state across the reload. Without this a stored
     // proposal came back looking exactly like agreed work: still translucent
     // nowhere, still in the review bar nowhere, and no way left to reject it.
@@ -787,9 +801,12 @@ export function reconcileWithLocal(
  * restores per-page calibration for a project opened on a device that has no
  * localStorage copy.
  */
-function pageScalesFromServer(rows: MeasurementResponse[]): PageScales | null {
-  const byPage: Record<number, ScaleConfig> = {};
-  let sawCalibratedPage = false;
+export function pageScalesFromServer(rows: MeasurementResponse[]): PageScales | null {
+  // Rows of one page can carry different stamps (a recalibration leaves older
+  // rows behind), so the page takes the ratio most of its rows agree on; a tie
+  // goes to the newest row. A bare "last row wins" let one stale row decide the
+  // scale of the whole sheet.
+  const votes = new Map<number, Map<number, { n: number; at: number }>>();
   for (const r of rows) {
     const ppu = r.scale_pixels_per_unit;
     if (typeof ppu !== 'number' || !Number.isFinite(ppu) || ppu <= 0) continue;
@@ -799,13 +816,23 @@ function pageScalesFromServer(rows: MeasurementResponse[]): PageScales | null {
     // still sitting on the exact factory-default ratio (100 px/unit).
     const calibrated =
       flag === true ? true : flag === false ? false : ppu !== 100;
-    if (calibrated) {
-      // Scale is metric-canonical (always metres); only the ratio differs.
-      byPage[r.page] = { pixelsPerUnit: ppu, unitLabel: 'm' };
-      sawCalibratedPage = true;
-    }
+    if (!calibrated) continue;
+    const at = Date.parse(r.updated_at) || 0;
+    const page = votes.get(r.page) ?? new Map<number, { n: number; at: number }>();
+    const v = page.get(ppu) ?? { n: 0, at: 0 };
+    page.set(ppu, { n: v.n + 1, at: Math.max(v.at, at) });
+    votes.set(r.page, page);
   }
-  if (!sawCalibratedPage) return null;
+  if (votes.size === 0) return null;
+  const byPage: Record<number, ScaleConfig> = {};
+  for (const [page, ratios] of votes) {
+    let best: { ppu: number; n: number; at: number } | null = null;
+    for (const [ppu, v] of ratios) {
+      if (!best || v.n > best.n || (v.n === best.n && v.at > best.at)) best = { ppu, ...v };
+    }
+    // Scale is metric-canonical (always metres); only the ratio differs.
+    if (best) byPage[page] = { pixelsPerUnit: best.ppu, unitLabel: 'm' };
+  }
   return { defaultScale: defaultScaleConfig(), byPage };
 }
 
@@ -1393,7 +1420,7 @@ export function useMeasurementPersistence({
     patchTimerRef.current = setTimeout(async () => {
       // The debounce has fired: no longer pending (issue #336 unsaved-changes).
       patchTimerRef.current = null;
-      const reconciled: { frontendId: string; value: number; area?: number }[] = [];
+      const reconciled: { frontendId: string; version?: number; value: number; area?: number }[] = [];
       let patchFailed = false;
       await Promise.all(
         dirty.map(async (m) => {
@@ -1428,13 +1455,39 @@ export function useMeasurementPersistence({
             // recompute so the displayed quantity can never exceed what the
             // geometry justifies.
             const serverValue =
-              updated.measurement_value ?? updated.volume ?? updated.count_value ?? m.value;
+              m.type === 'volume'
+                ? (updated.volume ?? updated.measurement_value ?? m.value)
+                : (updated.measurement_value ?? updated.volume ?? updated.count_value ?? m.value);
             reconciled.push({
               frontendId: m.id,
+              version: updated.version,
               value: serverValue,
               area: (updated.metadata?.area as number) ?? updated.measurement_value ?? undefined,
             });
-          } catch {
+          } catch (err) {
+            if (err instanceof ApiError && err.status === 409) {
+              // Someone else changed this row first. Take the stored row, keep
+              // nothing silently, and say which value is now shown.
+              try {
+                const stored = await takeoffApi.getMeasurement(serverId);
+                const fresh = fromApiFormat(stored);
+                syncSigRef.current.set(serverId, syncSignature(fresh));
+                geomSigRef.current.set(serverId, geometrySignature(fresh));
+                setMeasurementsRef.current((prev) =>
+                  prev.map((x) => (x.serverId === serverId ? { ...fresh, id: x.id } : x)),
+                );
+                useToastStore.getState().addToast({
+                  type: 'warning',
+                  title: i18n.t('takeoff_viewer.conflict_title', { defaultValue: 'Changed by someone else' }),
+                  message: i18n.t('takeoff_viewer.conflict_msg', {
+                    defaultValue: 'This measurement was changed elsewhere. The saved value is shown; your edit was not applied.',
+                  }),
+                });
+              } catch {
+                patchFailed = true;
+              }
+              return;
+            }
             // PATCH failed - keep the optimistic value + the localStorage
             // copy (the 500ms effect above already persisted it). Leave the
             // signature stale so the next tick retries.
@@ -1459,6 +1512,7 @@ export function useMeasurementPersistence({
             if (!r) return m;
             return {
               ...m,
+              ...(r.version !== undefined ? { version: r.version } : {}),
               value: r.value,
               ...(m.type === 'volume' && r.area !== undefined ? { area: r.area } : {}),
             };
@@ -1501,10 +1555,26 @@ export function useMeasurementPersistence({
     if (pageScalesPutTimerRef.current) clearTimeout(pageScalesPutTimerRef.current);
     pageScalesPutTimerRef.current = setTimeout(() => {
       pageScalesPutTimerRef.current = null;
-      void takeoffApi.saveDocumentScales(documentId, pageScales).catch(() => {
-        // Offline / server down: the localStorage copy keeps the calibration
-        // and the next load reconciles it back up.
-      });
+      void takeoffApi
+        .saveDocumentScales(documentId, pageScales)
+        .then((res) => {
+          // The server re-derived the rows of every page whose scale changed:
+          // show what it stored instead of the values computed before the change.
+          const changed = new Map((res.rescaled ?? []).map((r) => [r.id, r]));
+          if (changed.size === 0) return;
+          setMeasurementsRef.current((prev) =>
+            prev.map((m) => {
+              const r = m.serverId ? changed.get(m.serverId) : undefined;
+              if (!r) return m;
+              const next = m.type === 'volume' ? r.volume : r.measurement_value;
+              return { ...m, version: r.version, ...(next != null ? { value: next } : {}) };
+            }),
+          );
+        })
+        .catch(() => {
+          // Offline / server down: the localStorage copy keeps the calibration
+          // and the next load reconciles it back up.
+        });
     }, 800);
     return () => {
       if (pageScalesPutTimerRef.current) clearTimeout(pageScalesPutTimerRef.current);

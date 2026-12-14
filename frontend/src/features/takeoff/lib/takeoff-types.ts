@@ -123,6 +123,10 @@ export interface Measurement {
    *  area so net = gross - openings. Stored as a positive gross area. */
   isDeduction?: boolean;
   serverId?: string;
+  /** Quantity text the drawing prints next to this shape ("375 SF"), when one was found. */
+  drawingAnnotation?: string;
+  /** Server version the row was read at; sent back on PATCH (409 when stale). */
+  version?: number;
   linkedPositionId?: string;
   linkedPositionOrdinal?: string;
   linkedBoqId?: string;
