@@ -548,6 +548,9 @@ class TestRunAndReview:
         svc, rid, _meas, _ = await _executed(bench.landscape_poor(), label_call=model)
         run = await svc.get_run(rid)
         assert run.total_tokens == 1000
+        from app.core.ai.pricing import estimate_cost_usd
+
+        assert run.cost_usd_estimate == pytest.approx(float(estimate_cost_usd(None, 1000)))
 
     @pytest.mark.asyncio
     async def test_unknown_profile_is_refused_before_a_run_exists(self) -> None:
@@ -637,3 +640,55 @@ class TestUserAzure:
         ai_client.resolve_provider_key_model(self._settings())
         await ai_client.call_ai("azure_openai", "k", "s", "p", model="gpt4o-dep")
         assert got["endpoint"] == "https://acme.openai.azure.com" and got["api_version"] == "2024-10-21"
+
+
+# ── the offline shape detectors run as a pipeline step ──────────────────────
+
+
+def _rect(x0: float, y0: float, x1: float, y1: float) -> dict:
+    return {"items": [("re", (x0, y0, x1, y1))]}
+
+
+def _line(x0: float, y0: float, x1: float, y1: float) -> dict:
+    return {"items": [("l", (x0, y0), (x1, y1))]}
+
+
+def _legacy_fixtures() -> dict[str, list[dict]]:
+    return {
+        "rectangle": [_rect(0, 0, 100, 100)],
+        "strokes": [_line(0, 0, 50, 0), _line(0, 10, 60, 10), _line(0, 20, 70, 20), _line(0, 30, 200, 30), _line(0, 40, 220, 40)],
+        "symbols": [_rect(0, 0, 20, 20), _rect(100, 0, 120, 20), _rect(0, 100, 20, 120), _rect(100, 100, 120, 120)],
+        "loop": [{"items": [("l", (0, 0), (120, 0)), ("l", (120, 0), (120, 120)), ("l", (120, 120), (0, 120)), ("l", (0, 120), (0, 0))]}],
+        "mixed": [_rect(0, 0, 100, 100), _line(0, 200, 300, 200)],
+    }  # fmt: skip
+
+
+def _key(c: dict[str, Any]) -> tuple:
+    pts = tuple((round(p["x"], 3), round(p["y"], 3)) for p in c["points"])
+    return c["type"], pts, c.get("value"), c.get("count")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name", ["rectangle", "strokes", "symbols", "loop", "mixed"])
+@pytest.mark.parametrize("scale", [None, 10.0])
+async def test_pipeline_returns_every_candidate_the_old_recognition_returned(name: str, scale: float | None) -> None:
+    from app.modules.takeoff import recognize
+
+    drawings = _legacy_fixtures()[name]
+    old = recognize.recognize_candidates(drawings, scale)
+    res = await pipe.run_pipeline(
+        drawings=drawings, words=[], profile=prof_mod.BUILTIN_PROFILES["building"], scale=scale
+    )
+    got = {_key(c) for c in res.candidates}
+    for c in old:
+        assert _key(c) in got, (name, c["type"])
+    assert any(s["name"] == "geometry" for s in res.stages)
+
+
+@pytest.mark.asyncio
+async def test_a_page_the_legend_names_is_not_read_again_by_the_geometry_step() -> None:
+    spec = bench.landscape_good()
+    res = await _run(spec)
+    areas = [c for c in res.candidates if c["type"] == "area"]
+    assert not [c for c in res.candidates if c.get("stage") == "geometry"]
+    assert bench.score(res.candidates, spec.truth())["recall"] == 1.0

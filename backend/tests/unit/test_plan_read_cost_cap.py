@@ -218,74 +218,14 @@ async def test_under_cap_creates_queued_run_and_schedules(monkeypatch) -> None:
     assert scheduled["scheduled"] == 1
 
 
-@pytest.mark.asyncio
-async def test_cost_recorded_equals_estimate_cost_usd(monkeypatch, tmp_path) -> None:
-    """After a successful call the run cost equals estimate_cost_usd(model, tokens)."""
-    import json
+def test_a_started_plan_read_is_handed_to_the_ai_pipeline(monkeypatch) -> None:
+    from app.modules.takeoff import ai_pipeline_router
 
-    from app.core.ai.pricing import estimate_cost_usd
-    from app.modules.ai import ai_client as _ac
-    from app.modules.takeoff import plan_read as pr
-
-    monkeypatch.setenv("TAKEOFF_AI_MAX_COST_USD", "100.00")
-
-    tokens = 1700
-    model = "claude-sonnet-4-6"
-
-    async def _fake(**_kwargs: Any) -> tuple[str, int]:
-        return json.dumps({"scale": None, "rooms": [], "symbols": []}), tokens
-
-    monkeypatch.setattr(_ac, "call_ai", _fake)
-
-    def _raster(_content, _page, *, target_long_edge_px=2000):  # noqa: ANN001, ANN202, ARG001
-        return (b"png", "image/png", 150, 1684.0, 2384.0)
-
-    monkeypatch.setattr(pr, "rasterize_page", _raster)
-
-    async def _resolve(_self, _user_id):  # noqa: ANN001, ANN202
-        return "anthropic", "sk-test", None, model
-
+    seen: list[tuple] = []
+    monkeypatch.setattr(ai_pipeline_router, "schedule_run", lambda run_id, user_id: seen.append((run_id, user_id)))
     from app.modules.takeoff.service import TakeoffService
 
-    monkeypatch.setattr(TakeoffService, "_resolve_plan_read_provider", _resolve)
-
-    run_repo = _FakeRunRepo(spend=0.0)
-    doc = SimpleNamespace(pages=1, file_path=str(tmp_path / "x.pdf"))
-    (tmp_path / "x.pdf").write_bytes(b"%PDF stub")
     svc = object.__new__(TakeoffService)
-    svc.session = SimpleNamespace()
-    svc.repo = _FakeDocRepo(doc)
-
-    class _MeasRepo:
-        async def create_bulk(self, ms):  # noqa: ANN001, ANN202
-            return ms
-
-    svc.measurement_repo = _MeasRepo()
-    svc.plan_read_repo = run_repo
-
-    run = SimpleNamespace(
-        id=uuid.uuid4(),
-        project_id=uuid.uuid4(),
-        document_id=str(uuid.uuid4()),
-        page=1,
-        mode="rooms",
-        user_id=uuid.uuid4(),
-        status="queued",
-        scale_pixels_per_unit=None,
-        provider=None,
-        model_used=None,
-        total_tokens=0,
-        cost_usd_estimate=0.0,
-        duration_ms=0,
-        proposal_count=0,
-        accepted_count=0,
-        validation_report=None,
-        failure_reason=None,
-        do_cost_match=False,
-    )
-    run_repo.runs[run.id] = run
-    await svc._run_plan_read(run.id, user_id=str(run.user_id))
-
-    assert run.status == "review"
-    assert run.total_tokens == tokens
-    assert run.cost_usd_estimate == pytest.approx(float(estimate_cost_usd(model, tokens)))
+    rid = uuid.uuid4()
+    svc._schedule_plan_read(rid, user_id="u1")
+    assert seen == [(rid, "u1")]

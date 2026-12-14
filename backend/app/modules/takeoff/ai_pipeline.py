@@ -623,6 +623,46 @@ def apply_gate(
     return candidates
 
 
+def _box(points: list[dict[str, float]]) -> tuple[float, float, float, float]:
+    xs = [p["x"] for p in points]
+    ys = [p["y"] for p in points]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _same_box(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> bool:
+    tol = 0.02 * max(a[2] - a[0], a[3] - a[1], b[2] - b[0], b[3] - b[1], 1.0)
+    return all(abs(x - y) <= tol for x, y in zip(a, b, strict=True))
+
+
+def geometry_candidates(
+    drawings: list[Any], scale: float | None, existing: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Walls, long strokes and repeated symbols the legend does not name.
+
+    The shape detectors of the offline recognition run as a pipeline step, so
+    one reading covers legend rows and plain geometry. Areas the legend step
+    already returned (same outline) are not repeated.
+    """
+    from app.modules.takeoff import recognize
+
+    seen = [_box(c["points"]) for c in existing if c.get("type") == "area" and c.get("points")]
+    out: list[dict[str, Any]] = []
+    for c in recognize.recognize_candidates(drawings, scale):
+        if c["type"] == "area" and c["points"] and any(_same_box(_box(c["points"]), b) for b in seen):
+            continue
+        out.append(
+            {
+                **c,
+                "class_key": None,
+                "label": "",
+                "match": "geometry",
+                "stage": "geometry",
+                "unit": "m2" if c["type"] == "area" else ("pcs" if c["type"] == "count" else "m"),
+            }
+        )
+    return out
+
+
 # ── orchestration (R12) ─────────────────────────────────────────────────────
 
 RasterFn = Callable[[], list[dict[str, Any]]]
@@ -686,6 +726,11 @@ async def run_pipeline(
             cand = _area_candidate(r, fake, None, "none", CONF_UNCLASSIFIED, scale)
             cand["reason"] = "closed region with no legend match"
             cands.append(cand)
+        # A page with a legend is read by the legend; the plain shape detectors take over when
+        # nothing in it names a class, which is what the offline recognition did for every page.
+        geo = [] if any(c.get("class_key") for c in cands) else geometry_candidates(drawings, scale, cands)
+        res.stages.append({"name": "geometry", "status": "done", "count": len(geo)})
+        cands.extend(geo)
         res.candidates = cands
     elif raster_fn is not None:
         res.pipeline = "raster"

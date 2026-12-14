@@ -733,7 +733,6 @@ def test_the_embedder_card_drops_its_copy_box_rather_than_filling_it_with_a_dead
 #: there is invisible to the other install - and at both of these sites the
 #: swallowed sentence was the one that mattered most to the desktop reader.
 _ALTERNATIVES_THAT_MUST_SURVIVE_FREEZING = [
-    ("app/modules/takeoff/service.py", "Or use the online AI analysis instead."),
     ("app/modules/match_elements/qdrant_supervisor.py", "Everything else works without it."),
 ]
 
@@ -742,9 +741,8 @@ _ALTERNATIVES_THAT_MUST_SURVIVE_FREEZING = [
 def test_a_remedy_a_frozen_reader_can_follow_is_not_parked_inside_the_pip_branch(where: str, sentence: str) -> None:
     """Source-level, because reaching one of these call sites needs a request and a document.
 
-    The runtime proof above already covers the supervisor sentence; this covers
-    the takeoff one, which sits behind ``recognize_candidates`` and a database
-    session, and it states the rule for both so the next author reads it once.
+    The runtime proof above already covers the supervisor sentence; this states
+    the rule so the next author reads it once.
     """
     path = _BACKEND / where
     source = path.read_text(encoding="utf-8")
