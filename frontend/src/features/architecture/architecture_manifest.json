@@ -237187,7 +237187,7 @@
           "method": "GET",
           "path": "/positions/",
           "handler": "list_recordable_positions",
-          "response_model": "list[RecordablePositionItem]",
+          "response_model": "RecordablePositionListResponse",
           "request_schema": "None"
         },
         {
@@ -238065,6 +238065,33 @@
             {
               "name": "planned_pct",
               "type": "float"
+            }
+          ]
+        },
+        {
+          "class_name": "RecordablePositionListResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[RecordablePositionItem]"
+            },
+            {
+              "name": "total",
+              "type": "int"
+            },
+            {
+              "name": "offset",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "limit",
+              "type": "int",
+              "default": "5000"
             }
           ]
         },
@@ -365330,7 +365357,7 @@
     "total_columns": 12093,
     "total_relationships": 266,
     "total_routes": 5845,
-    "total_schemas": 5510,
+    "total_schemas": 5511,
     "total_python_files": 4281,
     "frontend_features": 261,
     "frontend_ts_files": 4861,
