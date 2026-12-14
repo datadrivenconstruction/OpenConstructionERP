@@ -37921,6 +37921,7 @@
         "schemas.py",
         "seed.py",
         "service.py",
+        "site_energy.py",
         "validators.py"
       ],
       "manifest": {
@@ -39117,6 +39118,50 @@
               "name": "source_ref",
               "annotation": "Mapped[uuid.UUID | None]",
               "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "project_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true,
+              "is_fk": true,
+              "fk_target": "oe_projects_project.id"
+            },
+            {
+              "name": "carrier",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "period",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "status",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "confidence",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "document_ref",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "confirmed_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
               "nullable": true
             },
             {
@@ -360941,10 +360986,10 @@
     },
     {
       "name": "carbon",
-      "ts_files": 12,
+      "ts_files": 13,
       "css_files": 0,
       "test_files": 2,
-      "total_files": 12
+      "total_files": 13
     },
     {
       "name": "cases",
@@ -364846,13 +364891,13 @@
     "backend_modules": 271,
     "modules_with_manifests": 271,
     "total_models": 1029,
-    "total_columns": 12088,
+    "total_columns": 12095,
     "total_relationships": 266,
     "total_routes": 5833,
     "total_schemas": 5503,
-    "total_python_files": 4266,
+    "total_python_files": 4267,
     "frontend_features": 261,
-    "frontend_ts_files": 4846,
+    "frontend_ts_files": 4847,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
