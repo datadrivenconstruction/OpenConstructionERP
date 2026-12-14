@@ -36,7 +36,7 @@ import { Badge, EmptyState, Skeleton } from '@/shared/ui';
 import { CollapsibleSection } from '@/shared/ui/CollapsibleSection';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useHasPermission } from '@/shared/lib/permissionGates';
 import { useToastStore } from '@/stores/useToastStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import {
@@ -54,22 +54,6 @@ import { LayerPanel } from './LayerPanel';
 import { PlanRoomViewer } from './PlanRoomViewer';
 import { SheetCompletenessPanel } from './SheetCompletenessPanel';
 import { getIntlLocale } from '@/shared/lib/formatters';
-
-/** Roles that satisfy ``plan_room.write`` (EDITOR and above, plus the role
- *  aliases the backend permission registry maps). Used only to decide whether
- *  to OFFER the pin controls - the POST / DELETE are still authoritatively
- *  gated server-side. Mirrors the coordination hub's WRITE_ROLES set. */
-const WRITE_ROLES = new Set([
-  'admin',
-  'manager',
-  'editor',
-  'estimator',
-  'quantity_surveyor',
-  'qs',
-  'user',
-  'superuser',
-  'owner',
-]);
 
 interface Project {
   id: string;
@@ -93,8 +77,8 @@ export function PlanRoomPage({ documentId: documentIdProp, initialPage }: PlanRo
 
   const activeProjectId = useProjectContextStore((s) => s.activeProjectId);
   const activeProjectName = useProjectContextStore((s) => s.activeProjectName);
-  const userRole = useAuthStore((s) => s.userRole);
-  const canWrite = !!userRole && WRITE_ROLES.has(userRole.toLowerCase());
+  // Only decides whether to OFFER the pin controls; POST / DELETE are gated server-side.
+  const canWrite = useHasPermission('plan_room.write');
 
   /* ── Project + drawings ────────────────────────────────────────────── */
   const { data: projects = [] } = useQuery({
