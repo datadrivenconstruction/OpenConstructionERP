@@ -96,7 +96,7 @@ function harness(completeResponses: Array<() => Response>): Harness {
 }
 
 function testFile(): File {
-  return new File([new Uint8Array(FILE_SIZE)], 'big.bin');
+  return new File([new Uint8Array(FILE_SIZE)], 'big.bin', { lastModified: 1_700_000_000_000 });
 }
 
 const OPTIONS = { projectId: 'P1', category: 'other' };
@@ -106,6 +106,7 @@ const gapRefusal = () =>
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 describe('uploadResumable - a completion refused for lost chunks', () => {
@@ -177,5 +178,86 @@ describe('uploadResumable - a BIM or DWG upload', () => {
     expect(seen.completeUrl).toContain('discipline=structural');
     expect(seen.completeUrl).toContain('conversion_depth=medium');
     expect(result.result).toEqual({ model_id: 'M1', status: 'processing' });
+  });
+});
+
+describe('uploadResumable - picking the same file again after a refresh', () => {
+  /** Server that still holds session S1 with chunk 0 and 1 received. */
+  function resumeHarness(getStatus: number, sessionStatus = 'in_progress') {
+    const state = { puts: [] as number[], creates: 0, gets: 0 };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const chunk = /\/chunks\/(\d+)\//.exec(url);
+        if (chunk) {
+          state.puts.push(Number(chunk[1]));
+          return new Response(null, { status: 200 });
+        }
+        if (url.endsWith('/complete/')) return jsonResponse(200, COMPLETED);
+        if (url.endsWith('/sessions/') && init?.method === 'POST') {
+          state.creates += 1;
+          return jsonResponse(201, SESSION);
+        }
+        if (url.endsWith('/sessions/S1/')) {
+          state.gets += 1;
+          if (getStatus !== 200) return jsonResponse(getStatus, { detail: 'gone' });
+          return jsonResponse(200, {
+            ...SESSION,
+            status: sessionStatus,
+            received_chunks: [0, 1],
+            missing_chunks: [2],
+          });
+        }
+        throw new Error(`unexpected request to ${url}`);
+      }),
+    );
+    return state;
+  }
+
+  async function failFirstUpload(): Promise<void> {
+    harness([() => jsonResponse(400, { detail: 'integrity check failed' })]);
+    await expect(uploadResumable(testFile(), OPTIONS)).rejects.toThrow();
+  }
+
+  it('sends only the chunks the server is still missing and keeps one session', async () => {
+    await failFirstUpload();
+    const state = resumeHarness(200);
+
+    const result = await uploadResumable(testFile(), OPTIONS);
+
+    expect(state.creates).toBe(0);
+    expect(state.puts).toEqual([2]);
+    expect(result.documentId).toBe('DOC-1');
+  });
+
+  it('starts a new session when the server has forgotten the old one', async () => {
+    await failFirstUpload();
+    const state = resumeHarness(404);
+
+    await uploadResumable(testFile(), OPTIONS);
+
+    expect(state.creates).toBe(1);
+    expect(state.puts).toEqual([0, 1, 2]);
+  });
+
+  it('does not resume a session that is no longer open', async () => {
+    await failFirstUpload();
+    const state = resumeHarness(200, 'failed');
+
+    await uploadResumable(testFile(), OPTIONS);
+
+    expect(state.creates).toBe(1);
+  });
+
+  it('forgets the session once the upload completes', async () => {
+    harness([() => jsonResponse(200, COMPLETED)]);
+    await uploadResumable(testFile(), OPTIONS);
+    const state = resumeHarness(200);
+
+    await uploadResumable(testFile(), OPTIONS);
+
+    expect(state.gets).toBe(0);
+    expect(state.creates).toBe(1);
   });
 });
