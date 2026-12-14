@@ -108,7 +108,7 @@ async def symbol_search(
         path = cand if cand.exists() else None
     if path is None:
         raise HTTPException(
-            status_code=404, detail="The stored PDF for this document is no longer on disk. Re-upload it to search."
+            status_code=404, detail=translate("errors.takeoff_pdf_missing_reupload", locale=get_locale())
         )
     params = SearchParams(
         scale_mode=body.scale_mode,

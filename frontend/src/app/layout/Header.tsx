@@ -1498,13 +1498,13 @@ const ROUTE_COMPONENT_MAP: ReadonlyArray<readonly [string, string]> = [
   ['/full-evm', 'Earned Value'],
   ['/fx', 'Currencies'],
   ['/ai-estimate', 'AI Quick Estimate'],
+  ['/ai-agents/proposals', 'Agent proposals'],
   ['/ai-agents/catalogue', 'Project Agents'],
   ['/ai-agents', 'AI Agents'],
   ['/document-assistant', 'Document Assistant'],
   ['/project-skills', 'Project Skills'],
   ['/advisor', 'AI Cost Advisor'],
   ['/chat', 'AI Chat'],
-  ['/agent-proposals', 'Agent proposals'],
   ['/projects', 'Projects'],
 ];
 
