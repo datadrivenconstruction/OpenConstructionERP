@@ -86239,7 +86239,7 @@
           "path": "/autocomplete/",
           "handler": "autocomplete_cost_items",
           "response_model": "list[CostAutocompleteItem]",
-          "request_schema": "CostItemService"
+          "request_schema": "CostReaderPayload"
         },
         {
           "method": "POST",
@@ -86266,7 +86266,7 @@
           "method": "GET",
           "path": "/",
           "handler": "search_cost_items",
-          "request_schema": "CostItemService"
+          "request_schema": "CostReaderPayload"
         },
         {
           "method": "GET",
@@ -86484,7 +86484,7 @@
           "method": "GET",
           "path": "/{item_id:uuid}",
           "handler": "get_cost_item",
-          "request_schema": "OptionalUserPayload"
+          "request_schema": "CostReaderPayloadOptional"
         },
         {
           "method": "POST",
@@ -106098,12 +106098,10 @@
         "manifest.py",
         "mcp.py",
         "mcp_actions.py",
-        "mcp_pricing.py",
         "migrations/__init__.py",
         "migrations/r16_imported_revisions.py",
         "model_api.py",
         "model_params.py",
-        "model_pricing.py",
         "models.py",
         "permissions.py",
         "procurement.py",
@@ -132718,7 +132716,6 @@
         "actions/labels.py",
         "actions/punch_create.py",
         "actions/registry.py",
-        "actions/review_stamp.py",
         "actions/rfi_create.py",
         "actions/risk_create.py",
         "actions/router.py",
@@ -132726,7 +132723,6 @@
         "actions/schedule_progress.py",
         "actions/schedule_shift.py",
         "actions/service.py",
-        "actions/takeoff_add_measurement.py",
         "actions/task_create.py",
         "data_paths.py",
         "events.py",
@@ -133112,24 +133108,6 @@
               "annotation": "Mapped[str]",
               "sql_type": "String",
               "nullable": false
-            },
-            {
-              "name": "provenance",
-              "annotation": "Mapped[dict | None]",
-              "sql_type": "JSON",
-              "nullable": true
-            },
-            {
-              "name": "idempotency_key",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "String",
-              "nullable": true
-            },
-            {
-              "name": "token_id",
-              "annotation": "Mapped[uuid.UUID | None]",
-              "sql_type": "GUID",
-              "nullable": true
             }
           ],
           "relationships": []
@@ -133913,16 +133891,6 @@
               "default": "'chat'"
             },
             {
-              "name": "provenance",
-              "type": "dict[str, Any] | None",
-              "default": "None"
-            },
-            {
-              "name": "idempotency_key",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
               "name": "created_at",
               "type": "datetime"
             },
@@ -133994,23 +133962,6 @@
           ]
         },
         {
-          "class_name": "ChatActionBatchRejectRequest",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "Decline several pending proposals with one shared note.",
-          "fields": [
-            {
-              "name": "ids",
-              "type": "list[UUID]"
-            },
-            {
-              "name": "note",
-              "type": "str | None"
-            }
-          ]
-        },
-        {
           "class_name": "ChatActionBatchError",
           "bases": [
             "BaseModel"
@@ -134061,14 +134012,12 @@
         "ai",
         "boq",
         "costs",
-        "design",
         "projects",
         "punchlist",
         "rfi",
         "risk",
         "schedule",
         "search",
-        "takeoff",
         "tasks",
         "teams",
         "users",
@@ -191801,28 +191750,15 @@
         "__init__.py",
         "auth.py",
         "data_paths.py",
-        "grounding.py",
         "manifest.py",
-        "meta_tools.py",
         "models.py",
         "permissions.py",
-        "proposals.py",
         "protocol.py",
-        "provenance.py",
-        "registry.py",
         "repository.py",
         "router.py",
         "schemas.py",
-        "search.py",
         "service.py",
         "tools.py",
-        "tools_bim.py",
-        "tools_boq.py",
-        "tools_costs.py",
-        "tools_handoff.py",
-        "tools_model_pricing.py",
-        "tools_schedule.py",
-        "tools_takeoff.py",
         "validators.py"
       ],
       "manifest": {
@@ -191865,40 +191801,6 @@
               "annotation": "Mapped[int]",
               "sql_type": "Integer",
               "nullable": false
-            }
-          ],
-          "relationships": []
-        },
-        {
-          "class_name": "McpTokenScope",
-          "tablename": "oe_mcp_token_scope",
-          "docstring": "What one MCP token may do beyond its owner's role: an agent role, a project list and default stages.\n\nKept beside the API key rather than inside its ``permissions`` list, which only holds registered\npermission names. A token without a row here behaves as before: the ``estimator`` role, every project\nits owner can open, the ``setup`` stage listed by default.",
-          "columns": [
-            {
-              "name": "token_id",
-              "annotation": "Mapped[uuid.UUID]",
-              "sql_type": "GUID",
-              "nullable": false,
-              "is_fk": true,
-              "fk_target": "oe_users_api_key.id"
-            },
-            {
-              "name": "agent_role",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "project_ids",
-              "annotation": "Mapped[list | None]",
-              "sql_type": "JSON",
-              "nullable": true
-            },
-            {
-              "name": "stages",
-              "annotation": "Mapped[list | None]",
-              "sql_type": "JSON",
-              "nullable": true
             }
           ],
           "relationships": []
@@ -192033,20 +191935,6 @@
               "name": "can_propose",
               "type": "bool",
               "default": "True"
-            },
-            {
-              "name": "agent_role",
-              "type": "Literal['reader', 'measurer', 'estimator', 'coordinator']",
-              "default": "'estimator'"
-            },
-            {
-              "name": "project_ids",
-              "type": "list[UUID] | None"
-            },
-            {
-              "name": "stages",
-              "type": "list[Literal['setup', 'measure', 'revise', 'handoff']] | None",
-              "default": "None"
             }
           ]
         },
@@ -192088,21 +191976,6 @@
             {
               "name": "created_at",
               "type": "datetime"
-            },
-            {
-              "name": "agent_role",
-              "type": "str",
-              "default": "'coordinator'"
-            },
-            {
-              "name": "project_ids",
-              "type": "list[UUID] | None",
-              "default": "None"
-            },
-            {
-              "name": "stages",
-              "type": "list[str] | None",
-              "default": "None"
             }
           ]
         },
@@ -192147,11 +192020,6 @@
               "name": "available",
               "type": "bool",
               "default": "True"
-            },
-            {
-              "name": "stage",
-              "type": "str",
-              "default": "'setup'"
             }
           ]
         },
@@ -192321,10 +192189,7 @@
         }
       ],
       "import_dependencies": [
-        "bim_hub",
         "boq",
-        "costs",
-        "design",
         "documents",
         "erp_chat",
         "project_skills",
@@ -192333,7 +192198,6 @@
         "rfi",
         "schedule",
         "submittals",
-        "takeoff",
         "users"
       ]
     },
@@ -288012,6 +287876,7 @@
         "tabular_import.py",
         "tabular_import_router.py",
         "tabular_import_service.py",
+        "task_types.py",
         "validators.py",
         "wbs_numbering.py",
         "xer_encoding.py",
@@ -288193,6 +288058,12 @@
             },
             {
               "name": "activity_type",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "task_type",
               "annotation": "Mapped[str]",
               "sql_type": "String",
               "nullable": false
@@ -289507,6 +289378,10 @@
               "type": "str"
             },
             {
+              "name": "task_type",
+              "type": "str"
+            },
+            {
               "name": "dependencies",
               "type": "list[ActivityDependency]"
             },
@@ -289657,6 +289532,10 @@
             {
               "name": "activity_type",
               "type": "str | None"
+            },
+            {
+              "name": "task_type",
+              "type": "str"
             },
             {
               "name": "client_visible",
@@ -289874,6 +289753,10 @@
               "name": "client_visible",
               "type": "bool",
               "default": "False"
+            },
+            {
+              "name": "task_type",
+              "type": "str"
             },
             {
               "name": "constraint_type",
@@ -290368,6 +290251,10 @@
               "name": "client_visible",
               "type": "bool",
               "default": "False"
+            },
+            {
+              "name": "task_type",
+              "type": "str"
             },
             {
               "name": "constraint_type",
@@ -336271,15 +336158,7 @@
         "schemas.py",
         "seed.py",
         "service.py",
-        "text_analyze.py",
-        "vector/__init__.py",
-        "vector/extract.py",
-        "vector/geometry.py",
-        "vector/model.py",
-        "vector/spatial.py",
-        "vector/symbols.py",
-        "vector_router.py",
-        "vector_service.py"
+        "text_analyze.py"
       ],
       "manifest": {
         "name": "oe_takeoff",
@@ -336654,12 +336533,6 @@
               "annotation": "Mapped[dict]",
               "sql_type": "JSON",
               "nullable": false
-            },
-            {
-              "name": "origin",
-              "annotation": "Mapped[dict | None]",
-              "sql_type": "JSON",
-              "nullable": true
             },
             {
               "name": "created_by",
@@ -360945,13 +360818,6 @@
       "total_files": 9
     },
     {
-      "name": "agent-proposals",
-      "ts_files": 11,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 11
-    },
-    {
       "name": "ai",
       "ts_files": 26,
       "css_files": 0,
@@ -361100,10 +360966,10 @@
     },
     {
       "name": "boq",
-      "ts_files": 331,
+      "ts_files": 328,
       "css_files": 0,
-      "test_files": 160,
-      "total_files": 331
+      "test_files": 159,
+      "total_files": 328
     },
     {
       "name": "buyer-portal",
@@ -361345,10 +361211,10 @@
     },
     {
       "name": "costs",
-      "ts_files": 60,
+      "ts_files": 61,
       "css_files": 0,
-      "test_files": 27,
-      "total_files": 60
+      "test_files": 28,
+      "total_files": 61
     },
     {
       "name": "credentials",
@@ -362612,10 +362478,10 @@
     },
     {
       "name": "takeoff",
-      "ts_files": 113,
+      "ts_files": 108,
       "css_files": 0,
-      "test_files": 40,
-      "total_files": 114
+      "test_files": 38,
+      "total_files": 109
     },
     {
       "name": "tasks",
@@ -363638,14 +363504,12 @@
       "ai",
       "boq",
       "costs",
-      "design",
       "projects",
       "punchlist",
       "rfi",
       "risk",
       "schedule",
       "search",
-      "takeoff",
       "tasks",
       "teams",
       "users",
@@ -364035,10 +363899,7 @@
       "users"
     ],
     "mcp": [
-      "bim_hub",
       "boq",
-      "costs",
-      "design",
       "documents",
       "erp_chat",
       "project_skills",
@@ -364047,7 +363908,6 @@
       "rfi",
       "schedule",
       "submittals",
-      "takeoff",
       "users"
     ],
     "measurement": [],
@@ -365038,14 +364898,14 @@
   "statistics": {
     "backend_modules": 271,
     "modules_with_manifests": 271,
-    "total_models": 1030,
-    "total_columns": 12096,
+    "total_models": 1029,
+    "total_columns": 12089,
     "total_relationships": 266,
     "total_routes": 5834,
-    "total_schemas": 5504,
-    "total_python_files": 4295,
-    "frontend_features": 262,
-    "frontend_ts_files": 4867,
+    "total_schemas": 5503,
+    "total_python_files": 4271,
+    "frontend_features": 261,
+    "frontend_ts_files": 4849,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
@@ -365053,7 +364913,6 @@
     "accommodation": "accommodation",
     "accounting-sync": "accounting_sync",
     "admin": "admin",
-    "agent-proposals": null,
     "ai": "ai",
     "ai-agents": "ai_agents",
     "ai-estimator": "ai_estimator",

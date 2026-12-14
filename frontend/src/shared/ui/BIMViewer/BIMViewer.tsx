@@ -93,11 +93,11 @@ import {
   NO_LINK_OPACITY,
 } from './color5d';
 import { TimelineScrubber } from './TimelineScrubber';
+import { FourDLooksPanel } from './FourDLooksPanel';
+import { useFourDAppearance } from './fourDAppearanceStore';
+import { lookTable } from './fourDTaskTypes';
 import { use4dTimeline } from './use4dTimeline';
 import {
-  FOURD_IN_PROGRESS_HEX,
-  FOURD_NOT_STARTED_HEX,
-  FOURD_NOT_STARTED_OPACITY,
   resolveElementStatus,
   type FourDStatus,
 } from './4dStatus';
@@ -1242,15 +1242,24 @@ function BIMViewerInner({
         : null,
     [fourD.isAvailable, fourD.elementToActivities, fourD.activitiesById],
   );
+  const fourDAppearance = useFourDAppearance();
+  const fourDLooks = useMemo(() => lookTable(fourDAppearance), [fourDAppearance]);
   const setFourDTime = fourD.setCurrentMs;
   useEffect(() => {
     if (fourDTimeMs != null) setFourDTime(fourDTimeMs);
   }, [fourDTimeMs, fourDTimeSeq, setFourDTime]);
-  const fourDPaintRef = useRef<{ index: FourDTimeIndex | null; epoch: number; mgr: unknown; geometry: number }>({
+  const fourDPaintRef = useRef<{
+    index: FourDTimeIndex | null;
+    epoch: number;
+    mgr: unknown;
+    geometry: number;
+    looks: unknown;
+  }>({
     index: null,
     epoch: -1,
     mgr: null,
     geometry: -1,
+    looks: null,
   });
 
   /** 5D cost rate stats — min / max unit_rate across all linked BOQ
@@ -2191,7 +2200,7 @@ function BIMViewerInner({
       // the manager's colour overrides were reset.
       const index = fourDIndex;
       if (!index) return;
-      import('three').then((THREE) => {
+      {
         const painted = fourDPaintRef.current;
         // Geometry arriving later (meshMap was empty on the first pass) and a
         // highlight() that dropped the tint both force a full repaint.
@@ -2200,6 +2209,7 @@ function BIMViewerInner({
           epoch: mgr.colorEpoch,
           mgr,
           geometry: fourDGeometry,
+          looks: fourDLooks,
         });
         if (full) {
           mgr.resetColors();
@@ -2207,19 +2217,15 @@ function BIMViewerInner({
           index.seek(fourD.currentMs);
         }
         const rows = full ? null : index.seek(fourD.currentMs);
-        mgr.apply4dStates(index.ids, index.states, rows, {
-          notStarted: new THREE.Color(FOURD_NOT_STARTED_HEX),
-          inProgress: new THREE.Color(FOURD_IN_PROGRESS_HEX),
-          notStartedOpacity: FOURD_NOT_STARTED_OPACITY,
-        });
-        fourDPaintRef.current = { index, epoch: mgr.colorEpoch, mgr, geometry: fourDGeometry };
+        mgr.apply4dLooks(index.ids, index.states, index.types, rows, fourDLooks);
+        fourDPaintRef.current = { index, epoch: mgr.colorEpoch, mgr, geometry: fourDGeometry, looks: fourDLooks };
         // highlight() ran before this effect and cleared the tint; put it back on top.
         if (fourDClash && fourDClash.length > 0) {
           mgr.paintHighlight(fourDClash, 0xff3b30);
         } else if (fourDHighlight && fourDHighlight.length > 0) {
           mgr.paintHighlight(fourDHighlight);
         }
-      });
+      }
     } else if (colorByMode === '5d_cost') {
       // Build a rate map: for each element, pick the highest unit_rate
       // across its linked BOQ positions. "Highest" because the user is
@@ -2333,6 +2339,7 @@ function BIMViewerInner({
     fourDGeometry,
     fourDHighlight,
     fourDClash,
+    fourDLooks,
   ]);
 
   // Sync per-category opacity (RFC 19 §4.2) from the shared store — materials
@@ -4681,6 +4688,7 @@ function BIMViewerInner({
           activeActivity={fourD.activeActivityName}
         />
       )}
+      {colorByMode === '4d_schedule' && fourD.isAvailable && <FourDLooksPanel />}
 
       {/* 5D cost legend — bottom-right, visible only in 5d_cost mode. Shows
           the rate range linked to the currently-coloured model plus a

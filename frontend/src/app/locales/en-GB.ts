@@ -4916,6 +4916,8 @@ const resource = {
     "clash.risk_matrix.col_score": "Risk score",
     "coordination_hub.threshold_invalid_value": "Enter a value of 0 or more",
     "requirements.matrix.export_matrix": "Export matrix",
+    // 4D task types
+    "bim.4d_look_color": "Colour",
   }
 } as { translation: Record<string, string> };
 

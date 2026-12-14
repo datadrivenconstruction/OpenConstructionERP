@@ -75716,6 +75716,16 @@ const resource = {
     "guided_route.risks.desc": "راجع سجل المخاطر وحزم العطاءات قبل الالتزام.",
     "guided_route.field.title": "موافقات الموقع",
     "guided_route.field.desc": "وافق على ما يبلغ عنه الموقع قبل وصوله إلى الحسابات.",
+    // 4D task types
+    "bim.4d_looks_title": "مظهر أنواع المهام",
+    "bim.4d_look_visible": "مرئي",
+    "bim.4d_look_color": "اللون",
+    "bim.4d_type_construct": "إنشاء",
+    "bim.4d_type_demolish": "هدم",
+    "bim.4d_type_temporary": "مؤقت",
+    "bim.4d_type_install": "تركيب",
+    "bim.4d_type_maintain": "صيانة",
+    "schedule.task_type": "نوع مهمة 4D",
   }
 } as { translation: Record<string, string> };
 

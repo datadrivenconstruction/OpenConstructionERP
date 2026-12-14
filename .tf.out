@@ -1,0 +1,10 @@
+
+ RUN  v4.1.12 C:/tmp/old/648/frontend
+
+··································
+
+ Test Files  5 passed (5)
+      Tests  34 passed (34)
+   Start at  19:55:23
+   Duration  30.90s (transform 21.84s, setup 8.46s, import 29.40s, tests 5.80s, environment 21.28s)
+

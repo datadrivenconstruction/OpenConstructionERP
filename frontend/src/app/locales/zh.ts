@@ -74651,6 +74651,16 @@ const resource = {
     "guided_route.risks.desc": "在做出承诺之前，审阅风险登记册和投标包。",
     "guided_route.field.title": "现场审批",
     "guided_route.field.desc": "在现场上报的内容进入账目之前先予以审批。",
+    // 4D task types
+    "bim.4d_looks_title": "任务类型外观",
+    "bim.4d_look_visible": "可见",
+    "bim.4d_look_color": "颜色",
+    "bim.4d_type_construct": "建造",
+    "bim.4d_type_demolish": "拆除",
+    "bim.4d_type_temporary": "临时",
+    "bim.4d_type_install": "安装",
+    "bim.4d_type_maintain": "维护",
+    "schedule.task_type": "4D 任务类型",
   }
 } as { translation: Record<string, string> };
 

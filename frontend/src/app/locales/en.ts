@@ -66744,6 +66744,16 @@ const resource = {
     "guided_route.risks.desc": "Review the risk register and the bid packages before you commit.",
     "guided_route.field.title": "Field approvals",
     "guided_route.field.desc": "Approve what the site reports before it reaches the books.",
+    // 4D task types
+    "bim.4d_looks_title": "Task type appearance",
+    "bim.4d_look_visible": "Visible",
+    "bim.4d_look_color": "Color",
+    "bim.4d_type_construct": "Construct",
+    "bim.4d_type_demolish": "Demolish",
+    "bim.4d_type_temporary": "Temporary",
+    "bim.4d_type_install": "Install",
+    "bim.4d_type_maintain": "Maintain",
+    "schedule.task_type": "4D task type",
   }
 } as { translation: Record<string, string> };
 
