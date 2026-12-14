@@ -1148,6 +1148,8 @@
     "boq_fix_unit_rate_required": "A non-negative 'unit_rate' param is required",
     "session_not_found": "Session not found",
     "document_not_found": "Document not found",
+    "takeoff_pdf_missing_reupload": "The stored PDF for this document is no longer on disk. Re-upload it to search.",
+    "takeoff_page_unreadable": "Could not read this page. The PDF may be corrupt or password-protected.",
     "documents_batch_delete_referenced": "Records elsewhere still point at documents in this batch. Review what the delete severs and confirm with acknowledge_references.",
     "invitation_not_found": "Invitation not found",
     "agreement_not_found": "Agreement not found",

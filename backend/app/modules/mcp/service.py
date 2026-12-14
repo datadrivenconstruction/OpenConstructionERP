@@ -15,6 +15,8 @@ from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit_log import log_activity
+from app.core.i18n import get_locale
+from app.core.validation.messages import translate
 from app.modules.mcp import grounding
 from app.modules.mcp.auth import SCOPE_ACCESS, SCOPE_PROPOSE, McpPrincipal, tool_call_limiter
 from app.modules.mcp.grounding import untraced_numbers
@@ -423,7 +425,9 @@ class McpService:
 
         reachable = await accessible_project_ids(self.session, str(user_id))
         if reachable is not None and any(p not in reachable and str(p) not in reachable for p in project_ids):
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail=translate("errors.project_not_found", locale=get_locale())
+            )
 
     async def revoke_token(self, user_id: uuid.UUID, token_id: uuid.UUID) -> None:
         """Deactivate one of the caller's MCP tokens; another person's id or a non-MCP key is 404."""

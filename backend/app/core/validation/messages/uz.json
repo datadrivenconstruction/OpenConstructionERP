@@ -1095,6 +1095,8 @@
     "boq_not_found": "Ish hajmlari qaydnomasi topilmadi",
     "session_not_found": "Seans topilmadi",
     "document_not_found": "Hujjat topilmadi",
+    "takeoff_pdf_missing_reupload": "Ushbu hujjatning saqlangan PDF fayli diskda yoʻq. Qidirish uchun uni qayta yuklang.",
+    "takeoff_page_unreadable": "Bu sahifani oʻqib boʻlmadi. PDF buzilgan yoki parol bilan himoyalangan boʻlishi mumkin.",
     "documents_batch_delete_referenced": "Boshqa yozuvlar ushbu guruhdagi hujjatlarga hali ham havola qilmoqda. Oʻchirish qaysi bogʻlanishlarni uzishini tekshiring va acknowledge_references bilan tasdiqlang.",
     "invitation_not_found": "Taklifnoma topilmadi",
     "agreement_not_found": "Kelishuv topilmadi",

@@ -1,0 +1,215 @@
+{
+ "about": "Reference mappings for detections on the synthetic sheets: one per symbol class, clicked rooms, wall runs.",
+ "mappings": [
+  {
+   "code": "chiral",
+   "select": {
+    "where": [
+     {
+      "field": "symbol_class",
+      "op": "eq",
+      "value": "chiral"
+     }
+    ]
+   },
+   "unit": "pcs",
+   "cost_item_id": "fx-sign"
+  },
+  {
+   "code": "column",
+   "select": {
+    "where": [
+     {
+      "field": "symbol_class",
+      "op": "eq",
+      "value": "column"
+     }
+    ]
+   },
+   "unit": "pcs",
+   "cost_item_id": "fx-steel-col"
+  },
+  {
+   "code": "column_hollow",
+   "select": {
+    "where": [
+     {
+      "field": "symbol_class",
+      "op": "eq",
+      "value": "column_hollow"
+     }
+    ]
+   },
+   "unit": "pcs",
+   "cost_item_id": "fx-casing"
+  },
+  {
+   "code": "door",
+   "select": {
+    "where": [
+     {
+      "field": "symbol_class",
+      "op": "eq",
+      "value": "door"
+     }
+    ]
+   },
+   "unit": "pcs",
+   "cost_item_id": "fx-door"
+  },
+  {
+   "code": "light",
+   "select": {
+    "where": [
+     {
+      "field": "symbol_class",
+      "op": "eq",
+      "value": "light"
+     }
+    ]
+   },
+   "unit": "pcs",
+   "cost_item_id": "fx-light"
+  },
+  {
+   "code": "light_diag",
+   "select": {
+    "where": [
+     {
+      "field": "symbol_class",
+      "op": "eq",
+      "value": "light_diag"
+     }
+    ]
+   },
+   "unit": "pcs",
+   "cost_item_id": "fx-light-diag"
+  },
+  {
+   "code": "socket",
+   "select": {
+    "where": [
+     {
+      "field": "symbol_class",
+      "op": "eq",
+      "value": "socket"
+     }
+    ]
+   },
+   "unit": "pcs",
+   "cost_item_id": "fx-socket"
+  },
+  {
+   "code": "sprinkler",
+   "select": {
+    "where": [
+     {
+      "field": "symbol_class",
+      "op": "eq",
+      "value": "sprinkler"
+     }
+    ]
+   },
+   "unit": "pcs",
+   "cost_item_id": "fx-sprinkler"
+  },
+  {
+   "code": "sprinkler_hollow",
+   "select": {
+    "where": [
+     {
+      "field": "symbol_class",
+      "op": "eq",
+      "value": "sprinkler_hollow"
+     }
+    ]
+   },
+   "unit": "pcs",
+   "cost_item_id": "fx-sprinkler-hollow"
+  },
+  {
+   "code": "switch",
+   "select": {
+    "where": [
+     {
+      "field": "symbol_class",
+      "op": "eq",
+      "value": "switch"
+     }
+    ]
+   },
+   "unit": "pcs",
+   "cost_item_id": "fx-switch"
+  },
+  {
+   "code": "triangle",
+   "select": {
+    "where": [
+     {
+      "field": "symbol_class",
+      "op": "eq",
+      "value": "triangle"
+     }
+    ]
+   },
+   "unit": "pcs",
+   "cost_item_id": "fx-drain"
+  },
+  {
+   "code": "triangle_hollow",
+   "select": {
+    "where": [
+     {
+      "field": "symbol_class",
+      "op": "eq",
+      "value": "triangle_hollow"
+     }
+    ]
+   },
+   "unit": "pcs",
+   "cost_item_id": "fx-vent"
+  },
+  {
+   "code": "wc",
+   "select": {
+    "where": [
+     {
+      "field": "symbol_class",
+      "op": "eq",
+      "value": "wc"
+     }
+    ]
+   },
+   "unit": "pcs",
+   "cost_item_id": "fx-wc"
+  },
+  {
+   "code": "floor_finish",
+   "select": {
+    "where": [
+     {
+      "field": "category",
+      "op": "eq",
+      "value": "room"
+     }
+    ]
+   },
+   "unit": "m2",
+   "cost_item_id": "fx-floor"
+  },
+  {
+   "code": "wall_run",
+   "select": {
+    "where": [
+     {
+      "field": "category",
+      "op": "eq",
+      "value": "wall_segment"
+     }
+    ]
+   },
+   "unit": "m",
+   "cost_item_id": "fx-wall-run"
+  }
+ ]
+}

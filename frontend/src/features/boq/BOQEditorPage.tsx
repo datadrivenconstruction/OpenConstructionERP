@@ -118,6 +118,8 @@ import { reportFromHeaders } from './exchangeFidelityApi';
 import type { ScaleMetric } from './resourceScalingApi';
 import { BOQFilterBar, type BoqFilterKind } from './BOQFilterBar';
 import { isFromDesign } from './designProvenance';
+import { lineProvenance } from './lineProvenance';
+import { LineProvenanceDrawer } from './LineProvenanceDrawer';
 import { BOQOutline } from './BOQOutline';
 import { EstimateCheckBadge } from '@/features/estimate-checks/EstimateCheckBadge';
 import { SeenOnBadge } from '@/features/lessons-learned/SeenOnBadge';
@@ -1385,6 +1387,7 @@ export function BOQEditorPage() {
     } catch { /* localStorage unavailable - the choice lasts for this visit */ }
   }, [showDrawingRefs]);
   const [drawingPositionId, setDrawingPositionId] = useState<string | null>(null);
+  const [provenancePositionId, setProvenancePositionId] = useState<string | null>(null);
   const [drawingCompare, setDrawingCompare] = useState<{ from: string; to: string } | null>(null);
   const openDrawingRef = useCallback(
     (ref: DrawingRef) => {
@@ -6041,6 +6044,7 @@ export function BOQEditorPage() {
           onOpenDrawingRef={openDrawingRef}
           onCompareDrawingRef={compareDrawingRef}
           onOpenDrawingRefs={setDrawingPositionId}
+          onOpenProvenance={setProvenancePositionId}
           onPositionImageChanged={invalidateAll}
           boqVariables={boqVariables}
           bimModelId={bimModelId}
@@ -6839,6 +6843,21 @@ export function BOQEditorPage() {
             onClose={() => setDrawingPositionId(null)}
             onOpenRef={openDrawingRef}
             onCompareRef={compareDrawingRef}
+          />
+        );
+      })()}
+
+      {provenancePositionId && boq && (() => {
+        const pos = boq.positions.find((p) => p.id === provenancePositionId);
+        const lp = pos ? lineProvenance(pos as { metadata?: Record<string, unknown> | null }) : null;
+        if (!pos || !lp) return null;
+        return (
+          <LineProvenanceDrawer
+            key={provenancePositionId}
+            ordinal={pos.ordinal}
+            description={pos.description}
+            provenance={lp}
+            onClose={() => setProvenancePositionId(null)}
           />
         );
       })()}

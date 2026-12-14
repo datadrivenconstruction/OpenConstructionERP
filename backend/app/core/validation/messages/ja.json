@@ -1095,6 +1095,8 @@
     "boq_not_found": "内訳書が見つかりません",
     "session_not_found": "セッションが見つかりません",
     "document_not_found": "文書が見つかりません",
+    "takeoff_pdf_missing_reupload": "この文書の保存済み PDF はディスク上に存在しません。検索するには再アップロードしてください。",
+    "takeoff_page_unreadable": "このページを読み取れませんでした。PDF が破損しているか、パスワードで保護されている可能性があります。",
     "documents_batch_delete_referenced": "この一括処理の文書は、他のレコードからまだ参照されています。削除によって失われる関連を確認し、acknowledge_references で承認してください。",
     "invitation_not_found": "招待が見つかりません",
     "agreement_not_found": "契約が見つかりません",
