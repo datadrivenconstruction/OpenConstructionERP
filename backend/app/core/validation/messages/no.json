@@ -3167,5 +3167,21 @@
     "rate_limited": "Du har sendt for mange AI-forespørsler på kort tid. Vent omtrent ett minutt og prøv igjen.",
     "provider_limit": "AI-tjenesten har nådd bruksgrensen sin for øyeblikket. Prøv igjen om noen minutter; hvis det fortsetter, si fra til ERP-administratoren.",
     "key_refused": "AI-leverandøren avviste API-nøkkelen som er lagret i innstillingene dine. Åpne Innstillinger > AI og kontroller nøkkelen."
+  },
+  "mcp_server": {
+    "auth_required": "Logg inn med en API-nøkkel eller tilgangstoken for å bruke MCP-serveren.",
+    "permission_denied": "Rollen din tillater ikke dette ({detail}).",
+    "not_found": "Ikke funnet, eller du har ikke tilgang.",
+    "invalid_input": "Ugyldig inndata: {detail}",
+    "upstream_error": "Forespørselen mislyktes med status {status}. Prøv igjen eller avgrens spørringen.",
+    "timeout": "Forespørselen tok lengre tid enn {seconds} sekunder. Avgrens spørringen og prøv igjen.",
+    "tool_unknown": "Ukjent verktøy: {name}.",
+    "sdk_missing": "MCP-serveren er ikke installert på denne instansen.",
+    "boq_locked": "Denne mengdebeskrivelsen er låst. Forslag kan ikke legges til.",
+    "confidence_invalid": "Oppgi en sikkerhet mellom 0 og 1.",
+    "draft_kind_unknown": "Ukjent utkasttype: {kind}.",
+    "draft_field_missing": "Obligatoriske felt mangler: {fields}.",
+    "number_invalid": "Verdien for {field} må være et tall på null eller mer.",
+    "draft_already_decided": "Det er allerede tatt stilling til dette utkastet ({status})."
   }
 }

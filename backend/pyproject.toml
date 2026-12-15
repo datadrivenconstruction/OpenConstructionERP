@@ -174,6 +174,12 @@ dependencies = [
     "pypdfium2>=4.30.0,<6",
     "opencv-python-headless>=4.10.0,<6",
     "httpx>=0.28.0,<1",
+    # Official Model Context Protocol SDK for the /mcp endpoint and the
+    # openconstructionerp-mcp stdio relay (module mcp_server). Writing the
+    # protocol by hand would mean tracking its revisions ourselves. Held on the
+    # 1.x line: 2.x adds httpx2 and opentelemetry to every install for nothing
+    # this server uses. Imported lazily, so idle instances pay no memory for it.
+    "mcp>=1.26.0,<2",
     "orjson>=3.10.0,<4",
     "python-dateutil>=2.9.0,<3",
     "hijridate>=2.5.0,<3",
@@ -222,6 +228,7 @@ dependencies = [
 [project.scripts]
 openestimate = "app.cli:main"
 openconstructionerp = "app.cli:main"
+openconstructionerp-mcp = "app.modules.mcp_server.stdio:main"
 
 [project.urls]
 Homepage = "https://openconstructionerp.com"

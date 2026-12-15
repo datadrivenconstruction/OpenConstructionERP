@@ -3167,5 +3167,21 @@
     "rate_limited": "Siz qisqa vaqt ichida SIga juda ko'p so'rov yubordingiz. Taxminan bir daqiqa kutib, qayta urinib ko'ring.",
     "provider_limit": "SI xizmati hozircha foydalanish chegarasiga yetdi. Bir necha daqiqadan so'ng qayta urinib ko'ring; agar bu takrorlansa, ERP administratoriga xabar bering.",
     "key_refused": "SI provayderi sozlamalaringizda saqlangan API kalitini rad etdi. Sozlamalar > SI bo'limini oching va kalitni tekshiring."
+  },
+  "mcp_server": {
+    "auth_required": "MCP serveridan foydalanish uchun API kaliti yoki kirish tokeni bilan kiring.",
+    "permission_denied": "Rolingiz bunga ruxsat bermaydi ({detail}).",
+    "not_found": "Topilmadi yoki sizda kirish huquqi yo'q.",
+    "invalid_input": "Noto'g'ri ma'lumot: {detail}",
+    "upstream_error": "So'rov {status} holati bilan bajarilmadi. Qayta urining yoki so'rovni toraytiring.",
+    "timeout": "So'rov {seconds} soniyadan ko'p davom etdi. So'rovni toraytirib, qayta urining.",
+    "tool_unknown": "Noma'lum vosita: {name}.",
+    "sdk_missing": "Bu nusxada MCP serveri o'rnatilmagan.",
+    "boq_locked": "Bu smeta qulflangan. Taklif qo'shib bo'lmaydi.",
+    "confidence_invalid": "0 va 1 oralig'ida ishonch darajasini kiriting.",
+    "draft_kind_unknown": "Noma'lum qoralama turi: {kind}.",
+    "draft_field_missing": "Majburiy maydonlar to'ldirilmagan: {fields}.",
+    "number_invalid": "{field} qiymati nol yoki undan katta son bo'lishi kerak.",
+    "draft_already_decided": "Bu qoralama bo'yicha allaqachon qaror qabul qilingan ({status})."
   }
 }

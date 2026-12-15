@@ -3167,5 +3167,21 @@
     "rate_limited": "Bạn đã gửi quá nhiều yêu cầu AI trong thời gian ngắn. Hãy đợi khoảng một phút rồi thử lại.",
     "provider_limit": "Dịch vụ AI tạm thời đã đạt giới hạn sử dụng. Hãy thử lại sau vài phút; nếu vẫn tiếp diễn, hãy báo cho quản trị viên ERP.",
     "key_refused": "Nhà cung cấp AI đã từ chối khóa API được lưu trong cài đặt của bạn. Hãy mở Cài đặt > AI và kiểm tra khóa."
+  },
+  "mcp_server": {
+    "auth_required": "Đăng nhập bằng khóa API hoặc mã truy cập để dùng máy chủ MCP.",
+    "permission_denied": "Vai trò của bạn không cho phép việc này ({detail}).",
+    "not_found": "Không tìm thấy hoặc bạn không có quyền truy cập.",
+    "invalid_input": "Dữ liệu không hợp lệ: {detail}",
+    "upstream_error": "Yêu cầu thất bại với trạng thái {status}. Hãy thử lại hoặc thu hẹp truy vấn.",
+    "timeout": "Yêu cầu mất hơn {seconds} giây. Hãy thu hẹp truy vấn và thử lại.",
+    "tool_unknown": "Công cụ không xác định: {name}.",
+    "sdk_missing": "Máy chủ MCP chưa được cài đặt trên phiên bản này.",
+    "boq_locked": "Bảng khối lượng này đã bị khóa. Không thể thêm đề xuất.",
+    "confidence_invalid": "Hãy nêu độ tin cậy từ 0 đến 1.",
+    "draft_kind_unknown": "Loại bản nháp không xác định: {kind}.",
+    "draft_field_missing": "Thiếu trường bắt buộc: {fields}.",
+    "number_invalid": "Giá trị của {field} phải là số từ 0 trở lên.",
+    "draft_already_decided": "Bản nháp này đã được quyết định ({status})."
   }
 }

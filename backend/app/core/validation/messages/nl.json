@@ -3167,5 +3167,21 @@
     "rate_limited": "U hebt in korte tijd te veel AI-verzoeken verstuurd. Wacht ongeveer een minuut en probeer het opnieuw.",
     "provider_limit": "De AI-dienst heeft voorlopig zijn gebruikslimiet bereikt. Probeer het over een paar minuten opnieuw; blijft dit gebeuren, laat het dan uw ERP-beheerder weten.",
     "key_refused": "De AI-provider heeft de API-sleutel die in uw instellingen is opgeslagen, geweigerd. Open Instellingen > AI en controleer de sleutel."
+  },
+  "mcp_server": {
+    "auth_required": "Meld u aan met een API-sleutel of toegangstoken om de MCP-server te gebruiken.",
+    "permission_denied": "Uw rol staat dit niet toe ({detail}).",
+    "not_found": "Niet gevonden of geen toegang.",
+    "invalid_input": "Ongeldige invoer: {detail}",
+    "upstream_error": "Het verzoek is mislukt met status {status}. Probeer opnieuw of verfijn de zoekopdracht.",
+    "timeout": "Het verzoek duurde langer dan {seconds} seconden. Verfijn de zoekopdracht en probeer opnieuw.",
+    "tool_unknown": "Onbekende tool: {name}.",
+    "sdk_missing": "De MCP-server is niet geïnstalleerd op deze instantie.",
+    "boq_locked": "Deze begroting is vergrendeld. Er kunnen geen voorstellen worden toegevoegd.",
+    "confidence_invalid": "Geef een betrouwbaarheid tussen 0 en 1.",
+    "draft_kind_unknown": "Onbekend concepttype: {kind}.",
+    "draft_field_missing": "Verplichte velden ontbreken: {fields}.",
+    "number_invalid": "De waarde van {field} moet een getal van nul of meer zijn.",
+    "draft_already_decided": "Over dit concept is al beslist ({status})."
   }
 }

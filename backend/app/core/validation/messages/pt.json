@@ -3167,5 +3167,21 @@
     "rate_limited": "Enviou demasiados pedidos de IA num curto espaço de tempo. Aguarde cerca de um minuto e tente novamente.",
     "provider_limit": "O serviço de IA atingiu o seu limite de utilização por agora. Tente novamente dentro de alguns minutos; se continuar a acontecer, informe o administrador do ERP.",
     "key_refused": "O fornecedor de IA recusou a chave de API guardada nas suas definições. Abra Definições > IA e verifique a chave."
+  },
+  "mcp_server": {
+    "auth_required": "Inicie sessão com uma chave de API ou token de acesso para usar o servidor MCP.",
+    "permission_denied": "A sua função não permite isto ({detail}).",
+    "not_found": "Não encontrado ou sem acesso.",
+    "invalid_input": "Entrada inválida: {detail}",
+    "upstream_error": "O pedido falhou com o estado {status}. Tente novamente ou restrinja a consulta.",
+    "timeout": "O pedido demorou mais de {seconds} segundos. Restrinja a consulta e tente novamente.",
+    "tool_unknown": "Ferramenta desconhecida: {name}.",
+    "sdk_missing": "O servidor MCP não está instalado nesta instância.",
+    "boq_locked": "Este orçamento está bloqueado. Não é possível adicionar sugestões.",
+    "confidence_invalid": "Indique uma confiança entre 0 e 1.",
+    "draft_kind_unknown": "Tipo de rascunho desconhecido: {kind}.",
+    "draft_field_missing": "Faltam campos obrigatórios: {fields}.",
+    "number_invalid": "O valor de {field} deve ser um número igual ou superior a zero.",
+    "draft_already_decided": "Este rascunho já foi decidido ({status})."
   }
 }

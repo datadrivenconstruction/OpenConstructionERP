@@ -3167,5 +3167,21 @@
     "rate_limited": "Wysłano zbyt wiele zapytań AI w krótkim czasie. Odczekaj około minuty i spróbuj ponownie.",
     "provider_limit": "Usługa AI osiągnęła na razie limit użycia. Spróbuj ponownie za kilka minut; jeśli problem się powtarza, poinformuj administratora ERP.",
     "key_refused": "Dostawca AI odrzucił klucz API zapisany w Twoich ustawieniach. Otwórz Ustawienia > AI i sprawdź klucz."
+  },
+  "mcp_server": {
+    "auth_required": "Zaloguj się kluczem API lub tokenem dostępu, aby używać serwera MCP.",
+    "permission_denied": "Twoja rola na to nie pozwala ({detail}).",
+    "not_found": "Nie znaleziono lub brak dostępu.",
+    "invalid_input": "Nieprawidłowe dane: {detail}",
+    "upstream_error": "Żądanie nie powiodło się, status {status}. Spróbuj ponownie lub zawęź zapytanie.",
+    "timeout": "Żądanie trwało dłużej niż {seconds} sekund. Zawęź zapytanie i spróbuj ponownie.",
+    "tool_unknown": "Nieznane narzędzie: {name}.",
+    "sdk_missing": "Serwer MCP nie jest zainstalowany w tej instancji.",
+    "boq_locked": "Ten przedmiar jest zablokowany. Nie można dodać propozycji.",
+    "confidence_invalid": "Podaj pewność od 0 do 1.",
+    "draft_kind_unknown": "Nieznany typ szkicu: {kind}.",
+    "draft_field_missing": "Brak wymaganych pól: {fields}.",
+    "number_invalid": "Wartość {field} musi być liczbą równą zero lub większą.",
+    "draft_already_decided": "W sprawie tego szkicu już zdecydowano ({status})."
   }
 }

@@ -3167,5 +3167,21 @@
     "rate_limited": "Du har sendt for mange AI-forespørgsler på kort tid. Vent cirka et minut, og prøv igen.",
     "provider_limit": "AI-tjenesten har nået sin forbrugsgrænse for nu. Prøv igen om et par minutter; hvis det bliver ved, så giv din ERP-administrator besked.",
     "key_refused": "AI-udbyderen afviste API-nøglen, der er gemt i dine indstillinger. Åbn Indstillinger > AI, og kontrollér nøglen."
+  },
+  "mcp_server": {
+    "auth_required": "Log ind med en API-nøgle eller adgangstoken for at bruge MCP-serveren.",
+    "permission_denied": "Din rolle tillader ikke dette ({detail}).",
+    "not_found": "Ikke fundet, eller du har ikke adgang.",
+    "invalid_input": "Ugyldigt input: {detail}",
+    "upstream_error": "Anmodningen mislykkedes med status {status}. Prøv igen, eller indsnævr forespørgslen.",
+    "timeout": "Anmodningen tog længere end {seconds} sekunder. Indsnævr forespørgslen, og prøv igen.",
+    "tool_unknown": "Ukendt værktøj: {name}.",
+    "sdk_missing": "MCP-serveren er ikke installeret på denne instans.",
+    "boq_locked": "Denne tilbudsliste er låst. Der kan ikke tilføjes forslag.",
+    "confidence_invalid": "Angiv en sikkerhed mellem 0 og 1.",
+    "draft_kind_unknown": "Ukendt kladdetype: {kind}.",
+    "draft_field_missing": "Obligatoriske felter mangler: {fields}.",
+    "number_invalid": "Værdien af {field} skal være et tal på nul eller mere.",
+    "draft_already_decided": "Der er allerede truffet beslutning om denne kladde ({status})."
   }
 }

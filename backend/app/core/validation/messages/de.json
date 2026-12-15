@@ -3167,5 +3167,21 @@
     "rate_limited": "Sie haben in kurzer Zeit zu viele KI-Anfragen gesendet. Warten Sie etwa eine Minute und versuchen Sie es erneut.",
     "provider_limit": "Der KI-Dienst hat sein Nutzungslimit vorerst erreicht. Versuchen Sie es in einigen Minuten erneut; wenn das weiter passiert, informieren Sie Ihren ERP-Administrator.",
     "key_refused": "Der KI-Anbieter hat den in Ihren Einstellungen gespeicherten API-Schlüssel abgelehnt. Öffnen Sie Einstellungen > KI und prüfen Sie den Schlüssel."
+  },
+  "mcp_server": {
+    "auth_required": "Melden Sie sich mit einem API-Schlüssel oder Zugriffstoken an, um den MCP-Server zu nutzen.",
+    "permission_denied": "Ihre Rolle erlaubt das nicht ({detail}).",
+    "not_found": "Nicht gefunden oder kein Zugriff.",
+    "invalid_input": "Ungültige Eingabe: {detail}",
+    "upstream_error": "Die Anfrage ist mit Status {status} fehlgeschlagen. Versuchen Sie es erneut oder grenzen Sie die Abfrage ein.",
+    "timeout": "Die Anfrage dauerte länger als {seconds} Sekunden. Grenzen Sie die Abfrage ein und versuchen Sie es erneut.",
+    "tool_unknown": "Unbekanntes Werkzeug: {name}.",
+    "sdk_missing": "Der MCP-Server ist auf dieser Instanz nicht installiert.",
+    "boq_locked": "Dieses Leistungsverzeichnis ist gesperrt. Vorschläge können nicht hinzugefügt werden.",
+    "confidence_invalid": "Geben Sie eine Konfidenz zwischen 0 und 1 an.",
+    "draft_kind_unknown": "Unbekannter Entwurfstyp: {kind}.",
+    "draft_field_missing": "Pflichtfelder fehlen: {fields}.",
+    "number_invalid": "Der Wert von {field} muss eine Zahl von null oder mehr sein.",
+    "draft_already_decided": "Über diesen Entwurf wurde bereits entschieden ({status})."
   }
 }

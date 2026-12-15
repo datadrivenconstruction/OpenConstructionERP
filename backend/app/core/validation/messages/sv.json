@@ -3167,5 +3167,21 @@
     "rate_limited": "Du har skickat för många AI-förfrågningar på kort tid. Vänta ungefär en minut och försök igen.",
     "provider_limit": "AI-tjänsten har nått sin användningsgräns för tillfället. Försök igen om några minuter; om det fortsätter, meddela din ERP-administratör.",
     "key_refused": "AI-leverantören nekade API-nyckeln som är sparad i dina inställningar. Öppna Inställningar > AI och kontrollera nyckeln."
+  },
+  "mcp_server": {
+    "auth_required": "Logga in med en API-nyckel eller åtkomsttoken för att använda MCP-servern.",
+    "permission_denied": "Din roll tillåter inte detta ({detail}).",
+    "not_found": "Hittades inte, eller så saknar du åtkomst.",
+    "invalid_input": "Ogiltig indata: {detail}",
+    "upstream_error": "Begäran misslyckades med status {status}. Försök igen eller begränsa frågan.",
+    "timeout": "Begäran tog längre än {seconds} sekunder. Begränsa frågan och försök igen.",
+    "tool_unknown": "Okänt verktyg: {name}.",
+    "sdk_missing": "MCP-servern är inte installerad på denna instans.",
+    "boq_locked": "Denna mängdförteckning är låst. Förslag kan inte läggas till.",
+    "confidence_invalid": "Ange en säkerhet mellan 0 och 1.",
+    "draft_kind_unknown": "Okänd utkasttyp: {kind}.",
+    "draft_field_missing": "Obligatoriska fält saknas: {fields}.",
+    "number_invalid": "Värdet för {field} måste vara ett tal på noll eller mer.",
+    "draft_already_decided": "Detta utkast är redan avgjort ({status})."
   }
 }

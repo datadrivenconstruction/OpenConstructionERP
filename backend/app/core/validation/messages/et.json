@@ -3167,5 +3167,21 @@
     "rate_limited": "Saatsid lühikese aja jooksul liiga palju AI-päringuid. Oota umbes minut ja proovi uuesti.",
     "provider_limit": "AI-teenus on praegu jõudnud oma kasutuspiirini. Proovi mõne minuti pärast uuesti; kui see kordub, teavita ERP-administraatorit.",
     "key_refused": "AI-teenuse pakkuja lükkas tagasi seadetes salvestatud API-võtme. Avage Seaded > AI ja kontrollige võtit."
+  },
+  "mcp_server": {
+    "auth_required": "MCP-serveri kasutamiseks logige sisse API-võtme või juurdepääsulubaga.",
+    "permission_denied": "Teie roll ei luba seda ({detail}).",
+    "not_found": "Ei leitud või puudub juurdepääs.",
+    "invalid_input": "Vigane sisend: {detail}",
+    "upstream_error": "Päring ebaõnnestus olekuga {status}. Proovige uuesti või kitsendage päringut.",
+    "timeout": "Päring kestis üle {seconds} sekundi. Kitsendage päringut ja proovige uuesti.",
+    "tool_unknown": "Tundmatu tööriist: {name}.",
+    "sdk_missing": "MCP-server pole sellele eksemplarile paigaldatud.",
+    "boq_locked": "See mahuloend on lukus. Ettepanekuid ei saa lisada.",
+    "confidence_invalid": "Märkige kindlus vahemikus 0 kuni 1.",
+    "draft_kind_unknown": "Tundmatu mustandi tüüp: {kind}.",
+    "draft_field_missing": "Kohustuslikud väljad puuduvad: {fields}.",
+    "number_invalid": "Välja {field} väärtus peab olema null või suurem arv.",
+    "draft_already_decided": "Selle mustandi kohta on juba otsustatud ({status})."
   }
 }

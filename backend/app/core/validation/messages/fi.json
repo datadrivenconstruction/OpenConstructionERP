@@ -3167,5 +3167,21 @@
     "rate_limited": "Olet lähettänyt liian monta tekoälypyyntöä lyhyessä ajassa. Odota noin minuutti ja yritä uudelleen.",
     "provider_limit": "Tekoälypalvelu on toistaiseksi saavuttanut käyttörajansa. Yritä uudelleen muutaman minuutin kuluttua; jos tämä toistuu, ilmoita ERP-ylläpitäjälle.",
     "key_refused": "Tekoälypalvelu hylkäsi asetuksiisi tallennetun API-avaimen. Avaa Asetukset > Tekoäly ja tarkista avain."
+  },
+  "mcp_server": {
+    "auth_required": "Kirjaudu API-avaimella tai käyttötunnuksella käyttääksesi MCP-palvelinta.",
+    "permission_denied": "Roolisi ei salli tätä ({detail}).",
+    "not_found": "Ei löytynyt, tai sinulla ei ole käyttöoikeutta.",
+    "invalid_input": "Virheellinen syöte: {detail}",
+    "upstream_error": "Pyyntö epäonnistui tilalla {status}. Yritä uudelleen tai rajaa hakua.",
+    "timeout": "Pyyntö kesti yli {seconds} sekuntia. Rajaa hakua ja yritä uudelleen.",
+    "tool_unknown": "Tuntematon työkalu: {name}.",
+    "sdk_missing": "MCP-palvelinta ei ole asennettu tähän instanssiin.",
+    "boq_locked": "Tämä määräluettelo on lukittu. Ehdotuksia ei voi lisätä.",
+    "confidence_invalid": "Anna varmuus väliltä 0–1.",
+    "draft_kind_unknown": "Tuntematon luonnostyyppi: {kind}.",
+    "draft_field_missing": "Pakollisia kenttiä puuttuu: {fields}.",
+    "number_invalid": "Kentän {field} arvon on oltava nolla tai suurempi luku.",
+    "draft_already_decided": "Tästä luonnoksesta on jo päätetty ({status})."
   }
 }

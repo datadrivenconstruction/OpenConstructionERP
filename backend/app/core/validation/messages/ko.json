@@ -3167,5 +3167,21 @@
     "rate_limited": "짧은 시간에 너무 많은 AI 요청을 보냈습니다. 1분 정도 기다린 후 다시 시도하세요.",
     "provider_limit": "AI 서비스가 현재 사용 한도에 도달했습니다. 몇 분 후에 다시 시도하세요. 계속 발생하면 ERP 관리자에게 알려 주세요.",
     "key_refused": "AI 제공업체가 설정에 저장된 API 키를 거부했습니다. 설정 > AI를 열고 키를 확인하세요."
+  },
+  "mcp_server": {
+    "auth_required": "MCP 서버를 사용하려면 API 키 또는 액세스 토큰으로 로그인하세요.",
+    "permission_denied": "역할에서 허용되지 않습니다 ({detail}).",
+    "not_found": "찾을 수 없거나 접근 권한이 없습니다.",
+    "invalid_input": "잘못된 입력: {detail}",
+    "upstream_error": "요청이 상태 {status}(으)로 실패했습니다. 다시 시도하거나 조회 범위를 좁히세요.",
+    "timeout": "요청이 {seconds}초를 넘었습니다. 조회 범위를 좁혀 다시 시도하세요.",
+    "tool_unknown": "알 수 없는 도구: {name}.",
+    "sdk_missing": "이 인스턴스에는 MCP 서버가 설치되어 있지 않습니다.",
+    "boq_locked": "이 내역서는 잠겨 있습니다. 제안을 추가할 수 없습니다.",
+    "confidence_invalid": "0에서 1 사이의 신뢰도를 입력하세요.",
+    "draft_kind_unknown": "알 수 없는 초안 유형: {kind}.",
+    "draft_field_missing": "필수 항목이 없습니다: {fields}.",
+    "number_invalid": "{field} 값은 0 이상의 숫자여야 합니다.",
+    "draft_already_decided": "이 초안은 이미 결정되었습니다 ({status})."
   }
 }

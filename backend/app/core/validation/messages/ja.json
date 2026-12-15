@@ -3167,5 +3167,21 @@
     "rate_limited": "短時間に AI へのリクエストが多すぎます。1 分ほど待ってから、もう一度お試しください。",
     "provider_limit": "AI サービスは現在、利用上限に達しています。数分後にもう一度お試しください。繰り返し発生する場合は ERP 管理者にお知らせください。",
     "key_refused": "AI プロバイダーが設定に保存された API キーを拒否しました。設定 > AI を開き、キーを確認してください。"
+  },
+  "mcp_server": {
+    "auth_required": "MCP サーバーを使うには API キーまたはアクセストークンでサインインしてください。",
+    "permission_denied": "あなたのロールでは許可されていません（{detail}）。",
+    "not_found": "見つからないか、アクセス権がありません。",
+    "invalid_input": "入力が無効です：{detail}",
+    "upstream_error": "リクエストはステータス {status} で失敗しました。再試行するか条件を絞り込んでください。",
+    "timeout": "リクエストに {seconds} 秒以上かかりました。条件を絞り込んで再試行してください。",
+    "tool_unknown": "不明なツール：{name}。",
+    "sdk_missing": "このインスタンスには MCP サーバーがインストールされていません。",
+    "boq_locked": "この数量明細書はロックされています。提案を追加できません。",
+    "confidence_invalid": "0 から 1 の信頼度を指定してください。",
+    "draft_kind_unknown": "不明な下書きの種類：{kind}。",
+    "draft_field_missing": "必須項目がありません：{fields}。",
+    "number_invalid": "{field} の値は 0 以上の数値である必要があります。",
+    "draft_already_decided": "この下書きはすでに判断済みです（{status}）。"
   }
 }

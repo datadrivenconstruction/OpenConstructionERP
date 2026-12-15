@@ -3167,5 +3167,21 @@
     "rate_limited": "V krátké době jste odeslali příliš mnoho požadavků na AI. Počkejte asi minutu a zkuste to znovu.",
     "provider_limit": "Služba AI prozatím dosáhla limitu využití. Zkuste to znovu za několik minut; pokud se to opakuje, informujte správce ERP.",
     "key_refused": "Poskytovatel AI odmítl klíč API uložený ve vašem nastavení. Otevřete Nastavení > AI a zkontrolujte klíč."
+  },
+  "mcp_server": {
+    "auth_required": "Přihlaste se klíčem API nebo přístupovým tokenem, abyste mohli používat server MCP.",
+    "permission_denied": "Vaše role to nepovoluje ({detail}).",
+    "not_found": "Nenalezeno nebo bez přístupu.",
+    "invalid_input": "Neplatný vstup: {detail}",
+    "upstream_error": "Požadavek selhal se stavem {status}. Zkuste to znovu nebo zužte dotaz.",
+    "timeout": "Požadavek trval déle než {seconds} sekund. Zužte dotaz a zkuste to znovu.",
+    "tool_unknown": "Neznámý nástroj: {name}.",
+    "sdk_missing": "Server MCP není na této instanci nainstalován.",
+    "boq_locked": "Tento výkaz výměr je uzamčen. Návrhy nelze přidat.",
+    "confidence_invalid": "Zadejte jistotu mezi 0 a 1.",
+    "draft_kind_unknown": "Neznámý typ konceptu: {kind}.",
+    "draft_field_missing": "Chybí povinná pole: {fields}.",
+    "number_invalid": "Hodnota {field} musí být číslo nula nebo větší.",
+    "draft_already_decided": "O tomto konceptu již bylo rozhodnuto ({status})."
   }
 }
