@@ -1146,7 +1146,10 @@
     "boq_fix_unit_rate_required": "Un paramètre « unit_rate » non négatif est requis",
     "levy_code_taken": "Un prélèvement avec ce code existe déjà dans le catalogue.",
     "role_required": "Cette action exige le rôle {role} ou supérieur",
-    "file_type_not_allowed": "Ce type de fichier n'est pas autorisé."
+    "file_type_not_allowed": "Ce type de fichier n'est pas autorisé.",
+    "unknown_role": "Rôle inconnu {role}.",
+    "menu_not_found": "L'entreprise n'a pas encore de menu.",
+    "menu_file_too_large": "Le fichier est trop volumineux pour un menu."
   },
   "variations": {
     "boq_lines_are_traced": {

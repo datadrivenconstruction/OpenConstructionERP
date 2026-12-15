@@ -1146,7 +1146,10 @@
     "boq_fix_unit_rate_required": "נדרש פרמטר 'unit_rate' לא שלילי",
     "levy_code_taken": "היטל עם קוד זה כבר קיים בקטלוג.",
     "role_required": "פעולה זו דורשת את התפקיד {role} או גבוה יותר",
-    "file_type_not_allowed": "סוג הקובץ אינו מותר."
+    "file_type_not_allowed": "סוג הקובץ אינו מותר.",
+    "unknown_role": "תפקיד לא ידוע {role}.",
+    "menu_not_found": "לחברה אין עדיין תפריט.",
+    "menu_file_too_large": "הקובץ גדול מדי בשביל תפריט."
   },
   "variations": {
     "boq_lines_are_traced": {

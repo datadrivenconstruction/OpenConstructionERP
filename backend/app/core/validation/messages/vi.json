@@ -1146,7 +1146,10 @@
     "boq_fix_unit_rate_required": "Cần tham số 'unit_rate' không âm",
     "levy_code_taken": "Danh mục đã có khoản phí với mã này.",
     "role_required": "Thao tác này cần vai trò {role} trở lên",
-    "file_type_not_allowed": "Loại tệp này không được phép."
+    "file_type_not_allowed": "Loại tệp này không được phép.",
+    "unknown_role": "Vai trò không xác định {role}.",
+    "menu_not_found": "Công ty chưa có menu.",
+    "menu_file_too_large": "Tệp quá lớn để là menu."
   },
   "variations": {
     "boq_lines_are_traced": {

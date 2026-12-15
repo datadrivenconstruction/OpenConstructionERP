@@ -14,6 +14,7 @@ import { DataFeedsSettings } from './DataFeedsSettings';
 import { ModulesSettings } from './ModulesSettings';
 import { SettingsTeamPanel } from './SettingsTeamPanel';
 import { CompanyDocumentsSettings } from './CompanyDocumentsSettings';
+import { CompanyMenuCard } from '@/features/menu-studio/CompanyMenuCard';
 import { MarketSettings } from '@/features/market/MarketSettings';
 import { WebhookLeads } from './WebhookLeads';
 import { McpSettingsPanel } from '@/features/mcp';
@@ -2169,7 +2170,8 @@ export function SettingsPage() {
 
           {/* ── COMPANY & DOCUMENTS ──────────────────────────────── */}
           {activeTab === 'company' && (
-            <div className="lg:col-span-2 min-w-0">
+            <div className="lg:col-span-2 min-w-0 space-y-5">
+              <CompanyMenuCard />
               <CompanyDocumentsSettings />
             </div>
           )}

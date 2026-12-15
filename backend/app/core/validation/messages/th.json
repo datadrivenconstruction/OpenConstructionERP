@@ -1146,7 +1146,10 @@
     "boq_fix_unit_rate_required": "ต้องมีพารามิเตอร์ 'unit_rate' ที่ไม่เป็นลบ",
     "levy_code_taken": "มีค่าธรรมเนียมที่ใช้รหัสนี้ในแคตตาล็อกแล้ว",
     "role_required": "การดำเนินการนี้ต้องใช้บทบาท {role} ขึ้นไป",
-    "file_type_not_allowed": "ไม่อนุญาตให้ใช้ไฟล์ประเภทนี้"
+    "file_type_not_allowed": "ไม่อนุญาตให้ใช้ไฟล์ประเภทนี้",
+    "unknown_role": "ไม่รู้จักบทบาท {role}",
+    "menu_not_found": "บริษัทยังไม่มีเมนู",
+    "menu_file_too_large": "ไฟล์ใหญ่เกินกว่าจะเป็นเมนู"
   },
   "variations": {
     "boq_lines_are_traced": {

@@ -3,6 +3,8 @@
 import { useState, useCallback, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
+import { AdminMenuBanner } from '@/features/menu-studio/AdminMenuBanner';
+import { MenuStudioDialog } from '@/features/menu-studio/MenuStudioDialog';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { Sidebar, FloatingRecentButton } from './Sidebar';
@@ -179,8 +181,10 @@ export function AppLayout({ title, children }: AppLayoutProps) {
         />
         {/* Bottom room for the floating assistant and recent buttons, so they never sit on the last controls. */}
         <main className="px-4 pt-4 pb-24 sm:px-7">
+          <AdminMenuBanner />
           {children}
         </main>
+        <MenuStudioDialog />
         <MenuBottomNav onMore={openSidebar} />
       </div>
 

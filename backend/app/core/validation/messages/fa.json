@@ -1146,7 +1146,10 @@
     "boq_fix_unit_rate_required": "پارامتر 'unit_rate' غیرمنفی لازم است",
     "levy_code_taken": "هزینه‌ای با این کد از قبل در فهرست وجود دارد.",
     "role_required": "این عملیات به نقش {role} یا بالاتر نیاز دارد",
-    "file_type_not_allowed": "این نوع فایل مجاز نیست."
+    "file_type_not_allowed": "این نوع فایل مجاز نیست.",
+    "unknown_role": "نقش ناشناخته {role}.",
+    "menu_not_found": "شرکت هنوز منویی ندارد.",
+    "menu_file_too_large": "فایل برای منو بیش از حد بزرگ است."
   },
   "variations": {
     "boq_lines_are_traced": {

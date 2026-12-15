@@ -1146,7 +1146,10 @@
     "boq_fix_unit_rate_required": "Obavezan je nenegativan parametar 'unit_rate'",
     "levy_code_taken": "Naknada s ovom šifrom već je u katalogu.",
     "role_required": "Ova radnja zahtijeva ulogu {role} ili višu",
-    "file_type_not_allowed": "Vrsta datoteke nije dopuštena."
+    "file_type_not_allowed": "Vrsta datoteke nije dopuštena.",
+    "unknown_role": "Nepoznata uloga {role}.",
+    "menu_not_found": "Tvrtka još nema izbornik.",
+    "menu_file_too_large": "Datoteka je prevelika za izbornik."
   },
   "variations": {
     "boq_lines_are_traced": {

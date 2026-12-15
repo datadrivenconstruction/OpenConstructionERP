@@ -1146,7 +1146,10 @@
     "boq_fix_unit_rate_required": "En ikke-negativ parameter 'unit_rate' er påkrevd",
     "levy_code_taken": "Det finnes allerede en avgift med denne koden i katalogen.",
     "role_required": "Denne handlingen krever rollen {role} eller høyere",
-    "file_type_not_allowed": "Filtypen er ikke tillatt."
+    "file_type_not_allowed": "Filtypen er ikke tillatt.",
+    "unknown_role": "Ukjent rolle {role}.",
+    "menu_not_found": "Selskapet har ingen meny ennå.",
+    "menu_file_too_large": "Filen er for stor til å være en meny."
   },
   "variations": {
     "boq_lines_are_traced": {

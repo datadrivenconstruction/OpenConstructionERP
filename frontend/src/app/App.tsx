@@ -824,8 +824,8 @@ const CreateAssemblyPage = lazy(() =>
 const ImportDatabasePage = lazy(() =>
   import('@/features/costs/ImportDatabasePage').then((m) => ({ default: m.ImportDatabasePage }))
 );
-const OnboardingWizard = lazy(() =>
-  import('@/features/onboarding/OnboardingWizard').then((m) => ({ default: m.OnboardingWizard }))
+const OnboardingEntry = lazy(() =>
+  import('@/features/menu-studio/OnboardingEntry').then((m) => ({ default: m.OnboardingEntry }))
 );
 const LoginPageNext = lazy(() =>
   import('@/features/auth/LoginPageNext').then((m) => ({ default: m.LoginPageNext }))
@@ -1469,7 +1469,7 @@ export default function App() {
 
         {/* Onboarding — full-screen, no layout */}
         <Route path="/onboarding" element={
-          <RequireAuth><Suspense fallback={<LoadingScreen />}><OnboardingWizard /></Suspense></RequireAuth>
+          <RequireAuth><Suspense fallback={<LoadingScreen />}><OnboardingEntry /></Suspense></RequireAuth>
         } />
 
         {/* App — all protected, all real pages.  Every route below shares one

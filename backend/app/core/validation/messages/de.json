@@ -1164,7 +1164,10 @@
     "boq_link_owner_locked": "Der Code '{code}' ist durch eine Position im gesperrten Leistungsverzeichnis '{bill}' definiert, und eine Verknüpfung würde dieses Leistungsverzeichnis ändern. Entsperren Sie es zuerst oder erfassen Sie die Position unter einem neuen Code.",
     "levy_code_taken": "Eine Umlage mit diesem Kürzel steht bereits im Katalog.",
     "role_required": "Für diese Aktion ist mindestens die Rolle {role} erforderlich",
-    "file_type_not_allowed": "Dieser Dateityp ist nicht zulässig."
+    "file_type_not_allowed": "Dieser Dateityp ist nicht zulässig.",
+    "unknown_role": "Unbekannte Rolle {role}.",
+    "menu_not_found": "Das Unternehmen hat noch kein Menü.",
+    "menu_file_too_large": "Die Datei ist zu groß für ein Menü."
   },
   "variations": {
     "boq_lines_are_traced": {

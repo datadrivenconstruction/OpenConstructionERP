@@ -1146,7 +1146,10 @@
     "boq_fix_unit_rate_required": "Απαιτείται μη αρνητική παράμετρος 'unit_rate'",
     "levy_code_taken": "Υπάρχει ήδη επιβάρυνση με αυτόν τον κωδικό στον κατάλογο.",
     "role_required": "Αυτή η ενέργεια απαιτεί τον ρόλο {role} ή υψηλότερο",
-    "file_type_not_allowed": "Ο τύπος αρχείου δεν επιτρέπεται."
+    "file_type_not_allowed": "Ο τύπος αρχείου δεν επιτρέπεται.",
+    "unknown_role": "Άγνωστος ρόλος {role}.",
+    "menu_not_found": "Η εταιρεία δεν έχει ακόμη μενού.",
+    "menu_file_too_large": "Το αρχείο είναι πολύ μεγάλο για μενού."
   },
   "variations": {
     "boq_lines_are_traced": {

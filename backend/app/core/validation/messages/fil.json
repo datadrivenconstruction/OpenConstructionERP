@@ -1146,7 +1146,10 @@
     "boq_fix_unit_rate_required": "Kailangan ang parameter na 'unit_rate' na hindi negatibo",
     "levy_code_taken": "May singil na may ganitong code na sa katalogo.",
     "role_required": "Kailangan ng tungkuling {role} o mas mataas para sa aksyong ito",
-    "file_type_not_allowed": "Hindi pinapayagan ang uri ng file."
+    "file_type_not_allowed": "Hindi pinapayagan ang uri ng file.",
+    "unknown_role": "Hindi kilalang tungkulin {role}.",
+    "menu_not_found": "Wala pang menu ang kumpanya.",
+    "menu_file_too_large": "Masyadong malaki ang file para maging menu."
   },
   "variations": {
     "boq_lines_are_traced": {

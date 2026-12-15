@@ -1146,7 +1146,10 @@
     "boq_fix_unit_rate_required": "Een niet-negatieve parameter 'unit_rate' is vereist",
     "levy_code_taken": "Er staat al een heffing met deze code in de catalogus.",
     "role_required": "Deze actie vereist de rol {role} of hoger",
-    "file_type_not_allowed": "Dit bestandstype is niet toegestaan."
+    "file_type_not_allowed": "Dit bestandstype is niet toegestaan.",
+    "unknown_role": "Onbekende rol {role}.",
+    "menu_not_found": "Het bedrijf heeft nog geen menu.",
+    "menu_file_too_large": "Het bestand is te groot voor een menu."
   },
   "variations": {
     "boq_lines_are_traced": {

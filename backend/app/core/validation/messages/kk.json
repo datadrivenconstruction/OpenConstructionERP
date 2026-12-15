@@ -1146,7 +1146,10 @@
     "boq_fix_unit_rate_required": "Теріс емес 'unit_rate' параметрі қажет",
     "levy_code_taken": "Бұл кодпен алым каталогта бұрыннан бар.",
     "role_required": "Бұл әрекет үшін {role} немесе одан жоғары рөл қажет",
-    "file_type_not_allowed": "Бұл файл түріне рұқсат етілмейді."
+    "file_type_not_allowed": "Бұл файл түріне рұқсат етілмейді.",
+    "unknown_role": "Белгісіз рөл {role}.",
+    "menu_not_found": "Компанияда әлі мәзір жоқ.",
+    "menu_file_too_large": "Файл мәзір үшін тым үлкен."
   },
   "variations": {
     "boq_lines_are_traced": {

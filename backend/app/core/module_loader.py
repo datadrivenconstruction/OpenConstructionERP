@@ -243,6 +243,9 @@ class ModuleManifest:
     # Where this module's data comes from and goes to; None = nobody has declared it
     # yet (only auto-derived links show), see app.core.data_paths.
     data_paths: DataPaths | None = None
+    # Menu Studio tier: "essentials", "common" or "advanced"; None reads as "common".
+    # It only orders suggestions in Menu Studio and never enables or hides a module.
+    tier: str | None = None
 
     def inference_declarations(self) -> tuple[InferenceDeclaration, ...]:
         """Every declaration this manifest carries, in one shape.

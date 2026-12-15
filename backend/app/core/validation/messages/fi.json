@@ -1146,7 +1146,10 @@
     "boq_fix_unit_rate_required": "Ei-negatiivinen parametri 'unit_rate' vaaditaan",
     "levy_code_taken": "Luettelossa on jo maksu tällä koodilla.",
     "role_required": "Tämä toiminto vaatii roolin {role} tai korkeamman",
-    "file_type_not_allowed": "Tiedostotyyppi ei ole sallittu."
+    "file_type_not_allowed": "Tiedostotyyppi ei ole sallittu.",
+    "unknown_role": "Tuntematon rooli {role}.",
+    "menu_not_found": "Yrityksellä ei ole vielä valikkoa.",
+    "menu_file_too_large": "Tiedosto on liian suuri valikoksi."
   },
   "variations": {
     "boq_lines_are_traced": {

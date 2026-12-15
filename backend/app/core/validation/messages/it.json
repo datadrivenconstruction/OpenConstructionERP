@@ -1146,7 +1146,10 @@
     "boq_fix_unit_rate_required": "È richiesto un parametro 'unit_rate' non negativo",
     "levy_code_taken": "Nel catalogo esiste già un addebito con questo codice.",
     "role_required": "Questa azione richiede il ruolo {role} o superiore",
-    "file_type_not_allowed": "Tipo di file non consentito."
+    "file_type_not_allowed": "Tipo di file non consentito.",
+    "unknown_role": "Ruolo sconosciuto {role}.",
+    "menu_not_found": "L'azienda non ha ancora un menu.",
+    "menu_file_too_large": "Il file è troppo grande per essere un menu."
   },
   "variations": {
     "boq_lines_are_traced": {

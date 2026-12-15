@@ -1164,7 +1164,10 @@
     "boq_fix_unit_rate_required": "Нужен неотрицательный параметр 'unit_rate'",
     "levy_code_taken": "Сбор с таким кодом уже есть в каталоге.",
     "role_required": "Для этого действия нужна роль {role} или выше",
-    "file_type_not_allowed": "Этот тип файла не разрешён."
+    "file_type_not_allowed": "Этот тип файла не разрешён.",
+    "unknown_role": "Неизвестная роль {role}.",
+    "menu_not_found": "У компании ещё нет меню.",
+    "menu_file_too_large": "Файл слишком большой для меню."
   },
   "variations": {
     "boq_lines_are_traced": {

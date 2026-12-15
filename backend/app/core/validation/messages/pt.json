@@ -1146,7 +1146,10 @@
     "boq_fix_unit_rate_required": "É necessário um parâmetro 'unit_rate' não negativo",
     "levy_code_taken": "Já existe no catálogo um encargo com este código.",
     "role_required": "Esta ação exige o papel {role} ou superior",
-    "file_type_not_allowed": "O tipo de ficheiro não é permitido."
+    "file_type_not_allowed": "O tipo de ficheiro não é permitido.",
+    "unknown_role": "Função desconhecida {role}.",
+    "menu_not_found": "A empresa ainda não tem menu.",
+    "menu_file_too_large": "O ficheiro é demasiado grande para ser um menu."
   },
   "variations": {
     "boq_lines_are_traced": {

@@ -1146,7 +1146,10 @@
     "boq_fix_unit_rate_required": "Nem negatív 'unit_rate' paraméter szükséges",
     "levy_code_taken": "Ezzel a kóddal már van díj a katalógusban.",
     "role_required": "Ehhez a művelethez {role} vagy magasabb szerepkör szükséges",
-    "file_type_not_allowed": "Ez a fájltípus nem engedélyezett."
+    "file_type_not_allowed": "Ez a fájltípus nem engedélyezett.",
+    "unknown_role": "Ismeretlen szerepkör: {role}.",
+    "menu_not_found": "A cégnek még nincs menüje.",
+    "menu_file_too_large": "A fájl túl nagy ahhoz, hogy menü legyen."
   },
   "variations": {
     "boq_lines_are_traced": {

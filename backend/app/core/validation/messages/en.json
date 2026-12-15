@@ -1182,7 +1182,10 @@
     "boq_link_owner_locked": "Code '{code}' is defined by a line in the locked bill '{bill}', and linking to it would change that bill. Unlock that bill first, or enter the line under a new code.",
     "levy_code_taken": "A levy with this code is already in the catalogue.",
     "role_required": "This action needs the {role} role or higher",
-    "file_type_not_allowed": "File type is not allowed."
+    "file_type_not_allowed": "File type is not allowed.",
+    "unknown_role": "Unknown role {role}.",
+    "menu_not_found": "The company has no menu yet.",
+    "menu_file_too_large": "The file is too large to be a menu."
   },
   "variations": {
     "boq_lines_are_traced": {

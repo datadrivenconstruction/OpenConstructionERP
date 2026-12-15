@@ -1146,7 +1146,10 @@
     "boq_fix_unit_rate_required": "Este necesar un parametru 'unit_rate' nenegativ",
     "levy_code_taken": "Există deja în catalog o taxă cu acest cod.",
     "role_required": "Această acțiune necesită rolul {role} sau superior",
-    "file_type_not_allowed": "Tipul de fișier nu este permis."
+    "file_type_not_allowed": "Tipul de fișier nu este permis.",
+    "unknown_role": "Rol necunoscut {role}.",
+    "menu_not_found": "Compania nu are încă un meniu.",
+    "menu_file_too_large": "Fișierul este prea mare pentru un meniu."
   },
   "variations": {
     "boq_lines_are_traced": {
