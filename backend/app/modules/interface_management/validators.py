@@ -229,6 +229,28 @@ class NeedByBeforeActivityFinishRule(_InterfaceRule):
         return f"need-by {need_by.isoformat()} is after the linked activity finishes on {finish.isoformat()}"
 
 
+class PhysicalHasLocationRule(_InterfaceRule):
+    """A physical interface should say where the two elements meet."""
+
+    rule_id = "interface_management.physical_has_location"
+    name = "Physical interface has a location"
+    severity = Severity.WARNING
+    category = RuleCategory.COMPLETENESS
+    description = (
+        "A physical interface is two elements meeting in space; without a location text or a sheet / model "
+        "pin nobody on site can find it"
+    )
+    suggestion = "Enter the location or pin the interface to a drawing sheet or model element"
+
+    def applies(self, row: dict[str, Any]) -> bool:
+        return row.get("interface_type") == "physical"
+
+    def problem(self, row: dict[str, Any]) -> str | None:
+        if str(row.get("location") or "").strip() or row.get("location_anchor"):
+            return None
+        return "physical interface has neither a location nor a sheet / model pin"
+
+
 ALL_RULES: tuple[type[_InterfaceRule], ...] = (
     ScheduleActivityInProjectRule,
     RfiInProjectRule,
@@ -236,6 +258,7 @@ ALL_RULES: tuple[type[_InterfaceRule], ...] = (
     AgreedThroughRouteRule,
     ClosedWasAgreedRule,
     NeedByBeforeActivityFinishRule,
+    PhysicalHasLocationRule,
 )
 
 

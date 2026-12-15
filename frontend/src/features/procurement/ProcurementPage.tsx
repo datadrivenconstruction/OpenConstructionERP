@@ -41,7 +41,7 @@ import { OrderInvoicedSummary } from './OrderInvoicedSummary';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { ContactSearchInput } from '@/shared/ui/ContactSearchInput';
 import { apiGet, apiPost, apiPatch, type Page } from '@/shared/lib/api';
-import { useRoleReason } from '@/shared/lib/permissionReason';
+import { useRoleReason, usePermissionReason } from '@/shared/lib/permissionReason';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { useToastStore } from '@/stores/useToastStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
@@ -730,7 +730,7 @@ function PurchaseOrdersTab({
   const isManager = userRole === 'admin' || userRole === 'manager';
   // Same bar as the server's `procurement.update`, so Edit is not hidden from editors.
   const canEditPO = canUpdatePurchaseOrders(userRole);
-  const editReason = useRoleReason(canEditPO, 'editor');
+  const editReason = usePermissionReason('procurement.update');
   const managerReason = useRoleReason(isManager, 'manager');
 
   // 3-way match: rows hovered or focused fetch their match status on demand

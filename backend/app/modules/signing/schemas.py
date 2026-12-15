@@ -63,6 +63,11 @@ class SignatoryEntry(BaseModel):
         default=True,
         description="Whether the session needs this signatory to reach fully_signed.",
     )
+    user_id: str | None = Field(
+        default=None,
+        max_length=36,
+        description="ERP user who signs this entry in-app (native signing). None = attested by someone else.",
+    )
 
 
 # ── Session create / update ────────────────────────────────────────────
@@ -150,6 +155,21 @@ class AttestationCreate(BaseModel):
     notes: str = Field(default="", max_length=2000)
 
 
+class NativeSignRequest(BaseModel):
+    """The signer's own act: a typed name and an explicit consent."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    typed_name: str = Field(..., min_length=2, max_length=255)
+    consent: bool = Field(..., description="Must be true: the signer agrees to be bound by this e-signature.")
+    role: str | None = Field(default=None, max_length=64, description="Needed only if the user holds several roles.")
+    content_hash: str | None = Field(
+        default=None,
+        max_length=128,
+        description="Hash the signer was shown; refused with 409 if the document has moved on.",
+    )
+
+
 class DeclineCreate(BaseModel):
     """Body for ``POST /v1/signing/sessions/{id}/decline``."""
 
@@ -179,6 +199,12 @@ class SignatureResponse(BaseModel):
     content_hash: str
     status: str = "signed"
     notes: str = ""
+    method: str = "attested"
+    signer_user_id: str | None = None
+    typed_name: str | None = None
+    consent_given: bool = False
+    signer_ip: str | None = None
+    signer_user_agent: str | None = None
     created_by: str | None = None
     created_at: datetime
     updated_at: datetime

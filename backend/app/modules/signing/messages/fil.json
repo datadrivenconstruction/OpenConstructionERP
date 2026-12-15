@@ -1,0 +1,10 @@
+{
+  "signing": {
+    "locked": "Ganap nang napirmahan at naka-lock ang dokumentong ito.",
+    "consent_required": "Kailangan ng tahasang pahintulot upang pumirma.",
+    "not_a_signer": "Hindi ka isa sa mga nakatalagang pumirma sa dokumentong ito.",
+    "role_ambiguous": "Marami kang papel dito; sabihin kung aling papel ang pipirmahan mo.",
+    "document_changed": "Nagbago ang dokumento matapos mo itong buksan; suriin itong muli.",
+    "already_signed": "Napirmahan mo na ang bersyong ito."
+  }
+}

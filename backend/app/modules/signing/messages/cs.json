@@ -1,0 +1,10 @@
+{
+  "signing": {
+    "locked": "Tento dokument je plně podepsán a uzamčen.",
+    "consent_required": "K podpisu je vyžadován výslovný souhlas.",
+    "not_a_signer": "Nejste uvedeným podepisujícím tohoto dokumentu.",
+    "role_ambiguous": "Zde zastáváte více rolí; upřesněte, v jaké roli podepisujete.",
+    "document_changed": "Dokument byl změněn poté, co jste ho otevřeli; prohlédněte si ho znovu.",
+    "already_signed": "Tuto verzi již máte podepsanou."
+  }
+}

@@ -1728,6 +1728,7 @@ class ContractsService:
                 await self._assert_code_may_change(contract, fields["code"])
         if not fields:
             return contract
+        await self._refuse_change_to_signed_paper(contract, fields)
         try:
             await self.contract_repo.update_fields(contract_id, **fields)
         except IntegrityError as exc:
@@ -2973,6 +2974,34 @@ class ContractsService:
             "signed_roles": sorted({s.signatory_role for s in signatures if s.status == "signed" and s.signatory_role}),
         }
 
+    async def _refuse_change_to_signed_paper(self, contract: Contract, fields: dict[str, Any]) -> None:
+        """A fully signed contract is sealed: an edit that would change its hash is refused."""
+        sealed = await self._sealed_signing_sessions(contract)
+        if not sealed:
+            return
+        parties = list(await self.party_repo.list_for_contract(contract.id))
+        after = signing_bridge.contract_content_hash(signing_bridge.contract_with(contract, fields), parties)
+        if any(r.document_content_hash != after for r in sealed):
+            raise self._signed_and_locked()
+
+    async def _sealed_signing_sessions(self, contract: Contract) -> list[Any]:
+        try:
+            repo = self._signing_repository()
+        except HTTPException:
+            return []
+        rows = await repo.list_sessions_for_document(signing_bridge.contract_document_ref(contract.id))
+        return [r for r in rows if r.status == "fully_signed"]
+
+    @staticmethod
+    def _signed_and_locked() -> HTTPException:
+        return HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "error": "contract_signed_and_locked",
+                "message": "This contract is fully signed and locked; the change would alter the signed document.",
+            },
+        )
+
     async def refresh_signing_content_hash(self, contract_id: uuid.UUID) -> int:
         """Push the contract's current hash onto its outstanding sessions.
 
@@ -2997,11 +3026,11 @@ class ContractsService:
 
         moved = 0
         for row in await repo.list_sessions_for_document(ref):
-            if row.status in self._SIGNING_CLOSED_STATUSES:
+            if row.status in self._SIGNING_CLOSED_STATUSES or row.status == "fully_signed":
                 continue
             if row.document_content_hash == current:
                 continue
-            row.document_content_hash = current
+            await self._signing_service().rehash(row, current, user_id=None)
             moved += 1
         if moved:
             await self.session.flush()
@@ -8100,18 +8129,36 @@ class ContractsService:
     # ── Parties (CRUD) ───────────────────────────────────────────────────
 
     async def create_party(self, data: Any) -> ContractParty:
-        await self.get_contract(data.contract_id)
+        contract = await self.get_contract(data.contract_id)
+        await self._refuse_party_change_when_signed(contract)
         obj = ContractParty(**self._create_kwargs(data))
-        return await self.party_repo.create(obj)
+        created = await self.party_repo.create(obj)
+        await self.refresh_signing_content_hash(contract.id)
+        return created
 
     async def update_party(self, party_id: uuid.UUID, data: Any) -> ContractParty:
         obj = await self.party_repo.get_by_id(party_id)
         if obj is None:
             raise HTTPException(status_code=404, detail="Contract party not found")
-        return await self._apply_update(self.party_repo, obj, data)
+        contract = await self.get_contract(obj.contract_id)
+        await self._refuse_party_change_when_signed(contract)
+        updated = await self._apply_update(self.party_repo, obj, data)
+        await self.refresh_signing_content_hash(contract.id)
+        return updated
 
     async def delete_party(self, party_id: uuid.UUID) -> None:
+        obj = await self.party_repo.get_by_id(party_id)
+        contract = await self.get_contract(obj.contract_id) if obj is not None else None
+        if contract is not None:
+            await self._refuse_party_change_when_signed(contract)
         await self.party_repo.delete(party_id)
+        if contract is not None:
+            await self.refresh_signing_content_hash(contract.id)
+
+    async def _refuse_party_change_when_signed(self, contract: Contract) -> None:
+        """Parties are part of the signed paper, so a sealed contract refuses any change to them."""
+        if await self._sealed_signing_sessions(contract):
+            raise self._signed_and_locked()
 
     # ── Securities (CRUD + coverage) ─────────────────────────────────────
 

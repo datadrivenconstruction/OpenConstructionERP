@@ -1,0 +1,10 @@
+{
+  "signing": {
+    "locked": "Documentul este semnat integral și blocat.",
+    "consent_required": "Este necesar consimțământul explicit pentru semnare.",
+    "not_a_signer": "Nu sunteți un semnatar desemnat al acestui document.",
+    "role_ambiguous": "Aveți mai multe roluri aici; precizați în ce calitate semnați.",
+    "document_changed": "Documentul a fost modificat după ce l-ați deschis; revizuiți-l din nou.",
+    "already_signed": "Ați semnat deja această versiune."
+  }
+}

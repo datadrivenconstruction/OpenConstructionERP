@@ -7,7 +7,8 @@ import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Badge, Button } from '@/shared/ui';
 import { getErrorMessage } from '@/shared/lib/api';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useHasPermission } from '@/shared/lib/permissionGates';
+import { usePermissionReason } from '@/shared/lib/permissionReason';
 import { useToastStore } from '@/stores/useToastStore';
 import {
   downloadCertificate,
@@ -34,8 +35,9 @@ export function CertificateReview({ cert, label }: { cert: Certificate; label: s
   const { t } = useTranslation();
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
-  const role = useAuthStore((s) => s.userRole);
-  const canVerify = role === 'admin' || role === 'manager';
+  // The verify endpoint is guarded by subcontractors.approve_prequalification.
+  const canVerify = useHasPermission('subcontractors.approve_prequalification');
+  const verifyReason = usePermissionReason('subcontractors.approve_prequalification');
   const state = cert.review_status ?? (cert.status === 'valid' ? 'awaiting_review' : cert.status);
   const hasFile = !!(cert.metadata?.source_document_id || cert.metadata?.bid_file_id);
 
@@ -61,8 +63,15 @@ export function CertificateReview({ cert, label }: { cert: Certificate; label: s
           {t('subcontractors.cert_review.open', { defaultValue: 'Open file' })}
         </Button>
       )}
-      {canVerify && (state === 'awaiting_review' || state === 'verified') && (
-        <Button variant="secondary" size="sm" loading={toggle.isPending} onClick={() => toggle.mutate()}>
+      {(state === 'awaiting_review' || state === 'verified') && (
+        <Button
+          variant="secondary"
+          size="sm"
+          loading={toggle.isPending}
+          disabled={!canVerify}
+          disabledReason={verifyReason}
+          onClick={() => toggle.mutate()}
+        >
           {state === 'verified'
             ? t('subcontractors.cert_review.unverify', { defaultValue: 'Withdraw verification' })
             : t('subcontractors.cert_review.verify', { defaultValue: 'Mark as verified' })}
