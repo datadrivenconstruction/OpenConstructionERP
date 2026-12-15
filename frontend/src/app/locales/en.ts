@@ -27462,6 +27462,8 @@ const resource = {
     "collab_locks.heartbeat_lost_toast": "Your editing lock was lost due to a connection issue. Save your work and re-acquire the lock.",
     "collab_locks.lock_error_title": "Collaboration service unavailable",
     "collab_locks.lock_error_toast": "Could not reach the lock service. You can still edit, but changes may conflict with other users.",
+    "collab_locks.live_viewers_aria": "People here now: {{names}}",
+    "collab_locks.live_reconnecting": "Reconnecting to live updates",
     "commissioning.no_tests_short": "n/a",
     "commissioning.remove_item": "Remove check",
     "commissioning.result_failed": "Could not save result",

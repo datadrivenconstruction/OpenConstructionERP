@@ -31137,6 +31137,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Siz düzenliyor",
     "collab_locks.viewers_label": "{{count}} izliyor",
     "collab_locks.viewers_tooltip": "{{count}} kişi izliyor",
+    "collab_locks.live_viewers_aria": "Şu anda burada: {{names}}",
+    "collab_locks.live_reconnecting": "Canlı güncellemelere yeniden bağlanılıyor",
     "command_palette.boqs": "Miktar Cetvelleri",
     "command_palette.searching": "Tüm modüllerde aranıyor...",
     "comments.create_failed": "Yorum gönderme başarısız",

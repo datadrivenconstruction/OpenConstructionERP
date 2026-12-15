@@ -30430,6 +30430,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "คุณกำลังแก้ไข",
     "collab_locks.viewers_label": "{{count}} กำลังดู",
     "collab_locks.viewers_tooltip": "{{count}} คนกำลังดู",
+    "collab_locks.live_viewers_aria": "ผู้ที่อยู่ที่นี่ตอนนี้: {{names}}",
+    "collab_locks.live_reconnecting": "กำลังเชื่อมต่อการอัปเดตแบบสดอีกครั้ง",
     "command_palette.boqs": "บิลของปริมาณ",
     "command_palette.searching": "ค้นหาในทุกโมดูล...",
     "comments.create_failed": "ไม่สามารถโพสต์ความเห็น",

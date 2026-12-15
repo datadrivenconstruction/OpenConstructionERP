@@ -30103,6 +30103,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "आप संपादन कर रहे हैं",
     "collab_locks.viewers_label": "{{count}} देखना",
     "collab_locks.viewers_tooltip": "{{count}} लोग देखना",
+    "collab_locks.live_viewers_aria": "अभी यहाँ: {{names}}",
+    "collab_locks.live_reconnecting": "लाइव अपडेट से दोबारा कनेक्ट हो रहा है",
     "command_palette.boqs": "मात्रा बिल",
     "command_palette.searching": "सभी मॉड्यूल में खोजना...",
     "comments.create_failed": "टिप्पणी पोस्ट करने में विफल",

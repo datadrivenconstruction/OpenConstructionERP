@@ -30880,6 +30880,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Siz tahrirlamoqdasiz",
     "collab_locks.viewers_label": "{{count}} kishi koʻrmoqda",
     "collab_locks.viewers_tooltip": "{{count}} kishi koʻrmoqda",
+    "collab_locks.live_viewers_aria": "Hozir shu yerda: {{names}}",
+    "collab_locks.live_reconnecting": "Jonli yangilanishlarga qayta ulanmoqda",
     "command_palette.boqs": "Hajmlar jadvallari",
     "command_palette.searching": "Barcha modullar boʻylab qidirilmoqda...",
     "comments.create_failed": "Izohni joylashtirib boʻlmadi",

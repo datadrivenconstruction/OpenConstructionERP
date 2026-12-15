@@ -30805,6 +30805,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Sie bearbeiten",
     "collab_locks.viewers_label": "{{count}} Ansicht",
     "collab_locks.viewers_tooltip": "{{count}} Personen sehen sich an",
+    "collab_locks.live_viewers_aria": "Gerade hier: {{names}}",
+    "collab_locks.live_reconnecting": "Live-Aktualisierung wird neu verbunden",
     "command_palette.boqs": "Leistungsverzeichnisse",
     "command_palette.searching": "Suche in allen Modulen …",
     "comments.create_failed": "Kommentar konnte nicht veröffentlicht werden",

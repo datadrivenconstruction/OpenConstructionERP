@@ -29478,6 +29478,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "আপনি সম্পাদনা করছেন",
     "collab_locks.viewers_label": "{{count}} জন দেখছেন",
     "collab_locks.viewers_tooltip": "{{count}} জন দেখছেন",
+    "collab_locks.live_viewers_aria": "এখন এখানে আছেন: {{names}}",
+    "collab_locks.live_reconnecting": "লাইভ আপডেটে পুনরায় সংযোগ করা হচ্ছে",
     "command_palette.boqs": "বিল অব কোয়ান্টিটি",
     "command_palette.searching": "সব মডিউলজুড়ে খোঁজা হচ্ছে...",
     "comments.create_failed": "মন্তব্য পোস্ট করতে ব্যর্থ",

@@ -31071,6 +31071,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Вы редактируете",
     "collab_locks.viewers_label": "{{count}} просмотра",
     "collab_locks.viewers_tooltip": "{{count}} человек просматривает",
+    "collab_locks.live_viewers_aria": "Сейчас здесь: {{names}}",
+    "collab_locks.live_reconnecting": "Повторное подключение к живым обновлениям",
     "command_palette.boqs": "Сметы (BOQ)",
     "command_palette.searching": "Поиск по всем модулям...",
     "comments.create_failed": "Не удалось опубликовать комментарий",

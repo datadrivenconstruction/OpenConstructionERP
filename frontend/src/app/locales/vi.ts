@@ -30436,6 +30436,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Bạn đang chỉnh sửa",
     "collab_locks.viewers_label": "{{count}} người xem",
     "collab_locks.viewers_tooltip": "{{count}} người đang xem",
+    "collab_locks.live_viewers_aria": "Đang có mặt: {{names}}",
+    "collab_locks.live_reconnecting": "Đang kết nối lại với cập nhật trực tiếp",
     "command_palette.boqs": "Bảng tính khối lượng",
     "command_palette.searching": "Đang tìm kiếm trên tất cả các mô-đun...",
     "comments.create_failed": "Không thể đăng bình luận",

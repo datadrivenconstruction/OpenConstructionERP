@@ -30592,6 +30592,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Вие редактирате",
     "collab_locks.viewers_label": "{{count}} гледащи",
     "collab_locks.viewers_tooltip": "{{count}} хора гледащи",
+    "collab_locks.live_viewers_aria": "Тук в момента: {{names}}",
+    "collab_locks.live_reconnecting": "Повторно свързване с живите актуализации",
     "command_palette.boqs": "Сметки на количества",
     "command_palette.searching": "Търсене във всички модули...",
     "comments.create_failed": "Неудачно публикуване на коментар",

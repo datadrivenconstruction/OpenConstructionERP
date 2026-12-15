@@ -30382,6 +30382,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "편집 중",
     "collab_locks.viewers_label": "{{count}}명 시청 중",
     "collab_locks.viewers_tooltip": "{{count}}명이 시청 중",
+    "collab_locks.live_viewers_aria": "현재 접속 중: {{names}}",
+    "collab_locks.live_reconnecting": "실시간 업데이트에 다시 연결하는 중",
     "command_palette.boqs": "내역서",
     "command_palette.searching": "모든 모듈 검색 중...",
     "comments.create_failed": "댓글 게시 실패",

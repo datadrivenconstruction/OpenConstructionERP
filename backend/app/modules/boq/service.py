@@ -11007,6 +11007,7 @@ class BOQService:
             {
                 "link_id": str(snap["id"]),
                 "position_id": str(position_id),
+                "boq_id": str(position_boq_id),
                 "model_id": str(model_id),
                 "element_source": data.element_source,
             },

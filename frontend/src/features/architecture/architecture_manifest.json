@@ -58534,6 +58534,7 @@
         "__init__.py",
         "data_paths.py",
         "events.py",
+        "live_sync.py",
         "manifest.py",
         "models.py",
         "presence_hub.py",
@@ -58780,6 +58781,7 @@
         "risk",
         "schedule",
         "submittals",
+        "takeoff",
         "tasks",
         "tendering",
         "transmittals",
@@ -287981,7 +287983,6 @@
       "files": [
         "__init__.py",
         "activity_move.py",
-        "autolink.py",
         "baseline_boq_link.py",
         "baseline_revisions.py",
         "baseline_router.py",
@@ -287995,11 +287996,8 @@
         "codes_service.py",
         "codes_valuecoerce.py",
         "constraints.py",
-        "cost_curve.py",
         "data_paths.py",
-        "design_carry.py",
         "diff_engine.py",
-        "element_identity.py",
         "events.py",
         "evm_demo.py",
         "evm_math.py",
@@ -291107,11 +291105,6 @@
               "name": "baseline_id",
               "type": "str | None",
               "description": "Unapproved baseline created from the file's baseline 0 (MS Project XML only)"
-            },
-            {
-              "name": "autolink_offer",
-              "type": "dict[str, Any] | None",
-              "description": "Preview of linking the new activities to the project's newest BIM model; null without a model"
             }
           ]
         },
@@ -361403,10 +361396,10 @@
     },
     {
       "name": "collab_locks",
-      "ts_files": 5,
+      "ts_files": 8,
       "css_files": 0,
-      "test_files": 0,
-      "total_files": 5
+      "test_files": 1,
+      "total_files": 8
     },
     {
       "name": "commissioning",
@@ -362607,10 +362600,10 @@
     },
     {
       "name": "schedule",
-      "ts_files": 122,
+      "ts_files": 117,
       "css_files": 0,
-      "test_files": 51,
-      "total_files": 122
+      "test_files": 50,
+      "total_files": 117
     },
     {
       "name": "schedule-advanced",
@@ -363341,6 +363334,7 @@
       "risk",
       "schedule",
       "submittals",
+      "takeoff",
       "tasks",
       "tendering",
       "transmittals",
@@ -365231,9 +365225,9 @@
     "total_relationships": 266,
     "total_routes": 5841,
     "total_schemas": 5505,
-    "total_python_files": 4282,
+    "total_python_files": 4279,
     "frontend_features": 261,
-    "frontend_ts_files": 4868,
+    "frontend_ts_files": 4866,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

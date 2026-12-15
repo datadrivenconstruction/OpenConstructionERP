@@ -29478,6 +29478,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Ikaw ang nag-e-edit",
     "collab_locks.viewers_label": "{{count}} ang tumitingin",
     "collab_locks.viewers_tooltip": "{{count}} tao ang tumitingin",
+    "collab_locks.live_viewers_aria": "Mga narito ngayon: {{names}}",
+    "collab_locks.live_reconnecting": "Muling kumokonekta sa mga live update",
     "command_palette.boqs": "Mga Bill of Quantities",
     "command_palette.searching": "Naghahanap sa lahat ng module...",
     "comments.create_failed": "Nabigong i-post ang komento",

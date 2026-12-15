@@ -31455,6 +31455,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "أنت تقوم بالتحرير",
     "collab_locks.viewers_label": "{{count}} يشاهدون",
     "collab_locks.viewers_tooltip": "{{count}} شخص يشاهد",
+    "collab_locks.live_viewers_aria": "الموجودون الآن: {{names}}",
+    "collab_locks.live_reconnecting": "جارٍ إعادة الاتصال بالتحديثات المباشرة",
     "command_palette.boqs": "جداول الكميات",
     "command_palette.searching": "البحث عبر جميع الوحدات...",
     "comments.create_failed": "فشل نشر التعليق",

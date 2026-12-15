@@ -30870,6 +30870,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Stai modificando",
     "collab_locks.viewers_label": "{{count}} in visualizzazione",
     "collab_locks.viewers_tooltip": "{{count}} persone in visualizzazione",
+    "collab_locks.live_viewers_aria": "Presenti ora: {{names}}",
+    "collab_locks.live_reconnecting": "Riconnessione agli aggiornamenti in tempo reale",
     "command_palette.boqs": "Computi metrici",
     "command_palette.searching": "Ricerca in tutti i moduli...",
     "comments.create_failed": "Impossibile pubblicare il commento",

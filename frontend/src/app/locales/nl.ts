@@ -30596,6 +30596,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "U bewerkt",
     "collab_locks.viewers_label": "{{count}} aan het bekijken",
     "collab_locks.viewers_tooltip": "{{count}} personen kijken",
+    "collab_locks.live_viewers_aria": "Nu aanwezig: {{names}}",
+    "collab_locks.live_reconnecting": "Opnieuw verbinden met live-updates",
     "command_palette.boqs": "Leveringsspecificaties",
     "command_palette.searching": "Zoeken in alle modules...",
     "comments.create_failed": "Opmerking posten mislukt",

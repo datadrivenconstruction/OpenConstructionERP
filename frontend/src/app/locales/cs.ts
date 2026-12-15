@@ -30957,6 +30957,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Upravujete",
     "collab_locks.viewers_label": "{{count}} prohlížejících",
     "collab_locks.viewers_tooltip": "{{count}} lidí prohlíží",
+    "collab_locks.live_viewers_aria": "Právě zde: {{names}}",
+    "collab_locks.live_reconnecting": "Obnovuje se spojení s živými aktualizacemi",
     "command_palette.boqs": "Položkové rozpočty",
     "command_palette.searching": "Prohledávání ve všech modulech...",
     "comments.create_failed": "Nepodařilo se přidat komentář",

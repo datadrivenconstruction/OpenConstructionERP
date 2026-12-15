@@ -30287,6 +30287,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Anda sedang mengedit",
     "collab_locks.viewers_label": "{{count}} sedang menonton",
     "collab_locks.viewers_tooltip": "{{count}} orang sedang menonton",
+    "collab_locks.live_viewers_aria": "Sedang berada di sini: {{names}}",
+    "collab_locks.live_reconnecting": "Menyambungkan ulang ke pembaruan langsung",
     "command_palette.boqs": "Daftar Perhitungan",
     "command_palette.searching": "Mencari di semua modul...",
     "comments.create_failed": "Gagal memposting komentar",
