@@ -6,5 +6,25 @@
     "role_ambiguous": "Sizda bu yerda bir nechta rol bor; qaysi rol nomidan imzolayotganingizni ko'rsating.",
     "document_changed": "Hujjat ochganingizdan keyin o'zgartirildi; uni qayta ko'rib chiqing.",
     "already_signed": "Siz bu versiyani allaqachon imzolagansiz."
+  },
+  "certificate": {
+    "title": "Imzo sertifikati",
+    "intro": "Hujjat {ref}. {state}.",
+    "state_locked": "Qulflangan: to‘liq imzolangan",
+    "state_status": "Holati: {status}",
+    "col_document": "Hujjat",
+    "col_signer": "Imzolovchi",
+    "col_signed_at": "Imzolangan vaqt (UTC)",
+    "col_ip": "IP manzil",
+    "col_validity": "Amal qilishi",
+    "valid": "amal qiladi",
+    "stale": "eskirgan",
+    "st_pending": "kutilmoqda",
+    "st_declined": "rad etilgan",
+    "st_expired": "muddati tugagan",
+    "st_draft": "qoralama",
+    "st_awaiting_signatures": "imzolar kutilmoqda",
+    "st_partially_signed": "qisman imzolangan",
+    "st_fully_signed": "to‘liq imzolangan"
   }
 }

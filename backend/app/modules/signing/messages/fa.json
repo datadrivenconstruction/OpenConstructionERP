@@ -6,5 +6,25 @@
     "role_ambiguous": "شما اینجا چند نقش دارید؛ مشخص کنید با کدام نقش امضا می‌کنید.",
     "document_changed": "سند پس از باز کردن شما تغییر کرده است؛ لطفاً دوباره بررسی کنید.",
     "already_signed": "شما قبلاً این نسخه را امضا کرده‌اید."
+  },
+  "certificate": {
+    "title": "گواهی امضا",
+    "intro": "سند {ref}. {state}.",
+    "state_locked": "قفل‌شده: کاملاً امضا شده",
+    "state_status": "وضعیت: {status}",
+    "col_document": "سند",
+    "col_signer": "امضاکننده",
+    "col_signed_at": "زمان امضا (UTC)",
+    "col_ip": "نشانی IP",
+    "col_validity": "اعتبار",
+    "valid": "معتبر",
+    "stale": "منسوخ",
+    "st_pending": "در انتظار",
+    "st_declined": "رد شده",
+    "st_expired": "منقضی",
+    "st_draft": "پیش‌نویس",
+    "st_awaiting_signatures": "در انتظار امضاها",
+    "st_partially_signed": "نیمه‌امضا شده",
+    "st_fully_signed": "کاملاً امضا شده"
   }
 }

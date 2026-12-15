@@ -6,5 +6,25 @@
     "role_ambiguous": "यहाँ आपकी कई भूमिकाएँ हैं; बताएँ कि आप किस भूमिका में हस्ताक्षर कर रहे हैं।",
     "document_changed": "आपके दस्तावेज़ खोलने के बाद वह बदल गया है; कृपया उसकी दोबारा समीक्षा करें।",
     "already_signed": "आप इस संस्करण पर पहले ही हस्ताक्षर कर चुके हैं।"
+  },
+  "certificate": {
+    "title": "हस्ताक्षर प्रमाणपत्र",
+    "intro": "दस्तावेज़ {ref}। {state}।",
+    "state_locked": "लॉक: पूर्ण रूप से हस्ताक्षरित",
+    "state_status": "स्थिति: {status}",
+    "col_document": "दस्तावेज़",
+    "col_signer": "हस्ताक्षरकर्ता",
+    "col_signed_at": "हस्ताक्षर समय (UTC)",
+    "col_ip": "IP पता",
+    "col_validity": "वैधता",
+    "valid": "मान्य",
+    "stale": "पुराना",
+    "st_pending": "लंबित",
+    "st_declined": "अस्वीकृत",
+    "st_expired": "समाप्त",
+    "st_draft": "मसौदा",
+    "st_awaiting_signatures": "हस्ताक्षरों की प्रतीक्षा",
+    "st_partially_signed": "आंशिक रूप से हस्ताक्षरित",
+    "st_fully_signed": "पूर्ण रूप से हस्ताक्षरित"
   }
 }

@@ -6,5 +6,25 @@
     "role_ambiguous": "Itt több szerepe is van; jelölje meg, melyik szerepében írja alá.",
     "document_changed": "A dokumentum a megnyitása után megváltozott; kérjük, tekintse át újra.",
     "already_signed": "Ezt a verziót már aláírta."
+  },
+  "certificate": {
+    "title": "Aláírási tanúsítvány",
+    "intro": "Dokumentum {ref}. {state}.",
+    "state_locked": "Zárolva: teljesen aláírva",
+    "state_status": "Állapot: {status}",
+    "col_document": "Dokumentum",
+    "col_signer": "Aláíró",
+    "col_signed_at": "Aláírva (UTC)",
+    "col_ip": "IP-cím",
+    "col_validity": "Érvényesség",
+    "valid": "érvényes",
+    "stale": "elavult",
+    "st_pending": "függőben",
+    "st_declined": "elutasítva",
+    "st_expired": "lejárt",
+    "st_draft": "tervezet",
+    "st_awaiting_signatures": "aláírásra vár",
+    "st_partially_signed": "részben aláírva",
+    "st_fully_signed": "teljesen aláírva"
   }
 }
