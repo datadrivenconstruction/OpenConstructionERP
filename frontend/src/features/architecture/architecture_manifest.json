@@ -305284,7 +305284,7 @@
           "method": "GET",
           "path": "/sessions/{session_id}/certificate.pdf",
           "handler": "get_certificate_pdf",
-          "request_schema": "SigningService"
+          "request_schema": "Request"
         },
         {
           "method": "GET",
@@ -361401,10 +361401,10 @@
     },
     {
       "name": "commissioning",
-      "ts_files": 6,
+      "ts_files": 7,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "test_files": 2,
+      "total_files": 7
     },
     {
       "name": "commitment_release",
@@ -362297,10 +362297,10 @@
     },
     {
       "name": "plan-room",
-      "ts_files": 9,
+      "ts_files": 10,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 9
+      "test_files": 2,
+      "total_files": 10
     },
     {
       "name": "plant_register",
@@ -362507,10 +362507,10 @@
     },
     {
       "name": "reporting",
-      "ts_files": 3,
+      "ts_files": 4,
       "css_files": 0,
-      "test_files": 0,
-      "total_files": 3
+      "test_files": 1,
+      "total_files": 4
     },
     {
       "name": "reports",
@@ -362696,10 +362696,10 @@
     },
     {
       "name": "site_sensors",
-      "ts_files": 23,
+      "ts_files": 24,
       "css_files": 0,
-      "test_files": 4,
-      "total_files": 23
+      "test_files": 5,
+      "total_files": 24
     },
     {
       "name": "smart_views",
@@ -365224,7 +365224,7 @@
     "total_schemas": 5505,
     "total_python_files": 4278,
     "frontend_features": 261,
-    "frontend_ts_files": 4863,
+    "frontend_ts_files": 4867,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

@@ -121,3 +121,11 @@ def test_route_answers_in_the_written_language_and_says_so() -> None:
     fallback = call("xx", None)
     assert fallback.headers["content-language"] == "en"
     assert "Signature certificate" in _text(fallback.body)
+
+
+def test_mongolian_has_a_catalogue_and_renders_in_it() -> None:
+    from app.modules.signing.certificate_pdf import SUPPORTED_LANGUAGES, certificate_language
+
+    assert "mn" in SUPPORTED_LANGUAGES
+    assert certificate_language(None, "mn-MN,mn;q=0.9") == "mn"
+    assert "Гарын үсгийн гэрчилгээ" in _text(render_certificate_pdf(_cert(), "mn"))
