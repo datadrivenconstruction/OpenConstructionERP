@@ -13,6 +13,7 @@ import { SUPPORTED_LANGUAGES, getLanguageByCode, changeLanguage } from '../i18n'
 import { sortLanguagesByName } from '@/shared/lib/languageOrder';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUploadQueueStore } from '@/stores/useUploadQueueStore';
+import { QueueTaskProgress } from '@/shared/ui/QueueTaskProgress';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { AcademyMark, ActivePackChip, CountryFlag, ModuleInfoButton, PartnerLogoBadge } from '@/shared/ui';
@@ -2262,7 +2263,11 @@ function UploadQueueIndicator() {
                 {t('queue.empty', { defaultValue: 'No tasks' })}
               </p>
             ) : (
-              tasks.map((task) => (
+              tasks.map((task) => task.fingerprint ? (
+                <div key={task.id} className="px-4 py-2.5 border-b border-border-light last:border-0">
+                  <QueueTaskProgress task={task} onDismiss={() => removeTask(task.id)} />
+                </div>
+              ) : (
                 <div key={task.id} className="flex items-center gap-3 px-4 py-2.5 border-b border-border-light last:border-0 hover:bg-surface-secondary/30">
                   <div className="shrink-0">
                     {task.status === 'processing' && <Loader2 size={14} className="text-oe-blue animate-spin" />}

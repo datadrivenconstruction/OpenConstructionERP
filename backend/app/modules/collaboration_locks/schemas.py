@@ -24,6 +24,7 @@ ALLOWED_LOCK_ENTITY_TYPES: frozenset[str] = frozenset(
         "boq_section",
         "project",
         "document",
+        "takeoff_document",
         "task",
         "schedule_activity",
         "schedule",

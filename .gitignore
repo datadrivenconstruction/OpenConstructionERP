@@ -534,3 +534,9 @@ email-delivery-failures*.jsonl
 
 # Locale bootstrap batches, see scripts/i18n_new_locale.py
 .i18n-work/
+
+# scratch tool output
+*.ruff.out
+*.tb.out
+*.tf.out
+*.kr.out

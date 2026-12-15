@@ -56,6 +56,7 @@ UNCONSTRAINED_DOCUMENT_REFERENCES: dict[str, tuple[str, ...]] = {
     "cde": ("DocumentRevision.document_id",),
     "central_purchasing": ("AwardSplit.document_id",),
     "closeout": ("CloseoutBinding.document_id", "CloseoutDossier.document_id"),
+    "erp_chat": ("ChatSession.document_id",),
     "engineering_brief": ("SpecificationIssue.document_id", "Study.document_id"),
     "finance": ("Invoice.document_ids",),
     "guarantees": ("GuaranteeDocument.document_id",),

@@ -110,6 +110,7 @@ import { buildBidManagementInsights } from './bidManagementInsights';
 import { fmtList, fmtFixed } from '@/shared/lib/formatters';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
 import { useCostLineLabel } from '@/features/costmodel/CostLinePicker';
+import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
 
 // English fallbacks for the computed `bid_management.prequal_*` keys. The default used to be
 // the raw value, so until the key lands in a locale the screen shows the bare
@@ -877,6 +878,9 @@ export function BidManagementPage() {
           onClose={closeDrawer}
           currency={currentProject?.currency || undefined}
         />
+      )}
+      {selectedPackageId && (
+        <DocumentChatPanel document={{ kind: 'bid_package', id: selectedPackageId }} floating defaultOpen={false} />
       )}
 
       {createOpen && (

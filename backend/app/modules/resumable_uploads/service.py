@@ -11,13 +11,14 @@ without a DB; this layer wires that math to the ORM and the filesystem.
 
 from __future__ import annotations
 
-import io
 import logging
 import os
 import tempfile
 import uuid
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 from fastapi import HTTPException, UploadFile, status
 
@@ -218,8 +219,13 @@ class ResumableUploadService:
         *,
         document_service: object,
         user_id: str,
+        ingest: Callable[[UploadFile], Awaitable[Any]] | None = None,
     ) -> ResumableUploadSession:
         """Assemble the chunks and hand the file to the document store.
+
+        ``ingest`` replaces the document store for CAD and BIM categories: it
+        receives the assembled file and returns the id of what it created (a
+        BIM model or DWG drawing), which is recorded in ``document_id``.
 
         Steps:
             1. Require every chunk to be present (else 409 with the missing
@@ -262,7 +268,7 @@ class ResumableUploadService:
 
         # The mask may have changed since the session opened; check again while the session can still
         # be resumed, so a refusal never leaves it half assembled.
-        naming = await check_document_name(self.session, record.project_id, record.filename)
+        naming = await check_document_name(self.session, record.project_id, record.filename) if ingest is None else None
 
         record.status = "assembling"
         await self.repo.save(record)
@@ -305,21 +311,28 @@ class ResumableUploadService:
             # assembled file into an UploadFile matches the single-shot
             # path, which itself does ``await file.read()`` of the whole
             # body; we do not fork the conversion path.
+            # The open handle goes straight in, so the assembled file is not
+            # copied into a second in-memory buffer first.
             with assembled_path.open("rb") as fh:
-                buffer = io.BytesIO(fh.read())
-            upload = UploadFile(filename=record.filename, file=buffer)
-            document = await document_service.upload_document(  # type: ignore[attr-defined]
-                record.project_id,
-                upload,
-                record.category,
-                user_id,
-            )
+                upload = UploadFile(filename=record.filename, file=fh)
+                if ingest is not None:
+                    created_id = await ingest(upload)
+                    document = None
+                else:
+                    document = await document_service.upload_document(  # type: ignore[attr-defined]
+                        record.project_id,
+                        upload,
+                        record.category,
+                        user_id,
+                    )
+                    created_id = document.id
 
-            await record_document_name(
-                self.session, record.project_id, "document", document.id, record.filename, naming
-            )
+            if document is not None:
+                await record_document_name(
+                    self.session, record.project_id, "document", document.id, record.filename, naming
+                )
             record.status = "complete"
-            record.document_id = document.id
+            record.document_id = created_id
             record.storage_key = str(getattr(document, "file_path", "") or "")
             await self.repo.save(record)
         finally:

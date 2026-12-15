@@ -74,6 +74,26 @@ LANDSCAPE_POOL_TEMPLATES: list[dict[str, Any]] = [
         "tags": ["landscape", "paver", "patio", "hardscape"],
     },
     {
+        "name": "Concrete driveway on compacted base per m2",
+        "name_translations": {
+            "de": "Betoneinfahrt auf verdichtetem Unterbau je m2",
+            "ru": "Бетонный подъезд на уплотнённом основании, на м2",
+            "es": "Entrada de concreto sobre base compactada por m2",
+        },
+        "category": "landscape",
+        "unit": "m2",
+        "components": [
+            _c("crushed rock base supply", 0.15, "m3", "material", "Compacted base rock 150 mm"),
+            _c("ready-mix concrete 25 MPa supply", 0.105, "m3", "material", "Concrete 100 mm incl. 5 percent waste"),
+            _c("reinforcing bar supply", 3.0, "kg", "material", "Rebar on chairs"),
+            _c("concrete edge forms supply and strip", 0.35, "m", "material", "Edge forms per m2 of slab"),
+            _c("concrete finisher labor driveway", 0.6, "h", "labor", "Forming, placing, finishing and curing"),
+            _c("plate compactor and saw hourly rate", 0.12, "h", "equipment", "Compactor and joint saw"),
+        ],
+        "classification": {"din276": "530", "masterformat": "32 13 13"},
+        "tags": ["landscape", "driveway", "concrete", "hardscape", "us"],
+    },
+    {
         "name": "Retaining wall, segmental block per m2 of face",
         "name_translations": {
             "de": "Stützmauer aus Segmentblöcken je m2 Ansichtsfläche",

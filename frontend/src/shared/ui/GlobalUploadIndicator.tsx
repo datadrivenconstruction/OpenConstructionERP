@@ -195,6 +195,7 @@ export function GlobalUploadIndicator() {
                 startedAt={primary.serverConverting ? (primary.serverStartedAt ?? primary.startedAt) : null}
                 limitS={primary.limitS}
                 uploadPercent={primary.progress}
+                uploadDetail={primary}
               />
             </div>
           )}
@@ -309,6 +310,7 @@ function JobRow({
               startedAt={job.serverConverting ? (job.serverStartedAt ?? job.startedAt) : null}
               limitS={job.limitS}
               uploadPercent={job.progress}
+              uploadDetail={job}
             />
             {job.serverConverting && (
               <p className="text-2xs text-content-quaternary mt-0.5">

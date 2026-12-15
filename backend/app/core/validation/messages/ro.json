@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} propuneri de extragere a cantităților așteaptă încă verificarea și nu sunt evaluate aici",
       "suggestion": "Parcurgeți lista de verificare pentru ca volumele confirmate să corespundă desenului"
+    },
+    "unsure_accepted": {
+      "fail": "{count} cantități AI au fost acceptate deși fuseseră marcate ca nesigure",
+      "suggestion": "Verificați fiecare cantitate pe desen înainte de evaluare"
     }
   },
   "boq_quality": {
@@ -3205,5 +3209,63 @@
     "draft_field_missing": "Lipsesc câmpuri obligatorii: {fields}.",
     "number_invalid": "Valoarea {field} trebuie să fie un număr mai mare sau egal cu zero.",
     "draft_already_decided": "S-a decis deja asupra acestei ciorne ({status})."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "Poziția {ordinal} este evaluată prin deviz de resurse, dar niciun rând de resurse nu o evaluează",
+      "suggestion": "Adăugați rândurile de manoperă, utilaje sau materiale ori treceți poziția la preț unitar"
+    },
+    "unit_price_has_rate": {
+      "fail": "Poziția {ordinal} este evaluată la preț unitar, dar tariful este zero",
+      "suggestion": "Introduceți prețul unitar ofertat sau treceți poziția la deviz de resurse"
+    },
+    "mode_known": {
+      "fail": "Poziția {ordinal} are un mod de evaluare pe care devizul nu îl cunoaște",
+      "suggestion": "Setați modul de evaluare la preț unitar sau deviz de resurse"
+    },
+    "parked_buildup_diverges": {
+      "fail": "Poziția {ordinal}: prețul unitar ofertat diferă de devizul de resurse salvat",
+      "suggestion": "Verificați oferta față de propriul deviz înainte de a o folosi sau reveniți la deviz"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "Șablonul de lucrări {template} nu are secțiuni",
+      "suggestion": "Adăugați cel puțin o secțiune în șablon"
+    },
+    "section_described": {
+      "fail": "Șablonul de lucrări {template}: secțiunea {ordinal} nu are descriere",
+      "suggestion": "Adăugați o descriere pentru fiecare secțiune"
+    },
+    "ordinal_unique": {
+      "fail": "Șablonul de lucrări {template}: ordinalul {ordinal} este folosit de două ori",
+      "suggestion": "Numerotați secțiunile astfel încât niciun ordinal să nu se repete"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "Macheta nu are nume",
+      "suggestion": "Denumiți macheta ca firma să o poată găsi"
+    },
+    "has_columns": {
+      "fail": "Macheta nu are coloane",
+      "suggestion": "Adăugați cel puțin o coloană personalizată sau nu salvați macheta"
+    },
+    "column_name_unique": {
+      "fail": "Coloana {column} apare de două ori în machetă",
+      "suggestion": "Redenumiți sau ștergeți coloana duplicată"
+    },
+    "column_name_not_reserved": {
+      "fail": "Coloana {column} folosește un nume pe care lista de cantități îl are deja",
+      "suggestion": "Alegeți alt nume de coloană"
+    },
+    "column_type_known": {
+      "fail": "Coloana {column} are un tip necunoscut listei de cantități",
+      "suggestion": "Folosiți text, număr, dată, selecție sau calculat"
+    },
+    "calculated_has_formula": {
+      "fail": "Coloana calculată {column} nu are formulă",
+      "suggestion": "Introduceți formula sau schimbați tipul coloanei"
+    }
   }
 }

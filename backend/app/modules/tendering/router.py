@@ -2313,3 +2313,8 @@ router.include_router(_addenda_router)
 from app.modules.tendering.award_router import router as _award_router  # noqa: E402
 
 router.include_router(_award_router)
+
+# Price round tools: workbook return, drawing excerpts, reminders and awards by section.
+from app.modules.tendering.bid_tools_router import router as _bid_tools_router  # noqa: E402
+
+router.include_router(_bid_tools_router)

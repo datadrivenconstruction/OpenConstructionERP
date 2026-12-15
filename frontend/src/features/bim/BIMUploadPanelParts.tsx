@@ -89,6 +89,7 @@ export function BIMUploadJobRow({ job, variant = 'panel' }: { job: BIMUploadJob;
           startedAt={job.serverConverting ? (job.serverStartedAt ?? job.startedAt) : null}
           limitS={job.limitS}
           uploadPercent={job.progress}
+          uploadDetail={job}
           variant={variant === 'landing' ? 'full' : 'compact'}
         />
       )}

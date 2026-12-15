@@ -20,9 +20,11 @@ import { Ruler } from 'lucide-react';
 import {
   type CalibrationUnit,
   deriveScale,
+  formatScaleRatio,
   toMeters,
   type ScaleConfig,
 } from '../../../modules/pdf-takeoff/data/scale-helpers';
+import { parseLengthInput } from '../../../modules/pdf-takeoff/data/length-input';
 import { WideModal } from '@/shared/ui/WideModal';
 import { Button } from '@/shared/ui';
 import { formatFixedDigits, formatMaxDigits } from '../lib/measurement-format';
@@ -85,17 +87,22 @@ export function CalibrationDialog({
     inputRef.current?.select();
   }, []);
 
-  const parsed = Number(realLength);
-  const isValid = Number.isFinite(parsed) && parsed > 0 && pixelDistance > 0;
+  // A typed unit (15', 15 ft, 15'-6", 186 in, 4.72 m) wins over the selector;
+  // a bare number takes the selected unit.
+  const typedMeters = parseLengthInput(realLength, unit);
+  const isBare = /^\s*\d+(?:[.,]\d+)?\s*$/.test(realLength);
+  const parsed = isBare ? Number(realLength.replace(',', '.')) : (typedMeters ?? 0);
+  const isValid = typedMeters !== null && typedMeters > 0 && pixelDistance > 0;
+  const resultingScale = isValid && typedMeters ? deriveScale(pixelDistance, typedMeters) : null;
 
   const handleConfirm = () => {
-    if (!isValid) return;
-    const meters = toMeters(parsed, unit);
+    if (!isValid || typedMeters === null) return;
+    const meters = typedMeters;
     // `scale` stays metric-canonical (deriveScale always labels in metres
     // — every downstream consumer assumes that).  We additionally hand the
     // caller the raw entry so the calibration badge can honour the unit
     // the estimator actually typed (D-TKC-016).
-    onConfirm(deriveScale(pixelDistance, meters), { realLength: parsed, unit });
+    onConfirm(deriveScale(pixelDistance, meters), isBare ? { realLength: parsed, unit } : { realLength: meters, unit: 'm' });
   };
 
   return (
@@ -136,15 +143,14 @@ export function CalibrationDialog({
         <div className="grid grid-cols-[1fr_auto] gap-2 mb-4">
           <input
             ref={inputRef}
-            type="number"
+            type="text"
+            inputMode="decimal"
             value={realLength}
             onChange={(e) => setRealLength(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && isValid) handleConfirm();
             }}
             className="oe-input"
-            min={0}
-            step={0.01}
             aria-label={t('takeoff_viewer.calibrate_length', {
               defaultValue: 'Real-world length',
             })}
@@ -164,7 +170,15 @@ export function CalibrationDialog({
             ))}
           </select>
         </div>
-        {isValid && unit !== 'm' && (
+        {resultingScale && (
+          <p className="text-xs font-medium text-content-primary mb-2 tabular-nums" data-testid="calibration-resulting-scale">
+            {t('takeoff_viewer.calibrate_resulting_scale', {
+              defaultValue: 'Resulting scale: {{ratio}}. Then measure one more known dimension to check it.',
+              ratio: formatScaleRatio(resultingScale),
+            })}
+          </p>
+        )}
+        {isValid && isBare && unit !== 'm' && (
           <p
             className="text-2xs text-purple-500/90 mb-2 tabular-nums"
             data-testid="calibration-metric-note"

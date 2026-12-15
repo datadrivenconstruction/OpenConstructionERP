@@ -844,7 +844,46 @@ class BidPortalService:
             )
             for link, doc in pairs
         ]
+        view.excerpts = await self._excerpts(package, {doc.id: link.id for link, doc in pairs})
         return view
+
+    async def _excerpts(self, package: TenderPackage, link_by_document: dict[uuid.UUID, uuid.UUID]) -> list[Any]:
+        """The package's drawing excerpts as a bidder reads them: document link, page, label, item numbers."""
+        from app.modules.boq.models import Position
+        from app.modules.tendering.schemas import BidPortalExcerpt
+        from app.modules.tendering.scope_excerpts import read_excerpts
+
+        entries = read_excerpts(package.metadata_)
+        wanted: set[uuid.UUID] = set()
+        for entry in entries:
+            for raw in entry.get("position_ids") or []:
+                try:
+                    wanted.add(uuid.UUID(str(raw)))
+                except ValueError:
+                    continue
+        ordinal_of: dict[str, str] = {}
+        if wanted and package.boq_id is not None:
+            rows = await self.session.execute(
+                select(Position.id, Position.ordinal).where(Position.id.in_(wanted), Position.boq_id == package.boq_id)
+            )
+            ordinal_of = {str(r[0]): str(r[1]) for r in rows}
+        out: list[BidPortalExcerpt] = []
+        for entry in entries:
+            try:
+                link_id = link_by_document.get(uuid.UUID(str(entry["document_id"])))
+            except ValueError:
+                link_id = None
+            if link_id is None:
+                continue
+            out.append(
+                BidPortalExcerpt(
+                    document_id=link_id,
+                    page=entry.get("page"),
+                    label=str(entry.get("label") or ""),
+                    ordinals=[ordinal_of[str(p)] for p in entry.get("position_ids") or [] if str(p) in ordinal_of],
+                )
+            )
+        return out
 
     @staticmethod
     def _submitted_amount(invitation: TenderBidInvitation) -> str | None:

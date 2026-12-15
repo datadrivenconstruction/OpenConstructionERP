@@ -210,6 +210,28 @@ async def _verify_project_access(
     )
 
 
+# ── Unit system default ───────────────────────────────────────────────────
+
+
+@router.get(
+    "/unit-system-default",
+    summary="Default unit system for a country or region",
+    description="Metric or imperial, as the project creation wizard pre-selects it: "
+    "imperial for the countries listed in country_data/unit_systems.json, metric otherwise.",
+)
+async def unit_system_default(
+    _user_id: CurrentUserId,
+    country_code: str | None = Query(default=None, max_length=8),
+    region: str | None = Query(default=None, max_length=100),
+) -> dict[str, str]:
+    """Return the default display unit system for the given market."""
+    from app.core.unit_system import default_unit_system
+    from app.modules.projects.service import country_from_region
+
+    country = (country_code or "").strip() or country_from_region(region)
+    return {"unit_system": default_unit_system(country)}
+
+
 # ── Create ────────────────────────────────────────────────────────────────
 
 

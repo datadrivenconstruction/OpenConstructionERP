@@ -112,6 +112,8 @@ DEFAULT_MODELS: dict[str, str] = {
     "gigachat": "GigaChat-Pro",
     "ollama": os.environ.get("OE_OLLAMA_MODEL", "llama3.1"),
     "vllm": os.environ.get("OE_VLLM_MODEL", "meta-llama/Llama-3.1-8B-Instruct"),
+    # Azure OpenAI: the model is the deployment name, which only the tenant knows.
+    "azure_openai": "",
 }
 
 
@@ -427,6 +429,69 @@ async def call_openai(
     text = _extract_openai_message_text("openai", data)
     tokens = data.get("usage", {}).get("total_tokens", 0)
     return text, tokens
+
+
+# ── Azure OpenAI ─────────────────────────────────────────────────────────────
+
+AZURE_DEFAULT_API_VERSION = "2024-10-21"
+_AZURE_HOST_SUFFIXES = (".openai.azure.com", ".cognitiveservices.azure.com", ".services.ai.azure.com")
+
+
+def normalise_azure_endpoint(candidate: str) -> str:
+    """Return the resource root (``https://<name>.openai.azure.com``) or raise ``ValueError``.
+
+    Only Azure's own hosts over HTTPS are accepted, so a saved endpoint cannot be turned into
+    a request to an arbitrary internal address.
+    """
+    from urllib.parse import urlparse
+
+    parsed = urlparse((candidate or "").strip())
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" or not host.endswith(_AZURE_HOST_SUFFIXES) or parsed.port not in (None, 443):
+        msg = "Azure OpenAI endpoint must be https://<resource>.openai.azure.com"
+        raise ValueError(msg)
+    return f"https://{host}"
+
+
+async def call_azure_openai(
+    api_key: str,
+    system: str,
+    prompt: str,
+    image_base64: str | None = None,
+    image_media_type: str = "image/jpeg",
+    model: str | None = None,
+    max_tokens: int = 4096,
+    timeout: float | None = None,
+    endpoint: str = "",
+    api_version: str | None = None,
+) -> tuple[str, int]:
+    """Call an Azure OpenAI chat deployment. ``model`` is the deployment name."""
+    root = normalise_azure_endpoint(endpoint)
+    if not model:
+        msg = "Azure OpenAI needs a deployment name"
+        raise ValueError(msg)
+    user_content: list[dict[str, Any]] = []
+    if image_base64:
+        user_content.append(
+            {"type": "image_url", "image_url": {"url": f"data:{image_media_type};base64,{image_base64}"}}
+        )
+    user_content.append({"type": "text", "text": prompt})
+    payload = {
+        "max_completion_tokens": max_tokens,
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user_content}],
+    }
+    url = f"{root}/openai/deployments/{model}/chat/completions"
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            url,
+            params={"api-version": api_version or AZURE_DEFAULT_API_VERSION},
+            headers={"api-key": api_key, "Content-Type": "application/json"},
+            json=payload,
+            timeout=effective_ai_timeout(timeout),
+        )
+        response.raise_for_status()
+        data = response.json()
+    return _extract_openai_message_text("azure_openai", data), data.get("usage", {}).get("total_tokens", 0)
 
 
 # ── Google Gemini ────────────────────────────────────────────────────────────
@@ -1055,6 +1120,7 @@ async def call_ai(
     base_url: str | None = None,  # self-hosted endpoint override
     timeout: float | None = None,
     recover: bool = True,
+    azure_api_version: str | None = None,
 ) -> tuple[str, int]:
     """Route an AI call to the correct provider.
 
@@ -1085,6 +1151,21 @@ async def call_ai(
         "openai": call_openai,
         "gemini": call_gemini,
     }
+
+    if provider == "azure_openai":
+        # ``base_url`` carries the resource endpoint and ``model`` the deployment name.
+        return await call_azure_openai(
+            api_key,
+            system,
+            prompt,
+            image_base64,
+            image_media_type,
+            model=model,
+            max_tokens=max_tokens,
+            timeout=timeout,
+            endpoint=base_url or "",
+            api_version=azure_api_version,
+        )
 
     # Build the provider coroutine for a given model id. Parameterising the
     # model (rather than closing over the single configured one) lets the

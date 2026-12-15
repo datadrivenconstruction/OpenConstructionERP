@@ -12,7 +12,7 @@ no real PDF work or subprocess runs.
 from __future__ import annotations
 
 import uuid
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -35,6 +35,9 @@ class _FakeRepo:
             self.by_source[(doc.source_document_id, str(doc.project_id))] = doc
         return doc
 
+    async def list_processing(self, *_a, **_k):
+        return []
+
     async def update_fields(self, doc_id, **fields):
         for doc in self.created:
             if doc.id == doc_id:
@@ -47,7 +50,7 @@ class _FakeRepo:
 
 def _make_service() -> takeoff_service.TakeoffService:
     svc = object.__new__(takeoff_service.TakeoffService)
-    svc.session = MagicMock(in_transaction=MagicMock(return_value=False))
+    svc.session = AsyncMock(in_transaction=MagicMock(return_value=False))
     svc.measurement_repo = MagicMock()
     svc.repo = _FakeRepo()
     return svc

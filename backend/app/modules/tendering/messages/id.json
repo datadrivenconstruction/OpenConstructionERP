@@ -8,5 +8,39 @@
       "fail": "Surat penolakan belum dikirim ke {n} peserta.",
       "suggestion": "Kirim surat penolakan dari langkah penunjukan."
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "Paket tidak memiliki tenggat waktu, sehingga tidak ada yang perlu diingatkan ke perusahaan",
+      "suggestion": "Atur tenggat waktu penawaran pada paket"
+    },
+    "recipients_have_email": {
+      "fail": "Tidak ada perusahaan yang diundang memiliki alamat email untuk diingatkan",
+      "suggestion": "Tambahkan alamat email ke perusahaan yang Anda undang"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "Kutipan gambar menyebut baris yang bukan bagian dari paket",
+      "suggestion": "Pilih hanya baris yang ada di paket, atau tambahkan dulu ke paket"
+    },
+    "document_present": {
+      "fail": "Kutipan gambar menyebut dokumen yang tidak dimiliki proyek",
+      "suggestion": "Unggah gambar ke proyek terlebih dahulu"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "Penawaran yang dipilih untuk bagian ini bukan penawaran untuk paket ini",
+      "suggestion": "Pilih penawaran yang diajukan untuk paket ini"
+    },
+    "section_in_scope": {
+      "fail": "Bagian ini bukan bagian dari paket ini",
+      "suggestion": "Pilih bagian yang dimiliki paket"
+    },
+    "bid_prices_section": {
+      "fail": "Penawaran yang dipilih tidak memberi harga pada baris mana pun di bagian ini",
+      "suggestion": "Pilih perusahaan yang telah memberi harga untuk bagian ini"
+    }
   }
 }

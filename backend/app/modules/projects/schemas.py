@@ -420,6 +420,10 @@ class ProjectCreate(BaseModel):
     client_id: str | None = Field(default=None, max_length=36)
     parent_project_id: UUID | None = None
     address: dict[str, Any] | None = None
+    unit_system: str | None = Field(
+        default=None,
+        description="Display unit system, 'metric' or 'imperial'. Omitted: the country's default is stored.",
+    )
     country_code: str | None = Field(
         default=None,
         max_length=2,
@@ -459,6 +463,13 @@ class ProjectCreate(BaseModel):
     @classmethod
     def _lower_color(cls, v: str | None) -> str | None:
         return _normalise_color(v)
+
+    @field_validator("unit_system", mode="after")
+    @classmethod
+    def _check_unit_system(cls, v: str | None) -> str | None:
+        if v is not None and v not in UNIT_SYSTEMS:
+            raise ValueError("unit_system must be 'metric' or 'imperial'")
+        return v
 
     @field_validator("country_code", mode="after")
     @classmethod

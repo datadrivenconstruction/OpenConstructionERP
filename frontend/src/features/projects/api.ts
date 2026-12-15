@@ -129,6 +129,8 @@ export interface CreateProjectData {
   budget_estimate?: string | null;
   planned_start_date?: string | null;
   planned_end_date?: string | null;
+  /** Omitted or null: the server stores the country's default. */
+  unit_system?: 'metric' | 'imperial' | null;
 }
 
 /** Patch payload — every field is optional; only included keys are updated. */
@@ -305,6 +307,13 @@ export interface DefaultVatApplyResult {
 }
 
 export const projectsApi = {
+  /** Metric or imperial, as the wizard pre-selects it for a country or region. */
+  unitSystemDefault: (params: { country_code?: string | null; region?: string | null }) => {
+    const q = new URLSearchParams();
+    if (params.country_code) q.set('country_code', params.country_code);
+    if (params.region) q.set('region', params.region);
+    return apiGet<{ unit_system: 'metric' | 'imperial' }>(`/v1/projects/unit-system-default?${q.toString()}`);
+  },
   // NOTE: kept as a zero-arg fn so it can be passed straight as a
   // react-query `queryFn` (callers do `queryFn: projectsApi.list`). For a
   // server-side status filter use `listByStatus` instead. Both read every

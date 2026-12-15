@@ -1428,6 +1428,7 @@
         "offer_subtotal": "Zwischensumme {name}",
         "offer_net_total": "Nettosumme",
         "offer_tax_on": "{label} {rate}% auf {base}",
+        "offer_inclusions": "Leistungsumfang",
         "offer_exclusions": "Nicht enthalten",
         "offer_assumptions": "Annahmen",
         "offer_preliminaries": "Baustelleneinrichtung",
@@ -1994,7 +1995,8 @@
       "link_help": "Über die Schaltfläche unten öffnen Sie das Leistungsverzeichnis. Tragen Sie Ihre Einheitspreise online ein, speichern Sie jederzeit einen Entwurf und geben Sie Ihr Angebot vor Ablauf der Frist ab. Ein Benutzerkonto ist nicht erforderlich.",
       "link_personal": "Dieser Link ist nur für Ihr Unternehmen bestimmt. Bitte leiten Sie ihn nicht weiter.",
       "cta": "Leistungsverzeichnis öffnen und Preise eintragen",
-      "no_link": "Bitte prüfen Sie die Unterlagen und senden Sie uns Ihr Angebot vor Ablauf der oben genannten Frist."
+      "no_link": "Bitte prüfen Sie die Unterlagen und senden Sie uns Ihr Angebot vor Ablauf der oben genannten Frist.",
+      "reminder": "Erinnerung: Die Angebotsfrist rückt näher und Ihr Angebot ist noch nicht eingegangen."
     },
     "notification_email": {
       "greeting": "Guten Tag {name},",
@@ -2935,5 +2937,17 @@
     "unassigned": "Vorgang '{title}' ist offen und niemandem zugewiesen",
     "stale": "Vorgang '{title}' wurde zu Revision {raised} erfasst; aktuell gilt {current}",
     "urgent_no_due": "Dringender Vorgang '{title}' hat keinen Fälligkeitstermin"
+  },
+  "api_errors": {
+    "position_not_found": "Position nicht gefunden",
+    "trade_template_unknown": "Unbekannte Gewerkvorlage",
+    "layout_not_found": "Layout nicht gefunden",
+    "document_kind_unknown": "Unbekannte Dokumentart",
+    "chat_session_not_found": "Chat-Sitzung nicht gefunden",
+    "chat_message_not_found": "Chat-Nachricht nicht gefunden",
+    "award_package_no_boq": "Das Paket hat kein verknüpftes LV, in das die Preise zurückgeschrieben werden können",
+    "award_package_status": "Ein Paket im Status {status} kann nicht vergeben werden",
+    "award_bid_status": "Ein Angebot im Status {status} kann nicht beauftragt werden",
+    "upload_lost": "Der Upload ist verloren gegangen. Bitte senden Sie die Datei erneut."
   }
 }

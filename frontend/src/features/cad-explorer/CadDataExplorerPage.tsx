@@ -25,9 +25,10 @@ import { CAD_EXPLORER_FORMATS } from '@/shared/lib/projectFileFormats';
 import type { DocumentItem } from '@/features/documents/api';
 import { useToastStore } from '@/stores/useToastStore';
 import { useUploadQueueStore } from '@/stores/useUploadQueueStore';
+import { trackedUpload, DuplicateUploadError } from '@/shared/lib/trackedUpload';
+import { QueueTaskProgress } from '@/shared/ui/QueueTaskProgress';
 import { apiGet, apiPost, ApiError, getErrorMessage, extractErrorMessageFromBody } from '@/shared/lib/api';
 import { fetchProjectList } from '@/shared/lib/projectList';
-import { uuid } from '@/shared/lib/browser';
 import {
   describeSession,
   valueCounts,
@@ -3103,17 +3104,9 @@ function UploadConvertZone({
   const [dragOver, setDragOver] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [fileName, setFileName] = useState('');
-  const [fileSizeMB, setFileSizeMB] = useState(0);
-  const [elapsed, setElapsed] = useState(0);
   const [done, setDone] = useState(false);
-  const elapsedRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const estimatedTotal = Math.max(30, (fileSizeMB / 50) * 60);
-  const progressPct = uploading ? Math.min(95, (elapsed / estimatedTotal) * 100) : done ? 100 : 0;
-  const remaining = Math.max(0, Math.round(estimatedTotal - elapsed));
-
-  const addQueueTask = useUploadQueueStore((s) => s.addTask);
-  const updateQueueTask = useUploadQueueStore((s) => s.updateTask);
+  const task = useUploadQueueStore((s) => s.tasks.find((x) => x.type === 'cad_convert' && x.filename === fileName));
 
   const handleFile = useCallback(async (file: File) => {
     const ext = file.name.split('.').pop()?.toLowerCase() || '';
@@ -3121,55 +3114,26 @@ function UploadConvertZone({
       addToast({ type: 'warning', title: t('explorer.invalid_format', { defaultValue: 'Unsupported file format. Use RVT, IFC or DWG.' }) });
       return;
     }
-    const taskId = uuid();
-    const sizeMB = file.size / (1024 * 1024);
-    const estimatedSec = Math.max(30, (sizeMB / 50) * 60);
-
     setFileName(file.name);
-    setFileSizeMB(sizeMB);
     setUploading(true);
-    setElapsed(0);
     setDone(false);
 
-    // Add to global queue (visible in header even if user navigates away)
-    addQueueTask({
-      id: taskId,
-      type: 'cad_convert',
-      filename: file.name,
-      status: 'processing',
-      progress: 0,
-      message: t('explorer.converting_msg', { defaultValue: 'Converting...' }),
-    });
-
-    const start = Date.now();
-    elapsedRef.current = setInterval(() => {
-      const sec = Math.floor((Date.now() - start) / 1000);
-      setElapsed(sec);
-      const pct = Math.min(95, (sec / estimatedSec) * 100);
-      updateQueueTask(taskId, {
-        progress: pct,
-        message: t('explorer.convert_progress', {
-          defaultValue: '{{pct}}% - ~{{secs}}s',
-          pct: Math.round(pct),
-          secs: Math.max(0, Math.round(estimatedSec - sec)),
-        }),
-      });
-    }, 1000);
-
     try {
-      const { useAuthStore } = await import('@/stores/useAuthStore');
-      const token = useAuthStore.getState().accessToken;
-      const form = new FormData();
-      form.append('file', file);
-
-      const res = await fetch('/api/v1/takeoff/cad-columns/', {
-        method: 'POST',
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          'X-DDC-Client': 'OE/1.0',
-          Accept: 'application/json',
+      // Real upload bytes, then the named conversion stage; the card in the
+      // drop zone and the queue panel read the same tracked task.
+      const { response: res } = await trackedUpload({
+        file,
+        url: '/api/v1/takeoff/cad-columns/',
+        type: 'cad_convert',
+        stage: 'convert',
+        onSuccess: async (r) => {
+          const data = await r.clone().json();
+          return {
+            message: `${data.total_elements} elements`,
+            resultSessionId: data.session_id,
+            resultUrl: `/data-explorer?session=${data.session_id}`,
+          };
         },
-        body: form,
       });
 
       if (!res.ok) {
@@ -3178,18 +3142,8 @@ function UploadConvertZone({
       }
 
       const data = await res.json();
-      if (elapsedRef.current) clearInterval(elapsedRef.current);
       setUploading(false);
       setDone(true);
-
-      updateQueueTask(taskId, {
-        status: 'completed',
-        progress: 100,
-        message: `${data.total_elements} elements`,
-        resultSessionId: data.session_id,
-        resultUrl: `/data-explorer?session=${data.session_id}`,
-        completedAt: Date.now(),
-      });
 
       addToast({
         type: 'success',
@@ -3199,23 +3153,25 @@ function UploadConvertZone({
 
       setTimeout(() => onSessionReady(data.session_id), 500);
     } catch (err) {
-      if (elapsedRef.current) clearInterval(elapsedRef.current);
       setUploading(false);
-
-      updateQueueTask(taskId, {
-        status: 'error',
-        progress: 0,
-        error: err instanceof Error ? err.message : 'Unknown error',
-        completedAt: Date.now(),
-      });
-
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      if (err instanceof DuplicateUploadError) {
+        addToast({
+          type: 'warning',
+          title: t('upload_progress.already_processing', {
+            defaultValue: '{{name}} is already being uploaded or processed.',
+            name: file.name,
+          }),
+        });
+        return;
+      }
       addToast({
         type: 'error',
         title: t('explorer.conversion_failed', { defaultValue: 'Conversion failed' }),
         message: err instanceof Error ? err.message : 'Unknown error',
       });
     }
-  }, [addToast, t, onSessionReady, addQueueTask, updateQueueTask]);
+  }, [addToast, t, onSessionReady]);
 
   /** Adopt a CAD file already stored in the project's Files area. The bytes
    *  are pushed through `handleFile`, the same entry point a local pick and a
@@ -3279,18 +3235,14 @@ function UploadConvertZone({
         />
 
         {uploading ? (
-          <div className="px-6 py-5 space-y-3">
-            <div className="flex items-center gap-4">
-              <Loader2 size={20} className="text-oe-blue animate-spin shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-content-primary truncate">{t('explorer.converting', { defaultValue: 'Converting {{name}}...', name: fileName })}</p>
-                <p className="text-2xs text-content-tertiary">{remaining > 0 ? t('explorer.seconds_remaining', { defaultValue: '~{{count}}s remaining', count: remaining }) : t('explorer.finalizing', { defaultValue: 'Finalizing...' })}</p>
-              </div>
-              <span className="text-lg font-semibold text-oe-blue tabular-nums shrink-0">{Math.round(progressPct)}%</span>
-            </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-secondary">
-              <div className="h-full rounded-full bg-oe-blue transition-all duration-500" style={{ width: `${progressPct}%` }} />
-            </div>
+          <div className="pointer-events-auto px-6 py-5">
+            {task ? (
+              <QueueTaskProgress task={task} variant="full" />
+            ) : (
+              <p className="text-sm font-semibold text-content-primary truncate">
+                {t('explorer.converting', { defaultValue: 'Converting {{name}}...', name: fileName })}
+              </p>
+            )}
           </div>
         ) : done ? (
           <div className="flex items-center justify-center gap-2 px-6 py-5">

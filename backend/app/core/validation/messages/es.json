@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} propuestas de medición siguen pendientes de revisión y no están valoradas aquí",
       "suggestion": "Revise la cola de verificación para que las cantidades confirmadas coincidan con el plano"
+    },
+    "unsure_accepted": {
+      "fail": "Se aceptaron {count} mediciones de IA que el sistema había marcado como dudosas",
+      "suggestion": "Compruebe cada una en el plano antes de valorar"
     }
   },
   "boq_quality": {
@@ -3205,5 +3209,63 @@
     "draft_field_missing": "Faltan campos obligatorios: {fields}.",
     "number_invalid": "El valor de {field} debe ser un número igual o mayor que cero.",
     "draft_already_decided": "Este borrador ya fue resuelto ({status})."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "La partida {ordinal} se valora por descomposición en recursos, pero ninguna fila de recursos la valora",
+      "suggestion": "Añada filas de mano de obra, equipos o materiales, o cambie la partida a precio unitario"
+    },
+    "unit_price_has_rate": {
+      "fail": "La partida {ordinal} se valora a precio unitario, pero el precio es cero",
+      "suggestion": "Introduzca el precio unitario ofertado o cambie la partida a descomposición en recursos"
+    },
+    "mode_known": {
+      "fail": "La partida {ordinal} tiene un modo de valoración que el presupuesto no reconoce",
+      "suggestion": "Ajuste el modo de valoración a precio unitario o descomposición en recursos"
+    },
+    "parked_buildup_diverges": {
+      "fail": "Partida {ordinal}: el precio unitario ofertado difiere de su descomposición en recursos guardada",
+      "suggestion": "Compruebe la oferta frente a su propia descomposición antes de fiarse de ella, o vuelva a la descomposición"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "La plantilla de oficio {template} no tiene capítulos",
+      "suggestion": "Añada al menos un capítulo a la plantilla"
+    },
+    "section_described": {
+      "fail": "Plantilla de oficio {template}: el capítulo {ordinal} no tiene descripción",
+      "suggestion": "Dé una descripción a cada capítulo"
+    },
+    "ordinal_unique": {
+      "fail": "Plantilla de oficio {template}: el ordinal {ordinal} se usa dos veces",
+      "suggestion": "Numere los capítulos de forma que ningún ordinal se repita"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "La disposición no tiene nombre",
+      "suggestion": "Ponga nombre a la disposición para que la empresa la localice"
+    },
+    "has_columns": {
+      "fail": "La disposición no tiene columnas",
+      "suggestion": "Añada al menos una columna personalizada o no guarde la disposición"
+    },
+    "column_name_unique": {
+      "fail": "La columna {column} aparece dos veces en la disposición",
+      "suggestion": "Renombre o elimine la columna duplicada"
+    },
+    "column_name_not_reserved": {
+      "fail": "La columna {column} usa un nombre que el presupuesto ya tiene",
+      "suggestion": "Elija otro nombre de columna"
+    },
+    "column_type_known": {
+      "fail": "La columna {column} tiene un tipo que el presupuesto no reconoce",
+      "suggestion": "Use texto, número, fecha, selección o calculado"
+    },
+    "calculated_has_formula": {
+      "fail": "La columna calculada {column} no tiene fórmula",
+      "suggestion": "Introduzca la fórmula o cambie el tipo de columna"
+    }
   }
 }

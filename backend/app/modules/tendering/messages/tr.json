@@ -8,5 +8,39 @@
       "fail": "Red yazısı gönderilmeyen teklif veren sayısı: {n}.",
       "suggestion": "Red yazılarını ihale adımından gönderin."
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "Pakette teklif son tarihi yok, bu yüzden hatırlatılacak firma yok",
+      "suggestion": "Pakete teklif son tarihini girin"
+    },
+    "recipients_have_email": {
+      "fail": "Davet edilen hiçbir firmanın hatırlatma için e-posta adresi yok",
+      "suggestion": "Davet ettiğiniz firmalara e-posta adresi ekleyin"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "Bir çizim alıntısı paketin parçası olmayan bir hattı belirtiyor",
+      "suggestion": "Yalnızca paketteki hatları seçin veya önce bunları pakete ekleyin"
+    },
+    "document_present": {
+      "fail": "Bir çizim alıntısı projede bulunmayan bir belgeyi belirtiyor",
+      "suggestion": "Önce çizimi projeye yükleyin"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "Bölüm için seçilen teklif bu paketin bir teklifi değil",
+      "suggestion": "Bu pakete sunulmuş bir teklif seçin"
+    },
+    "section_in_scope": {
+      "fail": "Seçilen bölüm bu paketin bir bölümü değil",
+      "suggestion": "Paketin içerdiği bir bölüm seçin"
+    },
+    "bid_prices_section": {
+      "fail": "Seçilen teklif bölümün hiçbir satırını fiyatlamamış",
+      "suggestion": "Bu bölümü fiyatlamış bir firma seçin"
+    }
   }
 }
