@@ -495,6 +495,26 @@ async def list_invoice_commitments(
     return CommitmentListResponse(items=items, total=len(items), offset=0, limit=len(items))
 
 
+@router.get(
+    "/purchase-orders/{po_id}/line-billing/",
+    summary="An order's lines with billed-to-date and balance",
+)
+async def purchase_order_line_billing(
+    po_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("finance.read")),
+    service: FinanceService = Depends(_get_service),
+) -> dict[str, Any]:
+    """Per order line: scheduled value, invoiced and paid to date, percent complete and balance (net)."""
+    found = await service.po_line_billing(po_id)
+    if found is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Purchase order not found.")
+    project_id, rows = found
+    await _require_project_access(session, project_id, user_id)
+    return {"po_id": str(po_id), "lines": rows}
+
+
 @router.post(
     "/invoices/posting-check/",
     response_model=InvoicePostingCheckResponse,
