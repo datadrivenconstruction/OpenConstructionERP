@@ -8,5 +8,39 @@
       "fail": "Odbijenice nisu poslane ponuditeljima: {n}.",
       "suggestion": "Pošaljite odbijenice iz koraka odabira."
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "Paket nema rok, pa nema čega podsjetiti tvrtke",
+      "suggestion": "Postavite rok za dostavu ponuda na paketu"
+    },
+    "recipients_have_email": {
+      "fail": "Nijedna pozvana tvrtka nema adresu e-pošte za podsjetnik",
+      "suggestion": "Dodajte adresu e-pošte tvrtkama koje ste pozvali"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "Izvadak iz nacrta navodi stavku koja nije dio paketa",
+      "suggestion": "Odaberite samo stavke koje paket sadrži ili ih prvo dodajte paketu"
+    },
+    "document_present": {
+      "fail": "Izvadak iz nacrta navodi dokument koji projekt ne sadrži",
+      "suggestion": "Prvo učitajte nacrt u projekt"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "Ponuda odabrana za odjeljak nije ponuda ovog paketa",
+      "suggestion": "Odaberite ponudu dostavljenu za ovaj paket"
+    },
+    "section_in_scope": {
+      "fail": "Odjeljak nije dio ovog paketa",
+      "suggestion": "Odaberite odjeljak koji paket sadrži"
+    },
+    "bid_prices_section": {
+      "fail": "Odabrana ponuda ne cijeni nijednu stavku odjeljka",
+      "suggestion": "Odaberite tvrtku koja je cijenila ovaj odjeljak"
+    }
   }
 }

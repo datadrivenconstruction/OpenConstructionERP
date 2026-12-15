@@ -8,5 +8,39 @@
       "fail": "{n} 社に不採用通知が送られていません。",
       "suggestion": "発注決定の手順で不採用通知を送信してください。"
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "パッケージに締切がないため、業者に通知する対象がありません",
+      "suggestion": "パッケージに入札締切日を設定してください"
+    },
+    "recipients_have_email": {
+      "fail": "招待した業者のうち、通知先のメールアドレスを持つ業者がありません",
+      "suggestion": "招待した業者にメールアドレスを追加してください"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "図面抜粋が、パッケージに含まれていない行を指定しています",
+      "suggestion": "パッケージに含まれる行のみを選ぶか、先にパッケージへ追加してください"
+    },
+    "document_present": {
+      "fail": "図面抜粋が、プロジェクトに存在しない図書を指定しています",
+      "suggestion": "先に図面をプロジェクトにアップロードしてください"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "その区分に選ばれた入札が、このパッケージの入札ではありません",
+      "suggestion": "このパッケージに提出された入札を選んでください"
+    },
+    "section_in_scope": {
+      "fail": "その区分は、このパッケージの区分ではありません",
+      "suggestion": "パッケージに含まれる区分を選んでください"
+    },
+    "bid_prices_section": {
+      "fail": "選ばれた入札は、その区分のどの行にも価格を付けていません",
+      "suggestion": "その区分の価格を提示した業者を選んでください"
+    }
   }
 }

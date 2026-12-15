@@ -29,6 +29,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 
+from app.core.i18n import t
 from app.dependencies import (
     CurrentUserId,
     RequirePermission,
@@ -38,10 +39,12 @@ from app.dependencies import (
 )
 from app.modules.erp_chat.models import ChatMessage, ChatSession
 from app.modules.erp_chat.schemas import (
+    DOCUMENT_KINDS,
     AdminStatsResponse,
     ChatMessageResponse,
     ChatSessionCreate,
     ChatSessionResponse,
+    DocumentChatExport,
     FeedbackRequest,
     FeedbackResponse,
     SessionListResponse,
@@ -66,6 +69,7 @@ async def stream_chat(
     - session_id: emitted first with the chat session UUID
     - tool_start: emitted when a tool call begins
     - tool_result: emitted when a tool call completes with data
+    - citations: emitted when a tool returned sources (page, element or cell with a quote)
     - text: emitted with assistant text content (chunked)
     - error: emitted on errors
     - done: emitted when the stream is complete
@@ -111,23 +115,28 @@ async def stream_chat(
 async def list_sessions(
     user_id: CurrentUserId,
     session: SessionDep,
+    document_kind: str | None = Query(default=None, max_length=32, description="List only chats about this document."),
+    document_id: str | None = Query(default=None, max_length=64),
 ) -> SessionListResponse:
-    """List chat sessions for the current user, newest first."""
+    """List chat sessions for the current user, newest first; ``document_kind`` + ``document_id`` filter by document."""
     service = ERPChatService(session)
-    sessions, total = await service.list_sessions(user_id, limit=20)
-    return SessionListResponse(
-        items=[
-            ChatSessionResponse(
-                id=s.id,
-                user_id=s.user_id,
-                project_id=s.project_id,
-                title=s.title,
-                created_at=s.created_at,
-                updated_at=s.updated_at,
-            )
-            for s in sessions
-        ],
-        total=total,
+    sessions, total = await service.list_sessions(
+        user_id, limit=20, document_kind=document_kind, document_id=document_id
+    )
+    return SessionListResponse(items=[_session_dto(s) for s in sessions], total=total)
+
+
+def _session_dto(s: ChatSession) -> ChatSessionResponse:
+    return ChatSessionResponse(
+        id=s.id,
+        user_id=s.user_id,
+        project_id=s.project_id,
+        title=s.title,
+        document_kind=s.document_kind,
+        document_id=s.document_id,
+        document_version=s.document_version,
+        created_at=s.created_at,
+        updated_at=s.updated_at,
     )
 
 
@@ -140,21 +149,86 @@ async def create_session(
     """Create a new chat session."""
     if body.project_id is not None:
         await verify_project_access(body.project_id, user_id, session)
+    if body.document_kind is not None and body.document_kind not in DOCUMENT_KINDS:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=t("api_errors.document_kind_unknown")
+        )
+    bound = body.document_kind is not None and bool(body.document_id)
     chat_session = ChatSession(
         user_id=uuid.UUID(user_id),
         project_id=body.project_id,
         title=body.title,
+        document_kind=body.document_kind if bound else None,
+        document_id=body.document_id if bound else None,
+        document_version=body.document_version if bound else None,
     )
     session.add(chat_session)
     await session.flush()
     await session.refresh(chat_session)
-    return ChatSessionResponse(
-        id=chat_session.id,
-        user_id=chat_session.user_id,
-        project_id=chat_session.project_id,
-        title=chat_session.title,
-        created_at=chat_session.created_at,
-        updated_at=chat_session.updated_at,
+    return _session_dto(chat_session)
+
+
+@router.get("/usage/")
+async def chat_usage(user_id: CurrentUserId, session: SessionDep) -> dict[str, Any]:
+    """Tokens used in the last 24 hours against the daily budget, and the provider and model in use."""
+    from app.modules.ai.ai_client import default_model_for
+
+    service = ERPChatService(session)
+    within, used = await service.check_daily_token_budget(user_id)
+    provider: str | None = None
+    model: str | None = None
+    try:
+        provider, _key, override = await service._resolve_ai(user_id)
+        model = override or default_model_for(provider)
+    except ValueError:
+        pass
+    from app.modules.erp_chat.service import DAILY_TOKEN_BUDGET
+
+    return {
+        "tokens_24h": used,
+        "token_budget": DAILY_TOKEN_BUDGET,
+        "within_budget": within,
+        "provider": provider,
+        "model": model,
+    }
+
+
+@router.get("/sessions/{session_id}/export/", response_model=DocumentChatExport)
+async def export_session(session_id: uuid.UUID, user_id: CurrentUserId, session: SessionDep) -> DocumentChatExport:
+    """The whole chat as one record: messages and every change it proposed, applied or reverted."""
+    from datetime import UTC, datetime
+
+    from sqlalchemy import select
+
+    from app.modules.erp_chat.actions.service import ChatActionService
+    from app.modules.erp_chat.models import ChatAction
+
+    service = ERPChatService(session)
+    chat_session = (
+        await session.execute(
+            select(ChatSession).where(ChatSession.id == session_id, ChatSession.user_id == uuid.UUID(user_id))
+        )
+    ).scalar_one_or_none()
+    if chat_session is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("api_errors.chat_session_not_found"))
+    messages = await service.get_session_messages(session_id, user_id)
+    actions = list(
+        (
+            await session.execute(
+                select(ChatAction).where(ChatAction.session_id == session_id).order_by(ChatAction.created_at)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    action_service = ChatActionService(session)
+    viewer = await action_service.viewer(user_id)
+    dtos = await action_service.to_dtos([a for a in actions if viewer.can_see(a)], viewer)
+    return DocumentChatExport(
+        session=_session_dto(chat_session),
+        messages=[_message_dto(m) for m in messages],
+        actions=[d.model_dump(mode="json") for d in dtos],
+        exported_at=datetime.now(UTC),
     )
 
 
@@ -167,21 +241,22 @@ async def get_messages(
     """Get all messages for a chat session."""
     service = ERPChatService(session)
     messages = await service.get_session_messages(session_id, user_id)
-    return [
-        ChatMessageResponse(
-            id=m.id,
-            session_id=m.session_id,
-            role=m.role,
-            content=m.content,
-            tool_calls=m.tool_calls,
-            tool_results=m.tool_results,
-            renderer=m.renderer,
-            renderer_data=m.renderer_data,
-            tokens_used=m.tokens_used,
-            created_at=m.created_at,
-        )
-        for m in messages
-    ]
+    return [_message_dto(m) for m in messages]
+
+
+def _message_dto(m: ChatMessage) -> ChatMessageResponse:
+    return ChatMessageResponse(
+        id=m.id,
+        session_id=m.session_id,
+        role=m.role,
+        content=m.content,
+        tool_calls=m.tool_calls,
+        tool_results=m.tool_results,
+        renderer=m.renderer,
+        renderer_data=m.renderer_data,
+        tokens_used=m.tokens_used,
+        created_at=m.created_at,
+    )
 
 
 @router.delete("/sessions/{session_id}/", status_code=status.HTTP_204_NO_CONTENT)
@@ -196,7 +271,7 @@ async def delete_session(
     if not deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Chat session not found",
+            detail=t("api_errors.chat_session_not_found"),
         )
 
 
@@ -243,12 +318,12 @@ async def chat_message_similar(
     stmt = select(ChatMessage).options(selectinload(ChatMessage.session)).where(ChatMessage.id == message_id)
     row = (await session.execute(stmt)).scalar_one_or_none()
     if row is None:
-        raise HTTPException(status_code=404, detail="Chat message not found")
+        raise HTTPException(status_code=404, detail=t("api_errors.chat_message_not_found"))
     # IDOR guard: the message's session must belong to the current user.
     # Treat ownership mismatch as 404 - never leak the existence of a
     # message owned by a different account.
     if row.session is None or str(row.session.user_id) != str(user_id):
-        raise HTTPException(status_code=404, detail="Chat message not found")
+        raise HTTPException(status_code=404, detail=t("api_errors.chat_message_not_found"))
     project_id = (
         str(row.session.project_id) if row.session is not None and getattr(row.session, "project_id", None) else None
     )

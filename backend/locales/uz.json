@@ -1461,6 +1461,7 @@
         "offer_subtotal": "Oraliq jami {name}",
         "offer_net_total": "Netto jami",
         "offer_tax_on": "{base} dan {label} {rate}%",
+        "offer_inclusions": "Kiradi",
         "offer_exclusions": "Istisnolar",
         "offer_assumptions": "Taxminlar",
         "offer_preliminaries": "Tayyorgarlik ishlari",
@@ -2031,7 +2032,8 @@
       "link_help": "Quyidagi tugma hajmlar roʻyxatini ochadi. Birlik narxlarini onlayn kiriting, qoralamani istalgan vaqtda saqlang va taklifni muddatdan oldin topshiring. Hisob yaratish shart emas.",
       "link_personal": "Bu havola faqat sizning kompaniyangiz uchun. Iltimos, uni boshqalarga yubormang.",
       "cta": "Roʻyxatni ochish va narxlarni kiritish",
-      "no_link": "Iltimos, paket maʼlumotlarini koʻrib chiqing va yuqorida koʻrsatilgan muddatdan oldin oʻz taklifingizni yuboring."
+      "no_link": "Iltimos, paket maʼlumotlarini koʻrib chiqing va yuqorida koʻrsatilgan muddatdan oldin oʻz taklifingizni yuboring.",
+      "reminder": "Eslatma: taklif topshirish muddati yaqinlashmoqda, ammo hali sizning taklifingiz qabul qilinmadi."
     },
     "notification_email": {
       "greeting": "Hurmatli {name},",
@@ -2958,5 +2960,17 @@
     "unassigned": "'{title}' muammosi ochiq, hech kimga biriktirilmagan",
     "stale": "'{title}' muammosi {raised} sanasida ko'tarilgan; joriy tahrir {current}",
     "urgent_no_due": "'{title}' shoshilinch muammosining muddati yo'q"
+  },
+  "api_errors": {
+    "position_not_found": "Pozitsiya topilmadi",
+    "trade_template_unknown": "Noma'lum ish turi shabloni",
+    "layout_not_found": "Maket topilmadi",
+    "document_kind_unknown": "Noma'lum hujjat turi",
+    "chat_session_not_found": "Chat sessiyasi topilmadi",
+    "chat_message_not_found": "Chat xabari topilmadi",
+    "award_package_no_boq": "Paketga narxlarni qaytarib yozish uchun bog'langan BOQ yo'q",
+    "award_package_status": "{status} holatidagi paketni berib bo'lmaydi",
+    "award_bid_status": "{status} holatidagi taklifni berib bo'lmaydi",
+    "upload_lost": "Yuklangan fayl yo'qolgan. Iltimos, faylni qayta yuboring."
   }
 }

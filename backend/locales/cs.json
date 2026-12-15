@@ -1445,6 +1445,7 @@
         "offer_subtotal": "Mezisoučet {name}",
         "offer_net_total": "Celkem netto",
         "offer_tax_on": "{label} {rate} % z {base}",
+        "offer_inclusions": "Zahrnuje",
         "offer_exclusions": "Vyloučeno",
         "offer_assumptions": "Předpoklady",
         "offer_preliminaries": "Přípravné práce",
@@ -2015,7 +2016,8 @@
       "link_help": "Tlačítko níže otevře výkaz výměr. Zadejte jednotkové ceny online, kdykoli uložte koncept a nabídku odešlete před uplynutím lhůty. Účet není potřeba.",
       "link_personal": "Tento odkaz je určen pouze vaší firmě. Prosíme, nepřeposílejte jej.",
       "cta": "Otevřít výkaz a zadat ceny",
-      "no_link": "Prosíme, prostudujte podklady a zašlete nám nabídku před uvedenou lhůtou."
+      "no_link": "Prosíme, prostudujte podklady a zašlete nám nabídku před uvedenou lhůtou.",
+      "reminder": "Připomínka: lhůta pro podání nabídek se blíží a vaši nabídku jsme zatím neobdrželi."
     },
     "notification_email": {
       "greeting": "Dobrý den, {name},",
@@ -2963,5 +2965,17 @@
     "unassigned": "Problém '{title}' je otevřený a nemá přiřazenou osobu",
     "stale": "Problém '{title}' byl vznesen {raised}; aktuální revize je {current}",
     "urgent_no_due": "Naléhavý problém '{title}' nemá termín"
+  },
+  "api_errors": {
+    "position_not_found": "Položka nebyla nalezena",
+    "trade_template_unknown": "Neznámá šablona profese",
+    "layout_not_found": "Rozvržení nebylo nalezeno",
+    "document_kind_unknown": "Neznámý typ dokumentu",
+    "chat_session_not_found": "Relace chatu nebyla nalezena",
+    "chat_message_not_found": "Zpráva v chatu nebyla nalezena",
+    "award_package_no_boq": "Balíček nemá propojený výkaz výměr, do kterého by se zapsaly ceny",
+    "award_package_status": "Balíček ve stavu {status} nelze zadat dodavateli",
+    "award_bid_status": "Nabídku ve stavu {status} nelze přijmout",
+    "upload_lost": "Nahraný soubor se ztratil. Pošlete soubor prosím znovu."
   }
 }

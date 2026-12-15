@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} proposte di takeoff sono ancora in attesa di verifica e non sono valorizzate qui",
       "suggestion": "Esaminare la coda di verifica affinché le quantità confermate corrispondano al disegno"
+    },
+    "unsure_accepted": {
+      "fail": "{count} quantità IA sono state accettate pur essendo state segnate come incerte",
+      "suggestion": "Verifichi ciascuna sul disegno prima di valorizzare"
     }
   },
   "boq_quality": {
@@ -3168,5 +3172,63 @@
     "rate_limited": "Hai inviato troppe richieste IA in poco tempo. Attendi circa un minuto e riprova.",
     "provider_limit": "Il servizio IA ha raggiunto per ora il suo limite di utilizzo. Riprova tra qualche minuto; se continua a succedere, avvisa l'amministratore dell'ERP.",
     "key_refused": "Il fornitore di IA ha rifiutato la chiave API salvata nelle impostazioni. Apri Impostazioni > IA e controlla la chiave."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "La voce {ordinal} è prezzata con analisi delle risorse, ma nessuna riga di risorsa la prezza",
+      "suggestion": "Aggiungi le righe di manodopera, noleggi o materiali, oppure passa la voce a prezzo unitario"
+    },
+    "unit_price_has_rate": {
+      "fail": "La voce {ordinal} è prezzata a prezzo unitario, ma la tariffa è zero",
+      "suggestion": "Inserisci il prezzo unitario offerto, oppure passa la voce all'analisi delle risorse"
+    },
+    "mode_known": {
+      "fail": "La voce {ordinal} ha una modalità di prezzo che il computo non riconosce",
+      "suggestion": "Imposta la modalità di prezzo su prezzo unitario o analisi delle risorse"
+    },
+    "parked_buildup_diverges": {
+      "fail": "Voce {ordinal}: il prezzo unitario offerto differisce dall'analisi delle risorse salvata",
+      "suggestion": "Verifica l'offerta con la tua analisi prima di farvi affidamento, oppure torna all'analisi"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "Il modello di lavorazione {template} non ha sezioni",
+      "suggestion": "Aggiungi almeno una sezione al modello"
+    },
+    "section_described": {
+      "fail": "Modello di lavorazione {template}: la sezione {ordinal} non ha una descrizione",
+      "suggestion": "Assegna una descrizione a ogni sezione"
+    },
+    "ordinal_unique": {
+      "fail": "Modello di lavorazione {template}: il numero d'ordine {ordinal} è usato due volte",
+      "suggestion": "Numera le sezioni in modo che nessun numero d'ordine si ripeta"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "Il layout non ha un nome",
+      "suggestion": "Assegna un nome al layout così che l'azienda possa trovarlo"
+    },
+    "has_columns": {
+      "fail": "Il layout non ha colonne",
+      "suggestion": "Aggiungi almeno una colonna personalizzata, oppure non salvare il layout"
+    },
+    "column_name_unique": {
+      "fail": "La colonna {column} compare due volte nel layout",
+      "suggestion": "Rinomina o rimuovi la colonna duplicata"
+    },
+    "column_name_not_reserved": {
+      "fail": "La colonna {column} usa un nome già presente nel computo",
+      "suggestion": "Scegli un altro nome per la colonna"
+    },
+    "column_type_known": {
+      "fail": "La colonna {column} ha un tipo che il computo non riconosce",
+      "suggestion": "Usa testo, numero, data, selezione o calcolato"
+    },
+    "calculated_has_formula": {
+      "fail": "La colonna calcolata {column} non ha una formula",
+      "suggestion": "Inserisci la formula oppure cambia il tipo di colonna"
+    }
   }
 }

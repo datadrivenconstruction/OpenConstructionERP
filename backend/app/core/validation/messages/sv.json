@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} mängdavtagningsförslag väntar fortfarande på granskning och prissätts inte här",
       "suggestion": "Gå igenom granskningskön så att de bekräftade mängderna stämmer med ritningen"
+    },
+    "unsure_accepted": {
+      "fail": "{count} AI-mängder godkändes trots att de markerats som osäkra",
+      "suggestion": "Kontrollera varje mängd mot ritningen innan prissättning"
     }
   },
   "boq_quality": {
@@ -3168,5 +3172,63 @@
     "rate_limited": "Du har skickat för många AI-förfrågningar på kort tid. Vänta ungefär en minut och försök igen.",
     "provider_limit": "AI-tjänsten har nått sin användningsgräns för tillfället. Försök igen om några minuter; om det fortsätter, meddela din ERP-administratör.",
     "key_refused": "AI-leverantören nekade API-nyckeln som är sparad i dina inställningar. Öppna Inställningar > AI och kontrollera nyckeln."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "Position {ordinal} prissätts med resursuppbyggnad, men ingen resursrad prissätter den",
+      "suggestion": "Lägg till rader för arbete, utrustning eller material, eller byt positionen till à-pris"
+    },
+    "unit_price_has_rate": {
+      "fail": "Position {ordinal} prissätts som à-pris, men priset är noll",
+      "suggestion": "Ange det offererade à-priset eller byt positionen till resursuppbyggnad"
+    },
+    "mode_known": {
+      "fail": "Position {ordinal} har ett prissättningsläge som kalkylen inte känner till",
+      "suggestion": "Ställ in prissättningsläget till à-pris eller resursuppbyggnad"
+    },
+    "parked_buildup_diverges": {
+      "fail": "Position {ordinal}: det offererade à-priset skiljer sig från den sparade resursuppbyggnaden",
+      "suggestion": "Kontrollera offerten mot din egen uppbyggnad innan du använder den, eller byt tillbaka till uppbyggnaden"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "Branschmallen {template} har inga avsnitt",
+      "suggestion": "Lägg till minst ett avsnitt i mallen"
+    },
+    "section_described": {
+      "fail": "Branschmallen {template}: avsnitt {ordinal} saknar beskrivning",
+      "suggestion": "Ge varje avsnitt en beskrivning"
+    },
+    "ordinal_unique": {
+      "fail": "Branschmallen {template}: löpnumret {ordinal} används två gånger",
+      "suggestion": "Numrera avsnitten så att inget löpnummer upprepas"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "Layouten har inget namn",
+      "suggestion": "Namnge layouten så att företaget kan hitta den"
+    },
+    "has_columns": {
+      "fail": "Layouten har inga kolumner",
+      "suggestion": "Lägg till minst en egen kolumn, eller spara inte layouten"
+    },
+    "column_name_unique": {
+      "fail": "Kolumnen {column} förekommer två gånger i layouten",
+      "suggestion": "Byt namn på eller ta bort den dubblerade kolumnen"
+    },
+    "column_name_not_reserved": {
+      "fail": "Kolumnen {column} använder ett namn som massan redan har",
+      "suggestion": "Välj ett annat kolumnnamn"
+    },
+    "column_type_known": {
+      "fail": "Kolumnen {column} har en typ som massan inte känner till",
+      "suggestion": "Använd text, tal, datum, val eller beräknad"
+    },
+    "calculated_has_formula": {
+      "fail": "Den beräknade kolumnen {column} saknar formel",
+      "suggestion": "Ange formeln eller ändra kolumntypen"
+    }
   }
 }

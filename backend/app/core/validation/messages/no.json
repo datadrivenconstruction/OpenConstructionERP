@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} forslag til mengdeuttak venter fortsatt på gjennomgang og prises ikke her",
       "suggestion": "Gå gjennom forslagene slik at bekreftede mengder stemmer med tegningen"
+    },
+    "unsure_accepted": {
+      "fail": "{count} AI-mengder ble godkjent selv om de var merket som usikre",
+      "suggestion": "Kontroller hver enkelt mot tegningen før prising"
     }
   },
   "boq_quality": {
@@ -3168,5 +3172,63 @@
     "rate_limited": "Du har sendt for mange AI-forespørsler på kort tid. Vent omtrent ett minutt og prøv igjen.",
     "provider_limit": "AI-tjenesten har nådd bruksgrensen sin for øyeblikket. Prøv igjen om noen minutter; hvis det fortsetter, si fra til ERP-administratoren.",
     "key_refused": "AI-leverandøren avviste API-nøkkelen som er lagret i innstillingene dine. Åpne Innstillinger > AI og kontroller nøkkelen."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "Post {ordinal} er priset etter ressursoppbygging, men ingen ressursrad priser den",
+      "suggestion": "Legg til rader for arbeid, utstyr eller materiell, eller bytt posten til enhetspris"
+    },
+    "unit_price_has_rate": {
+      "fail": "Post {ordinal} er priset som enhetspris, men satsen er null",
+      "suggestion": "Skriv inn den oppgitte enhetsprisen, eller bytt posten til ressursoppbygging"
+    },
+    "mode_known": {
+      "fail": "Post {ordinal} har en prisingsmodus som kalkylen ikke kjenner",
+      "suggestion": "Sett prisingsmodusen til enhetspris eller ressursoppbygging"
+    },
+    "parked_buildup_diverges": {
+      "fail": "Post {ordinal}: den oppgitte enhetsprisen avviker fra den lagrede ressursoppbyggingen",
+      "suggestion": "Kontroller tilbudet mot din egen oppbygging før du bruker det, eller bytt tilbake til oppbyggingen"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "Malen for fagområdet {template} har ingen seksjoner",
+      "suggestion": "Legg til minst én seksjon i malen"
+    },
+    "section_described": {
+      "fail": "Malen for fagområdet {template}: seksjon {ordinal} mangler beskrivelse",
+      "suggestion": "Gi hver seksjon en beskrivelse"
+    },
+    "ordinal_unique": {
+      "fail": "Malen for fagområdet {template}: løpenummer {ordinal} er brukt to ganger",
+      "suggestion": "Nummerer seksjonene slik at ingen løpenummer gjentas"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "Oppsettet har ikke et navn",
+      "suggestion": "Gi oppsettet et navn slik at firmaet kan finne det"
+    },
+    "has_columns": {
+      "fail": "Oppsettet har ingen kolonner",
+      "suggestion": "Legg til minst én egendefinert kolonne, eller ikke lagre oppsettet"
+    },
+    "column_name_unique": {
+      "fail": "Kolonnen {column} forekommer to ganger i oppsettet",
+      "suggestion": "Gi nytt navn til eller fjern den dupliserte kolonnen"
+    },
+    "column_name_not_reserved": {
+      "fail": "Kolonnen {column} bruker et navn massen allerede har",
+      "suggestion": "Velg et annet kolonnenavn"
+    },
+    "column_type_known": {
+      "fail": "Kolonnen {column} har en type massen ikke kjenner",
+      "suggestion": "Bruk tekst, tall, dato, valg eller beregnet"
+    },
+    "calculated_has_formula": {
+      "fail": "Den beregnede kolonnen {column} har ingen formel",
+      "suggestion": "Skriv inn formelen, eller endre kolonnetypen"
+    }
   }
 }

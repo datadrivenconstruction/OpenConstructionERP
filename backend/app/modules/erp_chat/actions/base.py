@@ -253,8 +253,23 @@ class ActionContext:
 
         return permission_registry.role_has_permission(self.role, permission)
 
+    @property
+    def may_write(self) -> bool:
+        """Chat writes need an editing role on top of the module permission; a viewer only reads."""
+        return self.role.strip().lower() not in ("viewer", "")
+
+    def can_apply(self, permissions: tuple[str, ...]) -> bool:
+        """Whether this person may apply an action needing ``permissions``: editing role and every permission."""
+        return self.may_write and all(self.has_permission(p) for p in permissions)
+
     def require_permissions(self, permissions: tuple[str, ...]) -> None:
-        """Raise 403 unless every permission is held, like ``RequirePermission`` on the route."""
+        """Raise 403 unless every permission is held and the role may write, like the route plus the editor rule."""
+        if not self.may_write:
+            raise ActionPermissionError(
+                labels.ERRORS["forbidden"],
+                code="forbidden",
+                params={"permission": "role.editor"},
+            )
         for permission in permissions:
             if not self.has_permission(permission):
                 raise ActionPermissionError(
@@ -591,15 +606,22 @@ class ActionDraft:
     target: ActionEntityRef | None = None
     before_state: dict[str, Any] | None = None
     notes: list[ActionNote] = field(default_factory=list)
+    # Geometry to draw over the document before the person accepts (kind "shapes"): one dict per
+    # shape, ``{id, type, page, points, value, unit, confidence, label}``. Empty for most actions.
+    shapes: list[dict[str, Any]] = field(default_factory=list)
 
     def preview(self) -> dict[str, Any]:
         """The JSON stored in ``ChatAction.preview``."""
-        return {
+        out: dict[str, Any] = {
             "fields": [f.model_dump(mode="json") for f in self.fields],
             "subtitle": self.subtitle,
             "target": self.target.model_dump(mode="json") if self.target else None,
             "notes": [n.model_dump(mode="json") for n in self.notes],
         }
+        if self.shapes:
+            out["kind"] = "shapes"
+            out["shapes"] = self.shapes
+        return out
 
 
 @dataclass

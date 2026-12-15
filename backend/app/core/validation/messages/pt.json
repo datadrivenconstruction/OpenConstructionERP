@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} propostas de levantamento de quantitativos ainda aguardam revisão e não estão orçadas aqui",
       "suggestion": "Revise as propostas pendentes para que as quantidades confirmadas correspondam ao desenho"
+    },
+    "unsure_accepted": {
+      "fail": "{count} quantitativos de IA foram aceitos embora marcados como incertos",
+      "suggestion": "Confira cada um no desenho antes de orçar"
     }
   },
   "boq_quality": {
@@ -3168,5 +3172,63 @@
     "rate_limited": "Enviou demasiados pedidos de IA num curto espaço de tempo. Aguarde cerca de um minuto e tente novamente.",
     "provider_limit": "O serviço de IA atingiu o seu limite de utilização por agora. Tente novamente dentro de alguns minutos; se continuar a acontecer, informe o administrador do ERP.",
     "key_refused": "O fornecedor de IA recusou a chave de API guardada nas suas definições. Abra Definições > IA e verifique a chave."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "A posição {ordinal} é orçada por composição de recursos, mas nenhuma linha de recurso a orça",
+      "suggestion": "Adicione as linhas de mão de obra, equipamentos ou materiais, ou mude a posição para preço unitário"
+    },
+    "unit_price_has_rate": {
+      "fail": "A posição {ordinal} é orçada a preço unitário, mas a taxa é zero",
+      "suggestion": "Informe o preço unitário cotado ou mude a posição para composição de recursos"
+    },
+    "mode_known": {
+      "fail": "A posição {ordinal} tem um modo de orçamento que a estimativa não reconhece",
+      "suggestion": "Defina o modo de orçamento como preço unitário ou composição de recursos"
+    },
+    "parked_buildup_diverges": {
+      "fail": "Posição {ordinal}: o preço unitário cotado difere da composição de recursos guardada",
+      "suggestion": "Confira a cotação com a sua própria composição antes de usá-la, ou volte para a composição"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "O modelo de especialidade {template} não tem seções",
+      "suggestion": "Adicione pelo menos uma seção ao modelo"
+    },
+    "section_described": {
+      "fail": "Modelo de especialidade {template}: a seção {ordinal} não tem descrição",
+      "suggestion": "Dê uma descrição a cada seção"
+    },
+    "ordinal_unique": {
+      "fail": "Modelo de especialidade {template}: o ordinal {ordinal} é usado duas vezes",
+      "suggestion": "Numere as seções para que nenhum ordinal se repita"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "O layout não tem nome",
+      "suggestion": "Dê um nome ao layout para que a empresa possa encontrá-lo"
+    },
+    "has_columns": {
+      "fail": "O layout não tem colunas",
+      "suggestion": "Adicione pelo menos uma coluna personalizada ou não salve o layout"
+    },
+    "column_name_unique": {
+      "fail": "A coluna {column} aparece duas vezes no layout",
+      "suggestion": "Renomeie ou remova a coluna duplicada"
+    },
+    "column_name_not_reserved": {
+      "fail": "A coluna {column} usa um nome que o orçamento já possui",
+      "suggestion": "Escolha outro nome de coluna"
+    },
+    "column_type_known": {
+      "fail": "A coluna {column} tem um tipo que o orçamento não reconhece",
+      "suggestion": "Use texto, número, data, seleção ou calculada"
+    },
+    "calculated_has_formula": {
+      "fail": "A coluna calculada {column} não tem fórmula",
+      "suggestion": "Informe a fórmula ou altere o tipo da coluna"
+    }
   }
 }

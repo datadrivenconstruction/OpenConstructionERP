@@ -58,6 +58,7 @@ class _MeasurementStub:
         self.count_value = count_value
         self.measurement_value = measurement_value
         # Non-geometry fields needed by update_measurement
+        self.project_id = uuid.uuid4()
         self.document_id = None
         self.page = 1
         self.group_name = "General"
@@ -70,6 +71,7 @@ class _MeasurementStub:
         self.linked_boq_position_id = None
         self.metadata_ = {}
         self.created_by = ""
+        self.version = 1
 
 
 def _make_service() -> TakeoffService:

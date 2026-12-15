@@ -814,6 +814,7 @@ class BOQExchangeReport(Base):
 from app.modules.boq.change_review_models import BOQChangeFlag  # noqa: E402,F401
 from app.modules.boq.copilot_models import PositionCopilotMessage  # noqa: E402,F401
 from app.modules.boq.exchange_source_models import BOQExchangeSource  # noqa: E402,F401
+from app.modules.boq.quantity_history_models import BOQLayout, BOQQuantityHistory  # noqa: E402,F401
 
 
 class BOQTemplate(Base):

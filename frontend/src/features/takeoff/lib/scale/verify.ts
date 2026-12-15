@@ -23,7 +23,7 @@ export interface DimensionCheck {
 }
 
 export const MATCH_PCT = 0.5;
-export const CLOSE_PCT = 2;
+export const CLOSE_PCT = 1;
 
 /**
  * @param pickedPixels distance between the two picked points (viewer units)

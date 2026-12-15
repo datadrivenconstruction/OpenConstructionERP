@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} đề xuất bóc tách khối lượng vẫn chờ xem xét và chưa được tính giá ở đây",
       "suggestion": "Xử lý hàng đợi xem xét để khối lượng đã xác nhận khớp với bản vẽ"
+    },
+    "unsure_accepted": {
+      "fail": "Đã chấp nhận {count} khối lượng AI dù hệ thống đánh dấu là không chắc chắn",
+      "suggestion": "Hãy đối chiếu từng khối lượng với bản vẽ trước khi báo giá"
     }
   },
   "boq_quality": {
@@ -3168,5 +3172,63 @@
     "rate_limited": "Bạn đã gửi quá nhiều yêu cầu AI trong thời gian ngắn. Hãy đợi khoảng một phút rồi thử lại.",
     "provider_limit": "Dịch vụ AI tạm thời đã đạt giới hạn sử dụng. Hãy thử lại sau vài phút; nếu vẫn tiếp diễn, hãy báo cho quản trị viên ERP.",
     "key_refused": "Nhà cung cấp AI đã từ chối khóa API được lưu trong cài đặt của bạn. Hãy mở Cài đặt > AI và kiểm tra khóa."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "Hạng mục {ordinal} được định giá theo bảng phân tích tài nguyên, nhưng không có dòng tài nguyên nào định giá nó",
+      "suggestion": "Thêm dòng nhân công, máy móc hoặc vật tư, hoặc chuyển hạng mục sang đơn giá"
+    },
+    "unit_price_has_rate": {
+      "fail": "Hạng mục {ordinal} được định giá theo đơn giá, nhưng đơn giá bằng không",
+      "suggestion": "Nhập đơn giá đã báo giá, hoặc chuyển hạng mục sang bảng phân tích tài nguyên"
+    },
+    "mode_known": {
+      "fail": "Hạng mục {ordinal} có chế độ định giá mà dự toán không nhận biết",
+      "suggestion": "Đặt chế độ định giá là đơn giá hoặc bảng phân tích tài nguyên"
+    },
+    "parked_buildup_diverges": {
+      "fail": "Hạng mục {ordinal}: đơn giá báo giá khác với bảng phân tích tài nguyên đã lưu",
+      "suggestion": "Đối chiếu báo giá với bảng phân tích của bạn trước khi dùng, hoặc quay lại bảng phân tích"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "Mẫu công việc {template} không có phần nào",
+      "suggestion": "Thêm ít nhất một phần vào mẫu"
+    },
+    "section_described": {
+      "fail": "Mẫu công việc {template}: phần {ordinal} chưa có mô tả",
+      "suggestion": "Thêm mô tả cho mọi phần"
+    },
+    "ordinal_unique": {
+      "fail": "Mẫu công việc {template}: số thứ tự {ordinal} được dùng hai lần",
+      "suggestion": "Đánh số các phần sao cho không số nào bị trùng"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "Bố cục chưa có tên",
+      "suggestion": "Đặt tên cho bố cục để công ty dễ tìm"
+    },
+    "has_columns": {
+      "fail": "Bố cục không có cột nào",
+      "suggestion": "Thêm ít nhất một cột tùy chỉnh, hoặc không lưu bố cục"
+    },
+    "column_name_unique": {
+      "fail": "Cột {column} xuất hiện hai lần trong bố cục",
+      "suggestion": "Đổi tên hoặc xóa cột trùng lặp"
+    },
+    "column_name_not_reserved": {
+      "fail": "Cột {column} dùng tên mà bảng khối lượng đã có",
+      "suggestion": "Chọn tên cột khác"
+    },
+    "column_type_known": {
+      "fail": "Cột {column} có kiểu mà bảng khối lượng không nhận biết",
+      "suggestion": "Dùng văn bản, số, ngày, lựa chọn hoặc tính toán"
+    },
+    "calculated_has_formula": {
+      "fail": "Cột tính toán {column} chưa có công thức",
+      "suggestion": "Nhập công thức hoặc đổi kiểu cột"
+    }
   }
 }

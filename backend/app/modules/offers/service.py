@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.offers import pack as pack_mod
 from app.modules.offers import pricing, validators
+from app.modules.offers.client_view import client_line
 from app.modules.offers.models import Offer, OfferSettings, OfferTextBlock
 from app.modules.offers.repository import OfferRepository
 from app.modules.offers.schemas import (
@@ -810,7 +811,28 @@ class OfferService:
             # An already locked bill stays as it is; the lock expires the session, hence the refresh.
             await BOQService(self.session).lock_boq(offer.boq_id, user_id, reason=f"Offer {offer.number} accepted")
             await self.session.refresh(offer)
+            await self._record_baseline(offer, figures)
         return offer, contract_id, milestones
+
+    async def _record_baseline(self, offer: Offer, figures: dict[str, Any]) -> None:
+        """Pin the contract value and the BOQ quantity baseline the change orders are measured against."""
+        from app.modules.boq.models import BOQ
+        from app.modules.boq.quantity_baseline import baseline_entry
+
+        boq = await self.session.get(BOQ, offer.boq_id)
+        entry = baseline_entry(boq) if boq is not None else {}
+        offer.metadata_ = {
+            **(offer.metadata_ or {}),
+            "baseline": {
+                "net": figures["totals"]["net"],
+                "gross": figures["totals"]["gross"],
+                "currency": offer.currency,
+                "at": (offer.decided_at or datetime.now(UTC)).isoformat(),
+                "boq_id": str(offer.boq_id),
+                "snapshot_id": str(entry.get("snapshot_id") or ""),
+            },
+        }
+        await self.session.flush()
 
     async def _award(
         self, offer: Offer, figures: dict[str, Any], user_id: str | None, accepted_on: date
@@ -935,6 +957,8 @@ class OfferService:
         project = await self._project(offer.project_id)
         pack = pack_mod.pack_for(project.country_code, project.subdivision_code)
         data = self._dict(offer)
+        data["lines"] = [client_line(ln) for ln in data["lines"] or []]
+        data["section_scopes"] = (offer.metadata_ or {}).get("section_scopes") or {}
         data.update(
             {
                 "title": offer.title, "locale": offer.locale, "reference": offer.reference,
@@ -977,4 +1001,8 @@ class OfferService:
         def pick(items: Any) -> list[str]:
             return [str(i.get("text") or "") for i in (items or []) if i.get("enabled", True) and i.get("text")]
 
-        return {"exclusions": pick(doc.exclusions), "assumptions": pick(doc.assumptions)}
+        return {
+            "inclusions": pick(doc.inclusions),
+            "exclusions": pick(doc.exclusions),
+            "assumptions": pick(doc.assumptions),
+        }

@@ -1445,6 +1445,7 @@
         "offer_subtotal": "Részösszeg {name}",
         "offer_net_total": "Nettó összesen",
         "offer_tax_on": "{label} {rate}% erre: {base}",
+        "offer_inclusions": "Tartalmazza",
         "offer_exclusions": "Kizárások",
         "offer_assumptions": "Feltételezések",
         "offer_preliminaries": "Előkészítő munkák",
@@ -2015,7 +2016,8 @@
       "link_help": "Az alábbi gomb megnyitja az árazandó költségvetést. Az egységárakat online adhatja meg, a piszkozatot bármikor elmentheti, az ajánlatot pedig a határidő előtt nyújthatja be. Fiók nem szükséges.",
       "link_personal": "Ez a hivatkozás az Ön cégére szól. Kérjük, ne továbbítsa.",
       "cta": "Költségvetés megnyitása és árazás",
-      "no_link": "Kérjük, tekintse át a csomag adatait, és a fenti határidőig juttassa el ajánlatát."
+      "no_link": "Kérjük, tekintse át a csomag adatait, és a fenti határidőig juttassa el ajánlatát.",
+      "reminder": "Emlékeztető: az ajánlattételi határidő közeledik, és ajánlatát még nem kaptuk meg."
     },
     "notification_email": {
       "greeting": "Tisztelt {name}!",
@@ -2958,5 +2960,17 @@
     "unassigned": "A(z) '{title}' probléma nyitott, és senkihez nincs rendelve",
     "stale": "A(z) '{title}' problémát {raised} napon jelezték; az aktuális revízió: {current}",
     "urgent_no_due": "A(z) '{title}' sürgős problémának nincs határideje"
+  },
+  "api_errors": {
+    "position_not_found": "A tétel nem található",
+    "trade_template_unknown": "Ismeretlen szakágsablon",
+    "layout_not_found": "Az elrendezés nem található",
+    "document_kind_unknown": "Ismeretlen dokumentumtípus",
+    "chat_session_not_found": "A csevegési munkamenet nem található",
+    "chat_message_not_found": "A csevegési üzenet nem található",
+    "award_package_no_boq": "A csomaghoz nincs kapcsolt költségvetés (BOQ), amelybe az árakat vissza lehetne írni",
+    "award_package_status": "A {status} állapotú csomag nem ítélhető oda",
+    "award_bid_status": "A {status} állapotú ajánlat nem ítélhető oda",
+    "upload_lost": "A feltöltés elveszett. Kérjük, küldje el újra a fájlt."
   }
 }

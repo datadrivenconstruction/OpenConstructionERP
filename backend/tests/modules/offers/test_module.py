@@ -11,7 +11,7 @@ def test_router_service_and_manifest_import() -> None:
     from app.modules.offers import manifest
     from app.modules.offers.router import router
 
-    paths = {r.path for r in router.routes}
+    paths = {r.path for r in router.routes if hasattr(r, "path")}
     assert {"/context", "/{offer_id}/send", "/{offer_id}/accept", "/{offer_id}/preview"} <= paths
     assert manifest.name == "oe_offers"
     assert "oe_contacts" in manifest.depends

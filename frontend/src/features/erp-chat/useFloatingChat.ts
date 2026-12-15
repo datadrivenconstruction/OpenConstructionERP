@@ -344,13 +344,13 @@ export const useFloatingChatStore = create<FloatingChatState>((set, get) => ({
  */
 export function useIsMobileViewport(breakpointPx = 640): boolean {
   const subscribe = (callback: () => void): (() => void) => {
-    if (typeof window === 'undefined') return () => {};
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
     const mq = window.matchMedia(`(max-width: ${breakpointPx - 1}px)`);
     mq.addEventListener('change', callback);
     return () => mq.removeEventListener('change', callback);
   };
   const getSnapshot = (): boolean => {
-    if (typeof window === 'undefined') return false;
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
     return window.matchMedia(`(max-width: ${breakpointPx - 1}px)`).matches;
   };
   const getServerSnapshot = (): boolean => false;

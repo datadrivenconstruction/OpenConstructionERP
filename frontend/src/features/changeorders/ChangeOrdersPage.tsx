@@ -88,6 +88,7 @@ import { OverrideReasonDialog } from '@/features/costmodel/OverrideReasonDialog'
 import { problemOf } from '@/features/costmodel/structureApi';
 import { VideoHint } from '@/features/videos/VideoHint';
 import { DisabledGroup } from '@/shared/ui/DisabledGroup';
+import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
 
@@ -2714,6 +2715,7 @@ export function ChangeOrdersPage() {
     return (
       <div className="w-full">
         <DetailView orderId={selectedOrderId} onBack={closeDetail} />
+        <DocumentChatPanel document={{ kind: 'change_order', id: selectedOrderId }} floating defaultOpen={false} />
       </div>
     );
   }

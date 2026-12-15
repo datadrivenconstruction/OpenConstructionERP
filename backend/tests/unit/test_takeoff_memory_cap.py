@@ -19,7 +19,7 @@ beyond tmp_path).
 from __future__ import annotations
 
 import uuid
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi import HTTPException
@@ -36,7 +36,12 @@ def _make_service():
     from app.modules.takeoff.service import TakeoffService
 
     svc = object.__new__(TakeoffService)
-    svc.session = MagicMock(in_transaction=MagicMock(return_value=False))
+    svc.session = MagicMock(
+        in_transaction=MagicMock(return_value=False),
+        commit=AsyncMock(),
+        flush=AsyncMock(),
+        rollback=AsyncMock(),
+    )
     svc.measurement_repo = MagicMock()
     return svc
 
@@ -85,7 +90,21 @@ class TestUploadCap:
         monkeypatch.setattr(takeoff_service, "_parse_pdf_isolated", _fake_parse)
 
         class _AwaitableCreate:
+            async def list_processing(self, *_a, **_k):
+                return []
+
+            async def update_fields(self, doc_id, **fields):
+
+                for key, value in fields.items():
+                    setattr(self._doc, key, value)
+
+            async def get_by_id(self, *_a, **_k):
+
+                return self._doc
+
             async def create(self, doc):
+
+                self._doc = doc
                 return doc
 
         svc = _make_service()
@@ -136,7 +155,22 @@ class TestTextExtractionBudget:
             def __init__(self):
                 self.persisted_doc = None
 
+            async def list_processing(self, *_a, **_k):
+
+                return []
+
+            async def update_fields(self, doc_id, **fields):
+
+                for key, value in fields.items():
+                    setattr(self._doc, key, value)
+
+            async def get_by_id(self, *_a, **_k):
+
+                return self._doc
+
             async def create(self, doc):
+
+                self._doc = doc
                 self.persisted_doc = doc
                 return doc
 
@@ -198,7 +232,21 @@ class TestLargePageCountMemorySafety:
         monkeypatch.setattr(takeoff_service, "_parse_pdf_isolated", _fake_parse)
 
         class _AwaitableCreate:
+            async def list_processing(self, *_a, **_k):
+                return []
+
+            async def update_fields(self, doc_id, **fields):
+
+                for key, value in fields.items():
+                    setattr(self._doc, key, value)
+
+            async def get_by_id(self, *_a, **_k):
+
+                return self._doc
+
             async def create(self, doc):
+
+                self._doc = doc
                 return doc
 
         svc = _make_service()

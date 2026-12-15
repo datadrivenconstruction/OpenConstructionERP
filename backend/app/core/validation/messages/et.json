@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} mahumõõtmise ettepanekut ootavad veel ülevaatust ega ole siin hinnastatud",
       "suggestion": "Vaadake ülevaatusjärjekord läbi, et kinnitatud kogused vastaksid joonisele"
+    },
+    "unsure_accepted": {
+      "fail": "Vastu võeti {count} tehisintellekti kogust, mis oli märgitud ebakindlaks",
+      "suggestion": "Kontrollige igaüht joonisel enne hindamist"
     }
   },
   "boq_quality": {
@@ -3168,5 +3172,63 @@
     "rate_limited": "Saatsid lühikese aja jooksul liiga palju AI-päringuid. Oota umbes minut ja proovi uuesti.",
     "provider_limit": "AI-teenus on praegu jõudnud oma kasutuspiirini. Proovi mõne minuti pärast uuesti; kui see kordub, teavita ERP-administraatorit.",
     "key_refused": "AI-teenuse pakkuja lükkas tagasi seadetes salvestatud API-võtme. Avage Seaded > AI ja kontrollige võtit."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "Positsioon {ordinal} on hinnatud ressursikoostise järgi, kuid ükski ressursirida seda ei hinda",
+      "suggestion": "Lisage tööjõu-, tehnika- või materjaliread või muutke positsioon ühikuhinnaks"
+    },
+    "unit_price_has_rate": {
+      "fail": "Positsioon {ordinal} on hinnatud ühikuhinnaga, kuid hind on null",
+      "suggestion": "Sisestage pakutud ühikuhind või muutke positsioon ressursikoostiseks"
+    },
+    "mode_known": {
+      "fail": "Positsioonil {ordinal} on hinnastusviis, mida eelarvearvutus ei tunne",
+      "suggestion": "Määrake hinnastusviisiks ühikuhind või ressursikoostis"
+    },
+    "parked_buildup_diverges": {
+      "fail": "Positsioon {ordinal}: pakutud ühikuhind erineb salvestatud ressursikoostisest",
+      "suggestion": "Kontrollige pakkumist enda koostise vastu enne selle usaldamist või naasge koostise juurde"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "Alltöövõtu mall {template} ei sisalda jaotisi",
+      "suggestion": "Lisage mallile vähemalt üks jaotis"
+    },
+    "section_described": {
+      "fail": "Alltöövõtu mall {template}: jaotisel {ordinal} puudub kirjeldus",
+      "suggestion": "Andke igale jaotisele kirjeldus"
+    },
+    "ordinal_unique": {
+      "fail": "Alltöövõtu mall {template}: järjenumber {ordinal} on kasutusel kaks korda",
+      "suggestion": "Nummerdage jaotised nii, et ükski number ei korduks"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "Paigutusel puudub nimi",
+      "suggestion": "Nimetage paigutus, et ettevõte selle üles leiaks"
+    },
+    "has_columns": {
+      "fail": "Paigutusel puuduvad veerud",
+      "suggestion": "Lisage vähemalt üks kohandatud veerg või ärge paigutust salvestage"
+    },
+    "column_name_unique": {
+      "fail": "Veerg {column} esineb paigutuses kaks korda",
+      "suggestion": "Nimetage kordusveerg ümber või eemaldage see"
+    },
+    "column_name_not_reserved": {
+      "fail": "Veerg {column} kasutab nime, mis arvel juba on",
+      "suggestion": "Valige teine veeru nimi"
+    },
+    "column_type_known": {
+      "fail": "Veerul {column} on tüüp, mida arve ei tunne",
+      "suggestion": "Kasutage teksti, arvu, kuupäeva, valikut või arvutatud väärtust"
+    },
+    "calculated_has_formula": {
+      "fail": "Arvutatud veerul {column} puudub valem",
+      "suggestion": "Sisestage valem või muutke veeru tüüpi"
+    }
   }
 }

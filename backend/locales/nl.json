@@ -1445,6 +1445,7 @@
         "offer_subtotal": "Subtotaal {name}",
         "offer_net_total": "Netto totaal",
         "offer_tax_on": "{label} {rate}% over {base}",
+        "offer_inclusions": "Inbegrepen",
         "offer_exclusions": "Uitsluitingen",
         "offer_assumptions": "Uitgangspunten",
         "offer_preliminaries": "Voorbereidende werken",
@@ -2015,7 +2016,8 @@
       "link_help": "Met de knop hieronder opent u de staat van hoeveelheden. Vul uw eenheidsprijzen online in, sla een concept op wanneer u wilt en dien uw offerte voor de uiterste datum in. Een account is niet nodig.",
       "link_personal": "Deze link is persoonlijk voor uw bedrijf. Stuur hem alstublieft niet door.",
       "cta": "Staat openen en prijzen invullen",
-      "no_link": "Bekijk de stukken en stuur ons uw offerte voor de bovengenoemde uiterste datum."
+      "no_link": "Bekijk de stukken en stuur ons uw offerte voor de bovengenoemde uiterste datum.",
+      "reminder": "Herinnering: de uiterste inleverdatum nadert en wij hebben uw offerte nog niet ontvangen."
     },
     "notification_email": {
       "greeting": "Beste {name},",
@@ -2933,5 +2935,17 @@
     "unassigned": "Punt '{title}' is open en aan niemand toegewezen",
     "stale": "Punt '{title}' is gemeld op {raised}; de huidige revisie is {current}",
     "urgent_no_due": "Spoedpunt '{title}' heeft geen deadline"
+  },
+  "api_errors": {
+    "position_not_found": "Post niet gevonden",
+    "trade_template_unknown": "Onbekende bouwdeelsjabloon",
+    "layout_not_found": "Indeling niet gevonden",
+    "document_kind_unknown": "Onbekend documenttype",
+    "chat_session_not_found": "Chatsessie niet gevonden",
+    "chat_message_not_found": "Chatbericht niet gevonden",
+    "award_package_no_boq": "Het pakket heeft geen gekoppelde hoeveelheidsstaat om de prijzen naar terug te schrijven",
+    "award_package_status": "Een pakket met status {status} kan niet worden gegund",
+    "award_bid_status": "Een inschrijving met status {status} kan niet worden gegund",
+    "upload_lost": "De upload is verloren gegaan. Stuur het bestand opnieuw."
   }
 }

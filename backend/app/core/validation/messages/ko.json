@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "물량 산출 제안 {count}건이 아직 검토 대기 중이며 여기서는 금액에 반영되지 않았습니다",
       "suggestion": "검토 대기 항목을 처리하여 확정 물량이 도면과 일치하도록 하세요"
+    },
+    "unsure_accepted": {
+      "fail": "불확실로 표시된 AI 물량 {count}건이 승인되었습니다",
+      "suggestion": "가격 산정 전에 각 항목을 도면에서 확인하세요"
     }
   },
   "boq_quality": {
@@ -3168,5 +3172,63 @@
     "rate_limited": "짧은 시간에 너무 많은 AI 요청을 보냈습니다. 1분 정도 기다린 후 다시 시도하세요.",
     "provider_limit": "AI 서비스가 현재 사용 한도에 도달했습니다. 몇 분 후에 다시 시도하세요. 계속 발생하면 ERP 관리자에게 알려 주세요.",
     "key_refused": "AI 제공업체가 설정에 저장된 API 키를 거부했습니다. 설정 > AI를 열고 키를 확인하세요."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "{ordinal} 항목은 자원 내역으로 단가가 산정되었지만, 이를 산정하는 자원 행이 없습니다",
+      "suggestion": "노무, 장비 또는 자재 행을 추가하거나, 항목을 단가 방식으로 바꾸세요"
+    },
+    "unit_price_has_rate": {
+      "fail": "{ordinal} 항목은 단가 방식으로 산정되었지만 단가가 0입니다",
+      "suggestion": "견적 단가를 입력하거나, 항목을 자원 내역 산정으로 바꾸세요"
+    },
+    "mode_known": {
+      "fail": "{ordinal} 항목에 견적이 인식하지 못하는 산정 방식이 지정되어 있습니다",
+      "suggestion": "산정 방식을 단가 또는 자원 내역으로 설정하세요"
+    },
+    "parked_buildup_diverges": {
+      "fail": "{ordinal} 항목: 견적 단가가 보관된 자원 내역과 다릅니다",
+      "suggestion": "의존하기 전에 견적을 자체 내역과 대조하거나, 자원 내역으로 되돌리세요"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "공종 템플릿 {template}에 공정(섹션)이 없습니다",
+      "suggestion": "템플릿에 공정을 하나 이상 추가하세요"
+    },
+    "section_described": {
+      "fail": "공종 템플릿 {template}: {ordinal}번 공정에 설명이 없습니다",
+      "suggestion": "모든 공정에 설명을 입력하세요"
+    },
+    "ordinal_unique": {
+      "fail": "공종 템플릿 {template}: 순번 {ordinal}이(가) 두 번 사용되었습니다",
+      "suggestion": "순번이 중복되지 않도록 공정에 번호를 매기세요"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "레이아웃에 이름이 없습니다",
+      "suggestion": "회사가 찾을 수 있도록 레이아웃에 이름을 지정하세요"
+    },
+    "has_columns": {
+      "fail": "레이아웃에 열이 없습니다",
+      "suggestion": "사용자 지정 열을 하나 이상 추가하거나, 레이아웃을 저장하지 마세요"
+    },
+    "column_name_unique": {
+      "fail": "레이아웃에 {column} 열이 두 번 나타납니다",
+      "suggestion": "중복된 열의 이름을 바꾸거나 삭제하세요"
+    },
+    "column_name_not_reserved": {
+      "fail": "{column} 열이 내역서에 이미 있는 이름을 사용합니다",
+      "suggestion": "다른 열 이름을 선택하세요"
+    },
+    "column_type_known": {
+      "fail": "{column} 열의 유형을 내역서가 인식하지 못합니다",
+      "suggestion": "텍스트, 숫자, 날짜, 선택 또는 계산 중에서 선택하세요"
+    },
+    "calculated_has_formula": {
+      "fail": "계산 열 {column}에 수식이 없습니다",
+      "suggestion": "수식을 입력하거나 열 유형을 변경하세요"
+    }
   }
 }

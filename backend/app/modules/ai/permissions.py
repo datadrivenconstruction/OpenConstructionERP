@@ -15,5 +15,6 @@ def register_ai_permissions() -> None:
             "ai.estimate": Role.EDITOR,
             "ai.create_boq": Role.EDITOR,
             "ai.use": Role.EDITOR,
+            "ai.tenant.update": Role.ADMIN,
         },
     )

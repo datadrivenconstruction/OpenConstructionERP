@@ -29,7 +29,7 @@ import { useBIMLinkSelectionStore } from '@/stores/useBIMLinkSelectionStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { usePreferencesStore, useNumberLocale } from '@/stores/usePreferencesStore';
 import { useDisplayQuantity } from '@/shared/hooks/useDisplayQuantity';
-import { orderAfterLineMove, orderAfterSectionMove, siblingDropTarget } from './boqReorder';
+import { orderAfterLineMove, orderAfterSectionMove, sectionMoveTarget, siblingDropTarget } from './boqReorder';
 import {
   boqApi,
   billDirectCost,
@@ -57,7 +57,6 @@ import { fetchBIMModels } from '@/features/bim/api';
 import { buildLinkFromModelUrl, buildQuantityRulesUrl } from '@/features/bim/quantityRuleLinks';
 // AutocompleteInput used in sub-components, not directly here
 // import { AutocompleteInput } from './AutocompleteInput';
-import { AIChatPanel } from './AIChatPanel';
 import { importFidelityNotice, importLanded, importToastText, type ImportToastResult } from './importToastText';
 import { editorErrorText } from './editorErrorText';
 import { exportImagePref, imageExportParams } from './ExportImageOptions';
@@ -125,6 +124,8 @@ import type { TenderPackageRef } from './api';
 import { BOQSheetMode, SheetModeToggle, useSheetMode } from './sheet/SheetMode';
 import { boqGuide } from './boqGuide';
 import { isTextEntryElement, resolveBoqShortcut } from './boqShortcuts';
+import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
+import { PresenceAvatars, useLiveSync } from '@/features/collab_locks';
 // evaluateFormula used in BOQGrid, not directly here
 // import { evaluateFormula } from './grid/cellEditors';
 
@@ -153,6 +154,8 @@ import {
 } from './boqHelpers';
 
 import { BOQToolbar } from './BOQToolbar';
+import { EstimateToolsBar } from './EstimateToolsBar';
+import { estimateToolsApi } from './estimateToolsApi';
 import { PriceReviewPanel } from './PriceReviewPanel';
 import { ExcelPasteModal, type PastedRow } from './ExcelPasteModal';
 import { pastedStructure } from './boqStructure';
@@ -294,6 +297,21 @@ export function BOQEditorPage() {
   });
 
   useProjectUnitSystem(project);
+
+  // Live sync (RFC 38 R10): other people's position edits refresh the bill, but
+  // never while a cell is being typed in or a save of ours is in flight.
+  const liveSync = useLiveSync({
+    entityType: 'boq',
+    entityId: boqId ?? null,
+    enabled: !!boqId,
+    queryKeys: () => [['boq', boqId]],
+    isDirty: () => isTextEntryElement(document.activeElement) || queryClient.isMutating() > 0,
+    knownVersion: (change) => {
+      if (change.entity !== 'position' || change.op === 'bulk' || !change.id) return undefined;
+      const cached = queryClient.getQueryData<{ positions?: Array<{ id: string; version?: number }> }>(['boq', boqId]);
+      return cached?.positions?.find((p) => p.id === change.id)?.version;
+    },
+  });
 
   // A bill opened by its URL names its project in the breadcrumb, while the
   // header picker read "Select project" because nothing had set the context.
@@ -1689,29 +1707,6 @@ export function BOQEditorPage() {
     return () => clearTimeout(timer);
   }, [highlightPositionId, boq, setSearchParams]);
 
-  const aiChatContext = useMemo(
-    () => ({
-      project_name: boq?.name ?? 'Unnamed project',
-      // Empty currency / standard means "tell the AI the project doesn't
-      // carry one yet, so it can decline to make currency-specific
-      // recommendations" — preferable to lying with EUR/din276 on a
-      // project that's actually USD/MasterFormat.
-      currency: project?.currency ?? '',
-      standard: (project as unknown as Record<string, unknown>)?.classification_standard as string ?? '',
-      existing_positions_count: boq?.positions.length ?? 0,
-    }),
-    [boq?.name, boq?.positions.length, project?.currency, project],
-  );
-
-  const handleAIAddPositions = useCallback(
-    (items: CreatePositionData[]) => {
-      for (const item of items) {
-        addMutation.mutate(item);
-      }
-    },
-    [addMutation],
-  );
-
   /** Wrap updateMutation to record an undo entry before applying. */
   const trackedUpdate = useCallback(
     (posId: string, newData: UpdatePositionData, oldData: UpdatePositionData) => {
@@ -2361,6 +2356,26 @@ export function BOQEditorPage() {
     },
   });
 
+  const moveSectionMutation = useMutation({
+    mutationFn: (body: { position_id: string; parent_id: string | null; index: number }) =>
+      estimateToolsApi.movePosition(boqId!, body),
+    onSuccess: () => {
+      invalidateAll();
+      addToast({
+        type: 'success',
+        title: t('boq.positions_reordered', { defaultValue: 'Positions reordered' }),
+      });
+    },
+    onError: (e: Error) => {
+      invalidateAll();
+      addToast({
+        type: 'error',
+        title: t('boq.reorder_failed', { defaultValue: 'Failed to reorder positions' }),
+        message: e.message,
+      });
+    },
+  });
+
   /* A drag sends the lines the grid showed; the server renumbers only what it
    * is given, so the full bill is completed here or the moved rows fall back. */
   const handleReorderPositions = useCallback(
@@ -2378,13 +2393,19 @@ export function BOQEditorPage() {
       // The drop may land on a line or sub-section inside a sibling section.
       const toId = siblingDropTarget(boq.positions, fromId, overId);
       const order = toId ? orderAfterSectionMove(boq.positions, fromId, toId) : null;
-      if (!order) {
-        invalidateAll();
+      if (order) {
+        reorderMutation.mutate(order);
         return;
       }
-      reorderMutation.mutate(order);
+      // Dropped into another section: nest it there (server renumbers the subtree).
+      const into = sectionMoveTarget(boq.positions, fromId, overId);
+      if (into) {
+        moveSectionMutation.mutate({ position_id: fromId, ...into });
+        return;
+      }
+      invalidateAll();
     },
-    [boq, reorderMutation, invalidateAll],
+    [boq, reorderMutation, moveSectionMutation, invalidateAll],
   );
 
   /* ── Delete section with all its positions ──────────────────── */
@@ -5789,6 +5810,20 @@ export function BOQEditorPage() {
           </div>
         )}
 
+        <EstimateToolsBar
+          boqId={boq.id}
+          boqName={boq.name}
+          projectId={boq.project_id}
+          positions={boq.positions}
+          selectedIds={selectedPositionIds}
+          readOnly={Boolean(boq.is_locked)}
+        />
+        {(liveSync.users.length > 0 || liveSync.status === 'closed') && (
+          <div className="flex justify-end px-1 pb-1">
+            <PresenceAvatars users={liveSync.users} status={liveSync.status} />
+          </div>
+        )}
+
         <BOQToolbar
           readOnly={Boolean(boq.is_locked)}
           t={t}
@@ -6159,13 +6194,14 @@ export function BOQEditorPage() {
       />
 
       {/* ── AI Chat Panel ──────────────────────────────────────────────── */}
-      <AIChatPanel
-        boqId={boqId!}
-        context={aiChatContext}
-        isOpen={aiChatOpen}
-        onClose={() => setAiChatOpen(false)}
-        onAddPositions={handleAIAddPositions}
-      />
+      {boqId && (
+        <DocumentChatPanel
+          document={{ kind: 'boq', id: boqId }}
+          floating
+          open={aiChatOpen}
+          onOpenChange={setAiChatOpen}
+        />
+      )}
 
       {/* ── AI Cost Finder Panel ───────────────────────────────────── */}
       <AICostFinderPanel

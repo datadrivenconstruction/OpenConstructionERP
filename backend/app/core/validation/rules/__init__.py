@@ -10075,6 +10075,48 @@ class TakeoffUnreviewedProposalsRule(ValidationRule):
         ]
 
 
+#: Metadata key carrying the number of accepted AI takeoff quantities the pipeline flagged unsure.
+UNSURE_ACCEPTED_META_KEY = "unsure_accepted_takeoff_quantities"
+
+
+class TakeoffUnsureAcceptedRule(ValidationRule):
+    """Say how many accepted AI quantities were flagged unsure when they were accepted.
+
+    The pipeline never lets an unsure quantity into a bill by itself: it needs an explicit,
+    acknowledged decision. This rule is the account of those decisions, so the person pricing
+    the project sees how much of the quantity rests on a human override of the machine's doubt.
+    INFO, not a block: the reviewer already decided.
+    """
+
+    rule_id = "ai_takeoff.unsure_accepted"
+    name = "AI Takeoff Unsure Quantities Accepted"
+    standard = "ai_takeoff"
+    severity = Severity.INFO
+    category = RuleCategory.COMPLETENESS
+    description = "Accepted AI quantities that the pipeline had flagged unsure"
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        locale = _get_locale(context)
+        raw = _to_number(context.metadata.get(UNSURE_ACCEPTED_META_KEY))
+        if raw is None or raw is _NOT_A_NUMBER:
+            return []
+        count = int(raw)  # type: ignore[arg-type]
+        passed = count <= 0
+        return [
+            RuleResult(
+                rule_id=self.rule_id,
+                rule_name=self.name,
+                severity=self.severity,
+                category=self.category,
+                passed=passed,
+                message=_ok(locale)
+                if passed
+                else translate("ai_takeoff.unsure_accepted.fail", locale=locale, count=count),
+                suggestion=None if passed else translate("ai_takeoff.unsure_accepted.suggestion", locale=locale),
+            )
+        ]
+
+
 # ── Field Time (labour + plant field timesheets) ────────────────────────────
 #
 # Validate a foreman's field timesheet payload (see app.modules.field_time).
@@ -13376,6 +13418,7 @@ def register_builtin_rules() -> None:
         # Filed under its own "ai_takeoff" standard the rule would never run,
         # because no caller validates against that set.
         (TakeoffUnreviewedProposalsRule(), ["boq_quality", "ai_estimator"]),
+        (TakeoffUnsureAcceptedRule(), ["boq_quality", "ai_estimator"]),
         # Field Time (cost-coded, signed labour + plant timesheets)
         (FieldTimeHoursPerDayMax(), None),
         (FieldTimeLineComplete(), None),

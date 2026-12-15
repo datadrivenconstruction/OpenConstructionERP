@@ -243,6 +243,17 @@ DOCUMENT_REFERENCES: tuple[DocumentReference, ...] = (
         "retains",
         qualifier=("document_type", "document"),
     ),
+    # A document chat is bound to the file it was opened on; only kind='document' is a Documents row.
+    # Deleting the file detaches the chat; the history and its export stay.
+    DocumentReference(
+        "erp_chat",
+        "ChatSession",
+        "oe_erp_chat_session",
+        "document_id",
+        "scalar",
+        "unlinks",
+        qualifier=("document_kind", "document"),
+    ),
     # A material certificate (EN 10204 and the like) uploaded against a goods
     # receipt. Deleting the file leaves the receipt and its acceptance in place
     # but takes away the evidence the site confirmed against.
