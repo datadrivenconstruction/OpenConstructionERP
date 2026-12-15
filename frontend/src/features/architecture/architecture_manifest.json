@@ -37933,7 +37933,6 @@
         "schemas.py",
         "seed.py",
         "service.py",
-        "site_energy.py",
         "validators.py"
       ],
       "manifest": {
@@ -39130,50 +39129,6 @@
               "name": "source_ref",
               "annotation": "Mapped[uuid.UUID | None]",
               "sql_type": "GUID",
-              "nullable": true
-            },
-            {
-              "name": "project_id",
-              "annotation": "Mapped[uuid.UUID | None]",
-              "sql_type": "GUID",
-              "nullable": true,
-              "is_fk": true,
-              "fk_target": "oe_projects_project.id"
-            },
-            {
-              "name": "carrier",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "period",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "status",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "confidence",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "Numeric",
-              "nullable": true
-            },
-            {
-              "name": "document_ref",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "confirmed_by",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "String",
               "nullable": true
             },
             {
@@ -288026,6 +287981,7 @@
       "files": [
         "__init__.py",
         "activity_move.py",
+        "autolink.py",
         "baseline_boq_link.py",
         "baseline_revisions.py",
         "baseline_router.py",
@@ -288039,8 +287995,11 @@
         "codes_service.py",
         "codes_valuecoerce.py",
         "constraints.py",
+        "cost_curve.py",
         "data_paths.py",
+        "design_carry.py",
         "diff_engine.py",
+        "element_identity.py",
         "events.py",
         "evm_demo.py",
         "evm_math.py",
@@ -291148,6 +291107,11 @@
               "name": "baseline_id",
               "type": "str | None",
               "description": "Unapproved baseline created from the file's baseline 0 (MS Project XML only)"
+            },
+            {
+              "name": "autolink_offer",
+              "type": "dict[str, Any] | None",
+              "description": "Preview of linking the new activities to the project's newest BIM model; null without a model"
             }
           ]
         },
@@ -361355,10 +361319,10 @@
     },
     {
       "name": "carbon",
-      "ts_files": 13,
+      "ts_files": 12,
       "css_files": 0,
       "test_files": 2,
-      "total_files": 13
+      "total_files": 12
     },
     {
       "name": "cases",
@@ -362279,10 +362243,10 @@
     },
     {
       "name": "onboarding",
-      "ts_files": 48,
+      "ts_files": 45,
       "css_files": 0,
-      "test_files": 24,
-      "total_files": 48
+      "test_files": 23,
+      "total_files": 45
     },
     {
       "name": "openings",
@@ -362643,10 +362607,10 @@
     },
     {
       "name": "schedule",
-      "ts_files": 117,
+      "ts_files": 122,
       "css_files": 0,
-      "test_files": 50,
-      "total_files": 117
+      "test_files": 51,
+      "total_files": 122
     },
     {
       "name": "schedule-advanced",
@@ -365263,13 +365227,13 @@
     "backend_modules": 271,
     "modules_with_manifests": 271,
     "total_models": 1029,
-    "total_columns": 12108,
+    "total_columns": 12101,
     "total_relationships": 266,
     "total_routes": 5841,
     "total_schemas": 5505,
-    "total_python_files": 4279,
+    "total_python_files": 4282,
     "frontend_features": 261,
-    "frontend_ts_files": 4867,
+    "frontend_ts_files": 4868,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
