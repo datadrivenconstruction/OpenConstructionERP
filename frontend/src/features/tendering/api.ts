@@ -880,8 +880,6 @@ export function fileAwardDocuments(packageId: string): Promise<{ package_id: str
 
 /* ── Procurement plan and price mirror ────────────────────────────────── */
 
-const TENDERS_BASE = '/v1/bid-management/tenders/main-contract';
-
 export type PlanSectionState = 'unpackaged' | 'partial' | 'out_to_tender' | 'awarded';
 
 export interface PlanSection {
@@ -932,7 +930,7 @@ export interface RuleOutcome {
 
 export function getProcurementPlan(projectId: string, boqId: string): Promise<ProcurementPlan> {
   return apiGet<ProcurementPlan>(
-    `${TENDERS_BASE}/boq/${boqId}/procurement-plan/?project_id=${projectId}`,
+    `/v1/bid-management/tenders/main-contract/boq/${boqId}/procurement-plan/?project_id=${projectId}`,
   );
 }
 
@@ -940,7 +938,7 @@ export function getProcurementPlanValidation(
   projectId: string,
   boqId: string,
 ): Promise<{ passed: boolean; results: RuleOutcome[] }> {
-  return apiGet(`${TENDERS_BASE}/boq/${boqId}/procurement-plan/validation/?project_id=${projectId}`);
+  return apiGet(`/v1/bid-management/tenders/main-contract/boq/${boqId}/procurement-plan/validation/?project_id=${projectId}`);
 }
 
 export function splitBoqIntoPackages(
@@ -948,7 +946,7 @@ export function splitBoqIntoPackages(
   boqId: string,
   sectionIds: string[] = [],
 ): Promise<Array<{ id: string; name: string }>> {
-  return apiPost(`${TENDERS_BASE}/packages/split-boq/`, {
+  return apiPost('/v1/bid-management/tenders/main-contract/packages/split-boq/', {
     project_id: projectId,
     boq_id: boqId,
     section_ids: sectionIds,
@@ -1001,7 +999,7 @@ export interface PriceMirror {
 }
 
 export function getPriceMirror(packageId: string): Promise<PriceMirror> {
-  return apiGet<PriceMirror>(`${TENDERS_BASE}/packages/${packageId}/price-mirror/?validate=true`);
+  return apiGet<PriceMirror>(`/v1/bid-management/tenders/main-contract/packages/${packageId}/price-mirror/?validate=true`);
 }
 
 export interface AwardBudgetResult {

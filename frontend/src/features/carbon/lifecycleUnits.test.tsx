@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const a4 = vi.fn(async () => ({}));
-const a5 = vi.fn(async () => ({}));
+const a4 = vi.fn(async (..._args: unknown[]) => ({}));
+const a5 = vi.fn(async (..._args: unknown[]) => ({}));
 vi.mock('./lifecycleApi', async (orig) => ({
   ...(await orig<typeof import('./lifecycleApi')>()),
   addTransportA4: (...x: unknown[]) => a4(...x),

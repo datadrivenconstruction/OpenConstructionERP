@@ -1728,7 +1728,6 @@ export function ProjectCard({
               unitSystem={projectUnitSystem(project)}
               lat={cardCoords.lat}
               lng={cardCoords.lng}
-              unitSystem={projectUnitSystem(project)}
             />
           </div>
         )}

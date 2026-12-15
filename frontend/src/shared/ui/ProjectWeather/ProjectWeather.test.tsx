@@ -156,7 +156,7 @@ describe('ProjectWeather', () => {
     // 14-24 C is 57-75 F; 4.2 mm of rain is 0.17 in. Open-Meteo is always asked for metric.
     expect(screen.getByText(/57° \/ 75°F/)).toBeInTheDocument();
     expect(screen.getByText('0.17 in')).toBeInTheDocument();
-    expect(String(fetchMock.mock.calls[0][0])).not.toContain('fahrenheit');
+    expect(String(fetchMock.mock.calls[0]![0])).not.toContain('fahrenheit');
   });
 
   it('uses the unit system of the project it belongs to, not the open one', async () => {

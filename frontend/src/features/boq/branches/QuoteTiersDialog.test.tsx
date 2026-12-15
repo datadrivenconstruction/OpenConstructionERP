@@ -27,6 +27,6 @@ describe('QuoteTiersDialog', () => {
     fireEvent.change(screen.getByTestId('quote-tier-high'), { target: { value: 'a' } });
     fireEvent.click(screen.getByTestId('quote-tiers-xlsx'));
     await waitFor(() => expect(spy).toHaveBeenCalled());
-    expect(spy.mock.calls[0].slice(0, 4)).toEqual(['m', { mid: 'm', high: 'a' }, 'xlsx', 'summary']);
+    expect(spy.mock.calls[0]!.slice(0, 4)).toEqual(['m', { mid: 'm', high: 'a' }, 'xlsx', 'summary']);
   });
 });
