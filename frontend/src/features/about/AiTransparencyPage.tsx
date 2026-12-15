@@ -50,7 +50,7 @@ export function AiTransparencyPage() {
           { label: t('ai_transparency.title', { defaultValue: 'AI in this product' }) },
         ]}
       />
-      <PageHeader title={t('ai_transparency.title', { defaultValue: 'AI in this product' })} />
+      <PageHeader srTitle={t('ai_transparency.title', { defaultValue: 'AI in this product' })} />
 
       <Card padding="md" className="space-y-2">
         <h2 className="oe-section-title">{t('ai_transparency.status_title', { defaultValue: 'Status' })}</h2>
