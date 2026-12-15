@@ -18,6 +18,6 @@ def register_requirement_spec_permissions() -> None:
         {
             "requirement_spec.read": Role.VIEWER,
             "requirement_spec.edit": Role.EDITOR,
-            MANAGE: Role.MANAGER,
+            "requirement_spec.manage": Role.MANAGER,
         },
     )

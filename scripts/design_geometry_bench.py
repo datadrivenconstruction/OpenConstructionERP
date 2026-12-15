@@ -40,12 +40,17 @@ METRICS = (
     "edit_p50_ms",
     "edit_p95_ms",
     "edit_samples",
-    *(f"stage_{k}_{q}_ms" for k in ("debounce", "brief", "worker", "url", "mount", "load", "frame") for q in ("p50", "p95")),
+    *(
+        f"stage_{k}_{q}_ms"
+        for k in ("debounce", "brief", "worker", "url", "mount", "load", "frame")
+        for q in ("p50", "p95")
+    ),
 )
 _NS = uuid.UUID("5b1d9a40-3c1e-4c53-8d0e-0b6f2a7c9d11")
 
 
 # ---------------------------------------------------------------- GLB
+
 
 def _box(cx: float, cy: float, cz: float, sx: float, sy: float, sz: float, k: int):
     """Positions, normals and uint32 indices of an axis-aligned box, every face split into k*k quads."""
@@ -53,9 +58,12 @@ def _box(cx: float, cy: float, cz: float, sx: float, sy: float, sz: float, k: in
     nor: list[float] = []
     idx: list[int] = []
     faces = (  # normal, u axis, v axis
-        ((1, 0, 0), (0, 1, 0), (0, 0, 1)), ((-1, 0, 0), (0, 0, 1), (0, 1, 0)),
-        ((0, 1, 0), (0, 0, 1), (1, 0, 0)), ((0, -1, 0), (1, 0, 0), (0, 0, 1)),
-        ((0, 0, 1), (1, 0, 0), (0, 1, 0)), ((0, 0, -1), (0, 1, 0), (1, 0, 0)),
+        ((1, 0, 0), (0, 1, 0), (0, 0, 1)),
+        ((-1, 0, 0), (0, 0, 1), (0, 1, 0)),
+        ((0, 1, 0), (0, 0, 1), (1, 0, 0)),
+        ((0, -1, 0), (1, 0, 0), (0, 0, 1)),
+        ((0, 0, 1), (1, 0, 0), (0, 1, 0)),
+        ((0, 0, -1), (0, 1, 0), (1, 0, 0)),
     )
     half = (sx / 2, sy / 2, sz / 2)
     for n, u, v in faces:
@@ -105,16 +113,26 @@ def build_glb(elements: int, k: int) -> bytes:
         blob.append(0)
     doc = {
         "asset": {"version": "2.0", "generator": "design_geometry_bench"},
-        "scene": 0, "scenes": [{"nodes": list(range(elements))}], "nodes": nodes, "meshes": meshes,
-        "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": len(blob)}],
+        "scene": 0,
+        "scenes": [{"nodes": list(range(elements))}],
+        "nodes": nodes,
+        "meshes": meshes,
+        "accessors": accessors,
+        "bufferViews": views,
+        "buffers": [{"byteLength": len(blob)}],
     }
     js = json.dumps(doc, separators=(",", ":")).encode()
     js += b" " * (-len(js) % 4)
     total = 12 + 8 + len(js) + 8 + len(blob)
-    return b"".join([
-        struct.pack("<III", 0x46546C67, 2, total), struct.pack("<II", len(js), 0x4E4F534A), js,
-        struct.pack("<II", len(blob), 0x004E4942), bytes(blob),
-    ])
+    return b"".join(
+        [
+            struct.pack("<III", 0x46546C67, 2, total),
+            struct.pack("<II", len(js), 0x4E4F534A),
+            js,
+            struct.pack("<II", len(blob), 0x004E4942),
+            bytes(blob),
+        ]
+    )
 
 
 def glb_for(size: str) -> Path:
@@ -135,6 +153,7 @@ def sha256_of(path: Path) -> str:
 
 
 # ---------------------------------------------------------------- fixture (DB)
+
 
 async def _make_fixture(size: str) -> dict:
     from sqlalchemy import select
@@ -161,36 +180,66 @@ async def _make_fixture(size: str) -> dict:
             raise SystemExit(f"user {email} not found: start the backend once so the demo data exists")
         project = (await session.execute(select(Project).where(Project.name == name))).scalars().first()
         if project is None:
-            project = Project(id=uuid.uuid5(_NS, name), name=name, owner_id=owner.id, country_code="DE",
-                              currency="EUR", locale="en", metadata_={"storeys": 4, "building_type": "retail"})
+            project = Project(
+                id=uuid.uuid5(_NS, name),
+                name=name,
+                owner_id=owner.id,
+                country_code="DE",
+                currency="EUR",
+                locale="en",
+                metadata_={"storeys": 4, "building_type": "retail"},
+            )
             session.add(project)
             await session.flush()
         await _seed_brief(session, project, owner.id)
-        rev = (await session.execute(select(DesignRevision).where(DesignRevision.project_id == project.id))).scalars().first()
+        rev = (
+            (await session.execute(select(DesignRevision).where(DesignRevision.project_id == project.id)))
+            .scalars()
+            .first()
+        )
         if rev is None:
             service = BIMHubService(session)
             model = await service.create_model(
-                BIMModelCreate(project_id=project.id, name=f"bench-{size}", model_format="glb", version="1", status="processing"),
-                user_id=str(owner.id))
+                BIMModelCreate(
+                    project_id=project.id, name=f"bench-{size}", model_format="glb", version="1", status="processing"
+                ),
+                user_id=str(owner.id),
+            )
             upload = glb.with_name(f"_upload_{size}.glb")  # the storage call moves its source
             shutil.copyfile(glb, upload)
             await file_storage.save_geometry_from_path(project.id, model.id, ".glb", upload)
-            rows = [BIMElementCreate(stable_id=element_key(i), mesh_ref=element_key(i), name=element_key(i),
-                                     element_type="IfcWall", storey=f"L{(i * 7) % 5}", discipline="architectural")
-                    for i in range(elements)]
+            rows = [
+                BIMElementCreate(
+                    stable_id=element_key(i),
+                    mesh_ref=element_key(i),
+                    name=element_key(i),
+                    element_type="IfcWall",
+                    storey=f"L{(i * 7) % 5}",
+                    discipline="architectural",
+                )
+                for i in range(elements)
+            ]
             await service.bulk_import_elements(model.id, rows)
             stored = await session.get(BIMModel, model.id)
             stored.status = "ready"
             await session.flush()
             rev = await imported.wrap(session, stored, user_id=owner.id, depth_level=DEPTH_LEVEL)
         await session.commit()
-        return {"size": size, "project_id": str(project.id), "project_name": name, "revision_id": str(rev.id),
-                "model_id": str(rev.bim_model_id), "elements": elements, "glb_bytes": glb.stat().st_size,
-                "glb_sha256": sha256_of(glb)}
+        return {
+            "size": size,
+            "project_id": str(project.id),
+            "project_name": name,
+            "revision_id": str(rev.id),
+            "model_id": str(rev.bim_model_id),
+            "elements": elements,
+            "glb_bytes": glb.stat().st_size,
+            "glb_sha256": sha256_of(glb),
+        }
 
 
 def cmd_fixture(args: argparse.Namespace) -> int:
     sys.path.insert(0, str(ROOT / "backend"))
+
     async def all_sizes() -> dict:  # one loop: the DB engine pool is bound to it
         return {size: await _make_fixture(size) for size in SIZES}
 
@@ -204,6 +253,7 @@ def cmd_fixture(args: argparse.Namespace) -> int:
 
 # ---------------------------------------------------------------- results -> ledger
 
+
 def parse_results(results_dir: Path, fixtures: dict) -> list[dict]:
     """One record per ``<size>.json`` the spec wrote; a missing or non-numeric metric is a hard error."""
     rows = []
@@ -213,12 +263,20 @@ def parse_results(results_dir: Path, fixtures: dict) -> list[dict]:
             continue
         raw = json.loads(f.read_text(encoding="utf-8"))
         metrics = raw.get("metrics", raw)
-        missing = [m for m in METRICS if not isinstance(metrics.get(m), (int, float)) or isinstance(metrics.get(m), bool)]
+        missing = [
+            m for m in METRICS if not isinstance(metrics.get(m), (int, float)) or isinstance(metrics.get(m), bool)
+        ]
         if missing:
             raise ValueError(f"{f.name}: missing or non-numeric metrics {missing}")
         fx = fixtures.get(size, {})
-        rows.append({"model": {k: fx.get(k) for k in ("size", "project_id", "revision_id", "glb_sha256", "glb_bytes", "elements")},
-                     "metrics": {m: round(float(metrics[m]), 2) for m in METRICS}})
+        rows.append(
+            {
+                "model": {
+                    k: fx.get(k) for k in ("size", "project_id", "revision_id", "glb_sha256", "glb_bytes", "elements")
+                },
+                "metrics": {m: round(float(metrics[m]), 2) for m in METRICS},
+            }
+        )
     return rows
 
 
@@ -237,14 +295,24 @@ def machine_info(browser: str = "") -> dict:
         ram = round(psutil.virtual_memory().total / 2**30, 1)
     except ImportError:
         pass
-    return {"os": platform.platform(), "cpu": platform.processor() or platform.machine(), "cores": os.cpu_count(),
-            "ram_gb": ram, "python": platform.python_version(), "browser": browser}
+    return {
+        "os": platform.platform(),
+        "cpu": platform.processor() or platform.machine(),
+        "cores": os.cpu_count(),
+        "ram_gb": ram,
+        "python": platform.python_version(),
+        "browser": browser,
+    }
 
 
 def ledger_lines(rows: list[dict], *, commit: str, dirty: bool, machine: dict, ts: str | None = None) -> list[str]:
     ts = ts or datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-    return [json.dumps({"ts": ts, "commit": commit, "dirty": dirty, "machine": machine, **r}, sort_keys=True,
-                       separators=(",", ":")) for r in rows]
+    return [
+        json.dumps(
+            {"ts": ts, "commit": commit, "dirty": dirty, "machine": machine, **r}, sort_keys=True, separators=(",", ":")
+        )
+        for r in rows
+    ]
 
 
 def append_ledger(lines: list[str], path: Path = LEDGER) -> None:
@@ -255,14 +323,19 @@ def append_ledger(lines: list[str], path: Path = LEDGER) -> None:
 
 
 def _ingest(results: Path, ledger: Path) -> int:
-    fixtures = json.loads((CACHE / "fixtures.json").read_text(encoding="utf-8")) if (CACHE / "fixtures.json").exists() else {}
+    fixtures = (
+        json.loads((CACHE / "fixtures.json").read_text(encoding="utf-8")) if (CACHE / "fixtures.json").exists() else {}
+    )
     rows = parse_results(results, fixtures)
     if not rows:
         print("no results found in", results)
         return 1
-    browser = (results / "browser.txt").read_text(encoding="utf-8").strip() if (results / "browser.txt").exists() else ""
-    lines = ledger_lines(rows, commit=_git("rev-parse", "HEAD"), dirty=bool(_git("status", "--porcelain")),
-                         machine=machine_info(browser))
+    browser = (
+        (results / "browser.txt").read_text(encoding="utf-8").strip() if (results / "browser.txt").exists() else ""
+    )
+    lines = ledger_lines(
+        rows, commit=_git("rev-parse", "HEAD"), dirty=bool(_git("status", "--porcelain")), machine=machine_info(browser)
+    )
     append_ledger(lines, ledger)
     print(f"appended {len(lines)} line(s) to {ledger}")
     return 0
@@ -281,8 +354,9 @@ def cmd_run(args: argparse.Namespace) -> int:
     if args.base_url:
         env["OE_TEST_BASE_URL"] = args.base_url
     cmd = "npx.cmd" if os.name == "nt" else "npx"
-    rc = subprocess.run([cmd, "playwright", "test", "-c", "playwright.design-bench.config.ts"],
-                        cwd=ROOT / "frontend", env=env).returncode
+    rc = subprocess.run(
+        [cmd, "playwright", "test", "-c", "playwright.design-bench.config.ts"], cwd=ROOT / "frontend", env=env
+    ).returncode
     if rc != 0:
         print("bench spec failed; ledger untouched", file=sys.stderr)
         return rc

@@ -18,7 +18,7 @@ _spec = importlib.util.spec_from_file_location("dgb", Path(__file__).with_name("
 dgb = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(dgb)
 
-GOOD = {m: 1.5 for m in dgb.METRICS}
+GOOD = dict.fromkeys(dgb.METRICS, 1.5)
 
 
 def test_glb_is_deterministic_and_well_formed():
