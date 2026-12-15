@@ -20,6 +20,7 @@ import { TradeTemplateDialog } from './TradeTemplateDialog';
 interface Project {
   id: string;
   name: string;
+  country?: string | null;
 }
 
 interface CreateBOQModalProps {
@@ -586,7 +587,7 @@ export function CreateBOQModal({ open, onClose, defaultProjectId }: CreateBOQMod
       {tradeOpen && (
         <TradeTemplateDialog
           projectId={selectedProjectId}
-          country={projects?.find((p) => p.id === selectedProjectId)?.country_code ?? null}
+          country={projects?.find((p) => p.id === selectedProjectId)?.country ?? null}
           onClose={() => setTradeOpen(false)}
         />
       )}

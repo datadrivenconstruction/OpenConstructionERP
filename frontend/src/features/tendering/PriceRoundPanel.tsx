@@ -118,7 +118,7 @@ export function PriceRoundPanel({ pkg }: { pkg: PriceRoundPackage }) {
               ? t('tendering.round.reminder_next', {
                   defaultValue: 'Reminder stage: {{days}} days before the deadline. Firms that have not answered: {{n}}',
                   days: plan.stage_days,
-                  n: plan.recipients.length,
+                  n: plan.recipients?.length ?? 0,
                 })
               : t('tendering.round.reminder_none', { defaultValue: 'No reminder is due' })}
           </p>
@@ -126,7 +126,7 @@ export function PriceRoundPanel({ pkg }: { pkg: PriceRoundPackage }) {
         <Button
           size="sm"
           variant="secondary"
-          disabled={!open || send.isPending || !plan || plan.findings.length > 0}
+          disabled={!open || send.isPending || !plan || (plan.findings?.length ?? 0) > 0}
           onClick={() => send.mutate(plan?.stage_days == null)}
         >
           {t('tendering.round.reminder_send', { defaultValue: 'Send reminder now' })}
