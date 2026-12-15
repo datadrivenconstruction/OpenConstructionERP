@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiGet } from '@/shared/lib/api';
-import { getIntlLocale } from '@/shared/lib/intlLocale';
+import { getNumberLocale } from '@/stores/usePreferencesStore';
 import type { ScheduleSnapshotCost } from '@/features/schedule/api';
 import { buildCurveGeometry, cursorIsoDate, type CostCurve } from './cost5dCurve';
 
@@ -49,13 +49,13 @@ export function formatMoney(value: string | number, currency: string): string {
   const n = Number(value);
   if (!Number.isFinite(n)) return '-';
   try {
-    return new Intl.NumberFormat(getIntlLocale(), {
+    return new Intl.NumberFormat(getNumberLocale(), {
       ...(currency ? { style: 'currency', currency } : {}),
       notation: 'compact',
       maximumFractionDigits: 1,
     }).format(n);
   } catch {
-    return n.toLocaleString();
+    return currency ? `${n.toFixed(0)} ${currency}` : n.toFixed(0);
   }
 }
 

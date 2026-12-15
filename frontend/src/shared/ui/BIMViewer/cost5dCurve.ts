@@ -73,7 +73,11 @@ export function buildCurveGeometry(
   };
   const yOf = (v: number) => pad + (1 - Math.max(0, Math.min(1, v / max))) * innerH;
   const planned = pts
-    .map((p) => `${xOf(Date.parse(p.date)).toFixed(1)},${yOf(Number(p.pv) || 0).toFixed(1)}`)
+    .map((p) => {
+      const x = xOf(Date.parse(p.date));
+      const y = yOf(Number(p.pv) || 0);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
     .join(' ');
   return { planned, cursorX: xOf(Date.parse(cursorDate)), yOf };
 }
