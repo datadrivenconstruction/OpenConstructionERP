@@ -72494,6 +72494,14 @@ const resource = {
     "schedule.carry.dropped": "Hylätty",
     "schedule.carry.apply": "Siirrä linkit",
     "schedule.carry.applied": "{{n}} linkkiä siirrettiin uuteen malliin",
+    "schedule.task_duration_days": "Työpäivät",
+    "schedule.task_dates_hint": "Työpäivät noudattavat tämän tehtävän kalenteria. Yhden kentän muutos päivittää muut.",
+    "schedule.task_dates_summary_hint": "Osion päivämäärät tulevat sen tehtävistä.",
+    "schedule.task_dates_milestone_hint": "Merkkipaalulla ei ole kestoa. Alun muuttaminen siirtää merkkipaalua.",
+    "schedule.task_end_before_start": "Loppu ei voi olla ennen alkua.",
+    "schedule.task_duration_invalid": "Anna työpäivien kokonaisluku, vähintään 1.",
+    "schedule.task_date_invalid": "Anna kelvollinen päivämäärä.",
+    "schedule.task_dates_save_failed": "Päivämääriä ei voitu tallentaa.",
   }
 } as { translation: Record<string, string> };
 

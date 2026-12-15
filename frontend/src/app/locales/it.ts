@@ -73758,6 +73758,14 @@ const resource = {
     "schedule.carry.dropped": "Scartati",
     "schedule.carry.apply": "Riporta i collegamenti",
     "schedule.carry.applied": "{{n}} collegamenti riportati sul nuovo modello",
+    "schedule.task_duration_days": "Giorni lavorativi",
+    "schedule.task_dates_hint": "I giorni lavorativi seguono il calendario di questa attività. Modificare un campo aggiorna gli altri.",
+    "schedule.task_dates_summary_hint": "Le date di una sezione derivano dalle sue attività.",
+    "schedule.task_dates_milestone_hint": "Una milestone non ha durata. Cambiarne l'inizio la sposta.",
+    "schedule.task_end_before_start": "La fine non può precedere l'inizio.",
+    "schedule.task_duration_invalid": "Inserisci un numero intero di giorni lavorativi, 1 o più.",
+    "schedule.task_date_invalid": "Inserisci una data valida.",
+    "schedule.task_dates_save_failed": "Impossibile salvare le date.",
   }
 } as { translation: Record<string, string> };
 

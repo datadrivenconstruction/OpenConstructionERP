@@ -72444,6 +72444,14 @@ const resource = {
     "schedule.carry.dropped": "Itinapon",
     "schedule.carry.apply": "Ilipat ang mga link",
     "schedule.carry.applied": "{{n}} link ang inilipat sa bagong modelo",
+    "schedule.task_duration_days": "Mga araw ng trabaho",
+    "schedule.task_dates_hint": "Sinusunod ng mga araw ng trabaho ang kalendaryo ng gawaing ito. Kapag binago ang isang field, naa-update ang iba.",
+    "schedule.task_dates_summary_hint": "Ang mga petsa ng seksyon ay galing sa mga gawain nito.",
+    "schedule.task_dates_milestone_hint": "Walang haba ang milestone. Ang pagbabago ng simula nito ay naglilipat sa milestone.",
+    "schedule.task_end_before_start": "Hindi puwedeng mauna ang katapusan sa simula.",
+    "schedule.task_duration_invalid": "Maglagay ng buong bilang ng mga araw ng trabaho, 1 o higit pa.",
+    "schedule.task_date_invalid": "Maglagay ng wastong petsa.",
+    "schedule.task_dates_save_failed": "Hindi mai-save ang mga petsa.",
   }
 } as { translation: Record<string, string> };
 

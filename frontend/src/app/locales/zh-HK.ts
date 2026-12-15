@@ -75091,6 +75091,14 @@ const resource = {
     "schedule.carry.dropped": "已捨棄",
     "schedule.carry.apply": "轉移連結",
     "schedule.carry.applied": "已將 {{n}} 個連結轉移到新模型",
+    "schedule.task_duration_days": "工作日",
+    "schedule.task_dates_hint": "工作日依此任務的日曆計算。更改其中一欄，其他欄會一併更新。",
+    "schedule.task_dates_summary_hint": "章節的日期由其任務決定。",
+    "schedule.task_dates_milestone_hint": "里程碑沒有工期。更改開始日期會移動里程碑。",
+    "schedule.task_end_before_start": "完成日期不能早於開始日期。",
+    "schedule.task_duration_invalid": "請輸入工作日的整數，至少為 1。",
+    "schedule.task_date_invalid": "請輸入有效日期。",
+    "schedule.task_dates_save_failed": "無法儲存日期。",
   }
 } as { translation: Record<string, string> };
 

@@ -72208,6 +72208,14 @@ const resource = {
     "schedule.carry.dropped": "Đã bỏ",
     "schedule.carry.apply": "Chuyển liên kết",
     "schedule.carry.applied": "Đã chuyển {{n}} liên kết sang mô hình mới",
+    "schedule.task_duration_days": "Ngày làm việc",
+    "schedule.task_dates_hint": "Ngày làm việc theo lịch của công việc này. Đổi một trường sẽ cập nhật các trường còn lại.",
+    "schedule.task_dates_summary_hint": "Ngày của một phần được lấy từ các công việc của nó.",
+    "schedule.task_dates_milestone_hint": "Cột mốc không có thời lượng. Đổi ngày bắt đầu sẽ dời cột mốc.",
+    "schedule.task_end_before_start": "Ngày kết thúc không thể trước ngày bắt đầu.",
+    "schedule.task_duration_invalid": "Nhập số nguyên ngày làm việc, từ 1 trở lên.",
+    "schedule.task_date_invalid": "Nhập ngày hợp lệ.",
+    "schedule.task_dates_save_failed": "Không thể lưu các ngày.",
   }
 } as { translation: Record<string, string> };
 

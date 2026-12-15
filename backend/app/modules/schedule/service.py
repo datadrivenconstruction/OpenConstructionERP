@@ -2618,7 +2618,26 @@ class ScheduleService:
         # Recalculate duration if dates changed. Use the activity's own
         # calendar when assigned, falling back to the project's regional week.
         new_start = fields.get("start_date", activity.start_date)
+        # A milestone has no length: moving its start moves the whole point.
+        if (
+            fields.get("activity_type", activity.activity_type) == "milestone"
+            and "start_date" in fields
+            and "end_date" not in fields
+            and not typed_milestone
+        ):
+            fields["end_date"] = new_start
         new_end = fields.get("end_date", activity.end_date)
+        if new_start and new_end and ("start_date" in fields or "end_date" in fields):
+            if new_end[:10] < new_start[:10]:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=f"end_date ({new_end[:10]}) must be on or after start_date ({new_start[:10]})",
+                )
+            if fields.get("activity_type", activity.activity_type) == "milestone" and new_end[:10] != new_start[:10]:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail="A milestone has no duration: its end date must equal its start date",
+                )
         dates_change = "start_date" in fields or "end_date" in fields
         previous_end = activity.end_date
         assignee_contact_id = fields.get("assignee_id", activity.assignee_id)

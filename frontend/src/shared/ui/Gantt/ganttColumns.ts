@@ -71,7 +71,7 @@ export const GANTT_COLUMNS: readonly GanttColumnDef[] = [
 ];
 
 /** The columns shown until the reader picks others: what the table always had. */
-export const DEFAULT_GANTT_COLUMNS: readonly GanttColumnId[] = ['name', 'start', 'end', 'progress'];
+export const DEFAULT_GANTT_COLUMNS: readonly GanttColumnId[] = ['name', 'start', 'end', 'duration', 'progress'];
 
 export const GANTT_COLUMN_IDS: readonly GanttColumnId[] = GANTT_COLUMNS.map((c) => c.id);
 

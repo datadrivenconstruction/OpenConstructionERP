@@ -73732,6 +73732,14 @@ const resource = {
     "schedule.carry.dropped": "除外",
     "schedule.carry.apply": "リンクを引き継ぐ",
     "schedule.carry.applied": "{{n}}件のリンクを新しいモデルに引き継ぎました",
+    "schedule.task_duration_days": "稼働日数",
+    "schedule.task_dates_hint": "稼働日数はこのタスクのカレンダーに従います。1つの項目を変更すると、ほかも更新されます。",
+    "schedule.task_dates_summary_hint": "セクションの日付は、その中のタスクから決まります。",
+    "schedule.task_dates_milestone_hint": "マイルストーンに期間はありません。開始日を変更するとマイルストーンが移動します。",
+    "schedule.task_end_before_start": "終了日は開始日より前にできません。",
+    "schedule.task_duration_invalid": "稼働日数を1以上の整数で入力してください。",
+    "schedule.task_date_invalid": "有効な日付を入力してください。",
+    "schedule.task_dates_save_failed": "日付を保存できませんでした。",
   }
 } as { translation: Record<string, string> };
 

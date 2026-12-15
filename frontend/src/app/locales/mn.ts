@@ -72499,6 +72499,14 @@ const resource = {
     "schedule.carry.dropped": "Хаясан",
     "schedule.carry.apply": "Холбоос шилжүүлэх",
     "schedule.carry.applied": "{{n}} холбоос шинэ загвар руу шилжлээ",
+    "schedule.task_duration_days": "Ажлын өдрүүд",
+    "schedule.task_dates_hint": "Ажлын өдөр энэ ажлын хуанлийг дагана. Нэг талбарыг өөрчилбөл бусад нь шинэчлэгдэнэ.",
+    "schedule.task_dates_summary_hint": "Хэсгийн огноо нь түүний ажлуудаас гарна.",
+    "schedule.task_dates_milestone_hint": "Чухал үеийн үргэлжлэх хугацаа байхгүй. Эхлэлийг өөрчилбөл чухал үе шилжинэ.",
+    "schedule.task_end_before_start": "Дуусах огноо эхлэхээс өмнө байж болохгүй.",
+    "schedule.task_duration_invalid": "Ажлын өдрийн бүхэл тоог оруулна уу, 1 буюу түүнээс их.",
+    "schedule.task_date_invalid": "Зөв огноо оруулна уу.",
+    "schedule.task_dates_save_failed": "Огноог хадгалж чадсангүй.",
   }
 } as { translation: Record<string, string> };
 

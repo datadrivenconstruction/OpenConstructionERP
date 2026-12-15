@@ -75457,6 +75457,14 @@ const resource = {
     "schedule.carry.dropped": "Abandonnés",
     "schedule.carry.apply": "Reporter les liens",
     "schedule.carry.applied": "{{n}} liens reportés sur le nouveau modèle",
+    "schedule.task_duration_days": "Jours ouvrés",
+    "schedule.task_dates_hint": "Les jours ouvrés suivent le calendrier de cette tâche. Modifier un champ met à jour les autres.",
+    "schedule.task_dates_summary_hint": "Les dates d'une section viennent de ses tâches.",
+    "schedule.task_dates_milestone_hint": "Un jalon n'a pas de durée. Changer son début déplace le jalon.",
+    "schedule.task_end_before_start": "La fin ne peut pas précéder le début.",
+    "schedule.task_duration_invalid": "Saisissez un nombre entier de jours ouvrés, au moins 1.",
+    "schedule.task_date_invalid": "Saisissez une date valide.",
+    "schedule.task_dates_save_failed": "Impossible d'enregistrer les dates.",
   }
 } as { translation: Record<string, string> };
 
