@@ -5,7 +5,7 @@
 Additive: two new tables only, no change to an existing one.
 
 Revision ID: vai12
-Revises: vres03_actual_override
+Revises: vtk01_takeoff_scale_version
 Create Date: 2026-12-14
 """
 
@@ -17,7 +17,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "vai12"
-down_revision: str | Sequence[str] | None = "vres03_actual_override"
+down_revision: str | Sequence[str] | None = "vtk01_takeoff_scale_version"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

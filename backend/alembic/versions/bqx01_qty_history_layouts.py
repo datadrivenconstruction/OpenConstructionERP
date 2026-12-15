@@ -12,7 +12,7 @@ Both are additive. ``Base.metadata.create_all`` creates them on a running
 install; the migration is inspector-guarded, so a re-run changes nothing.
 
 Revision ID: bqx01_qty_history_layouts
-Revises: vres03_actual_override
+Revises: vai12
 Create Date: 2026-12-14
 """
 
@@ -24,7 +24,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "bqx01_qty_history_layouts"
-down_revision: str | Sequence[str] | None = "vres03_actual_override"
+down_revision: str | Sequence[str] | None = "vai12"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

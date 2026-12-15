@@ -17,7 +17,7 @@ column to an existing table.
 Every step is inspector-guarded.
 
 Revision ID: vdoc01_chat_document_binding
-Revises: vres03_actual_override
+Revises: bqx01_qty_history_layouts
 Create Date: 2026-12-14
 """
 
@@ -31,7 +31,7 @@ from alembic import op
 from app.database import GUID
 
 revision: str = "vdoc01_chat_document_binding"
-down_revision: str | Sequence[str] | None = "vres03_actual_override"
+down_revision: str | Sequence[str] | None = "bqx01_qty_history_layouts"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
