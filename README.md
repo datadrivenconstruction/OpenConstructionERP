@@ -521,31 +521,6 @@ Three demo accounts are created on first start. On a local install, sign in to a
 
 ---
 
-## Connect AI agents (MCP)
-
-A built-in [Model Context Protocol](https://modelcontextprotocol.io) server at `/mcp` lets any MCP client read
-projects, BOQs, the cost database, schedules, documents, validation results, change orders and invoices with
-your own permissions. Agents cannot change anything: they can only leave drafts (a BOQ line, an RFI, a note)
-with a confidence score, and a person accepts or rejects them. Create an API key under Settings, Developer, then:
-
-```json
-{
-  "mcpServers": {
-    "openconstructionerp": {
-      "type": "http",
-      "url": "https://your-instance/mcp",
-      "headers": { "Authorization": "Bearer oe_YOUR_API_KEY" }
-    }
-  }
-}
-```
-
-Clients that start a local process can use `uvx openconstructionerp mcp` with `OPENCONSTRUCTIONERP_URL` and
-`OPENCONSTRUCTIONERP_TOKEN`. Server card: `/.well-known/mcp.json`. Guide: [English](docs/MCP.md) ·
-[Deutsch](docs/MCP.de.md) · [Русский](docs/MCP.ru.md).
-
----
-
 ## Tech Stack
 
 | Layer | Technology | Purpose |

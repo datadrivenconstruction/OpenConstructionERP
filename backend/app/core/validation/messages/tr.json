@@ -3194,22 +3194,6 @@
       "suggestion": "Her fiyatlı satırı, DQE'nin fiyatlarını listelediği gibi bölüm ve kalemle numaralayın, örneğin 2.3"
     }
   },
-  "mcp_server": {
-    "auth_required": "MCP sunucusunu kullanmak için API anahtarı veya erişim belirteciyle oturum açın.",
-    "permission_denied": "Rolünüz buna izin vermiyor ({detail}).",
-    "not_found": "Bulunamadı veya erişiminiz yok.",
-    "invalid_input": "Geçersiz giriş: {detail}",
-    "upstream_error": "İstek {status} durumuyla başarısız oldu. Tekrar deneyin veya sorguyu daraltın.",
-    "timeout": "İstek {seconds} saniyeden uzun sürdü. Sorguyu daraltıp tekrar deneyin.",
-    "tool_unknown": "Bilinmeyen araç: {name}.",
-    "sdk_missing": "MCP sunucusu bu kurulumda yüklü değil.",
-    "boq_locked": "Bu keşif cetveli kilitli. Öneri eklenemez.",
-    "confidence_invalid": "0 ile 1 arasında bir güven değeri verin.",
-    "draft_kind_unknown": "Bilinmeyen taslak türü: {kind}.",
-    "draft_field_missing": "Zorunlu alanlar eksik: {fields}.",
-    "number_invalid": "{field} değeri sıfır veya daha büyük bir sayı olmalıdır.",
-    "draft_already_decided": "Bu taslak hakkında zaten karar verildi ({status})."
-  },
   "boq_pricing": {
     "buildup_has_resources": {
       "fail": "{ordinal} numaralı kalem kaynak birleşimiyle fiyatlanmış, ancak hiçbir kaynak satırı bunu fiyatlamıyor",

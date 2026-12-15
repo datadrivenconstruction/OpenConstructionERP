@@ -1,7 +1,5 @@
 # OpenConstructionERP
 
-<!-- mcp-name: io.github.datadrivenconstruction/openconstructionerp -->
-
 Open-source construction cost estimation: BOQ, cost matching, CAD/BIM takeoff.
 
 > ### After `pip install`, type one command: **`openconstructionerp`**

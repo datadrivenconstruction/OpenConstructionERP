@@ -3194,22 +3194,6 @@
       "suggestion": "מספרו כל שורה מתומחרת לפי פרק וסעיף, כפי ש-DQE מפרט את מחיריו, למשל 2.3"
     }
   },
-  "mcp_server": {
-    "auth_required": "התחבר עם מפתח API או אסימון גישה כדי להשתמש בשרת MCP.",
-    "permission_denied": "התפקיד שלך אינו מאפשר זאת ({detail}).",
-    "not_found": "לא נמצא או שאין לך גישה.",
-    "invalid_input": "קלט לא תקין: {detail}",
-    "upstream_error": "הבקשה נכשלה עם סטטוס {status}. נסה שוב או צמצם את השאילתה.",
-    "timeout": "הבקשה נמשכה יותר מ-{seconds} שניות. צמצם את השאילתה ונסה שוב.",
-    "tool_unknown": "כלי לא מוכר: {name}.",
-    "sdk_missing": "שרת MCP אינו מותקן במופע זה.",
-    "boq_locked": "כתב הכמויות הזה נעול. לא ניתן להוסיף הצעות.",
-    "confidence_invalid": "ציין רמת ביטחון בין 0 ל-1.",
-    "draft_kind_unknown": "סוג טיוטה לא מוכר: {kind}.",
-    "draft_field_missing": "חסרים שדות חובה: {fields}.",
-    "number_invalid": "הערך של {field} חייב להיות מספר אפס ומעלה.",
-    "draft_already_decided": "כבר התקבלה החלטה לגבי טיוטה זו ({status})."
-  },
   "boq_pricing": {
     "buildup_has_resources": {
       "fail": "הסעיף {ordinal} מתומחר לפי פירוט משאבים, אך אף שורת משאב אינה מתמחרת אותו",

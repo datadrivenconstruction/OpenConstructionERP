@@ -3194,22 +3194,6 @@
       "suggestion": "Lagyan ng numero ang bawat may presyong linya ayon sa kabanata at item, gaya ng paglista ng DQE sa mga presyo, halimbawa 2.3"
     }
   },
-  "mcp_server": {
-    "auth_required": "Mag-sign in gamit ang API key o access token para magamit ang MCP server.",
-    "permission_denied": "Hindi ito pinapayagan ng iyong role ({detail}).",
-    "not_found": "Hindi nahanap o wala kang access.",
-    "invalid_input": "Di-wastong input: {detail}",
-    "upstream_error": "Nabigo ang request na may status na {status}. Subukang muli o paliitin ang query.",
-    "timeout": "Lumampas sa {seconds} segundo ang request. Paliitin ang query at subukang muli.",
-    "tool_unknown": "Hindi kilalang tool: {name}.",
-    "sdk_missing": "Hindi naka-install ang MCP server sa instance na ito.",
-    "boq_locked": "Naka-lock ang bill of quantities na ito. Hindi maaaring magdagdag ng mungkahi.",
-    "confidence_invalid": "Magbigay ng kumpiyansa mula 0 hanggang 1.",
-    "draft_kind_unknown": "Hindi kilalang uri ng draft: {kind}.",
-    "draft_field_missing": "Kulang ang mga kinakailangang field: {fields}.",
-    "number_invalid": "Ang halaga ng {field} ay dapat numerong zero o higit pa.",
-    "draft_already_decided": "Napagpasyahan na ang draft na ito ({status})."
-  },
   "boq_pricing": {
     "buildup_has_resources": {
       "fail": "Ang item {ordinal} ay presyo batay sa resource build-up, pero walang resource row na nagpepresyo rito",

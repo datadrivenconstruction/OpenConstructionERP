@@ -3194,22 +3194,6 @@
       "suggestion": "Numeroi jokainen hinnoiteltu rivi luvulla ja nimikkeellä, kuten DQE luettelee hintansa, esim. 2.3"
     }
   },
-  "mcp_server": {
-    "auth_required": "Kirjaudu API-avaimella tai käyttötunnuksella käyttääksesi MCP-palvelinta.",
-    "permission_denied": "Roolisi ei salli tätä ({detail}).",
-    "not_found": "Ei löytynyt, tai sinulla ei ole käyttöoikeutta.",
-    "invalid_input": "Virheellinen syöte: {detail}",
-    "upstream_error": "Pyyntö epäonnistui tilalla {status}. Yritä uudelleen tai rajaa hakua.",
-    "timeout": "Pyyntö kesti yli {seconds} sekuntia. Rajaa hakua ja yritä uudelleen.",
-    "tool_unknown": "Tuntematon työkalu: {name}.",
-    "sdk_missing": "MCP-palvelinta ei ole asennettu tähän instanssiin.",
-    "boq_locked": "Tämä määräluettelo on lukittu. Ehdotuksia ei voi lisätä.",
-    "confidence_invalid": "Anna varmuus väliltä 0–1.",
-    "draft_kind_unknown": "Tuntematon luonnostyyppi: {kind}.",
-    "draft_field_missing": "Pakollisia kenttiä puuttuu: {fields}.",
-    "number_invalid": "Kentän {field} arvon on oltava nolla tai suurempi luku.",
-    "draft_already_decided": "Tästä luonnoksesta on jo päätetty ({status})."
-  },
   "boq_pricing": {
     "buildup_has_resources": {
       "fail": "Kohde {ordinal} on hinnoiteltu resurssilaskennalla, mutta yksikään resurssirivi ei hinnoittele sitä",

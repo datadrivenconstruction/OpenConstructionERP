@@ -3114,13 +3114,6 @@ def _build_parser() -> argparse.ArgumentParser:
     _add_data_dir_arg(bi_sub.add_parser("disable", help="Drop the oe_bi schema and the reader role"))
     _add_data_dir_arg(bi_sub.add_parser("status", help="Show whether SQL access is enabled"))
 
-    mcp_p = subparsers.add_parser(
-        "mcp",
-        help="Relay MCP over stdio to a running instance (for MCP clients that start a local process)",
-    )
-    mcp_p.add_argument("--url", default=None, help="Instance URL (env OPENCONSTRUCTIONERP_URL)")
-    mcp_p.add_argument("--token", default=None, help="API key oe_... (env OPENCONSTRUCTIONERP_TOKEN)")
-
     # Make each group's own parser reachable from its command so it can print
     # help when invoked with no sub-action (``openconstructionerp module``).
     module_p.set_defaults(_module_parser=module_p)
@@ -3177,11 +3170,6 @@ def main() -> None:
         cmd_module(args)
     elif args.command == "pack":
         cmd_pack(args)
-    elif args.command == "mcp":
-        from app.modules.mcp_server.stdio import main as mcp_main
-
-        relay_argv = [f for pair in (("--url", args.url), ("--token", args.token)) if pair[1] for f in pair]
-        raise SystemExit(mcp_main(relay_argv))
     elif args.command == "bi":
         cmd_bi(args)
     elif args.command in ("welcome", "hello"):

@@ -785,13 +785,6 @@ class ModuleLoader:
         if callable(startup):
             await startup()
 
-        # Routes that cannot live under /api/v1/<module> (a protocol endpoint, a
-        # /.well-known document) are attached by the module itself. The hook
-        # must be idempotent: a disable/enable cycle loads the module again.
-        mount_routes = getattr(package, "mount_app_routes", None)
-        if callable(mount_routes):
-            mount_routes(app)
-
         self._modules[module_name] = loaded
         logger.info("Loaded module: %s v%s", module_name, manifest.version)
 

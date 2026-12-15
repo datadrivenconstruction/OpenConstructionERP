@@ -3194,22 +3194,6 @@
       "suggestion": "Számozza meg minden árazott sort fejezettel és tétellel, ahogy a DQE felsorolja az árait, például 2.3"
     }
   },
-  "mcp_server": {
-    "auth_required": "Jelentkezzen be API-kulccsal vagy hozzáférési tokennel az MCP-szerver használatához.",
-    "permission_denied": "A szerepköre ezt nem engedi ({detail}).",
-    "not_found": "Nem található, vagy nincs hozzáférése.",
-    "invalid_input": "Érvénytelen bevitel: {detail}",
-    "upstream_error": "A kérés {status} állapottal sikertelen. Próbálja újra, vagy szűkítse a lekérdezést.",
-    "timeout": "A kérés {seconds} másodpercnél tovább tartott. Szűkítse a lekérdezést, és próbálja újra.",
-    "tool_unknown": "Ismeretlen eszköz: {name}.",
-    "sdk_missing": "Az MCP-szerver nincs telepítve ezen a példányon.",
-    "boq_locked": "Ez a költségvetés zárolva van. Javaslat nem adható hozzá.",
-    "confidence_invalid": "Adjon meg 0 és 1 közötti megbízhatóságot.",
-    "draft_kind_unknown": "Ismeretlen piszkozattípus: {kind}.",
-    "draft_field_missing": "Hiányzó kötelező mezők: {fields}.",
-    "number_invalid": "A(z) {field} értékének nulla vagy nagyobb számnak kell lennie.",
-    "draft_already_decided": "Erről a piszkozatról már döntöttek ({status})."
-  },
   "boq_pricing": {
     "buildup_has_resources": {
       "fail": "A(z) {ordinal} tétel erőforrás-összeállítás alapján van árazva, de egyetlen erőforrássor sem adja meg az árát",

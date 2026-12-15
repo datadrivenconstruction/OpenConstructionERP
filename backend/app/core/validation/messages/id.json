@@ -3194,22 +3194,6 @@
       "suggestion": "Beri nomor tiap baris berharga berdasarkan bab dan butir, seperti DQE mendaftar harganya, misalnya 2.3"
     }
   },
-  "mcp_server": {
-    "auth_required": "Masuk dengan kunci API atau token akses untuk memakai server MCP.",
-    "permission_denied": "Peran Anda tidak mengizinkan ini ({detail}).",
-    "not_found": "Tidak ditemukan atau Anda tidak punya akses.",
-    "invalid_input": "Masukan tidak valid: {detail}",
-    "upstream_error": "Permintaan gagal dengan status {status}. Coba lagi atau persempit kueri.",
-    "timeout": "Permintaan memakan waktu lebih dari {seconds} detik. Persempit kueri lalu coba lagi.",
-    "tool_unknown": "Alat tidak dikenal: {name}.",
-    "sdk_missing": "Server MCP tidak terpasang pada instans ini.",
-    "boq_locked": "Daftar kuantitas ini terkunci. Saran tidak dapat ditambahkan.",
-    "confidence_invalid": "Berikan tingkat keyakinan antara 0 dan 1.",
-    "draft_kind_unknown": "Jenis draf tidak dikenal: {kind}.",
-    "draft_field_missing": "Kolom wajib belum diisi: {fields}.",
-    "number_invalid": "Nilai {field} harus berupa angka nol atau lebih.",
-    "draft_already_decided": "Draf ini sudah diputuskan ({status})."
-  },
   "boq_pricing": {
     "buildup_has_resources": {
       "fail": "Pos {ordinal} dihargai dengan rincian sumber daya, tetapi tidak ada baris sumber daya yang memberi harganya",

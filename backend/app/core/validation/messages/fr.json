@@ -3194,22 +3194,6 @@
       "suggestion": "Numérotez chaque prix par chapitre et article, comme le fait un DQE, par exemple 2.3"
     }
   },
-  "mcp_server": {
-    "auth_required": "Connectez-vous avec une clé API ou un jeton d'accès pour utiliser le serveur MCP.",
-    "permission_denied": "Votre rôle ne le permet pas ({detail}).",
-    "not_found": "Introuvable ou accès refusé.",
-    "invalid_input": "Saisie invalide : {detail}",
-    "upstream_error": "La requête a échoué avec le statut {status}. Réessayez ou affinez la requête.",
-    "timeout": "La requête a duré plus de {seconds} secondes. Affinez la requête et réessayez.",
-    "tool_unknown": "Outil inconnu : {name}.",
-    "sdk_missing": "Le serveur MCP n'est pas installé sur cette instance.",
-    "boq_locked": "Ce devis quantitatif est verrouillé. Impossible d'ajouter des suggestions.",
-    "confidence_invalid": "Indiquez une confiance entre 0 et 1.",
-    "draft_kind_unknown": "Type de brouillon inconnu : {kind}.",
-    "draft_field_missing": "Champs obligatoires manquants : {fields}.",
-    "number_invalid": "La valeur de {field} doit être un nombre supérieur ou égal à zéro.",
-    "draft_already_decided": "Ce brouillon a déjà été traité ({status})."
-  },
   "boq_pricing": {
     "buildup_has_resources": {
       "fail": "La position {ordinal} est chiffrée par décomposition en ressources, mais aucune ligne de ressource ne la chiffre",

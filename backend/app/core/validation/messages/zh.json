@@ -3194,22 +3194,6 @@
       "suggestion": "按 DQE 列示单价的方式,为每个已计价的行按章和项编号,例如 2.3"
     }
   },
-  "mcp_server": {
-    "auth_required": "请使用 API 密钥或访问令牌登录以使用 MCP 服务器。",
-    "permission_denied": "您的角色不允许此操作（{detail}）。",
-    "not_found": "未找到或您无权访问。",
-    "invalid_input": "输入无效：{detail}",
-    "upstream_error": "请求失败，状态 {status}。请重试或缩小查询范围。",
-    "timeout": "请求耗时超过 {seconds} 秒。请缩小查询范围后重试。",
-    "tool_unknown": "未知工具：{name}。",
-    "sdk_missing": "此实例未安装 MCP 服务器。",
-    "boq_locked": "此工程量清单已锁定，无法添加建议。",
-    "confidence_invalid": "请给出 0 到 1 之间的置信度。",
-    "draft_kind_unknown": "未知草稿类型：{kind}。",
-    "draft_field_missing": "缺少必填字段：{fields}。",
-    "number_invalid": "{field} 的值必须是大于或等于零的数字。",
-    "draft_already_decided": "此草稿已处理（{status}）。"
-  },
   "boq_pricing": {
     "buildup_has_resources": {
       "fail": "第 {ordinal} 项按资源组价计价，但没有任何资源行为其定价",
