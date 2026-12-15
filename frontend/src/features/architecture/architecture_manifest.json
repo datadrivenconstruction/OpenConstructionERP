@@ -362367,10 +362367,10 @@
     },
     {
       "name": "procurement",
-      "ts_files": 46,
+      "ts_files": 47,
       "css_files": 0,
-      "test_files": 18,
-      "total_files": 46
+      "test_files": 19,
+      "total_files": 47
     },
     {
       "name": "procurement_concept",
@@ -365224,7 +365224,7 @@
     "total_schemas": 5505,
     "total_python_files": 4278,
     "frontend_features": 261,
-    "frontend_ts_files": 4862,
+    "frontend_ts_files": 4863,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

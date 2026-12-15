@@ -93,6 +93,14 @@ export const PERMISSION_MIN_ROLE = {
   'drawing_compare.update': 'editor',
   'drawing_compare.delete': 'manager',
   'plan_room.write': 'editor',
+  'procurement.update': 'editor',
+  'property_dev.bulk.plot_status_change': 'manager',
+  'property_dev.bulk.reservation_extend': 'manager',
+  'property_dev.bulk.document_regenerate': 'manager',
+  'property_dev.bulk.lead_import': 'manager',
+  'commissioning.commission': 'manager',
+  'site_sensors.manage': 'manager',
+  'subcontractors.approve_prequalification': 'manager',
   'costs.delete': 'manager',
 } as const satisfies Record<string, RankedRole>;
 
