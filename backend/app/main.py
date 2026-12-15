@@ -2610,6 +2610,11 @@ def create_app() -> FastAPI:
 
     app.add_middleware(DemoUploadBlockMiddleware, enabled=settings.demo_block_uploads)
 
+    # Uploads signal heavy background loads to wait, see app.core.heavy_work.
+    from app.middleware.interactive_activity import InteractiveActivityMiddleware
+
+    app.add_middleware(InteractiveActivityMiddleware)
+
     # Outermost: while startup runs behind the open port, API calls get a 503
     # naming the phase and the SPA shows its setup screen (app.core.boot_state).
     from app.core.boot_state import BootGateMiddleware, boot_state

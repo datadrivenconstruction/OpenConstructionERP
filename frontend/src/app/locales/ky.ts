@@ -22012,6 +22012,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Тапшыруу",
     "project_wizard.phase_opt.procurement": "Сатып алуу",
     "project_wizard.phase_opt.tender": "Тендер",
+    "project_wizard.unit_system": "Өлчөм бирдиктери",
+    "project_wizard.unit_system_hint": "Аймакка жараша алдын ала тандалган. Кийин долбоордун жөндөөлөрүндө өзгөртүүгө болот.",
     "projects.address_hint": "Милдеттүү эмес - жайгашкан жер картасы жана аба ырайы божомолун иштетет",
     "projects.create.grp_description_sub": "Чөйрө, контекст - кийин пайдалуу боло турган нерсе. Милдеттүү эмес.",
     "projects.create.grp_identification_sub": "Код, түрү жана кардар. Милдеттүү эмес - мүмкүн болушунча автоматтык толтурулат.",
@@ -53246,6 +53248,7 @@ const resource = {
     "settings.ai_return": "Мурунку баракка кайтуу",
     "settings.mail_not_configured_title": "Электрондук почта жөндөлгөн эмес",
     "settings.mail_not_configured_body": "Сервер кат жөнөтө албайт: сырсөздү калыбына келтирүү, чакыруулар жана билдирүүлөр жеткирилбейт. Сервердин чөйрөсүндө коюп, кайра иштетиңиз: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "Анын ордуна ар бир долбоордун өлчөм системасын колдонуу",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Өзгөртүү буйругу",
     "approvalRoutes.kind_contract": "Келишим",

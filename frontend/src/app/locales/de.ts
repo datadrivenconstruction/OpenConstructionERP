@@ -25099,6 +25099,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Übergabe",
     "project_wizard.phase_opt.procurement": "Vergabe",
     "project_wizard.phase_opt.tender": "Ausschreibung",
+    "project_wizard.unit_system": "Einheiten",
+    "project_wizard.unit_system_hint": "Nach der Region vorausgewählt. Später in den Projekteinstellungen änderbar.",
     "projects.address_hint": "Optional - aktiviert Standortkarte und Wettervorhersage",
     "projects.create.grp_description_sub": "Umfang, Kontext - alles, was später nützlich ist. Optional.",
     "projects.create.grp_identification_sub": "Code, Typ und Kunde. Optional - wo möglich automatisch ausgefüllt.",
@@ -55560,6 +55562,7 @@ const resource = {
     "settings.ai_return": "Zurück zur vorherigen Seite",
     "settings.mail_not_configured_title": "E-Mail ist nicht konfiguriert",
     "settings.mail_not_configured_body": "Dieser Server kann keine E-Mails senden: Passwort-Resets, Einladungen und Benachrichtigungen werden nicht zugestellt. Setzen Sie EMAIL_BACKEND=smtp und SMTP_HOST (sowie SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM) in der Serverumgebung und starten Sie neu. Siehe docs/email-setup.md.",
+    "settings.measurement_follow_project": "Stattdessen das Einheitensystem des jeweiligen Projekts verwenden",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Änderungsauftrag",
     "approvalRoutes.kind_contract": "Vertrag",

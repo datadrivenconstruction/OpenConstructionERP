@@ -45188,6 +45188,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Handover",
     "project_wizard.phase_opt.procurement": "Procurement",
     "project_wizard.phase_opt.tender": "Tender",
+    "project_wizard.unit_system": "Units",
+    "project_wizard.unit_system_hint": "Pre-selected from the region. Changeable later in Project Settings.",
     "propdev.development.sales_phase.closed": "Closed",
     "propdev.development.sales_phase.handover": "Handover",
     "propdev.development.sales_phase.launch": "Launch",
@@ -48303,6 +48305,7 @@ const resource = {
     "settings.ai_return": "Back to where you came from",
     "settings.mail_not_configured_title": "E-mail is not configured",
     "settings.mail_not_configured_body": "This server cannot send e-mail: password resets, invitations and notifications will not be delivered. Set EMAIL_BACKEND=smtp and SMTP_HOST (plus SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM) in the server environment and restart. See docs/email-setup.md.",
+    "settings.measurement_follow_project": "Use the unit system of each project instead",
     // --- /Settings → Company & documents ---
     // --- AI dock: docked assistant and human-confirmed AI actions ---
     "chat.dock.choose_project": "Choose a project",

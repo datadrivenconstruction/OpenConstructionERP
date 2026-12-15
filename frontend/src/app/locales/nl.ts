@@ -25115,6 +25115,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Opleveren",
     "project_wizard.phase_opt.procurement": "Inkoop",
     "project_wizard.phase_opt.tender": "Aanbesteding",
+    "project_wizard.unit_system": "Eenheden",
+    "project_wizard.unit_system_hint": "Voorgeselecteerd op basis van de regio. Later te wijzigen in de projectinstellingen.",
     "projects.address_hint": "Optioneel - schakelt de locatiekaart en weersvoorspelling in",
     "projects.create.grp_description_sub": "Scope, context - alles wat later van pas komt. Optioneel.",
     "projects.create.grp_identification_sub": "Code, type en klant. Optioneel - waar mogelijk automatisch ingevuld.",
@@ -54016,6 +54018,7 @@ const resource = {
     "settings.ai_return": "Terug naar de vorige pagina",
     "settings.mail_not_configured_title": "E-mail is niet ingesteld",
     "settings.mail_not_configured_body": "De server kan geen e-mail verzenden: wachtwoordresets, uitnodigingen en meldingen worden niet bezorgd. Stel in de serveromgeving in en herstart: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "Gebruik in plaats daarvan het eenhedenstelsel van elk project",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Wijzigingsopdracht",
     "approvalRoutes.kind_contract": "Contract",

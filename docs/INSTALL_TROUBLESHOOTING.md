@@ -110,8 +110,8 @@ If you installed with pip, run `openconstructionerp doctor` in a terminal. It ch
 ## macOS
 
 **You see:** the app does not run on your Mac at all.
-**It means:** the Mac build is for Apple Silicon (M1 and later) only. There is no build for Intel Macs.
-**Do:** on an Intel Mac, use pip or Docker as described in the README.
+**It means:** you opened the Mac build for the other processor. There is one build for Apple Silicon (M1 and later) and one for Intel Macs.
+**Do:** download the `.dmg` that matches your Mac from the release page.
 
 **You see:** "OpenConstructionERP is damaged and can't be opened", or "cannot be opened because the developer cannot be verified".
 **It means:** the app is not notarized by Apple yet, and macOS blocks downloaded apps it cannot check. The app is not damaged.

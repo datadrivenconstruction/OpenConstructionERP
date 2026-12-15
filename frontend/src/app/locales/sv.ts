@@ -25155,6 +25155,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Överlämning",
     "project_wizard.phase_opt.procurement": "Upphandling",
     "project_wizard.phase_opt.tender": "Upphandling",
+    "project_wizard.unit_system": "Enheter",
+    "project_wizard.unit_system_hint": "Förvald utifrån regionen. Kan ändras senare i projektinställningarna.",
     "projects.address_hint": "Valfritt - aktiverar platskartan och väderprognosen",
     "projects.create.grp_description_sub": "Omfattning, sammanhang - vad som helst användbart senare. Valfritt.",
     "projects.create.grp_identification_sub": "Kod, typ och kund. Valfritt - autoifylls där det är möjligt.",
@@ -53750,6 +53752,7 @@ const resource = {
     "settings.ai_return": "Tillbaka till föregående sida",
     "settings.mail_not_configured_title": "E-post är inte konfigurerad",
     "settings.mail_not_configured_body": "Servern kan inte skicka e-post: lösenordsåterställningar, inbjudningar och aviseringar levereras inte. Ange i servermiljön och starta om: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "Använd i stället varje projekts enhetssystem",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Ändringsorder",
     "approvalRoutes.kind_contract": "Kontrakt",

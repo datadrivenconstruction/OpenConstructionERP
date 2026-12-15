@@ -25543,6 +25543,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Сдача",
     "project_wizard.phase_opt.procurement": "Закупки",
     "project_wizard.phase_opt.tender": "Тендер",
+    "project_wizard.unit_system": "Единицы",
+    "project_wizard.unit_system_hint": "Выбрано заранее по региону. Позже можно изменить в настройках проекта.",
     "projects.address_hint": "Необязательно - включает карту местоположения и прогноз погоды",
     "projects.create.grp_description_sub": "Объём, контекст - всё, что пригодится позже. Необязательно.",
     "projects.create.grp_identification_sub": "Код, тип и заказчик. Необязательно - заполняется автоматически, где возможно.",
@@ -56027,6 +56029,7 @@ const resource = {
     "settings.ai_return": "Вернуться назад",
     "settings.mail_not_configured_title": "Почта не настроена",
     "settings.mail_not_configured_body": "Сервер не может отправлять почту: сброс пароля, приглашения и уведомления не будут доставлены. Задайте EMAIL_BACKEND=smtp и SMTP_HOST (а также SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM) в окружении сервера и перезапустите. См. docs/email-setup.md.",
+    "settings.measurement_follow_project": "Использовать систему единиц каждого проекта",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Распоряжение об изменении",
     "approvalRoutes.kind_contract": "Договор",

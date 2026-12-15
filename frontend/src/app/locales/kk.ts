@@ -24194,6 +24194,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Тапсыру",
     "project_wizard.phase_opt.procurement": "Сатып Алу",
     "project_wizard.phase_opt.tender": "Тендер",
+    "project_wizard.unit_system": "Өлшем бірліктері",
+    "project_wizard.unit_system_hint": "Аймаққа қарай алдын ала таңдалған. Кейін жоба параметрлерінде өзгертуге болады.",
     "daily_diary.entries_sealed": "Күнделік мөрленген - жазбалар тек оқуға арналған.",
     "daily_diary.intro_link_field_reports": "Алаңдық Есептер",
     "daily_diary.intro_link_payroll": "Жалақы",
@@ -53090,6 +53092,7 @@ const resource = {
     "settings.ai_return": "Алдыңғы бетке оралу",
     "settings.mail_not_configured_title": "Электрондық пошта бапталмаған",
     "settings.mail_not_configured_body": "Сервер хат жібере алмайды: құпиясөзді қалпына келтіру, шақырулар және хабарландырулар жеткізілмейді. Сервер ортасында орнатып, қайта іске қосыңыз: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "Орнына әр жобаның өлшем жүйесін пайдалану",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Өзгеріс бұйрығы",
     "approvalRoutes.kind_contract": "Келісімшарт",

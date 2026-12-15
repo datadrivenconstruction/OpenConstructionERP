@@ -24963,6 +24963,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Overlevering",
     "project_wizard.phase_opt.procurement": "Innkjop",
     "project_wizard.phase_opt.tender": "Anbud",
+    "project_wizard.unit_system": "Enheter",
+    "project_wizard.unit_system_hint": "Forhåndsvalgt ut fra regionen. Kan endres senere i prosjektinnstillinger.",
     "projects.address_hint": "Valgfritt - aktiverer plasseringskartet og værvarselet",
     "projects.create.grp_description_sub": "Omfang, kontekst - alt som er nyttig senere. Valgfritt.",
     "projects.create.grp_identification_sub": "Kode, type og kunde. Valgfritt - fylles ut automatisk der det er mulig.",
@@ -53135,6 +53137,7 @@ const resource = {
     "settings.ai_return": "Tilbake til forrige side",
     "settings.mail_not_configured_title": "E-post er ikke satt opp",
     "settings.mail_not_configured_body": "Serveren kan ikke sende e-post: tilbakestilling av passord, invitasjoner og varsler leveres ikke. Sett i servermiljøet og start på nytt: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "Bruk heller enhetssystemet til hvert prosjekt",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Endringsordre",
     "approvalRoutes.kind_contract": "Kontrakt",

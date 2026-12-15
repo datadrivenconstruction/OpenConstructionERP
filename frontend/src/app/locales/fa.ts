@@ -24214,6 +24214,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "تحویل",
     "project_wizard.phase_opt.procurement": "تدارکات",
     "project_wizard.phase_opt.tender": "مناقصه",
+    "project_wizard.unit_system": "واحدها",
+    "project_wizard.unit_system_hint": "بر اساس منطقه از پیش انتخاب شده است. بعداً در تنظیمات پروژه قابل تغییر است.",
     "daily_diary.entries_sealed": "دفتر مهروموم شده - ورودی‌ها فقط‌خواندنی هستند.",
     "daily_diary.intro_link_field_reports": "گزارش‌های میدانی",
     "daily_diary.intro_link_payroll": "حقوق و دستمزد",
@@ -53097,6 +53099,7 @@ const resource = {
     "settings.ai_return": "بازگشت به صفحه قبل",
     "settings.mail_not_configured_title": "ایمیل پیکربندی نشده است",
     "settings.mail_not_configured_body": "سرور نمی‌تواند ایمیل بفرستد: بازنشانی گذرواژه، دعوت‌ها و اعلان‌ها تحویل داده نمی‌شوند. در محیط سرور تنظیم و راه‌اندازی مجدد کنید: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "به جای آن از سامانه واحد هر پروژه استفاده شود",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "دستور تغییر",
     "approvalRoutes.kind_contract": "قرارداد",

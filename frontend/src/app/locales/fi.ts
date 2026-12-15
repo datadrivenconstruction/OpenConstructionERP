@@ -24861,6 +24861,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Luovutus",
     "project_wizard.phase_opt.procurement": "Hankinta",
     "project_wizard.phase_opt.tender": "Tarjouskilpailu",
+    "project_wizard.unit_system": "Yksiköt",
+    "project_wizard.unit_system_hint": "Esivalittu alueen mukaan. Muutettavissa myöhemmin projektin asetuksissa.",
     "projects.address_hint": "Valinnainen - ottaa käyttöön sijaintikartan ja sääennusteen",
     "projects.create.grp_description_sub": "Laajuus, konteksti - mikä tahansa myöhemmin hyödyllinen. Valinnainen.",
     "projects.create.grp_identification_sub": "Koodi, tyyppi ja asiakas. Valinnainen - täytetään automaattisesti, kun mahdollista.",
@@ -53133,6 +53135,7 @@ const resource = {
     "settings.ai_return": "Takaisin edelliselle sivulle",
     "settings.mail_not_configured_title": "Sähköpostia ei ole määritetty",
     "settings.mail_not_configured_body": "Palvelin ei voi lähettää sähköpostia: salasanan palautukset, kutsut ja ilmoitukset eivät perille. Aseta palvelimen ympäristöön ja käynnistä uudelleen: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "Käytä sen sijaan kunkin projektin yksikköjärjestelmää",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Muutostilaus",
     "approvalRoutes.kind_contract": "Sopimus",

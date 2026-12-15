@@ -1,0 +1,4 @@
+{
+  "_doc": "Countries whose construction trade measures in imperial units (ft, lb). Every other country defaults to metric. Used only to pre-select a project's display unit system; the project and the user can always override it.",
+  "imperial": ["US", "LR", "MM"]
+}

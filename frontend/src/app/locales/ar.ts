@@ -25986,6 +25986,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "التسليم",
     "project_wizard.phase_opt.procurement": "المشتريات",
     "project_wizard.phase_opt.tender": "المناقصة",
+    "project_wizard.unit_system": "الوحدات",
+    "project_wizard.unit_system_hint": "يتم اختيارها مسبقًا حسب المنطقة. يمكن تغييرها لاحقًا في إعدادات المشروع.",
     "daily_diary.entries_sealed": "اليومية مُقفلة - الإدخالات للقراءة فقط.",
     "daily_diary.intro_link_field_reports": "التقارير الميدانية",
     "daily_diary.intro_link_payroll": "كشوف الرواتب",
@@ -56019,6 +56021,7 @@ const resource = {
     "settings.ai_return": "العودة إلى الصفحة السابقة",
     "settings.mail_not_configured_title": "البريد الإلكتروني غير مُعدّ",
     "settings.mail_not_configured_body": "لا يستطيع الخادم إرسال البريد، ولن تُسلَّم رسائل إعادة التعيين والدعوات والإشعارات. عيّن في بيئة الخادم ثم أعد التشغيل: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "استخدم نظام وحدات كل مشروع بدلاً من ذلك",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "أمر تغيير",
     "approvalRoutes.kind_contract": "عقد",

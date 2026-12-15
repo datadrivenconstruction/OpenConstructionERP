@@ -24998,6 +24998,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Réceptionner",
     "project_wizard.phase_opt.procurement": "Marchés",
     "project_wizard.phase_opt.tender": "Appel d'offres",
+    "project_wizard.unit_system": "Unités",
+    "project_wizard.unit_system_hint": "Présélectionné selon la région. Modifiable plus tard dans les paramètres du projet.",
     "projects.address_hint": "Facultatif - active la carte de localisation et les prévisions météo",
     "projects.create.grp_description_sub": "Périmètre, contexte - tout ce qui pourra servir plus tard. Facultatif.",
     "projects.create.grp_identification_sub": "Code, type et client. Facultatif - prérempli quand c'est possible.",
@@ -56000,6 +56002,7 @@ const resource = {
     "settings.ai_return": "Revenir à la page précédente",
     "settings.mail_not_configured_title": "L'e-mail n'est pas configuré",
     "settings.mail_not_configured_body": "Ce serveur ne peut pas envoyer d'e-mails : réinitialisations, invitations et notifications ne seront pas livrées. Définissez EMAIL_BACKEND=smtp et SMTP_HOST (ainsi que SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM) dans l'environnement du serveur puis redémarrez. Voir docs/email-setup.md.",
+    "settings.measurement_follow_project": "Utiliser plutôt le système d'unités de chaque projet",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Ordre de modification",
     "approvalRoutes.kind_contract": "Contrat",

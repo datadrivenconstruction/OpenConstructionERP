@@ -6,7 +6,7 @@
 // country from the region subtag or, failing that, from the resolved language.
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { detectCountry, resolveInitialLanguage, SUPPORTED_LANGUAGES } from '../i18n';
+import { defaultLanguageForCountry, detectCountry, resolveInitialLanguage, SUPPORTED_LANGUAGES } from '../i18n';
 
 const realLanguage = navigator.language;
 const realLanguages = navigator.languages;
@@ -143,5 +143,24 @@ describe('detectCountry', () => {
     // for its readers without anything else going red.
     const missing = SUPPORTED_LANGUAGES.filter((l) => !l.country);
     expect(missing).toEqual([]);
+  });
+});
+
+describe('English default for the United States', () => {
+  it('maps only US to US English', () => {
+    expect(defaultLanguageForCountry('US')).toBe('en-US');
+    expect(defaultLanguageForCountry('us')).toBe('en-US');
+    expect(defaultLanguageForCountry('DE')).toBeNull();
+    expect(defaultLanguageForCountry(null)).toBeNull();
+  });
+
+  it('opens a US browser with a language we do not ship in US English', () => {
+    firstRunWith('sw-US');
+    expect(resolveInitialLanguage()).toBe('en-US');
+  });
+
+  it('leaves a supported language alone, even in the US', () => {
+    firstRunWith('de-US');
+    expect(resolveInitialLanguage()).toBe('de');
   });
 });

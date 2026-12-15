@@ -25074,6 +25074,8 @@ const resource = {
     "project_wizard.phase_opt.handover": "Předání",
     "project_wizard.phase_opt.procurement": "Zakázky",
     "project_wizard.phase_opt.tender": "Výběrové řízení",
+    "project_wizard.unit_system": "Jednotky",
+    "project_wizard.unit_system_hint": "Předvybráno podle regionu. Lze později změnit v nastavení projektu.",
     "projects.address_hint": "Volitelné - umožní mapu polohy a předpověď počasí",
     "projects.create.grp_description_sub": "Rozsah, kontext - cokoli užitečného později. Volitelné.",
     "projects.create.grp_identification_sub": "Kód, typ a klient. Volitelné - kde je to možné, vyplní se automaticky.",
@@ -54315,6 +54317,7 @@ const resource = {
     "settings.ai_return": "Zpět na předchozí stránku",
     "settings.mail_not_configured_title": "E-mail není nastaven",
     "settings.mail_not_configured_body": "Server nemůže odesílat e-maily: obnovení hesla, pozvánky ani oznámení nebudou doručeny. Nastavte v prostředí serveru a restartujte: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
+    "settings.measurement_follow_project": "Místo toho použít soustavu jednotek každého projektu",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Změnový příkaz",
     "approvalRoutes.kind_contract": "Smlouva",
