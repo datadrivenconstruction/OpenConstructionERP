@@ -1590,6 +1590,7 @@ const resource = {
     "contracts.retention_release": "Retainage release",
     "contracts.tpl_family_hint": "Free text used to group the catalog, not a fixed list.",
     "contracts.payment_terms.pay_when_paid_hint": "Some prompt-payment laws make such a clause void. The validation report says so when yours does.",
+    "contracts.split_lines": "Schedule of values lines to carve out",
     "credentials.empty_desc": "Add the licenses, certifications and training the people and firms on this project hold, and the register starts warning you before any of them lapse.",
     "credentials.flow_1_desc": "Licenses, certifications, statutory memberships, indemnity cover, registrations and training, each with the authority that issued it and the dates it runs between.",
     "credentials.page_subtitle": "Licenses, certifications and training on this project, what the project requires of whom, and who that leaves unable to work today.",
@@ -1612,9 +1613,9 @@ const resource = {
     "site_prep.gate_unknown_title": "Mobilization readiness not established",
     // Spellings an American reader would stumble over, found by reading every
     // en.ts value against a list of British forms and clearing the false
-    // alarms by hand. Three words look British and are not: "cancellation"
+    // alarms by hand. Three words look British and are not: "cancellation",
     // carries two Ls on both sides, "analyses" is usually the plural of
-    // analysis rather than the British verb, and "optimistic" and "realistic"
+    // analysis rather than the British verb, and "optimistic" and "realistic",
     // are not the -ise family at all.
     "moc.category_organizational": "Organizational",
     "accommodation.confirm.cancel_booking_message": "Canceling locks the booking, no further status changes are possible.",

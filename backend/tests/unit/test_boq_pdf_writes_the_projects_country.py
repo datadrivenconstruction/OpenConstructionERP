@@ -254,8 +254,8 @@ def test_the_status_is_translated(status: str | None, locale: str, expected: str
         # No country: the language's word.
         ("", "fr", "TVA"),
         ("", "en", "VAT"),
-        # Chinese labels stay in English, so does the tax word.
-        ("CN", "zh", "VAT"),
+        # The Chinese PDF labels are Chinese, so is the tax word.
+        ("CN", "zh", "增值税"),
     ],
 )
 def test_an_untaxed_bill_names_the_countrys_tax(country: str, locale: str, word: str) -> None:

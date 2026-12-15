@@ -1420,11 +1420,13 @@ class DailyDiaryService:
         # The country is best-effort like the names above: without it the
         # report still prints, in the language's own date format.
         country: str | None = None
+        unit_system = "metric"
         signatures = await self.signature_repo.signatures_for_diary(diary_id)
         try:
             from app.core.register_context import load_project_header
 
-            country = (await load_project_header(self.session, diary.project_id)).country
+            header = await load_project_header(self.session, diary.project_id)
+            country, unit_system = header.country, header.unit_system
         except Exception:  # pragma: no cover - defensive cross-module guard
             logger.debug("Diary PDF: project country unavailable for %s", diary_id, exc_info=True)
 
@@ -1441,6 +1443,7 @@ class DailyDiaryService:
             locale=locale,
             country=country,
             signatures=list(signatures),
+            unit_system=unit_system,
         )
         return pdf_bytes, diary.diary_date
 

@@ -187,6 +187,23 @@
         "empty": "I due computi sono identici.",
         "total": "Totale"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Livelli di preventivo: ripartizione dei costi per livello",
+      "title_positions": "Livelli di preventivo per voce",
+      "tier_low": "Livello basso",
+      "tier_mid": "Livello medio",
+      "tier_high": "Livello alto",
+      "cat_material_main": "Materiali principali",
+      "cat_material_auxiliary": "Materiali ausiliari",
+      "cat_labour": "Manodopera",
+      "cat_equipment": "Attrezzature",
+      "cat_subcontract": "Subappalto",
+      "cat_site_costs": "Costi di cantiere",
+      "cat_markups": "Ricarichi e imposte",
+      "cat_other": "Altro e non allocato",
+      "col_category": "Categoria di costo",
+      "empty": "Nessuna voce prezzata in queste stime."
     }
   },
   "costs": {

@@ -1,5 +1,5 @@
 {
-  "english_keys": 2309,
+  "english_keys": 2324,
   "locales": {
     "ar": {
       "missing": 0,
@@ -146,8 +146,8 @@
       "digest": "e3b0c44298fc1c14"
     },
     "zh": {
-      "missing": 17,
-      "digest": "946f36b9fd4fc86f"
+      "missing": 0,
+      "digest": "e3b0c44298fc1c14"
     }
   }
 }

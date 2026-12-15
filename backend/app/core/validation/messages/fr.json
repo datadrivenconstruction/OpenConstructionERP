@@ -1099,6 +1099,8 @@
     "boq_not_found": "Bordereau introuvable",
     "session_not_found": "Session introuvable",
     "document_not_found": "Document introuvable",
+    "boq_variants_min_two": "Indiquez au moins deux valeurs parmi basse, moyenne et haute.",
+    "boq_variants_same_project": "Toutes les variantes doivent appartenir au même projet.",
     "documents_batch_delete_referenced": "D'autres enregistrements référencent encore des documents de ce lot. Examinez les liens que la suppression romprait et confirmez avec acknowledge_references.",
     "invitation_not_found": "Invitation introuvable",
     "agreement_not_found": "Contrat introuvable",

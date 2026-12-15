@@ -1099,6 +1099,8 @@
     "boq_not_found": "Mengdefortegnelsen ble ikke funnet",
     "session_not_found": "Økten ble ikke funnet",
     "document_not_found": "Dokumentet ble ikke funnet",
+    "boq_variants_min_two": "Oppgi minst to av lav, middels og høy.",
+    "boq_variants_same_project": "Alle variantene må tilhøre det samme prosjektet.",
     "documents_batch_delete_referenced": "Andre poster peker fortsatt til dokumenter i denne gruppen. Gjennomgå hvilke koblinger slettingen bryter, og bekreft med acknowledge_references.",
     "invitation_not_found": "Invitasjonen ble ikke funnet",
     "agreement_not_found": "Avtalen ble ikke funnet",

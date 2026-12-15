@@ -187,6 +187,23 @@
         "empty": "Los dos presupuestos son idénticos.",
         "total": "Total"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Niveles de oferta: desglose de costes por nivel",
+      "title_positions": "Niveles de oferta por partida",
+      "tier_low": "Nivel bajo",
+      "tier_mid": "Nivel medio",
+      "tier_high": "Nivel alto",
+      "cat_material_main": "Materiales principales",
+      "cat_material_auxiliary": "Materiales auxiliares",
+      "cat_labour": "Mano de obra",
+      "cat_equipment": "Maquinaria",
+      "cat_subcontract": "Subcontratas",
+      "cat_site_costs": "Costes de obra",
+      "cat_markups": "Recargos e impuestos",
+      "cat_other": "Otros y sin asignar",
+      "col_category": "Categoría de coste",
+      "empty": "No hay partidas valoradas en estos presupuestos."
     }
   },
   "costs": {

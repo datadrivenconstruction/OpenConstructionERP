@@ -73,6 +73,8 @@ import type { SealedInfo, SubmissionMode } from './api';
 import { X84ImportDialog } from './X84ImportDialog';
 import { LetterEditDialog } from '@/features/letter-templates';
 import { LevelingMatrix } from './LevelingMatrix';
+import { PriceMirrorTable } from './PriceMirrorTable';
+import { ProcurementPlanPanel } from './ProcurementPlanPanel';
 import { cellRate, classifyCell, pricedRates, recommend, unpricedLineCount } from './analysis';
 import { localizedUnitCode } from '@/shared/lib/unitLabels';
 import { awardPreview, awardPreviewMessage, awardRatesMessage, type AwardResult } from './awardRates';
@@ -1573,7 +1575,7 @@ function PackageDetail({
   // only loads when its tab is opened, so a package nobody keeps a record for
   // costs no request and stores nothing.
   const [activeTab, setActiveTab] = useState<
-    'contents' | 'bids' | 'distribution' | 'addenda' | 'clarifications' | 'leveling' | 'award' | 'award-record'
+    'contents' | 'bids' | 'distribution' | 'addenda' | 'clarifications' | 'leveling' | 'mirror' | 'award' | 'award-record'
   >('bids');
   // A bid entered by hand, being priced line by line by the buyer.
   const [pricingBid, setPricingBid] = useState<BidData | null>(null);
@@ -2315,6 +2317,7 @@ function PackageDetail({
           { id: 'addenda' as const, label: t('tendering.tab_addenda', 'Addenda') },
           { id: 'clarifications' as const, label: t('tendering.tab_clarifications', { defaultValue: 'Questions' }) },
           { id: 'leveling' as const, label: t('tendering.tab_leveling', 'Leveling') },
+          { id: 'mirror' as const, label: t('tendering.tab_mirror', 'Price mirror') },
           { id: 'award' as const, label: t('tendering.tab_award', { defaultValue: 'Award' }) },
           {
             id: 'award-record' as const,
@@ -2612,6 +2615,9 @@ function PackageDetail({
 
       {/* Clarifications sub-tab */}
       {activeTab === 'clarifications' && <ClarificationsPanel packageId={packageId} />}
+
+      {/* Price mirror sub-tab */}
+      {activeTab === 'mirror' && <PriceMirrorTable packageId={packageId} currency={currency} />}
 
       {/* Leveling matrix sub-tab */}
       {activeTab === 'leveling' && (
@@ -3049,6 +3055,16 @@ export function TenderingPage() {
       </DismissibleInfo>
 
       <HowTenderingWorks />
+
+      {selectedProjectId && boqs && boqs.length > 0 && (
+        <ProcurementPlanPanel
+          projectId={selectedProjectId}
+          boqs={boqs}
+          currency={currency}
+          onOpenPackage={setSelectedPackageId}
+          onSplit={handlePackageCreated}
+        />
+      )}
 
       {/* Empty state when no project chosen (page-internal selector above) */}
       {!selectedProjectId && (

@@ -1099,6 +1099,8 @@
     "boq_not_found": "Troškovnik nije pronađen",
     "session_not_found": "Sesija nije pronađena",
     "document_not_found": "Dokument nije pronađen",
+    "boq_variants_min_two": "Navedite barem dvije od niske, srednje i visoke.",
+    "boq_variants_same_project": "Sve varijante moraju pripadati istom projektu.",
     "documents_batch_delete_referenced": "Zapisi na drugim mjestima i dalje upućuju na dokumente iz ove skupine. Pregledajte koje veze brisanje prekida i potvrdite s acknowledge_references.",
     "invitation_not_found": "Pozivnica nije pronađena",
     "agreement_not_found": "Sporazum nije pronađen",

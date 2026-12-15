@@ -462,6 +462,18 @@ class PackageExcerptsSet(BaseModel):
     items: list[PackageExcerpt] = Field(default_factory=list, max_length=200)
 
 
+class SplitBoqData(BaseModel):
+    """Request body for raising one draft package per trade of a bill.
+
+    Only top-level rows no live package covers get one; ``section_ids``
+    narrows the split to the rows it names.
+    """
+
+    project_id: UUID
+    boq_id: UUID
+    section_ids: list[UUID] = Field(default_factory=list)
+
+
 class CreatePackageFromBOQData(BaseModel):
     """Request body for creating a tender package seeded from BOQ sections.
 

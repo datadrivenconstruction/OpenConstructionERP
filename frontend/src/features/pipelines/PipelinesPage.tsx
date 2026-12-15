@@ -51,6 +51,10 @@ import {
 } from './api';
 import { usePipelineStore } from './usePipelineStore';
 
+function isPhoneWidth(): boolean {
+  return typeof window !== 'undefined' && window.innerWidth < 640;
+}
+
 export function PipelinesPage() {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -59,8 +63,9 @@ export function PipelinesPage() {
   const addToast = useToastStore((s) => s.addToast);
   const queryClient = useQueryClient();
 
-  const [paletteCollapsed, setPaletteCollapsed] = useState(false);
-  const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
+  // Phone width: both side panels start as rails so the canvas keeps room.
+  const [paletteCollapsed, setPaletteCollapsed] = useState(isPhoneWidth);
+  const [inspectorCollapsed, setInspectorCollapsed] = useState(isPhoneWidth);
   const [dockExpanded, setDockExpanded] = useState(false);
   const [activeRunId, setActiveRunId] = useState<string | undefined>(undefined);
   const [loadToken, setLoadToken] = useState(0);

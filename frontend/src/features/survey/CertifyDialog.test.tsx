@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { HauledVsExcavated, MeasuredPreview } from './volumesApi';
+import { usePreferencesStore } from '@/stores/usePreferencesStore';
 
 const hauled = vi.fn();
 vi.mock('./volumesApi', async (orig) => ({
@@ -148,6 +149,19 @@ describe('HauledVsExcavatedPanel', () => {
     expect((await screen.findByTestId('haulvx-difference')).textContent).toContain('+14.29 %');
     expect(screen.getByTestId('haulvx-hauled').textContent).toContain('1,680.0');
     expect(hauled).toHaveBeenCalledWith('p1', { volume_id: 'v1' });
+  });
+
+  it('shows cubic yards for an imperial project', async () => {
+    hauled.mockResolvedValue(bank);
+    usePreferencesStore.setState({ measurementSystem: 'imperial' });
+    try {
+      wrap(<HauledVsExcavatedPanel projectId="p1" volumeId="v1" />);
+      const cell = await screen.findByTestId('haulvx-hauled');
+      expect(cell.textContent).toContain('2,197.4 yd³');
+      expect(cell.textContent).not.toContain('m³');
+    } finally {
+      usePreferencesStore.setState({ measurementSystem: 'metric' });
+    }
   });
 
   it('stays out of the way when no ticket is linked', async () => {

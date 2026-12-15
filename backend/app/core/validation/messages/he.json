@@ -1099,6 +1099,8 @@
     "boq_not_found": "כתב הכמויות לא נמצא",
     "session_not_found": "ההפעלה לא נמצאה",
     "document_not_found": "המסמך לא נמצא",
+    "boq_variants_min_two": "ציינו לפחות שניים מתוך נמוך, בינוני וגבוה.",
+    "boq_variants_same_project": "כל הווריאציות חייבות להשתייך לאותו פרויקט.",
     "documents_batch_delete_referenced": "רשומות במקומות אחרים עדיין מפנות למסמכים באצווה זו. יש לבדוק אילו קשרים המחיקה מנתקת ולאשר באמצעות acknowledge_references.",
     "invitation_not_found": "ההזמנה להצטרפות לא נמצאה",
     "agreement_not_found": "ההסכם לא נמצא",

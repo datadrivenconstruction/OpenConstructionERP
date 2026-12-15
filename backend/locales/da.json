@@ -187,6 +187,23 @@
         "empty": "De to overslag er identiske.",
         "total": "Sum"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Tilbudsniveauer: omkostningsfordeling pr. niveau",
+      "title_positions": "Tilbudsniveauer pr. position",
+      "tier_low": "Lavt niveau",
+      "tier_mid": "Mellemniveau",
+      "tier_high": "Højt niveau",
+      "cat_material_main": "Hovedmaterialer",
+      "cat_material_auxiliary": "Hjælpematerialer",
+      "cat_labour": "Arbejdsløn",
+      "cat_equipment": "Materiel",
+      "cat_subcontract": "Underentreprise",
+      "cat_site_costs": "Byggepladsomkostninger",
+      "cat_markups": "Tillæg og afgifter",
+      "cat_other": "Øvrige og ufordelte",
+      "col_category": "Omkostningskategori",
+      "empty": "Ingen prissatte positioner i disse overslag."
     }
   },
   "costs": {

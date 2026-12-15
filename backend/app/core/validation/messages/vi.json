@@ -1099,6 +1099,8 @@
     "boq_not_found": "Không tìm thấy bảng khối lượng",
     "session_not_found": "Không tìm thấy phiên",
     "document_not_found": "Không tìm thấy tài liệu",
+    "boq_variants_min_two": "Hãy cung cấp ít nhất hai trong ba mức thấp, trung bình và cao.",
+    "boq_variants_same_project": "Tất cả phương án phải thuộc cùng một dự án.",
     "documents_batch_delete_referenced": "Các bản ghi khác vẫn tham chiếu đến tài liệu trong lô này. Xem lại các liên kết sẽ bị cắt khi xóa và xác nhận bằng acknowledge_references.",
     "invitation_not_found": "Không tìm thấy lời mời",
     "agreement_not_found": "Không tìm thấy thỏa thuận",

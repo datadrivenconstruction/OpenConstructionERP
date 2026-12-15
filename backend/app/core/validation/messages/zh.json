@@ -1099,6 +1099,8 @@
     "boq_not_found": "未找到工程量清单。",
     "session_not_found": "未找到会话。",
     "document_not_found": "未找到文档。",
+    "boq_variants_min_two": "请至少提供低、中、高中的两项。",
+    "boq_variants_same_project": "所有变体必须属于同一个项目。",
     "documents_batch_delete_referenced": "其他位置的记录仍引用此批次中的文档。请检查删除将断开的关联，并通过 acknowledge_references 确认。",
     "invitation_not_found": "未找到邀请。",
     "agreement_not_found": "未找到协议。",

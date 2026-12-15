@@ -911,6 +911,7 @@ export interface ProgressClaimPopulatePreview {
   skipped_unlinked: number;
   skipped_no_progress: number;
   skipped_foreign_currency: number;
+  has_project_level_progress?: boolean;
   gross: number | string;
   retention: number | string;
   prior_claims_total: number | string;
@@ -1196,6 +1197,23 @@ export function cloneContract(
 ): Promise<ContractItem> {
   return apiPost<ContractItem>(
     `/v1/contracts/contracts/${contractId}/clone`,
+    data,
+  );
+}
+
+export interface ContractSplitPayload {
+  new_code: string;
+  new_title?: string | null;
+  line_ids: string[];
+}
+
+/** Carve a draft subcontract out of a client contract (needs contracts.split). */
+export function splitContract(
+  contractId: string,
+  data: ContractSplitPayload,
+): Promise<ContractItem> {
+  return apiPost<ContractItem>(
+    `/v1/contracts/contracts/${contractId}/split`,
     data,
   );
 }

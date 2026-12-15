@@ -173,6 +173,23 @@
         "empty": "Oba troškovnika su identična.",
         "total": "Ukupno"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Razine ponude: raspodjela troškova po razini",
+      "title_positions": "Razine ponude po stavkama",
+      "tier_low": "Niska razina",
+      "tier_mid": "Srednja razina",
+      "tier_high": "Visoka razina",
+      "cat_material_main": "Glavni materijali",
+      "cat_material_auxiliary": "Pomoćni materijali",
+      "cat_labour": "Rad",
+      "cat_equipment": "Oprema",
+      "cat_subcontract": "Podugovaranje",
+      "cat_site_costs": "Troškovi gradilišta",
+      "cat_markups": "Marže i porezi",
+      "cat_other": "Ostalo i neraspoređeno",
+      "col_category": "Kategorija troška",
+      "empty": "U ovim troškovnicima nema procijenjenih stavki."
     }
   },
   "cad": {

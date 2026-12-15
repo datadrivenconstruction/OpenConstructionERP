@@ -113,7 +113,7 @@ export function PipelineToolbar({
         defaultValue: 'Pipeline toolbar',
       })}
       data-testid={testId ?? 'pipeline-toolbar'}
-      className="flex h-11 items-center gap-2 border-b border-border bg-surface-primary px-3"
+      className="flex h-11 items-center gap-2 overflow-x-auto whitespace-nowrap border-b border-border bg-surface-primary px-3 [&>*]:shrink-0"
     >
       <div className="flex items-center gap-1">
         <TBtn

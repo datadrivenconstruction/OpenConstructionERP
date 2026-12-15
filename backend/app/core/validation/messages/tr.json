@@ -1099,6 +1099,8 @@
     "boq_not_found": "Keşif bulunamadı",
     "session_not_found": "Oturum bulunamadı",
     "document_not_found": "Belge bulunamadı",
+    "boq_variants_min_two": "Düşük, orta ve yüksek değerlerinden en az ikisini girin.",
+    "boq_variants_same_project": "Tüm varyantlar aynı projeye ait olmalıdır.",
     "documents_batch_delete_referenced": "Başka yerlerdeki kayıtlar bu gruptaki belgelere hâlâ işaret ediyor. Silmenin koparacağı bağlantıları inceleyin ve acknowledge_references ile onaylayın.",
     "invitation_not_found": "Davet bulunamadı",
     "agreement_not_found": "Anlaşma bulunamadı",

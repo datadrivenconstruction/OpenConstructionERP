@@ -187,6 +187,23 @@
         "empty": "Magkapareho ang dalawang estimate.",
         "total": "Kabuuan"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Mga antas ng quote: hati ng gastos bawat antas",
+      "title_positions": "Mga antas ng quote bawat aytem",
+      "tier_low": "Mababang antas",
+      "tier_mid": "Katamtamang antas",
+      "tier_high": "Mataas na antas",
+      "cat_material_main": "Pangunahing materyales",
+      "cat_material_auxiliary": "Pantulong na materyales",
+      "cat_labour": "Paggawa",
+      "cat_equipment": "Kagamitan",
+      "cat_subcontract": "Subkontrata",
+      "cat_site_costs": "Gastos sa site",
+      "cat_markups": "Markup at buwis",
+      "cat_other": "Iba pa at hindi nailaan",
+      "col_category": "Kategorya ng gastos",
+      "empty": "Walang may presyong aytem sa mga estimate na ito."
     }
   },
   "costs": {

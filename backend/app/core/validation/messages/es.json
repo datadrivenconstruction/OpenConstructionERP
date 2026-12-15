@@ -1117,6 +1117,8 @@
     "boq_not_found": "BOQ no encontrado",
     "session_not_found": "Sesión no encontrada",
     "document_not_found": "Documento no encontrado",
+    "boq_variants_min_two": "Indique al menos dos de bajo, medio y alto.",
+    "boq_variants_same_project": "Todas las variantes deben pertenecer al mismo proyecto.",
     "documents_batch_delete_referenced": "Otros registros aún apuntan a documentos de este lote. Revise lo que la eliminación desvincula y confirme con acknowledge_references.",
     "invitation_not_found": "Invitación no encontrada",
     "agreement_not_found": "Contrato no encontrado",
