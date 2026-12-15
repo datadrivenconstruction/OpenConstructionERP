@@ -72928,7 +72928,7 @@ const resource = {
     "menu_studio.templates": "Mga template",
     "menu_studio.template_modules": "Mga module: {{n}}",
     "menu_studio.role_estimator": "Estimator",
-    "menu_studio.role_project_manager": "Project manager",
+    "menu_studio.role_project_manager": "Tagapamahala ng proyekto",
     "menu_studio.role_site": "Site",
     "menu_studio.role_procurement": "Procurement",
     "menu_studio.role_finance": "Pananalapi",
