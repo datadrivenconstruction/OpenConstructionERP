@@ -6,5 +6,25 @@
     "role_ambiguous": "คุณมีหลายบทบาทที่นี่ โปรดระบุว่าคุณลงนามในบทบาทใด",
     "document_changed": "เอกสารมีการเปลี่ยนแปลงหลังจากคุณเปิดดู โปรดตรวจสอบอีกครั้ง",
     "already_signed": "คุณได้ลงนามในฉบับนี้แล้ว"
+  },
+  "certificate": {
+    "title": "ใบรับรองลายเซ็น",
+    "intro": "เอกสาร {ref}. {state}.",
+    "state_locked": "ล็อก: ลงนามครบแล้ว",
+    "state_status": "สถานะ: {status}",
+    "col_document": "เอกสาร",
+    "col_signer": "ผู้ลงนาม",
+    "col_signed_at": "ลงนามเมื่อ (UTC)",
+    "col_ip": "ที่อยู่ IP",
+    "col_validity": "ความถูกต้อง",
+    "valid": "ใช้ได้",
+    "stale": "ล้าสมัย",
+    "st_pending": "รอดำเนินการ",
+    "st_declined": "ถูกปฏิเสธ",
+    "st_expired": "หมดอายุ",
+    "st_draft": "ฉบับร่าง",
+    "st_awaiting_signatures": "รอลายเซ็น",
+    "st_partially_signed": "ลงนามบางส่วน",
+    "st_fully_signed": "ลงนามครบแล้ว"
   }
 }

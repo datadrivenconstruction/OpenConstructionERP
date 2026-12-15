@@ -37945,7 +37945,6 @@
         "schemas.py",
         "seed.py",
         "service.py",
-        "site_energy.py",
         "validators.py"
       ],
       "manifest": {
@@ -39142,50 +39141,6 @@
               "name": "source_ref",
               "annotation": "Mapped[uuid.UUID | None]",
               "sql_type": "GUID",
-              "nullable": true
-            },
-            {
-              "name": "project_id",
-              "annotation": "Mapped[uuid.UUID | None]",
-              "sql_type": "GUID",
-              "nullable": true,
-              "is_fk": true,
-              "fk_target": "oe_projects_project.id"
-            },
-            {
-              "name": "carrier",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "period",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "status",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "confidence",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "Numeric",
-              "nullable": true
-            },
-            {
-              "name": "document_ref",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "confirmed_by",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "String",
               "nullable": true
             },
             {
@@ -305451,7 +305406,7 @@
           "method": "GET",
           "path": "/sessions/{session_id}/certificate.pdf",
           "handler": "get_certificate_pdf",
-          "request_schema": "SigningService"
+          "request_schema": "Request"
         },
         {
           "method": "GET",
@@ -361655,10 +361610,10 @@
     },
     {
       "name": "carbon",
-      "ts_files": 14,
+      "ts_files": 13,
       "css_files": 0,
       "test_files": 3,
-      "total_files": 14
+      "total_files": 13
     },
     {
       "name": "cases",
@@ -361746,10 +361701,10 @@
     },
     {
       "name": "commissioning",
-      "ts_files": 6,
+      "ts_files": 7,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "test_files": 2,
+      "total_files": 7
     },
     {
       "name": "commitment_release",
@@ -362579,10 +362534,10 @@
     },
     {
       "name": "onboarding",
-      "ts_files": 48,
+      "ts_files": 45,
       "css_files": 0,
-      "test_files": 24,
-      "total_files": 48
+      "test_files": 23,
+      "total_files": 45
     },
     {
       "name": "openings",
@@ -362642,10 +362597,10 @@
     },
     {
       "name": "plan-room",
-      "ts_files": 9,
+      "ts_files": 10,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 9
+      "test_files": 2,
+      "total_files": 10
     },
     {
       "name": "plant_register",
@@ -362852,10 +362807,10 @@
     },
     {
       "name": "reporting",
-      "ts_files": 3,
+      "ts_files": 4,
       "css_files": 0,
-      "test_files": 0,
-      "total_files": 3
+      "test_files": 1,
+      "total_files": 4
     },
     {
       "name": "reports",
@@ -363041,10 +362996,10 @@
     },
     {
       "name": "site_sensors",
-      "ts_files": 23,
+      "ts_files": 24,
       "css_files": 0,
-      "test_files": 4,
-      "total_files": 23
+      "test_files": 5,
+      "total_files": 24
     },
     {
       "name": "smart_views",
@@ -365565,11 +365520,11 @@
     "backend_modules": 271,
     "modules_with_manifests": 271,
     "total_models": 1029,
-    "total_columns": 12108,
+    "total_columns": 12101,
     "total_relationships": 266,
     "total_routes": 5849,
     "total_schemas": 5512,
-    "total_python_files": 4290,
+    "total_python_files": 4289,
     "frontend_features": 261,
     "frontend_ts_files": 4881,
     "frontend_backend_mapped": 232

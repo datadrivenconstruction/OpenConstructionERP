@@ -6,5 +6,25 @@
     "role_ambiguous": "Você possui várias funções aqui; indique em qual delas está assinando.",
     "document_changed": "O documento foi alterado após você tê-lo aberto; revise-o novamente.",
     "already_signed": "Você já assinou esta versão."
+  },
+  "certificate": {
+    "title": "Certificado de assinatura",
+    "intro": "Documento {ref}. {state}.",
+    "state_locked": "Bloqueado: totalmente assinado",
+    "state_status": "Estado: {status}",
+    "col_document": "Documento",
+    "col_signer": "Signatário",
+    "col_signed_at": "Assinado em (UTC)",
+    "col_ip": "Endereço IP",
+    "col_validity": "Validade",
+    "valid": "válida",
+    "stale": "desatualizada",
+    "st_pending": "pendente",
+    "st_declined": "recusada",
+    "st_expired": "expirada",
+    "st_draft": "rascunho",
+    "st_awaiting_signatures": "aguardando assinaturas",
+    "st_partially_signed": "parcialmente assinado",
+    "st_fully_signed": "totalmente assinado"
   }
 }

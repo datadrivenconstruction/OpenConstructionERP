@@ -6,5 +6,25 @@
     "role_ambiguous": "Έχετε πολλαπλούς ρόλους εδώ· δηλώστε με ποιον ρόλο υπογράφετε.",
     "document_changed": "Το έγγραφο άλλαξε αφού το ανοίξατε· ελέγξτε το ξανά.",
     "already_signed": "Έχετε ήδη υπογράψει αυτή την έκδοση."
+  },
+  "certificate": {
+    "title": "Πιστοποιητικό υπογραφής",
+    "intro": "Έγγραφο {ref}. {state}.",
+    "state_locked": "Κλειδωμένο: πλήρως υπογεγραμμένο",
+    "state_status": "Κατάσταση: {status}",
+    "col_document": "Έγγραφο",
+    "col_signer": "Υπογράφων",
+    "col_signed_at": "Υπογράφηκε (UTC)",
+    "col_ip": "Διεύθυνση IP",
+    "col_validity": "Ισχύς",
+    "valid": "ισχύει",
+    "stale": "παλιό",
+    "st_pending": "σε αναμονή",
+    "st_declined": "απορρίφθηκε",
+    "st_expired": "έληξε",
+    "st_draft": "πρόχειρο",
+    "st_awaiting_signatures": "αναμονή υπογραφών",
+    "st_partially_signed": "μερικώς υπογεγραμμένο",
+    "st_fully_signed": "πλήρως υπογεγραμμένο"
   }
 }

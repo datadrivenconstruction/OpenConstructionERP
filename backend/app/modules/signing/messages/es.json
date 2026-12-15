@@ -6,5 +6,25 @@
     "role_ambiguous": "Tiene varias funciones aquí; indique con cuál firma.",
     "document_changed": "El documento cambió después de que lo abrió; revíselo de nuevo.",
     "already_signed": "Ya ha firmado esta versión."
+  },
+  "certificate": {
+    "title": "Certificado de firma",
+    "intro": "Documento {ref}. {state}.",
+    "state_locked": "Bloqueado: totalmente firmado",
+    "state_status": "Estado: {status}",
+    "col_document": "Documento",
+    "col_signer": "Firmante",
+    "col_signed_at": "Firmado el (UTC)",
+    "col_ip": "Dirección IP",
+    "col_validity": "Validez",
+    "valid": "válida",
+    "stale": "obsoleta",
+    "st_pending": "pendiente",
+    "st_declined": "rechazada",
+    "st_expired": "vencida",
+    "st_draft": "borrador",
+    "st_awaiting_signatures": "esperando firmas",
+    "st_partially_signed": "parcialmente firmado",
+    "st_fully_signed": "totalmente firmado"
   }
 }

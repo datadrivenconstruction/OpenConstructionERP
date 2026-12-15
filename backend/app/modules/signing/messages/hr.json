@@ -6,5 +6,25 @@
     "role_ambiguous": "Ovdje imate više uloga; navedite u kojoj ulozi potpisujete.",
     "document_changed": "Dokument je promijenjen nakon što ste ga otvorili; ponovno ga pregledajte.",
     "already_signed": "Već ste potpisali ovu verziju."
+  },
+  "certificate": {
+    "title": "Potvrda o potpisu",
+    "intro": "Dokument {ref}. {state}.",
+    "state_locked": "Zaključano: potpuno potpisano",
+    "state_status": "Status: {status}",
+    "col_document": "Dokument",
+    "col_signer": "Potpisnik",
+    "col_signed_at": "Potpisano (UTC)",
+    "col_ip": "IP adresa",
+    "col_validity": "Valjanost",
+    "valid": "valjan",
+    "stale": "zastario",
+    "st_pending": "na čekanju",
+    "st_declined": "odbijeno",
+    "st_expired": "isteklo",
+    "st_draft": "nacrt",
+    "st_awaiting_signatures": "čeka potpise",
+    "st_partially_signed": "djelomično potpisano",
+    "st_fully_signed": "potpuno potpisano"
   }
 }
