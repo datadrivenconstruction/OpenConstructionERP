@@ -72380,6 +72380,15 @@ const resource = {
     "bim.4d_type_install": "Εγκατάσταση",
     "bim.4d_type_maintain": "Συντήρηση",
     "schedule.task_type": "Τύπος εργασίας 4D",
+    "bim.plan_actual.label": "Σχέδιο έναντι πραγματικού",
+    "bim.plan_actual.plan": "Σχέδιο",
+    "bim.plan_actual.actual": "Πραγματικό",
+    "bim.plan_actual.variance": "Απόκλιση",
+    "bim.plan_actual.critical": "Κρίσιμη διαδρομή",
+    "bim.plan_actual.no_cpm": "Υπολογίστε πρώτα την κρίσιμη διαδρομή στο χρονοδιάγραμμα",
+    "bim.plan_actual.behind": "Πίσω από το σχέδιο",
+    "bim.plan_actual.ahead": "Μπροστά από το σχέδιο",
+    "bim.plan_actual.on_plan": "Σύμφωνα με το σχέδιο",
   }
 } as { translation: Record<string, string> };
 

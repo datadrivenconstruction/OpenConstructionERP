@@ -72370,6 +72370,15 @@ const resource = {
     "bim.4d_type_install": "Paigaldus",
     "bim.4d_type_maintain": "Hooldus",
     "schedule.task_type": "4D ülesande tüüp",
+    "bim.plan_actual.label": "Plaan vs tegelik",
+    "bim.plan_actual.plan": "Plaan",
+    "bim.plan_actual.actual": "Tegelik",
+    "bim.plan_actual.variance": "Kõrvalekalle",
+    "bim.plan_actual.critical": "Kriitiline tee",
+    "bim.plan_actual.no_cpm": "Arvutage esmalt ajakavas kriitiline tee",
+    "bim.plan_actual.behind": "Plaanist maas",
+    "bim.plan_actual.ahead": "Plaanist ees",
+    "bim.plan_actual.on_plan": "Plaanipärane",
   }
 } as { translation: Record<string, string> };
 

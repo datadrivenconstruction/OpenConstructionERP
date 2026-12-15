@@ -74593,6 +74593,15 @@ const resource = {
     "bim.4d_type_install": "Монтаж",
     "bim.4d_type_maintain": "Обслуговування",
     "schedule.task_type": "Тип роботи 4D",
+    "bim.plan_actual.label": "План і факт",
+    "bim.plan_actual.plan": "План",
+    "bim.plan_actual.actual": "Факт",
+    "bim.plan_actual.variance": "Відхилення",
+    "bim.plan_actual.critical": "Критичний шлях",
+    "bim.plan_actual.no_cpm": "Спершу розрахуйте критичний шлях у графіку",
+    "bim.plan_actual.behind": "Відстає від плану",
+    "bim.plan_actual.ahead": "Випереджає план",
+    "bim.plan_actual.on_plan": "За планом",
   }
 } as { translation: Record<string, string> };
 
