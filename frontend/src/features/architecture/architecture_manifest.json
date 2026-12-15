@@ -83390,6 +83390,13 @@
           "request_schema": "dict"
         },
         {
+          "method": "GET",
+          "path": "/projects/{project_id}/5d/budget-sync-status/",
+          "handler": "budget_sync_status",
+          "response_model": "BudgetSyncStatus",
+          "request_schema": "CostModelService"
+        },
+        {
           "method": "POST",
           "path": "/projects/{project_id}/5d/snapshots/",
           "handler": "create_snapshot",
@@ -84089,6 +84096,34 @@
               "name": "metadata",
               "type": "dict[str, Any] | None",
               "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "BudgetSyncStatus",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "How many positions of a bill have no budget line yet (what \"Sync new positions\" would add).",
+          "fields": [
+            {
+              "name": "boq_id",
+              "type": "UUID"
+            },
+            {
+              "name": "positions",
+              "type": "int",
+              "description": "Positions in the bill."
+            },
+            {
+              "name": "wired",
+              "type": "int",
+              "description": "Positions that already have a budget line."
+            },
+            {
+              "name": "unwired",
+              "type": "int",
+              "description": "Positions without a budget line."
             }
           ]
         },
@@ -85902,6 +85937,7 @@
         "repository.py",
         "resource_impact.py",
         "resource_pricing.py",
+        "resource_type.py",
         "router.py",
         "schemas.py",
         "service.py",
@@ -87190,6 +87226,11 @@
               "name": "category",
               "type": "str | None",
               "description": "Filter by classification.collection value"
+            },
+            {
+              "name": "resource_type",
+              "type": "str | None",
+              "description": "Filter by resource type (labor | material | equipment | subcontractor | other)."
             },
             {
               "name": "classification_path",
@@ -361820,17 +361861,17 @@
     },
     {
       "name": "costmodel",
-      "ts_files": 34,
+      "ts_files": 36,
       "css_files": 0,
-      "test_files": 10,
-      "total_files": 34
+      "test_files": 11,
+      "total_files": 36
     },
     {
       "name": "costs",
-      "ts_files": 61,
+      "ts_files": 64,
       "css_files": 0,
-      "test_files": 28,
-      "total_files": 61
+      "test_files": 29,
+      "total_files": 64
     },
     {
       "name": "credentials",
@@ -365522,11 +365563,11 @@
     "total_models": 1029,
     "total_columns": 12101,
     "total_relationships": 266,
-    "total_routes": 5849,
-    "total_schemas": 5512,
-    "total_python_files": 4289,
+    "total_routes": 5850,
+    "total_schemas": 5513,
+    "total_python_files": 4290,
     "frontend_features": 261,
-    "frontend_ts_files": 4877,
+    "frontend_ts_files": 4882,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

@@ -185,6 +185,15 @@ class BudgetLineUpdate(BaseModel):
         return _serialise_money(v)
 
 
+class BudgetSyncStatus(BaseModel):
+    """How many positions of a bill have no budget line yet (what "Sync new positions" would add)."""
+
+    boq_id: UUID
+    positions: int = Field(..., ge=0, description="Positions in the bill.")
+    wired: int = Field(..., ge=0, description="Positions that already have a budget line.")
+    unwired: int = Field(..., ge=0, description="Positions without a budget line.")
+
+
 class BudgetLineResponse(BaseModel):
     """Budget line returned from the API.
 

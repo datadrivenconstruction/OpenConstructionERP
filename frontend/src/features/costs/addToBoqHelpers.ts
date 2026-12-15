@@ -31,6 +31,7 @@
 // cannot be silently rewritten by a later cost-database re-import.
 
 import type { CostItemMetadata, CostVariant, VariantStats } from './api';
+import { resourceTypeOf } from './resourceTypes';
 
 /* ── Full cost item shape (as returned by GET /v1/costs/{id}) ──────────── */
 
@@ -61,6 +62,7 @@ export interface FullCostItem {
   currency: string;
   region: string | null;
   classification: Record<string, string>;
+  resource_type?: string | null;
   components: FullCostComponent[];
   metadata_: CostItemMetadata;
   source: string;
@@ -164,6 +166,9 @@ export function buildBoqPositionDraft(
   const meta = item.metadata_ ?? {};
   const topVariants = meta.variants;
   const topStats = meta.variant_stats;
+  // Labour / material / equipment type the user gave the item; carried onto every
+  // resource line that does not name its own type.
+  const itemType = resourceTypeOf(item) || undefined;
 
   // ── Step 0: mass-priced section (steel members) ───────────────────────
   // A section priced per tonne / per kg (e.g. a 360UB) is a single priced
@@ -178,7 +183,7 @@ export function buildBoqPositionDraft(
     const massResource: BoqResource = {
       name: item.description || item.code,
       code: item.code,
-      type: 'material',
+      type: itemType ?? 'material',
       unit: item.unit || 'm',
       quantity: 1,
       unit_rate: massRate,
@@ -221,7 +226,7 @@ export function buildBoqPositionDraft(
       return {
         name: c.name,
         code: c.code || '',
-        type: c.type || 'other',
+        type: c.type || itemType || 'other',
         unit: c.unit || 'pcs',
         quantity: qty,
         unit_rate: rate,
@@ -245,7 +250,7 @@ export function buildBoqPositionDraft(
     return {
       name: c.name,
       code: c.code || '',
-      type: c.type || 'other',
+      type: c.type || itemType || 'other',
       unit: c.unit || 'pcs',
       quantity: qty,
       unit_rate: rate,
@@ -283,7 +288,7 @@ export function buildBoqPositionDraft(
     resources.push({
       name: defaultResourceName(topStats, item.description || item.code),
       code: item.code,
-      type: 'material',
+      type: itemType ?? 'material',
       unit: item.unit || 'pcs',
       quantity: 1,
       unit_rate: rate,
@@ -350,6 +355,22 @@ export function buildBoqPositionDraft(
     for (const s of synth) resources.push(s);
   }
 
+  // A single-line item (no breakdown) that carries a resource type becomes one
+  // typed resource, so the bill's labour / material / equipment split is right.
+  if (resources.length === 0 && itemType) {
+    const rate = Number(item.rate) || 0;
+    resources.push({
+      name: item.description || item.code,
+      code: item.code,
+      type: itemType,
+      unit: item.unit || 'pcs',
+      quantity: 1,
+      unit_rate: rate,
+      total: rate,
+      currency,
+    });
+  }
+
   // ── Step 4: position unit_rate + cost breakdown summary ────────────────
   const resourcesTotal = resources.reduce((s, r) => s + (Number(r.total) || 0), 0);
   const unitRate = resources.length > 0 ? resourcesTotal : item.rate ?? 0;
@@ -372,6 +393,7 @@ export function buildBoqPositionDraft(
       return passthrough;
     })(),
     ...topMeta,
+    ...(itemType ? { resource_type: itemType } : {}),
     ...(resources.length > 0 ? { resources } : {}),
   };
 

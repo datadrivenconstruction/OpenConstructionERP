@@ -58,6 +58,8 @@ import type { CostItemMetadata, CertaintyBadge as CertaintyBadgeData, CostCatalo
 import { buildBoqPositionDraft, massEffectiveUnitRate, type FullCostItem } from './addToBoqHelpers';
 import { componentDisplayNumbers } from './costComponentDisplay';
 import { CostResourceTable } from './CostResourceTable';
+import { ResourceTypeSelect } from './ResourceTypeSelect';
+import { RESOURCE_TYPES, resourceTypeLabel, resourceTypeOf, withResourceType, type ResourceType } from './resourceTypes';
 import { CostItemFactStrip, LaborHoursSplit, ScopeOfWork, scopeSteps } from './CostItemFacts';
 import { fetchUsageCounts, fetchUsageStats, fetchCostCatalogs } from './api';
 import type { AppliedRateStats } from './api';
@@ -120,6 +122,7 @@ interface CostItem {
   currency: string;
   region: string | null;
   classification: Record<string, string>;
+  resource_type?: string | null;
   components: CostComponent[];
   /** Slim payloads (`?lite=1`) ship `components` as an empty array and
    *  carry the original count in this field so list UIs can still gate
@@ -554,6 +557,7 @@ function buildSearchUrl(
   category?: string,
   classificationPath?: string,
   catalogId?: string,
+  resourceType?: string,
 ): string {
   const params = new URLSearchParams();
   if (query) params.set('q', query);
@@ -563,6 +567,7 @@ function buildSearchUrl(
   if (category) params.set('category', category);
   if (classificationPath) params.set('classification_path', classificationPath);
   if (catalogId) params.set('catalog_id', catalogId);
+  if (resourceType) params.set('resource_type', resourceType);
   params.set('limit', String(limit));
   params.set('offset', String(offset));
   // Slim payload — CWICR rows can be 38 KB each (31 KB components + 6.6 KB
@@ -604,6 +609,7 @@ export function CostsPage() {
   const [unit, setUnit] = useState('');
   const [source, setSource] = useState('');
   const [category, setCategory] = useState('');
+  const [resourceType, setResourceType] = useState<ResourceType | ''>('');
   const [classificationPath, setClassificationPath] = useState('');
   const [region, setRegion] = useState<string>(regionFromUrl || activeRegion);
   const [offset, setOffset] = useState(0);
@@ -846,10 +852,10 @@ export function CostsPage() {
     return () => clearTimeout(timer);
   }, [query]);
 
-  const searchUrl = buildSearchUrl(debouncedQuery, unit, source, region, offset, pageSize, category, classificationPath, catalogId);
+  const searchUrl = buildSearchUrl(debouncedQuery, unit, source, region, offset, pageSize, category, classificationPath, catalogId, resourceType);
 
   const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
-    queryKey: ['costs', debouncedQuery, unit, source, category, classificationPath, region, offset, pageSize, semanticSearch, catalogId],
+    queryKey: ['costs', debouncedQuery, unit, source, category, classificationPath, region, offset, pageSize, semanticSearch, catalogId, resourceType],
     queryFn: async () => {
       // Use vector semantic search when toggled and query is present
       if (semanticSearch && debouncedQuery.length >= 2) {
@@ -862,6 +868,7 @@ export function CostsPage() {
           if (catalogId) params.set('catalog_id', catalogId);
           if (unit) params.set('unit', unit);
           if (source) params.set('source', source);
+          if (resourceType) params.set('resource_type', resourceType);
           const results = await apiGet<Array<Record<string, unknown>>>(`/v1/costs/vector/search/?${params}`);
           // Wrap in CostSearchResponse format
           return {
@@ -1017,7 +1024,7 @@ export function CostsPage() {
 
   // Active filter count & clear all
   const activeFilterCount =
-    [query, unit, source, category, classificationPath].filter(Boolean).length +
+    [query, unit, source, category, classificationPath, resourceType].filter(Boolean).length +
     (region ? 1 : 0) +
     (specialTab ? 1 : 0) +
     (catalogId ? 1 : 0);
@@ -1028,6 +1035,7 @@ export function CostsPage() {
     setUnit('');
     setSource('');
     setCategory('');
+    setResourceType('');
     setClassificationPath('');
     setOffset(0);
     setSpecialTab('');
@@ -1600,6 +1608,19 @@ export function CostsPage() {
             </select>
           </div>
 
+          {/* Resource type filter */}
+          <select
+            value={resourceType}
+            onChange={(e) => { setResourceType(e.target.value as ResourceType | ''); setOffset(0); }}
+            aria-label={t('costs.resource_type_col', { defaultValue: 'Type' })}
+            className="oe-select sm:w-36"
+          >
+            <option value="">{t('costs.resource_type_all', { defaultValue: 'All types' })}</option>
+            {RESOURCE_TYPES.map((rt) => (
+              <option key={rt} value={rt}>{resourceTypeLabel(t, rt)}</option>
+            ))}
+          </select>
+
           {/* Category filter */}
           {categories && categories.length > 0 && (
             <div className="relative">
@@ -1728,6 +1749,9 @@ export function CostsPage() {
                         {t('costs.rate', 'Rate')}
                         {sortField === 'rate' && (sortDir === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />)}
                       </div>
+                    </th>
+                    <th className="w-24 text-center">
+                      {t('costs.resource_type_col', { defaultValue: 'Type' })}
                     </th>
                     <th className="w-28 text-center">
                       {t('costs.classification', 'Class.')}
@@ -2722,6 +2746,7 @@ const INITIAL_COST_ITEM_FORM = {
   // Free-text category -> stored as classification.collection so the item
   // shows up in the Categories list / filter (e.g. "Structural Steel").
   category: '',
+  resourceType: '' as ResourceType | '',
   // Mass-based pricing for steel sections (e.g. a 360UB). When mass_basis is
   // set, ``rate`` is the per-tonne / per-kg figure and ``mass_per_unit`` is
   // the linear mass in kg per one ``unit``. Empty basis = priced per unit.
@@ -2899,7 +2924,7 @@ function CreateCostItemModal({
         region: 'CUSTOM',
         // Free-text category lands in classification.collection so the item
         // is browsable from the Categories list / filter.
-        classification: trimmedCategory ? { collection: trimmedCategory } : {},
+        classification: withResourceType(trimmedCategory ? { collection: trimmedCategory } : {}, form.resourceType),
         // Mass-based pricing (steel sections). Sent only when a basis is
         // chosen; the backend treats an empty basis as priced-per-unit.
         ...(form.massBasis
@@ -2990,6 +3015,12 @@ function CreateCostItemModal({
               })}
             </p>
           </div>
+
+          <ResourceTypeSelect
+            id="create-cost-item-resource-type"
+            value={form.resourceType}
+            onChange={(resourceType) => setForm({ ...form, resourceType })}
+          />
 
           <div className="grid grid-cols-3 gap-3">
             <div>
@@ -3120,6 +3151,7 @@ function EditCostItemModal({
     rate: String(item.rate ?? ''),
     currency: (item.currency || '').trim().toUpperCase(),
     category: (item.classification?.collection ?? '').trim(),
+    resourceType: resourceTypeOf(item),
     massPerUnit: item.mass_per_unit ?? '',
     massBasis: ((item.mass_basis as '' | 't' | 'kg') ?? '') as '' | 't' | 'kg',
   }));
@@ -3152,13 +3184,14 @@ function EditCostItemModal({
       } else {
         delete nextClassification.collection;
       }
+      const typedClassification = withResourceType(nextClassification, form.resourceType);
       await apiPatch(`/v1/costs/${item.id}`, {
         code: form.code.trim() || item.code,
         description: form.description.trim(),
         unit: form.unit,
         rate: parseFloat(form.rate) || 0,
         currency: form.currency,
-        classification: nextClassification,
+        classification: typedClassification,
         // Mass pricing: send the basis (empty clears it) + mass per unit.
         mass_basis: form.massBasis,
         mass_per_unit: form.massBasis ? form.massPerUnit.trim() : '',
@@ -3245,6 +3278,12 @@ function EditCostItemModal({
               className="oe-input w-full"
             />
           </div>
+
+          <ResourceTypeSelect
+            id="edit-cost-item-resource-type"
+            value={form.resourceType}
+            onChange={(resourceType) => setForm({ ...form, resourceType })}
+          />
 
           <div className="grid grid-cols-3 gap-3">
             <div>
@@ -3669,6 +3708,7 @@ function CostItemRow({
   // `category` as frozen-German, e.g. "BAUARBEITEN") — fall back to the
   // German source when no translation exists for the active locale.
   const cls = item.classification ?? {};
+  const rowResourceType = resourceTypeOf(item);
   const localizedCategory =
     (cls as Record<string, string>).category_localized || cls.category;
   const breadcrumb = [localizedCategory, cls.collection, cls.department, cls.section, cls.subsection]
@@ -3770,6 +3810,15 @@ function CostItemRow({
           />
         </td>
         <td className="px-4 py-3 text-center">
+          {rowResourceType ? (
+            <Badge variant={rowResourceType === 'labor' ? 'blue' : rowResourceType === 'equipment' ? 'warning' : 'neutral'} size="sm">
+              {resourceTypeLabel(t, rowResourceType)}
+            </Badge>
+          ) : (
+            <span className="text-content-tertiary">-</span>
+          )}
+        </td>
+        <td className="px-4 py-3 text-center">
           {cls.collection || cls.code || cls.din276 ? (
             <Badge variant="blue" size="sm">
               {cls.collection || cls.code || cls.din276}
@@ -3846,7 +3895,7 @@ function CostItemRow({
       {/* Expanded detail */}
       {isExpanded && isExpandable && (
         <tr>
-          <td colSpan={7} className="p-0">
+          <td colSpan={8} className="p-0">
             <div
               ref={panelRef}
               style={panelWidth ? { width: panelWidth } : undefined}

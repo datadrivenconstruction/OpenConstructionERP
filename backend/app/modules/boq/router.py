@@ -278,6 +278,7 @@ from app.modules.boq.template_service import with_warnings as tpl_with_warnings
 from app.modules.boq.units import is_lump_sum_unit, to_gaeb_unit_code
 from app.modules.boq.user_templates import validate_template
 from app.modules.costs.repository import CostItemRepository
+from app.modules.costs.resource_type import resource_type_of
 from app.modules.measurement.presets import PRESETS as MEASUREMENT_PRESETS
 from app.modules.price_breakdown.presets import PRESETS as PRICE_BREAKDOWN_PRESETS
 
@@ -11105,6 +11106,19 @@ async def enrich_resources(
                         raw = _json.loads(raw)
                     if isinstance(raw, list):
                         components = raw
+                elif items and items[0].code == str(cost_item_code) and resource_type_of(items[0].classification):
+                    # A single-line item (no breakdown) keeps its labour / material /
+                    # equipment type: one resource priced at the position's own rate.
+                    components = [
+                        {
+                            "name": pos.description or items[0].description,
+                            "code": items[0].code,
+                            "type": resource_type_of(items[0].classification),
+                            "unit": pos.unit,
+                            "quantity": 1,
+                            "unit_rate": float(pos.unit_rate or 0),
+                        }
+                    ]
             except Exception:
                 logger.debug("Assembly expand: component lookup by code failed", exc_info=True)
 

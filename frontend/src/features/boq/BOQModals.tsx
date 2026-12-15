@@ -42,6 +42,7 @@ import {
   type SlotPick,
 } from '@/features/costs/MultiVariantPicker';
 import type { CostVariant } from '@/features/costs/api';
+import { resourceTypeOf } from '@/features/costs/resourceTypes';
 import {
   fetchCategoryTree,
   fetchCostSearch,
@@ -1048,6 +1049,8 @@ export function CostDatabaseSearchModal({
         // Without this dedupe the user sees two ▾3 pills that look like a
         // bug ("different variant resources can't have the same count").
         const variantPrimaryIdx = new Map<string, number>();
+        // The labour / material / equipment type set on the catalogue item.
+        const itemType = resourceTypeOf(item) || undefined;
         const resources: Array<{
           name: string;
           code: string;
@@ -1075,7 +1078,7 @@ export function CostDatabaseSearchModal({
             return {
               name: c.name,
               code: c.code || '',
-              type: c.type || 'other',
+              type: c.type || itemType || 'other',
               unit: c.unit || 'pcs',
               ...catalogComponentAmounts(c),
             };
@@ -1108,7 +1111,7 @@ export function CostDatabaseSearchModal({
             return {
               name: composedName,
               code: c.code || '',
-              type: c.type || 'other',
+              type: c.type || itemType || 'other',
               unit: c.unit || 'pcs',
               quantity: qty,
               unit_rate: v.price,
@@ -1130,7 +1133,7 @@ export function CostDatabaseSearchModal({
           return {
             name: c.name,
             code: c.code || '',
-            type: c.type || 'other',
+            type: c.type || itemType || 'other',
             unit: c.unit || 'pcs',
             quantity: qty,
             unit_rate: rate,
@@ -1235,7 +1238,7 @@ export function CostDatabaseSearchModal({
           resources.push({
             name: composedName,
             code: item.code,
-            type: 'material',
+            type: itemType ?? 'material',
             unit: item.unit || 'pcs',
             quantity: 1,
             unit_rate: resolution.variant.price,
@@ -1275,7 +1278,7 @@ export function CostDatabaseSearchModal({
           resources.push({
             name: commonStart || baseDescription,
             code: item.code,
-            type: 'material',
+            type: itemType ?? 'material',
             unit: item.unit || 'pcs',
             quantity: 1,
             unit_rate: defaultRate,
@@ -1286,6 +1289,20 @@ export function CostDatabaseSearchModal({
             // per-resource re-pick pill.
             available_variants: variants,
             available_variant_stats: stats,
+          });
+        }
+
+        // A typed single-line item (no breakdown) becomes one typed resource.
+        if (resources.length === 0 && itemType) {
+          const lineRate = Number(item.rate) || 0;
+          resources.push({
+            name: baseDescription,
+            code: item.code,
+            type: itemType,
+            unit: item.unit || 'pcs',
+            quantity: 1,
+            unit_rate: lineRate,
+            total: lineRate,
           });
         }
 
