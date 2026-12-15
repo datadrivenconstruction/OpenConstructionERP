@@ -1725,9 +1725,9 @@ export function ProjectCard({
           <div className="mb-2" onClick={(e) => e.stopPropagation()}>
             <ProjectWeather
               variant="summary"
+              unitSystem={projectUnitSystem(project)}
               lat={cardCoords.lat}
               lng={cardCoords.lng}
-              unitSystem={projectUnitSystem(project)}
             />
           </div>
         )}

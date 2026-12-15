@@ -1095,6 +1095,7 @@
     "boq_not_found": "Bordereau introuvable",
     "session_not_found": "Session introuvable",
     "document_not_found": "Document introuvable",
+<<<<<<< HEAD
     "invalid_user": "Utilisateur invalide",
     "interface_not_found_in_project": "Interface introuvable dans ce projet",
     "interface_action_not_found": "Action d'interface introuvable dans ce projet",
@@ -1110,6 +1111,10 @@
     "takeoff_section_not_found": "Section introuvable dans ce DQE",
     "takeoff_pdf_missing_reupload": "Le PDF enregistré de ce document n'est plus sur le disque. Téléversez-le de nouveau pour lancer la recherche.",
     "takeoff_page_unreadable": "Impossible de lire cette page. Le PDF est peut-être corrompu ou protégé par un mot de passe.",
+=======
+    "boq_variants_min_two": "Indiquez au moins deux valeurs parmi basse, moyenne et haute.",
+    "boq_variants_same_project": "Toutes les variantes doivent appartenir au même projet.",
+>>>>>>> origin/main
     "documents_batch_delete_referenced": "D'autres enregistrements référencent encore des documents de ce lot. Examinez les liens que la suppression romprait et confirmez avec acknowledge_references.",
     "invitation_not_found": "Invitation introuvable",
     "agreement_not_found": "Contrat introuvable",

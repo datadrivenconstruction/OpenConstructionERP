@@ -1095,6 +1095,7 @@
     "boq_not_found": "Nie znaleziono przedmiaru",
     "session_not_found": "Nie znaleziono sesji",
     "document_not_found": "Nie znaleziono dokumentu",
+<<<<<<< HEAD
     "invalid_user": "Nieprawidłowy użytkownik",
     "interface_not_found_in_project": "Nie znaleziono interfejsu w tym projekcie",
     "interface_action_not_found": "Nie znaleziono akcji interfejsu w tym projekcie",
@@ -1110,6 +1111,10 @@
     "takeoff_section_not_found": "Nie znaleziono sekcji w tym przedmiarze",
     "takeoff_pdf_missing_reupload": "Zapisany plik PDF tego dokumentu nie znajduje się już na dysku. Prześlij go ponownie, aby wyszukiwać.",
     "takeoff_page_unreadable": "Nie udało się odczytać tej strony. Plik PDF może być uszkodzony lub chroniony hasłem.",
+=======
+    "boq_variants_min_two": "Podaj co najmniej dwa spośród: niski, średni i wysoki.",
+    "boq_variants_same_project": "Wszystkie warianty muszą należeć do tego samego projektu.",
+>>>>>>> origin/main
     "documents_batch_delete_referenced": "Inne rekordy nadal odwołują się do dokumentów w tej partii. Sprawdź, jakie powiązania zostaną zerwane, i potwierdź przez acknowledge_references.",
     "invitation_not_found": "Nie znaleziono zaproszenia",
     "agreement_not_found": "Nie znaleziono umowy",

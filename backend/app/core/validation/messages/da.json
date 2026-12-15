@@ -1095,6 +1095,7 @@
     "boq_not_found": "Mængdefortegnelsen blev ikke fundet",
     "session_not_found": "Sessionen blev ikke fundet",
     "document_not_found": "Dokumentet blev ikke fundet",
+<<<<<<< HEAD
     "invalid_user": "Ugyldig bruger",
     "interface_not_found_in_project": "Grænseflade ikke fundet i dette projekt",
     "interface_action_not_found": "Grænsefladehandling ikke fundet i dette projekt",
@@ -1110,6 +1111,10 @@
     "takeoff_section_not_found": "Sektionen blev ikke fundet i denne mængdefortegnelse",
     "takeoff_pdf_missing_reupload": "Den gemte PDF for dette dokument findes ikke længere på disken. Upload den igen for at søge.",
     "takeoff_page_unreadable": "Siden kunne ikke læses. PDF-filen kan være beskadiget eller adgangskodebeskyttet.",
+=======
+    "boq_variants_min_two": "Angiv mindst to af lav, mellem og høj.",
+    "boq_variants_same_project": "Alle varianter skal tilhøre det samme projekt.",
+>>>>>>> origin/main
     "documents_batch_delete_referenced": "Andre poster henviser stadig til dokumenter i denne gruppe. Gennemgå, hvilke forbindelser sletningen bryder, og bekræft med acknowledge_references.",
     "invitation_not_found": "Invitationen blev ikke fundet",
     "agreement_not_found": "Aftalen blev ikke fundet",

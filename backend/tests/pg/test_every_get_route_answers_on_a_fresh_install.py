@@ -95,6 +95,11 @@ ALLOWLIST: dict[str, tuple[frozenset[str], str]] = {
         frozenset({"422"}),
         "X31 carries measured quantities; the demo bills have no measurement sheet, and the route says so",
     ),
+    "/api/v1/boq/boqs/{boq_id}/quote-tiers/export": (
+        frozenset({"422"}),
+        "compares two or three variants of one bill (low, mid, high); a bare call names none, "
+        "and the route says to give at least two",
+    ),
     "/api/v1/finance/invoices/{invoice_id}/einvoice": (
         frozenset({"422"}),
         "the demo contacts lack the buyer name, country and city EN 16931 requires; the route lists what is missing",

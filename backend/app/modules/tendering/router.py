@@ -90,6 +90,7 @@ from app.modules.tendering.schemas import (
     RejectionsSendResponse,
     SealedInfo,
     SealedStatusResponse,
+    SplitBoqData,
     SubmissionModeUpdate,
     X84ImportPreview,
 )
@@ -387,6 +388,70 @@ async def create_package_from_boq(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to create tender package from BOQ",
         )
+
+
+@router.post("/packages/split-boq/", response_model=list[PackageResponse], status_code=201)
+async def split_boq_into_packages(
+    data: SplitBoqData,
+    user_id: CurrentUserId,
+    payload: CurrentUserPayload,
+    session: SessionDep,
+    service: TenderingService = Depends(_get_service),
+    _perm: None = Depends(RequirePermission("tendering.create")),
+) -> list[PackageResponse]:
+    """Raise one draft package per trade of the bill that no live package covers yet."""
+    await _verify_tender_project_owner(session, data.project_id, user_id, payload)
+    created = await service.split_boq_into_packages(
+        data.project_id, data.boq_id, section_ids=data.section_ids, actor_id=user_id
+    )
+    return [_package_to_response(p) for p in created]
+
+
+@router.get("/boq/{boq_id}/procurement-plan/")
+async def get_procurement_plan(
+    boq_id: uuid.UUID,
+    project_id: uuid.UUID,
+    user_id: CurrentUserId,
+    payload: CurrentUserPayload,
+    session: SessionDep,
+    service: TenderingService = Depends(_get_service),
+    _perm: None = Depends(RequirePermission("tendering.read")),
+) -> dict:
+    """Per trade of the bill: budget, packages, state; per package: award against budget."""
+    await _verify_tender_project_owner(session, project_id, user_id, payload)
+    return await service.procurement_plan(project_id, boq_id)
+
+
+@router.get("/boq/{boq_id}/procurement-plan/validation/")
+async def validate_procurement_plan(
+    boq_id: uuid.UUID,
+    project_id: uuid.UUID,
+    user_id: CurrentUserId,
+    payload: CurrentUserPayload,
+    session: SessionDep,
+    service: TenderingService = Depends(_get_service),
+    _perm: None = Depends(RequirePermission("tendering.read")),
+) -> dict:
+    """Run the ``tendering_plan`` rule set over the bill's procurement plan."""
+    from app.core.validation.engine import ValidationContext, rule_registry  # noqa: PLC0415
+    from app.modules.tendering.validators import PLAN_RULE_SET  # noqa: PLC0415
+
+    await _verify_tender_project_owner(session, project_id, user_id, payload)
+    plan = await service.procurement_plan(project_id, boq_id)
+    context = ValidationContext(data=plan, project_id=str(project_id))
+    results = [
+        {
+            "rule_id": r.rule_id,
+            "severity": str(r.severity),
+            "passed": r.passed,
+            "message": r.message,
+            "element_ref": r.element_ref,
+            "suggestion": r.suggestion,
+        }
+        for rule in rule_registry.get_rules_for_sets([PLAN_RULE_SET])
+        for r in await rule.validate(context)
+    ]
+    return {"boq_id": str(boq_id), "passed": all(r["passed"] for r in results), "results": results}
 
 
 @router.get("/packages/", response_model=list[PackageResponse])
@@ -726,6 +791,43 @@ async def compare_bids(
     await _verify_package_owner(service, session, package_id, user_id, payload)
     await SealedTenderService(session).ensure_open(package_id, user_id=user_id, what="comparison")
     return await service.compare_bids(package_id)
+
+
+@router.get("/packages/{package_id}/price-mirror/")
+async def get_price_mirror(
+    package_id: uuid.UUID,
+    user_id: CurrentUserId,
+    payload: CurrentUserPayload,
+    session: SessionDep,
+    service: TenderingService = Depends(_get_service),
+    _perm: None = Depends(RequirePermission("tendering.comparison.read")),
+    validate: bool = Query(default=False, description="Also run the tendering_price_mirror rule set"),
+) -> dict:
+    """The Preisspiegel: bidders against positions with min, median, outliers and missing prices."""
+    from app.modules.tendering.price_mirror import build_price_mirror  # noqa: PLC0415
+
+    await _verify_package_owner(service, session, package_id, user_id, payload)
+    await SealedTenderService(session).ensure_open(package_id, user_id=user_id, what="comparison")
+    comparison = await service.compare_bids(package_id)
+    mirror = build_price_mirror(comparison.model_dump(mode="json"))
+    if validate:
+        from app.core.validation.engine import ValidationContext, rule_registry  # noqa: PLC0415
+        from app.modules.tendering.validators import MIRROR_RULE_SET  # noqa: PLC0415
+
+        context = ValidationContext(data=mirror, project_id="")
+        mirror["validation"] = [
+            {
+                "rule_id": r.rule_id,
+                "severity": str(r.severity),
+                "passed": r.passed,
+                "message": r.message,
+                "element_ref": r.element_ref,
+                "suggestion": r.suggestion,
+            }
+            for rule in rule_registry.get_rules_for_sets([MIRROR_RULE_SET])
+            for r in await rule.validate(context)
+        ]
+    return mirror
 
 
 _XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

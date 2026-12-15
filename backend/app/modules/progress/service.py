@@ -69,6 +69,7 @@ from app.modules.progress.schemas import (
     ProgressPlanCreate,
     QuantityVarianceResponse,
     QuantityVarianceRollupResponse,
+    RecordablePositionItem,
     SCurvePoint,
     SCurveResponse,
 )
@@ -734,6 +735,19 @@ class ProgressService:
 
         report = build_report(inputs)
         return _variance_report_to_response(project_id, report)
+
+    async def list_recordable_positions(self, project_id: uuid.UUID) -> list[RecordablePositionItem]:
+        """Every BOQ position of the project, measured or not.
+
+        The record dialog needs positions nobody has measured yet: the
+        variance report omits them, so the first reading had nowhere to go.
+        """
+        meta = await self._fetch_project_positions(project_id)
+        items = [
+            RecordablePositionItem(boq_position_id=pid, ordinal=o, description=d, unit=u)
+            for pid, (o, d, u, _q) in meta.items()
+        ]
+        return sorted(items, key=lambda i: (i.ordinal or "", i.description or ""))
 
     async def _fetch_project_positions(
         self,

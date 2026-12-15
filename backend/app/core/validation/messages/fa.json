@@ -1095,6 +1095,7 @@
     "boq_not_found": "صورت مقادیر یافت نشد",
     "session_not_found": "نشست یافت نشد",
     "document_not_found": "سند یافت نشد",
+<<<<<<< HEAD
     "invalid_user": "کاربر نامعتبر",
     "interface_not_found_in_project": "رابط در این پروژه یافت نشد",
     "interface_action_not_found": "عملیات رابط در این پروژه یافت نشد",
@@ -1110,6 +1111,10 @@
     "takeoff_section_not_found": "بخش در این فهرست مقادیر یافت نشد",
     "takeoff_pdf_missing_reupload": "فایل PDF ذخیره‌شدهٔ این سند دیگر روی دیسک وجود ندارد. برای جست‌وجو آن را دوباره بارگذاری کنید.",
     "takeoff_page_unreadable": "خواندن این صفحه ممکن نشد. ممکن است PDF خراب یا دارای گذرواژه باشد.",
+=======
+    "boq_variants_min_two": "دست‌کم دو مورد از کم، متوسط و زیاد را مشخص کنید.",
+    "boq_variants_same_project": "همهٔ گونه‌ها باید به یک پروژه تعلق داشته باشند.",
+>>>>>>> origin/main
     "documents_batch_delete_referenced": "رکوردهای دیگری هنوز به اسناد این دسته ارجاع می‌دهند. پیوندهایی را که حذف قطع می‌کند بررسی کنید و با acknowledge_references تأیید کنید.",
     "invitation_not_found": "دعوت‌نامه یافت نشد",
     "agreement_not_found": "توافق‌نامه یافت نشد",

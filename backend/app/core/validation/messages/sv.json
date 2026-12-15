@@ -1095,6 +1095,7 @@
     "boq_not_found": "Mängdförteckningen hittades inte",
     "session_not_found": "Sessionen hittades inte",
     "document_not_found": "Dokumentet hittades inte",
+<<<<<<< HEAD
     "invalid_user": "Ogiltig användare",
     "interface_not_found_in_project": "Gränssnittet hittades inte i det här projektet",
     "interface_action_not_found": "Gränssnittsåtgärden hittades inte i det här projektet",
@@ -1110,6 +1111,10 @@
     "takeoff_section_not_found": "Avsnittet hittades inte i den här mängdförteckningen",
     "takeoff_pdf_missing_reupload": "Den sparade PDF-filen för det här dokumentet finns inte längre på disken. Ladda upp den igen för att söka.",
     "takeoff_page_unreadable": "Sidan kunde inte läsas. PDF-filen kan vara skadad eller lösenordsskyddad.",
+=======
+    "boq_variants_min_two": "Ange minst två av låg, medel och hög.",
+    "boq_variants_same_project": "Alla varianter måste tillhöra samma projekt.",
+>>>>>>> origin/main
     "documents_batch_delete_referenced": "Andra poster hänvisar fortfarande till dokument i denna omgång. Granska vilka kopplingar borttagningen bryter och bekräfta med acknowledge_references.",
     "invitation_not_found": "Inbjudan hittades inte",
     "agreement_not_found": "Avtalet hittades inte",

@@ -187,6 +187,23 @@
         "empty": "The two estimates are identical.",
         "total": "Total"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Quote tiers: cost split by tier",
+      "title_positions": "Quote tiers by position",
+      "tier_low": "Low tier",
+      "tier_mid": "Mid tier",
+      "tier_high": "High tier",
+      "cat_material_main": "Main materials",
+      "cat_material_auxiliary": "Auxiliary materials",
+      "cat_labour": "Labour",
+      "cat_equipment": "Equipment",
+      "cat_subcontract": "Subcontract",
+      "cat_site_costs": "Site costs",
+      "cat_markups": "Markups and taxes",
+      "cat_other": "Other and unallocated",
+      "col_category": "Cost category",
+      "empty": "No priced positions in these estimates."
     }
   },
   "costs": {

@@ -1130,6 +1130,7 @@
     "boq_fix_unit_rate_required": "Ein nicht negativer Parameter 'unit_rate' ist erforderlich",
     "session_not_found": "Sitzung nicht gefunden",
     "document_not_found": "Dokument nicht gefunden",
+<<<<<<< HEAD
     "invalid_user": "Ungültiger Benutzer",
     "interface_not_found_in_project": "Schnittstelle in diesem Projekt nicht gefunden",
     "interface_action_not_found": "Schnittstellenaktion in diesem Projekt nicht gefunden",
@@ -1145,6 +1146,10 @@
     "takeoff_section_not_found": "Abschnitt in diesem Leistungsverzeichnis nicht gefunden",
     "takeoff_pdf_missing_reupload": "Die gespeicherte PDF dieses Dokuments ist nicht mehr auf dem Datenträger vorhanden. Laden Sie sie erneut hoch, um zu suchen.",
     "takeoff_page_unreadable": "Diese Seite konnte nicht gelesen werden. Die PDF ist möglicherweise beschädigt oder passwortgeschützt.",
+=======
+    "boq_variants_min_two": "Geben Sie mindestens zwei von niedrig, mittel und hoch an.",
+    "boq_variants_same_project": "Alle Varianten müssen zum selben Projekt gehören.",
+>>>>>>> origin/main
     "documents_batch_delete_referenced": "Andere Datensätze verweisen noch auf Dokumente in dieser Auswahl. Prüfen Sie, was das Löschen trennt, und bestätigen Sie mit acknowledge_references.",
     "invitation_not_found": "Einladung nicht gefunden",
     "agreement_not_found": "Vereinbarung nicht gefunden",

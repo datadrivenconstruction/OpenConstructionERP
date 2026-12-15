@@ -1095,6 +1095,7 @@
     "boq_not_found": "Daftar kuantitas tidak ditemukan",
     "session_not_found": "Sesi tidak ditemukan",
     "document_not_found": "Dokumen tidak ditemukan",
+<<<<<<< HEAD
     "invalid_user": "Pengguna tidak valid",
     "interface_not_found_in_project": "Antarmuka tidak ditemukan di proyek ini",
     "interface_action_not_found": "Aksi antarmuka tidak ditemukan di proyek ini",
@@ -1110,6 +1111,10 @@
     "takeoff_section_not_found": "Bagian tidak ditemukan di RAB ini",
     "takeoff_pdf_missing_reupload": "PDF tersimpan untuk dokumen ini sudah tidak ada di disk. Unggah ulang untuk mencari.",
     "takeoff_page_unreadable": "Halaman ini tidak dapat dibaca. PDF mungkin rusak atau dilindungi kata sandi.",
+=======
+    "boq_variants_min_two": "Berikan setidaknya dua dari rendah, sedang, dan tinggi.",
+    "boq_variants_same_project": "Semua varian harus berada di proyek yang sama.",
+>>>>>>> origin/main
     "documents_batch_delete_referenced": "Catatan di tempat lain masih merujuk pada dokumen dalam kelompok ini. Tinjau hubungan yang akan terputus oleh penghapusan dan konfirmasikan dengan acknowledge_references.",
     "invitation_not_found": "Undangan tidak ditemukan",
     "agreement_not_found": "Perjanjian tidak ditemukan",

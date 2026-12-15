@@ -54,6 +54,7 @@ import {
   WideModalField,
 } from '@/shared/ui/WideModal';
 import { SideDrawer } from '@/shared/ui/SideDrawer';
+import { ContractSplitButton } from './ContractSplitButton';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { MultiCurrencyTotal } from '@/shared/ui/MultiCurrencyTotal';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
@@ -2403,6 +2404,11 @@ export function ContractDetailDrawer({
             >
               {t('contracts.clone', { defaultValue: 'Clone' })}
             </Button>
+            <ContractSplitButton
+              contract={contract}
+              lines={linesQ.data ?? []}
+              onDone={() => qc.invalidateQueries({ queryKey: ['contracts', 'list'] })}
+            />
           </div>
 
           {/* Cross-module pipeline links */}

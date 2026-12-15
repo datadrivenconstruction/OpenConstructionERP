@@ -203,6 +203,23 @@
         "empty": "দুটি প্রাক্কলন অভিন্ন।",
         "total": "মোট"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "কোটেশন স্তর: স্তর অনুযায়ী খরচ বিভাজন",
+      "title_positions": "অবস্থান অনুযায়ী কোটেশন স্তর",
+      "tier_low": "নিম্ন স্তর",
+      "tier_mid": "মধ্যম স্তর",
+      "tier_high": "উচ্চ স্তর",
+      "cat_material_main": "প্রধান উপকরণ",
+      "cat_material_auxiliary": "সহায়ক উপকরণ",
+      "cat_labour": "শ্রম",
+      "cat_equipment": "যন্ত্রপাতি",
+      "cat_subcontract": "সাবকন্ট্রাক্ট",
+      "cat_site_costs": "সাইট খরচ",
+      "cat_markups": "মার্কআপ ও কর",
+      "cat_other": "অন্যান্য ও অবণ্টিত",
+      "col_category": "খরচের বিভাগ",
+      "empty": "এই প্রাক্কলনগুলিতে কোনো মূল্যনির্ধারিত আইটেম নেই।"
     }
   },
   "costs": {
