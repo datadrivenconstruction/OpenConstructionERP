@@ -287953,6 +287953,7 @@
       "files": [
         "__init__.py",
         "activity_move.py",
+        "autolink.py",
         "baseline_boq_link.py",
         "baseline_revisions.py",
         "baseline_router.py",
@@ -287966,8 +287967,11 @@
         "codes_service.py",
         "codes_valuecoerce.py",
         "constraints.py",
+        "cost_curve.py",
         "data_paths.py",
+        "design_carry.py",
         "diff_engine.py",
+        "element_identity.py",
         "events.py",
         "evm_demo.py",
         "evm_math.py",
@@ -291075,6 +291079,11 @@
               "name": "baseline_id",
               "type": "str | None",
               "description": "Unapproved baseline created from the file's baseline 0 (MS Project XML only)"
+            },
+            {
+              "name": "autolink_offer",
+              "type": "dict[str, Any] | None",
+              "description": "Preview of linking the new activities to the project's newest BIM model; null without a model"
             }
           ]
         },
@@ -362450,10 +362459,10 @@
     },
     {
       "name": "schedule",
-      "ts_files": 117,
+      "ts_files": 122,
       "css_files": 0,
-      "test_files": 50,
-      "total_files": 117
+      "test_files": 51,
+      "total_files": 122
     },
     {
       "name": "schedule-advanced",
@@ -365073,9 +365082,9 @@
     "total_relationships": 266,
     "total_routes": 5838,
     "total_schemas": 5504,
-    "total_python_files": 4276,
+    "total_python_files": 4280,
     "frontend_features": 261,
-    "frontend_ts_files": 4862,
+    "frontend_ts_files": 4867,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
