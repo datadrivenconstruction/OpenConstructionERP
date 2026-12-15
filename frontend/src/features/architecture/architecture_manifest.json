@@ -83390,6 +83390,13 @@
           "request_schema": "dict"
         },
         {
+          "method": "GET",
+          "path": "/projects/{project_id}/5d/budget-sync-status/",
+          "handler": "budget_sync_status",
+          "response_model": "BudgetSyncStatus",
+          "request_schema": "CostModelService"
+        },
+        {
           "method": "POST",
           "path": "/projects/{project_id}/5d/snapshots/",
           "handler": "create_snapshot",
@@ -84089,6 +84096,34 @@
               "name": "metadata",
               "type": "dict[str, Any] | None",
               "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "BudgetSyncStatus",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "How many positions of a bill have no budget line yet (what \"Sync new positions\" would add).",
+          "fields": [
+            {
+              "name": "boq_id",
+              "type": "UUID"
+            },
+            {
+              "name": "positions",
+              "type": "int",
+              "description": "Positions in the bill."
+            },
+            {
+              "name": "wired",
+              "type": "int",
+              "description": "Positions that already have a budget line."
+            },
+            {
+              "name": "unwired",
+              "type": "int",
+              "description": "Positions without a budget line."
             }
           ]
         },
@@ -85902,6 +85937,7 @@
         "repository.py",
         "resource_impact.py",
         "resource_pricing.py",
+        "resource_type.py",
         "router.py",
         "schemas.py",
         "service.py",
@@ -87190,6 +87226,11 @@
               "name": "category",
               "type": "str | None",
               "description": "Filter by classification.collection value"
+            },
+            {
+              "name": "resource_type",
+              "type": "str | None",
+              "description": "Filter by resource type (labor | material | equipment | subcontractor | other)."
             },
             {
               "name": "classification_path",
@@ -192283,327 +192324,6 @@
         "rfi",
         "schedule",
         "submittals",
-        "users"
-      ]
-    },
-    {
-      "module_id": "mcp_server",
-      "module_label": "MCP Server",
-      "module_category": "integration",
-      "files": [
-        "__init__.py",
-        "auth.py",
-        "content.py",
-        "endpoint.py",
-        "gateway.py",
-        "manifest.py",
-        "models.py",
-        "permissions.py",
-        "repository.py",
-        "router.py",
-        "schemas.py",
-        "server.py",
-        "service.py",
-        "stdio.py",
-        "tools.py",
-        "validators.py"
-      ],
-      "manifest": {
-        "name": "oe_mcp_server",
-        "version": "1.0.0",
-        "display_name": "MCP Server",
-        "description": "Model Context Protocol endpoint at /mcp so AI agents can read projects, bills of quantities, cost data, schedules, documents, validation results, change orders and invoices with the caller's own permissions, and leave draft suggestions that a person accepts or rejects",
-        "author": "OpenConstructionERP Core Team",
-        "category": "integration",
-        "depends": [
-          "oe_users",
-          "oe_projects"
-        ],
-        "auto_install": true,
-        "enabled": true
-      },
-      "models": [
-        {
-          "class_name": "McpDraft",
-          "tablename": "oe_mcp_server_draft",
-          "docstring": "A pending AI suggestion awaiting a person's decision.",
-          "columns": [
-            {
-              "name": "project_id",
-              "annotation": "Mapped[uuid.UUID]",
-              "sql_type": "GUID",
-              "nullable": false,
-              "is_fk": true,
-              "fk_target": "oe_projects_project.id"
-            },
-            {
-              "name": "kind",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "status",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "title",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "payload",
-              "annotation": "Mapped[dict]",
-              "sql_type": "JSON",
-              "nullable": false
-            },
-            {
-              "name": "confidence",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "rationale",
-              "annotation": "Mapped[str]",
-              "sql_type": "Text",
-              "nullable": false
-            },
-            {
-              "name": "client_name",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "created_by",
-              "annotation": "Mapped[uuid.UUID]",
-              "sql_type": "GUID",
-              "nullable": false
-            },
-            {
-              "name": "reviewed_by",
-              "annotation": "Mapped[uuid.UUID | None]",
-              "sql_type": "GUID",
-              "nullable": true
-            },
-            {
-              "name": "result_id",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            }
-          ],
-          "relationships": []
-        }
-      ],
-      "routes": [
-        {
-          "method": "GET",
-          "path": "/status",
-          "handler": "server_status",
-          "response_model": "ServerStatus",
-          "request_schema": "Request"
-        },
-        {
-          "method": "GET",
-          "path": "/drafts",
-          "handler": "list_drafts",
-          "response_model": "DraftListResponse"
-        },
-        {
-          "method": "POST",
-          "path": "/drafts/{draft_id}/accept",
-          "handler": "accept_draft",
-          "response_model": "DraftResponse",
-          "request_schema": "Request"
-        },
-        {
-          "method": "POST",
-          "path": "/drafts/{draft_id}/reject",
-          "handler": "reject_draft",
-          "response_model": "DraftResponse",
-          "request_schema": "Request"
-        }
-      ],
-      "schemas": [
-        {
-          "class_name": "DraftResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "One AI draft as the review page shows it.",
-          "fields": [
-            {
-              "name": "id",
-              "type": "UUID"
-            },
-            {
-              "name": "project_id",
-              "type": "UUID"
-            },
-            {
-              "name": "kind",
-              "type": "str"
-            },
-            {
-              "name": "status",
-              "type": "str"
-            },
-            {
-              "name": "title",
-              "type": "str"
-            },
-            {
-              "name": "payload",
-              "type": "dict[str, Any]"
-            },
-            {
-              "name": "confidence",
-              "type": "str"
-            },
-            {
-              "name": "rationale",
-              "type": "str",
-              "default": "''"
-            },
-            {
-              "name": "client_name",
-              "type": "str",
-              "default": "''"
-            },
-            {
-              "name": "created_by",
-              "type": "UUID"
-            },
-            {
-              "name": "reviewed_by",
-              "type": "UUID | None",
-              "default": "None"
-            },
-            {
-              "name": "result_id",
-              "type": "str",
-              "default": "''"
-            },
-            {
-              "name": "created_at",
-              "type": "datetime | None",
-              "default": "None"
-            }
-          ]
-        },
-        {
-          "class_name": "DraftListResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "A page of drafts.",
-          "fields": [
-            {
-              "name": "items",
-              "type": "list[DraftResponse]"
-            },
-            {
-              "name": "total",
-              "type": "int"
-            },
-            {
-              "name": "offset",
-              "type": "int"
-            },
-            {
-              "name": "limit",
-              "type": "int"
-            }
-          ]
-        },
-        {
-          "class_name": "DraftAccept",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "Optional edits the reviewer makes before accepting.",
-          "fields": [
-            {
-              "name": "payload",
-              "type": "dict[str, Any] | None",
-              "description": "Replacement fields for the suggested record, e.g. a corrected quantity."
-            }
-          ]
-        },
-        {
-          "class_name": "ToolInfo",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "One tool, for the settings page and the server card.",
-          "fields": [
-            {
-              "name": "name",
-              "type": "str"
-            },
-            {
-              "name": "title",
-              "type": "str"
-            },
-            {
-              "name": "read_only",
-              "type": "bool"
-            },
-            {
-              "name": "description",
-              "type": "str"
-            }
-          ]
-        },
-        {
-          "class_name": "ServerStatus",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "What an administrator needs to connect a client.",
-          "fields": [
-            {
-              "name": "enabled",
-              "type": "bool"
-            },
-            {
-              "name": "endpoint",
-              "type": "str"
-            },
-            {
-              "name": "transport",
-              "type": "str",
-              "default": "'streamable-http'"
-            },
-            {
-              "name": "auth",
-              "type": "list[str]"
-            },
-            {
-              "name": "protocol_version",
-              "type": "str"
-            },
-            {
-              "name": "tools",
-              "type": "list[ToolInfo]"
-            },
-            {
-              "name": "resources",
-              "type": "list[str]"
-            },
-            {
-              "name": "prompts",
-              "type": "list[str]"
-            }
-          ]
-        }
-      ],
-      "import_dependencies": [
         "users"
       ]
     },
@@ -362141,17 +361861,17 @@
     },
     {
       "name": "costmodel",
-      "ts_files": 34,
+      "ts_files": 36,
       "css_files": 0,
-      "test_files": 10,
-      "total_files": 34
+      "test_files": 11,
+      "total_files": 36
     },
     {
       "name": "costs",
-      "ts_files": 61,
+      "ts_files": 64,
       "css_files": 0,
-      "test_files": 28,
-      "total_files": 61
+      "test_files": 29,
+      "total_files": 64
     },
     {
       "name": "credentials",
@@ -363261,10 +362981,10 @@
     },
     {
       "name": "settings",
-      "ts_files": 78,
+      "ts_files": 75,
       "css_files": 0,
-      "test_files": 27,
-      "total_files": 78
+      "test_files": 26,
+      "total_files": 75
     },
     {
       "name": "setup",
@@ -364848,10 +364568,6 @@
       "submittals",
       "users"
     ],
-    "mcp_server": [
-      "projects",
-      "users"
-    ],
     "measurement": [],
     "measurement_book": [
       "boq",
@@ -365842,16 +365558,16 @@
     ]
   },
   "statistics": {
-    "backend_modules": 272,
-    "modules_with_manifests": 272,
-    "total_models": 1030,
-    "total_columns": 12112,
+    "backend_modules": 271,
+    "modules_with_manifests": 271,
+    "total_models": 1029,
+    "total_columns": 12101,
     "total_relationships": 266,
-    "total_routes": 5853,
-    "total_schemas": 5517,
-    "total_python_files": 4305,
+    "total_routes": 5850,
+    "total_schemas": 5513,
+    "total_python_files": 4290,
     "frontend_features": 261,
-    "frontend_ts_files": 4880,
+    "frontend_ts_files": 4882,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

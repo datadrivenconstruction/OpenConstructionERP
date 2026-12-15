@@ -331,6 +331,13 @@ function useTargetFieldMeta() {
             defaultValue: 'DIN 276 / NRM / MasterFormat code',
           }),
         };
+      case 'resource_type':
+        return {
+          label: t('costs_import.field_resource_type', { defaultValue: 'Resource type' }),
+          hint: t('costs_import.field_resource_type_hint', {
+            defaultValue: 'Labor, material, equipment (L, M, E also work)',
+          }),
+        };
       default:
         return { label: field, hint: '' };
     }

@@ -128,6 +128,8 @@ const resource = {
     "costs.base_market_editors_only": "Only editors can install a market variant",
     "costs.resource_impact.refused_stale": "The price sheet changed since the preview. Run the preview again.",
     "costs.resource_impact.refused_truncated": "Too many work items use this resource to change it in one step.",
+    "costs.resource_type_field_hint": "Labour, material or equipment. It is carried into bill of quantities lines and cost reports.",
+    "costs.resource_type_labor": "Labour",
     "boq.add_scoped_markup": "Add markup for section",
     "boq.scope_to_section": "Scope to section...",
     "boq.in_review": "In Review",
@@ -5138,6 +5140,13 @@ const resource = {
     "schedule.carry.dropped": "Dropped",
     "schedule.carry.apply": "Carry links",
     "schedule.carry.applied": "{{n}} links carried to the new model",
+    "costs_import.field_resource_type_hint": "Labour, material, equipment (L, M, E also work)",
+    "costmodel.sync_title": "Sync new items from bill of quantities",
+    "costmodel.sync_hint_unwired": "Items without a budget line: {{count}}.",
+    "costmodel.sync_hint_uptodate": "Adds budget lines for items that have none. Existing lines are never changed or removed.",
+    "costmodel.sync_pick_boq": "Bill of quantities",
+    "costmodel.sync_cta": "Sync new items",
+    "costmodel.sync_result_none": "Nothing to add: every item already has a budget line.",
   }
 } as { translation: Record<string, string> };
 

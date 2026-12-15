@@ -119,6 +119,14 @@ export interface ContractExposureResponse {
   groups: ContractExposureGroup[];
 }
 
+/** Positions of a bill with and without a budget line (read-only count). */
+export interface BudgetSyncStatus {
+  boq_id: string;
+  positions: number;
+  wired: number;
+  unwired: number;
+}
+
 export interface Snapshot {
   id: string;
   project_id: string;
@@ -442,7 +450,11 @@ export const costModelApi = {
       {},
     ),
   generateBudgetFromBoq: (projectId: string, boqId: string) =>
-    apiPost(`/v1/costmodel/projects/${projectId}/5d/generate-budget/`, { boq_id: boqId }),
+    apiPost<BudgetLine[]>(`/v1/costmodel/projects/${projectId}/5d/generate-budget/`, { boq_id: boqId }),
+  getBudgetSyncStatus: (projectId: string, boqId: string) =>
+    apiGet<BudgetSyncStatus>(
+      `/v1/costmodel/projects/${projectId}/5d/budget-sync-status/?boq_id=${encodeURIComponent(boqId)}`,
+    ),
   createSnapshot: (projectId: string, data: { period: string; notes?: string }) =>
     apiPost<Snapshot>(`/v1/costmodel/projects/${projectId}/5d/snapshots/`, data),
   getSnapshots: (projectId: string) =>
