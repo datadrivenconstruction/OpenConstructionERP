@@ -1145,7 +1145,8 @@
     "boq_budget_no_positions": "ใบถอดปริมาณงานไม่มีรายการ: ไม่มีสิ่งที่จะตั้งงบ",
     "boq_fix_unit_rate_required": "ต้องมีพารามิเตอร์ 'unit_rate' ที่ไม่เป็นลบ",
     "levy_code_taken": "มีค่าธรรมเนียมที่ใช้รหัสนี้ในแคตตาล็อกแล้ว",
-    "role_required": "การดำเนินการนี้ต้องใช้บทบาท {role} ขึ้นไป"
+    "role_required": "การดำเนินการนี้ต้องใช้บทบาท {role} ขึ้นไป",
+    "file_type_not_allowed": "ไม่อนุญาตให้ใช้ไฟล์ประเภทนี้"
   },
   "variations": {
     "boq_lines_are_traced": {

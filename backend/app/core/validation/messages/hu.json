@@ -1145,7 +1145,8 @@
     "boq_budget_no_positions": "A költségvetési kiírásnak nincs tétele: nincs mit költségvetésbe venni.",
     "boq_fix_unit_rate_required": "Nem negatív 'unit_rate' paraméter szükséges",
     "levy_code_taken": "Ezzel a kóddal már van díj a katalógusban.",
-    "role_required": "Ehhez a művelethez {role} vagy magasabb szerepkör szükséges"
+    "role_required": "Ehhez a művelethez {role} vagy magasabb szerepkör szükséges",
+    "file_type_not_allowed": "Ez a fájltípus nem engedélyezett."
   },
   "variations": {
     "boq_lines_are_traced": {

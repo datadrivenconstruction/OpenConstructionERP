@@ -1145,7 +1145,8 @@
     "boq_budget_no_positions": "পরিমাণ তালিকায় কোনো আইটেম নেই: বাজেট করার কিছু নেই।",
     "boq_fix_unit_rate_required": "একটি অ-ঋণাত্মক 'unit_rate' প্যারামিটার প্রয়োজন",
     "levy_code_taken": "এই কোডের একটি চার্জ ক্যাটালগে আগেই আছে।",
-    "role_required": "এই কাজের জন্য {role} বা তার উপরের ভূমিকা প্রয়োজন"
+    "role_required": "এই কাজের জন্য {role} বা তার উপরের ভূমিকা প্রয়োজন",
+    "file_type_not_allowed": "এই ধরনের ফাইল অনুমোদিত নয়।"
   },
   "variations": {
     "boq_lines_are_traced": {

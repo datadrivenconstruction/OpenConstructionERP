@@ -40,6 +40,7 @@ import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { OrderInvoicedSummary } from './OrderInvoicedSummary';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { ContactSearchInput } from '@/shared/ui/ContactSearchInput';
+import { PoInvoiceDialog, type PoInvoiceDetails } from './PoInvoiceDialog';
 import { apiGet, apiPost, apiPatch, type Page } from '@/shared/lib/api';
 import { useRoleReason, usePermissionReason } from '@/shared/lib/permissionReason';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
@@ -1205,13 +1206,15 @@ function PurchaseOrdersTab({
       }),
   });
 
+  const [invoicingPo, setInvoicingPo] = useState<{ id: string; number: string } | null>(null);
   const createInvoiceMut = useMutation({
-    mutationFn: (poId: string) =>
+    mutationFn: ({ poId, details }: { poId: string; details: PoInvoiceDetails }) =>
       apiPost<{ invoice_id: string; invoice_number: string; po_number: string }>(
         `/v1/procurement/${poId}/create-invoice/`,
-        {},
+        { category: details.category, document_ids: details.document_ids },
       ),
     onSuccess: (data) => {
+      setInvoicingPo(null);
       // Creating an invoice can advance PO-derived counts and posts a new
       // payable, so refresh both the PO list and the Finance views that
       // surface it (dashboard rollup + invoice list).
@@ -1824,6 +1827,17 @@ function PurchaseOrdersTab({
   return (
     <>
       {poLayout.drawer}
+      {invoicingPo && projectId && (
+        <PoInvoiceDialog
+          key={invoicingPo.id}
+          open
+          projectId={projectId}
+          poNumber={invoicingPo.number}
+          busy={createInvoiceMut.isPending}
+          onClose={() => setInvoicingPo(null)}
+          onConfirm={(details) => createInvoiceMut.mutate({ poId: invoicingPo.id, details })}
+        />
+      )}
     <Card padding="none">
       {/* Search + New PO button */}
       <div className="px-4 py-3 border-b border-border-light flex flex-col sm:flex-row sm:items-center gap-2">
@@ -2174,7 +2188,7 @@ function PurchaseOrdersTab({
                           disabledReason={managerReason}
                           variant="ghost"
                           size="sm"
-                          onClick={() => createInvoiceMut.mutate(po.id)}
+                          onClick={() => setInvoicingPo({ id: po.id, number: po.po_number })}
                           disabled={createInvoiceMut.isPending || !invoiceable}
                           title={
                             invoiceable

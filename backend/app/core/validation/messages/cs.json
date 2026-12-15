@@ -1145,7 +1145,8 @@
     "boq_budget_no_positions": "Výkaz výměr nemá žádné položky: není co rozpočtovat.",
     "boq_fix_unit_rate_required": "Je vyžadován nezáporný parametr 'unit_rate'",
     "levy_code_taken": "Poplatek s tímto kódem už v katalogu je.",
-    "role_required": "Tato akce vyžaduje roli {role} nebo vyšší"
+    "role_required": "Tato akce vyžaduje roli {role} nebo vyšší",
+    "file_type_not_allowed": "Tento typ souboru není povolen."
   },
   "variations": {
     "boq_lines_are_traced": {

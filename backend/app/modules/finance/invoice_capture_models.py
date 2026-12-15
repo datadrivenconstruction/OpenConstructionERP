@@ -80,6 +80,8 @@ class CapturedInvoice(Base):
     supplier_name: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     supplier_tax_id: Mapped[str | None] = mapped_column(String(60), nullable=True)
     supplier_contact_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    # material | equipment | subcontractor | other; carried onto the invoice made at approval.
+    category: Mapped[str | None] = mapped_column(String(30), nullable=True)
     invoice_number: Mapped[str] = mapped_column(String(100), nullable=False, default="")
     invoice_date: Mapped[str] = mapped_column(String(40), nullable=False, default="")
     due_date: Mapped[str | None] = mapped_column(String(40), nullable=True)

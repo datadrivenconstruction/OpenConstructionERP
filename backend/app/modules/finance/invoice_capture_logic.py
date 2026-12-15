@@ -64,6 +64,14 @@ class BookingProposal:
     cost_code: str | None = None
     confidence: float = 0.0
     rationale: list[str] = field(default_factory=list)
+    # One ``{"key", "params"}`` per rationale line, same order: the UI translates the key and
+    # falls back to the English text when a locale lacks it.
+    rationale_keys: list[dict] = field(default_factory=list)
+
+    def note(self, key: str, text: str, **params: str) -> None:
+        """Add a rationale line with its translation key."""
+        self.rationale.append(text)
+        self.rationale_keys.append({"key": key, "params": params})
 
     def to_dict(self) -> dict:
         return {
@@ -73,6 +81,7 @@ class BookingProposal:
             "cost_code": self.cost_code,
             "confidence": round(self.confidence, 2),
             "rationale": self.rationale,
+            "rationale_keys": self.rationale_keys,
         }
 
 
@@ -296,7 +305,10 @@ def propose_booking(
     """
     proposal = BookingProposal(cost_code=cost_code)
     if not accounts:
-        proposal.rationale.append("No chart of accounts is seeded yet - seed the default chart to enable booking.")
+        proposal.note(
+            "finance.inbox.why_no_chart",
+            "No chart of accounts is seeded yet - seed the default chart to enable booking.",
+        )
         return proposal
 
     haystack = f"{supplier_name} {description_text}".lower()
@@ -304,11 +316,11 @@ def propose_booking(
     if any(w in haystack for w in ("subcontract", "sub-contract", "nachunternehmer", "sub ")):
         expense = _first_match(accounts, name_contains=("subcontractor",), code_prefix=("5030",))
         if expense:
-            proposal.rationale.append("Matched 'subcontractor' in the supplier / description.")
+            proposal.note("finance.inbox.why_subcontractor", "Matched 'subcontractor' in the supplier / description.")
     elif any(w in haystack for w in ("material", "supply", "supplies", "concrete", "steel", "timber")):
         expense = _first_match(accounts, name_contains=("direct materials", "materials"), code_prefix=("5020",))
         if expense:
-            proposal.rationale.append("Matched a materials keyword in the supplier / description.")
+            proposal.note("finance.inbox.why_materials", "Matched a materials keyword in the supplier / description.")
     if expense is None:
         expense = _first_match(
             accounts,
@@ -317,7 +329,11 @@ def propose_booking(
             code_prefix=("5000",),
         )
         if expense:
-            proposal.rationale.append(f"Defaulted the cost to expense account {expense.code} {expense.name}.")
+            proposal.note(
+                "finance.inbox.why_default_expense",
+                f"Defaulted the cost to expense account {expense.code} {expense.name}.",
+                account=f"{expense.code} {expense.name}",
+            )
 
     payable = _first_match(
         accounts,
@@ -326,7 +342,11 @@ def propose_booking(
         code_prefix=("2000",),
     )
     if payable:
-        proposal.rationale.append(f"Credit to {payable.code} {payable.name}.")
+        proposal.note(
+            "finance.inbox.why_credit",
+            f"Credit to {payable.code} {payable.name}.",
+            account=f"{payable.code} {payable.name}",
+        )
 
     tax_acct: ChartAccount | None = None
     if has_tax:
@@ -336,7 +356,11 @@ def propose_booking(
             code_prefix=("2300",),
         )
         if tax_acct:
-            proposal.rationale.append(f"Recoverable tax to {tax_acct.code} {tax_acct.name}.")
+            proposal.note(
+                "finance.inbox.why_tax",
+                f"Recoverable tax to {tax_acct.code} {tax_acct.name}.",
+                account=f"{tax_acct.code} {tax_acct.name}",
+            )
 
     proposal.expense_account = expense.code if expense else None
     proposal.payable_account = payable.code if payable else None

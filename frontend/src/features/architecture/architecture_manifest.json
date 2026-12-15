@@ -147935,6 +147935,18 @@
               "nullable": true
             },
             {
+              "name": "category",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "document_ids",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
               "name": "created_by",
               "annotation": "Mapped[uuid.UUID | None]",
               "sql_type": "GUID",
@@ -149025,6 +149037,14 @@
               "type": "str | None"
             },
             {
+              "name": "category",
+              "type": "str | None"
+            },
+            {
+              "name": "document_ids",
+              "type": "list[UUID]"
+            },
+            {
               "name": "purchase_order_id",
               "type": "UUID | None",
               "default": "None"
@@ -149106,6 +149126,14 @@
             {
               "name": "notes",
               "type": "str | None"
+            },
+            {
+              "name": "category",
+              "type": "str | None"
+            },
+            {
+              "name": "document_ids",
+              "type": "list[UUID] | None"
             },
             {
               "name": "purchase_order_id",
@@ -149378,6 +149406,15 @@
               "name": "notes",
               "type": "str | None",
               "default": "None"
+            },
+            {
+              "name": "category",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "document_ids",
+              "type": "list[UUID]"
             },
             {
               "name": "created_by",
@@ -151788,6 +151825,7 @@
         "contracts",
         "costmodel",
         "doc_templates",
+        "documents",
         "einvoice",
         "file_search",
         "i18n_foundation",
@@ -231445,7 +231483,7 @@
           "path": "/{po_id}/create-invoice/",
           "handler": "create_invoice_from_po",
           "response_model": "POInvoiceCreatedResponse",
-          "request_schema": "ProcurementService"
+          "request_schema": "POInvoiceCreateRequest | None"
         },
         {
           "method": "GET",
@@ -232212,6 +232250,23 @@
               "name": "limit",
               "type": "int",
               "default": "100"
+            }
+          ]
+        },
+        {
+          "class_name": "POInvoiceCreateRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Optional body of ``POST /{po_id}/create-invoice/``: what the invoice bills for and its scanned copy.",
+          "fields": [
+            {
+              "name": "category",
+              "type": "str | None"
+            },
+            {
+              "name": "document_ids",
+              "type": "list[UUID]"
             }
           ]
         },
@@ -362177,10 +362232,10 @@
     },
     {
       "name": "finance",
-      "ts_files": 61,
+      "ts_files": 63,
       "css_files": 0,
-      "test_files": 26,
-      "total_files": 61
+      "test_files": 27,
+      "total_files": 63
     },
     {
       "name": "forms",
@@ -362667,10 +362722,10 @@
     },
     {
       "name": "procurement",
-      "ts_files": 47,
+      "ts_files": 48,
       "css_files": 0,
       "test_files": 19,
-      "total_files": 47
+      "total_files": 48
     },
     {
       "name": "procurement_concept",
@@ -362898,10 +362953,10 @@
     },
     {
       "name": "schedule",
-      "ts_files": 124,
+      "ts_files": 122,
       "css_files": 0,
-      "test_files": 52,
-      "total_files": 124
+      "test_files": 51,
+      "total_files": 122
     },
     {
       "name": "schedule-advanced",
@@ -364272,6 +364327,7 @@
       "contracts",
       "costmodel",
       "doc_templates",
+      "documents",
       "einvoice",
       "file_search",
       "i18n_foundation",
@@ -365520,13 +365576,13 @@
     "backend_modules": 271,
     "modules_with_manifests": 271,
     "total_models": 1029,
-    "total_columns": 12101,
+    "total_columns": 12103,
     "total_relationships": 266,
     "total_routes": 5849,
-    "total_schemas": 5512,
+    "total_schemas": 5513,
     "total_python_files": 4289,
     "frontend_features": 261,
-    "frontend_ts_files": 4879,
+    "frontend_ts_files": 4880,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

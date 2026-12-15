@@ -1163,7 +1163,8 @@
     "boq_budget_no_positions": "El presupuesto no tiene partidas: nada que presupuestar.",
     "boq_fix_unit_rate_required": "Se requiere un parámetro 'unit_rate' no negativo",
     "levy_code_taken": "Ya existe en el catálogo un cargo con este código.",
-    "role_required": "Esta acción requiere el rol {role} o superior"
+    "role_required": "Esta acción requiere el rol {role} o superior",
+    "file_type_not_allowed": "El tipo de archivo no está permitido."
   },
   "variations": {
     "boq_lines_are_traced": {
