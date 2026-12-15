@@ -59420,6 +59420,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Pachet de construcții Pakistan",
     "modules.pp_name_peru_pe": "Pachet construcții Peru",
     "modules.pp_name_hongkong_hk": "Pachet de construcții Hong Kong",
+    "modules.pp_name_senegal_sn": "Pachet de construcții Senegal",
     "notifications.stakeholders.commitment_overdue.body": "Angajamentul {{code}} avea termen la {{due}}.",
     "notifications.stakeholders.commitment_overdue.title": "Un angajament a depășit termenul",
     "notifications.stakeholders.plan_overdue.body": "{{title}} avea termen la {{due}} și nu este încă înregistrată.",

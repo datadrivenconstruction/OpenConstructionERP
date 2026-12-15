@@ -3165,5 +3165,23 @@
     "rate_limited": "Siz qisqa vaqt ichida SIga juda ko'p so'rov yubordingiz. Taxminan bir daqiqa kutib, qayta urinib ko'ring.",
     "provider_limit": "SI xizmati hozircha foydalanish chegarasiga yetdi. Bir necha daqiqadan so'ng qayta urinib ko'ring; agar bu takrorlansa, ERP administratoriga xabar bering.",
     "key_refused": "SI provayderi sozlamalaringizda saqlangan API kalitini rad etdi. Sozlamalar > SI bo'limini oching va kalitni tekshiring."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "Hisob-fakturada TVA qatori yo'q",
+      "suggestion": "TVA'ni oraliq summadan keyin alohida qator sifatida qo'shing, qurilish ishlari uchun 18 %"
+    },
+    "tva_rate_known": {
+      "fail": "TVA qatori {percent} % hisoblamoqda, bu 18 % asosiy stavka ham, 10 % kamaytirilgan stavka ham emas",
+      "suggestion": "TVA qatorini 18 % qilib belgilang yoki Code general des impots kamaytirilgan stavkaga ruxsat bergan joyda 10 % qiling"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: {amount} summasida kasr qismi bor, CFA franki esa mayda birlikka ega emas",
+      "suggestion": "Summani franklarning butun soniga yaxlitlang"
+    },
+    "dqe_item_numbering": {
+      "fail": "{ordinal}-pozitsiya bob.pozitsiya ko'rinishida raqamlanmagan (masalan, 1.1 yoki 2.3.1)",
+      "suggestion": "Har bir narxlangan qatorni DQE narxlarini keltirgandek bob va pozitsiya bilan raqamlang, masalan 2.3"
+    }
   }
 }

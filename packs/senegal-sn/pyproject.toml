@@ -34,9 +34,7 @@ classifiers = [
     "Topic :: Office/Business",
     "Natural Language :: French",
 ]
-dependencies = [
-    "openconstructionerp>=18.8.1",
-]
+dependencies = []
 
 [project.urls]
 Source = "https://github.com/DataDrivenConstruction/openconstructionerp"

@@ -3165,5 +3165,23 @@
     "rate_limited": "Enviou demasiados pedidos de IA num curto espaço de tempo. Aguarde cerca de um minuto e tente novamente.",
     "provider_limit": "O serviço de IA atingiu o seu limite de utilização por agora. Tente novamente dentro de alguns minutos; se continuar a acontecer, informe o administrador do ERP.",
     "key_refused": "O fornecedor de IA recusou a chave de API guardada nas suas definições. Abra Definições > IA e verifique a chave."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "A fatura não tem linha de TVA",
+      "suggestion": "Acrescente o TVA como linha própria depois do subtotal, a 18 % para obras de construção"
+    },
+    "tva_rate_known": {
+      "fail": "A linha de TVA aplica {percent} %, que não é nem a taxa normal de 18 % nem a reduzida de 10 %",
+      "suggestion": "Defina a linha de TVA em 18 %, ou em 10 % onde o Code general des impots permita a taxa reduzida"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: o valor {amount} tem parte decimal, mas o franco CFA não tem subunidade",
+      "suggestion": "Arredonde o valor para um número inteiro de francos"
+    },
+    "dqe_item_numbering": {
+      "fail": "O item {ordinal} não está numerado capítulo.item (como 1.1 ou 2.3.1)",
+      "suggestion": "Numere cada linha com preço por capítulo e item, como um DQE lista seus preços, por exemplo 2.3"
+    }
   }
 }

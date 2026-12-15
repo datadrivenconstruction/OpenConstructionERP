@@ -59050,6 +59050,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "بسته ساخت‌وساز پاکستان",
     "modules.pp_name_peru_pe": "بسته ساخت‌وساز پرو",
     "modules.pp_name_hongkong_hk": "بسته ساخت‌وساز هنگ کنگ",
+    "modules.pp_name_senegal_sn": "بسته ساخت‌وساز سنگال",
     "notifications.stakeholders.commitment_overdue.body": "تعهد {{code}} در {{due}} سررسید شده بود.",
     "notifications.stakeholders.commitment_overdue.title": "موعد یک تعهد گذشته است",
     "notifications.stakeholders.plan_overdue.body": "{{title}} در {{due}} سررسید شده بود و هنوز ثبت نشده است.",

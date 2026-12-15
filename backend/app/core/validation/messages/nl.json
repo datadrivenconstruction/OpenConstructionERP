@@ -3165,5 +3165,23 @@
     "rate_limited": "U hebt in korte tijd te veel AI-verzoeken verstuurd. Wacht ongeveer een minuut en probeer het opnieuw.",
     "provider_limit": "De AI-dienst heeft voorlopig zijn gebruikslimiet bereikt. Probeer het over een paar minuten opnieuw; blijft dit gebeuren, laat het dan uw ERP-beheerder weten.",
     "key_refused": "De AI-provider heeft de API-sleutel die in uw instellingen is opgeslagen, geweigerd. Open Instellingen > AI en controleer de sleutel."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "De factuur bevat geen TVA-regel",
+      "suggestion": "Voeg de TVA toe als aparte regel na het subtotaal, 18 % voor bouwwerken"
+    },
+    "tva_rate_known": {
+      "fail": "De TVA-regel rekent {percent} %, wat niet het standaardtarief van 18 % en ook niet het verlaagde tarief van 10 % is",
+      "suggestion": "Zet de TVA-regel op 18 %, of op 10 % waar de Code general des impots het verlaagde tarief toestaat"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: het bedrag {amount} heeft een decimaal deel, maar de CFA-frank heeft geen kleinere eenheid",
+      "suggestion": "Rond het bedrag af op een heel aantal franc"
+    },
+    "dqe_item_numbering": {
+      "fail": "Post {ordinal} is niet genummerd als hoofdstuk.post (zoals 1.1 of 2.3.1)",
+      "suggestion": "Nummer elke geprijsde regel op hoofdstuk en post, zoals een DQE zijn prijzen opsomt, bijvoorbeeld 2.3"
+    }
   }
 }

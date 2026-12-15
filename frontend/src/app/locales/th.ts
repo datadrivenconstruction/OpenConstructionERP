@@ -58840,6 +58840,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "แพ็กก่อสร้างปากีสถาน",
     "modules.pp_name_peru_pe": "แพ็กเกจก่อสร้างเปรู",
     "modules.pp_name_hongkong_hk": "แพ็กก่อสร้างฮ่องกง",
+    "modules.pp_name_senegal_sn": "ชุดงานก่อสร้างเซเนกัล",
     "notifications.stakeholders.commitment_overdue.body": "ข้อผูกพัน {{code}} ครบกำหนดเมื่อ {{due}}",
     "notifications.stakeholders.commitment_overdue.title": "ข้อผูกพันเลยกำหนดแล้ว",
     "notifications.stakeholders.plan_overdue.body": "{{title}} ครบกำหนดเมื่อ {{due}} และยังไม่ได้บันทึก",

@@ -60022,6 +60022,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Pokiston qurilish paketi",
     "modules.pp_name_peru_pe": "Peru qurilish paketi",
     "modules.pp_name_hongkong_hk": "Gonkong qurilish paketi",
+    "modules.pp_name_senegal_sn": "Senegal qurilish paketi",
     "notifications.stakeholders.commitment_overdue.body": "{{code}} majburiyatining muddati {{due}} edi.",
     "notifications.stakeholders.commitment_overdue.title": "Majburiyatning muddati oʻtdi",
     "notifications.stakeholders.plan_overdue.body": "{{title}} muddati {{due}} edi, lekin hali yozilmagan.",

@@ -60625,6 +60625,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Pakiet budowlany Pakistan",
     "modules.pp_name_peru_pe": "Pakiet budowlany Peru",
     "modules.pp_name_hongkong_hk": "Pakiet budowlany Hongkong",
+    "modules.pp_name_senegal_sn": "Pakiet budowlany Senegal",
     "notifications.stakeholders.commitment_overdue.body": "Zobowiązanie {{code}} miało termin {{due}}.",
     "notifications.stakeholders.commitment_overdue.title": "Zobowiązanie jest po terminie",
     "notifications.stakeholders.plan_overdue.body": "{{title}} miało termin {{due}} i nie jest jeszcze zapisane.",

@@ -2790,6 +2790,7 @@ PACK_DEMO_PROJECT: dict[str, str] = {
     "greece-gr": "residential-athens",
     "ukraine-ua": "residential-lviv",
     "egypt-eg": "residential-cairo",
+    "senegal-sn": "residential-dakar",
     # Not a country pack: it carries the eleven module catalogues and its own
     # placement data. It installs two owner projects of common types, a residential
     # quarter in Bavaria and a primary school in Baden-Wuerttemberg.
@@ -2851,6 +2852,7 @@ _COUNTRY_ISO2: dict[str, str] = {
     "Greece": "GR",
     "Ukraine": "UA",
     "Egypt": "EG",
+    "Senegal": "SN",
 }
 
 # Who really receives a notice of commencement, per country. Named because a
@@ -3026,6 +3028,7 @@ _PACK_DEMO_TYPE: dict[str, str] = {
     "commercial-lagos": "Commercial",
     "residential-abuja": "Residential",
     "residential-cairo": "Residential",
+    "residential-dakar": "Residential",
     "office-stockholm": "Commercial",
     "residential-gothenburg": "Residential",
     "office-oslo": "Commercial",
@@ -3143,6 +3146,9 @@ _DEMO_COST_LEVEL: dict[str, tuple[float, float]] = {
     "NGN": (1700.00, 250.00),
     # Egypt: about 58 pounds to the euro in 2026; labour is roughly a tenth of a German wage.
     "EGP": (50.00, 6.00),
+    # Senegal: the CFA franc is pegged at 655.957 per euro. Materials are imported at
+    # world prices; a Dakar tradesman earns roughly a third of a German wage.
+    "XOF": (700.00, 200.00),
     # Nordic currencies. All three are high-cost construction markets.
     # Material tracks the conversion, labour sits close because Nordic
     # construction wages are at or above the German level, like Japan.

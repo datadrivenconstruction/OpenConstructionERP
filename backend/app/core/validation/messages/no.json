@@ -3165,5 +3165,23 @@
     "rate_limited": "Du har sendt for mange AI-forespørsler på kort tid. Vent omtrent ett minutt og prøv igjen.",
     "provider_limit": "AI-tjenesten har nådd bruksgrensen sin for øyeblikket. Prøv igjen om noen minutter; hvis det fortsetter, si fra til ERP-administratoren.",
     "key_refused": "AI-leverandøren avviste API-nøkkelen som er lagret i innstillingene dine. Åpne Innstillinger > AI og kontroller nøkkelen."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "Fakturaen har ingen TVA-linje",
+      "suggestion": "Legg til TVA som egen linje etter delsummen, 18 % for byggearbeider"
+    },
+    "tva_rate_known": {
+      "fail": "TVA-linjen beregner {percent} %, som verken er standardsatsen på 18 % eller den reduserte på 10 %",
+      "suggestion": "Sett TVA-linjen til 18 %, eller 10 % der Code general des impots tillater redusert sats"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: beløpet {amount} har en desimaldel, men CFA-francen har ingen mindre enhet",
+      "suggestion": "Rund beløpet av til et helt antall franc"
+    },
+    "dqe_item_numbering": {
+      "fail": "Post {ordinal} er ikke nummerert kapittel.post (for eksempel 1.1 eller 2.3.1)",
+      "suggestion": "Nummerer hver prissatte linje etter kapittel og post, slik et DQE oppfører prisene sine, for eksempel 2.3"
+    }
   }
 }

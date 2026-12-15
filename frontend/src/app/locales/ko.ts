@@ -59456,6 +59456,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "파키스탄 건설 팩",
     "modules.pp_name_peru_pe": "페루 건설 패키지",
     "modules.pp_name_hongkong_hk": "홍콩 건설 팩",
+    "modules.pp_name_senegal_sn": "세네갈 건설 패키지",
     "notifications.stakeholders.commitment_overdue.body": "약속 {{code}}의 기한은 {{due}}였습니다.",
     "notifications.stakeholders.commitment_overdue.title": "기한이 지난 약속이 있습니다",
     "notifications.stakeholders.plan_overdue.body": "{{title}}의 기한은 {{due}}였지만 아직 기록되지 않았습니다.",

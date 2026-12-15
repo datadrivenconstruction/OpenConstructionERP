@@ -60364,6 +60364,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Stavební balíček Pákistánu",
     "modules.pp_name_peru_pe": "Stavební balíček Peru",
     "modules.pp_name_hongkong_hk": "Stavební balíček Hongkongu",
+    "modules.pp_name_senegal_sn": "Stavební balíček Senegal",
     "notifications.stakeholders.commitment_overdue.body": "Závazek {{code}} měl termín {{due}}.",
     "notifications.stakeholders.commitment_overdue.title": "Závazek je po termínu",
     "notifications.stakeholders.plan_overdue.body": "{{title}} mělo proběhnout {{due}} a zatím není zaznamenáno.",

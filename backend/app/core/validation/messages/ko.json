@@ -3165,5 +3165,23 @@
     "rate_limited": "짧은 시간에 너무 많은 AI 요청을 보냈습니다. 1분 정도 기다린 후 다시 시도하세요.",
     "provider_limit": "AI 서비스가 현재 사용 한도에 도달했습니다. 몇 분 후에 다시 시도하세요. 계속 발생하면 ERP 관리자에게 알려 주세요.",
     "key_refused": "AI 제공업체가 설정에 저장된 API 키를 거부했습니다. 설정 > AI를 열고 키를 확인하세요."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "청구서에 TVA 행이 없습니다",
+      "suggestion": "소계 뒤에 TVA를 별도 행으로 추가하세요. 건설 공사는 18 %입니다"
+    },
+    "tva_rate_known": {
+      "fail": "TVA 행이 {percent} %를 부과하고 있는데, 표준 세율 18 %도 감면 세율 10 %도 아닙니다",
+      "suggestion": "TVA 행을 18 %로 설정하세요. Code general des impots가 감면 세율을 허용하는 경우 10 %로 설정합니다"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: 금액 {amount}에 소수 부분이 있지만 CFA 프랑에는 하위 단위가 없습니다",
+      "suggestion": "금액을 프랑 정수로 반올림하세요"
+    },
+    "dqe_item_numbering": {
+      "fail": "항목 {ordinal}이(가) 장.항목 형식으로 번호가 매겨져 있지 않습니다(예: 1.1 또는 2.3.1)",
+      "suggestion": "DQE가 단가를 나열하는 방식대로 단가가 붙은 각 행에 장과 항목으로 번호를 매기세요(예: 2.3)"
+    }
   }
 }

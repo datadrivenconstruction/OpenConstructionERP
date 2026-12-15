@@ -61515,6 +61515,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Pakistan-Baupaket",
     "modules.pp_name_peru_pe": "Peru-Baupaket",
     "modules.pp_name_hongkong_hk": "Hongkong-Baupaket",
+    "modules.pp_name_senegal_sn": "Senegal-Baupaket",
     // stakeholders (module 8) frontend keys: start
     "notifications.stakeholders.commitment_overdue.body": "Zusage {{code}} war am {{due}} fällig.",
     "notifications.stakeholders.commitment_overdue.title": "Eine Zusage hat ihren Termin überschritten",

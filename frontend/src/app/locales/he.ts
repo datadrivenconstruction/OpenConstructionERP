@@ -59376,6 +59376,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "חבילת בנייה לפקיסטן",
     "modules.pp_name_peru_pe": "חבילת בנייה פרו",
     "modules.pp_name_hongkong_hk": "חבילת בנייה להונג קונג",
+    "modules.pp_name_senegal_sn": "חבילת בנייה לסנגל",
     "notifications.stakeholders.commitment_overdue.body": "מועד ההתחייבות {{code}} חלף ב-{{due}}.",
     "notifications.stakeholders.commitment_overdue.title": "מועד של התחייבות חלף",
     "notifications.stakeholders.plan_overdue.body": "{{title}}: המועד היה {{due}} ועדיין אין רישום.",

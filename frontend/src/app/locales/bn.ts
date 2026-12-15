@@ -59360,6 +59360,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "পাকিস্তান নির্মাণ প্যাক",
     "modules.pp_name_peru_pe": "পেরু নির্মাণ প্যাক",
     "modules.pp_name_hongkong_hk": "হংকং নির্মাণ প্যাক",
+    "modules.pp_name_senegal_sn": "সেনেগাল নির্মাণ প্যাক",
     "notifications.stakeholders.commitment_overdue.body": "প্রতিশ্রুতি {{code}} এর নির্ধারিত তারিখ ছিল {{due}}।",
     "notifications.stakeholders.commitment_overdue.title": "একটি প্রতিশ্রুতির নির্ধারিত তারিখ পেরিয়ে গেছে",
     "notifications.stakeholders.plan_overdue.body": "{{title}} এর নির্ধারিত তারিখ ছিল {{due}} এবং এটি এখনও নথিভুক্ত হয়নি।",

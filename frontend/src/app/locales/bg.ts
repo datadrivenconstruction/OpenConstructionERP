@@ -59094,6 +59094,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Строителен пакет Пакистан",
     "modules.pp_name_peru_pe": "Строителен пакет Перу",
     "modules.pp_name_hongkong_hk": "Строителен пакет Хонконг",
+    "modules.pp_name_senegal_sn": "Строителен пакет Сенегал",
     "notifications.stakeholders.commitment_overdue.body": "Срокът на ангажимент {{code}} изтече на {{due}}.",
     "notifications.stakeholders.commitment_overdue.title": "Срокът на ангажимент е изтекъл",
     "notifications.stakeholders.plan_overdue.body": "{{title}}: срокът беше {{due}}, а още няма запис.",

@@ -59971,6 +59971,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Pakistan İnşaat Paketi",
     "modules.pp_name_peru_pe": "Peru İnşaat Paketi",
     "modules.pp_name_hongkong_hk": "Hong Kong İnşaat Paketi",
+    "modules.pp_name_senegal_sn": "Senegal İnşaat Paketi",
     "notifications.stakeholders.commitment_overdue.body": "{{code}} taahhüdünün süresi {{due}} tarihinde doldu.",
     "notifications.stakeholders.commitment_overdue.title": "Bir taahhüdün süresi doldu",
     "notifications.stakeholders.plan_overdue.body": "{{title}}: süre {{due}} idi ve henüz kaydedilmedi.",

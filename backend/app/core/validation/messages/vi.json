@@ -3165,5 +3165,23 @@
     "rate_limited": "Bạn đã gửi quá nhiều yêu cầu AI trong thời gian ngắn. Hãy đợi khoảng một phút rồi thử lại.",
     "provider_limit": "Dịch vụ AI tạm thời đã đạt giới hạn sử dụng. Hãy thử lại sau vài phút; nếu vẫn tiếp diễn, hãy báo cho quản trị viên ERP.",
     "key_refused": "Nhà cung cấp AI đã từ chối khóa API được lưu trong cài đặt của bạn. Hãy mở Cài đặt > AI và kiểm tra khóa."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "Hóa đơn không có dòng TVA",
+      "suggestion": "Thêm TVA thành một dòng riêng sau tổng phụ, 18 % cho công tác xây dựng"
+    },
+    "tva_rate_known": {
+      "fail": "Dòng TVA tính {percent} %, không phải thuế suất chuẩn 18 % cũng không phải mức giảm 10 %",
+      "suggestion": "Đặt dòng TVA là 18 %, hoặc 10 % nơi Code general des impots cho phép mức giảm"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: số tiền {amount} có phần thập phân, nhưng franc CFA không có đơn vị nhỏ hơn",
+      "suggestion": "Làm tròn số tiền thành số franc nguyên"
+    },
+    "dqe_item_numbering": {
+      "fail": "Hạng mục {ordinal} không được đánh số theo dạng chương.hạng mục (như 1.1 hoặc 2.3.1)",
+      "suggestion": "Đánh số từng dòng đã có giá theo chương và hạng mục, như cách DQE liệt kê giá, ví dụ 2.3"
+    }
   }
 }

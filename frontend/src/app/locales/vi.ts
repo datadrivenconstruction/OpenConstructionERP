@@ -58848,6 +58848,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Gói Xây dựng Pakistan",
     "modules.pp_name_peru_pe": "Gói xây dựng Peru",
     "modules.pp_name_hongkong_hk": "Gói Xây dựng Hồng Kông",
+    "modules.pp_name_senegal_sn": "Gói xây dựng Senegal",
     "notifications.stakeholders.commitment_overdue.body": "Cam kết {{code}} đến hạn vào {{due}}.",
     "notifications.stakeholders.commitment_overdue.title": "Một cam kết đã quá hạn",
     "notifications.stakeholders.plan_overdue.body": "{{title}} đến hạn vào {{due}} và chưa được ghi nhận.",

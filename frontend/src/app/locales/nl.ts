@@ -59971,6 +59971,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Bouwpakket Pakistan",
     "modules.pp_name_peru_pe": "Bouwpakket Peru",
     "modules.pp_name_hongkong_hk": "Bouwpakket Hongkong",
+    "modules.pp_name_senegal_sn": "Senegal bouwpakket",
     "notifications.stakeholders.commitment_overdue.body": "Toezegging {{code}} had uiterlijk {{due}} nagekomen moeten zijn.",
     "notifications.stakeholders.commitment_overdue.title": "Een toezegging is over de uiterste datum",
     "notifications.stakeholders.plan_overdue.body": "{{title}} was aan de beurt op {{due}} en is nog niet vastgelegd.",

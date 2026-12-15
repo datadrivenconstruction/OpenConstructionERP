@@ -60372,6 +60372,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "パキスタン建設パック",
     "modules.pp_name_peru_pe": "ペルー建設パック",
     "modules.pp_name_hongkong_hk": "香港建設パック",
+    "modules.pp_name_senegal_sn": "セネガル建設パック",
     "notifications.stakeholders.commitment_overdue.body": "コミットメント{{code}}は{{due}}が期限でした。",
     "notifications.stakeholders.commitment_overdue.title": "期限を過ぎたコミットメントがあります",
     "notifications.stakeholders.plan_overdue.body": "{{title}}は{{due}}が期限でしたが、まだ記録されていません。",

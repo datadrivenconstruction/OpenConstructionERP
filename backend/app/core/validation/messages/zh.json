@@ -3165,5 +3165,23 @@
     "rate_limited": "您在短时间内发送了过多的 AI 请求。请等待约一分钟后重试。",
     "provider_limit": "AI 服务暂时已达到使用上限。请几分钟后重试；如果问题持续，请告知 ERP 管理员。",
     "key_refused": "AI 服务商拒绝了您在设置中保存的 API 密钥。请打开 设置 > AI 并检查该密钥。"
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "账单中没有 TVA 行",
+      "suggestion": "在小计之后将 TVA 作为单独一行添加,建筑工程为 18 %"
+    },
+    "tva_rate_known": {
+      "fail": "TVA 行按 {percent} % 计税,既不是 18 % 的标准税率,也不是 10 % 的优惠税率",
+      "suggestion": "将 TVA 行设为 18 %,或在 Code general des impots 允许优惠税率时设为 10 %"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}:金额 {amount} 含有小数部分,但 CFA 法郎没有更小的货币单位",
+      "suggestion": "将金额四舍五入为整数法郎"
+    },
+    "dqe_item_numbering": {
+      "fail": "第 {ordinal} 项未按“章.项”编号(如 1.1 或 2.3.1)",
+      "suggestion": "按 DQE 列示单价的方式,为每个已计价的行按章和项编号,例如 2.3"
+    }
   }
 }

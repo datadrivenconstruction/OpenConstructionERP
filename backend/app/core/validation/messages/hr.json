@@ -3165,5 +3165,23 @@
     "rate_limited": "Poslali ste previše AI zahtjeva u kratkom vremenu. Pričekajte otprilike minutu i pokušajte ponovno.",
     "provider_limit": "AI usluga je zasad dosegnula ograničenje korištenja. Pokušajte ponovno za nekoliko minuta; ako se nastavi, obavijestite ERP administratora.",
     "key_refused": "AI pružatelj odbio je API ključ spremljen u vašim postavkama. Otvorite Postavke > AI i provjerite ključ."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "Račun nema redak TVA",
+      "suggestion": "Dodajte TVA kao zaseban redak nakon međuzbroja, 18 % za građevinske radove"
+    },
+    "tva_rate_known": {
+      "fail": "Redak TVA obračunava {percent} %, što nije ni standardna stopa od 18 % ni snižena od 10 %",
+      "suggestion": "Postavite redak TVA na 18 % ili na 10 % gdje Code general des impots dopušta sniženu stopu"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: iznos {amount} ima decimalni dio, a CFA franak nema manju jedinicu",
+      "suggestion": "Zaokružite iznos na cijeli broj franaka"
+    },
+    "dqe_item_numbering": {
+      "fail": "Stavka {ordinal} nije numerirana kao poglavlje.stavka (npr. 1.1 ili 2.3.1)",
+      "suggestion": "Numerirajte svaki cijenjeni redak poglavljem i stavkom, kako DQE navodi svoje cijene, npr. 2.3"
+    }
   }
 }

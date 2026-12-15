@@ -4068,7 +4068,7 @@ _COUNTRY_RULE_SETS: dict[str, list[str]] = {
     # No Pakistani classification has a rule set; the provincial schedules are chapter lists by trade.
     "PK": ["pakistan", "masterformat"],
     "PE": ["peru", "masterformat"],
-    "SN": ["senegal", "masterformat"],
+    "SN": ["senegal"],
     # Without this row a Hungarian project created before the country pack
     # was switched on, or on an install that never activated it, imported
     # its bills with no Hungarian rule run at all.

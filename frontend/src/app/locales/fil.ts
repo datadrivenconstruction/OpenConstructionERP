@@ -59048,6 +59048,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Construction Pack ng Pakistan",
     "modules.pp_name_peru_pe": "Pakete sa Konstruksyon ng Peru",
     "modules.pp_name_hongkong_hk": "Construction Pack ng Hong Kong",
+    "modules.pp_name_senegal_sn": "Pakete sa Konstruksyon ng Senegal",
     "notifications.stakeholders.commitment_overdue.body": "Ang pangakong {{code}} ay due noong {{due}}.",
     "notifications.stakeholders.commitment_overdue.title": "May pangakong lampas na sa takdang petsa",
     "notifications.stakeholders.plan_overdue.body": "Ang {{title}} ay due noong {{due}} at hindi pa naitatala.",

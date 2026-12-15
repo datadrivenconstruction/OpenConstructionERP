@@ -59066,6 +59066,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Барилгын багц: Пакистан",
     "modules.pp_name_peru_pe": "Перугийн барилгын багц",
     "modules.pp_name_hongkong_hk": "Барилгын багц: Хонконг",
+    "modules.pp_name_senegal_sn": "Сенегалын барилгын багц",
     "notifications.stakeholders.commitment_overdue.body": "{{code}} амлалтын хугацаа {{due}} байсан.",
     "notifications.stakeholders.commitment_overdue.title": "Амлалтын хугацаа хэтэрлээ",
     "notifications.stakeholders.plan_overdue.body": "{{title}}-ын хугацаа {{due}} байсан бөгөөд хараахан бүртгээгүй байна.",

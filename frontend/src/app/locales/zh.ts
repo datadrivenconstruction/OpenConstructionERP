@@ -61309,6 +61309,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "巴基斯坦建筑数据包",
     "modules.pp_name_peru_pe": "秘鲁建设包",
     "modules.pp_name_hongkong_hk": "香港建筑数据包",
+    "modules.pp_name_senegal_sn": "塞内加尔建设包",
     "notifications.stakeholders.commitment_overdue.body": "承诺 {{code}} 已于 {{due}} 到期。",
     "notifications.stakeholders.commitment_overdue.title": "有一项承诺已超过到期日",
     "notifications.stakeholders.plan_overdue.body": "{{title}} 已于 {{due}} 到期，但尚未记录。",
