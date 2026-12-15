@@ -129,7 +129,9 @@ _TABLES: list[tuple[str, Callable[[], list], list[tuple[str, list[str]]]]] = [
             sa.Column("confidence", sa.Numeric(4, 3), nullable=True),
             _guid("confirmed_by"),
             _ts("confirmed_at"),
-            sa.UniqueConstraint("article_id", "requirement_id", "selector_kind", "selector_ref", name="uq_oe_rs_target"),
+            sa.UniqueConstraint(
+                "article_id", "requirement_id", "selector_kind", "selector_ref", name="uq_oe_rs_target"
+            ),
         ],
         [("ix_oe_rs_target_project", ["project_id"]), ("ix_oe_rs_target_requirement", ["requirement_id"])],
     ),

@@ -99,5 +99,3 @@ def normalize_gaeb(xml: str) -> str:
 
 def golden_path(*parts: str) -> Path:
     return GOLDEN_DIR.joinpath(*parts)
-
-

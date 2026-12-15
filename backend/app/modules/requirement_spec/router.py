@@ -198,7 +198,9 @@ async def confirm_target(
 
 
 @router.delete("/projects/{project_id}/targets/{target_id}", dependencies=[EDIT], status_code=204)
-async def remove_target(project_id: uuid.UUID, target_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> None:
+async def remove_target(
+    project_id: uuid.UUID, target_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId
+) -> None:
     svc = await _svc(project_id, user_id, session)
     await _run(svc.remove_target(project_id, target_id, _uid(user_id)))
 

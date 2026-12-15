@@ -36,14 +36,28 @@ _ROOT = Path(__file__).resolve().parents[2]
 
 def _req(i: str, attr: str, ctype: str, value: str, **kw):
     base = {
-        "id": i, "entity": "wall", "attribute": attr, "constraint_type": ctype, "constraint_value": value,
-        "unit": "", "category": "general", "priority": "must", "verification_method": "test", "source_ref": "doc.pdf",
+        "id": i,
+        "entity": "wall",
+        "attribute": attr,
+        "constraint_type": ctype,
+        "constraint_value": value,
+        "unit": "",
+        "category": "general",
+        "priority": "must",
+        "verification_method": "test",
+        "source_ref": "doc.pdf",
     }
     return {**base, **kw}
 
 
 def _target(req_id: str, kind="any", ref="", confirmed=True):
-    return {"id": f"t-{req_id}-{kind}", "requirement_id": req_id, "selector_kind": kind, "selector_ref": ref, "confirmed": confirmed}
+    return {
+        "id": f"t-{req_id}-{kind}",
+        "requirement_id": req_id,
+        "selector_kind": kind,
+        "selector_ref": ref,
+        "confirmed": confirmed,
+    }
 
 
 # ── selectors: one article works for design-tools element keys and for IFC ─────
@@ -134,7 +148,9 @@ def test_conflicts_never_pair_a_requirement_with_itself_or_other_attributes():
 
 def test_draft_from_row_maps_columns_applies_defaults_and_reads_equals_by_default():
     cols = {"entity": "Part", "attribute": "Property", "constraint_value": "Value"}
-    draft = resolver.draft_from_row(cols, {"category": "fire", "priority": "should"}, {"Part": "wall", "Property": "fire", "Value": "F90"})
+    draft = resolver.draft_from_row(
+        cols, {"category": "fire", "priority": "should"}, {"Part": "wall", "Property": "fire", "Value": "F90"}
+    )
     assert draft is not None
     assert (draft["constraint_type"], draft["category"], draft["priority"]) == ("equals", "fire", "should")
 
@@ -149,7 +165,12 @@ def test_draft_from_row_rejects_rows_without_entity_attribute_or_value(row):
 
 def test_draft_from_row_allows_exists_without_a_value_and_rejects_unknown_operator():
     assert resolver.draft_from_row({}, {}, {"entity": "w", "attribute": "a", "constraint_type": "exists"}) is not None
-    assert resolver.draft_from_row({}, {}, {"entity": "w", "attribute": "a", "constraint_type": "bogus", "constraint_value": "1"}) is None
+    assert (
+        resolver.draft_from_row(
+            {}, {}, {"entity": "w", "attribute": "a", "constraint_type": "bogus", "constraint_value": "1"}
+        )
+        is None
+    )
 
 
 def test_draft_key_ignores_case_and_padding():
@@ -210,15 +231,17 @@ def test_clean_article_has_no_findings():
 def test_release_findings_flag_only_a_moved_specification():
     assert rules.release_findings(article_code="A", current_hash="x", released_hash=None) == []
     assert rules.release_findings(article_code="A", current_hash="x", released_hash="x") == []
-    assert [f.code for f in rules.release_findings(article_code="A", current_hash="y", released_hash="x")] == ["release_stale"]
+    assert [f.code for f in rules.release_findings(article_code="A", current_hash="y", released_hash="x")] == [
+        "release_stale"
+    ]
 
 
 def test_source_findings_by_status():
-    states = [
-        {"status": s, "source_ref": s} for s in ("registered", "extracted", "reviewed", "stale", "failed")
-    ]
+    states = [{"status": s, "source_ref": s} for s in ("registered", "extracted", "reviewed", "stale", "failed")]
     assert {(f.code, f.severity) for f in rules.source_findings(states)} == {
-        ("source_unreviewed", rules.WARNING), ("source_stale", rules.WARNING), ("source_failed", rules.ERROR),
+        ("source_unreviewed", rules.WARNING),
+        ("source_stale", rules.WARNING),
+        ("source_failed", rules.ERROR),
     }
 
 
@@ -231,8 +254,16 @@ def _run_rule(key: str, data: dict):
 
 
 def _payload(reqs, targets, **kw):
-    return {"article_code": "A1", "lines": resolver.spec_lines(reqs, targets), "targets": targets, "requirements": reqs,
-            "current_hash": "h1", "released_hash": None, "sources": [], **kw}
+    return {
+        "article_code": "A1",
+        "lines": resolver.spec_lines(reqs, targets),
+        "targets": targets,
+        "requirements": reqs,
+        "current_hash": "h1",
+        "released_hash": None,
+        "sources": [],
+        **kw,
+    }
 
 
 def test_rules_are_registered_under_the_rule_set():
@@ -250,8 +281,12 @@ def test_conflict_rule_fails_on_conflict_and_passes_without():
 
 
 def test_release_current_and_sources_rules():
-    data = _payload({"a": _req("a", "f", "equals", "1")}, [_target("a")], released_hash="old",
-                    sources=[{"status": "stale", "source_ref": "doc.pdf"}])
+    data = _payload(
+        {"a": _req("a", "f", "equals", "1")},
+        [_target("a")],
+        released_hash="old",
+        sources=[{"status": "stale", "source_ref": "doc.pdf"}],
+    )
     assert not _run_rule("release_current", data)[0].passed
     assert not _run_rule("sources_reliable", data)[0].passed
 
@@ -259,8 +294,15 @@ def test_release_current_and_sources_rules():
 def test_every_rule_and_error_code_has_a_message_in_every_shipped_bundle():
     codes = re.findall(r'"([a-z_]+)"', (_MODULE / "rules.py").read_text(encoding="utf-8"))
     rule_keys = [r.key for r in SPEC_RULES]
-    service_codes = set(re.findall(r'(?:RequirementSpecError|conflict|not_found)\("([a-z_]+)"', (_MODULE / "service.py").read_text(encoding="utf-8")))
-    service_codes |= set(re.findall(r'_insert\([^)]*?, "([a-z_]+)"\)', (_MODULE / "service.py").read_text(encoding="utf-8")))
+    service_codes = set(
+        re.findall(
+            r'(?:RequirementSpecError|conflict|not_found)\("([a-z_]+)"',
+            (_MODULE / "service.py").read_text(encoding="utf-8"),
+        )
+    )
+    service_codes |= set(
+        re.findall(r'_insert\([^)]*?, "([a-z_]+)"\)', (_MODULE / "service.py").read_text(encoding="utf-8"))
+    )
     assert codes is not None
     for locale in sorted(p.stem for p in (_MODULE / "messages").glob("*.json")):
         bundle = json.loads((_MODULE / "messages" / f"{locale}.json").read_text(encoding="utf-8"))
@@ -308,12 +350,20 @@ def test_migration_matches_models_in_tables_columns_and_names():
                 names |= {fk.name for c in declared[table.name] if isinstance(c, sa.Column) for fk in c.foreign_keys}
                 assert con.name in names, con.name
     migration_indexes = {n for _t, _b, ixs in mig._TABLES for n, _c in ixs}
-    model_indexes = {ix.name for m in _MODELS for ix in m.__table__.indexes if ix.name and ix.name.startswith("ix_oe_rs_")}
+    model_indexes = {
+        ix.name for m in _MODELS for ix in m.__table__.indexes if ix.name and ix.name.startswith("ix_oe_rs_")
+    }
     assert model_indexes <= migration_indexes
 
 
 def test_migration_is_the_only_head_after_the_previous_one():
     mig = _migration()
     assert mig.down_revision == "vsch05_activity_actual_dates"
-    clash = [p.name for p in (_ROOT / "alembic" / "versions").glob("*.py") if '"vrs01_requirement_spec"' in p.read_text(encoding="utf-8") and "down_revision" in p.read_text(encoding="utf-8") and p.name != "vrs01_requirement_spec.py"]
+    clash = [
+        p.name
+        for p in (_ROOT / "alembic" / "versions").glob("*.py")
+        if '"vrs01_requirement_spec"' in p.read_text(encoding="utf-8")
+        and "down_revision" in p.read_text(encoding="utf-8")
+        and p.name != "vrs01_requirement_spec.py"
+    ]
     assert clash == []

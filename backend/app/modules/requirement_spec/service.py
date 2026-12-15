@@ -285,13 +285,19 @@ class RequirementSpecService:
         existing = await self.repo.set_requirements(target_set.id)
         known = {resolver.draft_key(_req(r)) for r in existing}
         mine = {
-            r.id: resolver.draft_key(_req(r)) for r in existing if (r.metadata_ or {}).get("reqspec_source") == str(state.id)
+            r.id: resolver.draft_key(_req(r))
+            for r in existing
+            if (r.metadata_ or {}).get("reqspec_source") == str(state.id)
         }
         seen: set[tuple[str, ...]] = set()
         created = duplicates = skipped = 0
         for row in rows:
             draft = resolver.draft_from_row(columns, defaults, row)
-            if draft is None or len(draft["constraint_value"]) > 500 or max(len(draft["entity"]), len(draft["attribute"])) > 255:
+            if (
+                draft is None
+                or len(draft["constraint_value"]) > 500
+                or max(len(draft["entity"]), len(draft["attribute"])) > 255
+            ):
                 skipped += 1
                 continue
             key = resolver.draft_key(draft)
@@ -334,7 +340,9 @@ class RequirementSpecService:
         state.note = "" if usable else "no_requirements"
         await self.session.flush()
         await self._audit(actor_id, "requirement_spec_source", state.id, "ingest")
-        self._publish("source.ingested", {"project_id": str(project_id), "source_id": str(state.id), "created": created})
+        self._publish(
+            "source.ingested", {"project_id": str(project_id), "source_id": str(state.id), "created": created}
+        )
         return {
             "state": source_dict(state),
             "created": created,
@@ -516,7 +524,9 @@ class RequirementSpecService:
             "status": article.status,
             "released_version": article.released_version,
             "spec_hash": spec["hash"],
-            "release_state": "none" if current is None else ("current" if current.snapshot_hash == spec["hash"] else "stale"),
+            "release_state": "none"
+            if current is None
+            else ("current" if current.snapshot_hash == spec["hash"] else "stale"),
             "targets": [
                 {
                     **t,

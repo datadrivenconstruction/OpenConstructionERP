@@ -13,9 +13,7 @@ from typing import Any
 class RequirementSpecError(Exception):
     """A refused requirement specification operation."""
 
-    def __init__(
-        self, code: str, status_code: int = 422, *, violations: list[dict[str, Any]] | None = None
-    ) -> None:
+    def __init__(self, code: str, status_code: int = 422, *, violations: list[dict[str, Any]] | None = None) -> None:
         super().__init__(code)
         self.code = code
         self.status_code = status_code
@@ -23,7 +21,11 @@ class RequirementSpecError(Exception):
 
     def as_detail(self, message: str) -> dict[str, Any]:
         """The ``detail`` body of the HTTP error."""
-        body: dict[str, Any] = {"code": self.code, "message_key": f"requirement_spec.errors.{self.code}", "message": message}
+        body: dict[str, Any] = {
+            "code": self.code,
+            "message_key": f"requirement_spec.errors.{self.code}",
+            "message": message,
+        }
         if self.violations:
             body["violations"] = self.violations
         return body

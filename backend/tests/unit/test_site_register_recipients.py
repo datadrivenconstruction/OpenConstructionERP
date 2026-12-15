@@ -146,7 +146,9 @@ async def test_a_seeded_login_gets_the_in_app_row_but_no_email(monkeypatch: pyte
     class FakeService:
         def __init__(self, _session: object) -> None: ...
 
-        async def enqueue_or_dispatch(self, _event: str, user_id: uuid.UUID, _payload: dict, channel: str, **_kw: object):
+        async def enqueue_or_dispatch(
+            self, _event: str, user_id: uuid.UUID, _payload: dict, channel: str, **_kw: object
+        ):
             calls.append((user_id, channel))
             return "dispatched"
 
@@ -157,8 +159,17 @@ async def test_a_seeded_login_gets_the_in_app_row_but_no_email(monkeypatch: pyte
     monkeypatch.setattr(sr, "_non_mailbox_users", unmailable)
     await sr._deliver(
         object(),  # type: ignore[arg-type]
-        event_type="e", notification_type="t", user_ids=[_A, _B], title_key="t", body_key="b",
-        context={}, entity_type="x", entity_id="1", action_url="/", metadata=None, outbox=[],
+        event_type="e",
+        notification_type="t",
+        user_ids=[_A, _B],
+        title_key="t",
+        body_key="b",
+        context={},
+        entity_type="x",
+        entity_id="1",
+        action_url="/",
+        metadata=None,
+        outbox=[],
     )
     assert calls == [(_A, "inapp"), (_B, "inapp"), (_B, "email")]
 

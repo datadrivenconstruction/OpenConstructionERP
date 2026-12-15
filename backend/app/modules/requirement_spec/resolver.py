@@ -59,7 +59,9 @@ def selector_valid(kind: str, ref: str) -> bool:
 def targets_for_element(targets: Iterable[Mapping[str, Any]], element: Mapping[str, Any]) -> list[Mapping[str, Any]]:
     """The confirmed targets whose selector addresses ``element``."""
     return [
-        t for t in targets if t.get("confirmed") and selector_matches(str(t["selector_kind"]), str(t["selector_ref"]), element)
+        t
+        for t in targets
+        if t.get("confirmed") and selector_matches(str(t["selector_kind"]), str(t["selector_ref"]), element)
     ]
 
 
@@ -81,12 +83,18 @@ def spec_line(requirement: Mapping[str, Any], target: Mapping[str, Any]) -> dict
     }
 
 
-def spec_lines(requirements: Mapping[Any, Mapping[str, Any]], targets: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
+def spec_lines(
+    requirements: Mapping[Any, Mapping[str, Any]], targets: Iterable[Mapping[str, Any]]
+) -> list[dict[str, Any]]:
     """The specification lines of the confirmed targets whose requirement still exists, in a stable order."""
     lines = [
-        spec_line(requirements[t["requirement_id"]], t) for t in targets if t.get("confirmed") and t["requirement_id"] in requirements
+        spec_line(requirements[t["requirement_id"]], t)
+        for t in targets
+        if t.get("confirmed") and t["requirement_id"] in requirements
     ]
-    return sorted(lines, key=lambda x: (x["entity"], x["attribute"], x["requirement_id"], x["selector_kind"], x["selector_ref"]))
+    return sorted(
+        lines, key=lambda x: (x["entity"], x["attribute"], x["requirement_id"], x["selector_kind"], x["selector_ref"])
+    )
 
 
 def spec_hash(attributes: Mapping[str, Any], lines: list[dict[str, Any]]) -> str:
@@ -139,7 +147,9 @@ def conflicts(lines: Iterable[Mapping[str, Any]]) -> list[Conflict]:
     return found
 
 
-def draft_from_row(columns: Mapping[str, str], defaults: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, str] | None:
+def draft_from_row(
+    columns: Mapping[str, str], defaults: Mapping[str, Any], row: Mapping[str, Any]
+) -> dict[str, str] | None:
     """One requirement draft from a parsed source row, or ``None`` when it lacks an entity, attribute or value.
 
     ``columns`` maps a requirement field to the source column that carries it; ``defaults`` fills a field the

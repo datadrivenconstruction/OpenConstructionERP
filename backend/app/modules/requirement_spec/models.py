@@ -177,13 +177,19 @@ class Verification(Base):
 
     project_id: Mapped[uuid.UUID] = _project_fk("fk_oe_rs_verification_project")
     article_id: Mapped[uuid.UUID] = mapped_column(
-        GUID(), ForeignKey("oe_reqspec_article.id", ondelete="CASCADE", name="fk_oe_rs_verification_article"), nullable=False
+        GUID(),
+        ForeignKey("oe_reqspec_article.id", ondelete="CASCADE", name="fk_oe_rs_verification_article"),
+        nullable=False,
     )
     release_id: Mapped[uuid.UUID | None] = mapped_column(
-        GUID(), ForeignKey("oe_reqspec_release.id", ondelete="SET NULL", name="fk_oe_rs_verification_release"), nullable=True
+        GUID(),
+        ForeignKey("oe_reqspec_release.id", ondelete="SET NULL", name="fk_oe_rs_verification_release"),
+        nullable=True,
     )
     requirement_id: Mapped[uuid.UUID] = mapped_column(
-        GUID(), ForeignKey("oe_requirements_item.id", ondelete="CASCADE", name="fk_oe_rs_verification_req"), nullable=False
+        GUID(),
+        ForeignKey("oe_requirements_item.id", ondelete="CASCADE", name="fk_oe_rs_verification_req"),
+        nullable=False,
     )
     method: Mapped[str] = mapped_column(String(50), nullable=False, default="")
     # pass | fail | waived | pending
