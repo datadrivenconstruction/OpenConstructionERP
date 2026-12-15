@@ -227,6 +227,7 @@ export const TITLE_I18N_MAP: Record<string, string> = {
   'E-invoice Clearance': 'nav.einvoice_clearance',
   'Settings': 'nav.settings',
   'About': 'nav.about',
+  'AI in this product': 'ai_transparency.title',
   'Not Found': 'error.not_found',
 
   /* The map had grown to cover about half the routes, and the half it missed

@@ -20,19 +20,19 @@ export interface AiTransparencyStatus {
 }
 
 /** One row per feature that can call an AI model. `path` is where the user meets it. */
-export const AI_FEATURES: { key: string; label: string; path: string }[] = [
-  { key: 'chat', label: 'AI assistant (chat and proposed actions)', path: '/chat' },
-  { key: 'estimator', label: 'AI estimator and quick estimate', path: '/ai-estimator' },
-  { key: 'boq', label: 'BOQ suggestions and position copilot', path: '/boq' },
-  { key: 'match', label: 'Element to cost item matching', path: '/match-elements' },
-  { key: 'advisor', label: 'Cost advisor and project intelligence', path: '/advisor' },
-  { key: 'invoices', label: 'Invoice field extraction', path: '/finance' },
-  { key: 'meetings', label: 'Meeting and phone call protocols (transcripts, proposed actions)', path: '/meetings' },
-  { key: 'changeorders', label: 'Change order drafts', path: '/changeorders' },
-  { key: 'clash', label: 'Clash grouping and triage', path: '/clash' },
-  { key: 'compliance', label: 'Natural language compliance rules', path: '/compliance/builder' },
-  { key: 'translation', label: 'Machine translation fallback', path: '/settings' },
-  { key: 'voice', label: 'Voice entry', path: '/field-time' },
+export const AI_FEATURES: { key: string; path: string }[] = [
+  { key: 'chat', path: '/chat' },
+  { key: 'estimator', path: '/ai-estimator' },
+  { key: 'boq', path: '/boq' },
+  { key: 'match', path: '/match-elements' },
+  { key: 'advisor', path: '/advisor' },
+  { key: 'invoices', path: '/finance' },
+  { key: 'meetings', path: '/meetings' },
+  { key: 'changeorders', path: '/changeorders' },
+  { key: 'clash', path: '/clash' },
+  { key: 'compliance', path: '/compliance/builder' },
+  { key: 'translation', path: '/settings' },
+  { key: 'voice', path: '/field-time' },
 ];
 
 export function AiTransparencyPage() {
@@ -112,7 +112,7 @@ export function AiTransparencyPage() {
           {AI_FEATURES.map((f) => (
             <li key={f.key}>
               <Link to={f.path} className="text-oe-blue hover:underline">
-                {t(`ai_transparency.feature_${f.key}`, { defaultValue: f.label })}
+                {t(`ai_transparency.feature_${f.key}`)}
               </Link>
             </li>
           ))}
