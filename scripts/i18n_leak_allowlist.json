@@ -2618,5 +2618,20 @@
     "en_value": "{{source}}: {{title}}",
     "note": "entirely template variables and punctuation, no literal word to translate",
     "reason_category": "template_placeholder"
+  },
+  "erp_chat.action.option.quantity_kind.volume": {
+    "en_value": "Volume",
+    "note": "the same Latin word as the English in fil, fr, id, it, nl and pt, where it is the ordinary word for the amount of space a body takes up; the other locales spell it differently (de and es Volumen, pl objętość, ru объём, and so on), so the six that match en are six languages sharing the word, not a missing translation",
+    "reason_category": "cognate_loanword"
+  },
+  "plan.tin.pile_volume": {
+    "en_value": "Volume",
+    "note": "the same Latin word as the English in fil, fr, id, it, nl and pt, where it is the ordinary word for the amount of space a body takes up; the other locales spell it differently (de and es Volumen, pl objętość, ru объём, and so on), so the six that match en are six languages sharing the word, not a missing translation",
+    "reason_category": "cognate_loanword"
+  },
+  "takeoff.io.role_volume": {
+    "en_value": "Volume",
+    "note": "the same Latin word as the English in fil, fr, id, it, nl and pt, where it is the ordinary word for the amount of space a body takes up; the other locales spell it differently (de and es Volumen, pl objętość, ru объём, and so on), so the six that match en are six languages sharing the word, not a missing translation",
+    "reason_category": "cognate_loanword"
   }
 }
