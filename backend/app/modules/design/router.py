@@ -771,6 +771,10 @@ async def decide_accept(
     # Positions follow the accepted model in the same transaction: both change or neither.
     if model_id is not None:
         await recompute_on_accept(session, project_id, revision_id, model_id, user_id)
+        if latest is not None and latest.bim_model_id is not None:
+            from app.modules.bim_hub.service import rematch_links_between_models
+
+            await rematch_links_between_models(session, latest.bim_model_id, model_id, project_id)
         await schedule_on_accept(session, project_id, revision_id, model_id, user_id)
         await procurement_on_accept(session, project_id, revision_id, model_id, user_id)
         await integration._best_effort(session, "element links", lambda: links.sync(session, project_id))

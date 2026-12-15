@@ -678,12 +678,22 @@ def _fold_progress_date_onto_elements(
     return out
 
 
+#: Activities named individually in a model's ``link_relink`` metadata.
+LOST_ACTIVITY_CAP = 200
+
+
 async def _strip_orphaned_bim_links(
     session: AsyncSession,
     deleted_element_ids: list[str],
     project_id: uuid.UUID | None,
-) -> None:
+    remap: dict[str, str] | None = None,
+) -> dict[str, Any]:
     """Strip ``deleted_element_ids`` from every JSON-array link site.
+
+    When ``remap`` (old element id -> new element id) is given, a deleted id
+    that has a replacement is swapped in place instead of dropped. The result
+    counts the distinct referenced ids that were ``rematched`` vs ``lost``;
+    ``lost_activity_ids`` lists (capped at ``LOST_ACTIVITY_CAP``) the activities that lost a link.
 
     Three cross-module link types denormalise BIM element ids into JSON
     array columns instead of FK tables (Task.bim_element_ids,
@@ -707,12 +717,30 @@ async def _strip_orphaned_bim_links(
     we can use for cross-dialect bulk updates.  ``project_id`` scopes
     the candidate set so the scan stays bounded.
     """
+    stats: dict[str, Any] = {"rematched": 0, "lost": 0, "lost_activity_ids": [], "lost_activity_count": 0}
     if not deleted_element_ids:
-        return
+        return stats
 
     targets: set[str] = {str(eid) for eid in deleted_element_ids if eid}
     if not targets:
-        return
+        return stats
+    remap = remap or {}
+    seen_rematched: set[str] = set()
+    seen_lost: set[str] = set()
+
+    def _rewrite(ids: list) -> list:
+        out: list = []
+        for x in ids:
+            key = str(x)
+            if key not in targets:
+                out.append(x)
+            elif key in remap:
+                seen_rematched.add(key)
+                if remap[key] not in out:
+                    out.append(remap[key])
+            else:
+                seen_lost.add(key)
+        return out
 
     # Defer imports so this helper can be loaded by the bim_hub module
     # without dragging tasks/schedule/requirements into the import graph
@@ -733,8 +761,8 @@ async def _strip_orphaned_bim_links(
             ids = task.bim_element_ids or []
             if not isinstance(ids, list):
                 continue
-            kept = [x for x in ids if str(x) not in targets]
-            if len(kept) != len(ids):
+            kept = _rewrite(ids)
+            if kept != list(ids):
                 task.bim_element_ids = kept
                 cleaned_tasks += 1
         if cleaned_tasks:
@@ -759,14 +787,19 @@ async def _strip_orphaned_bim_links(
             )
         act_rows = (await session.execute(act_stmt)).scalars().all()
         cleaned_activities = 0
+        lost_activities: list[str] = []
         for activity in act_rows:
             ids = activity.bim_element_ids
             if not isinstance(ids, list):
                 continue
-            kept = [x for x in ids if str(x) not in targets]
-            if len(kept) != len(ids):
+            kept = _rewrite(ids)
+            if kept != list(ids):
                 activity.bim_element_ids = kept
                 cleaned_activities += 1
+                if any(str(x) in targets and str(x) not in remap for x in ids):
+                    lost_activities.append(str(activity.id))
+        stats["lost_activity_count"] = len(lost_activities)
+        stats["lost_activity_ids"] = lost_activities[:LOST_ACTIVITY_CAP]
         if cleaned_activities:
             logger.info(
                 "Orphan cleanup: stripped %d element id(s) from %d activity(s)",
@@ -794,8 +827,8 @@ async def _strip_orphaned_bim_links(
             ids = meta.get("bim_element_ids")
             if not isinstance(ids, list):
                 continue
-            kept = [x for x in ids if str(x) not in targets]
-            if len(kept) != len(ids):
+            kept = _rewrite(ids)
+            if kept != list(ids):
                 meta["bim_element_ids"] = kept
                 req.metadata_ = meta
                 cleaned_reqs += 1
@@ -813,6 +846,36 @@ async def _strip_orphaned_bim_links(
         )
 
     await session.flush()
+    stats["rematched"] = len(seen_rematched)
+    stats["lost"] = len(seen_lost)
+    return stats
+
+
+async def rematch_links_between_models(
+    session: AsyncSession, old_model_id: uuid.UUID, new_model_id: uuid.UUID, project_id: uuid.UUID | None
+) -> dict[str, Any]:
+    """Move 4D/task/requirement links from one model version to the next by element identity.
+
+    Identity is ``element_key`` for a design revision, else the stable id / IFC GlobalId.
+    """
+    from app.modules.schedule.element_identity import identity_key, identity_map
+
+    new = await identity_map(session, new_model_id)
+    old = (
+        await session.execute(
+            select(BIMElement.id, BIMElement.stable_id, BIMElement.properties).where(
+                BIMElement.model_id == old_model_id
+            )
+        )
+    ).all()
+    remap = {str(i): new[k] for i, sid, props in old if (k := identity_key(sid, props)) in new}
+    stats = await _strip_orphaned_bim_links(session, [str(i) for i, _, _ in old], project_id, remap=remap)
+    if stats["rematched"] or stats["lost"]:
+        model = await session.get(BIMModel, new_model_id)
+        if model is not None:
+            model.metadata_ = {**(model.metadata_ or {}), "link_relink": dict(stats)}
+            await session.flush()
+    return stats
 
 
 # On-disk directory for BIM geometry files (original.{ext}, geometry.dae,
@@ -2547,25 +2610,21 @@ class BIMHubService:
         """
         model = await self.get_model(model_id)
 
+        from app.modules.schedule.element_identity import identity_key
+
         # Capture existing element ids so we can emit element.deleted
         # events for the vector store before wiping them.
-        existing_ids_stmt = select(BIMElement.id).where(BIMElement.model_id == model_id)
-        existing_ids = [row_id for (row_id,) in (await self.session.execute(existing_ids_stmt)).all()]
+        existing_ids_stmt = select(BIMElement.id, BIMElement.stable_id, BIMElement.properties).where(
+            BIMElement.model_id == model_id
+        )
+        existing_rows = (await self.session.execute(existing_ids_stmt)).all()
+        existing_ids = [row[0] for row in existing_rows]
+        old_key = {str(row[0]): identity_key(row[1], row[2]) for row in existing_rows}
 
         # Delete existing elements
         deleted = await self.element_repo.delete_all_for_model(model_id)
         if deleted:
             logger.info("Deleted %d existing elements for model %s", deleted, model_id)
-
-        # Strip orphaned references from JSON-array link sites (Tasks,
-        # Activities, Requirements) BEFORE we fan out the vector-delete
-        # events.  Runs inline on the active session so SQLite write-lock
-        # contention can not bite us.
-        await _strip_orphaned_bim_links(
-            self.session,
-            [str(eid) for eid in existing_ids],
-            model.project_id,
-        )
 
         for old_id in existing_ids:
             await _safe_publish(
@@ -2598,6 +2657,29 @@ class BIMHubService:
         ]
         created = await self.element_repo.bulk_create(elements)
 
+        # Re-point JSON-array links (Tasks, Activities, Requirements) at the
+        # new rows by stable id / IFC GlobalId; ids with no match are dropped.
+        # Runs inline on the active session so SQLite write-lock contention
+        # can not bite us.
+        new_by_key = {k: str(e.id) for e in created if (k := identity_key(e.stable_id, e.properties))}
+        remap = {old: new_by_key[k] for old, k in old_key.items() if k in new_by_key}
+        relink = await _strip_orphaned_bim_links(
+            self.session,
+            [str(eid) for eid in existing_ids],
+            model.project_id,
+            remap=remap,
+        )
+        if relink["rematched"] or relink["lost"]:
+            await _safe_publish(
+                "bim_hub.links.rematched",
+                {
+                    "model_id": str(model_id),
+                    "project_id": str(model.project_id) if model.project_id else None,
+                    "rematched": relink["rematched"],
+                    "lost": relink["lost"],
+                },
+            )
+
         for elem in created:
             await _safe_publish(
                 "bim_hub.element.created",
@@ -2623,11 +2705,15 @@ class BIMHubService:
         created_ids = [elem.id for elem in created]
 
         # Update model counts
+        extra: dict[str, Any] = {}
+        if relink["rematched"] or relink["lost"]:
+            extra["metadata_"] = {**(model.metadata_ or {}), "link_relink": dict(relink)}
         await self.model_repo.update_fields(
             model_id,
             element_count=len(created),
             storey_count=len(storeys),
             status="active",
+            **extra,
         )
 
         # Re-fetch the newly-created elements in a single round trip so

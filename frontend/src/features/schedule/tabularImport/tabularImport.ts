@@ -13,6 +13,7 @@
  * JSON helpers; a refusal is thrown as an `ApiError` whose body keeps the
  * backend's `detail.code`, which the dialog branches on.
  */
+import type { AutolinkOffer } from '../relinkApi';
 import { API_BASE, ApiError, downloadWithAuth, fetchWithAuth } from '@/shared/lib/api';
 import { MESSAGE_DOCUMENT_LOCALES } from '@/shared/lib/documentExport';
 import { fmtList } from '@/shared/lib/formatters';
@@ -134,6 +135,7 @@ export interface TabularCommitResult {
     findings: ValidationFinding[];
   };
   warnings: ImportIssue[];
+  autolink_offer?: AutolinkOffer | null;
 }
 
 export interface PreviewRequest {
