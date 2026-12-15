@@ -56828,6 +56828,8 @@ const resource = {
     "tendering.bidder_no_coords": "brak współrzędnych",
     "tendering.bidder_outside": "poza promieniem",
     "tendering.bidder_favourite_toggle": "Ulubiona dla tej branży",
+    "tendering.award_budget.action": "Utwórz budżet z udzielenia zamówienia",
+    "tendering.award_budget.done": "Budżet z udzielenia zamówienia: utworzono {{created}}, zaktualizowano {{updated}}, już w budżecie {{skipped}}",
     // --- /Bidder price-entry link ---
     "boq.base_date_label": "Data bazy cenowej",
     "boq.tax_date_label": "Data podatkowa",
@@ -64182,6 +64184,12 @@ const resource = {
     "procurement.payment_cash": "Gotówka przy dostawie (płatność natychmiastowa)",
     "procurement.cost_code_placeholder": "Miejsce powstania kosztów / kod kosztu",
     "procurement.cost_code_for": "Miejsce lub kod kosztu dla pozycji {{line}}",
+    "procurement.line_billing_title": "Zafakturowano do tej pory wg pozycji",
+    "procurement.line_billing_line": "Pozycja",
+    "procurement.line_billing_scheduled": "Planowane",
+    "procurement.line_billing_billed": "Zafakturowano do tej pory",
+    "procurement.line_billing_percent": "% zafakturowano",
+    "procurement.line_billing_balance": "Saldo",
     "portal.deliveries.submitted": "Dostawa wysłana na budowę do potwierdzenia",
     "portal.deliveries.no_orders": "Nie udostępniono ci żadnych zamówień",
     "portal.deliveries.no_orders_desc": "Gdy kupujący udostępni ci zamówienie, możesz tutaj zgłaszać jego dostawy.",
@@ -74000,6 +74008,15 @@ const resource = {
     "bim.4d_type_install": "Montaż",
     "bim.4d_type_maintain": "Konserwacja",
     "schedule.task_type": "Typ zadania 4D",
+    "bim.plan_actual.label": "Plan a wykonanie",
+    "bim.plan_actual.plan": "Plan",
+    "bim.plan_actual.actual": "Wykonanie",
+    "bim.plan_actual.variance": "Odchylenie",
+    "bim.plan_actual.critical": "Ścieżka krytyczna",
+    "bim.plan_actual.no_cpm": "Najpierw obliczyć ścieżkę krytyczną w harmonogramie",
+    "bim.plan_actual.behind": "Opóźnione względem planu",
+    "bim.plan_actual.ahead": "Wyprzedza plan",
+    "bim.plan_actual.on_plan": "Zgodnie z planem",
   }
 } as { translation: Record<string, string> };
 

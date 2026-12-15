@@ -55107,6 +55107,8 @@ const resource = {
     "tendering.bidder_no_coords": "ไม่มีพิกัด",
     "tendering.bidder_outside": "นอกรัศมี",
     "tendering.bidder_favourite_toggle": "รายการโปรดสำหรับสาขานี้",
+    "tendering.award_budget.action": "สร้างงบประมาณจากการมอบงาน",
+    "tendering.award_budget.done": "งบประมาณจากการมอบงาน: สร้าง {{created}}, อัปเดต {{updated}}, มีงบประมาณแล้ว {{skipped}}",
     // --- /Bidder price-entry link ---
     "boq.base_date_label": "วันที่ฐานราคา",
     "boq.tax_date_label": "วันที่ภาษี",
@@ -62389,6 +62391,12 @@ const resource = {
     "procurement.payment_cash": "ชำระเงินสดเมื่อส่งมอบ (ชำระทันที)",
     "procurement.cost_code_placeholder": "ศูนย์ต้นทุน / รหัสต้นทุน",
     "procurement.cost_code_for": "ศูนย์หรือรหัสต้นทุนของรายการ {{line}}",
+    "procurement.line_billing_title": "เรียกเก็บถึงปัจจุบันตามรายการ",
+    "procurement.line_billing_line": "รายการ",
+    "procurement.line_billing_scheduled": "ตามแผน",
+    "procurement.line_billing_billed": "เรียกเก็บถึงปัจจุบัน",
+    "procurement.line_billing_percent": "% ที่เรียกเก็บ",
+    "procurement.line_billing_balance": "คงเหลือ",
     "portal.deliveries.submitted": "ส่งการส่งมอบไปยังไซต์งานเพื่อยืนยันแล้ว",
     "portal.deliveries.no_orders": "ยังไม่มีใบสั่งซื้อที่แชร์ให้คุณ",
     "portal.deliveries.no_orders_desc": "เมื่อผู้ซื้อแชร์ใบสั่งซื้อให้ คุณสามารถแจ้งการส่งมอบของใบสั่งซื้อนั้นได้ที่นี่",
@@ -72072,6 +72080,15 @@ const resource = {
     "bim.4d_type_install": "ติดตั้ง",
     "bim.4d_type_maintain": "บำรุงรักษา",
     "schedule.task_type": "ประเภทงาน 4D",
+    "bim.plan_actual.label": "แผนเทียบกับจริง",
+    "bim.plan_actual.plan": "แผน",
+    "bim.plan_actual.actual": "จริง",
+    "bim.plan_actual.variance": "ส่วนต่าง",
+    "bim.plan_actual.critical": "เส้นทางวิกฤต",
+    "bim.plan_actual.no_cpm": "โปรดคำนวณเส้นทางวิกฤตในตารางงานก่อน",
+    "bim.plan_actual.behind": "ล่าช้ากว่าแผน",
+    "bim.plan_actual.ahead": "เร็วกว่าแผน",
+    "bim.plan_actual.on_plan": "ตามแผน",
   }
 } as { translation: Record<string, string> };
 

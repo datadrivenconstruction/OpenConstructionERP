@@ -55315,6 +55315,8 @@ const resource = {
     "tendering.bidder_no_coords": "координат жоқ",
     "tendering.bidder_outside": "радиустан тыс",
     "tendering.bidder_favourite_toggle": "Осы жұмыс түрі үшін таңдаулы",
+    "tendering.award_budget.action": "Жеңімпаз бойынша бюджет құру",
+    "tendering.award_budget.done": "Жеңімпаздан бюджет: {{created}} құрылды, {{updated}} жаңартылды, {{skipped}} бюджетте бар",
     // --- /Bidder price-entry link ---
     "boq.rs_unconverted": "Жалпы сомаға қосылмаған: {{amount}} {{currency}}",
     "boq.rs_unconverted_hint": "Жарамды айырбас бағамы жоқ. Бұл сомаларды қосу үшін жоба баптауларында нөлден жоғары бағамды көрсетіңіз.",
@@ -62600,6 +62602,12 @@ const resource = {
     "procurement.payment_cash": "Жеткізу кезінде қолма-қол (дереу төлем)",
     "procurement.cost_code_placeholder": "Шығын орталығы / шығын коды",
     "procurement.cost_code_for": "{{line}}-жолдың шығын орталығы немесе коды",
+    "procurement.line_billing_title": "Жол бойынша осы уақытқа дейін шот жазылған",
+    "procurement.line_billing_line": "Жол",
+    "procurement.line_billing_scheduled": "Жоспарланған",
+    "procurement.line_billing_billed": "Осы уақытқа дейін шот жазылған",
+    "procurement.line_billing_percent": "% шот жазылған",
+    "procurement.line_billing_balance": "Қалдық",
     "portal.deliveries.submitted": "Жеткізу растау үшін нысанға жіберілді",
     "portal.deliveries.no_orders": "Сізбен бөлісілген сатып алу тапсырыстары жоқ",
     "portal.deliveries.no_orders_desc": "Сатып алушы сізбен тапсырысты бөлісе салысымен, осында оның жеткізулерін хабарлауға болады.",
@@ -72313,6 +72321,15 @@ const resource = {
     "bim.4d_type_install": "Орнату",
     "bim.4d_type_maintain": "Қызмет көрсету",
     "schedule.task_type": "4D тапсырма түрі",
+    "bim.plan_actual.label": "Жоспар және нақты",
+    "bim.plan_actual.plan": "Жоспар",
+    "bim.plan_actual.actual": "Нақты",
+    "bim.plan_actual.variance": "Ауытқу",
+    "bim.plan_actual.critical": "Критикалық жол",
+    "bim.plan_actual.no_cpm": "Алдымен кестеде критикалық жолды есептеңіз",
+    "bim.plan_actual.behind": "Жоспардан кеш",
+    "bim.plan_actual.ahead": "Жоспардан бұрын",
+    "bim.plan_actual.on_plan": "Жоспар бойынша",
   }
 } as { translation: Record<string, string> };
 

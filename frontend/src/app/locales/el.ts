@@ -55313,6 +55313,8 @@ const resource = {
     "tendering.bidder_no_coords": "χωρίς συντεταγμένες",
     "tendering.bidder_outside": "εκτός ακτίνας",
     "tendering.bidder_favourite_toggle": "Αγαπημένη για αυτή την ειδικότητα",
+    "tendering.award_budget.action": "Δημιουργία προϋπολογισμού από την ανάθεση",
+    "tendering.award_budget.done": "Προϋπολογισμός από την ανάθεση: {{created}} δημιουργήθηκαν, {{updated}} ενημερώθηκαν, {{skipped}} ήδη προϋπολογισμένα",
     // --- /Bidder price-entry link ---
     "boq.rs_unconverted": "Εξαιρείται από το σύνολο: {{amount}} {{currency}}",
     "boq.rs_unconverted_hint": "Δεν υπάρχει έγκυρη συναλλαγματική ισοτιμία. Ορίστε θετική ισοτιμία στις ρυθμίσεις έργου για να συμπεριληφθούν αυτά τα ποσά.",
@@ -62599,6 +62601,12 @@ const resource = {
     "procurement.payment_cash": "Μετρητά κατά την παράδοση (άμεση πληρωμή)",
     "procurement.cost_code_placeholder": "Κέντρο κόστους / κωδικός κόστους",
     "procurement.cost_code_for": "Κέντρο ή κωδικός κόστους για τη γραμμή {{line}}",
+    "procurement.line_billing_title": "Τιμολογημένα μέχρι σήμερα ανά γραμμή",
+    "procurement.line_billing_line": "Γραμμή",
+    "procurement.line_billing_scheduled": "Προγραμματισμένο",
+    "procurement.line_billing_billed": "Τιμολογημένο μέχρι σήμερα",
+    "procurement.line_billing_percent": "% τιμολογημένο",
+    "procurement.line_billing_balance": "Υπόλοιπο",
     "portal.deliveries.submitted": "Η παράδοση εστάλη στο εργοτάξιο για επιβεβαίωση",
     "portal.deliveries.no_orders": "Δεν έχουν κοινοποιηθεί παραγγελίες αγοράς σε εσάς",
     "portal.deliveries.no_orders_desc": "Όταν ένας αγοραστής κοινοποιεί μια παραγγελία αγοράς σε εσάς, μπορείτε να δηλώνετε εδώ τις παραδόσεις της.",
@@ -72322,6 +72330,15 @@ const resource = {
     "bim.4d_type_install": "Εγκατάσταση",
     "bim.4d_type_maintain": "Συντήρηση",
     "schedule.task_type": "Τύπος εργασίας 4D",
+    "bim.plan_actual.label": "Σχέδιο έναντι πραγματικού",
+    "bim.plan_actual.plan": "Σχέδιο",
+    "bim.plan_actual.actual": "Πραγματικό",
+    "bim.plan_actual.variance": "Απόκλιση",
+    "bim.plan_actual.critical": "Κρίσιμη διαδρομή",
+    "bim.plan_actual.no_cpm": "Υπολογίστε πρώτα την κρίσιμη διαδρομή στο χρονοδιάγραμμα",
+    "bim.plan_actual.behind": "Πίσω από το σχέδιο",
+    "bim.plan_actual.ahead": "Μπροστά από το σχέδιο",
+    "bim.plan_actual.on_plan": "Σύμφωνα με το σχέδιο",
   }
 } as { translation: Record<string, string> };
 

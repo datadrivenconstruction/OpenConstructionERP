@@ -55653,6 +55653,8 @@ const resource = {
     "tendering.bidder_no_coords": "fără coordonate",
     "tendering.bidder_outside": "în afara razei",
     "tendering.bidder_favourite_toggle": "Favorită pentru această specialitate",
+    "tendering.award_budget.action": "Creează bugetul din atribuire",
+    "tendering.award_budget.done": "Buget din atribuire: {{created}} create, {{updated}} actualizate, {{skipped}} deja bugetate",
     // --- /Bidder price-entry link ---
     "boq.rs_unconverted": "Exclus din total: {{amount}} {{currency}}",
     "boq.rs_unconverted_hint": "Nu există un curs de schimb utilizabil. Introduceți un curs pozitiv în setările proiectului pentru a include aceste sume.",
@@ -62973,6 +62975,12 @@ const resource = {
     "procurement.payment_cash": "Numerar la livrare (plată imediată)",
     "procurement.cost_code_placeholder": "Centru de cost / cod de cost",
     "procurement.cost_code_for": "Centru sau cod de cost pentru linia {{line}}",
+    "procurement.line_billing_title": "Facturat până în prezent pe linii",
+    "procurement.line_billing_line": "Linie",
+    "procurement.line_billing_scheduled": "Planificat",
+    "procurement.line_billing_billed": "Facturat până în prezent",
+    "procurement.line_billing_percent": "% facturat",
+    "procurement.line_billing_balance": "Sold",
     "portal.deliveries.submitted": "Livrarea a fost trimisă pe șantier pentru confirmare",
     "portal.deliveries.no_orders": "Nu ți-a fost partajată nicio comandă de achiziție",
     "portal.deliveries.no_orders_desc": "Când un cumpărător îți partajează o comandă de achiziție, poți anunța aici livrările acesteia.",
@@ -72741,6 +72749,15 @@ const resource = {
     "bim.4d_type_install": "Instalare",
     "bim.4d_type_maintain": "Mentenanță",
     "schedule.task_type": "Tip de activitate 4D",
+    "bim.plan_actual.label": "Plan față de real",
+    "bim.plan_actual.plan": "Plan",
+    "bim.plan_actual.actual": "Real",
+    "bim.plan_actual.variance": "Abatere",
+    "bim.plan_actual.critical": "Drum critic",
+    "bim.plan_actual.no_cpm": "Calculați mai întâi drumul critic în grafic",
+    "bim.plan_actual.behind": "În urma planului",
+    "bim.plan_actual.ahead": "Înaintea planului",
+    "bim.plan_actual.on_plan": "Conform planului",
   }
 } as { translation: Record<string, string> };
 

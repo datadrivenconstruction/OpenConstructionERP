@@ -56235,6 +56235,8 @@ const resource = {
     "tendering.bidder_no_coords": "koordinat yok",
     "tendering.bidder_outside": "yarıçap dışında",
     "tendering.bidder_favourite_toggle": "Bu iş kolu için favori",
+    "tendering.award_budget.action": "İhale sonucundan bütçe oluştur",
+    "tendering.award_budget.done": "İhale sonucundan bütçe: {{created}} oluşturuldu, {{updated}} güncellendi, {{skipped}} zaten bütçelendi",
     // --- /Bidder price-entry link ---
     "boq.rs_unconverted": "Toplama dahil edilmedi: {{amount}} {{currency}}",
     "boq.rs_unconverted_hint": "Kullanılabilir döviz kuru yok. Bu tutarları dahil etmek için Proje Ayarlarında sıfırdan büyük bir kur girin.",
@@ -63520,6 +63522,12 @@ const resource = {
     "procurement.payment_cash": "Teslimatta nakit (peşin ödeme)",
     "procurement.cost_code_placeholder": "Maliyet merkezi / maliyet kodu",
     "procurement.cost_code_for": "{{line}}. satır için maliyet merkezi veya kodu",
+    "procurement.line_billing_title": "Satır bazında bugüne kadar faturalanan",
+    "procurement.line_billing_line": "Satır",
+    "procurement.line_billing_scheduled": "Planlanan",
+    "procurement.line_billing_billed": "Bugüne kadar faturalanan",
+    "procurement.line_billing_percent": "% faturalanan",
+    "procurement.line_billing_balance": "Bakiye",
     "portal.deliveries.submitted": "Teslimat onay için şantiyeye gönderildi",
     "portal.deliveries.no_orders": "Sizinle paylaşılan satınalma siparişi yok",
     "portal.deliveries.no_orders_desc": "Bir alıcı sizinle satınalma siparişi paylaştığında, bu siparişin teslimatlarını burada bildirebilirsiniz.",
@@ -73233,6 +73241,15 @@ const resource = {
     "bim.4d_type_install": "Montaj",
     "bim.4d_type_maintain": "Bakım",
     "schedule.task_type": "4D görev türü",
+    "bim.plan_actual.label": "Plan ve gerçekleşen",
+    "bim.plan_actual.plan": "Plan",
+    "bim.plan_actual.actual": "Gerçekleşen",
+    "bim.plan_actual.variance": "Sapma",
+    "bim.plan_actual.critical": "Kritik yol",
+    "bim.plan_actual.no_cpm": "Önce programda kritik yolu hesaplayın",
+    "bim.plan_actual.behind": "Planın gerisinde",
+    "bim.plan_actual.ahead": "Planın önünde",
+    "bim.plan_actual.on_plan": "Plana uygun",
   }
 } as { translation: Record<string, string> };
 

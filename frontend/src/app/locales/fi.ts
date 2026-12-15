@@ -55357,6 +55357,8 @@ const resource = {
     "tendering.bidder_no_coords": "ei koordinaatteja",
     "tendering.bidder_outside": "säteen ulkopuolella",
     "tendering.bidder_favourite_toggle": "Suosikki tälle ammattialalle",
+    "tendering.award_budget.action": "Luo budjetti hankinnan myöntämisestä",
+    "tendering.award_budget.done": "Budjetti myöntämisestä: {{created}} luotu, {{updated}} päivitetty, {{skipped}} jo budjetoitu",
     // --- /Bidder price-entry link ---
     "boq.rs_unconverted": "Ei sisälly loppusummaan: {{amount}} {{currency}}",
     "boq.rs_unconverted_hint": "Käyttökelpoista vaihtokurssia ei ole. Lisää positiivinen kurssi projektin asetuksiin, jotta nämä summat sisällytetään.",
@@ -62643,6 +62645,12 @@ const resource = {
     "procurement.payment_cash": "Käteinen toimituksessa (välitön maksu)",
     "procurement.cost_code_placeholder": "Kustannuspaikka / kustannuskoodi",
     "procurement.cost_code_for": "Rivin {{line}} kustannuspaikka tai koodi",
+    "procurement.line_billing_title": "Laskutettu tähän mennessä riveittäin",
+    "procurement.line_billing_line": "Rivi",
+    "procurement.line_billing_scheduled": "Suunniteltu",
+    "procurement.line_billing_billed": "Laskutettu tähän mennessä",
+    "procurement.line_billing_percent": "% laskutettu",
+    "procurement.line_billing_balance": "Saldo",
     "portal.deliveries.submitted": "Toimitus lähetetty työmaalle vahvistettavaksi",
     "portal.deliveries.no_orders": "Sinulle ei ole jaettu ostotilauksia",
     "portal.deliveries.no_orders_desc": "Kun ostaja jakaa sinulle ostotilauksen, voit ilmoittaa sen toimitukset täällä.",
@@ -72366,6 +72374,15 @@ const resource = {
     "bim.4d_type_install": "Asennus",
     "bim.4d_type_maintain": "Kunnossapito",
     "schedule.task_type": "4D-tehtävätyyppi",
+    "bim.plan_actual.label": "Suunnitelma vs. toteuma",
+    "bim.plan_actual.plan": "Suunnitelma",
+    "bim.plan_actual.actual": "Toteuma",
+    "bim.plan_actual.variance": "Poikkeama",
+    "bim.plan_actual.critical": "Kriittinen polku",
+    "bim.plan_actual.no_cpm": "Laske ensin aikataulun kriittinen polku",
+    "bim.plan_actual.behind": "Jäljessä suunnitelmasta",
+    "bim.plan_actual.ahead": "Edellä suunnitelmaa",
+    "bim.plan_actual.on_plan": "Suunnitelman mukainen",
   }
 } as { translation: Record<string, string> };
 

@@ -55612,6 +55612,8 @@ const resource = {
     "tendering.bidder_no_coords": "אין קואורדינטות",
     "tendering.bidder_outside": "מחוץ לרדיוס",
     "tendering.bidder_favourite_toggle": "מועדפת למקצוע זה",
+    "tendering.award_budget.action": "יצירת תקציב מהזכייה",
+    "tendering.award_budget.done": "תקציב מהזכייה: נוצרו {{created}}, עודכנו {{updated}}, כבר בתקציב {{skipped}}",
     // --- /Bidder price-entry link ---
     "boq.base_date_label": "תאריך בסיס מחירים",
     "boq.tax_date_label": "תאריך מס",
@@ -62929,6 +62931,12 @@ const resource = {
     "procurement.payment_cash": "מזומן במסירה (תשלום מיידי)",
     "procurement.cost_code_placeholder": "מרכז עלות / קוד עלות",
     "procurement.cost_code_for": "מרכז או קוד עלות לשורה {{line}}",
+    "procurement.line_billing_title": "חויב עד כה לפי שורה",
+    "procurement.line_billing_line": "שורה",
+    "procurement.line_billing_scheduled": "מתוכנן",
+    "procurement.line_billing_billed": "חויב עד כה",
+    "procurement.line_billing_percent": "% חויב",
+    "procurement.line_billing_balance": "יתרה",
     "portal.deliveries.submitted": "המשלוח נשלח לאתר לאישור",
     "portal.deliveries.no_orders": "לא שותפו איתך הזמנות רכש",
     "portal.deliveries.no_orders_desc": "כאשר קונה משתף איתך הזמנת רכש, תוכל להכריז כאן על המשלוחים שלה.",
@@ -72703,6 +72711,15 @@ const resource = {
     "bim.4d_type_install": "התקנה",
     "bim.4d_type_maintain": "תחזוקה",
     "schedule.task_type": "סוג משימה 4D",
+    "bim.plan_actual.label": "תכנון מול ביצוע",
+    "bim.plan_actual.plan": "תכנון",
+    "bim.plan_actual.actual": "ביצוע",
+    "bim.plan_actual.variance": "סטייה",
+    "bim.plan_actual.critical": "נתיב קריטי",
+    "bim.plan_actual.no_cpm": "חשבו תחילה את הנתיב הקריטי בלוח הזמנים",
+    "bim.plan_actual.behind": "מאחר לתכנון",
+    "bim.plan_actual.ahead": "מקדים לתכנון",
+    "bim.plan_actual.on_plan": "לפי התכנון",
   }
 } as { translation: Record<string, string> };
 

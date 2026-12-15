@@ -58306,6 +58306,8 @@ const resource = {
     "tendering.bidder_no_coords": "لا إحداثيات",
     "tendering.bidder_outside": "خارج النطاق",
     "tendering.bidder_favourite_toggle": "مفضلة لهذا التخصص",
+    "tendering.award_budget.action": "إنشاء ميزانية من الترسية",
+    "tendering.award_budget.done": "ميزانية من الترسية: تم إنشاء {{created}}، وتحديث {{updated}}، و{{skipped}} مدرجة مسبقا",
     // --- /Bidder price-entry link ---
     "boq.base_date_label": "تاريخ أساس الأسعار",
     "boq.tax_date_label": "تاريخ الضريبة",
@@ -65730,6 +65732,12 @@ const resource = {
     "procurement.payment_cash": "الدفع نقداً عند التسليم (دفع فوري)",
     "procurement.cost_code_placeholder": "مركز التكلفة / رمز التكلفة",
     "procurement.cost_code_for": "مركز أو رمز التكلفة للسطر {{line}}",
+    "procurement.line_billing_title": "المفوتر حتى الآن حسب البند",
+    "procurement.line_billing_line": "البند",
+    "procurement.line_billing_scheduled": "المجدول",
+    "procurement.line_billing_billed": "المفوتر حتى الآن",
+    "procurement.line_billing_percent": "% المفوتر",
+    "procurement.line_billing_balance": "الرصيد",
     "portal.deliveries.submitted": "أُرسل التسليم إلى الموقع للتأكيد",
     "portal.deliveries.no_orders": "لا توجد أوامر شراء مشاركة معك",
     "portal.deliveries.no_orders_desc": "عندما يشارك المشتري أمر شراء معك، يمكنك الإعلان عن تسليماته هنا.",
@@ -75630,6 +75638,15 @@ const resource = {
     "bim.4d_type_install": "تركيب",
     "bim.4d_type_maintain": "صيانة",
     "schedule.task_type": "نوع مهمة 4D",
+    "bim.plan_actual.label": "الخطة مقابل الفعلي",
+    "bim.plan_actual.plan": "الخطة",
+    "bim.plan_actual.actual": "الفعلي",
+    "bim.plan_actual.variance": "الانحراف",
+    "bim.plan_actual.critical": "المسار الحرج",
+    "bim.plan_actual.no_cpm": "احسب المسار الحرج في الجدول الزمني أولاً",
+    "bim.plan_actual.behind": "متأخر عن الخطة",
+    "bim.plan_actual.ahead": "متقدم على الخطة",
+    "bim.plan_actual.on_plan": "وفق الخطة",
   }
 } as { translation: Record<string, string> };
 

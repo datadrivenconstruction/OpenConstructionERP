@@ -57777,6 +57777,8 @@ const resource = {
     "tendering.bidder_no_coords": "keine Koordinaten",
     "tendering.bidder_outside": "außerhalb des Radius",
     "tendering.bidder_favourite_toggle": "Favorit für dieses Gewerk",
+    "tendering.award_budget.action": "Budget aus Vergabe erstellen",
+    "tendering.award_budget.done": "Budget aus Vergabe: {{created}} angelegt, {{updated}} aktualisiert, {{skipped}} bereits budgetiert",
     // --- /Bidder price-entry link ---
     "boq.base_date_label": "Preisbasisdatum",
     "boq.tax_date_label": "Steuerstichtag",
@@ -65278,6 +65280,12 @@ const resource = {
     "procurement.payment_cash": "Barzahlung bei Lieferung (sofort)",
     "procurement.cost_code_placeholder": "Kostenstelle / Kostenart",
     "procurement.cost_code_for": "Kostenstelle oder Kostenart für Position {{line}}",
+    "procurement.line_billing_title": "Abgerechnet bis heute je Position",
+    "procurement.line_billing_line": "Position",
+    "procurement.line_billing_scheduled": "Soll",
+    "procurement.line_billing_billed": "Abgerechnet bis heute",
+    "procurement.line_billing_percent": "% abgerechnet",
+    "procurement.line_billing_balance": "Restbetrag",
     "portal.deliveries.submitted": "Lieferung zur Bestätigung an die Baustelle gesendet",
     "portal.deliveries.no_orders": "Keine Bestellungen mit Ihnen geteilt",
     "portal.deliveries.no_orders_desc": "Sobald ein Einkäufer eine Bestellung mit Ihnen teilt, können Sie hier deren Lieferungen ankündigen.",
@@ -75033,6 +75041,15 @@ const resource = {
     "bim.4d_type_install": "Einbauen",
     "bim.4d_type_maintain": "Instandhalten",
     "schedule.task_type": "4D-Vorgangstyp",
+    "bim.plan_actual.label": "Soll/Ist",
+    "bim.plan_actual.plan": "Soll",
+    "bim.plan_actual.actual": "Ist",
+    "bim.plan_actual.variance": "Abweichung",
+    "bim.plan_actual.critical": "Kritischer Pfad",
+    "bim.plan_actual.no_cpm": "Berechnen Sie zuerst den kritischen Pfad im Terminplan",
+    "bim.plan_actual.behind": "Hinter dem Plan",
+    "bim.plan_actual.ahead": "Vor dem Plan",
+    "bim.plan_actual.on_plan": "Im Plan",
   }
 } as { translation: Record<string, string> };
 

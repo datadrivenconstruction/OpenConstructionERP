@@ -55332,6 +55332,8 @@ const resource = {
     "tendering.bidder_no_coords": "координат алга",
     "tendering.bidder_outside": "радиусаас гадуур",
     "tendering.bidder_favourite_toggle": "Энэ ажлын төрлийн дуртай",
+    "tendering.award_budget.action": "Шалгарсан үнийн саналаас төсөв үүсгэх",
+    "tendering.award_budget.done": "Шалгаралаас төсөв: {{created}} үүсгэсэн, {{updated}} шинэчилсэн, {{skipped}} төсөвт орсон",
     // --- /Bidder price-entry link ---
     "boq.base_date_label": "Үнийн суурь огноо",
     "boq.tax_date_label": "Татварын огноо",
@@ -62620,6 +62622,12 @@ const resource = {
     "procurement.payment_cash": "Хүргэлтээр бэлнээр (шууд төлбөр)",
     "procurement.cost_code_placeholder": "Зардлын төв / зардлын код",
     "procurement.cost_code_for": "{{line}}-р мөрийн зардлын төв эсвэл код",
+    "procurement.line_billing_title": "Мөр бүрээр өнөөдрийг хүртэл нэхэмжилсэн",
+    "procurement.line_billing_line": "Мөр",
+    "procurement.line_billing_scheduled": "Төлөвлөсөн",
+    "procurement.line_billing_billed": "Өнөөдрийг хүртэл нэхэмжилсэн",
+    "procurement.line_billing_percent": "% нэхэмжилсэн",
+    "procurement.line_billing_balance": "Үлдэгдэл",
     "portal.deliveries.submitted": "Хүргэлтийг баталгаажуулахаар талбайд илгээлээ",
     "portal.deliveries.no_orders": "Танд хуваалцсан худалдан авалтын захиалга алга",
     "portal.deliveries.no_orders_desc": "Худалдан авагч танд худалдан авалтын захиалга хуваалцах үед энд түүний хүргэлтийг мэдэгдэж болно.",
@@ -72371,6 +72379,15 @@ const resource = {
     "bim.4d_type_install": "Суурилуулалт",
     "bim.4d_type_maintain": "Засвар үйлчилгээ",
     "schedule.task_type": "4D ажлын төрөл",
+    "bim.plan_actual.label": "Төлөвлөгөө ба бодит",
+    "bim.plan_actual.plan": "Төлөвлөгөө",
+    "bim.plan_actual.actual": "Бодит",
+    "bim.plan_actual.variance": "Хазайлт",
+    "bim.plan_actual.critical": "Эгзэгц зам",
+    "bim.plan_actual.no_cpm": "Эхлээд хуваарьт эгзэгц замыг тооцоолно уу",
+    "bim.plan_actual.behind": "Төлөвлөгөөнөөс хоцорсон",
+    "bim.plan_actual.ahead": "Төлөвлөгөөнөөс түрүүлсэн",
+    "bim.plan_actual.on_plan": "Төлөвлөгөөний дагуу",
   }
 } as { translation: Record<string, string> };
 

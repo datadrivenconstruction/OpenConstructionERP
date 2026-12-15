@@ -55115,6 +55115,8 @@ const resource = {
     "tendering.bidder_no_coords": "chưa có tọa độ",
     "tendering.bidder_outside": "ngoài bán kính",
     "tendering.bidder_favourite_toggle": "Yêu thích cho hạng mục này",
+    "tendering.award_budget.action": "Tạo ngân sách từ kết quả trao thầu",
+    "tendering.award_budget.done": "Ngân sách từ trao thầu: tạo {{created}}, cập nhật {{updated}}, đã có ngân sách {{skipped}}",
     // --- /Bidder price-entry link ---
     "boq.base_date_label": "Ngày cơ sở giá",
     "boq.tax_date_label": "Ngày tính thuế",
@@ -62397,6 +62399,12 @@ const resource = {
     "procurement.payment_cash": "Tiền mặt khi giao hàng (thanh toán ngay)",
     "procurement.cost_code_placeholder": "Trung tâm chi phí / mã chi phí",
     "procurement.cost_code_for": "Trung tâm hoặc mã chi phí của dòng {{line}}",
+    "procurement.line_billing_title": "Đã lập hóa đơn đến nay theo dòng",
+    "procurement.line_billing_line": "Dòng",
+    "procurement.line_billing_scheduled": "Theo kế hoạch",
+    "procurement.line_billing_billed": "Đã lập hóa đơn đến nay",
+    "procurement.line_billing_percent": "% đã lập hóa đơn",
+    "procurement.line_billing_balance": "Còn lại",
     "portal.deliveries.submitted": "Đã gửi giao hàng đến công trường để xác nhận",
     "portal.deliveries.no_orders": "Chưa có đơn mua hàng nào được chia sẻ với bạn",
     "portal.deliveries.no_orders_desc": "Khi bên mua chia sẻ đơn mua hàng với bạn, bạn có thể thông báo các đợt giao hàng tại đây.",
@@ -72080,6 +72088,15 @@ const resource = {
     "bim.4d_type_install": "Lắp đặt",
     "bim.4d_type_maintain": "Bảo trì",
     "schedule.task_type": "Loại công việc 4D",
+    "bim.plan_actual.label": "Kế hoạch so với thực tế",
+    "bim.plan_actual.plan": "Kế hoạch",
+    "bim.plan_actual.actual": "Thực tế",
+    "bim.plan_actual.variance": "Chênh lệch",
+    "bim.plan_actual.critical": "Đường găng",
+    "bim.plan_actual.no_cpm": "Hãy tính đường găng trong tiến độ trước",
+    "bim.plan_actual.behind": "Chậm so với kế hoạch",
+    "bim.plan_actual.ahead": "Vượt kế hoạch",
+    "bim.plan_actual.on_plan": "Đúng kế hoạch",
   }
 } as { translation: Record<string, string> };
 

@@ -57576,6 +57576,8 @@ const resource = {
     "tendering.bidder_no_coords": "无坐标",
     "tendering.bidder_outside": "半径外",
     "tendering.bidder_favourite_toggle": "此专业的收藏",
+    "tendering.award_budget.action": "根据授标创建预算",
+    "tendering.award_budget.done": "授标预算：新建 {{created}} 行，更新 {{updated}} 行，{{skipped}} 行已有预算",
     // --- /Bidder price-entry link ---
     "boq.base_date_label": "价格基准日",
     "boq.tax_date_label": "计税日期",
@@ -64858,6 +64860,12 @@ const resource = {
     "procurement.payment_cash": "货到付款(立即支付)",
     "procurement.cost_code_placeholder": "成本中心 / 成本编码",
     "procurement.cost_code_for": "第 {{line}} 行的成本中心或成本编码",
+    "procurement.line_billing_title": "按行累计已开票",
+    "procurement.line_billing_line": "行",
+    "procurement.line_billing_scheduled": "计划",
+    "procurement.line_billing_billed": "累计已开票",
+    "procurement.line_billing_percent": "已开票 %",
+    "procurement.line_billing_balance": "余额",
     "portal.deliveries.submitted": "交付已发送至现场确认",
     "portal.deliveries.no_orders": "没有与您共享的采购订单",
     "portal.deliveries.no_orders_desc": "采购方与您共享采购订单后，您可以在此申报该订单的交付。",
@@ -74565,6 +74573,15 @@ const resource = {
     "bim.4d_type_install": "安装",
     "bim.4d_type_maintain": "维护",
     "schedule.task_type": "4D 任务类型",
+    "bim.plan_actual.label": "计划与实际",
+    "bim.plan_actual.plan": "计划",
+    "bim.plan_actual.actual": "实际",
+    "bim.plan_actual.variance": "偏差",
+    "bim.plan_actual.critical": "关键路径",
+    "bim.plan_actual.no_cpm": "请先在进度计划中计算关键路径",
+    "bim.plan_actual.behind": "落后于计划",
+    "bim.plan_actual.ahead": "领先于计划",
+    "bim.plan_actual.on_plan": "按计划",
   }
 } as { translation: Record<string, string> };
 

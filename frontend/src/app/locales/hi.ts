@@ -55359,6 +55359,8 @@ const resource = {
     "tendering.bidder_no_coords": "निर्देशांक नहीं",
     "tendering.bidder_outside": "त्रिज्या से बाहर",
     "tendering.bidder_favourite_toggle": "इस ट्रेड के लिए पसंदीदा",
+    "tendering.award_budget.action": "अवार्ड से बजट बनाएँ",
+    "tendering.award_budget.done": "अवार्ड से बजट: {{created}} बनाए गए, {{updated}} अपडेट किए गए, {{skipped}} पहले से बजट में",
     // --- /Bidder price-entry link ---
     "boq.base_date_label": "मूल्य आधार तिथि",
     "boq.tax_date_label": "कर तिथि",
@@ -62642,6 +62644,12 @@ const resource = {
     "procurement.payment_cash": "डिलीवरी पर नकद (तत्काल भुगतान)",
     "procurement.cost_code_placeholder": "लागत केंद्र / लागत कोड",
     "procurement.cost_code_for": "पंक्ति {{line}} का लागत केंद्र या कोड",
+    "procurement.line_billing_title": "पंक्ति के अनुसार अब तक बिल किया गया",
+    "procurement.line_billing_line": "पंक्ति",
+    "procurement.line_billing_scheduled": "निर्धारित",
+    "procurement.line_billing_billed": "अब तक बिल किया गया",
+    "procurement.line_billing_percent": "% बिल किया गया",
+    "procurement.line_billing_balance": "शेष",
     "portal.deliveries.submitted": "पुष्टि के लिए डिलीवरी साइट पर भेजी गई",
     "portal.deliveries.no_orders": "आपके साथ कोई खरीद ऑर्डर साझा नहीं किया गया है",
     "portal.deliveries.no_orders_desc": "जब कोई खरीदार आपके साथ खरीद ऑर्डर साझा करेगा, तो आप यहाँ उसकी डिलीवरी की घोषणा कर सकते हैं।",
@@ -72355,6 +72363,15 @@ const resource = {
     "bim.4d_type_install": "स्थापना",
     "bim.4d_type_maintain": "रखरखाव",
     "schedule.task_type": "4D कार्य प्रकार",
+    "bim.plan_actual.label": "योजना बनाम वास्तविक",
+    "bim.plan_actual.plan": "योजना",
+    "bim.plan_actual.actual": "वास्तविक",
+    "bim.plan_actual.variance": "विचलन",
+    "bim.plan_actual.critical": "क्रिटिकल पाथ",
+    "bim.plan_actual.no_cpm": "पहले शेड्यूल में क्रिटिकल पाथ की गणना करें",
+    "bim.plan_actual.behind": "योजना से पीछे",
+    "bim.plan_actual.ahead": "योजना से आगे",
+    "bim.plan_actual.on_plan": "योजना के अनुसार",
   }
 } as { translation: Record<string, string> };
 

@@ -55353,6 +55353,8 @@ const resource = {
     "tendering.bidder_no_coords": "ingen koordinater",
     "tendering.bidder_outside": "utenfor radien",
     "tendering.bidder_favourite_toggle": "Favoritt for dette faget",
+    "tendering.award_budget.action": "Opprett budsjett fra tildeling",
+    "tendering.award_budget.done": "Budsjett fra tildeling: {{created}} opprettet, {{updated}} oppdatert, {{skipped}} allerede budsjettert",
     // --- /Bidder price-entry link ---
     "boq.rs_unconverted": "Ikke inkludert i totalsummen: {{amount}} {{currency}}",
     "boq.rs_unconverted_hint": "Ingen brukbar valutakurs. Angi en positiv kurs i prosjektinnstillingene for å inkludere disse beløpene.",
@@ -62639,6 +62641,12 @@ const resource = {
     "procurement.payment_cash": "Kontant ved levering (umiddelbar betaling)",
     "procurement.cost_code_placeholder": "Kostnadssted / kostnadskode",
     "procurement.cost_code_for": "Kostnadssted eller kostnadskode for linje {{line}}",
+    "procurement.line_billing_title": "Fakturert til dato per linje",
+    "procurement.line_billing_line": "Linje",
+    "procurement.line_billing_scheduled": "Planlagt",
+    "procurement.line_billing_billed": "Fakturert til dato",
+    "procurement.line_billing_percent": "% fakturert",
+    "procurement.line_billing_balance": "Saldo",
     "portal.deliveries.submitted": "Leveransen er sendt til byggeplassen for bekreftelse",
     "portal.deliveries.no_orders": "Ingen innkjøpsordrer er delt med deg",
     "portal.deliveries.no_orders_desc": "Når en innkjøper deler en innkjøpsordre med deg, kan du melde leveransene fra den her.",
@@ -72360,6 +72368,15 @@ const resource = {
     "bim.4d_type_install": "Montere",
     "bim.4d_type_maintain": "Vedlikeholde",
     "schedule.task_type": "4D-oppgavetype",
+    "bim.plan_actual.label": "Plan mot faktisk",
+    "bim.plan_actual.plan": "Plan",
+    "bim.plan_actual.actual": "Faktisk",
+    "bim.plan_actual.variance": "Avvik",
+    "bim.plan_actual.critical": "Kritisk linje",
+    "bim.plan_actual.no_cpm": "Beregn først den kritiske linjen i fremdriftsplanen",
+    "bim.plan_actual.behind": "Etter planen",
+    "bim.plan_actual.ahead": "Foran planen",
+    "bim.plan_actual.on_plan": "I henhold til plan",
   }
 } as { translation: Record<string, string> };
 

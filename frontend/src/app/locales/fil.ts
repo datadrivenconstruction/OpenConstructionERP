@@ -55314,6 +55314,8 @@ const resource = {
     "tendering.bidder_no_coords": "walang coordinates",
     "tendering.bidder_outside": "labas sa radius",
     "tendering.bidder_favourite_toggle": "Paborito para sa trade na ito",
+    "tendering.award_budget.action": "Gumawa ng badyet mula sa award",
+    "tendering.award_budget.done": "Badyet mula sa award: {{created}} nagawa, {{updated}} na-update, {{skipped}} nasa badyet na",
     // --- /Bidder price-entry link ---
     "boq.base_date_label": "Petsa ng batayang presyo",
     "boq.tax_date_label": "Petsa ng buwis",
@@ -62597,6 +62599,12 @@ const resource = {
     "procurement.payment_cash": "Cash sa paghahatid (agarang bayad)",
     "procurement.cost_code_placeholder": "Cost center / cost code",
     "procurement.cost_code_for": "Cost center o cost code ng linya {{line}}",
+    "procurement.line_billing_title": "Nasingil na hanggang ngayon kada linya",
+    "procurement.line_billing_line": "Linya",
+    "procurement.line_billing_scheduled": "Nakaiskedyul",
+    "procurement.line_billing_billed": "Nasingil na hanggang ngayon",
+    "procurement.line_billing_percent": "% nasingil",
+    "procurement.line_billing_balance": "Balanse",
     "portal.deliveries.submitted": "Naipadala na ang paghahatid sa site para sa kumpirmasyon",
     "portal.deliveries.no_orders": "Walang purchase order na ibinahagi sa iyo",
     "portal.deliveries.no_orders_desc": "Kapag nagbahagi ang buyer ng purchase order sa iyo, maaari mong ianunsyo dito ang mga paghahatid nito.",
@@ -72316,6 +72324,15 @@ const resource = {
     "bim.4d_type_install": "I-install",
     "bim.4d_type_maintain": "Panatilihin",
     "schedule.task_type": "4D na uri ng gawain",
+    "bim.plan_actual.label": "Plano kontra aktwal",
+    "bim.plan_actual.plan": "Plano",
+    "bim.plan_actual.actual": "Aktwal",
+    "bim.plan_actual.variance": "Paglihis",
+    "bim.plan_actual.critical": "Kritikal na landas",
+    "bim.plan_actual.no_cpm": "Kalkulahin muna ang kritikal na landas sa iskedyul",
+    "bim.plan_actual.behind": "Nahuhuli sa plano",
+    "bim.plan_actual.ahead": "Mas maaga sa plano",
+    "bim.plan_actual.on_plan": "Ayon sa plano",
   }
 } as { translation: Record<string, string> };
 

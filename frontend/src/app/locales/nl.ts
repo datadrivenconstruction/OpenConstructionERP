@@ -56234,6 +56234,8 @@ const resource = {
     "tendering.bidder_no_coords": "geen coördinaten",
     "tendering.bidder_outside": "buiten straal",
     "tendering.bidder_favourite_toggle": "Favoriet voor dit vakgebied",
+    "tendering.award_budget.action": "Budget maken uit gunning",
+    "tendering.award_budget.done": "Budget uit gunning: {{created}} aangemaakt, {{updated}} bijgewerkt, {{skipped}} al begroot",
     // --- /Bidder price-entry link ---
     "boq.base_date_label": "Prijspeildatum",
     "boq.tax_date_label": "Belastingdatum",
@@ -63520,6 +63522,12 @@ const resource = {
     "procurement.payment_cash": "Contant bij levering (directe betaling)",
     "procurement.cost_code_placeholder": "Kostenplaats / kostencode",
     "procurement.cost_code_for": "Kostenplaats of kostencode voor regel {{line}}",
+    "procurement.line_billing_title": "Tot nu gefactureerd per regel",
+    "procurement.line_billing_line": "Regel",
+    "procurement.line_billing_scheduled": "Gepland",
+    "procurement.line_billing_billed": "Tot nu gefactureerd",
+    "procurement.line_billing_percent": "% gefactureerd",
+    "procurement.line_billing_balance": "Saldo",
     "portal.deliveries.submitted": "Levering naar de bouwplaats gestuurd voor bevestiging",
     "portal.deliveries.no_orders": "Er zijn geen inkooporders met u gedeeld",
     "portal.deliveries.no_orders_desc": "Wanneer een koper een inkooporder met u deelt, kunt u hier de leveringen aankondigen.",
@@ -73243,6 +73251,15 @@ const resource = {
     "bim.4d_type_install": "Installeren",
     "bim.4d_type_maintain": "Onderhouden",
     "schedule.task_type": "4D-taaktype",
+    "bim.plan_actual.label": "Plan versus werkelijk",
+    "bim.plan_actual.plan": "Plan",
+    "bim.plan_actual.actual": "Werkelijk",
+    "bim.plan_actual.variance": "Afwijking",
+    "bim.plan_actual.critical": "Kritiek pad",
+    "bim.plan_actual.no_cpm": "Bereken eerst het kritieke pad in de planning",
+    "bim.plan_actual.behind": "Achter op plan",
+    "bim.plan_actual.ahead": "Voor op plan",
+    "bim.plan_actual.on_plan": "Volgens plan",
   }
 } as { translation: Record<string, string> };
 

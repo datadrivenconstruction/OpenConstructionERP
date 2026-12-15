@@ -56567,6 +56567,8 @@ const resource = {
     "tendering.bidder_no_coords": "bez souřadnic",
     "tendering.bidder_outside": "mimo okruh",
     "tendering.bidder_favourite_toggle": "Oblíbená pro tuto profesi",
+    "tendering.award_budget.action": "Vytvořit rozpočet ze zadání zakázky",
+    "tendering.award_budget.done": "Rozpočet ze zadání: vytvořeno {{created}}, aktualizováno {{updated}}, již rozpočtováno {{skipped}}",
     // --- /Bidder price-entry link ---
     "boq.base_date_label": "Datum cenové základny",
     "boq.tax_date_label": "Datum zdanitelného plnění",
@@ -63921,6 +63923,12 @@ const resource = {
     "procurement.payment_cash": "Hotově při dodání (okamžitá platba)",
     "procurement.cost_code_placeholder": "Nákladové středisko / kód nákladu",
     "procurement.cost_code_for": "Středisko nebo kód nákladu pro řádek {{line}}",
+    "procurement.line_billing_title": "Dosud fakturováno po řádcích",
+    "procurement.line_billing_line": "Řádek",
+    "procurement.line_billing_scheduled": "Plán",
+    "procurement.line_billing_billed": "Dosud fakturováno",
+    "procurement.line_billing_percent": "% fakturováno",
+    "procurement.line_billing_balance": "Zůstatek",
     "portal.deliveries.submitted": "Dodávka odeslána na stavbu k potvrzení",
     "portal.deliveries.no_orders": "Nejsou s vámi sdíleny žádné objednávky",
     "portal.deliveries.no_orders_desc": "Jakmile vám kupující sdílí objednávku, můžete zde ohlásit její dodávky.",
@@ -73739,6 +73747,15 @@ const resource = {
     "bim.4d_type_install": "Montáž",
     "bim.4d_type_maintain": "Údržba",
     "schedule.task_type": "Typ úkolu 4D",
+    "bim.plan_actual.label": "Plán vs. skutečnost",
+    "bim.plan_actual.plan": "Plán",
+    "bim.plan_actual.actual": "Skutečnost",
+    "bim.plan_actual.variance": "Odchylka",
+    "bim.plan_actual.critical": "Kritická cesta",
+    "bim.plan_actual.no_cpm": "Nejprve v harmonogramu vypočítejte kritickou cestu",
+    "bim.plan_actual.behind": "Za plánem",
+    "bim.plan_actual.ahead": "Před plánem",
+    "bim.plan_actual.on_plan": "Podle plánu",
   }
 } as { translation: Record<string, string> };
 

@@ -56639,6 +56639,8 @@ const resource = {
     "tendering.bidder_no_coords": "座標なし",
     "tendering.bidder_outside": "半径外",
     "tendering.bidder_favourite_toggle": "この工種のお気に入り",
+    "tendering.award_budget.action": "落札結果から予算を作成",
+    "tendering.award_budget.done": "落札からの予算: 作成 {{created}} 件、更新 {{updated}} 件、予算済み {{skipped}} 件",
     // --- /Bidder price-entry link ---
     "boq.base_date_label": "価格基準日",
     "boq.tax_date_label": "課税基準日",
@@ -63921,6 +63923,12 @@ const resource = {
     "procurement.payment_cash": "納品時現金払い(即時払い)",
     "procurement.cost_code_placeholder": "原価センター / 原価コード",
     "procurement.cost_code_for": "{{line}} 行目の原価センターまたはコード",
+    "procurement.line_billing_title": "明細ごとの請求済み累計",
+    "procurement.line_billing_line": "明細",
+    "procurement.line_billing_scheduled": "予定額",
+    "procurement.line_billing_billed": "請求済み累計",
+    "procurement.line_billing_percent": "請求率 %",
+    "procurement.line_billing_balance": "残高",
     "portal.deliveries.submitted": "納品を現場の確定のため送信しました",
     "portal.deliveries.no_orders": "共有された発注書はありません",
     "portal.deliveries.no_orders_desc": "購入者から発注書が共有されると、ここで納品を通知できます。",
@@ -73604,6 +73612,15 @@ const resource = {
     "bim.4d_type_install": "設置",
     "bim.4d_type_maintain": "保守",
     "schedule.task_type": "4Dタスク種別",
+    "bim.plan_actual.label": "計画と実績",
+    "bim.plan_actual.plan": "計画",
+    "bim.plan_actual.actual": "実績",
+    "bim.plan_actual.variance": "差異",
+    "bim.plan_actual.critical": "クリティカルパス",
+    "bim.plan_actual.no_cpm": "先にスケジュールでクリティカルパスを計算してください",
+    "bim.plan_actual.behind": "計画より遅れ",
+    "bim.plan_actual.ahead": "計画より先行",
+    "bim.plan_actual.on_plan": "計画どおり",
   }
 } as { translation: Record<string, string> };
 

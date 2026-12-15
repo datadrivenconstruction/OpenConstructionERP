@@ -57376,6 +57376,8 @@ const resource = {
     "tendering.bidder_no_coords": "немає координат",
     "tendering.bidder_outside": "поза радіусом",
     "tendering.bidder_favourite_toggle": "Обрана для цього виду робіт",
+    "tendering.award_budget.action": "Створити бюджет із визначення переможця",
+    "tendering.award_budget.done": "Бюджет із визначення переможця: створено {{created}}, оновлено {{updated}}, вже в бюджеті {{skipped}}",
     // --- /Bidder price-entry link ---
     "boq.rs_unconverted": "Не включено до підсумку: {{amount}} {{currency}}",
     "boq.rs_unconverted_hint": "Немає придатного курсу. Укажіть додатний курс у налаштуваннях проєкту, щоб включити ці суми.",
@@ -64729,6 +64731,12 @@ const resource = {
     "procurement.payment_cash": "Готівкою при поставці (негайна оплата)",
     "procurement.cost_code_placeholder": "Центр витрат / код витрат",
     "procurement.cost_code_for": "Центр або код витрат для рядка {{line}}",
+    "procurement.line_billing_title": "Виставлено на дату за рядками",
+    "procurement.line_billing_line": "Рядок",
+    "procurement.line_billing_scheduled": "За графіком",
+    "procurement.line_billing_billed": "Виставлено на дату",
+    "procurement.line_billing_percent": "% виставлено",
+    "procurement.line_billing_balance": "Залишок",
     "portal.deliveries.submitted": "Поставку надіслано на об'єкт для підтвердження",
     "portal.deliveries.no_orders": "Жодного замовлення на постачання не передано вам",
     "portal.deliveries.no_orders_desc": "Коли замовник передасть вам замовлення на постачання, ви зможете оголошувати його поставки тут.",
@@ -74535,6 +74543,15 @@ const resource = {
     "bim.4d_type_install": "Монтаж",
     "bim.4d_type_maintain": "Обслуговування",
     "schedule.task_type": "Тип роботи 4D",
+    "bim.plan_actual.label": "План і факт",
+    "bim.plan_actual.plan": "План",
+    "bim.plan_actual.actual": "Факт",
+    "bim.plan_actual.variance": "Відхилення",
+    "bim.plan_actual.critical": "Критичний шлях",
+    "bim.plan_actual.no_cpm": "Спершу розрахуйте критичний шлях у графіку",
+    "bim.plan_actual.behind": "Відстає від плану",
+    "bim.plan_actual.ahead": "Випереджає план",
+    "bim.plan_actual.on_plan": "За планом",
   }
 } as { translation: Record<string, string> };
 

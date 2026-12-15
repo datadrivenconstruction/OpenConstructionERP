@@ -55353,6 +55353,8 @@ const resource = {
     "tendering.bidder_no_coords": "ingen koordinater",
     "tendering.bidder_outside": "uden for radius",
     "tendering.bidder_favourite_toggle": "Favorit for dette fag",
+    "tendering.award_budget.action": "Opret budget fra tildeling",
+    "tendering.award_budget.done": "Budget fra tildeling: {{created}} oprettet, {{updated}} opdateret, {{skipped}} allerede budgetteret",
     // --- /Bidder price-entry link ---
     "boq.rs_unconverted": "Ikke medregnet i totalen: {{amount}} {{currency}}",
     "boq.rs_unconverted_hint": "Ingen brugbar valutakurs. Angiv en positiv kurs i projektindstillingerne for at medregne disse beløb.",
@@ -62639,6 +62641,12 @@ const resource = {
     "procurement.payment_cash": "Kontant ved levering (øjeblikkelig betaling)",
     "procurement.cost_code_placeholder": "Omkostningssted / omkostningskode",
     "procurement.cost_code_for": "Omkostningssted eller -kode for linje {{line}}",
+    "procurement.line_billing_title": "Faktureret til dato pr. linje",
+    "procurement.line_billing_line": "Linje",
+    "procurement.line_billing_scheduled": "Planlagt",
+    "procurement.line_billing_billed": "Faktureret til dato",
+    "procurement.line_billing_percent": "% faktureret",
+    "procurement.line_billing_balance": "Saldo",
     "portal.deliveries.submitted": "Leverance sendt til byggepladsen til bekræftelse",
     "portal.deliveries.no_orders": "Ingen indkøbsordrer er delt med dig",
     "portal.deliveries.no_orders_desc": "Når en indkøber deler en indkøbsordre med dig, kan du melde leverancer fra den her.",
@@ -72360,6 +72368,15 @@ const resource = {
     "bim.4d_type_install": "Montering",
     "bim.4d_type_maintain": "Vedligeholdelse",
     "schedule.task_type": "4D-opgavetype",
+    "bim.plan_actual.label": "Plan vs. faktisk",
+    "bim.plan_actual.plan": "Plan",
+    "bim.plan_actual.actual": "Faktisk",
+    "bim.plan_actual.variance": "Afvigelse",
+    "bim.plan_actual.critical": "Kritisk linje",
+    "bim.plan_actual.no_cpm": "Beregn først den kritiske linje i tidsplanen",
+    "bim.plan_actual.behind": "Bagud i forhold til planen",
+    "bim.plan_actual.ahead": "Foran planen",
+    "bim.plan_actual.on_plan": "Efter planen",
   }
 } as { translation: Record<string, string> };
 

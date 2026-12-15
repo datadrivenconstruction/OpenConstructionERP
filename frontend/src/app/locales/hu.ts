@@ -57918,6 +57918,8 @@ const resource = {
     "tendering.bidder_no_coords": "nincs koordináta",
     "tendering.bidder_outside": "körön kívül",
     "tendering.bidder_favourite_toggle": "Kedvenc ehhez a szakághoz",
+    "tendering.award_budget.action": "Költségvetés létrehozása a odaítélésből",
+    "tendering.award_budget.done": "Költségvetés az odaítélésből: {{created}} létrehozva, {{updated}} frissítve, {{skipped}} már költségvetésben",
     // --- /Bidder price-entry link ---
     "boq.rs_unconverted": "A végösszegből kizárva: {{amount}} {{currency}}",
     "boq.rs_unconverted_hint": "Nincs használható árfolyam. Az összegek beszámításához adjon meg pozitív árfolyamot a projekt beállításaiban.",
@@ -65204,6 +65206,12 @@ const resource = {
     "procurement.payment_cash": "Készpénz szállításkor (azonnali fizetés)",
     "procurement.cost_code_placeholder": "Költséghely / költségkód",
     "procurement.cost_code_for": "{{line}}. sor költséghelye vagy kódja",
+    "procurement.line_billing_title": "Eddig számlázva soronként",
+    "procurement.line_billing_line": "Sor",
+    "procurement.line_billing_scheduled": "Tervezett",
+    "procurement.line_billing_billed": "Eddig számlázva",
+    "procurement.line_billing_percent": "% számlázva",
+    "procurement.line_billing_balance": "Egyenleg",
     "portal.deliveries.submitted": "A szállítás a helyszínre került megerősítésre",
     "portal.deliveries.no_orders": "Nincs Önnel megosztott beszerzési megrendelés",
     "portal.deliveries.no_orders_desc": "Amikor a vevő megoszt Önnel egy beszerzési megrendelést, itt jelentheti be annak szállításait.",
@@ -74917,6 +74925,15 @@ const resource = {
     "bim.4d_type_install": "Beépítés",
     "bim.4d_type_maintain": "Karbantartás",
     "schedule.task_type": "4D feladattípus",
+    "bim.plan_actual.label": "Terv és tény",
+    "bim.plan_actual.plan": "Terv",
+    "bim.plan_actual.actual": "Tény",
+    "bim.plan_actual.variance": "Eltérés",
+    "bim.plan_actual.critical": "Kritikus út",
+    "bim.plan_actual.no_cpm": "Előbb számítsa ki az ütemterv kritikus útját",
+    "bim.plan_actual.behind": "Terv mögött",
+    "bim.plan_actual.ahead": "Terv előtt",
+    "bim.plan_actual.on_plan": "Terv szerint",
   }
 } as { translation: Record<string, string> };
 

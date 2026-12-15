@@ -55316,6 +55316,8 @@ const resource = {
     "tendering.bidder_no_coords": "بدون مختصات",
     "tendering.bidder_outside": "خارج از شعاع",
     "tendering.bidder_favourite_toggle": "برگزیده برای این رشته",
+    "tendering.award_budget.action": "ایجاد بودجه از واگذاری",
+    "tendering.award_budget.done": "بودجه از واگذاری: {{created}} ایجاد، {{updated}} به‌روزرسانی، {{skipped}} از قبل بودجه‌بندی‌شده",
     // --- /Bidder price-entry link ---
     "boq.base_date_label": "تاریخ مبنای قیمت",
     "boq.tax_date_label": "تاریخ مالیاتی",
@@ -62599,6 +62601,12 @@ const resource = {
     "procurement.payment_cash": "پرداخت نقدی هنگام تحویل (پرداخت فوری)",
     "procurement.cost_code_placeholder": "مرکز هزینه / کد هزینه",
     "procurement.cost_code_for": "مرکز یا کد هزینه برای ردیف {{line}}",
+    "procurement.line_billing_title": "صورت‌حساب‌شده تا امروز به تفکیک ردیف",
+    "procurement.line_billing_line": "ردیف",
+    "procurement.line_billing_scheduled": "برنامه‌ریزی‌شده",
+    "procurement.line_billing_billed": "صورت‌حساب‌شده تا امروز",
+    "procurement.line_billing_percent": "٪ صورت‌حساب‌شده",
+    "procurement.line_billing_balance": "مانده",
     "portal.deliveries.submitted": "تحویل برای تأیید به کارگاه ارسال شد",
     "portal.deliveries.no_orders": "هیچ سفارش خریدی با شما به اشتراک گذاشته نشده است",
     "portal.deliveries.no_orders_desc": "وقتی خریدار سفارش خریدی را با شما به اشتراک بگذارد، می‌توانید تحویل‌های آن را اینجا اعلام کنید.",
@@ -72312,6 +72320,15 @@ const resource = {
     "bim.4d_type_install": "نصب",
     "bim.4d_type_maintain": "نگهداری",
     "schedule.task_type": "نوع فعالیت 4D",
+    "bim.plan_actual.label": "برنامه در برابر واقعی",
+    "bim.plan_actual.plan": "برنامه",
+    "bim.plan_actual.actual": "واقعی",
+    "bim.plan_actual.variance": "انحراف",
+    "bim.plan_actual.critical": "مسیر بحرانی",
+    "bim.plan_actual.no_cpm": "ابتدا مسیر بحرانی را در زمان‌بندی محاسبه کنید",
+    "bim.plan_actual.behind": "عقب‌تر از برنامه",
+    "bim.plan_actual.ahead": "جلوتر از برنامه",
+    "bim.plan_actual.on_plan": "مطابق برنامه",
   }
 } as { translation: Record<string, string> };
 

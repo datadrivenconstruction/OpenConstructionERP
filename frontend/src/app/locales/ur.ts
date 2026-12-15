@@ -55322,6 +55322,8 @@ const resource = {
     "tendering.bidder_no_coords": "کوآرڈینیٹس نہیں",
     "tendering.bidder_outside": "دائرے سے باہر",
     "tendering.bidder_favourite_toggle": "اس شعبے کے لیے پسندیدہ",
+    "tendering.award_budget.action": "ایوارڈ سے بجٹ بنائیں",
+    "tendering.award_budget.done": "ایوارڈ سے بجٹ: {{created}} بنائے گئے، {{updated}} اپ ڈیٹ ہوئے، {{skipped}} پہلے سے بجٹ میں",
     // --- /Bidder price-entry link ---
     "boq.base_date_label": "قیمت کی بنیادی تاریخ",
     "boq.tax_date_label": "ٹیکس کی تاریخ",
@@ -62605,6 +62607,12 @@ const resource = {
     "procurement.payment_cash": "ڈیلیوری پر نقد (فوری ادائیگی)",
     "procurement.cost_code_placeholder": "لاگت مرکز / لاگت کوڈ",
     "procurement.cost_code_for": "لائن {{line}} کا لاگت مرکز یا کوڈ",
+    "procurement.line_billing_title": "اب تک لائن کے حساب سے بل شدہ",
+    "procurement.line_billing_line": "لائن",
+    "procurement.line_billing_scheduled": "طے شدہ",
+    "procurement.line_billing_billed": "اب تک بل شدہ",
+    "procurement.line_billing_percent": "% بل شدہ",
+    "procurement.line_billing_balance": "بقایا",
     "portal.deliveries.submitted": "ڈیلیوری تصدیق کے لیے سائٹ کو بھیج دی گئی",
     "portal.deliveries.no_orders": "آپ کے ساتھ خریداری آرڈر شیئر نہیں کیا گیا",
     "portal.deliveries.no_orders_desc": "جب خریدار آپ کے ساتھ خریداری آرڈر شیئر کرے گا تو آپ یہاں اس کی ڈیلیوریوں کا اعلان کر سکیں گے۔",
@@ -72318,6 +72326,15 @@ const resource = {
     "bim.4d_type_install": "تنصیب",
     "bim.4d_type_maintain": "دیکھ بھال",
     "schedule.task_type": "4D کام کی قسم",
+    "bim.plan_actual.label": "منصوبہ بمقابلہ اصل",
+    "bim.plan_actual.plan": "منصوبہ",
+    "bim.plan_actual.actual": "اصل",
+    "bim.plan_actual.variance": "انحراف",
+    "bim.plan_actual.critical": "کریٹیکل پاتھ",
+    "bim.plan_actual.no_cpm": "پہلے شیڈول میں کریٹیکل پاتھ کا حساب لگائیں",
+    "bim.plan_actual.behind": "منصوبے سے پیچھے",
+    "bim.plan_actual.ahead": "منصوبے سے آگے",
+    "bim.plan_actual.on_plan": "منصوبے کے مطابق",
   }
 } as { translation: Record<string, string> };
 

@@ -55626,6 +55626,8 @@ const resource = {
     "tendering.bidder_no_coords": "স্থানাঙ্ক নেই",
     "tendering.bidder_outside": "ব্যাসার্ধের বাইরে",
     "tendering.bidder_favourite_toggle": "এই ট্রেডের জন্য পছন্দের",
+    "tendering.award_budget.action": "অ্যাওয়ার্ড থেকে বাজেট তৈরি করুন",
+    "tendering.award_budget.done": "অ্যাওয়ার্ড থেকে বাজেট: {{created}} তৈরি, {{updated}} হালনাগাদ, {{skipped}} আগেই বাজেটে",
     // --- /Bidder price-entry link ---
     "boq.base_date_label": "মূল্যভিত্তি তারিখ",
     "boq.tax_date_label": "কর তারিখ",
@@ -62909,6 +62911,12 @@ const resource = {
     "procurement.payment_cash": "ডেলিভারিতে নগদ (তাৎক্ষণিক পরিশোধ)",
     "procurement.cost_code_placeholder": "খরচ কেন্দ্র / খরচ কোড",
     "procurement.cost_code_for": "লাইন {{line}} এর খরচ কেন্দ্র বা কোড",
+    "procurement.line_billing_title": "লাইন অনুযায়ী এ পর্যন্ত বিল করা",
+    "procurement.line_billing_line": "লাইন",
+    "procurement.line_billing_scheduled": "নির্ধারিত",
+    "procurement.line_billing_billed": "এ পর্যন্ত বিল করা",
+    "procurement.line_billing_percent": "% বিল করা",
+    "procurement.line_billing_balance": "অবশিষ্ট",
     "portal.deliveries.submitted": "নিশ্চিতকরণের জন্য ডেলিভারি সাইটে পাঠানো হয়েছে",
     "portal.deliveries.no_orders": "আপনার সঙ্গে কোনো ক্রয় অর্ডার শেয়ার করা হয়নি",
     "portal.deliveries.no_orders_desc": "ক্রেতা আপনার সঙ্গে ক্রয় অর্ডার শেয়ার করলে এখানে তার ডেলিভারি ঘোষণা করতে পারবেন।",
@@ -72622,6 +72630,15 @@ const resource = {
     "bim.4d_type_install": "স্থাপন",
     "bim.4d_type_maintain": "রক্ষণাবেক্ষণ",
     "schedule.task_type": "4D টাস্ক টাইপ",
+    "bim.plan_actual.label": "পরিকল্পনা বনাম প্রকৃত",
+    "bim.plan_actual.plan": "পরিকল্পনা",
+    "bim.plan_actual.actual": "প্রকৃত",
+    "bim.plan_actual.variance": "বিচ্যুতি",
+    "bim.plan_actual.critical": "ক্রিটিক্যাল পাথ",
+    "bim.plan_actual.no_cpm": "আগে সময়সূচিতে ক্রিটিক্যাল পাথ গণনা করুন",
+    "bim.plan_actual.behind": "পরিকল্পনার পিছনে",
+    "bim.plan_actual.ahead": "পরিকল্পনার আগে",
+    "bim.plan_actual.on_plan": "পরিকল্পনা অনুযায়ী",
   }
 } as { translation: Record<string, string> };
 

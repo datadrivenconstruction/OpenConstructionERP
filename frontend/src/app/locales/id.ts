@@ -55106,6 +55106,8 @@ const resource = {
     "tendering.bidder_no_coords": "tanpa koordinat",
     "tendering.bidder_outside": "di luar radius",
     "tendering.bidder_favourite_toggle": "Favorit untuk bidang ini",
+    "tendering.award_budget.action": "Buat anggaran dari penetapan pemenang",
+    "tendering.award_budget.done": "Anggaran dari penetapan: {{created}} dibuat, {{updated}} diperbarui, {{skipped}} sudah dianggarkan",
     // --- /Bidder price-entry link ---
     "boq.base_date_label": "Tanggal dasar harga",
     "boq.tax_date_label": "Tanggal pajak",
@@ -62388,6 +62390,12 @@ const resource = {
     "procurement.payment_cash": "Tunai saat pengiriman (bayar langsung)",
     "procurement.cost_code_placeholder": "Pusat biaya / kode biaya",
     "procurement.cost_code_for": "Pusat atau kode biaya baris {{line}}",
+    "procurement.line_billing_title": "Ditagih sampai saat ini per baris",
+    "procurement.line_billing_line": "Baris",
+    "procurement.line_billing_scheduled": "Terjadwal",
+    "procurement.line_billing_billed": "Ditagih sampai saat ini",
+    "procurement.line_billing_percent": "% ditagih",
+    "procurement.line_billing_balance": "Sisa",
     "portal.deliveries.submitted": "Pengiriman dikirim ke lapangan untuk konfirmasi",
     "portal.deliveries.no_orders": "Belum ada pesanan pembelian yang dibagikan kepada Anda",
     "portal.deliveries.no_orders_desc": "Saat pembeli membagikan pesanan pembelian kepada Anda, Anda dapat mengumumkan pengirimannya di sini.",
@@ -72071,6 +72079,15 @@ const resource = {
     "bim.4d_type_install": "Pasang",
     "bim.4d_type_maintain": "Pemeliharaan",
     "schedule.task_type": "Jenis tugas 4D",
+    "bim.plan_actual.label": "Rencana vs aktual",
+    "bim.plan_actual.plan": "Rencana",
+    "bim.plan_actual.actual": "Aktual",
+    "bim.plan_actual.variance": "Selisih",
+    "bim.plan_actual.critical": "Jalur kritis",
+    "bim.plan_actual.no_cpm": "Hitung dulu jalur kritis di jadwal",
+    "bim.plan_actual.behind": "Tertinggal dari rencana",
+    "bim.plan_actual.ahead": "Mendahului rencana",
+    "bim.plan_actual.on_plan": "Sesuai rencana",
   }
 } as { translation: Record<string, string> };
 
