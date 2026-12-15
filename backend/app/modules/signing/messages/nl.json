@@ -1,0 +1,10 @@
+{
+  "signing": {
+    "locked": "Dit document is volledig ondertekend en vergrendeld.",
+    "consent_required": "Voor ondertekening is uitdrukkelijke toestemming vereist.",
+    "not_a_signer": "U bent geen benoemde ondertekenaar van dit document.",
+    "role_ambiguous": "U heeft hier meerdere rollen; geef aan in welke rol u ondertekent.",
+    "document_changed": "Het document is gewijzigd nadat u het heeft geopend; bekijk het opnieuw.",
+    "already_signed": "U heeft deze versie al ondertekend."
+  }
+}

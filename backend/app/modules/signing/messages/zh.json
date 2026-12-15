@@ -1,0 +1,10 @@
+{
+  "signing": {
+    "locked": "该文件已全部签署并锁定。",
+    "consent_required": "签署需要明确同意。",
+    "not_a_signer": "您不是本文件指定的签署人。",
+    "role_ambiguous": "您在此担任多个角色，请说明您以哪个角色签署。",
+    "document_changed": "文件在您打开后已被更改，请重新审阅。",
+    "already_signed": "您已签署此版本。"
+  }
+}

@@ -47,10 +47,18 @@ describe('CertificateReview', () => {
     await waitFor(() => expect(api.verifyCertificate).toHaveBeenCalledWith('c-1'));
   });
 
-  it('hides the verify action from an editor', () => {
+  it('shows an editor the verify action disabled, with the reason', () => {
     useAuthStore.setState({ userRole: 'editor' });
     wrap();
-    expect(screen.queryByText('Mark as verified')).toBeNull();
+    const btn = screen.getByText('Mark as verified').closest('button')!;
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAttribute('title', 'Only a manager or administrator can do this.');
+  });
+
+  it('follows the shared role aliases: an owner can verify', () => {
+    useAuthStore.setState({ userRole: 'owner' });
+    wrap();
+    expect(screen.getByText('Mark as verified').closest('button')).toBeEnabled();
   });
 
   it('opens the file a bidder sent through its tender link', () => {

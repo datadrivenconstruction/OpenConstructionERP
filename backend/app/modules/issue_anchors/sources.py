@@ -172,6 +172,21 @@ register_source(
 )
 register_source(
     AnchorSource(
+        kind="interface",
+        models_module="app.modules.interface_management.models",
+        model_name="InterfaceRecord",
+        title_attr="title",
+        number_attr="reference",
+        priority_attr="priority",
+        status_attr="status",
+        closed_statuses=frozenset({"closed"}),
+        document_column="anchor_document_id",
+        anchor_store="location_anchor",
+        record_route=lambda rid: f"/interface-management?highlight={_q(rid)}",
+    )
+)
+register_source(
+    AnchorSource(
         kind="punch",
         models_module="app.modules.punchlist.models",
         model_name="PunchItem",

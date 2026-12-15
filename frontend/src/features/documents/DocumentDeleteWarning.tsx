@@ -58,6 +58,7 @@ const MODULE_LABEL_KEYS: Record<string, string> = {
   guarantees: 'guarantees.title',
   hse_frame: 'hseFrame.title',
   inspections: 'inspections.title',
+  interface_management: 'nav.interface_management',
   locations: 'locations.title',
   markups: 'markups.title',
   ncr: 'nav.ncr',

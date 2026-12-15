@@ -49,12 +49,11 @@ import {
 } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { useToastStore } from '@/stores/useToastStore';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useHasPermission } from '@/shared/lib/permissionGates';
 import { getErrorMessage, triggerDownload, apiPost } from '@/shared/lib/api';
 import { PROPERTY_DOCUMENT_LOCALES } from '@/shared/lib/documentExport';
 import { DocumentLanguageSelect } from '@/shared/ui/DocumentLanguageSelect';
 
-const MANAGER_PLUS = new Set(['admin', 'superuser', 'owner', 'manager']);
 const BULK_MAX_ITEMS = 500;
 const inputCls =
   'oe-input';
@@ -914,11 +913,14 @@ function ActionBar({
 export function BulkOperationsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const userRole = useAuthStore((s) => s.userRole);
-  const isManagerPlus = useMemo(
-    () => (userRole ? MANAGER_PLUS.has(userRole.toLowerCase()) : false),
-    [userRole],
-  );
+  // The page offers all four bulk operations, so it needs every one of their permissions.
+  const canBulk = [
+    useHasPermission('property_dev.bulk.plot_status_change'),
+    useHasPermission('property_dev.bulk.reservation_extend'),
+    useHasPermission('property_dev.bulk.document_regenerate'),
+    useHasPermission('property_dev.bulk.lead_import'),
+  ];
+  const isManagerPlus = canBulk.every(Boolean);
 
   const breadcrumb = (
     <Breadcrumb
