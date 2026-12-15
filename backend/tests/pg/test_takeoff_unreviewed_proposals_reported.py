@@ -25,7 +25,11 @@ import uuid
 import pytest
 
 from app.core.validation.engine import RuleCategory, Severity, ValidationContext
-from app.core.validation.rules import UNREVIEWED_PROPOSALS_META_KEY, TakeoffUnreviewedProposalsRule
+from app.core.validation.rules import (
+    UNREVIEWED_PROPOSALS_META_KEY,
+    UNSURE_ACCEPTED_META_KEY,
+    TakeoffUnreviewedProposalsRule,
+)
 from app.modules.projects.models import Project
 from app.modules.takeoff.models import TakeoffMeasurement
 from app.modules.takeoff.repository import MeasurementRepository
@@ -196,8 +200,10 @@ async def test_the_boq_helper_hands_the_rule_a_real_count(pg_session) -> None:
     )
     await pg_session.flush()
 
+    # The unsure-accepted count rides along (rule ai_takeoff.unsure_accepted); none was accepted here.
     assert await _unreviewed_proposal_meta(pg_session, project.id, ["boq_quality"]) == {
-        UNREVIEWED_PROPOSALS_META_KEY: 2
+        UNREVIEWED_PROPOSALS_META_KEY: 2,
+        UNSURE_ACCEPTED_META_KEY: 0,
     }
 
 

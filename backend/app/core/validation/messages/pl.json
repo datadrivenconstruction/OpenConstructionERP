@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} propozycji obmiaru nadal czeka na weryfikację i nie jest tutaj wycenionych",
       "suggestion": "Zweryfikuj oczekujące propozycje, aby potwierdzone ilości odpowiadały rysunkowi"
+    },
+    "unsure_accepted": {
+      "fail": "Zaakceptowano {count} ilości z AI oznaczonych jako niepewne",
+      "suggestion": "Sprawdź każdą z nich na rysunku przed wyceną"
     }
   },
   "boq_quality": {
@@ -3167,5 +3171,63 @@
     "rate_limited": "Wysłano zbyt wiele zapytań AI w krótkim czasie. Odczekaj około minuty i spróbuj ponownie.",
     "provider_limit": "Usługa AI osiągnęła na razie limit użycia. Spróbuj ponownie za kilka minut; jeśli problem się powtarza, poinformuj administratora ERP.",
     "key_refused": "Dostawca AI odrzucił klucz API zapisany w Twoich ustawieniach. Otwórz Ustawienia > AI i sprawdź klucz."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "Pozycja {ordinal} jest wyceniona metodą kalkulacji zasobowej, ale żaden wiersz zasobów jej nie wycenia",
+      "suggestion": "Dodaj wiersze robocizny, sprzętu lub materiałów albo przełącz pozycję na cenę jednostkową"
+    },
+    "unit_price_has_rate": {
+      "fail": "Pozycja {ordinal} jest wyceniona ceną jednostkową, ale stawka wynosi zero",
+      "suggestion": "Wpisz uzgodnioną cenę jednostkową albo przełącz pozycję na kalkulację zasobową"
+    },
+    "mode_known": {
+      "fail": "Pozycja {ordinal} ma tryb wyceny, którego kosztorys nie zna",
+      "suggestion": "Ustaw tryb wyceny na cenę jednostkową lub kalkulację zasobową"
+    },
+    "parked_buildup_diverges": {
+      "fail": "Pozycja {ordinal}: podana cena jednostkowa różni się od zapisanej kalkulacji zasobowej",
+      "suggestion": "Sprawdź ofertę względem własnej kalkulacji przed jej użyciem albo wróć do kalkulacji"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "Szablon branżowy {template} nie ma działów",
+      "suggestion": "Dodaj co najmniej jeden dział do szablonu"
+    },
+    "section_described": {
+      "fail": "Szablon branżowy {template}: dział {ordinal} nie ma opisu",
+      "suggestion": "Opisz każdy dział"
+    },
+    "ordinal_unique": {
+      "fail": "Szablon branżowy {template}: numer porządkowy {ordinal} jest użyty dwukrotnie",
+      "suggestion": "Ponumeruj działy tak, aby żaden numer się nie powtarzał"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "Układ nie ma nazwy",
+      "suggestion": "Nazwij układ, aby firma mogła go znaleźć"
+    },
+    "has_columns": {
+      "fail": "Układ nie ma kolumn",
+      "suggestion": "Dodaj co najmniej jedną własną kolumnę albo nie zapisuj układu"
+    },
+    "column_name_unique": {
+      "fail": "Kolumna {column} występuje w układzie dwukrotnie",
+      "suggestion": "Zmień nazwę lub usuń zduplikowaną kolumnę"
+    },
+    "column_name_not_reserved": {
+      "fail": "Kolumna {column} używa nazwy, która w zestawieniu już istnieje",
+      "suggestion": "Wybierz inną nazwę kolumny"
+    },
+    "column_type_known": {
+      "fail": "Kolumna {column} ma typ, którego zestawienie nie zna",
+      "suggestion": "Użyj: tekst, liczba, data, wybór lub obliczeniowa"
+    },
+    "calculated_has_formula": {
+      "fail": "Kolumna obliczeniowa {column} nie ma formuły",
+      "suggestion": "Wpisz formułę albo zmień typ kolumny"
+    }
   }
 }

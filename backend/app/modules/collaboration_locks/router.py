@@ -160,6 +160,12 @@ async def _resolve_lock_entity_project_id(
             return (
                 await session.execute(select(Document.project_id).where(Document.id == entity_id))
             ).scalar_one_or_none()
+        if entity_type == "takeoff_document":
+            from app.modules.takeoff.models import TakeoffDocument
+
+            return (
+                await session.execute(select(TakeoffDocument.project_id).where(TakeoffDocument.id == entity_id))
+            ).scalar_one_or_none()
         if entity_type == "task":
             from app.modules.tasks.models import Task
 
@@ -765,6 +771,9 @@ def register_broadcast_subscribers() -> None:
 
     for name, handler in _BROADCAST_SUBSCRIPTIONS:
         _bus.subscribe(name, handler)
+    from app.modules.collaboration_locks.live_sync import register_live_sync_subscribers
+
+    register_live_sync_subscribers()
     logger.info(
         "collaboration_locks: subscribed %d broadcast handler(s)",
         len(_BROADCAST_SUBSCRIPTIONS),

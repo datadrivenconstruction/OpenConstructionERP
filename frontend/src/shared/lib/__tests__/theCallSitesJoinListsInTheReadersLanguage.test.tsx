@@ -194,6 +194,7 @@ const KEPT_AS_PLAIN_COMMAS: readonly Excluded[] = [
   { file: 'features/correspondence/CorrespondencePage.tsx', sites: 2, why: 'round-trip form field' },
   { file: 'features/forms/TemplateBuilder.tsx', sites: 4, why: 'round-trip form field' },
   { file: 'features/phonelog/PhoneLogEditDialog.tsx', sites: 1, why: 'round-trip form field' },
+  { file: 'features/takeoff/ai/AiProfilesDialog.tsx', sites: 1, why: 'round-trip form field' },
   { file: 'features/phonelog/RecordingProtocolCard.tsx', sites: 1, why: 'round-trip form field' },
   { file: 'features/subcontractors/SubcontractorsPage.tsx', sites: 1, why: 'round-trip form field' },
   { file: 'features/match-elements/StageAdjustSheet.tsx', sites: 2, why: 'round-trip form field' },
@@ -266,7 +267,7 @@ describe('the rest of the product', () => {
     // root, or a regex that quietly stopped matching, returns an empty map and
     // every assertion after this one passes while checking nothing at all.
     expect(files.length).toBeGreaterThan(2000);
-    expect([...found.values()].reduce((a, b) => a + b, 0)).toBe(42);
+    expect([...found.values()].reduce((a, b) => a + b, 0)).toBe(43);
   });
 
   it('routes every list a reader sees through the helper, except the recorded ones', () => {

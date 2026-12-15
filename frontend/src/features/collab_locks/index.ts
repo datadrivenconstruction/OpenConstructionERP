@@ -29,3 +29,7 @@ export type {
 } from './usePresenceWebSocket';
 export { PresenceIndicator } from './PresenceIndicator';
 export type { PresenceIndicatorProps } from './PresenceIndicator';
+export { useLiveSync } from './useLiveSync';
+export type { LiveChange, UseLiveSyncOptions, UseLiveSyncResult } from './useLiveSync';
+export { PresenceAvatars } from './PresenceAvatars';
+export type { PresenceAvatarsProps } from './PresenceAvatars';

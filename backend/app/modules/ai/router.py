@@ -1228,3 +1228,10 @@ async def advisor_chat(
         "sources": sources,
         "query": message,
     }
+
+
+# ── Instance-wide defaults (R16) ─────────────────────────────────────────────
+
+from app.modules.ai.tenant_router import router as _tenant_router  # noqa: E402
+
+router.include_router(_tenant_router)

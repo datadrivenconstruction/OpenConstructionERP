@@ -1449,6 +1449,7 @@
         "offer_subtotal": "Sous-total {name}",
         "offer_net_total": "Total HT",
         "offer_tax_on": "{label} {rate}% sur {base}",
+        "offer_inclusions": "Prestations incluses",
         "offer_exclusions": "Exclusions",
         "offer_assumptions": "Hypothèses",
         "offer_draft": "BROUILLON",
@@ -2015,7 +2016,8 @@
       "link_help": "Le bouton ci-dessous ouvre le bordereau des prix. Saisissez vos prix unitaires en ligne, enregistrez un brouillon quand vous le souhaitez et remettez votre offre avant la date limite. Aucun compte n'est nécessaire.",
       "link_personal": "Ce lien est réservé à votre entreprise. Merci de ne pas le transférer.",
       "cta": "Ouvrir le bordereau et saisir les prix",
-      "no_link": "Merci d'examiner le dossier et de nous transmettre votre offre avant la date limite indiquée."
+      "no_link": "Merci d'examiner le dossier et de nous transmettre votre offre avant la date limite indiquée.",
+      "reminder": "Rappel : la date limite approche et nous n'avons pas encore reçu votre offre."
     },
     "notification_email": {
       "greeting": "Bonjour {name},",
@@ -2935,5 +2937,17 @@
     "unassigned": "Le problème '{title}' est ouvert sans personne assignée",
     "stale": "Le problème '{title}' a été signalé le {raised} ; la révision actuelle est {current}",
     "urgent_no_due": "Le problème urgent '{title}' n'a pas d'échéance"
+  },
+  "api_errors": {
+    "position_not_found": "Poste introuvable",
+    "trade_template_unknown": "Modèle de corps d'état inconnu",
+    "layout_not_found": "Mise en page introuvable",
+    "document_kind_unknown": "Type de document inconnu",
+    "chat_session_not_found": "Session de chat introuvable",
+    "chat_message_not_found": "Message de chat introuvable",
+    "award_package_no_boq": "Le lot n'a pas de BOQ lié dans lequel reporter les prix",
+    "award_package_status": "Un lot au statut {status} ne peut pas être attribué",
+    "award_bid_status": "Une offre au statut {status} ne peut pas être attribuée",
+    "upload_lost": "Le fichier téléversé a été perdu. Veuillez le renvoyer."
   }
 }

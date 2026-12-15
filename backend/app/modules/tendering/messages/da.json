@@ -8,5 +8,39 @@
       "fail": "Afslagsbreve ikke sendt til {n} tilbudsgivere.",
       "suggestion": "Send afslagsbrevene fra tildelingstrinnet."
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "Pakken har ingen frist, så der er ingen at minde om tilbuddet",
+      "suggestion": "Angiv tilbudsfristen på pakken"
+    },
+    "recipients_have_email": {
+      "fail": "Ingen inviteret firma har en e-mailadresse at minde",
+      "suggestion": "Tilføj en e-mailadresse til de firmaer, du har inviteret"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "Et tegningsuddrag nævner en linje, der ikke er en del af pakken",
+      "suggestion": "Vælg kun linjer, pakken indeholder, eller tilføj dem til pakken først"
+    },
+    "document_present": {
+      "fail": "Et tegningsuddrag nævner et dokument, projektet ikke har",
+      "suggestion": "Upload tegningen til projektet først"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "Tilbuddet valgt til sektionen er ikke et tilbud på denne pakke",
+      "suggestion": "Vælg et tilbud, der er afgivet på pakken"
+    },
+    "section_in_scope": {
+      "fail": "Sektionen er ikke en sektion i denne pakke",
+      "suggestion": "Vælg en sektion, pakken indeholder"
+    },
+    "bid_prices_section": {
+      "fail": "Det valgte tilbud prissætter ingen linje i sektionen",
+      "suggestion": "Vælg en firma, der har prissat denne sektion"
+    }
   }
 }

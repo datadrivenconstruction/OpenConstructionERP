@@ -20,7 +20,7 @@ without a database (mirrors test_takeoff_measurement_document_identity).
 from __future__ import annotations
 
 import uuid
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from pydantic import ValidationError
@@ -30,7 +30,10 @@ def _make_service() -> object:
     """A TakeoffService over a mocked session (no DB)."""
     from app.modules.takeoff.service import TakeoffService
 
-    return TakeoffService(AsyncMock())
+    session = MagicMock()
+    # The service re-derives stored rows after a calibration change; none exist here.
+    session.execute = AsyncMock(return_value=MagicMock(scalars=lambda: MagicMock(all=lambda: [])))
+    return TakeoffService(session)
 
 
 @pytest.mark.asyncio

@@ -445,6 +445,23 @@ class BidAnalysisResponse(BaseModel):
 # ── Create-from-BOQ schema ────────────────────────────────────────────────────
 
 
+class PackageExcerpt(BaseModel):
+    """A drawing, or one page of it, sent with a package for the lines it explains."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    document_id: UUID
+    page: int | None = Field(default=None, ge=1, le=100000)
+    label: str = Field(default="", max_length=200)
+    position_ids: list[UUID] = Field(default_factory=list, max_length=5000)
+
+
+class PackageExcerptsSet(BaseModel):
+    """Body of ``PUT /packages/{id}/excerpts/``: the whole list, replacing the old one."""
+
+    items: list[PackageExcerpt] = Field(default_factory=list, max_length=200)
+
+
 class SplitBoqData(BaseModel):
     """Request body for raising one draft package per trade of a bill.
 
@@ -478,6 +495,12 @@ class CreatePackageFromBOQData(BaseModel):
     project_id: UUID
     boq_id: UUID
     section_ids: list[UUID] = Field(default_factory=list)
+    # Individual positions to send out, with or without whole sections. A section
+    # among them takes its whole subtree. When only positions are given the
+    # package holds just those lines.
+    position_ids: list[UUID] = Field(default_factory=list, max_length=50000)
+    # Drawing excerpts sent with the package; each one attaches its document.
+    excerpts: list[PackageExcerpt] = Field(default_factory=list, max_length=200)
     package_name: str = Field(..., min_length=1, max_length=255)
     package_description: str = ""
     deadline: str | None = Field(default=None, max_length=100)
@@ -1217,6 +1240,15 @@ class BidPortalDocument(BaseModel):
     revision_code: str | None = None
 
 
+class BidPortalExcerpt(BaseModel):
+    """Which sent-out drawing (and page) explains which lines; ``document_id`` is a ``documents[].id``."""
+
+    document_id: UUID
+    page: int | None = None
+    label: str = ""
+    ordinals: list[str] = Field(default_factory=list)
+
+
 class BidPortalView(BaseModel):
     """Everything the public bid page needs, and nothing else."""
 
@@ -1247,6 +1279,7 @@ class BidPortalView(BaseModel):
     decline_reason: str | None = None
     files: list[BidPortalFile] = Field(default_factory=list)
     documents: list[BidPortalDocument] = Field(default_factory=list)
+    excerpts: list[BidPortalExcerpt] = Field(default_factory=list)
 
 
 class BidPortalDeclineRequest(BaseModel):
@@ -1370,6 +1403,37 @@ class X84ImportPreview(BaseModel):
     blocking: bool = False
     # GAEB phase rules run on the file itself (gaeb.phase_x84_structure_valid ...).
     rule_results: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class XlsxRowCheck(BaseModel):
+    """One row of a returned bidder workbook, matched against the package by its hidden id."""
+
+    row: int
+    ordinal: str = ""
+    position_id: str | None = None
+    description: str = ""
+    unit_rate: str | None = None
+    # Stable codes: missing_id, unknown_position, quantity_changed, duplicate_position, invalid_price, unpriced.
+    issues: list[str] = Field(default_factory=list)
+
+
+class XlsxImportPreview(BaseModel):
+    """What importing a priced bidder workbook would put into the bid comparison."""
+
+    filename: str = ""
+    sha256: str = ""
+    bidder: str = ""
+    currency: str = ""
+    # File level codes: not_a_workbook, no_bill, nothing_priced.
+    file_issues: list[str] = Field(default_factory=list)
+    rows: list[XlsxRowCheck] = Field(default_factory=list)
+    matched: int = 0
+    priced: int = 0
+    # Rows whose id names no line of the package, or that carry a price and no id.
+    unmatched: list[XlsxRowCheck] = Field(default_factory=list)
+    missing_ordinals: list[str] = Field(default_factory=list)
+    total_amount: str = "0.00"
+    blocking: bool = False
 
 
 class ClarificationListResponse(BaseModel):

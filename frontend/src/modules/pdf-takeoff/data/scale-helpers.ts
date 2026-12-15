@@ -67,7 +67,36 @@ export const COMMON_SCALES: { label: string; ratio: number }[] = [
   { label: '1:200', ratio: 200 },
   { label: '1:500', ratio: 500 },
   { label: '1:1000', ratio: 1000 },
+  { label: '1:2000', ratio: 2000 },
+  { label: '1:5000', ratio: 5000 },
 ];
+
+/** Inches of paper that stand for one real foot, for each architectural scale. */
+const ARCH_PAPER_INCHES: ReadonlyArray<{ label: string; paperInches: number }> = [
+  { label: '1/16"', paperInches: 1 / 16 },
+  { label: '3/32"', paperInches: 3 / 32 },
+  { label: '1/8"', paperInches: 1 / 8 },
+  { label: '3/16"', paperInches: 3 / 16 },
+  { label: '1/4"', paperInches: 1 / 4 },
+  { label: '3/8"', paperInches: 3 / 8 },
+  { label: '1/2"', paperInches: 1 / 2 },
+  { label: '3/4"', paperInches: 3 / 4 },
+  { label: '1"', paperInches: 1 },
+  { label: '1 1/2"', paperInches: 1.5 },
+  { label: '3"', paperInches: 3 },
+];
+
+/** Architectural scales (`1/4" = 1'-0"`), as paper-to-real ratios. */
+export const ARCHITECTURAL_SCALES: { label: string; ratio: number }[] = ARCH_PAPER_INCHES.map((s) => ({
+  label: `${s.label} = 1'-0"`,
+  ratio: 12 / s.paperInches,
+}));
+
+/** Engineering scales (`1" = 20'`): one paper inch stands for N real feet. */
+export const ENGINEERING_SCALES: { label: string; ratio: number }[] = [10, 20, 30, 40, 50, 60, 100].map((feet) => ({
+  label: `1" = ${feet}'`,
+  ratio: 12 * feet,
+}));
 
 /** Calculate distance between two points in pixels */
 export function pixelDistance(
@@ -100,6 +129,17 @@ export function polygonAreaPixels(points: { x: number; y: number }[]): number {
     area -= pj.x * pi.y;
   }
   return Math.abs(area) / 2;
+}
+
+/** Polygon area in pixel units with every hole ring subtracted, never below zero. */
+export function netAreaPixels(
+  points: { x: number; y: number }[],
+  holes?: { x: number; y: number }[][],
+): number {
+  const gross = polygonAreaPixels(points);
+  if (!holes || holes.length === 0) return gross;
+  const cut = holes.reduce((sum, h) => sum + polygonAreaPixels(h), 0);
+  return Math.max(gross - cut, 0);
 }
 
 /** Convert pixel area to real-world area */
@@ -299,4 +339,20 @@ export function ratioFromScale(scale: ScaleConfig): number {
 export function formatScaleRatio(scale: ScaleConfig): string {
   const ratio = ratioFromScale(scale);
   return ratio > 0 ? `1:${ratio}` : '—';
+}
+
+/** Subtract a drawn opening from an area measurement: stores the hole and restates value and label. */
+export function cutHole<
+  M extends { type: string; points: { x: number; y: number }[]; holes?: { x: number; y: number }[][]; value: number; label: string },
+>(m: M, hole: { x: number; y: number }[], scale: ScaleConfig): M {
+  if (m.type !== 'area') return m;
+  const holes = [...(m.holes ?? []), [...hole]];
+  const realArea = toRealArea(netAreaPixels(m.points, holes), scale);
+  const realPerim = toRealDistance(polygonPerimeterPixels(m.points), scale);
+  return {
+    ...m,
+    holes,
+    value: realArea,
+    label: `${formatMeasurement(realArea, scale.unitLabel + '\u00B2')} (P: ${formatMeasurement(realPerim, scale.unitLabel)})`,
+  };
 }

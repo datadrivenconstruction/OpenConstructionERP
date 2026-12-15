@@ -19,13 +19,17 @@ export function projectUnitSystem(project: Project | undefined): MeasurementSyst
   return v === 'metric' || v === 'imperial' ? v : null;
 }
 
-/** Applies the project's own unit system to the display preference while it is open. */
+/**
+ * Applies the project's own unit system to the display preference while it is
+ * open, unless the user chose a system for themselves in Regional settings.
+ */
 export function useProjectUnitSystem(project: Project | undefined): void {
   const system = projectUnitSystem(project);
   const setPreference = usePreferencesStore((s) => s.setPreference);
+  const userChose = usePreferencesStore((s) => s.measurementSystemChosen);
   useEffect(() => {
-    if (system) setPreference('measurementSystem', system);
-  }, [system, setPreference]);
+    if (system && !userChose) setPreference('measurementSystem', system);
+  }, [system, userChose, setPreference]);
 }
 
 export function ProjectUnitSystemCard({ project }: { project: Project }) {

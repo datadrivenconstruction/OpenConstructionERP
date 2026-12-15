@@ -55,6 +55,7 @@ _DEFAULTS = {
     "offer_subtotal": "Subtotal {name}",
     "offer_net_total": "Net total",
     "offer_tax_on": "{label} {rate}% on {base}",
+    "offer_inclusions": "Inclusions",
     "offer_exclusions": "Exclusions",
     "offer_assumptions": "Assumptions",
     "offer_preliminaries": "Preliminaries",
@@ -279,6 +280,7 @@ def render_offer(
     lines = data.get("lines") or []
     totals = data.get("totals") or {}
     subtotals = totals.get("section_subtotals") or {}
+    section_scopes = data.get("section_scopes") or {}
     cols = [
         labels["offer_item"],
         labels["offer_description"],
@@ -324,6 +326,10 @@ def render_offer(
                 ("SPAN", (0, idx), (-1, idx)),
                 ("BACKGROUND", (0, idx), (-1, idx), colors.HexColor("#eef2f7")),
             ]
+            scope = str(section_scopes.get(str(ln.get("ordinal") or "")) or "").strip()
+            if scope:
+                rows.append([_body_paras(scope, cell), "", "", "", "", ""])
+                styles_cmds.append(("SPAN", (0, len(rows) - 1), (-1, len(rows) - 1)))
             continue
         role = ln.get("role") or "base"
         desc = str(ln.get("description") or "")
@@ -510,7 +516,11 @@ def render_offer(
             story.append(Spacer(1, 3 * MM))
             story.extend(chunk)
     ex = exclusions or {}
-    for key, label in (("exclusions", "offer_exclusions"), ("assumptions", "offer_assumptions")):
+    for key, label in (
+        ("inclusions", "offer_inclusions"),
+        ("exclusions", "offer_exclusions"),
+        ("assumptions", "offer_assumptions"),
+    ):
         if ex.get(key):
             story.append(_para(labels[label], h2))
             story.extend(_para(f"- {item}", body) for item in ex[key])

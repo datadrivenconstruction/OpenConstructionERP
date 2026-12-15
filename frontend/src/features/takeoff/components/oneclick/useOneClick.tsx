@@ -31,6 +31,8 @@ export interface UseOneClickArgs {
   toast: (kind: 'success' | 'info', title: string, message?: string) => void;
   /** Called when the mode turns on, so the viewer can drop its own tool. */
   onEnter: () => void;
+  /** Return true to refuse turning the mode on (e.g. the page has no calibrated scale). */
+  blocked?: () => boolean;
 }
 
 export interface OneClickMount {
@@ -50,12 +52,14 @@ export function useOneClick(a: UseOneClickArgs): OneClickMount {
   const [on, setOn] = useState(false);
   const { onEnter } = a;
 
+  const { blocked } = a;
   const toggle = useCallback(() => {
+    if (!on && blocked?.()) return;
     setOn((v) => {
       if (!v) onEnter();
       return !v;
     });
-  }, [onEnter]);
+  }, [on, onEnter, blocked]);
 
   // Q toggles the mode; the layer itself handles everything while it is open.
   useEffect(() => {

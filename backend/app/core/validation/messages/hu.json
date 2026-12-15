@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} mennyiségkimutatási javaslat még ellenőrzésre vár, ezért itt nem szerepel beárazva",
       "suggestion": "Dolgozza fel az ellenőrzésre váró javaslatokat, hogy a jóváhagyott mennyiségek megfeleljenek a rajznak"
+    },
+    "unsure_accepted": {
+      "fail": "{count} mesterséges intelligenciás mennyiséget fogadtak el, bár bizonytalannak jelölték őket",
+      "suggestion": "Árazás előtt ellenőrizze mindegyiket a rajzon"
     }
   },
   "boq_quality": {
@@ -3167,5 +3171,63 @@
     "rate_limited": "Rövid idő alatt túl sok MI-kérést küldött. Várjon körülbelül egy percet, majd próbálja újra.",
     "provider_limit": "Az MI-szolgáltatás egyelőre elérte a használati korlátját. Próbálja újra néhány perc múlva; ha továbbra is előfordul, szóljon az ERP-rendszergazdának.",
     "key_refused": "Az MI-szolgáltató elutasította a beállításaiban mentett API-kulcsot. Nyissa meg a Beállítások > MI menüt, és ellenőrizze a kulcsot."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "A(z) {ordinal} tétel erőforrás-összeállítás alapján van árazva, de egyetlen erőforrássor sem adja meg az árát",
+      "suggestion": "Adjon hozzá munkadíj-, gép- vagy anyagsorokat, vagy váltson a tételt egységárra"
+    },
+    "unit_price_has_rate": {
+      "fail": "A(z) {ordinal} tétel egységáras, de a díj nulla",
+      "suggestion": "Adja meg az ajánlott egységárat, vagy váltson a tételt erőforrás-összeállításra"
+    },
+    "mode_known": {
+      "fail": "A(z) {ordinal} tétel olyan árazási módot használ, amelyet a költségbecslés nem ismer",
+      "suggestion": "Állítsa az árazási módot egységárra vagy erőforrás-összeállításra"
+    },
+    "parked_buildup_diverges": {
+      "fail": "A(z) {ordinal} tétel: az ajánlott egységár eltér a félretett erőforrás-összeállításától",
+      "suggestion": "Hasonlítsa össze az ajánlatot a saját összeállításával, mielőtt támaszkodna rá, vagy térjen vissza az összeállításhoz"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "A(z) {template} szakipari sablonnak nincsenek szakaszai",
+      "suggestion": "Adjon legalább egy szakaszt a sablonhoz"
+    },
+    "section_described": {
+      "fail": "A(z) {template} szakipari sablon: a(z) {ordinal} szakasznak nincs leírása",
+      "suggestion": "Minden szakaszhoz adjon leírást"
+    },
+    "ordinal_unique": {
+      "fail": "A(z) {template} szakipari sablon: a(z) {ordinal} sorszám kétszer szerepel",
+      "suggestion": "Számozza meg a szakaszokat úgy, hogy egy sorszám se ismétlődjön"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "Az elrendezésnek nincs neve",
+      "suggestion": "Nevezze el az elrendezést, hogy a cég meg tudja találni"
+    },
+    "has_columns": {
+      "fail": "Az elrendezésnek nincsenek oszlopai",
+      "suggestion": "Adjon hozzá legalább egy egyéni oszlopot, vagy ne mentse el az elrendezést"
+    },
+    "column_name_unique": {
+      "fail": "A(z) {column} oszlop kétszer szerepel az elrendezésben",
+      "suggestion": "Nevezze át vagy távolítsa el a duplikált oszlopot"
+    },
+    "column_name_not_reserved": {
+      "fail": "A(z) {column} oszlop olyan nevet használ, amely már szerepel a költségvetésben",
+      "suggestion": "Válasszon másik oszlopnevet"
+    },
+    "column_type_known": {
+      "fail": "A(z) {column} oszlop típusát a költségvetés nem ismeri",
+      "suggestion": "Használja a szöveg, szám, dátum, választás vagy számított típust"
+    },
+    "calculated_has_formula": {
+      "fail": "A(z) {column} számított oszlopnak nincs képlete",
+      "suggestion": "Adja meg a képletet, vagy módosítsa az oszlop típusát"
+    }
   }
 }

@@ -8,5 +8,39 @@
       "fail": "Loobumiskirju pole saadetud {n} pakkujale.",
       "suggestion": "Saatke loobumiskirjad valikusammust."
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "Paketil puudub tähtaeg, seega pole kellelegi meelde tuletada",
+      "suggestion": "Määrake paketile pakkumise tähtaeg"
+    },
+    "recipients_have_email": {
+      "fail": "Ühelgi kutsutud ettevõttel pole meeldetuletuseks e-posti aadressi",
+      "suggestion": "Lisage kutsutud ettevõtetele e-posti aadress"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "Joonise väljavõte nimetab rida, mis ei kuulu paketti",
+      "suggestion": "Valige ainult paketis olevad read või lisage need esmalt paketti"
+    },
+    "document_present": {
+      "fail": "Joonise väljavõte nimetab dokumenti, mida projektil pole",
+      "suggestion": "Laadige joonis esmalt projekti üles"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "Jaotise jaoks valitud pakkumine ei ole selle paketi pakkumine",
+      "suggestion": "Valige selle paketi jaoks esitatud pakkumine"
+    },
+    "section_in_scope": {
+      "fail": "Jaotis ei kuulu sellesse paketti",
+      "suggestion": "Valige jaotis, mis paketis on"
+    },
+    "bid_prices_section": {
+      "fail": "Valitud pakkumine ei hinda ühtegi jaotise rida",
+      "suggestion": "Valige ettevõte, kes on selle jaotise hinnastanud"
+    }
   }
 }

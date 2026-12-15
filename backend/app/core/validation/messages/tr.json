@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} metraj önerisi hâlâ inceleme bekliyor ve burada fiyatlandırılmıyor",
       "suggestion": "Onaylanan miktarların çizimle eşleşmesi için inceleme kuyruğunu tamamlayın"
+    },
+    "unsure_accepted": {
+      "fail": "Belirsiz olarak işaretlenen {count} yapay zekâ metrajı kabul edildi",
+      "suggestion": "Fiyatlamadan önce her birini çizimde kontrol edin"
     }
   },
   "boq_quality": {
@@ -3167,5 +3171,63 @@
     "rate_limited": "Kısa sürede çok fazla yapay zekâ isteği gönderdiniz. Yaklaşık bir dakika bekleyip tekrar deneyin.",
     "provider_limit": "Yapay zekâ hizmeti şimdilik kullanım sınırına ulaştı. Birkaç dakika sonra tekrar deneyin; devam ederse ERP yöneticinize bildirin.",
     "key_refused": "Yapay zekâ sağlayıcısı, ayarlarınızda kayıtlı API anahtarını reddetti. Ayarlar > Yapay Zekâ bölümünü açın ve anahtarı kontrol edin."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "{ordinal} numaralı kalem kaynak birleşimiyle fiyatlanmış, ancak hiçbir kaynak satırı bunu fiyatlamıyor",
+      "suggestion": "İşçilik, ekipman veya malzeme satırlarını ekleyin ya da kalemi birim fiyata çevirin"
+    },
+    "unit_price_has_rate": {
+      "fail": "{ordinal} numaralı kalem birim fiyatla fiyatlanmış, ama oran sıfır",
+      "suggestion": "Teklif edilen birim fiyatı girin ya da kalemi kaynak birleşimine çevirin"
+    },
+    "mode_known": {
+      "fail": "{ordinal} numaralı kalem, metraj cetvelinin bilmediği bir fiyatlama moduna sahip",
+      "suggestion": "Fiyatlama modunu birim fiyat veya kaynak birleşimi olarak ayarlayın"
+    },
+    "parked_buildup_diverges": {
+      "fail": "{ordinal} numaralı kalem: teklif edilen birim fiyat, saklanan kaynak birleşiminden farklı",
+      "suggestion": "Kullanmadan önce teklifi kendi birleşiminizle karşılaştırın ya da birleşime geri dönün"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "Meslek şablonu {template} bölüm içermiyor",
+      "suggestion": "Şablona en az bir bölüm ekleyin"
+    },
+    "section_described": {
+      "fail": "Meslek şablonu {template}: {ordinal} numaralı bölümün açıklaması yok",
+      "suggestion": "Her bölüme bir açıklama verin"
+    },
+    "ordinal_unique": {
+      "fail": "Meslek şablonu {template}: {ordinal} sıra numarası iki kez kullanılmış",
+      "suggestion": "Bölümleri hiçbir sıra numarası tekrarlamayacak şekilde numaralandırın"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "Düzenin adı yok",
+      "suggestion": "Firmanın bulabilmesi için düzene bir ad verin"
+    },
+    "has_columns": {
+      "fail": "Düzende sütun yok",
+      "suggestion": "En az bir özel sütun ekleyin ya da düzeni kaydetmeyin"
+    },
+    "column_name_unique": {
+      "fail": "{column} sütunu düzende iki kez görünüyor",
+      "suggestion": "Yinelenen sütunu yeniden adlandırın veya kaldırın"
+    },
+    "column_name_not_reserved": {
+      "fail": "{column} sütunu, metrajın zaten kullandığı bir ad kullanıyor",
+      "suggestion": "Başka bir sütun adı seçin"
+    },
+    "column_type_known": {
+      "fail": "{column} sütununun metrajın tanımadığı bir türü var",
+      "suggestion": "Metin, sayı, tarih, seçim veya hesaplanmış kullanın"
+    },
+    "calculated_has_formula": {
+      "fail": "{column} hesaplanmış sütununun formülü yok",
+      "suggestion": "Formülü girin veya sütun türünü değiştirin"
+    }
   }
 }

@@ -10,7 +10,10 @@ import {
   useState,
 } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
+import { ApiError } from '@/shared/lib/api';
 import { useHasPermission } from '@/shared/lib/permissionGates';
+import { useLiveSync } from '@/features/collab_locks/useLiveSync';
+import type { PresenceStatus, PresenceUser } from '@/features/collab_locks/usePresenceWebSocket';
 import {
   takeoffApi,
   type MeasurementCreate,
@@ -125,6 +128,12 @@ interface Measurement {
    *  ratio came from. Mirrors the field of the same name on the shared
    *  `Measurement` in `features/takeoff/lib/takeoff-types.ts`. */
   scaleSource?: ScaleSource;
+  /** Openings cut out of an area; the server subtracts them from the value. */
+  holes?: Point[][];
+  /** Dimension text read off the drawing next to this measurement. */
+  drawingAnnotation?: string;
+  /** Server version the row was read at; sent back on PATCH (409 when stale). */
+  version?: number;
 }
 
 interface ScaleConfig {
@@ -431,6 +440,10 @@ function toApiFormat(
       order: m.order,
       area: areaValue ?? undefined,
       frontend_id: m.id,
+      // Quantity the drawing prints beside the shape; the server re-checks it
+      // (validation rule takeoff.scale.annotation_mismatch).
+      ...(m.drawingAnnotation ? { drawing_annotation: { text: m.drawingAnnotation } } : {}),
+      ...(m.holes && m.holes.length > 0 ? { holes: m.holes } : {}),
       // Per-page calibration intent (issue #277): distinguishes a real
       // calibration from a page left on the factory default on reload.
       scale_calibrated: scaleCalibrated,
@@ -456,6 +469,7 @@ export function syncSignature(m: Measurement): string {
   return JSON.stringify({
     // Geometry / quantity-bearing fields (server recomputes the value).
     p: m.points,
+    h: m.holes ?? null,
     d: m.depth ?? null,
     c: m.type === 'count' ? Math.round(m.value) : null,
     t: m.type,
@@ -526,6 +540,7 @@ export function syncSignature(m: Measurement): string {
 function geometrySignature(m: Measurement): string {
   return JSON.stringify({
     p: m.points,
+    h: m.holes ?? null,
     d: m.depth ?? null,
     c: m.type === 'count' ? Math.round(m.value) : null,
     t: m.type,
@@ -593,6 +608,8 @@ function toApiUpdate(
     order: m.order,
     area: areaValue ?? undefined,
     frontend_id: m.id,
+    ...(m.drawingAnnotation ? { drawing_annotation: { text: m.drawingAnnotation } } : {}),
+    holes: m.holes && m.holes.length > 0 ? m.holes : null,
     linked_boq_id: m.linkedBoqId,
     linked_position_ordinal: m.linkedPositionOrdinal,
     linked_position_label: m.linkedPositionLabel,
@@ -611,6 +628,8 @@ function toApiUpdate(
     linked_boq_position_id: m.linkedPositionId ?? null,
     is_deduction: m.type === 'area' ? Boolean(m.isDeduction) : false,
     metadata,
+    // Optimistic lock: the server refuses a PATCH made against a stale version.
+    ...(m.version !== undefined ? { version: m.version } : {}),
   };
   // Geometry-bearing fields + the page-scale stamp are sent ONLY when the
   // geometry actually moved (issue #334). On a pure colour / label / opacity
@@ -653,11 +672,24 @@ function readOpenings(raw: unknown): WallOpening[] | undefined {
   return list.length > 0 ? list : undefined;
 }
 
+/** A PATCH the server refused as stale: my row next to the one now stored. */
+export interface MeasurementConflict {
+  serverId: string;
+  mine: Measurement;
+  stored: Measurement;
+}
+
 export function fromApiFormat(r: MeasurementResponse): Measurement {
   const meta = r.metadata || {};
   return {
     id: (meta.frontend_id as string) || r.id,
     serverId: r.id,
+    version: r.version,
+    holes: Array.isArray(meta.holes) && meta.holes.length > 0 ? (meta.holes as Point[][]) : undefined,
+    drawingAnnotation:
+      typeof (meta.drawing_annotation as { text?: unknown } | undefined)?.text === 'string'
+        ? ((meta.drawing_annotation as { text: string }).text)
+        : undefined,
     // Carry the review state across the reload. Without this a stored
     // proposal came back looking exactly like agreed work: still translucent
     // nowhere, still in the review bar nowhere, and no way left to reject it.
@@ -770,6 +802,48 @@ export function reconcileWithLocal(
 }
 
 /**
+ * Fold a fresh server copy of a document into the rows on screen (RFC 38 R10).
+ *
+ * A row the user has changed but not yet saved (its signature differs from the
+ * one the server last acknowledged, or its PATCH is in flight) stays exactly as
+ * it is, so a colleague's live update never overwrites typing in progress. A
+ * clean row takes the server's version, a row only the server has is added, and
+ * a clean row the server no longer has was deleted by someone else and goes.
+ * Unsynced local creates (no ``serverId``) are always kept.
+ */
+export function mergeRemoteMeasurements(
+  current: Measurement[],
+  serverRows: Measurement[],
+  baseline: ReadonlyMap<string, string>,
+  inFlight: ReadonlySet<string>,
+  pendingDeletes: ReadonlySet<string>,
+): Measurement[] {
+  const serverById = new Map(serverRows.filter((m) => m.serverId).map((m) => [m.serverId as string, m]));
+  const isDirty = (m: Measurement): boolean => {
+    const id = m.serverId as string;
+    const base = baseline.get(id);
+    return inFlight.has(id) || (base !== undefined && syncSignature(m) !== base);
+  };
+  const seen = new Set<string>();
+  const out: Measurement[] = [];
+  for (const m of current) {
+    if (!m.serverId) {
+      out.push(m);
+      continue;
+    }
+    seen.add(m.serverId);
+    const srv = serverById.get(m.serverId);
+    if (isDirty(m)) out.push(m);
+    else if (srv) out.push(srv.id === m.id ? srv : { ...srv, id: m.id });
+  }
+  for (const srv of serverRows) {
+    if (!srv.serverId || seen.has(srv.serverId) || pendingDeletes.has(srv.serverId)) continue;
+    out.push(srv);
+  }
+  return out;
+}
+
+/**
  * Reconstruct a {@link PageScales} from server measurements.
  *
  * Each row carries the ``scale_pixels_per_unit`` of the page it was drawn on
@@ -787,9 +861,12 @@ export function reconcileWithLocal(
  * restores per-page calibration for a project opened on a device that has no
  * localStorage copy.
  */
-function pageScalesFromServer(rows: MeasurementResponse[]): PageScales | null {
-  const byPage: Record<number, ScaleConfig> = {};
-  let sawCalibratedPage = false;
+export function pageScalesFromServer(rows: MeasurementResponse[]): PageScales | null {
+  // Rows of one page can carry different stamps (a recalibration leaves older
+  // rows behind), so the page takes the ratio most of its rows agree on; a tie
+  // goes to the newest row. A bare "last row wins" let one stale row decide the
+  // scale of the whole sheet.
+  const votes = new Map<number, Map<number, { n: number; at: number }>>();
   for (const r of rows) {
     const ppu = r.scale_pixels_per_unit;
     if (typeof ppu !== 'number' || !Number.isFinite(ppu) || ppu <= 0) continue;
@@ -799,13 +876,23 @@ function pageScalesFromServer(rows: MeasurementResponse[]): PageScales | null {
     // still sitting on the exact factory-default ratio (100 px/unit).
     const calibrated =
       flag === true ? true : flag === false ? false : ppu !== 100;
-    if (calibrated) {
-      // Scale is metric-canonical (always metres); only the ratio differs.
-      byPage[r.page] = { pixelsPerUnit: ppu, unitLabel: 'm' };
-      sawCalibratedPage = true;
-    }
+    if (!calibrated) continue;
+    const at = Date.parse(r.updated_at) || 0;
+    const page = votes.get(r.page) ?? new Map<number, { n: number; at: number }>();
+    const v = page.get(ppu) ?? { n: 0, at: 0 };
+    page.set(ppu, { n: v.n + 1, at: Math.max(v.at, at) });
+    votes.set(r.page, page);
   }
-  if (!sawCalibratedPage) return null;
+  if (votes.size === 0) return null;
+  const byPage: Record<number, ScaleConfig> = {};
+  for (const [page, ratios] of votes) {
+    let best: { ppu: number; n: number; at: number } | null = null;
+    for (const [ppu, v] of ratios) {
+      if (!best || v.n > best.n || (v.n === best.n && v.at > best.at)) best = { ppu, ...v };
+    }
+    // Scale is metric-canonical (always metres); only the ratio differs.
+    if (best) byPage[page] = { pixelsPerUnit: best.ppu, unitLabel: 'm' };
+  }
   return { defaultScale: defaultScaleConfig(), byPage };
 }
 
@@ -865,6 +952,13 @@ interface UseMeasurementPersistenceResult {
    * work instead of firing on every navigation.
    */
   hasUnsavedChanges: () => boolean;
+  /** Stale saves waiting for the user to pick a version. */
+  conflicts: MeasurementConflict[];
+  /** Settle one conflict: keep the stored row or re-send mine. */
+  resolveConflict: (serverId: string, choice: 'mine' | 'stored') => void;
+  /** Other people on this document right now (live sync, RFC 38 R10). */
+  presenceUsers: PresenceUser[];
+  liveStatus: PresenceStatus;
 }
 
 export function useMeasurementPersistence({
@@ -907,6 +1001,9 @@ export function useMeasurementPersistence({
   const lastIdentityRef = useRef<string | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [conflicts, setConflicts] = useState<MeasurementConflict[]>([]);
+  const conflictsRef = useRef(conflicts);
+  conflictsRef.current = conflicts;
   const [syncedToServer, setSyncedToServer] = useState(false);
   const serverSyncRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Edit-PATCH tracking (#194 Feature 1, broadened for #282). `syncSigRef`
@@ -1393,7 +1490,7 @@ export function useMeasurementPersistence({
     patchTimerRef.current = setTimeout(async () => {
       // The debounce has fired: no longer pending (issue #336 unsaved-changes).
       patchTimerRef.current = null;
-      const reconciled: { frontendId: string; value: number; area?: number }[] = [];
+      const reconciled: { frontendId: string; version?: number; value: number; area?: number }[] = [];
       let patchFailed = false;
       await Promise.all(
         dirty.map(async (m) => {
@@ -1428,13 +1525,33 @@ export function useMeasurementPersistence({
             // recompute so the displayed quantity can never exceed what the
             // geometry justifies.
             const serverValue =
-              updated.measurement_value ?? updated.volume ?? updated.count_value ?? m.value;
+              m.type === 'volume'
+                ? (updated.volume ?? updated.measurement_value ?? m.value)
+                : (updated.measurement_value ?? updated.volume ?? updated.count_value ?? m.value);
             reconciled.push({
               frontendId: m.id,
+              version: updated.version,
               value: serverValue,
               area: (updated.metadata?.area as number) ?? updated.measurement_value ?? undefined,
             });
-          } catch {
+          } catch (err) {
+            if (err instanceof ApiError && err.status === 409) {
+              // Someone else changed this row first. Nothing is overwritten
+              // either way: both versions go to the user, who picks one.
+              try {
+                const stored = fromApiFormat(await takeoffApi.getMeasurement(serverId));
+                // Hold the retry loop while the question is open.
+                syncSigRef.current.set(serverId, sig);
+                geomSigRef.current.set(serverId, geometrySignature(m));
+                setConflicts((prev) => [
+                  ...prev.filter((c) => c.serverId !== serverId),
+                  { serverId, mine: m, stored },
+                ]);
+              } catch {
+                patchFailed = true;
+              }
+              return;
+            }
             // PATCH failed - keep the optimistic value + the localStorage
             // copy (the 500ms effect above already persisted it). Leave the
             // signature stale so the next tick retries.
@@ -1459,6 +1576,7 @@ export function useMeasurementPersistence({
             if (!r) return m;
             return {
               ...m,
+              ...(r.version !== undefined ? { version: r.version } : {}),
               value: r.value,
               ...(m.type === 'volume' && r.area !== undefined ? { area: r.area } : {}),
             };
@@ -1501,15 +1619,52 @@ export function useMeasurementPersistence({
     if (pageScalesPutTimerRef.current) clearTimeout(pageScalesPutTimerRef.current);
     pageScalesPutTimerRef.current = setTimeout(() => {
       pageScalesPutTimerRef.current = null;
-      void takeoffApi.saveDocumentScales(documentId, pageScales).catch(() => {
-        // Offline / server down: the localStorage copy keeps the calibration
-        // and the next load reconciles it back up.
-      });
+      void takeoffApi
+        .saveDocumentScales(documentId, pageScales)
+        .then((res) => {
+          // The server re-derived the rows of every page whose scale changed:
+          // show what it stored instead of the values computed before the change.
+          const changed = new Map((res.rescaled ?? []).map((r) => [r.id, r]));
+          if (changed.size === 0) return;
+          setMeasurementsRef.current((prev) =>
+            prev.map((m) => {
+              const r = m.serverId ? changed.get(m.serverId) : undefined;
+              if (!r) return m;
+              const next = m.type === 'volume' ? r.volume : r.measurement_value;
+              return { ...m, version: r.version, ...(next != null ? { value: next } : {}) };
+            }),
+          );
+        })
+        .catch(() => {
+          // Offline / server down: the localStorage copy keeps the calibration
+          // and the next load reconciles it back up.
+        });
     }, 800);
     return () => {
       if (pageScalesPutTimerRef.current) clearTimeout(pageScalesPutTimerRef.current);
     };
   }, [canSync, documentId, pageScales, canPersistScales]);
+
+  /** Settle a 409: keep the stored row, or keep mine and re-send it with the fresh version. */
+  const resolveConflict = useCallback((serverId: string, choice: 'mine' | 'stored') => {
+    const c = conflictsRef.current.find((x) => x.serverId === serverId);
+    if (!c) return;
+    setConflicts((prev) => prev.filter((x) => x.serverId !== serverId));
+    if (choice === 'stored') {
+      syncSigRef.current.set(serverId, syncSignature(c.stored));
+      geomSigRef.current.set(serverId, geometrySignature(c.stored));
+      setMeasurementsRef.current((prev) =>
+        prev.map((x) => (x.serverId === serverId ? { ...c.stored, id: x.id } : x)),
+      );
+      return;
+    }
+    // A baseline that matches nothing marks the row dirty, so the next tick PATCHes it.
+    syncSigRef.current.set(serverId, 'conflict-keep-mine');
+    geomSigRef.current.set(serverId, 'conflict-keep-mine');
+    setMeasurementsRef.current((prev) =>
+      prev.map((x) => (x.serverId === serverId ? { ...x, version: c.stored.version } : x)),
+    );
+  }, []);
 
   // Manual save (the toolbar Save button). Persists locally now AND triggers
   // the server sync immediately rather than waiting out the 3s debounce, so a
@@ -1587,7 +1742,62 @@ export function useMeasurementPersistence({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Live sync (RFC 38 R10): re-read the document when a colleague changes a
+  // measurement or its BOQ link, merging around anything we have not saved.
+  const refreshingRef = useRef(false);
+  const refreshAgainRef = useRef(false);
+  const refreshFromServer = useCallback(async () => {
+    const pid = projectIdRef.current;
+    const did = documentIdRef.current;
+    if (!pid || !did) return;
+    if (refreshingRef.current) {
+      refreshAgainRef.current = true;
+      return;
+    }
+    refreshingRef.current = true;
+    try {
+      do {
+        refreshAgainRef.current = false;
+        const rows = await takeoffApi.list(pid, did);
+        if (documentIdRef.current !== did) return;
+        const mapped = rows.filter((r) => r.review_status !== 'rejected').map(fromApiFormat);
+        // Snapshot of what the server last acknowledged BEFORE adopting the new
+        // copy: "dirty" means different from that, not from the fresh baseline.
+        const oldBaseline = new Map(syncSigRef.current);
+        const inFlight = inFlightPatchRef.current;
+        for (const srv of mapped) {
+          const id = srv.serverId as string;
+          const local = measurementsRef.current.find((m) => m.serverId === id);
+          const dirty = local ? syncSignature(local) !== oldBaseline.get(id) : false;
+          if (id && !dirty && !inFlight.has(id)) {
+            syncSigRef.current.set(id, syncSignature(srv));
+            geomSigRef.current.set(id, geometrySignature(srv));
+          }
+        }
+        setMeasurementsRef.current((prev) =>
+          mergeRemoteMeasurements(prev, mapped, oldBaseline, inFlight, pendingDeletesRef.current),
+        );
+        qc?.invalidateQueries({ queryKey: ['unified-markups'] });
+      } while (refreshAgainRef.current);
+    } catch {
+      // Offline or refused: the next event or reconnect retries.
+    } finally {
+      refreshingRef.current = false;
+    }
+  }, [qc]);
+  const live = useLiveSync({
+    entityType: 'document',
+    entityId: canSync ? documentId : null,
+    enabled: canSync,
+    onChange: (change) => {
+      if (change.entity !== 'position') void refreshFromServer();
+    },
+    onResync: () => void refreshFromServer(),
+  });
+
   return {
+    presenceUsers: live.users,
+    liveStatus: live.status,
     hasPersistedData: hasPersistedRef.current,
     saveNow,
     clearPersisted,
@@ -1596,5 +1806,7 @@ export function useMeasurementPersistence({
     syncedToServer,
     registerDeletion,
     hasUnsavedChanges,
+    conflicts,
+    resolveConflict,
   };
 }

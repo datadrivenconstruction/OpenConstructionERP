@@ -13,6 +13,7 @@ PERIODIC = [
     "reports_scheduler",
     "approval_sla_monitor",
     "deadline_sweeper",
+    "tender_reminders",
     "risk_escalation",
     "governance_escalation",
     "permits_sweep",

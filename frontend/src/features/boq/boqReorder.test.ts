@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { orderAfterLineMove, orderAfterSectionMove, siblingDropTarget } from './boqReorder';
+import { orderAfterLineMove, orderAfterSectionMove, sectionMoveTarget, siblingDropTarget } from './boqReorder';
 
 const sec = (id: string, parent: string | null, so: number) => ({
   id, parent_id: parent, sort_order: so, ordinal: id, unit: '',
@@ -35,5 +35,17 @@ describe('moving a line', () => {
     const out = orderAfterLineMove(bill, ['b1', 'x', 'a1']);
     expect(out).toHaveLength(bill.length);
     expect(out).toEqual(['A', 'b1', 'A1', 'x', 'B', 'a1', 'C']);
+  });
+});
+
+describe('nesting a section into another', () => {
+  it('puts a sub-section under the section whose line it was dropped on, after its children', () => {
+    expect(sectionMoveTarget(bill, 'A1', 'b1')).toEqual({ parent_id: 'B', index: 1 });
+    expect(sectionMoveTarget(bill, 'C', 'A1')).toEqual({ parent_id: 'A1', index: 1 });
+  });
+  it('refuses its own subtree and its current parent', () => {
+    expect(sectionMoveTarget(bill, 'A', 'x')).toBeNull();
+    expect(sectionMoveTarget(bill, 'A', 'A')).toBeNull();
+    expect(sectionMoveTarget(bill, 'A1', 'a1')).toBeNull();
   });
 });

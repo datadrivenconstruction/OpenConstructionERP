@@ -8,5 +8,39 @@
       "fail": "Lettere di esclusione non inviate a {n} offerenti.",
       "suggestion": "Invia le lettere di esclusione dalla fase di aggiudicazione."
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "Il pacchetto non ha una scadenza, quindi non c'è nulla da ricordare alle imprese",
+      "suggestion": "Imposta la scadenza delle offerte sul pacchetto"
+    },
+    "recipients_have_email": {
+      "fail": "Nessuna impresa invitata ha un indirizzo e-mail a cui inviare il sollecito",
+      "suggestion": "Aggiungi un indirizzo e-mail alle imprese invitate"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "Un estratto di disegno cita una riga che non fa parte del pacchetto",
+      "suggestion": "Seleziona solo le righe presenti nel pacchetto, oppure aggiungile prima al pacchetto"
+    },
+    "document_present": {
+      "fail": "Un estratto di disegno cita un documento che il progetto non contiene",
+      "suggestion": "Carica prima il disegno nel progetto"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "L'offerta scelta per la sezione non è un'offerta di questo pacchetto",
+      "suggestion": "Scegli un'offerta presentata per questo pacchetto"
+    },
+    "section_in_scope": {
+      "fail": "La sezione non fa parte di questo pacchetto",
+      "suggestion": "Scegli una sezione presente nel pacchetto"
+    },
+    "bid_prices_section": {
+      "fail": "L'offerta scelta non prezza nessuna riga della sezione",
+      "suggestion": "Scegli un'impresa che ha prezzato questa sezione"
+    }
   }
 }

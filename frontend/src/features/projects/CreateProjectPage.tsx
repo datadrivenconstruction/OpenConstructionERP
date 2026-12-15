@@ -20,7 +20,7 @@ import { Button, Input, InfoHint } from '@/shared/ui';
 import { useToastStore } from '@/stores/useToastStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useWidgetSettingsStore } from '@/stores/useWidgetSettingsStore';
-import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { usePreferencesStore, type MeasurementSystem } from '@/stores/usePreferencesStore';
 import { AddressAutocomplete } from '@/features/geo-hub/AddressAutocomplete';
 import type { AddressAutocompleteSelection } from '@/features/geo-hub/AddressAutocomplete';
 import {
@@ -35,6 +35,7 @@ import {
 import { ProjectWorksField } from './ProjectWorksField';
 import { useTelemetry } from '@/shared/lib/telemetry';
 import { lookupCountryDefault } from './currencyGroups';
+import { ProjectUnitSystemField } from './ProjectUnitSystemField';
 import { type RegionOption } from './regionLabel';
 import { groupLabel, labelInGroups, optionLabel, type OptionKind } from './optionLabels';
 import { onlyChangedFields } from '@/shared/lib/apiHelpers';
@@ -553,6 +554,8 @@ export function CreateProjectModal({
   const [addressLon, setAddressLon] = useState<number | null>(null);
   // ISO 3166-1 alpha-2 resolved from geocoder or manual country input.
   const [countryCode, setCountryCode] = useState<string | null>(null);
+  // The creator's own unit system; empty keeps the market default the server stores.
+  const [unitSystemChoice, setUnitSystemChoice] = useState<MeasurementSystem | ''>('');
   const [company, setCompany] = useState<ProjectCompanyValue>({ entityId: null, branchId: null });
   // OC-11: precision of the geocoded location.
   const [locationPrecision, setLocationPrecision] = useState<string | null>(null);
@@ -968,6 +971,7 @@ export function CreateProjectModal({
         planned_start_date: plannedStart.trim() || null,
         planned_end_date: plannedEnd.trim() || null,
         country_code: countryCode || null,
+        unit_system: unitSystemChoice || null,
       };
 
       // Edit mode (Slice 4): the project already exists — patch its
@@ -1525,6 +1529,7 @@ export function CreateProjectModal({
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {!isEdit && <ProjectCompanyFields value={company} onChange={setCompany} prefill allowContacts />}
+                  {!isEdit && <ProjectUnitSystemField region={form.region ?? ''} countryCode={countryCode} value={unitSystemChoice} onChange={setUnitSystemChoice} />}
                   <div>
                     <GroupedSelectField
                       label={t('projects.region', { defaultValue: 'Region' })}
@@ -1942,6 +1947,7 @@ export function CreateProjectModal({
               <InfoHint text={t('projects.create_hint', { defaultValue: 'Region determines available cost databases and VAT rates. Classification standard defines the cost-structure schema for your BOQ. Currency sets all pricing in the BOQ.' })} />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {!isEdit && <ProjectCompanyFields value={company} onChange={setCompany} prefill allowContacts />}
+                {!isEdit && <ProjectUnitSystemField region={form.region ?? ''} countryCode={countryCode} value={unitSystemChoice} onChange={setUnitSystemChoice} />}
                 <div>
                   <GroupedSelectField
                     label={t('projects.region', { defaultValue: 'Region' })}

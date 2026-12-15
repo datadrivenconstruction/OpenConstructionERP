@@ -17,6 +17,52 @@ MAX_ROUTE_LENGTH = 200
 _ACTION_ID = re.compile(r"[a-z0-9][a-z0-9._/:-]{0,63}")
 MAX_CLIENT_ACTIONS = 120
 
+#: The kinds of document a chat can be bound to; each has a context provider.
+DOCUMENT_KINDS: tuple[str, ...] = ("pdf", "dwg", "bim", "boq", "document", "bid_package", "change_order")
+MAX_DOCUMENT_ID_LENGTH = 64
+MAX_SELECTION = 50
+
+
+class ChatDocumentContext(BaseModel):
+    """The document open next to the chat: what it is, where the person is in it, what is selected.
+
+    Like the rest of the client context this is a hint, never a reason to refuse a
+    message: an unknown kind or a malformed value drops the whole block. The server
+    checks the person's access to the document before the model sees any of it.
+    """
+
+    kind: str
+    id: str = Field(..., min_length=1, max_length=MAX_DOCUMENT_ID_LENGTH)
+    version: str | None = Field(default=None, max_length=32)
+    page: int | None = Field(default=None, ge=1, le=100000)
+    selection: list[str] = Field(default_factory=list, description="Ids of the selected elements, shapes or rows.")
+    calibration: dict[str, Any] | None = Field(
+        default=None, description="Scale state of the drawing: {scale, unit, source, calibrated}."
+    )
+
+    @field_validator("kind")
+    @classmethod
+    def _known_kind(cls, value: str) -> str:
+        if value not in DOCUMENT_KINDS:
+            raise ValueError("unknown document kind")
+        return value
+
+    @field_validator("selection", mode="before")
+    @classmethod
+    def _cut_selection(cls, value: Any) -> list[str]:
+        if not isinstance(value, list):
+            return []
+        ids = [str(v)[:MAX_DOCUMENT_ID_LENGTH] for v in value if isinstance(v, str | int) and not isinstance(v, bool)]
+        return ids[:MAX_SELECTION]
+
+    @field_validator("calibration", mode="before")
+    @classmethod
+    def _small_calibration(cls, value: Any) -> dict[str, Any] | None:
+        if not isinstance(value, dict):
+            return None
+        keep = {k: v for k, v in value.items() if k in {"scale", "unit", "source", "calibrated"}}
+        return {k: v for k, v in keep.items() if isinstance(v, str | int | float | bool)} or None
+
 
 class ChatClientContext(BaseModel):
     """Where the person is in the app when they send a message.
@@ -33,6 +79,22 @@ class ChatClientContext(BaseModel):
         default_factory=list,
         description="Ids of the palette actions this browser can run; the assistant may propose one.",
     )
+
+    document: ChatDocumentContext | None = Field(
+        default=None, description="The document open beside the chat, when there is one."
+    )
+
+    @field_validator("document", mode="before")
+    @classmethod
+    def _drop_malformed_document(cls, value: Any) -> Any:
+        if isinstance(value, ChatDocumentContext):
+            return value
+        if not isinstance(value, dict):
+            return None
+        try:
+            return ChatDocumentContext.model_validate(value)
+        except ValueError:
+            return None
 
     @field_validator("actions", mode="before")
     @classmethod
@@ -102,6 +164,9 @@ class ChatSessionResponse(BaseModel):
     user_id: UUID
     project_id: UUID | None = None
     title: str
+    document_kind: str | None = None
+    document_id: str | None = None
+    document_version: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -113,6 +178,9 @@ class ChatSessionCreate(BaseModel):
 
     project_id: UUID | None = None
     title: str = "New Chat"
+    document_kind: str | None = Field(default=None, max_length=32)
+    document_id: str | None = Field(default=None, max_length=MAX_DOCUMENT_ID_LENGTH)
+    document_version: str | None = Field(default=None, max_length=32)
 
 
 class ChatMessageResponse(BaseModel):
@@ -317,6 +385,9 @@ class ChatActionResponse(BaseModel):
     subtitle: str | None = None
     fields: list[ActionField] = Field(default_factory=list)
     notes: list[ActionNote] = Field(default_factory=list)
+    # "shapes" when the proposal carries geometry to draw on the document before it is accepted.
+    preview_kind: str = "fields"
+    shapes: list[dict[str, Any]] = Field(default_factory=list)
     payload: dict[str, Any] = Field(default_factory=dict)
     original_payload: dict[str, Any] = Field(default_factory=dict)
     edited: bool = False
@@ -343,6 +414,9 @@ class ChatActionResponse(BaseModel):
     revert_hint: str | None = None
     batch_id: str | None = None
     source: str = "chat"
+    ai_provider: str | None = None
+    ai_model: str | None = None
+    prompt_message_id: UUID | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -388,3 +462,53 @@ class ChatActionBatchResponse(BaseModel):
 
     items: list[ChatActionResponse]
     errors: list[ChatActionBatchError] = Field(default_factory=list)
+
+
+# ── Document chat: citations, undo of a whole turn, export ──────────────────
+
+CitationKind = Literal["page", "element", "cell", "layer", "shape"]
+
+
+class Citation(BaseModel):
+    """Where an answer comes from: one page, element or cell of one document.
+
+    ``ref`` names the source document (id or ``kind:id``); exactly one of ``page``,
+    ``element_id`` or ``cell`` locates the place in it, and ``quote`` is the
+    passage the answer rests on, so the person can check it and the viewer can highlight it.
+    """
+
+    kind: CitationKind
+    ref: str
+    page: int | None = None
+    element_id: str | None = None
+    cell: str | None = None
+    quote: str = ""
+    title: str | None = None
+    deep_link: str | None = None
+
+
+class BatchRevertRequest(BaseModel):
+    """Undo every applied action of one assistant turn, each on its own."""
+
+    batch_id: str | None = Field(default=None, max_length=64)
+    ids: list[UUID] = Field(default_factory=list, max_length=100)
+    note: str | None = Field(default=None, max_length=2000)
+
+
+class BatchRevertError(BaseModel):
+    """One action the undo refused, with the reason."""
+
+    id: UUID
+    status_code: int
+    code: str
+    message: str
+    message_key: str | None = None
+
+
+class DocumentChatExport(BaseModel):
+    """A document chat as one portable record: session, messages and the changes it made."""
+
+    session: ChatSessionResponse
+    messages: list[ChatMessageResponse]
+    actions: list[dict[str, Any]]
+    exported_at: datetime

@@ -8,5 +8,39 @@
       "fail": "Lettres de refus non envoyées à {n} soumissionnaires.",
       "suggestion": "Envoyez les lettres de refus depuis l'étape d'attribution."
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "Le lot n'a pas de date limite, il n'y a donc aucune relance à envoyer aux entreprises",
+      "suggestion": "Définissez la date limite de remise des offres sur le lot"
+    },
+    "recipients_have_email": {
+      "fail": "Aucune entreprise invitée n'a d'adresse e-mail pour recevoir la relance",
+      "suggestion": "Ajoutez une adresse e-mail aux entreprises invitées"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "Un extrait de plan cite une ligne qui ne fait pas partie du lot",
+      "suggestion": "Sélectionnez uniquement les lignes du lot, ou ajoutez-les d'abord au lot"
+    },
+    "document_present": {
+      "fail": "Un extrait de plan cite un document que le projet ne contient pas",
+      "suggestion": "Importez d'abord le plan dans le projet"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "L'offre retenue pour la section n'est pas une offre de ce lot",
+      "suggestion": "Choisissez une offre remise pour ce lot"
+    },
+    "section_in_scope": {
+      "fail": "La section ne fait pas partie de ce lot",
+      "suggestion": "Choisissez une section que le lot contient"
+    },
+    "bid_prices_section": {
+      "fail": "L'offre retenue ne chiffre aucune ligne de la section",
+      "suggestion": "Choisissez une entreprise qui a chiffré cette section"
+    }
   }
 }

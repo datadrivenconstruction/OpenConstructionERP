@@ -139,6 +139,16 @@ async def deadline_tick() -> None:
     await _run_once()
 
 
+async def tender_reminder_tick() -> None:
+    """Remind the firms that have not answered a tender package that is near its deadline."""
+    from app.database import async_session_factory
+    from app.modules.tendering.reminders import ReminderService
+
+    async with async_session_factory() as session:
+        await ReminderService(session).run_due()
+        await session.commit()
+
+
 async def governance_tick() -> None:
     """Escalate gate conditions that passed their due date."""
     from app.modules.project_governance.escalation import run_once
@@ -323,6 +333,12 @@ def register_builtin_processes(
             _loop(HOUR_S, deadline_tick, HOUR_S),
             ["deadlines"],
             logger_names=["app.modules.deadlines.sweeper"],
+        ),
+        _spec(
+            "tender_reminders",
+            _loop(HOUR_S, tender_reminder_tick, HOUR_S),
+            ["tendering"],
+            logger_names=["app.modules.tendering.reminders"],
         ),
         _spec("risk_escalation", _loop(HOUR_S, risk_tick, HOUR_S), ["risk"]),
         _spec(
