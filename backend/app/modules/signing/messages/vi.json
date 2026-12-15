@@ -1,0 +1,10 @@
+{
+  "signing": {
+    "locked": "Tài liệu đã được ký đầy đủ và khóa.",
+    "consent_required": "Cần có sự đồng ý rõ ràng để ký.",
+    "not_a_signer": "Bạn không phải là người ký được chỉ định của tài liệu này.",
+    "role_ambiguous": "Bạn có nhiều vai trò ở đây; hãy cho biết bạn ký với tư cách nào.",
+    "document_changed": "Tài liệu đã thay đổi sau khi bạn mở; vui lòng xem lại.",
+    "already_signed": "Bạn đã ký phiên bản này rồi."
+  }
+}

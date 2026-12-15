@@ -1,0 +1,10 @@
+{
+  "signing": {
+    "locked": "Dokument on täielikult allkirjastatud ja lukustatud.",
+    "consent_required": "Allkirjastamiseks on vaja selget nõusolekut.",
+    "not_a_signer": "Te ei ole selle dokumendi nimetatud allkirjastaja.",
+    "role_ambiguous": "Teil on siin mitu rolli; märkige, millise rolliga allkirjastate.",
+    "document_changed": "Dokument muutus pärast seda, kui te selle avasite; vaadake see uuesti üle.",
+    "already_signed": "Olete selle versiooni juba allkirjastanud."
+  }
+}

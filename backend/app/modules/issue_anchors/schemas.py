@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 #: Record types that can carry an anchor. ``bcf`` keeps its anchor in the topic
 #: metadata (its viewpoint already holds camera and elements).
-AnchorKind = Literal["rfi", "ncr", "punch", "inspection", "task", "bcf"]
+AnchorKind = Literal["rfi", "ncr", "punch", "inspection", "task", "bcf", "interface"]
 
 AnchorOrigin = Literal["sheet_click", "markup", "model_selection", "manual"]
 

@@ -78,3 +78,11 @@ describe('pinning an existing record', () => {
     spy.mockRestore();
   });
 });
+
+describe('interface register records can be pinned', () => {
+  it('knows the interface kind, with its label and attach link', () => {
+    expect(isAnchorKind('interface')).toBe(true);
+    expect(KIND_META.interface.defaultLabel).toBe('Interface');
+    expect(attachLink('interface', 'i-1')).toBe('/plan-room?attach=interface%3Ai-1');
+  });
+});

@@ -67,6 +67,7 @@ RENDERING_ROUTES: dict[str, set[str]] = {
     "modules/mine_survey/router.py": {"report_pdf"},
     "modules/monitoring/router.py": {"report_pdf"},
     "modules/setting_out/router.py": {"sheet_pdf"},
+    "modules/signing/router.py": {"get_certificate_pdf"},
     "modules/stockpiles/router.py": {"report_pdf"},
     "modules/pointcloud/scan_design_router.py": {"export_report"},
     "modules/survey_core/calc_router.py": {"calc_traverse_report"},

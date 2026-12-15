@@ -177405,6 +177405,18 @@
               "nullable": true
             },
             {
+              "name": "location_anchor",
+              "annotation": "Mapped[dict | None]",
+              "sql_type": "JSON",
+              "nullable": true
+            },
+            {
+              "name": "anchor_document_id",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
               "name": "sort_order",
               "annotation": "Mapped[int]",
               "sql_type": "Integer",
@@ -177742,6 +177754,11 @@
               "type": "str | None"
             },
             {
+              "name": "location_anchor",
+              "type": "LocationAnchor | None",
+              "default": "None"
+            },
+            {
               "name": "sort_order",
               "type": "int"
             },
@@ -177847,6 +177864,11 @@
             {
               "name": "location",
               "type": "str | None"
+            },
+            {
+              "name": "location_anchor",
+              "type": "LocationAnchor | None",
+              "default": "None"
             },
             {
               "name": "status_comment",
@@ -177972,6 +177994,11 @@
             {
               "name": "location",
               "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "location_anchor",
+              "type": "dict[str, Any] | None",
               "default": "None"
             },
             {
@@ -178512,6 +178539,7 @@
         "approval_routes",
         "bim_hub",
         "contacts",
+        "issue_anchors",
         "project_governance",
         "projects",
         "rfi",
@@ -287953,7 +287981,6 @@
       "files": [
         "__init__.py",
         "activity_move.py",
-        "autolink.py",
         "baseline_boq_link.py",
         "baseline_revisions.py",
         "baseline_router.py",
@@ -287967,11 +287994,8 @@
         "codes_service.py",
         "codes_valuecoerce.py",
         "constraints.py",
-        "cost_curve.py",
         "data_paths.py",
-        "design_carry.py",
         "diff_engine.py",
-        "element_identity.py",
         "events.py",
         "evm_demo.py",
         "evm_math.py",
@@ -291079,11 +291103,6 @@
               "name": "baseline_id",
               "type": "str | None",
               "description": "Unapproved baseline created from the file's baseline 0 (MS Project XML only)"
-            },
-            {
-              "name": "autolink_offer",
-              "type": "dict[str, Any] | None",
-              "description": "Preview of linking the new activities to the project's newest BIM model; null without a model"
             }
           ]
         },
@@ -304980,9 +304999,11 @@
       "module_category": "core",
       "files": [
         "__init__.py",
+        "certificate_pdf.py",
         "data_paths.py",
         "intl.py",
         "manifest.py",
+        "messages/__init__.py",
         "models.py",
         "permissions.py",
         "providers.py",
@@ -305146,6 +305167,42 @@
               "nullable": false
             },
             {
+              "name": "method",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "signer_user_id",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "typed_name",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "consent_given",
+              "annotation": "Mapped[bool]",
+              "sql_type": "Boolean",
+              "nullable": false
+            },
+            {
+              "name": "signer_ip",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "signer_user_agent",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
               "name": "created_by",
               "annotation": "Mapped[str | None]",
               "sql_type": "String",
@@ -305211,6 +305268,25 @@
           "request_schema": "DeclineCreate"
         },
         {
+          "method": "POST",
+          "path": "/sessions/{session_id}/sign",
+          "handler": "sign",
+          "response_model": "SigningSessionResponse",
+          "request_schema": "NativeSignRequest"
+        },
+        {
+          "method": "GET",
+          "path": "/sessions/{session_id}/certificate",
+          "handler": "get_certificate",
+          "request_schema": "SigningService"
+        },
+        {
+          "method": "GET",
+          "path": "/sessions/{session_id}/certificate.pdf",
+          "handler": "get_certificate_pdf",
+          "request_schema": "SigningService"
+        },
+        {
           "method": "GET",
           "path": "/sessions/{session_id}/stale",
           "handler": "get_stale",
@@ -305250,6 +305326,11 @@
               "name": "required",
               "type": "bool",
               "description": "Whether the session needs this signatory to reach fully_signed."
+            },
+            {
+              "name": "user_id",
+              "type": "str | None",
+              "description": "ERP user who signs this entry in-app (native signing). None = attested by someone else."
             }
           ]
         },
@@ -305377,6 +305458,34 @@
           ]
         },
         {
+          "class_name": "NativeSignRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The signer's own act: a typed name and an explicit consent.",
+          "fields": [
+            {
+              "name": "typed_name",
+              "type": "str"
+            },
+            {
+              "name": "consent",
+              "type": "bool",
+              "description": "Must be true: the signer agrees to be bound by this e-signature."
+            },
+            {
+              "name": "role",
+              "type": "str | None",
+              "description": "Needed only if the user holds several roles."
+            },
+            {
+              "name": "content_hash",
+              "type": "str | None",
+              "description": "Hash the signer was shown; refused with 409 if the document has moved on."
+            }
+          ]
+        },
+        {
           "class_name": "DeclineCreate",
           "bases": [
             "BaseModel"
@@ -305451,6 +305560,36 @@
               "name": "notes",
               "type": "str",
               "default": "''"
+            },
+            {
+              "name": "method",
+              "type": "str",
+              "default": "'attested'"
+            },
+            {
+              "name": "signer_user_id",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "typed_name",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "consent_given",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "signer_ip",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "signer_user_agent",
+              "type": "str | None",
+              "default": "None"
             },
             {
               "name": "created_by",
@@ -362459,10 +362598,10 @@
     },
     {
       "name": "schedule",
-      "ts_files": 122,
+      "ts_files": 117,
       "css_files": 0,
-      "test_files": 51,
-      "total_files": 122
+      "test_files": 50,
+      "total_files": 117
     },
     {
       "name": "schedule-advanced",
@@ -363955,6 +364094,7 @@
       "approval_routes",
       "bim_hub",
       "contacts",
+      "issue_anchors",
       "project_governance",
       "projects",
       "rfi",
@@ -365078,13 +365218,13 @@
     "backend_modules": 271,
     "modules_with_manifests": 271,
     "total_models": 1029,
-    "total_columns": 12093,
+    "total_columns": 12101,
     "total_relationships": 266,
-    "total_routes": 5838,
-    "total_schemas": 5504,
-    "total_python_files": 4280,
+    "total_routes": 5841,
+    "total_schemas": 5505,
+    "total_python_files": 4278,
     "frontend_features": 261,
-    "frontend_ts_files": 4867,
+    "frontend_ts_files": 4862,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
