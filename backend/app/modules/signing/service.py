@@ -35,6 +35,8 @@ from fastapi import HTTPException
 from fastapi import status as http_status
 
 from app.core.audit import audit_log
+from app.core.i18n import get_locale
+from app.modules.signing.messages import translate
 from app.modules.signing.models import Signature, SigningSession
 from app.modules.signing.providers import NativeProvider, get_provider
 from app.modules.signing.repository import SigningRepository
@@ -542,16 +544,16 @@ class SigningService:
         row = await self.get_session(session_id)
         self._reject_if_terminal(row)
         if self.is_locked(row):
-            raise HTTPException(status_code=409, detail="This document is fully signed and locked.")
+            raise HTTPException(status_code=409, detail=translate("signing.locked", locale=get_locale()))
         if not data.consent:
-            raise HTTPException(status_code=422, detail="Explicit consent is required to sign.")
+            raise HTTPException(status_code=422, detail=translate("signing.consent_required", locale=get_locale()))
         mine = [e for e in (row.signatory_map or []) if e.get("user_id") == user_id]
         if data.role:
             mine = [e for e in mine if e.get("role") == data.role]
         if not mine:
-            raise HTTPException(status_code=403, detail="You are not a named signer of this document.")
+            raise HTTPException(status_code=403, detail=translate("signing.not_a_signer", locale=get_locale()))
         if len(mine) > 1:
-            raise HTTPException(status_code=422, detail="You hold several roles here; say which one you sign as.")
+            raise HTTPException(status_code=422, detail=translate("signing.role_ambiguous", locale=get_locale()))
         entry = mine[0]
 
         # The bytes signed are whatever the document is right now, not whatever the
@@ -560,14 +562,14 @@ class SigningService:
         if current != row.document_content_hash:
             await self.rehash(row, current, user_id=user_id, ip=ip)
         if data.content_hash and data.content_hash != current:
-            raise HTTPException(status_code=409, detail="The document changed after you opened it; review it again.")
+            raise HTTPException(status_code=409, detail=translate("signing.document_changed", locale=get_locale()))
 
         signatures = await self.repo.list_signatures_for_session(row.id)
         for old in signatures:
             if old.signatory_role != entry["role"] or old.status != "signed":
                 continue
             if old.content_hash == current:
-                raise HTTPException(status_code=409, detail="You have already signed this version.")
+                raise HTTPException(status_code=409, detail=translate("signing.already_signed", locale=get_locale()))
             old.status = "superseded"
 
         provider = NativeProvider()
@@ -614,7 +616,7 @@ class SigningService:
         if row.document_content_hash == new_hash:
             return row
         if self.is_locked(row):
-            raise HTTPException(status_code=409, detail="This document is fully signed and locked.")
+            raise HTTPException(status_code=409, detail=translate("signing.locked", locale=get_locale()))
         old = row.document_content_hash
         row.document_content_hash = new_hash
         signatures = await self.repo.list_signatures_for_session(row.id)
