@@ -21,6 +21,7 @@ import {
   Mail,
 } from 'lucide-react';
 import { Button, Card, Badge, EmptyState, SkeletonTable } from '@/shared/ui';
+import { AiBadge, AiGeneratedNotice } from '@/shared/ui/AiBadge';
 import { WideModal } from '@/shared/ui/WideModal';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
@@ -162,6 +163,11 @@ const inputCls =
 const labelCls = 'oe-label';
 
 /* ── Confidence pill ───────────────────────────────────────────────────── */
+
+/** The capture's fields came from a language model (the backend records it as the engine). */
+export function isAiEngine(engine: string | undefined): boolean {
+  return !!engine && engine.toLowerCase().includes('llm');
+}
 
 function ConfidencePill({ score }: { score?: number }) {
   if (score == null) return null;
@@ -857,6 +863,7 @@ function CaptureDetail({
             <span className="text-xs text-content-secondary">
               {t('finance.inbox.read_by', { defaultValue: 'Read by' })}: {capture.extraction_engine}
             </span>
+            {isAiEngine(capture.extraction_engine) && <AiBadge kind="generated" />}
           </span>
         ) : undefined
       }
@@ -869,6 +876,14 @@ function CaptureDetail({
         </div>
       ) : (
         <div className="space-y-5">
+          {isAiEngine(capture.extraction_engine) && (
+            <AiGeneratedNotice>
+              {t('finance.inbox.ai_notice', {
+                defaultValue:
+                  'Some fields were read by an AI system. Check each one against the document, then approve.',
+              })}
+            </AiGeneratedNotice>
+          )}
           {/* Validation banner */}
           {(errors.length > 0 || warnings.length > 0) && (
             <div className="space-y-1.5">

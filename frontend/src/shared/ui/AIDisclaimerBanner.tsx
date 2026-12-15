@@ -3,6 +3,8 @@
 import { Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
+import { useAiEnabled } from '@/shared/hooks/useAiEnabled';
+import { AiOffNotice } from './AiBadge';
 
 interface AIDisclaimerBannerProps {
   variant?: 'full' | 'compact';
@@ -17,6 +19,8 @@ interface AIDisclaimerBannerProps {
 export function AIDisclaimerBanner({ variant = 'full', className }: AIDisclaimerBannerProps) {
   const { t } = useTranslation();
   const isCompact = variant === 'compact';
+  const aiEnabled = useAiEnabled();
+  if (!aiEnabled) return <AiOffNotice className={className} />;
   return (
     <div
       role="note"

@@ -2706,6 +2706,12 @@
         },
         {
           "method": "GET",
+          "path": "/transparency/",
+          "handler": "get_ai_transparency",
+          "request_schema": "AIService"
+        },
+        {
+          "method": "GET",
           "path": "/settings/",
           "handler": "get_ai_settings",
           "response_model": "AISettingsResponse",
@@ -361407,10 +361413,10 @@
   "frontend_features": [
     {
       "name": "about",
-      "ts_files": 6,
+      "ts_files": 8,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "test_files": 2,
+      "total_files": 8
     },
     {
       "name": "accommodation",
@@ -362177,10 +362183,10 @@
     },
     {
       "name": "finance",
-      "ts_files": 64,
+      "ts_files": 62,
       "css_files": 0,
       "test_files": 27,
-      "total_files": 64
+      "total_files": 62
     },
     {
       "name": "forms",
@@ -365522,7 +365528,7 @@
     "total_models": 1029,
     "total_columns": 12101,
     "total_relationships": 266,
-    "total_routes": 5849,
+    "total_routes": 5850,
     "total_schemas": 5512,
     "total_python_files": 4289,
     "frontend_features": 261,

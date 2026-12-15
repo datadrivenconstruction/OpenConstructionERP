@@ -66,6 +66,7 @@ import { ApprovalTimeline } from './ApprovalTimeline';
 import { ChangeOrderAllocations, type CommitmentAllocation } from './ChangeOrderAllocations';
 import { ImpactSimulator, type SavedScenario } from './ImpactSimulator';
 import { changeOrderSource } from './changeOrderSource';
+import { useAiEnabled } from '@/shared/hooks/useAiEnabled';
 import { AIDraftModal } from './AIDraftModal';
 import { changeordersGuide } from './changeordersGuide';
 import {
@@ -2558,6 +2559,7 @@ export function ChangeOrdersPage() {
 
   const [showCreate, setShowCreate] = useState(false);
   const [showAIDraft, setShowAIDraft] = useState(false);
+  const aiEnabled = useAiEnabled();
   // Deep-link consumer: a Variation Order's "Change order" pill lands here as
   // /changeorders?highlight=<id> so the register opens on that record instead
   // of on a list the user then has to search by hand. Seeded once, on mount -
@@ -2750,7 +2752,7 @@ export function ChangeOrdersPage() {
               size="md"
               testId="changeorders-export"
             />
-            <Button variant="secondary" onClick={() => setShowAIDraft(true)} disabled={!projectId}>
+            <Button variant="secondary" onClick={() => setShowAIDraft(true)} disabled={!projectId || !aiEnabled} title={aiEnabled ? undefined : t('ai_badge.off_note', { defaultValue: 'AI features are switched off by your administrator.' })}>
               <Sparkles size={16} className="mr-1.5" />
               {t('changeorders.ai_draft', { defaultValue: 'AI Draft' })}
             </Button>

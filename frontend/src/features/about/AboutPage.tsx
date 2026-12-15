@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Mail, Shield, BookOpen, Users, Award,
   Briefcase, Globe, ExternalLink,
@@ -1408,6 +1408,12 @@ export function AboutPage() {
           </p>
         </div>
       </Card>
+
+      <div className="mt-6 text-center text-sm">
+        <Link to="/about/ai" className="text-oe-blue hover:underline" data-testid="about-ai-link">
+          {t('ai_transparency.title', { defaultValue: 'AI in this product' })}
+        </Link>
+      </div>
 
       {/* Credits */}
       <div className="text-center py-4 text-xs text-content-quaternary">
