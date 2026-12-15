@@ -58547,6 +58547,7 @@
         "__init__.py",
         "data_paths.py",
         "events.py",
+        "live_sync.py",
         "manifest.py",
         "models.py",
         "presence_hub.py",
@@ -58793,6 +58794,7 @@
         "risk",
         "schedule",
         "submittals",
+        "takeoff",
         "tasks",
         "tendering",
         "transmittals",
@@ -361694,10 +361696,10 @@
     },
     {
       "name": "collab_locks",
-      "ts_files": 5,
+      "ts_files": 8,
       "css_files": 0,
-      "test_files": 0,
-      "total_files": 5
+      "test_files": 1,
+      "total_files": 8
     },
     {
       "name": "commissioning",
@@ -363632,6 +363634,7 @@
       "risk",
       "schedule",
       "submittals",
+      "takeoff",
       "tasks",
       "tendering",
       "transmittals",
@@ -365524,9 +365527,9 @@
     "total_relationships": 266,
     "total_routes": 5849,
     "total_schemas": 5512,
-    "total_python_files": 4289,
+    "total_python_files": 4290,
     "frontend_features": 261,
-    "frontend_ts_files": 4877,
+    "frontend_ts_files": 4880,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
