@@ -64,6 +64,33 @@ class TradeTemplateInfo(BaseModel):
     sections: list[TradeSectionInfo] = Field(default_factory=list)
 
 
+class TradeTemplatePage(BaseModel):
+    """One page of wizard templates."""
+
+    items: list[TradeTemplateInfo]
+    total: int
+    offset: int
+    limit: int
+
+
+class QuantityHistoryPage(BaseModel):
+    """One page of a position's quantity changes, newest first."""
+
+    items: list[dict[str, Any]]
+    total: int
+    offset: int
+    limit: int
+
+
+class LayoutPage(BaseModel):
+    """One page of the layouts the caller can see."""
+
+    items: list[dict[str, Any]]
+    total: int
+    offset: int
+    limit: int
+
+
 class TradeTemplateCreate(BaseModel):
     """Body of ``POST /boqs/trade-templates/{id}/create/``."""
 
@@ -133,16 +160,18 @@ async def _boq_of_position(session: SessionDep, position_id: uuid.UUID) -> uuid.
 
 @estimate_tools_router.get(
     "/boqs/trade-templates/",
-    response_model=list[TradeTemplateInfo],
+    response_model=TradeTemplatePage,
     summary="List trade templates of the wizard",
     dependencies=[Depends(RequirePermission("boq.read"))],
 )
 async def list_trade_template_infos(
     _user_id: CurrentUserId,
     country: str | None = Query(default=None, max_length=2, description="ISO 3166-1 alpha-2 of the market"),
-) -> list[TradeTemplateInfo]:
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=500),
+) -> TradeTemplatePage:
     """Neutral templates plus the ones the named country contributes."""
-    return [
+    infos = [
         TradeTemplateInfo(
             id=t.id,
             name=t.name,
@@ -163,6 +192,7 @@ async def list_trade_template_infos(
         )
         for t in list_trade_templates(country)
     ]
+    return TradeTemplatePage(items=infos[offset : offset + limit], total=len(infos), offset=offset, limit=limit)
 
 
 @estimate_tools_router.post(
@@ -259,16 +289,22 @@ async def sync_position_measurement(
 
 @estimate_tools_router.get(
     "/positions/{position_id}/quantity-history/",
+    response_model=QuantityHistoryPage,
     summary="Quantity history of a position",
     dependencies=[Depends(RequirePermission("boq.read"))],
 )
 async def quantity_history(
-    position_id: uuid.UUID, user_id: CurrentUserId, session: SessionDep, limit: int = Query(default=100, ge=1, le=500)
-) -> list[dict[str, Any]]:
+    position_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=500),
+) -> QuantityHistoryPage:
     """Changes of the quantity that came from a measurement, newest first."""
     await _verify_boq_access(session, await _boq_of_position(session, position_id), user_id)
-    rows = await MeasurementLinkService(session).history(position_id, limit=limit)
-    return [
+    service = MeasurementLinkService(session)
+    rows = await service.history(position_id, limit=limit, offset=offset)
+    items = [
         {
             "id": str(r.id),
             "old_quantity": r.old_quantity,
@@ -281,6 +317,7 @@ async def quantity_history(
         }
         for r in rows
     ]
+    return QuantityHistoryPage(items=items, total=await service.history_count(position_id), offset=offset, limit=limit)
 
 
 # ── Pricing mode and client view ─────────────────────────────────────────────
@@ -338,12 +375,21 @@ async def client_view(boq_id: uuid.UUID, user_id: CurrentUserId, session: Sessio
 
 @estimate_tools_router.get(
     "/boq-layouts/",
+    response_model=LayoutPage,
     summary="List named column layouts",
     dependencies=[Depends(RequirePermission("boq.read"))],
 )
-async def list_layouts(user_id: CurrentUserId, session: SessionDep) -> list[dict[str, Any]]:
+async def list_layouts(
+    user_id: CurrentUserId,
+    session: SessionDep,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=500),
+) -> LayoutPage:
     """Own layouts and the shared ones."""
-    return [_layout_json(r) for r in await LayoutService(session).list_visible(str(user_id))]
+    rows = await LayoutService(session).list_visible(str(user_id))
+    return LayoutPage(
+        items=[_layout_json(r) for r in rows[offset : offset + limit]], total=len(rows), offset=offset, limit=limit
+    )
 
 
 @estimate_tools_router.post(

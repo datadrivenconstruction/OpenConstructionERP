@@ -55,7 +55,7 @@ afterEach(cleanup);
 
 describe('TradeTemplatePicker', () => {
   it('asks the server for the market of the project and shows what a pick will create', async () => {
-    tools.tradeTemplates.mockResolvedValue([LANDSCAPE]);
+    tools.tradeTemplates.mockResolvedValue({ items: [LANDSCAPE], total: 1, offset: 0, limit: 100 });
     wrap(<TradeTemplatePicker projectId="p1" country="DE" onCreated={vi.fn()} />);
 
     fireEvent.click(await screen.findByText('Landscape project'));
@@ -67,7 +67,7 @@ describe('TradeTemplatePicker', () => {
   });
 
   it('creates the estimate and hands its id on', async () => {
-    tools.tradeTemplates.mockResolvedValue([LANDSCAPE]);
+    tools.tradeTemplates.mockResolvedValue({ items: [LANDSCAPE], total: 1, offset: 0, limit: 100 });
     tools.createFromTradeTemplate.mockResolvedValue({ boq_id: 'b9', name: 'Landscape project', section_count: 2 });
     const onCreated = vi.fn();
     wrap(<TradeTemplatePicker projectId="p1" onCreated={onCreated} />);
@@ -83,7 +83,7 @@ describe('TradeTemplatePicker', () => {
   });
 
   it('says so when the estimate could not be created', async () => {
-    tools.tradeTemplates.mockResolvedValue([LANDSCAPE]);
+    tools.tradeTemplates.mockResolvedValue({ items: [LANDSCAPE], total: 1, offset: 0, limit: 100 });
     tools.createFromTradeTemplate.mockRejectedValue(new Error('boom'));
     wrap(<TradeTemplatePicker projectId="p1" onCreated={vi.fn()} />);
 
