@@ -253,8 +253,23 @@ class ActionContext:
 
         return permission_registry.role_has_permission(self.role, permission)
 
+    @property
+    def may_write(self) -> bool:
+        """Chat writes need an editing role on top of the module permission; a viewer only reads."""
+        return self.role.strip().lower() not in ("viewer", "")
+
+    def can_apply(self, permissions: tuple[str, ...]) -> bool:
+        """Whether this person may apply an action needing ``permissions``: editing role and every permission."""
+        return self.may_write and all(self.has_permission(p) for p in permissions)
+
     def require_permissions(self, permissions: tuple[str, ...]) -> None:
-        """Raise 403 unless every permission is held, like ``RequirePermission`` on the route."""
+        """Raise 403 unless every permission is held and the role may write, like the route plus the editor rule."""
+        if not self.may_write:
+            raise ActionPermissionError(
+                labels.ERRORS["forbidden"],
+                code="forbidden",
+                params={"permission": "role.editor"},
+            )
         for permission in permissions:
             if not self.has_permission(permission):
                 raise ActionPermissionError(

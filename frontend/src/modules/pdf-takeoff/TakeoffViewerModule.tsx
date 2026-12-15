@@ -180,6 +180,7 @@ import {
   quantityDigits,
 } from '../../features/takeoff/lib/measurement-format';
 import { localizedUnitCode } from '@/shared/lib/unitLabels';
+import { useDocumentChatStore } from '@/features/erp-chat/DocumentChat/useDocumentChatStore';
 import {
   groupColorCommit,
   groupColorIdentity,
@@ -1096,6 +1097,19 @@ export default function TakeoffViewerModule({
 
   // Selected measurement (drives the right-side Properties panel).
   const [selectedMeasurementId, setSelectedMeasurementId] = useState<string | null>(null);
+  // The chat beside the viewer answers from what is on screen: page, selection and calibration.
+  const selectedServerId = measurements.find((m) => m.id === selectedMeasurementId)?.serverId;
+  useEffect(() => {
+    const { setViewer } = useDocumentChatStore.getState();
+    setViewer({
+      page: currentPage,
+      selection: selectedServerId ? [selectedServerId] : [],
+      calibration: isCalibrated
+        ? { calibrated: true, pixels_per_unit: scale.pixelsPerUnit, unit: scale.unitLabel }
+        : { calibrated: false },
+    });
+    return () => setViewer({});
+  }, [currentPage, selectedServerId, isCalibrated, scale.pixelsPerUnit, scale.unitLabel]);
   // "Copy to pages" target selection (issue #332 wave): pages the properties
   // panel will replicate the selected measurement / its group onto. Cleared
   // after a copy and whenever the selection changes.

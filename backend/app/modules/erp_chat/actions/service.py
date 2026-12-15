@@ -336,7 +336,7 @@ class ChatActionService:
         available = spec is not None and is_available(spec)
         ctx = viewer.ctx
         opens_project = viewer.can_open_project(action.project_id)
-        entitled = spec is not None and opens_project and all(ctx.has_permission(p) for p in spec.apply_permissions)
+        entitled = spec is not None and opens_project and ctx.can_apply(spec.apply_permissions)
         may_apply = entitled and available
         asked = action.requested_by == viewer.user_id
         pending = action.status in PENDING
@@ -349,7 +349,7 @@ class ChatActionService:
             and spec.reversible
             and available
             and opens_project
-            and all(ctx.has_permission(p) for p in spec.revert_permissions)
+            and ctx.can_apply(spec.revert_permissions)
         )
         blocked_by = None
         if pending and not can_apply:
