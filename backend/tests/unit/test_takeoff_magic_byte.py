@@ -166,6 +166,9 @@ class TestServiceDoesNotDuplicateMagicByteCheck:
         monkeypatch.setattr(takeoff_service, "_parse_pdf_isolated", _fake_parse)
 
         class _AwaitableCreate:
+            async def list_processing(self, *_a, **_k):
+                return []
+
             async def create(self, doc):
                 return doc
 

@@ -1998,7 +1998,8 @@
       "link_help": "Tlačítko níže otevře výkaz výměr. Zadejte jednotkové ceny online, kdykoli uložte koncept a nabídku odešlete před uplynutím lhůty. Účet není potřeba.",
       "link_personal": "Tento odkaz je určen pouze vaší firmě. Prosíme, nepřeposílejte jej.",
       "cta": "Otevřít výkaz a zadat ceny",
-      "no_link": "Prosíme, prostudujte podklady a zašlete nám nabídku před uvedenou lhůtou."
+      "no_link": "Prosíme, prostudujte podklady a zašlete nám nabídku před uvedenou lhůtou.",
+      "reminder": "Připomínka: lhůta pro podání nabídek se blíží a vaši nabídku jsme zatím neobdrželi."
     },
     "notification_email": {
       "greeting": "Dobrý den, {name},",

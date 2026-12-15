@@ -273,6 +273,9 @@ class TestNormalizeUnit:
 
 
 class _StubRepo:
+    async def list_processing(self, *_a, **_k):
+        return []
+
     async def create(self, doc):  # pragma: no cover - not reached when gates fire
         return doc
 
@@ -337,6 +340,9 @@ class TestUploadDocumentGates:
         monkeypatch.setattr(svc_mod, "_parse_pdf_isolated", _fake_parse)
 
         class _AwaitableCreate:
+            async def list_processing(self, *_a, **_k):
+                return []
+
             async def create(self, doc):
                 return doc
 

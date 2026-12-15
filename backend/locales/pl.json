@@ -1998,7 +1998,8 @@
       "link_help": "Przycisk poniżej otwiera przedmiar robót. Wpisz ceny jednostkowe online, zapisuj wersję roboczą w dowolnym momencie i złóż ofertę przed terminem. Konto nie jest potrzebne.",
       "link_personal": "Ten link jest przeznaczony wyłącznie dla Państwa firmy. Prosimy go nie przekazywać.",
       "cta": "Otwórz przedmiar i wpisz ceny",
-      "no_link": "Prosimy o zapoznanie się z dokumentacją i przesłanie oferty przed podanym terminem."
+      "no_link": "Prosimy o zapoznanie się z dokumentacją i przesłanie oferty przed podanym terminem.",
+      "reminder": "Przypomnienie: termin składania ofert się zbliża, a Państwa oferta nie wpłynęła jeszcze do nas."
     },
     "notification_email": {
       "greeting": "Dzień dobry {name},",

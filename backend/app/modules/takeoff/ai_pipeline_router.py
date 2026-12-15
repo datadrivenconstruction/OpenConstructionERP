@@ -131,7 +131,7 @@ async def import_profiles(doc: dict[str, Any], user_id: CurrentUserId, svc: AiPi
 async def put_profile(key: str, body: dict[str, Any], user_id: CurrentUserId, svc: AiPipelineService = Depends(_svc)):
     prof, errors = await svc.save_profile({**body, "key": key}, user_id=str(user_id))
     if errors:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=errors)
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=errors)
     return prof.to_dict() if prof else {}
 
 

@@ -1998,7 +1998,8 @@
       "link_help": "Le bouton ci-dessous ouvre le bordereau des prix. Saisissez vos prix unitaires en ligne, enregistrez un brouillon quand vous le souhaitez et remettez votre offre avant la date limite. Aucun compte n'est nécessaire.",
       "link_personal": "Ce lien est réservé à votre entreprise. Merci de ne pas le transférer.",
       "cta": "Ouvrir le bordereau et saisir les prix",
-      "no_link": "Merci d'examiner le dossier et de nous transmettre votre offre avant la date limite indiquée."
+      "no_link": "Merci d'examiner le dossier et de nous transmettre votre offre avant la date limite indiquée.",
+      "reminder": "Rappel : la date limite approche et nous n'avons pas encore reçu votre offre."
     },
     "notification_email": {
       "greeting": "Bonjour {name},",

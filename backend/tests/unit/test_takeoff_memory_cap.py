@@ -85,6 +85,9 @@ class TestUploadCap:
         monkeypatch.setattr(takeoff_service, "_parse_pdf_isolated", _fake_parse)
 
         class _AwaitableCreate:
+            async def list_processing(self, *_a, **_k):
+                return []
+
             async def create(self, doc):
                 return doc
 
@@ -135,6 +138,10 @@ class TestTextExtractionBudget:
         class _AwaitableCreate:
             def __init__(self):
                 self.persisted_doc = None
+
+            async def list_processing(self, *_a, **_k):
+
+                return []
 
             async def create(self, doc):
                 self.persisted_doc = doc
@@ -198,6 +205,9 @@ class TestLargePageCountMemorySafety:
         monkeypatch.setattr(takeoff_service, "_parse_pdf_isolated", _fake_parse)
 
         class _AwaitableCreate:
+            async def list_processing(self, *_a, **_k):
+                return []
+
             async def create(self, doc):
                 return doc
 

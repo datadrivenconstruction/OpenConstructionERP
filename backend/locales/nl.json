@@ -1998,7 +1998,8 @@
       "link_help": "Met de knop hieronder opent u de staat van hoeveelheden. Vul uw eenheidsprijzen online in, sla een concept op wanneer u wilt en dien uw offerte voor de uiterste datum in. Een account is niet nodig.",
       "link_personal": "Deze link is persoonlijk voor uw bedrijf. Stuur hem alstublieft niet door.",
       "cta": "Staat openen en prijzen invullen",
-      "no_link": "Bekijk de stukken en stuur ons uw offerte voor de bovengenoemde uiterste datum."
+      "no_link": "Bekijk de stukken en stuur ons uw offerte voor de bovengenoemde uiterste datum.",
+      "reminder": "Herinnering: de uiterste inleverdatum nadert en wij hebben uw offerte nog niet ontvangen."
     },
     "notification_email": {
       "greeting": "Beste {name},",

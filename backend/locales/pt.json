@@ -1998,7 +1998,8 @@
       "link_help": "O botão abaixo abre o mapa de quantidades. Introduza os seus preços unitários online, guarde um rascunho quando quiser e submeta a proposta antes do prazo. Não é necessária uma conta.",
       "link_personal": "Este link é pessoal para a sua empresa. Por favor, não o reencaminhe.",
       "cta": "Abrir o mapa e introduzir preços",
-      "no_link": "Analise a documentação e envie-nos a sua proposta antes do prazo indicado."
+      "no_link": "Analise a documentação e envie-nos a sua proposta antes do prazo indicado.",
+      "reminder": "Lembrete: o prazo de entrega aproxima-se e ainda não recebemos a sua proposta."
     },
     "notification_email": {
       "greeting": "Olá, {name},",

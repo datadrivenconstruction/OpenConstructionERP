@@ -1998,7 +1998,8 @@
       "link_help": "Il pulsante qui sotto apre il computo. Inserite i vostri prezzi unitari online, salvate una bozza quando volete e inviate l'offerta entro il termine. Non serve un account.",
       "link_personal": "Questo link è riservato alla vostra azienda. Vi preghiamo di non inoltrarlo.",
       "cta": "Apri il computo e inserisci i prezzi",
-      "no_link": "Vi preghiamo di esaminare la documentazione e di inviarci la vostra offerta entro il termine indicato."
+      "no_link": "Vi preghiamo di esaminare la documentazione e di inviarci la vostra offerta entro il termine indicato.",
+      "reminder": "Promemoria: il termine di presentazione si avvicina e non abbiamo ancora ricevuto la vostra offerta."
     },
     "notification_email": {
       "greeting": "Buongiorno {name},",

@@ -567,11 +567,14 @@ class PricingModeIsConsistent(ValidationRule):
         """One finding per leaf position whose mode contradicts its data."""
         from types import SimpleNamespace
 
+        positions = _leaf_positions(context)
+        if not positions:
+            return []
         from app.modules.boq.pricing_mode import check_position
 
         locale = _locale(context)
         results: list[RuleResult] = []
-        for position in _leaf_positions(context):
+        for position in positions:
             probe = SimpleNamespace(
                 id=position.get("id") or "",
                 unit_rate=position.get("unit_rate"),
@@ -661,6 +664,8 @@ class LayoutIsSound(_FindingRule):
     def _findings(self, data: Any) -> list[dict[str, str]]:
         from app.modules.boq.layouts import check_layout
 
+        if "columns" not in data:
+            return []
         return check_layout(str(data.get("name") or ""), list(data.get("columns") or []))
 
 

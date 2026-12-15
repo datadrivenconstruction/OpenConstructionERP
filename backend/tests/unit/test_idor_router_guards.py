@@ -557,6 +557,7 @@ ROUTER_HANDLERS: dict[str, list[str]] = {
         "save_session_to_project",
         # Route census (test_object_scoped_routes_are_all_pinned)
         "create_takeoff_from_source",
+        "validate_document_scales",
         "detect_scale",
         "list_proposals",
         "plan_read_accept",

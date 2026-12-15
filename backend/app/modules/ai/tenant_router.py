@@ -35,7 +35,7 @@ async def put_tenant_settings(
 ) -> dict[str, Any]:
     err = ts.validate_tenant_input(body.provider, body.model, body.azure_endpoint)
     if err:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=err)
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=err)
     row = await ts.save_tenant_settings(
         session,
         user_id=str(user_id),

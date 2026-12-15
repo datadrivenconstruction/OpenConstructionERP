@@ -1998,7 +1998,8 @@
       "link_help": "The button below opens the bill of quantities. Enter your unit prices online, save a draft whenever you like and submit before the deadline. No account is needed.",
       "link_personal": "This link is personal to your company. Please do not forward it.",
       "cta": "Open the bill and enter prices",
-      "no_link": "Please review the package details and respond with your offer before the deadline above."
+      "no_link": "Please review the package details and respond with your offer before the deadline above.",
+      "reminder": "Reminder: the submission deadline is approaching and we have not yet received your bid."
     },
     "notification_email": {
       "greeting": "Hello {name},",

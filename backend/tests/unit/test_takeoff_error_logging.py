@@ -269,6 +269,9 @@ class TestCountPdfPagesLogging:
 
 
 class _StubRepo:
+    async def list_processing(self, *_a, **_k):
+        return []
+
     async def create(self, doc):  # pragma: no cover - not reached on failure
         return doc
 

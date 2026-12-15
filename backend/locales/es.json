@@ -1998,7 +1998,8 @@
       "link_help": "El botón de abajo abre el presupuesto con las mediciones. Introduzca sus precios unitarios en línea, guarde un borrador cuando quiera y envíe su oferta antes del plazo. No necesita una cuenta.",
       "link_personal": "Este enlace es personal para su empresa. Por favor, no lo reenvíe.",
       "cta": "Abrir el presupuesto e introducir precios",
-      "no_link": "Revisen la documentación y envíennos su oferta antes del plazo indicado."
+      "no_link": "Revisen la documentación y envíennos su oferta antes del plazo indicado.",
+      "reminder": "Recordatorio: el plazo de presentación se acerca y aún no hemos recibido su oferta."
     },
     "notification_email": {
       "greeting": "Hola, {name}:",
