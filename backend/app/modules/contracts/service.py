@@ -1909,6 +1909,128 @@ class ContractsService:
         await self.contract_repo.delete(contract_id)
         logger.info("Contract deleted: %s", contract_id)
 
+    async def split_subcontract(
+        self,
+        source_contract_id: uuid.UUID,
+        new_code: str,
+        line_ids: list[uuid.UUID],
+        *,
+        new_title: str | None = None,
+        counterparty_id: uuid.UUID | None = None,
+        user_id: str | None = None,
+    ) -> Contract:
+        """Carve a subcontract out of a client contract.
+
+        Rules (each refusal carries an ``error`` code):
+            * the source must be a client contract (``split_source_not_client``);
+              a subcontract is not split again;
+            * the source must still be open: draft, active or suspended
+              (``split_source_closed``);
+            * every line must belong to the source (``split_line_not_on_contract``);
+            * the code must be unused (``contract_code_in_use``).
+
+        The subcontract is always a draft and must be signed like any other.
+        It copies the chosen lines and sums them into its value; the client
+        contract is left as it was, so the client value does not change.
+        Permission: ``contracts.split`` (manager or higher).
+        """
+        source = await self.get_contract(source_contract_id)
+        if source.counterparty_type != "client":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "error": "split_source_not_client",
+                    "message": "Only a client contract can be split into a subcontract.",
+                },
+            )
+        if source.status not in ("draft", "active", "suspended"):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "error": "split_source_closed",
+                    "message": f"A {source.status} contract can no longer be split.",
+                    "contract_status": source.status,
+                },
+            )
+        if await self.contract_repo.get_by_code(new_code) is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "error": "contract_code_in_use",
+                    "message": f"Contract code {new_code!r} is already in use",
+                },
+            )
+        wanted = list(dict.fromkeys(line_ids))
+        by_id = {ln.id: ln for ln in await self.line_repo.list_for_contract(source.id)}
+        stray = [str(i) for i in wanted if i not in by_id]
+        if stray:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={
+                    "error": "split_line_not_on_contract",
+                    "message": "Some lines do not belong to this contract.",
+                    "line_ids": stray,
+                },
+            )
+        chosen = [by_id[i] for i in wanted]
+        total = sum((Decimal(str(ln.total_value or 0)) for ln in chosen), Decimal("0"))
+        meta = {"split_from_contract_id": str(source.id)}
+        sub = await self.contract_repo.create(
+            Contract(
+                code=new_code,
+                title=new_title or f"{source.title} (subcontract)",
+                contract_type="lump_sum",
+                counterparty_type="subcontractor",
+                counterparty_id=counterparty_id,
+                project_id=source.project_id,
+                parent_contract_id=source.id,
+                start_date=source.start_date,
+                end_date=source.end_date,
+                total_value=total,
+                currency=source.currency,
+                retention_percent=Decimal(str(source.retention_percent or 0)),
+                retention_release_event=source.retention_release_event,
+                status="draft",
+                signed_at=None,
+                terms={},
+                created_by=user_id,
+                metadata_=meta,
+            )
+        )
+        id_map: dict[uuid.UUID, uuid.UUID] = {}
+        for ln in chosen:
+            copy = await self.line_repo.create(
+                ContractLine(
+                    contract_id=sub.id,
+                    parent_line_id=None,
+                    code=ln.code,
+                    description=ln.description,
+                    scope_section=ln.scope_section,
+                    line_type=ln.line_type,
+                    unit=ln.unit,
+                    quantity=Decimal(str(ln.quantity or 0)),
+                    unit_rate=Decimal(str(ln.unit_rate or 0)),
+                    total_value=Decimal(str(ln.total_value or 0)),
+                    order_index=ln.order_index,
+                    metadata_=dict(getattr(ln, "metadata_", {}) or {}),
+                )
+            )
+            id_map[ln.id] = copy.id
+        for ln in chosen:
+            if ln.parent_line_id in id_map:
+                await self.line_repo.update_fields(id_map[ln.id], parent_line_id=id_map[ln.parent_line_id])
+        event_bus.publish_detached(
+            "contracts.contract.split",
+            data={
+                "source_contract_id": str(source.id),
+                "subcontract_id": str(sub.id),
+                "project_id": str(source.project_id),
+                "actor": user_id,
+            },
+            source_module="contracts",
+        )
+        return sub
+
     async def clone_contract(
         self,
         source_contract_id: uuid.UUID,
@@ -4792,6 +4914,10 @@ class ContractsService:
             "skipped_unlinked": skipped_unlinked,
             "skipped_no_progress": skipped_no_progress,
             "skipped_foreign_currency": skipped_foreign_currency,
+            # A whole-project reading cannot be split across SoV lines, so it is
+            # never billed; flag it so the UI can say why nothing populated.
+            "has_project_level_progress": skipped_no_progress > 0
+            and await progress_repo.get_latest_project_entry(contract.project_id) is not None,
             "gross": gross,
             "retention": retention,
             "prior_claims_total": prior_certified,
@@ -9875,6 +10001,66 @@ CONTRACT_CLAUSE_TEMPLATES: dict[str, dict[str, Any]] = {
             "12": "Dispute Resolution",
         },
         "retention_release_event": "substantial_completion",
+    },
+    "fidic_red_2017": {
+        "name": "FIDIC Red Book (2017) - Conditions of Contract for Construction",
+        "family": "fidic",
+        "key_clauses": {
+            "8.7": "Delay Damages",
+            "11": "Defects after Taking Over",
+            "12": "Measurement and Valuation",
+            "13": "Variations and Adjustments",
+            "14": "Contract Price and Payment",
+            "14.3": "Application for Interim Payment",
+            "14.6": "Interim Payment Certificates",
+            "14.7": "Payment",
+            "20": "Employer's and Contractor's Claims",
+            "21": "Disputes and Arbitration",
+        },
+        "retention_release_event": "defects_period_end",
+    },
+    "fidic_yellow_2017": {
+        "name": "FIDIC Yellow Book (2017) - Plant and Design-Build",
+        "family": "fidic",
+        "key_clauses": {
+            "5": "Design",
+            "13": "Variations and Adjustments",
+            "14": "Contract Price and Payment",
+            "14.3": "Application for Interim Payment",
+            "14.6": "Interim Payment Certificates",
+            "20": "Employer's and Contractor's Claims",
+            "21": "Disputes and Arbitration",
+        },
+        "retention_release_event": "defects_period_end",
+    },
+    "fidic_silver_2017": {
+        "name": "FIDIC Silver Book (2017) - EPC/Turnkey Projects",
+        "family": "fidic",
+        "key_clauses": {
+            "5": "Design",
+            "13": "Variations and Adjustments",
+            "14": "Contract Price and Payment",
+            "14.3": "Application for Interim Payment",
+            "20": "Employer's and Contractor's Claims",
+            "21": "Disputes and Arbitration",
+        },
+        "retention_release_event": "defects_period_end",
+    },
+    "vob_b_2016": {
+        "name": "VOB/B 2016 - General Contract Conditions for the Execution of Construction Works",
+        "family": "vob",
+        "key_clauses": {
+            "2": "Consideration (Vergütung)",
+            "4": "Execution (Ausführung)",
+            "6": "Execution Periods (Ausführungsfristen)",
+            "8": "Termination by the Client (Kündigung durch den Auftraggeber)",
+            "12": "Acceptance (Abnahme)",
+            "13": "Warranty Claims (Mängelansprüche)",
+            "14": "Invoicing (Abrechnung)",
+            "16": "Payment (Zahlung)",
+            "17": "Security (Sicherheitsleistung)",
+        },
+        "retention_release_event": "defects_period_end",
     },
     "ccdc_2_2020": {
         "name": "CCDC 2-2020 - Stipulated Price Contract",

@@ -1095,6 +1095,8 @@
     "boq_not_found": "Mængdefortegnelsen blev ikke fundet",
     "session_not_found": "Sessionen blev ikke fundet",
     "document_not_found": "Dokumentet blev ikke fundet",
+    "boq_variants_min_two": "Angiv mindst to af lav, mellem og høj.",
+    "boq_variants_same_project": "Alle varianter skal tilhøre det samme projekt.",
     "documents_batch_delete_referenced": "Andre poster henviser stadig til dokumenter i denne gruppe. Gennemgå, hvilke forbindelser sletningen bryder, og bekræft med acknowledge_references.",
     "invitation_not_found": "Invitationen blev ikke fundet",
     "agreement_not_found": "Aftalen blev ikke fundet",

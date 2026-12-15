@@ -1095,6 +1095,8 @@
     "boq_not_found": "A költségvetés nem található",
     "session_not_found": "A munkamenet nem található",
     "document_not_found": "A dokumentum nem található",
+    "boq_variants_min_two": "Adjon meg legalább kettőt az alacsony, közepes és magas közül.",
+    "boq_variants_same_project": "Minden változatnak ugyanahhoz a projekthez kell tartoznia.",
     "documents_batch_delete_referenced": "Más nyilvántartások még hivatkoznak a köteg dokumentumaira. Ellenőrizze, mely kapcsolatokat szakítaná meg a törlés, és erősítse meg az acknowledge_references paraméterrel.",
     "invitation_not_found": "A meghívó nem található",
     "agreement_not_found": "A megállapodás nem található",

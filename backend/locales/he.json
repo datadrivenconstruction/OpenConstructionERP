@@ -187,6 +187,23 @@
         "empty": "שני האומדנים זהים.",
         "total": "סה\"כ"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "רמות הצעת מחיר: פילוח עלויות לפי רמה",
+      "title_positions": "רמות הצעת מחיר לפי סעיף",
+      "tier_low": "רמה נמוכה",
+      "tier_mid": "רמה בינונית",
+      "tier_high": "רמה גבוהה",
+      "cat_material_main": "חומרים עיקריים",
+      "cat_material_auxiliary": "חומרי עזר",
+      "cat_labour": "עבודה",
+      "cat_equipment": "ציוד",
+      "cat_subcontract": "קבלני משנה",
+      "cat_site_costs": "עלויות אתר",
+      "cat_markups": "תוספות ומיסים",
+      "cat_other": "אחר ולא מוקצה",
+      "col_category": "קטגוריית עלות",
+      "empty": "אין סעיפים מתומחרים באומדנים אלה."
     }
   },
   "costs": {

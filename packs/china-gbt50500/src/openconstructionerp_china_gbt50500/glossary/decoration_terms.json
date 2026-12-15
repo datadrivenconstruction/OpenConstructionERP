@@ -1,0 +1,365 @@
+{
+  "glossary_id": "cn_decoration_terms",
+  "name": "Interior decoration and estimating terms, English to Simplified Chinese",
+  "name_zh": "装饰装修与造价术语表",
+  "jurisdiction": "CN",
+  "review_status": "Machine-drafted from the terms used in the zh UI. Pending review by a Chinese decoration cost engineer (造价工程师); send corrections to the pilot contact.",
+  "terms": [
+    {
+      "en": "bill of quantities",
+      "zh": "工程量清单"
+    },
+    {
+      "en": "BOQ position",
+      "zh": "清单项"
+    },
+    {
+      "en": "pricing by bill",
+      "zh": "清单计价"
+    },
+    {
+      "en": "estimate",
+      "zh": "预算"
+    },
+    {
+      "en": "quotation",
+      "zh": "报价单"
+    },
+    {
+      "en": "subcontractor",
+      "zh": "分包商"
+    },
+    {
+      "en": "change order",
+      "zh": "变更签证"
+    },
+    {
+      "en": "variation",
+      "zh": "增项/减项"
+    },
+    {
+      "en": "addition",
+      "zh": "增项"
+    },
+    {
+      "en": "omission",
+      "zh": "减项"
+    },
+    {
+      "en": "as-built",
+      "zh": "竣工"
+    },
+    {
+      "en": "final account",
+      "zh": "竣工结算"
+    },
+    {
+      "en": "schedule",
+      "zh": "进度计划"
+    },
+    {
+      "en": "Gantt chart",
+      "zh": "甘特图"
+    },
+    {
+      "en": "labour",
+      "zh": "劳务"
+    },
+    {
+      "en": "material",
+      "zh": "材料"
+    },
+    {
+      "en": "main material",
+      "zh": "主材"
+    },
+    {
+      "en": "auxiliary material",
+      "zh": "辅材"
+    },
+    {
+      "en": "preliminaries / preventive measures",
+      "zh": "措施费"
+    },
+    {
+      "en": "statutory fees",
+      "zh": "规费"
+    },
+    {
+      "en": "tax",
+      "zh": "税金"
+    },
+    {
+      "en": "acceptance inspection",
+      "zh": "验收"
+    },
+    {
+      "en": "site diary",
+      "zh": "施工日志"
+    },
+    {
+      "en": "commencement report",
+      "zh": "开工报告"
+    },
+    {
+      "en": "sign-off sheet",
+      "zh": "签证单"
+    },
+    {
+      "en": "interior decoration",
+      "zh": "装饰"
+    },
+    {
+      "en": "fit-out",
+      "zh": "装修"
+    },
+    {
+      "en": "hard fit-out",
+      "zh": "硬装"
+    },
+    {
+      "en": "soft furnishing",
+      "zh": "软装"
+    },
+    {
+      "en": "plumbing and electrical rework",
+      "zh": "水电改造"
+    },
+    {
+      "en": "suspended ceiling",
+      "zh": "吊顶"
+    },
+    {
+      "en": "waterproofing",
+      "zh": "防水"
+    },
+    {
+      "en": "tiling",
+      "zh": "贴砖"
+    },
+    {
+      "en": "putty",
+      "zh": "腻子"
+    },
+    {
+      "en": "latex paint",
+      "zh": "乳胶漆"
+    },
+    {
+      "en": "joinery",
+      "zh": "木作"
+    },
+    {
+      "en": "kitchen cabinet",
+      "zh": "橱柜"
+    },
+    {
+      "en": "retention money",
+      "zh": "质保金"
+    },
+    {
+      "en": "performance guarantee",
+      "zh": "履约担保"
+    },
+    {
+      "en": "interim payment certificate",
+      "zh": "期中付款证书"
+    },
+    {
+      "en": "valuation",
+      "zh": "估价"
+    },
+    {
+      "en": "payment application",
+      "zh": "付款申请"
+    },
+    {
+      "en": "progress payment",
+      "zh": "进度款"
+    },
+    {
+      "en": "defects liability period",
+      "zh": "缺陷责任期"
+    },
+    {
+      "en": "handover",
+      "zh": "移交"
+    },
+    {
+      "en": "punch list",
+      "zh": "整改清单"
+    },
+    {
+      "en": "unit rate",
+      "zh": "综合单价"
+    },
+    {
+      "en": "lump sum",
+      "zh": "总价包干"
+    },
+    {
+      "en": "quantity take-off",
+      "zh": "算量"
+    },
+    {
+      "en": "drawing revision",
+      "zh": "图纸版次"
+    },
+    {
+      "en": "transmittal",
+      "zh": "传送函"
+    },
+    {
+      "en": "RFI",
+      "zh": "工程联系单"
+    },
+    {
+      "en": "site inspection",
+      "zh": "现场巡检"
+    },
+    {
+      "en": "floor screed",
+      "zh": "地面找平"
+    },
+    {
+      "en": "wall plastering",
+      "zh": "墙面抹灰"
+    },
+    {
+      "en": "skirting",
+      "zh": "踢脚线"
+    },
+    {
+      "en": "wallpaper",
+      "zh": "墙纸"
+    },
+    {
+      "en": "flooring",
+      "zh": "地板"
+    },
+    {
+      "en": "timber floor",
+      "zh": "木地板"
+    },
+    {
+      "en": "ceramic tile",
+      "zh": "瓷砖"
+    },
+    {
+      "en": "gypsum board",
+      "zh": "石膏板"
+    },
+    {
+      "en": "light steel keel",
+      "zh": "轻钢龙骨"
+    },
+    {
+      "en": "door and window",
+      "zh": "门窗"
+    },
+    {
+      "en": "sanitary ware",
+      "zh": "洁具"
+    },
+    {
+      "en": "lighting fixture",
+      "zh": "灯具"
+    },
+    {
+      "en": "switch and socket",
+      "zh": "开关插座"
+    },
+    {
+      "en": "concealed works",
+      "zh": "隐蔽工程"
+    },
+    {
+      "en": "hidden works acceptance",
+      "zh": "隐蔽工程验收"
+    },
+    {
+      "en": "demolition",
+      "zh": "拆除"
+    },
+    {
+      "en": "site cleaning",
+      "zh": "保洁"
+    },
+    {
+      "en": "wall paint",
+      "zh": "墙面涂料"
+    },
+    {
+      "en": "primer",
+      "zh": "底漆"
+    },
+    {
+      "en": "tile adhesive",
+      "zh": "瓷砖胶"
+    },
+    {
+      "en": "caulking",
+      "zh": "填缝"
+    },
+    {
+      "en": "glass partition",
+      "zh": "玻璃隔断"
+    },
+    {
+      "en": "built-in wardrobe",
+      "zh": "定制衣柜"
+    },
+    {
+      "en": "countertop",
+      "zh": "台面"
+    },
+    {
+      "en": "curtain",
+      "zh": "窗帘"
+    },
+    {
+      "en": "bid",
+      "zh": "投标"
+    },
+    {
+      "en": "award",
+      "zh": "中标"
+    },
+    {
+      "en": "baseline",
+      "zh": "基线"
+    },
+    {
+      "en": "critical activity",
+      "zh": "关键工作"
+    },
+    {
+      "en": "milestone",
+      "zh": "里程碑"
+    },
+    {
+      "en": "crew",
+      "zh": "班组"
+    },
+    {
+      "en": "working day",
+      "zh": "工作日"
+    },
+    {
+      "en": "cost code",
+      "zh": "成本编码"
+    },
+    {
+      "en": "price list",
+      "zh": "价目表"
+    },
+    {
+      "en": "markup",
+      "zh": "附加费用"
+    },
+    {
+      "en": "overhead and profit",
+      "zh": "管理费和利润"
+    }
+  ]
+}

@@ -37,7 +37,7 @@ import { useNavigate } from 'react-router-dom';
 import { useToastStore } from '@/stores/useToastStore';
 
 import { DateDisplay } from '@/shared/ui/DateDisplay';
-import { BetaBanner, Breadcrumb, Button, DismissibleInfo, EmptyState, IntroRichText, ModuleGuideButton, RecoveryCard } from '@/shared/ui';
+import { Breadcrumb, Button, DismissibleInfo, EmptyState, IntroRichText, ModuleGuideButton, RecoveryCard } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { useActiveProjectProfile } from '@/features/projects/useProjectProfile';
 import { projectsApi } from '@/features/projects/api';
@@ -381,7 +381,6 @@ export function CoordinationHubPage() {
       data-testid="coordination-hub-page"
       className="animate-fade-in"
     >
-      <BetaBanner moduleKey="coordination-hub" className="mt-3" />
       <div className="space-y-5">
         <Breadcrumb
           items={[

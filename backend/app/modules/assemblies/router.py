@@ -1166,6 +1166,7 @@ async def apply_template(
                 currency=comp_currency,
                 converted_to_target=comp_converted,
                 role=role,
+                material_role=str(raw["material_role"]) if raw.get("material_role") else None,
                 match_confidence=round(match_score, 4),
                 match_channel=match_channel,
             )
