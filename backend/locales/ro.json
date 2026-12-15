@@ -1428,6 +1428,7 @@
         "offer_subtotal": "Subtotal {name}",
         "offer_net_total": "Total net",
         "offer_tax_on": "{label} {rate}% din {base}",
+        "offer_inclusions": "Include",
         "offer_exclusions": "Excluderi",
         "offer_assumptions": "Ipoteze",
         "offer_preliminaries": "Lucrări pregătitoare",

@@ -1444,6 +1444,7 @@
         "offer_subtotal": "Аралык сумма {name}",
         "offer_net_total": "Нетто жыйынтыгы",
         "offer_tax_on": "{base} боюнча {label} {rate}%",
+        "offer_inclusions": "Камтылат",
         "offer_exclusions": "Чыгарылып салынгандар",
         "offer_assumptions": "Божомолдор",
         "offer_preliminaries": "Даярдык иштери",

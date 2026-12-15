@@ -1428,6 +1428,7 @@
         "offer_subtotal": "Vahesumma {name}",
         "offer_net_total": "Neto kokku",
         "offer_tax_on": "{label} {rate}% summalt {base}",
+        "offer_inclusions": "Hinda kuulub",
         "offer_exclusions": "Välistused",
         "offer_assumptions": "Eeldused",
         "offer_preliminaries": "Ettevalmistustööd",

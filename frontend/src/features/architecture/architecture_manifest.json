@@ -206714,7 +206714,10 @@
       "module_category": "business",
       "files": [
         "__init__.py",
+        "client_view.py",
         "data_paths.py",
+        "lifecycle.py",
+        "lifecycle_router.py",
         "manifest.py",
         "models.py",
         "pack.py",
@@ -208171,12 +208174,18 @@
         }
       ],
       "import_dependencies": [
+        "bcf",
         "boq",
+        "changeorders",
         "contacts",
         "contracts",
         "doc_templates",
         "estimate_basis",
+        "progress",
         "projects",
+        "schedule",
+        "signing",
+        "tasks",
         "users"
       ]
     },
@@ -287981,7 +287990,6 @@
       "files": [
         "__init__.py",
         "activity_move.py",
-        "autolink.py",
         "baseline_boq_link.py",
         "baseline_revisions.py",
         "baseline_router.py",
@@ -287995,11 +288003,8 @@
         "codes_service.py",
         "codes_valuecoerce.py",
         "constraints.py",
-        "cost_curve.py",
         "data_paths.py",
-        "design_carry.py",
         "diff_engine.py",
-        "element_identity.py",
         "events.py",
         "evm_demo.py",
         "evm_math.py",
@@ -291107,11 +291112,6 @@
               "name": "baseline_id",
               "type": "str | None",
               "description": "Unapproved baseline created from the file's baseline 0 (MS Project XML only)"
-            },
-            {
-              "name": "autolink_offer",
-              "type": "dict[str, Any] | None",
-              "description": "Preview of linking the new activities to the project's newest BIM model; null without a model"
             }
           ]
         },
@@ -362236,10 +362236,10 @@
     },
     {
       "name": "offers",
-      "ts_files": 12,
+      "ts_files": 13,
       "css_files": 0,
       "test_files": 4,
-      "total_files": 12
+      "total_files": 13
     },
     {
       "name": "onboarding",
@@ -362607,10 +362607,10 @@
     },
     {
       "name": "schedule",
-      "ts_files": 122,
+      "ts_files": 117,
       "css_files": 0,
-      "test_files": 51,
-      "total_files": 122
+      "test_files": 50,
+      "total_files": 117
     },
     {
       "name": "schedule-advanced",
@@ -364355,12 +364355,18 @@
       "variations"
     ],
     "offers": [
+      "bcf",
       "boq",
+      "changeorders",
       "contacts",
       "contracts",
       "doc_templates",
       "estimate_basis",
+      "progress",
       "projects",
+      "schedule",
+      "signing",
+      "tasks",
       "users"
     ],
     "onboarding": [
@@ -365231,9 +365237,9 @@
     "total_relationships": 266,
     "total_routes": 5841,
     "total_schemas": 5505,
-    "total_python_files": 4282,
+    "total_python_files": 4281,
     "frontend_features": 261,
-    "frontend_ts_files": 4868,
+    "frontend_ts_files": 4864,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

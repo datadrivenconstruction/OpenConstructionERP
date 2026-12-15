@@ -1428,6 +1428,7 @@
         "offer_subtotal": "소계 {name}",
         "offer_net_total": "세전 합계",
         "offer_tax_on": "{base}에 대한 {label} {rate}%",
+        "offer_inclusions": "포함 내역",
         "offer_exclusions": "제외 사항",
         "offer_assumptions": "전제 조건",
         "offer_preliminaries": "준비 공사",

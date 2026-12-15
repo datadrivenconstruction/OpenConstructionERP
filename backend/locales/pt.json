@@ -1428,6 +1428,7 @@
         "offer_subtotal": "Subtotal {name}",
         "offer_net_total": "Total líquido",
         "offer_tax_on": "{label} {rate}% sobre {base}",
+        "offer_inclusions": "Inclui",
         "offer_exclusions": "Exclusões",
         "offer_assumptions": "Pressupostos",
         "offer_preliminaries": "Trabalhos preliminares",

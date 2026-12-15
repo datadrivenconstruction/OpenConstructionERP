@@ -1428,6 +1428,7 @@
         "offer_subtotal": "Проміжний підсумок {name}",
         "offer_net_total": "Разом нетто",
         "offer_tax_on": "{label} {rate}% від {base}",
+        "offer_inclusions": "Включено",
         "offer_exclusions": "Виключення",
         "offer_assumptions": "Припущення",
         "offer_preliminaries": "Підготовчі роботи",

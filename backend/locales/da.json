@@ -1428,6 +1428,7 @@
         "offer_subtotal": "Subtotal {name}",
         "offer_net_total": "Total netto",
         "offer_tax_on": "{label} {rate} % af {base}",
+        "offer_inclusions": "Inkluderet",
         "offer_exclusions": "Undtagelser",
         "offer_assumptions": "Forudsætninger",
         "offer_preliminaries": "Forberedende arbejder",

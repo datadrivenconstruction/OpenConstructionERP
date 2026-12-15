@@ -1428,6 +1428,7 @@
         "offer_subtotal": "Välisumma {name}",
         "offer_net_total": "Netto yhteensä",
         "offer_tax_on": "{label} {rate} % summasta {base}",
+        "offer_inclusions": "Sisältää",
         "offer_exclusions": "Rajaukset",
         "offer_assumptions": "Oletukset",
         "offer_preliminaries": "Valmistelevat työt",

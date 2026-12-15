@@ -1444,6 +1444,7 @@
         "offer_subtotal": "Oraliq jami {name}",
         "offer_net_total": "Netto jami",
         "offer_tax_on": "{base} dan {label} {rate}%",
+        "offer_inclusions": "Kiradi",
         "offer_exclusions": "Istisnolar",
         "offer_assumptions": "Taxminlar",
         "offer_preliminaries": "Tayyorgarlik ishlari",

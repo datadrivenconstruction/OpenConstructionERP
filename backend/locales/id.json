@@ -1428,6 +1428,7 @@
         "offer_subtotal": "Subtotal {name}",
         "offer_net_total": "Total neto",
         "offer_tax_on": "{label} {rate}% atas {base}",
+        "offer_inclusions": "Termasuk",
         "offer_exclusions": "Pengecualian",
         "offer_assumptions": "Asumsi",
         "offer_preliminaries": "Pekerjaan persiapan",

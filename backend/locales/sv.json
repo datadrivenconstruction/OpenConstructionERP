@@ -1428,6 +1428,7 @@
         "offer_subtotal": "Delsumma {name}",
         "offer_net_total": "Summa netto",
         "offer_tax_on": "{label} {rate} % på {base}",
+        "offer_inclusions": "Ingår",
         "offer_exclusions": "Undantag",
         "offer_assumptions": "Förutsättningar",
         "offer_preliminaries": "Förberedande arbeten",
