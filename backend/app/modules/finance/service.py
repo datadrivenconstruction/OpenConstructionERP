@@ -1423,6 +1423,13 @@ class FinanceService:
                 detail="The subcontract agreement is with a different subcontractor than this invoice.",
             )
 
+    async def po_line_billing(self, po_id: uuid.UUID) -> tuple[uuid.UUID, list[dict[str, str | None]]] | None:
+        """An order's lines as billed so far: ``(project_id, rows)``, or ``None`` when no such order."""
+        commitment = await load_commitment(self.session, purchase_order_id=po_id)
+        if commitment is None:
+            return None
+        return commitment.project_id, await po_line_statement(self.session, commitment, [])
+
     async def commitments_for(self, project_id: uuid.UUID, contact_id: str | None) -> list[Commitment]:
         """The orders and agreements an invoice from ``contact_id`` on this project may bill."""
         return await list_commitments(self.session, project_id, contact_id)
