@@ -874,3 +874,30 @@ def test_an_amount_in_a_german_sentence_is_written_the_german_way() -> None:
     assert sentence_amount(Decimal("1500"), "USD", locale="en") == "1,500.00 USD"
     assert sentence_amount(Decimal("1500"), "USD", locale="de") == "1.500,00 $"
     assert sentence_amount(Decimal("1500"), "EUR", locale="de") == "1.500,00 €"
+
+
+@pytest.mark.asyncio
+async def test_order_line_billing_reports_billed_to_date_and_balance_per_line(session: AsyncSession) -> None:
+    from app.modules.finance.schemas import InvoiceLineItemCreate
+
+    project_id = await _project(session)
+    po_id, rebar, _formwork = await _order_with_lines(session, project_id)
+    service = FinanceService(session)
+    inv = await _invoice(
+        service,
+        project_id,
+        "2500.00",
+        purchase_order_id=po_id,
+        line_items=[InvoiceLineItemCreate(description="Rebar", amount="2500.00", po_line_id=rebar)],
+    )
+    await service.approve_invoice(inv)
+
+    found = await service.po_line_billing(po_id)
+    assert found is not None
+    owner, rows = found
+    assert owner == project_id
+    by_line = {r["description"]: r for r in rows}
+    assert by_line["Rebar"]["previously_invoiced"] == "2500.00"
+    assert by_line["Rebar"]["balance_to_complete"] == "3500.00"
+    assert by_line["Formwork"]["balance_to_complete"] == "4000.00"
+    assert await service.po_line_billing(uuid.uuid4()) is None

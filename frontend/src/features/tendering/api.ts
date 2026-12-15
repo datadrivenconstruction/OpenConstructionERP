@@ -1003,3 +1003,21 @@ export interface PriceMirror {
 export function getPriceMirror(packageId: string): Promise<PriceMirror> {
   return apiGet<PriceMirror>(`${TENDERS_BASE}/packages/${packageId}/price-mirror/?validate=true`);
 }
+
+export interface AwardBudgetResult {
+  package_id: string;
+  cost_type: string;
+  created: number;
+  updated: number;
+  skipped_existing_budget: string[];
+  unmapped_lines: string[];
+  planned_total: string;
+}
+
+/** Writes the awarded lines as budget lines on their cost codes; running it again updates them. */
+export function createBudgetFromAward(packageId: string): Promise<AwardBudgetResult> {
+  return apiPost<AwardBudgetResult>(
+    `/v1/bid-management/tenders/main-contract/packages/${packageId}/create-budget/`,
+    {},
+  );
+}
