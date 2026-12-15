@@ -6,5 +6,25 @@
     "role_ambiguous": "ここでは複数の役割をお持ちです。どの役割で署名するかをお選びください。",
     "document_changed": "文書は開いた後に変更されました。もう一度ご確認ください。",
     "already_signed": "この版にはすでに署名済みです。"
+  },
+  "certificate": {
+    "title": "署名証明書",
+    "intro": "文書 {ref}。{state}。",
+    "state_locked": "ロック済み: 全員署名済み",
+    "state_status": "ステータス: {status}",
+    "col_document": "文書",
+    "col_signer": "署名者",
+    "col_signed_at": "署名日時 (UTC)",
+    "col_ip": "IP アドレス",
+    "col_validity": "有効性",
+    "valid": "有効",
+    "stale": "古い",
+    "st_pending": "保留中",
+    "st_declined": "却下",
+    "st_expired": "期限切れ",
+    "st_draft": "下書き",
+    "st_awaiting_signatures": "署名待ち",
+    "st_partially_signed": "一部署名済み",
+    "st_fully_signed": "全員署名済み"
   }
 }

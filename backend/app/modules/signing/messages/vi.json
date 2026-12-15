@@ -6,5 +6,25 @@
     "role_ambiguous": "Bạn có nhiều vai trò ở đây; hãy cho biết bạn ký với tư cách nào.",
     "document_changed": "Tài liệu đã thay đổi sau khi bạn mở; vui lòng xem lại.",
     "already_signed": "Bạn đã ký phiên bản này rồi."
+  },
+  "certificate": {
+    "title": "Chứng nhận chữ ký",
+    "intro": "Tài liệu {ref}. {state}.",
+    "state_locked": "Đã khóa: đã ký đầy đủ",
+    "state_status": "Trạng thái: {status}",
+    "col_document": "Tài liệu",
+    "col_signer": "Người ký",
+    "col_signed_at": "Ký lúc (UTC)",
+    "col_ip": "Địa chỉ IP",
+    "col_validity": "Hiệu lực",
+    "valid": "hợp lệ",
+    "stale": "lỗi thời",
+    "st_pending": "đang chờ",
+    "st_declined": "bị từ chối",
+    "st_expired": "hết hạn",
+    "st_draft": "bản nháp",
+    "st_awaiting_signatures": "đang chờ chữ ký",
+    "st_partially_signed": "đã ký một phần",
+    "st_fully_signed": "đã ký đầy đủ"
   }
 }
