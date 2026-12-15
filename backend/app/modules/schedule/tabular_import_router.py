@@ -97,6 +97,7 @@ class TabularCommitResponse(BaseModel):
     project_duration_days: int
     validation: dict[str, Any]
     warnings: list[dict[str, Any]] = Field(default_factory=list)
+    autolink_offer: dict[str, Any] | None = None
 
 
 def _service(session: SessionDep) -> ScheduleTabularImportService:
@@ -223,6 +224,8 @@ async def commit_spreadsheet(
     Client visibility comes from ``client_visible_refs`` alone, never from the
     sheet; a ref that names no activity of the file is refused with 422
     ``client_visible_unknown_ref``."""
+    from app.modules.schedule.autolink import offer_autolink
+
     data, filename = await _read_upload(file)
     result = await _service(session).commit(
         project_id,
@@ -248,6 +251,7 @@ async def commit_spreadsheet(
         project_duration_days=result.project_duration,
         validation=result.validation,
         warnings=result.warnings,
+        autolink_offer=await offer_autolink(session, result.schedule_id, _user_id),
     )
 
 
