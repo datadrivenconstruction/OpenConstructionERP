@@ -29247,7 +29247,7 @@ const resource = {
   "carbon.site.branch_hint": "Eigene Energie (Scope 1/2) der Niederlassung plus CO2e ihrer Bauprojekte (Embodied A1-A5 und Projektenergie). Die Konzernsumme ist die Summe der Niederlassungen; jede Zahl stammt aus den darunter aufgeführten bestätigten Aktivitäten und Bilanzen.",
   "carbon.site.branch_own": "Eigene Energie (Scope 1/2)",
   "carbon.site.branch_projects": "Bauprojekte",
-  "carbon.site.branch_embodied": "Embodied (t)",
+  "carbon.site.branch_embodied": "Graue Emissionen (t)",
   "carbon.site.branch_project_energy": "Projektenergie (t)",
   "carbon.site.branch_sources": "Quellen",
   "carbon.site.branch_total_t": "CO2e gesamt (t)",

@@ -2613,5 +2613,15 @@
     "en_value": "{{source}}: {{title}}",
     "note": "entirely template variables and punctuation, no literal word to translate",
     "reason_category": "template_placeholder"
+  },
+  "carbon.site.co2e_kg": {
+    "en_value": "CO2e (kg)",
+    "note": "gas-equivalent symbol with an SI mass unit in brackets, written the same way in every locale we ship, the same shape as about.third_party_size ({{kb}} kB)",
+    "reason_category": "abbreviation"
+  },
+  "carbon.site.co2e_t": {
+    "en_value": "CO2e (t)",
+    "note": "gas-equivalent symbol with an SI mass unit in brackets, written the same way in every locale we ship, the same shape as about.third_party_size ({{kb}} kB)",
+    "reason_category": "abbreviation"
   }
 }
