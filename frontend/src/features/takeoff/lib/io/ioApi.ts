@@ -10,7 +10,6 @@
 import { API_BASE, extractErrorMessageFromBody, fetchWithAuth, triggerDownload } from '@/shared/lib/api';
 import type { ImportMapping, ImportPreview, ConditionChoice } from './importModel';
 
-const BASE = `${API_BASE}/v1/takeoff`;
 
 /** Error with the machine code the server sent (`import_file:bad_xlsx`, `import_changed`, ...). */
 export class IoError extends Error {
@@ -48,7 +47,7 @@ export async function previewImport(
   mapping: ImportMapping | null,
   signal?: AbortSignal,
 ): Promise<ImportPreview> {
-  const res = await fetchWithAuth(`${BASE}/import/preview/`, {
+  const res = await fetchWithAuth(`${API_BASE}/v1/takeoff/import/preview/`, {
     method: 'POST',
     body: importForm(projectId, file, mapping),
     signal,
@@ -83,7 +82,7 @@ export async function commitImport(args: {
   form.set('document_id', args.documentId ?? '');
   form.set('allow_duplicate', args.allowDuplicate ? 'true' : 'false');
   form.set('job_id', args.jobId ?? '');
-  const res = await fetchWithAuth(`${BASE}/import/commit/`, { method: 'POST', body: form });
+  const res = await fetchWithAuth(`${API_BASE}/v1/takeoff/import/commit/`, { method: 'POST', body: form });
   if (!res.ok) throw await failure(res);
   return (await res.json()) as CommitResult;
 }
@@ -95,7 +94,7 @@ export interface ImportProgress {
 }
 
 export async function importProgress(jobId: string): Promise<ImportProgress> {
-  const res = await fetchWithAuth(`${BASE}/import/progress/${encodeURIComponent(jobId)}/`);
+  const res = await fetchWithAuth(`${API_BASE}/v1/takeoff/import/progress/${encodeURIComponent(jobId)}/`);
   if (!res.ok) throw await failure(res);
   return (await res.json()) as ImportProgress;
 }
@@ -105,7 +104,7 @@ export async function undoImport(
   batchId: string,
 ): Promise<{ batch_id: string; removed: number; was_linked: number }> {
   const res = await fetchWithAuth(
-    `${BASE}/import/batches/${encodeURIComponent(batchId)}/?project_id=${encodeURIComponent(projectId)}`,
+    `${API_BASE}/v1/takeoff/import/batches/${encodeURIComponent(batchId)}/?project_id=${encodeURIComponent(projectId)}`,
     { method: 'DELETE' },
   );
   if (!res.ok) throw await failure(res);
@@ -135,7 +134,7 @@ export interface Preflight {
 }
 
 export async function exportPreflight(scope: ExportScopeBody, signal?: AbortSignal): Promise<Preflight> {
-  const res = await fetchWithAuth(`${BASE}/export/preflight/`, {
+  const res = await fetchWithAuth(`${API_BASE}/v1/takeoff/export/preflight/`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(scope),
@@ -168,7 +167,7 @@ export async function runExport(
   format: ExportFormat,
   body: ExportScopeBody & Record<string, unknown>,
 ): Promise<ExportOutcome> {
-  const res = await fetchWithAuth(`${BASE}/export/${format}/`, {
+  const res = await fetchWithAuth(`${API_BASE}/v1/takeoff/export/${format}/`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

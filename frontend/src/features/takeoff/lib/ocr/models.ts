@@ -52,11 +52,9 @@ export const OCR_MODELS: readonly ModelPin[] = [
   { id: 'rec_te_ppocrv5_mobile_chars', kind: 'chars', file: 'rec_te_ppocrv5_mobile.chars.json', sha256: 'c83cde8dc3c365a9ae2e18bda12f9ee004a941d62bdede617258270cbfa528b7', size: 2918, script: 'te' },
 ];
 
-/** Where the same-origin host serves the files. */
-export const OCR_MODEL_BASE = '/api/v1/takeoff/ocr/models';
-
+/** The same-origin host serves the files under /api/v1/takeoff/ocr/models/. */
 export function modelUrl(file: string): string {
-  return `${OCR_MODEL_BASE}/${file}`;
+  return encodeURI(`/api/v1/takeoff/ocr/models/${file}`);
 }
 
 export function modelByFile(file: string): ModelPin | undefined {
