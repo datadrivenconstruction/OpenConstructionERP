@@ -59,7 +59,6 @@ import { RequiresProject } from '@/shared/auth/RequiresProject';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { useToastStore } from '@/stores/useToastStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
-import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { todayLocalISO } from '@/shared/lib/dates';
 import { useWeekStartsOn, type WeekStartsOn } from '@/shared/lib/weekStart';
 import {
@@ -110,7 +109,8 @@ import {
 } from './scheduleProgress';
 import { InsightsPanel, InsightsToggleButton, useModuleInsights } from '@/features/insights';
 import { buildFieldReportsInsights } from './fieldReportsInsights';
-import { fmtFixed, fmtList, getIntlLocale } from '@/shared/lib/formatters';
+import { fmtList, getIntlLocale } from '@/shared/lib/formatters';
+import { useWeatherUnits } from '@/shared/hooks/useWeatherUnits';
 
 declare global {
   interface Window {
@@ -227,7 +227,7 @@ export function FieldReportsPage() {
   const addToast = useToastStore((s) => s.addToast);
   const activeProjectId = useProjectContextStore((s) => s.activeProjectId);
   const activeProjectName = useProjectContextStore((s) => s.activeProjectName);
-  const isImperialPage = usePreferencesStore((s) => s.measurementSystem) === 'imperial';
+  const wxPage = useWeatherUnits();
 
   const projectId = activeProjectId ?? '';
   const { confirm, ...confirmProps } = useConfirm();
@@ -936,7 +936,7 @@ export function FieldReportsPage() {
                             })}
                             {report.temperature_c != null && (
                               <span className="text-content-tertiary">
-                                {isImperialPage ? Math.round(report.temperature_c * 9 / 5 + 32) : report.temperature_c}&deg;{isImperialPage ? 'F' : 'C'}
+                                {wxPage.format('temperature', report.temperature_c)}
                               </span>
                             )}
                           </span>
@@ -1454,8 +1454,8 @@ function ReportModal({
 }) {
   const { t } = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
-  const measurementSystem = usePreferencesStore((s) => s.measurementSystem);
-  const isImperial = measurementSystem === 'imperial';
+  const wxu = useWeatherUnits();
+  const isImperial = wxu.isImperial;
 
   // A report created mid-session purely so attachments can be added before
   // the user's first explicit Save (the attachments API needs a report id).
@@ -1480,16 +1480,12 @@ function ReportModal({
   );
   // Temperature is stored as Celsius in the backend. For imperial users
   // we convert the display value to Fahrenheit and convert back on save.
-  const cToF = (c: number) => Math.round(c * 9 / 5 + 32);
-  const fToC = (f: number) => Math.round((f - 32) * 5 / 9);
   const seedTempDisplay = seed.temperatureC && isImperial
-    ? String(cToF(parseFloat(seed.temperatureC)))
+    ? wxu.number('temperature', parseFloat(seed.temperatureC))
     : seed.temperatureC;
   const [temperatureDisplay, setTemperatureDisplay] = useState<string>(seedTempDisplay);
   // Derived Celsius value for saving — always convert back from display.
-  const temperatureC = isImperial && temperatureDisplay
-    ? String(fToC(parseFloat(temperatureDisplay)))
-    : temperatureDisplay;
+  const temperatureC = temperatureDisplay ? wxu.toStored('temperature', temperatureDisplay) : temperatureDisplay;
   const [windSpeed, setWindSpeed] = useState(seed.windSpeed);
   const [precipitation, setPrecipitation] = useState(seed.precipitation);
   const [humidity, setHumidity] = useState<string>(seed.humidity);
@@ -1601,26 +1597,14 @@ function ReportModal({
           }
           setWeatherCondition(weatherConditionFromDescription(wx.description, wx.icon));
           if (wx.temperature_c != null) {
-            const displayTemp = isImperial ? cToF(wx.temperature_c) : Math.round(wx.temperature_c);
-            setTemperatureDisplay(String(displayTemp));
+            setTemperatureDisplay(String(Math.round(Number(wxu.number('temperature', wx.temperature_c)))));
           }
           if (wx.humidity_pct != null) setHumidity(String(Math.round(wx.humidity_pct)));
           if (wx.wind_speed_ms != null) {
-            if (isImperial) {
-              const mph = Math.round(wx.wind_speed_ms * 2.237);
-              setWindSpeed(`${mph} mph${wx.wind_direction ? ` ${wx.wind_direction}` : ''}`);
-            } else {
-              const kmh = Math.round(wx.wind_speed_ms * 3.6);
-              setWindSpeed(`${kmh} km/h${wx.wind_direction ? ` ${wx.wind_direction}` : ''}`);
-            }
+            setWindSpeed(`${wxu.format('wind', wx.wind_speed_ms * 3.6)}${wx.wind_direction ? ` ${wx.wind_direction}` : ''}`);
           }
           if (wx.precipitation_mm != null && wx.precipitation_mm > 0) {
-            if (isImperial) {
-              const inches = fmtFixed(wx.precipitation_mm / 25.4, 2);
-              setPrecipitation(`${inches} in`);
-            } else {
-              setPrecipitation(`${wx.precipitation_mm} mm`);
-            }
+            setPrecipitation(wxu.format('precipitation', wx.precipitation_mm));
           }
           addToast({
             type: 'success',
@@ -2094,7 +2078,7 @@ function ReportModal({
             type="text"
             value={windSpeed}
             onChange={(e) => setWindSpeed(e.target.value)}
-            placeholder={t('fieldreports.wind_placeholder', { defaultValue: 'e.g. 15 km/h NW' })}
+            placeholder={isImperial ? '10 mph NW' : t('fieldreports.wind_placeholder', { defaultValue: 'e.g. 15 km/h NW' })}
             className={inputCls}
           />
         </WideModalField>
@@ -2117,7 +2101,7 @@ function ReportModal({
             type="text"
             value={precipitation}
             onChange={(e) => setPrecipitation(e.target.value)}
-            placeholder={t('fieldreports.precipitation_placeholder', {
+            placeholder={isImperial ? '0.2 in' : t('fieldreports.precipitation_placeholder', {
               defaultValue: 'e.g. 5 mm rain, light snow…',
             })}
             className={inputCls}

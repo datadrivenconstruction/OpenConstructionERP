@@ -187,6 +187,23 @@
         "empty": "Os dois orçamentos são idênticos.",
         "total": "Total"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Níveis de orçamento: divisão de custos por nível",
+      "title_positions": "Níveis de orçamento por item",
+      "tier_low": "Nível baixo",
+      "tier_mid": "Nível médio",
+      "tier_high": "Nível alto",
+      "cat_material_main": "Materiais principais",
+      "cat_material_auxiliary": "Materiais auxiliares",
+      "cat_labour": "Mão de obra",
+      "cat_equipment": "Equipamentos",
+      "cat_subcontract": "Subempreitada",
+      "cat_site_costs": "Custos de obra",
+      "cat_markups": "Margens e impostos",
+      "cat_other": "Outros e não alocados",
+      "col_category": "Categoria de custo",
+      "empty": "Não há itens com preço nestas estimativas."
     }
   },
   "costs": {

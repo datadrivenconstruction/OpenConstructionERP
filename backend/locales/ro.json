@@ -187,6 +187,23 @@
         "empty": "Cele două devize sunt identice.",
         "total": "Total"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Niveluri ofertă: defalcarea costurilor pe nivel",
+      "title_positions": "Niveluri ofertă pe poziții",
+      "tier_low": "Nivel scăzut",
+      "tier_mid": "Nivel mediu",
+      "tier_high": "Nivel ridicat",
+      "cat_material_main": "Materiale principale",
+      "cat_material_auxiliary": "Materiale auxiliare",
+      "cat_labour": "Manoperă",
+      "cat_equipment": "Utilaje",
+      "cat_subcontract": "Subcontractare",
+      "cat_site_costs": "Cheltuieli de șantier",
+      "cat_markups": "Adaosuri și taxe",
+      "cat_other": "Altele și nealocate",
+      "col_category": "Categorie de cost",
+      "empty": "Nu există poziții evaluate în aceste devize."
     }
   },
   "costs": {

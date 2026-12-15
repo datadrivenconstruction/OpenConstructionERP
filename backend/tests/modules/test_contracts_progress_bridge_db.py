@@ -724,3 +724,55 @@ async def test_a_change_order_line_with_nothing_to_follow_is_counted_as_unlinked
     preview = await ContractsService(session).populate_claim_from_progress(claim.id)
     assert {it["contract_line_code"] for it in preview["items"]} == {"C", "CO-1"}
     assert preview["skipped_unlinked"] == 4
+
+
+# ── The record-progress dialog's own path into the claim ───────────────────
+
+
+@pytest.mark.asyncio
+async def test_first_reading_can_target_a_position_and_reach_the_claim(session) -> None:
+    """A fresh project has no measured position, yet the dialog must offer one."""
+    from app.modules.progress.schemas import ProgressEntryCreate
+    from app.modules.progress.service import ProgressService
+
+    project = await _make_project(session)
+    pos = await _make_boq_position(session, project)
+    contract = await _make_contract(session, project)
+    await _make_line(session, contract, total_value="1000", boq_position_id=pos.id)
+    claim = await _make_claim(session, contract)
+
+    progress = ProgressService(session)
+    offered = await progress.list_recordable_positions(project.id)
+    assert [p.boq_position_id for p in offered] == [pos.id]
+
+    await progress.record_entry(
+        ProgressEntryCreate(
+            project_id=project.id,
+            boq_position_id=offered[0].boq_position_id,
+            period_label="2026-12",
+            percent_complete=40,
+        ),
+    )
+    preview = await ContractsService(session).populate_claim_from_progress(claim.id)
+    assert len(preview["items"]) == 1
+    assert preview["has_project_level_progress"] is False
+
+
+@pytest.mark.asyncio
+async def test_whole_project_reading_is_flagged_not_billed(session) -> None:
+    from app.modules.progress.schemas import ProgressEntryCreate
+    from app.modules.progress.service import ProgressService
+
+    project = await _make_project(session)
+    pos = await _make_boq_position(session, project)
+    contract = await _make_contract(session, project)
+    await _make_line(session, contract, boq_position_id=pos.id)
+    claim = await _make_claim(session, contract)
+
+    # The dialog's default scope: the whole project, no position.
+    await ProgressService(session).record_entry(
+        ProgressEntryCreate(project_id=project.id, period_label="2026-12", percent_complete=40),
+    )
+    preview = await ContractsService(session).populate_claim_from_progress(claim.id)
+    assert preview["items"] == []
+    assert preview["has_project_level_progress"] is True

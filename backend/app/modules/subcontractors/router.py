@@ -107,6 +107,7 @@ from app.modules.subcontractors.schemas import (
     PrequalificationUpdate,
     PrequalRequest,
     PrequalView,
+    ProgressSuggestionResponse,
     ProjectInsuranceDashboard,
     RatingCreate,
     RatingResponse,
@@ -2280,6 +2281,25 @@ async def get_pay_application_statement(
     svc = SubcontractorService(session)
     await _verify_payment_application_project(payment_id, user_id, session, svc)
     return PayAppStatementResponse.model_validate(await svc.pay_app_statement(payment_id))
+
+
+@router.get(
+    "/agreements/{agreement_id}/progress-suggestion",
+    response_model=ProgressSuggestionResponse,
+)
+async def suggest_pay_application_lines(
+    agreement_id: uuid.UUID,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    as_of: str | None = Query(default=None, description="ISO date; the latest reading up to this day is used"),
+    _perm: None = Depends(RequirePermission("subcontractors.read")),
+) -> ProgressSuggestionResponse:
+    """Amounts the next pay application could claim, from measured site progress. Saves nothing."""
+    svc = SubcontractorService(session)
+    await _verify_agreement_project(agreement_id, user_id, session, svc)
+    return ProgressSuggestionResponse.model_validate(
+        await svc.progress_suggestion(agreement_id, as_of=_optional_date(as_of, "as_of"))
+    )
 
 
 @router.post(

@@ -1095,6 +1095,8 @@
     "boq_not_found": "내역서를 찾을 수 없습니다",
     "session_not_found": "세션을 찾을 수 없습니다",
     "document_not_found": "문서를 찾을 수 없습니다",
+    "boq_variants_min_two": "낮음, 중간, 높음 중 두 가지 이상을 지정하세요.",
+    "boq_variants_same_project": "모든 변형은 같은 프로젝트에 속해야 합니다.",
     "documents_batch_delete_referenced": "다른 기록이 이 묶음의 문서를 아직 참조하고 있습니다. 삭제로 끊어지는 연결을 검토하고 acknowledge_references로 확인하세요.",
     "invitation_not_found": "초대를 찾을 수 없습니다",
     "agreement_not_found": "계약을 찾을 수 없습니다",

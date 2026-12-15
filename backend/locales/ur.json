@@ -187,6 +187,23 @@
         "empty": "دونوں تخمینے ایک جیسے ہیں۔",
         "total": "کل"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "کوٹیشن درجے: درجے کے لحاظ سے لاگت کی تقسیم",
+      "title_positions": "آئٹم کے لحاظ سے کوٹیشن درجے",
+      "tier_low": "کم درجہ",
+      "tier_mid": "درمیانہ درجہ",
+      "tier_high": "اعلیٰ درجہ",
+      "cat_material_main": "بنیادی مواد",
+      "cat_material_auxiliary": "معاون مواد",
+      "cat_labour": "مزدوری",
+      "cat_equipment": "سازوسامان",
+      "cat_subcontract": "ذیلی ٹھیکہ",
+      "cat_site_costs": "سائٹ اخراجات",
+      "cat_markups": "مارک اپ اور ٹیکس",
+      "cat_other": "دیگر اور غیر مختص",
+      "col_category": "لاگت کا زمرہ",
+      "empty": "ان تخمینوں میں کوئی قیمت والا آئٹم نہیں ہے۔"
     }
   },
   "costs": {

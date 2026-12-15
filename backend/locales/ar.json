@@ -187,6 +187,23 @@
         "empty": "التقديران متطابقان.",
         "total": "الإجمالي"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "عروض الأسعار حسب الفئة: توزيع التكلفة",
+      "title_positions": "عروض الأسعار حسب البند",
+      "tier_low": "الفئة المنخفضة",
+      "tier_mid": "الفئة المتوسطة",
+      "tier_high": "الفئة المرتفعة",
+      "cat_material_main": "المواد الرئيسية",
+      "cat_material_auxiliary": "المواد المساعدة",
+      "cat_labour": "العمالة",
+      "cat_equipment": "المعدات",
+      "cat_subcontract": "مقاولو الباطن",
+      "cat_site_costs": "تكاليف الموقع",
+      "cat_markups": "الهوامش والضرائب",
+      "cat_other": "أخرى وغير موزعة",
+      "col_category": "فئة التكلفة",
+      "empty": "لا توجد بنود مسعّرة في هذه التقديرات."
     }
   },
   "costs": {

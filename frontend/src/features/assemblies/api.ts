@@ -314,6 +314,7 @@ export interface AssemblyTemplateComponent {
   factor: number;
   unit: string;
   role: string;
+  material_role?: string;
   description: string;
 }
 
@@ -357,6 +358,8 @@ export interface AppliedTemplateComponent {
   /** Whether this component's contribution reached the target-currency total. */
   converted_to_target: boolean;
   role: string;
+  /** 'auxiliary' marks fasteners, sealants and similar secondary materials. */
+  material_role?: string | null;
   match_confidence: number;
   match_channel: string;
 }

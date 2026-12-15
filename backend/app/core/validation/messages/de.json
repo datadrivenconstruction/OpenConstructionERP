@@ -1130,6 +1130,8 @@
     "boq_fix_unit_rate_required": "Ein nicht negativer Parameter 'unit_rate' ist erforderlich",
     "session_not_found": "Sitzung nicht gefunden",
     "document_not_found": "Dokument nicht gefunden",
+    "boq_variants_min_two": "Geben Sie mindestens zwei von niedrig, mittel und hoch an.",
+    "boq_variants_same_project": "Alle Varianten müssen zum selben Projekt gehören.",
     "documents_batch_delete_referenced": "Andere Datensätze verweisen noch auf Dokumente in dieser Auswahl. Prüfen Sie, was das Löschen trennt, und bestätigen Sie mit acknowledge_references.",
     "invitation_not_found": "Einladung nicht gefunden",
     "agreement_not_found": "Vereinbarung nicht gefunden",
