@@ -2161,6 +2161,8 @@ async def import_xer(
     source = await ImportSourceService(session).record_import(
         schedule_id, raw=raw, filename=file.filename or "", fmt="xer", user_id=_user_id, activity_ids=created_ids
     )
+    from app.modules.schedule.autolink import offer_autolink
+
     return ImportResult(
         activities_imported=activities_imported,
         relationships_imported=relationships_imported,
@@ -2169,6 +2171,7 @@ async def import_xer(
         assignments_imported=sum(len(v) for v in assignments_by_task.values()),
         warnings=warnings,
         source_document_id=source["document_id"],
+        autolink_offer=await offer_autolink(session, schedule_id, _user_id),
     )
 
 
@@ -2236,7 +2239,9 @@ async def import_msp_xml(
         locale=get_locale(),
         max_seq=max_seq,
     )
-    return ImportResult(**result)
+    from app.modules.schedule.autolink import offer_autolink
+
+    return ImportResult(**result, autolink_offer=await offer_autolink(session, schedule_id, _user_id))
 
 
 def _render_schedule_csv(

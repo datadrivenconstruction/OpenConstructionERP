@@ -1063,6 +1063,10 @@ class ImportResult(BaseModel):
     baseline_id: str | None = Field(
         default=None, description="Unapproved baseline created from the file's baseline 0 (MS Project XML only)"
     )
+    autolink_offer: dict[str, Any] | None = Field(
+        default=None,
+        description="Preview of linking the new activities to the project's newest BIM model; null without a model",
+    )
 
 
 class MspdiIssueOut(BaseModel):

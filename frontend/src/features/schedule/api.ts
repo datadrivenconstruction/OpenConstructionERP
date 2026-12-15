@@ -1,5 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+import type { AutolinkOffer } from './relinkApi';
 import {
   apiGet,
   apiPost,
@@ -1128,6 +1129,7 @@ export interface VendorImportResult {
   warnings: string[];
   /** Unapproved baseline created from the file's baseline dates (MS Project XML). */
   baseline_id?: string | null;
+  autolink_offer?: AutolinkOffer | null;
 }
 
 /** One finding of the MS Project XML import checks. */
