@@ -3012,7 +3012,9 @@ def _stop_for_desktop(server: object) -> bool:
             except Exception as exc:  # noqa: BLE001
                 logger.warning("pg_ctl stop -m %s failed at %s: %r", mode, pgdata, exc)
             gone = not _pid_alive(pid)
-            logger.info("embedded PostgreSQL pg_ctl stop -m %s took %.2fs (stopped=%s)", mode, time.monotonic() - began, gone)
+            logger.info(
+                "embedded PostgreSQL pg_ctl stop -m %s took %.2fs (stopped=%s)", mode, time.monotonic() - began, gone
+            )
             if gone:
                 with contextlib.suppress(Exception):
                     server.global_process_id_list.get_and_remove(os.getpid())  # type: ignore[attr-defined]
