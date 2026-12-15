@@ -178,6 +178,15 @@ describe('CoordinationHubPage', () => {
     expect(screen.getByTestId('kpi-open-clashes')).toHaveTextContent('5');
   });
 
+  it('has no beta banner', async () => {
+    configureMocks();
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByTestId('coordination-kpi-cards')).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('beta-banner-coordination-hub')).toBeNull();
+  });
+
   it('renders the trade matrix with fetched data', async () => {
     configureMocks();
     renderPage();

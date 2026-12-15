@@ -505,6 +505,84 @@ class TenderingService:
         )
         return package
 
+    async def procurement_plan(self, project_id: uuid.UUID, boq_id: uuid.UUID) -> dict[str, Any]:
+        """Which trades of a bill are out to tender, awarded or not yet packaged.
+
+        Raises 404 when the bill is not part of ``project_id``. Cancelled
+        packages do not count as covering anything.
+        """
+        from app.modules.boq.service import BOQService
+        from app.modules.tendering.procurement_plan import build_plan
+
+        try:
+            boq_data = await BOQService(self.session).get_boq_with_positions(boq_id)
+        except HTTPException as exc:
+            raise HTTPException(status_code=exc.status_code, detail="BOQ not found") from exc
+        if boq_data.project_id != project_id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="BOQ not found")
+
+        packages, _ = await self.repo.list_packages(project_id=project_id, offset=0, limit=10000)
+        rows: list[dict[str, Any]] = []
+        for pk in packages:
+            if pk.boq_id != boq_id:
+                continue
+            awarded_total = None
+            if pk.status in ("awarded", "closed"):
+                won = [b for b in await self.repo.list_bids_for_package(pk.id) if b.status == "accepted"]
+                if won:
+                    awarded_total = won[0].total_amount
+            rows.append(
+                {
+                    "id": pk.id,
+                    "name": pk.name,
+                    "status": pk.status,
+                    "metadata": pk.metadata_,
+                    "awarded_total": awarded_total,
+                }
+            )
+        plan = build_plan(boq_data.positions, rows)
+        plan["boq_id"] = str(boq_id)
+        plan["currency"] = next(
+            (str((r["metadata"] or {}).get("currency") or "") for r in rows if (r["metadata"] or {}).get("currency")),
+            "",
+        )
+        return plan
+
+    async def split_boq_into_packages(
+        self,
+        project_id: uuid.UUID,
+        boq_id: uuid.UUID,
+        *,
+        section_ids: list[uuid.UUID] | None = None,
+        actor_id: str | None = None,
+    ) -> list[TenderPackage]:
+        """Raise one draft package per trade (top-level section) no live package covers yet.
+
+        ``section_ids`` narrows the split to those rows. Running it again after
+        a new section was added creates a package for the new one only.
+        """
+        plan = await self.procurement_plan(project_id, boq_id)
+        wanted = {str(s) for s in section_ids} if section_ids else None
+        created: list[TenderPackage] = []
+        for row in plan["sections"]:
+            if row["state"] != "unpackaged" or (wanted is not None and row["section_id"] not in wanted):
+                continue
+            label = f"{row['ordinal']} {row['description']}".strip() or row["section_id"]
+            package = await self.create_package_from_boq(
+                CreatePackageFromBOQData(
+                    project_id=project_id,
+                    boq_id=boq_id,
+                    section_ids=[uuid.UUID(row["section_id"])],
+                    package_name=label[:255],
+                ),
+                actor_id=actor_id,
+            )
+            if row["description"]:
+                package.trade = row["description"][:100]
+                await self.session.flush()
+            created.append(package)
+        return created
+
     async def package_scope(self, package_id: uuid.UUID) -> "PackageScopeResponse":
         """Report which part of the bill a package was raised over.
 

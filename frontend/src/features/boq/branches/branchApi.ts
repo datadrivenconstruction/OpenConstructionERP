@@ -167,6 +167,18 @@ export const branchApi = {
       `branch-compare.${format}`,
     ),
 
+  exportQuoteTiers: (
+    boqId: string,
+    tiers: Partial<Record<'low' | 'mid' | 'high', string>>,
+    format: DocumentFormat,
+    view: 'summary' | 'positions',
+    locale: string,
+  ) =>
+    downloadWithAuth(
+      documentExportUrl(`/v1/boq/boqs/${boqId}/quote-tiers/export`, { ...tiers, format, view, locale }),
+      `quote-tiers.${format}`,
+    ),
+
   plan: (targetId: string, sourceId: string, keys?: string[]) =>
     apiPost<ApplyPlan>(`/v1/boq/boqs/${targetId}/branches/plan/`, { source_boq_id: sourceId, keys: keys ?? null }),
 

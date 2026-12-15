@@ -17,6 +17,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { DashboardSitesPanel } from './DashboardSitesPanel';
 import { useWidgetSettingsStore } from '@/stores/useWidgetSettingsStore';
@@ -25,9 +26,11 @@ const projects = [{ id: 'p1', name: 'School', city: 'Ludwigsburg', lat: 48.9, ln
 
 function renderPanel() {
   return render(
-    <MemoryRouter>
-      <DashboardSitesPanel projects={projects} />
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter>
+        <DashboardSitesPanel projects={projects} />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 

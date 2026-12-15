@@ -11,6 +11,7 @@ import { Wallet } from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardHeader, EmptyState, ErrorState } from '@/shared/ui';
 import { RuleResultsList } from '@/shared/ui/RuleResultsList';
 import { fmtNumber } from '@/shared/lib/formatters';
+import { useDisplayQuantity } from '@/shared/hooks/useDisplayQuantity';
 import { getErrorMessage } from '@/shared/lib/api';
 import { useToastStore } from '@/stores/useToastStore';
 import {
@@ -28,6 +29,7 @@ const WINDOW_DAYS = 14;
 
 export function TelematicsTab() {
   const { t } = useTranslation();
+  const fuel = useDisplayQuantity();
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
   const win = useMemo(() => lastDaysWindow(WINDOW_DAYS), []);
@@ -114,7 +116,7 @@ export function TelematicsTab() {
                     <th className="text-right">{t('equipment.telematics.col_off', { defaultValue: 'Off h' })}</th>
                     <th>{t('equipment.telematics.col_util', { defaultValue: 'Utilisation' })}</th>
                     <th className="text-right">{t('equipment.telematics.col_idle_pct', { defaultValue: 'Idle %' })}</th>
-                    <th className="text-right">{t('equipment.telematics.col_fuel', { defaultValue: 'Fuel L' })}</th>
+                    <th className="text-right">{fuel.system === 'imperial' ? t('equipment.telematics.col_fuel_gal', { defaultValue: 'Fuel gal' }) : t('equipment.telematics.col_fuel', { defaultValue: 'Fuel L' })}</th>
                     <th className="text-right">{t('equipment.telematics.col_co2', { defaultValue: 'CO2 kg' })}</th>
                     <th className="text-right">{t('equipment.telematics.col_hire', { defaultValue: 'Hire cost' })}</th>
                   </tr>
@@ -152,7 +154,7 @@ export function TelematicsTab() {
                         <td className={`px-2 py-2 text-right tabular-nums ${idleTone(m.idle_pct)}`}>
                           {fmtNumber(m.idle_pct, 1)}%
                         </td>
-                        <td className="text-right tabular-nums">{fmtNumber(m.fuel_l, 1)}</td>
+                        <td className="text-right tabular-nums">{fmtNumber(fuel.convert(Number(m.fuel_l), 'l').value, 1)}</td>
                         <td className="text-right tabular-nums">{fmtNumber(m.co2_kg, 1)}</td>
                         <td className="text-right tabular-nums">{fmtNumber(m.hire_cost, 2)}</td>
                       </tr>
@@ -170,7 +172,7 @@ export function TelematicsTab() {
                       <td className="text-right tabular-nums">{fmtNumber(totals.off_hours, 1)}</td>
                       <td className="text-xs tabular-nums">{fmtNumber(totals.utilisation_pct, 1)}%</td>
                       <td className="text-right tabular-nums">{fmtNumber(totals.idle_pct, 1)}%</td>
-                      <td className="text-right tabular-nums">{fmtNumber(totals.fuel_l, 1)}</td>
+                      <td className="text-right tabular-nums">{fmtNumber(fuel.convert(Number(totals.fuel_l), 'l').value, 1)}</td>
                       <td className="text-right tabular-nums">{fmtNumber(totals.co2_kg, 1)}</td>
                       <td className="text-right tabular-nums">{fmtNumber(totals.hire_cost, 2)}</td>
                     </tr>
