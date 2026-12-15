@@ -317,6 +317,11 @@ export interface TakeoffDocumentResponse {
   size_bytes: number;
   status: string;
   uploaded_at: string | null;
+  /** Live stage while the server parses (`queued`, `parsing`) and when it began (ISO). */
+  stage?: string | null;
+  processing_started_at?: string | null;
+  /** Why a failed document failed: `interrupted` or `unreadable`. */
+  error_code?: string | null;
   /** How many pages came back with no text layer (likely scanned drawings
    *  that need OCR). 0 / absent for a fully text-based PDF (8.2.0). */
   pages_without_text?: number;

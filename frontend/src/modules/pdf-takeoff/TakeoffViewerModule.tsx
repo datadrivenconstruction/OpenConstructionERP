@@ -76,6 +76,7 @@ import { usePreferencesStore } from '../../stores/usePreferencesStore';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { Skeleton } from '@/shared/ui/Skeleton';
+import { TakeoffUploadStatus } from './TakeoffUploadStatus';
 import { boqApi, type CreatePositionData, type Position } from '../../features/boq/api';
 import { takeoffApi, type MeasurementResponse } from '../../features/takeoff/api';
 import {
@@ -8378,11 +8379,12 @@ export default function TakeoffViewerModule({
           (toolbar, sheet, panel) so nothing jumps when it arrives. */}
       {!pdfDoc && isLoading && (
         <div
-          className="flex flex-1 min-h-[320px] flex-col overflow-hidden rounded-xl border border-border-light bg-surface-primary"
+          className="relative flex flex-1 min-h-[320px] flex-col overflow-hidden rounded-xl border border-border-light bg-surface-primary"
           data-testid="takeoff-viewer-loading"
           aria-busy="true"
           aria-label={t('takeoff_viewer.opening', { defaultValue: 'Opening drawing...' })}
         >
+          <TakeoffUploadStatus />
           <div className="flex h-11 items-center gap-2 border-b border-border-light px-2">
             <Skeleton height={28} className="w-48" rounded="md" />
             <Skeleton height={28} className="w-52" rounded="md" />

@@ -145,3 +145,37 @@ describe('uploadResumable - a completion refused for lost chunks', () => {
     expect(state.completes).toBe(1);
   });
 });
+
+describe('uploadResumable - a BIM or DWG upload', () => {
+  it('opens the session under its category, finishes with the model options and returns the ingest answer', async () => {
+    const seen: { sessionBody?: { category?: string }; completeUrl?: string } = {};
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (/\/chunks\/\d+\//.test(url)) return new Response(null, { status: 200 });
+        if (url.includes('/complete/')) {
+          seen.completeUrl = url;
+          return jsonResponse(200, { ...COMPLETED, result: { model_id: 'M1', status: 'processing' } });
+        }
+        if (url.endsWith('/sessions/')) {
+          seen.sessionBody = JSON.parse(String(init?.body));
+          return jsonResponse(200, SESSION);
+        }
+        throw new Error(`unexpected request to ${url}`);
+      }),
+    );
+
+    const result = await uploadResumable(testFile(), {
+      projectId: 'P1',
+      category: 'bim_cad',
+      completeParams: { name: 'Tower', discipline: 'structural', conversion_depth: 'medium' },
+    });
+
+    expect(seen.sessionBody?.category).toBe('bim_cad');
+    expect(seen.completeUrl).toContain('name=Tower');
+    expect(seen.completeUrl).toContain('discipline=structural');
+    expect(seen.completeUrl).toContain('conversion_depth=medium');
+    expect(result.result).toEqual({ model_id: 'M1', status: 'processing' });
+  });
+});

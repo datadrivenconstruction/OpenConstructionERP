@@ -27,7 +27,8 @@ import i18next from 'i18next';
 import { isModuleLoaded } from '@/shared/lib/moduleProbe';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { BIMElementData, BIMModelData } from '@/shared/ui/BIMViewer';
-import { postWithUploadProgress } from '@/shared/lib/uploadWithProgress';
+import { createRateTracker, postWithUploadProgress, type UploadProgressDetail } from '@/shared/lib/uploadWithProgress';
+import { RESUMABLE_THRESHOLD_BYTES, uploadResumable } from '@/features/file-manager/resumableUpload';
 import type { SandboxMatchRow, SandboxRule, SandboxRunResult, SandboxSkipRow } from './ruleSandbox';
 import type { PropertyFilterValue } from './ruleOperators';
 import type { BimLinkQuantityRecord } from '@/features/boq/grid/bimLinkProvenance';
@@ -1859,6 +1860,7 @@ export async function uploadCADFile(
   conversionDepth?: 'standard' | 'medium' | 'complete',
   parentModelId?: string | null,
   onProgress?: (percent: number) => void,
+  onDetail?: (detail: UploadProgressDetail) => void,
 ): Promise<BIMCadUploadResponse> {
   const formData = new FormData();
   formData.append('file', file);
@@ -1877,12 +1879,34 @@ export async function uploadCADFile(
     headers['Authorization'] = `Bearer ${token}`;
   }
 
+  // Big models go in resumable chunks: assembled on disk by the server, then
+  // handed to the same ingest as a single POST (same checks, same answer).
+  if (onProgress && file.size >= RESUMABLE_THRESHOLD_BYTES) {
+    const rate = createRateTracker();
+    const sent = await uploadResumable(file, {
+      projectId,
+      category: 'bim_cad',
+      signal,
+      completeParams: {
+        name,
+        discipline,
+        conversion_depth: conversionDepth ?? 'standard',
+        ...(parentModelId ? { parent_model_id: parentModelId } : {}),
+      },
+      onProgress: (percent) => {
+        onProgress(percent);
+        onDetail?.(rate(Math.round((percent / 100) * file.size), file.size));
+      },
+    });
+    return sent.result as unknown as BIMCadUploadResponse;
+  }
+
   let response: Response;
   try {
     const url = `/api/v1/bim_hub/upload-cad/?${params.toString()}`;
     // fetch cannot report how much of the body has left the browser; XHR can.
     response = onProgress
-      ? await postWithUploadProgress(url, headers, formData, onProgress, signal)
+      ? await postWithUploadProgress(url, headers, formData, onProgress, signal, onDetail)
       : await fetch(url, { method: 'POST', headers, body: formData, signal });
   } catch (networkErr) {
     // Re-throw AbortError as-is so callers can distinguish cancellation
