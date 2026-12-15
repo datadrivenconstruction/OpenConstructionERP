@@ -126,6 +126,7 @@ async def test_a_receivable_invoice_gets_its_buyer_from_the_contact(pg_session):
         "line1": "Market Square 1",
         "postcode": "20095",
         "city": "Hamburg",
+        "electronic_address": "einkauf@city-works.example",
     }
 
 

@@ -365,5 +365,7 @@ def test_migration_is_the_only_head_after_the_previous_one():
         if '"vrs01_requirement_spec"' in p.read_text(encoding="utf-8")
         and "down_revision" in p.read_text(encoding="utf-8")
         and p.name != "vrs01_requirement_spec.py"
+        # a merge revision only joins heads; it does not branch from this migration
+        and not p.name.startswith("merge_")
     ]
     assert clash == []
