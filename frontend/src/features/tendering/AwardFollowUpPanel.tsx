@@ -8,13 +8,20 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FolderInput, Send } from 'lucide-react';
+import { FolderInput, Send, Wallet } from 'lucide-react';
 
 import { Badge, Button, Card } from '@/shared/ui';
 import { getErrorMessage } from '@/shared/lib/api';
 import { useToastStore } from '@/stores/useToastStore';
 
-import { fileAwardDocuments, getRejections, sendRejections, type FiledDocument, type RejectionState } from './api';
+import {
+  createBudgetFromAward,
+  fileAwardDocuments,
+  getRejections,
+  sendRejections,
+  type FiledDocument,
+  type RejectionState,
+} from './api';
 import { rejectionsToSend } from './awardFlow';
 
 interface Props {
@@ -57,6 +64,22 @@ export function AwardFollowUpPanel({ packageId }: Props) {
   const fileM = useMutation({
     mutationFn: () => fileAwardDocuments(packageId),
     onSuccess: (res) => setFiled(res.documents),
+    onError: (e) => addToast({ type: 'error', title: getErrorMessage(e) }),
+  });
+
+  const budgetM = useMutation({
+    mutationFn: () => createBudgetFromAward(packageId),
+    onSuccess: (res) =>
+      addToast({
+        type: res.skipped_existing_budget.length ? 'warning' : 'success',
+        title: t('tendering.award_budget.done', {
+          defaultValue: 'Budget from award: {{created}} created, {{updated}} updated, {{skipped}} already budgeted',
+          created: res.created,
+          updated: res.updated,
+          skipped: res.skipped_existing_budget.length,
+        }),
+      }),
+    // The server's reason (no cost code mapping, not awarded) is the message.
     onError: (e) => addToast({ type: 'error', title: getErrorMessage(e) }),
   });
 
@@ -108,6 +131,16 @@ export function AwardFollowUpPanel({ packageId }: Props) {
           <Button size="sm" variant="secondary" disabled={fileM.isPending} onClick={() => fileM.mutate()}>
             <FolderInput size={14} className="me-1" />
             {t('tendering.filing.file', { defaultValue: 'File to documents' })}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={budgetM.isPending}
+            onClick={() => budgetM.mutate()}
+            data-testid="create-budget-from-award"
+          >
+            <Wallet size={14} className="me-1" />
+            {t('tendering.award_budget.action', { defaultValue: 'Create budget from award' })}
           </Button>
         </div>
       </div>

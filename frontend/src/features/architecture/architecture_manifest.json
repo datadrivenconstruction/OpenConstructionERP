@@ -148454,6 +148454,12 @@
           "request_schema": "None"
         },
         {
+          "method": "GET",
+          "path": "/purchase-orders/{po_id}/line-billing/",
+          "handler": "purchase_order_line_billing",
+          "request_schema": "None"
+        },
+        {
           "method": "POST",
           "path": "/invoices/posting-check/",
           "handler": "check_invoice_posting",
@@ -177399,18 +177405,6 @@
               "nullable": true
             },
             {
-              "name": "location_anchor",
-              "annotation": "Mapped[dict | None]",
-              "sql_type": "JSON",
-              "nullable": true
-            },
-            {
-              "name": "anchor_document_id",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "String",
-              "nullable": true
-            },
-            {
               "name": "sort_order",
               "annotation": "Mapped[int]",
               "sql_type": "Integer",
@@ -177748,11 +177742,6 @@
               "type": "str | None"
             },
             {
-              "name": "location_anchor",
-              "type": "LocationAnchor | None",
-              "default": "None"
-            },
-            {
               "name": "sort_order",
               "type": "int"
             },
@@ -177858,11 +177847,6 @@
             {
               "name": "location",
               "type": "str | None"
-            },
-            {
-              "name": "location_anchor",
-              "type": "LocationAnchor | None",
-              "default": "None"
             },
             {
               "name": "status_comment",
@@ -177988,11 +177972,6 @@
             {
               "name": "location",
               "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "location_anchor",
-              "type": "dict[str, Any] | None",
               "default": "None"
             },
             {
@@ -178533,7 +178512,6 @@
         "approval_routes",
         "bim_hub",
         "contacts",
-        "issue_anchors",
         "project_governance",
         "projects",
         "rfi",
@@ -304993,7 +304971,6 @@
       "module_category": "core",
       "files": [
         "__init__.py",
-        "certificate_pdf.py",
         "data_paths.py",
         "intl.py",
         "manifest.py",
@@ -305160,42 +305137,6 @@
               "nullable": false
             },
             {
-              "name": "method",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "signer_user_id",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "String",
-              "nullable": true
-            },
-            {
-              "name": "typed_name",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "String",
-              "nullable": true
-            },
-            {
-              "name": "consent_given",
-              "annotation": "Mapped[bool]",
-              "sql_type": "Boolean",
-              "nullable": false
-            },
-            {
-              "name": "signer_ip",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "String",
-              "nullable": true
-            },
-            {
-              "name": "signer_user_agent",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "String",
-              "nullable": true
-            },
-            {
               "name": "created_by",
               "annotation": "Mapped[str | None]",
               "sql_type": "String",
@@ -305261,25 +305202,6 @@
           "request_schema": "DeclineCreate"
         },
         {
-          "method": "POST",
-          "path": "/sessions/{session_id}/sign",
-          "handler": "sign",
-          "response_model": "SigningSessionResponse",
-          "request_schema": "NativeSignRequest"
-        },
-        {
-          "method": "GET",
-          "path": "/sessions/{session_id}/certificate",
-          "handler": "get_certificate",
-          "request_schema": "SigningService"
-        },
-        {
-          "method": "GET",
-          "path": "/sessions/{session_id}/certificate.pdf",
-          "handler": "get_certificate_pdf",
-          "request_schema": "SigningService"
-        },
-        {
           "method": "GET",
           "path": "/sessions/{session_id}/stale",
           "handler": "get_stale",
@@ -305319,11 +305241,6 @@
               "name": "required",
               "type": "bool",
               "description": "Whether the session needs this signatory to reach fully_signed."
-            },
-            {
-              "name": "user_id",
-              "type": "str | None",
-              "description": "ERP user who signs this entry in-app (native signing). None = attested by someone else."
             }
           ]
         },
@@ -305451,34 +305368,6 @@
           ]
         },
         {
-          "class_name": "NativeSignRequest",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "The signer's own act: a typed name and an explicit consent.",
-          "fields": [
-            {
-              "name": "typed_name",
-              "type": "str"
-            },
-            {
-              "name": "consent",
-              "type": "bool",
-              "description": "Must be true: the signer agrees to be bound by this e-signature."
-            },
-            {
-              "name": "role",
-              "type": "str | None",
-              "description": "Needed only if the user holds several roles."
-            },
-            {
-              "name": "content_hash",
-              "type": "str | None",
-              "description": "Hash the signer was shown; refused with 409 if the document has moved on."
-            }
-          ]
-        },
-        {
           "class_name": "DeclineCreate",
           "bases": [
             "BaseModel"
@@ -305553,36 +305442,6 @@
               "name": "notes",
               "type": "str",
               "default": "''"
-            },
-            {
-              "name": "method",
-              "type": "str",
-              "default": "'attested'"
-            },
-            {
-              "name": "signer_user_id",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "typed_name",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "consent_given",
-              "type": "bool",
-              "default": "False"
-            },
-            {
-              "name": "signer_ip",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "signer_user_agent",
-              "type": "str | None",
-              "default": "None"
             },
             {
               "name": "created_by",
@@ -344766,6 +344625,7 @@
         "addenda.py",
         "addenda_router.py",
         "addendum_email.py",
+        "award_budget.py",
         "award_exchange.py",
         "award_flow.py",
         "award_math.py",
@@ -362359,10 +362219,10 @@
     },
     {
       "name": "procurement",
-      "ts_files": 44,
+      "ts_files": 46,
       "css_files": 0,
-      "test_files": 17,
-      "total_files": 44
+      "test_files": 18,
+      "total_files": 46
     },
     {
       "name": "procurement_concept",
@@ -362828,10 +362688,10 @@
     },
     {
       "name": "tendering",
-      "ts_files": 49,
+      "ts_files": 50,
       "css_files": 0,
-      "test_files": 18,
-      "total_files": 49
+      "test_files": 19,
+      "total_files": 50
     },
     {
       "name": "tenders",
@@ -364086,7 +363946,6 @@
       "approval_routes",
       "bim_hub",
       "contacts",
-      "issue_anchors",
       "project_governance",
       "projects",
       "rfi",
@@ -365210,13 +365069,13 @@
     "backend_modules": 271,
     "modules_with_manifests": 271,
     "total_models": 1029,
-    "total_columns": 12101,
+    "total_columns": 12093,
     "total_relationships": 266,
-    "total_routes": 5840,
-    "total_schemas": 5505,
+    "total_routes": 5838,
+    "total_schemas": 5504,
     "total_python_files": 4276,
     "frontend_features": 261,
-    "frontend_ts_files": 4858,
+    "frontend_ts_files": 4861,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
