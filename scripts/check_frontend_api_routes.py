@@ -94,7 +94,17 @@ HELPER_METHODS = {
 }
 # Callees that send the URL exactly as given, without request()'s "/api".
 RAW_URL_CALLEES = frozenset(
-    {"fetch", "fetchWithAuth", "downloadWithAuth", "window.open", "EventSource", "WebSocket", "href", "src", "trackedUpload"}
+    {
+        "fetch",
+        "fetchWithAuth",
+        "downloadWithAuth",
+        "window.open",
+        "EventSource",
+        "WebSocket",
+        "href",
+        "src",
+        "trackedUpload",
+    }
 )
 # Raw-URL callees that always send one method; the URL is their ``url`` option, not their first argument.
 RAW_URL_METHODS = {"trackedUpload": "POST"}
