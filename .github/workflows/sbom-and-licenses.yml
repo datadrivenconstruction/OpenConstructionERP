@@ -43,6 +43,15 @@ jobs:
           # release. Dependencies move between a tag and main.
           ref: ${{ inputs.tag }}
 
+      # The SBOM scripts come from the workflow's own commit, not from the tag, so
+      # a dispatch against a tag cut before they existed still works.
+      - name: Checkout SBOM tooling
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: _tools
+          sparse-checkout: scripts
+
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
@@ -61,10 +70,13 @@ jobs:
           # and an unpinned generator can rename or drop a flag between two of
           # our releases and fail the step on release day. 7.3.1 is the version
           # whose `environment --help` was read when the flags were written.
-          pip install pip-licenses cyclonedx-bom==7.3.1
-          npm install -g license-checker @cyclonedx/cyclonedx-npm
+          pip install pip-licenses cyclonedx-bom==7.3.1 "cyclonedx-python-lib[json-validation]"
+          # The npm and cargo generators are pinned in scripts/sbom_generate.sh and
+          # the cargo one is installed here at the same version.
+          npm install -g license-checker
+          cargo install cargo-cyclonedx --version 0.5.10 --locked
 
-      - name: Backend - license inventory and SBOM
+      - name: Backend - license inventory
         id: backend
         run: |
           if [ -f backend/requirements.txt ] || [ -f backend/pyproject.toml ]; then
@@ -76,21 +88,25 @@ jobs:
             fi
             pip-licenses --format=markdown --output-file=../THIRD_PARTY_LICENSES_BACKEND.md
             pip-licenses --format=json --output-file=../sbom-backend-licenses.json
-            # No `|| true` here. A swallowed failure produced an empty SBOM slot
-            # that the attach step below was configured not to mind, so a broken
-            # generator and a healthy one looked the same from the release page.
-            #
-            # `--pyproject` names the root component from the project table of
-            # pyproject.toml, name and version included. Without it the
-            # generator writes no `metadata.component` at all and the document
-            # never says what product it describes; the backend SBOM shipped
-            # that way on v15.4.0, v15.5.0 and v15.6.0. cyclonedx-py has no
-            # `--mc-name` or `--mc-version`: the file is the only source of the
-            # root component, and `--mc-type` sets its type.
-            cyclonedx-py environment --pyproject pyproject.toml --mc-type application -o ../sbom-backend.cdx.json
             cd ..
             echo "backend=true" >> "$GITHUB_OUTPUT"
           fi
+
+      # The generators stamp the moment they ran, so the same release would give
+      # different bytes twice, and this workflow runs twice per release by design
+      # (see release-signing.yml). sbom_enrich.py replaces the timestamp with the tag
+      # commit date and the serial number with a UUIDv5 over product and version.
+      - name: Generate SBOMs (CycloneDX 1.6 and SPDX 2.3)
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          {
+            echo "### SBOM for ${TAG}"
+            echo
+            echo "| scope | components | purl | licences | hashes | supplier | check |"
+            echo "|---|---|---|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          bash _tools/scripts/sbom_generate.sh . "${TAG#v}" "$(git log -1 --format=%cI)"
 
       # A component list that does not say which product and which version it
       # is the list for is not an SBOM of anything. The generator writes the
@@ -118,14 +134,13 @@ jobs:
           fi
           echo "sbom-backend.cdx.json describes ${name} ${version}"
 
-      - name: Frontend - license inventory and SBOM
+      - name: Frontend - license inventory
         id: frontend
         run: |
           if [ -f frontend/package.json ]; then
             cd frontend
             npm ci
             npx license-checker --production --markdown > ../THIRD_PARTY_LICENSES_FRONTEND.md
-            cyclonedx-npm --output-file ../sbom-frontend.cdx.json
             cd ..
             echo "frontend=true" >> "$GITHUB_OUTPUT"
           fi
@@ -153,77 +168,7 @@ jobs:
           fi
           echo "sbom-frontend.cdx.json describes ${name} ${version}"
 
-      # Both generators stamp the moment they ran into the document they emit,
-      # so generating the same SBOM from the same tag twice produces two files
-      # that differ. That matters because this workflow runs twice per release
-      # by design - see the header of release-signing.yml - and the second run
-      # clobbers the first run's asset on a release whose SHA256SUMS was
-      # computed over the first. On v17.0.2 that left the release serving a
-      # manifest that misdescribed both SBOMs until the second manifest landed
-      # a minute later.
-      #
-      # Two fields vary and only two. `components` and `dependencies` came back
-      # byte-identical across both v17.0.2 runs, 141 and 141 for the backend and
-      # 899 and 1022 for the frontend, and the whole difference was
-      # `metadata.timestamp` and `serialNumber`. The second one is worth naming
-      # because it hides: it is a fresh UUID per generation, and two UUIDs are
-      # the same length, so a file whose only visible difference is a timestamp
-      # can still be 174222 bytes in both runs and hash differently for a
-      # reason a byte count cannot show.
-      #
-      # Neither field is dropped. A component list with no date and no identity
-      # is worse to consume than one whose date and identity are derived from
-      # the release rather than from the clock. The timestamp becomes the tag's
-      # own commit date, which is still an honest answer to when this inventory
-      # is from because the checkout above is at the tag, and the serial number
-      # becomes a UUIDv5 over the release and the filename, which is stable for
-      # the same release and distinct between releases.
-      #
-      # Done here rather than with a generator flag on purpose. cyclonedx-bom
-      # is pinned in the install step above now that the root component depends
-      # on its flags, but @cyclonedx/cyclonedx-npm is not, so a flag that exists
-      # today is not a thing this file can rely on next month for the frontend
-      # half. Rewriting the emitted JSON does not care which version emitted it
-      # and treats both files the same way. Done inline rather than as a script in scripts/ because the
-      # checkout is at `inputs.tag`, so a script added to main today does not
-      # exist in the tree of a tag cut before today, which is every tag this
-      # will first run against.
-      - name: Pin the varying fields so a regenerated SBOM is byte-identical
-        env:
-          TAG: ${{ inputs.tag }}
-          REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          python3 - "$TAG" "$REPO" sbom-backend.cdx.json sbom-frontend.cdx.json <<'PY'
-          import json
-          import subprocess
-          import sys
-          import uuid
-
-          tag, repo = sys.argv[1], sys.argv[2]
-          stamp = subprocess.run(
-              ["git", "log", "-1", "--format=%cI"],
-              capture_output=True,
-              text=True,
-              check=True,
-          ).stdout.strip()
-
-          for path in sys.argv[3:]:
-              with open(path, "rb") as handle:
-                  doc = json.loads(handle.read().decode("utf-8"))
-              # json.loads preserves key order and json.dumps writes it back in
-              # that order, so the re-serialisation is itself deterministic.
-              doc["serialNumber"] = "urn:uuid:{}".format(
-                  uuid.uuid5(uuid.NAMESPACE_URL, f"https://github.com/{repo}/releases/{tag}#{path}")
-              )
-              doc.setdefault("metadata", {})["timestamp"] = stamp
-              with open(path, "w", encoding="utf-8", newline="\n") as handle:
-                  json.dump(doc, handle, indent=2, ensure_ascii=False)
-                  handle.write("\n")
-              print(f"{path}: timestamp {stamp}, serial {doc['serialNumber']}")
-          PY
-
-      # Whether the pinning above actually made the file reproducible is a
+      # Whether the pinning in sbom_enrich.py actually made the file reproducible is a
       # measurement, not a claim, and the release is where it can be taken: on
       # the second run of a release the first run's SBOM is already published
       # with a hash recorded against it. Equal hashes mean the regeneration was
@@ -244,7 +189,7 @@ jobs:
             echo "Could not read the release's assets, so nothing to compare against yet."
             exit 0
           fi
-          for f in sbom-backend.cdx.json sbom-frontend.cdx.json; do
+          for f in sbom-*.cdx.json sbom-*.spdx.json; do
             here=$(sha256sum "$f" | cut -d' ' -f1)
             there=$(awk -F'\t' -v n="$f" '$1 == n { sub(/^sha256:/, "", $2); print $2; exit }' published.tsv)
             if [ -z "$there" ]; then
@@ -429,7 +374,7 @@ jobs:
           # The aggregate step always writes a header, so the file existing
           # proves nothing. An inventory with neither section is an empty
           # promise, and it is exactly what a silently failed generator leaves.
-          for f in THIRD_PARTY_LICENSES.md LGPL-SOURCES.md sbom-backend.cdx.json sbom-frontend.cdx.json; do
+          for f in THIRD_PARTY_LICENSES.md LGPL-SOURCES.md sbom-backend.cdx.json sbom-frontend.cdx.json sbom-desktop.cdx.json; do
             if [ ! -s "$f" ]; then
               echo "$f is missing or empty, refusing to publish an inventory that lists nothing." >&2
               exit 1
@@ -441,7 +386,7 @@ jobs:
           fi
           # A CycloneDX document with no components is well formed, non-empty
           # and worthless. Count the components rather than the bytes.
-          for f in sbom-backend.cdx.json sbom-frontend.cdx.json; do
+          for f in sbom-backend.cdx.json sbom-frontend.cdx.json sbom-desktop.cdx.json; do
             n=$(jq '.components | length' "$f")
             echo "$f lists $n components"
             if [ "$n" -lt 1 ]; then
@@ -508,7 +453,7 @@ jobs:
             gh release upload "$TAG" "$f" --repo "${{ github.repository }}" --clobber
           }
 
-          for f in THIRD_PARTY_LICENSES.md sbom-backend.cdx.json sbom-frontend.cdx.json; do
+          for f in THIRD_PARTY_LICENSES.md sbom-*.cdx.json sbom-*.spdx.json; do
             upload "$f"
           done
           # The LGPL manifest, and whatever source it managed to fetch. Globbed

@@ -356,7 +356,14 @@ def test_the_sbom_pins_both_fields_that_vary_between_generations(sbom_workflow: 
     Pinning the timestamp alone would leave the file irreproducible for a
     reason a byte count cannot show, which is why both are named here.
     """
-    script = "\n".join(step.get("run") or "" for step in sbom_workflow["jobs"]["generate"]["steps"])
+    workflow_script = "\n".join(step.get("run") or "" for step in sbom_workflow["jobs"]["generate"]["steps"])
+    # The pinning lives in the scripts the job calls; the job must still call them.
+    assert "sbom_generate.sh" in workflow_script, "the SBOM job no longer runs scripts/sbom_generate.sh"
+    scripts = Path(__file__).resolve().parents[3] / "scripts"
+    script = "\n".join(
+        [workflow_script, (scripts / "sbom_generate.sh").read_text(encoding="utf-8")]
+        + [(scripts / "sbom_enrich.py").read_text(encoding="utf-8")]
+    )
 
     for field in ("serialNumber", "metadata"):
         assert field in script, (
