@@ -370,6 +370,14 @@ DOCUMENT_REFERENCES: tuple[DocumentReference, ...] = (
         "inspections", "QualityInspection", "oe_inspections_inspection", "anchor_document_id", "scalar", "unlinks"
     ),
     DocumentReference(
+        "interface_management",
+        "InterfaceRecord",
+        "oe_interface_mgmt_interface",
+        "anchor_document_id",
+        "scalar",
+        "unlinks",
+    ),
+    DocumentReference(
         "locations", "ProjectLocation", "oe_locations_location", "sheet_document_id", "scalar", "unlinks"
     ),
     DocumentReference("meetings", "MeetingMinutes", "oe_meetings_minutes", "document_id", "scalar", "unlinks"),

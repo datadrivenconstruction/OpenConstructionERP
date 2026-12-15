@@ -18,5 +18,9 @@ def register_signing_permissions() -> None:
             # administrative one: an editor on the project may register that a
             # signatory has signed or declined.
             "signing.attest": Role.EDITOR,
+            # A named signer signs their own entry; being asked to sign is the
+            # authority, so a viewer-level member can do it (the service checks
+            # that the caller is the named user).
+            "signing.sign": Role.VIEWER,
         },
     )

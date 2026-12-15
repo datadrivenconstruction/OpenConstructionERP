@@ -1,0 +1,10 @@
+{
+  "signing": {
+    "locked": "Este documento está totalmente assinado e bloqueado.",
+    "consent_required": "É necessário o consentimento explícito para assinar.",
+    "not_a_signer": "Você não é um signatário nomeado deste documento.",
+    "role_ambiguous": "Você possui várias funções aqui; indique em qual delas está assinando.",
+    "document_changed": "O documento foi alterado após você tê-lo aberto; revise-o novamente.",
+    "already_signed": "Você já assinou esta versão."
+  }
+}

@@ -36,7 +36,7 @@ import uuid
 from datetime import date as _date
 from datetime import datetime
 
-from sqlalchemy import JSON, Date, DateTime, ForeignKey, String, Text
+from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import GUID, Base
@@ -182,6 +182,17 @@ class Signature(Base):
     )
 
     notes: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+
+    # ── Native in-app evidence (NULL on a manually registered attestation) ──
+    # method: "attested" (someone registered it) | "native" (the signer signed
+    # in the app). The rest is what the signer did: who (user id), what they
+    # typed, that they ticked the consent box, from where.
+    method: Mapped[str] = mapped_column(String(16), nullable=False, default="attested", server_default="attested")
+    signer_user_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    typed_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    consent_given: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
+    signer_ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    signer_user_agent: Mapped[str | None] = mapped_column(String(512), nullable=True)
 
     created_by: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
 

@@ -1,0 +1,10 @@
+{
+  "signing": {
+    "locked": "Dokument je u potpunosti potpisan i zaključan.",
+    "consent_required": "Za potpisivanje je potrebna izričita suglasnost.",
+    "not_a_signer": "Niste imenovani potpisnik ovog dokumenta.",
+    "role_ambiguous": "Ovdje imate više uloga; navedite u kojoj ulozi potpisujete.",
+    "document_changed": "Dokument je promijenjen nakon što ste ga otvorili; ponovno ga pregledajte.",
+    "already_signed": "Već ste potpisali ovu verziju."
+  }
+}
