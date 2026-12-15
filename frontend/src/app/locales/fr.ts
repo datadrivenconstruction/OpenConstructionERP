@@ -62187,6 +62187,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Pack Construction Pakistan",
     "modules.pp_name_peru_pe": "Pack construction Pérou",
     "modules.pp_name_hongkong_hk": "Pack Construction Hong Kong",
+    "modules.pp_name_senegal_sn": "Pack construction Sénégal",
     "notifications.stakeholders.commitment_overdue.body": "L'engagement {{code}} était dû le {{due}}.",
     "notifications.stakeholders.commitment_overdue.title": "Un engagement a dépassé son échéance",
     "notifications.stakeholders.plan_overdue.body": "{{title}} était prévue le {{due}} et n'est pas encore enregistrée.",

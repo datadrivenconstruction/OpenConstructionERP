@@ -53259,6 +53259,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Pakistan Construction Pack",
     "modules.pp_name_peru_pe": "Peru Construction Pack",
     "modules.pp_name_hongkong_hk": "Hong Kong Construction Pack",
+    "modules.pp_name_senegal_sn": "Senegal Construction Pack",
     // stakeholders (module 8) frontend keys: start
     "notifications.stakeholders.commitment_overdue.body": "Commitment {{code}} was due on {{due}}.",
     "notifications.stakeholders.commitment_overdue.title": "A commitment is past its due date",

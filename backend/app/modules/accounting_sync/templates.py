@@ -41,12 +41,17 @@ def categories() -> list[str]:
 
 
 def list_templates(country_code: str | None = None) -> list[dict[str, Any]]:
-    """Templates usable for a country: the neutral one plus that country's own."""
+    """Templates usable for a country: the neutral one plus its own and any chart its region shares."""
     out = []
     for key, tpl in _charts()["templates"].items():
         cc = tpl.get("country_code")
-        if cc is None or (country_code and cc == country_code.upper()):
-            out.append({"key": key, "label": tpl["label"], "country_code": cc, "formats": tpl["formats"]})
+        wanted = (country_code or "").upper()
+        shared = wanted in (tpl.get("country_codes") or [])
+        if cc is None or (wanted and cc == wanted) or shared:
+            # A chart several countries share (SYSCOHADA) reports the country asked for.
+            out.append(
+                {"key": key, "label": tpl["label"], "country_code": wanted if shared else cc, "formats": tpl["formats"]}
+            )
     return out
 
 

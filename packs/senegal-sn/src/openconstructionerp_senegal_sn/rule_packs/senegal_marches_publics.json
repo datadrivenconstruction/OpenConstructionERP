@@ -1,0 +1,26 @@
+{
+  "rule_pack_id": "senegal_marches_publics",
+  "name": "Senegalese public procurement code and DQE/BPU bills",
+  "name_fr": "Code des marchés publics du Sénégal et bordereaux DQE/BPU",
+  "standard": "Code des marchés publics du Sénégal (décret 2022-2295 du 21 décembre 2022)",
+  "jurisdiction": "SN",
+  "applies_to": ["tender", "estimate", "validation"],
+  "review_status": "unconfirmed. Reference only. Pending review by a Senegalese procurement specialist.",
+  "scope_note": "Applies to works let by public bodies under the supervision of the ARMP and the DCMP. A contractor working only for private owners is outside it. No threshold, retention or deadline figure is shipped: none was read in the primary text.",
+  "description": "A public works bill is a DQE (détail quantitatif et estimatif) priced from the BPU (bordereau des prix unitaires), both in CFA francs, with the TVA stated apart. The platform's bill of quantities carries the DQE; the unit rates of the BPU are the rates of its positions. Items are numbered chapter.item.",
+  "terminology": {
+    "DQE": "bill of quantities with prices",
+    "BPU": "schedule of unit rates",
+    "devis estimatif": "estimate",
+    "attachement": "measurement record of work done",
+    "décompte provisoire": "interim payment certificate",
+    "retenue de garantie": "retention"
+  },
+  "sources": [
+    "https://www.armp.sn/"
+  ],
+  "enables_rule_ids": [
+    "senegal.dqe_item_numbering"
+  ],
+  "regulator": "ARMP (Autorité de régulation de la commande publique)"
+}

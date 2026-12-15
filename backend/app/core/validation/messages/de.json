@@ -3171,5 +3171,23 @@
     "rate_limited": "Sie haben in kurzer Zeit zu viele KI-Anfragen gesendet. Warten Sie etwa eine Minute und versuchen Sie es erneut.",
     "provider_limit": "Der KI-Dienst hat sein Nutzungslimit vorerst erreicht. Versuchen Sie es in einigen Minuten erneut; wenn das weiter passiert, informieren Sie Ihren ERP-Administrator.",
     "key_refused": "Der KI-Anbieter hat den in Ihren Einstellungen gespeicherten API-Schlüssel abgelehnt. Öffnen Sie Einstellungen > KI und prüfen Sie den Schlüssel."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "Die Rechnung enthält keine TVA-Zeile",
+      "suggestion": "TVA als eigene Zeile nach der Zwischensumme ergänzen, 18 % für Bauleistungen"
+    },
+    "tva_rate_known": {
+      "fail": "Die TVA-Zeile berechnet {percent} %, das ist weder der Regelsatz von 18 % noch der ermäßigte Satz von 10 %",
+      "suggestion": "TVA-Zeile auf 18 % setzen, oder auf 10 %, wo der Code general des impots den ermäßigten Satz erlaubt"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: Der Betrag {amount} hat Nachkommastellen, aber der CFA-Franc hat keine Untereinheit",
+      "suggestion": "Betrag auf ganze Franc runden"
+    },
+    "dqe_item_numbering": {
+      "fail": "Position {ordinal} ist nicht nach Kapitel.Position nummeriert (z. B. 1.1 oder 2.3.1)",
+      "suggestion": "Jede bepreiste Zeile nach Kapitel und Position nummerieren, wie ein DQE seine Preise aufführt, z. B. 2.3"
+    }
   }
 }

@@ -3171,5 +3171,23 @@
     "rate_limited": "Ați trimis prea multe cereri AI într-un timp scurt. Așteptați aproximativ un minut și încercați din nou.",
     "provider_limit": "Serviciul AI și-a atins deocamdată limita de utilizare. Încercați din nou peste câteva minute; dacă problema persistă, anunțați administratorul ERP.",
     "key_refused": "Furnizorul AI a respins cheia API salvată în setările dvs. Deschideți Setări > AI și verificați cheia."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "Factura nu conține o linie TVA",
+      "suggestion": "Adăugați TVA ca linie separată după subtotal, 18 % pentru lucrări de construcții"
+    },
+    "tva_rate_known": {
+      "fail": "Linia TVA aplică {percent} %, care nu este nici cota standard de 18 %, nici cota redusă de 10 %",
+      "suggestion": "Setați linia TVA la 18 % sau la 10 % unde Code general des impots permite cota redusă"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: suma {amount} are parte zecimală, dar francul CFA nu are subunitate",
+      "suggestion": "Rotunjiți suma la un număr întreg de franci"
+    },
+    "dqe_item_numbering": {
+      "fail": "Poziția {ordinal} nu este numerotată capitol.poziție (de exemplu 1.1 sau 2.3.1)",
+      "suggestion": "Numerotați fiecare linie cu preț după capitol și poziție, cum își listează un DQE prețurile, de exemplu 2.3"
+    }
   }
 }

@@ -59615,6 +59615,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Građevinski paket Pakistan",
     "modules.pp_name_peru_pe": "Građevinski paket Peru",
     "modules.pp_name_hongkong_hk": "Građevinski paket Hong Kong",
+    "modules.pp_name_senegal_sn": "Građevinski paket Senegal",
     "notifications.stakeholders.commitment_overdue.body": "Rok obveze {{code}} istekao je {{due}}.",
     "notifications.stakeholders.commitment_overdue.title": "Obvezi je istekao rok",
     "notifications.stakeholders.plan_overdue.body": "{{title}}: rok je bio {{due}}, a zapisa još nema.",

@@ -3171,5 +3171,23 @@
     "rate_limited": "Saatsid lühikese aja jooksul liiga palju AI-päringuid. Oota umbes minut ja proovi uuesti.",
     "provider_limit": "AI-teenus on praegu jõudnud oma kasutuspiirini. Proovi mõne minuti pärast uuesti; kui see kordub, teavita ERP-administraatorit.",
     "key_refused": "AI-teenuse pakkuja lükkas tagasi seadetes salvestatud API-võtme. Avage Seaded > AI ja kontrollige võtit."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "Arvel puudub TVA rida",
+      "suggestion": "Lisage TVA eraldi reana vahesumma järele, ehitustöödel 18 %"
+    },
+    "tva_rate_known": {
+      "fail": "TVA rida arvestab {percent} %, mis ei ole ei tavamäär 18 % ega vähendatud määr 10 %",
+      "suggestion": "Määrake TVA rea väärtuseks 18 % või 10 %, kui Code general des impots lubab vähendatud määra"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: summal {amount} on murdosa, kuid CFA frangil puudub väiksem ühik",
+      "suggestion": "Ümardage summa täisfrankideks"
+    },
+    "dqe_item_numbering": {
+      "fail": "Positsioon {ordinal} ei ole nummerdatud kujul peatükk.positsioon (nt 1.1 või 2.3.1)",
+      "suggestion": "Nummerdage iga hinnastatud rida peatüki ja positsiooniga, nagu DQE oma hindu loetleb, nt 2.3"
+    }
   }
 }

@@ -62267,6 +62267,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Строительный пакет: Пакистан",
     "modules.pp_name_peru_pe": "Строительный пакет: Перу",
     "modules.pp_name_hongkong_hk": "Строительный пакет: Гонконг",
+    "modules.pp_name_senegal_sn": "Строительный пакет Сенегала",
     "notifications.stakeholders.commitment_overdue.body": "Срок обязательства {{code}} истёк {{due}}.",
     "notifications.stakeholders.commitment_overdue.title": "У обязательства истёк срок",
     "notifications.stakeholders.plan_overdue.body": "{{title}}: срок был {{due}}, записи пока нет.",

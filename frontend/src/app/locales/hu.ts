@@ -61840,6 +61840,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Építőipari csomag: Pakisztán",
     "modules.pp_name_peru_pe": "Peru építési csomag",
     "modules.pp_name_hongkong_hk": "Építőipari csomag: Hongkong",
+    "modules.pp_name_senegal_sn": "Szenegáli építőipari csomag",
     "notifications.stakeholders.commitment_overdue.body": "A(z) {{code}} vállalás határideje lejárt: {{due}}.",
     "notifications.stakeholders.commitment_overdue.title": "Lejárt egy vállalás határideje",
     "notifications.stakeholders.plan_overdue.body": "{{title}}: a határidő {{due}} volt, és még nincs rögzítve.",

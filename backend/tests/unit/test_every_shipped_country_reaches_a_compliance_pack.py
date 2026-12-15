@@ -389,6 +389,7 @@ NATIONAL_RULE_SET_BY_COUNTRY: dict[str, str] = {
     "MX": "mexico",
     "PK": "pakistan",
     "PE": "peru",
+    "SN": "senegal",
     "PL": "poland",
     "RO": "romania",
     "RU": "gesn",

@@ -59278,6 +59278,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "पाकिस्तान निर्माण पैक",
     "modules.pp_name_peru_pe": "पेरू निर्माण पैक",
     "modules.pp_name_hongkong_hk": "हांगकांग निर्माण पैक",
+    "modules.pp_name_senegal_sn": "सेनेगल निर्माण पैक",
     "notifications.stakeholders.commitment_overdue.body": "प्रतिबद्धता {{code}} की नियत तारीख़ {{due}} थी।",
     "notifications.stakeholders.commitment_overdue.title": "एक प्रतिबद्धता की नियत तारीख़ निकल गई",
     "notifications.stakeholders.plan_overdue.body": "{{title}} की नियत तारीख़ {{due}} थी और वह अभी दर्ज नहीं है।",

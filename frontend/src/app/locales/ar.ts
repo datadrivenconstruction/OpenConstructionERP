@@ -62346,6 +62346,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "حزمة إنشاءات باكستان",
     "modules.pp_name_peru_pe": "حزمة إنشاءات بيرو",
     "modules.pp_name_hongkong_hk": "حزمة إنشاءات هونغ كونغ",
+    "modules.pp_name_senegal_sn": "حزمة البناء السنغالية",
     "notifications.stakeholders.commitment_overdue.body": "الالتزام {{code}} كان مستحقًا في {{due}}.",
     "notifications.stakeholders.commitment_overdue.title": "التزام تجاوز موعد استحقاقه",
     "notifications.stakeholders.plan_overdue.body": "{{title}} كان مستحقًا في {{due}} ولم يُسجَّل بعد.",

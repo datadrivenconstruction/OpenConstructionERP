@@ -59241,6 +59241,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "پاکستان تعمیراتی پیکج",
     "modules.pp_name_peru_pe": "پیرو تعمیراتی پیکیج",
     "modules.pp_name_hongkong_hk": "ہانگ کانگ تعمیراتی پیکج",
+    "modules.pp_name_senegal_sn": "سینیگال تعمیراتی پیک",
     "notifications.stakeholders.commitment_overdue.body": "عہد {{code}} کی مقررہ تاریخ {{due}} تھی۔",
     "notifications.stakeholders.commitment_overdue.title": "ایک عہد کی مقررہ تاریخ گزر گئی",
     "notifications.stakeholders.plan_overdue.body": "{{title}} کی مقررہ تاریخ {{due}} تھی اور ابھی درج نہیں ہوا۔",

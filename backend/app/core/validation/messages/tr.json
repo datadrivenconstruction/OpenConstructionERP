@@ -3171,5 +3171,23 @@
     "rate_limited": "Kısa sürede çok fazla yapay zekâ isteği gönderdiniz. Yaklaşık bir dakika bekleyip tekrar deneyin.",
     "provider_limit": "Yapay zekâ hizmeti şimdilik kullanım sınırına ulaştı. Birkaç dakika sonra tekrar deneyin; devam ederse ERP yöneticinize bildirin.",
     "key_refused": "Yapay zekâ sağlayıcısı, ayarlarınızda kayıtlı API anahtarını reddetti. Ayarlar > Yapay Zekâ bölümünü açın ve anahtarı kontrol edin."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "Faturada TVA satırı yok",
+      "suggestion": "TVA'yı ara toplamdan sonra ayrı bir satır olarak ekleyin, inşaat işlerinde %18"
+    },
+    "tva_rate_known": {
+      "fail": "TVA satırı %{percent} uyguluyor; bu ne %18'lik genel oran ne de %10'luk indirimli orandır",
+      "suggestion": "TVA satırını %18 yapın veya Code general des impots indirimli orana izin veriyorsa %10 yapın"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: {amount} tutarında kesirli kısım var, oysa CFA frangının alt birimi yoktur",
+      "suggestion": "Tutarı tam franka yuvarlayın"
+    },
+    "dqe_item_numbering": {
+      "fail": "{ordinal} numaralı kalem bölüm.kalem biçiminde numaralanmamış (örneğin 1.1 veya 2.3.1)",
+      "suggestion": "Her fiyatlı satırı, DQE'nin fiyatlarını listelediği gibi bölüm ve kalemle numaralayın, örneğin 2.3"
+    }
   }
 }

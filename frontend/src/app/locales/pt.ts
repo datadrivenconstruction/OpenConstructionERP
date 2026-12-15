@@ -62180,6 +62180,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Pacote de Construção: Paquistão",
     "modules.pp_name_peru_pe": "Pacote de construção Peru",
     "modules.pp_name_hongkong_hk": "Pacote de Construção: Hong Kong",
+    "modules.pp_name_senegal_sn": "Pacote de construção do Senegal",
     "notifications.stakeholders.commitment_overdue.body": "O compromisso {{code}} tinha prazo em {{due}}.",
     "notifications.stakeholders.commitment_overdue.title": "Um compromisso passou o prazo",
     "notifications.stakeholders.plan_overdue.body": "{{title}} tinha prazo em {{due}} e ainda não está registada.",

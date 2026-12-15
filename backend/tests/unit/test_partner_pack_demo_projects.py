@@ -194,6 +194,7 @@ PACKS_WITH_ONE_IN_MARKET_DEMO = frozenset(
         "japan-jp",
         "korea-kr",
         "poland-pl",
+        "senegal-sn",
         "spain-es",
         "turkey-tr",
         "turkey-tr-mep",

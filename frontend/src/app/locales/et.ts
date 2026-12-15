@@ -59226,6 +59226,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Ehituspakett: Pakistan",
     "modules.pp_name_peru_pe": "Peruu ehituspakett",
     "modules.pp_name_hongkong_hk": "Ehituspakett: Hongkong",
+    "modules.pp_name_senegal_sn": "Senegali ehituspakett",
     "notifications.stakeholders.commitment_overdue.body": "Lubaduse {{code}} tähtaeg oli {{due}}.",
     "notifications.stakeholders.commitment_overdue.title": "Lubaduse tähtaeg on möödas",
     "notifications.stakeholders.plan_overdue.body": "{{title}} pidi toimuma {{due}} ja seda pole veel registreeritud.",

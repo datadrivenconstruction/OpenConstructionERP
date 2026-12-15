@@ -3171,5 +3171,23 @@
     "rate_limited": "V krátké době jste odeslali příliš mnoho požadavků na AI. Počkejte asi minutu a zkuste to znovu.",
     "provider_limit": "Služba AI prozatím dosáhla limitu využití. Zkuste to znovu za několik minut; pokud se to opakuje, informujte správce ERP.",
     "key_refused": "Poskytovatel AI odmítl klíč API uložený ve vašem nastavení. Otevřete Nastavení > AI a zkontrolujte klíč."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "Faktura neobsahuje řádek TVA",
+      "suggestion": "Přidejte TVA jako samostatný řádek za mezisoučet, 18 % pro stavební práce"
+    },
+    "tva_rate_known": {
+      "fail": "Řádek TVA účtuje {percent} %, což není ani základní sazba 18 %, ani snížená sazba 10 %",
+      "suggestion": "Nastavte řádek TVA na 18 % nebo na 10 %, kde Code general des impots snížení sazby povoluje"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: částka {amount} má desetinnou část, ale frank CFA nemá nižší jednotku",
+      "suggestion": "Zaokrouhlete částku na celé franky"
+    },
+    "dqe_item_numbering": {
+      "fail": "Položka {ordinal} není číslována ve tvaru kapitola.položka (např. 1.1 nebo 2.3.1)",
+      "suggestion": "Číslujte každý oceněný řádek kapitolou a položkou, jak ceny uvádí DQE, například 2.3"
+    }
   }
 }

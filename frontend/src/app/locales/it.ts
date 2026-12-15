@@ -60488,6 +60488,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Pacchetto Costruzioni Pakistan",
     "modules.pp_name_peru_pe": "Pacchetto costruzioni Perù",
     "modules.pp_name_hongkong_hk": "Pacchetto Costruzioni Hong Kong",
+    "modules.pp_name_senegal_sn": "Pacchetto costruzioni Senegal",
     "notifications.stakeholders.commitment_overdue.body": "L'impegno {{code}} scadeva il {{due}}.",
     "notifications.stakeholders.commitment_overdue.title": "Un impegno ha superato la scadenza",
     "notifications.stakeholders.plan_overdue.body": "{{title}} scadeva il {{due}} e non è ancora registrata.",

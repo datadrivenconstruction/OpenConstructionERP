@@ -59890,6 +59890,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Byggpaket Pakistan",
     "modules.pp_name_peru_pe": "Byggpaket Peru",
     "modules.pp_name_hongkong_hk": "Byggpaket Hongkong",
+    "modules.pp_name_senegal_sn": "Senegal byggpaket",
     "notifications.stakeholders.commitment_overdue.body": "Åtagande {{code}} förföll {{due}}.",
     "notifications.stakeholders.commitment_overdue.title": "Ett åtagande har passerat sitt förfallodatum",
     "notifications.stakeholders.plan_overdue.body": "{{title}} skulle ha gjorts {{due}} och är ännu inte registrerad.",

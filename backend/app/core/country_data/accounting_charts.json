@@ -295,6 +295,117 @@
       ],
       "legal_reference": "DATEV Kontenrahmen SKR04; BU-Schlüssel per DATEV Steuerschlüssel table; reverse charge on construction services under § 13b UStG",
       "review_status": "needs_expert_review"
+    },
+    "OHADA-SYSCOHADA": {
+      "country_code": "SN",
+      "country_codes": [
+        "BF",
+        "BJ",
+        "CD",
+        "CF",
+        "CG",
+        "CI",
+        "CM",
+        "GA",
+        "GN",
+        "GQ",
+        "GW",
+        "KM",
+        "ML",
+        "NE",
+        "SN",
+        "TD",
+        "TG"
+      ],
+      "label": "SYSCOHADA revised (OHADA)",
+      "account_length": 4,
+      "formats": [
+        "journal_csv",
+        "journal_xlsx",
+        "saft"
+      ],
+      "accounts": {
+        "ar_control": [
+          "411",
+          "Clients"
+        ],
+        "ap_control": [
+          "401",
+          "Fournisseurs, dettes en compte"
+        ],
+        "revenue": [
+          "705",
+          "Travaux factures"
+        ],
+        "revenue_reduced": [
+          "705",
+          "Travaux factures"
+        ],
+        "subcontract_cost": [
+          "621",
+          "Sous-traitance generale"
+        ],
+        "material_cost": [
+          "602",
+          "Achats de matieres premieres et fournitures liees"
+        ],
+        "guarantee_fees": [
+          "631",
+          "Frais bancaires"
+        ],
+        "retention_receivable": [
+          "4117",
+          "Clients, retenues de garantie"
+        ],
+        "retention_payable": [
+          "4017",
+          "Fournisseurs, retenues de garantie"
+        ],
+        "bank": [
+          "521",
+          "Banques locales"
+        ],
+        "output_tax": [
+          "4433",
+          "Etat, TVA facturee sur travaux"
+        ],
+        "input_tax": [
+          "4452",
+          "Etat, TVA recuperable sur achats"
+        ],
+        "payroll_cost": [
+          "661",
+          "Remunerations directes versees au personnel national"
+        ],
+        "payroll_liability": [
+          "422",
+          "Personnel, remunerations dues"
+        ]
+      },
+      "tax_keys": {
+        "sales": {
+          "VAT": "OUTPUT",
+          "VAT_REDUCED": "OUTPUT_REDUCED",
+          "ZERO": "ZERO_RATED",
+          "RC": "REVERSE_CHARGE"
+        },
+        "purchase": {
+          "VAT": "INPUT",
+          "VAT_REDUCED": "INPUT_REDUCED",
+          "ZERO": "ZERO_RATED",
+          "RC": "REVERSE_CHARGE"
+        }
+      },
+      "debtor_range": [
+        10000,
+        69999
+      ],
+      "creditor_range": [
+        70000,
+        99999
+      ],
+      "legal_reference": "OHADA Uniform Act on Accounting Law and Financial Reporting (AUDCIF) of 26 January 2017, SYSCOHADA revised chart of accounts; shared by the OHADA states, see country_data/uemoa_ohada.json",
+      "review_status": "needs_expert_review"
     }
   },
   "file_formats": {

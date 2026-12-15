@@ -3171,5 +3171,23 @@
     "rate_limited": "Wysłano zbyt wiele zapytań AI w krótkim czasie. Odczekaj około minuty i spróbuj ponownie.",
     "provider_limit": "Usługa AI osiągnęła na razie limit użycia. Spróbuj ponownie za kilka minut; jeśli problem się powtarza, poinformuj administratora ERP.",
     "key_refused": "Dostawca AI odrzucił klucz API zapisany w Twoich ustawieniach. Otwórz Ustawienia > AI i sprawdź klucz."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "Faktura nie zawiera wiersza TVA",
+      "suggestion": "Dodaj TVA jako osobny wiersz po sumie częściowej, 18 % dla robót budowlanych"
+    },
+    "tva_rate_known": {
+      "fail": "Wiersz TVA nalicza {percent} %, co nie jest ani stawką podstawową 18 %, ani obniżoną 10 %",
+      "suggestion": "Ustaw wiersz TVA na 18 % lub 10 %, gdy Code general des impots dopuszcza stawkę obniżoną"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: kwota {amount} ma część ułamkową, a frank CFA nie ma jednostki mniejszej",
+      "suggestion": "Zaokrąglij kwotę do pełnych franków"
+    },
+    "dqe_item_numbering": {
+      "fail": "Pozycja {ordinal} nie jest numerowana jako rozdział.pozycja (np. 1.1 lub 2.3.1)",
+      "suggestion": "Ponumeruj każdy wiersz z ceną według rozdziału i pozycji, tak jak DQE wylicza swoje ceny, np. 2.3"
+    }
   }
 }

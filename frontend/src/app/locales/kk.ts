@@ -59236,6 +59236,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Пәкістан құрылыс пакеті",
     "modules.pp_name_peru_pe": "Перу құрылыс пакеті",
     "modules.pp_name_hongkong_hk": "Гонконг құрылыс пакеті",
+    "modules.pp_name_senegal_sn": "Сенегал құрылыс пакеті",
     "notifications.stakeholders.commitment_overdue.body": "{{code}} міндеттемесінің мерзімі {{due}} болды.",
     "notifications.stakeholders.commitment_overdue.title": "Міндеттеменің мерзімі өтті",
     "notifications.stakeholders.plan_overdue.body": "{{title}} мерзімі {{due}} болды, бірақ әлі жазылмаған.",

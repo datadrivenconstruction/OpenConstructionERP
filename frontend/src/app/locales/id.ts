@@ -59024,6 +59024,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Paket Konstruksi Pakistan",
     "modules.pp_name_peru_pe": "Paket Konstruksi Peru",
     "modules.pp_name_hongkong_hk": "Paket Konstruksi Hong Kong",
+    "modules.pp_name_senegal_sn": "Paket Konstruksi Senegal",
     "notifications.stakeholders.commitment_overdue.body": "Komitmen {{code}} jatuh tempo pada {{due}}.",
     "notifications.stakeholders.commitment_overdue.title": "Sebuah komitmen melewati tenggatnya",
     "notifications.stakeholders.plan_overdue.body": "{{title}} jatuh tempo pada {{due}} dan belum dicatat.",

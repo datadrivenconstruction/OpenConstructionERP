@@ -3171,5 +3171,23 @@
     "rate_limited": "Masyadong maraming AI request ang naipadala mo sa maikling panahon. Maghintay nang mga isang minuto at subukang muli.",
     "provider_limit": "Naabot na ng AI service ang limitasyon nito sa paggamit sa ngayon. Subukang muli pagkalipas ng ilang minuto; kung patuloy itong mangyari, sabihan ang iyong ERP administrator.",
     "key_refused": "Tinanggihan ng AI provider ang API key na naka-save sa iyong settings. Buksan ang Settings > AI at tingnan ang key."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "Walang linya ng TVA ang bill",
+      "suggestion": "Idagdag ang TVA bilang hiwalay na linya pagkatapos ng subtotal, 18 % para sa mga gawaing konstruksyon"
+    },
+    "tva_rate_known": {
+      "fail": "Ang linya ng TVA ay naniningil ng {percent} %, na hindi ang karaniwang rate na 18 % at hindi rin ang binabaan na 10 %",
+      "suggestion": "Itakda ang linya ng TVA sa 18 %, o sa 10 % kung saan pinapayagan ng Code general des impots ang binabaang rate"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: ang halagang {amount} ay may decimal, pero walang mas maliit na yunit ang CFA franc",
+      "suggestion": "I-round ang halaga sa buong bilang ng franc"
+    },
+    "dqe_item_numbering": {
+      "fail": "Ang item {ordinal} ay hindi nakanumero bilang kabanata.item (tulad ng 1.1 o 2.3.1)",
+      "suggestion": "Lagyan ng numero ang bawat may presyong linya ayon sa kabanata at item, gaya ng paglista ng DQE sa mga presyo, halimbawa 2.3"
+    }
   }
 }

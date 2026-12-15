@@ -3171,5 +3171,23 @@
     "rate_limited": "Vous avez envoyé trop de requêtes IA en peu de temps. Patientez environ une minute puis réessayez.",
     "provider_limit": "Le service IA a atteint sa limite d'utilisation pour le moment. Réessayez dans quelques minutes ; si cela se reproduit, prévenez votre administrateur ERP.",
     "key_refused": "Le fournisseur d'IA a refusé la clé API enregistrée dans vos paramètres. Ouvrez Paramètres > IA et vérifiez la clé."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "Le bordereau ne comporte aucune ligne de TVA",
+      "suggestion": "Ajoutez la TVA sur une ligne distincte après le sous-total, à 18 % pour des travaux de construction"
+    },
+    "tva_rate_known": {
+      "fail": "La ligne de TVA applique {percent} %, ce qui n'est ni le taux normal de 18 % ni le taux réduit de 10 %",
+      "suggestion": "Fixez la TVA à 18 %, ou à 10 % lorsque le Code général des impôts admet le taux réduit"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where} : le montant {amount} a une partie décimale, alors que le franc CFA n'a pas de sous-unité",
+      "suggestion": "Arrondissez le montant à un nombre entier de francs"
+    },
+    "dqe_item_numbering": {
+      "fail": "La position {ordinal} n'est pas numérotée chapitre.article (par exemple 1.1 ou 2.3.1)",
+      "suggestion": "Numérotez chaque prix par chapitre et article, comme le fait un DQE, par exemple 2.3"
+    }
   }
 }

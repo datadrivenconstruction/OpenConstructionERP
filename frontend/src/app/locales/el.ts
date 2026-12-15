@@ -59236,6 +59236,7 @@ const resource = {
     "modules.pp_name_pakistan_pk": "Πακέτο Κατασκευών: Πακιστάν",
     "modules.pp_name_peru_pe": "Πακέτο κατασκευών Περού",
     "modules.pp_name_hongkong_hk": "Πακέτο Κατασκευών: Χονγκ Κονγκ",
+    "modules.pp_name_senegal_sn": "Πακέτο Κατασκευών Σενεγάλης",
     "notifications.stakeholders.commitment_overdue.body": "Η προθεσμία της δέσμευσης {{code}} έληξε στις {{due}}.",
     "notifications.stakeholders.commitment_overdue.title": "Έληξε η προθεσμία μιας δέσμευσης",
     "notifications.stakeholders.plan_overdue.body": "{{title}}: η προθεσμία ήταν {{due}} και δεν έχει καταγραφεί ακόμη.",

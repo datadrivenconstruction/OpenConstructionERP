@@ -3171,5 +3171,23 @@
     "rate_limited": "Olet lähettänyt liian monta tekoälypyyntöä lyhyessä ajassa. Odota noin minuutti ja yritä uudelleen.",
     "provider_limit": "Tekoälypalvelu on toistaiseksi saavuttanut käyttörajansa. Yritä uudelleen muutaman minuutin kuluttua; jos tämä toistuu, ilmoita ERP-ylläpitäjälle.",
     "key_refused": "Tekoälypalvelu hylkäsi asetuksiisi tallennetun API-avaimen. Avaa Asetukset > Tekoäly ja tarkista avain."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "Laskulla ei ole TVA-riviä",
+      "suggestion": "Lisää TVA omana rivinään välisumman jälkeen, rakennustöissä 18 %"
+    },
+    "tva_rate_known": {
+      "fail": "TVA-rivi veloittaa {percent} %, mikä ei ole 18 %:n yleinen eikä 10 %:n alennettu verokanta",
+      "suggestion": "Aseta TVA-rivi 18 %:iin tai 10 %:iin, jos Code general des impots sallii alennetun verokannan"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: summassa {amount} on desimaaliosa, mutta CFA-frangilla ei ole alayksikköä",
+      "suggestion": "Pyöristä summa kokonaisiin frangeihin"
+    },
+    "dqe_item_numbering": {
+      "fail": "Nimike {ordinal} ei ole numeroitu muodossa luku.nimike (esim. 1.1 tai 2.3.1)",
+      "suggestion": "Numeroi jokainen hinnoiteltu rivi luvulla ja nimikkeellä, kuten DQE luettelee hintansa, esim. 2.3"
+    }
   }
 }

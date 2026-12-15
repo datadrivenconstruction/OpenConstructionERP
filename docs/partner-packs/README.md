@@ -240,6 +240,7 @@ wheels and are independent of the core release cycle.
 | `india-cpwd` | India | INR | en, hi | CPWD Specifications and DSR, IS 456, IS 800, the IS 1893 seismic bundle, IS 1200 measurement, NBC 2016, RERA, GST and TDS | Central PWD works; state SoRs are named, not shipped |
 | `hungary-hu` | Hungary | HUF | hu | Building and infrastructure item orders, material and fee split, VAT | Engine rule set `hungary` |
 | `romania-ro` | Romania | RON | ro | Deviz general (HG 907/2016), public procurement (Legea 98/2016), building permits, TVA | Engine rule set `romania`; carries the `cwicr-ro-bucharest` cost database |
+| `senegal-sn` | Senegal | XOF | fr | Code general des impots (TVA 18 percent), SYSCOHADA, NINEA and RCCM, DQE and BPU bills, Code des marches publics; WAEMU/UEMOA and OHADA data shared with the neighbours | Engine rule set `senegal`; no price book bundled |
 | `greece-gr` | Greece | EUR | el | Unified price lists (ΝΕΤ), public works budget markups (Ν. 4412/2016), building permits (Ν. 4495/2017, ΝΟΚ), ΦΠΑ | Engine rule set `greece` |
 | `ukraine-ua` | Ukraine | UAH | uk | Кошторисні норми України (наказ №281), summary estimate chapters, Prozorro procurement, ДБН, ПДВ | Engine rule set `ukraine` |
 | `russia-gesn` | Russia | RUB | ru | GESN/FER norm base, resource decomposition, price level, overhead and profit on payroll | Ships a Russian UI; carries the `cwicr-ru-stpetersburg` cost database |
@@ -507,6 +508,7 @@ teach identifiers that were never rule sets at all.
 | `hungary` | Hungarian item orders, material and fee split (HU) |
 | `romania` | Deviz general chapters, HG 907/2016 (RO) |
 | `peru` | Peruvian presupuesto: IGV line and 18 percent rate, detraction, RUC (PE) |
+| `senegal` | Senegalese bill: TVA line and rate, whole CFA francs, DQE item numbering (SN) |
 | `greece` | Unified price list (ΝΕΤ) articles (GR) |
 | `ukraine` | Summary estimate chapters, наказ Мінрегіону №281 (UA) |
 | `poland` | KNR and KNNR catalogue references of a kosztorys (PL) |

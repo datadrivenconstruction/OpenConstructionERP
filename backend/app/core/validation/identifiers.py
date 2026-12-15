@@ -38,6 +38,8 @@ import re
 from dataclasses import dataclass, field
 from datetime import date
 
+from app.core.uemoa_ohada import rccm_pattern
+
 __all__ = [
     "IDENTIFIER_KINDS",
     "IDENTIFIER_RULES",
@@ -252,8 +254,50 @@ _EG_ROWS: tuple[IdentifierRule, ...] = (
     ),
 )
 
+# -- Senegal -------------------------------------------------------------------
+
+_SN_READ_ON = date(2026, 12, 15)
+
+_SN_ROWS: tuple[IdentifierRule, ...] = (
+    IdentifierRule(
+        country="SN",
+        kind="tax_registration",
+        label="SN NINEA",
+        pattern=re.compile(r"^\d{7}(?:\d{2})?(?:\d[A-Z]\d)?$"),
+        source=(
+            "NINEA (Numero d'Identification National des Entreprises et Associations), issued by the "
+            "national statistics agency and printed on Senegalese invoices: a seven digit number, "
+            "often followed by two more digits and a three character code such as 2G3. The shape is "
+            "kept permissive because no primary text was read."
+        ),
+        source_url="https://www.ansd.sn/",
+        effective_from=_SN_READ_ON,
+        confidence="L",
+        needs_expert_review=True,
+        note="The trailing code and any check digit are not verified; none is published.",
+    ),
+    IdentifierRule(
+        country="SN",
+        kind="company_register",
+        label="SN RCCM",
+        # The OHADA shape, shared with the other treaty states (country_data/uemoa_ohada.json).
+        pattern=rccm_pattern(),
+        source=(
+            "OHADA Uniform Act on General Commercial Law: the registre du commerce et du credit mobilier "
+            "number is written country, registry city, year, letter, serial, for example SN-DKR-2015-B-1234."
+        ),
+        source_url="https://www.ohada.org/",
+        effective_from=_SN_READ_ON,
+        confidence="M",
+        needs_expert_review=True,
+        note="The registry city code and the register letter are not checked against a list.",
+    ),
+)
+
 #: Every row, keyed by ``(country, kind)``.
-IDENTIFIER_RULES: dict[tuple[str, str], IdentifierRule] = {(row.country, row.kind): row for row in (*_EG_ROWS,)}
+IDENTIFIER_RULES: dict[tuple[str, str], IdentifierRule] = {
+    (row.country, row.kind): row for row in (*_EG_ROWS, *_SN_ROWS)
+}
 
 
 def rule_for(country: str | None, kind: str) -> IdentifierRule | None:

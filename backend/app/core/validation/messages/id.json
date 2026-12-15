@@ -3171,5 +3171,23 @@
     "rate_limited": "Anda mengirim terlalu banyak permintaan AI dalam waktu singkat. Tunggu sekitar satu menit lalu coba lagi.",
     "provider_limit": "Layanan AI untuk sementara telah mencapai batas penggunaannya. Coba lagi dalam beberapa menit; jika terus terjadi, beri tahu administrator ERP Anda.",
     "key_refused": "Penyedia AI menolak kunci API yang tersimpan di pengaturan Anda. Buka Pengaturan > AI dan periksa kuncinya."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "Tagihan tidak memuat baris TVA",
+      "suggestion": "Tambahkan TVA sebagai baris tersendiri setelah subtotal, 18 % untuk pekerjaan konstruksi"
+    },
+    "tva_rate_known": {
+      "fail": "Baris TVA menagih {percent} %, yang bukan tarif standar 18 % maupun tarif turunan 10 %",
+      "suggestion": "Atur baris TVA ke 18 %, atau 10 % bila Code general des impots mengizinkan tarif turunan"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: jumlah {amount} memiliki bagian pecahan, padahal franc CFA tidak memiliki satuan yang lebih kecil",
+      "suggestion": "Bulatkan jumlah menjadi bilangan franc bulat"
+    },
+    "dqe_item_numbering": {
+      "fail": "Posisi {ordinal} tidak bernomor bab.butir (seperti 1.1 atau 2.3.1)",
+      "suggestion": "Beri nomor tiap baris berharga berdasarkan bab dan butir, seperti DQE mendaftar harganya, misalnya 2.3"
+    }
   }
 }
