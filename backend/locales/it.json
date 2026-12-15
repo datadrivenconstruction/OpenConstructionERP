@@ -2913,5 +2913,17 @@
     "unassigned": "La segnalazione '{title}' è aperta e non è assegnata a nessuno",
     "stale": "La segnalazione '{title}' è stata aperta il {raised}; la revisione attuale è {current}",
     "urgent_no_due": "La segnalazione urgente '{title}' non ha una scadenza"
+  },
+  "api_errors": {
+    "position_not_found": "Voce non trovata",
+    "trade_template_unknown": "Modello di lavorazione sconosciuto",
+    "layout_not_found": "Layout non trovato",
+    "document_kind_unknown": "Tipo di documento sconosciuto",
+    "chat_session_not_found": "Sessione di chat non trovata",
+    "chat_message_not_found": "Messaggio di chat non trovato",
+    "award_package_no_boq": "Il pacchetto non ha un computo metrico collegato in cui riportare i prezzi",
+    "award_package_status": "Un pacchetto in stato {status} non può essere aggiudicato",
+    "award_bid_status": "Un'offerta in stato {status} non può essere aggiudicata",
+    "upload_lost": "Il caricamento è andato perso. Invia di nuovo il file."
   }
 }

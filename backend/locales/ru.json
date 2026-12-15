@@ -2913,5 +2913,17 @@
     "unassigned": "Замечание '{title}' открыто, исполнитель не назначен",
     "stale": "Замечание '{title}' создано {raised}; текущая ревизия — {current}",
     "urgent_no_due": "У срочного замечания '{title}' нет срока"
+  },
+  "api_errors": {
+    "position_not_found": "Позиция не найдена",
+    "trade_template_unknown": "Неизвестный шаблон вида работ",
+    "layout_not_found": "Макет не найден",
+    "document_kind_unknown": "Неизвестный тип документа",
+    "chat_session_not_found": "Сессия чата не найдена",
+    "chat_message_not_found": "Сообщение чата не найдено",
+    "award_package_no_boq": "У пакета нет связанной ведомости объёмов (BOQ), в которую можно записать цены",
+    "award_package_status": "Пакет в статусе {status} нельзя присудить",
+    "award_bid_status": "Предложение в статусе {status} нельзя присудить",
+    "upload_lost": "Загруженный файл потерян. Отправьте файл повторно."
   }
 }

@@ -29,6 +29,7 @@ from typing import Any
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.i18n import t
 from app.modules.boq.models import Position
 
 logger = logging.getLogger(__name__)
@@ -192,7 +193,7 @@ class PricingModeService:
         service = BOQService(self.session)
         position = await service.position_repo.get_by_id(position_id)
         if position is None:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Position not found")
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail=t("api_errors.position_not_found"))
         await service._ensure_boq_writable(position.boq_id)  # noqa: SLF001 - the BOQ lock guard
         meta: dict[str, Any] = dict(position.metadata_) if isinstance(position.metadata_, dict) else {}
         current = pricing_mode_of(meta)

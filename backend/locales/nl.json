@@ -2916,5 +2916,17 @@
     "unassigned": "Punt '{title}' is open en aan niemand toegewezen",
     "stale": "Punt '{title}' is gemeld op {raised}; de huidige revisie is {current}",
     "urgent_no_due": "Spoedpunt '{title}' heeft geen deadline"
+  },
+  "api_errors": {
+    "position_not_found": "Post niet gevonden",
+    "trade_template_unknown": "Onbekende bouwdeelsjabloon",
+    "layout_not_found": "Indeling niet gevonden",
+    "document_kind_unknown": "Onbekend documenttype",
+    "chat_session_not_found": "Chatsessie niet gevonden",
+    "chat_message_not_found": "Chatbericht niet gevonden",
+    "award_package_no_boq": "Het pakket heeft geen gekoppelde hoeveelheidsstaat om de prijzen naar terug te schrijven",
+    "award_package_status": "Een pakket met status {status} kan niet worden gegund",
+    "award_bid_status": "Een inschrijving met status {status} kan niet worden gegund",
+    "upload_lost": "De upload is verloren gegaan. Stuur het bestand opnieuw."
   }
 }

@@ -2941,5 +2941,17 @@
     "unassigned": "Ärendet '{title}' är öppet utan ansvarig",
     "stale": "Ärendet '{title}' skapades {raised}; aktuell revision är {current}",
     "urgent_no_due": "Det brådskande ärendet '{title}' saknar förfallodatum"
+  },
+  "api_errors": {
+    "position_not_found": "Posten hittades inte",
+    "trade_template_unknown": "Okänd branschmall",
+    "layout_not_found": "Layouten hittades inte",
+    "document_kind_unknown": "Okänd dokumenttyp",
+    "chat_session_not_found": "Chattsessionen hittades inte",
+    "chat_message_not_found": "Chattmeddelandet hittades inte",
+    "award_package_no_boq": "Paketet har ingen kopplad mängdförteckning att skriva tillbaka priserna till",
+    "award_package_status": "Ett paket med status {status} kan inte tilldelas",
+    "award_bid_status": "Ett anbud med status {status} kan inte tilldelas",
+    "upload_lost": "Uppladdningen gick förlorad. Skicka filen igen."
   }
 }

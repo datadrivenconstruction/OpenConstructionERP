@@ -2944,5 +2944,17 @@
     "unassigned": "'{title}' мәселесі ашық, ешкімге тағайындалмаған",
     "stale": "'{title}' мәселесі {raised} күні көтерілді; ағымдағы нұсқа {current}",
     "urgent_no_due": "'{title}' шұғыл мәселесінің мерзімі жоқ"
+  },
+  "api_errors": {
+    "position_not_found": "Позиция табылмады",
+    "trade_template_unknown": "Белгісіз жұмыс түрінің үлгісі",
+    "layout_not_found": "Макет табылмады",
+    "document_kind_unknown": "Белгісіз құжат түрі",
+    "chat_session_not_found": "Чат сессиясы табылмады",
+    "chat_message_not_found": "Чат хабарламасы табылмады",
+    "award_package_no_boq": "Пакетте бағаларды жазуға болатын байланған BOQ жоқ",
+    "award_package_status": "{status} күйіндегі пакетті беруге болмайды",
+    "award_bid_status": "{status} күйіндегі өтінімді беруге болмайды",
+    "upload_lost": "Жүктелген файл жоғалды. Файлды қайтадан жіберіңіз."
   }
 }

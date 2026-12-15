@@ -28,6 +28,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.i18n import t
 from app.modules.boq.models import BOQ, Position
 from app.modules.boq.pricing_mode import MODE_KEY, MODE_UNIT_PRICE, PRICE_SOURCE_KEY
 
@@ -179,10 +180,10 @@ class SectionAwardService:
 
         package = await self.tendering.get_package(package_id)
         if package.boq_id is None:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Package has no linked BOQ to write back to")
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=t("api_errors.award_package_no_boq"))
         if package.status not in _AWARDABLE_PACKAGE_STATES:
             raise HTTPException(
-                status.HTTP_409_CONFLICT, detail=f"Package in status {package.status!r} cannot be awarded"
+                status.HTTP_409_CONFLICT, detail=t("api_errors.award_package_status", status=package.status)
             )
         if not pairs:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="no_awards")
@@ -225,7 +226,9 @@ class SectionAwardService:
                     },
                 )
             if bid.status in _NON_AWARDABLE_BID_STATES:
-                raise HTTPException(status.HTTP_409_CONFLICT, detail=f"Bid is {bid.status!r} and cannot be awarded")
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT, detail=t("api_errors.award_bid_status", status=bid.status)
+                )
             bid_ccy = (bid.currency or "").strip().upper()
             if project_currency and bid_ccy and bid_ccy != project_currency:
                 raise HTTPException(

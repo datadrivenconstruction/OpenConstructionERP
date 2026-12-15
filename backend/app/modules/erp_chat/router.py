@@ -29,6 +29,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 
+from app.core.i18n import t
 from app.dependencies import (
     CurrentUserId,
     RequirePermission,
@@ -149,7 +150,9 @@ async def create_session(
     if body.project_id is not None:
         await verify_project_access(body.project_id, user_id, session)
     if body.document_kind is not None and body.document_kind not in DOCUMENT_KINDS:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Unknown document kind")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=t("api_errors.document_kind_unknown")
+        )
     bound = body.document_kind is not None and bool(body.document_id)
     chat_session = ChatSession(
         user_id=uuid.UUID(user_id),
@@ -207,7 +210,7 @@ async def export_session(session_id: uuid.UUID, user_id: CurrentUserId, session:
         )
     ).scalar_one_or_none()
     if chat_session is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chat session not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("api_errors.chat_session_not_found"))
     messages = await service.get_session_messages(session_id, user_id)
     actions = list(
         (
@@ -268,7 +271,7 @@ async def delete_session(
     if not deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Chat session not found",
+            detail=t("api_errors.chat_session_not_found"),
         )
 
 
@@ -315,12 +318,12 @@ async def chat_message_similar(
     stmt = select(ChatMessage).options(selectinload(ChatMessage.session)).where(ChatMessage.id == message_id)
     row = (await session.execute(stmt)).scalar_one_or_none()
     if row is None:
-        raise HTTPException(status_code=404, detail="Chat message not found")
+        raise HTTPException(status_code=404, detail=t("api_errors.chat_message_not_found"))
     # IDOR guard: the message's session must belong to the current user.
     # Treat ownership mismatch as 404 - never leak the existence of a
     # message owned by a different account.
     if row.session is None or str(row.session.user_id) != str(user_id):
-        raise HTTPException(status_code=404, detail="Chat message not found")
+        raise HTTPException(status_code=404, detail=t("api_errors.chat_message_not_found"))
     project_id = (
         str(row.session.project_id) if row.session is not None and getattr(row.session, "project_id", None) else None
     )

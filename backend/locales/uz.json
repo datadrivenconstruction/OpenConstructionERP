@@ -2941,5 +2941,17 @@
     "unassigned": "'{title}' muammosi ochiq, hech kimga biriktirilmagan",
     "stale": "'{title}' muammosi {raised} sanasida ko'tarilgan; joriy tahrir {current}",
     "urgent_no_due": "'{title}' shoshilinch muammosining muddati yo'q"
+  },
+  "api_errors": {
+    "position_not_found": "Pozitsiya topilmadi",
+    "trade_template_unknown": "Noma'lum ish turi shabloni",
+    "layout_not_found": "Maket topilmadi",
+    "document_kind_unknown": "Noma'lum hujjat turi",
+    "chat_session_not_found": "Chat sessiyasi topilmadi",
+    "chat_message_not_found": "Chat xabari topilmadi",
+    "award_package_no_boq": "Paketga narxlarni qaytarib yozish uchun bog'langan BOQ yo'q",
+    "award_package_status": "{status} holatidagi paketni berib bo'lmaydi",
+    "award_bid_status": "{status} holatidagi taklifni berib bo'lmaydi",
+    "upload_lost": "Yuklangan fayl yo'qolgan. Iltimos, faylni qayta yuboring."
   }
 }

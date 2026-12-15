@@ -2943,5 +2943,17 @@
     "unassigned": "Probleem '{title}' on avatud ja vastutajat pole määratud",
     "stale": "Probleem '{title}' tõstatati {raised}; praegune redaktsioon on {current}",
     "urgent_no_due": "Kiireloomulisel probleemil '{title}' puudub tähtaeg"
+  },
+  "api_errors": {
+    "position_not_found": "Positsiooni ei leitud",
+    "trade_template_unknown": "Tundmatu töövaldkonna mall",
+    "layout_not_found": "Paigutust ei leitud",
+    "document_kind_unknown": "Tundmatu dokumendi liik",
+    "chat_session_not_found": "Vestlusseanssi ei leitud",
+    "chat_message_not_found": "Vestlussõnumit ei leitud",
+    "award_package_no_boq": "Paketil puudub seotud koguste nimekiri, kuhu hinnad tagasi kirjutada",
+    "award_package_status": "Staatuses {status} paketti ei saa välja anda",
+    "award_bid_status": "Staatuses {status} pakkumust ei saa välja anda",
+    "upload_lost": "Üleslaadimine kadus. Palun saatke fail uuesti."
   }
 }

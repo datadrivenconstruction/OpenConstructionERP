@@ -2918,5 +2918,17 @@
     "unassigned": "Le problème '{title}' est ouvert sans personne assignée",
     "stale": "Le problème '{title}' a été signalé le {raised} ; la révision actuelle est {current}",
     "urgent_no_due": "Le problème urgent '{title}' n'a pas d'échéance"
+  },
+  "api_errors": {
+    "position_not_found": "Poste introuvable",
+    "trade_template_unknown": "Modèle de corps d'état inconnu",
+    "layout_not_found": "Mise en page introuvable",
+    "document_kind_unknown": "Type de document inconnu",
+    "chat_session_not_found": "Session de chat introuvable",
+    "chat_message_not_found": "Message de chat introuvable",
+    "award_package_no_boq": "Le lot n'a pas de BOQ lié dans lequel reporter les prix",
+    "award_package_status": "Un lot au statut {status} ne peut pas être attribué",
+    "award_bid_status": "Une offre au statut {status} ne peut pas être attribuée",
+    "upload_lost": "Le fichier téléversé a été perdu. Veuillez le renvoyer."
   }
 }

@@ -2921,5 +2921,17 @@
     "unassigned": "A ocorrência '{title}' está aberta sem responsável",
     "stale": "A ocorrência '{title}' foi criada em {raised}; a revisão atual é {current}",
     "urgent_no_due": "A ocorrência urgente '{title}' não tem prazo"
+  },
+  "api_errors": {
+    "position_not_found": "Posição não encontrada",
+    "trade_template_unknown": "Modelo de especialidade desconhecido",
+    "layout_not_found": "Layout não encontrado",
+    "document_kind_unknown": "Tipo de documento desconhecido",
+    "chat_session_not_found": "Sessão de chat não encontrada",
+    "chat_message_not_found": "Mensagem de chat não encontrada",
+    "award_package_no_boq": "O pacote não tem um BOQ vinculado para gravar os preços de volta",
+    "award_package_status": "Um pacote no status {status} não pode ser adjudicado",
+    "award_bid_status": "Uma proposta no status {status} não pode ser adjudicada",
+    "upload_lost": "O envio foi perdido. Envie o arquivo novamente."
   }
 }

@@ -2903,5 +2903,17 @@
     "unassigned": "'{title}' sorunu açık ve kimseye atanmamış",
     "stale": "'{title}' sorunu {raised} tarihinde açıldı; güncel revizyon {current}",
     "urgent_no_due": "Acil '{title}' sorununun son tarihi yok"
+  },
+  "api_errors": {
+    "position_not_found": "Kalem bulunamadı",
+    "trade_template_unknown": "Bilinmeyen iş kalemi şablonu",
+    "layout_not_found": "Düzen bulunamadı",
+    "document_kind_unknown": "Bilinmeyen belge türü",
+    "chat_session_not_found": "Sohbet oturumu bulunamadı",
+    "chat_message_not_found": "Sohbet mesajı bulunamadı",
+    "award_package_no_boq": "Paketin fiyatların geri yazılacağı bağlı bir metraj cetveli (BOQ) yok",
+    "award_package_status": "{status} durumundaki bir paket ihale edilemez",
+    "award_bid_status": "{status} durumundaki bir teklif kabul edilemez",
+    "upload_lost": "Yüklenen dosya kayboldu. Lütfen dosyayı yeniden gönderin."
   }
 }

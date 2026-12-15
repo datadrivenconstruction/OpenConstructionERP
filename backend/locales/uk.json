@@ -2941,5 +2941,17 @@
     "unassigned": "Зауваження '{title}' відкрите, виконавця не призначено",
     "stale": "Зауваження '{title}' створено {raised}; поточна ревізія — {current}",
     "urgent_no_due": "Термінове зауваження '{title}' не має терміну"
+  },
+  "api_errors": {
+    "position_not_found": "Позицію не знайдено",
+    "trade_template_unknown": "Невідомий шаблон виду робіт",
+    "layout_not_found": "Макет не знайдено",
+    "document_kind_unknown": "Невідомий тип документа",
+    "chat_session_not_found": "Сесію чату не знайдено",
+    "chat_message_not_found": "Повідомлення чату не знайдено",
+    "award_package_no_boq": "Пакет не має пов'язаного кошторису (BOQ), до якого можна було б записати ціни",
+    "award_package_status": "Пакет у статусі {status} не можна присудити",
+    "award_bid_status": "Пропозицію у статусі {status} не можна присудити",
+    "upload_lost": "Завантажений файл втрачено. Будь ласка, надішліть файл ще раз."
   }
 }

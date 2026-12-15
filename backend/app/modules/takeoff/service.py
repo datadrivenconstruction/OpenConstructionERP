@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import publish_after_commit
 from app.core.heavy_work import heavy_slot
+from app.core.i18n import t
 from app.modules.takeoff import scale_math
 from app.modules.takeoff.models import AiTakeoffRun, TakeoffDocument, TakeoffMeasurement
 from app.modules.takeoff.repository import (
@@ -1918,7 +1919,7 @@ class TakeoffService:
         )
         doc = await self.repo.get_by_id(doc_id)
         if doc is None:  # pragma: no cover - the placeholder was committed above
-            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Upload was lost.")
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=t("api_errors.upload_lost"))
         return doc
 
     async def _mark_processing_failed(self, doc_id: uuid.UUID, code: str, *, own_file: Path | None) -> None:

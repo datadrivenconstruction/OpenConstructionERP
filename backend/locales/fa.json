@@ -2943,5 +2943,17 @@
     "unassigned": "مشکل '{title}' باز است و به کسی واگذار نشده است",
     "stale": "مشکل '{title}' در تاریخ {raised} ثبت شده است؛ بازنگری فعلی {current} است",
     "urgent_no_due": "مشکل فوری '{title}' تاریخ سررسید ندارد"
+  },
+  "api_errors": {
+    "position_not_found": "ردیف یافت نشد",
+    "trade_template_unknown": "الگوی حرفه ناشناخته است",
+    "layout_not_found": "طرح‌بندی یافت نشد",
+    "document_kind_unknown": "نوع سند ناشناخته است",
+    "chat_session_not_found": "جلسه گفتگو یافت نشد",
+    "chat_message_not_found": "پیام گفتگو یافت نشد",
+    "award_package_no_boq": "بسته به صورت مقادیر (BOQ) متصلی برای ثبت قیمت‌ها ندارد",
+    "award_package_status": "بسته در وضعیت {status} را نمی‌توان واگذار کرد",
+    "award_bid_status": "پیشنهاد در وضعیت {status} را نمی‌توان پذیرفت",
+    "upload_lost": "فایل آپلودشده از بین رفت. لطفاً فایل را دوباره ارسال کنید."
   }
 }

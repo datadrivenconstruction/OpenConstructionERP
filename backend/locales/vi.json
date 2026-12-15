@@ -2939,5 +2939,17 @@
     "unassigned": "Vấn đề '{title}' đang mở và chưa giao cho ai",
     "stale": "Vấn đề '{title}' được nêu ngày {raised}; phiên bản hiện tại là {current}",
     "urgent_no_due": "Vấn đề khẩn '{title}' không có hạn xử lý"
+  },
+  "api_errors": {
+    "position_not_found": "Không tìm thấy hạng mục",
+    "trade_template_unknown": "Mẫu công việc không xác định",
+    "layout_not_found": "Không tìm thấy bố cục",
+    "document_kind_unknown": "Loại tài liệu không xác định",
+    "chat_session_not_found": "Không tìm thấy phiên trò chuyện",
+    "chat_message_not_found": "Không tìm thấy tin nhắn trò chuyện",
+    "award_package_no_boq": "Gói thầu không có BOQ liên kết để ghi lại đơn giá",
+    "award_package_status": "Gói thầu ở trạng thái {status} không thể trao thầu",
+    "award_bid_status": "Hồ sơ dự thầu ở trạng thái {status} không thể trao thầu",
+    "upload_lost": "Tệp đã tải lên bị mất. Vui lòng gửi lại tệp."
   }
 }

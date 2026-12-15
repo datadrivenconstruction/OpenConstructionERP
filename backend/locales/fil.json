@@ -2953,5 +2953,17 @@
     "unassigned": "Bukas ang isyung '{title}' at walang nakatalaga",
     "stale": "Naiulat ang isyung '{title}' noong {raised}; ang kasalukuyang rebisyon ay {current}",
     "urgent_no_due": "Ang agarang isyung '{title}' ay walang takdang petsa"
+  },
+  "api_errors": {
+    "position_not_found": "Hindi nahanap ang posisyon",
+    "trade_template_unknown": "Hindi kilalang trade template",
+    "layout_not_found": "Hindi nahanap ang layout",
+    "document_kind_unknown": "Hindi kilalang uri ng dokumento",
+    "chat_session_not_found": "Hindi nahanap ang chat session",
+    "chat_message_not_found": "Hindi nahanap ang chat message",
+    "award_package_no_boq": "Walang naka-link na BOQ ang package kung saan maisusulat pabalik ang mga presyo",
+    "award_package_status": "Hindi maaaring i-award ang package na nasa status na {status}",
+    "award_bid_status": "Hindi maaaring i-award ang bid na nasa status na {status}",
+    "upload_lost": "Nawala ang na-upload. Pakipadala muli ang file."
   }
 }

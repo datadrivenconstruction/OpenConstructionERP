@@ -19,6 +19,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.i18n import t
 from app.modules.boq.models import Position
 
 
@@ -95,7 +96,7 @@ async def move_position(
     ).all()
     ordered = [(r[0], r[1]) for r in rows]
     if position_id not in {pid for pid, _ in ordered}:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Position not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=t("api_errors.position_not_found"))
     if new_parent_id is not None and new_parent_id not in {pid for pid, _ in ordered}:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="invalid_parent")
     old_parent = dict(ordered)[position_id]

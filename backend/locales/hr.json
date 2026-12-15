@@ -2942,5 +2942,17 @@
     "unassigned": "Problem '{title}' je otvoren i nije nikome dodijeljen",
     "stale": "Problem '{title}' prijavljen je {raised}; trenutačna revizija je {current}",
     "urgent_no_due": "Hitan problem '{title}' nema rok"
+  },
+  "api_errors": {
+    "position_not_found": "Stavka nije pronađena",
+    "trade_template_unknown": "Nepoznat predložak za struku",
+    "layout_not_found": "Raspored nije pronađen",
+    "document_kind_unknown": "Nepoznata vrsta dokumenta",
+    "chat_session_not_found": "Sesija razgovora nije pronađena",
+    "chat_message_not_found": "Poruka razgovora nije pronađena",
+    "award_package_no_boq": "Paket nema povezan troškovnik u koji bi se cijene mogle upisati",
+    "award_package_status": "Paket u statusu {status} ne može se dodijeliti",
+    "award_bid_status": "Ponuda u statusu {status} ne može se dodijeliti",
+    "upload_lost": "Prijenos je izgubljen. Pošaljite datoteku ponovno."
   }
 }

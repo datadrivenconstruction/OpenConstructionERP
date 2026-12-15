@@ -2945,5 +2945,17 @@
     "unassigned": "المشكلة '{title}' مفتوحة ولم يتم إسنادها إلى أحد",
     "stale": "تم رفع المشكلة '{title}' بتاريخ {raised}؛ والمراجعة الحالية هي {current}",
     "urgent_no_due": "المشكلة العاجلة '{title}' بدون تاريخ استحقاق"
+  },
+  "api_errors": {
+    "position_not_found": "لم يتم العثور على البند",
+    "trade_template_unknown": "قالب الأعمال غير معروف",
+    "layout_not_found": "المخطط غير موجود",
+    "document_kind_unknown": "نوع المستند غير معروف",
+    "chat_session_not_found": "جلسة الدردشة غير موجودة",
+    "chat_message_not_found": "رسالة الدردشة غير موجودة",
+    "award_package_no_boq": "لا يوجد جدول كميات مرتبط بالحزمة لكتابة الأسعار إليه",
+    "award_package_status": "لا يمكن ترسية حزمة في الحالة {status}",
+    "award_bid_status": "لا يمكن ترسية عرض في الحالة {status}",
+    "upload_lost": "فُقد الملف المرفوع. يرجى إرسال الملف مرة أخرى."
   }
 }

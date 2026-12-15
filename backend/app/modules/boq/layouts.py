@@ -18,6 +18,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
 
+from app.core.i18n import t
 from app.modules.boq.models import BOQ
 from app.modules.boq.quantity_history_models import BOQLayout
 
@@ -107,7 +108,7 @@ class LayoutService:
         """One visible layout; 404 for a missing or somebody else's private one."""
         row = await self.session.get(BOQLayout, layout_id)
         if row is None or (row.owner_id != owner_id and not row.shared):
-            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Layout not found")
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail=t("api_errors.layout_not_found"))
         return row
 
     async def save(
@@ -176,6 +177,6 @@ class LayoutService:
         """Delete a layout; only its owner may."""
         row = await self.session.get(BOQLayout, layout_id)
         if row is None or row.owner_id != owner_id:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Layout not found")
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail=t("api_errors.layout_not_found"))
         await self.session.delete(row)
         await self.session.flush()

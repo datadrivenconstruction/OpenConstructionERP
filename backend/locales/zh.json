@@ -2919,5 +2919,17 @@
     "unassigned": "问题“{title}”未关闭，且未指派负责人",
     "stale": "问题“{title}”于 {raised} 提出；当前版本为 {current}",
     "urgent_no_due": "紧急问题“{title}”未设置截止日期"
+  },
+  "api_errors": {
+    "position_not_found": "未找到清单项",
+    "trade_template_unknown": "未知的工种模板",
+    "layout_not_found": "未找到布局",
+    "document_kind_unknown": "未知的文档类型",
+    "chat_session_not_found": "未找到聊天会话",
+    "chat_message_not_found": "未找到聊天消息",
+    "award_package_no_boq": "该标段未关联工程量清单（BOQ），无法回写价格",
+    "award_package_status": "状态为 {status} 的标段无法授标",
+    "award_bid_status": "状态为 {status} 的投标无法授标",
+    "upload_lost": "上传的文件已丢失，请重新发送文件。"
   }
 }

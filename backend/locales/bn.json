@@ -2366,5 +2366,17 @@
     "unassigned": "সমস্যা '{title}' খোলা আছে কিন্তু কাউকে দায়িত্ব দেওয়া হয়নি",
     "stale": "সমস্যা '{title}' {raised} তারিখে উত্থাপিত হয়েছে; বর্তমান সংস্করণ {current}",
     "urgent_no_due": "জরুরি সমস্যা '{title}'-এর কোনো শেষ তারিখ নেই"
+  },
+  "api_errors": {
+    "position_not_found": "আইটেম পাওয়া যায়নি",
+    "trade_template_unknown": "অজানা ট্রেড টেমপ্লেট",
+    "layout_not_found": "লেআউট পাওয়া যায়নি",
+    "document_kind_unknown": "অজানা নথির ধরন",
+    "chat_session_not_found": "চ্যাট সেশন পাওয়া যায়নি",
+    "chat_message_not_found": "চ্যাট বার্তা পাওয়া যায়নি",
+    "award_package_no_boq": "প্যাকেজের সাথে এমন কোনো BOQ যুক্ত নেই যেখানে দাম ফেরত লেখা যাবে",
+    "award_package_status": "{status} অবস্থায় থাকা প্যাকেজ বরাদ্দ করা যাবে না",
+    "award_bid_status": "{status} অবস্থায় থাকা দরপত্র বরাদ্দ করা যাবে না",
+    "upload_lost": "আপলোড করা ফাইলটি হারিয়ে গেছে। অনুগ্রহ করে ফাইলটি আবার পাঠান।"
   }
 }

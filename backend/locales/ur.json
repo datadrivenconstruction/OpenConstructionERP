@@ -2946,5 +2946,17 @@
     "unassigned": "مسئلہ '{title}' کھلا ہے اور کسی کو تفویض نہیں کیا گیا",
     "stale": "مسئلہ '{title}' {raised} کو اٹھایا گیا؛ موجودہ نظرِ ثانی {current} ہے",
     "urgent_no_due": "فوری مسئلہ '{title}' کی کوئی آخری تاریخ نہیں"
+  },
+  "api_errors": {
+    "position_not_found": "آئٹم نہیں ملا",
+    "trade_template_unknown": "نامعلوم ٹریڈ ٹیمپلیٹ",
+    "layout_not_found": "لے آؤٹ نہیں ملا",
+    "document_kind_unknown": "نامعلوم دستاویز کی قسم",
+    "chat_session_not_found": "چیٹ سیشن نہیں ملا",
+    "chat_message_not_found": "چیٹ پیغام نہیں ملا",
+    "award_package_no_boq": "پیکج کے ساتھ کوئی منسلک BOQ نہیں ہے جس میں قیمتیں واپس لکھی جا سکیں",
+    "award_package_status": "{status} حالت والا پیکج تفویض نہیں کیا جا سکتا",
+    "award_bid_status": "{status} حالت والی بولی تفویض نہیں کی جا سکتی",
+    "upload_lost": "اپلوڈ شدہ فائل ضائع ہو گئی۔ براہ کرم فائل دوبارہ بھیجیں۔"
   }
 }

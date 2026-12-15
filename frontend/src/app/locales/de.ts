@@ -75284,7 +75284,7 @@ const resource = {
     "takeoff_ai.test_err_model_or_deployment_not_found": "Modell oder Deployment nicht gefunden.",
     "takeoff_ai.test_err_endpoint_invalid": "Endpunkt oder Deployment ist ungültig.",
     "takeoff_ai.test_err_provider_unreachable": "Der Anbieter ist nicht erreichbar.",
-    "document_chat.citation.page": "p. {{page}}",
+    "document_chat.citation.page": "S. {{page}}",
     "document_chat.usage": "{{used}} von {{budget}} Tokens heute",
     "document_chat.working": "Wird bearbeitet ...",
     "document_chat.citations": "Quellen",

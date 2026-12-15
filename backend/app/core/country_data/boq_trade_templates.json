@@ -18,8 +18,8 @@
     {
       "id": "trade_building_csi",
       "standard": "masterformat",
-      "name": "Building by CSI MasterFormat divisions",
-      "description": "One section per MasterFormat division with the usual subsections of each.",
+      "name": "Building by division",
+      "description": "One section per division of a building project, with the usual subsections of each.",
       "icon": "Building2",
       "sections": [
         ["01", "General Requirements", [["01 10 00", "Summary and general conditions"], ["01 50 00", "Temporary facilities and controls"]]],

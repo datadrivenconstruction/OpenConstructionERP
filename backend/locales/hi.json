@@ -2947,5 +2947,17 @@
     "unassigned": "समस्या '{title}' खुली है और किसी को सौंपी नहीं गई है",
     "stale": "समस्या '{title}' {raised} को उठाई गई; वर्तमान संशोधन {current} है",
     "urgent_no_due": "अत्यावश्यक समस्या '{title}' की कोई नियत तिथि नहीं है"
+  },
+  "api_errors": {
+    "position_not_found": "मद नहीं मिला",
+    "trade_template_unknown": "अज्ञात ट्रेड टेम्पलेट",
+    "layout_not_found": "लेआउट नहीं मिला",
+    "document_kind_unknown": "अज्ञात दस्तावेज़ प्रकार",
+    "chat_session_not_found": "चैट सत्र नहीं मिला",
+    "chat_message_not_found": "चैट संदेश नहीं मिला",
+    "award_package_no_boq": "पैकेज से कोई BOQ जुड़ा नहीं है जिसमें कीमतें वापस लिखी जा सकें",
+    "award_package_status": "{status} स्थिति वाले पैकेज को अवार्ड नहीं किया जा सकता",
+    "award_bid_status": "{status} स्थिति वाली बोली को अवार्ड नहीं किया जा सकता",
+    "upload_lost": "अपलोड की गई फ़ाइल खो गई। कृपया फ़ाइल दोबारा भेजें।"
   }
 }

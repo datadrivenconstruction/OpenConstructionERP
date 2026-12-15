@@ -2944,5 +2944,17 @@
     "unassigned": "הבעיה '{title}' פתוחה ואינה משויכת לאיש",
     "stale": "הבעיה '{title}' דווחה ב-{raised}; הגרסה הנוכחית היא {current}",
     "urgent_no_due": "לבעיה הדחופה '{title}' אין מועד יעד"
+  },
+  "api_errors": {
+    "position_not_found": "הסעיף לא נמצא",
+    "trade_template_unknown": "תבנית מקצוע לא מוכרת",
+    "layout_not_found": "התבנית לא נמצאה",
+    "document_kind_unknown": "סוג מסמך לא מוכר",
+    "chat_session_not_found": "שיחת הצ'אט לא נמצאה",
+    "chat_message_not_found": "הודעת הצ'אט לא נמצאה",
+    "award_package_no_boq": "לחבילה אין כתב כמויות מקושר שאליו ניתן להחזיר את המחירים",
+    "award_package_status": "לא ניתן לזכות חבילה בסטטוס {status}",
+    "award_bid_status": "לא ניתן לזכות הצעה בסטטוס {status}",
+    "upload_lost": "ההעלאה אבדה. נא לשלוח את הקובץ שוב."
   }
 }

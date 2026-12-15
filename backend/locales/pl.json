@@ -2919,5 +2919,17 @@
     "unassigned": "Zgłoszenie '{title}' jest otwarte i nikomu nieprzypisane",
     "stale": "Zgłoszenie '{title}' utworzono {raised}; bieżąca rewizja to {current}",
     "urgent_no_due": "Pilne zgłoszenie '{title}' nie ma terminu"
+  },
+  "api_errors": {
+    "position_not_found": "Nie znaleziono pozycji",
+    "trade_template_unknown": "Nieznany szablon branży",
+    "layout_not_found": "Nie znaleziono układu",
+    "document_kind_unknown": "Nieznany rodzaj dokumentu",
+    "chat_session_not_found": "Nie znaleziono sesji czatu",
+    "chat_message_not_found": "Nie znaleziono wiadomości czatu",
+    "award_package_no_boq": "Pakiet nie ma powiązanego kosztorysu (BOQ), do którego można zapisać ceny",
+    "award_package_status": "Pakiet w statusie {status} nie może zostać przyznany",
+    "award_bid_status": "Oferta w statusie {status} nie może zostać przyznana",
+    "upload_lost": "Przesłany plik został utracony. Prosimy wysłać plik ponownie."
   }
 }

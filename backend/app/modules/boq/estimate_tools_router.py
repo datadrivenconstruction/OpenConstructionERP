@@ -28,6 +28,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
+from app.core.i18n import t
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.boq.change_review_router import _verify_boq_access
 from app.modules.boq.layouts import LayoutService
@@ -123,7 +124,7 @@ def _layout_json(row: Any) -> dict[str, Any]:
 async def _boq_of_position(session: SessionDep, position_id: uuid.UUID) -> uuid.UUID:
     boq_id = (await session.execute(select(Position.boq_id).where(Position.id == position_id))).scalar_one_or_none()
     if boq_id is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Position not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=t("api_errors.position_not_found"))
     return boq_id
 
 
@@ -180,7 +181,7 @@ async def create_from_trade_template(
     await verify_project_access(data.project_id, user_id, session)
     template = get_trade_template(template_id, data.country)
     if template is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Unknown trade template")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=t("api_errors.trade_template_unknown"))
     boq = await create_boq_from_trade_template(session, data.project_id, template, data.boq_name)
     await session.commit()
     return {"boq_id": str(boq.id), "name": boq.name, "section_count": template.section_count}

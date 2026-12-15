@@ -2943,5 +2943,17 @@
     "unassigned": "'{title}' маселеси ачык, эч кимге дайындалган эмес",
     "stale": "'{title}' маселеси {raised} күнү көтөрүлгөн; учурдагы редакция {current}",
     "urgent_no_due": "'{title}' шашылыш маселесинин мөөнөтү жок"
+  },
+  "api_errors": {
+    "position_not_found": "Позиция табылган жок",
+    "trade_template_unknown": "Белгисиз иш түрүнүн үлгүсү",
+    "layout_not_found": "Макет табылган жок",
+    "document_kind_unknown": "Белгисиз документ түрү",
+    "chat_session_not_found": "Чат сессиясы табылган жок",
+    "chat_message_not_found": "Чат билдирүүсү табылган жок",
+    "award_package_no_boq": "Пакетте баларды жазуу үчүн байланыштырылган BOQ жок",
+    "award_package_status": "{status} абалындагы пакетти берүү мүмкүн эмес",
+    "award_bid_status": "{status} абалындагы сунушту берүү мүмкүн эмес",
+    "upload_lost": "Жүктөлгөн файл жоголду. Файлды кайра жөнөтүңүз."
   }
 }

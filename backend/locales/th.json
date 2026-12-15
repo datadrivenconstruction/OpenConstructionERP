@@ -2937,5 +2937,17 @@
     "unassigned": "ประเด็น '{title}' ยังเปิดอยู่และไม่มีผู้รับผิดชอบ",
     "stale": "ประเด็น '{title}' ถูกแจ้งเมื่อ {raised} ฉบับแก้ไขปัจจุบันคือ {current}",
     "urgent_no_due": "ประเด็นเร่งด่วน '{title}' ไม่มีกำหนดส่ง"
+  },
+  "api_errors": {
+    "position_not_found": "ไม่พบรายการ",
+    "trade_template_unknown": "ไม่รู้จักเทมเพลตงาน",
+    "layout_not_found": "ไม่พบเลย์เอาต์",
+    "document_kind_unknown": "ไม่รู้จักประเภทเอกสาร",
+    "chat_session_not_found": "ไม่พบเซสชันแชต",
+    "chat_message_not_found": "ไม่พบข้อความแชต",
+    "award_package_no_boq": "แพ็กเกจไม่มี BOQ ที่เชื่อมโยงสำหรับเขียนราคากลับไป",
+    "award_package_status": "ไม่สามารถมอบงานแพ็กเกจที่อยู่ในสถานะ {status} ได้",
+    "award_bid_status": "ไม่สามารถมอบงานใบเสนอราคาที่อยู่ในสถานะ {status} ได้",
+    "upload_lost": "ไฟล์ที่อัปโหลดสูญหาย กรุณาส่งไฟล์อีกครั้ง"
   }
 }
