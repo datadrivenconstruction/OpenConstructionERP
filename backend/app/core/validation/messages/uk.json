@@ -1095,6 +1095,7 @@
     "boq_not_found": "Кошторис не знайдено",
     "session_not_found": "Сеанс не знайдено",
     "document_not_found": "Документ не знайдено",
+    "carbon_activity_not_found": "Активність не знайдено",
     "documents_batch_delete_referenced": "Записи в інших розділах досі посилаються на документи цього пакета. Перегляньте, які зв’язки розірве видалення, і підтвердьте параметром acknowledge_references.",
     "invitation_not_found": "Запрошення не знайдено",
     "agreement_not_found": "Угоду не знайдено",

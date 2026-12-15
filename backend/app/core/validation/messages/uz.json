@@ -1095,6 +1095,7 @@
     "boq_not_found": "Ish hajmlari qaydnomasi topilmadi",
     "session_not_found": "Seans topilmadi",
     "document_not_found": "Hujjat topilmadi",
+    "carbon_activity_not_found": "Faoliyat topilmadi",
     "documents_batch_delete_referenced": "Boshqa yozuvlar ushbu guruhdagi hujjatlarga hali ham havola qilmoqda. Oʻchirish qaysi bogʻlanishlarni uzishini tekshiring va acknowledge_references bilan tasdiqlang.",
     "invitation_not_found": "Taklifnoma topilmadi",
     "agreement_not_found": "Kelishuv topilmadi",

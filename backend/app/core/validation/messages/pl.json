@@ -1095,6 +1095,7 @@
     "boq_not_found": "Nie znaleziono przedmiaru",
     "session_not_found": "Nie znaleziono sesji",
     "document_not_found": "Nie znaleziono dokumentu",
+    "carbon_activity_not_found": "Nie znaleziono aktywności",
     "documents_batch_delete_referenced": "Inne rekordy nadal odwołują się do dokumentów w tej partii. Sprawdź, jakie powiązania zostaną zerwane, i potwierdź przez acknowledge_references.",
     "invitation_not_found": "Nie znaleziono zaproszenia",
     "agreement_not_found": "Nie znaleziono umowy",

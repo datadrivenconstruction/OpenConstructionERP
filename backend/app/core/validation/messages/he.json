@@ -1095,6 +1095,7 @@
     "boq_not_found": "כתב הכמויות לא נמצא",
     "session_not_found": "ההפעלה לא נמצאה",
     "document_not_found": "המסמך לא נמצא",
+    "carbon_activity_not_found": "הפעילות לא נמצאה",
     "documents_batch_delete_referenced": "רשומות במקומות אחרים עדיין מפנות למסמכים באצווה זו. יש לבדוק אילו קשרים המחיקה מנתקת ולאשר באמצעות acknowledge_references.",
     "invitation_not_found": "ההזמנה להצטרפות לא נמצאה",
     "agreement_not_found": "ההסכם לא נמצא",

@@ -1095,6 +1095,7 @@
     "boq_not_found": "Mängdförteckningen hittades inte",
     "session_not_found": "Sessionen hittades inte",
     "document_not_found": "Dokumentet hittades inte",
+    "carbon_activity_not_found": "Aktiviteten hittades inte",
     "documents_batch_delete_referenced": "Andra poster hänvisar fortfarande till dokument i denna omgång. Granska vilka kopplingar borttagningen bryter och bekräfta med acknowledge_references.",
     "invitation_not_found": "Inbjudan hittades inte",
     "agreement_not_found": "Avtalet hittades inte",

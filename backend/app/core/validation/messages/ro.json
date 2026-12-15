@@ -1095,6 +1095,7 @@
     "boq_not_found": "Lista de cantități nu a fost găsită",
     "session_not_found": "Sesiunea nu a fost găsită",
     "document_not_found": "Documentul nu a fost găsit",
+    "carbon_activity_not_found": "Activitatea nu a fost găsită",
     "documents_batch_delete_referenced": "Alte înregistrări încă trimit la documente din acest lot. Verificați ce legături întrerupe ștergerea și confirmați cu acknowledge_references.",
     "invitation_not_found": "Invitația nu a fost găsită",
     "agreement_not_found": "Acordul nu a fost găsit",

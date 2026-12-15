@@ -1095,6 +1095,7 @@
     "boq_not_found": "Daftar kuantitas tidak ditemukan",
     "session_not_found": "Sesi tidak ditemukan",
     "document_not_found": "Dokumen tidak ditemukan",
+    "carbon_activity_not_found": "Aktivitas tidak ditemukan",
     "documents_batch_delete_referenced": "Catatan di tempat lain masih merujuk pada dokumen dalam kelompok ini. Tinjau hubungan yang akan terputus oleh penghapusan dan konfirmasikan dengan acknowledge_references.",
     "invitation_not_found": "Undangan tidak ditemukan",
     "agreement_not_found": "Perjanjian tidak ditemukan",

@@ -1095,6 +1095,7 @@
     "boq_not_found": "A költségvetés nem található",
     "session_not_found": "A munkamenet nem található",
     "document_not_found": "A dokumentum nem található",
+    "carbon_activity_not_found": "A tevékenység nem található",
     "documents_batch_delete_referenced": "Más nyilvántartások még hivatkoznak a köteg dokumentumaira. Ellenőrizze, mely kapcsolatokat szakítaná meg a törlés, és erősítse meg az acknowledge_references paraméterrel.",
     "invitation_not_found": "A meghívó nem található",
     "agreement_not_found": "A megállapodás nem található",

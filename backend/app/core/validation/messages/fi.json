@@ -1095,6 +1095,7 @@
     "boq_not_found": "Määräluetteloa ei löytynyt",
     "session_not_found": "Istuntoa ei löytynyt",
     "document_not_found": "Asiakirjaa ei löytynyt",
+    "carbon_activity_not_found": "Toimintoa ei löytynyt",
     "documents_batch_delete_referenced": "Muualla olevat tietueet viittaavat edelleen tämän erän asiakirjoihin. Tarkista poistossa katkeavat yhteydet ja vahvista acknowledge_references-parametrilla.",
     "invitation_not_found": "Kutsua ei löytynyt",
     "agreement_not_found": "Sopimusta ei löytynyt",

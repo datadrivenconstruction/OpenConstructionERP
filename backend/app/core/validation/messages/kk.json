@@ -1095,6 +1095,7 @@
     "boq_not_found": "Жұмыс көлемдері ведомосы табылмады",
     "session_not_found": "Сеанс табылмады",
     "document_not_found": "Құжат табылмады",
+    "carbon_activity_not_found": "Әрекет табылмады",
     "documents_batch_delete_referenced": "Басқа жердегі жазбалар осы топтағы құжаттарға әлі сілтеме жасайды. Жою үзіп жіберетін байланыстарды қарап, acknowledge_references арқылы растаңыз.",
     "invitation_not_found": "Шақыру табылмады",
     "agreement_not_found": "Келісім табылмады",

@@ -1117,6 +1117,7 @@
     "boq_not_locked": "Смета не заблокирована.",
     "session_not_found": "Сессия не найдена",
     "document_not_found": "Документ не найден",
+    "carbon_activity_not_found": "Активность не найдена",
     "documents_batch_delete_referenced": "Другие записи всё ещё ссылаются на документы из этой выборки. Проверьте, какие связи разорвёт удаление, и подтвердите через acknowledge_references.",
     "invitation_not_found": "Приглашение не найдено",
     "agreement_not_found": "Соглашение не найдено",

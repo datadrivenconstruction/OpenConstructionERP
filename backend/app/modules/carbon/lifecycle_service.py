@@ -20,6 +20,8 @@ from sqlalchemy import extract, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus
+from app.core.i18n import get_locale
+from app.core.validation.messages import translate
 from app.modules.carbon import csrd, lifecycle, site_energy
 from app.modules.carbon.models import (
     CarbonCompanyActivity,
@@ -603,7 +605,10 @@ class CarbonLifecycleService:
         """A person confirms (optionally corrects) a suggested activity; it then counts in reports."""
         row = await self.session.get(CarbonCompanyActivity, activity_id)
         if row is None or (not admin and row.created_by != user_id):
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Activity not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=translate("errors.carbon_activity_not_found", locale=get_locale()),
+            )
         if row.status != "suggested":
             raise _bad("only a suggested activity can be confirmed")
         if edits.get("project_id") is not None:

@@ -1095,6 +1095,7 @@
     "boq_not_found": "Không tìm thấy bảng khối lượng",
     "session_not_found": "Không tìm thấy phiên",
     "document_not_found": "Không tìm thấy tài liệu",
+    "carbon_activity_not_found": "Không tìm thấy hoạt động",
     "documents_batch_delete_referenced": "Các bản ghi khác vẫn tham chiếu đến tài liệu trong lô này. Xem lại các liên kết sẽ bị cắt khi xóa và xác nhận bằng acknowledge_references.",
     "invitation_not_found": "Không tìm thấy lời mời",
     "agreement_not_found": "Không tìm thấy thỏa thuận",

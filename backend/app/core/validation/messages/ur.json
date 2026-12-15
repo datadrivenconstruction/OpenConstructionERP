@@ -1095,6 +1095,7 @@
     "boq_not_found": "مقداروں کا بل نہیں ملا",
     "session_not_found": "سیشن نہیں ملا",
     "document_not_found": "دستاویز نہیں ملی",
+    "carbon_activity_not_found": "سرگرمی نہیں ملی",
     "documents_batch_delete_referenced": "دوسرے ریکارڈ اب بھی اس بیچ کی دستاویزات کا حوالہ دیتے ہیں۔ حذف ہونے سے ٹوٹنے والے روابط کا جائزہ لیں اور acknowledge_references سے تصدیق کریں۔",
     "invitation_not_found": "دعوت نہیں ملی",
     "agreement_not_found": "معاہدہ نہیں ملا",

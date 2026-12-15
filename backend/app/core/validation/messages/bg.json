@@ -1095,6 +1095,7 @@
     "boq_not_found": "Количествената сметка не е намерена",
     "session_not_found": "Сесията не е намерена",
     "document_not_found": "Документът не е намерен",
+    "carbon_activity_not_found": "Дейността не е намерена",
     "documents_batch_delete_referenced": "Други записи още сочат към документи от тази група. Прегледайте кои връзки прекъсва изтриването и потвърдете с acknowledge_references.",
     "invitation_not_found": "Поканата не е намерена",
     "agreement_not_found": "Споразумението не е намерено",
