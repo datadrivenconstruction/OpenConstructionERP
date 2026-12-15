@@ -61,6 +61,7 @@ async def _a_contact(session, **over: object) -> Contact:
         "contact_type": "client",
         "company_name": "City Works Department",
         "country_code": "DE",
+        "primary_email": "einkauf@city-works.example",
         "address": {"text": "Market Square 1", "postcode": "20095", "city": "Hamburg"},
         "is_active": True,
     }
@@ -125,6 +126,7 @@ async def test_a_receivable_invoice_gets_its_buyer_from_the_contact(pg_session):
         "line1": "Market Square 1",
         "postcode": "20095",
         "city": "Hamburg",
+        "electronic_address": "einkauf@city-works.example",
     }
 
 

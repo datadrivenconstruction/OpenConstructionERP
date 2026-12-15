@@ -33,7 +33,7 @@ from typing import TYPE_CHECKING
 
 from app.core.currency_registry import sentence_amount
 from app.core.money import minor_units
-from app.modules.einvoice.profiles import Profile, get_profile
+from app.modules.einvoice.profiles import XRECHNUNG_PROFILES, Profile, get_profile
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only, avoids an import cycle
     from app.modules.einvoice.cii import EInvoice
@@ -948,6 +948,92 @@ def _check_de_type_code(inv: EInvoice) -> list[RuleViolation]:
     ]
 
 
+def _check_de_endpoints(inv: EInvoice) -> list[RuleViolation]:
+    """PEPPOL-EN16931-R010 and R020: BT-49 and BT-34, the electronic addresses.
+
+    XRechnung 3.0 inherits the Peppol rule that both parties name an endpoint,
+    and its validator refuses a document without them. The invoice email is the
+    usual one, so this asks for it where a person can type it.
+    """
+    out: list[RuleViolation] = []
+    if not (inv.buyer.endpoint or "").strip():
+        out.append(
+            RuleViolation(
+                "PEPPOL-EN16931-R010",
+                FATAL,
+                f"Add the buyer's electronic address (BT-49), usually an email address, {_BUYER_PARTY_HOME}.",
+                "BT-49",
+            )
+        )
+    if not (inv.seller.endpoint or "").strip():
+        out.append(
+            RuleViolation(
+                "PEPPOL-EN16931-R020",
+                FATAL,
+                f"Add the seller's electronic address (BT-34), usually an email address, {_SELLER_PARTY_HOME}.",
+                "BT-34",
+            )
+        )
+    return out
+
+
+def _check_de_iban(inv: EInvoice) -> list[RuleViolation]:
+    """BR-DE-19: an account that is written as an IBAN must pass the mod-97 check, advisory.
+
+    A mistyped IBAN is the commonest way a payment goes astray. Only a value that
+    has the shape of an IBAN is judged; a domestic account number is not.
+    """
+    from app.modules.einvoice.bank import _IBAN_SHAPE, is_iban
+
+    account = (inv.payee_iban or "").strip()
+    compact = "".join(account.split()).replace("-", "").upper()
+    if not compact or is_iban(compact) or not _IBAN_SHAPE.match(compact):
+        return []
+    return [
+        RuleViolation(
+            "BR-DE-19",
+            WARNING,
+            f"The account {account!r} looks like an IBAN but its check digits do not agree (BT-84). "
+            f"Check it for a typing error {_SELLER_PARTY_HOME}.",
+            "BT-84",
+            {"iban": account},
+        )
+    ]
+
+
+def _check_de_service_date(inv: EInvoice) -> list[RuleViolation]:
+    """BR-DE-TMP-32: the delivery or performance date (BT-72 or BG-14), advisory.
+
+    German VAT law requires the date or period of the supply on the invoice,
+    which for building work is the performance period.
+    """
+    if inv.delivery_date or inv.period_start or inv.period_end:
+        return []
+    return [
+        RuleViolation(
+            "BR-DE-TMP-32",
+            WARNING,
+            f"State the delivery date (BT-72) or the performance period (BG-14) {_INVOICE_HOME}; "
+            "German VAT law asks for it on every invoice.",
+            "BT-72",
+        )
+    ]
+
+
+def _check_de_preceding(inv: EInvoice) -> list[RuleViolation]:
+    """BR-DE-26: a corrected invoice (384) must say which invoice it corrects (BG-3)."""
+    if (inv.type_code or "").strip() == "384" and not inv.preceding_invoices:
+        return [
+            RuleViolation(
+                "BR-DE-26",
+                FATAL,
+                f"A corrected invoice must name the invoice it corrects (BG-3) {_INVOICE_HOME}.",
+                "BG-3",
+            )
+        ]
+    return []
+
+
 # Rules of the BR-DE family this evaluator deliberately does not carry, because
 # the document shapes they judge are ones the writer never produces. Recorded so
 # that a later change adding one of those shapes knows it also owes a rule, and
@@ -971,8 +1057,7 @@ def _check_de_type_code(inv: EInvoice) -> list[RuleViolation]:
 # Out of scope for a different reason: BR-DE-CVD-* apply only to a document
 # whose CustomizationID is the Clean Vehicles Directive one, which this platform
 # does not issue. BR-DE-12, BR-DE-13 and BR-DE-29 no longer exist in the
-# artefact. BR-DE-18 (Skonto notation in BT-20), BR-DE-19/20 (IBAN check digits),
-# BR-DE-26 (BG-3 behind a corrected invoice) and BR-DE-TMP-32 (delivery date)
+# artefact. BR-DE-18 (Skonto notation in BT-20), BR-DE-20 (direct-debit IBAN)
 # are real gaps, not vacuous ones, and are tracked separately.
 
 
@@ -982,13 +1067,17 @@ def check_profile(inv: EInvoice, profile: Profile) -> list[RuleViolation]:
     # The BR-DE family is the German national CIUS, so it applies to the German
     # profile and to nothing else: a receiver in another country validates
     # against its own specification and would never cite these identifiers.
-    if profile.name == "xrechnung":
+    if profile.name in XRECHNUNG_PROFILES:
         out += _check_de_postal_address(inv)
         out += _check_de_seller_contact(inv)
         out += _check_de_seller_tax_registration(inv)
         out += _check_de_payment_means(inv)
         out += _check_de_type_code(inv)
         out += _check_de_contact_shape(inv)
+        out += _check_de_endpoints(inv)
+        out += _check_de_iban(inv)
+        out += _check_de_service_date(inv)
+        out += _check_de_preceding(inv)
     if not profile.buyer_ref_required:
         return out
     has_buyer_ref = bool((inv.buyer_reference or "").strip())
@@ -996,7 +1085,7 @@ def check_profile(inv: EInvoice, profile: Profile) -> list[RuleViolation]:
     if has_buyer_ref or (profile.order_ref_alternative and has_order_ref):
         return out
     label = profile.label or profile.name
-    if profile.name == "xrechnung":
+    if profile.name in XRECHNUNG_PROFILES:
         out.append(
             RuleViolation(
                 "BR-DE-15",

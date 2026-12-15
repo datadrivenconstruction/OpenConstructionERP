@@ -327,6 +327,16 @@ class InvoiceCaptureService:
             return "none", "", {}, {}
         if mime == "application/xml":
             return self._extract_einvoice(payload)
+        if mime == "application/pdf":
+            # A ZUGFeRD / Factur-X hybrid carries the exact invoice as XML; read that
+            # rather than guessing at the page text.
+            from app.modules.einvoice.inbound import extract_embedded_einvoice
+
+            embedded = extract_embedded_einvoice(payload)
+            if embedded is not None:
+                result = self._extract_einvoice(embedded)
+                if result[2]:
+                    return result
         try:
             from app.modules.file_search.extractors import extract_text
 

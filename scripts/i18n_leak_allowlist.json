@@ -629,6 +629,11 @@
     "note": "Peppol business interoperability specification name and version, see einvoice.profile.en16931",
     "reason_category": "standard_code"
   },
+  "einvoice.profile.xrechnung_ubl": {
+    "en_value": "XRechnung 3.0 (UBL)",
+    "note": "German e-invoicing standard name and version plus its syntax in brackets, same shape as einvoice.profile.ubl",
+    "reason_category": "standard_code"
+  },
   "einvoice.profile.ubl": {
     "en_value": "EN 16931 (UBL)",
     "note": "same standard as einvoice.profile.en16931 in the other syntax; both bracket tags are format codes",

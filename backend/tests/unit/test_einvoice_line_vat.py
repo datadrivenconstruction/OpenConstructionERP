@@ -45,6 +45,7 @@ def _invoice(**over: object) -> dict:
                     "country_code": "DE",
                     "postcode": "24143",
                     "city": "Kiel",
+                    "electronic_address": "einkauf@stadtwerke-kiel.example",
                 },
                 "buyer_reference": "991-01234-56",
             }
