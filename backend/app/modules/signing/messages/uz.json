@@ -1,0 +1,10 @@
+{
+  "signing": {
+    "locked": "Hujjat to'liq imzolangan va qulflangan.",
+    "consent_required": "Imzolash uchun aniq rozilik talab etiladi.",
+    "not_a_signer": "Siz ushbu hujjatning nomi ko'rsatilgan imzolovchisi emassiz.",
+    "role_ambiguous": "Sizda bu yerda bir nechta rol bor; qaysi rol nomidan imzolayotganingizni ko'rsating.",
+    "document_changed": "Hujjat ochganingizdan keyin o'zgartirildi; uni qayta ko'rib chiqing.",
+    "already_signed": "Siz bu versiyani allaqachon imzolagansiz."
+  }
+}

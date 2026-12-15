@@ -1,0 +1,10 @@
+{
+  "signing": {
+    "locked": "Asiakirja on allekirjoitettu kokonaan ja lukittu.",
+    "consent_required": "Allekirjoittamiseen tarvitaan nimenomainen suostumus.",
+    "not_a_signer": "Et ole tämän asiakirjan nimetty allekirjoittaja.",
+    "role_ambiguous": "Sinulla on täällä useita rooleja; ilmoita, mihin rooliin allekirjoitat.",
+    "document_changed": "Asiakirja muuttui avaamisesi jälkeen; tarkista se uudelleen.",
+    "already_signed": "Olet jo allekirjoittanut tämän version."
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "signing": {
+    "locked": "Bu belge tamamen imzalanmış ve kilitlenmiştir.",
+    "consent_required": "İmzalamak için açık rıza gereklidir.",
+    "not_a_signer": "Bu belgenin adı belirtilmiş bir imzacısı değilsiniz.",
+    "role_ambiguous": "Burada birden fazla rolünüz var; hangi rol adına imzaladığınızı belirtin.",
+    "document_changed": "Belge, açtıktan sonra değiştirildi; lütfen yeniden gözden geçirin.",
+    "already_signed": "Bu sürümü zaten imzaladınız."
+  }
+}

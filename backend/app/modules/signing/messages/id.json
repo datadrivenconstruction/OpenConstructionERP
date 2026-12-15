@@ -1,0 +1,10 @@
+{
+  "signing": {
+    "locked": "Dokumen ini telah ditandatangani sepenuhnya dan dikunci.",
+    "consent_required": "Persetujuan eksplisit diperlukan untuk menandatangani.",
+    "not_a_signer": "Anda bukan penandatangan yang tercantum pada dokumen ini.",
+    "role_ambiguous": "Anda memiliki beberapa peran di sini; sebutkan peran mana yang Anda gunakan untuk menandatangani.",
+    "document_changed": "Dokumen berubah setelah Anda membukanya; tinjau kembali.",
+    "already_signed": "Anda sudah menandatangani versi ini."
+  }
+}

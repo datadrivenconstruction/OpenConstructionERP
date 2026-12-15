@@ -1,0 +1,10 @@
+{
+  "signing": {
+    "locked": "This document is fully signed and locked.",
+    "consent_required": "Explicit consent is required to sign.",
+    "not_a_signer": "You are not a named signer of this document.",
+    "role_ambiguous": "You hold several roles here; say which one you sign as.",
+    "document_changed": "The document changed after you opened it; review it again.",
+    "already_signed": "You have already signed this version."
+  }
+}
