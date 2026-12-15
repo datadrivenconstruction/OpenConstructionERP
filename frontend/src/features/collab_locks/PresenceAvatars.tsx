@@ -57,18 +57,18 @@ export function PresenceAvatars({ users, status, max = 4 }: PresenceAvatarsProps
           key={u.user_id}
           title={u.user_name}
           data-testid="presence-avatar"
-          className={`-ml-1.5 first:ml-0 flex h-6 w-6 items-center justify-center rounded-full border-2 border-surface-primary text-[10px] font-semibold text-white ${colourOf(u.user_id)}`}
+          className={`-ml-1.5 first:ml-0 flex h-6 w-6 items-center justify-center rounded-full border-2 border-surface-primary text-2xs font-semibold text-white ${colourOf(u.user_id)}`}
         >
           {initialsOf(u.user_name)}
         </span>
       ))}
       {rest > 0 && (
-        <span className="-ml-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-surface-primary bg-surface-secondary px-1 text-[10px] font-semibold text-content-secondary">
+        <span className="-ml-1.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-surface-primary bg-surface-secondary px-1 text-2xs font-semibold text-content-secondary">
           +{rest}
         </span>
       )}
       {(status === 'closed' || status === 'error') && (
-        <span className="ml-2 text-[11px] text-semantic-warning" data-testid="presence-reconnecting">
+        <span className="ml-2 text-2xs text-semantic-warning" data-testid="presence-reconnecting">
           {t('collab_locks.live_reconnecting', { defaultValue: 'Reconnecting to live updates' })}
         </span>
       )}
