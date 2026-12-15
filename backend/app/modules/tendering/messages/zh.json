@@ -8,5 +8,39 @@
       "fail": "尚有 {n} 家投标单位未收到未中标通知。",
       "suggestion": "请在定标步骤中发送未中标通知。"
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "该标段没有截止日期，因此无法提醒供应商",
+      "suggestion": "为标段设置投标截止日期"
+    },
+    "recipients_have_email": {
+      "fail": "没有受邀供应商具有可提醒的邮箱",
+      "suggestion": "为受邀供应商添加邮箱地址"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "某图纸摘录引用了不属于该标段的行",
+      "suggestion": "仅选择标段包含的行，或先将其加入标段"
+    },
+    "document_present": {
+      "fail": "某图纸摘录引用了项目中不存在的文档",
+      "suggestion": "请先将图纸上传到项目"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "为该分部选择的投标不属于本标段",
+      "suggestion": "选择提交给本标段的投标"
+    },
+    "section_in_scope": {
+      "fail": "该分部不属于本标段",
+      "suggestion": "选择标段包含的分部"
+    },
+    "bid_prices_section": {
+      "fail": "所选投标未对该分部的任何行报价",
+      "suggestion": "选择对该分部报过价的供应商"
+    }
   }
 }

@@ -28,6 +28,7 @@ from app.core.validation.engine import (
 from app.modules.tendering.messages import translate
 
 SEALED_RULE_SET = "tendering_sealed"
+PRICE_ROUND_RULE_SET = "tendering_price_round"
 
 
 def _data(context: ValidationContext) -> dict[str, Any]:
@@ -164,6 +165,87 @@ class SealedDualOpeningDistinct(_SealedRule):
         ]
 
 
+class _TenderFindingRule(ValidationRule):
+    """A rule whose verdict comes from a pure function; the message key is the rule id tail."""
+
+    standard = "universal"
+    severity = Severity.WARNING
+    category = RuleCategory.COMPLIANCE
+    message_group = ""
+
+    def _findings(self, data: dict[str, Any]) -> list[dict[str, str]]:
+        raise NotImplementedError
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        """One failed result per finding, worded in the caller's locale."""
+        data = context.data if isinstance(context.data, dict) else {}
+        locale = _locale(context)
+        out: list[RuleResult] = []
+        for finding in self._findings(data):
+            key = finding["rule_id"].rsplit(".", 1)[-1]
+            params = {k: v for k, v in finding.items() if k != "rule_id"}
+            out.append(
+                RuleResult(
+                    rule_id=self.rule_id,
+                    rule_name=self.name,
+                    severity=self.severity,
+                    category=self.category,
+                    passed=False,
+                    message=translate(f"{self.message_group}.{key}.fail", locale),
+                    element_ref=next(iter(params.values()), None),
+                    suggestion=translate(f"{self.message_group}.{key}.suggestion", locale),
+                    details={"check": finding["rule_id"], **params},
+                )
+            )
+        return out
+
+
+class ReminderPackageIsRemindable(_TenderFindingRule):
+    rule_id = "tendering.reminder.remindable"
+    name = "Package can be reminded"
+    description = "A deadline reminder needs a package deadline and at least one invited firm with an email."
+    message_group = "tendering_reminder"
+
+    def _findings(self, data: dict[str, Any]) -> list[dict[str, str]]:
+        from app.modules.tendering.reminders import findings
+
+        return findings(data.get("package"), list(data.get("recipients") or []))
+
+
+class ExcerptsStayInScope(_TenderFindingRule):
+    rule_id = "tendering.excerpt.consistent"
+    name = "Drawing excerpts match the package"
+    description = "Every excerpt line is a line of the package, and every excerpt document belongs to the project."
+    message_group = "tendering_excerpt"
+
+    def _findings(self, data: dict[str, Any]) -> list[dict[str, str]]:
+        from app.modules.tendering.scope_excerpts import documents_missing, lines_outside_scope
+
+        entries = list(data.get("entries") or [])
+        found = lines_outside_scope(entries, set(map(str, data.get("scope_ids") or [])))
+        if data.get("known_document_ids") is not None:
+            found += documents_missing(entries, set(map(str, data["known_document_ids"])))
+        return found
+
+
+class SectionAwardIsConsistent(_TenderFindingRule):
+    rule_id = "tendering.section_award.consistent"
+    name = "Section award is consistent"
+    description = "A section is awarded to a bid of the same package that prices at least one line of it."
+    message_group = "tendering_section_award"
+
+    def _findings(self, data: dict[str, Any]) -> list[dict[str, str]]:
+        from app.modules.tendering.section_award import check_award
+
+        return [f for entry in data.get("awards") or [] for f in check_award(entry)]
+
+
+def register_tender_price_round_rules() -> None:
+    """Register the price-round rules with the platform rule registry."""
+    for rule in (ReminderPackageIsRemindable(), ExcerptsStayInScope(), SectionAwardIsConsistent()):
+        rule_registry.register(rule, [PRICE_ROUND_RULE_SET])
+
+
 def register_tendering_validation_rules() -> None:
     """Register the sealed-mode rules with the platform rule registry."""
     for rule in (
@@ -180,6 +262,7 @@ def register_tendering_validation_rules() -> None:
     register_award_rules()
     register_tendering_exchange_rules()
     register_tendering_award_rules()
+    register_tender_price_round_rules()
 
 
 # ── Addenda, revisions, questions and bid bonds ─────────────────────────────

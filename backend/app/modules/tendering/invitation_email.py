@@ -42,6 +42,7 @@ _TABLES: dict[str, dict[str, str]] = {
         "link_personal": "This link is personal to your company. Please do not forward it.",
         "cta": "Open the bill and enter prices",
         "no_link": "Please review the package details and respond with your offer before the deadline above.",
+        "reminder": "Reminder: the submission deadline is approaching and we have not yet received your bid.",
     },
     "de": {
         "subject": "Aufforderung zur Angebotsabgabe: {package}",
@@ -59,6 +60,7 @@ _TABLES: dict[str, dict[str, str]] = {
         "link_personal": "Dieser Link ist nur für Ihr Unternehmen bestimmt. Bitte leiten Sie ihn nicht weiter.",
         "cta": "Leistungsverzeichnis öffnen und Preise eintragen",
         "no_link": "Bitte prüfen Sie die Unterlagen und senden Sie uns Ihr Angebot vor Ablauf der oben genannten Frist.",
+        "reminder": "Erinnerung: Die Angebotsfrist rückt näher und Ihr Angebot ist noch nicht eingegangen.",
     },
     "fr": {
         "subject": "Appel d'offres : {package}",
@@ -76,6 +78,7 @@ _TABLES: dict[str, dict[str, str]] = {
         "link_personal": "Ce lien est réservé à votre entreprise. Merci de ne pas le transférer.",
         "cta": "Ouvrir le bordereau et saisir les prix",
         "no_link": "Merci d'examiner le dossier et de nous transmettre votre offre avant la date limite indiquée.",
+        "reminder": "Rappel : la date limite approche et nous n'avons pas encore reçu votre offre.",
     },
     "es": {
         "subject": "Invitación a licitar: {package}",
@@ -93,6 +96,7 @@ _TABLES: dict[str, dict[str, str]] = {
         "link_personal": "Este enlace es personal para su empresa. Por favor, no lo reenvíe.",
         "cta": "Abrir el presupuesto e introducir precios",
         "no_link": "Revisen la documentación y envíennos su oferta antes del plazo indicado.",
+        "reminder": "Recordatorio: el plazo de presentación se acerca y aún no hemos recibido su oferta.",
     },
     "it": {
         "subject": "Invito a presentare offerta: {package}",
@@ -109,6 +113,7 @@ _TABLES: dict[str, dict[str, str]] = {
         "link_personal": "Questo link è riservato alla vostra azienda. Vi preghiamo di non inoltrarlo.",
         "cta": "Apri il computo e inserisci i prezzi",
         "no_link": "Vi preghiamo di esaminare la documentazione e di inviarci la vostra offerta entro il termine indicato.",
+        "reminder": "Promemoria: il termine di presentazione si avvicina e non abbiamo ancora ricevuto la vostra offerta.",
     },
     "nl": {
         "subject": "Uitnodiging tot inschrijving: {package}",
@@ -126,6 +131,7 @@ _TABLES: dict[str, dict[str, str]] = {
         "link_personal": "Deze link is persoonlijk voor uw bedrijf. Stuur hem alstublieft niet door.",
         "cta": "Staat openen en prijzen invullen",
         "no_link": "Bekijk de stukken en stuur ons uw offerte voor de bovengenoemde uiterste datum.",
+        "reminder": "Herinnering: de uiterste inleverdatum nadert en wij hebben uw offerte nog niet ontvangen.",
     },
     "pl": {
         "subject": "Zaproszenie do składania ofert: {package}",
@@ -142,6 +148,7 @@ _TABLES: dict[str, dict[str, str]] = {
         "link_personal": "Ten link jest przeznaczony wyłącznie dla Państwa firmy. Prosimy go nie przekazywać.",
         "cta": "Otwórz przedmiar i wpisz ceny",
         "no_link": "Prosimy o zapoznanie się z dokumentacją i przesłanie oferty przed podanym terminem.",
+        "reminder": "Przypomnienie: termin składania ofert się zbliża, a Państwa oferta nie wpłynęła jeszcze do nas.",
     },
     "pt": {
         "subject": "Convite para apresentação de proposta: {package}",
@@ -159,6 +166,7 @@ _TABLES: dict[str, dict[str, str]] = {
         "link_personal": "Este link é pessoal para a sua empresa. Por favor, não o reencaminhe.",
         "cta": "Abrir o mapa e introduzir preços",
         "no_link": "Analise a documentação e envie-nos a sua proposta antes do prazo indicado.",
+        "reminder": "Lembrete: o prazo de entrega aproxima-se e ainda não recebemos a sua proposta.",
     },
     "cs": {
         "subject": "Výzva k podání nabídky: {package}",
@@ -175,6 +183,7 @@ _TABLES: dict[str, dict[str, str]] = {
         "link_personal": "Tento odkaz je určen pouze vaší firmě. Prosíme, nepřeposílejte jej.",
         "cta": "Otevřít výkaz a zadat ceny",
         "no_link": "Prosíme, prostudujte podklady a zašlete nám nabídku před uvedenou lhůtou.",
+        "reminder": "Připomínka: lhůta pro podání nabídek se blíží a vaši nabídku jsme zatím neobdrželi.",
     },
     "ru": {
         "subject": "Приглашение к участию в тендере: {package}",
@@ -192,6 +201,7 @@ _TABLES: dict[str, dict[str, str]] = {
         "link_personal": "Эта ссылка предназначена только для вашей компании. Пожалуйста, не пересылайте её.",
         "cta": "Открыть ведомость и указать цены",
         "no_link": "Пожалуйста, ознакомьтесь с документацией и пришлите предложение до указанного срока.",
+        "reminder": "Напоминание: срок подачи предложений приближается, а вашего предложения мы ещё не получили.",
     },
 }
 
@@ -210,6 +220,11 @@ def email_locale(project_locale: str | None) -> str:
 def _t(locale: str, key: str, **params: str) -> str:
     # A regional tag (``de-AT``) must read its language, not fall to English.
     return translate(_TABLES, email_locale(locale), key, DEFAULT_LOCALE, **params)
+
+
+def reminder_text(locale: str) -> str:
+    """The sentence a deadline reminder adds to the invitation email."""
+    return _t(locale, "reminder")
 
 
 def _template_text(locale: str, text: LetterText | None) -> LetterText:

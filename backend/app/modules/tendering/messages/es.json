@@ -8,5 +8,39 @@
       "fail": "Cartas de rechazo no enviadas a {n} licitadores.",
       "suggestion": "Envíe las cartas de rechazo desde el paso de adjudicación."
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "El paquete no tiene plazo, así que no hay empresas a las que recordar nada",
+      "suggestion": "Fije el plazo de ofertas en el paquete"
+    },
+    "recipients_have_email": {
+      "fail": "Ninguna empresa invitada tiene correo electrónico al que enviar el recordatorio",
+      "suggestion": "Añada un correo electrónico a las empresas invitadas"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "Un extracto de plano menciona una línea que no forma parte del paquete",
+      "suggestion": "Elija solo líneas que contenga el paquete, o añádalas antes al paquete"
+    },
+    "document_present": {
+      "fail": "Un extracto de plano menciona un documento que el proyecto no tiene",
+      "suggestion": "Suba primero el plano al proyecto"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "La oferta elegida para el capítulo no es una oferta de este paquete",
+      "suggestion": "Elija una oferta presentada a este paquete"
+    },
+    "section_in_scope": {
+      "fail": "El capítulo no forma parte de este paquete",
+      "suggestion": "Elija un capítulo que contenga el paquete"
+    },
+    "bid_prices_section": {
+      "fail": "La oferta elegida no valora ninguna línea del capítulo",
+      "suggestion": "Elija una empresa que haya valorado este capítulo"
+    }
   }
 }

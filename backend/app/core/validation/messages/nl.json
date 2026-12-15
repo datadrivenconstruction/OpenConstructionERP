@@ -3169,5 +3169,63 @@
     "rate_limited": "U hebt in korte tijd te veel AI-verzoeken verstuurd. Wacht ongeveer een minuut en probeer het opnieuw.",
     "provider_limit": "De AI-dienst heeft voorlopig zijn gebruikslimiet bereikt. Probeer het over een paar minuten opnieuw; blijft dit gebeuren, laat het dan uw ERP-beheerder weten.",
     "key_refused": "De AI-provider heeft de API-sleutel die in uw instellingen is opgeslagen, geweigerd. Open Instellingen > AI en controleer de sleutel."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "Post {ordinal} is geprijsd via een resourceopbouw, maar geen enkele resourcerij prijst hem",
+      "suggestion": "Voeg de arbeids-, materieel- of materiaalrijen toe, of zet de post om naar een eenheidsprijs"
+    },
+    "unit_price_has_rate": {
+      "fail": "Post {ordinal} is geprijsd als eenheidsprijs, maar het tarief is nul",
+      "suggestion": "Vul de offerte-eenheidsprijs in, of zet de post om naar een resourceopbouw"
+    },
+    "mode_known": {
+      "fail": "Post {ordinal} heeft een prijsmodus die de raming niet kent",
+      "suggestion": "Stel de prijsmodus in op eenheidsprijs of resourceopbouw"
+    },
+    "parked_buildup_diverges": {
+      "fail": "Post {ordinal}: de offerte-eenheidsprijs wijkt af van de bewaarde resourceopbouw",
+      "suggestion": "Controleer de offerte tegen je eigen opbouw voordat je erop vertrouwt, of zet terug naar de opbouw"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "Bouwsjabloon {template} heeft geen secties",
+      "suggestion": "Voeg minstens één sectie toe aan het sjabloon"
+    },
+    "section_described": {
+      "fail": "Bouwsjabloon {template}: sectie {ordinal} heeft geen omschrijving",
+      "suggestion": "Geef elke sectie een omschrijving"
+    },
+    "ordinal_unique": {
+      "fail": "Bouwsjabloon {template}: volgnummer {ordinal} wordt twee keer gebruikt",
+      "suggestion": "Nummer de secties zodat geen volgnummer zich herhaalt"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "De lay-out heeft geen naam",
+      "suggestion": "Geef de lay-out een naam zodat het bedrijf hem kan vinden"
+    },
+    "has_columns": {
+      "fail": "De lay-out heeft geen kolommen",
+      "suggestion": "Voeg minstens één eigen kolom toe, of sla de lay-out niet op"
+    },
+    "column_name_unique": {
+      "fail": "Kolom {column} komt twee keer voor in de lay-out",
+      "suggestion": "Hernoem of verwijder de dubbele kolom"
+    },
+    "column_name_not_reserved": {
+      "fail": "Kolom {column} gebruikt een naam die de staat van hoeveelheden al heeft",
+      "suggestion": "Kies een andere kolomnaam"
+    },
+    "column_type_known": {
+      "fail": "Kolom {column} heeft een type dat de staat van hoeveelheden niet kent",
+      "suggestion": "Gebruik tekst, getal, datum, keuzelijst of berekend"
+    },
+    "calculated_has_formula": {
+      "fail": "Berekende kolom {column} heeft geen formule",
+      "suggestion": "Voer de formule in of wijzig het kolomtype"
+    }
   }
 }

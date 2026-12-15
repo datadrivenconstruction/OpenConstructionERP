@@ -8,5 +8,39 @@
       "fail": "Hylkäyskirjeitä ei lähetetty {n} tarjoajalle.",
       "suggestion": "Lähetä hylkäyskirjeet valintavaiheesta."
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "Paketilla ei ole määräaikaa, joten muistutettavia yrityksiä ei ole",
+      "suggestion": "Aseta paketille tarjousten määräaika"
+    },
+    "recipients_have_email": {
+      "fail": "Yhdelläkään kutsutulla yrityksellä ei ole sähköpostiosoitetta muistutusta varten",
+      "suggestion": "Lisää sähköpostiosoite kutsumillesi yrityksille"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "Piirustusote viittaa riviin, joka ei kuulu pakettiin",
+      "suggestion": "Valitse vain paketin rivejä tai lisää rivit ensin pakettiin"
+    },
+    "document_present": {
+      "fail": "Piirustusote viittaa asiakirjaan, jota projektilla ei ole",
+      "suggestion": "Lataa piirustus ensin projektiin"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "Osiolle valittu tarjous ei ole tämän paketin tarjous",
+      "suggestion": "Valitse tähän pakettiin jätetty tarjous"
+    },
+    "section_in_scope": {
+      "fail": "Osio ei kuulu tähän pakettiin",
+      "suggestion": "Valitse osio, joka kuuluu pakettiin"
+    },
+    "bid_prices_section": {
+      "fail": "Valittu tarjous ei hinnoittele yhtäkään osion riviä",
+      "suggestion": "Valitse yritys, joka on hinnoitellut tämän osion"
+    }
   }
 }

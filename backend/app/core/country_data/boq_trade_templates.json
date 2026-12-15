@@ -1,0 +1,101 @@
+{
+  "_comment": "Trade wizard templates for a new estimate: sections and subsections only, no prices. 'neutral' templates are offered in every market; 'countries' holds the templates a national market adds, keyed by ISO 3166-1 alpha-2. Each section is [ordinal, description, [[sub ordinal, sub description], ...]]. Read by app.modules.boq.trade_templates.",
+  "neutral": [
+    {
+      "id": "trade_landscape",
+      "standard": "",
+      "name": "Landscape project",
+      "description": "Demolition, hardscape, softscape, irrigation and lighting for a residential or commercial landscape job.",
+      "icon": "Trees",
+      "sections": [
+        ["01", "Demolition", [["01.01", "Site clearing and tree removal"], ["01.02", "Hardscape demolition and haul-off"], ["01.03", "Utility protection and disconnects"]]],
+        ["02", "Hardscape", [["02.01", "Excavation and base preparation"], ["02.02", "Paving and flatwork"], ["02.03", "Retaining and seat walls"], ["02.04", "Steps, edging and curbs"], ["02.05", "Fences, gates and pergolas"]]],
+        ["03", "Softscape", [["03.01", "Topsoil and finish grading"], ["03.02", "Lawn and turf"], ["03.03", "Planting beds and shrubs"], ["03.04", "Trees"], ["03.05", "Mulch and soil amendments"]]],
+        ["04", "Irrigation", [["04.01", "Mainline, valves and backflow"], ["04.02", "Lateral lines, heads and drip"], ["04.03", "Controller and sensors"]]],
+        ["05", "Lighting", [["05.01", "Fixtures"], ["05.02", "Cable, transformers and trenching"], ["05.03", "Controls and timers"]]]
+      ]
+    },
+    {
+      "id": "trade_building_csi",
+      "standard": "masterformat",
+      "name": "Building by CSI MasterFormat divisions",
+      "description": "One section per MasterFormat division with the usual subsections of each.",
+      "icon": "Building2",
+      "sections": [
+        ["01", "General Requirements", [["01 10 00", "Summary and general conditions"], ["01 50 00", "Temporary facilities and controls"]]],
+        ["02", "Existing Conditions", [["02 40 00", "Demolition and structure moving"]]],
+        ["03", "Concrete", [["03 10 00", "Concrete forming and accessories"], ["03 20 00", "Concrete reinforcing"], ["03 30 00", "Cast-in-place concrete"], ["03 40 00", "Precast concrete"]]],
+        ["04", "Masonry", [["04 20 00", "Unit masonry"]]],
+        ["05", "Metals", [["05 12 00", "Structural steel framing"], ["05 50 00", "Metal fabrications"]]],
+        ["06", "Wood, Plastics, and Composites", [["06 10 00", "Rough carpentry"], ["06 20 00", "Finish carpentry"]]],
+        ["07", "Thermal and Moisture Protection", [["07 10 00", "Dampproofing and waterproofing"], ["07 20 00", "Thermal protection"], ["07 50 00", "Membrane roofing"]]],
+        ["08", "Openings", [["08 10 00", "Doors and frames"], ["08 50 00", "Windows"]]],
+        ["09", "Finishes", [["09 20 00", "Plaster and gypsum board"], ["09 30 00", "Tiling"], ["09 60 00", "Flooring"], ["09 90 00", "Painting and coating"]]],
+        ["10", "Specialties", []],
+        ["11", "Equipment", []],
+        ["12", "Furnishings", []],
+        ["13", "Special Construction", []],
+        ["14", "Conveying Equipment", []],
+        ["21", "Fire Suppression", []],
+        ["22", "Plumbing", [["22 10 00", "Plumbing piping and pumps"], ["22 40 00", "Plumbing fixtures"]]],
+        ["23", "Heating, Ventilating, and Air Conditioning (HVAC)", [["23 30 00", "HVAC air distribution"], ["23 70 00", "Central HVAC equipment"]]],
+        ["25", "Integrated Automation", []],
+        ["26", "Electrical", [["26 05 00", "Common work results for electrical"], ["26 50 00", "Lighting"]]],
+        ["27", "Communications", []],
+        ["28", "Electronic Safety and Security", []],
+        ["31", "Earthwork", [["31 10 00", "Site clearing"], ["31 20 00", "Earth moving"]]],
+        ["32", "Exterior Improvements", [["32 12 00", "Flexible paving"], ["32 13 00", "Rigid paving"], ["32 90 00", "Planting"]]],
+        ["33", "Utilities", [["33 10 00", "Water utilities"], ["33 30 00", "Sanitary sewerage"]]]
+      ]
+    }
+  ],
+  "countries": {
+    "DE": [
+      {
+        "id": "trade_de_din276",
+        "standard": "din276",
+        "name": "Kostengruppen nach DIN 276",
+        "description": "Cost groups 100 to 700 with their second level, for a bill structured by DIN 276.",
+        "icon": "Building2",
+        "sections": [
+          ["100", "Grundstück", [["110", "Grundstückswert"], ["120", "Grundstücksnebenkosten"], ["130", "Freimachen"]]],
+          ["200", "Herrichten und Erschließen", [["210", "Herrichten"], ["220", "Öffentliche Erschließung"], ["230", "Nichtöffentliche Erschließung"], ["240", "Ausgleichsabgaben"], ["250", "Übergangsmaßnahmen"]]],
+          ["300", "Bauwerk - Baukonstruktionen", [["310", "Baugrube und Erdbau"], ["320", "Gründung, Unterbau"], ["330", "Außenwände und vertikale Baukonstruktionen, außen"], ["340", "Innenwände und vertikale Baukonstruktionen, innen"], ["350", "Decken und horizontale Baukonstruktionen"], ["360", "Dächer"], ["370", "Infrastrukturanlagen"], ["390", "Sonstige Maßnahmen für Baukonstruktionen"]]],
+          ["400", "Bauwerk - Technische Anlagen", [["410", "Abwasser-, Wasser-, Gasanlagen"], ["420", "Wärmeversorgungsanlagen"], ["430", "Raumlufttechnische Anlagen"], ["440", "Elektrische Anlagen"], ["450", "Kommunikations-, sicherheits- und informationstechnische Anlagen"], ["460", "Förderanlagen"], ["470", "Nutzungsspezifische und verfahrenstechnische Anlagen"], ["480", "Gebäude- und Anlagenautomation"], ["490", "Sonstige Maßnahmen für Technische Anlagen"]]],
+          ["500", "Außenanlagen und Freiflächen", [["510", "Erdbau"], ["520", "Gründung, Unterbau"], ["530", "Oberbau, Deckschichten"], ["540", "Baukonstruktionen"], ["550", "Technische Anlagen"], ["560", "Einbauten in Außenanlagen und Freiflächen"], ["570", "Vegetationstechnische Bodenbearbeitung und Vegetationsflächen"], ["590", "Sonstige Maßnahmen für Außenanlagen und Freiflächen"]]],
+          ["600", "Ausstattung und Kunstwerke", [["610", "Ausstattung"], ["620", "Kunstwerke"]]],
+          ["700", "Baunebenkosten", [["710", "Bauherrenaufgaben"], ["720", "Vorbereitung der Objektplanung"], ["730", "Architekten- und Ingenieurleistungen"], ["740", "Gutachten und Beratung"], ["750", "Künstlerische Leistungen"], ["760", "Finanzierung"], ["770", "Allgemeine Baunebenkosten"], ["790", "Sonstige Baunebenkosten"]]]
+        ]
+      },
+      {
+        "id": "trade_de_vob_c",
+        "standard": "vob_c",
+        "name": "Gewerke nach VOB/C (ATV)",
+        "description": "Trade sections by the general technical contract conditions DIN 18299 ff., for a bill split by Gewerk.",
+        "icon": "Hammer",
+        "sections": [
+          ["300", "Erdarbeiten (DIN 18300)", []],
+          ["306", "Entwässerungskanalarbeiten (DIN 18306)", []],
+          ["318", "Pflasterdecken und Plattenbeläge (DIN 18318)", []],
+          ["320", "Landschaftsbauarbeiten (DIN 18320)", []],
+          ["330", "Mauerarbeiten (DIN 18330)", []],
+          ["331", "Betonarbeiten (DIN 18331)", []],
+          ["334", "Zimmer- und Holzbauarbeiten (DIN 18334)", []],
+          ["335", "Stahlbauarbeiten (DIN 18335)", []],
+          ["336", "Abdichtungsarbeiten (DIN 18336)", []],
+          ["338", "Dachdeckungs- und Dachabdichtungsarbeiten (DIN 18338)", []],
+          ["339", "Klempnerarbeiten (DIN 18339)", []],
+          ["340", "Trockenbauarbeiten (DIN 18340)", []],
+          ["350", "Putz- und Stuckarbeiten (DIN 18350)", []],
+          ["352", "Fliesen- und Plattenarbeiten (DIN 18352)", []],
+          ["353", "Estricharbeiten (DIN 18353)", []],
+          ["355", "Tischlerarbeiten (DIN 18355)", []],
+          ["360", "Metallbauarbeiten (DIN 18360)", []],
+          ["361", "Verglasungsarbeiten (DIN 18361)", []],
+          ["363", "Maler- und Lackierarbeiten (DIN 18363)", []],
+          ["365", "Bodenbelagarbeiten (DIN 18365)", []]
+        ]
+      }
+    ]
+  }
+}

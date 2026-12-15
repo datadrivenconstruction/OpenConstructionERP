@@ -123,6 +123,7 @@ from app.modules.boq.copilot_schemas import (
     CopilotReviewRequest,
     CopilotReviewResponse,
 )
+from app.modules.boq.estimate_tools_router import estimate_tools_router
 from app.modules.boq.exchange_fidelity_router import exchange_fidelity_router
 from app.modules.boq.exchange_fidelity_service import with_exchange_fidelity
 from app.modules.boq.exchange_formats import ExchangeCatalogue, build_catalogue
@@ -288,6 +289,7 @@ router = APIRouter(tags=["boq"])
 router.include_router(resource_review_router)
 router.include_router(supplier_suggestion_router)
 router.include_router(change_review_router)
+router.include_router(estimate_tools_router)
 router.include_router(gaeb_exchange_router)
 router.include_router(exchange_fidelity_router)
 router.include_router(branch_router)

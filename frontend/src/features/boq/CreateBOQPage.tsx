@@ -15,6 +15,7 @@ import { importFailureFromBody } from './importFailureText';
 import { ImportJobFailedError, isImportJob, waitForImportJob } from './importJob';
 import { useDismiss } from '@/shared/hooks/useDismiss';
 import { ImportPreviewDialog } from './ImportPreviewDialog';
+import { TradeTemplateDialog } from './TradeTemplateDialog';
 
 interface Project {
   id: string;
@@ -101,6 +102,7 @@ export function CreateBOQModal({ open, onClose, defaultProjectId }: CreateBOQMod
   // backs out.
   const [mappingFor, setMappingFor] = useState<{ boqId: string; file: File } | null>(null);
   const mappingImported = useRef(false);
+  const [tradeOpen, setTradeOpen] = useState(false);
 
   const { data: projects } = useQuery({
     queryKey: ['projects'],
@@ -563,6 +565,15 @@ export function CreateBOQModal({ open, onClose, defaultProjectId }: CreateBOQMod
             data-testid="create-boq-actions"
             className="sticky bottom-0 -mx-6 -mb-6 flex items-center justify-end gap-3 border-t border-border-light bg-surface-elevated px-6 pb-6 pt-3"
           >
+            <Button
+              variant="ghost"
+              type="button"
+              className="mr-auto"
+              disabled={busy || !selectedProjectId}
+              onClick={() => setTradeOpen(true)}
+            >
+              {t('boq.tools.trade_title', { defaultValue: 'Start from a trade template' })}
+            </Button>
             <Button variant="secondary" type="button" onClick={onClose} disabled={busy}>
               {t('common.cancel')}
             </Button>
@@ -572,6 +583,13 @@ export function CreateBOQModal({ open, onClose, defaultProjectId }: CreateBOQMod
           </div>
         </form>
       </div>
+      {tradeOpen && (
+        <TradeTemplateDialog
+          projectId={selectedProjectId}
+          country={projects?.find((p) => p.id === selectedProjectId)?.country_code ?? null}
+          onClose={() => setTradeOpen(false)}
+        />
+      )}
     </div>
   );
 }

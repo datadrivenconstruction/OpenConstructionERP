@@ -3169,5 +3169,63 @@
     "rate_limited": "Poslali ste previše AI zahtjeva u kratkom vremenu. Pričekajte otprilike minutu i pokušajte ponovno.",
     "provider_limit": "AI usluga je zasad dosegnula ograničenje korištenja. Pokušajte ponovno za nekoliko minuta; ako se nastavi, obavijestite ERP administratora.",
     "key_refused": "AI pružatelj odbio je API ključ spremljen u vašim postavkama. Otvorite Postavke > AI i provjerite ključ."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "Stavka {ordinal} oblikovana je razradom po resursima, ali je nijedan redak resursa ne cijeni",
+      "suggestion": "Dodajte retke rada, opreme ili materijala ili stavku prebacite na jediničnu cijenu"
+    },
+    "unit_price_has_rate": {
+      "fail": "Stavka {ordinal} cijenjena je jediničnom cijenom, ali je cijena nula",
+      "suggestion": "Unesite ponuđenu jediničnu cijenu ili stavku prebacite na razradu po resursima"
+    },
+    "mode_known": {
+      "fail": "Stavka {ordinal} ima način cijenjenja koji predmjer ne poznaje",
+      "suggestion": "Postavite način cijenjenja na jediničnu cijenu ili razradu po resursima"
+    },
+    "parked_buildup_diverges": {
+      "fail": "Stavka {ordinal}: ponuđena jedinična cijena razlikuje se od njezine pohranjene razrade po resursima",
+      "suggestion": "Provjerite ponudu prema vlastitoj razradi prije oslanjanja na nju ili se vratite na razradu"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "Predložak radova {template} nema nijedan odjeljak",
+      "suggestion": "Dodajte predlošku barem jedan odjeljak"
+    },
+    "section_described": {
+      "fail": "Predložak radova {template}: odjeljak {ordinal} nema opis",
+      "suggestion": "Svakom odjeljku dajte opis"
+    },
+    "ordinal_unique": {
+      "fail": "Predložak radova {template}: redni broj {ordinal} koristi se dvaput",
+      "suggestion": "Numerirajte odjeljke tako da se nijedan redni broj ne ponavlja"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "Raspored nema naziv",
+      "suggestion": "Dajte rasporedu naziv kako ga tvrtka može pronaći"
+    },
+    "has_columns": {
+      "fail": "Raspored nema stupce",
+      "suggestion": "Dodajte barem jedan prilagođeni stupac ili raspored ne spremajte"
+    },
+    "column_name_unique": {
+      "fail": "Stupac {column} pojavljuje se u rasporedu dvaput",
+      "suggestion": "Preimenujte ili uklonite duplicirani stupac"
+    },
+    "column_name_not_reserved": {
+      "fail": "Stupac {column} koristi naziv koji predmjer već ima",
+      "suggestion": "Odaberite drugi naziv stupca"
+    },
+    "column_type_known": {
+      "fail": "Stupac {column} ima vrstu koju predmjer ne poznaje",
+      "suggestion": "Koristite tekst, broj, datum, odabir ili izračunato"
+    },
+    "calculated_has_formula": {
+      "fail": "Izračunati stupac {column} nema formulu",
+      "suggestion": "Unesite formulu ili promijenite vrstu stupca"
+    }
   }
 }

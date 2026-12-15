@@ -91,6 +91,7 @@ import {
 } from './api';
 import { PackageContentsPanel } from './PackageContentsPanel';
 import { ExchangePanel } from './ExchangePanel';
+import { PriceRoundPanel } from './PriceRoundPanel';
 import { PackageHeaderCard } from './PackageHeaderCard';
 import { AwardFollowUpPanel } from './AwardFollowUpPanel';
 import { BuyerPricesDialog } from './BuyerPricesDialog';
@@ -2356,6 +2357,7 @@ function PackageDetail({
 
       {/* Bill file, award file, documents out and files back */}
       {activeTab === 'bids' && <ExchangePanel pkg={pkg} />}
+      {activeTab === 'bids' && <PriceRoundPanel pkg={pkg} />}
       {activeTab === 'bids' && (pkg.status === 'awarded' || pkg.status === 'closed') && (
         <AwardFollowUpPanel packageId={packageId} />
       )}
