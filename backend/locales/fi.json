@@ -1445,6 +1445,7 @@
         "offer_subtotal": "Välisumma {name}",
         "offer_net_total": "Netto yhteensä",
         "offer_tax_on": "{label} {rate} % summasta {base}",
+        "offer_inclusions": "Sisältää",
         "offer_exclusions": "Rajaukset",
         "offer_assumptions": "Oletukset",
         "offer_preliminaries": "Valmistelevat työt",
@@ -2016,7 +2017,8 @@
       "link_help": "Alla oleva painike avaa määräluettelon. Syöttäkää yksikköhintanne verkossa, tallentakaa luonnos milloin haluatte ja jättäkää tarjous ennen määräaikaa. Tiliä ei tarvita.",
       "link_personal": "Linkki on henkilökohtainen yrityksellenne. Älkää välittäkö sitä eteenpäin.",
       "cta": "Avaa määräluettelo ja syötä hinnat",
-      "no_link": "Tutustukaa paketin tietoihin ja lähettäkää tarjouksenne ennen yllä mainittua määräaikaa."
+      "no_link": "Tutustukaa paketin tietoihin ja lähettäkää tarjouksenne ennen yllä mainittua määräaikaa.",
+      "reminder": "Muistutus: tarjousten jättöaika lähestyy, emmekä ole vielä saaneet teidän tarjoustanne."
     },
     "notification_email": {
       "greeting": "Hei {name},",
@@ -2963,5 +2965,17 @@
     "unassigned": "Ongelma '{title}' on avoin eikä sillä ole vastuuhenkilöä",
     "stale": "Ongelma '{title}' nostettiin {raised}; nykyinen versio on {current}",
     "urgent_no_due": "Kiireellisellä ongelmalla '{title}' ei ole määräaikaa"
+  },
+  "api_errors": {
+    "position_not_found": "Kohdetta ei löytynyt",
+    "trade_template_unknown": "Tuntematon työlajipohja",
+    "layout_not_found": "Asettelua ei löytynyt",
+    "document_kind_unknown": "Tuntematon asiakirjatyyppi",
+    "chat_session_not_found": "Keskustelua ei löytynyt",
+    "chat_message_not_found": "Keskusteluviestiä ei löytynyt",
+    "award_package_no_boq": "Paketilla ei ole liitettyä määräluetteloa, johon hinnat voitaisiin kirjata",
+    "award_package_status": "Pakettia tilassa {status} ei voi kohdistaa",
+    "award_bid_status": "Tarjousta tilassa {status} ei voi hyväksyä",
+    "upload_lost": "Lähetetty tiedosto katosi. Lähetä tiedosto uudelleen."
   }
 }

@@ -1445,6 +1445,7 @@
         "offer_subtotal": "小计 {name}",
         "offer_net_total": "不含税合计",
         "offer_tax_on": "{label} {rate}%，计税基数 {base}",
+        "offer_inclusions": "包含内容",
         "offer_exclusions": "除外事项",
         "offer_assumptions": "假设条件",
         "offer_preliminaries": "准备工作",
@@ -2016,7 +2017,8 @@
       "link_help": "点击下方按钮即可打开工程量清单。您可以在线填写各项单价，随时保存草稿，并在截止时间前提交报价。无需注册账户。",
       "link_personal": "此链接仅限贵单位使用，请勿转发。",
       "cta": "打开清单并填写报价",
-      "no_link": "请查阅标段详情，并在上述截止时间前回复贵单位的报价。"
+      "no_link": "请查阅标段详情，并在上述截止时间前回复贵单位的报价。",
+      "reminder": "提醒：投标截止日期临近，我们尚未收到贵方的投标文件。"
     },
     "notification_email": {
       "greeting": "{name}，您好：",
@@ -2954,5 +2956,17 @@
     "unassigned": "问题“{title}”未关闭，且未指派负责人",
     "stale": "问题“{title}”于 {raised} 提出；当前版本为 {current}",
     "urgent_no_due": "紧急问题“{title}”未设置截止日期"
+  },
+  "api_errors": {
+    "position_not_found": "未找到清单项",
+    "trade_template_unknown": "未知的工种模板",
+    "layout_not_found": "未找到布局",
+    "document_kind_unknown": "未知的文档类型",
+    "chat_session_not_found": "未找到聊天会话",
+    "chat_message_not_found": "未找到聊天消息",
+    "award_package_no_boq": "该标段未关联工程量清单（BOQ），无法回写价格",
+    "award_package_status": "状态为 {status} 的标段无法授标",
+    "award_bid_status": "状态为 {status} 的投标无法授标",
+    "upload_lost": "上传的文件已丢失，请重新发送文件。"
   }
 }

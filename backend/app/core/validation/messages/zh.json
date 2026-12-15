@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "仍有 {count} 条工程量提取建议等待审核，尚未纳入此处计价。",
       "suggestion": "请完成待审核队列，确保确认的工程量与图纸一致。"
+    },
+    "unsure_accepted": {
+      "fail": "有 {count} 项被标记为不确定的 AI 工程量已被接受",
+      "suggestion": "计价前请对照图纸逐项核对"
     }
   },
   "boq_quality": {
@@ -3182,5 +3186,63 @@
     "rate_limited": "您在短时间内发送了过多的 AI 请求。请等待约一分钟后重试。",
     "provider_limit": "AI 服务暂时已达到使用上限。请几分钟后重试；如果问题持续，请告知 ERP 管理员。",
     "key_refused": "AI 服务商拒绝了您在设置中保存的 API 密钥。请打开 设置 > AI 并检查该密钥。"
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "第 {ordinal} 项按资源组价计价，但没有任何资源行为其定价",
+      "suggestion": "添加人工、机械或材料行，或将该项改为单价"
+    },
+    "unit_price_has_rate": {
+      "fail": "第 {ordinal} 项按单价计价，但单价为零",
+      "suggestion": "输入报价单价，或将该项改为资源组价"
+    },
+    "mode_known": {
+      "fail": "第 {ordinal} 项的计价模式估算不识别",
+      "suggestion": "将计价模式设为单价或资源组价"
+    },
+    "parked_buildup_diverges": {
+      "fail": "第 {ordinal} 项：报价单价与其保留的资源组价不一致",
+      "suggestion": "依赖报价前请先与自身组价核对，或改回资源组价"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "分部模板 {template} 没有分部",
+      "suggestion": "至少为模板添加一个分部"
+    },
+    "section_described": {
+      "fail": "分部模板 {template}：第 {ordinal} 个分部没有描述",
+      "suggestion": "为每个分部添加描述"
+    },
+    "ordinal_unique": {
+      "fail": "分部模板 {template}：序号 {ordinal} 被使用了两次",
+      "suggestion": "调整分部编号，使序号不重复"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "布局没有名称",
+      "suggestion": "为布局命名，便于公司查找"
+    },
+    "has_columns": {
+      "fail": "布局没有列",
+      "suggestion": "至少添加一个自定义列，或不保存该布局"
+    },
+    "column_name_unique": {
+      "fail": "布局中列 {column} 出现了两次",
+      "suggestion": "重命名或删除重复的列"
+    },
+    "column_name_not_reserved": {
+      "fail": "列 {column} 使用了清单中已有的名称",
+      "suggestion": "请选择其他列名"
+    },
+    "column_type_known": {
+      "fail": "列 {column} 的类型清单无法识别",
+      "suggestion": "使用文本、数字、日期、选择或计算类型"
+    },
+    "calculated_has_formula": {
+      "fail": "计算列 {column} 没有公式",
+      "suggestion": "输入公式或更改列类型"
+    }
   }
 }

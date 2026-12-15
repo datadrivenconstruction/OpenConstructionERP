@@ -1445,6 +1445,7 @@
         "offer_subtotal": "Cộng {name}",
         "offer_net_total": "Tổng chưa thuế",
         "offer_tax_on": "{label} {rate}% trên {base}",
+        "offer_inclusions": "Bao gồm",
         "offer_exclusions": "Loại trừ",
         "offer_assumptions": "Giả định",
         "offer_preliminaries": "Công tác chuẩn bị",
@@ -2016,7 +2017,8 @@
       "link_help": "Nút bên dưới mở bảng tiên lượng. Hãy nhập đơn giá trực tuyến, lưu bản nháp bất cứ lúc nào và nộp trước thời hạn. Không cần tài khoản.",
       "link_personal": "Liên kết này dành riêng cho công ty của Quý vị. Vui lòng không chuyển tiếp.",
       "cta": "Mở bảng tiên lượng và nhập đơn giá",
-      "no_link": "Vui lòng xem chi tiết gói thầu và gửi chào giá của Quý vị trước thời hạn nêu trên."
+      "no_link": "Vui lòng xem chi tiết gói thầu và gửi chào giá của Quý vị trước thời hạn nêu trên.",
+      "reminder": "Nhắc nhở: thời hạn nộp hồ sơ dự thầu sắp đến, nhưng chúng tôi vẫn chưa nhận được hồ sơ của quý công ty."
     },
     "notification_email": {
       "greeting": "Kính gửi {name},",
@@ -2957,5 +2959,17 @@
     "unassigned": "Vấn đề '{title}' đang mở và chưa giao cho ai",
     "stale": "Vấn đề '{title}' được nêu ngày {raised}; phiên bản hiện tại là {current}",
     "urgent_no_due": "Vấn đề khẩn '{title}' không có hạn xử lý"
+  },
+  "api_errors": {
+    "position_not_found": "Không tìm thấy hạng mục",
+    "trade_template_unknown": "Mẫu công việc không xác định",
+    "layout_not_found": "Không tìm thấy bố cục",
+    "document_kind_unknown": "Loại tài liệu không xác định",
+    "chat_session_not_found": "Không tìm thấy phiên trò chuyện",
+    "chat_message_not_found": "Không tìm thấy tin nhắn trò chuyện",
+    "award_package_no_boq": "Gói thầu không có BOQ liên kết để ghi lại đơn giá",
+    "award_package_status": "Gói thầu ở trạng thái {status} không thể trao thầu",
+    "award_bid_status": "Hồ sơ dự thầu ở trạng thái {status} không thể trao thầu",
+    "upload_lost": "Tệp đã tải lên bị mất. Vui lòng gửi lại tệp."
   }
 }

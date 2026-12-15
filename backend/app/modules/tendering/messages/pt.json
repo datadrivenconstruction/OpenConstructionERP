@@ -8,5 +8,39 @@
       "fail": "Cartas de recusa não enviadas a {n} proponentes.",
       "suggestion": "Envie as cartas de recusa a partir do passo de adjudicação."
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "O pacote não tem prazo, por isso não há a quem lembrar",
+      "suggestion": "Defina o prazo de propostas no pacote"
+    },
+    "recipients_have_email": {
+      "fail": "Nenhuma empresa convidada tem e-mail para receber o lembrete",
+      "suggestion": "Adicione e-mail às empresas convidadas"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "Um trecho de desenho cita uma linha que não faz parte do pacote",
+      "suggestion": "Escolha apenas linhas do pacote ou adicione-as antes ao pacote"
+    },
+    "document_present": {
+      "fail": "Um trecho de desenho cita um documento que o projeto não possui",
+      "suggestion": "Envie o desenho para o projeto primeiro"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "A proposta escolhida para a seção não pertence a este pacote",
+      "suggestion": "Escolha uma proposta enviada a este pacote"
+    },
+    "section_in_scope": {
+      "fail": "A seção não faz parte deste pacote",
+      "suggestion": "Escolha uma seção que o pacote contenha"
+    },
+    "bid_prices_section": {
+      "fail": "A proposta escolhida não orça nenhuma linha da seção",
+      "suggestion": "Escolha uma empresa que tenha orçado esta seção"
+    }
   }
 }

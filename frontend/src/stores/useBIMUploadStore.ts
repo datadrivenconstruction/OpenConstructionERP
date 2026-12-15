@@ -53,6 +53,11 @@ export interface BIMUploadJob {
   status: BIMUploadStatus;
   /** 0-100, indeterminate during upload phase. */
   progress: number;
+  /** Measured upload state, for the size, speed and time-left line. */
+  bytesLoaded?: number;
+  bytesTotal?: number;
+  speedBps?: number | null;
+  etaS?: number | null;
   /** Human-readable current stage label. */
   stage: string;
 
@@ -332,6 +337,7 @@ export const useBIMUploadStore = create<BIMUploadState>((set, get) => {
           params.conversionDepth,
           params.parentModelId,
           (percent) => patchJob(jobId, { progress: percent }),
+          (d) => patchJob(jobId, { bytesLoaded: d.loaded, bytesTotal: d.total, speedBps: d.speedBps, etaS: d.etaS }),
         );
 
         clearStageTimer(jobId);

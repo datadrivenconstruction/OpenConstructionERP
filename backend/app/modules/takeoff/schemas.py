@@ -447,6 +447,8 @@ class TakeoffMeasurementUpdate(BaseModel):
     linked_boq_position_id: str | None = None
     is_deduction: bool | None = None
     metadata: dict[str, Any] | None = None
+    # Version the caller read; a different stored version answers 409 (RFC 38 R11).
+    version: int | None = Field(default=None, ge=1)
 
 
 class TakeoffMeasurementResponse(BaseModel):
@@ -475,6 +477,9 @@ class TakeoffMeasurementResponse(BaseModel):
     # NULL on every row created before the column existed, and on any row whose
     # client never stated a source. Surfaces show that as "Unknown".
     scale_source: str | None = None
+    # Which page calibration produced the value, and the optimistic-lock stamp.
+    scale_id: str | None = None
+    version: int = 1
     linked_boq_position_id: str | None = None
     # Drawing provenance recorded when the quantity was taken; NULL = not recorded.
     drawing_document_id: str | None = None

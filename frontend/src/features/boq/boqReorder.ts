@@ -91,3 +91,28 @@ export function orderAfterLineMove(positions: Row[], visibleOrder: string[]): st
   let i = 0;
   return current.map((id) => (moving.has(id) ? (queue[i++] ?? id) : id));
 }
+
+/**
+ * Where a section dropped on `overId` goes when the drop is not on one of its
+ * siblings: as the last child of the section under the cursor (a line stands
+ * for its own section). Null when the target is the section itself, one of its
+ * descendants, or its current parent.
+ */
+export function sectionMoveTarget(
+  positions: Row[],
+  movedId: string,
+  overId: string,
+): { parent_id: string; index: number } | null {
+  const byId = new Map(positions.map((p) => [p.id, p]));
+  const moved = byId.get(movedId);
+  const over = byId.get(overId);
+  if (!moved || !over) return null;
+  const targetId = isSection(over) ? over.id : over.parent_id;
+  if (!targetId || !byId.has(targetId) || targetId === moved.parent_id) return null;
+  const seen = new Set<string>();
+  for (let cur = byId.get(targetId); cur && !seen.has(cur.id); cur = cur.parent_id ? byId.get(cur.parent_id) : undefined) {
+    if (cur.id === movedId) return null;
+    seen.add(cur.id);
+  }
+  return { parent_id: targetId, index: positions.filter((p) => p.parent_id === targetId).length };
+}

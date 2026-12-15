@@ -8,5 +8,39 @@
       "fail": "Dopisy o odmítnutí neodeslány uchazečům: {n}.",
       "suggestion": "Odešlete dopisy o odmítnutí v kroku zadání."
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "Balíček nemá termín, takže není komu připomenout lhůtu",
+      "suggestion": "Nastavte na balíčku termín pro podání nabídek"
+    },
+    "recipients_have_email": {
+      "fail": "Žádná pozvaná firma nemá e-mailovou adresu pro připomenutí",
+      "suggestion": "Doplňte e-mailovou adresu firmám, které jste pozvali"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "Výřez výkresu odkazuje na řádek, který není součástí balíčku",
+      "suggestion": "Vyberte jen řádky, které balíček obsahuje, nebo je nejprve do balíčku přidejte"
+    },
+    "document_present": {
+      "fail": "Výřez výkresu odkazuje na dokument, který projekt nemá",
+      "suggestion": "Nejprve nahrajte výkres do projektu"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "Nabídka vybraná pro oddíl není nabídkou tohoto balíčku",
+      "suggestion": "Vyberte nabídku podanou na tento balíček"
+    },
+    "section_in_scope": {
+      "fail": "Oddíl není součástí tohoto balíčku",
+      "suggestion": "Vyberte oddíl, který balíček obsahuje"
+    },
+    "bid_prices_section": {
+      "fail": "Vybraná nabídka neoceňuje žádný řádek oddílu",
+      "suggestion": "Vyberte firmu, která tento oddíl ocenila"
+    }
   }
 }

@@ -1452,6 +1452,7 @@
         "offer_subtotal": "סכום ביניים {name}",
         "offer_net_total": "סה\"כ נטו",
         "offer_tax_on": "{label} {rate}% על {base}",
+        "offer_inclusions": "כולל",
         "offer_exclusions": "החרגות",
         "offer_assumptions": "הנחות יסוד",
         "offer_preliminaries": "עבודות הכנה",
@@ -2016,7 +2017,8 @@
       "link_help": "הכפתור שלהלן פותח את כתב הכמויות. הזינו מחירי יחידה באופן מקוון, שמרו טיוטה בכל עת והגישו את ההצעה לפני המועד האחרון. אין צורך בחשבון משתמש.",
       "link_personal": "הקישור הזה אישי לחברתכם. נא לא להעבירו הלאה.",
       "cta": "פתיחת כתב הכמויות והזנת מחירים",
-      "no_link": "נא לעיין בפרטי החבילה ולשלוח את הצעתכם לפני המועד האחרון שצוין לעיל."
+      "no_link": "נא לעיין בפרטי החבילה ולשלוח את הצעתכם לפני המועד האחרון שצוין לעיל.",
+      "reminder": "תזכורת: המועד האחרון להגשת ההצעות מתקרב, ועדיין לא קיבלנו את הצעתכם."
     },
     "notification_email": {
       "greeting": "שלום {name},",
@@ -2962,5 +2964,17 @@
     "unassigned": "הבעיה '{title}' פתוחה ואינה משויכת לאיש",
     "stale": "הבעיה '{title}' דווחה ב-{raised}; הגרסה הנוכחית היא {current}",
     "urgent_no_due": "לבעיה הדחופה '{title}' אין מועד יעד"
+  },
+  "api_errors": {
+    "position_not_found": "הסעיף לא נמצא",
+    "trade_template_unknown": "תבנית מקצוע לא מוכרת",
+    "layout_not_found": "התבנית לא נמצאה",
+    "document_kind_unknown": "סוג מסמך לא מוכר",
+    "chat_session_not_found": "שיחת הצ'אט לא נמצאה",
+    "chat_message_not_found": "הודעת הצ'אט לא נמצאה",
+    "award_package_no_boq": "לחבילה אין כתב כמויות מקושר שאליו ניתן להחזיר את המחירים",
+    "award_package_status": "לא ניתן לזכות חבילה בסטטוס {status}",
+    "award_bid_status": "לא ניתן לזכות הצעה בסטטוס {status}",
+    "upload_lost": "ההעלאה אבדה. נא לשלוח את הקובץ שוב."
   }
 }

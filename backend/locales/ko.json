@@ -1445,6 +1445,7 @@
         "offer_subtotal": "소계 {name}",
         "offer_net_total": "세전 합계",
         "offer_tax_on": "{base}에 대한 {label} {rate}%",
+        "offer_inclusions": "포함 내역",
         "offer_exclusions": "제외 사항",
         "offer_assumptions": "전제 조건",
         "offer_preliminaries": "준비 공사",
@@ -2016,7 +2017,8 @@
       "link_help": "아래 버튼을 누르면 물량내역서가 열립니다. 온라인으로 단가를 입력하고, 임시 저장은 언제든 가능하며, 마감 전까지 제출해 주십시오. 계정은 필요하지 않습니다.",
       "link_personal": "이 링크는 귀사 전용입니다. 다른 분에게 전달하지 마십시오.",
       "cta": "내역서 열고 단가 입력하기",
-      "no_link": "패키지 상세 내용을 검토하신 후 위 마감 전까지 견적을 회신해 주십시오."
+      "no_link": "패키지 상세 내용을 검토하신 후 위 마감 전까지 견적을 회신해 주십시오.",
+      "reminder": "알림: 입찰 제출 마감일이 다가오고 있으나 아직 귀사의 입찰서를 접수하지 못했습니다."
     },
     "notification_email": {
       "greeting": "{name} 님, 안녕하세요.",
@@ -2960,5 +2962,17 @@
     "unassigned": "이슈 '{title}'이(가) 열려 있으나 담당자가 없습니다",
     "stale": "이슈 '{title}'은(는) {raised}에 제기되었으며 현재 리비전은 {current}입니다",
     "urgent_no_due": "긴급 이슈 '{title}'에 기한이 없습니다"
+  },
+  "api_errors": {
+    "position_not_found": "항목을 찾을 수 없습니다",
+    "trade_template_unknown": "알 수 없는 공종 템플릿입니다",
+    "layout_not_found": "레이아웃을 찾을 수 없습니다",
+    "document_kind_unknown": "알 수 없는 문서 종류입니다",
+    "chat_session_not_found": "채팅 세션을 찾을 수 없습니다",
+    "chat_message_not_found": "채팅 메시지를 찾을 수 없습니다",
+    "award_package_no_boq": "패키지에 가격을 다시 기록할 연결된 내역서(BOQ)가 없습니다",
+    "award_package_status": "{status} 상태의 패키지는 발주할 수 없습니다",
+    "award_bid_status": "{status} 상태의 입찰은 낙찰할 수 없습니다",
+    "upload_lost": "업로드한 파일이 유실되었습니다. 파일을 다시 보내 주세요."
   }
 }

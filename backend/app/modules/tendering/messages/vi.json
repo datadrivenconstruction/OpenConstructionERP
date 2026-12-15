@@ -8,5 +8,39 @@
       "fail": "Chưa gửi thư từ chối cho {n} nhà thầu.",
       "suggestion": "Gửi thư từ chối từ bước chọn thầu."
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "Gói thầu chưa có hạn nộp nên không có nhà thầu nào để nhắc",
+      "suggestion": "Đặt hạn nộp hồ sơ dự thầu cho gói thầu"
+    },
+    "recipients_have_email": {
+      "fail": "Không có nhà thầu được mời nào có email để nhắc",
+      "suggestion": "Thêm email cho các nhà thầu đã mời"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "Trích đoạn bản vẽ nêu một dòng không thuộc gói thầu",
+      "suggestion": "Chỉ chọn các dòng thuộc gói thầu, hoặc thêm chúng vào gói trước"
+    },
+    "document_present": {
+      "fail": "Trích đoạn bản vẽ nêu một tài liệu mà dự án chưa có",
+      "suggestion": "Tải bản vẽ lên dự án trước"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "Hồ sơ dự thầu được chọn cho phần này không thuộc gói thầu này",
+      "suggestion": "Chọn hồ sơ dự thầu đã nộp cho gói thầu này"
+    },
+    "section_in_scope": {
+      "fail": "Phần này không thuộc gói thầu này",
+      "suggestion": "Chọn phần mà gói thầu có"
+    },
+    "bid_prices_section": {
+      "fail": "Hồ sơ dự thầu đã chọn không định giá dòng nào của phần này",
+      "suggestion": "Chọn nhà thầu đã định giá phần này"
+    }
   }
 }

@@ -1452,6 +1452,7 @@
         "offer_subtotal": "Subtotal {name}",
         "offer_net_total": "Net total",
         "offer_tax_on": "{label} {rate}% on {base}",
+        "offer_inclusions": "Inclusions",
         "offer_exclusions": "Exclusions",
         "offer_assumptions": "Assumptions",
         "offer_preliminaries": "Preliminaries",
@@ -2016,7 +2017,8 @@
       "link_help": "The button below opens the bill of quantities. Enter your unit prices online, save a draft whenever you like and submit before the deadline. No account is needed.",
       "link_personal": "This link is personal to your company. Please do not forward it.",
       "cta": "Open the bill and enter prices",
-      "no_link": "Please review the package details and respond with your offer before the deadline above."
+      "no_link": "Please review the package details and respond with your offer before the deadline above.",
+      "reminder": "Reminder: the submission deadline is approaching and we have not yet received your bid."
     },
     "notification_email": {
       "greeting": "Hello {name},",
@@ -2978,5 +2980,17 @@
     "unassigned": "Issue '{title}' is open with nobody assigned",
     "stale": "Issue '{title}' was raised on {raised}; the current revision is {current}",
     "urgent_no_due": "Urgent issue '{title}' has no due date"
+  },
+  "api_errors": {
+    "position_not_found": "Position not found",
+    "trade_template_unknown": "Unknown trade template",
+    "layout_not_found": "Layout not found",
+    "document_kind_unknown": "Unknown document kind",
+    "chat_session_not_found": "Chat session not found",
+    "chat_message_not_found": "Chat message not found",
+    "award_package_no_boq": "The package has no linked BOQ to write the prices back to",
+    "award_package_status": "A package in status {status} cannot be awarded",
+    "award_bid_status": "A bid in status {status} cannot be awarded",
+    "upload_lost": "The upload was lost. Please send the file again."
   }
 }

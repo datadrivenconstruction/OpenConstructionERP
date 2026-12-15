@@ -1445,6 +1445,7 @@
         "offer_subtotal": "Subtotal {name}",
         "offer_net_total": "Total net",
         "offer_tax_on": "{label} {rate}% din {base}",
+        "offer_inclusions": "Include",
         "offer_exclusions": "Excluderi",
         "offer_assumptions": "Ipoteze",
         "offer_preliminaries": "Lucrări pregătitoare",
@@ -2016,7 +2017,8 @@
       "link_help": "Butonul de mai jos deschide lista de cantități. Introduceți online prețurile unitare, salvați o ciornă oricând doriți și depuneți oferta înainte de termen. Nu este nevoie de cont.",
       "link_personal": "Acest link este personal pentru firma dumneavoastră. Vă rugăm să nu îl transmiteți mai departe.",
       "cta": "Deschide lista și introdu prețurile",
-      "no_link": "Vă rugăm să consultați detaliile pachetului și să ne transmiteți oferta înainte de termenul de mai sus."
+      "no_link": "Vă rugăm să consultați detaliile pachetului și să ne transmiteți oferta înainte de termenul de mai sus.",
+      "reminder": "Vă reamintim că termenul de depunere a ofertelor se apropie, iar oferta dumneavoastră nu a fost încă primită."
     },
     "notification_email": {
       "greeting": "Bună ziua, {name},",
@@ -2960,5 +2962,17 @@
     "unassigned": "Problema '{title}' este deschisă fără persoană alocată",
     "stale": "Problema '{title}' a fost ridicată la {raised}; revizia curentă este {current}",
     "urgent_no_due": "Problema urgentă '{title}' nu are termen"
+  },
+  "api_errors": {
+    "position_not_found": "Poziția nu a fost găsită",
+    "trade_template_unknown": "Șablon de lucrare necunoscut",
+    "layout_not_found": "Layoutul nu a fost găsit",
+    "document_kind_unknown": "Tip de document necunoscut",
+    "chat_session_not_found": "Sesiunea de chat nu a fost găsită",
+    "chat_message_not_found": "Mesajul de chat nu a fost găsit",
+    "award_package_no_boq": "Pachetul nu are un BOQ asociat în care să fie scrise înapoi prețurile",
+    "award_package_status": "Un pachet cu statusul {status} nu poate fi atribuit",
+    "award_bid_status": "O ofertă cu statusul {status} nu poate fi atribuită",
+    "upload_lost": "Încărcarea s-a pierdut. Trimiteți din nou fișierul."
   }
 }

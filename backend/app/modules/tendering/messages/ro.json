@@ -8,5 +8,39 @@
       "fail": "Scrisori de respingere netrimise către {n} ofertanți.",
       "suggestion": "Trimiteți scrisorile de respingere din pasul de atribuire."
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "Pachetul nu are termen limită, deci nu există cui să i se trimită reamintire",
+      "suggestion": "Setați termenul de ofertare pe pachet"
+    },
+    "recipients_have_email": {
+      "fail": "Nicio firmă invitată nu are adresă de e-mail pentru reamintire",
+      "suggestion": "Adăugați adrese de e-mail firmelor invitate"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "Un extras din plan menționează un rând care nu face parte din pachet",
+      "suggestion": "Alegeți doar rânduri din pachet sau adăugați-le întâi în pachet"
+    },
+    "document_present": {
+      "fail": "Un extras din plan menționează un document pe care proiectul nu îl are",
+      "suggestion": "Încărcați mai întâi planul în proiect"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "Oferta aleasă pentru secțiune nu este o ofertă a acestui pachet",
+      "suggestion": "Alegeți o ofertă depusă pentru acest pachet"
+    },
+    "section_in_scope": {
+      "fail": "Secțiunea nu face parte din acest pachet",
+      "suggestion": "Alegeți o secțiune pe care pachetul o conține"
+    },
+    "bid_prices_section": {
+      "fail": "Oferta aleasă nu prețuiește niciun rând al secțiunii",
+      "suggestion": "Alegeți o firmă care a prețuit această secțiune"
+    }
   }
 }

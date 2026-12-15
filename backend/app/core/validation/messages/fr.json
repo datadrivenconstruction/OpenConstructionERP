@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} propositions de métré attendent encore leur examen et ne sont pas chiffrées ici",
       "suggestion": "Traitez la file d'examen pour que les quantités confirmées correspondent au plan"
+    },
+    "unsure_accepted": {
+      "fail": "{count} quantités de métré IA ont été acceptées alors que le pipeline les avait marquées incertaines",
+      "suggestion": "Vérifiez chacune d'elles sur le plan avant le chiffrage"
     }
   },
   "boq_quality": {
@@ -3182,5 +3186,63 @@
     "rate_limited": "Vous avez envoyé trop de requêtes IA en peu de temps. Patientez environ une minute puis réessayez.",
     "provider_limit": "Le service IA a atteint sa limite d'utilisation pour le moment. Réessayez dans quelques minutes ; si cela se reproduit, prévenez votre administrateur ERP.",
     "key_refused": "Le fournisseur d'IA a refusé la clé API enregistrée dans vos paramètres. Ouvrez Paramètres > IA et vérifiez la clé."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "La position {ordinal} est chiffrée par décomposition en ressources, mais aucune ligne de ressource ne la chiffre",
+      "suggestion": "Ajoutez les lignes main-d'œuvre, matériel ou fournitures, ou passez la position à un prix unitaire"
+    },
+    "unit_price_has_rate": {
+      "fail": "La position {ordinal} est chiffrée à prix unitaire, mais le taux est nul",
+      "suggestion": "Saisissez le prix unitaire remis, ou passez la position à une décomposition en ressources"
+    },
+    "mode_known": {
+      "fail": "La position {ordinal} utilise un mode de chiffrage que l'estimation ne connaît pas",
+      "suggestion": "Définissez le mode de chiffrage sur prix unitaire ou décomposition en ressources"
+    },
+    "parked_buildup_diverges": {
+      "fail": "Position {ordinal} : le prix unitaire remis diffère de sa décomposition en ressources mise de côté",
+      "suggestion": "Vérifiez l'offre par rapport à votre propre décomposition avant de vous y fier, ou revenez à la décomposition"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "Le modèle de lot {template} ne contient aucune section",
+      "suggestion": "Ajoutez au moins une section au modèle"
+    },
+    "section_described": {
+      "fail": "Modèle de lot {template} : la section {ordinal} n'a pas de description",
+      "suggestion": "Donnez une description à chaque section"
+    },
+    "ordinal_unique": {
+      "fail": "Modèle de lot {template} : le numéro {ordinal} est utilisé deux fois",
+      "suggestion": "Numérotez les sections de façon qu'aucun numéro ne se répète"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "La mise en page n'a pas de nom",
+      "suggestion": "Donnez un nom à la mise en page pour que l'entreprise puisse la retrouver"
+    },
+    "has_columns": {
+      "fail": "La mise en page ne contient aucune colonne",
+      "suggestion": "Ajoutez au moins une colonne personnalisée, ou n'enregistrez pas la mise en page"
+    },
+    "column_name_unique": {
+      "fail": "La colonne {column} apparaît deux fois dans la mise en page",
+      "suggestion": "Renommez ou supprimez la colonne en double"
+    },
+    "column_name_not_reserved": {
+      "fail": "La colonne {column} utilise un nom déjà réservé par le bordereau",
+      "suggestion": "Choisissez un autre nom de colonne"
+    },
+    "column_type_known": {
+      "fail": "La colonne {column} a un type que le bordereau ne reconnaît pas",
+      "suggestion": "Utilisez texte, nombre, date, liste de choix ou calculée"
+    },
+    "calculated_has_formula": {
+      "fail": "La colonne calculée {column} n'a pas de formule",
+      "suggestion": "Saisissez la formule ou changez le type de colonne"
+    }
   }
 }

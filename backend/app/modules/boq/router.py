@@ -125,6 +125,7 @@ from app.modules.boq.copilot_schemas import (
     CopilotReviewRequest,
     CopilotReviewResponse,
 )
+from app.modules.boq.estimate_tools_router import estimate_tools_router
 from app.modules.boq.exchange_fidelity_router import exchange_fidelity_router
 from app.modules.boq.exchange_fidelity_service import with_exchange_fidelity
 from app.modules.boq.exchange_formats import ExchangeCatalogue, build_catalogue
@@ -290,6 +291,7 @@ router = APIRouter(tags=["boq"])
 router.include_router(resource_review_router)
 router.include_router(supplier_suggestion_router)
 router.include_router(change_review_router)
+router.include_router(estimate_tools_router)
 router.include_router(gaeb_exchange_router)
 router.include_router(exchange_fidelity_router)
 router.include_router(branch_router)
@@ -3789,7 +3791,16 @@ async def _unreviewed_proposal_meta(
     except Exception as exc:  # noqa: BLE001 - a missing count must not cost the whole report
         logger.warning("BOQ validation could not count unreviewed takeoff proposals: %s", exc)
         return {}
-    return {UNREVIEWED_PROPOSALS_META_KEY: pending}
+    meta: dict[str, Any] = {UNREVIEWED_PROPOSALS_META_KEY: pending}
+    try:
+        from app.core.validation.rules import UNSURE_ACCEPTED_META_KEY
+
+        meta[UNSURE_ACCEPTED_META_KEY] = await MeasurementRepository(session).count_unsure_confirmed_for_project(
+            project_id
+        )
+    except Exception as exc:  # noqa: BLE001 - an absent count leaves the rule silent
+        logger.warning("BOQ validation could not count unsure AI takeoff quantities: %s", exc)
+    return meta
 
 
 # Classification standard -> the rule set that checks it. Module level so a

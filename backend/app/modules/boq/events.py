@@ -576,5 +576,9 @@ def _register_handlers() -> None:
 
     event_bus.subscribe_once("*", _log_boq_activity)
 
+    from app.modules.boq.measurement_events import register_handlers as register_measurement_handlers
+
+    register_measurement_handlers()
+
 
 _register_handlers()

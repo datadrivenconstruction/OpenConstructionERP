@@ -8,5 +8,39 @@
       "fail": "Nie wysłano pism z odmową do oferentów: {n}.",
       "suggestion": "Wyślij pisma z odmową w kroku wyboru wykonawcy."
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "Pakiet nie ma terminu, więc nie ma komu przypominać",
+      "suggestion": "Ustaw termin składania ofert w pakiecie"
+    },
+    "recipients_have_email": {
+      "fail": "Żadna zaproszona firma nie ma adresu e-mail do przypomnienia",
+      "suggestion": "Dodaj adres e-mail do zaproszonych firm"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "Wyciąg z rysunku wskazuje pozycję, która nie należy do pakietu",
+      "suggestion": "Wybierz tylko pozycje z pakietu albo najpierw dodaj je do pakietu"
+    },
+    "document_present": {
+      "fail": "Wyciąg z rysunku wskazuje dokument, którego projekt nie posiada",
+      "suggestion": "Najpierw prześlij rysunek do projektu"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "Oferta wybrana dla działu nie należy do tego pakietu",
+      "suggestion": "Wybierz ofertę złożoną w tym pakiecie"
+    },
+    "section_in_scope": {
+      "fail": "Dział nie należy do tego pakietu",
+      "suggestion": "Wybierz dział, który znajduje się w pakiecie"
+    },
+    "bid_prices_section": {
+      "fail": "Wybrana oferta nie wycenia żadnej pozycji tego działu",
+      "suggestion": "Wybierz firmę, która wyceniła ten dział"
+    }
   }
 }

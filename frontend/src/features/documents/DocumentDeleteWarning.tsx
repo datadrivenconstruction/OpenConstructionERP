@@ -50,6 +50,7 @@ const MODULE_LABEL_KEYS: Record<string, string> = {
   correspondence: 'correspondence.title',
   defects_liability: 'defects_liability.title',
   design_options: 'nav.design_options',
+  erp_chat: 'nav.erp_chat',
   document_tables: 'document_tables.title',
   documents: 'documents.title',
   engineering_brief: 'engineeringBrief.title',

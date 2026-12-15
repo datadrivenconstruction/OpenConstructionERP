@@ -4,6 +4,7 @@
 // DDC-CWICR-OE-2026
 import { useState, useRef, useCallback, useEffect, useMemo, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PresenceAvatars } from '@/features/collab_locks/PresenceAvatars';
 import { openPdf, type PDFDocumentProxy } from '@/shared/lib/pdfjs';
 import {
   Ruler,
@@ -77,6 +78,7 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApplyProjectUnits } from '@/shared/hooks/useWeatherUnits';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { Skeleton } from '@/shared/ui/Skeleton';
+import { TakeoffUploadStatus } from './TakeoffUploadStatus';
 import { boqApi, type CreatePositionData, type Position } from '../../features/boq/api';
 import { takeoffApi, type MeasurementResponse } from '../../features/takeoff/api';
 import {
@@ -95,13 +97,17 @@ import { fetchProjectList } from '@/shared/lib/projectList';
 import { formatFileSize, fmtFixed, fmtNumberForInput } from '../../shared/lib/formatters';
 import { convertBetween } from '../../shared/lib/unitConversion';
 import { useMeasurementPersistence } from './useMeasurementPersistence';
+import { parseLengthInput } from './data/length-input';
 import {
   type ScaleConfig,
   type CalibrationUnit,
   COMMON_SCALES,
+  ARCHITECTURAL_SCALES,
+  ENGINEERING_SCALES,
   pixelDistance,
   toRealDistance,
   polygonAreaPixels,
+  netAreaPixels,
   toRealArea,
   polygonPerimeterPixels,
   formatMeasurement,
@@ -111,6 +117,7 @@ import {
   ratioFromScale,
   toMeters,
   fromMeters,
+  cutHole,
 } from './data/scale-helpers';
 import {
   type PageScales,
@@ -176,6 +183,7 @@ import {
   quantityDigits,
 } from '../../features/takeoff/lib/measurement-format';
 import { localizedUnitCode } from '@/shared/lib/unitLabels';
+import { useDocumentChatStore } from '@/features/erp-chat/DocumentChat/useDocumentChatStore';
 import {
   groupColorCommit,
   groupColorIdentity,
@@ -221,6 +229,7 @@ import {
   worstIncludedConfidence,
   type SymbolReview,
 } from '../../features/takeoff/lib/symbol-review';
+import { AiTakeoffPanel } from '../../features/takeoff/ai/AiTakeoffPanel';
 import {
   defaultSectionId,
   positionQuantityFor,
@@ -236,8 +245,11 @@ import { ScheduleReaderDock } from '../../features/takeoff/schedules/ScheduleRea
 import { citesToMatches } from '../../features/takeoff/schedules/lib';
 import type { Cite as ScheduleCite } from '../../features/takeoff/schedules/types';
 import { ScaleCheckDialog } from '../../features/takeoff/components/ScaleCheckDialog';
+import { MeasurementConflictDialog } from '../../features/takeoff/components/MeasurementConflictDialog';
 import { useVectorSheet, useVectorSnap } from '../../features/takeoff/hooks/useVectorSnap';
 import { useSheetScale } from '../../features/takeoff/hooks/useSheetScale';
+import { usePageTextLines } from '../../features/takeoff/hooks/usePageTextLines';
+import { compareToAnnotation, nearestAnnotation, type AnnotationKind } from '../../features/takeoff/lib/annotation-compare';
 import { drawSnapMarker } from '../../features/takeoff/lib/vector/marker';
 import type { SnapHit } from '../../features/takeoff/lib/vector/types';
 import type { Box as ScaleBox } from '../../features/takeoff/lib/scale/regions';
@@ -272,6 +284,9 @@ const CostDatabaseSearchModal = lazy(() =>
 );
 
 /* ── Types ─────────────────────────────────────────────────────────── */
+
+/** Tools whose result depends on the page scale; blocked on an uncalibrated page (R4). */
+const SCALE_DEPENDENT_TOOLS: ReadonlySet<string> = new Set(['distance', 'polyline', 'area', 'rectarea', 'volume']);
 
 type MeasureTool = 'select' | 'distance' | 'polyline' | 'area' | 'rectarea' | 'volume' | 'count'
   | 'cloud' | 'arrow' | 'text' | 'rectangle' | 'highlight';
@@ -516,6 +531,8 @@ interface Measurement {
    *  Mirrors the field of the same name on the shared `Measurement` in
    *  `features/takeoff/lib/takeoff-types.ts`. */
   scaleSource?: ScaleSource;
+  holes?: Point[][];
+  drawingAnnotation?: string;
 }
 
 /** Narrow to a measurement the server already holds, so a review decision can
@@ -885,6 +902,11 @@ export default function TakeoffViewerModule({
    *  "Calibrated · 1:N @ Lm" status badge. Per-page so navigating to an
    *  uncalibrated sheet correctly shows "not calibrated". */
   const isCalibrated = pageIsCalibrated(pageScales, currentPage);
+  // Read by the draw handlers: a page without its own calibration blocks every
+  // scale-dependent tool (RFC 38 R4), so nothing is ever measured on the viewer default.
+  const isCalibratedRef = useRef(isCalibrated);
+  isCalibratedRef.current = isCalibrated;
+  const measureBlockedAtRef = useRef(0);
 
   // Sidebar right-panel tab: "Properties" (existing) or "Ledger" (new).
   // Persisted to localStorage so the choice survives reloads.
@@ -1053,6 +1075,8 @@ export default function TakeoffViewerModule({
 
   // Volume depth input
   const [showVolumeDepthInput, setShowVolumeDepthInput] = useState(false);
+  /** Area that the next closed polygon is cut out of (R6); null when drawing normally. */
+  const [holeTargetId, setHoleTargetId] = useState<string | null>(null);
   const [volumeDepthValue, setVolumeDepthValue] = useState('1');
   const [pendingVolumePoints, setPendingVolumePoints] = useState<Point[]>([]);
 
@@ -1091,6 +1115,19 @@ export default function TakeoffViewerModule({
 
   // Selected measurement (drives the right-side Properties panel).
   const [selectedMeasurementId, setSelectedMeasurementId] = useState<string | null>(null);
+  // The chat beside the viewer answers from what is on screen: page, selection and calibration.
+  const selectedServerId = measurements.find((m) => m.id === selectedMeasurementId)?.serverId;
+  useEffect(() => {
+    const { setViewer } = useDocumentChatStore.getState();
+    setViewer({
+      page: currentPage,
+      selection: selectedServerId ? [selectedServerId] : [],
+      calibration: isCalibrated
+        ? { calibrated: true, pixels_per_unit: scale.pixelsPerUnit, unit: scale.unitLabel }
+        : { calibrated: false },
+    });
+    return () => setViewer({});
+  }, [currentPage, selectedServerId, isCalibrated, scale.pixelsPerUnit, scale.unitLabel]);
   // "Copy to pages" target selection (issue #332 wave): pages the properties
   // panel will replicate the selected measurement / its group onto. Cleared
   // after a copy and whenever the selection changes.
@@ -1244,7 +1281,7 @@ export default function TakeoffViewerModule({
   // PDF / Excel export in-flight flags (drive button spinner state).
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isExportingXlsx, setIsExportingXlsx] = useState(false);
-  const { hasPersistedData, saveNow, clearPersisted, syncing, syncedToServer, registerDeletion, hasUnsavedChanges } = useMeasurementPersistence({
+  const { hasPersistedData, saveNow, clearPersisted, syncing, syncedToServer, registerDeletion, hasUnsavedChanges, conflicts, resolveConflict, presenceUsers, liveStatus } = useMeasurementPersistence({
     fileName,
     // Stable document UUID drives both the localStorage key and server sync
     // (issue #238); a null id (fresh local drop) keeps everything local.
@@ -1719,6 +1756,43 @@ export default function TakeoffViewerModule({
       }),
     });
   }, [measurements, isCalibrated, addToast, t]);
+
+  /* ── Compare to annotation (RFC 38 R9) ───────────────────────────────
+   * When the drawing prints a quantity beside a shape ("375 SF"), remember it on
+   * the measurement and warn once if the measured value differs by more than 2 %.
+   * Each measurement is looked at once per session; nothing is changed but the note. */
+  const pageTextLines = usePageTextLines(pdfDoc, currentPage);
+  const annotationCheckedRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (pageTextLines.length === 0 || !isCalibrated) return;
+    const found = new Map<string, string>();
+    for (const m of measurements) {
+      if (m.page !== currentPage || m.drawingAnnotation || annotationCheckedRef.current.has(m.id)) continue;
+      const kind: AnnotationKind | null =
+        m.type === 'area' ? 'area' : m.type === 'distance' || m.type === 'polyline' ? 'length' : null;
+      if (!kind || m.points.length < 2 || !(m.value > 0)) continue;
+      if (m.unit !== (kind === 'area' ? 'm\u00B2' : 'm')) continue;
+      annotationCheckedRef.current.add(m.id);
+      const q = nearestAnnotation(pageTextLines, m.points, kind);
+      if (!q) continue;
+      found.set(m.id, q.text);
+      const cmp = compareToAnnotation(m.value, q.si);
+      if (cmp?.flagged) {
+        addToast({
+          type: 'warning',
+          title: t('takeoff_viewer.annotation_mismatch_title', { defaultValue: 'Differs from the drawing' }),
+          message: t('takeoff_viewer.annotation_mismatch_msg', {
+            defaultValue: 'The drawing says "{{text}}" next to this shape; the measurement differs by {{diff}} %. Check the scale.',
+            text: q.text,
+            diff: formatFixedDigits(cmp.diffPct, 1),
+          }),
+        });
+      }
+    }
+    if (found.size > 0) {
+      setMeasurements((ms) => ms.map((m) => (found.has(m.id) ? { ...m, drawingAnnotation: found.get(m.id) } : m)));
+    }
+  }, [measurements, pageTextLines, currentPage, isCalibrated, addToast, t, setMeasurements]);
 
   /* ── Render page to canvas ───────────────────────────────────────── */
 
@@ -2897,6 +2971,10 @@ export default function TakeoffViewerModule({
       // A pan gesture that ended on this element must not also place a point,
       // and in sticky pan mode (#316) a click never places one either.
       if (panRef.current || spaceHeldRef.current || panLockRef.current) return;
+      if (!settingScale && SCALE_DEPENDENT_TOOLS.has(activeTool) && !isCalibratedRef.current) {
+        notifyMeasureBlocked();
+        return;
+      }
       const rect = overlayRef.current?.getBoundingClientRect();
       if (!rect) return;
       const x = (e.clientX - rect.left) / zoom;
@@ -3260,6 +3338,15 @@ export default function TakeoffViewerModule({
       return;
     }
 
+    // Cut a hole: the polygon just drawn is subtracted from the chosen area (R6).
+    if (activeTool === 'area' && pts.length >= 3 && holeTargetId) {
+      const targetId = holeTargetId;
+      setHoleTargetId(null);
+      setActivePoints([]);
+      setMeasurements((prev) => prev.map((m) => (m.id === targetId ? cutHole(m, pts, scale) : m)));
+      return;
+    }
+
     // Area: close polygon with double-click
     if (activeTool === 'area' && pts.length >= 3) {
       const pixArea = polygonAreaPixels(pts);
@@ -3311,15 +3398,17 @@ export default function TakeoffViewerModule({
       setActivePoints([]);
       return;
     }
-  }, [activeTool, activePoints, zoom, scale, currentPage, pushUndo, nextAnnotation, activeGroup, annotationColor]);
+  }, [activeTool, activePoints, zoom, scale, currentPage, pushUndo, nextAnnotation, activeGroup, annotationColor, holeTargetId]);
   // Expose the finish routine to the earlier-defined click handler so
   // close-on-first-vertex can reuse it without a declaration cycle (#309).
   handleCanvasDblClickRef.current = handleCanvasDblClick;
 
   /** Confirm volume depth and create the volume measurement */
   const handleVolumeDepthConfirm = useCallback(() => {
-    const entered = parseFloat(volumeDepthValue);
-    if (isNaN(entered) || entered <= 0 || pendingVolumePoints.length < 3) {
+    // A typed unit (8 in, 0.2 m, 1'-2") wins; a bare number takes the display unit.
+    const depthUnit: CalibrationUnit = measurementSystem === 'imperial' ? 'ft' : 'm';
+    const depthMeters = parseLengthInput(volumeDepthValue, depthUnit);
+    if (depthMeters === null || pendingVolumePoints.length < 3) {
       setShowVolumeDepthInput(false);
       setPendingVolumePoints([]);
       return;
@@ -3329,8 +3418,7 @@ export default function TakeoffViewerModule({
     // metres before multiplying by the canonical base area (D-TKC-016). This is
     // the one takeoff input that used the raw number as metres, which made an
     // Imperial depth come out about 3.28x too large with no warning (#323).
-    const depthUnit: CalibrationUnit = measurementSystem === 'imperial' ? 'ft' : 'm';
-    const depth = toMeters(entered, depthUnit);
+    const depth = depthMeters;
     const pixArea = polygonAreaPixels(pendingVolumePoints);
     const realArea = toRealArea(pixArea, scale);
     const volume = realArea * depth;
@@ -4020,7 +4108,7 @@ export default function TakeoffViewerModule({
           return { ...m, value: totalReal, unit: scale.unitLabel, label: formatMeasurement(totalReal, scale.unitLabel) };
         }
         if (m.type === 'area' && m.points.length >= 3) {
-          const pixArea = polygonAreaPixels(m.points);
+          const pixArea = netAreaPixels(m.points, m.holes);
           const realArea = toRealArea(pixArea, scale);
           const perimPx = polygonPerimeterPixels(m.points);
           const realPerim = toRealDistance(perimPx, scale);
@@ -5254,6 +5342,7 @@ export default function TakeoffViewerModule({
    *  Suggestions are flagged (never persisted) until the user accepts them. */
   const handleRecognize = useCallback(async () => {
     if (recognizeBusy) return;
+    if (!isCalibratedRef.current) { notifyMeasureBlocked(); return; }
     // The server reads the stored PDF off disk, so it needs the takeoff
     // document's id. Null means the on-screen PDF has no server document
     // (a local drop), and recognition cannot run against it.
@@ -5431,6 +5520,7 @@ export default function TakeoffViewerModule({
    *  half-drawn shape never swallows the seed click) and prompts the user to
    *  click a symbol; clicking the button again cancels. */
   const toggleCountSimilar = useCallback(() => {
+    if (!isCalibratedRef.current) { notifyMeasureBlocked(); return; }
     const docId = documentId;
     if (!docId) {
       addToast({
@@ -5472,6 +5562,7 @@ export default function TakeoffViewerModule({
    * flow as offline Recognize), and the server recomputes the billed number. */
 
   const [planReadBusy, setPlanReadBusy] = useState(false);
+  const [aiTakeoffOpen, setAiTakeoffOpen] = useState(false);
   /** Null until /plan-read/meta resolves; false hides the action when no
    *  vision-capable AI key is configured (graceful degradation). */
   const [planReadVision, setPlanReadVision] = useState<{ available: boolean; reason: string | null } | null>(
@@ -5511,6 +5602,7 @@ export default function TakeoffViewerModule({
    *  reviews and accepts (human-confirmed). Never auto-applies. */
   const handleReadWithAi = useCallback(async () => {
     if (planReadBusy) return;
+    if (!isCalibratedRef.current) { notifyMeasureBlocked(); return; }
     const docId = documentId;
     const projectId = selectedProjectId || activeProjectId || '';
     if (!docId || !projectId) {
@@ -7057,8 +7149,29 @@ export default function TakeoffViewerModule({
     });
   }, [addToast, t, countLabel, currentPage, activeGroup, registerDeletion]);
 
+  /** Tell the user why drawing did nothing (at most once every two seconds). */
+  const notifyMeasureBlocked = useCallback(() => {
+    const now = Date.now();
+    if (now - measureBlockedAtRef.current < 2000) return;
+    measureBlockedAtRef.current = now;
+    addToast({
+      type: 'error',
+      title: t('takeoff_viewer.measure_blocked_title', { defaultValue: 'Set the scale first' }),
+      message: t('takeoff_viewer.measure_blocked_msg', {
+        defaultValue: 'This page has no calibrated scale. Pick a preset or calibrate with a known dimension before measuring.',
+      }),
+    });
+  }, [addToast, t]);
+
   /** Unified tool-switch logic (shared between toolbar buttons + shortcuts). */
   const selectTool = useCallback((tool: MeasureTool) => {
+    // R4: a page without a calibration cannot be measured. Arm the calibration
+    // pick instead of switching to a tool that would record on the viewer default.
+    if (SCALE_DEPENDENT_TOOLS.has(tool) && !isCalibratedRef.current) {
+      notifyMeasureBlocked();
+      handleStartCalibration();
+      return;
+    }
     // Only react to an ACTUAL tool change (#356). V maps to select, so pressing
     // it during a select-tool drag must not cancel the edit; and it is the
     // change of tool that makes a trailing click land in a different tool.
@@ -7073,6 +7186,7 @@ export default function TakeoffViewerModule({
       if (pressActiveRef.current) suppressNextClickRef.current = true;
     }
     setActiveTool(tool);
+    setHoleTargetId(null);
     setActivePoints([]);
     setRectStartPoint(null);
     setIsDraggingRect(false);
@@ -7090,7 +7204,7 @@ export default function TakeoffViewerModule({
     if (isAnnotationTool(tool)) {
       setAnnotationColor(DEFAULT_ANNOTATION_COLORS[tool]);
     }
-  }, [activeTool, finishDrag]);
+  }, [activeTool, finishDrag, notifyMeasureBlocked, handleStartCalibration]);
 
   const oneClick = useOneClick({
     pdfDoc,
@@ -7106,6 +7220,11 @@ export default function TakeoffViewerModule({
     format: formatMeasurement,
     toast: (kind, title, message) => addToast({ type: kind, title, message }),
     onEnter: () => selectTool('select'),
+    blocked: () => {
+      if (isCalibratedRef.current) return false;
+      notifyMeasureBlocked();
+      return true;
+    },
   });
 
   /** Keyboard shortcuts: per-tool letters, Ctrl+Z/Y redo/undo, Esc cancel,
@@ -8331,11 +8450,12 @@ export default function TakeoffViewerModule({
           (toolbar, sheet, panel) so nothing jumps when it arrives. */}
       {!pdfDoc && isLoading && (
         <div
-          className="flex flex-1 min-h-[320px] flex-col overflow-hidden rounded-xl border border-border-light bg-surface-primary"
+          className="relative flex flex-1 min-h-[320px] flex-col overflow-hidden rounded-xl border border-border-light bg-surface-primary"
           data-testid="takeoff-viewer-loading"
           aria-busy="true"
           aria-label={t('takeoff_viewer.opening', { defaultValue: 'Opening drawing...' })}
         >
+          <TakeoffUploadStatus />
           <div className="flex h-11 items-center gap-2 border-b border-border-light px-2">
             <Skeleton height={28} className="w-48" rounded="md" />
             <Skeleton height={28} className="w-52" rounded="md" />
@@ -8749,6 +8869,26 @@ export default function TakeoffViewerModule({
                       </button>
                     ))}
                   </div>
+                  {([
+                    ['architectural', t('takeoff_viewer.scales_architectural', { defaultValue: 'Architectural' }), ARCHITECTURAL_SCALES],
+                    ['engineering', t('takeoff_viewer.scales_engineering', { defaultValue: 'Engineering' }), ENGINEERING_SCALES],
+                  ] as const).map(([key, heading, list]) => (
+                    <div key={key} data-testid={`scale-presets-${key}`}>
+                      <p className="oe-overline border-t border-border-light px-2 pb-1 pt-1.5">{heading}</p>
+                      <div className="grid grid-cols-2 gap-1 px-1 pb-1">
+                        {list.map((sc) => (
+                          <button
+                            key={sc.label}
+                            type="button"
+                            onClick={(e) => { setScale(presetScale(sc.ratio)); closeTbMenu(e.currentTarget); }}
+                            className="h-7 rounded-sm bg-surface-secondary px-1.5 text-xs font-medium tabular-nums text-content-secondary transition-colors hover:bg-oe-blue hover:text-content-inverse"
+                          >
+                            {sc.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
                   <p className="border-t border-border-light px-2 pb-1 pt-1.5 text-xs tabular-nums text-content-tertiary">
                     {(() => {
                       // Stored scale is pixels-per-metre (D-TKC-016); show the
@@ -8810,6 +8950,20 @@ export default function TakeoffViewerModule({
                           defaultValue:
                             'Click one symbol and count every matching symbol on this page (AI proposes, you confirm)',
                         })}
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => { closeTbMenu(e.currentTarget); setAiTakeoffOpen(true); }}
+                    className={TB_MENU_ITEM}
+                    data-testid="ai-takeoff-open-button"
+                  >
+                    <Sparkles size={14} className="text-fuchsia-500" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block">{t('takeoff_ai.title', { defaultValue: 'AI takeoff' })}</span>
+                      <span className="block text-xs text-content-tertiary">
+                        {t('takeoff_ai.menu_hint', { defaultValue: 'Measure the drawing by its legend, review every item, undo the run' })}
                       </span>
                     </span>
                   </button>
@@ -9133,12 +9287,14 @@ export default function TakeoffViewerModule({
                   data-testid="thumbnail-item"
                   data-page={n}
                   data-current={n === currentPage}
+                  data-calibrated={pageIsCalibrated(pageScales, n)}
                   aria-current={n === currentPage ? 'page' : undefined}
                   className={clsx(
                     'group block w-full overflow-hidden rounded border bg-white transition-colors',
                     n === currentPage
                       ? 'ring-2 ring-oe-blue border-oe-blue'
                       : 'border-border hover:border-oe-blue/60',
+                    !pageIsCalibrated(pageScales, n) && 'border-semantic-error ring-1 ring-semantic-error/60',
                   )}
                   title={t('takeoff_viewer.thumb_page', { defaultValue: 'Page {{n}}', n })}
                 >
@@ -9151,6 +9307,15 @@ export default function TakeoffViewerModule({
                   )}
                   <span className="flex items-center justify-between gap-1 px-1 py-0.5 text-2xs text-content-secondary">
                     <span className="tabular-nums">{n}</span>
+                    {!pageIsCalibrated(pageScales, n) ? (
+                      <span
+                        className="inline-flex items-center text-semantic-error"
+                        data-testid="thumbnail-uncalibrated"
+                        title={t('takeoff_viewer.page_uncalibrated', { defaultValue: 'Scale not set: measuring is blocked on this page' })}
+                      >
+                        <AlertTriangle size={11} />
+                      </span>
+                    ) : null}
                     {countsByPage[n] ? (
                       <span className="tabular-nums rounded-full bg-oe-blue-subtle px-1 text-oe-blue-text" data-testid="thumbnail-badge">
                         {countsByPage[n]}
@@ -9834,6 +9999,7 @@ export default function TakeoffViewerModule({
               </span>
               {fileName && (
                 <span className="ml-auto flex items-center gap-1.5">
+                  <PresenceAvatars users={presenceUsers} status={liveStatus} />
                   {syncing ? (
                     <span className="flex items-center gap-1 text-oe-blue-text">
                       <Loader2 className="h-3 w-3 animate-spin" />
@@ -10951,6 +11117,19 @@ export default function TakeoffViewerModule({
         </div>
       )}
 
+      <AiTakeoffPanel
+        open={aiTakeoffOpen}
+        onClose={() => setAiTakeoffOpen(false)}
+        projectId={selectedProjectId || activeProjectId || ''}
+        documentId={documentId || ''}
+        page={currentPage}
+        scalePixelsPerUnit={scale.pixelsPerUnit > 0 ? scale.pixelsPerUnit : null}
+        group={activeGroup}
+        onSuggestions={(list) => setMeasurements((prev) => [...prev, ...(list as unknown as Measurement[])])}
+        onFocus={(id) => setSelectedMeasurementId(id)}
+        onClear={(ids) => setMeasurements((prev) => prev.filter((m) => !ids.includes(m.id)))}
+      />
+
       {scaleCheckPixels > 0 && (
         <ScaleCheckDialog
           pixelDistance={scaleCheckPixels}
@@ -10974,6 +11153,14 @@ export default function TakeoffViewerModule({
           pixelDistance={calibrationPixels}
           onConfirm={handleCalibrationConfirm}
           onCancel={handleCalibrationCancel}
+        />
+      )}
+
+      {conflicts[0] && (
+        <MeasurementConflictDialog
+          mine={conflicts[0].mine}
+          stored={conflicts[0].stored}
+          onResolve={(choice) => resolveConflict(conflicts[0]!.serverId, choice)}
         />
       )}
 
@@ -11063,6 +11250,29 @@ export default function TakeoffViewerModule({
               <HelpCircle size={14} />
               <span className="flex-1">{t('takeoff_crosslink.create_rfi', { defaultValue: 'Create RFI' })}</span>
             </button>
+            {measurements.find((mm) => mm.id === contextMenu.measurementId)?.type === 'area' && (
+              <button
+                type="button"
+                onClick={() => {
+                  const id = contextMenu.measurementId;
+                  setContextMenu(null);
+                  selectTool('area');
+                  if (!isCalibratedRef.current) return;
+                  setHoleTargetId(id);
+                  addToast({
+                    type: 'info',
+                    title: t('takeoff_viewer.cut_hole', { defaultValue: 'Cut hole' }),
+                    message: t('takeoff_viewer.cut_hole_hint', { defaultValue: 'Draw the opening and double-click to close it. Its area is subtracted from the selected area.' }),
+                  });
+                }}
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-start text-xs text-content-primary hover:bg-surface-secondary transition-colors"
+                role="menuitem"
+                data-testid="context-cut-hole"
+              >
+                <Square size={14} />
+                <span className="flex-1">{t('takeoff_viewer.cut_hole', { defaultValue: 'Cut hole' })}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => { deleteMeasurement(contextMenu.measurementId); setContextMenu(null); }}
@@ -11134,12 +11344,12 @@ export default function TakeoffViewerModule({
             </p>
             <div className="flex items-center gap-2 mb-4">
               <input
-                type="number"
+                type="text"
+                inputMode="decimal"
                 value={volumeDepthValue}
                 onChange={(e) => setVolumeDepthValue(e.target.value)}
                 className="oe-input flex-1"
-                min={0}
-                step={0.01}
+                aria-label={t('takeoff_viewer.volume_depth_title', { defaultValue: 'Enter Depth for Volume' })}
                 autoFocus
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleVolumeDepthConfirm();

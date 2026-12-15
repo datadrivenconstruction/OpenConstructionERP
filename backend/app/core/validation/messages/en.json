@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} takeoff proposals are still awaiting review and are not priced here",
       "suggestion": "Work through the review queue so the confirmed quantities match the drawing"
+    },
+    "unsure_accepted": {
+      "fail": "{count} AI takeoff quantities were accepted although the pipeline marked them unsure",
+      "suggestion": "Check each of them against the drawing before pricing"
     }
   },
   "boq_quality": {
@@ -1312,6 +1316,64 @@
     "procurement_started": {
       "fail": "The project is in the {phase} phase, yet it has no contract and no tender package",
       "suggestion": "Create a tender package from the bill or record the contract, or set the phase back to the estimating stage the project is actually in"
+    }
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "Position {ordinal} is priced by resource build-up, but no resource row prices it",
+      "suggestion": "Add the labour, equipment or material rows, or switch the position to a unit price"
+    },
+    "unit_price_has_rate": {
+      "fail": "Position {ordinal} is priced as a unit price, but the rate is zero",
+      "suggestion": "Enter the quoted unit price, or switch the position to a resource build-up"
+    },
+    "mode_known": {
+      "fail": "Position {ordinal} carries a pricing mode the estimate does not know",
+      "suggestion": "Set the pricing mode to unit price or resource build-up"
+    },
+    "parked_buildup_diverges": {
+      "fail": "Position {ordinal}: the quoted unit price differs from its parked resource build-up",
+      "suggestion": "Check the quote against your own build-up before relying on it, or switch back to the build-up"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "Trade template {template} has no sections",
+      "suggestion": "Add at least one section to the template"
+    },
+    "section_described": {
+      "fail": "Trade template {template}: section {ordinal} has no description",
+      "suggestion": "Give every section a description"
+    },
+    "ordinal_unique": {
+      "fail": "Trade template {template}: ordinal {ordinal} is used twice",
+      "suggestion": "Number the sections so no ordinal repeats"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "The layout has no name",
+      "suggestion": "Name the layout so the company can find it"
+    },
+    "has_columns": {
+      "fail": "The layout has no columns",
+      "suggestion": "Add at least one custom column, or do not save the layout"
+    },
+    "column_name_unique": {
+      "fail": "Column {column} appears twice in the layout",
+      "suggestion": "Rename or remove the duplicate column"
+    },
+    "column_name_not_reserved": {
+      "fail": "Column {column} uses a name the bill already has",
+      "suggestion": "Choose another column name"
+    },
+    "column_type_known": {
+      "fail": "Column {column} has a type the bill does not know",
+      "suggestion": "Use text, number, date, select or calculated"
+    },
+    "calculated_has_formula": {
+      "fail": "Calculated column {column} has no formula",
+      "suggestion": "Enter the formula or change the column type"
     }
   },
   "boq_resources": {

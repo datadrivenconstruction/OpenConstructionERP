@@ -74,6 +74,8 @@ export type NumberLocale =
 interface Preferences {
   currency: string;
   measurementSystem: MeasurementSystem;
+  /** True once the user picked a system for themselves, so a project's own no longer replaces it. */
+  measurementSystemChosen: boolean;
   dateFormat: DateFormat;
   numberLocale: NumberLocale;
   /**
@@ -108,6 +110,7 @@ const RETIRED_KEYS = ['vatRate', 'defaultRegion', 'defaultStandard'] as const;
 const DEFAULTS: Preferences = {
   currency: 'EUR',
   measurementSystem: 'metric',
+  measurementSystemChosen: false,
   dateFormat: 'auto',
   numberLocale: 'auto',
   digitSystem: 'auto',

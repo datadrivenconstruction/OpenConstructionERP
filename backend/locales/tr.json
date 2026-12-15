@@ -1421,6 +1421,7 @@
         "offer_subtotal": "Ara toplam {name}",
         "offer_net_total": "Net toplam",
         "offer_tax_on": "{base} üzerinden {label} %{rate}",
+        "offer_inclusions": "Dahil olanlar",
         "offer_exclusions": "Hariç tutulanlar",
         "offer_assumptions": "Varsayımlar",
         "offer_preliminaries": "Hazırlık işleri",
@@ -1995,7 +1996,8 @@
       "link_help": "Aşağıdaki düğme keşif cetvelini açar. Birim fiyatlarınızı çevrimiçi girebilir, taslağı istediğiniz zaman kaydedebilir ve son tarihten önce teklifinizi sunabilirsiniz. Hesap gerekmez.",
       "link_personal": "Bu bağlantı firmanıza özeldir. Lütfen başkalarına iletmeyiniz.",
       "cta": "Cetveli aç ve fiyatları gir",
-      "no_link": "Lütfen paket ayrıntılarını inceleyiniz ve yukarıda belirtilen son tarihten önce teklifinizi iletiniz."
+      "no_link": "Lütfen paket ayrıntılarını inceleyiniz ve yukarıda belirtilen son tarihten önce teklifinizi iletiniz.",
+      "reminder": "Hatırlatma: teklif sunma son tarihi yaklaşmaktadır ve teklifinizi henüz almadık."
     },
     "notification_email": {
       "greeting": "Merhaba {name},",
@@ -2921,5 +2923,17 @@
     "unassigned": "'{title}' sorunu açık ve kimseye atanmamış",
     "stale": "'{title}' sorunu {raised} tarihinde açıldı; güncel revizyon {current}",
     "urgent_no_due": "Acil '{title}' sorununun son tarihi yok"
+  },
+  "api_errors": {
+    "position_not_found": "Kalem bulunamadı",
+    "trade_template_unknown": "Bilinmeyen iş kalemi şablonu",
+    "layout_not_found": "Düzen bulunamadı",
+    "document_kind_unknown": "Bilinmeyen belge türü",
+    "chat_session_not_found": "Sohbet oturumu bulunamadı",
+    "chat_message_not_found": "Sohbet mesajı bulunamadı",
+    "award_package_no_boq": "Paketin fiyatların geri yazılacağı bağlı bir metraj cetveli (BOQ) yok",
+    "award_package_status": "{status} durumundaki bir paket ihale edilemez",
+    "award_bid_status": "{status} durumundaki bir teklif kabul edilemez",
+    "upload_lost": "Yüklenen dosya kayboldu. Lütfen dosyayı yeniden gönderin."
   }
 }

@@ -1445,6 +1445,7 @@
         "offer_subtotal": "Delsumma {name}",
         "offer_net_total": "Summa netto",
         "offer_tax_on": "{label} {rate} % på {base}",
+        "offer_inclusions": "Ingår",
         "offer_exclusions": "Undantag",
         "offer_assumptions": "Förutsättningar",
         "offer_preliminaries": "Förberedande arbeten",
@@ -2016,7 +2017,8 @@
       "link_help": "Knappen nedan öppnar mängdförteckningen. Fyll i dina á-priser online, spara ett utkast när du vill och lämna anbudet före sista anbudsdag. Inget konto behövs.",
       "link_personal": "Länken är personlig för ert företag. Vidarebefordra den inte.",
       "cta": "Öppna mängdförteckningen och prissätt",
-      "no_link": "Granska uppgifterna om paketet och lämna ert anbud före sista anbudsdag ovan."
+      "no_link": "Granska uppgifterna om paketet och lämna ert anbud före sista anbudsdag ovan.",
+      "reminder": "Påminnelse: sista dag för inlämning närmar sig, och vi har ännu inte mottagit ert anbud."
     },
     "notification_email": {
       "greeting": "Hej {name},",
@@ -2959,5 +2961,17 @@
     "unassigned": "Ärendet '{title}' är öppet utan ansvarig",
     "stale": "Ärendet '{title}' skapades {raised}; aktuell revision är {current}",
     "urgent_no_due": "Det brådskande ärendet '{title}' saknar förfallodatum"
+  },
+  "api_errors": {
+    "position_not_found": "Posten hittades inte",
+    "trade_template_unknown": "Okänd branschmall",
+    "layout_not_found": "Layouten hittades inte",
+    "document_kind_unknown": "Okänd dokumenttyp",
+    "chat_session_not_found": "Chattsessionen hittades inte",
+    "chat_message_not_found": "Chattmeddelandet hittades inte",
+    "award_package_no_boq": "Paketet har ingen kopplad mängdförteckning att skriva tillbaka priserna till",
+    "award_package_status": "Ett paket med status {status} kan inte tilldelas",
+    "award_bid_status": "Ett anbud med status {status} kan inte tilldelas",
+    "upload_lost": "Uppladdningen gick förlorad. Skicka filen igen."
   }
 }

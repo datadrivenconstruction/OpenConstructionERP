@@ -1445,6 +1445,7 @@
         "offer_subtotal": "Međuzbroj {name}",
         "offer_net_total": "Ukupno neto",
         "offer_tax_on": "{label} {rate}% na {base}",
+        "offer_inclusions": "Uključeno",
         "offer_exclusions": "Isključenja",
         "offer_assumptions": "Pretpostavke",
         "offer_preliminaries": "Pripremni radovi",
@@ -2016,7 +2017,8 @@
       "link_help": "Gumb u nastavku otvara troškovnik. Jedinične cijene unesite online, nacrt možete spremiti u bilo kojem trenutku, a ponudu predajte prije isteka roka. Korisnički račun nije potreban.",
       "link_personal": "Ova je poveznica osobna za vašu tvrtku. Molimo vas da je ne prosljeđujete.",
       "cta": "Otvori troškovnik i unesi cijene",
-      "no_link": "Molimo pregledajte podatke o paketu i dostavite svoju ponudu prije gore navedenog roka."
+      "no_link": "Molimo pregledajte podatke o paketu i dostavite svoju ponudu prije gore navedenog roka.",
+      "reminder": "Podsjetnik: rok za dostavu ponuda približava se, a vašu ponudu još nismo zaprimili."
     },
     "notification_email": {
       "greeting": "Poštovani, {name},",
@@ -2960,5 +2962,17 @@
     "unassigned": "Problem '{title}' je otvoren i nije nikome dodijeljen",
     "stale": "Problem '{title}' prijavljen je {raised}; trenutačna revizija je {current}",
     "urgent_no_due": "Hitan problem '{title}' nema rok"
+  },
+  "api_errors": {
+    "position_not_found": "Stavka nije pronađena",
+    "trade_template_unknown": "Nepoznat predložak za struku",
+    "layout_not_found": "Raspored nije pronađen",
+    "document_kind_unknown": "Nepoznata vrsta dokumenta",
+    "chat_session_not_found": "Sesija razgovora nije pronađena",
+    "chat_message_not_found": "Poruka razgovora nije pronađena",
+    "award_package_no_boq": "Paket nema povezan troškovnik u koji bi se cijene mogle upisati",
+    "award_package_status": "Paket u statusu {status} ne može se dodijeliti",
+    "award_bid_status": "Ponuda u statusu {status} ne može se dodijeliti",
+    "upload_lost": "Prijenos je izgubljen. Pošaljite datoteku ponovno."
   }
 }

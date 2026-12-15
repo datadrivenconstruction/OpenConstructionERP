@@ -23,9 +23,14 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.events import publish_after_commit
+from app.core.heavy_work import heavy_slot
+from app.core.i18n import t
+from app.modules.takeoff import scale_math
 from app.modules.takeoff.models import AiTakeoffRun, TakeoffDocument, TakeoffMeasurement
 from app.modules.takeoff.repository import (
     AiTakeoffRunRepository,
@@ -444,6 +449,13 @@ def _shoelace_area(pts: list[tuple[float, float]]) -> float:
     return abs(s) / 2.0
 
 
+def _net_area(pts: list[tuple[float, float]], holes: list[list[tuple[float, float]]] | None) -> float:
+    """Polygon area in pixel-squared units with every hole ring subtracted."""
+    if not holes:
+        return _shoelace_area(pts)
+    return scale_math.net_area(pts, holes)
+
+
 def _polyline_length(pts: list[tuple[float, float]]) -> float:
     """Sum of euclidean distances between consecutive points, in pixels."""
     n = len(pts)
@@ -464,6 +476,7 @@ def recompute_measurement_value(
     scale_pixels_per_unit: float | None,
     count_value: int | None,
     client_value: float | None,
+    holes: list[list[tuple[float, float]]] | None = None,
 ) -> float | None:
     """Recompute ``measurement_value`` server-side from raw geometry.
 
@@ -516,13 +529,13 @@ def recompute_measurement_value(
     if mtype == "area":
         # 2D polygon area. Scale is pixels per linear unit, so divide
         # by scale² to convert pixel² to unit².
-        return _shoelace_area(xy) / (scale * scale)
+        return _net_area(xy, holes) / (scale * scale)
 
     if mtype == "volume":
         # Volume on a takeoff page is always area × depth. We
         # recompute the base area here and leave depth multiplication
         # to the caller (it lives in a separate field).
-        return _shoelace_area(xy) / (scale * scale)
+        return _net_area(xy, holes) / (scale * scale)
 
     # Unknown type - preserve client value rather than nulling it out.
     return client_value
@@ -535,6 +548,7 @@ def recompute_volume_value(
     scale_pixels_per_unit: float | None,
     depth: float | None,
     client_volume: float | None,
+    holes: list[list[tuple[float, float]]] | None = None,
 ) -> float | None:
     """Recompute a ``volume`` measurement's ``volume`` column server-side.
 
@@ -576,7 +590,7 @@ def recompute_volume_value(
     # Need a valid scale, a closed polygon (>= 3 points), and a sane depth
     # to reconstruct the volume; otherwise fall back to the client echo.
     if scale > 0 and len(xy) >= 3 and depth is not None and depth >= 0:
-        base_area = _shoelace_area(xy) / (scale * scale)
+        base_area = _net_area(xy, holes) / (scale * scale)
         return base_area * float(depth)
 
     # Not recomputable - trust the client value but never let a negative
@@ -1290,6 +1304,69 @@ def _parse_pdf_in_process(
     return page_count, pages, truncated, reader_error
 
 
+async def stage_upload_stream(file: Any, directory: Path, cap: int, chunk_size: int = 1024 * 1024) -> Path:
+    """Stream an uploaded file to a temp file in ``directory`` in bounded chunks.
+
+    Memory use is one chunk, whatever the file size. Raises 413 once more than
+    ``cap`` bytes arrive (and removes the partial file), so an oversized upload
+    is cut off instead of being read to the end.
+
+    Args:
+        file: Anything with an async ``read(size)`` (a FastAPI ``UploadFile``).
+        directory: Where the temp file goes; the same volume as the final home,
+            so the later move is a rename.
+        cap: Maximum accepted size in bytes.
+        chunk_size: Bytes read per step.
+
+    Returns:
+        The path of the staged file.
+    """
+    directory.mkdir(parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(prefix="upload_", suffix=".part", dir=directory)
+    path = Path(name)
+    written = 0
+    try:
+        with os.fdopen(fd, "wb") as out:
+            while True:
+                piece = await file.read(chunk_size)
+                if not piece:
+                    break
+                written += len(piece)
+                if cap > 0 and written > cap:
+                    raise HTTPException(
+                        status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                        detail=(
+                            f"PDF file is too large (over {cap // 1024 // 1024} MB). This "
+                            "deployment caps takeoff uploads; raise the limit by setting "
+                            "OE_TAKEOFF_MAX_UPLOAD_MB on the server."
+                        ),
+                    )
+                out.write(piece)
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+    return path
+
+
+def processing_is_stale(doc: TakeoffDocument) -> bool:
+    """True when a ``processing`` row outlived the parser's wall-clock bound.
+
+    The request that owned it died (restart, killed worker); the row must read
+    as failed instead of spinning forever. The margin covers DB and disk time
+    around the bounded parse.
+    """
+    if doc.status != "processing":
+        return False
+    started = (doc.metadata_ or {}).get("processing_started_at")
+    try:
+        began = datetime.fromisoformat(str(started))
+    except (TypeError, ValueError):
+        return True
+    if began.tzinfo is None:
+        began = began.replace(tzinfo=UTC)
+    return (datetime.now(UTC) - began).total_seconds() > _parse_timeout_s() + 180
+
+
 async def _parse_pdf_isolated(
     pdf_path: Path,
     *,
@@ -1518,6 +1595,17 @@ class TakeoffService:
         self.measurement_repo = MeasurementRepository(session)
         self.plan_read_repo = AiTakeoffRunRepository(session)
 
+    def _publish_live(self, name: str, **data: Any) -> None:
+        """Tell the live-sync bridge a measurement changed, once the commit lands.
+
+        Never raises: a missing bus or an uninspectable session must not fail
+        the write that already succeeded.
+        """
+        try:
+            publish_after_commit(self.session, name, data, source_module="oe_takeoff")
+        except Exception:  # noqa: BLE001
+            logger.debug("live-sync publish skipped: %s", name)
+
     async def _release_connection(self) -> None:
         """Commit the open transaction so no DB connection is held while a slow parse runs.
 
@@ -1531,14 +1619,19 @@ class TakeoffService:
         self,
         *,
         filename: str,
-        content: bytes,
+        content: bytes | None = None,
         size_bytes: int,
         owner_id: str,
         project_id: str | None = None,
         source_document_id: str | None = None,
         source_file_path: str | None = None,
+        staged_path: Path | None = None,
     ) -> TakeoffDocument:
         """Upload and process a PDF document for takeoff.
+
+        ``staged_path`` is an upload already streamed to disk (see
+        :func:`stage_upload_stream`); it is moved into place instead of writing
+        ``content``, so the PDF is never held in memory as one bytes object.
 
         ``source_file_path`` switches this from owning the bytes to borrowing
         them. A direct upload leaves it ``None`` and the content is written to
@@ -1574,8 +1667,19 @@ class TakeoffService:
           read a single page) → the written bytes are removed and a generic
           400 is returned; the diagnostic stays server-side.
         """
+        if staged_path is not None:
+            size_bytes = staged_path.stat().st_size
+            with staged_path.open("rb") as fh:
+                fh.seek(max(0, size_bytes - 8192))
+                tail = fh.read()
+            content_len = size_bytes
+        else:
+            content = content or b""
+            tail = content
+            content_len = len(content)
+
         # Gate 1: zero-byte upload.
-        if not content or size_bytes == 0:
+        if content_len == 0 or size_bytes == 0:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=("Uploaded file is empty. Please re-export the PDF and try again."),
@@ -1583,11 +1687,11 @@ class TakeoffService:
 
         # Gate 2: optional operator-configured size cap.
         cap = _max_upload_bytes()
-        if cap > 0 and len(content) > cap:
+        if cap > 0 and content_len > cap:
             raise HTTPException(
                 status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
                 detail=(
-                    f"PDF file is too large ({len(content) / 1024 / 1024:.1f} MB). "
+                    f"PDF file is too large ({content_len / 1024 / 1024:.1f} MB). "
                     f"This deployment caps takeoff uploads at "
                     f"{cap // 1024 // 1024} MB; raise the limit by setting "
                     f"OE_TAKEOFF_MAX_UPLOAD_MB on the server."
@@ -1597,7 +1701,7 @@ class TakeoffService:
         # Gate 3: password-protected PDFs. Catch BEFORE the parser
         # because pdfplumber will spin for a long time on these and
         # then return an opaque error.
-        if _is_encrypted_pdf(content):
+        if _is_encrypted_pdf(tail):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=(
@@ -1613,6 +1717,23 @@ class TakeoffService:
         # isolated, memory-capped child process (``_parse_pdf_isolated``): a
         # huge, vector-dense or malformed PDF can crash or OOM that child, but
         # it can never take down the API worker (the P0 this fix closes).
+        # A second upload of the same file while the first is still parsing is
+        # the user not seeing progress; refuse it instead of parsing twice.
+        for pending in await self.repo.list_processing(
+            uuid.UUID(owner_id),
+            project_id=uuid.UUID(project_id) if project_id else None,
+            filename=filename,
+            size_bytes=size_bytes,
+        ):
+            if not processing_is_stale(pending):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=(
+                        f"{filename} is already being processed. Wait for it to finish, "
+                        "it will appear in the document list."
+                    ),
+                )
+
         doc_id = uuid.uuid4()
         # A from-source open REFERENCES the Project-Files blob instead of
         # copying it, so a PDF opened in takeoff exists on disk exactly once no
@@ -1626,15 +1747,55 @@ class TakeoffService:
             documents_dir = _takeoff_documents_dir()
             documents_dir.mkdir(parents=True, exist_ok=True)
             file_path = documents_dir / f"{doc_id}.pdf"
-            file_path.write_bytes(content)
+            if staged_path is not None:
+                shutil.move(str(staged_path), str(file_path))
+            else:
+                file_path.write_bytes(content or b"")
         else:
             file_path = Path(str(source_file_path))
 
         parse_degraded = False
         parse_truncated = False
         parse_reader_error: str | None = None
+        # Commit a visible "processing" row before the slow parse, so the
+        # document is listed (and survives a page refresh) while it works.
+        placeholder = TakeoffDocument(
+            id=doc_id,
+            filename=filename,
+            pages=0,
+            size_bytes=size_bytes,
+            content_type="application/pdf",
+            status="processing",
+            owner_id=uuid.UUID(owner_id),
+            project_id=uuid.UUID(project_id) if project_id else None,
+            extracted_text="",
+            page_data=[],
+            file_path=str(file_path),
+            metadata_={"stage": "queued", "processing_started_at": datetime.now(UTC).isoformat()},
+            source_document_id=source_document_id,
+        )
+        try:
+            await self.repo.create(placeholder)
+        except IntegrityError:
+            # A concurrent from-source open won the (project_id,
+            # source_document_id) unique index (issue #369). Only a file this
+            # call wrote itself may be removed; a borrowed project blob is
+            # shared with the winning row.
+            if wrote_own_file:
+                with contextlib.suppress(OSError):
+                    file_path.unlink()
+            raise
         await self._release_connection()
-        parsed = await _parse_pdf_isolated(file_path, filename=filename)
+        try:
+            # One heavy parse at a time on a small server; a second upload
+            # waits here and its row reads "queued" until its turn.
+            async with heavy_slot(f"pdf parse {filename}"):
+                await self.repo.update_fields(doc_id, metadata_={**placeholder.metadata_, "stage": "parsing"})
+                await self._release_connection()
+                parsed = await _parse_pdf_isolated(file_path, filename=filename)
+        except BaseException:
+            await self._mark_processing_failed(doc_id, "interrupted", own_file=file_path if wrote_own_file else None)
+            raise
         if parsed is None:
             # The isolated parser could not complete (timeout / crash / OOM /
             # missing worker). Keep the upload so the user does not lose their
@@ -1706,9 +1867,11 @@ class TakeoffService:
             # Remove the bytes we wrote before rejecting so nothing is orphaned.
             # Only ever our own file: on the from-source path this points at the
             # user's stored project document, which must survive a parse failure.
-            if wrote_own_file:
-                with contextlib.suppress(OSError):
-                    file_path.unlink()
+            await self._mark_processing_failed(
+                doc_id,
+                "unreadable",
+                own_file=file_path if wrote_own_file else None,
+            )
             logger.warning(
                 "takeoff.upload_document produced zero pages and empty text for "
                 "filename=%r size=%dB reader_error=%s - rejecting upload",
@@ -1760,42 +1923,35 @@ class TakeoffService:
             doc_metadata["parse_truncated"] = True
             doc_metadata["parse_page_limit"] = _parse_max_pages()
 
-        doc = TakeoffDocument(
-            id=doc_id,
-            filename=filename,
+        await self.repo.update_fields(
+            doc_id,
             pages=page_count,
-            size_bytes=size_bytes,
-            content_type="application/pdf",
             status=doc_status,
-            owner_id=uuid.UUID(owner_id),
-            project_id=uuid.UUID(project_id) if project_id else None,
             extracted_text=full_text,
             page_data=page_data,
-            file_path=str(file_path),
             metadata_=doc_metadata,
-            source_document_id=source_document_id,
         )
+        doc = await self.repo.get_by_id(doc_id)
+        if doc is None:  # pragma: no cover - the placeholder was committed above
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=t("api_errors.upload_lost"))
+        return doc
 
-        try:
-            return await self.repo.create(doc)
-        except IntegrityError:
-            # A concurrent from-source open won the (project_id,
-            # source_document_id) unique index (issue #369). The PDF bytes this
-            # losing insert wrote to disk above are orphaned by the coming
-            # rollback, so remove them, then re-raise for the caller to resolve
-            # to the winning row. Only the from-source path passes a
-            # source_document_id and can trip this; a direct upload has a NULL
-            # source id and never collides.
-            #
-            # In practice that means ``file_path`` here is the borrowed project
-            # blob, which must be left alone - the winning row references the
-            # very same file. The guard stays explicit rather than dropping the
-            # unlink outright, so a future caller that writes its own file and
-            # then loses a race still cleans up after itself.
-            if wrote_own_file:
-                with contextlib.suppress(OSError):
-                    file_path.unlink()
-            raise
+    async def _mark_processing_failed(self, doc_id: uuid.UUID, code: str, *, own_file: Path | None) -> None:
+        """Turn the committed placeholder into a visible error row and drop its bytes.
+
+        ``code`` is a stable reason the UI translates (``interrupted``, ``unreadable``).
+        """
+        if own_file is not None:
+            with contextlib.suppress(OSError):
+                own_file.unlink()
+        fields: dict[str, Any] = {
+            "status": "error",
+            "metadata_": {"error_code": code, "stage": "failed", "failed_at": datetime.now(UTC).isoformat()},
+        }
+        if own_file is not None:
+            fields["file_path"] = None
+        await self.repo.update_fields(doc_id, **fields)
+        await self.session.commit()
 
     async def get_or_create_takeoff_from_source(
         self,
@@ -1896,6 +2052,80 @@ class TakeoffService:
     async def get_document(self, doc_id: str) -> TakeoffDocument | None:
         return await self.repo.get_by_id(uuid.UUID(doc_id))
 
+    async def validate_scales(self, doc_id: str) -> list[dict[str, Any]]:
+        """Run the scale validation rules over a document and its measurements."""
+        doc = await self.repo.get_by_id(uuid.UUID(doc_id))
+        if doc is None:
+            return []
+        stmt = select(TakeoffMeasurement).where(
+            TakeoffMeasurement.document_id == doc_id,
+            TakeoffMeasurement.review_status != "rejected",
+        )
+        rows = list((await self.session.execute(stmt)).scalars().all())
+        return scale_math.validate_document_scales(doc.page_scales, rows)
+
+    async def _document_page_ppu(self, document_id: str | None, page: int) -> float | None:
+        """The calibrated px-per-metre stored on the document for ``page``, or ``None``."""
+        if not document_id:
+            return None
+        try:
+            did = uuid.UUID(str(document_id))
+        except ValueError:
+            return None
+        doc = await self.repo.get_by_id(did)
+        if doc is None:
+            return None
+        return scale_math.page_ppu(doc.page_scales, page)
+
+    async def rescale_page_measurements(self, doc_id: str, page: int, ppu: float) -> list[TakeoffMeasurement]:
+        """Re-derive every scaled measurement of one page from its stored points at ``ppu``.
+
+        Rows already stamped with this calibration are left alone, so calling it twice,
+        or after a reload, changes nothing.
+        """
+        sid = scale_math.scale_id(ppu)
+        stmt = select(TakeoffMeasurement).where(
+            TakeoffMeasurement.document_id == doc_id,
+            TakeoffMeasurement.page == page,
+            TakeoffMeasurement.type.in_(("distance", "polyline", "area", "volume")),
+        )
+        rows = list((await self.session.execute(stmt)).scalars().all())
+        changed: list[TakeoffMeasurement] = []
+        for row in rows:
+            if row.scale_id == sid and row.scale_pixels_per_unit == ppu:
+                continue
+            holes = scale_math.holes_from_metadata(row.metadata_)
+            row.measurement_value = recompute_measurement_value(  # type: ignore[assignment]
+                measurement_type=row.type,
+                points=row.points or [],
+                scale_pixels_per_unit=ppu,
+                count_value=row.count_value,
+                client_value=row.measurement_value,
+                holes=holes,
+            )
+            if row.type == "volume":
+                row.volume = recompute_volume_value(  # type: ignore[assignment]
+                    measurement_type=row.type,
+                    points=row.points or [],
+                    scale_pixels_per_unit=ppu,
+                    depth=row.depth,
+                    client_volume=row.volume,
+                    holes=holes,
+                )
+            xy = _points_to_xy(row.points or [])
+            if row.type in {"area", "volume"} and len(xy) >= 2:
+                row.perimeter = _polyline_length([*xy, xy[0]]) / ppu  # type: ignore[assignment]
+            elif row.type in {"distance", "polyline"} and len(xy) >= 2:
+                row.perimeter = _polyline_length(xy) / ppu  # type: ignore[assignment]
+            row.scale_pixels_per_unit = ppu
+            row.scale_id = sid
+            row.scale_source = "manual_calibration"
+            row.version = int(row.version or 1) + 1
+            changed.append(row)
+        if changed:
+            await self.session.flush()
+        return changed
+
     async def set_document_page_scales(self, doc_id: str, page_scales: dict) -> TakeoffDocument | None:
         """Persist the document-level per-page scale calibration (issue #334).
 
@@ -1911,7 +2141,19 @@ class TakeoffService:
         doc = await self.repo.get_by_id(did)
         if doc is None:
             return None
+        previous = doc.page_scales
         await self.repo.update_fields(did, page_scales=page_scales)
+        self.last_rescaled: list[TakeoffMeasurement] = []
+        by_page = page_scales.get("byPage") if isinstance(page_scales, dict) else None
+        for key in by_page if isinstance(by_page, dict) else {}:
+            try:
+                page = int(key)
+            except (TypeError, ValueError):
+                continue
+            ppu = scale_math.page_ppu(page_scales, page)
+            if ppu is None or scale_math.page_ppu(previous, page) == ppu:
+                continue
+            self.last_rescaled.extend(await self.rescale_page_measurements(doc_id, page, ppu))
         return await self.repo.get_by_id(did)
 
     async def list_documents(
@@ -2161,12 +2403,23 @@ class TakeoffService:
         never keyed on a PDF filename.
         """
         await self._validate_document_id(data.document_id, data.project_id)
+        holes = scale_math.holes_from_metadata(data.metadata)
+        # The document's calibration is authoritative: a client that sends no
+        # ratio inherits the page's stored one, never a viewer default.
+        ppu = data.scale_pixels_per_unit
+        scale_source = data.scale_source
+        if ppu is None:
+            doc_ppu = await self._document_page_ppu(data.document_id, data.page)
+            if doc_ppu is not None:
+                ppu = doc_ppu
+                scale_source = scale_source or "inherited"
         recomputed = recompute_measurement_value(
             measurement_type=data.type,
             points=data.points,
-            scale_pixels_per_unit=data.scale_pixels_per_unit,
+            scale_pixels_per_unit=ppu,
             count_value=data.count_value,
             client_value=data.measurement_value,
+            holes=holes,
         )
         # B8 - derive the volume column server-side (area × depth) so the
         # client-sent value can't bypass the geometry recompute when it is
@@ -2174,9 +2427,10 @@ class TakeoffService:
         recomputed_volume = recompute_volume_value(
             measurement_type=data.type,
             points=data.points,
-            scale_pixels_per_unit=data.scale_pixels_per_unit,
+            scale_pixels_per_unit=ppu,
             depth=data.depth,
             client_volume=data.volume,
+            holes=holes,
         )
         measurement = TakeoffMeasurement(
             project_id=data.project_id,
@@ -2193,12 +2447,14 @@ class TakeoffService:
             volume=recomputed_volume,
             perimeter=data.perimeter,
             count_value=data.count_value,
-            scale_pixels_per_unit=data.scale_pixels_per_unit,
+            scale_pixels_per_unit=ppu,
+            scale_id=scale_math.scale_id(ppu),
+            version=1,
             # Only the drawing surface knows whether the user calibrated this
             # page, picked a preset, or drew on a scale that was already set,
             # so the source is taken from the request rather than guessed. An
             # older client sends nothing and the row honestly reads NULL.
-            scale_source=data.scale_source,
+            scale_source=scale_source,
             linked_boq_position_id=data.linked_boq_position_id,
             # A deduction only makes sense for an area; never tag a distance /
             # count / annotation as a void so the rollup can't subtract a
@@ -2216,6 +2472,12 @@ class TakeoffService:
             data.project_id,
             recomputed,
             data.measurement_value,
+        )
+        self._publish_live(
+            "takeoff.measurement.created",
+            measurement_id=str(measurement.id),
+            project_id=str(measurement.project_id),
+            document_id=measurement.document_id,
         )
         return measurement
 
@@ -2379,8 +2641,12 @@ class TakeoffService:
         scale_pixels_per_unit: float | None,
         *,
         user_id: str = "",
+        persist: bool = True,
     ) -> dict[str, Any]:
         """Detect candidate measurements from a PDF page's vector layer.
+
+        ``persist=False`` returns the candidates without storing proposal rows, for a caller
+        that shows them as a preview and stores only what the person accepts.
 
         Offline, deterministic complement to ``analyze_document`` (which
         sends text to an LLM): reads the stored PDF off disk, harvests the
@@ -2483,14 +2749,15 @@ class TakeoffService:
         # Vector layer present -> deterministic vector detector.
         if drawings:
             candidates = _recognize.recognize_candidates(drawings, scale_pixels_per_unit)
-            candidates = await self._persist_proposals(
-                doc,
-                page,
-                candidates,
-                detector="vector_recognize",
-                scale_pixels_per_unit=scale_pixels_per_unit,
-                user_id=user_id,
-            )
+            if persist:
+                candidates = await self._persist_proposals(
+                    doc,
+                    page,
+                    candidates,
+                    detector="vector_recognize",
+                    scale_pixels_per_unit=scale_pixels_per_unit,
+                    user_id=user_id,
+                )
             return {
                 "candidates": candidates,
                 "page": page,
@@ -2515,14 +2782,15 @@ class TakeoffService:
                 else:
                     image_bgr = arr.reshape(height, width)
                 candidates = _raster.recognize_raster(image_bgr, page_w_pt, page_h_pt, scale_pixels_per_unit)
-                candidates = await self._persist_proposals(
-                    doc,
-                    page,
-                    candidates,
-                    detector="raster_recognize",
-                    scale_pixels_per_unit=scale_pixels_per_unit,
-                    user_id=user_id,
-                )
+                if persist:
+                    candidates = await self._persist_proposals(
+                        doc,
+                        page,
+                        candidates,
+                        detector="raster_recognize",
+                        scale_pixels_per_unit=scale_pixels_per_unit,
+                        user_id=user_id,
+                    )
                 return {
                     "candidates": candidates,
                     "page": page,
@@ -2783,6 +3051,18 @@ class TakeoffService:
             item = existing
 
         fields = data.model_dump(exclude_unset=True)
+        # Optimistic lock: a stale version means someone else changed the row
+        # since the caller read it; the caller decides which value to keep.
+        expected_version = fields.pop("version", None)
+        if expected_version is not None and int(expected_version) != int(item.version or 1):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "code": "takeoff.measurement_version_conflict",
+                    "current_version": int(item.version or 1),
+                    "current_value": float(item.measurement_value) if item.measurement_value is not None else None,
+                },
+            )
         # Issue #238 - if the patch reassigns document_id, validate the new id
         # is a stable document UUID in this measurement's project (or null).
         # The project is the row's own project_id, not a client-supplied one,
@@ -2818,7 +3098,27 @@ class TakeoffService:
         # Recompute measurement_value if any geometry-relevant field
         # is touched. We need the *effective post-update* state, so
         # we merge patch over current.
-        recompute_triggers = {"points", "scale_pixels_per_unit", "type", "count_value", "measurement_value"}
+        geometry_touched = bool({"points", "type", "depth", "page", "document_id"} & fields.keys()) or (
+            "metadata_" in fields and "holes" in (data.metadata or {})
+        )
+        if geometry_touched and "scale_pixels_per_unit" not in fields:
+            # Page calibration lives on the document; a stale row stamp must not outvote it.
+            doc_ppu = await self._document_page_ppu(
+                fields.get("document_id", item.document_id), fields.get("page", item.page)
+            )
+            if doc_ppu is not None and doc_ppu != item.scale_pixels_per_unit:
+                fields["scale_pixels_per_unit"] = doc_ppu
+                fields["scale_source"] = "inherited"
+        effective_meta = fields.get("metadata_", item.metadata_)
+        effective_holes = scale_math.holes_from_metadata(effective_meta)
+        recompute_triggers = {
+            "points",
+            "scale_pixels_per_unit",
+            "type",
+            "count_value",
+            "measurement_value",
+            "metadata_",
+        }
         if recompute_triggers & fields.keys():
             effective_type = fields.get("type") if "type" in fields else item.type
             effective_points = fields.get("points") if "points" in fields else (item.points or [])
@@ -2833,6 +3133,7 @@ class TakeoffService:
                 scale_pixels_per_unit=effective_scale,
                 count_value=effective_count,
                 client_value=client_value,
+                holes=effective_holes,
             )
             fields["measurement_value"] = recomputed
 
@@ -2864,7 +3165,7 @@ class TakeoffService:
         # used to slip an arbitrary client volume into a BOQ quantity. This
         # runs independently of the measurement_value block above because a
         # ``depth``/``volume`` patch alone must still re-derive the volume.
-        volume_triggers = {"points", "scale_pixels_per_unit", "type", "depth", "volume"}
+        volume_triggers = {"points", "scale_pixels_per_unit", "type", "depth", "volume", "metadata_"}
         if volume_triggers & fields.keys():
             effective_type = fields.get("type") if "type" in fields else item.type
             effective_points = fields.get("points") if "points" in fields else (item.points or [])
@@ -2884,7 +3185,11 @@ class TakeoffService:
                 scale_pixels_per_unit=effective_scale,
                 depth=effective_depth,
                 client_volume=client_volume,
+                holes=effective_holes,
             )
+
+        if "scale_pixels_per_unit" in fields:
+            fields["scale_id"] = scale_math.scale_id(fields["scale_pixels_per_unit"])
 
         if "document_id" in fields or "page" in fields:
             # A measurement moved to another sheet takes that sheet's drawing with it.
@@ -2910,10 +3215,20 @@ class TakeoffService:
         if not fields:
             return item
 
+        fields["version"] = int(item.version or 1) + 1
         await self.measurement_repo.update_fields(measurement_id, **fields)
         await self.session.refresh(item)
 
         logger.info("Measurement updated: %s (fields=%s)", measurement_id, list(fields.keys()))
+        # One event feeds both the linked BOQ position (boq.measurement_events, a no-op for an
+        # unlinked row) and the live-sync bridge; version is the R11 row version.
+        self._publish_live(
+            "takeoff.measurement.updated",
+            measurement_id=str(measurement_id),
+            project_id=str(item.project_id),
+            document_id=item.document_id,
+            version=int(item.version or 1),
+        )
         return item
 
     async def delete_measurement(
@@ -2927,10 +3242,16 @@ class TakeoffService:
         Round-6 audit (2026-05-22) - accept a pre-fetched row from the
         router's IDOR check to avoid the duplicate ``get_by_id`` query.
         """
-        if existing is None:
-            await self.get_measurement(measurement_id)  # Raises 404 if not found
+        row = existing if existing is not None else await self.get_measurement(measurement_id)  # 404 if missing
+        project_id, document_id = str(row.project_id), row.document_id
         await self.measurement_repo.delete(measurement_id)
         logger.info("Measurement deleted: %s", measurement_id)
+        self._publish_live(
+            "takeoff.measurement.deleted",
+            measurement_id=str(measurement_id),
+            project_id=project_id,
+            document_id=document_id,
+        )
 
     async def bulk_create_measurements(
         self,
@@ -2957,51 +3278,73 @@ class TakeoffService:
             seen_pairs.add(pair)
             await self._validate_document_id(data.document_id, data.project_id)
 
-        measurements = [
-            TakeoffMeasurement(
-                project_id=data.project_id,
-                document_id=data.document_id,
-                page=data.page,
-                type=data.type,
-                group_name=data.group_name,
-                group_color=data.group_color,
-                annotation=data.annotation,
-                points=[p.model_dump() for p in data.points],
-                measurement_value=recompute_measurement_value(
-                    measurement_type=data.type,
-                    points=data.points,
-                    scale_pixels_per_unit=data.scale_pixels_per_unit,
-                    count_value=data.count_value,
-                    client_value=data.measurement_value,
-                ),
-                measurement_unit=data.measurement_unit,
-                depth=data.depth,
-                # B8 - recompute the volume column server-side so the
-                # localStorage→server import can't bypass the geometry check.
-                volume=recompute_volume_value(
-                    measurement_type=data.type,
-                    points=data.points,
-                    scale_pixels_per_unit=data.scale_pixels_per_unit,
+        measurements: list[TakeoffMeasurement] = []
+        for data in items:
+            # Same rule as the single create: the page calibration stored on the
+            # document is used when the client states no ratio of its own.
+            ppu = data.scale_pixels_per_unit
+            scale_source = data.scale_source
+            if ppu is None:
+                doc_ppu = await self._document_page_ppu(data.document_id, data.page)
+                if doc_ppu is not None:
+                    ppu = doc_ppu
+                    scale_source = scale_source or "inherited"
+            holes = scale_math.holes_from_metadata(data.metadata)
+            measurements.append(
+                TakeoffMeasurement(
+                    project_id=data.project_id,
+                    document_id=data.document_id,
+                    page=data.page,
+                    type=data.type,
+                    group_name=data.group_name,
+                    group_color=data.group_color,
+                    annotation=data.annotation,
+                    points=[p.model_dump() for p in data.points],
+                    measurement_value=recompute_measurement_value(
+                        measurement_type=data.type,
+                        points=data.points,
+                        scale_pixels_per_unit=ppu,
+                        count_value=data.count_value,
+                        client_value=data.measurement_value,
+                        holes=holes,
+                    ),
+                    measurement_unit=data.measurement_unit,
                     depth=data.depth,
-                    client_volume=data.volume,
-                ),
-                perimeter=data.perimeter,
-                count_value=data.count_value,
-                scale_pixels_per_unit=data.scale_pixels_per_unit,
-                # Same rule as the single create: the source travels with the
-                # ratio from the surface that knows it.
-                scale_source=data.scale_source,
-                linked_boq_position_id=data.linked_boq_position_id,
-                is_deduction=bool(data.is_deduction) and data.type == "area",
-                metadata_=data.metadata,
-                created_by=created_by,
+                    # B8 - recompute the volume column server-side so the
+                    # localStorage→server import can't bypass the geometry check.
+                    volume=recompute_volume_value(
+                        measurement_type=data.type,
+                        points=data.points,
+                        scale_pixels_per_unit=ppu,
+                        depth=data.depth,
+                        client_volume=data.volume,
+                        holes=holes,
+                    ),
+                    perimeter=data.perimeter,
+                    count_value=data.count_value,
+                    scale_pixels_per_unit=ppu,
+                    scale_id=scale_math.scale_id(ppu),
+                    version=1,
+                    # Same rule as the single create: the source travels with the
+                    # ratio from the surface that knows it.
+                    scale_source=scale_source,
+                    linked_boq_position_id=data.linked_boq_position_id,
+                    is_deduction=bool(data.is_deduction) and data.type == "area",
+                    metadata_=data.metadata,
+                    created_by=created_by,
+                )
             )
-            for data in items
-        ]
         for measurement in measurements:
             await self._stamp_drawing(measurement)
         result = await self.measurement_repo.create_bulk(measurements)
         logger.info("Bulk created %d measurements (server-side recomputed)", len(result))
+        for doc_id in {m.document_id for m in result if m.document_id}:
+            self._publish_live(
+                "takeoff.measurement.bulk_created",
+                measurement_ids=[str(m.id) for m in result if m.document_id == doc_id],
+                project_id=str(result[0].project_id),
+                document_id=doc_id,
+            )
         return result
 
     async def get_measurement_summary(self, project_id: uuid.UUID) -> dict[str, Any]:
@@ -3115,6 +3458,14 @@ class TakeoffService:
             "Measurement %s linked to BOQ position %s",
             measurement_id,
             boq_position_id,
+        )
+        self._publish_live(
+            "takeoff.measurement.linked",
+            measurement_id=str(measurement_id),
+            project_id=str(item.project_id),
+            document_id=item.document_id,
+            boq_id=str(boq.id),
+            boq_position_id=str(boq_position_id),
         )
         if push_quantity:
             await self._push_quantity_to_position(boq_position_id, item)

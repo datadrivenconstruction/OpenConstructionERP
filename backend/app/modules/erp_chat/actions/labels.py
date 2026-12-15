@@ -33,6 +33,11 @@ TITLES: dict[str, str] = {
     "takeoff.add_measurement": "Add takeoff measurement",
     "boq.model_pricing": "Bill lines from model",
     "schedule.add_link": "Link schedule activities",
+    "boq.add_markup": "Add markup to BOQ",
+    "changeorder.draft": "Draft change order",
+    "bim.sum_to_boq": "Add BIM quantity to BOQ",
+    "dwg.count_blocks": "Count drawing blocks into BOQ",
+    "takeoff.propose_shapes": "Add measured shapes",
 }
 
 FIELDS: dict[str, str] = {
@@ -93,9 +98,56 @@ FIELDS: dict[str, str] = {
     "successor": "Then",
     "relationship_type": "Link type",
     "lag_days": "Lag (days)",
+    # boq.add_markup
+    "markup_name": "Markup name",
+    "markup_category": "Category",
+    "markup_percentage": "Rate",
+    "markup_apply_to": "Applies to",
+    # changeorder.draft
+    "co_reason": "Reason",
+    "co_lines": "Changes",
+    # bim.sum_to_boq, dwg.count_blocks
+    "model": "Model",
+    "element_filter": "Elements",
+    "element_count": "Matched elements",
+    "quantity_kind": "Quantity",
+    "drawing": "Drawing",
+    "block_counts": "Blocks counted",
+    # takeoff.propose_shapes
+    "document": "Document",
+    "shape_count": "Shapes",
+    "shape_total": "Total measured",
 }
 
 OPTIONS: dict[str, dict[str, str]] = {
+    "markup_category": {
+        "overhead": "Overhead",
+        "profit": "Profit",
+        "tax": "Tax",
+        "contingency": "Contingency",
+        "insurance": "Insurance",
+        "bond": "Bond",
+        "other": "Other",
+    },
+    "markup_apply_to": {
+        "direct_cost": "Direct cost",
+        "cumulative": "Direct cost plus earlier markups",
+    },
+    "co_reason": {
+        "client_request": "Requested by the client",
+        "design_change": "Change in the design",
+        "unforeseen": "Unforeseen site condition",
+        "regulatory": "Required by a regulation or authority",
+        "error": "Correction of an error or omission",
+        "non_conformance": "Correction of a non-conformance",
+        "value_engineering": "Value engineering proposal",
+    },
+    "quantity_kind": {
+        "volume": "Volume",
+        "area": "Area",
+        "length": "Length",
+        "count": "Count",
+    },
     "relationship_type": {
         "FS": "Finish to start",
         "SS": "Start to start",
@@ -183,6 +235,11 @@ NOTES: dict[str, str] = {
         "The scale was read by the agent, not taken from a calibrated sheet. Check it against a known dimension."
     ),
     "scale_from_sheet": "The value uses the scale stored for this sheet.",
+    "elements_without_quantity": "{{count}} matching elements carry no {{kind}} value and are not in the sum.",
+    "co_number_assigned": "The change order number is assigned when it is created.",
+    "markup_whole_bill": "No section was named, so the markup applies to the whole bill.",
+    "shapes_uncalibrated": "This page has no calibrated scale, so the values stay empty until you calibrate it.",
+    "shapes_low_confidence": "{{count}} shapes have a confidence below 60 %. Check them on the page before you accept.",
     "link_recalculate": "Dates do not move until the schedule is recalculated.",
     "link_exists": "These activities are already linked ({{type}}, lag {{lag}} days); applying changes that link.",
     "assignee_unmatched": ('No project member matches "{{name}}", so the task will be created without an assignee.'),
@@ -252,12 +309,23 @@ REVERT_HINTS: dict[str, str] = {
 
 ERRORS: dict[str, str] = {
     "sheet_not_found": "That sheet was not found in this project.",
-    "page_out_of_range": "That page is beyond the end of the sheet.",
     "scale_missing": (
         "This sheet has no scale yet, so a length or area cannot be measured. Calibrate the sheet first, "
         "or give the scale you read from it."
     ),
     "bad_geometry": "The points do not make a valid shape for this kind of measurement.",
+    "model_not_found": "That BIM model was not found in this project.",
+    "no_elements": "No BIM element matches those filters.",
+    "no_quantity": "The matching elements carry no value for that quantity.",
+    "drawing_not_found": "That drawing was not found in this project.",
+    "no_blocks": "No block matches those filters in the drawing.",
+    "document_not_found": "That document was not found in this project.",
+    "no_shapes": "Nothing measurable was found on that page.",
+    "page_out_of_range": "That page does not exist in the document.",
+    "markup_not_found": "That markup no longer exists.",
+    "order_not_found": "That change order no longer exists.",
+    "order_not_draft": "Only a change order that is still a draft can be undone.",
+    "lines_required": "Add at least one change line.",
     "validation_error": "Some values need fixing before this change can be applied.",
     "not_found": "This change is no longer available to you.",
     "project_required": "No project is selected. Open a project or name the project in your request.",

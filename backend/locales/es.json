@@ -1445,6 +1445,7 @@
         "offer_subtotal": "Subtotal {name}",
         "offer_net_total": "Total neto",
         "offer_tax_on": "{label} {rate} % sobre {base}",
+        "offer_inclusions": "Incluye",
         "offer_exclusions": "Exclusiones",
         "offer_assumptions": "Supuestos",
         "offer_preliminaries": "Gastos generales",
@@ -2016,7 +2017,8 @@
       "link_help": "El botón de abajo abre el presupuesto con las mediciones. Introduzca sus precios unitarios en línea, guarde un borrador cuando quiera y envíe su oferta antes del plazo. No necesita una cuenta.",
       "link_personal": "Este enlace es personal para su empresa. Por favor, no lo reenvíe.",
       "cta": "Abrir el presupuesto e introducir precios",
-      "no_link": "Revisen la documentación y envíennos su oferta antes del plazo indicado."
+      "no_link": "Revisen la documentación y envíennos su oferta antes del plazo indicado.",
+      "reminder": "Recordatorio: el plazo de presentación se acerca y aún no hemos recibido su oferta."
     },
     "notification_email": {
       "greeting": "Hola, {name}:",
@@ -2941,5 +2943,17 @@
     "unassigned": "La incidencia '{title}' está abierta sin nadie asignado",
     "stale": "La incidencia '{title}' se creó el {raised}; la revisión actual es {current}",
     "urgent_no_due": "La incidencia urgente '{title}' no tiene fecha de vencimiento"
+  },
+  "api_errors": {
+    "position_not_found": "Partida no encontrada",
+    "trade_template_unknown": "Plantilla de oficio desconocida",
+    "layout_not_found": "Diseño no encontrado",
+    "document_kind_unknown": "Tipo de documento desconocido",
+    "chat_session_not_found": "Sesión de chat no encontrada",
+    "chat_message_not_found": "Mensaje de chat no encontrado",
+    "award_package_no_boq": "El paquete no tiene un presupuesto (BOQ) vinculado en el que escribir los precios",
+    "award_package_status": "No se puede adjudicar un paquete en estado {status}",
+    "award_bid_status": "No se puede adjudicar una oferta en estado {status}",
+    "upload_lost": "Se perdió la carga. Vuelva a enviar el archivo."
   }
 }

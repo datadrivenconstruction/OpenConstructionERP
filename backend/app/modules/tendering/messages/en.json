@@ -1,4 +1,38 @@
 {
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "The package has no deadline, so there is nothing to remind firms of",
+      "suggestion": "Set the bid deadline on the package"
+    },
+    "recipients_have_email": {
+      "fail": "No invited firm has an email address to remind",
+      "suggestion": "Add an email address to the firms you invited"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "A drawing excerpt names a line that is not part of the package",
+      "suggestion": "Pick only lines the package holds, or add them to the package first"
+    },
+    "document_present": {
+      "fail": "A drawing excerpt names a document the project does not hold",
+      "suggestion": "Upload the drawing to the project first"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "The bid chosen for the section is not a bid of this package",
+      "suggestion": "Pick a bid submitted to this package"
+    },
+    "section_in_scope": {
+      "fail": "The section is not a section of this package",
+      "suggestion": "Pick a section the package holds"
+    },
+    "bid_prices_section": {
+      "fail": "The chosen bid prices no line of the section",
+      "suggestion": "Pick a firm that priced this section"
+    }
+  },
   "award": {
     "mandant_missing": {
       "fail": "The package has no client entity; the contract cannot name its buyer.",

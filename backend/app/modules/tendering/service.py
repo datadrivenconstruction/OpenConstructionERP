@@ -398,8 +398,21 @@ class TenderingService:
         # left out of a package that claimed to cover the whole bill.
         section_positions = [p for p in all_positions if getattr(p, "parent_id", None) is None]
 
+        # Individual positions: validated against this bill first, so a stray id
+        # cannot pull a line of another bill into the package.
+        picked_ids = list(dict.fromkeys(data.position_ids))
+        unknown_picks = [str(pid) for pid in picked_ids if pid not in pos_by_id]
+        if unknown_picks:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail={"code": "unknown_positions", "position_ids": unknown_picks[:20]},
+            )
+
         # Filter to the requested section_ids when the caller specified any.
-        if data.section_ids:
+        if not data.section_ids and picked_ids:
+            # Positions only: the package holds those lines, not the whole bill.
+            section_positions = []
+        elif data.section_ids:
             requested = set(data.section_ids)
             section_positions = [p for p in section_positions if p.id in requested]
             if not section_positions:
@@ -430,6 +443,8 @@ class TenderingService:
 
         for sec in section_positions:
             _collect(sec.id)
+        for pid in picked_ids:
+            _collect(pid)
 
         included = [pos_by_id[pid] for pid in included_ids if pid in pos_by_id]
 
@@ -465,6 +480,7 @@ class TenderingService:
             **data.metadata,
             "source_boq_id": str(data.boq_id),
             "source_section_ids": chosen_section_ids,
+            "source_position_ids": [str(pid) for pid in picked_ids],
             "included_position_count": len(included),
             "line_item_template": line_item_template,
         }
@@ -481,6 +497,10 @@ class TenderingService:
             metadata_=meta,
         )
         package = await self.repo.create_package(package)
+        if data.excerpts:
+            from app.modules.tendering.scope_excerpts import ExcerptService
+
+            await ExcerptService(self.session).set_excerpts(package, data.excerpts, actor_id)
 
         await _safe_publish(
             "tendering.package.created",
@@ -1475,6 +1495,7 @@ class TenderingService:
 
         from app.modules.boq.models import BOQ, Position
         from app.modules.boq.service import _quantize_money_str
+        from app.modules.tendering.section_award import PRICE_BASIS, stamp_price_source
 
         # The rates go into the bill only where they can go honestly. A locked
         # bill is an approved baseline: an award must not rewrite it behind the
@@ -1531,6 +1552,7 @@ class TenderingService:
             )
 
         updated = 0
+        awarded_stamp = datetime.now(UTC).isoformat()
         for item in rate_lines:
             pos_id = item.get("position_id")
             rate = _to_decimal(item.get("unit_rate"))
@@ -1554,10 +1576,24 @@ class TenderingService:
             # on the next recompute.
             rate_str = _quantize_money_str(rate)
             new_total_str = _quantize_money_str(qty * rate)
+            # The rate is an awarded quotation: say so on the line, and keep a
+            # resource build-up on it from re-deriving the awarded figure.
             await self.session.execute(
                 update(Position)
                 .where(Position.id == pos.id, Position.boq_id == package.boq_id)
-                .values(unit_rate=rate_str, total=new_total_str)
+                .values(
+                    unit_rate=rate_str,
+                    total=new_total_str,
+                    price_basis=PRICE_BASIS,
+                    metadata_=stamp_price_source(
+                        pos.metadata_,
+                        package_id=package_id,
+                        bid_id=bid_id,
+                        company_name=bid.company_name,
+                        awarded_at=awarded_stamp,
+                        awarded_by=awarded_by,
+                    ),
+                )
             )
             updated += 1
 

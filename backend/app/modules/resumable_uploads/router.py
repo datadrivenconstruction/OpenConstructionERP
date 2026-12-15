@@ -21,16 +21,19 @@ as an enumeration oracle.
 
 from __future__ import annotations
 
+import json
 import logging
 import uuid
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Query, Request, UploadFile, status
 
 from app.core.rate_limiter import upload_limiter
 from app.dependencies import (
     CurrentUserId,
     RequirePermission,
     SessionDep,
+    get_current_user_payload,
     verify_project_access,
 )
 from app.modules.documents.service import DocumentService
@@ -122,6 +125,79 @@ async def _require_project_write(
     )
     if not is_admin and (role is None or not can_write(role)):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+
+
+CAD_CATEGORIES = ("bim_cad", "dwg_drawing")
+
+
+def _created_id(result: Any) -> uuid.UUID:
+    """The id of the model or drawing an ingest route created, whatever shape it answered in."""
+    if hasattr(result, "body"):  # a JSONResponse such as the converter-required answer
+        result = json.loads(result.body)
+    if isinstance(result, dict):
+        return uuid.UUID(str(result.get("model_id") or result["id"]))
+    return uuid.UUID(str(result.id))
+
+
+async def _cad_ingest(
+    record: ResumableUploadSession,
+    *,
+    session,  # type: ignore[no-untyped-def]
+    background_tasks: BackgroundTasks,
+    token_payload: dict[str, Any],
+    user_id: str,
+    name: str,
+    discipline: str,
+    conversion_depth: str,
+    parent_model_id: uuid.UUID | None,
+):  # type: ignore[no-untyped-def]
+    """Build the hand-off for a BIM or DWG session, or None for an ordinary document.
+
+    The ingest route runs as a function with the permission its own endpoint
+    requires, so a chunked upload can never do what a single POST could not.
+    """
+    if record.category == "bim_cad":
+        await RequirePermission("bim.create")(token_payload)
+        from app.modules.bim_hub.router import upload_cad_file
+        from app.modules.bim_hub.service import BIMHubService
+
+        async def _bim(upload: UploadFile) -> uuid.UUID:
+            result = await upload_cad_file(
+                background_tasks=background_tasks,
+                project_id=str(record.project_id),
+                name=name,
+                discipline=discipline or "architecture",
+                parent_model_id=parent_model_id,
+                conversion_depth=conversion_depth,
+                file=upload,
+                user_id=user_id,
+                _perm=None,
+                service=BIMHubService(session),
+            )
+            return _created_id(result)
+
+        return _bim
+    if record.category == "dwg_drawing":
+        await RequirePermission("dwg_takeoff.create")(token_payload)
+        from app.modules.dwg_takeoff.router import upload_drawing
+        from app.modules.dwg_takeoff.service import DwgTakeoffService
+
+        async def _dwg(upload: UploadFile) -> uuid.UUID:
+            result = await upload_drawing(
+                file=upload,
+                project_id=record.project_id,
+                name=name or None,
+                discipline=discipline or None,
+                sheet_number=None,
+                user_id=user_id,
+                session=session,
+                _perm=None,
+                service=DwgTakeoffService(session),
+            )
+            return _created_id(result)
+
+        return _dwg
+    return None
 
 
 # ── Create session ───────────────────────────────────────────────────────────
@@ -251,12 +327,22 @@ async def upload_chunk(
 @router.post("/sessions/{session_id}/complete/", response_model=CompleteResponse)
 async def complete_session(
     session: SessionDep,
+    background_tasks: BackgroundTasks,
+    token_payload: Annotated[dict[str, Any], Depends(get_current_user_payload)],
     session_id: uuid.UUID = Path(...),
+    name: str = Query(default="", max_length=500, description="Model or drawing name (BIM and DWG categories)."),
+    discipline: str = Query(default="", max_length=50),
+    conversion_depth: str = Query(default="standard", pattern="^(standard|medium|complete)$"),
+    parent_model_id: uuid.UUID | None = Query(default=None),
     user_id: CurrentUserId = "",  # type: ignore[assignment]
     _perm: None = Depends(RequirePermission("resumable_uploads.create")),
     service: ResumableUploadService = Depends(_get_service),
 ) -> CompleteResponse:
     """Assemble the chunks and hand the file to the document store.
+
+    Sessions opened with category ``bim_cad`` (IFC, RVT) or ``dwg_drawing``
+    (DWG, DXF) hand the assembled file to that module's ingest instead, with
+    the same checks; ``document_id`` then carries the model or drawing id.
 
     Returns 409 with the missing chunk list when the upload is incomplete,
     400 when the assembled size or SHA-256 does not match what was
@@ -268,10 +354,22 @@ async def complete_session(
     await _require_project_write(record.project_id, record.category, user_id, session)
 
     document_service = DocumentService(session)
+    ingest = await _cad_ingest(
+        record,
+        session=session,
+        background_tasks=background_tasks,
+        token_payload=token_payload,
+        user_id=user_id,
+        name=name,
+        discipline=discipline,
+        conversion_depth=conversion_depth,
+        parent_model_id=parent_model_id,
+    )
     record = await service.complete_session(
         record,
         document_service=document_service,
         user_id=user_id,
+        ingest=ingest,
     )
     if record.document_id is None:
         # Defensive: a successful complete always sets document_id.

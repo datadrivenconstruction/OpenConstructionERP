@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "May {count} mungkahing quantity takeoff na naghihintay pa ng pagsusuri at hindi pa napresyuhan dito",
       "suggestion": "Suriin ang mga nakapila upang tumugma ang mga nakumpirmang dami sa drawing"
+    },
+    "unsure_accepted": {
+      "fail": "{count} na dami mula sa AI ang tinanggap kahit minarkahang hindi sigurado",
+      "suggestion": "Suriin ang bawat isa sa drowing bago magpresyo"
     }
   },
   "boq_quality": {
@@ -3182,5 +3186,63 @@
     "rate_limited": "Masyadong maraming AI request ang naipadala mo sa maikling panahon. Maghintay nang mga isang minuto at subukang muli.",
     "provider_limit": "Naabot na ng AI service ang limitasyon nito sa paggamit sa ngayon. Subukang muli pagkalipas ng ilang minuto; kung patuloy itong mangyari, sabihan ang iyong ERP administrator.",
     "key_refused": "Tinanggihan ng AI provider ang API key na naka-save sa iyong settings. Buksan ang Settings > AI at tingnan ang key."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "Ang item {ordinal} ay presyo batay sa resource build-up, pero walang resource row na nagpepresyo rito",
+      "suggestion": "Magdagdag ng labor, equipment, o materyales na row, o palitan ang item sa unit price"
+    },
+    "unit_price_has_rate": {
+      "fail": "Ang item {ordinal} ay presyo bilang unit price, pero zero ang rate",
+      "suggestion": "Ilagay ang iniaalok na unit price, o palitan ang item sa resource build-up"
+    },
+    "mode_known": {
+      "fail": "Ang item {ordinal} ay may pricing mode na hindi kilala ng estimate",
+      "suggestion": "Itakda ang pricing mode sa unit price o resource build-up"
+    },
+    "parked_buildup_diverges": {
+      "fail": "Item {ordinal}: magkaiba ang iniaalok na unit price at ang naka-park na resource build-up",
+      "suggestion": "Suriin ang quote laban sa sarili mong build-up bago ito pagkatiwalaan, o bumalik sa build-up"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "Walang sections ang trade template na {template}",
+      "suggestion": "Magdagdag ng kahit isang section sa template"
+    },
+    "section_described": {
+      "fail": "Trade template {template}: walang description ang section {ordinal}",
+      "suggestion": "Lagyan ng description ang bawat section"
+    },
+    "ordinal_unique": {
+      "fail": "Trade template {template}: dalawang beses nagamit ang ordinal {ordinal}",
+      "suggestion": "Lagyan ng numero ang mga section para walang maulit na ordinal"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "Walang pangalan ang layout",
+      "suggestion": "Pangalanan ang layout para mahanap ito ng kompanya"
+    },
+    "has_columns": {
+      "fail": "Walang columns ang layout",
+      "suggestion": "Magdagdag ng kahit isang custom column, o huwag i-save ang layout"
+    },
+    "column_name_unique": {
+      "fail": "Dalawang beses lumalabas ang column na {column} sa layout",
+      "suggestion": "Palitan ang pangalan o alisin ang duplicate na column"
+    },
+    "column_name_not_reserved": {
+      "fail": "Gamit na ng bill ang pangalang ginamit ng column na {column}",
+      "suggestion": "Pumili ng ibang pangalan ng column"
+    },
+    "column_type_known": {
+      "fail": "Hindi kilala ng bill ang type ng column na {column}",
+      "suggestion": "Gumamit ng text, number, date, select, o calculated"
+    },
+    "calculated_has_formula": {
+      "fail": "Walang formula ang calculated column na {column}",
+      "suggestion": "Ilagay ang formula o palitan ang type ng column"
+    }
   }
 }

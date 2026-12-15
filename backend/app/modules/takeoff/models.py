@@ -249,6 +249,11 @@ class TakeoffMeasurement(Base):
     #   preset             a standard ratio picked from the list (1:50, 1:100)
     #   inherited          taken from the page the measurement was drawn on
     scale_source: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    # Which calibration produced the stored value (``scale_math.scale_id``); a
+    # recompute happens only when the page scale id differs from this one.
+    scale_id: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # Optimistic-lock stamp: a PATCH carrying a different version answers 409.
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     linked_boq_position_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # Drawing provenance, stamped from the documents register when the quantity is taken
     # (v201). NULL means "not recorded"; a later revision never rewrites these.
@@ -343,3 +348,26 @@ class AiTakeoffRun(Base):
 
     def __repr__(self) -> str:
         return f"<AiTakeoffRun {self.status} mode={self.mode} page={self.page}>"
+
+
+class TakeoffRecognitionProfile(Base):
+    """An admin-editable recognition profile for the AI takeoff pipeline (R13).
+
+    Built-in profiles live in code (:mod:`app.modules.takeoff.ai_profiles`); a row here with
+    the same ``key`` overrides the built-in, a row with a new key adds one. ``data`` is the
+    profile document (classes, prompt, legend hints, thresholds) so the shape can grow without
+    a migration.
+    """
+
+    __tablename__ = "oe_takeoff_recognition_profile"
+    __table_args__ = (Index("ix_takeoff_recog_profile_key", "key", unique=True),)
+
+    key: Mapped[str] = mapped_column(String(48), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    trade: Mapped[str] = mapped_column(String(64), nullable=False, default="", server_default="")
+    enabled: Mapped[bool] = mapped_column(default=True, server_default="1")
+    data: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")  # type: ignore[assignment]
+    updated_by: Mapped[str] = mapped_column(String(64), nullable=False, default="", server_default="")
+
+    def __repr__(self) -> str:
+        return f"<TakeoffRecognitionProfile {self.key}>"

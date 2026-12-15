@@ -2199,6 +2199,14 @@ class AiEstimatorService:
             # better no claim about the review queue than a wrong one.
             logger.warning("ai_estimator could not count unreviewed takeoff proposals: %s", exc)
         try:
+            from app.core.validation.rules import UNSURE_ACCEPTED_META_KEY
+
+            extra_meta[UNSURE_ACCEPTED_META_KEY] = await MeasurementRepository(
+                self.session
+            ).count_unsure_confirmed_for_project(run.project_id)
+        except Exception as exc:  # noqa: BLE001 - an absent count leaves the rule silent
+            logger.warning("ai_estimator could not count unsure AI takeoff quantities: %s", exc)
+        try:
             report = await validation_engine.validate(
                 data=await with_poz_catalogue_for_rule_sets(
                     self.session,

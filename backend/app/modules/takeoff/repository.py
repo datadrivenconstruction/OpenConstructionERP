@@ -42,6 +42,25 @@ class TakeoffRepository:
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
+    async def list_processing(
+        self,
+        owner_id: uuid.UUID,
+        *,
+        project_id: uuid.UUID | None,
+        filename: str,
+        size_bytes: int,
+    ) -> list[TakeoffDocument]:
+        """Rows of this user and project still parsing the same file (duplicate-upload guard)."""
+        stmt = select(TakeoffDocument).where(
+            TakeoffDocument.owner_id == owner_id,
+            TakeoffDocument.status == "processing",
+            TakeoffDocument.filename == filename,
+            TakeoffDocument.size_bytes == size_bytes,
+            TakeoffDocument.project_id == project_id if project_id else TakeoffDocument.project_id.is_(None),
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
     async def get_by_source_document_id(
         self, source_document_id: str, *, project_id: uuid.UUID
     ) -> TakeoffDocument | None:
@@ -313,6 +332,17 @@ class MeasurementRepository:
         stmt = select(func.count(TakeoffMeasurement.id)).where(
             TakeoffMeasurement.project_id == project_id,
             TakeoffMeasurement.review_status == "proposed",
+        )
+        result = await self.session.execute(stmt)
+        return int(result.scalar_one_or_none() or 0)
+
+    async def count_unsure_confirmed_for_project(self, project_id: uuid.UUID) -> int:
+        """Count confirmed AI-pipeline quantities that were flagged unsure when accepted."""
+        stmt = select(func.count(TakeoffMeasurement.id)).where(
+            TakeoffMeasurement.project_id == project_id,
+            TakeoffMeasurement.review_status == "confirmed",
+            TakeoffMeasurement.source == "ai_takeoff",
+            TakeoffMeasurement.metadata_["unsure"].as_boolean().is_(True),
         )
         result = await self.session.execute(stmt)
         return int(result.scalar_one_or_none() or 0)

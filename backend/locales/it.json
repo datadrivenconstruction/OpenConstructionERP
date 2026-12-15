@@ -1445,6 +1445,7 @@
         "offer_subtotal": "Subtotale {name}",
         "offer_net_total": "Totale netto",
         "offer_tax_on": "{label} {rate}% su {base}",
+        "offer_inclusions": "Incluso",
         "offer_exclusions": "Esclusioni",
         "offer_assumptions": "Ipotesi",
         "offer_preliminaries": "Opere preliminari",
@@ -2016,7 +2017,8 @@
       "link_help": "Il pulsante qui sotto apre il computo. Inserite i vostri prezzi unitari online, salvate una bozza quando volete e inviate l'offerta entro il termine. Non serve un account.",
       "link_personal": "Questo link è riservato alla vostra azienda. Vi preghiamo di non inoltrarlo.",
       "cta": "Apri il computo e inserisci i prezzi",
-      "no_link": "Vi preghiamo di esaminare la documentazione e di inviarci la vostra offerta entro il termine indicato."
+      "no_link": "Vi preghiamo di esaminare la documentazione e di inviarci la vostra offerta entro il termine indicato.",
+      "reminder": "Promemoria: il termine di presentazione si avvicina e non abbiamo ancora ricevuto la vostra offerta."
     },
     "notification_email": {
       "greeting": "Buongiorno {name},",
@@ -2931,5 +2933,17 @@
     "unassigned": "La segnalazione '{title}' è aperta e non è assegnata a nessuno",
     "stale": "La segnalazione '{title}' è stata aperta il {raised}; la revisione attuale è {current}",
     "urgent_no_due": "La segnalazione urgente '{title}' non ha una scadenza"
+  },
+  "api_errors": {
+    "position_not_found": "Voce non trovata",
+    "trade_template_unknown": "Modello di lavorazione sconosciuto",
+    "layout_not_found": "Layout non trovato",
+    "document_kind_unknown": "Tipo di documento sconosciuto",
+    "chat_session_not_found": "Sessione di chat non trovata",
+    "chat_message_not_found": "Messaggio di chat non trovato",
+    "award_package_no_boq": "Il pacchetto non ha un computo metrico collegato in cui riportare i prezzi",
+    "award_package_status": "Un pacchetto in stato {status} non può essere aggiudicato",
+    "award_bid_status": "Un'offerta in stato {status} non può essere aggiudicata",
+    "upload_lost": "Il caricamento è andato perso. Invia di nuovo il file."
   }
 }

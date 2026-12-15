@@ -1445,6 +1445,7 @@
         "offer_subtotal": "Subtotal {name}",
         "offer_net_total": "Total netto",
         "offer_tax_on": "{label} {rate} % af {base}",
+        "offer_inclusions": "Inkluderet",
         "offer_exclusions": "Undtagelser",
         "offer_assumptions": "Forudsætninger",
         "offer_preliminaries": "Forberedende arbejder",
@@ -2016,7 +2017,8 @@
       "link_help": "Knappen nedenfor åbner tilbudslisten. Indtast jeres enhedspriser online, gem en kladde, når I vil, og afgiv tilbuddet inden fristen. I behøver ingen konto.",
       "link_personal": "Linket er personligt til jeres virksomhed. Del det venligst ikke videre.",
       "cta": "Åbn tilbudslisten og indtast priser",
-      "no_link": "Gennemgå venligst oplysningerne om pakken, og send jeres tilbud inden tilbudsfristen ovenfor."
+      "no_link": "Gennemgå venligst oplysningerne om pakken, og send jeres tilbud inden tilbudsfristen ovenfor.",
+      "reminder": "Påmindelse: fristen for indlevering nærmer sig, og vi har endnu ikke modtaget Deres tilbud."
     },
     "notification_email": {
       "greeting": "Hej {name},",
@@ -2960,5 +2962,17 @@
     "unassigned": "Sagen '{title}' er åben uden ansvarlig",
     "stale": "Sagen '{title}' blev oprettet {raised}; den aktuelle revision er {current}",
     "urgent_no_due": "Hastesagen '{title}' har ingen frist"
+  },
+  "api_errors": {
+    "position_not_found": "Position blev ikke fundet",
+    "trade_template_unknown": "Ukendt fagskabelon",
+    "layout_not_found": "Layout blev ikke fundet",
+    "document_kind_unknown": "Ukendt dokumenttype",
+    "chat_session_not_found": "Chatsessionen blev ikke fundet",
+    "chat_message_not_found": "Chatbeskeden blev ikke fundet",
+    "award_package_no_boq": "Pakken har ingen tilknyttet mængdefortegnelse at skrive priserne tilbage til",
+    "award_package_status": "En pakke med status {status} kan ikke tildeles",
+    "award_bid_status": "Et tilbud med status {status} kan ikke tildeles",
+    "upload_lost": "Uploadet gik tabt. Send venligst filen igen."
   }
 }

@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} hajm hisoblash taklifi hali koʻrib chiqishni kutmoqda va bu yerda narxlanmagan",
       "suggestion": "Tasdiqlangan miqdorlar chizmaga mos kelishi uchun koʻrib chiqish navbatini yakunlang"
+    },
+    "unsure_accepted": {
+      "fail": "Noaniq deb belgilangan {count} ta SI hajmi qabul qilindi",
+      "suggestion": "Narxlashdan oldin har birini chizma bilan solishtiring"
     }
   },
   "boq_quality": {
@@ -3182,5 +3186,63 @@
     "rate_limited": "Siz qisqa vaqt ichida SIga juda ko'p so'rov yubordingiz. Taxminan bir daqiqa kutib, qayta urinib ko'ring.",
     "provider_limit": "SI xizmati hozircha foydalanish chegarasiga yetdi. Bir necha daqiqadan so'ng qayta urinib ko'ring; agar bu takrorlansa, ERP administratoriga xabar bering.",
     "key_refused": "SI provayderi sozlamalaringizda saqlangan API kalitini rad etdi. Sozlamalar > SI bo'limini oching va kalitni tekshiring."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "{ordinal}-pozitsiya resurs yig’masi bo’yicha narxlangan, ammo hech bir resurs qatori uni narxlamaydi",
+      "suggestion": "Ish haqi, texnika yoki material qatorlarini qo’shing yoki pozitsiyani birlik narxga o’tkazing"
+    },
+    "unit_price_has_rate": {
+      "fail": "{ordinal}-pozitsiya birlik narx bo’yicha narxlangan, ammo stavka nolga teng",
+      "suggestion": "Taklif qilingan birlik narxni kiriting yoki pozitsiyani resurs yig’masiga o’tkazing"
+    },
+    "mode_known": {
+      "fail": "{ordinal}-pozitsiyada smeta tanimaydigan narxlash rejimi bor",
+      "suggestion": "Narxlash rejimini birlik narx yoki resurs yig’masi qilib belgilang"
+    },
+    "parked_buildup_diverges": {
+      "fail": "{ordinal}-pozitsiya: taklif qilingan birlik narx saqlangan resurs yig’masidan farq qiladi",
+      "suggestion": "Taklifga ishonishdan oldin uni o’z yig’mangiz bilan solishtiring yoki yig’maga qayting"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "Savdo shabloni {template} da bo’limlar yo’q",
+      "suggestion": "Shablonga kamida bitta bo’lim qo’shing"
+    },
+    "section_described": {
+      "fail": "Savdo shabloni {template}: {ordinal}-bo’limning tavsifi yo’q",
+      "suggestion": "Har bir bo’limga tavsif bering"
+    },
+    "ordinal_unique": {
+      "fail": "Savdo shabloni {template}: {ordinal} tartib raqami ikki marta ishlatilgan",
+      "suggestion": "Bo’limlarni shunday raqamlangki, hech bir tartib raqam takrorlanmasin"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "Maketning nomi yo’q",
+      "suggestion": "Kompaniya topishi uchun maketga nom bering"
+    },
+    "has_columns": {
+      "fail": "Maketda ustunlar yo’q",
+      "suggestion": "Kamida bitta maxsus ustun qo’shing yoki maketni saqlamang"
+    },
+    "column_name_unique": {
+      "fail": "{column} ustuni maketda ikki marta uchraydi",
+      "suggestion": "Takroriy ustunni qayta nomlang yoki o’chiring"
+    },
+    "column_name_not_reserved": {
+      "fail": "{column} ustuni hisob-kitobda allaqachon bor nomni ishlatadi",
+      "suggestion": "Boshqa ustun nomini tanlang"
+    },
+    "column_type_known": {
+      "fail": "{column} ustunining hisob-kitob tanimaydigan turi bor",
+      "suggestion": "Matn, raqam, sana, tanlov yoki hisoblanadigan turni ishlating"
+    },
+    "calculated_has_formula": {
+      "fail": "{column} hisoblanadigan ustunida formula yo’q",
+      "suggestion": "Formulani kiriting yoki ustun turini o’zgartiring"
+    }
   }
 }

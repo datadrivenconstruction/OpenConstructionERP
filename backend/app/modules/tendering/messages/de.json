@@ -8,5 +8,39 @@
       "fail": "Absagen an {n} Bieter nicht versandt.",
       "suggestion": "Absagen im Vergabeschritt versenden."
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "Das Paket hat keine Frist, daher gibt es niemanden, dem eine Erinnerung gesendet werden kann",
+      "suggestion": "Die Angebotsfrist am Paket festlegen"
+    },
+    "recipients_have_email": {
+      "fail": "Keine eingeladene Firma hat eine E-Mail-Adresse für die Erinnerung",
+      "suggestion": "E-Mail-Adressen bei den eingeladenen Firmen hinterlegen"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "Ein Planauszug nennt eine Zeile, die nicht Teil des Pakets ist",
+      "suggestion": "Nur Zeilen wählen, die das Paket enthält, oder sie zuerst dem Paket hinzufügen"
+    },
+    "document_present": {
+      "fail": "Ein Planauszug nennt ein Dokument, das das Projekt nicht enthält",
+      "suggestion": "Den Plan zuerst im Projekt hochladen"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "Das für den Abschnitt gewählte Angebot ist kein Angebot zu diesem Paket",
+      "suggestion": "Ein zu diesem Paket abgegebenes Angebot wählen"
+    },
+    "section_in_scope": {
+      "fail": "Der Abschnitt gehört nicht zu diesem Paket",
+      "suggestion": "Einen Abschnitt wählen, den das Paket enthält"
+    },
+    "bid_prices_section": {
+      "fail": "Das gewählte Angebot bepreist keine Zeile des Abschnitts",
+      "suggestion": "Eine Firma wählen, die diesen Abschnitt bepreist hat"
+    }
   }
 }

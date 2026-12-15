@@ -1445,6 +1445,7 @@
         "offer_subtotal": "小計 {name}",
         "offer_net_total": "税抜合計",
         "offer_tax_on": "{base}に対する{label} {rate}%",
+        "offer_inclusions": "含まれる作業",
         "offer_exclusions": "除外事項",
         "offer_assumptions": "前提条件",
         "offer_preliminaries": "準備工事",
@@ -2016,7 +2017,8 @@
       "link_help": "下のボタンから数量内訳書をご覧いただけます。オンラインで単価を入力し、下書きはいつでも保存でき、期限までにご提出ください。アカウントは不要です。",
       "link_personal": "このリンクは貴社専用です。転送しないでください。",
       "cta": "内訳書を開いて単価を入力",
-      "no_link": "パッケージの内容をご確認のうえ、上記の期限までに見積をご提出ください。"
+      "no_link": "パッケージの内容をご確認のうえ、上記の期限までに見積をご提出ください。",
+      "reminder": "リマインドです。入札書の提出期限が近づいておりますが、まだ貴社の入札書を受領しておりません。"
     },
     "notification_email": {
       "greeting": "{name} 様",
@@ -2955,5 +2957,17 @@
     "unassigned": "課題「{title}」は未完了で、担当者が割り当てられていません",
     "stale": "課題「{title}」は {raised} に提起されました。現在のリビジョンは {current} です",
     "urgent_no_due": "緊急課題「{title}」には期限が設定されていません"
+  },
+  "api_errors": {
+    "position_not_found": "項目が見つかりません",
+    "trade_template_unknown": "不明な工種テンプレートです",
+    "layout_not_found": "レイアウトが見つかりません",
+    "document_kind_unknown": "不明な文書種別です",
+    "chat_session_not_found": "チャットセッションが見つかりません",
+    "chat_message_not_found": "チャットメッセージが見つかりません",
+    "award_package_no_boq": "パッケージに価格を書き戻す紐付き数量内訳書（BOQ）がありません",
+    "award_package_status": "ステータスが {status} のパッケージは発注できません",
+    "award_bid_status": "ステータスが {status} の入札は落札できません",
+    "upload_lost": "アップロードしたファイルが失われました。ファイルを再度送信してください。"
   }
 }

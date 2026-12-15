@@ -17,6 +17,7 @@ from app.dependencies import (
 )
 from app.modules.boq.pdf_export import pdf_language
 from app.modules.offers import pack as pack_mod
+from app.modules.offers.lifecycle_router import router as lifecycle_router
 from app.modules.offers.models import Offer
 from app.modules.offers.schemas import (
     AcceptRequest,
@@ -39,6 +40,8 @@ from app.modules.offers.schemas import (
 from app.modules.offers.service import OfferService
 
 router = APIRouter(tags=["offers"])
+# Static-prefixed lifecycle routes first: "/projects/..." must not be read as an offer id.
+router.include_router(lifecycle_router)
 
 _READ = Depends(RequirePermission("boq.read"))
 _WRITE = Depends(RequirePermission("boq.update"))

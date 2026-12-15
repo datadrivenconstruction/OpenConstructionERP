@@ -32,6 +32,7 @@ from app.modules.erp_chat.actions.base import ActionError
 from app.modules.erp_chat.actions.service import STATUSES, ChatActionService, Viewer
 from app.modules.erp_chat.models import ChatAction
 from app.modules.erp_chat.schemas import (
+    BatchRevertRequest,
     ChatActionBatchError,
     ChatActionBatchRejectRequest,
     ChatActionBatchRequest,
@@ -123,6 +124,27 @@ async def reject_batch(
     service = ChatActionService(session)
     viewer = await service.viewer(user_id)
     actions, errors = await service.reject_batch(list(body.ids), viewer, body.note)
+    await session.commit()
+    return ChatActionBatchResponse(
+        items=await service.to_dtos(actions, viewer),
+        errors=[ChatActionBatchError(**e) for e in errors],
+    )
+
+
+@router.post("/revert-batch/", response_model=ChatActionBatchResponse)
+async def revert_batch(
+    body: BatchRevertRequest,
+    user_id: CurrentUserId,
+    session: SessionDep,
+) -> ChatActionBatchResponse:
+    """Undo every applied action of one assistant turn (``batch_id``) or of the listed ids.
+
+    One undo per action, newest first, each on its own gates and audit row; an action that
+    cannot be undone (edited since, no permission) is reported in ``errors`` and stops nothing.
+    """
+    service = ChatActionService(session)
+    viewer = await service.viewer(user_id)
+    actions, errors = await service.batch_revert(viewer, batch_id=body.batch_id, ids=list(body.ids), note=body.note)
     await session.commit()
     return ChatActionBatchResponse(
         items=await service.to_dtos(actions, viewer),

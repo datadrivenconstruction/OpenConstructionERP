@@ -1445,6 +1445,7 @@
         "offer_subtotal": "Subtotal {name}",
         "offer_net_total": "Total neto",
         "offer_tax_on": "{label} {rate}% atas {base}",
+        "offer_inclusions": "Termasuk",
         "offer_exclusions": "Pengecualian",
         "offer_assumptions": "Asumsi",
         "offer_preliminaries": "Pekerjaan persiapan",
@@ -2016,7 +2017,8 @@
       "link_help": "Tombol di bawah membuka daftar kuantitas (bill of quantities). Isi harga satuan Anda secara daring, simpan draf kapan saja, dan sampaikan sebelum batas waktu. Tidak perlu akun.",
       "link_personal": "Tautan ini khusus untuk perusahaan Anda. Mohon tidak meneruskannya kepada pihak lain.",
       "cta": "Buka daftar kuantitas dan isi harga",
-      "no_link": "Mohon pelajari rincian paket dan sampaikan penawaran Anda sebelum batas waktu di atas."
+      "no_link": "Mohon pelajari rincian paket dan sampaikan penawaran Anda sebelum batas waktu di atas.",
+      "reminder": "Pengingat: batas waktu pengajuan penawaran semakin dekat, namun kami belum menerima penawaran Anda."
     },
     "notification_email": {
       "greeting": "Yth. {name},",
@@ -2963,5 +2965,17 @@
     "unassigned": "Isu '{title}' masih terbuka tanpa penanggung jawab",
     "stale": "Isu '{title}' diajukan pada {raised}; revisi saat ini adalah {current}",
     "urgent_no_due": "Isu mendesak '{title}' tidak memiliki tanggal jatuh tempo"
+  },
+  "api_errors": {
+    "position_not_found": "Posisi tidak ditemukan",
+    "trade_template_unknown": "Templat pekerjaan tidak dikenal",
+    "layout_not_found": "Tata letak tidak ditemukan",
+    "document_kind_unknown": "Jenis dokumen tidak dikenal",
+    "chat_session_not_found": "Sesi chat tidak ditemukan",
+    "chat_message_not_found": "Pesan chat tidak ditemukan",
+    "award_package_no_boq": "Paket tidak memiliki BOQ tertaut untuk menuliskan kembali harga",
+    "award_package_status": "Paket dengan status {status} tidak dapat diberikan",
+    "award_bid_status": "Penawaran dengan status {status} tidak dapat dimenangkan",
+    "upload_lost": "Unggahan hilang. Silakan kirim ulang file."
   }
 }

@@ -21,6 +21,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -35,6 +36,7 @@ class ChatSession(Base):
     """A single chat session between a user and the ERP AI assistant."""
 
     __tablename__ = "oe_erp_chat_session"
+    __table_args__ = (Index("ix_oe_erp_chat_session_document", "user_id", "document_kind", "document_id"),)
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         GUID(),
@@ -47,6 +49,11 @@ class ChatSession(Base):
         index=True,
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False, default="New Chat")
+    # The document the chat is about (``pdf``, ``dwg``, ``bim``, ``boq``...); all three are NULL for a
+    # project-level chat. One chat per person, document and version.
+    document_kind: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    document_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    document_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
     metadata_: Mapped[dict] = mapped_column(  # type: ignore[assignment]
         "metadata",
         JSON,
@@ -240,6 +247,10 @@ class ChatAction(Base):
     token_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
 
     __table_args__ = (UniqueConstraint("requested_by", "idempotency_key", name="uq_erp_chat_action_idempotency"),)
+    # Which provider and model proposed the change, and the user message that asked for it (audit).
+    ai_provider: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    ai_model: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    prompt_message_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
 
     def __repr__(self) -> str:
         return f"<ChatAction {self.id} {self.action_type} {self.status}>"

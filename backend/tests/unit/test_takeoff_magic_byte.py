@@ -17,7 +17,7 @@ magic bytes — that concern belongs exclusively to the router boundary.
 from __future__ import annotations
 
 import uuid
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi import HTTPException
@@ -32,7 +32,12 @@ from app.modules.takeoff.service import TakeoffService
 
 def _make_service() -> TakeoffService:
     svc = object.__new__(TakeoffService)
-    svc.session = MagicMock(in_transaction=MagicMock(return_value=False))
+    svc.session = MagicMock(
+        in_transaction=MagicMock(return_value=False),
+        commit=AsyncMock(),
+        flush=AsyncMock(),
+        rollback=AsyncMock(),
+    )
     svc.repo = MagicMock()
     svc.measurement_repo = MagicMock()
     return svc
@@ -166,7 +171,21 @@ class TestServiceDoesNotDuplicateMagicByteCheck:
         monkeypatch.setattr(takeoff_service, "_parse_pdf_isolated", _fake_parse)
 
         class _AwaitableCreate:
+            async def list_processing(self, *_a, **_k):
+                return []
+
+            async def update_fields(self, doc_id, **fields):
+
+                for key, value in fields.items():
+                    setattr(self._doc, key, value)
+
+            async def get_by_id(self, *_a, **_k):
+
+                return self._doc
+
             async def create(self, doc):
+
+                self._doc = doc
                 return doc
 
         svc = _make_service()

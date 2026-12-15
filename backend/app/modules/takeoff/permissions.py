@@ -15,5 +15,6 @@ def register_takeoff_permissions() -> None:
             "takeoff.read": Role.VIEWER,
             "takeoff.update": Role.EDITOR,
             "takeoff.delete": Role.EDITOR,
+            "takeoff.profiles.manage": Role.ADMIN,
         },
     )

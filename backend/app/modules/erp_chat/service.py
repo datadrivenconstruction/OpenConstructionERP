@@ -31,13 +31,19 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import publish_after_commit
-from app.modules.ai.ai_client import SELF_HOSTED_PROVIDERS
+from app.modules.ai.ai_client import SELF_HOSTED_PROVIDERS, default_model_for
 from app.modules.erp_chat.actions import registry as action_registry
 from app.modules.erp_chat.actions.base import ActionConflictError
 from app.modules.erp_chat.actions.service import ChatActionService, propose_tool_result
+from app.modules.erp_chat.context_providers import (
+    ResolvedDocument,
+    project_settings,
+    render_document_block,
+    resolve_document,
+)
 from app.modules.erp_chat.models import ChatMessage, ChatSession, ChatTurnFeedback
 from app.modules.erp_chat.prompts import SYSTEM_PROMPT, SYSTEM_PROMPT_NO_TOOLS, build_context_block
-from app.modules.erp_chat.schemas import StreamChatRequest
+from app.modules.erp_chat.schemas import ChatDocumentContext, StreamChatRequest
 from app.modules.erp_chat.tools import (
     TOOL_DEFINITIONS,
     TOOL_HANDLER_MAP,
@@ -226,6 +232,13 @@ def _sse(event_type: str, data: dict[str, Any]) -> str:
     return f"event: {event_type}\ndata: {json.dumps(data)}\n\n"
 
 
+def _citations_of(tool_result: Any) -> list[dict[str, Any]]:
+    """The citations a tool result carries (``data.citations``), for the ``citations`` SSE event."""
+    data = tool_result.get("data") if isinstance(tool_result, dict) else None
+    found = data.get("citations") if isinstance(data, dict) else None
+    return [c for c in found if isinstance(c, dict)] if isinstance(found, list) else []
+
+
 def _proposal_tools(openai_shape: bool) -> list[dict[str, Any]]:
     """The registry's ``propose_*`` tools, read at request time.
 
@@ -292,6 +305,11 @@ class _TurnContext:
     route: str | None = None
     locale: str | None = None
     actions: tuple[str, ...] = ()
+    project_region: str | None = None
+    measurement_system: str | None = None
+    # The open document, only when the person may open it and it belongs to ``project_id``.
+    document: ResolvedDocument | None = None
+    document_ctx: ChatDocumentContext | None = None
 
 
 class ERPChatService:
@@ -344,15 +362,27 @@ class ERPChatService:
     # ── Session management ───────────────────────────────────────────────
 
     async def get_or_create_session(
-        self, user_id: str, session_id: uuid.UUID | None, project_id: uuid.UUID | None
+        self,
+        user_id: str,
+        session_id: uuid.UUID | None,
+        project_id: uuid.UUID | None,
+        document: ResolvedDocument | None = None,
     ) -> ChatSession:
-        """Get an existing chat session or create a new one."""
+        """Get an existing chat session or create a new one.
+
+        With an open ``document`` and no session id, the person's latest chat about that very
+        document version is continued, so history follows the document, not the browser tab.
+        """
         if session_id:
             stmt = select(ChatSession).where(ChatSession.id == session_id, ChatSession.user_id == uuid.UUID(user_id))
             result = await self.session.execute(stmt)
             chat_session = result.scalar_one_or_none()
             if chat_session:
                 return chat_session
+        elif document is not None:
+            found = await self.find_document_session(user_id, document.kind, document.id, document.version)
+            if found is not None:
+                return found
 
         # Create new session. Wrap flush() in asyncio.shield() - when the
         # caller is an SSE streaming endpoint, Starlette's BaseHTTPMiddleware
@@ -363,15 +393,42 @@ class ERPChatService:
             user_id=uuid.UUID(user_id),
             project_id=project_id,
             title="New Chat",
+            document_kind=document.kind if document else None,
+            document_id=document.id if document else None,
+            document_version=document.version if document else None,
         )
         self.session.add(chat_session)
         await asyncio.shield(self.session.flush())
         return chat_session
 
-    async def list_sessions(self, user_id: str, limit: int = 20) -> tuple[list[ChatSession], int]:
-        """List chat sessions for a user, newest first."""
+    async def find_document_session(
+        self, user_id: str, kind: str, document_id: str, version: str | None
+    ) -> ChatSession | None:
+        """The person's latest chat bound to this document version, or None."""
+        stmt = select(ChatSession).where(
+            ChatSession.user_id == uuid.UUID(user_id),
+            ChatSession.document_kind == kind,
+            ChatSession.document_id == document_id,
+        )
+        stmt = stmt.where(
+            ChatSession.document_version == version if version else ChatSession.document_version.is_(None)
+        )
+        stmt = stmt.order_by(ChatSession.updated_at.desc()).limit(1)
+        return (await self.session.execute(stmt)).scalar_one_or_none()
+
+    async def list_sessions(
+        self,
+        user_id: str,
+        limit: int = 20,
+        *,
+        document_kind: str | None = None,
+        document_id: str | None = None,
+    ) -> tuple[list[ChatSession], int]:
+        """List chat sessions for a user, newest first; optionally only those of one document."""
         uid = uuid.UUID(user_id)
         base = select(ChatSession).where(ChatSession.user_id == uid)
+        if document_kind and document_id:
+            base = base.where(ChatSession.document_kind == document_kind, ChatSession.document_id == document_id)
 
         from sqlalchemy import func
 
@@ -473,6 +530,15 @@ class ERPChatService:
             actions=tuple(client.actions) if client else (),
         )
         candidate = (client.project_id if client else None) or request.project_id
+        resolved_doc: ResolvedDocument | None = None
+        if client is not None and client.document is not None:
+            resolved_doc = await resolve_document(self.session, user_id, client.document)
+            # A document the person cannot open is dropped, as is one that belongs to another
+            # project than the one in play; with no project in play it supplies the project.
+            if resolved_doc is not None and candidate is not None and resolved_doc.project_id != candidate:
+                resolved_doc = None
+            if resolved_doc is not None and candidate is None:
+                candidate = resolved_doc.project_id
         if candidate is None:
             return dropped
 
@@ -496,6 +562,7 @@ class ERPChatService:
             return dropped
         if row is None:
             return dropped
+        settings = await project_settings(self.session, candidate)
         return _TurnContext(
             project_id=candidate,
             project_name=row[0],
@@ -503,6 +570,10 @@ class ERPChatService:
             route=dropped.route,
             locale=dropped.locale,
             actions=dropped.actions,
+            project_region=settings.region,
+            measurement_system=settings.measurement_system,
+            document=resolved_doc,
+            document_ctx=client.document if client is not None and resolved_doc is not None else None,
         )
 
     async def _commit_turn(self, chat_session: ChatSession) -> bool:
@@ -560,6 +631,13 @@ class ERPChatService:
                 project_currency=turn.project_currency,
                 route=turn.route,
                 actions=turn.actions,
+                project_region=turn.project_region,
+                measurement_system=turn.measurement_system,
+                document_lines=(
+                    render_document_block(turn.document, turn.document_ctx)
+                    if turn.document is not None and turn.document_ctx is not None
+                    else None
+                ),
             )
             self._system_prompt = SYSTEM_PROMPT + context_block
             self._system_prompt_no_tools = SYSTEM_PROMPT_NO_TOOLS + context_block
@@ -568,9 +646,12 @@ class ERPChatService:
             # be attached to them once it is stored.
             batch_id = str(uuid.uuid4())
             proposals_stored = 0
+            # Known up front so every proposal of this turn can name the message that asked for it.
+            prompt_message_id = uuid.uuid4()
+            turn_citations: list[dict[str, Any]] = []
 
             # 1. Get or create session
-            chat_session = await self.get_or_create_session(user_id, request.session_id, turn.project_id)
+            chat_session = await self.get_or_create_session(user_id, request.session_id, turn.project_id, turn.document)
             yield _sse("session_id", {"session_id": str(chat_session.id)})
 
             # 1b. Enforce per-user 24h token budget. Rate-limit handles
@@ -653,8 +734,6 @@ class ERPChatService:
                     # idea which of their configured providers refused.
                     logger.exception("AI API call failed (provider=%s round=%d)", provider, _round)
                     if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 404:
-                        from app.modules.ai.ai_client import default_model_for
-
                         model_id = preferred_model or default_model_for(provider)
                         text = (
                             f'Model "{model_id}" is not available at {provider}; choose another one in Settings > AI.'
@@ -721,6 +800,11 @@ class ERPChatService:
                             chat_session_id=chat_session.id,
                             project_id=turn.project_id,
                             batch_id=batch_id,
+                            provenance={
+                                "provider": provider,
+                                "model": preferred_model or default_model_for(provider),
+                                "prompt_message_id": prompt_message_id,
+                            },
                         )
                         if tool_result.get("renderer") == "action_proposal":
                             # Committed before the card reaches the screen, so
@@ -813,6 +897,10 @@ class ERPChatService:
                             "result": tool_result,
                         },
                     )
+                    found = _citations_of(tool_result)
+                    if found:
+                        turn_citations.extend(c for c in found if c not in turn_citations)
+                        yield _sse("citations", {"citations": found, "tool": tool_name})
 
                     all_tool_calls.append({"name": tool_name, "args": tool_args, "id": tool_id})
                     all_tool_results.append(
@@ -866,6 +954,7 @@ class ERPChatService:
                     all_tool_calls,
                     all_tool_results,
                     total_tokens,
+                    user_message_id=prompt_message_id,
                 )
             )
             if proposals_stored and assistant_message_id is not None:
@@ -915,6 +1004,11 @@ class ERPChatService:
                     # optimistic bubble id for this so thumbs feedback POSTs
                     # against a real row instead of 404-ing on a client UUID.
                     "message_id": (str(assistant_message_id) if assistant_message_id else None),
+                    "citations": turn_citations,
+                    "provider": provider,
+                    "model": preferred_model or default_model_for(provider),
+                    "tokens_24h": tokens_used_24h + total_tokens,
+                    "token_budget": DAILY_TOKEN_BUDGET,
                 },
             )
 
@@ -1399,6 +1493,7 @@ class ERPChatService:
         tool_calls: list[dict[str, Any]],
         tool_results: list[dict[str, Any]],
         tokens_used: int,
+        user_message_id: uuid.UUID | None = None,
     ) -> uuid.UUID | None:
         """Persist user message and assistant response to the database.
 
@@ -1413,6 +1508,8 @@ class ERPChatService:
                 role="user",
                 content=user_message,
             )
+            if user_message_id is not None:
+                user_msg.id = user_message_id
             self.session.add(user_msg)
 
             # Build renderer/renderer_data from tool results

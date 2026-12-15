@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} návrhů výměr stále čeká na kontrolu a zde se neoceňuje",
       "suggestion": "Projděte frontu ke kontrole, aby potvrzené výměry odpovídaly výkresu"
+    },
+    "unsure_accepted": {
+      "fail": "Bylo přijato {count} množství z AI označených jako nejisté",
+      "suggestion": "Před oceněním je ověřte na výkrese"
     }
   },
   "boq_quality": {
@@ -3182,5 +3186,63 @@
     "rate_limited": "V krátké době jste odeslali příliš mnoho požadavků na AI. Počkejte asi minutu a zkuste to znovu.",
     "provider_limit": "Služba AI prozatím dosáhla limitu využití. Zkuste to znovu za několik minut; pokud se to opakuje, informujte správce ERP.",
     "key_refused": "Poskytovatel AI odmítl klíč API uložený ve vašem nastavení. Otevřete Nastavení > AI a zkontrolujte klíč."
+  },
+  "boq_pricing": {
+    "buildup_has_resources": {
+      "fail": "Položka {ordinal} je oceněna kalkulací zdrojů, ale žádný řádek zdroje ji neoceňuje",
+      "suggestion": "Přidejte řádky práce, techniky nebo materiálu, nebo položku přepněte na jednotkovou cenu"
+    },
+    "unit_price_has_rate": {
+      "fail": "Položka {ordinal} je oceněna jednotkovou cenou, ale sazba je nulová",
+      "suggestion": "Zadejte nabídkovou jednotkovou cenu, nebo položku přepněte na kalkulaci zdrojů"
+    },
+    "mode_known": {
+      "fail": "Položka {ordinal} má režim ocenění, který rozpočet nezná",
+      "suggestion": "Nastavte režim ocenění na jednotkovou cenu nebo kalkulaci zdrojů"
+    },
+    "parked_buildup_diverges": {
+      "fail": "Položka {ordinal}: nabídková jednotková cena se liší od uložené kalkulace zdrojů",
+      "suggestion": "Před použitím porovnejte nabídku s vlastní kalkulací, nebo se vraťte ke kalkulaci"
+    }
+  },
+  "boq_trade_template": {
+    "has_sections": {
+      "fail": "Šablona profese {template} nemá žádné oddíly",
+      "suggestion": "Přidejte do šablony alespoň jeden oddíl"
+    },
+    "section_described": {
+      "fail": "Šablona profese {template}: oddíl {ordinal} nemá popis",
+      "suggestion": "Každému oddílu přidejte popis"
+    },
+    "ordinal_unique": {
+      "fail": "Šablona profese {template}: pořadové číslo {ordinal} je použito dvakrát",
+      "suggestion": "Očíslujte oddíly tak, aby se žádné číslo neopakovalo"
+    }
+  },
+  "boq_layout": {
+    "name_present": {
+      "fail": "Rozvržení nemá název",
+      "suggestion": "Pojmenujte rozvržení, aby ho firma našla"
+    },
+    "has_columns": {
+      "fail": "Rozvržení nemá žádné sloupce",
+      "suggestion": "Přidejte alespoň jeden vlastní sloupec, nebo rozvržení neukládejte"
+    },
+    "column_name_unique": {
+      "fail": "Sloupec {column} je v rozvržení dvakrát",
+      "suggestion": "Přejmenujte nebo odstraňte duplicitní sloupec"
+    },
+    "column_name_not_reserved": {
+      "fail": "Sloupec {column} používá název, který už rozpočet má",
+      "suggestion": "Zvolte jiný název sloupce"
+    },
+    "column_type_known": {
+      "fail": "Sloupec {column} má typ, který rozpočet nezná",
+      "suggestion": "Použijte text, číslo, datum, výběr nebo vypočítanou hodnotu"
+    },
+    "calculated_has_formula": {
+      "fail": "Vypočítaný sloupec {column} nemá vzorec",
+      "suggestion": "Zadejte vzorec, nebo změňte typ sloupce"
+    }
   }
 }

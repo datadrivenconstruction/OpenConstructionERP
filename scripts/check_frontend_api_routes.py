@@ -120,7 +120,10 @@ NAVIGATION_CALLEES = frozenset({"href", "src", "window.open", "EventSource"})
 # the revision file URL in data/workspace.ts handed to the viewer; every call built on them is checked in full.
 # 264: the BOQ image URL builder (boq/positionImageApi.ts) returns a string for an AuthImage src; there is no call
 # to hand it to, and the route it names exists.
-MAX_PREFIX_ONLY = 264
+# 270: the upload routes of the shared tracked upload (documents, file manager, CAD columns, takeoff PDF) are
+# passed as the `url` option of trackedUpload(), not as a call argument, and the AI takeoff and price round
+# clients keep their route base in a const; every route they reach exists.
+MAX_PREFIX_ONLY = 270
 
 # Known unmatched calls that are right as they are. Key format:
 #   "<VERDICT> <METHOD|*> <path as written> @ <file under frontend/src>"

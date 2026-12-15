@@ -132,7 +132,14 @@ from app.modules.takeoff.schemas import (
     TakeoffMeasurementSummary,
     TakeoffMeasurementUpdate,
 )
-from app.modules.takeoff.service import TakeoffService, _max_upload_bytes, no_text_layer_info
+from app.modules.takeoff.service import (
+    TakeoffService,
+    _max_upload_bytes,
+    _takeoff_documents_dir,
+    no_text_layer_info,
+    processing_is_stale,
+    stage_upload_stream,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -143,6 +150,11 @@ maybe_warn_disabled()
 
 router = APIRouter(tags=["takeoff"])
 router.include_router(ocr_router)
+
+# AI takeoff pipeline (profiles, runs, review): own file, mounted here.
+from app.modules.takeoff.ai_pipeline_router import router as _ai_pipeline_router  # noqa: E402
+
+router.include_router(_ai_pipeline_router)
 
 
 # ── Converter status ─────────────────────────────────────────────────────
@@ -3691,38 +3703,30 @@ async def upload_document(
             detail=f"Only PDF files are supported, got .{ext}",
         )
 
-    # Bounded read: pull at most cap+1 bytes so a multi-GB upload can never be
-    # fully materialised in the API process. Reading cap+1 lets us detect an
-    # over-cap file (len > cap) while capping our in-memory footprint to the
-    # allowed maximum. The service re-checks the same cap (defence in depth).
-    cap = _max_upload_bytes()
-    content = await file.read(cap + 1)
-    if len(content) > cap:
-        raise HTTPException(
-            status_code=413,
-            detail=(
-                f"PDF file is too large (over {cap // 1024 // 1024} MB). This "
-                "deployment caps takeoff uploads; raise the limit by setting "
-                "OE_TAKEOFF_MAX_UPLOAD_MB on the server."
-            ),
-        )
+    # Stream to disk in bounded chunks: a large PDF is never one bytes object
+    # in the API process, and an over-cap upload is cut off while it arrives.
+    staged = await stage_upload_stream(file, _takeoff_documents_dir(), _max_upload_bytes())
+    try:
+        # Magic byte check - every legitimate PDF starts with "%PDF-".
+        # Block JPGs/HTML/other files that have been renamed to .pdf to bypass
+        # the extension check (security finding from QA report).
+        with staged.open("rb") as fh:
+            head = fh.read(5)
+        if head != b"%PDF-":
+            raise HTTPException(
+                status_code=400,
+                detail="File does not appear to be a valid PDF (missing %PDF- header)",
+            )
 
-    # Magic byte check - every legitimate PDF starts with "%PDF-".
-    # Block JPGs/HTML/other files that have been renamed to .pdf to bypass
-    # the extension check (security finding from QA report).
-    if not content.startswith(b"%PDF-"):
-        raise HTTPException(
-            status_code=400,
-            detail="File does not appear to be a valid PDF (missing %PDF- header)",
+        doc = await service.upload_document(
+            filename=file.filename,
+            size_bytes=staged.stat().st_size,
+            owner_id=user_id,
+            project_id=project_id,
+            staged_path=staged,
         )
-
-    doc = await service.upload_document(
-        filename=file.filename,
-        content=content,
-        size_bytes=len(content),
-        owner_id=user_id,
-        project_id=project_id,
-    )
+    finally:
+        staged.unlink(missing_ok=True)
 
     # Cross-link: create Document record so takeoff PDFs appear in
     # Documents hub.  Uses the ORM Document model directly so the row
@@ -3739,7 +3743,7 @@ async def upload_document(
                 name=file.filename,
                 description="Takeoff document",
                 category="drawing",
-                file_size=len(content),
+                file_size=doc.size_bytes,
                 mime_type="application/pdf",
                 file_path=doc.file_path or "",
                 version=1,
@@ -3757,6 +3761,7 @@ async def upload_document(
             logger.exception("Failed to cross-link takeoff document to Documents hub")
 
     no_text_count, no_text_pages = no_text_layer_info(doc)
+
     return {
         "id": str(doc.id),
         "filename": doc.filename,
@@ -3988,13 +3993,19 @@ async def list_documents(
     rows: list[dict[str, Any]] = []
     for d in docs:
         no_text_count, no_text_pages = no_text_layer_info(d)
+        meta = d.metadata_ or {}
+        doc_status = "error" if processing_is_stale(d) else d.status
         rows.append(
             {
                 "id": str(d.id),
                 "filename": d.filename,
                 "pages": d.pages,
                 "size_bytes": d.size_bytes,
-                "status": d.status,
+                "status": doc_status,
+                # Live state of a document still parsing, or why it failed.
+                "stage": meta.get("stage"),
+                "processing_started_at": meta.get("processing_started_at"),
+                "error_code": "interrupted" if doc_status != d.status else meta.get("error_code"),
                 "uploaded_at": d.created_at.isoformat() if d.created_at else None,
                 # 8.2.0: how many pages have no text layer (likely scanned).
                 "pages_without_text": no_text_count,
@@ -4092,7 +4103,40 @@ async def update_document_page_scales(
     updated = await service.set_document_page_scales(doc_id, data.page_scales)
     if updated is None:
         raise HTTPException(status_code=404, detail=translate("errors.document_not_found", locale=get_locale()))
-    return {"id": str(updated.id), "page_scales": updated.page_scales}
+    # Rows re-derived by this calibration, so the viewer shows what is stored
+    # instead of keeping the values it computed before the change.
+    rescaled = [
+        {
+            "id": str(m.id),
+            "measurement_value": float(m.measurement_value) if m.measurement_value is not None else None,
+            "volume": float(m.volume) if m.volume is not None else None,
+            "perimeter": float(m.perimeter) if m.perimeter is not None else None,
+            "scale_pixels_per_unit": m.scale_pixels_per_unit,
+            "scale_id": m.scale_id,
+            "version": int(m.version or 1),
+        }
+        for m in getattr(service, "last_rescaled", [])
+    ]
+    return {"id": str(updated.id), "page_scales": updated.page_scales, "rescaled": rescaled}
+
+
+@router.get(
+    "/documents/{doc_id}/scale-validation/",
+    dependencies=[Depends(RequirePermission("takeoff.read"))],
+)
+async def validate_document_scales(
+    doc_id: str,
+    user_id: CurrentUserId = None,  # type: ignore[assignment]
+    service: TakeoffService = Depends(_get_service),
+    session: SessionDep = None,  # type: ignore[assignment]
+) -> dict[str, Any]:
+    """Validation rules for a document's scales: uncalibrated pages and annotation mismatches."""
+    doc = await service.get_document(doc_id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail=translate("errors.document_not_found", locale=get_locale()))
+    await _verify_takeoff_doc_access(doc, str(user_id) if user_id else "", session)
+    issues = await service.validate_scales(doc_id)
+    return {"document_id": doc_id, "issues": issues, "ok": not any(i["severity"] == "error" for i in issues)}
 
 
 # ── Extract tables ────────────────────────────────────────────────────────
@@ -4868,6 +4912,10 @@ def _measurement_to_response(item: object) -> TakeoffMeasurementResponse:
         perimeter=item.perimeter,  # type: ignore[attr-defined]
         count_value=item.count_value,  # type: ignore[attr-defined]
         scale_pixels_per_unit=item.scale_pixels_per_unit,  # type: ignore[attr-defined]
+        scale_source=getattr(item, "scale_source", None),
+        scale_id=getattr(item, "scale_id", None),
+        version=int(getattr(item, "version", 1) or 1),
+        is_deduction=bool(getattr(item, "is_deduction", False)),
         linked_boq_position_id=item.linked_boq_position_id,  # type: ignore[attr-defined]
         drawing_document_id=getattr(item, "drawing_document_id", None),
         drawing_sheet_id=getattr(item, "drawing_sheet_id", None),

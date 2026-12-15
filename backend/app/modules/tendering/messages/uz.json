@@ -8,5 +8,39 @@
       "fail": "Rad xatlari {n} ishtirokchiga yuborilmagan.",
       "suggestion": "Rad xatlarini tanlov bosqichidan yuboring."
     }
+  },
+  "tendering_reminder": {
+    "package_has_deadline": {
+      "fail": "Paketda muddat yo’q, shuning uchun eslatish kerak bo’lgan firma yo’q",
+      "suggestion": "Paketga taklif topshirish muddatini belgilang"
+    },
+    "recipients_have_email": {
+      "fail": "Taklif etilgan firmalarning hech birida eslatma uchun elektron pochta manzili yo’q",
+      "suggestion": "Taklif etilgan firmalarga elektron pochta manzilini qo’shing"
+    }
+  },
+  "tendering_excerpt": {
+    "lines_in_scope": {
+      "fail": "Chizma parchasi paketga kirmagan chiziqni ko’rsatmoqda",
+      "suggestion": "Faqat paketdagi chiziqlarni tanlang yoki avval ularni paketga qo’shing"
+    },
+    "document_present": {
+      "fail": "Chizma parchasi loyihada yo’q hujjatni ko’rsatmoqda",
+      "suggestion": "Avval chizmani loyihaga yuklang"
+    }
+  },
+  "tendering_section_award": {
+    "bid_of_package": {
+      "fail": "Bo’lim uchun tanlangan taklif bu paketga tegishli emas",
+      "suggestion": "Shu paketga topshirilgan taklifni tanlang"
+    },
+    "section_in_scope": {
+      "fail": "Bo’lim bu paketning bo’limi emas",
+      "suggestion": "Paketda mavjud bo’limni tanlang"
+    },
+    "bid_prices_section": {
+      "fail": "Tanlangan taklif bo’limning hech bir qatorini narxlamagan",
+      "suggestion": "Shu bo’limni narxlagan firmani tanlang"
+    }
   }
 }
