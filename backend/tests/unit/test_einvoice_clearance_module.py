@@ -1140,6 +1140,8 @@ class TestSharedEngineIsReused:
                         "line1": "Market Square 1",
                         "postcode": "20095",
                         "city": "Hamburg",
+                        # BT-49, mandatory under PEPPOL-EN16931-R010.
+                        "electronic_address": "einkauf@city-works.example",
                     },
                 }
             },
