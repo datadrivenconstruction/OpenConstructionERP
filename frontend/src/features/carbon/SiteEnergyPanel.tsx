@@ -282,7 +282,7 @@ export function SiteEnergyPanel() {
               ))}
             </select>
             <textarea
-              className="oe-input h-24 w-full"
+              className="oe-input min-h-24 w-full"
               placeholder={t('carbon.site.invoice_text', { defaultValue: 'Paste the invoice text' })}
               value={form.text}
               onChange={(e) => setForm({ ...form, text: e.target.value })}
