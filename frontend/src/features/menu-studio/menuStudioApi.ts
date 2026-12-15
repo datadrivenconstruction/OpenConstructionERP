@@ -10,7 +10,6 @@ import { apiGet, apiPost, apiPut } from '@/shared/lib/api';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { Density, MenuDoc } from './composeMenu';
 
-const BASE = '/v1/menu-studio';
 export const COMPANY_MENU_KEY = ['menu-studio', 'company'] as const;
 export const MENU_VERSIONS_KEY = ['menu-studio', 'versions'] as const;
 
@@ -99,7 +98,7 @@ export function useCompanyMenu() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   return useQuery({
     queryKey: COMPANY_MENU_KEY,
-    queryFn: () => apiGet<CompanyMenuResponse>(`${BASE}/company/`),
+    queryFn: () => apiGet<CompanyMenuResponse>(`/v1/menu-studio/company/`),
     enabled: isAuthenticated,
     staleTime: 5 * 60_000,
     retry: false,
@@ -109,7 +108,7 @@ export function useCompanyMenu() {
 export function useMenuVersions(enabled = true) {
   return useQuery({
     queryKey: MENU_VERSIONS_KEY,
-    queryFn: () => apiGet<MenuVersion[]>(`${BASE}/company/versions/`),
+    queryFn: () => apiGet<MenuVersion[]>(`/v1/menu-studio/company/versions/`),
     enabled,
   });
 }
@@ -119,7 +118,7 @@ export function usePackMenuData(slug?: string | null) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   return useQuery({
     queryKey: ['menu-studio', 'pack', slug ?? 'active'],
-    queryFn: () => apiGet<PackMenuData>(`${BASE}/pack/${slug ? `?slug=${encodeURIComponent(slug)}` : ''}`),
+    queryFn: () => apiGet<PackMenuData>(`/v1/menu-studio/pack/${slug ? `?slug=${encodeURIComponent(slug)}` : ''}`),
     enabled: isAuthenticated,
     staleTime: 30 * 60_000,
     retry: false,
@@ -138,7 +137,7 @@ export function usePublishMenu() {
   const done = useInvalidate();
   return useMutation({
     mutationFn: (body: { payload: MenuDoc; note?: string }) =>
-      apiPost<PublishResponse>(`${BASE}/company/versions/`, body),
+      apiPost<PublishResponse>(`/v1/menu-studio/company/versions/`, body),
     onSuccess: done,
   });
 }
@@ -146,7 +145,7 @@ export function usePublishMenu() {
 export function useRestoreVersion() {
   const done = useInvalidate();
   return useMutation({
-    mutationFn: (id: string) => apiPost<PublishResponse>(`${BASE}/company/versions/${id}/restore/`, undefined),
+    mutationFn: (id: string) => apiPost<PublishResponse>(`/v1/menu-studio/company/versions/${id}/restore/`, undefined),
     onSuccess: done,
   });
 }
@@ -155,7 +154,7 @@ export function useImportMenu() {
   const done = useInvalidate();
   return useMutation({
     mutationFn: ({ doc, dryRun }: { doc: unknown; dryRun: boolean }) =>
-      apiPost<ImportResponse>(`${BASE}/company/import/?dry_run=${dryRun ? 'true' : 'false'}`, doc),
+      apiPost<ImportResponse>(`/v1/menu-studio/company/import/?dry_run=${dryRun ? 'true' : 'false'}`, doc),
     onSuccess: (data) => {
       if (!data.dry_run) done();
     },
@@ -165,11 +164,8 @@ export function useImportMenu() {
 export function useSavePersonalMenu() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: PersonalMenu) => apiPut<PersonalMenu>(`${BASE}/me/`, body),
+    mutationFn: (body: PersonalMenu) => apiPut<PersonalMenu>(`/v1/menu-studio/me/`, body),
     onSuccess: () => void qc.invalidateQueries({ queryKey: COMPANY_MENU_KEY }),
   });
 }
 
-export function exportMenuUrl(): string {
-  return `/api${BASE}/company/export/`;
-}

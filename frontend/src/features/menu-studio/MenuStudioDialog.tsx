@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { Download, History, Pencil, RotateCcw, Upload } from 'lucide-react';
-import { apiGet } from '@/shared/lib/api';
+import { apiGet, downloadWithAuth } from '@/shared/lib/api';
 import { Button, Skeleton } from '@/shared/ui';
 import { useToastStore } from '@/stores/useToastStore';
 import { getIntlLocale } from '@/shared/lib/formatters';
@@ -21,7 +21,6 @@ import { MENU_ROLES, quickRoutes, type Density } from './composeMenu';
 import { docFromDraft, draftFromDoc, draftFromRoutes, type MenuDraft } from './menuDraft';
 import { MenuStudioEditor, ROLE_LABEL } from './MenuStudioEditor';
 import {
-  exportMenuUrl,
   useCompanyMenu,
   useImportMenu,
   useMenuVersions,
@@ -389,15 +388,19 @@ function ImportExport({ hasMenu, onApplyDraft }: { hasMenu: boolean; onApplyDraf
             {t('menu_studio.export_body', { defaultValue: 'The live company menu as an oe.menu/1 file, to keep or to load on another install.' })}
           </p>
         </div>
-        <a
-          href={exportMenuUrl()}
-          download
-          aria-disabled={!hasMenu}
-          className={clsx('inline-flex h-8 items-center gap-1.5 rounded-lg border border-border-light px-3 text-sm font-medium text-content-primary hover:bg-surface-secondary', !hasMenu && 'pointer-events-none opacity-40')}
+        <button
+          type="button"
+          disabled={!hasMenu}
+          onClick={() => {
+            downloadWithAuth('/api/v1/menu-studio/company/export/', 'company-menu.json').catch((e: unknown) =>
+              addToast({ type: 'error', title: t('menu_studio.export', { defaultValue: 'Export JSON' }), message: e instanceof Error ? e.message : undefined }),
+            );
+          }}
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border-light px-3 text-sm font-medium text-content-primary hover:bg-surface-secondary disabled:pointer-events-none disabled:opacity-40"
         >
           <Download size={14} aria-hidden />
           {t('menu_studio.export', { defaultValue: 'Export JSON' })}
-        </a>
+        </button>
       </section>
       <section className="rounded-xl border border-border-light bg-surface-primary p-4">
         <div className="flex items-center gap-3">
