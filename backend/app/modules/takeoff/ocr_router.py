@@ -82,7 +82,7 @@ def _throttle(user_id: str) -> None:
         hits = [t for t in _recent.get(user_id, []) if now - t < 60.0]
         if len(hits) >= _PAGE_OCR_PER_MINUTE:
             _recent[user_id] = hits
-            raise HTTPException(status_code=429, detail="Too many OCR requests, try again in a minute")
+            raise HTTPException(status_code=429, detail=translate("errors.ocr_too_many_requests", locale=get_locale()))
         hits.append(now)
         _recent[user_id] = hits
 

@@ -18,7 +18,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.core.content_disposition import attachment_disposition
+from app.core.i18n import get_locale
 from app.core.rate_limiter import upload_limiter
+from app.core.validation.messages import translate
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.takeoff import import_cache
 from app.modules.takeoff.export_dxf import DxfOptions
@@ -36,7 +38,9 @@ def _project_uuid(raw: str) -> _uuid.UUID:
     try:
         return _uuid.UUID(raw)
     except (ValueError, TypeError) as exc:
-        raise HTTPException(status_code=400, detail="Invalid project_id (must be a UUID)") from exc
+        raise HTTPException(
+            status_code=400, detail=translate("errors.takeoff_invalid_project_id", locale=get_locale())
+        ) from exc
 
 
 def _json_field(raw: str, name: str) -> dict[str, Any]:
@@ -57,7 +61,9 @@ def _job_id(raw: str) -> str | None:
     try:
         return str(_uuid.UUID(raw))
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail="Invalid job_id (must be a UUID)") from exc
+        raise HTTPException(
+            status_code=400, detail=translate("errors.takeoff_invalid_job_id", locale=get_locale())
+        ) from exc
 
 
 async def _read_upload(file: UploadFile) -> bytes:
@@ -84,7 +90,7 @@ async def import_preview(
     if not upload_limiter.is_allowed(str(user_id))[0]:
         raise HTTPException(
             status_code=429,
-            detail="Too many uploads. Please wait a moment and try again.",
+            detail=translate("errors.takeoff_too_many_uploads", locale=get_locale()),
             headers={"Retry-After": "60"},
         )
     data = await _read_upload(file)
@@ -163,7 +169,9 @@ async def import_undo(batch_id: str, project_id: str, user_id: CurrentUserId, se
     try:
         _uuid.UUID(batch_id)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail="Invalid batch id") from exc
+        raise HTTPException(
+            status_code=400, detail=translate("errors.takeoff_invalid_batch_id", locale=get_locale())
+        ) from exc
     return await TakeoffImportService(session).undo(pid, batch_id)
 
 

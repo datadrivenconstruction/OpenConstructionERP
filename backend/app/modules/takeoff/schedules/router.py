@@ -19,6 +19,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.demo_heavy import require_heavy_allowed
+from app.core.i18n import get_locale
+from app.core.validation.messages import translate
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep
 from app.modules.takeoff.schedules import service as svc
 
@@ -58,7 +60,7 @@ async def _doc_and_pdf(doc_id: str, user_id: Any, session: Any, request: Request
     service = _get_service(session)
     doc = await service.get_document(doc_id)
     if doc is None:
-        raise HTTPException(status_code=404, detail="Document not found")
+        raise HTTPException(status_code=404, detail=translate("errors.document_not_found", locale=get_locale()))
     await _verify_takeoff_doc_access(doc, str(user_id) if user_id else "", session)
     path = _find_existing_takeoff_pdf(doc_id)
     if path is None and doc.file_path:
@@ -109,7 +111,9 @@ async def analyze_schedules(
     try:
         result = await svc.analyze_document(pdf, state.get("overrides", {}))
     except Exception as exc:  # noqa: BLE001 - the child failed or timed out
-        raise HTTPException(status_code=422, detail="The drawing could not be analysed") from exc
+        raise HTTPException(
+            status_code=422, detail=translate("errors.takeoff_drawing_unanalysable", locale=get_locale())
+        ) from exc
     svc.write_cache(doc_id, result)
     return {"status": "ready", **_public(result, state)}
 
@@ -139,7 +143,9 @@ async def set_override(
     try:
         result = await svc.analyze_document(pdf, overrides)
     except Exception as exc:  # noqa: BLE001
-        raise HTTPException(status_code=422, detail="The drawing could not be analysed") from exc
+        raise HTTPException(
+            status_code=422, detail=translate("errors.takeoff_drawing_unanalysable", locale=get_locale())
+        ) from exc
     svc.set_state(doc, state)
     await session.flush()
     svc.write_cache(doc_id, result)
@@ -166,7 +172,7 @@ async def apply_proposals(
     doc, _ = await _doc_and_pdf(doc_id, user_id, session, request)
     cached = svc.read_cache(doc_id)
     if cached is None:
-        raise HTTPException(status_code=409, detail="Analyse the document first")
+        raise HTTPException(status_code=409, detail=translate("errors.takeoff_analyse_first", locale=get_locale()))
     by_id = {p["id"]: p for p in cached.get("proposals", [])}
     boq_service = BOQService(session)
     boq = await boq_service.get_boq(body.boq_id)
@@ -176,7 +182,9 @@ async def apply_proposals(
     if body.parent_id is not None:
         parent = await boq_service.position_repo.get_by_id(body.parent_id)
         if parent is None or parent.boq_id != boq.id:
-            raise HTTPException(status_code=404, detail="Section not found in this BOQ")
+            raise HTTPException(
+                status_code=404, detail=translate("errors.takeoff_section_not_found", locale=get_locale())
+            )
         parent_ordinal = parent.ordinal
     state = svc.state_of(doc)
     applied: dict[str, Any] = dict(state.get("applied", {}))

@@ -1503,8 +1503,8 @@ export default function App() {
         <Route path="/ai-estimator" element={<P title="AI Estimate Builder"><AiEstimatorPage /></P>} />
         <Route path="/ai-agents" element={<P title="AI Agents"><AgentsPage /></P>} />
         <Route path="/ai-agents/catalogue" element={<P title="Project Agents"><ProjectAgentsPage /></P>} />
-        <Route path="/agent-rules" element={<P title="Agent rules"><AgentRulesPage /></P>} />
-        <Route path="/document-agent" element={<P title="Document agent"><DocumentAgentPage /></P>} />
+        <Route path="/ai-agents/rules" element={<P title="Agent rules"><AgentRulesPage /></P>} />
+        <Route path="/ai-agents/document" element={<P title="Document agent"><DocumentAgentPage /></P>} />
         <Route path="/document-assistant" element={<P title="Document Assistant"><DocAssistantPage /></P>} />
         <Route path="/project-skills" element={<P title="Project Skills"><ProjectSkillsPage /></P>} />
         <Route path="/advisor" element={<P title="AI Cost Advisor"><AdvisorPage /></P>} />

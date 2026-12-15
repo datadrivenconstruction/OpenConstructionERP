@@ -12,6 +12,8 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
+from app.core.i18n import get_locale
+from app.core.validation.messages import translate
 from app.dependencies import CurrentUserPayload, RequirePermission, SessionDep
 from app.modules.agent_rules.definition import ACTION_TOOLS, MATCH_MODES, NO_VALUE_OPS, OPERATORS, TRIGGER_TYPES
 from app.modules.agent_rules.schemas import (
@@ -38,7 +40,9 @@ def _uid(payload: dict) -> uuid.UUID:
     try:
         return uuid.UUID(str(payload.get("sub")))
     except (TypeError, ValueError) as exc:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid user") from exc
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=translate("errors.invalid_user", locale=get_locale())
+        ) from exc
 
 
 def _http(exc: RuleError) -> HTTPException:

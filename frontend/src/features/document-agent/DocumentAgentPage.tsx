@@ -172,7 +172,7 @@ export function DocumentAgentPage() {
   const a = analysis.data;
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-4 px-3 pb-10 sm:px-6">
+    <div className="space-y-5 pb-10 animate-fade-in">
       <PageHeader
         srTitle={t('document_agent.title', { defaultValue: 'Document agent' })}
         subtitle={t('document_agent.subtitle', {

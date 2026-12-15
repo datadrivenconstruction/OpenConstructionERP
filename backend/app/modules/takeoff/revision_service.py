@@ -18,6 +18,8 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any
 
+from app.core.i18n import get_locale
+from app.core.validation.messages import translate
 from app.modules.takeoff import revision_diff as rd
 from app.modules.takeoff import revision_timeline as tl
 from app.modules.takeoff import revision_vectors as rv
@@ -158,7 +160,10 @@ async def analyze_revisions(
     from app.modules.takeoff.service import MAX_COMPARE_MEASUREMENTS  # noqa: PLC0415
 
     if from_document_id == to_document_id:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Pick two different revisions")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=translate("errors.takeoff_pick_two_revisions", locale=get_locale()),
+        )
     session = service.session
     from_source, from_doc = await co._source_document_id(session, from_document_id, project_id)  # noqa: SLF001
     to_source, to_doc = await co._source_document_id(session, to_document_id, project_id)  # noqa: SLF001

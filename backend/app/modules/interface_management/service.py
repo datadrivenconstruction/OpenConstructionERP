@@ -38,6 +38,8 @@ from sqlalchemy import func, or_, select
 
 from app.core.audit_log import log_activity
 from app.core.events import publish_after_commit
+from app.core.i18n import get_locale
+from app.core.validation.messages import translate
 from app.modules.interface_management import register
 from app.modules.interface_management.models import (
     InterfaceAction,
@@ -277,7 +279,7 @@ class InterfaceManagementService:
         if interface is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Interface not found in this project",
+                detail=translate("errors.interface_not_found_in_project", locale=get_locale()),
             )
         return interface
 
@@ -429,7 +431,7 @@ class InterfaceManagementService:
         if action is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Interface action not found in this project",
+                detail=translate("errors.interface_action_not_found", locale=get_locale()),
             )
         return action
 
@@ -859,7 +861,7 @@ class InterfaceManagementService:
         if interface_id in self.hidden_interface_ids:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Interface not found in this project",
+                detail=translate("errors.interface_not_found_in_project", locale=get_locale()),
             )
         stmt = select(InterfaceRecord).where(
             InterfaceRecord.id == interface_id,
@@ -869,7 +871,7 @@ class InterfaceManagementService:
         if interface is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Interface not found in this project",
+                detail=translate("errors.interface_not_found_in_project", locale=get_locale()),
             )
         return interface
 
@@ -895,5 +897,5 @@ class InterfaceManagementService:
         if (await self.session.execute(stmt)).first() is not None:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail=f"An interface with reference {reference!r} already exists in this project",
+                detail=translate("errors.interface_reference_exists", locale=get_locale(), reference=repr(reference)),
             )

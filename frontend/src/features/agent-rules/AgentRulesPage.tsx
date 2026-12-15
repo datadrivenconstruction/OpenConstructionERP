@@ -483,7 +483,7 @@ export function AgentRulesPage() {
   const showGallery = creating || (rules.data && rules.data.length === 0);
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-4 px-3 pb-10 sm:px-6">
+    <div className="space-y-5 pb-10 animate-fade-in">
       <PageHeader
         srTitle={t('agent_rules.title', { defaultValue: 'Agent rules' })}
         subtitle={t('agent_rules.subtitle', {
