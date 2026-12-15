@@ -39,7 +39,6 @@ import { PageHeader } from '@/shared/ui/PageHeader';
 import { openInNewTab } from '@/shared/lib/desktop';
 import { reportingGuide } from './reportingGuide';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
-import { useAuthStore } from '@/stores/useAuthStore';
 import { useToastStore } from '@/stores/useToastStore';
 import {
   apiGet,
@@ -52,13 +51,7 @@ import {
 import { projectsApi, type Project } from '@/features/projects/api';
 import { fmtPercent, getIntlLocale, fmtFixed } from '@/shared/lib/formatters';
 import { ModuleProcessesNotice } from '@/features/processes';
-import { useRoleReason } from '@/shared/lib/permissionReason';
-
-// Roles allowed to trigger the portfolio-wide KPI recompute. The backend
-// gates /kpi/recalculate-all/ behind reporting.distribute (MANAGER), so
-// editors/viewers would only ever get a 403 — hiding the trigger keeps it
-// from being a dead control (W2 audit, /reporting).
-const RECALC_ROLES = new Set(['manager', 'admin', 'superuser', 'owner']);
+import { usePermissionReason } from '@/shared/lib/permissionReason';
 
 /* ── Types ─────────────────────────────────────────────────────────────────── */
 
@@ -374,10 +367,9 @@ export function ReportingPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { activeProjectId, activeProjectName } = useProjectContextStore();
-  const userRole = useAuthStore((s) => s.userRole);
   const addToast = useToastStore((s) => s.addToast);
-  const canRecalculate = RECALC_ROLES.has((userRole ?? '').toLowerCase());
-  const canRecalculateReason = useRoleReason(canRecalculate, 'manager');
+  // /kpi/recalculate-all/ is gated by reporting.distribute (MANAGER) on the server.
+  const canRecalculateReason = usePermissionReason('reporting.distribute');
 
   const [tab, setTab] = useState<DashboardTab>('executive');
   // `loading` tracks ONLY the fast projects.list() fetch. The audit's
