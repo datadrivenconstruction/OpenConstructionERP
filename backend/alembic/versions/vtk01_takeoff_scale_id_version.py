@@ -13,7 +13,7 @@ on a normal deploy; this revision keeps the graph and DDL-restricted databases
 consistent. Idempotent: skips columns that already exist.
 
 Revision ID: vtk01_takeoff_scale_version
-Revises: vres03_actual_override
+Revises: v3332_merge_esign_actual_override
 Create Date: 2026-12-14
 """
 
@@ -25,7 +25,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "vtk01_takeoff_scale_version"
-down_revision: Union[str, Sequence[str], None] = "vres03_actual_override"
+down_revision: Union[str, Sequence[str], None] = "v3332_merge_esign_actual_override"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
