@@ -64,7 +64,7 @@ export function DrawingFilmstrip({
       </div>
 
       {/* Drawing cards, horizontally scrolling when the project has many. */}
-      <div className="flex items-stretch gap-2 overflow-x-auto px-3 pb-2.5 pt-1.5 sm:px-4">
+      <div className="flex items-stretch gap-2 overflow-x-auto ps-3 pe-32 pb-2.5 pt-1.5 sm:ps-4 lg:pe-4">
         {isLoading ? (
           [0, 1, 2].map((i) => (
             <div key={i} className="h-14 w-52 shrink-0 animate-pulse rounded-xl bg-surface-secondary" />
