@@ -6,5 +6,25 @@
     "role_ambiguous": "여기서 여러 역할을 맡고 계십니다. 어떤 역할로 서명하는지 선택해 주세요.",
     "document_changed": "문서를 연 후 변경되었습니다. 다시 검토해 주세요.",
     "already_signed": "이 버전에는 이미 서명하셨습니다."
+  },
+  "certificate": {
+    "title": "서명 인증서",
+    "intro": "문서 {ref}. {state}.",
+    "state_locked": "잠금: 모든 서명 완료",
+    "state_status": "상태: {status}",
+    "col_document": "문서",
+    "col_signer": "서명자",
+    "col_signed_at": "서명 시각(UTC)",
+    "col_ip": "IP 주소",
+    "col_validity": "유효성",
+    "valid": "유효",
+    "stale": "오래됨",
+    "st_pending": "대기 중",
+    "st_declined": "거절됨",
+    "st_expired": "만료됨",
+    "st_draft": "초안",
+    "st_awaiting_signatures": "서명 대기 중",
+    "st_partially_signed": "일부 서명됨",
+    "st_fully_signed": "모든 서명 완료"
   }
 }

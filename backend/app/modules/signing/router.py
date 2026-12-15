@@ -305,20 +305,24 @@ async def get_certificate_pdf(
     session_id: uuid.UUID,
     user_id: CurrentUserId,
     session: SessionDep,
+    request: Request,
+    locale: str | None = Query(default=None, max_length=16),
     service: SigningService = Depends(_get_service),
 ) -> Response:
-    """The signature certificate as a PDF appendix."""
-    from app.modules.signing.certificate_pdf import render_certificate_pdf
+    """The signature certificate as a PDF appendix, in the requester's language."""
+    from app.modules.signing.certificate_pdf import certificate_language, render_certificate_pdf
 
     existing = await service.get_session(session_id)
     await verify_project_access(existing.project_id, user_id, session)
-    pdf = render_certificate_pdf(await service.certificate(session_id))
+    # A language without a catalogue is written in English, and Content-Language says so.
+    written = certificate_language(locale, request.headers.get("accept-language"))
+    pdf = render_certificate_pdf(await service.certificate(session_id), written)
     return Response(
         content=pdf,
         media_type="application/pdf",
         headers={
             "Content-Disposition": 'attachment; filename="signature-certificate.pdf"',
-            "Content-Language": "en",
+            "Content-Language": written,
         },
     )
 

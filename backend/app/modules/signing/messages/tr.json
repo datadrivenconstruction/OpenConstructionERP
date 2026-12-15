@@ -6,5 +6,25 @@
     "role_ambiguous": "Burada birden fazla rolünüz var; hangi rol adına imzaladığınızı belirtin.",
     "document_changed": "Belge, açtıktan sonra değiştirildi; lütfen yeniden gözden geçirin.",
     "already_signed": "Bu sürümü zaten imzaladınız."
+  },
+  "certificate": {
+    "title": "İmza sertifikası",
+    "intro": "Belge {ref}. {state}.",
+    "state_locked": "Kilitli: tamamen imzalandı",
+    "state_status": "Durum: {status}",
+    "col_document": "Belge",
+    "col_signer": "İmzalayan",
+    "col_signed_at": "İmza tarihi (UTC)",
+    "col_ip": "IP adresi",
+    "col_validity": "Geçerlilik",
+    "valid": "geçerli",
+    "stale": "eskimiş",
+    "st_pending": "beklemede",
+    "st_declined": "reddedildi",
+    "st_expired": "süresi doldu",
+    "st_draft": "taslak",
+    "st_awaiting_signatures": "imzalar bekleniyor",
+    "st_partially_signed": "kısmen imzalandı",
+    "st_fully_signed": "tamamen imzalandı"
   }
 }

@@ -6,5 +6,25 @@
     "role_ambiguous": "لديك عدة أدوار هنا؛ حدد الدور الذي توقّع به.",
     "document_changed": "تغيّر المستند بعد أن فتحته؛ راجعه مرة أخرى.",
     "already_signed": "لقد وقّعت هذه النسخة بالفعل."
+  },
+  "certificate": {
+    "title": "شهادة التوقيع",
+    "intro": "المستند {ref}. {state}.",
+    "state_locked": "مقفل: موقّع بالكامل",
+    "state_status": "الحالة: {status}",
+    "col_document": "المستند",
+    "col_signer": "الموقّع",
+    "col_signed_at": "تاريخ التوقيع (UTC)",
+    "col_ip": "عنوان IP",
+    "col_validity": "الصلاحية",
+    "valid": "صالح",
+    "stale": "قديم",
+    "st_pending": "قيد الانتظار",
+    "st_declined": "مرفوض",
+    "st_expired": "منتهي",
+    "st_draft": "مسودة",
+    "st_awaiting_signatures": "بانتظار التوقيعات",
+    "st_partially_signed": "موقّع جزئيًا",
+    "st_fully_signed": "موقّع بالكامل"
   }
 }

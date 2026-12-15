@@ -6,5 +6,25 @@
     "role_ambiguous": "יש לך מספר תפקידים כאן; ציין בשם איזה תפקיד אתה חותם.",
     "document_changed": "המסמך השתנה לאחר שפתחת אותו; יש לבדוק אותו שוב.",
     "already_signed": "כבר חתמת על גרסה זו."
+  },
+  "certificate": {
+    "title": "אישור חתימה",
+    "intro": "מסמך {ref}. {state}.",
+    "state_locked": "נעול: נחתם במלואו",
+    "state_status": "סטטוס: {status}",
+    "col_document": "מסמך",
+    "col_signer": "חותם",
+    "col_signed_at": "נחתם ב־(UTC)",
+    "col_ip": "כתובת IP",
+    "col_validity": "תוקף",
+    "valid": "תקף",
+    "stale": "מיושן",
+    "st_pending": "ממתין",
+    "st_declined": "נדחה",
+    "st_expired": "פג תוקף",
+    "st_draft": "טיוטה",
+    "st_awaiting_signatures": "ממתין לחתימות",
+    "st_partially_signed": "נחתם חלקית",
+    "st_fully_signed": "נחתם במלואו"
   }
 }

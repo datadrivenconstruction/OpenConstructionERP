@@ -6,5 +6,25 @@
     "role_ambiguous": "এখানে আপনার একাধিক ভূমিকা রয়েছে; কোন ভূমিকায় স্বাক্ষর করছেন তা বলুন।",
     "document_changed": "আপনি নথিটি খোলার পর এটি পরিবর্তিত হয়েছে; আবার পর্যালোচনা করুন।",
     "already_signed": "আপনি ইতিমধ্যে এই সংস্করণে স্বাক্ষর করেছেন।"
+  },
+  "certificate": {
+    "title": "স্বাক্ষর সনদ",
+    "intro": "নথি {ref}। {state}।",
+    "state_locked": "লক করা: সম্পূর্ণ স্বাক্ষরিত",
+    "state_status": "অবস্থা: {status}",
+    "col_document": "নথি",
+    "col_signer": "স্বাক্ষরকারী",
+    "col_signed_at": "স্বাক্ষরের সময় (UTC)",
+    "col_ip": "আইপি ঠিকানা",
+    "col_validity": "বৈধতা",
+    "valid": "বৈধ",
+    "stale": "পুরোনো",
+    "st_pending": "অপেক্ষমাণ",
+    "st_declined": "প্রত্যাখ্যাত",
+    "st_expired": "মেয়াদোত্তীর্ণ",
+    "st_draft": "খসড়া",
+    "st_awaiting_signatures": "স্বাক্ষরের অপেক্ষায়",
+    "st_partially_signed": "আংশিক স্বাক্ষরিত",
+    "st_fully_signed": "সম্পূর্ণ স্বাক্ষরিত"
   }
 }
