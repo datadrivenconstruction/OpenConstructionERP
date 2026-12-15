@@ -73882,7 +73882,7 @@ const resource = {
     "menu_studio.role_estimator": "Preventivista",
     "menu_studio.role_finance": "Finanza",
     "menu_studio.role_procurement": "Acquisti",
-    "menu_studio.role_project_manager": "Project manager",
+    "menu_studio.role_project_manager": "Responsabile di progetto",
     "menu_studio.role_site": "Cantiere",
     "menu_studio.roles_narrow": "Le viste per ruolo restringono soltanto il menu aziendale. Non aggiungono mai moduli.",
     "menu_studio.rows_added": "Righe +{{n}}",

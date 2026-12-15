@@ -89,6 +89,11 @@
     "note": "drawing revision label, the letter v plus a number placeholder, identical in every locale including ru",
     "reason_category": "template_placeholder"
   },
+  "menu_studio.title": {
+    "en_value": "Menu Studio",
+    "note": "product name of the menu customisation module, written the same way in every locale",
+    "reason_category": "product_name"
+  },
   "takeoff_viewer.export_csv_short": {
     "en_value": "CSV",
     "note": "file format name on a short export button, identical in every locale including ru",
