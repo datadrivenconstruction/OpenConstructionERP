@@ -362177,10 +362177,10 @@
     },
     {
       "name": "finance",
-      "ts_files": 61,
+      "ts_files": 64,
       "css_files": 0,
-      "test_files": 26,
-      "total_files": 61
+      "test_files": 27,
+      "total_files": 64
     },
     {
       "name": "forms",
@@ -365526,7 +365526,7 @@
     "total_schemas": 5512,
     "total_python_files": 4289,
     "frontend_features": 261,
-    "frontend_ts_files": 4877,
+    "frontend_ts_files": 4880,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
