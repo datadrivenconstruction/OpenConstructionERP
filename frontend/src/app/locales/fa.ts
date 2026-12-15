@@ -72862,7 +72862,7 @@ const resource = {
     "agent_proposals.evidence.open": "باز کردن",
     "agent_proposals.evidence.open_aria": "باز کردن منبع: {{title}}",
     "agent_proposals.evidence.page": "صفحهٔ {{page}}",
-    "agent_proposals.evidence.sheet_region": "ناحیه نقشه",
+    "agent_proposals.evidence.sheet_region": "ناحیهٔ نقشه",
     "agent_proposals.evidence.sheet_text": "متن نقشه",
     "agent_proposals.evidence.unverified": "بررسی نشده",
     "agent_proposals.evidence.verified": "در پروژه بررسی شد",

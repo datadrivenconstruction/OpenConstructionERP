@@ -74319,7 +74319,7 @@ const resource = {
     "agent_proposals.selected": "Vybráno: {{count}}",
     "agent_proposals.selected_flagged": "{{count}} s číslem bez zdroje",
     "agent_proposals.sources": "Zdroje",
-    "agent_proposals.tabs": "Stav návrhu",
+    "agent_proposals.tabs": "Stav návrhů",
     "agent_proposals.title": "Návrhy agentů",
     "agent_proposals.toast.approved": "Změna použita",
     "agent_proposals.toast.approved_n": "Použitých změn: {{count}}",
