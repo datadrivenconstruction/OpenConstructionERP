@@ -61408,7 +61408,7 @@ const resource = {
     "modules.catalog.project_skills": "項目技能",
     "modules.catalog.saml": "SAML 單一登入",
     "modules.catalog.site_notices": "現場通知",
-    "modules.catalog.menu_studio": "Menu Studio",
+    "modules.catalog.menu_studio": "選單工作室",
     "modules.pp_desc_eleven_areas_framework": "業主方在十一個管理領域開展項目管理，分為項目開發和施工實施兩個階段，兩階段之間設一個關口，每個領域有一份經批准的框架文件。",
     "modules.pp_name_pakistan_pk": "巴基斯坦建築數據包",
     "modules.pp_name_peru_pe": "秘魯建設包",

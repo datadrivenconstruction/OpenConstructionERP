@@ -59657,7 +59657,7 @@ const resource = {
     "modules.catalog.project_skills": "Vještine projekta",
     "modules.catalog.saml": "SAML jedinstvena prijava",
     "modules.catalog.site_notices": "Obavijesti s gradilišta",
-    "modules.catalog.menu_studio": "Menu Studio",
+    "modules.catalog.menu_studio": "Studio izbornika",
     "modules.pp_desc_eleven_areas_framework": "Upravljanje projektom od strane investitora u jedanaest područja upravljanja u dvije faze, razvoj projekta i izvedba građenja, s jednom prekretnicom između njih i jednim odobrenim okvirnim dokumentom za svako područje.",
     "modules.pp_name_pakistan_pk": "Građevinski paket Pakistan",
     "modules.pp_name_peru_pe": "Građevinski paket Peru",

@@ -59317,7 +59317,7 @@ const resource = {
     "modules.catalog.project_skills": "Prosjektferdigheter",
     "modules.catalog.saml": "SAML single sign-on",
     "modules.catalog.site_notices": "Byggeplassmeldinger",
-    "modules.catalog.menu_studio": "Menu Studio",
+    "modules.catalog.menu_studio": "Menystudio",
     "modules.pp_desc_eleven_areas_framework": "Byggherrens prosjektstyring i elleve styringsområder over to faser, prosjektutvikling og utførelse, med én gate mellom og ett godkjent rammedokument per område.",
     "modules.pp_name_pakistan_pk": "Byggepakke Pakistan",
     "modules.pp_name_peru_pe": "Byggepakke Peru",

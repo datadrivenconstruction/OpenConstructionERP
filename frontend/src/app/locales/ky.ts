@@ -59434,7 +59434,7 @@ const resource = {
     "modules.catalog.project_skills": "Долбоордун көндүмдөрү",
     "modules.catalog.saml": "SAML бирдиктүү кирүү",
     "modules.catalog.site_notices": "Объекттеги эскертүүлөр",
-    "modules.catalog.menu_studio": "Menu Studio",
+    "modules.catalog.menu_studio": "Меню студиясы",
     "modules.pp_desc_eleven_areas_framework": "Иеси тарабынан долбоорду башкаруу он бир башкаруу тармагында, эки этапта: долбоорду иштеп чыгуу жана курулушту аткаруу. Экөөнүн ортосунда бир дарбаза жана ар бир тармак үчүн бир бекитилген алкактык документ бар.",
     "modules.pp_name_pakistan_pk": "Пакистан курулуш пакети",
     "modules.pp_name_peru_pe": "Перу курулуш пакети",

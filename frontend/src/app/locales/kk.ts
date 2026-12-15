@@ -59278,7 +59278,7 @@ const resource = {
     "modules.catalog.project_skills": "Жоба дағдылары",
     "modules.catalog.saml": "SAML бірыңғай кіру",
     "modules.catalog.site_notices": "Алаңдағы хабарландырулар",
-    "modules.catalog.menu_studio": "Menu Studio",
+    "modules.catalog.menu_studio": "Мәзір студиясы",
     "modules.pp_desc_eleven_areas_framework": "Иеленушінің жағынан жобаны басқару он бір басқару саласында, екі кезеңде: жобаны әзірлеу және құрылысты орындау. Олардың арасында бір қақпа және әр сала үшін бекітілген бір негіздеме құжаты бар.",
     "modules.pp_name_pakistan_pk": "Пәкістан құрылыс пакеті",
     "modules.pp_name_peru_pe": "Перу құрылыс пакеті",

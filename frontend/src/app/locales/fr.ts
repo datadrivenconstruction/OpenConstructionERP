@@ -62229,7 +62229,7 @@ const resource = {
     "modules.catalog.project_skills": "Compétences du projet",
     "modules.catalog.saml": "Authentification unique SAML",
     "modules.catalog.site_notices": "Avis de chantier",
-    "modules.catalog.menu_studio": "Menu Studio",
+    "modules.catalog.menu_studio": "Studio de menus",
     "modules.pp_desc_eleven_areas_framework": "Pilotage du projet côté maître d'ouvrage sur onze domaines de management, en deux phases, développement du projet et exécution des travaux, avec un jalon de décision entre les deux et un document-cadre approuvé par domaine.",
     "modules.pp_name_pakistan_pk": "Pack Construction Pakistan",
     "modules.pp_name_peru_pe": "Pack construction Pérou",

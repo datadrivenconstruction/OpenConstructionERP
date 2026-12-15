@@ -59603,7 +59603,7 @@ const resource = {
     "modules.catalog.project_skills": "מיומנויות הפרויקט",
     "modules.catalog.saml": "כניסה יחידה SAML",
     "modules.catalog.site_notices": "הודעות אתר",
-    "modules.catalog.menu_studio": "Menu Studio",
+    "modules.catalog.menu_studio": "סטודיו תפריטים",
     "modules.pp_desc_eleven_areas_framework": "ניהול הפרויקט מצד הבעלים באחד-עשר תחומי ניהול, בשני שלבים, פיתוח הפרויקט וביצוע הבנייה, עם שער החלטה אחד ביניהם ומסמך מסגרת מאושר אחד לכל תחום.",
     "modules.pp_name_pakistan_pk": "חבילת בנייה לפקיסטן",
     "modules.pp_name_peru_pe": "חבילת בנייה פרו",

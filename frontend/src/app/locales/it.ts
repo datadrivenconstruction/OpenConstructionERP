@@ -60530,7 +60530,7 @@ const resource = {
     "modules.catalog.project_skills": "Competenze del progetto",
     "modules.catalog.saml": "Single sign-on SAML",
     "modules.catalog.site_notices": "Avvisi di cantiere",
-    "modules.catalog.menu_studio": "Menu Studio",
+    "modules.catalog.menu_studio": "Studio dei menu",
     "modules.pp_desc_eleven_areas_framework": "Gestione del progetto dal lato committente in undici ambiti gestionali su due fasi, sviluppo del progetto ed esecuzione dei lavori, con un gate tra le due e un documento quadro approvato per ciascun ambito.",
     "modules.pp_name_pakistan_pk": "Pacchetto Costruzioni Pakistan",
     "modules.pp_name_peru_pe": "Pacchetto costruzioni Perù",
