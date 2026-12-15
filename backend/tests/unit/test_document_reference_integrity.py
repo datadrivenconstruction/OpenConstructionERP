@@ -106,6 +106,7 @@ UNCONSTRAINED_DOCUMENT_REFERENCES: dict[str, tuple[str, ...]] = {
     "variations": ("VariationRequest.source_document_id",),
     "document_tables": ("DocumentTableSet.schedule_document_id",),
     "inspections": ("QualityInspection.anchor_document_id",),
+    "interface_management": ("InterfaceRecord.anchor_document_id",),
     "locations": ("ProjectLocation.sheet_document_id",),
     "openings": ("OpeningRequest.document_id",),
     "photos": ("PhotoSiteWalk.document_id",),

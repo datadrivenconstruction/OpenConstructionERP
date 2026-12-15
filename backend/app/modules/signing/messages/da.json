@@ -1,0 +1,10 @@
+{
+  "signing": {
+    "locked": "Dokumentet er fuldt underskrevet og låst.",
+    "consent_required": "Der kræves udtrykkeligt samtykke for at underskrive.",
+    "not_a_signer": "Du er ikke en navngiven underskriver af dette dokument.",
+    "role_ambiguous": "Du har flere roller her; angiv, hvilken du underskriver som.",
+    "document_changed": "Dokumentet er ændret, efter du åbnede det; gennemgå det igen.",
+    "already_signed": "Du har allerede underskrevet denne version."
+  }
+}

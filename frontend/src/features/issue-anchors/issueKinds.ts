@@ -30,6 +30,13 @@ export const KIND_META: Record<AnchorKind, KindMeta> = {
   },
   task: { kind: 'task', labelKey: 'issue_anchors.kind_task', defaultLabel: 'Task', tag: 'T', color: '#7c3aed' },
   bcf: { kind: 'bcf', labelKey: 'issue_anchors.kind_bcf', defaultLabel: 'BCF topic', tag: 'B', color: '#0891b2' },
+  interface: {
+    kind: 'interface',
+    labelKey: 'issue_anchors.kind_interface',
+    defaultLabel: 'Interface',
+    tag: 'F',
+    color: '#be185d',
+  },
 };
 
 /** Kinds that can be raised from a sheet point or a markup. */

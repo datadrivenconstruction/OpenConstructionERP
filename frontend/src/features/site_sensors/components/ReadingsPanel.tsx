@@ -15,6 +15,8 @@ import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { getErrorMessage } from '@/shared/lib/api';
 import { useToastStore } from '@/stores/useToastStore';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useHasPermission } from '@/shared/lib/permissionGates';
+import { usePermissionReason } from '@/shared/lib/permissionReason';
 import {
   addSensorReadings,
   deleteReading,
@@ -81,8 +83,8 @@ export function ReadingsPanel({ devices }: { devices: SensorDevice[] }) {
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
   const userId = useAuthStore((s) => s.userId);
-  const role = useAuthStore((s) => s.userRole);
-  const isManager = role === 'admin' || role === 'manager';
+  const isManager = useHasPermission('site_sensors.manage');
+  const manageReason = usePermissionReason('site_sensors.manage');
   const onError = (e: unknown) =>
     addToast({ type: 'error', title: t('common.error', { defaultValue: 'Error' }), message: getErrorMessage(e) });
 
@@ -278,10 +280,12 @@ export function ReadingsPanel({ devices }: { devices: SensorDevice[] }) {
                     })}
                   </span>
                 )}
-                {isManager && !limitEdit && (
+                {!limitEdit && (
                   <Button
                     variant="ghost"
                     size="sm"
+                    disabled={!isManager}
+                    disabledReason={manageReason}
                     icon={<Pencil size={14} />}
                     onClick={() =>
                       setLimitEdit({ upper: device.limit_value ?? '', lower: device.lower_limit ?? '', reason: device.limit_note })
