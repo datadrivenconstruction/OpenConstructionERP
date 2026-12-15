@@ -30469,6 +30469,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Muokkaatte",
     "collab_locks.viewers_label": "{{count}} katselevat",
     "collab_locks.viewers_tooltip": "{{count}} henkilöä katselee",
+    "collab_locks.live_viewers_aria": "Täällä nyt: {{names}}",
+    "collab_locks.live_reconnecting": "Yhdistetään uudelleen reaaliaikaisiin päivityksiin",
     "command_palette.boqs": "Määräluettelot",
     "command_palette.searching": "Haetaan kaikista moduuleista...",
     "comments.create_failed": "Kommentin lähettäminen epäonnistui",

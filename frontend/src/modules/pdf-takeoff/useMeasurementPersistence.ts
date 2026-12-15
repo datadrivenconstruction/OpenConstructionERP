@@ -12,6 +12,8 @@ import {
 import { QueryClientContext } from '@tanstack/react-query';
 import { ApiError } from '@/shared/lib/api';
 import { useHasPermission } from '@/shared/lib/permissionGates';
+import { useLiveSync } from '@/features/collab_locks/useLiveSync';
+import type { PresenceStatus, PresenceUser } from '@/features/collab_locks/usePresenceWebSocket';
 import {
   takeoffApi,
   type MeasurementCreate,
@@ -800,6 +802,48 @@ export function reconcileWithLocal(
 }
 
 /**
+ * Fold a fresh server copy of a document into the rows on screen (RFC 38 R10).
+ *
+ * A row the user has changed but not yet saved (its signature differs from the
+ * one the server last acknowledged, or its PATCH is in flight) stays exactly as
+ * it is, so a colleague's live update never overwrites typing in progress. A
+ * clean row takes the server's version, a row only the server has is added, and
+ * a clean row the server no longer has was deleted by someone else and goes.
+ * Unsynced local creates (no ``serverId``) are always kept.
+ */
+export function mergeRemoteMeasurements(
+  current: Measurement[],
+  serverRows: Measurement[],
+  baseline: ReadonlyMap<string, string>,
+  inFlight: ReadonlySet<string>,
+  pendingDeletes: ReadonlySet<string>,
+): Measurement[] {
+  const serverById = new Map(serverRows.filter((m) => m.serverId).map((m) => [m.serverId as string, m]));
+  const isDirty = (m: Measurement): boolean => {
+    const id = m.serverId as string;
+    const base = baseline.get(id);
+    return inFlight.has(id) || (base !== undefined && syncSignature(m) !== base);
+  };
+  const seen = new Set<string>();
+  const out: Measurement[] = [];
+  for (const m of current) {
+    if (!m.serverId) {
+      out.push(m);
+      continue;
+    }
+    seen.add(m.serverId);
+    const srv = serverById.get(m.serverId);
+    if (isDirty(m)) out.push(m);
+    else if (srv) out.push(srv.id === m.id ? srv : { ...srv, id: m.id });
+  }
+  for (const srv of serverRows) {
+    if (!srv.serverId || seen.has(srv.serverId) || pendingDeletes.has(srv.serverId)) continue;
+    out.push(srv);
+  }
+  return out;
+}
+
+/**
  * Reconstruct a {@link PageScales} from server measurements.
  *
  * Each row carries the ``scale_pixels_per_unit`` of the page it was drawn on
@@ -912,6 +956,9 @@ interface UseMeasurementPersistenceResult {
   conflicts: MeasurementConflict[];
   /** Settle one conflict: keep the stored row or re-send mine. */
   resolveConflict: (serverId: string, choice: 'mine' | 'stored') => void;
+  /** Other people on this document right now (live sync, RFC 38 R10). */
+  presenceUsers: PresenceUser[];
+  liveStatus: PresenceStatus;
 }
 
 export function useMeasurementPersistence({
@@ -1695,7 +1742,62 @@ export function useMeasurementPersistence({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Live sync (RFC 38 R10): re-read the document when a colleague changes a
+  // measurement or its BOQ link, merging around anything we have not saved.
+  const refreshingRef = useRef(false);
+  const refreshAgainRef = useRef(false);
+  const refreshFromServer = useCallback(async () => {
+    const pid = projectIdRef.current;
+    const did = documentIdRef.current;
+    if (!pid || !did) return;
+    if (refreshingRef.current) {
+      refreshAgainRef.current = true;
+      return;
+    }
+    refreshingRef.current = true;
+    try {
+      do {
+        refreshAgainRef.current = false;
+        const rows = await takeoffApi.list(pid, did);
+        if (documentIdRef.current !== did) return;
+        const mapped = rows.filter((r) => r.review_status !== 'rejected').map(fromApiFormat);
+        // Snapshot of what the server last acknowledged BEFORE adopting the new
+        // copy: "dirty" means different from that, not from the fresh baseline.
+        const oldBaseline = new Map(syncSigRef.current);
+        const inFlight = inFlightPatchRef.current;
+        for (const srv of mapped) {
+          const id = srv.serverId as string;
+          const local = measurementsRef.current.find((m) => m.serverId === id);
+          const dirty = local ? syncSignature(local) !== oldBaseline.get(id) : false;
+          if (id && !dirty && !inFlight.has(id)) {
+            syncSigRef.current.set(id, syncSignature(srv));
+            geomSigRef.current.set(id, geometrySignature(srv));
+          }
+        }
+        setMeasurementsRef.current((prev) =>
+          mergeRemoteMeasurements(prev, mapped, oldBaseline, inFlight, pendingDeletesRef.current),
+        );
+        qc?.invalidateQueries({ queryKey: ['unified-markups'] });
+      } while (refreshAgainRef.current);
+    } catch {
+      // Offline or refused: the next event or reconnect retries.
+    } finally {
+      refreshingRef.current = false;
+    }
+  }, [qc]);
+  const live = useLiveSync({
+    entityType: 'document',
+    entityId: canSync ? documentId : null,
+    enabled: canSync,
+    onChange: (change) => {
+      if (change.entity !== 'position') void refreshFromServer();
+    },
+    onResync: () => void refreshFromServer(),
+  });
+
   return {
+    presenceUsers: live.users,
+    liveStatus: live.status,
     hasPersistedData: hasPersistedRef.current,
     saveNow,
     clearPersisted,

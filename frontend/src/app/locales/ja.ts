@@ -30378,6 +30378,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "編集中です",
     "collab_locks.viewers_label": "{{count}}表示中",
     "collab_locks.viewers_tooltip": "{{count}}人が表示中",
+    "collab_locks.live_viewers_aria": "現在ここにいる人: {{names}}",
+    "collab_locks.live_reconnecting": "ライブ更新に再接続しています",
     "command_palette.boqs": "内訳書（BOQ）",
     "command_palette.searching": "すべてのモジュールを検索中...",
     "comments.create_failed": "コメント投稿に失敗しました",

@@ -30113,6 +30113,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Та засаж байна",
     "collab_locks.viewers_label": "{{count}} харуулж байна",
     "collab_locks.viewers_tooltip": "{{count}} хүн харуулж байна",
+    "collab_locks.live_viewers_aria": "Одоо энд байгаа: {{names}}",
+    "collab_locks.live_reconnecting": "Шууд шинэчлэлтэд дахин холбогдож байна",
     "command_palette.boqs": "Тоо төлөвлөгөө",
     "command_palette.searching": "Бүх модулийн сүүлэнд хайж байна...",
     "comments.create_failed": "Сэтгэгдлийг нийтлэх амжилтгүй",

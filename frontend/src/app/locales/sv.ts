@@ -30538,6 +30538,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Du redigerar",
     "collab_locks.viewers_label": "{{count}} visar",
     "collab_locks.viewers_tooltip": "{{count}} personer visar",
+    "collab_locks.live_viewers_aria": "Här just nu: {{names}}",
+    "collab_locks.live_reconnecting": "Återansluter till liveuppdateringar",
     "command_palette.boqs": "Räkningar av mängder",
     "command_palette.searching": "Söker i alla moduler...",
     "comments.create_failed": "Misslyckades att posta kommentar",

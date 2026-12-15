@@ -29311,6 +29311,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Estás editando",
     "collab_locks.viewers_label": "{{count}} viendo",
     "collab_locks.viewers_tooltip": "{{count}} personas viendo",
+    "collab_locks.live_viewers_aria": "Personas aquí ahora: {{names}}",
+    "collab_locks.live_reconnecting": "Reconectando con las actualizaciones en vivo",
     "command_palette.boqs": "Presupuestos desglosados",
     "command_palette.searching": "Buscando en todos los módulos...",
     "comments.create_failed": "Error al publicar comentario",

@@ -31432,6 +31432,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Edytujesz",
     "collab_locks.viewers_label": "{{count}} przeglądających",
     "collab_locks.viewers_tooltip": "{{count}} osób przeglądających",
+    "collab_locks.live_viewers_aria": "Obecnie tutaj: {{names}}",
+    "collab_locks.live_reconnecting": "Ponowne łączenie z aktualizacjami na żywo",
     "command_palette.boqs": "Zestawienia ilościowe",
     "command_palette.searching": "Wyszukiwanie we wszystkich modułach…",
     "comments.create_failed": "Nie udało się opublikować komentarza",

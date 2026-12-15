@@ -58,6 +58,7 @@ class _MeasurementStub:
         self.count_value = count_value
         self.measurement_value = measurement_value
         # Non-geometry fields needed by update_measurement
+        self.project_id = uuid.uuid4()
         self.document_id = None
         self.page = 1
         self.group_name = "General"

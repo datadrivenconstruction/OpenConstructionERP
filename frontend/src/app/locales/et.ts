@@ -30488,6 +30488,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Teie muudate",
     "collab_locks.viewers_label": "{{count}} vaatab",
     "collab_locks.viewers_tooltip": "{{count}} inimest vaatab",
+    "collab_locks.live_viewers_aria": "Praegu siin: {{names}}",
+    "collab_locks.live_reconnecting": "Ühendus reaalajas uuendustega taastatakse",
     "command_palette.boqs": "Mahutabelid",
     "command_palette.searching": "Otsimine kõigist moodulitest...",
     "comments.create_failed": "Kommentaari postitamine ebaõnnestus",

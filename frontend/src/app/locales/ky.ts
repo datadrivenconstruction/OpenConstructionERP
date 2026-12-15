@@ -27794,6 +27794,8 @@ const resource = {
     "collab_locks.heartbeat_lost_toast": "Сиздин түзөтүү кулпуңуз байланыш көйгөйүнөн улам жоголду. Ишиңизди сактап, кулпуну кайра алыңыз.",
     "collab_locks.lock_error_title": "Кызматташтык кызматы жеткиликсиз",
     "collab_locks.lock_error_toast": "Кулпу кызматына жетишүү мүмкүн болгон жок. Сиз дагы эле түзөтө аласыз, бирок өзгөртүүлөр башка колдонуучулар менен кагылышы мүмкүн.",
+    "collab_locks.live_viewers_aria": "Азыр бул жерде: {{names}}",
+    "collab_locks.live_reconnecting": "Түз жаңыртууларга кайра туташууда",
     "commissioning.no_tests_short": "колдонууга болбойт",
     "commissioning.remove_item": "Текшерүүнү алып салуу",
     "commissioning.result_failed": "Жыйынтыкты сактоо мүмкүн болгон жок",

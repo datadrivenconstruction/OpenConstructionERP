@@ -125,6 +125,7 @@ import { BOQSheetMode, SheetModeToggle, useSheetMode } from './sheet/SheetMode';
 import { boqGuide } from './boqGuide';
 import { isTextEntryElement, resolveBoqShortcut } from './boqShortcuts';
 import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
+import { PresenceAvatars, useLiveSync } from '@/features/collab_locks';
 // evaluateFormula used in BOQGrid, not directly here
 // import { evaluateFormula } from './grid/cellEditors';
 
@@ -296,6 +297,21 @@ export function BOQEditorPage() {
   });
 
   useProjectUnitSystem(project);
+
+  // Live sync (RFC 38 R10): other people's position edits refresh the bill, but
+  // never while a cell is being typed in or a save of ours is in flight.
+  const liveSync = useLiveSync({
+    entityType: 'boq',
+    entityId: boqId ?? null,
+    enabled: !!boqId,
+    queryKeys: () => [['boq', boqId]],
+    isDirty: () => isTextEntryElement(document.activeElement) || queryClient.isMutating() > 0,
+    knownVersion: (change) => {
+      if (change.entity !== 'position' || change.op === 'bulk' || !change.id) return undefined;
+      const cached = queryClient.getQueryData<{ positions?: Array<{ id: string; version?: number }> }>(['boq', boqId]);
+      return cached?.positions?.find((p) => p.id === change.id)?.version;
+    },
+  });
 
   // A bill opened by its URL names its project in the breadcrumb, while the
   // header picker read "Select project" because nothing had set the context.
@@ -5801,6 +5817,12 @@ export function BOQEditorPage() {
           selectedIds={selectedPositionIds}
           readOnly={Boolean(boq.is_locked)}
         />
+        {(liveSync.users.length > 0 || liveSync.status === 'closed') && (
+          <div className="flex justify-end px-1 pb-1">
+            <PresenceAvatars users={liveSync.users} status={liveSync.status} />
+          </div>
+        )}
+
         <BOQToolbar
           readOnly={Boolean(boq.is_locked)}
           t={t}

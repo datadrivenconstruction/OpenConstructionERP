@@ -4,6 +4,7 @@
 // DDC-CWICR-OE-2026
 import { useState, useRef, useCallback, useEffect, useMemo, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PresenceAvatars } from '@/features/collab_locks/PresenceAvatars';
 import { openPdf, type PDFDocumentProxy } from '@/shared/lib/pdfjs';
 import {
   Ruler,
@@ -1263,7 +1264,7 @@ export default function TakeoffViewerModule({
   // PDF / Excel export in-flight flags (drive button spinner state).
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isExportingXlsx, setIsExportingXlsx] = useState(false);
-  const { hasPersistedData, saveNow, clearPersisted, syncing, syncedToServer, registerDeletion, hasUnsavedChanges, conflicts, resolveConflict } = useMeasurementPersistence({
+  const { hasPersistedData, saveNow, clearPersisted, syncing, syncedToServer, registerDeletion, hasUnsavedChanges, conflicts, resolveConflict, presenceUsers, liveStatus } = useMeasurementPersistence({
     fileName,
     // Stable document UUID drives both the localStorage key and server sync
     // (issue #238); a null id (fresh local drop) keeps everything local.
@@ -9926,6 +9927,7 @@ export default function TakeoffViewerModule({
               </span>
               {fileName && (
                 <span className="ml-auto flex items-center gap-1.5">
+                  <PresenceAvatars users={presenceUsers} status={liveStatus} />
                   {syncing ? (
                     <span className="flex items-center gap-1 text-oe-blue-text">
                       <Loader2 className="h-3 w-3 animate-spin" />

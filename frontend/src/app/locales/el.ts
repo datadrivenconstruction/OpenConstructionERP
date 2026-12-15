@@ -29574,6 +29574,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Επεξεργάζεστε εσείς",
     "collab_locks.viewers_label": "{{count}} προβάλλουν",
     "collab_locks.viewers_tooltip": "{{count}} άτομα προβάλλουν",
+    "collab_locks.live_viewers_aria": "Εδώ τώρα: {{names}}",
+    "collab_locks.live_reconnecting": "Επανασύνδεση με τις ζωντανές ενημερώσεις",
     "command_palette.boqs": "Επιμετρήσεις",
     "command_palette.searching": "Αναζήτηση σε όλες τις ενότητες...",
     "comments.create_failed": "Αποτυχία δημοσίευσης σχολίου",

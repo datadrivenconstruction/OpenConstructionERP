@@ -29839,6 +29839,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "אתם עורכים",
     "collab_locks.viewers_label": "{{count}} צופים",
     "collab_locks.viewers_tooltip": "{{count}} אנשים צופים",
+    "collab_locks.live_viewers_aria": "נוכחים כעת: {{names}}",
+    "collab_locks.live_reconnecting": "מתחבר מחדש לעדכונים חיים",
     "command_palette.boqs": "כתבי כמויות",
     "command_palette.searching": "מחפש בכל המודולים...",
     "comments.create_failed": "פרסום התגובה נכשל",

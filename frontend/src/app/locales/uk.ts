@@ -31378,6 +31378,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Ви редагуєте",
     "collab_locks.viewers_label": "Переглядають: {{count}}",
     "collab_locks.viewers_tooltip": "Переглядають: {{count}} осіб",
+    "collab_locks.live_viewers_aria": "Зараз тут: {{names}}",
+    "collab_locks.live_reconnecting": "Повторне підключення до живих оновлень",
     "command_palette.boqs": "ВОР",
     "command_palette.searching": "Пошук у всіх модулях...",
     "comments.create_failed": "Не вдалося опублікувати коментар",

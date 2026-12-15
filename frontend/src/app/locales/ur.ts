@@ -29693,6 +29693,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "آپ ترمیم کر رہے ہیں",
     "collab_locks.viewers_label": "{{count}} دیکھ رہے ہیں",
     "collab_locks.viewers_tooltip": "{{count}} لوگ دیکھ رہے ہیں",
+    "collab_locks.live_viewers_aria": "اس وقت یہاں موجود: {{names}}",
+    "collab_locks.live_reconnecting": "لائیو اپ ڈیٹس سے دوبارہ جڑ رہا ہے",
     "command_palette.boqs": "مقدار کے بل (BOQs)",
     "command_palette.searching": "تمام ماڈیولز میں تلاش ہو رہی ہے...",
     "comments.create_failed": "تبصرہ پوسٹ کرنا ناکام",

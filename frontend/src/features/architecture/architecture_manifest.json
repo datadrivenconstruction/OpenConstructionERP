@@ -58547,6 +58547,7 @@
         "__init__.py",
         "data_paths.py",
         "events.py",
+        "live_sync.py",
         "manifest.py",
         "models.py",
         "presence_hub.py",
@@ -58793,6 +58794,7 @@
         "risk",
         "schedule",
         "submittals",
+        "takeoff",
         "tasks",
         "tendering",
         "transmittals",
@@ -206765,10 +206767,7 @@
       "module_category": "business",
       "files": [
         "__init__.py",
-        "client_view.py",
         "data_paths.py",
-        "lifecycle.py",
-        "lifecycle_router.py",
         "manifest.py",
         "models.py",
         "pack.py",
@@ -208225,18 +208224,12 @@
         }
       ],
       "import_dependencies": [
-        "bcf",
         "boq",
-        "changeorders",
         "contacts",
         "contracts",
         "doc_templates",
         "estimate_basis",
-        "progress",
         "projects",
-        "schedule",
-        "signing",
-        "tasks",
         "users"
       ]
     },
@@ -361703,10 +361696,10 @@
     },
     {
       "name": "collab_locks",
-      "ts_files": 5,
+      "ts_files": 8,
       "css_files": 0,
-      "test_files": 0,
-      "total_files": 5
+      "test_files": 1,
+      "total_files": 8
     },
     {
       "name": "commissioning",
@@ -362536,10 +362529,10 @@
     },
     {
       "name": "offers",
-      "ts_files": 13,
+      "ts_files": 12,
       "css_files": 0,
       "test_files": 4,
-      "total_files": 13
+      "total_files": 12
     },
     {
       "name": "onboarding",
@@ -363641,6 +363634,7 @@
       "risk",
       "schedule",
       "submittals",
+      "takeoff",
       "tasks",
       "tendering",
       "transmittals",
@@ -364655,18 +364649,12 @@
       "variations"
     ],
     "offers": [
-      "bcf",
       "boq",
-      "changeorders",
       "contacts",
       "contracts",
       "doc_templates",
       "estimate_basis",
-      "progress",
       "projects",
-      "schedule",
-      "signing",
-      "tasks",
       "users"
     ],
     "onboarding": [
@@ -365539,9 +365527,9 @@
     "total_relationships": 266,
     "total_routes": 5849,
     "total_schemas": 5512,
-    "total_python_files": 4292,
+    "total_python_files": 4290,
     "frontend_features": 261,
-    "frontend_ts_files": 4878,
+    "frontend_ts_files": 4880,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

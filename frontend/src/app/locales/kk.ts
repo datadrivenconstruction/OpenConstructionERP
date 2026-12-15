@@ -29543,6 +29543,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Сіз өңдеп жатырсыз",
     "collab_locks.viewers_label": "{{count}} көріп жатыр",
     "collab_locks.viewers_tooltip": "{{count}} адам көріп жатыр",
+    "collab_locks.live_viewers_aria": "Қазір осында: {{names}}",
+    "collab_locks.live_reconnecting": "Тікелей жаңартуларға қайта қосылуда",
     "command_palette.boqs": "Жұмыс көлемдерінің тізімдері",
     "command_palette.searching": "Барлық модульдерден ізделуде...",
     "comments.create_failed": "Пікірді жариялау сәтсіз аяқталды",

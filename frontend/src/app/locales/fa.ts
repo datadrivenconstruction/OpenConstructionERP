@@ -29633,6 +29633,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "شما در حال ویرایش هستید",
     "collab_locks.viewers_label": "{{count}} نفر در حال مشاهده",
     "collab_locks.viewers_tooltip": "{{count}} نفر در حال مشاهده",
+    "collab_locks.live_viewers_aria": "اکنون اینجا هستند: {{names}}",
+    "collab_locks.live_reconnecting": "در حال اتصال مجدد به به‌روزرسانی‌های زنده",
     "command_palette.boqs": "صورت‌وضعیت‌ها",
     "command_palette.searching": "در حال جست‌وجو در همه ماژول‌ها...",
     "comments.create_failed": "ارسال نظر ناموفق بود",

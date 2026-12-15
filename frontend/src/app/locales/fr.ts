@@ -30858,6 +30858,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Vous éditez",
     "collab_locks.viewers_label": "{{count}} en visualisation",
     "collab_locks.viewers_tooltip": "{{count}} personnes en visualisation",
+    "collab_locks.live_viewers_aria": "Présents en ce moment : {{names}}",
+    "collab_locks.live_reconnecting": "Reconnexion aux mises à jour en direct",
     "command_palette.boqs": "Devis quantitatifs",
     "command_palette.searching": "Recherche dans tous les modules...",
     "comments.create_failed": "Impossible de publier le commentaire",

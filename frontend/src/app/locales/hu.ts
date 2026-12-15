@@ -30433,6 +30433,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Ön szerkeszti",
     "collab_locks.viewers_label": "{{count}} megtekinti",
     "collab_locks.viewers_tooltip": "{{count}} fő tekinti meg",
+    "collab_locks.live_viewers_aria": "Jelenleg itt: {{names}}",
+    "collab_locks.live_reconnecting": "Újracsatlakozás az élő frissítésekhez",
     "command_palette.boqs": "Tételes költségvetések",
     "command_palette.searching": "Keresés az összes modulban...",
     "comments.create_failed": "A hozzászólás közzététele sikertelen",

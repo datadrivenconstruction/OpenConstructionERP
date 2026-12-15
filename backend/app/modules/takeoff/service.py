@@ -1594,6 +1594,17 @@ class TakeoffService:
         self.measurement_repo = MeasurementRepository(session)
         self.plan_read_repo = AiTakeoffRunRepository(session)
 
+    def _publish_live(self, name: str, **data: Any) -> None:
+        """Tell the live-sync bridge a measurement changed, once the commit lands.
+
+        Never raises: a missing bus or an uninspectable session must not fail
+        the write that already succeeded.
+        """
+        try:
+            publish_after_commit(self.session, name, data, source_module="oe_takeoff")
+        except Exception:  # noqa: BLE001
+            logger.debug("live-sync publish skipped: %s", name)
+
     async def _release_connection(self) -> None:
         """Commit the open transaction so no DB connection is held while a slow parse runs.
 
@@ -2459,6 +2470,12 @@ class TakeoffService:
             recomputed,
             data.measurement_value,
         )
+        self._publish_live(
+            "takeoff.measurement.created",
+            measurement_id=str(measurement.id),
+            project_id=str(measurement.project_id),
+            document_id=measurement.document_id,
+        )
         return measurement
 
     async def get_measurement(self, measurement_id: uuid.UUID) -> TakeoffMeasurement:
@@ -3200,14 +3217,15 @@ class TakeoffService:
         await self.session.refresh(item)
 
         logger.info("Measurement updated: %s (fields=%s)", measurement_id, list(fields.keys()))
-        if item.linked_boq_position_id:
-            # The bill follows a measurement it is linked to (boq.measurement_events).
-            publish_after_commit(
-                self.session,
-                "takeoff.measurement.updated",
-                {"measurement_id": str(measurement_id), "project_id": str(item.project_id)},
-                source_module="oe_takeoff",
-            )
+        # One event feeds both the linked BOQ position (boq.measurement_events, a no-op for an
+        # unlinked row) and the live-sync bridge; version is the R11 row version.
+        self._publish_live(
+            "takeoff.measurement.updated",
+            measurement_id=str(measurement_id),
+            project_id=str(item.project_id),
+            document_id=item.document_id,
+            version=int(item.version or 1),
+        )
         return item
 
     async def delete_measurement(
@@ -3221,10 +3239,16 @@ class TakeoffService:
         Round-6 audit (2026-05-22) - accept a pre-fetched row from the
         router's IDOR check to avoid the duplicate ``get_by_id`` query.
         """
-        if existing is None:
-            await self.get_measurement(measurement_id)  # Raises 404 if not found
+        row = existing if existing is not None else await self.get_measurement(measurement_id)  # 404 if missing
+        project_id, document_id = str(row.project_id), row.document_id
         await self.measurement_repo.delete(measurement_id)
         logger.info("Measurement deleted: %s", measurement_id)
+        self._publish_live(
+            "takeoff.measurement.deleted",
+            measurement_id=str(measurement_id),
+            project_id=project_id,
+            document_id=document_id,
+        )
 
     async def bulk_create_measurements(
         self,
@@ -3311,6 +3335,13 @@ class TakeoffService:
             await self._stamp_drawing(measurement)
         result = await self.measurement_repo.create_bulk(measurements)
         logger.info("Bulk created %d measurements (server-side recomputed)", len(result))
+        for doc_id in {m.document_id for m in result if m.document_id}:
+            self._publish_live(
+                "takeoff.measurement.bulk_created",
+                measurement_ids=[str(m.id) for m in result if m.document_id == doc_id],
+                project_id=str(result[0].project_id),
+                document_id=doc_id,
+            )
         return result
 
     async def get_measurement_summary(self, project_id: uuid.UUID) -> dict[str, Any]:
@@ -3424,6 +3455,14 @@ class TakeoffService:
             "Measurement %s linked to BOQ position %s",
             measurement_id,
             boq_position_id,
+        )
+        self._publish_live(
+            "takeoff.measurement.linked",
+            measurement_id=str(measurement_id),
+            project_id=str(item.project_id),
+            document_id=item.document_id,
+            boq_id=str(boq.id),
+            boq_position_id=str(boq_position_id),
         )
         if push_quantity:
             await self._push_quantity_to_position(boq_position_id, item)

@@ -30689,6 +30689,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Vi uređujete",
     "collab_locks.viewers_label": "{{count}} pregledava",
     "collab_locks.viewers_tooltip": "{{count}} osoba pregledava",
+    "collab_locks.live_viewers_aria": "Trenutno ovdje: {{names}}",
+    "collab_locks.live_reconnecting": "Ponovno povezivanje s ažuriranjima uživo",
     "command_palette.boqs": "Preračune količina",
     "command_palette.searching": "Pretraga kroz sve module...",
     "comments.create_failed": "Nije moguće objaviti komentar",

@@ -30712,6 +30712,8 @@ const resource = {
     "collab_locks.lock_held_by_you": "Editați",
     "collab_locks.viewers_label": "{{count}} vizionare",
     "collab_locks.viewers_tooltip": "{{count}} persoane vizionând",
+    "collab_locks.live_viewers_aria": "Prezenți acum: {{names}}",
+    "collab_locks.live_reconnecting": "Se reconectează la actualizările în timp real",
     "command_palette.boqs": "Rapoarte de cantități",
     "command_palette.searching": "Căutare în toate modulele...",
     "comments.create_failed": "Postarea comentariului a eșuat",
