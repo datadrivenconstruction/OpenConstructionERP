@@ -1,0 +1,17 @@
+{
+  "rule_pack_id": "syscohada_chart",
+  "name": "SYSCOHADA revised chart of accounts for construction cost categories",
+  "name_fr": "Plan comptable SYSCOHADA révisé pour les catégories de coûts de construction",
+  "standard": "OHADA Uniform Act on Accounting Law and Financial Reporting (AUDCIF), revised 26 January 2017",
+  "jurisdiction": "SN",
+  "applies_to": ["accounting_sync"],
+  "review_status": "unconfirmed. Reference only. Pending review by an accountant of the OHADA zone.",
+  "scope_note": "Shared by the 17 OHADA states: the template OHADA-SYSCOHADA of the accounting chart data is offered to each of them. Account numbers are the revised chart's at three or four digits; a firm's own sub-accounts extend them.",
+  "description": "Neutral posting categories map to SYSCOHADA accounts: clients 411, suppliers 401, works invoiced 705, subcontracting 621, materials 602, bank charges 631, client and supplier retentions 4117 and 4017, banks 521, TVA invoiced on works 4433, TVA recoverable on purchases 4452, direct staff pay 661, staff pay due 422.",
+  "sources": [
+    "https://www.ohada.org/"
+  ],
+  "enables_rule_ids": [],
+  "planned_not_built_note": "No rule runs from this document. It is reference text; the mapping itself is data in country_data/accounting_charts.json.",
+  "regulator": "OHADA"
+}

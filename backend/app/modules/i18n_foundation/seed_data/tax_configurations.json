@@ -1852,5 +1852,63 @@
         "input_credit": true
       }
     }
+  },
+  {
+    "country_code": "SN",
+    "tax_name": "VAT Standard (TVA)",
+    "tax_name_translations": {
+      "en": "VAT Standard (TVA)",
+      "fr": "TVA taux normal"
+    },
+    "tax_code": "TVA",
+    "rate_pct": "18.0",
+    "tax_type": "vat",
+    "combination": "national",
+    "subdivision_code": null,
+    "effective_from": "2013-01-01",
+    "effective_to": null,
+    "is_default": true,
+    "metadata": {
+      "source": {
+        "legal_reference": "Code general des impots du Senegal (loi 2012-31 du 31 decembre 2012), livre sur la taxe sur la valeur ajoutee; framework: UEMOA Directive 02/98/CM/UEMOA (see core/country_data/uemoa_ohada.json)",
+        "source_url": "https://www.impotsetdomaines.gouv.sn/",
+        "read_date": "2026-12-15"
+      },
+      "review": {
+        "status": "unconfirmed"
+      },
+      "vat_treatment": {
+        "input_credit": true
+      }
+    }
+  },
+  {
+    "country_code": "SN",
+    "tax_name": "VAT Reduced (TVA), hotel and tourism services",
+    "tax_name_translations": {
+      "en": "VAT Reduced (TVA), hotel and tourism services",
+      "fr": "TVA taux reduit, hebergement et restauration touristiques"
+    },
+    "tax_code": "TVA_RED",
+    "rate_pct": "10.0",
+    "tax_type": "vat",
+    "combination": "national",
+    "subdivision_code": null,
+    "effective_from": "2013-01-01",
+    "effective_to": null,
+    "is_default": false,
+    "metadata": {
+      "source": {
+        "legal_reference": "Code general des impots du Senegal (loi 2012-31 du 31 decembre 2012), livre sur la taxe sur la valeur ajoutee; framework: UEMOA Directive 02/98/CM/UEMOA (see core/country_data/uemoa_ohada.json)",
+        "source_url": "https://www.impotsetdomaines.gouv.sn/",
+        "read_date": "2026-12-15"
+      },
+      "review": {
+        "status": "unconfirmed"
+      },
+      "vat_treatment": {
+        "input_credit": true
+      }
+    }
   }
 ]

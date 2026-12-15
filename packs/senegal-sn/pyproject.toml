@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openconstructionerp-senegal-sn"
+version = "0.1.0"
+description = "Country pack for Senegal: TVA at 18 percent under the Code general des impots, CFA franc (XOF) with no minor unit, SYSCOHADA chart of accounts, NINEA and RCCM identifiers, DQE and BPU bills, and the shared WAEMU/UEMOA and OHADA data its neighbours reuse."
+readme = "README.md"
+license = { text = "AGPL-3.0-or-later" }
+requires-python = ">=3.11"
+authors = [
+    { name = "OpenConstructionERP", email = "info@datadrivenconstruction.io" },
+]
+keywords = [
+    "openconstructionerp",
+    "ocerp",
+    "country-pack",
+    "senegal",
+    "uemoa",
+    "waemu",
+    "ohada",
+    "syscohada",
+    "xof",
+    "dqe",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Other Audience",
+    "Topic :: Office/Business",
+    "Natural Language :: French",
+]
+dependencies = [
+    "openconstructionerp>=18.8.1",
+]
+
+[project.urls]
+Source = "https://github.com/DataDrivenConstruction/openconstructionerp"
+
+[project.entry-points."openconstructionerp.partner_packs"]
+senegal-sn = "openconstructionerp_senegal_sn:MANIFEST"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+openconstructionerp_senegal_sn = [
+    "onboarding.yaml",
+    "rule_packs/*.json",
+]

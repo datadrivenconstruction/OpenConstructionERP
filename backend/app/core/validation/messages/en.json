@@ -3165,5 +3165,23 @@
     "rate_limited": "You have sent too many AI requests in a short time. Wait about a minute and try again.",
     "provider_limit": "The AI service has reached its usage limit for now. Try again in a few minutes; if it keeps happening, tell your ERP administrator.",
     "key_refused": "The AI provider refused the API key saved in your settings. Open Settings > AI and check the key."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "The bill carries no TVA line",
+      "suggestion": "Add the TVA as its own line after the subtotal, at 18 percent for construction works"
+    },
+    "tva_rate_known": {
+      "fail": "The TVA line charges {percent} percent, which is neither the 18 percent standard rate nor the 10 percent reduced rate",
+      "suggestion": "Set the TVA line to 18 percent, or to 10 percent where the Code general des impots allows the reduced rate"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: the amount {amount} has a fractional part, but the CFA franc has no minor unit",
+      "suggestion": "Round the amount to a whole number of francs"
+    },
+    "dqe_item_numbering": {
+      "fail": "Position {ordinal} is not numbered chapter.item (such as 1.1 or 2.3.1)",
+      "suggestion": "Number each priced line by its chapter and item, the way a DQE lists its prices, for example 2.3"
+    }
   }
 }

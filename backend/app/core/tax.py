@@ -180,6 +180,11 @@ _RAW: dict[str, dict[str, str]] = {
     "PE": {"standard": "0.18", "zero": "0.00"},
     # BR uses a fragmented indirect tax system (ISS, ICMS, PIS/COFINS)
     # not equivalent to a simple VAT rate - raises VATNotApplicable
+    # ── West Africa (UEMOA) ───────────────────────────────────────────────
+    # Senegal: Code general des impots, standard 18 and reduced 10 (hotel and
+    # tourism services). The UEMOA VAT directive allows a band, not a rate, so
+    # each member state adds its own row; none is assumed from this one.
+    "SN": {"standard": "0.18", "reduced": "0.10", "zero": "0.00"},
     # ── Eastern Europe ────────────────────────────────────────────────────
     # Reformed on 2025-08-01: standard 19 → 21, and the 5 % / 9 % reduced pair
     # replaced by a single 11 % band. This table carries only what is in force
