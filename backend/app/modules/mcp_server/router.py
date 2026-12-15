@@ -14,6 +14,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
+from app.core.i18n import get_locale, t
 from app.dependencies import (
     CurrentUserPayload,
     RequirePermission,
@@ -89,7 +90,7 @@ async def list_drafts(
 async def _load(session: SessionDep, draft_id: uuid.UUID, user_id: str):  # noqa: ANN202
     draft = await DraftService(session).get(draft_id)
     if draft is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Draft not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("mcp.errors.draft_not_found", get_locale()))
     await verify_project_access(draft.project_id, user_id, session)
     return draft
 
