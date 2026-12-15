@@ -362898,10 +362898,10 @@
     },
     {
       "name": "schedule",
-      "ts_files": 122,
+      "ts_files": 124,
       "css_files": 0,
-      "test_files": 51,
-      "total_files": 122
+      "test_files": 52,
+      "total_files": 124
     },
     {
       "name": "schedule-advanced",
@@ -365526,7 +365526,7 @@
     "total_schemas": 5512,
     "total_python_files": 4289,
     "frontend_features": 261,
-    "frontend_ts_files": 4877,
+    "frontend_ts_files": 4879,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
