@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} takeoff proposals are still awaiting review and are not priced here",
       "suggestion": "Work through the review queue so the confirmed quantities match the drawing"
+    },
+    "unsure_accepted": {
+      "fail": "{count} AI takeoff quantities were accepted although the pipeline marked them unsure",
+      "suggestion": "Check each of them against the drawing before pricing"
     }
   },
   "boq_quality": {

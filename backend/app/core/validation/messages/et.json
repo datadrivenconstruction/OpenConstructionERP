@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} mahumõõtmise ettepanekut ootavad veel ülevaatust ega ole siin hinnastatud",
       "suggestion": "Vaadake ülevaatusjärjekord läbi, et kinnitatud kogused vastaksid joonisele"
+    },
+    "unsure_accepted": {
+      "fail": "Vastu võeti {count} tehisintellekti kogust, mis oli märgitud ebakindlaks",
+      "suggestion": "Kontrollige igaüht joonisel enne hindamist"
     }
   },
   "boq_quality": {

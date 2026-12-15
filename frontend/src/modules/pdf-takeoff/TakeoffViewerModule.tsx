@@ -215,6 +215,7 @@ import {
 } from '../../features/takeoff/lib/takeoff-quantity';
 import type { WallOpening } from '../../features/takeoff/lib/takeoff-types';
 import { WallAreaPanel } from '../../features/takeoff/components/WallAreaPanel';
+import { AiTakeoffPanel } from '../../features/takeoff/ai/AiTakeoffPanel';
 import {
   defaultSectionId,
   positionQuantityFor,
@@ -5508,6 +5509,7 @@ export default function TakeoffViewerModule({
    * flow as offline Recognize), and the server recomputes the billed number. */
 
   const [planReadBusy, setPlanReadBusy] = useState(false);
+  const [aiTakeoffOpen, setAiTakeoffOpen] = useState(false);
   /** Null until /plan-read/meta resolves; false hides the action when no
    *  vision-capable AI key is configured (graceful degradation). */
   const [planReadVision, setPlanReadVision] = useState<{ available: boolean; reason: string | null } | null>(
@@ -8882,6 +8884,20 @@ export default function TakeoffViewerModule({
                       </span>
                     </span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={(e) => { closeTbMenu(e.currentTarget); setAiTakeoffOpen(true); }}
+                    className={TB_MENU_ITEM}
+                    data-testid="ai-takeoff-open-button"
+                  >
+                    <Sparkles size={14} className="text-fuchsia-500" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block">{t('takeoff_ai.title', { defaultValue: 'AI takeoff' })}</span>
+                      <span className="block text-xs text-content-tertiary">
+                        {t('takeoff_ai.menu_hint', { defaultValue: 'Measure the drawing by its legend, review every item, undo the run' })}
+                      </span>
+                    </span>
+                  </button>
                   {planReadVision?.available && (
                     <button
                       type="button"
@@ -11011,6 +11027,19 @@ export default function TakeoffViewerModule({
           </div>
         </div>
       )}
+
+      <AiTakeoffPanel
+        open={aiTakeoffOpen}
+        onClose={() => setAiTakeoffOpen(false)}
+        projectId={selectedProjectId || activeProjectId || ''}
+        documentId={documentId || ''}
+        page={currentPage}
+        scalePixelsPerUnit={scale.pixelsPerUnit > 0 ? scale.pixelsPerUnit : null}
+        group={activeGroup}
+        onSuggestions={(list) => setMeasurements((prev) => [...prev, ...(list as unknown as Measurement[])])}
+        onFocus={(id) => setSelectedMeasurementId(id)}
+        onClear={(ids) => setMeasurements((prev) => prev.filter((m) => !ids.includes(m.id)))}
+      />
 
       {scaleCheckPixels > 0 && (
         <ScaleCheckDialog

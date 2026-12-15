@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} návrhů výměr stále čeká na kontrolu a zde se neoceňuje",
       "suggestion": "Projděte frontu ke kontrole, aby potvrzené výměry odpovídaly výkresu"
+    },
+    "unsure_accepted": {
+      "fail": "Bylo přijato {count} množství z AI označených jako nejisté",
+      "suggestion": "Před oceněním je ověřte na výkrese"
     }
   },
   "boq_quality": {

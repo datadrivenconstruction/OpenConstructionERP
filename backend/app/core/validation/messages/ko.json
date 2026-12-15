@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "물량 산출 제안 {count}건이 아직 검토 대기 중이며 여기서는 금액에 반영되지 않았습니다",
       "suggestion": "검토 대기 항목을 처리하여 확정 물량이 도면과 일치하도록 하세요"
+    },
+    "unsure_accepted": {
+      "fail": "불확실로 표시된 AI 물량 {count}건이 승인되었습니다",
+      "suggestion": "가격 산정 전에 각 항목을 도면에서 확인하세요"
     }
   },
   "boq_quality": {

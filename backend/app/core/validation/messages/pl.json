@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} propozycji obmiaru nadal czeka na weryfikację i nie jest tutaj wycenionych",
       "suggestion": "Zweryfikuj oczekujące propozycje, aby potwierdzone ilości odpowiadały rysunkowi"
+    },
+    "unsure_accepted": {
+      "fail": "Zaakceptowano {count} ilości z AI oznaczonych jako niepewne",
+      "suggestion": "Sprawdź każdą z nich na rysunku przed wyceną"
     }
   },
   "boq_quality": {

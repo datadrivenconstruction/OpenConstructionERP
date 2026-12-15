@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} forslag til mengdeuttak venter fortsatt på gjennomgang og prises ikke her",
       "suggestion": "Gå gjennom forslagene slik at bekreftede mengder stemmer med tegningen"
+    },
+    "unsure_accepted": {
+      "fail": "{count} AI-mengder ble godkjent selv om de var merket som usikre",
+      "suggestion": "Kontroller hver enkelt mot tegningen før prising"
     }
   },
   "boq_quality": {

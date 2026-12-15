@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} proposte di takeoff sono ancora in attesa di verifica e non sono valorizzate qui",
       "suggestion": "Esaminare la coda di verifica affinché le quantità confermate corrispondano al disegno"
+    },
+    "unsure_accepted": {
+      "fail": "{count} quantità IA sono state accettate pur essendo state segnate come incerte",
+      "suggestion": "Verifichi ciascuna sul disegno prima di valorizzare"
     }
   },
   "boq_quality": {

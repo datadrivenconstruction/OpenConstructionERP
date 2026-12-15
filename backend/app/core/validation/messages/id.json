@@ -166,6 +166,10 @@
     "unreviewed_proposals": {
       "fail": "{count} usulan perhitungan kuantitas masih menunggu tinjauan dan belum diberi harga di sini",
       "suggestion": "Selesaikan antrean tinjauan agar kuantitas yang dikonfirmasi sesuai dengan gambar"
+    },
+    "unsure_accepted": {
+      "fail": "{count} kuantitas AI diterima meskipun ditandai tidak pasti",
+      "suggestion": "Periksa masing-masing pada gambar sebelum menetapkan harga"
     }
   },
   "boq_quality": {
