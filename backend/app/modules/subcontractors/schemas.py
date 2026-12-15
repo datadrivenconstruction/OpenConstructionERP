@@ -1699,13 +1699,13 @@ class ProgressSuggestionItem(BaseModel):
     work_package_id: UUID
     name: str = ""
     contract_line_id: UUID | None = None
-    percent: Decimal
+    percent: Decimal5_2
     period_label: str | None = None
     recorded_at: datetime | None = None
-    scheduled_value: Decimal
-    earned_to_date: Decimal
-    billed_to_date: Decimal
-    suggested_amount: Decimal
+    scheduled_value: Decimal18_2
+    earned_to_date: Decimal18_2
+    billed_to_date: Decimal18_2
+    suggested_amount: Decimal18_2
     over_billed: bool = False
 
 

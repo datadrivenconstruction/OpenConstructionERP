@@ -325687,7 +325687,7 @@
             },
             {
               "name": "percent",
-              "type": "Decimal"
+              "type": "Decimal5_2"
             },
             {
               "name": "period_label",
@@ -325701,19 +325701,19 @@
             },
             {
               "name": "scheduled_value",
-              "type": "Decimal"
+              "type": "Decimal18_2"
             },
             {
               "name": "earned_to_date",
-              "type": "Decimal"
+              "type": "Decimal18_2"
             },
             {
               "name": "billed_to_date",
-              "type": "Decimal"
+              "type": "Decimal18_2"
             },
             {
               "name": "suggested_amount",
-              "type": "Decimal"
+              "type": "Decimal18_2"
             },
             {
               "name": "over_billed",

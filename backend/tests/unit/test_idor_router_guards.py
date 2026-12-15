@@ -794,6 +794,9 @@ ROUTER_HANDLERS: dict[str, list[str]] = {
     ],
     "tendering": [
         "get_package",
+        "get_price_mirror",
+        "get_procurement_plan",
+        "validate_procurement_plan",
         "file_award_documents",
         "get_package_header",
         "preview_rejections",
@@ -1351,6 +1354,9 @@ _GUARD_WRAPPERS = frozenset(
         # bid and delegates to _verify_package_owner for its package.
         "_verify_package_owner",
         "_verify_bid_access",
+        # tendering.router: awaits verify_project_access on the project in the query; the procurement
+        # plan service then 404s a bill that is not part of that project, so a bill id alone reads nothing.
+        "_verify_tender_project_owner",
         # permits.router: the one place a handler gets its PermitService. It awaits
         # verify_project_access(project_id, user_id, session) before it returns the
         # service, so a handler cannot read or write a row of a project it has not
