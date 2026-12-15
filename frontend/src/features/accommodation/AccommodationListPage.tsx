@@ -597,7 +597,7 @@ export function AccommodationListPage() {
         aria-label={t('accommodation.new', {
           defaultValue: 'New accommodation',
         })}
-        className="sm:hidden fixed bottom-4 right-4 z-dropdown inline-flex h-14 w-14 items-center justify-center rounded-full bg-oe-blue text-white shadow-lg hover:bg-oe-blue/90 active:scale-95 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue focus-visible:ring-offset-2"
+        className="sm:hidden fixed bottom-[calc(8rem+env(safe-area-inset-bottom))] right-4 z-dropdown inline-flex h-14 w-14 items-center justify-center rounded-full bg-oe-blue text-white shadow-lg hover:bg-oe-blue/90 active:scale-95 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue focus-visible:ring-offset-2"
       >
         <Plus size={22} aria-hidden="true" />
       </button>

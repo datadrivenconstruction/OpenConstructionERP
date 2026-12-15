@@ -24,8 +24,8 @@ vi.mock('./api', async () => {
   };
 });
 vi.mock('./canvas/PipelineCanvas', () => ({ PipelineCanvas: () => <div /> }));
-vi.mock('./components/NodePalette', () => ({ NodePalette: () => <div /> }));
-vi.mock('./components/InspectorPanel', () => ({ InspectorPanel: () => <div /> }));
+vi.mock('./components/NodePalette', () => ({ NodePalette: ({ collapsed }: { collapsed: boolean }) => <div data-testid="pipeline-palette" data-collapsed={String(collapsed)} /> }));
+vi.mock('./components/InspectorPanel', () => ({ InspectorPanel: ({ collapsed }: { collapsed: boolean }) => <div data-testid="pipeline-inspector" data-collapsed={String(collapsed)} /> }));
 vi.mock('./components/RunDock', () => ({ RunDock: () => <div /> }));
 vi.mock('./components/PipelineLibraryModal', () => ({
   PipelineLibraryModal: ({ onDeleted }: { onDeleted?: (id: string) => void }) => (
@@ -68,6 +68,24 @@ describe('PipelinesPage', () => {
     vi.clearAllMocks();
     pipelineState = {};
     usePipelineStore.getState().reset();
+  });
+
+  it('starts with both side panels expanded on a desktop width', () => {
+    mount();
+    expect(screen.getByTestId('pipeline-palette').dataset.collapsed).toBe('false');
+    expect(screen.getByTestId('pipeline-inspector').dataset.collapsed).toBe('false');
+  });
+
+  it('starts with both side panels collapsed on a phone width', () => {
+    const prev = window.innerWidth;
+    window.innerWidth = 390;
+    try {
+      mount();
+      expect(screen.getByTestId('pipeline-palette').dataset.collapsed).toBe('true');
+      expect(screen.getByTestId('pipeline-inspector').dataset.collapsed).toBe('true');
+    } finally {
+      window.innerWidth = prev;
+    }
   });
 
   it('has no beta banner', () => {
