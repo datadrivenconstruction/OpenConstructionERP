@@ -1998,7 +1998,8 @@
       "link_help": "Az alábbi gomb megnyitja az árazandó költségvetést. Az egységárakat online adhatja meg, a piszkozatot bármikor elmentheti, az ajánlatot pedig a határidő előtt nyújthatja be. Fiók nem szükséges.",
       "link_personal": "Ez a hivatkozás az Ön cégére szól. Kérjük, ne továbbítsa.",
       "cta": "Költségvetés megnyitása és árazás",
-      "no_link": "Kérjük, tekintse át a csomag adatait, és a fenti határidőig juttassa el ajánlatát."
+      "no_link": "Kérjük, tekintse át a csomag adatait, és a fenti határidőig juttassa el ajánlatát.",
+      "reminder": "Emlékeztető: az ajánlattételi határidő közeledik, és ajánlatát még nem kaptuk meg."
     },
     "notification_email": {
       "greeting": "Tisztelt {name}!",

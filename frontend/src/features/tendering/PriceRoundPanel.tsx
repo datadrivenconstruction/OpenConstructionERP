@@ -6,6 +6,7 @@
  * drawings that go out with it.
  */
 
+import { fmtList } from '@/shared/lib/formatters';
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -210,7 +211,7 @@ export function PriceRoundPanel({ pkg }: { pkg: PriceRoundPackage }) {
           <div className="mt-2 text-sm" data-testid="xlsx-report">
             {preview.blocking ? (
               <p role="alert" className="text-semantic-error">
-                {t('tendering.round.xlsx_blocked', { defaultValue: 'The file cannot be imported' })}: {preview.file_issues.join(', ')}
+                {t('tendering.round.xlsx_blocked', { defaultValue: 'The file cannot be imported' })}: {fmtList(preview.file_issues)}
               </p>
             ) : (
               <p>
@@ -227,7 +228,7 @@ export function PriceRoundPanel({ pkg }: { pkg: PriceRoundPackage }) {
                 <ul>
                   {preview.unmatched.map((r) => (
                     <li key={r.row}>
-                      {r.row}: {r.ordinal} {r.description} ({r.issues.join(', ')})
+                      {r.row}: {r.ordinal} {r.description} ({fmtList(r.issues)})
                     </li>
                   ))}
                 </ul>

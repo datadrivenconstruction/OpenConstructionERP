@@ -1998,7 +1998,8 @@
       "link_help": "Gumb u nastavku otvara troškovnik. Jedinične cijene unesite online, nacrt možete spremiti u bilo kojem trenutku, a ponudu predajte prije isteka roka. Korisnički račun nije potreban.",
       "link_personal": "Ova je poveznica osobna za vašu tvrtku. Molimo vas da je ne prosljeđujete.",
       "cta": "Otvori troškovnik i unesi cijene",
-      "no_link": "Molimo pregledajte podatke o paketu i dostavite svoju ponudu prije gore navedenog roka."
+      "no_link": "Molimo pregledajte podatke o paketu i dostavite svoju ponudu prije gore navedenog roka.",
+      "reminder": "Podsjetnik: rok za dostavu ponuda približava se, a vašu ponudu još nismo zaprimili."
     },
     "notification_email": {
       "greeting": "Poštovani, {name},",

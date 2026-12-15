@@ -1998,7 +1998,8 @@
       "link_help": "Tombol di bawah membuka daftar kuantitas (bill of quantities). Isi harga satuan Anda secara daring, simpan draf kapan saja, dan sampaikan sebelum batas waktu. Tidak perlu akun.",
       "link_personal": "Tautan ini khusus untuk perusahaan Anda. Mohon tidak meneruskannya kepada pihak lain.",
       "cta": "Buka daftar kuantitas dan isi harga",
-      "no_link": "Mohon pelajari rincian paket dan sampaikan penawaran Anda sebelum batas waktu di atas."
+      "no_link": "Mohon pelajari rincian paket dan sampaikan penawaran Anda sebelum batas waktu di atas.",
+      "reminder": "Pengingat: batas waktu pengajuan penawaran semakin dekat, namun kami belum menerima penawaran Anda."
     },
     "notification_email": {
       "greeting": "Yth. {name},",

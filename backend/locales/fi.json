@@ -1998,7 +1998,8 @@
       "link_help": "Alla oleva painike avaa määräluettelon. Syöttäkää yksikköhintanne verkossa, tallentakaa luonnos milloin haluatte ja jättäkää tarjous ennen määräaikaa. Tiliä ei tarvita.",
       "link_personal": "Linkki on henkilökohtainen yrityksellenne. Älkää välittäkö sitä eteenpäin.",
       "cta": "Avaa määräluettelo ja syötä hinnat",
-      "no_link": "Tutustukaa paketin tietoihin ja lähettäkää tarjouksenne ennen yllä mainittua määräaikaa."
+      "no_link": "Tutustukaa paketin tietoihin ja lähettäkää tarjouksenne ennen yllä mainittua määräaikaa.",
+      "reminder": "Muistutus: tarjousten jättöaika lähestyy, emmekä ole vielä saaneet teidän tarjoustanne."
     },
     "notification_email": {
       "greeting": "Hei {name},",

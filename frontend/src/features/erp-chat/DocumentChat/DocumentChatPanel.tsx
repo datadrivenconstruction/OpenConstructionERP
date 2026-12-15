@@ -1,5 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+import { fmtNumber } from '@/shared/lib/formatters';
 import {
   useCallback,
   useEffect,
@@ -62,8 +63,8 @@ export function UsageMeter({ usage }: { usage: ChatUsage | null }) {
   const pct = usage.token_budget > 0 ? Math.min(100, Math.round((usage.tokens_24h / usage.token_budget) * 100)) : 0;
   const text = t('document_chat.usage', {
     defaultValue: '{{used}} of {{budget}} tokens today',
-    used: usage.tokens_24h.toLocaleString(),
-    budget: usage.token_budget.toLocaleString(),
+    used: fmtNumber(usage.tokens_24h, 0),
+    budget: fmtNumber(usage.token_budget, 0),
   });
   return (
     <div className="min-w-0 text-2xs text-content-tertiary" title={text}>

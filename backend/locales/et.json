@@ -1998,7 +1998,8 @@
       "link_help": "Allolev nupp avab mahtude loendi. Sisestage ühikuhinnad veebis, salvestage vajaduse korral mustand ja esitage pakkumine enne tähtaega. Kontot pole vaja.",
       "link_personal": "See link on mõeldud ainult teie ettevõttele. Palun ärge edastage seda.",
       "cta": "Ava mahtude loend ja sisesta hinnad",
-      "no_link": "Palun tutvuge paketi andmetega ja esitage oma pakkumine enne ülaltoodud tähtaega."
+      "no_link": "Palun tutvuge paketi andmetega ja esitage oma pakkumine enne ülaltoodud tähtaega.",
+      "reminder": "Meeldetuletus: pakkumiste esitamise tähtaeg läheneb ning me ei ole teie pakkumist veel saanud."
     },
     "notification_email": {
       "greeting": "Tere, {name}!",

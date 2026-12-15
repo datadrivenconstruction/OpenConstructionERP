@@ -1998,7 +1998,8 @@
       "link_help": "Nút bên dưới mở bảng tiên lượng. Hãy nhập đơn giá trực tuyến, lưu bản nháp bất cứ lúc nào và nộp trước thời hạn. Không cần tài khoản.",
       "link_personal": "Liên kết này dành riêng cho công ty của Quý vị. Vui lòng không chuyển tiếp.",
       "cta": "Mở bảng tiên lượng và nhập đơn giá",
-      "no_link": "Vui lòng xem chi tiết gói thầu và gửi chào giá của Quý vị trước thời hạn nêu trên."
+      "no_link": "Vui lòng xem chi tiết gói thầu và gửi chào giá của Quý vị trước thời hạn nêu trên.",
+      "reminder": "Nhắc nhở: thời hạn nộp hồ sơ dự thầu sắp đến, nhưng chúng tôi vẫn chưa nhận được hồ sơ của quý công ty."
     },
     "notification_email": {
       "greeting": "Kính gửi {name},",

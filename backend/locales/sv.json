@@ -1998,7 +1998,8 @@
       "link_help": "Knappen nedan öppnar mängdförteckningen. Fyll i dina á-priser online, spara ett utkast när du vill och lämna anbudet före sista anbudsdag. Inget konto behövs.",
       "link_personal": "Länken är personlig för ert företag. Vidarebefordra den inte.",
       "cta": "Öppna mängdförteckningen och prissätt",
-      "no_link": "Granska uppgifterna om paketet och lämna ert anbud före sista anbudsdag ovan."
+      "no_link": "Granska uppgifterna om paketet och lämna ert anbud före sista anbudsdag ovan.",
+      "reminder": "Påminnelse: sista dag för inlämning närmar sig, och vi har ännu inte mottagit ert anbud."
     },
     "notification_email": {
       "greeting": "Hej {name},",

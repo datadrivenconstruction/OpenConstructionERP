@@ -24,7 +24,7 @@ from __future__ import annotations
 import logging
 import sys
 import types
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi import HTTPException
@@ -272,7 +272,18 @@ class _StubRepo:
     async def list_processing(self, *_a, **_k):
         return []
 
+    async def update_fields(self, doc_id, **fields):
+
+        for key, value in fields.items():
+            setattr(self._doc, key, value)
+
+    async def get_by_id(self, *_a, **_k):
+
+        return self._doc
+
     async def create(self, doc):  # pragma: no cover - not reached on failure
+
+        self._doc = doc
         return doc
 
 
@@ -302,7 +313,12 @@ class TestUploadDocumentErrorPath:
         monkeypatch.setattr(takeoff_service, "_run_pdf_worker", _fake_worker)
 
         svc = object.__new__(takeoff_service.TakeoffService)
-        svc.session = MagicMock(in_transaction=MagicMock(return_value=False))
+        svc.session = MagicMock(
+            in_transaction=MagicMock(return_value=False),
+            commit=AsyncMock(),
+            flush=AsyncMock(),
+            rollback=AsyncMock(),
+        )
         svc.repo = _StubRepo()
         svc.measurement_repo = MagicMock()
 

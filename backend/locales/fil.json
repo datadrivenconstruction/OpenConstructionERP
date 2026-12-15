@@ -1998,7 +1998,8 @@
       "link_help": "Ang button sa ibaba ay magbubukas ng bill of quantities. Ilagay po online ang inyong unit price, mag-save ng draft anumang oras at isumite bago ang deadline. Hindi kailangan ng account.",
       "link_personal": "Ang link na ito ay para lamang sa inyong kumpanya. Pakiusap po, huwag itong ipasa sa iba.",
       "cta": "Buksan ang bill at ilagay ang mga presyo",
-      "no_link": "Pakirepaso po ang mga detalye ng package at ipadala ang inyong alok bago ang deadline sa itaas."
+      "no_link": "Pakirepaso po ang mga detalye ng package at ipadala ang inyong alok bago ang deadline sa itaas.",
+      "reminder": "Paalala: papalapit na ang deadline ng pagsusumite, at hindi pa po namin natatanggap ang inyong bid."
     },
     "notification_email": {
       "greeting": "Magandang araw po, {name},",

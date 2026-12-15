@@ -5,6 +5,7 @@
  * the legend could not. Every candidate is listed with its confidence; nothing reaches a bill
  * until the reviewer accepts it, and the whole run can be undone.
  */
+import { fmtList, fmtQuantity } from '@/shared/lib/formatters';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -241,7 +242,7 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
                 : t('takeoff_ai.quality_poor', { defaultValue: 'Poor drawing: results below are marked unsure. Check each against the sheet.' })}
               {run.quality.reasons.length > 0 && (
                 <span className="ml-1 text-content-tertiary">
-                  ({run.quality.reasons.map((r) => t(`takeoff_ai.q_${r}`, { defaultValue: r })).join(', ')})
+                  ({fmtList(run.quality.reasons.map((r) => t(`takeoff_ai.q_${r}`, { defaultValue: r })))})
                 </span>
               )}
             </p>
@@ -322,7 +323,7 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
                         <span className="block text-content-secondary">
                           {c.value == null
                             ? t('takeoff_ai.no_quantity', { defaultValue: 'No quantity: calibrate the scale' })
-                            : `${c.value.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${c.unit}${c.volume_m3 != null ? ` · ${c.volume_m3.toLocaleString(undefined, { maximumFractionDigits: 2 })} m³` : ''}`}
+                            : `${fmtQuantity(c.value, 2)} ${c.unit}${c.volume_m3 != null ? ` · ${fmtQuantity(c.volume_m3, 2)} m³` : ''}`}
                         </span>
                         {c.reason && <span className="block text-2xs text-content-tertiary">{c.reason}</span>}
                       </button>

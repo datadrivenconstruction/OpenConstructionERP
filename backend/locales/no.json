@@ -1998,7 +1998,8 @@
       "link_help": "Knappen under åpner mengdebeskrivelsen. Fyll inn enhetsprisene på nett, lagre et utkast når du vil, og lever tilbudet innen fristen. Du trenger ingen konto.",
       "link_personal": "Lenken er personlig for deres firma. Vennligst ikke videresend den.",
       "cta": "Åpne mengdebeskrivelsen og prisfør",
-      "no_link": "Vennligst gjennomgå opplysningene om pakken og send inn tilbudet innen tilbudsfristen ovenfor."
+      "no_link": "Vennligst gjennomgå opplysningene om pakken og send inn tilbudet innen tilbudsfristen ovenfor.",
+      "reminder": "Påminnelse: fristen for innlevering nærmer seg, og vi har ennå ikke mottatt Deres tilbud."
     },
     "notification_email": {
       "greeting": "Hei {name},",

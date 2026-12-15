@@ -1,6 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /** Admin editor for recognition profiles: classes, prompt, confidence bar, import and export. */
+import { fmtList } from '@/shared/lib/formatters';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -54,7 +55,7 @@ export function AiProfilesDialog({ open, onClose }: { open: boolean; onClose: ()
         type: Object.keys(r.rejected).length ? 'warning' : 'success',
         title: t('takeoff_ai.import_done', { defaultValue: '{{n}} profiles imported', n: r.imported.length }),
         message: Object.keys(r.rejected).length
-          ? t('takeoff_ai.import_rejected', { defaultValue: 'Not imported: {{keys}}', keys: Object.keys(r.rejected).join(', ') })
+          ? t('takeoff_ai.import_rejected', { defaultValue: 'Not imported: {{keys}}', keys: fmtList(Object.keys(r.rejected)) })
           : '',
       });
       done();

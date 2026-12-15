@@ -2014,7 +2014,8 @@
       "link_help": "Quyidagi tugma hajmlar roʻyxatini ochadi. Birlik narxlarini onlayn kiriting, qoralamani istalgan vaqtda saqlang va taklifni muddatdan oldin topshiring. Hisob yaratish shart emas.",
       "link_personal": "Bu havola faqat sizning kompaniyangiz uchun. Iltimos, uni boshqalarga yubormang.",
       "cta": "Roʻyxatni ochish va narxlarni kiritish",
-      "no_link": "Iltimos, paket maʼlumotlarini koʻrib chiqing va yuqorida koʻrsatilgan muddatdan oldin oʻz taklifingizni yuboring."
+      "no_link": "Iltimos, paket maʼlumotlarini koʻrib chiqing va yuqorida koʻrsatilgan muddatdan oldin oʻz taklifingizni yuboring.",
+      "reminder": "Eslatma: taklif topshirish muddati yaqinlashmoqda, ammo hali sizning taklifingiz qabul qilinmadi."
     },
     "notification_email": {
       "greeting": "Hurmatli {name},",

@@ -1998,7 +1998,8 @@
       "link_help": "Butonul de mai jos deschide lista de cantități. Introduceți online prețurile unitare, salvați o ciornă oricând doriți și depuneți oferta înainte de termen. Nu este nevoie de cont.",
       "link_personal": "Acest link este personal pentru firma dumneavoastră. Vă rugăm să nu îl transmiteți mai departe.",
       "cta": "Deschide lista și introdu prețurile",
-      "no_link": "Vă rugăm să consultați detaliile pachetului și să ne transmiteți oferta înainte de termenul de mai sus."
+      "no_link": "Vă rugăm să consultați detaliile pachetului și să ne transmiteți oferta înainte de termenul de mai sus.",
+      "reminder": "Vă reamintim că termenul de depunere a ofertelor se apropie, iar oferta dumneavoastră nu a fost încă primită."
     },
     "notification_email": {
       "greeting": "Bună ziua, {name},",

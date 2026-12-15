@@ -1,6 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /** Pure helpers of the AI takeoff review panel. */
+import { fmtFixed } from '@/shared/lib/formatters';
 import type { AiCandidate, AiProfile } from './aiTakeoffApi';
 
 export type CandidateFilter = 'all' | 'confident' | 'unsure' | 'decided';
@@ -43,7 +44,7 @@ export function isTerminalRun(status: string): boolean {
 }
 
 export function costLabel(usd: number): string {
-  return usd > 0 && usd < 0.01 ? '< $0.01' : `$${usd.toFixed(2)}`;
+  return usd > 0 && usd < 0.01 ? '< $0.01' : `$${fmtFixed(usd, 2)}`;
 }
 
 /** Shape the viewer drops on the canvas as a provisional suggestion. */
@@ -70,7 +71,7 @@ export function toSuggestion(c: AiCandidate, runId: string, group: string): View
     points: c.points.map((p) => ({ x: p.x, y: p.y })),
     value: Number(value) || 0,
     unit: c.unit,
-    label: c.value == null && c.type !== 'count' ? '' : `${Number(value).toFixed(c.type === 'count' ? 0 : 2)} ${c.unit}`,
+    label: c.value == null && c.type !== 'count' ? '' : `${fmtFixed(Number(value), c.type === 'count' ? 0 : 2)} ${c.unit}`,
     annotation: c.annotation || c.group_name,
     page: c.page,
     group,
