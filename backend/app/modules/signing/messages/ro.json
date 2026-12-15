@@ -6,5 +6,25 @@
     "role_ambiguous": "Aveți mai multe roluri aici; precizați în ce calitate semnați.",
     "document_changed": "Documentul a fost modificat după ce l-ați deschis; revizuiți-l din nou.",
     "already_signed": "Ați semnat deja această versiune."
+  },
+  "certificate": {
+    "title": "Certificat de semnătură",
+    "intro": "Document {ref}. {state}.",
+    "state_locked": "Blocat: semnat complet",
+    "state_status": "Stare: {status}",
+    "col_document": "Document",
+    "col_signer": "Semnatar",
+    "col_signed_at": "Semnat la (UTC)",
+    "col_ip": "Adresă IP",
+    "col_validity": "Valabilitate",
+    "valid": "valid",
+    "stale": "depășit",
+    "st_pending": "în așteptare",
+    "st_declined": "respins",
+    "st_expired": "expirat",
+    "st_draft": "ciornă",
+    "st_awaiting_signatures": "se așteaptă semnături",
+    "st_partially_signed": "semnat parțial",
+    "st_fully_signed": "semnat complet"
   }
 }

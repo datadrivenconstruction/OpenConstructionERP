@@ -6,5 +6,25 @@
     "role_ambiguous": "یہاں آپ کے کئی کردار ہیں؛ بتائیں کہ آپ کس کردار کے طور پر دستخط کر رہے ہیں۔",
     "document_changed": "آپ کے دستاویز کھولنے کے بعد یہ تبدیل ہو گئی ہے؛ براہ کرم دوبارہ جائزہ لیں۔",
     "already_signed": "آپ اس ورژن پر پہلے ہی دستخط کر چکے ہیں۔"
+  },
+  "certificate": {
+    "title": "دستخط کا سرٹیفکیٹ",
+    "intro": "دستاویز {ref}۔ {state}۔",
+    "state_locked": "مقفل: مکمل دستخط شدہ",
+    "state_status": "حیثیت: {status}",
+    "col_document": "دستاویز",
+    "col_signer": "دستخط کنندہ",
+    "col_signed_at": "دستخط کا وقت (UTC)",
+    "col_ip": "آئی پی ایڈریس",
+    "col_validity": "درستگی",
+    "valid": "درست",
+    "stale": "پرانا",
+    "st_pending": "زیر التوا",
+    "st_declined": "مسترد",
+    "st_expired": "ختم شدہ",
+    "st_draft": "مسودہ",
+    "st_awaiting_signatures": "دستخطوں کا انتظار",
+    "st_partially_signed": "جزوی دستخط شدہ",
+    "st_fully_signed": "مکمل دستخط شدہ"
   }
 }

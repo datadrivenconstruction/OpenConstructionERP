@@ -6,5 +6,25 @@
     "role_ambiguous": "Anda memiliki beberapa peran di sini; sebutkan peran mana yang Anda gunakan untuk menandatangani.",
     "document_changed": "Dokumen berubah setelah Anda membukanya; tinjau kembali.",
     "already_signed": "Anda sudah menandatangani versi ini."
+  },
+  "certificate": {
+    "title": "Sertifikat tanda tangan",
+    "intro": "Dokumen {ref}. {state}.",
+    "state_locked": "Terkunci: sepenuhnya ditandatangani",
+    "state_status": "Status: {status}",
+    "col_document": "Dokumen",
+    "col_signer": "Penandatangan",
+    "col_signed_at": "Ditandatangani pada (UTC)",
+    "col_ip": "Alamat IP",
+    "col_validity": "Keabsahan",
+    "valid": "sah",
+    "stale": "usang",
+    "st_pending": "menunggu",
+    "st_declined": "ditolak",
+    "st_expired": "kedaluwarsa",
+    "st_draft": "draf",
+    "st_awaiting_signatures": "menunggu tanda tangan",
+    "st_partially_signed": "sebagian ditandatangani",
+    "st_fully_signed": "sepenuhnya ditandatangani"
   }
 }

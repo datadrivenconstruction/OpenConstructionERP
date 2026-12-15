@@ -6,5 +6,25 @@
     "role_ambiguous": "Тук имате няколко роли; посочете в качеството на коя подписвате.",
     "document_changed": "Документът се промени след като го отворихте; прегледайте го отново.",
     "already_signed": "Вече сте подписали тази версия."
+  },
+  "certificate": {
+    "title": "Сертификат за подпис",
+    "intro": "Документ {ref}. {state}.",
+    "state_locked": "Заключен: напълно подписан",
+    "state_status": "Статус: {status}",
+    "col_document": "Документ",
+    "col_signer": "Подписващ",
+    "col_signed_at": "Подписано (UTC)",
+    "col_ip": "IP адрес",
+    "col_validity": "Валидност",
+    "valid": "валиден",
+    "stale": "остарял",
+    "st_pending": "чакащ",
+    "st_declined": "отхвърлен",
+    "st_expired": "изтекъл",
+    "st_draft": "чернова",
+    "st_awaiting_signatures": "чака подписи",
+    "st_partially_signed": "частично подписан",
+    "st_fully_signed": "напълно подписан"
   }
 }

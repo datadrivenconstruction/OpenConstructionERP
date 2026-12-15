@@ -6,5 +6,25 @@
     "role_ambiguous": "Masz tu kilka ról; wskaż, w jakiej roli podpisujesz.",
     "document_changed": "Dokument został zmieniony po jego otwarciu; przejrzyj go ponownie.",
     "already_signed": "Ta wersja została już przez Ciebie podpisana."
+  },
+  "certificate": {
+    "title": "Certyfikat podpisu",
+    "intro": "Dokument {ref}. {state}.",
+    "state_locked": "Zablokowany: w pełni podpisany",
+    "state_status": "Status: {status}",
+    "col_document": "Dokument",
+    "col_signer": "Podpisujący",
+    "col_signed_at": "Podpisano (UTC)",
+    "col_ip": "Adres IP",
+    "col_validity": "Ważność",
+    "valid": "ważny",
+    "stale": "nieaktualny",
+    "st_pending": "oczekuje",
+    "st_declined": "odrzucony",
+    "st_expired": "wygasły",
+    "st_draft": "wersja robocza",
+    "st_awaiting_signatures": "oczekuje na podpisy",
+    "st_partially_signed": "częściowo podpisany",
+    "st_fully_signed": "w pełni podpisany"
   }
 }

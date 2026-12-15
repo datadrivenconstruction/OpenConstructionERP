@@ -6,5 +6,25 @@
     "role_ambiguous": "Мұнда сізде бірнеше рөл бар; қай рөлмен қол қоятыныңызды көрсетіңіз.",
     "document_changed": "Құжатты ашқаннан кейін ол өзгерді; оны қайта қарап шығыңыз.",
     "already_signed": "Сіз бұл нұсқаға қол қойғансыз."
+  },
+  "certificate": {
+    "title": "Қол қою сертификаты",
+    "intro": "Құжат {ref}. {state}.",
+    "state_locked": "Құлыпталған: толық қол қойылған",
+    "state_status": "Күйі: {status}",
+    "col_document": "Құжат",
+    "col_signer": "Қол қоюшы",
+    "col_signed_at": "Қол қойылған уақыты (UTC)",
+    "col_ip": "IP мекенжайы",
+    "col_validity": "Жарамдылығы",
+    "valid": "жарамды",
+    "stale": "ескірген",
+    "st_pending": "күтуде",
+    "st_declined": "қабылданбады",
+    "st_expired": "мерзімі өтті",
+    "st_draft": "жоба",
+    "st_awaiting_signatures": "қол қоюды күтуде",
+    "st_partially_signed": "iшiнара қол қойылған",
+    "st_fully_signed": "толық қол қойылған"
   }
 }

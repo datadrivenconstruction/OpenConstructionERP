@@ -6,5 +6,25 @@
     "role_ambiguous": "您在此担任多个角色，请说明您以哪个角色签署。",
     "document_changed": "文件在您打开后已被更改，请重新审阅。",
     "already_signed": "您已签署此版本。"
+  },
+  "certificate": {
+    "title": "签名证书",
+    "intro": "文档 {ref}。{state}。",
+    "state_locked": "已锁定：全部签署完成",
+    "state_status": "状态：{status}",
+    "col_document": "文档",
+    "col_signer": "签署人",
+    "col_signed_at": "签署时间 (UTC)",
+    "col_ip": "IP 地址",
+    "col_validity": "有效性",
+    "valid": "有效",
+    "stale": "已过期版本",
+    "st_pending": "待处理",
+    "st_declined": "已拒绝",
+    "st_expired": "已过期",
+    "st_draft": "草稿",
+    "st_awaiting_signatures": "等待签署",
+    "st_partially_signed": "部分签署",
+    "st_fully_signed": "全部签署完成"
   }
 }
