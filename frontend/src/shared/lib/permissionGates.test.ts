@@ -52,6 +52,15 @@ describe('roleHasPermission', () => {
     expect(roleHasPermission('editor', 'coordination.write')).toBe(true);
   });
 
+  it('mirrors drawing_compare and plan_room permissions: editor writes, manager deletes', () => {
+    for (const permission of ['drawing_compare.create', 'drawing_compare.update', 'plan_room.write'] as const) {
+      expect(roleHasPermission('viewer', permission)).toBe(false);
+      expect(roleHasPermission('editor', permission)).toBe(true);
+    }
+    expect(roleHasPermission('editor', 'drawing_compare.delete')).toBe(false);
+    expect(roleHasPermission('manager', 'drawing_compare.delete')).toBe(true);
+  });
+
   it('never lets a field role through, those rank below the viewer', () => {
     expect(roleHasPermission('site_foreman', 'takeoff.update')).toBe(false);
     expect(roleHasPermission('field_worker', 'takeoff.update')).toBe(false);

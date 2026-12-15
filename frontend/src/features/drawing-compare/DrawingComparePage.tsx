@@ -22,16 +22,12 @@ import { CollapsibleSection } from '@/shared/ui/CollapsibleSection';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { Breadcrumb } from '@/shared/ui/Breadcrumb';
 import { fmtDate } from '@/shared/lib/formatters';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useHasPermission } from '@/shared/lib/permissionGates';
+import { usePermissionReason } from '@/shared/lib/permissionReason';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { drawingCompareApi, type Comparison } from './api';
 import { ComparisonView } from './components/ComparisonView';
 import { NewComparePanel } from './components/NewComparePanel';
-
-/** Roles that satisfy ``drawing_compare.update`` (EDITOR and above); the server still decides. */
-const WRITE_ROLES = new Set(['admin', 'manager', 'editor', 'estimator', 'quantity_surveyor', 'qs', 'user', 'superuser', 'owner']);
-/** Roles that satisfy ``drawing_compare.delete`` (MANAGER and above). */
-const DELETE_ROLES = new Set(['admin', 'manager', 'superuser', 'owner']);
 
 export function DrawingComparePage() {
   const { t } = useTranslation();
@@ -40,9 +36,11 @@ export function DrawingComparePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const projectId = useProjectContextStore((s) => s.activeProjectId) || '';
   const projectName = useProjectContextStore((s) => s.activeProjectName) || '';
-  const role = (useAuthStore((s) => s.userRole) || '').toLowerCase();
-  const canWrite = WRITE_ROLES.has(role);
-  const canDelete = DELETE_ROLES.has(role);
+  // The server still decides; these only decide what to offer.
+  const canWrite = useHasPermission('drawing_compare.update');
+  const canCreate = useHasPermission('drawing_compare.create');
+  const canDelete = useHasPermission('drawing_compare.delete');
+  const createReason = usePermissionReason('drawing_compare.create');
 
   const fromParam = searchParams.get('from');
   const toParam = searchParams.get('to');
@@ -144,11 +142,12 @@ export function DrawingComparePage() {
             <button
               type="button"
               onClick={() => open('new')}
-              disabled={!canWrite}
+              disabled={!canCreate}
+              title={createReason}
               className={clsx(
                 'flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium',
                 selected === 'new' ? 'border-oe-blue bg-oe-blue/10 text-oe-blue' : 'border-dashed border-border',
-                !canWrite && 'cursor-not-allowed opacity-50',
+                !canCreate && 'cursor-not-allowed opacity-50',
               )}
               data-testid="drawing-compare-new-button"
             >
