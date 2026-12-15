@@ -560,3 +560,57 @@ async def test_pdf_scan_is_refused_in_the_preview(http_client, tenants):
     body = preview.json()
     assert [i["code"] for i in body["issues"]] == ["pdf_no_text_layer"]
     assert body["validation"]["findings"][0]["rule_id"] == "schedule_pdf_import.no_text_layer"
+
+
+@pytest.mark.asyncio
+async def test_commit_offers_autolink_and_a_guid_column_pins_those_elements(http_client, tenants):
+    from sqlalchemy import select
+
+    from app.database import async_session_factory
+    from app.modules.bim_hub.models import BIMElement, BIMModel
+    from app.modules.schedule.models import Activity
+
+    project_id = await _project(http_client, tenants["a"])
+    plan = _csv(
+        [
+            ["ID", "Name", "Start", "Finish", "Duration", "IFC GUID"],
+            ["A1", "Pour column", "2026-05-04", "2026-05-08", "5", "g-1; g-2"],
+            ["A2", "Unrelated", "2026-05-11", "2026-05-15", "5", ""],
+        ]
+    )
+    no_model = await _commit(http_client, tenants["a"], project_id, plan)
+    assert no_model.status_code == 201, no_model.text
+    assert no_model.json()["autolink_offer"] is None
+
+    async with async_session_factory() as s:
+        model = BIMModel(project_id=uuid.UUID(project_id), name="M", status="active")
+        s.add(model)
+        await s.flush()
+        ids = {}
+        for key in ("g-1", "g-2", "g-9"):
+            e = BIMElement(model_id=model.id, stable_id=key, element_type="IfcColumn", properties={})
+            s.add(e)
+            await s.flush()
+            ids[key] = str(e.id)
+        await s.commit()
+
+    resp = await _commit(http_client, tenants["a"], project_id, plan, allow_duplicate="true")
+    assert resp.status_code == 201, resp.text
+    body = resp.json()
+    assert body["autolink_offer"]["will_link"] >= 1
+
+    applied = await http_client.post(
+        f"/api/v2/schedules/{body['schedule_id']}/autolink",
+        json={"model_version_id": str(model.id)},
+        headers=tenants["a"],
+    )
+    assert applied.status_code == 200, applied.text
+    async with async_session_factory() as s:
+        act = (
+            await s.execute(
+                select(Activity).where(
+                    Activity.schedule_id == uuid.UUID(body["schedule_id"]), Activity.activity_code == "A1"
+                )
+            )
+        ).scalar_one()
+    assert sorted(act.bim_element_ids) == sorted([ids["g-1"], ids["g-2"]])

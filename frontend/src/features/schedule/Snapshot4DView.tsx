@@ -16,6 +16,9 @@ import { fmtNumber } from '@/shared/lib/formatters';
 import { Card, Badge, SkeletonText, RecoveryCard, ViewInBIMButton } from '@/shared/ui';
 import { fetchBIMModels } from '@/features/bim/api';
 import { scheduleApi } from './api';
+import { RelinkBanner } from './RelinkBanner';
+import { ModelCarryPanel } from './ModelCarryPanel';
+import { readLinkRelink } from './relinkApi';
 import {
   tallySnapshot,
   snapshotTotal,
@@ -109,6 +112,16 @@ export function Snapshot4DView({
   const showCost = Boolean(cost?.has_cost_data);
   const money = (v: string | undefined) => formatCurrency(v ?? '0', cost?.currency);
 
+  // Banner source: the picked model, else the newest model that carries relink metadata.
+  const relink = useMemo(() => {
+    const pool = modelId ? models.filter((m) => m.id === modelId) : models;
+    for (const m of pool) {
+      const r = readLinkRelink(m.metadata);
+      if (r) return r;
+    }
+    return null;
+  }, [models, modelId]);
+
   const tally = useMemo(() => tallySnapshot(snapshot), [snapshot]);
   const total = snapshotTotal(snapshot);
 
@@ -144,6 +157,8 @@ export function Snapshot4DView({
           })}
         </span>
       </div>
+
+      {relink && <RelinkBanner scheduleId={scheduleId} relink={relink} />}
 
       {/* Scrubber + model picker */}
       <div className="flex flex-col gap-3 rounded-xl border border-border-light bg-surface-secondary/40 p-3 sm:flex-row sm:items-end">
@@ -377,6 +392,11 @@ export function Snapshot4DView({
           </>
         )}
       </div>
+
+      <ModelCarryPanel
+        scheduleId={scheduleId}
+        models={models.map((m) => ({ id: m.id, name: m.name }))}
+      />
     </Card>
   );
 }

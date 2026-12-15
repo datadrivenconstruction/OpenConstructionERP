@@ -14,6 +14,7 @@
  * file offers to import it again on purpose, and errors found at commit time
  * are listed per row like the preview's.
  */
+import { AutolinkOfferCard } from '../AutolinkOfferCard';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -357,6 +358,8 @@ export function ScheduleSpreadsheetImportDialog({
               </ul>
             )}
           </WideModalSection>
+
+          <AutolinkOfferCard scheduleId={result.schedule_id} offer={result.autolink_offer} />
 
           {result.warnings.length > 0 && (
             <WideModalSection
