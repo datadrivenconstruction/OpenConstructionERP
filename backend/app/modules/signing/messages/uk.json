@@ -6,5 +6,25 @@
     "role_ambiguous": "У вас тут кілька ролей; вкажіть, від імені якої ролі ви підписуєте.",
     "document_changed": "Документ було змінено після того, як ви його відкрили; перегляньте його ще раз.",
     "already_signed": "Ви вже підписали цю версію."
+  },
+  "certificate": {
+    "title": "Сертифікат підпису",
+    "intro": "Документ {ref}. {state}.",
+    "state_locked": "Заблоковано: повністю підписано",
+    "state_status": "Статус: {status}",
+    "col_document": "Документ",
+    "col_signer": "Підписант",
+    "col_signed_at": "Підписано (UTC)",
+    "col_ip": "IP-адреса",
+    "col_validity": "Чинність",
+    "valid": "чинний",
+    "stale": "застарілий",
+    "st_pending": "очікує",
+    "st_declined": "відхилено",
+    "st_expired": "закінчився термін",
+    "st_draft": "чернетка",
+    "st_awaiting_signatures": "очікує підписів",
+    "st_partially_signed": "частково підписано",
+    "st_fully_signed": "повністю підписано"
   }
 }

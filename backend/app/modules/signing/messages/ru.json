@@ -6,5 +6,25 @@
     "role_ambiguous": "У вас здесь несколько ролей; укажите, от какой роли вы подписываете.",
     "document_changed": "Документ был изменён после того, как вы его открыли; просмотрите его ещё раз.",
     "already_signed": "Вы уже подписали эту версию."
+  },
+  "certificate": {
+    "title": "Сертификат подписи",
+    "intro": "Документ {ref}. {state}.",
+    "state_locked": "Заблокирован: полностью подписан",
+    "state_status": "Статус: {status}",
+    "col_document": "Документ",
+    "col_signer": "Подписант",
+    "col_signed_at": "Подписано (UTC)",
+    "col_ip": "IP-адрес",
+    "col_validity": "Действительность",
+    "valid": "действительна",
+    "stale": "устарела",
+    "st_pending": "ожидает",
+    "st_declined": "отклонена",
+    "st_expired": "истекла",
+    "st_draft": "черновик",
+    "st_awaiting_signatures": "ожидает подписей",
+    "st_partially_signed": "частично подписан",
+    "st_fully_signed": "полностью подписан"
   }
 }

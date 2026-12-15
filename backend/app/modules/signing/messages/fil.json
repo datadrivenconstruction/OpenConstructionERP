@@ -6,5 +6,25 @@
     "role_ambiguous": "Marami kang papel dito; sabihin kung aling papel ang pipirmahan mo.",
     "document_changed": "Nagbago ang dokumento matapos mo itong buksan; suriin itong muli.",
     "already_signed": "Napirmahan mo na ang bersyong ito."
+  },
+  "certificate": {
+    "title": "Sertipiko ng lagda",
+    "intro": "Dokumento {ref}. {state}.",
+    "state_locked": "Naka-lock: ganap na napirmahan",
+    "state_status": "Katayuan: {status}",
+    "col_document": "Dokumento",
+    "col_signer": "Lumagda",
+    "col_signed_at": "Nilagdaan noong (UTC)",
+    "col_ip": "IP address",
+    "col_validity": "Bisa",
+    "valid": "balido",
+    "stale": "luma na",
+    "st_pending": "nakabinbin",
+    "st_declined": "tinanggihan",
+    "st_expired": "nag-expire",
+    "st_draft": "draft",
+    "st_awaiting_signatures": "naghihintay ng mga lagda",
+    "st_partially_signed": "bahagyang napirmahan",
+    "st_fully_signed": "ganap na napirmahan"
   }
 }

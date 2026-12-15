@@ -6,5 +6,25 @@
     "role_ambiguous": "Vous détenez plusieurs rôles ici ; indiquez celui au titre duquel vous signez.",
     "document_changed": "Le document a été modifié après son ouverture ; veuillez le réexaminer.",
     "already_signed": "Vous avez déjà signé cette version."
+  },
+  "certificate": {
+    "title": "Certificat de signature",
+    "intro": "Document {ref}. {state}.",
+    "state_locked": "Verrouillé : entièrement signé",
+    "state_status": "Statut : {status}",
+    "col_document": "Document",
+    "col_signer": "Signataire",
+    "col_signed_at": "Signé le (UTC)",
+    "col_ip": "Adresse IP",
+    "col_validity": "Validité",
+    "valid": "valide",
+    "stale": "obsolète",
+    "st_pending": "en attente",
+    "st_declined": "refusé",
+    "st_expired": "expiré",
+    "st_draft": "brouillon",
+    "st_awaiting_signatures": "en attente de signatures",
+    "st_partially_signed": "partiellement signé",
+    "st_fully_signed": "entièrement signé"
   }
 }

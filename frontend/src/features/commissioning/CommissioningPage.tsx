@@ -43,6 +43,7 @@ import { fetchProjectList } from '@/shared/lib/projectList';
 import { useToastStore } from '@/stores/useToastStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useHasPermission } from '@/shared/lib/permissionGates';
+import { usePermissionReason } from '@/shared/lib/permissionReason';
 import {
   fetchSystems,
   createSystem,
@@ -670,7 +671,7 @@ function IssuesPanel({ systemId, onAfterChange }: { systemId: string; onAfterCha
 
 /* ── System card ───────────────────────────────────────────────────────── */
 
-const SystemCard = React.memo(function SystemCard({
+export const SystemCard = React.memo(function SystemCard({
   system,
   projectName,
   canCommission,
@@ -691,8 +692,9 @@ const SystemCard = React.memo(function SystemCard({
   const [busy, setBusy] = useState<'cert' | 'csv' | null>(null);
   const statusCfg = STATUS_CONFIG[system.status] ?? STATUS_CONFIG.not_started;
   const readiness = system.readiness;
-  const commissionable =
-    canCommission && system.status !== 'commissioned' && !!readiness?.can_commission;
+  const commissionReason = usePermissionReason('commissioning.commission');
+  // A ready system shows the action to everyone; without the permission it is disabled with the reason.
+  const commissionable = system.status !== 'commissioned' && !!readiness?.can_commission;
 
   // Bridge react-i18next `t` to the certificate builder's small translate
   // signature (key, English fallback, optional interpolation vars).
@@ -804,7 +806,13 @@ const SystemCard = React.memo(function SystemCard({
                 })}
               </Badge>
             ) : commissionable ? (
-              <Button variant="primary" size="sm" onClick={() => onCommission(system)}>
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={!canCommission}
+                disabledReason={commissionReason}
+                onClick={() => onCommission(system)}
+              >
                 <ShieldCheck size={14} className="mr-1" />
                 {t('commissioning.commission', { defaultValue: 'Commission system' })}
               </Button>

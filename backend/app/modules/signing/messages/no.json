@@ -6,5 +6,25 @@
     "role_ambiguous": "Du har flere roller her; oppgi hvilken du signerer som.",
     "document_changed": "Dokumentet ble endret etter at du åpnet det; gjennomgå det på nytt.",
     "already_signed": "Du har allerede signert denne versjonen."
+  },
+  "certificate": {
+    "title": "Signatursertifikat",
+    "intro": "Dokument {ref}. {state}.",
+    "state_locked": "Låst: fullt signert",
+    "state_status": "Status: {status}",
+    "col_document": "Dokument",
+    "col_signer": "Underskriver",
+    "col_signed_at": "Signert (UTC)",
+    "col_ip": "IP-adresse",
+    "col_validity": "Gyldighet",
+    "valid": "gyldig",
+    "stale": "utdatert",
+    "st_pending": "venter",
+    "st_declined": "avvist",
+    "st_expired": "utløpt",
+    "st_draft": "utkast",
+    "st_awaiting_signatures": "venter på signaturer",
+    "st_partially_signed": "delvis signert",
+    "st_fully_signed": "fullt signert"
   }
 }

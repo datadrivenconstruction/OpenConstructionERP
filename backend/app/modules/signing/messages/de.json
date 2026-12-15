@@ -6,5 +6,25 @@
     "role_ambiguous": "Sie haben hier mehrere Rollen; geben Sie an, in welcher Sie unterzeichnen.",
     "document_changed": "Das Dokument wurde geändert, nachdem Sie es geöffnet haben; bitte prüfen Sie es erneut.",
     "already_signed": "Sie haben diese Version bereits unterzeichnet."
+  },
+  "certificate": {
+    "title": "Signaturzertifikat",
+    "intro": "Dokument {ref}. {state}.",
+    "state_locked": "Gesperrt: vollständig unterzeichnet",
+    "state_status": "Status: {status}",
+    "col_document": "Dokument",
+    "col_signer": "Unterzeichner",
+    "col_signed_at": "Unterzeichnet am (UTC)",
+    "col_ip": "IP-Adresse",
+    "col_validity": "Gültigkeit",
+    "valid": "gültig",
+    "stale": "veraltet",
+    "st_pending": "ausstehend",
+    "st_declined": "abgelehnt",
+    "st_expired": "abgelaufen",
+    "st_draft": "Entwurf",
+    "st_awaiting_signatures": "wartet auf Unterschriften",
+    "st_partially_signed": "teilweise unterzeichnet",
+    "st_fully_signed": "vollständig unterzeichnet"
   }
 }
