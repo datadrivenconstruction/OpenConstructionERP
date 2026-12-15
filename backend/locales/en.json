@@ -1,4 +1,5 @@
 {
+  "mcp.errors.draft_not_found": "Draft not found",
   "document_tables.rules.empty_ok": "Table {table} has rows.",
   "document_tables.rules.empty_fail": "Table {table} is empty.",
   "document_tables.rules.no_tables": "No tables were found.",

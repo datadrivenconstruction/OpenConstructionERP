@@ -3189,5 +3189,21 @@
       "fail": "Položka {ordinal} není číslována ve tvaru kapitola.položka (např. 1.1 nebo 2.3.1)",
       "suggestion": "Číslujte každý oceněný řádek kapitolou a položkou, jak ceny uvádí DQE, například 2.3"
     }
+  },
+  "mcp_server": {
+    "auth_required": "Přihlaste se klíčem API nebo přístupovým tokenem, abyste mohli používat server MCP.",
+    "permission_denied": "Vaše role to nepovoluje ({detail}).",
+    "not_found": "Nenalezeno nebo bez přístupu.",
+    "invalid_input": "Neplatný vstup: {detail}",
+    "upstream_error": "Požadavek selhal se stavem {status}. Zkuste to znovu nebo zužte dotaz.",
+    "timeout": "Požadavek trval déle než {seconds} sekund. Zužte dotaz a zkuste to znovu.",
+    "tool_unknown": "Neznámý nástroj: {name}.",
+    "sdk_missing": "Server MCP není na této instanci nainstalován.",
+    "boq_locked": "Tento výkaz výměr je uzamčen. Návrhy nelze přidat.",
+    "confidence_invalid": "Zadejte jistotu mezi 0 a 1.",
+    "draft_kind_unknown": "Neznámý typ konceptu: {kind}.",
+    "draft_field_missing": "Chybí povinná pole: {fields}.",
+    "number_invalid": "Hodnota {field} musí být číslo nula nebo větší.",
+    "draft_already_decided": "O tomto konceptu již bylo rozhodnuto ({status})."
   }
 }

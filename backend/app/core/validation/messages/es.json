@@ -3189,5 +3189,21 @@
       "fail": "La partida {ordinal} no está numerada capítulo.partida (como 1.1 o 2.3.1)",
       "suggestion": "Numere cada línea valorada por capítulo y partida, como un DQE lista sus precios, por ejemplo 2.3"
     }
+  },
+  "mcp_server": {
+    "auth_required": "Inicie sesión con una clave API o un token de acceso para usar el servidor MCP.",
+    "permission_denied": "Su rol no lo permite ({detail}).",
+    "not_found": "No encontrado o sin acceso.",
+    "invalid_input": "Entrada no válida: {detail}",
+    "upstream_error": "La solicitud falló con el estado {status}. Inténtelo de nuevo o acote la consulta.",
+    "timeout": "La solicitud tardó más de {seconds} segundos. Acote la consulta e inténtelo de nuevo.",
+    "tool_unknown": "Herramienta desconocida: {name}.",
+    "sdk_missing": "El servidor MCP no está instalado en esta instancia.",
+    "boq_locked": "Este presupuesto está bloqueado. No se pueden añadir sugerencias.",
+    "confidence_invalid": "Indique una confianza entre 0 y 1.",
+    "draft_kind_unknown": "Tipo de borrador desconocido: {kind}.",
+    "draft_field_missing": "Faltan campos obligatorios: {fields}.",
+    "number_invalid": "El valor de {field} debe ser un número igual o mayor que cero.",
+    "draft_already_decided": "Este borrador ya fue resuelto ({status})."
   }
 }

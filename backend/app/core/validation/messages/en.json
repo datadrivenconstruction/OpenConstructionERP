@@ -3189,5 +3189,21 @@
       "fail": "Position {ordinal} is not numbered chapter.item (such as 1.1 or 2.3.1)",
       "suggestion": "Number each priced line by its chapter and item, the way a DQE lists its prices, for example 2.3"
     }
+  },
+  "mcp_server": {
+    "auth_required": "Sign in with an API key or access token to use the MCP server.",
+    "permission_denied": "Your role does not allow this ({detail}).",
+    "not_found": "Not found, or you have no access to it.",
+    "invalid_input": "Invalid input: {detail}",
+    "upstream_error": "The request failed with status {status}. Try again or narrow the query.",
+    "timeout": "The request took longer than {seconds} seconds. Narrow the query and try again.",
+    "tool_unknown": "Unknown tool: {name}.",
+    "sdk_missing": "The MCP server is not installed on this instance.",
+    "boq_locked": "This bill of quantities is locked. Suggestions cannot be added.",
+    "confidence_invalid": "Give a confidence between 0 and 1.",
+    "draft_kind_unknown": "Unknown draft type: {kind}.",
+    "draft_field_missing": "Required fields are missing: {fields}.",
+    "number_invalid": "The value of {field} must be a number of zero or more.",
+    "draft_already_decided": "This draft was already decided ({status})."
   }
 }

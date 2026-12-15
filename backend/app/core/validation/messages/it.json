@@ -3189,5 +3189,21 @@
       "fail": "La voce {ordinal} non è numerata capitolo.voce (ad esempio 1.1 o 2.3.1)",
       "suggestion": "Numerare ogni riga prezzata per capitolo e voce, come un DQE elenca i suoi prezzi, ad esempio 2.3"
     }
+  },
+  "mcp_server": {
+    "auth_required": "Accedi con una chiave API o un token di accesso per usare il server MCP.",
+    "permission_denied": "Il tuo ruolo non lo consente ({detail}).",
+    "not_found": "Non trovato o accesso negato.",
+    "invalid_input": "Dati non validi: {detail}",
+    "upstream_error": "La richiesta non è riuscita con stato {status}. Riprova o restringi la ricerca.",
+    "timeout": "La richiesta ha richiesto più di {seconds} secondi. Restringi la ricerca e riprova.",
+    "tool_unknown": "Strumento sconosciuto: {name}.",
+    "sdk_missing": "Il server MCP non è installato su questa istanza.",
+    "boq_locked": "Questo computo è bloccato. Non è possibile aggiungere suggerimenti.",
+    "confidence_invalid": "Indica una confidenza tra 0 e 1.",
+    "draft_kind_unknown": "Tipo di bozza sconosciuto: {kind}.",
+    "draft_field_missing": "Campi obbligatori mancanti: {fields}.",
+    "number_invalid": "Il valore di {field} deve essere un numero maggiore o uguale a zero.",
+    "draft_already_decided": "Questa bozza è già stata decisa ({status})."
   }
 }

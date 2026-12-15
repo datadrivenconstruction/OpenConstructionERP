@@ -3189,5 +3189,21 @@
       "fail": "Poziția {ordinal} nu este numerotată capitol.poziție (de exemplu 1.1 sau 2.3.1)",
       "suggestion": "Numerotați fiecare linie cu preț după capitol și poziție, cum își listează un DQE prețurile, de exemplu 2.3"
     }
+  },
+  "mcp_server": {
+    "auth_required": "Conectați-vă cu o cheie API sau un token de acces pentru a folosi serverul MCP.",
+    "permission_denied": "Rolul dvs. nu permite acest lucru ({detail}).",
+    "not_found": "Nu a fost găsit sau nu aveți acces.",
+    "invalid_input": "Date nevalide: {detail}",
+    "upstream_error": "Cererea a eșuat cu starea {status}. Încercați din nou sau restrângeți interogarea.",
+    "timeout": "Cererea a durat mai mult de {seconds} secunde. Restrângeți interogarea și încercați din nou.",
+    "tool_unknown": "Instrument necunoscut: {name}.",
+    "sdk_missing": "Serverul MCP nu este instalat pe această instanță.",
+    "boq_locked": "Această listă de cantități este blocată. Nu se pot adăuga sugestii.",
+    "confidence_invalid": "Indicați o încredere între 0 și 1.",
+    "draft_kind_unknown": "Tip de ciornă necunoscut: {kind}.",
+    "draft_field_missing": "Lipsesc câmpuri obligatorii: {fields}.",
+    "number_invalid": "Valoarea {field} trebuie să fie un număr mai mare sau egal cu zero.",
+    "draft_already_decided": "S-a decis deja asupra acestei ciorne ({status})."
   }
 }

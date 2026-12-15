@@ -3189,5 +3189,21 @@
       "fail": "項目{ordinal}が章.項目の形式で番号付けされていません(例: 1.1 や 2.3.1)",
       "suggestion": "DQEが単価を並べる形式に従い、単価付きの各行に章と項目で番号を付けてください(例: 2.3)"
     }
+  },
+  "mcp_server": {
+    "auth_required": "MCP サーバーを使うには API キーまたはアクセストークンでサインインしてください。",
+    "permission_denied": "あなたのロールでは許可されていません（{detail}）。",
+    "not_found": "見つからないか、アクセス権がありません。",
+    "invalid_input": "入力が無効です：{detail}",
+    "upstream_error": "リクエストはステータス {status} で失敗しました。再試行するか条件を絞り込んでください。",
+    "timeout": "リクエストに {seconds} 秒以上かかりました。条件を絞り込んで再試行してください。",
+    "tool_unknown": "不明なツール：{name}。",
+    "sdk_missing": "このインスタンスには MCP サーバーがインストールされていません。",
+    "boq_locked": "この数量明細書はロックされています。提案を追加できません。",
+    "confidence_invalid": "0 から 1 の信頼度を指定してください。",
+    "draft_kind_unknown": "不明な下書きの種類：{kind}。",
+    "draft_field_missing": "必須項目がありません：{fields}。",
+    "number_invalid": "{field} の値は 0 以上の数値である必要があります。",
+    "draft_already_decided": "この下書きはすでに判断済みです（{status}）。"
   }
 }

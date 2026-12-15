@@ -3189,5 +3189,21 @@
       "fail": "{ordinal}-pozitsiya bob.pozitsiya ko'rinishida raqamlanmagan (masalan, 1.1 yoki 2.3.1)",
       "suggestion": "Har bir narxlangan qatorni DQE narxlarini keltirgandek bob va pozitsiya bilan raqamlang, masalan 2.3"
     }
+  },
+  "mcp_server": {
+    "auth_required": "MCP serveridan foydalanish uchun API kaliti yoki kirish tokeni bilan kiring.",
+    "permission_denied": "Rolingiz bunga ruxsat bermaydi ({detail}).",
+    "not_found": "Topilmadi yoki sizda kirish huquqi yo'q.",
+    "invalid_input": "Noto'g'ri ma'lumot: {detail}",
+    "upstream_error": "So'rov {status} holati bilan bajarilmadi. Qayta urining yoki so'rovni toraytiring.",
+    "timeout": "So'rov {seconds} soniyadan ko'p davom etdi. So'rovni toraytirib, qayta urining.",
+    "tool_unknown": "Noma'lum vosita: {name}.",
+    "sdk_missing": "Bu nusxada MCP serveri o'rnatilmagan.",
+    "boq_locked": "Bu smeta qulflangan. Taklif qo'shib bo'lmaydi.",
+    "confidence_invalid": "0 va 1 oralig'ida ishonch darajasini kiriting.",
+    "draft_kind_unknown": "Noma'lum qoralama turi: {kind}.",
+    "draft_field_missing": "Majburiy maydonlar to'ldirilmagan: {fields}.",
+    "number_invalid": "{field} qiymati nol yoki undan katta son bo'lishi kerak.",
+    "draft_already_decided": "Bu qoralama bo'yicha allaqachon qaror qabul qilingan ({status})."
   }
 }

@@ -3189,5 +3189,21 @@
       "fail": "Post {ordinal} is niet genummerd als hoofdstuk.post (zoals 1.1 of 2.3.1)",
       "suggestion": "Nummer elke geprijsde regel op hoofdstuk en post, zoals een DQE zijn prijzen opsomt, bijvoorbeeld 2.3"
     }
+  },
+  "mcp_server": {
+    "auth_required": "Meld u aan met een API-sleutel of toegangstoken om de MCP-server te gebruiken.",
+    "permission_denied": "Uw rol staat dit niet toe ({detail}).",
+    "not_found": "Niet gevonden of geen toegang.",
+    "invalid_input": "Ongeldige invoer: {detail}",
+    "upstream_error": "Het verzoek is mislukt met status {status}. Probeer opnieuw of verfijn de zoekopdracht.",
+    "timeout": "Het verzoek duurde langer dan {seconds} seconden. Verfijn de zoekopdracht en probeer opnieuw.",
+    "tool_unknown": "Onbekende tool: {name}.",
+    "sdk_missing": "De MCP-server is niet geïnstalleerd op deze instantie.",
+    "boq_locked": "Deze begroting is vergrendeld. Er kunnen geen voorstellen worden toegevoegd.",
+    "confidence_invalid": "Geef een betrouwbaarheid tussen 0 en 1.",
+    "draft_kind_unknown": "Onbekend concepttype: {kind}.",
+    "draft_field_missing": "Verplichte velden ontbreken: {fields}.",
+    "number_invalid": "De waarde van {field} moet een getal van nul of meer zijn.",
+    "draft_already_decided": "Over dit concept is al beslist ({status})."
   }
 }

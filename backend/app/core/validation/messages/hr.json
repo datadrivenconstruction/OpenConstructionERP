@@ -3189,5 +3189,21 @@
       "fail": "Stavka {ordinal} nije numerirana kao poglavlje.stavka (npr. 1.1 ili 2.3.1)",
       "suggestion": "Numerirajte svaki cijenjeni redak poglavljem i stavkom, kako DQE navodi svoje cijene, npr. 2.3"
     }
+  },
+  "mcp_server": {
+    "auth_required": "Prijavite se API ključem ili pristupnim tokenom za korištenje MCP poslužitelja.",
+    "permission_denied": "Vaša uloga to ne dopušta ({detail}).",
+    "not_found": "Nije pronađeno ili nemate pristup.",
+    "invalid_input": "Neispravan unos: {detail}",
+    "upstream_error": "Zahtjev nije uspio sa statusom {status}. Pokušajte ponovno ili suzite upit.",
+    "timeout": "Zahtjev je trajao dulje od {seconds} sekundi. Suzite upit i pokušajte ponovno.",
+    "tool_unknown": "Nepoznat alat: {name}.",
+    "sdk_missing": "MCP poslužitelj nije instaliran na ovoj instanci.",
+    "boq_locked": "Ovaj troškovnik je zaključan. Prijedlozi se ne mogu dodati.",
+    "confidence_invalid": "Navedite pouzdanost između 0 i 1.",
+    "draft_kind_unknown": "Nepoznata vrsta nacrta: {kind}.",
+    "draft_field_missing": "Nedostaju obavezna polja: {fields}.",
+    "number_invalid": "Vrijednost {field} mora biti broj nula ili veći.",
+    "draft_already_decided": "O ovom nacrtu je već odlučeno ({status})."
   }
 }

@@ -3189,5 +3189,21 @@
       "fail": "항목 {ordinal}이(가) 장.항목 형식으로 번호가 매겨져 있지 않습니다(예: 1.1 또는 2.3.1)",
       "suggestion": "DQE가 단가를 나열하는 방식대로 단가가 붙은 각 행에 장과 항목으로 번호를 매기세요(예: 2.3)"
     }
+  },
+  "mcp_server": {
+    "auth_required": "MCP 서버를 사용하려면 API 키 또는 액세스 토큰으로 로그인하세요.",
+    "permission_denied": "역할에서 허용되지 않습니다 ({detail}).",
+    "not_found": "찾을 수 없거나 접근 권한이 없습니다.",
+    "invalid_input": "잘못된 입력: {detail}",
+    "upstream_error": "요청이 상태 {status}(으)로 실패했습니다. 다시 시도하거나 조회 범위를 좁히세요.",
+    "timeout": "요청이 {seconds}초를 넘었습니다. 조회 범위를 좁혀 다시 시도하세요.",
+    "tool_unknown": "알 수 없는 도구: {name}.",
+    "sdk_missing": "이 인스턴스에는 MCP 서버가 설치되어 있지 않습니다.",
+    "boq_locked": "이 내역서는 잠겨 있습니다. 제안을 추가할 수 없습니다.",
+    "confidence_invalid": "0에서 1 사이의 신뢰도를 입력하세요.",
+    "draft_kind_unknown": "알 수 없는 초안 유형: {kind}.",
+    "draft_field_missing": "필수 항목이 없습니다: {fields}.",
+    "number_invalid": "{field} 값은 0 이상의 숫자여야 합니다.",
+    "draft_already_decided": "이 초안은 이미 결정되었습니다 ({status})."
   }
 }
