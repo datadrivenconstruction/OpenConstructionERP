@@ -66,20 +66,18 @@ export function readLinkRelink(metadata: unknown): LinkRelink | null {
   return { rematched, lost, lost_activity_ids: ids, lost_activity_count: raw.lost_activity_count };
 }
 
-const base = (scheduleId: string) => `/v2/schedules/${encodeURIComponent(scheduleId)}`;
-
 export const relinkApi = {
   previewAutolink: (scheduleId: string, modelId: string) =>
-    apiPost<AutolinkResponse>(`${base(scheduleId)}/autolink/preview`, { model_version_id: modelId }),
+    apiPost<AutolinkResponse>(`/v2/schedules/${encodeURIComponent(scheduleId)}/autolink/preview`, { model_version_id: modelId }),
   applyAutolink: (scheduleId: string, modelId: string) =>
-    apiPost<AutolinkResponse>(`${base(scheduleId)}/autolink`, { model_version_id: modelId }),
+    apiPost<AutolinkResponse>(`/v2/schedules/${encodeURIComponent(scheduleId)}/autolink`, { model_version_id: modelId }),
   previewCarry: (scheduleId: string, fromModelId: string, toModelId: string) =>
-    apiPost<CarryResponse>(`${base(scheduleId)}/model-carry/preview`, {
+    apiPost<CarryResponse>(`/v2/schedules/${encodeURIComponent(scheduleId)}/model-carry/preview`, {
       from_model_id: fromModelId,
       to_model_id: toModelId,
     }),
   applyCarry: (scheduleId: string, fromModelId: string, toModelId: string) =>
-    apiPost<CarryResponse>(`${base(scheduleId)}/model-carry`, {
+    apiPost<CarryResponse>(`/v2/schedules/${encodeURIComponent(scheduleId)}/model-carry`, {
       from_model_id: fromModelId,
       to_model_id: toModelId,
     }),
