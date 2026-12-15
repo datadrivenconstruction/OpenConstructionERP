@@ -8,7 +8,7 @@ nothing existing changes. Inspector-guarded, so a database whose tables
 ``create_all`` already built reaches this revision and does nothing.
 
 Revision ID: v3333_mcp_server_drafts
-Revises: v3332_merge_esign_actual_override
+Revises: vdoc01_chat_document_binding
 Create Date: 2026-12-15
 """
 
@@ -22,7 +22,7 @@ from alembic import op
 from app.database import GUID
 
 revision: str = "v3333_mcp_server_drafts"
-down_revision: Union[str, Sequence[str], None] = "v3332_merge_esign_actual_override"
+down_revision: Union[str, Sequence[str], None] = "vdoc01_chat_document_binding"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
