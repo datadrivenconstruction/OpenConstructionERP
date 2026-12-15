@@ -1095,12 +1095,9 @@
     "boq_not_found": "Mahuloendit ei leitud",
     "session_not_found": "Seanssi ei leitud",
     "document_not_found": "Dokumenti ei leitud",
-<<<<<<< HEAD
     "carbon_activity_not_found": "Tegevust ei leitud",
-=======
     "boq_variants_min_two": "Esitage vähemalt kaks järgmisest: madal, keskmine ja kõrge.",
     "boq_variants_same_project": "Kõik variandid peavad kuuluma samasse projekti.",
->>>>>>> origin/main
     "documents_batch_delete_referenced": "Muud kirjed viitavad endiselt selle kogumi dokumentidele. Vaadake üle, millised seosed kustutamine katkestab, ja kinnitage parameetriga acknowledge_references.",
     "invitation_not_found": "Kutset ei leitud",
     "agreement_not_found": "Lepingut ei leitud",

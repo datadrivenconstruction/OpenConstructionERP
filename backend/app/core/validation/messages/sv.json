@@ -1095,12 +1095,9 @@
     "boq_not_found": "Mängdförteckningen hittades inte",
     "session_not_found": "Sessionen hittades inte",
     "document_not_found": "Dokumentet hittades inte",
-<<<<<<< HEAD
     "carbon_activity_not_found": "Aktiviteten hittades inte",
-=======
     "boq_variants_min_two": "Ange minst två av låg, medel och hög.",
     "boq_variants_same_project": "Alla varianter måste tillhöra samma projekt.",
->>>>>>> origin/main
     "documents_batch_delete_referenced": "Andra poster hänvisar fortfarande till dokument i denna omgång. Granska vilka kopplingar borttagningen bryter och bekräfta med acknowledge_references.",
     "invitation_not_found": "Inbjudan hittades inte",
     "agreement_not_found": "Avtalet hittades inte",

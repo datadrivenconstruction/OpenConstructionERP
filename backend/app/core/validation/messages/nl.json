@@ -1095,12 +1095,9 @@
     "boq_not_found": "Hoeveelhedenstaat niet gevonden",
     "session_not_found": "Sessie niet gevonden",
     "document_not_found": "Document niet gevonden",
-<<<<<<< HEAD
     "carbon_activity_not_found": "Activiteit niet gevonden",
-=======
     "boq_variants_min_two": "Geef minstens twee van laag, midden en hoog op.",
     "boq_variants_same_project": "Alle varianten moeten bij hetzelfde project horen.",
->>>>>>> origin/main
     "documents_batch_delete_referenced": "Records elders verwijzen nog naar documenten in deze batch. Controleer welke koppelingen bij verwijdering worden verbroken en bevestig met acknowledge_references.",
     "invitation_not_found": "Uitnodiging niet gevonden",
     "agreement_not_found": "Overeenkomst niet gevonden",

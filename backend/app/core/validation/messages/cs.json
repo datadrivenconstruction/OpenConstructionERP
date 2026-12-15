@@ -1095,12 +1095,9 @@
     "boq_not_found": "Soupis prací nebyl nalezen",
     "session_not_found": "Relace nebyla nalezena",
     "document_not_found": "Dokument nebyl nalezen",
-<<<<<<< HEAD
     "carbon_activity_not_found": "Aktivita nebyla nalezena",
-=======
     "boq_variants_min_two": "Zadejte alespoň dvě z variant nízká, střední a vysoká.",
     "boq_variants_same_project": "Všechny varianty musí patřit do stejného projektu.",
->>>>>>> origin/main
     "documents_batch_delete_referenced": "Jiné záznamy stále odkazují na dokumenty v této dávce. Zkontrolujte, které vazby odstranění přeruší, a potvrďte pomocí acknowledge_references.",
     "invitation_not_found": "Pozvánka nebyla nalezena",
     "agreement_not_found": "Dohoda nebyla nalezena",

@@ -1095,12 +1095,9 @@
     "boq_not_found": "内訳書が見つかりません",
     "session_not_found": "セッションが見つかりません",
     "document_not_found": "文書が見つかりません",
-<<<<<<< HEAD
     "carbon_activity_not_found": "アクティビティが見つかりません",
-=======
     "boq_variants_min_two": "低・中・高のうち少なくとも 2 つを指定してください。",
     "boq_variants_same_project": "すべてのバリアントは同じプロジェクトに属している必要があります。",
->>>>>>> origin/main
     "documents_batch_delete_referenced": "この一括処理の文書は、他のレコードからまだ参照されています。削除によって失われる関連を確認し、acknowledge_references で承認してください。",
     "invitation_not_found": "招待が見つかりません",
     "agreement_not_found": "契約が見つかりません",
