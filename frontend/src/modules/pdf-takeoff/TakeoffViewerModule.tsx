@@ -956,7 +956,6 @@ export default function TakeoffViewerModule({
   const vectorSnapRef = useRef(vectorSnap);
   vectorSnapRef.current = vectorSnap;
   const [vectorHit, setVectorHit] = useState<SnapHit | null>(null);
-  const [symbolReview, setSymbolReview] = useState<SymbolReview | null>(null);
   useEffect(() => {
     if (!settingScale) setScaleCheckMode(false);
   }, [settingScale]);

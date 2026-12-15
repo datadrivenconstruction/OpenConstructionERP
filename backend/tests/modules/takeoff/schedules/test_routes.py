@@ -192,7 +192,18 @@ async def test_apply_needs_an_analysis_first(env: SimpleNamespace, boq: type[_Fa
 def test_routes_are_mounted_on_the_takeoff_router_with_permissions() -> None:
     from app.modules.takeoff.router import router
 
-    paths = {(m, r.path) for r in router.routes for m in getattr(r, "methods", ())}
+    def flat(node: Any, prefix: str = "") -> set[tuple[str, str]]:
+        # An included router is one lazy entry in .routes; open it to reach its own routes.
+        out: set[tuple[str, str]] = set()
+        for r in node.routes:
+            inner = getattr(r, "original_router", None)
+            if inner is not None:
+                out |= flat(inner, prefix + (getattr(r.include_context, "prefix", "") or ""))
+            else:
+                out |= {(m, prefix + r.path) for m in getattr(r, "methods", ())}
+        return out
+
+    paths = flat(router)
     for m, p in (
         ("GET", "/documents/{doc_id}/schedules/"),
         ("POST", "/documents/{doc_id}/schedules/analyze/"),

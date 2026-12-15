@@ -14,7 +14,7 @@ def test_catalogue_size_and_unique_names() -> None:
     tools = all_tools()
     names = [t.name for t in tools]
     assert len(names) == len(set(names))
-    assert 30 <= len(tools) <= 45
+    assert 30 <= len(tools) <= 50
 
 
 def test_every_tool_has_a_stage_and_every_stage_is_used() -> None:

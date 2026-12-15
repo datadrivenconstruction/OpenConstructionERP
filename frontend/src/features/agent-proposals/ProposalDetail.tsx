@@ -24,7 +24,6 @@ import {
 import { EvidenceList } from './EvidenceList';
 import { ClaimsTable } from './ClaimsTable';
 import { readProvenance } from './provenance';
-import { fmtList } from '@/shared/lib/formatters';
 
 export interface ProposalDetailProps {
   action: ChatAction;
