@@ -42,7 +42,7 @@ import { useConfirm } from '@/shared/hooks/useConfirm';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { useToastStore } from '@/stores/useToastStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useHasPermission } from '@/shared/lib/permissionGates';
 import {
   fetchSystems,
   createSystem,
@@ -162,14 +162,6 @@ const SEVERITY_VARIANT: Record<IssueSeverity, 'neutral' | 'blue' | 'warning' | '
 
 const inputCls =
   'h-9 w-full rounded-lg border border-border bg-surface-primary px-3 text-sm focus:outline-none focus:ring-2 focus:ring-oe-blue/30 focus:border-oe-blue';
-
-/** App RBAC roles that may run the gated commission action (manager+). */
-function canCommissionRole(role: string | null | undefined): boolean {
-  const r = (role ?? 'viewer').trim().toLowerCase();
-  const admins = new Set(['admin', 'superuser', 'owner']);
-  const managers = new Set(['manager']);
-  return admins.has(r) || managers.has(r);
-}
 
 /* ── Readiness light ───────────────────────────────────────────────────── */
 
@@ -1182,8 +1174,7 @@ export function CommissioningPage() {
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
   const activeProjectId = useProjectContextStore((s) => s.activeProjectId);
-  const userRole = useAuthStore((s) => s.userRole);
-  const commissionAllowed = canCommissionRole(userRole);
+  const commissionAllowed = useHasPermission('commissioning.commission');
 
   const [showCreate, setShowCreate] = useState(false);
   const [statusFilter, setStatusFilter] = useState<CxSystemStatus | ''>('');
