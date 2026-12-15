@@ -268,6 +268,7 @@ class NullProvider(SignatureProvider):
             expires_at=_field(session, "expires_at"),
             now=datetime.now(UTC),
             current_status=_field(session, "status"),
+            current_hash=_field(session, "document_content_hash"),
         )
         return ProviderStatus(status=status, provider_name=self.name)
 
@@ -285,6 +286,38 @@ class NullProvider(SignatureProvider):
             # can already read straight off the signature rows.
             certificate=None,
         )
+
+
+class NativeProvider(NullProvider):
+    """In-app signing: the named user signs with a typed name and explicit consent.
+
+    First concrete provider behind :class:`SignatureProvider`; an external
+    service is added the same way and registered for the capability it delivers.
+    It stays ``simple_electronic`` and does no cryptography.
+    """
+
+    name = "native"
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            **super().describe(),
+            "name": self.name,
+            "description": (
+                "Signed in the app by the named user: typed name, explicit consent, "
+                "time, IP, user agent and the SHA-256 of the exact document."
+            ),
+        }
+
+    def verify_attestation(self, attestation: Any) -> AttestationVerification:
+        base = super().verify_attestation(attestation)
+        issues = list(base.issues)
+        if not _field(attestation, "signer_user_id"):
+            issues.append("missing signer_user_id")
+        if not (_field(attestation, "typed_name") or "").strip():
+            issues.append("missing typed_name")
+        if not _field(attestation, "consent_given"):
+            issues.append("consent not given")
+        return AttestationVerification(ok=not issues, capability=self.capability, issues=issues)
 
 
 #: The provider core ships with. Adapters register others keyed by capability.
@@ -323,6 +356,7 @@ def get_provider(capability: str | None = None) -> SignatureProvider:
 __all__ = [
     "DEFAULT_PROVIDER",
     "AttestationVerification",
+    "NativeProvider",
     "NullProvider",
     "ProviderInitiation",
     "ProviderStatus",

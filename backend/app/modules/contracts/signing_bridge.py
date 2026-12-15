@@ -188,3 +188,40 @@ def signatory_map_from_parties(parties: list[Any] | None = None) -> list[dict[st
         )
     )
     return entries
+
+
+async def _resolve_contract_hash(session: Any, document_ref: str) -> str | None:
+    """Recompute the hash of the contract a session is filed under, from the DB."""
+    contract_id = parse_contract_document_ref(document_ref)
+    if contract_id is None:
+        return None
+    from app.modules.contracts.service import ContractsService  # noqa: PLC0415
+
+    service = ContractsService(session)
+    return await service.contract_content_hash(await service.get_contract(contract_id))
+
+
+def register_signing_hash_resolver() -> None:
+    """Let native signing recompute a contract's hash at the moment of signing."""
+    try:
+        from app.modules.signing.service import register_hash_resolver  # noqa: PLC0415
+    except ImportError:  # pragma: no cover - deployment without the signing module
+        return
+    register_hash_resolver(CONTRACT_REF_PREFIX, _resolve_contract_hash)
+
+
+class _Overlay:
+    """A contract as it would look after ``fields`` are applied, without touching the row."""
+
+    def __init__(self, contract: Any, fields: dict[str, Any]) -> None:
+        self._contract = contract
+        self._fields = fields
+
+    def __getattr__(self, name: str) -> Any:
+        if name in self._fields:
+            return self._fields[name]
+        return getattr(self._contract, name)
+
+
+def contract_with(contract: Any, fields: dict[str, Any]) -> Any:
+    return _Overlay(contract, fields)

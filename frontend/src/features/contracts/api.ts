@@ -2289,6 +2289,48 @@ export interface ContractSignatory {
   name: string;
   role: string;
   required?: boolean;
+  /** ERP user who signs this entry in-app; absent when someone else attests. */
+  user_id?: string | null;
+}
+
+export interface SigningCertificate {
+  document_content_hash: string;
+  hash_algorithm: string;
+  hash_covers: string;
+  status: string;
+  locked: boolean;
+  signatures: {
+    signatory_name: string;
+    signatory_role: string;
+    typed_name: string | null;
+    method: string;
+    status: string;
+    signed_at: string | null;
+    content_hash: string;
+    valid: boolean;
+    signer_ip: string | null;
+  }[];
+}
+
+/** The named signer signs in-app: typed name plus explicit consent. */
+export function signContractDocument(
+  sessionId: string,
+  body: { typed_name: string; consent: boolean; role?: string; content_hash?: string },
+): Promise<unknown> {
+  return apiPost(`/v1/signing/sessions/${sessionId}/sign`, body);
+}
+
+/** Download the signature certificate as a PDF appendix. */
+export function downloadSigningCertificatePdf(sessionId: string): Promise<void> {
+  return downloadRecordPdf(
+    `/v1/signing/sessions/${encodeURIComponent(sessionId)}/certificate.pdf`,
+    'en',
+    'signature-certificate',
+  );
+}
+
+export function fetchSigningCertificate(sessionId: string): Promise<SigningCertificate> {
+  return apiGet<SigningCertificate>(`/v1/signing/sessions/${sessionId}/certificate`);
 }
 
 /**

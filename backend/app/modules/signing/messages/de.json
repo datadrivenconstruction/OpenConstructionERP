@@ -1,0 +1,10 @@
+{
+  "signing": {
+    "locked": "Dieses Dokument ist vollständig unterzeichnet und gesperrt.",
+    "consent_required": "Zum Unterzeichnen ist eine ausdrückliche Zustimmung erforderlich.",
+    "not_a_signer": "Sie sind kein benannter Unterzeichner dieses Dokuments.",
+    "role_ambiguous": "Sie haben hier mehrere Rollen; geben Sie an, in welcher Sie unterzeichnen.",
+    "document_changed": "Das Dokument wurde geändert, nachdem Sie es geöffnet haben; bitte prüfen Sie es erneut.",
+    "already_signed": "Sie haben diese Version bereits unterzeichnet."
+  }
+}

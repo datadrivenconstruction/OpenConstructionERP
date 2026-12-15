@@ -22,10 +22,12 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer
+
+from app.modules.issue_anchors.schemas import LocationAnchor
 
 # Vocabularies (kept in lock-step with app.modules.interface_management.register).
 InterfaceTypeLiteral = Literal[
@@ -98,6 +100,7 @@ class InterfaceCreate(BaseModel):
     rfi_id: UUID | None = None
     schedule_activity_id: UUID | None = None
     location: str | None = Field(default=None, max_length=500)
+    location_anchor: LocationAnchor | None = None
     sort_order: int = Field(default=0, ge=0)
     notes: str | None = Field(default=None, max_length=20000)
 
@@ -132,6 +135,7 @@ class InterfaceUpdate(BaseModel):
     rfi_id: UUID | None = None
     schedule_activity_id: UUID | None = None
     location: str | None = Field(default=None, max_length=500)
+    location_anchor: LocationAnchor | None = None
     # Optional note recorded in the status history when this patch moves the status.
     status_comment: str | None = Field(default=None, max_length=2000)
     sort_order: int | None = Field(default=None, ge=0)
@@ -165,6 +169,7 @@ class InterfaceResponse(BaseModel):
     rfi_id: str | None = None
     schedule_activity_id: UUID | None = None
     location: str | None = None
+    location_anchor: dict[str, Any] | None = None
     sort_order: int
     notes: str | None = None
     created_by: UUID | None = None

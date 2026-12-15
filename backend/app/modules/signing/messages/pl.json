@@ -1,0 +1,10 @@
+{
+  "signing": {
+    "locked": "Dokument został w pełni podpisany i zablokowany.",
+    "consent_required": "Do podpisania wymagana jest wyraźna zgoda.",
+    "not_a_signer": "Nie jesteś wskazanym sygnatariuszem tego dokumentu.",
+    "role_ambiguous": "Masz tu kilka ról; wskaż, w jakiej roli podpisujesz.",
+    "document_changed": "Dokument został zmieniony po jego otwarciu; przejrzyj go ponownie.",
+    "already_signed": "Ta wersja została już przez Ciebie podpisana."
+  }
+}

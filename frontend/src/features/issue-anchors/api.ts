@@ -11,7 +11,7 @@
 
 import { apiDelete, apiGet, apiPost, apiPut } from '@/shared/lib/api';
 
-export type AnchorKind = 'rfi' | 'ncr' | 'punch' | 'inspection' | 'task' | 'bcf';
+export type AnchorKind = 'rfi' | 'ncr' | 'punch' | 'inspection' | 'task' | 'bcf' | 'interface';
 
 export interface Vec3 {
   x: number;

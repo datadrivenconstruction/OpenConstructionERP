@@ -47,6 +47,38 @@ describe('roleHasPermission', () => {
     expect(roleHasPermission('manager', 'design.manage')).toBe(true);
   });
 
+  it('lets an editor write in the coordination hub, as coordination_hub/permissions.py does', () => {
+    expect(roleHasPermission('viewer', 'coordination.write')).toBe(false);
+    expect(roleHasPermission('editor', 'coordination.write')).toBe(true);
+  });
+
+  it('mirrors drawing_compare and plan_room permissions: editor writes, manager deletes', () => {
+    for (const permission of ['drawing_compare.create', 'drawing_compare.update', 'plan_room.write'] as const) {
+      expect(roleHasPermission('viewer', permission)).toBe(false);
+      expect(roleHasPermission('editor', permission)).toBe(true);
+    }
+    expect(roleHasPermission('editor', 'drawing_compare.delete')).toBe(false);
+    expect(roleHasPermission('manager', 'drawing_compare.delete')).toBe(true);
+  });
+
+  it('mirrors the manager-only write actions of property_dev bulk, commissioning, site sensors and subcontractor verification', () => {
+    for (const permission of [
+      'property_dev.bulk.plot_status_change',
+      'property_dev.bulk.reservation_extend',
+      'property_dev.bulk.document_regenerate',
+      'property_dev.bulk.lead_import',
+      'commissioning.commission',
+      'site_sensors.manage',
+      'subcontractors.approve_prequalification',
+    ] as const) {
+      expect(roleHasPermission('editor', permission)).toBe(false);
+      expect(roleHasPermission('manager', permission)).toBe(true);
+      expect(roleHasPermission('owner', permission)).toBe(true);
+    }
+    expect(roleHasPermission('estimator', 'procurement.update')).toBe(true);
+    expect(roleHasPermission('viewer', 'procurement.update')).toBe(false);
+  });
+
   it('never lets a field role through, those rank below the viewer', () => {
     expect(roleHasPermission('site_foreman', 'takeoff.update')).toBe(false);
     expect(roleHasPermission('field_worker', 'takeoff.update')).toBe(false);
