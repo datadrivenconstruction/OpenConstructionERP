@@ -269,7 +269,7 @@ describe('the rest of the product', () => {
     // root, or a regex that quietly stopped matching, returns an empty map and
     // every assertion after this one passes while checking nothing at all.
     expect(files.length).toBeGreaterThan(2000);
-    expect([...found.values()].reduce((a, b) => a + b, 0)).toBe(43);
+    expect([...found.values()].reduce((a, b) => a + b, 0)).toBe(44);
   });
 
   it('routes every list a reader sees through the helper, except the recorded ones', () => {
