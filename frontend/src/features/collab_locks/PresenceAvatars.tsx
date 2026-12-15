@@ -3,6 +3,7 @@
 /** Avatar stack of the people currently on a document or BOQ (RFC 38 R10). */
 
 import { useTranslation } from '@/app/i18n';
+import { fmtList } from '@/shared/lib/formatters';
 
 import type { PresenceStatus, PresenceUser } from './usePresenceWebSocket';
 
@@ -41,7 +42,7 @@ export function PresenceAvatars({ users, status, max = 4 }: PresenceAvatarsProps
   if (users.length === 0 && status !== 'closed' && status !== 'error') return null;
   const shown = users.slice(0, max);
   const rest = users.length - shown.length;
-  const names = users.map((u) => u.user_name).join(', ');
+  const names = fmtList(users.map((u) => u.user_name));
   return (
     <span
       className="inline-flex items-center"
