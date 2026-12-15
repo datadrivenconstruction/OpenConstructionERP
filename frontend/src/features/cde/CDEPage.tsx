@@ -61,6 +61,7 @@ import { cdeGuide } from './cdeGuide';
 import { withFocusedContainer } from './focusedContainer';
 import { fmtFixed } from '@/shared/lib/formatters';
 import { normalizeRole } from '@/shared/lib/roles';
+import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
 
 /* ── Constants ─────────────────────────────────────────────────────────── */
 
@@ -851,6 +852,9 @@ const ContainerRow = React.memo(function ContainerRow({
     enabled: expanded,
   });
 
+  // The file the chat opens on: the newest revision that carries a Documents-hub row.
+  const chatDocumentId = revisions.find((r) => r.document_id)?.document_id ?? null;
+
   // Can promote only when there is a next state AND the current user's role
   // can actually pass the next gate (mirrors the backend gate roles). Showing
   // the button to editors/viewers who always get a 400 is a dead control.
@@ -1058,6 +1062,13 @@ const ContainerRow = React.memo(function ContainerRow({
                   <RevisionItem key={rev.id} revision={rev} />
                 ))}
               </div>
+            )}
+            {chatDocumentId && (
+              <DocumentChatPanel
+                document={{ kind: 'document', id: chatDocumentId, title: container.container_code }}
+                floating
+                defaultOpen={false}
+              />
             )}
           </div>
         </div>

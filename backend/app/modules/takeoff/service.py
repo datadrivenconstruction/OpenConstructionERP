@@ -2620,8 +2620,12 @@ class TakeoffService:
         scale_pixels_per_unit: float | None,
         *,
         user_id: str = "",
+        persist: bool = True,
     ) -> dict[str, Any]:
         """Detect candidate measurements from a PDF page's vector layer.
+
+        ``persist=False`` returns the candidates without storing proposal rows, for a caller
+        that shows them as a preview and stores only what the person accepts.
 
         Offline, deterministic complement to ``analyze_document`` (which
         sends text to an LLM): reads the stored PDF off disk, harvests the
@@ -2724,14 +2728,15 @@ class TakeoffService:
         # Vector layer present -> deterministic vector detector.
         if drawings:
             candidates = _recognize.recognize_candidates(drawings, scale_pixels_per_unit)
-            candidates = await self._persist_proposals(
-                doc,
-                page,
-                candidates,
-                detector="vector_recognize",
-                scale_pixels_per_unit=scale_pixels_per_unit,
-                user_id=user_id,
-            )
+            if persist:
+                candidates = await self._persist_proposals(
+                    doc,
+                    page,
+                    candidates,
+                    detector="vector_recognize",
+                    scale_pixels_per_unit=scale_pixels_per_unit,
+                    user_id=user_id,
+                )
             return {
                 "candidates": candidates,
                 "page": page,
@@ -2756,14 +2761,15 @@ class TakeoffService:
                 else:
                     image_bgr = arr.reshape(height, width)
                 candidates = _raster.recognize_raster(image_bgr, page_w_pt, page_h_pt, scale_pixels_per_unit)
-                candidates = await self._persist_proposals(
-                    doc,
-                    page,
-                    candidates,
-                    detector="raster_recognize",
-                    scale_pixels_per_unit=scale_pixels_per_unit,
-                    user_id=user_id,
-                )
+                if persist:
+                    candidates = await self._persist_proposals(
+                        doc,
+                        page,
+                        candidates,
+                        detector="raster_recognize",
+                        scale_pixels_per_unit=scale_pixels_per_unit,
+                        user_id=user_id,
+                    )
                 return {
                     "candidates": candidates,
                     "page": page,
