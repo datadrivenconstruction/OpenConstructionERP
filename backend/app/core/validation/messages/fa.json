@@ -1095,7 +1095,12 @@
     "boq_not_found": "صورت مقادیر یافت نشد",
     "session_not_found": "نشست یافت نشد",
     "document_not_found": "سند یافت نشد",
+<<<<<<< HEAD
     "carbon_activity_not_found": "فعالیت یافت نشد",
+=======
+    "boq_variants_min_two": "دست‌کم دو مورد از کم، متوسط و زیاد را مشخص کنید.",
+    "boq_variants_same_project": "همهٔ گونه‌ها باید به یک پروژه تعلق داشته باشند.",
+>>>>>>> origin/main
     "documents_batch_delete_referenced": "رکوردهای دیگری هنوز به اسناد این دسته ارجاع می‌دهند. پیوندهایی را که حذف قطع می‌کند بررسی کنید و با acknowledge_references تأیید کنید.",
     "invitation_not_found": "دعوت‌نامه یافت نشد",
     "agreement_not_found": "توافق‌نامه یافت نشد",

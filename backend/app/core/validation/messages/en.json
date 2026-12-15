@@ -1148,7 +1148,12 @@
     "boq_fix_unit_rate_required": "A non-negative 'unit_rate' param is required",
     "session_not_found": "Session not found",
     "document_not_found": "Document not found",
+<<<<<<< HEAD
     "carbon_activity_not_found": "Activity not found",
+=======
+    "boq_variants_min_two": "Give at least two of low, mid and high",
+    "boq_variants_same_project": "All variants must belong to the same project",
+>>>>>>> origin/main
     "documents_batch_delete_referenced": "Records elsewhere still point at documents in this batch. Review what the delete severs and confirm with acknowledge_references.",
     "invitation_not_found": "Invitation not found",
     "agreement_not_found": "Agreement not found",

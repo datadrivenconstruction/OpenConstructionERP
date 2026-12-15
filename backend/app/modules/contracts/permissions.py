@@ -16,6 +16,7 @@ def register_contracts_permissions() -> None:
             "contracts.update": Role.EDITOR,
             "contracts.delete": Role.MANAGER,
             "contracts.clone": Role.MANAGER,
+            "contracts.split": Role.MANAGER,
             "contracts.sign": Role.MANAGER,
             "contracts.terminate": Role.MANAGER,
             "contracts.submit_claim": Role.EDITOR,

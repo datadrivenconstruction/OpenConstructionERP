@@ -203,6 +203,23 @@
         "empty": "दोनों अनुमान समान हैं।",
         "total": "कुल"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "कोटेशन स्तर: स्तर के अनुसार लागत विभाजन",
+      "title_positions": "स्थिति के अनुसार कोटेशन स्तर",
+      "tier_low": "निम्न स्तर",
+      "tier_mid": "मध्यम स्तर",
+      "tier_high": "उच्च स्तर",
+      "cat_material_main": "मुख्य सामग्री",
+      "cat_material_auxiliary": "सहायक सामग्री",
+      "cat_labour": "श्रम",
+      "cat_equipment": "उपकरण",
+      "cat_subcontract": "उप-ठेका",
+      "cat_site_costs": "साइट लागत",
+      "cat_markups": "मार्कअप और कर",
+      "cat_other": "अन्य और अनावंटित",
+      "col_category": "लागत श्रेणी",
+      "empty": "इन अनुमानों में कोई मूल्य-निर्धारित मद नहीं है।"
     }
   },
   "costs": {

@@ -1095,7 +1095,12 @@
     "boq_not_found": "मात्रा-सूची नहीं मिली",
     "session_not_found": "सत्र नहीं मिला",
     "document_not_found": "दस्तावेज़ नहीं मिला",
+<<<<<<< HEAD
     "carbon_activity_not_found": "गतिविधि नहीं मिली",
+=======
+    "boq_variants_min_two": "निम्न, मध्यम और उच्च में से कम से कम दो दें।",
+    "boq_variants_same_project": "सभी प्रकार एक ही परियोजना के होने चाहिए।",
+>>>>>>> origin/main
     "documents_batch_delete_referenced": "अन्य रिकॉर्ड अभी भी इस समूह के दस्तावेज़ों की ओर संकेत करते हैं। जाँचें कि हटाने से कौन-से संबंध टूटते हैं और acknowledge_references से पुष्टि करें।",
     "invitation_not_found": "आमंत्रण नहीं मिला",
     "agreement_not_found": "समझौता नहीं मिला",

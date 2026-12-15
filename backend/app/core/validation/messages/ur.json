@@ -1095,7 +1095,12 @@
     "boq_not_found": "مقداروں کا بل نہیں ملا",
     "session_not_found": "سیشن نہیں ملا",
     "document_not_found": "دستاویز نہیں ملی",
+<<<<<<< HEAD
     "carbon_activity_not_found": "سرگرمی نہیں ملی",
+=======
+    "boq_variants_min_two": "کم، درمیانہ اور زیادہ میں سے کم از کم دو دیں۔",
+    "boq_variants_same_project": "تمام مختلف صورتیں ایک ہی منصوبے سے تعلق رکھتی ہوں۔",
+>>>>>>> origin/main
     "documents_batch_delete_referenced": "دوسرے ریکارڈ اب بھی اس بیچ کی دستاویزات کا حوالہ دیتے ہیں۔ حذف ہونے سے ٹوٹنے والے روابط کا جائزہ لیں اور acknowledge_references سے تصدیق کریں۔",
     "invitation_not_found": "دعوت نہیں ملی",
     "agreement_not_found": "معاہدہ نہیں ملا",

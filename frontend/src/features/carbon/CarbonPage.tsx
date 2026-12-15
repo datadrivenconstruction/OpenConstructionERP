@@ -51,6 +51,7 @@ import { CompanyReportPanel, LifecyclePanel } from './LifecyclePanels';
 import { SiteEnergyPanel } from './SiteEnergyPanel';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { useDisplayQuantity } from '@/shared/hooks/useDisplayQuantity';
+import { useProjectUnits } from '@/shared/hooks/useWeatherUnits';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { useToastStore } from '@/stores/useToastStore';
 import { useModuleStore } from '@/stores/useModuleStore';
@@ -1266,6 +1267,7 @@ function InventoryDrawer({
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
   const { confirm, setLoading, ...confirmProps } = useConfirm();
+  const units = useProjectUnits(useActiveProjectId());
   useEscapeToClose(onClose);
 
   type ScopeKind = 's1' | 's2' | 's3';
@@ -1607,7 +1609,8 @@ function InventoryDrawer({
                   rows={s1Q.data ?? []}
                   describe={(e) => {
                     const s = e as Scope1Entry;
-                    return `${s.fuel_type} · ${toNum(s.litres_or_m3)} · ${formatKg(toNum(s.total_co2e_kg))}`;
+                    const qty = isLiquidFuel(s.fuel_type) && units.isImperial ? units.format('fuel', toNum(s.litres_or_m3)) : toNum(s.litres_or_m3);
+                    return `${s.fuel_type} · ${qty} · ${formatKg(toNum(s.total_co2e_kg))}`;
                   }}
                   onAdd={() => setScopeModal({ kind: 's1', mode: 'create' })}
                   onEdit={(e) =>
@@ -3418,6 +3421,9 @@ function AutoEnrichBimModal({
   );
 }
 
+/** Liquid fuels are metered in litres; natural gas and 'other' stay in their own unit. */
+export const isLiquidFuel = (fuel: string): boolean => ['diesel', 'petrol', 'lpg'].includes(fuel);
+
 function ScopeEntryModal({
   inventoryId,
   kind,
@@ -3435,6 +3441,7 @@ function ScopeEntryModal({
   const addToast = useToastStore((s) => s.addToast);
   const isEdit = !!entry;
   const [busy, setBusy] = useState(false);
+  const units = useProjectUnits(useActiveProjectId());
 
   const s1 = entry as Scope1Entry | undefined;
   const s2 = entry as Scope2Entry | undefined;
@@ -3445,7 +3452,10 @@ function ScopeEntryModal({
     period_end: entry?.period_end ?? todayIso(),
     // scope 1
     fuel_type: s1?.fuel_type ?? 'diesel',
-    litres_or_m3: String(s1?.litres_or_m3 ?? '0'),
+    // Stored in litres (m³ for gas); liquid fuels are typed in US gallons under imperial.
+    litres_or_m3: s1 && isLiquidFuel(s1.fuel_type) && units.isImperial
+      ? units.number('fuel', Number(s1.litres_or_m3))
+      : String(s1?.litres_or_m3 ?? '0'),
     s1_factor: String(s1?.emission_factor_kg_co2e_per_unit ?? '0'),
     // scope 2
     energy_type: s2?.energy_type ?? 'grid_electricity',
@@ -3469,7 +3479,10 @@ function ScopeEntryModal({
           period_start: form.period_start,
           period_end: form.period_end,
           fuel_type: form.fuel_type,
-          litres_or_m3: Number(form.litres_or_m3) || 0,
+          litres_or_m3:
+            (isLiquidFuel(form.fuel_type) && units.isImperial
+              ? Number(units.toStored('fuel', form.litres_or_m3))
+              : Number(form.litres_or_m3)) || 0,
           emission_factor_kg_co2e_per_unit: Number(form.s1_factor) || 0,
         };
         if (isEdit && entry) await updateScope1(entry.id, payload);
@@ -3579,9 +3592,11 @@ function ScopeEntryModal({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelCls}>
-                  {t('carbon.litres_or_m3', {
-                    defaultValue: 'Litres or m³',
-                  })}
+                  {isLiquidFuel(form.fuel_type) && units.isImperial
+                    ? t('carbon.gallons', { defaultValue: 'US gallons' })
+                    : t('carbon.litres_or_m3', {
+                        defaultValue: 'Litres or m³',
+                      })}
                 </label>
                 <input
                   type="number"
@@ -3598,6 +3613,7 @@ function ScopeEntryModal({
                   {t('carbon.emission_factor', {
                     defaultValue: 'Emission factor',
                   })}
+                  {isLiquidFuel(form.fuel_type) && units.isImperial ? ' (kg CO₂e/L)' : ''}
                 </label>
                 <input
                   type="number"

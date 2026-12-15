@@ -187,6 +187,23 @@
         "empty": "İki keşif aynıdır.",
         "total": "Toplam"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Teklif seviyeleri: seviyeye göre maliyet dağılımı",
+      "title_positions": "Kalem bazında teklif seviyeleri",
+      "tier_low": "Düşük seviye",
+      "tier_mid": "Orta seviye",
+      "tier_high": "Yüksek seviye",
+      "cat_material_main": "Ana malzemeler",
+      "cat_material_auxiliary": "Yardımcı malzemeler",
+      "cat_labour": "İşçilik",
+      "cat_equipment": "Ekipman",
+      "cat_subcontract": "Taşeron",
+      "cat_site_costs": "Şantiye giderleri",
+      "cat_markups": "Pay ve vergiler",
+      "cat_other": "Diğer ve dağıtılmayan",
+      "col_category": "Maliyet kategorisi",
+      "empty": "Bu keşiflerde fiyatlandırılmış kalem yok."
     }
   },
   "costs": {

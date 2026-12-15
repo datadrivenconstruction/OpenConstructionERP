@@ -1095,7 +1095,12 @@
     "boq_not_found": "Planilha orçamentária não encontrada",
     "session_not_found": "Sessão não encontrada",
     "document_not_found": "Documento não encontrado",
+<<<<<<< HEAD
     "carbon_activity_not_found": "Atividade não encontrada",
+=======
+    "boq_variants_min_two": "Indique pelo menos dois entre baixo, médio e alto.",
+    "boq_variants_same_project": "Todas as variantes têm de pertencer ao mesmo projeto.",
+>>>>>>> origin/main
     "documents_batch_delete_referenced": "Outros registros ainda fazem referência a documentos deste lote. Revise os vínculos que a exclusão romperá e confirme com acknowledge_references.",
     "invitation_not_found": "Convite não encontrado",
     "agreement_not_found": "Contrato não encontrado",

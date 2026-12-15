@@ -27,7 +27,7 @@ from fastapi import HTTPException, status
 
 from app.core.i18n import get_locale
 from app.core.validation.engine import ValidationReport, validation_engine
-from app.modules.subcontractors import progress_billing, validators
+from app.modules.subcontractors import progress_billing, progress_suggestion, validators
 from app.modules.subcontractors.models import (
     PaymentApplication,
     SubcontractAgreement,
@@ -95,6 +95,55 @@ class ProgressBillingMixin:
             ],
             "change_orders_total": await self.agreements.approved_changes_total(agreement.id),
         }
+
+    async def progress_suggestion(self, agreement_id: uuid.UUID, *, as_of: date | None = None) -> dict[str, Any]:
+        """Pay-application lines suggested from measured progress. Read-only.
+
+        The reading used is the latest per BOQ position up to the end of
+        ``as_of`` (today when omitted), so a statement for a closed period
+        does not bill work done after it.
+        """
+        from datetime import time  # noqa: PLC0415
+
+        from app.modules.contracts.service import boq_position_id_for_line  # noqa: PLC0415
+        from app.modules.progress.repository import ProgressRepository  # noqa: PLC0415
+        from app.modules.subcontractors.repository import PrimeContractReader  # noqa: PLC0415
+
+        agreement = await self._agreement_or_404(agreement_id)
+        day = as_of or datetime.now(UTC).date()
+        cutoff = datetime.combine(day, time.max, tzinfo=UTC)
+        packages = list(await self.work_packages.list_for_agreement(agreement.id))
+        sov = {
+            ln.id: ln
+            for ln in await PrimeContractReader(self.session).list_lines_by_ids(
+                [p.contract_line_id for p in packages if p.contract_line_id is not None]
+            )
+        }
+        progress = ProgressRepository(self.session)
+        rows: list[dict[str, Any]] = []
+        for pkg in packages:
+            line = sov.get(pkg.contract_line_id) if pkg.contract_line_id is not None else None
+            position = boq_position_id_for_line(line) if line is not None else None
+            entry = (
+                await progress.get_latest_for_position(agreement.project_id, position, as_of=cutoff)
+                if position is not None
+                else None
+            )
+            rows.append(
+                {
+                    "id": pkg.id,
+                    "name": pkg.name,
+                    "planned_value": pkg.planned_value,
+                    "contract_line_id": pkg.contract_line_id if line is not None else None,
+                    "has_position": position is not None,
+                    "percent": entry.percent_complete if entry is not None else None,
+                    "period_label": entry.period_label if entry is not None else None,
+                    "recorded_at": entry.recorded_at if entry is not None else None,
+                }
+            )
+        sources = await self._statement_sources(agreement)
+        result = progress_suggestion.suggest_lines(rows, progress_suggestion.billed_by_package(sources["applications"]))
+        return {"agreement_id": agreement.id, "as_of": day, "currency": agreement.currency, **result}
 
     async def _documents_payload(self, agreement: SubcontractAgreement) -> dict[str, Any]:
         """What the required-documents rule reads: the policy and the files on file."""

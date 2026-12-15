@@ -200,6 +200,18 @@ class SCurveResponse(BaseModel):
     points: list[SCurvePoint] = Field(default_factory=list)
 
 
+# --- Recordable positions ------------------------------------------------------
+
+
+class RecordablePositionItem(BaseModel):
+    """One BOQ position progress can be recorded against."""
+
+    boq_position_id: UUID
+    ordinal: str | None = None
+    description: str | None = None
+    unit: str | None = None
+
+
 # --- Quantity variance (design vs earned quantity) ---------------------------
 
 
@@ -341,6 +353,13 @@ class ZonePlanResponse(BaseModel):
     location_id: UUID | None = None
     period_label: str
     planned_pct: float
+
+
+class RecordablePositionListResponse(BaseModel):
+    items: list[RecordablePositionItem]
+    total: int
+    offset: int = 0
+    limit: int = 5000
 
 
 class ZonePlanListResponse(BaseModel):

@@ -11246,6 +11246,11 @@
               "default": "'material'"
             },
             {
+              "name": "material_role",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
               "name": "match_confidence",
               "type": "float",
               "default": "0.0"
@@ -29609,6 +29614,7 @@
         "exchange_source_models.py",
         "exporters/__init__.py",
         "exporters/bc3.py",
+        "exporters/source_workbook.py",
         "gaeb_common.py",
         "gaeb_exchange_router.py",
         "gaeb_item_extras.py",
@@ -29643,6 +29649,7 @@
         "public.py",
         "quantity_baseline.py",
         "quantity_formula.py",
+        "quote_tiers.py",
         "repairs.py",
         "repository.py",
         "resource_basis.py",
@@ -31224,6 +31231,11 @@
           "path": "/boqs/{boq_id}/export/bc3",
           "handler": "export_boq_bc3",
           "request_schema": "BOQService"
+        },
+        {
+          "method": "GET",
+          "path": "/boqs/{boq_id}/export/source-workbook/",
+          "handler": "export_boq_source_workbook"
         },
         {
           "method": "GET",
@@ -52356,6 +52368,7 @@
         "fees.py",
         "manifest.py",
         "models.py",
+        "quote_tiers.py",
         "repository.py",
         "router.py",
         "schemas.py",
@@ -71795,6 +71808,13 @@
         },
         {
           "method": "POST",
+          "path": "/contracts/{contract_id}/split",
+          "handler": "split_subcontract",
+          "response_model": "ContractResponse",
+          "request_schema": "ContractSplitRequest"
+        },
+        {
+          "method": "POST",
           "path": "/contracts/{contract_id}/clone",
           "handler": "clone_contract",
           "response_model": "ContractResponse",
@@ -73391,6 +73411,32 @@
           ]
         },
         {
+          "class_name": "ContractSplitRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Carve a subcontract out of a client contract.\n\nThe new contract is a draft with the subcontractor as counterparty, linked\nto the client contract through ``parent_contract_id``. It copies the chosen\nschedule-of-values lines; the client contract is not changed.",
+          "fields": [
+            {
+              "name": "new_code",
+              "type": "str"
+            },
+            {
+              "name": "new_title",
+              "type": "str | None"
+            },
+            {
+              "name": "counterparty_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "line_ids",
+              "type": "list[UUID]"
+            }
+          ]
+        },
+        {
           "class_name": "ContractCloneRequest",
           "bases": [
             "BaseModel"
@@ -74859,6 +74905,11 @@
               "name": "skipped_foreign_currency",
               "type": "int",
               "default": "0"
+            },
+            {
+              "name": "has_project_level_progress",
+              "type": "bool",
+              "default": "False"
             },
             {
               "name": "gross",
@@ -237212,6 +237263,13 @@
           "request_schema": "None"
         },
         {
+          "method": "GET",
+          "path": "/positions/",
+          "handler": "list_recordable_positions",
+          "response_model": "RecordablePositionListResponse",
+          "request_schema": "None"
+        },
+        {
           "method": "POST",
           "path": "/plan/",
           "handler": "upsert_plan_point",
@@ -237644,6 +237702,34 @@
           ]
         },
         {
+          "class_name": "RecordablePositionItem",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "One BOQ position progress can be recorded against.",
+          "fields": [
+            {
+              "name": "boq_position_id",
+              "type": "UUID"
+            },
+            {
+              "name": "ordinal",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "description",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "unit",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
           "class_name": "PositionQuantityVarianceItem",
           "bases": [
             "BaseModel"
@@ -238058,6 +238144,33 @@
             {
               "name": "planned_pct",
               "type": "float"
+            }
+          ]
+        },
+        {
+          "class_name": "RecordablePositionListResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[RecordablePositionItem]"
+            },
+            {
+              "name": "total",
+              "type": "int"
+            },
+            {
+              "name": "offset",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "limit",
+              "type": "int",
+              "default": "5000"
             }
           ]
         },
@@ -320202,6 +320315,7 @@
         "permissions.py",
         "progress_billing.py",
         "progress_service.py",
+        "progress_suggestion.py",
         "repository.py",
         "rollup.py",
         "router.py",
@@ -322098,6 +322212,13 @@
           "path": "/payment-applications/{payment_id}/statement",
           "handler": "get_pay_application_statement",
           "response_model": "PayAppStatementResponse",
+          "request_schema": "None"
+        },
+        {
+          "method": "GET",
+          "path": "/agreements/{agreement_id}/progress-suggestion",
+          "handler": "suggest_pay_application_lines",
+          "response_model": "ProgressSuggestionResponse",
           "request_schema": "None"
         },
         {
@@ -325746,6 +325867,125 @@
           ]
         },
         {
+          "class_name": "ProgressSuggestionItem",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "One work package with a billable amount derived from measured progress.",
+          "fields": [
+            {
+              "name": "work_package_id",
+              "type": "UUID"
+            },
+            {
+              "name": "name",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "contract_line_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "percent",
+              "type": "Decimal5_2"
+            },
+            {
+              "name": "period_label",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "recorded_at",
+              "type": "datetime | None",
+              "default": "None"
+            },
+            {
+              "name": "scheduled_value",
+              "type": "Decimal18_2"
+            },
+            {
+              "name": "earned_to_date",
+              "type": "Decimal18_2"
+            },
+            {
+              "name": "billed_to_date",
+              "type": "Decimal18_2"
+            },
+            {
+              "name": "suggested_amount",
+              "type": "Decimal18_2"
+            },
+            {
+              "name": "over_billed",
+              "type": "bool",
+              "default": "False"
+            }
+          ]
+        },
+        {
+          "class_name": "ProgressSuggestionSkipped",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A work package with no suggestion, and the reason code.",
+          "fields": [
+            {
+              "name": "work_package_id",
+              "type": "UUID"
+            },
+            {
+              "name": "name",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "contract_line_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "reason",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "ProgressSuggestionResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Lines a pay application could carry, from site progress. A suggestion only.",
+          "fields": [
+            {
+              "name": "agreement_id",
+              "type": "UUID"
+            },
+            {
+              "name": "as_of",
+              "type": "date"
+            },
+            {
+              "name": "currency",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "items",
+              "type": "list[ProgressSuggestionItem]"
+            },
+            {
+              "name": "skipped",
+              "type": "list[ProgressSuggestionSkipped]"
+            },
+            {
+              "name": "total_suggested",
+              "type": "Decimal"
+            }
+          ]
+        },
+        {
           "class_name": "PayAppStatementResponse",
           "bases": [
             "BaseModel"
@@ -326028,6 +326268,7 @@
         "finance",
         "geo_hub",
         "notifications",
+        "progress",
         "projects",
         "tax_withholding",
         "tendering",
@@ -344851,6 +345092,8 @@
         "parties.py",
         "pdf_documents.py",
         "permissions.py",
+        "price_mirror.py",
+        "procurement_plan.py",
         "recipient_import.py",
         "repository.py",
         "router.py",
@@ -345535,6 +345778,25 @@
           "request_schema": "CreatePackageFromBOQData"
         },
         {
+          "method": "POST",
+          "path": "/packages/split-boq/",
+          "handler": "split_boq_into_packages",
+          "response_model": "list[PackageResponse]",
+          "request_schema": "SplitBoqData"
+        },
+        {
+          "method": "GET",
+          "path": "/boq/{boq_id}/procurement-plan/",
+          "handler": "get_procurement_plan",
+          "request_schema": "TenderingService"
+        },
+        {
+          "method": "GET",
+          "path": "/boq/{boq_id}/procurement-plan/validation/",
+          "handler": "validate_procurement_plan",
+          "request_schema": "TenderingService"
+        },
+        {
           "method": "GET",
           "path": "/packages/",
           "handler": "list_packages",
@@ -345636,6 +345898,12 @@
           "path": "/packages/{package_id}/comparison/",
           "handler": "compare_bids",
           "response_model": "BidComparisonResponse",
+          "request_schema": "TenderingService"
+        },
+        {
+          "method": "GET",
+          "path": "/packages/{package_id}/price-mirror/",
+          "handler": "get_price_mirror",
           "request_schema": "TenderingService"
         },
         {
@@ -346863,6 +347131,27 @@
             {
               "name": "spread",
               "type": "BidSpread"
+            }
+          ]
+        },
+        {
+          "class_name": "SplitBoqData",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Request body for raising one draft package per trade of a bill.\n\nOnly top-level rows no live package covers get one; ``section_ids``\nnarrows the split to the rows it names.",
+          "fields": [
+            {
+              "name": "project_id",
+              "type": "UUID"
+            },
+            {
+              "name": "boq_id",
+              "type": "UUID"
+            },
+            {
+              "name": "section_ids",
+              "type": "list[UUID]"
             }
           ]
         },
@@ -350675,6 +350964,7 @@
       "files": [
         "__init__.py",
         "aia_pdf.py",
+        "assembly_templates.py",
         "billing_forms.py",
         "config.py",
         "data_paths.py",
@@ -350702,6 +350992,7 @@
       ],
       "schemas": [],
       "import_dependencies": [
+        "assemblies",
         "contracts"
       ]
     },
@@ -361336,10 +361627,10 @@
     },
     {
       "name": "boq",
-      "ts_files": 328,
+      "ts_files": 330,
       "css_files": 0,
-      "test_files": 159,
-      "total_files": 328
+      "test_files": 160,
+      "total_files": 330
     },
     {
       "name": "buyer-portal",
@@ -361364,10 +361655,10 @@
     },
     {
       "name": "carbon",
-      "ts_files": 13,
+      "ts_files": 14,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 13
+      "test_files": 3,
+      "total_files": 14
     },
     {
       "name": "cases",
@@ -361511,10 +361802,10 @@
     },
     {
       "name": "contracts",
-      "ts_files": 90,
+      "ts_files": 92,
       "css_files": 0,
-      "test_files": 40,
-      "total_files": 90
+      "test_files": 41,
+      "total_files": 92
     },
     {
       "name": "coordination",
@@ -362834,10 +363125,10 @@
     },
     {
       "name": "survey-plan",
-      "ts_files": 79,
+      "ts_files": 80,
       "css_files": 0,
-      "test_files": 18,
-      "total_files": 80
+      "test_files": 19,
+      "total_files": 81
     },
     {
       "name": "sustainability",
@@ -362890,10 +363181,10 @@
     },
     {
       "name": "tendering",
-      "ts_files": 50,
+      "ts_files": 53,
       "css_files": 0,
-      "test_files": 19,
-      "total_files": 50
+      "test_files": 20,
+      "total_files": 53
     },
     {
       "name": "tenders",
@@ -365096,6 +365387,7 @@
       "finance",
       "geo_hub",
       "notifications",
+      "progress",
       "projects",
       "tax_withholding",
       "tendering",
@@ -365207,6 +365499,7 @@
       "us_pack"
     ],
     "us_pack": [
+      "assemblies",
       "contracts"
     ],
     "us_tx_pack": [
@@ -365274,11 +365567,11 @@
     "total_models": 1029,
     "total_columns": 12108,
     "total_relationships": 266,
-    "total_routes": 5841,
-    "total_schemas": 5505,
-    "total_python_files": 4283,
+    "total_routes": 5849,
+    "total_schemas": 5512,
+    "total_python_files": 4290,
     "frontend_features": 261,
-    "frontend_ts_files": 4872,
+    "frontend_ts_files": 4881,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

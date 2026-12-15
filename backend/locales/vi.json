@@ -187,6 +187,23 @@
         "empty": "Hai dự toán giống hệt nhau.",
         "total": "Tổng"
       }
+    },
+    "quote_tiers": {
+      "title_summary": "Mức báo giá: phân tách chi phí theo mức",
+      "title_positions": "Mức báo giá theo hạng mục",
+      "tier_low": "Mức thấp",
+      "tier_mid": "Mức trung bình",
+      "tier_high": "Mức cao",
+      "cat_material_main": "Vật liệu chính",
+      "cat_material_auxiliary": "Vật liệu phụ",
+      "cat_labour": "Nhân công",
+      "cat_equipment": "Thiết bị",
+      "cat_subcontract": "Thầu phụ",
+      "cat_site_costs": "Chi phí hiện trường",
+      "cat_markups": "Phụ phí và thuế",
+      "cat_other": "Khác và chưa phân bổ",
+      "col_category": "Loại chi phí",
+      "empty": "Không có hạng mục nào được định giá trong các dự toán này."
     }
   },
   "costs": {

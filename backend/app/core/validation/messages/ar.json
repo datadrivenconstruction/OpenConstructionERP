@@ -1095,7 +1095,12 @@
     "boq_not_found": "لم يُعثر على جدول الكميات",
     "session_not_found": "لم يُعثر على الجلسة",
     "document_not_found": "لم يُعثر على المستند",
+<<<<<<< HEAD
     "carbon_activity_not_found": "النشاط غير موجود",
+=======
+    "boq_variants_min_two": "أدخل اثنين على الأقل من: منخفض ومتوسط ومرتفع.",
+    "boq_variants_same_project": "يجب أن تنتمي جميع البدائل إلى المشروع نفسه.",
+>>>>>>> origin/main
     "documents_batch_delete_referenced": "لا تزال سجلات أخرى تشير إلى مستندات في هذه المجموعة. راجع الروابط التي يقطعها الحذف وأكّد باستخدام acknowledge_references.",
     "invitation_not_found": "لم يُعثر على الدعوة",
     "agreement_not_found": "لم يُعثر على الاتفاقية",

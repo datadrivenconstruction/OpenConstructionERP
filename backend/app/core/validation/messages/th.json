@@ -1095,7 +1095,12 @@
     "boq_not_found": "ไม่พบบัญชีปริมาณงาน",
     "session_not_found": "ไม่พบเซสชัน",
     "document_not_found": "ไม่พบเอกสาร",
+<<<<<<< HEAD
     "carbon_activity_not_found": "ไม่พบกิจกรรม",
+=======
+    "boq_variants_min_two": "ระบุอย่างน้อยสองค่าจาก ต่ำ กลาง และสูง",
+    "boq_variants_same_project": "ทุกตัวเลือกต้องอยู่ในโครงการเดียวกัน",
+>>>>>>> origin/main
     "documents_batch_delete_referenced": "ข้อมูลในที่อื่นยังอ้างอิงเอกสารในชุดนี้ ตรวจสอบว่าการลบจะตัดการเชื่อมโยงใดบ้าง แล้วใช้ acknowledge_references เพื่อยืนยัน",
     "invitation_not_found": "ไม่พบคำเชิญ",
     "agreement_not_found": "ไม่พบข้อตกลง",

@@ -1095,7 +1095,12 @@
     "boq_not_found": "পরিমাণের তালিকা পাওয়া যায়নি",
     "session_not_found": "সেশন পাওয়া যায়নি",
     "document_not_found": "নথি পাওয়া যায়নি",
+<<<<<<< HEAD
     "carbon_activity_not_found": "কার্যকলাপ পাওয়া যায়নি",
+=======
+    "boq_variants_min_two": "নিম্ন, মধ্যম ও উচ্চ-এর অন্তত দুটি দিন।",
+    "boq_variants_same_project": "সব ভেরিয়েন্ট একই প্রকল্পের হতে হবে।",
+>>>>>>> origin/main
     "documents_batch_delete_referenced": "অন্য রেকর্ডগুলি এখনও এই ব্যাচের নথির সঙ্গে যুক্ত। মুছে দিলে কোন সংযোগ ছিন্ন হবে তা পর্যালোচনা করুন এবং acknowledge_references দিয়ে নিশ্চিত করুন।",
     "invitation_not_found": "আমন্ত্রণ পাওয়া যায়নি",
     "agreement_not_found": "চুক্তি পাওয়া যায়নি",

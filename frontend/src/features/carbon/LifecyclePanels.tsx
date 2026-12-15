@@ -13,6 +13,7 @@ import { AlertTriangle, Flame, Truck, Upload, FileDown } from 'lucide-react';
 import { Badge, Button, Card, EmptyState } from '@/shared/ui';
 import { getErrorMessage } from '@/shared/lib/api';
 import { fmtNumber } from '@/shared/lib/formatters';
+import { useProjectUnits } from '@/shared/hooks/useWeatherUnits';
 
 import { listInventories } from './api';
 import {
@@ -41,6 +42,8 @@ export function LifecyclePanel({ projectId }: { projectId: string }) {
   const [a4, setA4] = useState({ mass_kg: '', distance_km: '', mode: 'road_truck' });
   const [a5, setA5] = useState({ diesel: '', kwh: '' });
   const [msg, setMsg] = useState<string | null>(null);
+  // Inputs follow the project's units; the API takes litres and km.
+  const units = useProjectUnits(projectId);
 
   const invQ = useQuery({ queryKey: ['carbon', 'inventories', projectId], queryFn: () => listInventories(projectId) });
   const inventoryId = invQ.data?.[invQ.data.length - 1]?.id ?? '';
@@ -56,7 +59,7 @@ export function LifecyclePanel({ projectId }: { projectId: string }) {
     qc.invalidateQueries({ queryKey: ['carbon'] });
   };
   const a4M = useMutation({
-    mutationFn: () => addTransportA4(inventoryId, a4),
+    mutationFn: () => addTransportA4(inventoryId, { ...a4, distance_km: units.toStored('distance', a4.distance_km) }),
     onSuccess: () => {
       setMsg(t('carbon.lc.line_added', { defaultValue: 'Line added to the inventory.' }));
       refresh();
@@ -66,7 +69,7 @@ export function LifecyclePanel({ projectId }: { projectId: string }) {
   const a5M = useMutation({
     mutationFn: () =>
       addSiteEnergyA5(inventoryId, {
-        fuel_litres: a5.diesel ? { diesel: a5.diesel } : {},
+        fuel_litres: a5.diesel ? { diesel: units.toStored('fuel', a5.diesel) } : {},
         electricity_kwh: a5.kwh || '0',
       }),
     onSuccess: () => {
@@ -221,7 +224,7 @@ export function LifecyclePanel({ projectId }: { projectId: string }) {
             <input
               className={`oe-input ${inputCls}`}
               inputMode="decimal"
-              placeholder={t('carbon.lc.distance_km', { defaultValue: 'Supplier distance, km' })}
+              placeholder={units.isImperial ? t('carbon.lc.distance_mi', { defaultValue: 'Supplier distance, mi' }) : t('carbon.lc.distance_km', { defaultValue: 'Supplier distance, km' })}
               value={a4.distance_km}
               onChange={(e) => setA4({ ...a4, distance_km: e.target.value })}
             />
@@ -251,7 +254,7 @@ export function LifecyclePanel({ projectId }: { projectId: string }) {
             <input
               className={`oe-input ${inputCls}`}
               inputMode="decimal"
-              placeholder={t('carbon.lc.diesel_l', { defaultValue: 'Diesel, litres' })}
+              placeholder={units.isImperial ? t('carbon.lc.diesel_gal', { defaultValue: 'Diesel, US gallons' }) : t('carbon.lc.diesel_l', { defaultValue: 'Diesel, litres' })}
               value={a5.diesel}
               onChange={(e) => setA5({ ...a5, diesel: e.target.value })}
             />

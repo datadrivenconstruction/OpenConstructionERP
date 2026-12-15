@@ -1095,7 +1095,12 @@
     "boq_not_found": "Ο προϋπολογισμός δεν βρέθηκε",
     "session_not_found": "Η συνεδρία δεν βρέθηκε",
     "document_not_found": "Το έγγραφο δεν βρέθηκε",
+<<<<<<< HEAD
     "carbon_activity_not_found": "Η δραστηριότητα δεν βρέθηκε",
+=======
+    "boq_variants_min_two": "Δώστε τουλάχιστον δύο από χαμηλό, μεσαίο και υψηλό.",
+    "boq_variants_same_project": "Όλες οι παραλλαγές πρέπει να ανήκουν στο ίδιο έργο.",
+>>>>>>> origin/main
     "documents_batch_delete_referenced": "Εγγραφές σε άλλα σημεία εξακολουθούν να παραπέμπουν σε έγγραφα αυτής της ομάδας. Ελέγξτε ποιες συνδέσεις διακόπτει η διαγραφή και επιβεβαιώστε με acknowledge_references.",
     "invitation_not_found": "Η πρόσκληση δεν βρέθηκε",
     "agreement_not_found": "Η συμφωνία δεν βρέθηκε",

@@ -1095,7 +1095,12 @@
     "boq_not_found": "Жұмыс көлемдері ведомосы табылмады",
     "session_not_found": "Сеанс табылмады",
     "document_not_found": "Құжат табылмады",
+<<<<<<< HEAD
     "carbon_activity_not_found": "Әрекет табылмады",
+=======
+    "boq_variants_min_two": "Төмен, орташа және жоғарының кемінде екеуін көрсетіңіз.",
+    "boq_variants_same_project": "Барлық нұсқалар бір жобаға тиесілі болуы керек.",
+>>>>>>> origin/main
     "documents_batch_delete_referenced": "Басқа жердегі жазбалар осы топтағы құжаттарға әлі сілтеме жасайды. Жою үзіп жіберетін байланыстарды қарап, acknowledge_references арқылы растаңыз.",
     "invitation_not_found": "Шақыру табылмады",
     "agreement_not_found": "Келісім табылмады",
