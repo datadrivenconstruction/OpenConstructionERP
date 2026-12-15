@@ -193,8 +193,8 @@ class ChatActionService:
             idempotency_key: Unique per requester; a second insert with the same key violates the
                 unique constraint, which the caller turns into a replay.
             token_id: The MCP token behind an ``mcp`` proposal.
-            provenance: Chat proposals pass ``{provider, model, prompt_message_id}`` of the turn; agent proposals
-                pass the origin record.
+            provenance: A chat proposal passes ``{provider, model, prompt_message_id}`` of its turn (stored in the
+                ``ai_*`` columns); an agent proposal passes its origin record (stored as ``provenance``).
 
         Raises:
             ActionError: Validation, access or state problems, for the model to act on.
@@ -210,6 +210,9 @@ class ChatActionService:
         rationale = _short_text(clean.pop("rationale", None), MAX_RATIONALE)
         ctx = await ActionContext.load(self.session, user_id, project_id=project_id)
         draft = await spec.build(ctx, clean)
+        # Agent proposals carry an origin record in ``provenance``; a chat proposal carries the provider, model
+        # and prompt of its turn, which live in their own columns.
+        is_agent = (_short_text(source, 16) or "chat") != "chat"
         action = ChatAction(
             session_id=coerce_uuid(chat_session_id),
             message_id=coerce_uuid(message_id),
@@ -229,12 +232,12 @@ class ChatActionService:
             before_state=copy.deepcopy(draft.before_state) if draft.before_state is not None else None,
             batch_id=_short_text(batch_id, 64),
             source=_short_text(source, 16) or "chat",
-            provenance=copy.deepcopy(provenance) if provenance is not None else None,
+            provenance=copy.deepcopy(provenance) if is_agent and provenance is not None else None,
             idempotency_key=_short_text(idempotency_key, 128),
             token_id=coerce_uuid(token_id),
-            ai_provider=_short_text((provenance or {}).get("provider"), 40),
-            ai_model=_short_text((provenance or {}).get("model"), 120),
-            prompt_message_id=coerce_uuid((provenance or {}).get("prompt_message_id")),
+            ai_provider=None if is_agent else _short_text((provenance or {}).get("provider"), 40),
+            ai_model=None if is_agent else _short_text((provenance or {}).get("model"), 120),
+            prompt_message_id=None if is_agent else coerce_uuid((provenance or {}).get("prompt_message_id")),
         )
         self.session.add(action)
         await self.session.flush()
