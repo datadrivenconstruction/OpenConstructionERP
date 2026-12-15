@@ -72825,6 +72825,7 @@ const resource = {
     "document_agent.sources_failed": "Құжаттар тізімін шығару мүмкін болмады",
     "document_agent.subtitle": "Шарттарды, техникалық сипаттамаларды және RFI-ды мұқият оқыңыз. Әрбір тармақ, белгі және жауап оның шыққан бетін және абзацын дәйексөз етеді.",
     "modules.catalog.agent_rules": "Агент ережелері",
+    "modules.catalog.requirement_spec": "Талаптар спецификациясы",
     "data_paths.entity.agent_rule": "Агент ережесі",
     "data_paths.entity.agent_rule_run": "Агент ережесін іске қосу",
     "data_paths.why.agent_rules": "Жоба деректерін бақылап, алдын ала қарап, қолдана және қайтара алатын өзгерістерді ұсынатын ережелер",

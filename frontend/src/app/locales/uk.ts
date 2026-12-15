@@ -75065,6 +75065,7 @@ const resource = {
     "document_agent.sources_failed": "Не вдалося отримати список документів",
     "document_agent.subtitle": "Уважно читайте контракти, специфікації та RFI. Кожен пункт, позначка і відповідь цитують сторінку та абзац, з яких походять.",
     "modules.catalog.agent_rules": "Правила агентів",
+    "modules.catalog.requirement_spec": "Специфікація вимог",
     "data_paths.entity.agent_rule": "Правило агента",
     "data_paths.entity.agent_rule_run": "Запуск правила агента",
     "data_paths.why.agent_rules": "Правила, які стежать за даними вашого проєкту й пропонують зміни, які можна переглянути наперед, застосувати та відкотити",

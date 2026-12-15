@@ -73134,6 +73134,7 @@ const resource = {
     "document_agent.sources_failed": "নথির তালিকা দেখানো যায়নি",
     "document_agent.subtitle": "চুক্তি, স্পেসিফিকেশন বা RFI মনোযোগ দিয়ে পড়ুন। প্রতিটি ধারা, চিহ্ন ও উত্তর যে পৃষ্ঠা ও অনুচ্ছেদ থেকে এসেছে তা উদ্ধৃত করে।",
     "modules.catalog.agent_rules": "এজেন্ট নিয়ম",
+    "modules.catalog.requirement_spec": "চাহিদা বিনির্দেশ",
     "data_paths.entity.agent_rule": "এজেন্ট নিয়ম",
     "data_paths.entity.agent_rule_run": "এজেন্ট নিয়মের রান",
     "data_paths.why.agent_rules": "যে নিয়মগুলো আপনার প্রকল্পের ডেটা পর্যবেক্ষণ করে এবং পরিবর্তনের প্রস্তাব দেয়, যা আপনি দেখে প্রয়োগ ও ফিরিয়ে নিতে পারেন",

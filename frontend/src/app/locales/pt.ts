@@ -75836,6 +75836,7 @@ const resource = {
     "document_agent.sources_failed": "Não foi possível listar os documentos",
     "document_agent.subtitle": "Leia com atenção contrato, especificação ou RFI. Cada cláusula, alerta e resposta cita a página e o parágrafo de origem.",
     "modules.catalog.agent_rules": "Regras de agentes",
+    "modules.catalog.requirement_spec": "Especificação de requisitos",
     "data_paths.entity.agent_rule": "Regra de agente",
     "data_paths.entity.agent_rule_run": "Execução de regra de agente",
     "data_paths.why.agent_rules": "Regras que vigiam os dados do seu projeto e propõem alterações que pode pré-visualizar, aplicar e reverter",

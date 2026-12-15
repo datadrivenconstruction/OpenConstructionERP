@@ -73796,6 +73796,7 @@ const resource = {
     "document_agent.sources_failed": "Hujjatlar ro‘yxatini chiqarib bo‘lmadi",
     "document_agent.subtitle": "Shartnoma, texnik topshiriq va RFI ni diqqat bilan o‘qing. Har bir band, belgi va javob o‘zi olingan sahifa va paragrafni keltiradi.",
     "modules.catalog.agent_rules": "Agent qoidalari",
+    "modules.catalog.requirement_spec": "Talablar spetsifikatsiyasi",
     "data_paths.entity.agent_rule": "Agent qoidasi",
     "data_paths.entity.agent_rule_run": "Agent qoidasini ishga tushirish",
     "data_paths.why.agent_rules": "Loyiha ma’lumotlarini kuzatib, oldindan ko‘rish, qo‘llash va qaytarish mumkin bo‘lgan o‘zgarishlarni taklif qiladigan qoidalar",

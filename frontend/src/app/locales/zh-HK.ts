@@ -75346,6 +75346,7 @@ const resource = {
     "document_agent.sources_failed": "無法列出文件",
     "document_agent.subtitle": "仔細閱讀合約、規範及 RFI。每個條款、標記及答案都會引用其來源的頁數及段落。",
     "modules.catalog.agent_rules": "智能代理規則",
+    "modules.catalog.requirement_spec": "需求规格",
     "data_paths.entity.agent_rule": "智能代理規則",
     "data_paths.entity.agent_rule_run": "智能代理規則運行",
     "data_paths.why.agent_rules": "監察專案數據並提出變更的規則，您可以預覽、套用和還原這些變更",

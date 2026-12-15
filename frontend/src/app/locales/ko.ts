@@ -73191,6 +73191,7 @@ const resource = {
     "document_agent.sources_failed": "문서 목록을 불러올 수 없습니다",
     "document_agent.subtitle": "계약서, 시방서, RFI를 꼼꼼히 읽습니다. 모든 조항, 위험 표시, 답변은 해당 내용이 나온 페이지와 단락을 인용합니다.",
     "modules.catalog.agent_rules": "에이전트 규칙",
+    "modules.catalog.requirement_spec": "요구사항 명세",
     "data_paths.entity.agent_rule": "에이전트 규칙",
     "data_paths.entity.agent_rule_run": "에이전트 규칙 실행",
     "data_paths.why.agent_rules": "프로젝트 데이터를 감시하고, 미리 보고 적용하고 되돌릴 수 있는 변경을 제안하는 규칙",

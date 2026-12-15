@@ -72583,6 +72583,7 @@ const resource = {
     "document_agent.sources_failed": "Không thể liệt kê tài liệu",
     "document_agent.subtitle": "Đọc kỹ hợp đồng, đặc tính kỹ thuật và RFI. Mọi điều khoản, cờ và câu trả lời đều trích dẫn trang và đoạn mà chúng xuất phát.",
     "modules.catalog.agent_rules": "Quy tắc tác nhân",
+    "modules.catalog.requirement_spec": "Đặc tả yêu cầu",
     "data_paths.entity.agent_rule": "Quy tắc tác nhân",
     "data_paths.entity.agent_rule_run": "Lần chạy quy tắc tác nhân",
     "data_paths.why.agent_rules": "Các quy tắc theo dõi dữ liệu dự án của bạn và đề xuất những thay đổi mà bạn có thể xem trước, áp dụng và hoàn nguyên",

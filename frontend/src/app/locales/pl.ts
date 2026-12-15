@@ -74518,6 +74518,7 @@ const resource = {
     "document_agent.sources_failed": "Nie udało się wyświetlić listy dokumentów",
     "document_agent.subtitle": "Uważnie czytaj umowę, specyfikację lub RFI. Każda klauzula, flaga i odpowiedź podaje stronę i akapit, z których pochodzi.",
     "modules.catalog.agent_rules": "Reguły agentów",
+    "modules.catalog.requirement_spec": "Specyfikacja wymagań",
     "data_paths.entity.agent_rule": "Reguła agenta",
     "data_paths.entity.agent_rule_run": "Uruchomienie reguły agenta",
     "data_paths.why.agent_rules": "Reguły, które obserwują dane projektu i proponują zmiany, które możesz obejrzeć, zastosować i wycofać",

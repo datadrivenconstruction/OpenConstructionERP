@@ -75544,6 +75544,7 @@ const resource = {
     "document_agent.sources_failed": "Dokumente konnten nicht aufgelistet werden",
     "document_agent.subtitle": "Lesen Sie Vertrag, Leistungsbeschreibung oder RFI genau. Jede Klausel, jeder Hinweis und jede Antwort zitiert die Seite und den Absatz, aus dem sie stammt.",
     "modules.catalog.agent_rules": "Agentenregeln",
+    "modules.catalog.requirement_spec": "Anforderungsspezifikation",
     "data_paths.entity.agent_rule": "Agentenregel",
     "data_paths.entity.agent_rule_run": "Lauf einer Agentenregel",
     "data_paths.why.agent_rules": "Regeln, die Ihre Projektdaten beobachten und Änderungen vorschlagen, die Sie ansehen, anwenden und zurücknehmen können",

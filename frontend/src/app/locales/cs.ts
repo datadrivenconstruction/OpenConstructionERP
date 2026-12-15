@@ -74257,6 +74257,7 @@ const resource = {
     "document_agent.sources_failed": "Dokumenty se nepodařilo vypsat",
     "document_agent.subtitle": "Pozorně čtěte smlouvu, specifikaci nebo RFI. Každé ustanovení, příznak a odpověď cituje stránku a odstavec, ze kterého pochází.",
     "modules.catalog.agent_rules": "Pravidla agentů",
+    "modules.catalog.requirement_spec": "Specifikace požadavků",
     "data_paths.entity.agent_rule": "Pravidlo agenta",
     "data_paths.entity.agent_rule_run": "Běh pravidla agenta",
     "data_paths.why.agent_rules": "Pravidla, která sledují data projektu a navrhují změny, jež si můžete prohlédnout, použít a vrátit",

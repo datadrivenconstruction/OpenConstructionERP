@@ -72820,6 +72820,7 @@ const resource = {
     "document_agent.sources_failed": "Dokumentide loendit ei õnnestunud kuvada",
     "document_agent.subtitle": "Loe leping, spetsifikatsioon või RFI hoolikalt. Iga punkt, märge ja vastus tsiteerib lehekülge ja lõiku, millest see pärineb.",
     "modules.catalog.agent_rules": "Agendireeglid",
+    "modules.catalog.requirement_spec": "Nõuete spetsifikatsioon",
     "data_paths.entity.agent_rule": "Agendireegl",
     "data_paths.entity.agent_rule_run": "Agendireegli käivitus",
     "data_paths.why.agent_rules": "Reeglid, mis jälgivad teie projekti andmeid ja teevad ettepanekuid, mida saate eelvaadata, rakendada ja tagasi võtta",

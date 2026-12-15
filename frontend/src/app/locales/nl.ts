@@ -73751,6 +73751,7 @@ const resource = {
     "document_agent.sources_failed": "Documenten konden niet worden weergegeven",
     "document_agent.subtitle": "Lees een contract, specificatie of RFI zorgvuldig. Elke clausule, elk signaal en elk antwoord citeert de pagina en alinea waar het vandaan komt.",
     "modules.catalog.agent_rules": "Agentregels",
+    "modules.catalog.requirement_spec": "Eisenspecificatie",
     "data_paths.entity.agent_rule": "Agentregel",
     "data_paths.entity.agent_rule_run": "Run van een agentregel",
     "data_paths.why.agent_rules": "Regels die uw projectgegevens in de gaten houden en wijzigingen voorstellen die u kunt bekijken, toepassen en terugdraaien",

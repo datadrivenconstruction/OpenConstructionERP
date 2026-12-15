@@ -72870,6 +72870,7 @@ const resource = {
     "document_agent.sources_failed": "Dokumentene kunne ikke listes",
     "document_agent.subtitle": "Les en kontrakt, spesifikasjon eller RFI nøye. Hver klausul, hvert flagg og hvert svar siterer siden og avsnittet det kommer fra.",
     "modules.catalog.agent_rules": "Agentregler",
+    "modules.catalog.requirement_spec": "Kravspesifikasjon",
     "data_paths.entity.agent_rule": "Agentregel",
     "data_paths.entity.agent_rule_run": "Kjøring av agentregel",
     "data_paths.why.agent_rules": "Regler som overvåker prosjektdataene dine og foreslår endringer du kan forhåndsvise, bruke og rulle tilbake",

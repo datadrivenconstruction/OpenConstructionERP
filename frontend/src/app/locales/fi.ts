@@ -72874,6 +72874,7 @@ const resource = {
     "document_agent.sources_failed": "Asiakirjoja ei voitu listata",
     "document_agent.subtitle": "Lue sopimus, määritys tai RFI tarkasti. Jokainen lauseke, merkintä ja vastaus viittaa sivuun ja kappaleeseen, josta se on peräisin.",
     "modules.catalog.agent_rules": "Agenttisäännöt",
+    "modules.catalog.requirement_spec": "Vaatimusmäärittely",
     "data_paths.entity.agent_rule": "Agenttisääntö",
     "data_paths.entity.agent_rule_run": "Agenttisäännön ajo",
     "data_paths.why.agent_rules": "Säännöt, jotka seuraavat projektisi tietoja ja ehdottavat muutoksia, joita voit esikatsella, ottaa käyttöön ja perua",

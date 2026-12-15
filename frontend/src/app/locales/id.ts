@@ -72574,6 +72574,7 @@ const resource = {
     "document_agent.sources_failed": "Dokumen tidak dapat ditampilkan",
     "document_agent.subtitle": "Baca kontrak, spesifikasi, dan RFI dengan cermat. Setiap klausul, penanda, dan jawaban mengutip halaman dan paragraf asalnya.",
     "modules.catalog.agent_rules": "Aturan agen",
+    "modules.catalog.requirement_spec": "Spesifikasi persyaratan",
     "data_paths.entity.agent_rule": "Aturan agen",
     "data_paths.entity.agent_rule_run": "Eksekusi aturan agen",
     "data_paths.why.agent_rules": "Aturan yang memantau data proyek Anda dan mengusulkan perubahan yang dapat Anda pratinjau, terapkan, dan kembalikan",

@@ -73745,6 +73745,7 @@ const resource = {
     "document_agent.sources_failed": "Belgeler listelenemedi",
     "document_agent.subtitle": "Sözleşmeyi, şartnameyi veya RFI'yi dikkatle okuyun. Her madde, işaret ve yanıt, geldiği sayfaya ve paragrafa atıf yapar.",
     "modules.catalog.agent_rules": "Ajan kuralları",
+    "modules.catalog.requirement_spec": "Gereksinim şartnamesi",
     "data_paths.entity.agent_rule": "Ajan kuralı",
     "data_paths.entity.agent_rule_run": "Ajan kuralı çalıştırması",
     "data_paths.why.agent_rules": "Proje verilerinizi izleyen ve önizleyip uygulayabileceğiniz, geri alabileceğiniz değişiklikler öneren kurallar",

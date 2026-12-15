@@ -72867,6 +72867,7 @@ const resource = {
     "document_agent.sources_failed": "दस्तावेज़ों की सूची नहीं बन सकी",
     "document_agent.subtitle": "अनुबंध, विनिर्देश या RFI को ध्यान से पढ़ें। हर खंड, संकेत और उत्तर उस पृष्ठ और अनुच्छेद को उद्धृत करता है जहाँ से वह आता है।",
     "modules.catalog.agent_rules": "एजेंट नियम",
+    "modules.catalog.requirement_spec": "आवश्यकता विनिर्देश",
     "data_paths.entity.agent_rule": "एजेंट नियम",
     "data_paths.entity.agent_rule_run": "एजेंट नियम का रन",
     "data_paths.why.agent_rules": "ऐसे नियम जो आपके प्रोजेक्ट के डेटा पर नज़र रखते हैं और बदलाव सुझाते हैं, जिन्हें आप पहले देख सकते हैं, लागू कर सकते हैं और वापस ले सकते हैं",

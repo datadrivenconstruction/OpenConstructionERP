@@ -72830,6 +72830,7 @@ const resource = {
     "document_agent.sources_failed": "دستاویزات کی فہرست نہیں بن سکی",
     "document_agent.subtitle": "معاہدہ، وضاحتی دستاویز یا RFI غور سے پڑھیں۔ ہر شق، نشان اور جواب اُس صفحے اور پیراگراف کا حوالہ دیتا ہے جہاں سے وہ آیا ہے۔",
     "modules.catalog.agent_rules": "ایجنٹ کے اصول",
+    "modules.catalog.requirement_spec": "تقاضوں کی تفصیل",
     "data_paths.entity.agent_rule": "ایجنٹ کا اصول",
     "data_paths.entity.agent_rule_run": "ایجنٹ کے اصول کا رن",
     "data_paths.why.agent_rules": "ایسے اصول جو آپ کے پروجیکٹ کے ڈیٹا پر نظر رکھتے ہیں اور ایسی تبدیلیاں تجویز کرتے ہیں جنہیں آپ پیشگی دیکھ سکتے، لاگو کر سکتے اور واپس لے سکتے ہیں",

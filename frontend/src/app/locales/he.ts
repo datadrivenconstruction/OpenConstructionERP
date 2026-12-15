@@ -73224,6 +73224,7 @@ const resource = {
     "document_agent.sources_failed": "לא ניתן להציג את רשימת המסמכים",
     "document_agent.subtitle": "קראו חוזים, מפרטים ו-RFI בזהירות. כל סעיף, דגל ותשובה מצטטים את העמוד והפסקה שמהם הם נובעים.",
     "modules.catalog.agent_rules": "כללי סוכנים",
+    "modules.catalog.requirement_spec": "מפרט דרישות",
     "data_paths.entity.agent_rule": "כלל סוכן",
     "data_paths.entity.agent_rule_run": "הרצת כלל סוכן",
     "data_paths.why.agent_rules": "כללים שעוקבים אחר נתוני הפרויקט שלך ומציעים שינויים שאפשר לראות מראש, להחיל ולבטל",

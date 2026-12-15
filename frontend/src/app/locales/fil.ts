@@ -72828,6 +72828,7 @@ const resource = {
     "document_agent.sources_failed": "Hindi mailista ang mga dokumento",
     "document_agent.subtitle": "Basahin nang mabuti ang mga kontrata, detalye, at RFI. Bawat sugnay, flag, at sagot ay nagsisipi ng pahina at talatang pinagmulan nito.",
     "modules.catalog.agent_rules": "Mga patakaran ng agent",
+    "modules.catalog.requirement_spec": "Espesipikasyon ng mga kinakailangan",
     "data_paths.entity.agent_rule": "Patakaran ng agent",
     "data_paths.entity.agent_rule_run": "Takbo ng patakaran ng agent",
     "data_paths.why.agent_rules": "Mga patakarang nagbabantay sa data ng proyekto mo at nagmumungkahi ng mga pagbabagong maaari mong i-preview, ilapat at ibalik",

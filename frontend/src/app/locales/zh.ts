@@ -75068,6 +75068,7 @@ const resource = {
     "document_agent.sources_failed": "无法列出文档",
     "document_agent.subtitle": "仔细阅读合同、规范和 RFI。每个条款、标记和答案都会引用其来源的页码和段落。",
     "modules.catalog.agent_rules": "智能体规则",
+    "modules.catalog.requirement_spec": "需求规格",
     "data_paths.entity.agent_rule": "智能体规则",
     "data_paths.entity.agent_rule_run": "智能体规则运行",
     "data_paths.why.agent_rules": "监视项目数据并提出更改的规则，您可以预览、应用和回滚这些更改",

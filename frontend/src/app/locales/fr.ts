@@ -75843,6 +75843,7 @@ const resource = {
     "document_agent.sources_failed": "Impossible de lister les documents",
     "document_agent.subtitle": "Lisez de près un contrat, un CCTP ou une RFI. Chaque clause, signalement et réponse cite la page et le paragraphe d’origine.",
     "modules.catalog.agent_rules": "Règles des agents",
+    "modules.catalog.requirement_spec": "Spécification des exigences",
     "data_paths.entity.agent_rule": "Règle d'agent",
     "data_paths.entity.agent_rule_run": "Exécution d'une règle d'agent",
     "data_paths.why.agent_rules": "Des règles qui surveillent les données de votre projet et proposent des modifications que vous pouvez prévisualiser, appliquer et annuler",

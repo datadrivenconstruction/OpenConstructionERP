@@ -72868,6 +72868,7 @@ const resource = {
     "document_agent.sources_failed": "Документите не можаха да бъдат изброени",
     "document_agent.subtitle": "Прочетете внимателно договора, спецификацията или RFI. Всяка клауза, сигнал и отговор цитира страницата и параграфа, от които произхожда.",
     "modules.catalog.agent_rules": "Правила за агенти",
+    "modules.catalog.requirement_spec": "Спецификация на изискванията",
     "data_paths.entity.agent_rule": "Правило за агент",
     "data_paths.entity.agent_rule_run": "Изпълнение на правило за агент",
     "data_paths.why.agent_rules": "Правила, които следят данните на проекта ви и предлагат промени, които можете да прегледате, приложите и отмените",

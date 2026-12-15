@@ -75429,6 +75429,7 @@ const resource = {
     "document_agent.sources_failed": "A dokumentumokat nem sikerült listázni",
     "document_agent.subtitle": "Olvassa el figyelmesen a szerződést, műszaki leírást vagy RFI-t. Minden klauzula, jelzés és válasz megjelöli azt az oldalt és bekezdést, ahonnan származik.",
     "modules.catalog.agent_rules": "Ügynökszabályok",
+    "modules.catalog.requirement_spec": "Követelményspecifikáció",
     "data_paths.entity.agent_rule": "Ügynökszabály",
     "data_paths.entity.agent_rule_run": "Ügynökszabály futtatása",
     "data_paths.why.agent_rules": "Szabályok, amelyek figyelik a projekt adatait, és olyan módosításokat javasolnak, amelyeket előnézetben megnézhet, alkalmazhat és visszagörgethet",

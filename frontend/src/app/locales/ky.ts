@@ -72981,6 +72981,7 @@ const resource = {
     "document_agent.sources_failed": "Документтердин тизмесин көрсөтүү мүмкүн болгон жок",
     "document_agent.subtitle": "Келишимди, техникалык тапшырманы жана RFI-ды кылдат окуңуз. Ар бир пункт, белги жана жооп анын булагы болгон бетти жана абзацты цитата кылат.",
     "modules.catalog.agent_rules": "Агент эрежелери",
+    "modules.catalog.requirement_spec": "Талаптар спецификациясы",
     "data_paths.entity.agent_rule": "Агент эрежеси",
     "data_paths.entity.agent_rule_run": "Агент эрежесин иштетүү",
     "data_paths.why.agent_rules": "Долбоордун маалыматтарын байкап, алдын ала көрүүгө, колдонууга жана артка кайтарууга боло турган өзгөртүүлөрдү сунуштаган эрежелер",

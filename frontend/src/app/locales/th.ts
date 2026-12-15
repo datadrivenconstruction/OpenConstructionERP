@@ -72575,6 +72575,7 @@ const resource = {
     "document_agent.sources_failed": "ไม่สามารถแสดงรายการเอกสารได้",
     "document_agent.subtitle": "อ่านสัญญา ข้อกำหนด และ RFI อย่างละเอียด ทุกข้อ ธง และคำตอบจะอ้างอิงหน้าและย่อหน้าที่มาของข้อมูลนั้น",
     "modules.catalog.agent_rules": "กฎของเอเจนต์",
+    "modules.catalog.requirement_spec": "ข้อกำหนดความต้องการ",
     "data_paths.entity.agent_rule": "กฎของเอเจนต์",
     "data_paths.entity.agent_rule_run": "การรันกฎของเอเจนต์",
     "data_paths.why.agent_rules": "กฎที่เฝ้าดูข้อมูลโครงการของคุณและเสนอการเปลี่ยนแปลงที่คุณดูตัวอย่าง นำไปใช้ และย้อนกลับได้",

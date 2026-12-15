@@ -72883,6 +72883,7 @@ const resource = {
     "document_agent.sources_failed": "Баримт бичгийн жагсаалтыг харуулж чадсангүй",
     "document_agent.subtitle": "Гэрээ, техникийн нөхцөл, RFI-г анхааралтай уншина. Заалт, тэмдэг, хариулт бүр гаргаж авсан хуудас, догол мөрөө иш татна.",
     "modules.catalog.agent_rules": "Агентын дүрмүүд",
+    "modules.catalog.requirement_spec": "Шаардлагын техникийн тодорхойлолт",
     "data_paths.entity.agent_rule": "Агентын дүрэм",
     "data_paths.entity.agent_rule_run": "Агентын дүрмийн ажиллагаа",
     "data_paths.why.agent_rules": "Төслийн өгөгдлийг хянаж, урьдчилан харах, хэрэгжүүлэх, буцаах боломжтой өөрчлөлт санал болгодог дүрмүүд",

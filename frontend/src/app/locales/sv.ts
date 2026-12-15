@@ -73485,6 +73485,7 @@ const resource = {
     "document_agent.sources_failed": "Dokumenten kunde inte listas",
     "document_agent.subtitle": "Läs ett avtal, en beskrivning eller en RFI noggrant. Varje klausul, flagga och svar citerar sidan och stycket de kommer från.",
     "modules.catalog.agent_rules": "Agentregler",
+    "modules.catalog.requirement_spec": "Kravspecifikation",
     "data_paths.entity.agent_rule": "Agentregel",
     "data_paths.entity.agent_rule_run": "Körning av agentregel",
     "data_paths.why.agent_rules": "Regler som bevakar dina projektdata och föreslår ändringar som du kan förhandsgranska, tillämpa och återställa",

@@ -67168,6 +67168,7 @@ const resource = {
     "document_agent.sources_failed": "Could not list the documents",
     "document_agent.subtitle": "Read a contract, specification or RFI closely. Every clause, flag and answer quotes the page and paragraph it comes from.",
     "modules.catalog.agent_rules": "Agent Rules",
+    "modules.catalog.requirement_spec": "Requirement specification",
     "data_paths.entity.agent_rule": "Agent rule",
     "data_paths.entity.agent_rule_run": "Agent rule run",
     "data_paths.why.agent_rules": "Rules that watch your project data and propose changes for you to preview, apply and roll back",
