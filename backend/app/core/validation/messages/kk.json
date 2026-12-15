@@ -1095,7 +1095,6 @@
     "boq_not_found": "Жұмыс көлемдері ведомосы табылмады",
     "session_not_found": "Сеанс табылмады",
     "document_not_found": "Құжат табылмады",
-<<<<<<< HEAD
     "invalid_user": "Жарамсыз пайдаланушы",
     "interface_not_found_in_project": "Бұл жобада интерфейс табылмады",
     "interface_action_not_found": "Бұл жобада интерфейс әрекеті табылмады",
@@ -1111,10 +1110,8 @@
     "takeoff_section_not_found": "Бөлім осы жұмыс көлемдерінің ведомосінде табылмады",
     "takeoff_pdf_missing_reupload": "Осы құжаттың сақталған PDF файлы дискіде жоқ. Іздеу үшін оны қайта жүктеңіз.",
     "takeoff_page_unreadable": "Бұл бетті оқу мүмкін болмады. PDF зақымдалған немесе құпиясөзбен қорғалған болуы мүмкін.",
-=======
     "boq_variants_min_two": "Төмен, орташа және жоғарының кемінде екеуін көрсетіңіз.",
     "boq_variants_same_project": "Барлық нұсқалар бір жобаға тиесілі болуы керек.",
->>>>>>> origin/main
     "documents_batch_delete_referenced": "Басқа жердегі жазбалар осы топтағы құжаттарға әлі сілтеме жасайды. Жою үзіп жіберетін байланыстарды қарап, acknowledge_references арқылы растаңыз.",
     "invitation_not_found": "Шақыру табылмады",
     "agreement_not_found": "Келісім табылмады",

@@ -1095,7 +1095,6 @@
     "boq_not_found": "כתב הכמויות לא נמצא",
     "session_not_found": "ההפעלה לא נמצאה",
     "document_not_found": "המסמך לא נמצא",
-<<<<<<< HEAD
     "invalid_user": "משתמש לא תקין",
     "interface_not_found_in_project": "הממשק לא נמצא בפרויקט זה",
     "interface_action_not_found": "פעולת הממשק לא נמצאה בפרויקט זה",
@@ -1111,10 +1110,8 @@
     "takeoff_section_not_found": "הסעיף לא נמצא בכתב הכמויות הזה",
     "takeoff_pdf_missing_reupload": "קובץ ה-PDF השמור של מסמך זה כבר אינו קיים בדיסק. העלו אותו מחדש כדי לחפש.",
     "takeoff_page_unreadable": "לא ניתן לקרוא עמוד זה. ייתכן שקובץ ה-PDF פגום או מוגן בסיסמה.",
-=======
     "boq_variants_min_two": "ציינו לפחות שניים מתוך נמוך, בינוני וגבוה.",
     "boq_variants_same_project": "כל הווריאציות חייבות להשתייך לאותו פרויקט.",
->>>>>>> origin/main
     "documents_batch_delete_referenced": "רשומות במקומות אחרים עדיין מפנות למסמכים באצווה זו. יש לבדוק אילו קשרים המחיקה מנתקת ולאשר באמצעות acknowledge_references.",
     "invitation_not_found": "ההזמנה להצטרפות לא נמצאה",
     "agreement_not_found": "ההסכם לא נמצא",

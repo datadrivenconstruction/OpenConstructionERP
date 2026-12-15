@@ -59,6 +59,7 @@ export function usePreview(projectId: string, briefVersion: number | undefined, 
       const m = e.data;
       if (m.type === 'ready') { clearTimeout(timer); setReady(true); }
       else if (m.type === 'failed') { clearTimeout(timer); off(); }
+      else if (m.type === 'superseded') { waiting.current.get(m.id)?.({ ok: false, error: 'superseded' }); waiting.current.delete(m.id); }
       else { waiting.current.get(m.id)?.(m.result); waiting.current.delete(m.id); }
     };
     w.onerror = () => { clearTimeout(timer); off(); };

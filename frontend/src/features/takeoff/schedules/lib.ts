@@ -75,7 +75,7 @@ export function cellOf(row: ScheduleRow, column: number) {
   return row.values.find((v) => v.column === column);
 }
 
-export function rowMark(schedule: Schedule, row: ScheduleRow): string {
+export function rowMark(_schedule: Schedule, row: ScheduleRow): string {
   return row.values.find((v) => v.role === 'mark')?.text.trim() ?? '';
 }
 

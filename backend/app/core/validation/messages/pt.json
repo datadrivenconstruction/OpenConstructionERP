@@ -1095,7 +1095,6 @@
     "boq_not_found": "Planilha orçamentária não encontrada",
     "session_not_found": "Sessão não encontrada",
     "document_not_found": "Documento não encontrado",
-<<<<<<< HEAD
     "invalid_user": "Usuário inválido",
     "interface_not_found_in_project": "Interface não encontrada neste projeto",
     "interface_action_not_found": "Ação da interface não encontrada neste projeto",
@@ -1111,10 +1110,8 @@
     "takeoff_section_not_found": "Seção não encontrada nesta planilha de quantitativos",
     "takeoff_pdf_missing_reupload": "O PDF armazenado deste documento já não está no disco. Envie-o novamente para pesquisar.",
     "takeoff_page_unreadable": "Não foi possível ler esta página. O PDF pode estar corrompido ou protegido por palavra-passe.",
-=======
     "boq_variants_min_two": "Indique pelo menos dois entre baixo, médio e alto.",
     "boq_variants_same_project": "Todas as variantes têm de pertencer ao mesmo projeto.",
->>>>>>> origin/main
     "documents_batch_delete_referenced": "Outros registros ainda fazem referência a documentos deste lote. Revise os vínculos que a exclusão romperá e confirme com acknowledge_references.",
     "invitation_not_found": "Convite não encontrado",
     "agreement_not_found": "Contrato não encontrado",

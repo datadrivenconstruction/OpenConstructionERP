@@ -1095,7 +1095,6 @@
     "boq_not_found": "Ish hajmlari qaydnomasi topilmadi",
     "session_not_found": "Seans topilmadi",
     "document_not_found": "Hujjat topilmadi",
-<<<<<<< HEAD
     "invalid_user": "Yaroqsiz foydalanuvchi",
     "interface_not_found_in_project": "Interfeys bu loyihada topilmadi",
     "interface_action_not_found": "Interfeys amali bu loyihada topilmadi",
@@ -1111,10 +1110,8 @@
     "takeoff_section_not_found": "Boʻlim ushbu bajariladigan ishlar hajmi qaydnomasida topilmadi",
     "takeoff_pdf_missing_reupload": "Ushbu hujjatning saqlangan PDF fayli diskda yoʻq. Qidirish uchun uni qayta yuklang.",
     "takeoff_page_unreadable": "Bu sahifani oʻqib boʻlmadi. PDF buzilgan yoki parol bilan himoyalangan boʻlishi mumkin.",
-=======
     "boq_variants_min_two": "Past, oʻrta va yuqoridan kamida ikkitasini kiriting.",
     "boq_variants_same_project": "Barcha variantlar bir xil loyihaga tegishli boʻlishi kerak.",
->>>>>>> origin/main
     "documents_batch_delete_referenced": "Boshqa yozuvlar ushbu guruhdagi hujjatlarga hali ham havola qilmoqda. Oʻchirish qaysi bogʻlanishlarni uzishini tekshiring va acknowledge_references bilan tasdiqlang.",
     "invitation_not_found": "Taklifnoma topilmadi",
     "agreement_not_found": "Kelishuv topilmadi",

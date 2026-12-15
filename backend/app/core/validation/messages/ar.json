@@ -1095,7 +1095,6 @@
     "boq_not_found": "لم يُعثر على جدول الكميات",
     "session_not_found": "لم يُعثر على الجلسة",
     "document_not_found": "لم يُعثر على المستند",
-<<<<<<< HEAD
     "invalid_user": "مستخدم غير صالح",
     "interface_not_found_in_project": "الواجهة غير موجودة في هذا المشروع",
     "interface_action_not_found": "إجراء الواجهة غير موجود في هذا المشروع",
@@ -1111,10 +1110,8 @@
     "takeoff_section_not_found": "القسم غير موجود في جدول الكميات هذا",
     "takeoff_pdf_missing_reupload": "ملف PDF المخزن لهذا المستند لم يعد موجودًا على القرص. أعد رفعه للبحث.",
     "takeoff_page_unreadable": "تعذّرت قراءة هذه الصفحة. قد يكون ملف PDF تالفًا أو محميًا بكلمة مرور.",
-=======
     "boq_variants_min_two": "أدخل اثنين على الأقل من: منخفض ومتوسط ومرتفع.",
     "boq_variants_same_project": "يجب أن تنتمي جميع البدائل إلى المشروع نفسه.",
->>>>>>> origin/main
     "documents_batch_delete_referenced": "لا تزال سجلات أخرى تشير إلى مستندات في هذه المجموعة. راجع الروابط التي يقطعها الحذف وأكّد باستخدام acknowledge_references.",
     "invitation_not_found": "لم يُعثر على الدعوة",
     "agreement_not_found": "لم يُعثر على الاتفاقية",

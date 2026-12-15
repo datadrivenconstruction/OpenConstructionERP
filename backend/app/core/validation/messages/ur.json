@@ -1095,7 +1095,6 @@
     "boq_not_found": "مقداروں کا بل نہیں ملا",
     "session_not_found": "سیشن نہیں ملا",
     "document_not_found": "دستاویز نہیں ملی",
-<<<<<<< HEAD
     "invalid_user": "غلط صارف",
     "interface_not_found_in_project": "اس پروجیکٹ میں انٹرفیس نہیں ملا",
     "interface_action_not_found": "اس پروجیکٹ میں انٹرفیس ایکشن نہیں ملا",
@@ -1111,10 +1110,8 @@
     "takeoff_section_not_found": "اس بل آف کوانٹیٹیز میں سیکشن نہیں ملا",
     "takeoff_pdf_missing_reupload": "اس دستاویز کی محفوظ شدہ PDF اب ڈسک پر موجود نہیں ہے۔ تلاش کے لیے اسے دوبارہ اپ لوڈ کریں۔",
     "takeoff_page_unreadable": "اس صفحے کو پڑھا نہیں جا سکا۔ ممکن ہے PDF خراب ہو یا پاس ورڈ سے محفوظ ہو۔",
-=======
     "boq_variants_min_two": "کم، درمیانہ اور زیادہ میں سے کم از کم دو دیں۔",
     "boq_variants_same_project": "تمام مختلف صورتیں ایک ہی منصوبے سے تعلق رکھتی ہوں۔",
->>>>>>> origin/main
     "documents_batch_delete_referenced": "دوسرے ریکارڈ اب بھی اس بیچ کی دستاویزات کا حوالہ دیتے ہیں۔ حذف ہونے سے ٹوٹنے والے روابط کا جائزہ لیں اور acknowledge_references سے تصدیق کریں۔",
     "invitation_not_found": "دعوت نہیں ملی",
     "agreement_not_found": "معاہدہ نہیں ملا",

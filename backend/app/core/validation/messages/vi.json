@@ -1095,7 +1095,6 @@
     "boq_not_found": "Không tìm thấy bảng khối lượng",
     "session_not_found": "Không tìm thấy phiên",
     "document_not_found": "Không tìm thấy tài liệu",
-<<<<<<< HEAD
     "invalid_user": "Người dùng không hợp lệ",
     "interface_not_found_in_project": "Không tìm thấy giao diện trong dự án này",
     "interface_action_not_found": "Không tìm thấy hành động giao diện trong dự án này",
@@ -1111,10 +1110,8 @@
     "takeoff_section_not_found": "Không tìm thấy mục trong bảng tiên lượng này",
     "takeoff_pdf_missing_reupload": "PDF đã lưu của tài liệu này không còn trên ổ đĩa. Hãy tải lên lại để tìm kiếm.",
     "takeoff_page_unreadable": "Không thể đọc trang này. PDF có thể bị hỏng hoặc được bảo vệ bằng mật khẩu.",
-=======
     "boq_variants_min_two": "Hãy cung cấp ít nhất hai trong ba mức thấp, trung bình và cao.",
     "boq_variants_same_project": "Tất cả phương án phải thuộc cùng một dự án.",
->>>>>>> origin/main
     "documents_batch_delete_referenced": "Các bản ghi khác vẫn tham chiếu đến tài liệu trong lô này. Xem lại các liên kết sẽ bị cắt khi xóa và xác nhận bằng acknowledge_references.",
     "invitation_not_found": "Không tìm thấy lời mời",
     "agreement_not_found": "Không tìm thấy thỏa thuận",

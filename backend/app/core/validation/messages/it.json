@@ -1095,7 +1095,6 @@
     "boq_not_found": "BOQ non trovato",
     "session_not_found": "Sessione non trovata",
     "document_not_found": "Documento non trovato",
-<<<<<<< HEAD
     "invalid_user": "Utente non valido",
     "interface_not_found_in_project": "Interfaccia non trovata in questo progetto",
     "interface_action_not_found": "Azione dell'interfaccia non trovata in questo progetto",
@@ -1111,10 +1110,8 @@
     "takeoff_section_not_found": "Sezione non trovata in questo computo metrico",
     "takeoff_pdf_missing_reupload": "Il PDF memorizzato per questo documento non è più sul disco. Caricalo di nuovo per eseguire la ricerca.",
     "takeoff_page_unreadable": "Impossibile leggere questa pagina. Il PDF potrebbe essere danneggiato o protetto da password.",
-=======
     "boq_variants_min_two": "Indica almeno due tra basso, medio e alto.",
     "boq_variants_same_project": "Tutte le varianti devono appartenere allo stesso progetto.",
->>>>>>> origin/main
     "documents_batch_delete_referenced": "Altri record fanno ancora riferimento a documenti di questo lotto. Verificare cosa verrà scollegato dall'eliminazione e confermare con acknowledge_references.",
     "invitation_not_found": "Invito non trovato",
     "agreement_not_found": "Contratto non trovato",

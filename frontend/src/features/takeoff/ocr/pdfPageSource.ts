@@ -36,7 +36,7 @@ export function pdfPageSource(page: PDFPageProxy, dpi: number = OCR_DPI): { sour
   const source: RasterSource = {
     width,
     height,
-    read(x, y, w, h, outW, outH, mode) {
+    read(x, y, w, _h, outW, outH, mode) {
       const run = chain.then(async () => {
         const { ctx, el } = makeCanvas(outW, outH);
         ctx.fillStyle = '#fff';
