@@ -361526,10 +361526,10 @@
     },
     {
       "name": "drawing-compare",
-      "ts_files": 18,
+      "ts_files": 19,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 18
+      "test_files": 3,
+      "total_files": 19
     },
     {
       "name": "dwg-takeoff",
@@ -365075,7 +365075,7 @@
     "total_schemas": 5504,
     "total_python_files": 4276,
     "frontend_features": 261,
-    "frontend_ts_files": 4861,
+    "frontend_ts_files": 4862,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
