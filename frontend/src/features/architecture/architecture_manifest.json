@@ -132716,6 +132716,7 @@
         "actions/labels.py",
         "actions/punch_create.py",
         "actions/registry.py",
+        "actions/review_stamp.py",
         "actions/rfi_create.py",
         "actions/risk_create.py",
         "actions/router.py",
@@ -132723,6 +132724,7 @@
         "actions/schedule_progress.py",
         "actions/schedule_shift.py",
         "actions/service.py",
+        "actions/takeoff_add_measurement.py",
         "actions/task_create.py",
         "data_paths.py",
         "events.py",
@@ -133108,6 +133110,24 @@
               "annotation": "Mapped[str]",
               "sql_type": "String",
               "nullable": false
+            },
+            {
+              "name": "provenance",
+              "annotation": "Mapped[dict | None]",
+              "sql_type": "JSON",
+              "nullable": true
+            },
+            {
+              "name": "idempotency_key",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "token_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
             }
           ],
           "relationships": []
@@ -133891,6 +133911,16 @@
               "default": "'chat'"
             },
             {
+              "name": "provenance",
+              "type": "dict[str, Any] | None",
+              "default": "None"
+            },
+            {
+              "name": "idempotency_key",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
               "name": "created_at",
               "type": "datetime"
             },
@@ -133962,6 +133992,23 @@
           ]
         },
         {
+          "class_name": "ChatActionBatchRejectRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Decline several pending proposals with one shared note.",
+          "fields": [
+            {
+              "name": "ids",
+              "type": "list[UUID]"
+            },
+            {
+              "name": "note",
+              "type": "str | None"
+            }
+          ]
+        },
+        {
           "class_name": "ChatActionBatchError",
           "bases": [
             "BaseModel"
@@ -134018,6 +134065,7 @@
         "risk",
         "schedule",
         "search",
+        "takeoff",
         "tasks",
         "teams",
         "users",
@@ -191750,15 +191798,27 @@
         "__init__.py",
         "auth.py",
         "data_paths.py",
+        "grounding.py",
         "manifest.py",
+        "meta_tools.py",
         "models.py",
         "permissions.py",
+        "proposals.py",
         "protocol.py",
+        "provenance.py",
+        "registry.py",
         "repository.py",
         "router.py",
         "schemas.py",
+        "search.py",
         "service.py",
         "tools.py",
+        "tools_bim.py",
+        "tools_boq.py",
+        "tools_costs.py",
+        "tools_handoff.py",
+        "tools_schedule.py",
+        "tools_takeoff.py",
         "validators.py"
       ],
       "manifest": {
@@ -191801,6 +191861,40 @@
               "annotation": "Mapped[int]",
               "sql_type": "Integer",
               "nullable": false
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "McpTokenScope",
+          "tablename": "oe_mcp_token_scope",
+          "docstring": "What one MCP token may do beyond its owner's role: an agent role, a project list and default stages.\n\nKept beside the API key rather than inside its ``permissions`` list, which only holds registered\npermission names. A token without a row here behaves as before: the ``estimator`` role, every project\nits owner can open, the ``setup`` stage listed by default.",
+          "columns": [
+            {
+              "name": "token_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_users_api_key.id"
+            },
+            {
+              "name": "agent_role",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "project_ids",
+              "annotation": "Mapped[list | None]",
+              "sql_type": "JSON",
+              "nullable": true
+            },
+            {
+              "name": "stages",
+              "annotation": "Mapped[list | None]",
+              "sql_type": "JSON",
+              "nullable": true
             }
           ],
           "relationships": []
@@ -191935,6 +192029,20 @@
               "name": "can_propose",
               "type": "bool",
               "default": "True"
+            },
+            {
+              "name": "agent_role",
+              "type": "Literal['reader', 'measurer', 'estimator', 'coordinator']",
+              "default": "'estimator'"
+            },
+            {
+              "name": "project_ids",
+              "type": "list[UUID] | None"
+            },
+            {
+              "name": "stages",
+              "type": "list[Literal['setup', 'measure', 'revise', 'handoff']] | None",
+              "default": "None"
             }
           ]
         },
@@ -191976,6 +192084,21 @@
             {
               "name": "created_at",
               "type": "datetime"
+            },
+            {
+              "name": "agent_role",
+              "type": "str",
+              "default": "'coordinator'"
+            },
+            {
+              "name": "project_ids",
+              "type": "list[UUID] | None",
+              "default": "None"
+            },
+            {
+              "name": "stages",
+              "type": "list[str] | None",
+              "default": "None"
             }
           ]
         },
@@ -192020,6 +192143,11 @@
               "name": "available",
               "type": "bool",
               "default": "True"
+            },
+            {
+              "name": "stage",
+              "type": "str",
+              "default": "'setup'"
             }
           ]
         },
@@ -192189,7 +192317,9 @@
         }
       ],
       "import_dependencies": [
+        "bim_hub",
         "boq",
+        "costs",
         "documents",
         "erp_chat",
         "project_skills",
@@ -192198,6 +192328,7 @@
         "rfi",
         "schedule",
         "submittals",
+        "takeoff",
         "users"
       ]
     },
@@ -288978,6 +289109,13 @@
         },
         {
           "method": "POST",
+          "path": "/activities/{activity_id}/edit-preview/",
+          "handler": "preview_activity_edit",
+          "response_model": "ActivityEditPreview",
+          "request_schema": "ActivityUpdate"
+        },
+        {
+          "method": "POST",
           "path": "/activities/{activity_id}/move/",
           "handler": "move_activity",
           "response_model": "ActivityResponse",
@@ -289603,6 +289741,101 @@
             {
               "name": "metadata",
               "type": "dict[str, Any]"
+            }
+          ]
+        },
+        {
+          "class_name": "ActivityEditSuccessor",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A later activity the network would move if an edit were saved.",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "wbs_code",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "start_date",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "end_date",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "new_start_date",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "new_end_date",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "ActivityEditPreview",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The dates an edit settles on and what it moves, before it is saved.",
+          "fields": [
+            {
+              "name": "start_date",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "end_date",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "duration_days",
+              "type": "int | None",
+              "default": "None"
+            },
+            {
+              "name": "is_milestone",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "network_start_date",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "network_end_date",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "successors",
+              "type": "list[ActivityEditSuccessor]"
+            },
+            {
+              "name": "project_end_before",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "project_end_after",
+              "type": "str | None",
+              "default": "None"
             }
           ]
         },
@@ -336293,22 +336526,72 @@
         "carry_over.py",
         "data_paths.py",
         "dedup.py",
+        "export_dxf.py",
+        "export_model.py",
+        "export_pdf.py",
+        "export_xlsx.py",
+        "import_cache.py",
+        "io_export_service.py",
+        "io_import_service.py",
+        "io_router.py",
         "manifest.py",
         "manifest_verifier.py",
+        "materials/__init__.py",
+        "materials/errors.py",
+        "materials/geom.py",
+        "materials/packaging.py",
+        "materials/rolls.py",
+        "materials/sheets.py",
+        "materials/stitch.py",
+        "materials/templates.py",
+        "materials_router.py",
         "models.py",
+        "ocr_models.py",
+        "ocr_router.py",
         "pdf_extract_worker.py",
         "permissions.py",
         "plan_read.py",
+        "qty_parse.py",
         "raster_recognize.py",
         "recognize.py",
         "repository.py",
+        "revision_diff.py",
+        "revision_ledger.py",
         "revision_match.py",
+        "revision_router.py",
+        "revision_service.py",
+        "revision_timeline.py",
+        "revision_vectors.py",
         "router.py",
         "scale_detect.py",
+        "schedules/__init__.py",
+        "schedules/classify.py",
+        "schedules/dims.py",
+        "schedules/geometry.py",
+        "schedules/grid.py",
+        "schedules/hardware.py",
+        "schedules/lexicon.py",
+        "schedules/pipeline.py",
+        "schedules/proposals.py",
+        "schedules/reader.py",
+        "schedules/router.py",
+        "schedules/service.py",
+        "schedules/sheets.py",
+        "schedules/tags.py",
+        "schedules/worker.py",
         "schemas.py",
         "seed.py",
         "service.py",
-        "text_analyze.py"
+        "table_import.py",
+        "text_analyze.py",
+        "vector/extract.py",
+        "vector/geometry.py",
+        "vector/model.py",
+        "vector/spatial.py",
+        "vector/symbols.py",
+        "vector_router.py",
+        "vector_service.py",
+        "xlsx_fast.py"
       ],
       "manifest": {
         "name": "oe_takeoff",
@@ -336683,6 +336966,12 @@
               "annotation": "Mapped[dict]",
               "sql_type": "JSON",
               "nullable": false
+            },
+            {
+              "name": "origin",
+              "annotation": "Mapped[dict | None]",
+              "sql_type": "JSON",
+              "nullable": true
             },
             {
               "name": "created_by",
@@ -338316,6 +338605,11 @@
             {
               "name": "page_map",
               "type": "dict[int, int] | None"
+            },
+            {
+              "name": "use_geometry",
+              "type": "bool",
+              "default": "False"
             }
           ]
         },
@@ -338346,6 +338640,11 @@
             {
               "name": "page_map",
               "type": "dict[int, int] | None"
+            },
+            {
+              "name": "use_geometry",
+              "type": "bool",
+              "default": "False"
             }
           ]
         },
@@ -338410,6 +338709,25 @@
             {
               "name": "points_after",
               "type": "list[dict[str, float]]"
+            },
+            {
+              "name": "change_status",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "change_reason",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "change_basis",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "regions",
+              "type": "list[list[float]]"
             }
           ]
         },
@@ -339073,7 +339391,8 @@
         "documents",
         "projects",
         "users",
-        "variations"
+        "variations",
+        "waste_factors"
       ]
     },
     {
@@ -360978,6 +361297,13 @@
       "total_files": 9
     },
     {
+      "name": "agent-proposals",
+      "ts_files": 11,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 11
+    },
+    {
       "name": "ai",
       "ts_files": 26,
       "css_files": 0,
@@ -362442,10 +362768,10 @@
     },
     {
       "name": "schedule",
-      "ts_files": 111,
+      "ts_files": 113,
       "css_files": 0,
-      "test_files": 48,
-      "total_files": 111
+      "test_files": 49,
+      "total_files": 113
     },
     {
       "name": "schedule-advanced",
@@ -362638,10 +362964,10 @@
     },
     {
       "name": "takeoff",
-      "ts_files": 108,
+      "ts_files": 187,
       "css_files": 0,
-      "test_files": 38,
-      "total_files": 109
+      "test_files": 56,
+      "total_files": 193
     },
     {
       "name": "tasks",
@@ -363670,6 +363996,7 @@
       "risk",
       "schedule",
       "search",
+      "takeoff",
       "tasks",
       "teams",
       "users",
@@ -364059,7 +364386,9 @@
       "users"
     ],
     "mcp": [
+      "bim_hub",
       "boq",
+      "costs",
       "documents",
       "erp_chat",
       "project_skills",
@@ -364068,6 +364397,7 @@
       "rfi",
       "schedule",
       "submittals",
+      "takeoff",
       "users"
     ],
     "measurement": [],
@@ -364939,7 +365269,8 @@
       "documents",
       "projects",
       "users",
-      "variations"
+      "variations",
+      "waste_factors"
     ],
     "tasks": [
       "contacts",
@@ -365060,14 +365391,14 @@
   "statistics": {
     "backend_modules": 271,
     "modules_with_manifests": 271,
-    "total_models": 1029,
-    "total_columns": 12093,
+    "total_models": 1030,
+    "total_columns": 12101,
     "total_relationships": 266,
-    "total_routes": 5837,
-    "total_schemas": 5504,
-    "total_python_files": 4274,
-    "frontend_features": 261,
-    "frontend_ts_files": 4852,
+    "total_routes": 5838,
+    "total_schemas": 5507,
+    "total_python_files": 4338,
+    "frontend_features": 262,
+    "frontend_ts_files": 4944,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
@@ -365075,6 +365406,7 @@
     "accommodation": "accommodation",
     "accounting-sync": "accounting_sync",
     "admin": "admin",
+    "agent-proposals": null,
     "ai": "ai",
     "ai-agents": "ai_agents",
     "ai-estimator": "ai_estimator",
