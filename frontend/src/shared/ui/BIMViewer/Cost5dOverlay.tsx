@@ -30,8 +30,8 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 /** Sits just above the timeline strip, whatever height the strip has (a Gantt makes it taller). */
-function useLiftAboveScrubber(shown: boolean): { ref: RefObject<HTMLDivElement | null>; bottom: string } {
-  const ref = useRef<HTMLDivElement | null>(null);
+function useLiftAboveScrubber(shown: boolean): { ref: RefObject<HTMLDivElement>; bottom: string } {
+  const ref = useRef<HTMLDivElement>(null);
   const [px, setPx] = useState<number | null>(null);
   useEffect(() => {
     const strip = ref.current?.parentElement?.querySelector<HTMLElement>('[data-bim-4d-strip]');
