@@ -5,7 +5,7 @@ left alone. Run it with ``alembic upgrade``; a stamp does not add the columns to
 an install that already has the tables.
 
 Revision ID: vinv01_invoice_category_docs
-Revises: vres03_actual_override
+Revises: v3332_merge_esign_actual_override
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "vinv01_invoice_category_docs"
-down_revision: str | Sequence[str] | None = "vres03_actual_override"
+down_revision: str | Sequence[str] | None = "v3332_merge_esign_actual_override"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

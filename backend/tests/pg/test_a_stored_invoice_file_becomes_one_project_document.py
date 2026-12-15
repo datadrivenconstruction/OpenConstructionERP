@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import uuid
+from pathlib import Path
 
 import pytest
 
@@ -51,7 +52,7 @@ async def test_registering_twice_gives_one_document_and_the_bytes_are_copied(pg_
     assert again.id == first.id
     assert first.file_size == len(b"%PDF-1.4 invoice bytes")
     assert first.file_path != str(source)
-    assert open(first.file_path, "rb").read() == source.read_bytes()
+    assert Path(first.file_path).read_bytes() == source.read_bytes()
     assert first.project_id == project.id
 
 
@@ -85,7 +86,7 @@ async def test_chunks_from_a_remote_backend_are_written_and_a_blocked_name_is_re
         project.id, name="remote.pdf", mime_type="application/pdf", user_id="u1", source_ref="r:1", chunks=_chunks()
     )
     assert doc.file_size == 6
-    assert open(doc.file_path, "rb").read() == b"abcdef"
+    assert Path(doc.file_path).read_bytes() == b"abcdef"
     with pytest.raises(HTTPException):
         await svc.register_stored_file(
             project.id, name="run.exe", mime_type="", user_id="u1", source_ref="r:2", local_path=tmp_path
