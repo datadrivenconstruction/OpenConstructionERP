@@ -22,9 +22,11 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.takeoff import scale_math
 from app.modules.takeoff.models import AiTakeoffRun, TakeoffDocument, TakeoffMeasurement
 from app.modules.takeoff.repository import (
     AiTakeoffRunRepository,
@@ -443,6 +445,13 @@ def _shoelace_area(pts: list[tuple[float, float]]) -> float:
     return abs(s) / 2.0
 
 
+def _net_area(pts: list[tuple[float, float]], holes: list[list[tuple[float, float]]] | None) -> float:
+    """Polygon area in pixel-squared units with every hole ring subtracted."""
+    if not holes:
+        return _shoelace_area(pts)
+    return scale_math.net_area(pts, holes)
+
+
 def _polyline_length(pts: list[tuple[float, float]]) -> float:
     """Sum of euclidean distances between consecutive points, in pixels."""
     n = len(pts)
@@ -463,6 +472,7 @@ def recompute_measurement_value(
     scale_pixels_per_unit: float | None,
     count_value: int | None,
     client_value: float | None,
+    holes: list[list[tuple[float, float]]] | None = None,
 ) -> float | None:
     """Recompute ``measurement_value`` server-side from raw geometry.
 
@@ -515,13 +525,13 @@ def recompute_measurement_value(
     if mtype == "area":
         # 2D polygon area. Scale is pixels per linear unit, so divide
         # by scale² to convert pixel² to unit².
-        return _shoelace_area(xy) / (scale * scale)
+        return _net_area(xy, holes) / (scale * scale)
 
     if mtype == "volume":
         # Volume on a takeoff page is always area × depth. We
         # recompute the base area here and leave depth multiplication
         # to the caller (it lives in a separate field).
-        return _shoelace_area(xy) / (scale * scale)
+        return _net_area(xy, holes) / (scale * scale)
 
     # Unknown type - preserve client value rather than nulling it out.
     return client_value
@@ -534,6 +544,7 @@ def recompute_volume_value(
     scale_pixels_per_unit: float | None,
     depth: float | None,
     client_volume: float | None,
+    holes: list[list[tuple[float, float]]] | None = None,
 ) -> float | None:
     """Recompute a ``volume`` measurement's ``volume`` column server-side.
 
@@ -575,7 +586,7 @@ def recompute_volume_value(
     # Need a valid scale, a closed polygon (>= 3 points), and a sane depth
     # to reconstruct the volume; otherwise fall back to the client echo.
     if scale > 0 and len(xy) >= 3 and depth is not None and depth >= 0:
-        base_area = _shoelace_area(xy) / (scale * scale)
+        base_area = _net_area(xy, holes) / (scale * scale)
         return base_area * float(depth)
 
     # Not recomputable - trust the client value but never let a negative
@@ -1893,6 +1904,80 @@ class TakeoffService:
     async def get_document(self, doc_id: str) -> TakeoffDocument | None:
         return await self.repo.get_by_id(uuid.UUID(doc_id))
 
+    async def validate_scales(self, doc_id: str) -> list[dict[str, Any]]:
+        """Run the scale validation rules over a document and its measurements."""
+        doc = await self.repo.get_by_id(uuid.UUID(doc_id))
+        if doc is None:
+            return []
+        stmt = select(TakeoffMeasurement).where(
+            TakeoffMeasurement.document_id == doc_id,
+            TakeoffMeasurement.review_status != "rejected",
+        )
+        rows = list((await self.session.execute(stmt)).scalars().all())
+        return scale_math.validate_document_scales(doc.page_scales, rows)
+
+    async def _document_page_ppu(self, document_id: str | None, page: int) -> float | None:
+        """The calibrated px-per-metre stored on the document for ``page``, or ``None``."""
+        if not document_id:
+            return None
+        try:
+            did = uuid.UUID(str(document_id))
+        except ValueError:
+            return None
+        doc = await self.repo.get_by_id(did)
+        if doc is None:
+            return None
+        return scale_math.page_ppu(doc.page_scales, page)
+
+    async def rescale_page_measurements(self, doc_id: str, page: int, ppu: float) -> list[TakeoffMeasurement]:
+        """Re-derive every scaled measurement of one page from its stored points at ``ppu``.
+
+        Rows already stamped with this calibration are left alone, so calling it twice,
+        or after a reload, changes nothing.
+        """
+        sid = scale_math.scale_id(ppu)
+        stmt = select(TakeoffMeasurement).where(
+            TakeoffMeasurement.document_id == doc_id,
+            TakeoffMeasurement.page == page,
+            TakeoffMeasurement.type.in_(("distance", "polyline", "area", "volume")),
+        )
+        rows = list((await self.session.execute(stmt)).scalars().all())
+        changed: list[TakeoffMeasurement] = []
+        for row in rows:
+            if row.scale_id == sid and row.scale_pixels_per_unit == ppu:
+                continue
+            holes = scale_math.holes_from_metadata(row.metadata_)
+            row.measurement_value = recompute_measurement_value(  # type: ignore[assignment]
+                measurement_type=row.type,
+                points=row.points or [],
+                scale_pixels_per_unit=ppu,
+                count_value=row.count_value,
+                client_value=row.measurement_value,
+                holes=holes,
+            )
+            if row.type == "volume":
+                row.volume = recompute_volume_value(  # type: ignore[assignment]
+                    measurement_type=row.type,
+                    points=row.points or [],
+                    scale_pixels_per_unit=ppu,
+                    depth=row.depth,
+                    client_volume=row.volume,
+                    holes=holes,
+                )
+            xy = _points_to_xy(row.points or [])
+            if row.type in {"area", "volume"} and len(xy) >= 2:
+                row.perimeter = _polyline_length([*xy, xy[0]]) / ppu  # type: ignore[assignment]
+            elif row.type in {"distance", "polyline"} and len(xy) >= 2:
+                row.perimeter = _polyline_length(xy) / ppu  # type: ignore[assignment]
+            row.scale_pixels_per_unit = ppu
+            row.scale_id = sid
+            row.scale_source = "manual_calibration"
+            row.version = int(row.version or 1) + 1
+            changed.append(row)
+        if changed:
+            await self.session.flush()
+        return changed
+
     async def set_document_page_scales(self, doc_id: str, page_scales: dict) -> TakeoffDocument | None:
         """Persist the document-level per-page scale calibration (issue #334).
 
@@ -1908,7 +1993,19 @@ class TakeoffService:
         doc = await self.repo.get_by_id(did)
         if doc is None:
             return None
+        previous = doc.page_scales
         await self.repo.update_fields(did, page_scales=page_scales)
+        self.last_rescaled: list[TakeoffMeasurement] = []
+        by_page = page_scales.get("byPage") if isinstance(page_scales, dict) else None
+        for key in by_page if isinstance(by_page, dict) else {}:
+            try:
+                page = int(key)
+            except (TypeError, ValueError):
+                continue
+            ppu = scale_math.page_ppu(page_scales, page)
+            if ppu is None or scale_math.page_ppu(previous, page) == ppu:
+                continue
+            self.last_rescaled.extend(await self.rescale_page_measurements(doc_id, page, ppu))
         return await self.repo.get_by_id(did)
 
     async def list_documents(
@@ -2158,12 +2255,23 @@ class TakeoffService:
         never keyed on a PDF filename.
         """
         await self._validate_document_id(data.document_id, data.project_id)
+        holes = scale_math.holes_from_metadata(data.metadata)
+        # The document's calibration is authoritative: a client that sends no
+        # ratio inherits the page's stored one, never a viewer default.
+        ppu = data.scale_pixels_per_unit
+        scale_source = data.scale_source
+        if ppu is None:
+            doc_ppu = await self._document_page_ppu(data.document_id, data.page)
+            if doc_ppu is not None:
+                ppu = doc_ppu
+                scale_source = scale_source or "inherited"
         recomputed = recompute_measurement_value(
             measurement_type=data.type,
             points=data.points,
-            scale_pixels_per_unit=data.scale_pixels_per_unit,
+            scale_pixels_per_unit=ppu,
             count_value=data.count_value,
             client_value=data.measurement_value,
+            holes=holes,
         )
         # B8 - derive the volume column server-side (area × depth) so the
         # client-sent value can't bypass the geometry recompute when it is
@@ -2171,9 +2279,10 @@ class TakeoffService:
         recomputed_volume = recompute_volume_value(
             measurement_type=data.type,
             points=data.points,
-            scale_pixels_per_unit=data.scale_pixels_per_unit,
+            scale_pixels_per_unit=ppu,
             depth=data.depth,
             client_volume=data.volume,
+            holes=holes,
         )
         measurement = TakeoffMeasurement(
             project_id=data.project_id,
@@ -2190,12 +2299,14 @@ class TakeoffService:
             volume=recomputed_volume,
             perimeter=data.perimeter,
             count_value=data.count_value,
-            scale_pixels_per_unit=data.scale_pixels_per_unit,
+            scale_pixels_per_unit=ppu,
+            scale_id=scale_math.scale_id(ppu),
+            version=1,
             # Only the drawing surface knows whether the user calibrated this
             # page, picked a preset, or drew on a scale that was already set,
             # so the source is taken from the request rather than guessed. An
             # older client sends nothing and the row honestly reads NULL.
-            scale_source=data.scale_source,
+            scale_source=scale_source,
             linked_boq_position_id=data.linked_boq_position_id,
             # A deduction only makes sense for an area; never tag a distance /
             # count / annotation as a void so the rollup can't subtract a
@@ -2780,6 +2891,18 @@ class TakeoffService:
             item = existing
 
         fields = data.model_dump(exclude_unset=True)
+        # Optimistic lock: a stale version means someone else changed the row
+        # since the caller read it; the caller decides which value to keep.
+        expected_version = fields.pop("version", None)
+        if expected_version is not None and int(expected_version) != int(item.version or 1):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "code": "takeoff.measurement_version_conflict",
+                    "current_version": int(item.version or 1),
+                    "current_value": float(item.measurement_value) if item.measurement_value is not None else None,
+                },
+            )
         # Issue #238 - if the patch reassigns document_id, validate the new id
         # is a stable document UUID in this measurement's project (or null).
         # The project is the row's own project_id, not a client-supplied one,
@@ -2815,7 +2938,27 @@ class TakeoffService:
         # Recompute measurement_value if any geometry-relevant field
         # is touched. We need the *effective post-update* state, so
         # we merge patch over current.
-        recompute_triggers = {"points", "scale_pixels_per_unit", "type", "count_value", "measurement_value"}
+        geometry_touched = bool({"points", "type", "depth", "page", "document_id"} & fields.keys()) or (
+            "metadata_" in fields and "holes" in (data.metadata or {})
+        )
+        if geometry_touched and "scale_pixels_per_unit" not in fields:
+            # Page calibration lives on the document; a stale row stamp must not outvote it.
+            doc_ppu = await self._document_page_ppu(
+                fields.get("document_id", item.document_id), fields.get("page", item.page)
+            )
+            if doc_ppu is not None and doc_ppu != item.scale_pixels_per_unit:
+                fields["scale_pixels_per_unit"] = doc_ppu
+                fields["scale_source"] = "inherited"
+        effective_meta = fields.get("metadata_", item.metadata_)
+        effective_holes = scale_math.holes_from_metadata(effective_meta)
+        recompute_triggers = {
+            "points",
+            "scale_pixels_per_unit",
+            "type",
+            "count_value",
+            "measurement_value",
+            "metadata_",
+        }
         if recompute_triggers & fields.keys():
             effective_type = fields.get("type") if "type" in fields else item.type
             effective_points = fields.get("points") if "points" in fields else (item.points or [])
@@ -2830,6 +2973,7 @@ class TakeoffService:
                 scale_pixels_per_unit=effective_scale,
                 count_value=effective_count,
                 client_value=client_value,
+                holes=effective_holes,
             )
             fields["measurement_value"] = recomputed
 
@@ -2861,7 +3005,7 @@ class TakeoffService:
         # used to slip an arbitrary client volume into a BOQ quantity. This
         # runs independently of the measurement_value block above because a
         # ``depth``/``volume`` patch alone must still re-derive the volume.
-        volume_triggers = {"points", "scale_pixels_per_unit", "type", "depth", "volume"}
+        volume_triggers = {"points", "scale_pixels_per_unit", "type", "depth", "volume", "metadata_"}
         if volume_triggers & fields.keys():
             effective_type = fields.get("type") if "type" in fields else item.type
             effective_points = fields.get("points") if "points" in fields else (item.points or [])
@@ -2881,7 +3025,11 @@ class TakeoffService:
                 scale_pixels_per_unit=effective_scale,
                 depth=effective_depth,
                 client_volume=client_volume,
+                holes=effective_holes,
             )
+
+        if "scale_pixels_per_unit" in fields:
+            fields["scale_id"] = scale_math.scale_id(fields["scale_pixels_per_unit"])
 
         if "document_id" in fields or "page" in fields:
             # A measurement moved to another sheet takes that sheet's drawing with it.
@@ -2907,6 +3055,7 @@ class TakeoffService:
         if not fields:
             return item
 
+        fields["version"] = int(item.version or 1) + 1
         await self.measurement_repo.update_fields(measurement_id, **fields)
         await self.session.refresh(item)
 
@@ -2954,47 +3103,62 @@ class TakeoffService:
             seen_pairs.add(pair)
             await self._validate_document_id(data.document_id, data.project_id)
 
-        measurements = [
-            TakeoffMeasurement(
-                project_id=data.project_id,
-                document_id=data.document_id,
-                page=data.page,
-                type=data.type,
-                group_name=data.group_name,
-                group_color=data.group_color,
-                annotation=data.annotation,
-                points=[p.model_dump() for p in data.points],
-                measurement_value=recompute_measurement_value(
-                    measurement_type=data.type,
-                    points=data.points,
-                    scale_pixels_per_unit=data.scale_pixels_per_unit,
-                    count_value=data.count_value,
-                    client_value=data.measurement_value,
-                ),
-                measurement_unit=data.measurement_unit,
-                depth=data.depth,
-                # B8 - recompute the volume column server-side so the
-                # localStorage→server import can't bypass the geometry check.
-                volume=recompute_volume_value(
-                    measurement_type=data.type,
-                    points=data.points,
-                    scale_pixels_per_unit=data.scale_pixels_per_unit,
+        measurements: list[TakeoffMeasurement] = []
+        for data in items:
+            # Same rule as the single create: the page calibration stored on the
+            # document is used when the client states no ratio of its own.
+            ppu = data.scale_pixels_per_unit
+            scale_source = data.scale_source
+            if ppu is None:
+                doc_ppu = await self._document_page_ppu(data.document_id, data.page)
+                if doc_ppu is not None:
+                    ppu = doc_ppu
+                    scale_source = scale_source or "inherited"
+            holes = scale_math.holes_from_metadata(data.metadata)
+            measurements.append(
+                TakeoffMeasurement(
+                    project_id=data.project_id,
+                    document_id=data.document_id,
+                    page=data.page,
+                    type=data.type,
+                    group_name=data.group_name,
+                    group_color=data.group_color,
+                    annotation=data.annotation,
+                    points=[p.model_dump() for p in data.points],
+                    measurement_value=recompute_measurement_value(
+                        measurement_type=data.type,
+                        points=data.points,
+                        scale_pixels_per_unit=ppu,
+                        count_value=data.count_value,
+                        client_value=data.measurement_value,
+                        holes=holes,
+                    ),
+                    measurement_unit=data.measurement_unit,
                     depth=data.depth,
-                    client_volume=data.volume,
-                ),
-                perimeter=data.perimeter,
-                count_value=data.count_value,
-                scale_pixels_per_unit=data.scale_pixels_per_unit,
-                # Same rule as the single create: the source travels with the
-                # ratio from the surface that knows it.
-                scale_source=data.scale_source,
-                linked_boq_position_id=data.linked_boq_position_id,
-                is_deduction=bool(data.is_deduction) and data.type == "area",
-                metadata_=data.metadata,
-                created_by=created_by,
+                    # B8 - recompute the volume column server-side so the
+                    # localStorage→server import can't bypass the geometry check.
+                    volume=recompute_volume_value(
+                        measurement_type=data.type,
+                        points=data.points,
+                        scale_pixels_per_unit=ppu,
+                        depth=data.depth,
+                        client_volume=data.volume,
+                        holes=holes,
+                    ),
+                    perimeter=data.perimeter,
+                    count_value=data.count_value,
+                    scale_pixels_per_unit=ppu,
+                    scale_id=scale_math.scale_id(ppu),
+                    version=1,
+                    # Same rule as the single create: the source travels with the
+                    # ratio from the surface that knows it.
+                    scale_source=scale_source,
+                    linked_boq_position_id=data.linked_boq_position_id,
+                    is_deduction=bool(data.is_deduction) and data.type == "area",
+                    metadata_=data.metadata,
+                    created_by=created_by,
+                )
             )
-            for data in items
-        ]
         for measurement in measurements:
             await self._stamp_drawing(measurement)
         result = await self.measurement_repo.create_bulk(measurements)

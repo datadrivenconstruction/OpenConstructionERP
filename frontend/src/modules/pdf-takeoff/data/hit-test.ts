@@ -28,6 +28,7 @@ import {
   toRealDistance,
   toRealArea,
   polygonAreaPixels,
+  netAreaPixels,
   polygonPerimeterPixels,
   formatMeasurement,
   type ScaleConfig,
@@ -57,6 +58,8 @@ export type EditableMeasurementType =
 export interface EditableMeasurement {
   type: EditableMeasurementType;
   points: Point[];
+  /** Rings cut out of an area; the value is the net area. */
+  holes?: Point[][];
   depth?: number;
   unit?: string;
 }
@@ -304,7 +307,7 @@ export function recomputeMeasurement(
     }
 
     case 'area': {
-      const value = toRealArea(polygonAreaPixels(points), scale);
+      const value = toRealArea(netAreaPixels(points, m.holes), scale);
       const perim = toRealDistance(polygonPerimeterPixels(points), scale);
       const label = `${formatMeasurement(value, unitLabel + SUP2)} (P: ${formatMeasurement(perim, unitLabel)})`;
       return {

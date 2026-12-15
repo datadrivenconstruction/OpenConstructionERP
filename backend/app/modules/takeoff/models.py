@@ -249,6 +249,11 @@ class TakeoffMeasurement(Base):
     #   preset             a standard ratio picked from the list (1:50, 1:100)
     #   inherited          taken from the page the measurement was drawn on
     scale_source: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    # Which calibration produced the stored value (``scale_math.scale_id``); a
+    # recompute happens only when the page scale id differs from this one.
+    scale_id: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # Optimistic-lock stamp: a PATCH carrying a different version answers 409.
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     linked_boq_position_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # Drawing provenance, stamped from the documents register when the quantity is taken
     # (v201). NULL means "not recorded"; a later revision never rewrites these.
