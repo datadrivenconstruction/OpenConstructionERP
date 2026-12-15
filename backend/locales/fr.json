@@ -1480,6 +1480,7 @@
         "tax_included_in_prices": "{tax} incluse dans les prix",
         "client": "Client",
         "client_address": "Adresse du client",
+        "client_tax_id": "Numéro fiscal du client",
         "project_number": "Numéro de projet",
         "payment_terms": "Conditions de paiement"
       }

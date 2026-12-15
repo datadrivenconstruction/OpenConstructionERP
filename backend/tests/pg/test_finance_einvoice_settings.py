@@ -97,6 +97,7 @@ async def test_the_configuration_alone_clears_the_seller_violations(pg_session):
                     "country_code": "DE",
                     "postcode": "24103",
                     "city": "Kiel",
+                    "electronic_address": "einkauf@stadtwerke-kiel.example",
                 },
                 "buyer_reference": "991-01234-56",
             }

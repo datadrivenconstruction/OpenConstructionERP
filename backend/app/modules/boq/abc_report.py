@@ -1,0 +1,95 @@
+"""Pareto / ABC report of a bill's positions by cost.
+
+The resource summary already ranks resources; an estimator reviewing a bill
+also asks which *positions* drive the price. Positions are ranked by total,
+and the running share decides the class: A reaches about 80 % of the cost,
+B the next 15 %, C the rest.
+"""
+
+from __future__ import annotations
+
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Any
+
+from pydantic import BaseModel
+
+#: A position starts class B once the ranked cost before it reaches this share, and class C at the second.
+CLASS_A_LIMIT = Decimal("80")
+CLASS_B_LIMIT = Decimal("95")
+
+_PCT = Decimal("0.01")
+
+
+class AbcPosition(BaseModel):
+    """One ranked position of the report."""
+
+    position_id: str
+    ordinal: str = ""
+    description: str = ""
+    unit: str = ""
+    total: Decimal
+    share_pct: Decimal
+    cumulative_pct: Decimal
+    abc_class: str
+
+
+class AbcClassSummary(BaseModel):
+    """Positions and cost per class."""
+
+    abc_class: str
+    positions: int
+    total: Decimal
+    share_pct: Decimal
+
+
+class AbcReport(BaseModel):
+    """Positions ranked by cost with their class, plus a summary per class."""
+
+    grand_total: Decimal
+    positions: list[AbcPosition]
+    classes: list[AbcClassSummary]
+
+
+def build_abc_report(rows: list[dict[str, Any]]) -> AbcReport:
+    """Rank priced positions by total and classify them.
+
+    ``rows`` carry ``id``, ``ordinal``, ``description``, ``unit`` and ``total``.
+    Positions without a positive total are left out; with nothing priced the
+    report is empty rather than dividing by zero. The class is taken from the
+    share *before* a position, so the one that crosses 80 % still belongs to A.
+    """
+    priced = [r for r in rows if Decimal(str(r.get("total") or 0)) > 0]
+    priced.sort(key=lambda r: (-Decimal(str(r["total"])), str(r.get("ordinal") or "")))
+    grand = sum((Decimal(str(r["total"])) for r in priced), start=Decimal("0"))
+    ranked: list[AbcPosition] = []
+    before = Decimal("0")
+    for r in priced:
+        total = Decimal(str(r["total"]))
+        share = total * 100 / grand
+        cls = "A" if before < CLASS_A_LIMIT else "B" if before < CLASS_B_LIMIT else "C"
+        before += share
+        ranked.append(
+            AbcPosition(
+                position_id=str(r["id"]),
+                ordinal=str(r.get("ordinal") or ""),
+                description=str(r.get("description") or ""),
+                unit=str(r.get("unit") or ""),
+                total=total.quantize(_PCT, rounding=ROUND_HALF_UP),
+                share_pct=share.quantize(_PCT, rounding=ROUND_HALF_UP),
+                cumulative_pct=min(before, Decimal("100")).quantize(_PCT, rounding=ROUND_HALF_UP),
+                abc_class=cls,
+            )
+        )
+    classes = []
+    for cls in ("A", "B", "C"):
+        members = [p for p in ranked if p.abc_class == cls]
+        total = sum((p.total for p in members), start=Decimal("0"))
+        classes.append(
+            AbcClassSummary(
+                abc_class=cls,
+                positions=len(members),
+                total=total,
+                share_pct=(total * 100 / grand).quantize(_PCT, rounding=ROUND_HALF_UP) if grand else Decimal("0"),
+            )
+        )
+    return AbcReport(grand_total=grand.quantize(_PCT, rounding=ROUND_HALF_UP), positions=ranked, classes=classes)

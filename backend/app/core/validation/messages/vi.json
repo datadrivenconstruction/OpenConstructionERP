@@ -1095,6 +1095,8 @@
     "boq_not_found": "Không tìm thấy bảng khối lượng",
     "session_not_found": "Không tìm thấy phiên",
     "document_not_found": "Không tìm thấy tài liệu",
+    "takeoff_pdf_missing_reupload": "PDF đã lưu của tài liệu này không còn trên ổ đĩa. Hãy tải lên lại để tìm kiếm.",
+    "takeoff_page_unreadable": "Không thể đọc trang này. PDF có thể bị hỏng hoặc được bảo vệ bằng mật khẩu.",
     "documents_batch_delete_referenced": "Các bản ghi khác vẫn tham chiếu đến tài liệu trong lô này. Xem lại các liên kết sẽ bị cắt khi xóa và xác nhận bằng acknowledge_references.",
     "invitation_not_found": "Không tìm thấy lời mời",
     "agreement_not_found": "Không tìm thấy thỏa thuận",

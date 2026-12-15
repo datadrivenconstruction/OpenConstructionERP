@@ -1496,6 +1496,7 @@
         "tax_included_in_prices": "{tax} कीमतों में शामिल",
         "client": "ग्राहक",
         "client_address": "ग्राहक का पता",
+        "client_tax_id": "ग्राहक का कर आईडी",
         "project_number": "परियोजना संख्या",
         "payment_terms": "भुगतान की शर्तें"
       }

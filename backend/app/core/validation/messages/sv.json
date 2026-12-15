@@ -1095,6 +1095,8 @@
     "boq_not_found": "Mängdförteckningen hittades inte",
     "session_not_found": "Sessionen hittades inte",
     "document_not_found": "Dokumentet hittades inte",
+    "takeoff_pdf_missing_reupload": "Den sparade PDF-filen för det här dokumentet finns inte längre på disken. Ladda upp den igen för att söka.",
+    "takeoff_page_unreadable": "Sidan kunde inte läsas. PDF-filen kan vara skadad eller lösenordsskyddad.",
     "documents_batch_delete_referenced": "Andra poster hänvisar fortfarande till dokument i denna omgång. Granska vilka kopplingar borttagningen bryter och bekräfta med acknowledge_references.",
     "invitation_not_found": "Inbjudan hittades inte",
     "agreement_not_found": "Avtalet hittades inte",

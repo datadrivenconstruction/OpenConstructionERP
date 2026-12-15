@@ -1480,6 +1480,7 @@
         "tax_included_in_prices": "{tax} termasuk dalam harga",
         "client": "Klien",
         "client_address": "Alamat klien",
+        "client_tax_id": "NPWP klien",
         "project_number": "Nomor proyek",
         "payment_terms": "Ketentuan pembayaran"
       }

@@ -1463,6 +1463,7 @@
         "tax_included_in_prices": "{tax} включён в цены",
         "client": "Заказчик",
         "client_address": "Адрес заказчика",
+        "client_tax_id": "ИНН заказчика",
         "project_number": "Номер проекта",
         "payment_terms": "Условия оплаты"
       }

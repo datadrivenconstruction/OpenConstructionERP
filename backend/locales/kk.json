@@ -1496,6 +1496,7 @@
         "tax_included_in_prices": "{tax} бағаларға кіреді",
         "client": "Тапсырыс беруші",
         "client_address": "Тапсырыс берушінің мекенжайы",
+        "client_tax_id": "Тапсырыс берушінің салық нөмірі",
         "project_number": "Жоба нөмірі",
         "payment_terms": "Төлем шарттары"
       }

@@ -1095,6 +1095,8 @@
     "boq_not_found": "Troškovnik nije pronađen",
     "session_not_found": "Sesija nije pronađena",
     "document_not_found": "Dokument nije pronađen",
+    "takeoff_pdf_missing_reupload": "Spremljeni PDF ovog dokumenta više nije na disku. Ponovno ga učitajte kako biste pretraživali.",
+    "takeoff_page_unreadable": "Ovu stranicu nije moguće pročitati. PDF je možda oštećen ili zaštićen lozinkom.",
     "documents_batch_delete_referenced": "Zapisi na drugim mjestima i dalje upućuju na dokumente iz ove skupine. Pregledajte koje veze brisanje prekida i potvrdite s acknowledge_references.",
     "invitation_not_found": "Pozivnica nije pronađena",
     "agreement_not_found": "Sporazum nije pronađen",

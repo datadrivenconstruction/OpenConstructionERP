@@ -1095,6 +1095,8 @@
     "boq_not_found": "مقداروں کا بل نہیں ملا",
     "session_not_found": "سیشن نہیں ملا",
     "document_not_found": "دستاویز نہیں ملی",
+    "takeoff_pdf_missing_reupload": "اس دستاویز کی محفوظ شدہ PDF اب ڈسک پر موجود نہیں ہے۔ تلاش کے لیے اسے دوبارہ اپ لوڈ کریں۔",
+    "takeoff_page_unreadable": "اس صفحے کو پڑھا نہیں جا سکا۔ ممکن ہے PDF خراب ہو یا پاس ورڈ سے محفوظ ہو۔",
     "documents_batch_delete_referenced": "دوسرے ریکارڈ اب بھی اس بیچ کی دستاویزات کا حوالہ دیتے ہیں۔ حذف ہونے سے ٹوٹنے والے روابط کا جائزہ لیں اور acknowledge_references سے تصدیق کریں۔",
     "invitation_not_found": "دعوت نہیں ملی",
     "agreement_not_found": "معاہدہ نہیں ملا",

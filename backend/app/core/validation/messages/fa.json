@@ -1095,6 +1095,8 @@
     "boq_not_found": "صورت مقادیر یافت نشد",
     "session_not_found": "نشست یافت نشد",
     "document_not_found": "سند یافت نشد",
+    "takeoff_pdf_missing_reupload": "فایل PDF ذخیره‌شدهٔ این سند دیگر روی دیسک وجود ندارد. برای جست‌وجو آن را دوباره بارگذاری کنید.",
+    "takeoff_page_unreadable": "خواندن این صفحه ممکن نشد. ممکن است PDF خراب یا دارای گذرواژه باشد.",
     "documents_batch_delete_referenced": "رکوردهای دیگری هنوز به اسناد این دسته ارجاع می‌دهند. پیوندهایی را که حذف قطع می‌کند بررسی کنید و با acknowledge_references تأیید کنید.",
     "invitation_not_found": "دعوت‌نامه یافت نشد",
     "agreement_not_found": "توافق‌نامه یافت نشد",

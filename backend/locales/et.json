@@ -1480,6 +1480,7 @@
         "tax_included_in_prices": "{tax} sisaldub hindades",
         "client": "Klient",
         "client_address": "Kliendi aadress",
+        "client_tax_id": "Kliendi maksukood",
         "project_number": "Projekti number",
         "payment_terms": "Maksetingimused"
       }

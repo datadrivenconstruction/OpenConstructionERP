@@ -5,6 +5,7 @@
  * how proposals are grouped and ordered, and what the selection shortcuts pick.
  * No React, no I/O, so each rule is tested on its own.
  */
+import { compareNames } from '@/shared/lib/collator';
 import type { ActionStatus, ChatAction, ChatActionCounts } from '@/features/erp-chat/actions';
 import { isFlagged, isVerified } from './provenance';
 
@@ -86,7 +87,7 @@ export function groupProposals(items: readonly ChatAction[]): ProjectGroup[] {
   for (const p of projects.values()) {
     const batches = [...p.runs.values()];
     for (const b of batches) {
-      b.items.sort((x, y) => time(x.created_at) - time(y.created_at) || x.id.localeCompare(y.id));
+      b.items.sort((x, y) => time(x.created_at) - time(y.created_at) || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
     }
     // The loose proposals (no run) sort after the real runs of the same recency.
     batches.sort((x, y) => y.latest - x.latest || (x.batchId === null ? 1 : 0) - (y.batchId === null ? 1 : 0));
@@ -94,7 +95,7 @@ export function groupProposals(items: readonly ChatAction[]): ProjectGroup[] {
   }
   out.sort((a, b) => {
     if (!a.projectId !== !b.projectId) return a.projectId ? -1 : 1;
-    return (a.projectName ?? '').localeCompare(b.projectName ?? '');
+    return compareNames(a.projectName, b.projectName);
   });
   return out;
 }
@@ -108,7 +109,7 @@ export function flattenGroups(groups: readonly ProjectGroup[]): string[] {
 export function projectOptions(items: readonly ChatAction[]): { id: string; name: string }[] {
   const seen = new Map<string, string>();
   for (const a of items) if (a.project_id && !seen.has(a.project_id)) seen.set(a.project_id, a.project_name ?? a.project_id);
-  return [...seen].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+  return [...seen].map(([id, name]) => ({ id, name })).sort((a, b) => compareNames(a.name, b.name));
 }
 
 /** A proposal the caller may approve now. */

@@ -1,6 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /** One proposal in full: what changes (diff), who proposed it and how, what it rests on, and the decision. */
+import { fmtList } from '@/shared/lib/formatters';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, ArrowLeft, Bot, Check, CheckCircle2, Undo2, X } from 'lucide-react';

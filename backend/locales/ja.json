@@ -1480,6 +1480,7 @@
         "tax_included_in_prices": "価格に{tax}を含む",
         "client": "発注者",
         "client_address": "発注者の住所",
+        "client_tax_id": "顧客の税務ID",
         "project_number": "プロジェクト番号",
         "payment_terms": "支払条件"
       }

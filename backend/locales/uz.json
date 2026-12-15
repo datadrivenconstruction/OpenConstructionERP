@@ -1496,6 +1496,7 @@
         "tax_included_in_prices": "{tax} narxlarga kiritilgan",
         "client": "Buyurtmachi",
         "client_address": "Buyurtmachi manzili",
+        "client_tax_id": "Buyurtmachining soliq raqami",
         "project_number": "Loyiha raqami",
         "payment_terms": "Toʻlov shartlari"
       }

@@ -20,6 +20,8 @@ from typing import Any
 
 from fastapi import HTTPException
 
+from app.core.i18n import get_locale
+from app.core.validation.messages import translate
 from app.modules.takeoff.vector import extract, symbols
 from app.modules.takeoff.vector.model import VectorPage
 
@@ -44,7 +46,7 @@ def _page_for(path: Path, page_index: int) -> VectorPage:
     except Exception:
         logger.exception("takeoff.symbol_search failed to read %s page %s", path.name, page_index + 1)
         raise HTTPException(
-            status_code=422, detail="Could not read this page. The PDF may be corrupt or password-protected."
+            status_code=422, detail=translate("errors.takeoff_page_unreadable", locale=get_locale())
         ) from None
     with _lock:
         _cache[key] = vp

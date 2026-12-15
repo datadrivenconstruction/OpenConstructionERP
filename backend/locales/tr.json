@@ -1456,6 +1456,7 @@
         "tax_included_in_prices": "{tax} fiyatlara dahildir",
         "client": "Müşteri",
         "client_address": "Müşteri adresi",
+        "client_tax_id": "Müşteri vergi numarası",
         "project_number": "Proje numarası",
         "payment_terms": "Ödeme koşulları"
       }
