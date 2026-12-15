@@ -1137,6 +1137,32 @@ export function previewPayAppStatement(
   return apiPost<PayAppStatement>(`/v1/subcontractors/agreements/${agreementId}/statement-preview`, body);
 }
 
+export interface ProgressSuggestionItem {
+  work_package_id: string;
+  name: string;
+  percent: number | string;
+  scheduled_value: number | string;
+  earned_to_date: number | string;
+  billed_to_date: number | string;
+  suggested_amount: number | string;
+  over_billed: boolean;
+}
+
+export interface ProgressSuggestion {
+  agreement_id: string;
+  as_of: string;
+  currency: string;
+  items: ProgressSuggestionItem[];
+  skipped: { work_package_id: string; name: string; reason: string }[];
+  total_suggested: number | string;
+}
+
+/** Amounts the next pay application could claim from measured site progress. Saves nothing. */
+export function getProgressSuggestion(agreementId: string, asOf?: string): Promise<ProgressSuggestion> {
+  const qs = asOf ? `?as_of=${encodeURIComponent(asOf)}` : '';
+  return apiGet<ProgressSuggestion>(`/v1/subcontractors/agreements/${agreementId}/progress-suggestion${qs}`);
+}
+
 /* ── Agreement documents and the required list ─────────────────────────── */
 
 export const DOCUMENT_ROLES = [

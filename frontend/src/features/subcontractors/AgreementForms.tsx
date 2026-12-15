@@ -15,7 +15,7 @@
 import { useState, type FocusEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileSignature, Loader2, Plus } from 'lucide-react';
+import { FileSignature, Loader2, Plus, Sparkles } from 'lucide-react';
 import { Button, WideModal, WideModalField, WideModalSection } from '@/shared/ui';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { useToastStore } from '@/stores/useToastStore';
@@ -32,6 +32,7 @@ import {
   listWorkPackages,
   submitPaymentApplication,
   updateAgreement,
+  getProgressSuggestion,
   type SubmitPaymentApplicationLine,
   type Agreement,
 } from './api';
@@ -421,6 +422,29 @@ export function PaymentApplicationFormModal({
   const retention = round2((grossNum * toNum(agreement.retention_percent)) / 100);
   const net = round2(grossNum - retention);
 
+  // Suggested from measured site progress; fills the amount column, a person still reviews and submits.
+  const suggestMut = useMutation({
+    mutationFn: () => getProgressSuggestion(agreement.id, periodEnd || undefined),
+    onSuccess: (res) => {
+      const usable = res.items.filter((it) => toNum(it.suggested_amount) > 0);
+      setPercents({});
+      setAmounts(Object.fromEntries(usable.map((it) => [it.work_package_id, String(toNum(it.suggested_amount))])));
+      addToast({
+        type: usable.length > 0 ? 'success' : 'info',
+        title:
+          usable.length > 0
+            ? t('subcontractors.sov_progress_filled', {
+                count: usable.length,
+                defaultValue: '{{count}} lines filled from site progress. Review them before submitting.',
+              })
+            : t('subcontractors.sov_progress_none', {
+                defaultValue: 'No new measured progress to bill on these work packages.',
+              }),
+      });
+    },
+    onError: (err) => addToast({ type: 'error', title: gateErrorMessage(err, t) }),
+  });
+
   const mutation = useMutation({
     mutationFn: () =>
       submitPaymentApplication({
@@ -509,6 +533,18 @@ export function PaymentApplicationFormModal({
       </WideModalSection>
       {packages.length > 0 && (
         <WideModalSection title={t('subcontractors.sov_lines_title', { defaultValue: 'Schedule of values, this period' })} columns={1}>
+          <div className="mb-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => suggestMut.mutate()}
+              loading={suggestMut.isPending}
+              icon={<Sparkles size={14} />}
+              data-testid="pay-app-fill-from-progress"
+            >
+              {t('subcontractors.sov_fill_from_progress', { defaultValue: 'Fill from site progress' })}
+            </Button>
+          </div>
           <div className="space-y-1.5" data-testid="pay-app-sov-lines">
             {packages.map((wp) => (
               <div key={wp.id} className="grid grid-cols-[1fr_7rem_5rem] items-center gap-2 text-xs">

@@ -876,6 +876,11 @@ class SiteSensorsService:
 
         project = await self.session.get(Project, project_id)
         country = ((project.country_code or "") if project else "").upper()
+        # The project's own setting wins; the country is only the default for a project that never chose.
+        chosen = (project.metadata_ or {}).get("unit_system") if project else None
+        unit_system = (
+            chosen if chosen in ("metric", "imperial") else "imperial" if country in IMPERIAL_COUNTRIES else "metric"
+        )
         devices = {d.id: d for d in await self.repo.devices(project_id)}
         ready = []
         for s in await self.list_strips(project_id):
@@ -894,7 +899,7 @@ class SiteSensorsService:
             )
         return {
             "country": country,
-            "unit_system": "imperial" if country in IMPERIAL_COUNTRIES else "metric",
+            "unit_system": unit_system,
             "strike_ready": ready,
             "limit_grading": limit_grading(country),
         }

@@ -16,6 +16,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('./api', () => ({
   populateClaimPreview: vi.fn(),
@@ -70,9 +71,11 @@ function preview(over: Partial<ProgressClaimPopulatePreview> = {}): ProgressClai
 function renderModal(props: Partial<React.ComponentProps<typeof PopulatePreviewModal>> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
-    <QueryClientProvider client={client}>
-      <PopulatePreviewModal claimId="claim-1" currency="USD" onClose={vi.fn()} {...props} />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={client}>
+        <PopulatePreviewModal claimId="claim-1" currency="USD" onClose={vi.fn()} {...props} />
+      </QueryClientProvider>
+    </MemoryRouter>,
   );
 }
 
@@ -105,6 +108,17 @@ describe('PopulatePreviewModal preview source', () => {
     renderModal({ loadPreview: loader, emptyText: 'No sub lines yet' });
     await waitFor(() => expect(screen.getByTestId('populate-empty')).toBeTruthy());
     expect(screen.getByTestId('populate-empty').textContent).toContain('No sub lines yet');
+  });
+
+  it('says a whole-project reading cannot bill and links to recording per position', async () => {
+    populateMock.mockResolvedValue(
+      preview({ items: [], skipped_no_progress: 1, has_project_level_progress: true }),
+    );
+    renderModal();
+    await waitFor(() => expect(screen.getByTestId('populate-empty')).toBeTruthy());
+    const empty = screen.getByTestId('populate-empty');
+    expect(empty.textContent).toContain('recorded for the whole project');
+    expect(empty.querySelector('a')?.getAttribute('href')).toBe('/progress');
   });
 
   it('commits a loaded preview through the same commit route', async () => {

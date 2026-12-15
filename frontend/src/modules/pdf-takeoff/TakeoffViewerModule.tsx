@@ -74,6 +74,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { uploadTakeoffPdf } from './uploadTakeoffPdf';
 import { usePreferencesStore } from '../../stores/usePreferencesStore';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useApplyProjectUnits } from '@/shared/hooks/useWeatherUnits';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { boqApi, type CreatePositionData, type Position } from '../../features/boq/api';
@@ -1220,6 +1221,7 @@ export default function TakeoffViewerModule({
   // it just renders an empty ledger. The header project, when set, still wins.
   const [docProjectId, setDocProjectId] = useState<string | null>(null);
   const activeProjectId = useProjectContextStore((s) => s.activeProjectId);
+  useApplyProjectUnits(activeProjectId || docProjectId);
   const activeProjectName = useProjectContextStore((s) => s.activeProjectName);
 
   // PDF / Excel export in-flight flags (drive button spinner state).
