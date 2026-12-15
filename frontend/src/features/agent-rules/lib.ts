@@ -2,6 +2,16 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 // Pure helpers for the rule builder: plain-language summaries and the client-side checks that
 // mirror the server's, so the builder can point at a problem before the round trip.
+import { fmtList } from '@/shared/lib/formatters';
+
+/** Day, month, year and time of day, written in the language and calendar the reader picked. */
+export const DATE_TIME: Intl.DateTimeFormatOptions = {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+};
 import type { ActionDef, Catalog, Condition, Definition, FieldType, OperatorDef, SourceDef } from './api';
 
 export const OP_LABEL: Record<string, string> = {
@@ -90,7 +100,7 @@ export function checkDefinition(d: Definition, catalog: Catalog): Problem[] {
     const spec: ActionDef | undefined = catalog.actions.find((x) => x.tool === a.tool);
     if (!spec) return problems.push({ path: `actions.${i}.tool`, message: 'Choose an action.' });
     if (spec.sources.length && !spec.sources.includes(source.key))
-      problems.push({ path: `actions.${i}.tool`, message: `${spec.label} only works on ${spec.sources.join(', ')}.` });
+      problems.push({ path: `actions.${i}.tool`, message: `${spec.label} only works on ${fmtList(spec.sources)}.` });
     for (const key of spec.required)
       if (!String(a.args[key] ?? '').trim()) problems.push({ path: `actions.${i}.args.${key}`, message: 'Required.' });
     for (const [key, val] of Object.entries(a.args)) {

@@ -10,7 +10,8 @@ import clsx from 'clsx';
 import { Check, ExternalLink, RotateCcw, ShieldAlert, X } from 'lucide-react';
 import { Badge, Button } from '@/shared/ui';
 import type { Run, RunProposal, SourceDef } from './api';
-import { OP_LABEL, formatValue, runHeadline } from './lib';
+import { fmtDate } from '@/shared/lib/formatters';
+import { DATE_TIME, OP_LABEL, formatValue, runHeadline } from './lib';
 
 const OUTCOME: Record<RunProposal['outcome'], { variant: 'blue' | 'success' | 'neutral' | 'error'; label: [string, string] }> = {
   would_propose: { variant: 'blue', label: ['agent_rules.outcome.would', 'Would propose'] },
@@ -35,7 +36,7 @@ export function RunSummary({ run }: { run: Run }) {
       )}
       <span className="text-sm text-content-primary">{runHeadline(run)}</span>
       <span className="text-2xs text-content-tertiary">
-        v{run.version} · {run.trigger} · {new Date(run.created_at).toLocaleString()}
+        v{run.version} · {run.trigger} · {fmtDate(run.created_at, DATE_TIME)}
       </span>
     </div>
   );

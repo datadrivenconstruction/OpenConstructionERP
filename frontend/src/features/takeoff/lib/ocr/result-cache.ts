@@ -21,7 +21,7 @@ export interface CacheKeyParts {
 
 export function cacheKey(p: CacheKeyParts): string {
   const langs = [...new Set(p.langs.map((l) => l.toLowerCase().split(/[-_]/)[0]))].sort().join('+');
-  return `${ENGINE_VERSION}|${p.sheet}|${p.page}|${langs}|${p.pxPerUnit.toFixed(4)}`;
+  return `${ENGINE_VERSION}|${p.sheet}|${p.page}|${langs}|${Math.round(p.pxPerUnit * 10000)}`;
 }
 
 /** Persistent half; the default talks to IndexedDB, tests inject a map. */

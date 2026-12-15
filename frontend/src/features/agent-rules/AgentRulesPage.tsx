@@ -32,6 +32,7 @@ import {
   TrendingUp,
   Zap,
 } from 'lucide-react';
+import { fmtDate } from '@/shared/lib/formatters';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { Badge, Button, EmptyState } from '@/shared/ui';
@@ -41,7 +42,7 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { TabBar } from '@/shared/ui/TabBar';
 import { Toggle } from '@/shared/ui/Toggle';
 import { agentRulesApi, type Catalog, type Definition, type Rule, type Run, type Template } from './api';
-import { checkDefinition, describeTrigger } from './lib';
+import { DATE_TIME, checkDefinition, describeTrigger } from './lib';
 import { RuleEditor } from './RuleEditor';
 import { RunDetail, RunSummary } from './RunsPanel';
 
@@ -418,7 +419,7 @@ function RuleWorkspace({ rule, catalog, onBack }: { rule: Rule; catalog: Catalog
                 {t('agent_rules.conditions', { defaultValue: 'conditions' })}
                 {v.note && <span className="text-content-tertiary"> · {v.note}</span>}
               </span>
-              <span className="text-2xs text-content-tertiary">{new Date(v.created_at).toLocaleString()}</span>
+              <span className="text-2xs text-content-tertiary">{fmtDate(v.created_at, DATE_TIME)}</span>
               {v.version !== rule.version && (
                 <Button variant="ghost" size="sm" loading={restore.isPending && restore.variables === v.version} onClick={() => restore.mutate(v.version)}>
                   {t('agent_rules.restore', { defaultValue: 'Restore' })}

@@ -12,8 +12,10 @@ import { viewForRegion, type Size, type View } from './lib/viewport';
 
 export type CompareMode = 'overlay' | 'slip' | 'side';
 
+const tenth = (v: number): number => Math.round(v * 10) / 10;
+
 const piecesPath = (pieces: Piece[]): string =>
-  pieces.map(([a, b, c, d]) => `M${a.toFixed(1)} ${b.toFixed(1)}L${c.toFixed(1)} ${d.toFixed(1)}`).join('');
+  pieces.map(([a, b, c, d]) => `M${tenth(a)} ${tenth(b)}L${tenth(c)} ${tenth(d)}`).join('');
 
 function usePage(doc: ReturnType<typeof usePdfDoc>['doc'], n: number | null): PDFPageProxy | null {
   const [page, setPage] = useState<PDFPageProxy | null>(null);

@@ -18,6 +18,7 @@ import { AlertTriangle, BookOpenText, FileSearch, FileText, Info, Loader2, Messa
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { Badge, Button, EmptyState } from '@/shared/ui';
 import { ErrorState } from '@/shared/ui/ErrorState';
+import { fmtList } from '@/shared/lib/formatters';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { documentAgentApi, type AgentSource, type Answer, type Citation, type Flag } from './api';
@@ -266,7 +267,7 @@ export function DocumentAgentPage() {
                         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                         <span>
                           {t('document_agent.not_found', { defaultValue: 'Not found in this document:' })}{' '}
-                          {a.not_found.map((k) => CATEGORY_LABEL[k] ?? k).join(', ')}
+                          {fmtList(a.not_found.map((k) => CATEGORY_LABEL[k] ?? k))}
                         </span>
                       </div>
                     )}

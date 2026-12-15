@@ -6,6 +6,8 @@
  * unit-testable.
  */
 
+import { fmtQuantity, formatFileSize } from '@/shared/lib/formatters';
+
 export const ROLES = [
   'condition',
   'quantity',
@@ -225,9 +227,7 @@ export const ISSUE_TEXT: Record<string, string> = {
 };
 
 export function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB`;
-  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+  return formatFileSize(n);
 }
 
 /** Files the importer reads, matched on extension: the browser's MIME for CSV is unreliable. */
@@ -240,7 +240,7 @@ export function formatQuantity(value: string | number | null | undefined, unit: 
   if (value === null || value === undefined || value === '') return '';
   const n = typeof value === 'number' ? value : Number(value);
   const text = Number.isFinite(n)
-    ? new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 }).format(n)
+    ? fmtQuantity(n, 3)
     : String(value);
   return unit ? `${text} ${prettyUnit(unit)}` : text;
 }

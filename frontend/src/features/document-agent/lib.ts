@@ -1,5 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+import { fmtList } from '@/shared/lib/formatters';
 import type { Citation, Clause } from './api';
 
 export const CATEGORY_LABEL: Record<string, string> = {
@@ -38,9 +39,9 @@ export function clauseSummary(c: Clause): string {
     case 'retention':
       return v.percent != null ? `${v.percent} %${v.release_terms ? ', with release terms' : ', no release terms'}` : '';
     case 'payment_terms':
-      return [v.days != null ? `${v.days} ${v.day_basis ?? 'calendar'} days` : '', v.pay_when_paid ? 'pay-when-paid' : '']
-        .filter(Boolean)
-        .join(', ');
+      return fmtList(
+        [v.days != null ? `${v.days} ${v.day_basis ?? 'calendar'} days` : '', v.pay_when_paid ? 'pay-when-paid' : ''].filter(Boolean),
+      );
     case 'liquidated_damages': {
       const money = v.rate_money as { amount?: number; currency?: string } | null;
       const rate = v.rate_percent != null ? `${v.rate_percent} %` : money?.amount != null ? `${money.currency ?? ''} ${money.amount}`.trim() : '';

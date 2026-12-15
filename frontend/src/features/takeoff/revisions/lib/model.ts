@@ -1,4 +1,5 @@
 /** Presentation model of a revision analysis: status order, colours, grouping, filtering. */
+import { compareNames } from '@/shared/lib/collator';
 import type { ChangeStatus, MeasurementChange } from '../api';
 
 export const STATUS_ORDER: ChangeStatus[] = ['removed', 'moved', 'affected', 'unchanged'];
@@ -26,8 +27,8 @@ export function groupChanges(changes: MeasurementChange[], hideUnchanged: boolea
       .sort(
         (a, b) =>
           a.page_old - b.page_old ||
-          (a.label ?? '').localeCompare(b.label ?? '') ||
-          a.measurement_id.localeCompare(b.measurement_id),
+          compareNames(a.label, b.label) ||
+          (a.measurement_id < b.measurement_id ? -1 : a.measurement_id > b.measurement_id ? 1 : 0),
       );
     if (items.length) out.push({ status, items });
   }

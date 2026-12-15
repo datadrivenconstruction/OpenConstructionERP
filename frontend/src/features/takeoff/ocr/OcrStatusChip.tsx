@@ -8,6 +8,7 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, CheckCircle2, Loader2, X } from 'lucide-react';
+import { fmtFixed } from '@/shared/lib/formatters';
 import type { SheetOcrState } from './useSheetOcr';
 
 const MB = 1024 * 1024;
@@ -34,8 +35,8 @@ function OcrStatusChipImpl({ state, onCancel, onRetry, onDismiss, className = ''
     if (state.totalBytes > 0) {
       detail = t('takeoff.ocr.preparing_progress', {
         defaultValue: '{{loaded}} of {{total}} MB',
-        loaded: (state.loadedBytes / MB).toFixed(1),
-        total: (state.totalBytes / MB).toFixed(1),
+        loaded: fmtFixed(state.loadedBytes / MB, 1),
+        total: fmtFixed(state.totalBytes / MB, 1),
       });
     }
   } else if (state.status === 'reading') {
