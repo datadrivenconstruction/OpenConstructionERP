@@ -1452,6 +1452,7 @@
         "offer_subtotal": "סכום ביניים {name}",
         "offer_net_total": "סה\"כ נטו",
         "offer_tax_on": "{label} {rate}% על {base}",
+        "offer_inclusions": "כולל",
         "offer_exclusions": "החרגות",
         "offer_assumptions": "הנחות יסוד",
         "offer_preliminaries": "עבודות הכנה",

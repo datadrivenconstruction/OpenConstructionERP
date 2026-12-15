@@ -1461,6 +1461,7 @@
         "offer_subtotal": "उप-योग {name}",
         "offer_net_total": "शुद्ध कुल",
         "offer_tax_on": "{base} पर {label} {rate}%",
+        "offer_inclusions": "शामिल कार्य",
         "offer_exclusions": "अपवाद",
         "offer_assumptions": "मान्यताएँ",
         "offer_preliminaries": "प्रारंभिक कार्य",

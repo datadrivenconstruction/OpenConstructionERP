@@ -1445,6 +1445,7 @@
         "offer_subtotal": "Subtotaal {name}",
         "offer_net_total": "Netto totaal",
         "offer_tax_on": "{label} {rate}% over {base}",
+        "offer_inclusions": "Inbegrepen",
         "offer_exclusions": "Uitsluitingen",
         "offer_assumptions": "Uitgangspunten",
         "offer_preliminaries": "Voorbereidende werken",

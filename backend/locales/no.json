@@ -1445,6 +1445,7 @@
         "offer_subtotal": "Delsum {name}",
         "offer_net_total": "Sum netto",
         "offer_tax_on": "{label} {rate} % av {base}",
+        "offer_inclusions": "Inkludert",
         "offer_exclusions": "Unntak",
         "offer_assumptions": "Forutsetninger",
         "offer_preliminaries": "Forberedende arbeider",

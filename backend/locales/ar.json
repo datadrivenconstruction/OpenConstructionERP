@@ -1452,6 +1452,7 @@
         "offer_subtotal": "المجموع الفرعي {name}",
         "offer_net_total": "الصافي الإجمالي",
         "offer_tax_on": "{label} {rate}% على {base}",
+        "offer_inclusions": "البنود المشمولة",
         "offer_exclusions": "الاستثناءات",
         "offer_assumptions": "الافتراضات",
         "offer_preliminaries": "الأعمال التمهيدية",

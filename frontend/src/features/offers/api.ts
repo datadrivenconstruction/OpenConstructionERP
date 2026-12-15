@@ -351,3 +351,72 @@ export function useProjectOffers(projectId: string | undefined) {
     enabled: !!projectId,
   });
 }
+
+export interface SignRequestResult {
+  session_id: string;
+  status: string;
+  link: string;
+}
+
+export interface ContractValueRow {
+  id: string;
+  code: string;
+  title: string;
+  status: string;
+  amount: string;
+  counted: boolean;
+  client_signed: boolean;
+}
+
+export interface ContractValue {
+  offer_id: string;
+  currency: string;
+  baseline: string;
+  approved_changes: string;
+  contract_value: string;
+  pending_changes: string;
+  change_orders: ContractValueRow[];
+  skipped_currency_mismatch: string[];
+  baseline_at: string | null;
+}
+
+export interface HandoverResult {
+  at: string;
+  already: boolean;
+  schedule_id: string | null;
+  activities: number;
+  progress_entries: number;
+  tasks: number;
+  bcf_topic_id: string | null;
+  skipped: string[];
+}
+
+export function useRequestOfferSignature(id: string) {
+  return useMutation({
+    mutationFn: () => apiPost<SignRequestResult>(`/v1/offers/${id}/esign`, {}),
+  });
+}
+
+export function useAcceptSigned(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiPost<Offer>(`/v1/offers/${id}/accept-signed`, { create_contract: false }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['offers'] }),
+  });
+}
+
+export function useHandover(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiPost<HandoverResult>(`/v1/offers/${id}/handover`, {}),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['offers'] }),
+  });
+}
+
+export function useContractValue(projectId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ['offers', 'contract-value', projectId],
+    queryFn: () => apiGet<ContractValue>(`/v1/offers/projects/${projectId}/contract-value`),
+    enabled: enabled && !!projectId,
+  });
+}

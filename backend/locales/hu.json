@@ -1445,6 +1445,7 @@
         "offer_subtotal": "Részösszeg {name}",
         "offer_net_total": "Nettó összesen",
         "offer_tax_on": "{label} {rate}% erre: {base}",
+        "offer_inclusions": "Tartalmazza",
         "offer_exclusions": "Kizárások",
         "offer_assumptions": "Feltételezések",
         "offer_preliminaries": "Előkészítő munkák",

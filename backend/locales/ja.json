@@ -1445,6 +1445,7 @@
         "offer_subtotal": "小計 {name}",
         "offer_net_total": "税抜合計",
         "offer_tax_on": "{base}に対する{label} {rate}%",
+        "offer_inclusions": "含まれる作業",
         "offer_exclusions": "除外事項",
         "offer_assumptions": "前提条件",
         "offer_preliminaries": "準備工事",

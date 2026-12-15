@@ -2466,9 +2466,7 @@
         "repository.py",
         "router.py",
         "schemas.py",
-        "service.py",
-        "tenant_router.py",
-        "tenant_settings.py"
+        "service.py"
       ],
       "manifest": {
         "name": "oe_ai",
@@ -2694,62 +2692,6 @@
               "name": "cost_usd_estimate",
               "annotation": "Mapped[float]",
               "sql_type": "Float",
-              "nullable": false
-            }
-          ],
-          "relationships": []
-        },
-        {
-          "class_name": "AITenantSettings",
-          "tablename": "oe_ai_tenant_settings",
-          "docstring": "Instance-wide AI defaults (R16): provider, model, Azure OpenAI endpoint, key.\n\nOne row, ``scope='default'``. A user who has saved their own key keeps using it; a user with\nnone falls back to this row. The key is Fernet ciphertext and is never echoed to clients.",
-          "columns": [
-            {
-              "name": "scope",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "provider",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "model",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "api_key",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "String",
-              "nullable": true
-            },
-            {
-              "name": "azure_endpoint",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "azure_api_version",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "cost_cap_usd",
-              "annotation": "Mapped[float | None]",
-              "sql_type": "Float",
-              "nullable": true
-            },
-            {
-              "name": "updated_by",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
               "nullable": false
             }
           ],
@@ -29663,7 +29605,6 @@
         "dxf_native.py",
         "embedding.py",
         "epd_materials.py",
-        "estimate_tools_router.py",
         "events.py",
         "exchange_fidelity.py",
         "exchange_fidelity_router.py",
@@ -29692,12 +29633,9 @@
         "importers/hungary_workbook.py",
         "importers/onlv.py",
         "importers/xpwe.py",
-        "layouts.py",
         "manifest.py",
         "markup_rule_inputs.py",
         "markup_templates.py",
-        "measurement_events.py",
-        "measurement_link.py",
         "models.py",
         "pdf_details.py",
         "pdf_details_router.py",
@@ -29708,11 +29646,9 @@
         "position_images.py",
         "price_alignment.py",
         "price_list_carry.py",
-        "pricing_mode.py",
         "public.py",
         "quantity_baseline.py",
         "quantity_formula.py",
-        "quantity_history_models.py",
         "quote_tiers.py",
         "repairs.py",
         "repository.py",
@@ -29731,15 +29667,12 @@
         "router.py",
         "rvt_ifc_reader.py",
         "schemas.py",
-        "section_move.py",
         "service.py",
         "supplier_suggestion.py",
         "supplier_suggestion_router.py",
         "template_schemas.py",
         "template_service.py",
         "templates.py",
-        "trade_templates.py",
-        "trade_wizard.py",
         "units.py",
         "user_templates.py",
         "validators.py",
@@ -132827,15 +132760,10 @@
         "actions/__init__.py",
         "actions/_boq.py",
         "actions/_common.py",
-        "actions/_doc.py",
         "actions/_members.py",
         "actions/base.py",
-        "actions/bim_sum_to_boq.py",
-        "actions/boq_add_markup.py",
         "actions/boq_add_position.py",
         "actions/boq_update_position.py",
-        "actions/changeorder_draft.py",
-        "actions/dwg_count_blocks.py",
         "actions/labels.py",
         "actions/punch_create.py",
         "actions/registry.py",
@@ -132846,11 +132774,8 @@
         "actions/schedule_progress.py",
         "actions/schedule_shift.py",
         "actions/service.py",
-        "actions/takeoff_propose_shapes.py",
         "actions/task_create.py",
-        "context_providers.py",
         "data_paths.py",
-        "document_tools.py",
         "events.py",
         "manifest.py",
         "models.py",
@@ -132899,24 +132824,6 @@
               "annotation": "Mapped[str]",
               "sql_type": "String",
               "nullable": false
-            },
-            {
-              "name": "document_kind",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "String",
-              "nullable": true
-            },
-            {
-              "name": "document_id",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "String",
-              "nullable": true
-            },
-            {
-              "name": "document_version",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "String",
-              "nullable": true
             },
             {
               "name": "metadata_",
@@ -133252,24 +133159,6 @@
               "annotation": "Mapped[str]",
               "sql_type": "String",
               "nullable": false
-            },
-            {
-              "name": "ai_provider",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "String",
-              "nullable": true
-            },
-            {
-              "name": "ai_model",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "String",
-              "nullable": true
-            },
-            {
-              "name": "prompt_message_id",
-              "annotation": "Mapped[uuid.UUID | None]",
-              "sql_type": "GUID",
-              "nullable": true
             }
           ],
           "relationships": []
@@ -133293,17 +133182,6 @@
           "path": "/sessions/",
           "handler": "create_session",
           "response_model": "ChatSessionResponse"
-        },
-        {
-          "method": "GET",
-          "path": "/usage/",
-          "handler": "chat_usage"
-        },
-        {
-          "method": "GET",
-          "path": "/sessions/{session_id}/export/",
-          "handler": "export_session",
-          "response_model": "DocumentChatExport"
         },
         {
           "method": "GET",
@@ -133337,41 +133215,6 @@
       ],
       "schemas": [
         {
-          "class_name": "ChatDocumentContext",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "The document open next to the chat: what it is, where the person is in it, what is selected.\n\nLike the rest of the client context this is a hint, never a reason to refuse a\nmessage: an unknown kind or a malformed value drops the whole block. The server\nchecks the person's access to the document before the model sees any of it.",
-          "fields": [
-            {
-              "name": "kind",
-              "type": "str"
-            },
-            {
-              "name": "id",
-              "type": "str"
-            },
-            {
-              "name": "version",
-              "type": "str | None"
-            },
-            {
-              "name": "page",
-              "type": "int | None"
-            },
-            {
-              "name": "selection",
-              "type": "list[str]",
-              "description": "Ids of the selected elements, shapes or rows."
-            },
-            {
-              "name": "calibration",
-              "type": "dict[str, Any] | None",
-              "description": "Scale state of the drawing: {scale, unit, source, calibrated}."
-            }
-          ]
-        },
-        {
           "class_name": "ChatClientContext",
           "bases": [
             "BaseModel"
@@ -133392,11 +133235,6 @@
               "name": "actions",
               "type": "list[str]",
               "description": "Ids of the palette actions this browser can run; the assistant may propose one."
-            },
-            {
-              "name": "document",
-              "type": "ChatDocumentContext | None",
-              "description": "The document open beside the chat, when there is one."
             }
           ]
         },
@@ -133463,21 +133301,6 @@
               "type": "str"
             },
             {
-              "name": "document_kind",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "document_id",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "document_version",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
               "name": "created_at",
               "type": "datetime"
             },
@@ -133503,18 +133326,6 @@
               "name": "title",
               "type": "str",
               "default": "'New Chat'"
-            },
-            {
-              "name": "document_kind",
-              "type": "str | None"
-            },
-            {
-              "name": "document_id",
-              "type": "str | None"
-            },
-            {
-              "name": "document_version",
-              "type": "str | None"
             }
           ]
         },
@@ -134003,15 +133814,6 @@
               "type": "list[ActionNote]"
             },
             {
-              "name": "preview_kind",
-              "type": "str",
-              "default": "'fields'"
-            },
-            {
-              "name": "shapes",
-              "type": "list[dict[str, Any]]"
-            },
-            {
               "name": "payload",
               "type": "dict[str, Any]"
             },
@@ -134140,21 +133942,6 @@
               "default": "'chat'"
             },
             {
-              "name": "ai_provider",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "ai_model",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "prompt_message_id",
-              "type": "UUID | None",
-              "default": "None"
-            },
-            {
               "name": "created_at",
               "type": "datetime"
             },
@@ -134270,148 +134057,18 @@
               "type": "list[ChatActionBatchError]"
             }
           ]
-        },
-        {
-          "class_name": "Citation",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "Where an answer comes from: one page, element or cell of one document.\n\n``ref`` names the source document (id or ``kind:id``); exactly one of ``page``,\n``element_id`` or ``cell`` locates the place in it, and ``quote`` is the\npassage the answer rests on, so the person can check it and the viewer can highlight it.",
-          "fields": [
-            {
-              "name": "kind",
-              "type": "CitationKind"
-            },
-            {
-              "name": "ref",
-              "type": "str"
-            },
-            {
-              "name": "page",
-              "type": "int | None",
-              "default": "None"
-            },
-            {
-              "name": "element_id",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "cell",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "quote",
-              "type": "str",
-              "default": "''"
-            },
-            {
-              "name": "title",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "deep_link",
-              "type": "str | None",
-              "default": "None"
-            }
-          ]
-        },
-        {
-          "class_name": "BatchRevertRequest",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "Undo every applied action of one assistant turn, each on its own.",
-          "fields": [
-            {
-              "name": "batch_id",
-              "type": "str | None"
-            },
-            {
-              "name": "ids",
-              "type": "list[UUID]"
-            },
-            {
-              "name": "note",
-              "type": "str | None"
-            }
-          ]
-        },
-        {
-          "class_name": "BatchRevertError",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "One action the undo refused, with the reason.",
-          "fields": [
-            {
-              "name": "id",
-              "type": "UUID"
-            },
-            {
-              "name": "status_code",
-              "type": "int"
-            },
-            {
-              "name": "code",
-              "type": "str"
-            },
-            {
-              "name": "message",
-              "type": "str"
-            },
-            {
-              "name": "message_key",
-              "type": "str | None",
-              "default": "None"
-            }
-          ]
-        },
-        {
-          "class_name": "DocumentChatExport",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "A document chat as one portable record: session, messages and the changes it made.",
-          "fields": [
-            {
-              "name": "session",
-              "type": "ChatSessionResponse"
-            },
-            {
-              "name": "messages",
-              "type": "list[ChatMessageResponse]"
-            },
-            {
-              "name": "actions",
-              "type": "list[dict[str, Any]]"
-            },
-            {
-              "name": "exported_at",
-              "type": "datetime"
-            }
-          ]
         }
       ],
       "import_dependencies": [
         "ai",
-        "bid_management",
-        "bim_hub",
         "boq",
-        "changeorders",
         "costs",
-        "doc_assistant",
-        "documents",
-        "dwg_takeoff",
         "projects",
         "punchlist",
         "rfi",
         "risk",
         "schedule",
         "search",
-        "takeoff",
         "tasks",
         "teams",
         "users",
@@ -207108,7 +206765,10 @@
       "module_category": "business",
       "files": [
         "__init__.py",
+        "client_view.py",
         "data_paths.py",
+        "lifecycle.py",
+        "lifecycle_router.py",
         "manifest.py",
         "models.py",
         "pack.py",
@@ -208565,12 +208225,18 @@
         }
       ],
       "import_dependencies": [
+        "bcf",
         "boq",
+        "changeorders",
         "contacts",
         "contracts",
         "doc_templates",
         "estimate_basis",
+        "progress",
         "projects",
+        "schedule",
+        "signing",
+        "tasks",
         "users"
       ]
     },
@@ -245753,11 +245419,6 @@
       ],
       "routes": [
         {
-          "method": "GET",
-          "path": "/unit-system-default",
-          "handler": "unit_system_default"
-        },
-        {
           "method": "POST",
           "path": "/",
           "handler": "create_project",
@@ -246195,11 +245856,6 @@
               "name": "address",
               "type": "dict[str, Any] | None",
               "default": "None"
-            },
-            {
-              "name": "unit_system",
-              "type": "str | None",
-              "description": "Display unit system, 'metric' or 'imperial'. Omitted: the country's default is stored."
             },
             {
               "name": "country_code",
@@ -278451,7 +278107,7 @@
           "path": "/sessions/{session_id}/complete/",
           "handler": "complete_session",
           "response_model": "CompleteResponse",
-          "request_schema": "BackgroundTasks"
+          "request_schema": "None"
         },
         {
           "method": "DELETE",
@@ -278629,9 +278285,7 @@
         }
       ],
       "import_dependencies": [
-        "bim_hub",
         "documents",
-        "dwg_takeoff",
         "users"
       ]
     },
@@ -337050,11 +336704,6 @@
       "module_category": "extension",
       "files": [
         "__init__.py",
-        "ai_benchmark.py",
-        "ai_pipeline.py",
-        "ai_pipeline_router.py",
-        "ai_pipeline_service.py",
-        "ai_profiles.py",
         "carry_over.py",
         "data_paths.py",
         "dedup.py",
@@ -337070,12 +336719,10 @@
         "revision_match.py",
         "router.py",
         "scale_detect.py",
-        "scale_math.py",
         "schemas.py",
         "seed.py",
         "service.py",
-        "text_analyze.py",
-        "validators.py"
+        "text_analyze.py"
       ],
       "manifest": {
         "name": "oe_takeoff",
@@ -337392,18 +337039,6 @@
               "nullable": true
             },
             {
-              "name": "scale_id",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "String",
-              "nullable": true
-            },
-            {
-              "name": "version",
-              "annotation": "Mapped[int]",
-              "sql_type": "Integer",
-              "nullable": false
-            },
-            {
               "name": "linked_boq_position_id",
               "annotation": "Mapped[str | None]",
               "sql_type": "String",
@@ -337593,48 +337228,6 @@
             }
           ],
           "relationships": []
-        },
-        {
-          "class_name": "TakeoffRecognitionProfile",
-          "tablename": "oe_takeoff_recognition_profile",
-          "docstring": "An admin-editable recognition profile for the AI takeoff pipeline (R13).\n\nBuilt-in profiles live in code (:mod:`app.modules.takeoff.ai_profiles`); a row here with\nthe same ``key`` overrides the built-in, a row with a new key adds one. ``data`` is the\nprofile document (classes, prompt, legend hints, thresholds) so the shape can grow without\na migration.",
-          "columns": [
-            {
-              "name": "key",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "name",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "trade",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "enabled",
-              "annotation": "Mapped[bool]"
-            },
-            {
-              "name": "data",
-              "annotation": "Mapped[dict]",
-              "sql_type": "JSON",
-              "nullable": false
-            },
-            {
-              "name": "updated_by",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            }
-          ],
-          "relationships": []
         }
       ],
       "routes": [
@@ -337791,12 +337384,6 @@
           "path": "/documents/{doc_id}/page-scales/",
           "handler": "update_document_page_scales",
           "request_schema": "DocumentPageScalesUpdate"
-        },
-        {
-          "method": "GET",
-          "path": "/documents/{doc_id}/scale-validation/",
-          "handler": "validate_document_scales",
-          "request_schema": "TakeoffService"
         },
         {
           "method": "POST",
@@ -338766,10 +338353,6 @@
               "name": "metadata",
               "type": "dict[str, Any] | None",
               "default": "None"
-            },
-            {
-              "name": "version",
-              "type": "int | None"
             }
           ]
         },
@@ -338860,16 +338443,6 @@
               "name": "scale_source",
               "type": "str | None",
               "default": "None"
-            },
-            {
-              "name": "scale_id",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "version",
-              "type": "int",
-              "default": "1"
             },
             {
               "name": "linked_boq_position_id",
@@ -345469,7 +345042,6 @@
         "award_schemas.py",
         "award_terms.py",
         "bid_portal.py",
-        "bid_tools_router.py",
         "bidder_exchange.py",
         "data_paths.py",
         "demo_addenda.py",
@@ -345487,18 +345059,14 @@
         "price_mirror.py",
         "procurement_plan.py",
         "recipient_import.py",
-        "reminders.py",
         "repository.py",
         "router.py",
         "schemas.py",
-        "scope_excerpts.py",
         "sealed.py",
-        "section_award.py",
         "service.py",
         "validators.py",
         "workbooks.py",
         "x84_import.py",
-        "xlsx_import.py",
         "xlsx_translations.py"
       ],
       "manifest": {
@@ -347531,44 +347099,6 @@
           ]
         },
         {
-          "class_name": "PackageExcerpt",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "A drawing, or one page of it, sent with a package for the lines it explains.",
-          "fields": [
-            {
-              "name": "document_id",
-              "type": "UUID"
-            },
-            {
-              "name": "page",
-              "type": "int | None"
-            },
-            {
-              "name": "label",
-              "type": "str"
-            },
-            {
-              "name": "position_ids",
-              "type": "list[UUID]"
-            }
-          ]
-        },
-        {
-          "class_name": "PackageExcerptsSet",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "Body of ``PUT /packages/{id}/excerpts/``: the whole list, replacing the old one.",
-          "fields": [
-            {
-              "name": "items",
-              "type": "list[PackageExcerpt]"
-            }
-          ]
-        },
-        {
           "class_name": "SplitBoqData",
           "bases": [
             "BaseModel"
@@ -347607,14 +347137,6 @@
             {
               "name": "section_ids",
               "type": "list[UUID]"
-            },
-            {
-              "name": "position_ids",
-              "type": "list[UUID]"
-            },
-            {
-              "name": "excerpts",
-              "type": "list[PackageExcerpt]"
             },
             {
               "name": "package_name",
@@ -349454,33 +348976,6 @@
           ]
         },
         {
-          "class_name": "BidPortalExcerpt",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "Which sent-out drawing (and page) explains which lines; ``document_id`` is a ``documents[].id``.",
-          "fields": [
-            {
-              "name": "document_id",
-              "type": "UUID"
-            },
-            {
-              "name": "page",
-              "type": "int | None",
-              "default": "None"
-            },
-            {
-              "name": "label",
-              "type": "str",
-              "default": "''"
-            },
-            {
-              "name": "ordinals",
-              "type": "list[str]"
-            }
-          ]
-        },
-        {
           "class_name": "BidPortalView",
           "bases": [
             "BaseModel"
@@ -349594,10 +349089,6 @@
             {
               "name": "documents",
               "type": "list[BidPortalDocument]"
-            },
-            {
-              "name": "excerpts",
-              "type": "list[BidPortalExcerpt]"
             }
           ]
         },
@@ -349928,108 +349419,6 @@
             {
               "name": "rule_results",
               "type": "list[dict[str, Any]]"
-            }
-          ]
-        },
-        {
-          "class_name": "XlsxRowCheck",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "One row of a returned bidder workbook, matched against the package by its hidden id.",
-          "fields": [
-            {
-              "name": "row",
-              "type": "int"
-            },
-            {
-              "name": "ordinal",
-              "type": "str",
-              "default": "''"
-            },
-            {
-              "name": "position_id",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "description",
-              "type": "str",
-              "default": "''"
-            },
-            {
-              "name": "unit_rate",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "issues",
-              "type": "list[str]"
-            }
-          ]
-        },
-        {
-          "class_name": "XlsxImportPreview",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "What importing a priced bidder workbook would put into the bid comparison.",
-          "fields": [
-            {
-              "name": "filename",
-              "type": "str",
-              "default": "''"
-            },
-            {
-              "name": "sha256",
-              "type": "str",
-              "default": "''"
-            },
-            {
-              "name": "bidder",
-              "type": "str",
-              "default": "''"
-            },
-            {
-              "name": "currency",
-              "type": "str",
-              "default": "''"
-            },
-            {
-              "name": "file_issues",
-              "type": "list[str]"
-            },
-            {
-              "name": "rows",
-              "type": "list[XlsxRowCheck]"
-            },
-            {
-              "name": "matched",
-              "type": "int",
-              "default": "0"
-            },
-            {
-              "name": "priced",
-              "type": "int",
-              "default": "0"
-            },
-            {
-              "name": "unmatched",
-              "type": "list[XlsxRowCheck]"
-            },
-            {
-              "name": "missing_ordinals",
-              "type": "list[str]"
-            },
-            {
-              "name": "total_amount",
-              "type": "str",
-              "default": "'0.00'"
-            },
-            {
-              "name": "blocking",
-              "type": "bool",
-              "default": "False"
             }
           ]
         },
@@ -362202,10 +361591,10 @@
     },
     {
       "name": "boq",
-      "ts_files": 336,
+      "ts_files": 330,
       "css_files": 0,
-      "test_files": 162,
-      "total_files": 336
+      "test_files": 160,
+      "total_files": 330
     },
     {
       "name": "buyer-portal",
@@ -362650,10 +362039,10 @@
     },
     {
       "name": "erp-chat",
-      "ts_files": 85,
+      "ts_files": 77,
       "css_files": 2,
-      "test_files": 18,
-      "total_files": 87
+      "test_files": 17,
+      "total_files": 79
     },
     {
       "name": "esg",
@@ -362741,10 +362130,10 @@
     },
     {
       "name": "file-manager",
-      "ts_files": 55,
+      "ts_files": 54,
       "css_files": 0,
-      "test_files": 14,
-      "total_files": 55
+      "test_files": 13,
+      "total_files": 54
     },
     {
       "name": "file-references",
@@ -363147,10 +362536,10 @@
     },
     {
       "name": "offers",
-      "ts_files": 12,
+      "ts_files": 13,
       "css_files": 0,
       "test_files": 4,
-      "total_files": 12
+      "total_files": 13
     },
     {
       "name": "onboarding",
@@ -363357,10 +362746,10 @@
     },
     {
       "name": "projects",
-      "ts_files": 60,
+      "ts_files": 58,
       "css_files": 0,
-      "test_files": 25,
-      "total_files": 60
+      "test_files": 24,
+      "total_files": 58
     },
     {
       "name": "property-dev",
@@ -363714,10 +363103,10 @@
     },
     {
       "name": "takeoff",
-      "ts_files": 119,
+      "ts_files": 108,
       "css_files": 0,
-      "test_files": 41,
-      "total_files": 120
+      "test_files": 38,
+      "total_files": 109
     },
     {
       "name": "tasks",
@@ -363756,10 +363145,10 @@
     },
     {
       "name": "tendering",
-      "ts_files": 56,
+      "ts_files": 53,
       "css_files": 0,
-      "test_files": 21,
-      "total_files": 56
+      "test_files": 20,
+      "total_files": 53
     },
     {
       "name": "tenders",
@@ -364738,21 +364127,14 @@
     ],
     "erp_chat": [
       "ai",
-      "bid_management",
-      "bim_hub",
       "boq",
-      "changeorders",
       "costs",
-      "doc_assistant",
-      "documents",
-      "dwg_takeoff",
       "projects",
       "punchlist",
       "rfi",
       "risk",
       "schedule",
       "search",
-      "takeoff",
       "tasks",
       "teams",
       "users",
@@ -365273,12 +364655,18 @@
       "variations"
     ],
     "offers": [
+      "bcf",
       "boq",
+      "changeorders",
       "contacts",
       "contracts",
       "doc_templates",
       "estimate_basis",
+      "progress",
       "projects",
+      "schedule",
+      "signing",
+      "tasks",
       "users"
     ],
     "onboarding": [
@@ -365726,9 +365114,7 @@
       "users"
     ],
     "resumable_uploads": [
-      "bim_hub",
       "documents",
-      "dwg_takeoff",
       "projects",
       "users"
     ],
@@ -366148,14 +365534,14 @@
   "statistics": {
     "backend_modules": 271,
     "modules_with_manifests": 271,
-    "total_models": 1031,
-    "total_columns": 12123,
+    "total_models": 1029,
+    "total_columns": 12101,
     "total_relationships": 266,
-    "total_routes": 5853,
-    "total_schemas": 5522,
-    "total_python_files": 4320,
+    "total_routes": 5849,
+    "total_schemas": 5512,
+    "total_python_files": 4292,
     "frontend_features": 261,
-    "frontend_ts_files": 4908,
+    "frontend_ts_files": 4878,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {

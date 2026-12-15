@@ -1452,6 +1452,7 @@
         "offer_subtotal": "ذیلی مجموعہ {name}",
         "offer_net_total": "خالص کل",
         "offer_tax_on": "{base} پر {label} {rate}%",
+        "offer_inclusions": "شامل اشیاء",
         "offer_exclusions": "مستثنیات",
         "offer_assumptions": "مفروضات",
         "offer_preliminaries": "ابتدائی کام",

@@ -10,3 +10,6 @@ async def on_startup() -> None:
     from app.modules.offers.validators import register_offer_rules
 
     register_offer_rules()
+    from app.modules.offers.lifecycle import register_signing_hash_resolvers
+
+    register_signing_hash_resolvers()

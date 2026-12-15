@@ -1410,6 +1410,7 @@
         "offer_subtotal": "উপমোট {name}",
         "offer_net_total": "নিট মোট",
         "offer_tax_on": "{base}-এর উপর {label} {rate}%",
+        "offer_inclusions": "অন্তর্ভুক্ত বিষয়সমূহ",
         "offer_exclusions": "বাদ",
         "offer_assumptions": "ধারণা",
         "offer_preliminaries": "প্রাথমিক কাজ",

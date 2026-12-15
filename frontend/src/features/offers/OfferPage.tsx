@@ -32,6 +32,7 @@ import {
   type OfferStatus,
 } from './api';
 import { OfferScheduleEditor } from './OfferScheduleEditor';
+import { ProposalLifecycle } from './ProposalLifecycle';
 import { AcceptDialog, CustomerEmpty, PlaceholderChips, SendAction } from './offerParts';
 
 const SECTIONS: OfferSection[] = ['customer', 'details', 'items', 'schedule', 'texts', 'layout'];
@@ -232,6 +233,8 @@ export function OfferPage() {
           </div>
         </div>
       )}
+
+      {(offer.status === 'sent' || offer.status === 'accepted') && <ProposalLifecycle offer={offer} />}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="space-y-4">

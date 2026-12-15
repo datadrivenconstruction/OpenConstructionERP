@@ -1445,6 +1445,7 @@
         "offer_subtotal": "小计 {name}",
         "offer_net_total": "不含税合计",
         "offer_tax_on": "{label} {rate}%，计税基数 {base}",
+        "offer_inclusions": "包含内容",
         "offer_exclusions": "除外事项",
         "offer_assumptions": "假设条件",
         "offer_preliminaries": "准备工作",
