@@ -59321,6 +59321,7 @@ const resource = {
     "modules.catalog.project_skills": "Hankkeen taidot",
     "modules.catalog.saml": "SAML-kertakirjautuminen",
     "modules.catalog.site_notices": "Työmaatiedotteet",
+    "modules.catalog.menu_studio": "Menu Studio",
     "modules.pp_desc_eleven_areas_framework": "Hankkeen ohjaus tilaajan puolelta yhdessätoista ohjausalueessa kahdessa vaiheessa, hankkeen kehittämisessä ja rakentamisen toteutuksessa, niiden välissä yksi porttivaihe ja yksi hyväksytty kehysasiakirja kullekin alueelle.",
     "modules.pp_name_pakistan_pk": "Rakennuspaketti: Pakistan",
     "modules.pp_name_peru_pe": "Perun rakennuspaketti",

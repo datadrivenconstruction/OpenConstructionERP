@@ -59278,6 +59278,7 @@ const resource = {
     "modules.catalog.project_skills": "مهارت‌های پروژه",
     "modules.catalog.saml": "ورود یکپارچه SAML",
     "modules.catalog.site_notices": "اعلان‌های کارگاه",
+    "modules.catalog.menu_studio": "Menu Studio",
     "modules.pp_desc_eleven_areas_framework": "مدیریت پروژه از سوی کارفرما در یازده حوزه مدیریتی و در دو فاز، توسعه پروژه و اجرای ساخت، با یک گیت میان آن‌ها و یک سند چارچوب تأییدشده برای هر حوزه.",
     "modules.pp_name_pakistan_pk": "بسته ساخت‌وساز پاکستان",
     "modules.pp_name_peru_pe": "بسته ساخت‌وساز پرو",

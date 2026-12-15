@@ -60198,6 +60198,7 @@ const resource = {
     "modules.catalog.project_skills": "Proje becerileri",
     "modules.catalog.saml": "SAML tek oturum açma",
     "modules.catalog.site_notices": "Şantiye duyuruları",
+    "modules.catalog.menu_studio": "Menu Studio",
     "modules.pp_desc_eleven_areas_framework": "Proje yönetimi işveren tarafından on bir yönetim alanında, iki aşamada yürütülür: proje geliştirme ve yapım uygulaması. Aralarında bir kapı ve her alan için onaylanmış bir çerçeve belge bulunur.",
     "modules.pp_name_pakistan_pk": "Pakistan İnşaat Paketi",
     "modules.pp_name_peru_pe": "Peru İnşaat Paketi",

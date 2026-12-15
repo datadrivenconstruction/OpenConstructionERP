@@ -53302,6 +53302,7 @@ const resource = {
     "modules.catalog.project_skills": "Project Skills",
     "modules.catalog.saml": "SAML Single Sign-On",
     "modules.catalog.site_notices": "Site Notices",
+    "modules.catalog.menu_studio": "Menu Studio",
     "modules.pp_name_pakistan_pk": "Pakistan Construction Pack",
     "modules.pp_name_peru_pe": "Peru Construction Pack",
     "modules.pp_name_hongkong_hk": "Hong Kong Construction Pack",

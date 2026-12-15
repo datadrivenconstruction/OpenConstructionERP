@@ -59275,6 +59275,7 @@ const resource = {
     "modules.catalog.project_skills": "Mga kasanayan ng proyekto",
     "modules.catalog.saml": "SAML Single Sign-On",
     "modules.catalog.site_notices": "Mga abiso sa site",
+    "modules.catalog.menu_studio": "Menu Studio",
     "modules.pp_desc_eleven_areas_framework": "Pamamahala ng proyekto sa panig ng may-ari sa labing-isang lugar ng pamamahala, sa dalawang yugto, ang pagpapaunlad ng proyekto at ang konstruksyon, na may isang gate sa pagitan at isang naaprubahang balangkas na dokumento sa bawat lugar.",
     "modules.pp_name_pakistan_pk": "Construction Pack ng Pakistan",
     "modules.pp_name_peru_pe": "Pakete sa Konstruksyon ng Peru",

@@ -56043,6 +56043,7 @@ const resource = {
     "modules.catalog.project_skills": "Habilidades do projeto",
     "modules.catalog.saml": "Login único SAML",
     "modules.catalog.site_notices": "Avisos de obra",
+    "modules.catalog.menu_studio": "Menu Studio",
     "modules.pp_desc_eleven_areas_framework": "Gestão do projeto pelo lado do contratante em onze áreas de gestão, em duas fases, desenvolvimento do projeto e execução da obra, com um gate entre elas e um documento-quadro aprovado para cada área.",
     "modules.pp_name_peru_pe": "Pacote de construção Peru",
     "notifications.stakeholders.commitment_overdue.body": "O compromisso {{code}} tinha prazo em {{due}}.",

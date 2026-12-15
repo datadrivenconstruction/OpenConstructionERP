@@ -61399,6 +61399,7 @@ const resource = {
     "modules.catalog.project_skills": "Навички проєкту",
     "modules.catalog.saml": "Єдиний вхід SAML",
     "modules.catalog.site_notices": "Оголошення по об'єкту",
+    "modules.catalog.menu_studio": "Студія меню",
     "modules.pp_desc_eleven_areas_framework": "Управління проєктом із боку замовника в одинадцяти сферах управління, у два етапи: розвиток проєкту та будівельне виконання. Між ними один гейт і один затверджений рамковий документ на кожну сферу.",
     "modules.pp_name_pakistan_pk": "Будівельний пакет Пакистан",
     "modules.pp_name_peru_pe": "Будівельний пакет Перу",

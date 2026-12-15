@@ -59647,6 +59647,7 @@ const resource = {
     "modules.catalog.project_skills": "Competențele proiectului",
     "modules.catalog.saml": "Autentificare unică SAML",
     "modules.catalog.site_notices": "Anunțuri de șantier",
+    "modules.catalog.menu_studio": "Menu Studio",
     "modules.pp_desc_eleven_areas_framework": "Managementul proiectului din partea beneficiarului în unsprezece arii de management, în două faze, dezvoltarea proiectului și execuția lucrărilor, cu o poartă între ele și un document-cadru aprobat pentru fiecare arie.",
     "modules.pp_name_pakistan_pk": "Pachet de construcții Pakistan",
     "modules.pp_name_peru_pe": "Pachet construcții Peru",

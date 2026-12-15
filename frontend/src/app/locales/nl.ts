@@ -60198,6 +60198,7 @@ const resource = {
     "modules.catalog.project_skills": "Projectvaardigheden",
     "modules.catalog.saml": "SAML single sign-on",
     "modules.catalog.site_notices": "Bouwplaatsberichten",
+    "modules.catalog.menu_studio": "Menu Studio",
     "modules.pp_desc_eleven_areas_framework": "Projectsturing vanuit de opdrachtgever in elf managementgebieden, in twee fasen, projectontwikkeling en uitvoering, met één go/no-go-moment ertussen en één goedgekeurd kaderdocument per gebied.",
     "modules.pp_name_pakistan_pk": "Bouwpakket Pakistan",
     "modules.pp_name_peru_pe": "Bouwpakket Peru",

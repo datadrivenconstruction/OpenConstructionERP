@@ -59322,6 +59322,7 @@ const resource = {
     "modules.catalog.project_skills": "Умения в проекта",
     "modules.catalog.saml": "Единен вход SAML",
     "modules.catalog.site_notices": "Известия за обекта",
+    "modules.catalog.menu_studio": "Menu Studio",
     "modules.pp_desc_eleven_areas_framework": "Управление на проекта от страна на инвеститора в единадесет области на управление през два етапа - развитие на проекта и изпълнение на строителството, с един гейт между тях и по един одобрен рамков документ за всяка област.",
     "modules.pp_name_pakistan_pk": "Строителен пакет Пакистан",
     "modules.pp_name_peru_pe": "Строителен пакет Перу",

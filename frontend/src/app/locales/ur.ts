@@ -59283,6 +59283,7 @@ const resource = {
     "modules.catalog.project_skills": "پروجیکٹ کی مہارتیں",
     "modules.catalog.saml": "SAML سنگل سائن آن",
     "modules.catalog.site_notices": "سائٹ کی اطلاعات",
+    "modules.catalog.menu_studio": "Menu Studio",
     "modules.pp_desc_eleven_areas_framework": "مالک کی جانب سے گیارہ انتظامی شعبوں میں پروجیکٹ مینجمنٹ، دو مراحل میں: پروجیکٹ کی ترقی اور تعمیراتی عمل درآمد، ان کے درمیان ایک گیٹ اور ہر شعبے کے لیے ایک منظور شدہ فریم ورک دستاویز۔",
     "modules.pp_name_pakistan_pk": "پاکستان تعمیراتی پیکج",
     "modules.pp_name_peru_pe": "پیرو تعمیراتی پیکیج",

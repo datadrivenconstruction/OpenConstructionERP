@@ -61744,6 +61744,7 @@ const resource = {
     "modules.catalog.project_skills": "Projekt-Fähigkeiten",
     "modules.catalog.saml": "SAML-Single-Sign-On",
     "modules.catalog.site_notices": "Baustellenmitteilungen",
+    "modules.catalog.menu_studio": "Menü-Studio",
     "modules.pp_name_pakistan_pk": "Pakistan-Baupaket",
     "modules.pp_name_peru_pe": "Peru-Baupaket",
     "modules.pp_name_hongkong_hk": "Hongkong-Baupaket",

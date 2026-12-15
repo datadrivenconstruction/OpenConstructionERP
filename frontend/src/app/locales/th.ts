@@ -59067,6 +59067,7 @@ const resource = {
     "modules.catalog.project_skills": "ทักษะของโครงการ",
     "modules.catalog.saml": "การลงชื่อเข้าใช้ครั้งเดียว SAML",
     "modules.catalog.site_notices": "ประกาศหน้างาน",
+    "modules.catalog.menu_studio": "Menu Studio",
     "modules.pp_desc_eleven_areas_framework": "การบริหารโครงการจากฝั่งเจ้าของใน 11 ด้านการจัดการ แบ่งเป็นสองระยะ ได้แก่การพัฒนาโครงการและการดำเนินการก่อสร้าง มีจุดตรวจสอบหนึ่งจุดคั่นกลาง และเอกสารกรอบที่ได้รับอนุมัติหนึ่งฉบับต่อด้าน",
     "modules.pp_name_pakistan_pk": "แพ็กก่อสร้างปากีสถาน",
     "modules.pp_name_peru_pe": "แพ็กเกจก่อสร้างเปรู",

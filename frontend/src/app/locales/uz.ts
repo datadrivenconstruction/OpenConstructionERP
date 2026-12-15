@@ -60249,6 +60249,7 @@ const resource = {
     "modules.catalog.project_skills": "Loyiha koʻnikmalari",
     "modules.catalog.saml": "SAML yagona kirish",
     "modules.catalog.site_notices": "Obyekt xabarnomalari",
+    "modules.catalog.menu_studio": "Menu Studio",
     "modules.pp_desc_eleven_areas_framework": "Loyihani buyurtmachi tomonidan oʻn bir boshqaruv sohasida, ikki bosqichda boshqarish: loyihani ishlab chiqish va qurilishni amalga oshirish. Ular orasida bitta gate va har bir soha uchun bitta tasdiqlangan ramka hujjati bor.",
     "modules.pp_name_pakistan_pk": "Pokiston qurilish paketi",
     "modules.pp_name_peru_pe": "Peru qurilish paketi",
