@@ -840,9 +840,6 @@ known-first-party = ["app"]
 # importlib, never imported by module path, so the invalid-module-name rule
 # (N999) does not apply to them.
 "app/core/demo_packs/*.py" = ["N999"]
-# Route handlers named test_* ("test an AI provider connection") are endpoints, not pytest tests; their
-# Depends(...) defaults are how FastAPI injects them, so PT028 does not apply to the routers.
-"app/**/*router*.py" = ["PT028"]
 # Call sites that predate the DTZ rules above. Do not add to this list: new code
 # takes today from app.core.calendar_day.utc_today() and now from datetime.now(UTC).
 # Remove a file from it when its last call is converted.

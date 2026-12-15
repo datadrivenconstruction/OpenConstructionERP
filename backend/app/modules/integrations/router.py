@@ -393,7 +393,7 @@ async def send_test_email(
 async def test_connection_adhoc(
     body: TestConnectionRequest,
     user_id: CurrentUserId,
-    _perm: None = Depends(RequirePermission("integrations.update")),
+    _perm: None = Depends(RequirePermission("integrations.update")),  # noqa: PT028 - route handler, not a test
 ) -> TestNotificationResponse:
     """Test an integration with ad-hoc field values, before it is saved.
 
@@ -414,7 +414,7 @@ async def test_integration_config(
     config_id: uuid.UUID,
     user_id: CurrentUserId,
     session: SessionDep,
-    _perm: None = Depends(RequirePermission("integrations.update")),
+    _perm: None = Depends(RequirePermission("integrations.update")),  # noqa: PT028 - route handler, not a test
 ) -> TestNotificationResponse:
     """Send a test notification through the integration config.
 
@@ -700,8 +700,8 @@ async def redeliver_webhook_delivery(
 async def test_webhook(
     webhook_id: uuid.UUID,
     user_id: CurrentUserId,
-    svc: WebhookService = Depends(_get_service),
-    _perm: None = Depends(RequirePermission("integrations.update")),
+    svc: WebhookService = Depends(_get_service),  # noqa: PT028 - route handler, not a test
+    _perm: None = Depends(RequirePermission("integrations.update")),  # noqa: PT028 - route handler, not a test
 ):
     """Send a signed `ping` event to the webhook once and return the delivery result.
 
