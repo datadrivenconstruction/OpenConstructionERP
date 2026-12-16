@@ -89,6 +89,29 @@ describe('ScaleAutoDetect', () => {
     expect(scale.pixelsPerUnit).toBeCloseTo(presetScale(20).pixelsPerUnit, 6);
   });
 
+  it('offers the printed scale a decision choice lists for this page', async () => {
+    const onApply = vi.fn();
+    vi.spyOn(takeoffApi, 'detectScale').mockResolvedValue({
+      best: candidate({ ratio: 48, label: '1:48', page: 1 }),
+      candidates: [candidate({ ratio: 48, label: '1:48', page: 1 })],
+      source: 'text_layer',
+      decision: {
+        decision: 'ask',
+        reason: 'sheets disagree',
+        choices: [
+          { ratio: 48, label: '1:48', confidence: 0.9, pages: [1] },
+          { ratio: 96, label: '1/8" = 1\'-0"', confidence: 0.8, pages: [4, 5], evidence: ['SCALE: 1/8" = 1\'-0"'] },
+        ],
+      },
+    });
+    render(<ScaleAutoDetect documentId="doc-1" pageNumber={5} onApply={onApply} />);
+
+    await screen.findByTestId('scale-autodetect-use');
+    expect(screen.getByTestId('scale-autodetect-found').textContent).toContain('1/8');
+    fireEvent.click(screen.getByTestId('scale-autodetect-use'));
+    expect(onApply.mock.calls[0][0].pixelsPerUnit).toBeCloseTo(presetScale(96).pixelsPerUnit, 6);
+  });
+
   /** Settle the detect promise and whatever state it sets.
    *
    *  An empty result paints nothing both before and after the request

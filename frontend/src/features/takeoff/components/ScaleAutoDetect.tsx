@@ -22,7 +22,7 @@ import { useTranslation } from 'react-i18next';
 import { Sparkles } from 'lucide-react';
 import { presetScale, type ScaleConfig } from '../../../modules/pdf-takeoff/data/scale-helpers';
 import { Button } from '@/shared/ui';
-import { takeoffApi, type ScaleDetectionCandidate } from '../api';
+import { takeoffApi, type ScaleDetectionCandidate, type ScaleDetectionResponse } from '../api';
 import type { SheetScaleAnalysis } from '../lib/scale/engine';
 import type { Box } from '../lib/scale/regions';
 import { ScaleSuggestion } from './ScaleSuggestion';
@@ -67,6 +67,31 @@ type DetectState =
  *    renders nothing, so the affordance never blocks the manual calibration
  *    the host already provides and never occupies space with an idle line.
  */
+/** The scale to offer for one page: a candidate read on that page, else a
+ *  decision choice printed on that page, else the document-wide best. */
+export function candidateForPage(
+  res: ScaleDetectionResponse,
+  pageNumber: number,
+): ScaleDetectionCandidate | null {
+  const forPage = res.candidates.find((c) => c.page === pageNumber);
+  if (forPage) return forPage;
+  const choice = (res.decision?.choices ?? [])
+    .filter((c) => (c.pages ?? []).includes(pageNumber) && c.ratio > 0)
+    .sort((a, b) => b.confidence - a.confidence)[0];
+  if (choice) {
+    return {
+      ratio: choice.ratio,
+      label: choice.label,
+      confidence: choice.confidence,
+      page: pageNumber,
+      evidence: choice.evidence?.[0] ?? '',
+      source: 'decision',
+      detail: {},
+    };
+  }
+  return res.best ?? null;
+}
+
 export function ScaleAutoDetect({
   documentId,
   pageNumber = 1,
@@ -101,8 +126,7 @@ export function ScaleAutoDetect({
         // Prefer a candidate on the page being calibrated; otherwise the
         // document-wide best. `best` is null when the drawing carries no
         // explicit scale note (an honest empty result, not a guess).
-        const forPage = res.candidates.find((c) => c.page === pageNumber);
-        const candidate = forPage ?? res.best ?? null;
+        const candidate = candidateForPage(res, pageNumber);
         setState(candidate ? { status: 'found', candidate } : { status: 'none' });
       } catch {
         // Detection is a best-effort convenience; never surface an error.
