@@ -35,7 +35,6 @@ Planned for 20.10.1.
 - Server start no longer logs a warning for every old tender package whose project was deleted; such packages are skipped quietly.
 - Two field labour reports for a project with no labour budget line yet no longer create two labour lines.
 - The Intel Mac desktop build installs again: it uses the last vector store release made for Intel Macs, and runs without the local search encoder, which no longer ships for that platform.
-- A scale printed as 1/4" = 1'-0" in a PDF whose text layer uses typographic quotes was read as 1:4; foot and inch marks in curly form now read as feet and inches.
 
 ## [20.10.0] - 2026-12-16
 
