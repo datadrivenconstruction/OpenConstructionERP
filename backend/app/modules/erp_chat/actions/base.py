@@ -698,6 +698,10 @@ class ActionSpec(ABC):
             "input_schema": self.input_schema(),
         }
 
+    def permissions_for(self, payload: dict[str, Any]) -> tuple[str, ...]:
+        """Permissions applying this payload needs; a spec whose target varies overrides it."""
+        return self.apply_permissions
+
     # Keys a PATCH may carry besides the editable fields (e.g. a picked member id).
     patch_aliases: ClassVar[frozenset[str]] = frozenset()
 

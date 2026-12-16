@@ -205,6 +205,7 @@ class ChatActionService:
             if known is not None:
                 raise ActionConflictError(code="module_unavailable", params={"action_type": known.action_type})
             raise ActionValidationError(code="unknown_action", params={"tool": tool_name})
+        await self._check_company_allows(spec.action_type)
         clean = dict(args or {})
         confidence = _clamp_confidence(clean.pop("confidence", None))
         rationale = _short_text(clean.pop("rationale", None), MAX_RATIONALE)
@@ -242,6 +243,20 @@ class ChatActionService:
         self.session.add(action)
         await self.session.flush()
         return action
+
+    async def _check_company_allows(self, action_type: str) -> None:
+        """Refuse a proposal the company switched off in its document chat settings."""
+        from app.modules.ai import assistant_settings  # noqa: PLC0415 - optional module
+
+        cfg = await assistant_settings.load(self.session)
+        if not assistant_settings.action_allowed(cfg, action_type):
+            raise ActionPermissionError(
+                code="action_disallowed_by_company",
+                params={
+                    "action_type": action_type,
+                    "allowed_actions": cfg["document_chat"]["allowed_actions"],
+                },
+            )
 
     async def attach_message(self, *, batch_id: str, message_id: str | uuid.UUID) -> int:
         """Point a turn's proposals at the assistant message that carried them."""
@@ -349,7 +364,7 @@ class ChatActionService:
         available = spec is not None and is_available(spec)
         ctx = viewer.ctx
         opens_project = viewer.can_open_project(action.project_id)
-        entitled = spec is not None and opens_project and ctx.can_apply(spec.apply_permissions)
+        entitled = spec is not None and opens_project and ctx.can_apply(spec.permissions_for(action.payload or {}))
         may_apply = entitled and available
         asked = action.requested_by == viewer.user_id
         pending = action.status in PENDING

@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep
+from app.modules.ai import assistant_settings as assistant
 from app.modules.ai import tenant_settings as ts
 
 router = APIRouter(tags=["ai"])
@@ -66,3 +67,29 @@ async def effective_ai(user_id: CurrentUserId, session: SessionDep) -> dict[str,
     except ts.AINotConfiguredError:
         return {"configured": False, "provider": None, "model": None, "source": None}
     return {"configured": True, "provider": r.provider, "model": r.model, "source": r.source}
+
+
+# ── company behaviour of the document chat and the AI takeoff ──────────────
+
+
+@router.get("/assistant-settings/", dependencies=[Depends(RequirePermission("ai.settings.read"))])
+async def get_assistant_settings(session: SessionDep) -> dict[str, Any]:
+    return assistant.view(await assistant.get_row(session))
+
+
+@router.put("/assistant-settings/", dependencies=[Depends(RequirePermission("ai.tenant.update"))])
+async def put_assistant_settings(body: dict[str, Any], user_id: CurrentUserId, session: SessionDep) -> dict[str, Any]:
+    cfg = assistant.normalize(body)
+    errors = assistant.validate(cfg)
+    if errors:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"errors": errors})
+    row = await assistant.save(session, cfg, user_id=str(user_id))
+    return assistant.view(row)
+
+
+@router.post("/assistant-settings/undo/", dependencies=[Depends(RequirePermission("ai.tenant.update"))])
+async def undo_assistant_settings(user_id: CurrentUserId, session: SessionDep) -> dict[str, Any]:
+    row = await assistant.undo(session, user_id=str(user_id))
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="nothing_to_undo")
+    return assistant.view(row)
