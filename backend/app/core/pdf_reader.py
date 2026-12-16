@@ -259,6 +259,20 @@ class PdfPage:
         """PDF user space -> unrotated top-left page space."""
         return (1.0, 0.0, 0.0, -1.0, -self.cropbox[0], self.cropbox[3])
 
+    def display_matrix(self) -> Matrix:
+        """Unrotated top-left page space -> displayed space (``/Rotate`` applied, as :meth:`render`)."""
+        w = self.cropbox[2] - self.cropbox[0]
+        h = self.cropbox[3] - self.cropbox[1]
+        return {
+            90: (0.0, 1.0, -1.0, 0.0, h, 0.0),
+            180: (-1.0, 0.0, 0.0, -1.0, w, h),
+            270: (0.0, -1.0, 1.0, 0.0, 0.0, w),
+        }.get(self.rotation, (1.0, 0.0, 0.0, 1.0, 0.0, 0.0))
+
+    def _space(self, displayed: bool) -> Matrix:
+        base = self._to_top_left()
+        return _concat(base, self.display_matrix()) if displayed and self.rotation else base
+
     # ── text ────────────────────────────────────────────────────────────
     def text(self) -> str:
         """Plain text of the page in reading order, lines joined by ``\\n``."""
@@ -271,9 +285,13 @@ class PdfPage:
                 textpage.close()
         return raw.replace("\r\n", "\n").replace("\r", "\n")
 
-    def words(self) -> list[tuple[float, float, float, float, str]]:
-        """Words with their boxes ``(x0, y0, x1, y1, word)`` in page space."""
-        e, f = self._to_top_left()[4:]
+    def words(self, *, displayed: bool = False) -> list[tuple[float, float, float, float, str]]:
+        """Words with their boxes ``(x0, y0, x1, y1, word)`` in page space.
+
+        ``displayed=True`` returns them in the rotated space :attr:`rect` and :meth:`render` use,
+        which is the space a viewer draws in.
+        """
+        a, b, c, d, e, f = self._space(displayed)
         out: list[tuple[float, float, float, float, str]] = []
         with _LOCK:
             textpage = self._page.get_textpage()
@@ -285,7 +303,9 @@ class PdfPage:
 
                 def flush() -> None:
                     if cur:
-                        out.append((box[0] + e, f - box[3], box[2] + e, f - box[1], "".join(cur)))
+                        xs = (box[0] * a + box[1] * c + e, box[2] * a + box[3] * c + e)
+                        ys = (box[0] * b + box[1] * d + f, box[2] * b + box[3] * d + f)
+                        out.append((min(xs), min(ys), max(xs), max(ys), "".join(cur)))
                     cur.clear()
                     box[:] = [math.inf, math.inf, -math.inf, -math.inf]
 
@@ -340,7 +360,7 @@ class PdfPage:
         return rendered
 
     # ── vector layer ────────────────────────────────────────────────────
-    def drawings(self) -> list[dict[str, Any]]:
+    def drawings(self, *, displayed: bool = False) -> list[dict[str, Any]]:
         """Vector paths of the page, one dict per painted path.
 
         Each dict carries ``items`` (``('l', p1, p2)``, ``('c', p1, c1, c2,
@@ -351,11 +371,12 @@ class PdfPage:
         ``layer``. A fill immediately followed by a stroke of the same path
         is merged into one ``'fs'`` entry. Fills and strokes painted with a
         pattern or a shading are left out, as hatching and gradients are not
-        drawn geometry.
+        drawn geometry. ``displayed=True`` maps the paths into the rotated
+        space :attr:`rect` and :meth:`render` use.
         """
         plan = self._paint_plan(self.index) if self._paint_plan else None
         with _LOCK:
-            return _Tracer(self._to_top_left()).run(self._page.raw, plan)
+            return _Tracer(self._space(displayed)).run(self._page.raw, plan)
 
 
 def _norm_box(box: tuple[float, float, float, float]) -> tuple[float, float, float, float]:

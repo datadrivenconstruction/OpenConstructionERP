@@ -20,6 +20,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.takeoff import ai_candidate_filter as cfilter
 from app.modules.takeoff import ai_pipeline as pipe
 from app.modules.takeoff import ai_profiles as profiles_mod
 from app.modules.takeoff.ai_profiles import RecognitionProfile
@@ -264,6 +265,22 @@ class AiPipelineService:
             result.notes.append(provider_note)
 
         await self.run_repo.update_fields(run_id, status="validating")
+        unit_system = await self._unit_system(run.project_id)
+        result.candidates, filter_stats = cfilter.filter_candidates(
+            result.candidates,
+            words=page_data.get("words") or [],
+            page_w=page_data.get("page_w"),
+            page_h=page_data.get("page_h"),
+            has_classes=bool(prof.classes),
+            config=cfilter.FilterConfig.for_units(
+                unit_system,
+                keep_unclassified=getattr(prof, "allow_other", None),
+                min_area_m2=getattr(prof, "min_area_m2", None),
+                min_length_m=getattr(prof, "min_length_m", None),
+            ),
+        )
+        filter_stats["unit_system"] = unit_system
+        logger.info("ai takeoff run %s candidate filter: %s", run_id, filter_stats)
         rows = self._build_rows(run, prof, result, page_data, user_id)
         if rows:
             await self.measurement_repo.create_bulk(rows)
@@ -277,6 +294,7 @@ class AiPipelineService:
                 "stages": result.stages,
                 "legend": result.legend,
                 "notes": result.notes,
+                "filter": filter_stats,
                 "unsure_count": sum(1 for c in result.candidates if c.get("unsure")),
                 "provider_source": getattr(resolved, "source", None),
             }
@@ -293,6 +311,20 @@ class AiPipelineService:
             validation_report={"quality_class": result.quality.get("class"), "reasons": result.quality.get("reasons")},
             metadata_=meta,
         )
+
+    async def _unit_system(self, project_id: uuid.UUID | None) -> str:
+        """The project's display unit system; ``metric`` when it is not recorded."""
+        if project_id is None or self.session is None:
+            return "metric"
+        from app.modules.projects.models import Project
+
+        try:
+            project = await self.session.get(Project, project_id)
+        except Exception:  # noqa: BLE001 - the filter falls back to metric thresholds
+            logger.debug("ai takeoff: project %s unit system unreadable", project_id)
+            return "metric"
+        meta = (getattr(project, "metadata_", None) or {}) if project is not None else {}
+        return "imperial" if meta.get("unit_system") == "imperial" else "metric"
 
     @staticmethod
     def _cost_cap(resolved: Any) -> float | None:
@@ -331,8 +363,8 @@ class AiPipelineService:
         pdf = pdf_reader.open_pdf(path.read_bytes())
         try:
             pg = pdf[page - 1]
-            drawings = pg.drawings()
-            words = pg.words()
+            drawings = pg.drawings(displayed=True)
+            words = pg.words(displayed=True)
             w_pt, h_pt = float(pg.rect.width), float(pg.rect.height)
             data: dict[str, Any] = {"drawings": drawings, "words": words, "page_w": w_pt, "page_h": h_pt}
             if drawings:

@@ -5,22 +5,26 @@
  * the legend could not. Every candidate is listed with its confidence; nothing reaches a bill
  * until the reviewer accepts it, and the whole run can be undone.
  */
-import { fmtList, fmtQuantity } from '@/shared/lib/formatters';
+import { fmtList } from '@/shared/lib/formatters';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCheck, Loader2, Settings2, Sparkles, Undo2, X } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import { useToastStore } from '@/stores/useToastStore';
+import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { confidenceBand, FALLBACK_CONFIDENCE_THRESHOLDS } from '../lib/confidenceBand';
 import { AiProfilesDialog } from './AiProfilesDialog';
 import { aiTakeoffApi, type AiCandidate } from './aiTakeoffApi';
 import {
+  candidateQuantity,
   classesFor,
   costLabel,
   countByStatus,
+  droppedReasons,
   filterCandidates,
   isTerminalRun,
+  proposedByClass,
   safeAcceptIds,
   toSuggestion,
   type CandidateFilter,
@@ -55,6 +59,7 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
+  const system = usePreferencesStore((s) => s.measurementSystem);
   const [profileKey, setProfileKey] = useState('landscape');
   const [runId, setRunId] = useState<string | null>(null);
   const [filter, setFilter] = useState<CandidateFilter>('all');
@@ -87,7 +92,7 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
     if (!runId || dropped.current === runId || !candQ.data || run?.status !== 'review') return;
     dropped.current = runId;
     p.onSuggestions(
-      candQ.data.candidates.filter((c) => c.review_status === 'proposed').map((c) => toSuggestion(c, runId, p.group)),
+      candQ.data.candidates.filter((c) => c.review_status === 'proposed').map((c) => toSuggestion(c, runId, p.group, system)),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runId, candQ.data, run?.status]);
@@ -254,6 +259,17 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
             {run.legend.length > 0 && ` ${t('takeoff_ai.legend_rows', { defaultValue: '{{n}} legend rows matched.', n: run.legend.length })}`}
             {run.total_tokens > 0 && ` ${t('takeoff_ai.usage', { defaultValue: '{{tokens}} tokens, {{cost}}.', tokens: run.total_tokens, cost: costLabel(run.cost_usd_estimate) })}`}
           </p>
+          {run.filter && run.filter.total > run.filter.kept && (
+            <p className="text-content-tertiary" data-testid="ai-filter-summary">
+              {t('takeoff_ai.filter_summary', {
+                defaultValue: 'Kept {{kept}} of {{total}}, dropped {{dropped}}: {{reasons}}',
+                kept: run.filter.kept,
+                total: run.filter.total,
+                dropped: run.filter.total - run.filter.kept,
+                reasons: fmtList(droppedReasons(run.filter).map(([r, n]) => `${t(`takeoff_ai.drop_${r}`, { defaultValue: r })} ${n}`)),
+              })}
+            </p>
+          )}
           {run.notes.includes('cost_cap') && (
             <p className="text-semantic-warning">{t('takeoff_ai.note_cost_cap', { defaultValue: 'The AI spend cap was reached: the model step was skipped.' })}</p>
           )}
@@ -292,6 +308,25 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
               {t('takeoff_ai.undo_run', { defaultValue: 'Undo whole run' })}
             </Button>
           </div>
+          {proposedByClass(all).length > 1 && (
+            <div className="flex flex-wrap items-center gap-1 border-b border-border px-3 py-1.5 text-2xs" data-testid="ai-class-bar">
+              <span className="text-content-tertiary">{t('takeoff_ai.by_class', { defaultValue: 'By class:' })}</span>
+              {proposedByClass(all).map((g) => (
+                <span key={g.key} className="inline-flex items-center gap-0.5 rounded-full bg-surface-secondary px-1.5 py-0.5">
+                  <span className="truncate max-w-[8rem]">{g.label} ({g.ids.length})</span>
+                  <button type="button" className="text-semantic-success" disabled={accept.isPending} onClick={() => accept.mutate({ ids: g.ids, ack: false })} aria-label={t('takeoff_ai.accept_class', { defaultValue: 'Accept class' })} title={t('takeoff_ai.accept_class', { defaultValue: 'Accept class' })}>
+                    <CheckCheck size={11} />
+                  </button>
+                  <button type="button" className="text-semantic-error" disabled={reject.isPending} onClick={() => reject.mutate(g.ids)} aria-label={t('takeoff_ai.reject_class', { defaultValue: 'Reject class' })} title={t('takeoff_ai.reject_class', { defaultValue: 'Reject class' })}>
+                    <X size={11} />
+                  </button>
+                </span>
+              ))}
+              <Button size="sm" variant="ghost" disabled={reject.isPending || counts.proposed === 0} onClick={() => reject.mutate(null)} data-testid="ai-reject-all">
+                {t('takeoff_ai.reject_all', { defaultValue: 'Reject all' })}
+              </Button>
+            </div>
+          )}
           {needsAck && (
             <p className="flex items-center gap-1 border-b border-border bg-semantic-warning-bg px-3 py-1 text-2xs text-semantic-warning" data-testid="ai-ack-warning">
               <AlertTriangle size={12} />
@@ -323,7 +358,7 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
                         <span className="block text-content-secondary">
                           {c.value == null
                             ? t('takeoff_ai.no_quantity', { defaultValue: 'No quantity: calibrate the scale' })
-                            : `${fmtQuantity(c.value, 2)} ${c.unit}${c.volume_m3 != null ? ` · ${fmtQuantity(c.volume_m3, 2)} m³` : ''}`}
+                            : `${candidateQuantity(c, system)}${c.volume_m3 != null ? ` · ${candidateQuantity({ value: c.volume_m3, unit: 'm3' }, system)}` : ''}`}
                         </span>
                         {c.reason && <span className="block text-2xs text-content-tertiary">{c.reason}</span>}
                       </button>

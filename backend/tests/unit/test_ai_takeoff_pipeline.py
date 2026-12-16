@@ -444,6 +444,18 @@ def _service() -> tuple[_Svc, _RunRepo, _MeasRepo]:
 
 async def _executed(spec: bench.PlanSpec, **kw: Any) -> tuple[_Svc, uuid.UUID, _MeasRepo, str]:
     svc, runs, meas = _service()
+    if kw.pop("allow_other", spec.name.startswith("landscape_poor")):
+        # A plan with no legend yields unclassified regions; they reach review only when the
+        # profile keeps "other" (ai_candidate_filter drops them otherwise).
+        base = svc.get_profile
+
+        async def _with_other(key: str) -> Any:
+            prof = await base(key)
+            if prof is not None:
+                prof.allow_other = True  # type: ignore[attr-defined]
+            return prof
+
+        svc.get_profile = _with_other  # type: ignore[method-assign]
     user = str(uuid.uuid4())
     run = await svc.start_run(
         project_id=uuid.uuid4(),
@@ -499,6 +511,13 @@ class TestRunAndReview:
         assert blocked["confirmed"] == 0 and blocked["unsure_skipped"] == 3
         ok = await svc.accept(rid, measurement_ids=ids[:1], min_confidence=None, acknowledge_unsure=True)
         assert ok["confirmed"] == 1
+
+    @pytest.mark.asyncio
+    async def test_unclassified_regions_are_dropped_unless_the_profile_keeps_other(self) -> None:
+        svc, rid, meas, _ = await _executed(bench.landscape_poor(), allow_other=False)
+        assert meas.rows == {}
+        run = await svc.get_run(rid)
+        assert run.metadata_["filter"]["dropped"]["unclassified"] == 3
 
     @pytest.mark.asyncio
     async def test_a_row_without_a_quantity_cannot_be_accepted(self) -> None:

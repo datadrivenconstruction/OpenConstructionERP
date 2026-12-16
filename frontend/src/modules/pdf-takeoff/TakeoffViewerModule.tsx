@@ -232,6 +232,7 @@ import {
   type SymbolReview,
 } from '../../features/takeoff/lib/symbol-review';
 import { AiTakeoffPanel } from '../../features/takeoff/ai/AiTakeoffPanel';
+import { committedOnly, PROPOSALS_BUCKET, sidebarBucket } from '../../features/takeoff/lib/takeoff-proposals';
 import {
   defaultSectionId,
   positionQuantityFor,
@@ -4438,7 +4439,7 @@ export default function TakeoffViewerModule({
   /** Measurement count per 1-indexed page, for the thumbnail badge and the
    *  page-jump dropdown (both read the same memo so they never disagree). */
   const countsByPage = useMemo(
-    () => countMeasurementsByPage(measurements),
+    () => countMeasurementsByPage(committedOnly(measurements)),
     [measurements],
   );
 
@@ -4455,7 +4456,8 @@ export default function TakeoffViewerModule({
   const groupedPageMeasurements = useMemo(() => {
     const groups = new Map<string, Measurement[]>();
     for (const m of pageMeasurements) {
-      const g = m.group || 'General';
+      // Proposals sit in their own block so no real group's total includes them.
+      const g = sidebarBucket(m);
       const list = groups.get(g);
       if (list) list.push(m);
       else groups.set(g, [m]);
@@ -4466,7 +4468,7 @@ export default function TakeoffViewerModule({
   /** Summaries for the color-coded legend overlay (bottom-left of canvas). */
   const legendSummaries = useMemo(
     () => computeGroupSummaries(
-      pageMeasurements.filter((m) => !hiddenGroups.has(m.group) && !hiddenMeasurements.has(m.id)),
+      committedOnly(pageMeasurements).filter((m) => !hiddenGroups.has(m.group) && !hiddenMeasurements.has(m.id)),
       groupColorMap,
     ),
     [pageMeasurements, hiddenGroups, hiddenMeasurements, groupColorMap],
@@ -5007,7 +5009,7 @@ export default function TakeoffViewerModule({
     // Bucketing preserves the walk order within each group, which is why the
     // sort has to happen here rather than per bucket.
     const byGroup: Record<string, Measurement[]> = {};
-    for (const m of orderedMeasurements) {
+    for (const m of committedOnly(orderedMeasurements)) {
       const g = m.group || 'General';
       if (!byGroup[g]) byGroup[g] = [];
       byGroup[g]!.push(m);
@@ -5127,7 +5129,7 @@ export default function TakeoffViewerModule({
     try {
       const pdf = await buildTakeoffPdf({
         pdfDoc,
-        measurements,
+        measurements: committedOnly(measurements),
         hiddenGroups,
         hiddenMeasurements,
         scale,
@@ -5177,7 +5179,7 @@ export default function TakeoffViewerModule({
     });
     try {
       const wb = await buildTakeoffWorkbook({
-        measurements,
+        measurements: committedOnly(measurements),
         scale,
         groupColorMap,
         projectName: exportProjectName,
@@ -6010,14 +6012,14 @@ export default function TakeoffViewerModule({
   }, [loadExportBoqs]);
 
   const handleExportToBOQ = useCallback(async () => {
-    if (!selectedBoqId || measurements.length === 0) return;
+    if (!selectedBoqId || committedOnly(measurements).length === 0) return;
     setIsExporting(true);
     try {
       let ordinalCounter = 1;
       // Screen order, not array order: `ordinalCounter` numbers the BOQ
       // positions as it walks, so reading from the raw array would hand the
       // bill an ordering the user never saw after they reordered rows.
-      const exportableMeasurements = orderedMeasurements.filter((m) => !isAnnotationType(m.type));
+      const exportableMeasurements = committedOnly(orderedMeasurements).filter((m) => !isAnnotationType(m.type));
       for (const m of exportableMeasurements) {
         const unitMap: Record<string, string> = { m: 'm', 'm\u00B2': 'm2', 'm\u00B3': 'm3', pcs: 'pcs' };
         const posData: CreatePositionData = {
@@ -10293,7 +10295,9 @@ export default function TakeoffViewerModule({
                           style={{ backgroundColor: groupColor }}
                         />
                         <span className="oe-overline flex-1">
-                          {groupName} ({measurementOnly.length})
+                          {groupName === PROPOSALS_BUCKET
+                            ? t('takeoff_viewer.proposals_bucket', { defaultValue: 'Proposals to review (not counted)' })
+                            : groupName} ({measurementOnly.length})
                         </span>
                         <button
                           onClick={() => toggleGroupVisibility(groupName)}
@@ -11058,7 +11062,7 @@ export default function TakeoffViewerModule({
                   data-testid="takeoff-export-boq-button"
                 >
                   <ArrowRight size={16} aria-hidden />
-                  {t('takeoff_viewer.export_to_boq', { defaultValue: 'Export {{count}} measurements to BOQ', count: measurements.length })}
+                  {t('takeoff_viewer.export_to_boq', { defaultValue: 'Export {{count}} measurements to BOQ', count: committedOnly(measurements).length })}
                 </button>
               )}
               <div className="flex items-center gap-1.5">
