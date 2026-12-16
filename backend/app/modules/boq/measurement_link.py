@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.boq.models import BOQ, Position
@@ -239,12 +239,18 @@ class MeasurementLinkService:
                     )
         return {"counts": counts, "changed": changed}
 
-    async def history(self, position_id: uuid.UUID, *, limit: int = 100) -> list[BOQQuantityHistory]:
+    async def history(self, position_id: uuid.UUID, *, limit: int = 100, offset: int = 0) -> list[BOQQuantityHistory]:
         """Quantity changes of a position, newest first."""
         stmt = (
             select(BOQQuantityHistory)
             .where(BOQQuantityHistory.position_id == position_id)
             .order_by(BOQQuantityHistory.created_at.desc(), BOQQuantityHistory.id)
+            .offset(offset)
             .limit(limit)
         )
         return list((await self.session.execute(stmt)).scalars().all())
+
+    async def history_count(self, position_id: uuid.UUID) -> int:
+        """How many quantity changes a position has, whatever page is read."""
+        stmt = select(func.count()).select_from(BOQQuantityHistory).where(BOQQuantityHistory.position_id == position_id)
+        return int((await self.session.execute(stmt)).scalar_one())

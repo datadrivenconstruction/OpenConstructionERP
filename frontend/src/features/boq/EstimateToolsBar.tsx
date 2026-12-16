@@ -146,7 +146,7 @@ export function EstimateToolsBar({ boqId, boqName, projectId, positions, selecte
                 onChange={(e) => setLayoutId(e.target.value)}
               >
                 <option value="">{t('boq.tools.layout_none', { defaultValue: 'No layout chosen' })}</option>
-                {(layouts.data ?? []).map((l) => (
+                {(layouts.data?.items ?? []).map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.name}
                   </option>
