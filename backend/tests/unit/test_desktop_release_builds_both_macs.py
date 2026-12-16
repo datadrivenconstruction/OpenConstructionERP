@@ -12,6 +12,14 @@ WORKFLOW = Path(__file__).resolve().parents[3] / ".github" / "workflows" / "desk
 def _matrix(job: str) -> list[dict]:
     text = WORKFLOW.read_text(encoding="utf-8")
     job_text = text[text.index(f"\n  {job}:") :]
+    if job == "build-tauri":
+        # The installer legs are the sidecar legs that built, so the list lives in
+        # sidecar-legs and build-tauri may only read what that job picked.
+        assert "include: ${{ fromJSON(needs.sidecar-legs.outputs.matrix) }}" in job_text
+        legs_text = text[text.index("\n  sidecar-legs:") :]
+        match = re.search(r"ALL_LEGS: \$\{\{ .*? \|\| '(\[.*?\])' \}\}", legs_text)
+        assert match, "no release matrix in sidecar-legs"
+        return json.loads(match.group(1))
     match = re.search(r"include: \$\{\{ fromJSON\(.*? \|\| '(\[.*?\])'\) \}\}", job_text)
     assert match, f"no release matrix in {job}"
     return json.loads(match.group(1))
