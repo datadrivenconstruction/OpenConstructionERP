@@ -139,6 +139,9 @@ function renderMarkdown(text: string): string {
     const attrs = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
     return `<a href="${href}"${attrs} style="color:var(--chat-accent,#3b82f6);text-decoration:underline;font-weight:500">${label}</a>`;
   });
+  html = html.replace(/^#{1,6}\s+(.+)$/gm, '<strong style="display:block;margin-top:6px">$1</strong>');
+  html = html.replace(/^\s*[-*]\s+(.+)$/gm, '• $1');
+  html = html.replace(/^-{3,}$/gm, '<hr/>');
   html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
   html = html.replace(/(?<!\w)\*([^*\n]+?)\*(?!\w)/g, '<em>$1</em>');
   html = html.replace(/\n/g, '<br/>');
