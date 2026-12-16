@@ -3,6 +3,7 @@
 """Requirement specification module manifest."""
 
 from app.core.module_loader import ModuleManifest
+from app.modules.requirement_spec.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_requirement_spec",
@@ -18,4 +19,5 @@ manifest = ModuleManifest(
     depends=["oe_users", "oe_projects", "oe_requirements", "oe_engineering_brief"],
     auto_install=True,
     enabled=True,
+    data_paths=DATA_PATHS,
 )
