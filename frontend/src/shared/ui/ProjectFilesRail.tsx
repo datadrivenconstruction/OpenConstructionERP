@@ -240,7 +240,7 @@ export function ProjectFilesRail({
           <span className="min-w-0 flex-1">
             <span
               className={clsx(
-                'block truncate text-sm',
+                'line-clamp-2 break-words text-sm leading-snug',
                 isActive ? 'font-medium text-oe-blue-text' : 'text-content-primary',
               )}
             >
@@ -269,7 +269,7 @@ export function ProjectFilesRail({
   return (
     <aside
       className={clsx(
-        'hidden w-64 shrink-0 flex-col overflow-hidden rounded-xl border border-border-light bg-surface-primary md:flex xl:w-72',
+        'hidden w-72 shrink-0 flex-col overflow-hidden rounded-xl border border-border-light bg-surface-primary md:flex xl:w-80',
         className,
       )}
       aria-label={title}
